@@ -8,6 +8,7 @@ import { screenOn } from '../services/screenOn';
 import { BIG_FONT, cardShadow, useTheme } from '../theme';
 import { useReduceMotion } from './TripMap';
 import { Row, T } from './ui';
+import { CloseWithPage } from './CloseWithPage';
 
 /** The sheet over the map. It says how tall it is, so the map can keep both people in view above it. */
 export function Panel({ children, foot, onHeight }: { children: ReactNode; /** the buttons: always in view, however large the text */ foot: ReactNode; onHeight: (h: number) => void }) {
@@ -47,6 +48,7 @@ export function Around({ uri, note, onPress }: { uri: string | null; note: strin
 export function BigPhoto({ uri, onClose }: { uri: string | null; onClose: () => void }) {
   return (
     <Modal visible={!!uri} transparent animationType="fade" onRequestClose={onClose}>
+      {uri ? <CloseWithPage onClose={onClose} /> : null}
       <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel="Close the photo" style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.92)', justifyContent: 'center' }}>
         {uri ? <Image source={{ uri }} resizeMode="contain" style={{ width: '100%', height: '80%' }} /> : null}
       </Pressable>
@@ -69,6 +71,7 @@ export function Flash({ on, onClose }: { on: boolean; onClose: () => void }) {
   }, [on, still]);
   return (
     <Modal visible={on} animationType="none" onRequestClose={onClose} statusBarTranslucent navigationBarTranslucent>
+      {on ? <CloseWithPage onClose={onClose} /> : null}
       <StatusBar hidden />
       <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel="Your screen is flashing. Tap to stop" style={{ flex: 1, backgroundColor: lit ? '#FFFFFF' : '#F28C28', alignItems: 'center', justifyContent: 'center', padding: 24 }}>
         <T center cap={1.2} color="#14201A" style={{ fontFamily: BIG_FONT, fontSize: 84, lineHeight: 92 }}>I’m here</T>

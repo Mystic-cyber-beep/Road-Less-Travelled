@@ -26,6 +26,7 @@ import { screenOn } from '../../services/screenOn';
 import { toast, useApp } from '../../state/store';
 import { BIG_FONT, useTheme } from '../../theme';
 import { mapState } from '../../state/mapState';
+import { useWords } from '../../components/CloseWithPage';
 
 const WORDS = ['Under the shelter', 'By the main doors', 'In the car park', 'Across the road', 'Next to the bus stop'];
 const SAFETY = 'This isn’t an emergency service. If you feel unsafe, call your local emergency number.';
@@ -116,6 +117,7 @@ function Waiting({ s, onMet }: { s: LiveSession | undefined; onMet: () => void }
   const other = s?.members.find((m) => !m.me), name = first(other?.name ?? PREVIEW_PEOPLE.find((x) => x.id === c.who)?.name ?? 'They');
   const pos = other?.sharing ? other.pos : null, f = c.best ?? c.sent?.fix ?? null;
   const end = useMet(s, c.best ? { p: [c.best.lon, c.best.lat], moving: (c.best.speed ?? 0) > 3, at: c.best.t } : null, onMet);
+  useWords(tell && words !== c.note);
   // the screen stays on while it looks for you, so the best spot goes first; after that it may sleep
   useEffect(() => screenOn(3 * 60_000), []);
   const was = useRef(c.phase);

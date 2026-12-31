@@ -7,7 +7,7 @@ import { SHOW } from '../config/release';
 import { LonLat } from '../core/geo';
 import { PERIODS, Period, countsInTotals, periodRange } from '../core/lifeMapped';
 import { ALL_TIME, periodMapRange } from '../core/mapRange';
-import { PURPOSE_KEYS } from '../core/purpose';
+import { PURPOSE_KEYS, workSay } from '../core/purpose';
 import { LifeLine, LifeRow, dayBefore, factsOf, howFar, inTheOrder, lifeLines, lifeTitle, offsetOf, photoPins, quietWords, recordedIn, seen, within } from '../core/today';
 import { centreFor, viewOf } from '../core/tripStory';
 import { WALK_COLOR } from '../core/walk';
@@ -80,7 +80,7 @@ export function TodayPage() {
     if (!routes || (isDay && !g)) return null;
     let pts = isDay ? g!.day?.tracks.flatMap((x) => x.lines.flat()) ?? [] : lines.filter((r) => r.at >= range.start && r.at < range.end).flatMap((r) => r.lines.flat());
     if (!pts.length) pts = (lines.filter((r) => r.at < range.start).pop() ?? lines[lines.length - 1])?.lines.flat() ?? [];
-    const top = topPad + (isDay && g!.photos ? 56 : 0), free = heroH - top - foot, v = viewOf(pts, { width, height: Math.max(110, free) }, 34, 17);
+    const top = topPad + (isDay && g!.photos ? 56 : 26) /* a town's name stands over the top of the line, clear of the sky */, free = heroH - top - foot, v = viewOf(pts, { width, height: Math.max(110, free) }, 34, 17);
     return v ? { zoom: v.zoom, center: centreFor(v.center, v.zoom, heroH / 2 - (top + free / 2)) } : null;
   }, [routes, lines, g, isDay, range, width, heroH, topPad]);
   const last = useRef(view);
@@ -126,7 +126,7 @@ export function TodayPage() {
             {recording ? <View style={{ position: 'absolute', left: 0, right: 0, top: topPad - 30, bottom: 0 }}><DayThumb trips={lines.filter((r) => r.at >= range.start && r.at < range.end).map((r) => ({ segs: r.lines, color: r.walk ? WALK_COLOR : DRIVE_COLOR }))} width={width} height={heroH - topPad + 30} style={{ borderRadius: 0 }} /></View>
               : eye ? <LifeMap routes={lines} day={g?.day ?? null} fresh={g?.fresh ?? null} start={range.start} end={range.end} isDay={isDay} still={still} view={eye} pins={pins} /> : none ? <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', paddingTop: topPad - 60, paddingBottom: 30 }}><MarkerBadge marker={walker === 'dot' ? 'walkhat' : walker} color={t.primary} size={Math.min(190, heroH - topPad - 60)} who={false} /></View> : null}
           </View>
-          <Sky look={look} height={topPad + 64}>
+          <Sky look={look} height={topPad + 40}>
           <Row gap={2} style={{ paddingTop: insets.top + 6, paddingLeft: 6, paddingRight: 10 }}>
             <IconButton icon="chevron-back" label="Back" bg="transparent" color={ink} onPress={() => (router.canGoBack() ? router.back() : router.dismissTo('/'))} />
             <View accessibilityRole="tablist" style={{ flex: 1, flexDirection: 'row', justifyContent: 'flex-end' }}>
@@ -196,7 +196,7 @@ export function TodayPage() {
           ) : null}
           {before != null ? <Link icon="arrow-back" title={`See ${new Date(before).toLocaleDateString(deviceLocale(), { weekday: 'long', day: 'numeric', month: 'long' })}`} onPress={() => go('day', offsetOf('day', before, now), -1)} /> : null}
           {empty && !recording && offset === 0 ? <Link icon="play" title="Start recording" onPress={() => router.dismissTo('/')} /> : null}
-          {hidden && !(quiet && work) ? <Link icon="briefcase-outline" title={work ? 'Leave work out' : hidden === 1 ? '1 work journey is left out. Show it' : `${hidden} work journeys are left out. Show them`} onPress={() => setWork(!work)} /> : null}
+          {hidden && !(quiet && work) ? <Link icon={workSay('briefcase-outline', 'lock-closed-outline')} title={work ? workSay('Leave work out', 'Leave private journeys out') : hidden === 1 ? `1 ${workSay('work', 'private')} journey is left out. Show it` : `${hidden} ${workSay('work', 'private')} journeys are left out. Show them`} onPress={() => setWork(!work)} /> : null}
 
           {order.length > 1 ? (
             <View style={{ marginTop: 8 }}>

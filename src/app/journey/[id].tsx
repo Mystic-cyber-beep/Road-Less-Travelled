@@ -1,3 +1,4 @@
+import { newMetres, newRoadWords } from '../../core/newRoad';
 import { SHOW } from '../../config/release';
 import { driveTime, Leg, legs } from '../../core/driveTime';
 import { Stack, router, useLocalSearchParams } from 'expo-router';
@@ -12,7 +13,7 @@ import { WalkMap } from '../../components/SmallSteps';
 import { CloseUp, closeUp, isSmall } from '../../services/smallSteps';
 import { wasLeftRight } from '../../services/leftRight';
 import { Ionicons } from '@expo/vector-icons';
-import { BigStat, PurposePill } from '../../components/brand';
+import { BigStats, PurposePill } from '../../components/brand';
 import { OutingStops } from '../../components/TripStops';
 import { PurposeSheet } from '../../components/PurposeSheet';
 import { Button, Card, Row, T } from '../../components/ui';
@@ -21,12 +22,16 @@ import { setJourneyNote, setPurpose } from '../../services/journal';
 import { mergeToLines } from '../../core/explore';
 import { LonLat, decodePolyline } from '../../core/geo';
 import { OWN, getDb, kvGet } from '../../data/db';
+import { photoCount, worthACard } from '../../core/tripCard';
+import { firstCard } from '../../services/tripCard';
 import { shareJourneyGpx } from '../../services/dataExport';
 import { START_GAP, START_STEPS } from '../../services/autoTrack';
 import { deleteJourney, processJourney } from '../../services/processing';
 import { rowToPiece } from '../../services/stats';
 import { bumpData, useApp } from '../../state/store';
-import { deviceLocale, fmtDate, fmtDuration, fmtKm, radius, useTheme } from '../../theme';
+import { BIG_FONT, deviceLocale, fmtDate, fmtDuration, fmtKm, radius, useTheme } from '../../theme';
+import { fmtCount } from '../../core/units';
+import { CloseWithPage } from '../../components/CloseWithPage';
 
 export default function JourneyDetail() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -40,13 +45,15 @@ export default function JourneyDetail() {
   const [parts, setParts] = useState<Leg[]>([]);
   const [pausedMs, setPausedMs] = useState(0);
   const [gap, setGap] = useState(0), [before, setBefore] = useState(0);
-  const [close, setClose] = useState<CloseUp | null>(null);
+  const [close, setClose] = useState<CloseUp | null>(null), [hasCard, setHasCard] = useState<boolean | null>(null); // null: not looked at yet
   const [shape, setShape] = useState(false);
+  // close to home, a trip's map is left off its card: then there is one to make, with a photo, and not one to see
+  useEffect(() => { let on = true; firstCard([id]).then((x) => { if (on) setHasCard(!!x); }); return () => { on = false; }; }, [id, version, j?.status]);
   useEffect(() => { wasLeftRight(id).then(setShape).catch(() => {}); }, [id]);
   const { width } = useWindowDimensions();
   const [title, setTitle] = useState('');
   const [note, setNote] = useState('');
-  const [tagging, setTagging] = useState(false);
+  const [tagging, setTagging] = useState(false), [naming, setNaming] = useState(false);
 
   useEffect(() => {
     (async () => {
@@ -85,49 +92,50 @@ export default function JourneyDetail() {
 
   return (
     <ScrollView style={{ flex: 1, backgroundColor: t.bg }} contentContainerStyle={{ padding: 16, gap: 14, paddingBottom: 40 }} keyboardShouldPersistTaps="handled">
-      <Stack.Screen options={{ title: fmtDate(j.started_at) }} />
+      <Stack.Screen options={{
+        title: j.title || (walk ? 'A walk' : 'A drive'),
+        headerRight: () => <Pressable testID="trip-rename" onPress={() => setNaming(true)} accessibilityRole="button" accessibilityLabel="Change its name" style={{ width: 48, height: 48, alignItems: 'center', justifyContent: 'center' }}><Ionicons name="pencil" size={20} color={t.text} /></Pressable>,
+      }} />
+      {naming ? (
+        <TextInput autoFocus value={title} onChangeText={setTitle} onEndEditing={() => { saveTitle(); setNaming(false); }} placeholder={walk ? 'Name this walk' : 'Name this drive'} accessibilityLabel="Its name"
+          multiline scrollEnabled={false} submitBehavior="blurAndSubmit" returnKeyType="done" placeholderTextColor={t.muted}
+          style={{ minHeight: 56, fontSize: 24, fontFamily: BIG_FONT, color: t.text, backgroundColor: t.cardAlt, borderRadius: 16, paddingHorizontal: 14, paddingVertical: 10 }} />
+      ) : null}
+      <T variant="small">{[fmtDate(j.started_at, true), walk ? 'walking' : j.role === 'passenger' ? 'as a passenger' : 'driving', dur ? fmtDuration(dur) : ''].filter(Boolean).join(', ')}</T>
       <View style={{ height: 300, borderRadius: radius.lg, overflow: 'hidden' }}>
         {close ? <WalkMap pts={close.pts} area={close.area} k={1} walking={false} width={width - 32} height={300} /> : <ExploreMap ref={mapRef} prefetchRoads={false} route={null} track={null} highlight={walk ? undefined : newLines} highlightColor={me.color} showExplored={false}
           altRoute={route} initial={route[0]?.length ? { center: route[0][0], zoom: 12 } : undefined} />}
       </View>
       <T variant="small" center>{close ? (close.area ? 'About where you walked. A phone can’t place steps this close together, so no exact path is drawn.' : 'About the way you walked.') : walk ? 'Dashed: the way you walked. Walks don’t colour roads.' : 'Highlighted: roads explored for the first time on this trip. Dashed: the route driven.'}</T>
-      <T variant="eyebrow" color={walk ? WALK_COLOR : t.muted}>{fmtDate(j.started_at, true)} · {walk ? 'Walk' : j.role === 'passenger' ? 'Passenger' : 'Driver'}{dur ? ` · ${fmtDuration(dur)}` : ''}</T>
-      <TextInput
-        value={title}
-        onChangeText={setTitle}
-        onEndEditing={saveTitle}
-        placeholder="Name this journey"
-        multiline scrollEnabled={false} submitBehavior="blurAndSubmit" returnKeyType="done"
-        placeholderTextColor={t.muted}
-        style={{ fontSize: 26, fontFamily: 'Barlow_700Bold', color: t.text, paddingVertical: 2 }}
-      />
       {j.status === 'complete' ? (
         <Row gap={8}>
           <PurposePill purpose={purpose.purpose} guessed={purpose.guessed} onPress={() => setTagging(true)} />
           <T variant="small">{purpose.guessed ? 'Suggested. Tap to tag this trip.' : 'Tap to change'}</T>
         </Row>
       ) : null}
+      {SHOW.postcards && !close && hasCard != null && worthACard(j, photoCount(j.photos)) ? <Button title={hasCard ? 'See your postcard' : 'Make a postcard'} icon="mail-open" kind="cta" size="lg" onPress={() => router.push({ pathname: '/postcard', params: { journey: id } })} /> : null}
       {shape ? <Button title="The shape you made" icon="shuffle" kind="cta" onPress={() => router.push(`/left-right/${id}`)} /> : null}
       {close ? <Button title="Walk it again" icon="play" kind="cta" size="lg" onPress={() => router.push(`/walk/${id}`)} /> : SHOW.trips && j.ended_at && j.status !== 'recording' && j.status !== 'paused' ? <Button title="Play" icon="play" kind="secondary" onPress={() => router.push({ pathname: '/trip/play', params: { id: `journey:${id}` } })} /> : null}
+      {!close && j.ended_at && j.status !== 'recording' && j.status !== 'paused' ? <Button title="Watch it light up" icon="bulb-outline" kind="secondary" onPress={() => router.push(`/lit/${id}`)} /> : null}
       {j.status === 'pending' ? (
         <Card style={{ gap: 10 }}>
-          <T>This journey was recorded without reception. Its roads will be coloured automatically once you’re connected.</T>
-          <Button title="Try now" icon="refresh" kind="secondary" onPress={() => processJourney(id).catch((e) => Alert.alert('Not yet', String(e?.message ?? e)))} />
+          <T>There was no reception for this one, so its roads aren’t lit yet. They light up by themselves once you have some.{SHOW.postcards && !walk && purpose.purpose !== 'work' ? ' If it took you down a new road, its postcard will be here then too.' : ''}</T>
+          <Button title="Try now" icon="refresh" kind="secondary" onPress={() => processJourney(id).catch(() => Alert.alert('Not yet', 'Your trip is safe on your phone. Its roads light up by themselves once you have reception.'))} />
         </Card>
       ) : null}
       <Card>
         {walk ? (
-          <Row gap={12} style={{ alignItems: 'flex-start', flexWrap: 'wrap' }}>
-            <BigStat value={j.distance_m >= 50 ? fmtKm(j.distance_m) : 'Close in'} label={j.distance_m >= 50 ? 'walked' : 'too near to measure'} color={WALK_COLOR} wraps />
-            <BigStat value={j.steps != null ? Number(j.steps).toLocaleString(deviceLocale()) : '—'} label={j.steps != null ? 'steps' : 'steps not counted'} wraps />
-            <BigStat value={dur ? fmtDuration(dur) : '—'} label="time" wraps />
-          </Row>
+          <BigStats items={[
+            { value: j.distance_m >= 50 ? fmtKm(j.distance_m) : 'Close in', label: j.distance_m >= 50 ? 'walked' : 'too near to measure', color: WALK_COLOR },
+            { value: j.steps != null ? fmtCount(Number(j.steps)) : '—', label: j.steps != null ? 'steps' : 'steps not counted' },
+            { value: dur ? fmtDuration(dur) : '—', label: 'time' },
+          ]} />
         ) : (
-          <Row gap={12} style={{ alignItems: 'flex-start', flexWrap: 'wrap' }}>
-            <BigStat value={fmtKm(j.distance_m)} label="driven" wraps />
-            <BigStat value={fmtKm(Math.min(j.new_m, j.distance_m))} label="new road" color={t.primary} wraps />
-            <BigStat value={fmtKm(j.repeat_m)} label="familiar road" wraps />
-          </Row>
+          <BigStats items={[
+            { value: fmtKm(j.distance_m), label: 'driven' },
+            { value: newRoadWords(newMetres(j)), label: 'new road', color: t.primary },
+            { value: fmtKm(j.repeat_m), label: 'familiar road' },
+          ]} />
         )}
         {gap ? <T variant="small" color={t.muted} style={{ marginTop: 10 }}>{j.activity === 'walk'
           ? `The first part wasn’t seen: about ${fmtKm(gap)}, in a straight line, from where you set off. It isn’t drawn or in your distance.${before ? ` The ${before.toLocaleString(deviceLocale())} steps you took on the way are counted.` : ''}`
@@ -135,11 +143,11 @@ export default function JourneyDetail() {
         {j.moving_ms != null ? (
           <View accessible accessibilityLabel={`${walk ? 'On foot' : 'Driving time'} ${fmtDuration(j.moving_ms)}${j.stopped_ms ? `, stopped ${fmtDuration(j.stopped_ms)}` : ''}${j.est_ms ? `, ${fmtDuration(j.est_ms)} of it estimated where the GPS was missing` : ''}${pausedMs >= 60_000 ? `. Recording paused for ${fmtDuration(pausedMs)}` : ''}`}
             style={{ marginTop: 12, paddingTop: 12, borderTopWidth: 1, borderTopColor: t.border, gap: 4 }}>
-            <Row gap={12} style={{ alignItems: 'flex-start' }}>
-              <BigStat value={fmtDuration(j.moving_ms)} label={walk ? 'on foot' : 'driving time'} />
-              <BigStat value={j.stopped_ms ? fmtDuration(j.stopped_ms) : '—'} label="stopped" />
-              <BigStat value={dur ? fmtDuration(dur) : '—'} label="start to finish" />
-            </Row>
+            <BigStats items={[
+              { value: fmtDuration(j.moving_ms), label: walk ? 'on foot' : 'driving time' },
+              { value: j.stopped_ms ? fmtDuration(j.stopped_ms) : '—', label: 'stopped' },
+              { value: dur ? fmtDuration(dur) : '—', label: 'start to finish' },
+            ]} />
             {j.est_ms ? (
               <T variant="small" color={t.muted}>Includes {fmtDuration(j.est_ms)}{j.est_m ? ` and ${fmtKm(j.est_m)}` : ''} estimated where the GPS was missing.</T>
             ) : null}
@@ -261,6 +269,7 @@ function TripPhotosCard({ journeyId }: { journeyId: string }) {
       </Row>
       {photos.length ? <T variant="small">Hold a photo to remove it.</T> : null}
       <Modal visible={!!view} transparent animationType="fade" onRequestClose={() => setView(null)}>
+        {view ? <CloseWithPage onClose={() => setView(null)} /> : null}
         <Pressable style={{ flex: 1, backgroundColor: '#000e', justifyContent: 'center' }} onPress={() => setView(null)} accessibilityLabel="Close photo">
           {view ? <Image source={{ uri: view }} style={{ width: '100%', height: '80%' }} resizeMode="contain" /> : null}
         </Pressable>

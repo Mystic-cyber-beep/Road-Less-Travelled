@@ -1,3 +1,5 @@
+import type { WorkWay } from './workWays';
+
 /**
  * Why a journey happened. Kara's direction: Work and Everyday trips still count towards your
  * map, but Adventure is the heart of the app, and work trips stay private.
@@ -10,6 +12,17 @@ export const PURPOSES: Record<Purpose, { label: string; color: string; icon: str
   work: { label: 'Work', color: '#6E7391', icon: 'briefcase', blurb: 'Commutes and work trips (always private)' },
 };
 export const PURPOSE_ORDER: Purpose[] = ['adventure', 'everyday', 'work'];
+
+/** They use the app for work too. Somebody who had already chosen Work for every new trip, before there was a switch, has said so. */
+export const usesWork = (p?: PurposePrefs | null) => p?.work ?? p?.defaultPurpose === 'work';
+const WORK = { ...PURPOSES.work };
+/** While work is off, trips somebody marked Work earlier are still theirs and still private: shown as that, in no other words. */
+const PRIVATE = { label: 'Private', icon: 'lock-closed', blurb: 'Only for you' };
+let workOn = true;
+/** One wording when work is on, another that never says work when it's off. */
+export const workSay = <X,>(on: X, off: X): X => (workOn ? on : off);
+/** The purposes to show. Without work, only where there is something marked with it (`has`) from before. */
+export const purposesShown = (has?: (k: Purpose) => boolean): Purpose[] => PURPOSE_ORDER.filter((k) => k !== 'work' || workOn || !!has?.('work'));
 
 export const isPurpose = (v: unknown): v is Purpose => v === 'adventure' || v === 'everyday' || v === 'work';
 
@@ -48,11 +61,19 @@ export interface PurposePrefs {
   defaultPurpose?: Purpose | null;
   /** roads driven only on Work trips are never shown to family (default on) */
   workPrivate?: boolean;
+  /** they use the app for work too (off until they say so: components/WorkChoice.tsx) */
+  work?: boolean;
+  /** how they work: what their report leads with */
+  ways?: WorkWay[];
 }
+/** What a new trip is marked as. Never Work while work is off, even if that was chosen before. */
+export const newTripPurpose = (p: PurposePrefs): Purpose | null => (p.defaultPurpose === 'work' && !usesWork(p) ? null : p.defaultPurpose ?? null);
 const DEFAULT_COLORS: Record<Purpose, string> = { adventure: '#D9622B', everyday: '#3F7FA6', work: '#6E7391' };
 
 /** Applies chosen colours everywhere PURPOSES is read. */
 export function applyPurposePrefs(p: PurposePrefs | null | undefined) {
+  workOn = usesWork(p);
+  Object.assign(PURPOSES.work, workOn ? { label: WORK.label, icon: WORK.icon, blurb: WORK.blurb } : PRIVATE);
   for (const k of PURPOSE_ORDER) PURPOSES[k].color = p?.colors?.[k] ?? DEFAULT_COLORS[k];
 }
 export const purposeColor = (k: PurposeKey) => (k === 'unclassified' ? UNCLASSIFIED.color : PURPOSES[k].color);

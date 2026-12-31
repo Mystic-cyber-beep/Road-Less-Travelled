@@ -2,6 +2,7 @@
  * Achievements are pure functions of a stats snapshot, so they can be re-evaluated any time
  * (e.g. after restoring a backup on a new phone) and always agree with the data.
  */
+import { fmtCount } from './units';
 export interface StatsSnapshot {
   uniqueKm: number;
   drivenKm: number;
@@ -34,7 +35,7 @@ const ratio = (v: number, goal: number) => Math.max(0, Math.min(1, v / goal));
 const km = (goal: number, title: string, icon = 'speedometer'): Achievement => ({
   id: `unique_km_${goal}`,
   title,
-  description: `Explore ${goal.toLocaleString()} km of roads you've never driven before`,
+  description: `Explore ${fmtCount(goal)} km of roads you've never driven before`,
   icon,
   progress: (s) => ratio(s.uniqueKm, goal),
 });

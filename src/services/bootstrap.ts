@@ -1,3 +1,4 @@
+import { mendStored } from './photoMend';
 import { PurposePrefs, applyPurposePrefs } from '../core/purpose';
 import NetInfo from '@react-native-community/netinfo';
 import { AppState as RNAppState } from 'react-native';
@@ -87,7 +88,8 @@ async function hydrate() {
   const wandererPreview = await kvGet<boolean>('wanderer:preview', false);
   await require('./wanderer').loadEntitlement().catch(() => {}); // never a reason not to open
   await require('./posterMap').loadPoster().catch(() => {}); // before a map opens, so it never changes looks as it does (nothing at all with the switch off)
-  const purposePrefs = { workPrivate: true, ...(await kvGet<PurposePrefs>('purpose:prefs', {})) };
+  const kept: PurposePrefs = { workPrivate: true, ...(await kvGet<PurposePrefs>('purpose:prefs', {})) };
+  const purposePrefs = await (require('./journal') as typeof import('./journal')).settleWork(kept).catch(() => kept);
   applyPurposePrefs(purposePrefs);
   const db = await getDb();
   const members = (await db.getAllAsync<any>('SELECT * FROM members')).map(
@@ -162,6 +164,7 @@ async function startServices(me: Me, db: Awaited<ReturnType<typeof getDb>>) {
   });
   require('./dataExport').clearOldExports(86400_000).catch(() => {}); // export files hold private places and photos
   resumeRegionProgress().catch(() => {});
+  setTimeout(() => mendStored().catch(() => {}), 15_000); // off until Kara agrees: then it does nothing (photoMend.ts)
   // emulator screenshot builds only (no-op everywhere else; see sampleData.ts)
   if (process.env.EXPO_PUBLIC_SAMPLE_DATA === '1' && process.env.EXPO_PUBLIC_STORE !== '1') require('./sampleData').seedSampleData().catch(() => {});
 }

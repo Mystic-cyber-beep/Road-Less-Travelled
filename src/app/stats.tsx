@@ -1,5 +1,6 @@
+import { newRoadWords } from '../core/newRoad';
 import { SHOW } from '../config/release';
-import { deviceLocale } from '../theme';
+import { usePanelTheme } from '../components/nightPanels';
 import { WALK_COLOR } from '../core/walk';
 import { Ionicons } from '@expo/vector-icons';
 import { challengeProgress } from '../core/challenges';
@@ -13,12 +14,12 @@ import React, { useCallback, useState, useEffect, useRef } from 'react';
 import { ActivityIndicator, Modal, Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
 import { router } from 'expo-router';
 import { Stamp, Topo } from '../components/art';
-import { BigStat, ScreenHeader, FooterShield, StatusShield, StatusTag } from '../components/brand';
-import { Avatar, Button, Card, Chip, Input, Progress, Row, Section, T } from '../components/ui';
+import { BigStats, ScreenHeader, FooterShield, StatusShield, StatusTag } from '../components/brand';
+import { Avatar, Button, Card, Chip, Input, Progress, Row, Section, SquareButton, T } from '../components/ui';
 import { ACHIEVEMENTS, Achievement, StatsSnapshot } from '../core/achievements';
 import { daysSince, daysWords } from '../core/lifeMapped';
 import { MILESTONES, level, patchOf, progressText } from '../core/passport';
-import { PURPOSES, PURPOSE_ORDER, Purpose, effectivePurpose } from '../core/purpose';
+import { PURPOSES, PURPOSE_ORDER, Purpose, purposesShown, effectivePurpose } from '../core/purpose';
 import { purposeTotals } from '../services/journal';
 import { usersForView } from '../services/roadLayer';
 import { Area, areaAt, nearbyPlace, searchAreas } from '../services/geocode';
@@ -29,13 +30,15 @@ import { getHere } from '../services/exploreActions';
 import { PersonStats, areaExploration, checkAchievements, familyStats, personStats, snapshot } from '../services/stats';
 import { useApp } from '../state/store';
 import { fmtDate, fmtDuration, fmtKm, radius, useTheme } from '../theme';
+import { fmtCount } from '../core/units';
+import { CloseWithPage } from '../components/CloseWithPage';
 
-const km = (v: number) => fmtKm(v * 1000, v < 100 ? 1 : 0);
+const km = (v: number) => fmtKm(v * 1000);
 /** whole numbers for goals ("21 of 50 km", or miles where the phone uses miles) */
 const kmShort = (v: number) => fmtKm(v * 1000, 0);
 
 export default function Stats() {
-  const t = useTheme();
+  const t = usePanelTheme();
   const me = useApp((s) => s.me);
   const members = useApp((s) => s.members);
   const version = useApp((s) => s.dataVersion);
@@ -87,12 +90,9 @@ export default function Stats() {
   return (
     <View style={{ flex: 1, backgroundColor: t.bg }}>
     <ScrollView contentContainerStyle={{ paddingBottom: 40 }}>
-      <ScreenHeader eyebrow="Adventure Passport" title={me.name ? `${me.name}’s passport` : 'Your passport'} seed={5}
-        right={<Pressable onPress={() => (router.canGoBack() ? router.back() : router.dismissTo('/journeys'))} accessibilityRole="button" accessibilityLabel="Back" hitSlop={10}
-          style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: t.card, alignItems: 'center', justifyContent: 'center' }}>
-          <Ionicons name="close" size={22} color={t.text} />
-        </Pressable>}>
-        <View style={{ marginTop: 16, backgroundColor: 'rgba(245,240,230,0.08)', borderWidth: 1, borderColor: 'rgba(245,240,230,0.16)', borderRadius: 20, padding: 16, gap: 12, overflow: 'hidden' }}>
+      <ScreenHeader plain eyebrow="Adventure Passport" title={me.name ? `${me.name}’s passport` : 'Your passport'} seed={5}
+        right={<SquareButton icon="close" label="Back" onPress={() => (router.canGoBack() ? router.back() : router.dismissTo('/journeys'))} />}>
+        <View style={{ marginTop: 14, marginBottom: 14, backgroundColor: t.header, borderRadius: 20, padding: 16, gap: 12, overflow: 'hidden' }}>
           <Topo width={width - 40} height={170} seed={41} color="#ffffff" opacity={0.12} />
           <Row gap={12}>
             <Avatar mine color={me.color} size={52} />
@@ -101,18 +101,11 @@ export default function Stats() {
               <T style={{ color: t.headerMuted, fontSize: 12 }}>{lv.title} · level {lv.level}</T>
             </View>
           </Row>
-          <Row gap={8} style={{ justifyContent: 'space-between' }}>
-            {[
-              { v: String(beenCount), l: beenCount === 1 ? 'place visited' : 'places visited' },
-              { v: String(outingsDone), l: outingsDone === 1 ? 'outing done' : 'outings done' },
-              { v: km(uniqueKm), l: 'new road' },
-            ].map((x) => (
-              <View key={x.l} style={{ flex: 1 }}>
-                <T style={{ color: t.headerText, fontFamily: 'BarlowCondensed_700Bold', fontSize: 24 }}>{x.v}</T>
-                <T style={{ color: t.headerMuted, fontSize: 12 }}>{x.l}</T>
-              </View>
-            ))}
-          </Row>
+          <BigStats gap={8} max={26} ink={t.headerText} muted={t.headerMuted} items={[
+            { value: fmtCount(beenCount), label: beenCount === 1 ? 'place visited' : 'places visited' },
+            { value: fmtCount(outingsDone), label: outingsDone === 1 ? 'outing done' : 'outings done' },
+            { value: newRoadWords(uniqueKm * 1000), label: 'new road' },
+          ]} />
         </View>
       </ScreenHeader>
 
@@ -121,33 +114,33 @@ export default function Stats() {
         <PinsEntry />
         <Card style={{ marginTop: 16, gap: 16 }}>
           {mine?.driveDays ? (
-            <Row gap={12} style={{ alignItems: 'flex-start' }}>
-              <BigStat value={km(mine.drivenKm)} label="driven in total" />
-              <BigStat value={String(mine.driveDays)} label={mine.driveDays === 1 ? 'day of driving' : 'days of driving'} color={t.primary} />
-              <BigStat value={mine.driveMs >= 60_000 ? fmtDuration(mine.driveMs) : '—'} label="behind the wheel" />
-            </Row>
+            <BigStats items={[
+              { value: km(mine.drivenKm), label: 'driven in total' },
+              { value: fmtCount(mine.driveDays), label: mine.driveDays === 1 ? 'day of driving' : 'days of driving', color: t.primary },
+              { value: mine.driveMs >= 60_000 ? fmtDuration(mine.driveMs) : '—', label: 'behind the wheel' },
+            ]} />
           ) : null}
           {mine?.since ? <T>{`Your first trip was ${fmtDate(mine.since, true)}. That’s ${daysWords(daysSince(mine.since))} of exploring so far.`}</T> : null}
-          <Row gap={12} style={{ alignItems: 'flex-start' }}>
-            <BigStat value={km(uniqueKm)} label="new road explored" color={t.primary} />
-            <BigStat value={String(mine?.uniqueRoads ?? 0)} label="different roads" />
-            <BigStat value={String(mine?.places ?? 0)} label="suburbs & towns" />
-          </Row>
-          <Row gap={12} style={{ alignItems: 'flex-start' }}>
-            <BigStat value={String(mine?.journeys ?? 0)} label="journeys" />
-            <BigStat value={km(mine?.unsealedKm ?? 0)} label="unsealed" />
-          </Row>
+          <BigStats items={[
+            { value: newRoadWords(uniqueKm * 1000), label: 'new road explored', color: t.primary },
+            { value: fmtCount(mine?.uniqueRoads ?? 0), label: 'different roads' },
+            { value: fmtCount(mine?.places ?? 0), label: 'suburbs & towns' },
+          ]} />
+          <BigStats items={[
+            { value: fmtCount(mine?.journeys ?? 0), label: 'journeys' },
+            { value: km(mine?.unsealedKm ?? 0), label: 'unsealed' },
+          ]} />
           <T variant="small">New road counts once, however often you drive it.</T>
         </Card>
 
         {onFoot ? (
           <Section title="On foot">
             <Card style={{ gap: 10 }}>
-              <Row gap={12} style={{ alignItems: 'flex-start' }}>
-                <BigStat value={String(onFoot.n)} label={onFoot.n === 1 ? 'walk' : 'walks'} color={WALK_COLOR} />
-                <BigStat value={km(onFoot.d / 1000)} label="walked" color={WALK_COLOR} />
-                <BigStat value={onFoot.steps != null ? onFoot.steps.toLocaleString(deviceLocale()) : '—'} label="steps counted" />
-              </Row>
+              <BigStats items={[
+                { value: fmtCount(onFoot.n), label: onFoot.n === 1 ? 'walk' : 'walks', color: WALK_COLOR },
+                { value: km(onFoot.d / 1000), label: 'walked', color: WALK_COLOR },
+                { value: onFoot.steps != null ? fmtCount(onFoot.steps) : '—', label: 'steps counted' },
+              ]} />
               <T variant="small">Walks are kept apart from driving: they don’t colour roads or count towards driving stamps. Steps only show when your phone counted them.</T>
             </Card>
           </Section>
@@ -196,7 +189,7 @@ export default function Stats() {
                   {PURPOSE_ORDER.map((k) => mix[k] > 0 ? <View key={k} style={{ flex: mix[k], backgroundColor: PURPOSES[k].color }} /> : null)}
                 </View>
                 <Row gap={8} style={{ justifyContent: 'space-between' }}>
-                  {PURPOSE_ORDER.map((k) => (
+                  {purposesShown((k) => mix[k] > 0).map((k) => (
                     <View key={k} style={{ flex: 1 }}>
                       <Row gap={6}><View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: PURPOSES[k].color }} /><T variant="small" style={{ fontWeight: '700' }}>{PURPOSES[k].label}</T></Row>
                       <T style={{ fontFamily: 'Barlow_700Bold', fontSize: 18 }}>{Math.round((mix[k] / mixTotal) * 100)}%</T>
@@ -206,7 +199,7 @@ export default function Stats() {
                 </Row>
                 <T variant="small">Untagged trips are counted by their suggested purpose. Tag trips in Journeys.</T>
               </>
-            ) : <T variant="small">Once you’ve recorded a few trips, you’ll see how much of your driving is adventure, everyday and work.</T>}
+            ) : <T variant="small">Once you’ve recorded a few trips, you’ll see how much of your driving is adventure and how much is everyday.</T>}
           </Card>
         </Section>
 
@@ -238,22 +231,16 @@ export default function Stats() {
       {family ? (
         <Section title="Family">
           <Card style={{ gap: 12 }}>
-            <Row style={{ justifyContent: 'space-between' }}>
-              <View>
-                <T variant="serifNum">{km(family.combined.uniqueKm)}</T>
-                <T variant="small">explored together · {family.combined.uniqueRoads} roads</T>
-              </View>
-              <View style={{ alignItems: 'flex-end' }}>
-                <T variant="serifNum">{family.combined.sharedRoads}</T>
-                <T variant="small">roads you share</T>
-              </View>
-            </Row>
+            <BigStats items={[
+              { value: newRoadWords(family.combined.uniqueKm * 1000), label: `explored together · ${fmtCount(family.combined.uniqueRoads)} roads` },
+              { value: fmtCount(family.combined.sharedRoads), label: 'roads you share' },
+            ]} />
             {family.people.sort((a, b) => b.uniqueKm - a.uniqueKm).map((p) => (
               <View key={p.userId} style={{ gap: 6 }}>
                 <Row>
                   <Avatar mine={p.userId === me.id} emoji={p.emoji} name={p.name} color={p.color} size={32} />
                   <T style={{ flex: 1, fontWeight: '600' }}>{p.name}</T>
-                  <T variant="small">{km(p.uniqueKm)} · {p.uniqueRoads} roads</T>
+                  <T variant="small">{newRoadWords(p.uniqueKm * 1000)} · {fmtCount(p.uniqueRoads)} roads</T>
                 </Row>
                 <Progress value={family.combined.uniqueKm ? p.uniqueKm / family.combined.uniqueKm : 0} color={p.color} />
               </View>
@@ -263,7 +250,7 @@ export default function Stats() {
       ) : null}
       </View>
     </ScrollView>
-    <StatusShield />
+    <StatusShield plain />
     <FooterShield />
     <PatchDetail a={open} snap={snap} unlockedAt={open ? unlockedAt[open.id] : undefined} onClose={() => setOpen(null)} />
     </View>
@@ -271,12 +258,13 @@ export default function Stats() {
 }
 
 function PatchDetail({ a, snap, unlockedAt, onClose }: { a: Achievement | null; snap: StatsSnapshot | null; unlockedAt?: number; onClose: () => void }) {
-  const t = useTheme();
+  const t = usePanelTheme();
   if (!a) return null;
   const ps = patchOf(a.id);
   const prog = snap ? a.progress(snap) : 0;
   return (
     <Modal visible transparent animationType="fade" onRequestClose={onClose} statusBarTranslucent>
+      <CloseWithPage onClose={onClose} />
       <Pressable accessible={false} onPress={onClose} style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.55)', alignItems: 'center', justifyContent: 'center', padding: 24 }}>
         <Pressable accessible={false} style={{ backgroundColor: t.card, borderRadius: 28, padding: 24, alignItems: 'center', gap: 10, width: '100%', maxWidth: 380 }}>
           <Stamp motif={ps.motif} palette={ps.palette} size={170} locked={!unlockedAt} progress={prog} seed={3} />
@@ -295,7 +283,7 @@ function PatchDetail({ a, snap, unlockedAt, onClose }: { a: Achievement | null; 
 
 /** Exploration percentage for a suburb, town, council, region or state. */
 function AreaCard() {
-  const t = useTheme();
+  const t = usePanelTheme();
   const me = useApp((s) => s.me);
   const members = useApp((s) => s.members);
   const viewMode = useApp((s) => s.viewMode);
@@ -378,7 +366,7 @@ function AreaCard() {
             return (await searchAreas([r.state, r.country].filter(Boolean).join(', '), { pressed: true }))[0] ?? null;
           })} />
         </Row>
-        <Input value={q} onChangeText={typed} placeholder="Search a suburb, town, region or state" accessibilityLabel="Search a suburb, town, region or state" autoCorrect={false} spellCheck={false} autoComplete="off" returnKeyType="search"
+        <Input value={q} onChangeText={typed} placeholder="Suburb, town or state" accessibilityLabel="Search a suburb, town, region or state" autoCorrect={false} spellCheck={false} autoComplete="off" returnKeyType="search"
           onSubmitEditing={() => findAreas(q)} />
         <SearchHelp note={asked?.note ?? null} offline={asked?.offline} spellings={asked?.spellings ?? []} onRetry={() => findAreas(q)} onSpelling={(x) => { setQ(x); findAreas(x); }} />
         {options.map((o) => (
@@ -413,7 +401,7 @@ function AreaCard() {
 }
 
 function AdventuresEntry() {
-  const t = useTheme();
+  const t = usePanelTheme();
   const list = useChallenges();
   const active = (list ?? []).filter((c) => !c.completed_at && !c.ended && !(c.ends_at && c.ends_at < Date.now()));
   const stamps = (list ?? []).filter((c) => c.completed_at).length;
@@ -439,7 +427,7 @@ function AdventuresEntry() {
  * passport, the boards and the map read as one story (want to go → went). Opens My Pins.
  */
 function PinsEntry() {
-  const t = useTheme();
+  const t = usePanelTheme();
   const s = usePins();
   if (!s.ready) return null;
   const visited = s.pins.filter((p) => p.visitedAt).length;

@@ -211,8 +211,10 @@ class Painter(private val plan: JSONObject, private val pictures: (String, Boole
       if (run != null && p != null) {
         val col = colour(run.getString("color")); val wide = if (run.getBoolean("foot")) 5.5f else 6.5f
         if (flies) dots(c, p, 3, going, col) else { ribbon(c, p, 3, going, 1f, wide * 0.55f, col, 0.45f); ribbon(c, p, 3, 0f, going, wide * 1.55f, edge, 1f); ribbon(c, p, 3, 0f, going, wide, col, 1f) }
+        if (run.has("feet")) steps(c, nums(run.getJSONArray("feet")), going)
       }
     }
+    if (run != null && run.has("lamps")) lamps(c, nums(run.getJSONArray("lamps")), going, run.optDouble("glow", 0.0).toFloat())
     // photos stand on the ground, the far ones first, and whoever is travelling is always in front
     val pins = x.getJSONArray("pins"); val order = (0 until pins.length()).map { i -> val q = pins.getJSONObject(i); put(q.f("x"), q.f("y")); Triple(q, i, floatArrayOf(ox, oy, od)) }.filter { it.third[2] > 0f }.sortedBy { it.third[1] }
     for ((q, i, o) in order) {
@@ -247,6 +249,40 @@ class Painter(private val plan: JSONObject, private val pictures: (String, Boole
     }
     set(plain, 9f)
     ringed(c, mapCredit, W - 10 - ink.measureText(mapCredit), 631f, plain, 9f, 1f)
+  }
+
+  /** Footprints along a walk, left and right, lying on the ground. */
+  private fun steps(c: Canvas, p: FloatArray, to: Float) {
+    for (i in 0 until p.size / 4) {
+      if (p[i * 4 + 2] > to) break
+      val a = (p[i * 4 + 3] * PI / 180).toFloat(); val side = if (i % 2 == 0) 1f else -1f
+      val x = p[i * 4] + cos(a) * side * 2.6f; val y = p[i * 4 + 1] + sin(a) * side * 2.6f
+      put(x, y); if (od == 0f || oy < sky + 14 || oy > H + 10) continue
+      val hx = ox; val hy = oy; val z = thick(od)
+      put(x + sin(a) * 5f, y - cos(a) * 5f); if (od == 0f) continue
+      val long = hypot(ox - hx, oy - hy)
+      c.save(); c.translate(hx, hy); c.rotate(Math.toDegrees(atan2((oy - hy).toDouble(), (ox - hx).toDouble())).toFloat())
+      fill.color = 0xF2FFFFFF.toInt()
+      c.drawOval(RectF(-0.9f * z, -0.9f * z, 0.9f * z, 0.9f * z), fill); c.drawOval(RectF(1.3f * z, -1.25f * z, 1.3f * z + long * 0.75f, 1.25f * z), fill)
+      c.restore()
+    }
+  }
+
+  /** The street lamps beside the way, the far ones first: each comes on as it is reached. They stand upright and lean over the road. */
+  private fun lamps(c: Canvas, p: FloatArray, to: Float, glow: Float) {
+    val art = plan.optJSONObject("lamps") ?: return
+    val order = (0 until p.size / 4).map { i -> put(p[i * 4], p[i * 4 + 1]); floatArrayOf(ox, oy, od, i.toFloat()) }.filter { it[2] > 0f && it[1] > sky + 10 && it[1] < H + 40 && it[0] > -30 && it[0] < W + 30 }.sortedBy { it[1] }
+    for ((x, y, d, at) in order) {
+      val i = at.toInt(); val near = min(1f, (y - sky - 10) / 26f); val on = if (glow <= 0f) 1f else soft((to - p[i * 4 + 2]) / glow)
+      val lean = if (sin((p[i * 4 + 3] * PI / 180).toFloat() - cb) >= 0f) "r" else "l"
+      val z = min(1.15f, max(0.45f, d)) * 0.62f; val box = RectF(x - 25f * z, y - 46f * z, x + 25f * z, y + 2f * z)
+      for ((state, clear) in listOf("off" to 1f - on, "lit" to on)) {
+        if (clear <= 0f) continue
+        val u = art.optString("$state-$lean"); val b = small.getOrPut(u) { pictures(u, false) } ?: continue
+        smooth.alpha = (255 * clear * near).toInt(); c.drawBitmap(b, null, box, smooth)
+      }
+    }
+    smooth.alpha = 255
   }
 
   /** Whoever is travelling: small, and turned a little at a time. Or only a light leading the line. */

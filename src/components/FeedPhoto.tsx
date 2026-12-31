@@ -4,7 +4,7 @@ import { View } from 'react-native';
 import { FeedPost } from '../core/communityPosts';
 import { GalleryPhoto, leadPhoto } from '../services/placeGallery';
 import { Place } from '../core/places';
-import { useTheme } from '../theme';
+import { usePanelTheme } from './nightPanels';
 import { postPlace } from './FeedPost';
 import { ART_CREDIT, DRAWN_CREDIT, PlaceArt } from './PlacePicture';
 
@@ -29,7 +29,7 @@ export function photosOf(p: Pick<FeedPost, 'id' | 'photo' | 'photoCredit' | 'pho
  * one that won't load: the place drawn from the map (PlacePicture), never a different picture and never a grey box.
  */
 export const FeedPhoto = memo(function FeedPhoto({ photo, place, name, width, height, still, onArt, onShape }: { photo: GalleryPhoto | null; place?: Place | null; name: string; width: number; height: number; still?: boolean; /** what is showing instead of a photo: its credit, or null for the photo itself. The drawing then has no words on it */ onArt?: (credit: string | null) => void; /** the real width over height, once it has loaded */ onShape?: (ratio: number) => void }) {
-  const t = useTheme();
+  const t = usePanelTheme();
   const key = photo?.key ?? '';
   const [state, setState] = useState<PhotoState>(start(key));
   useEffect(() => { setState(start(key)); }, [key]);

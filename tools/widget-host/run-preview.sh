@@ -612,6 +612,8 @@ for pal in Coastal Outback Sunset; do
   adb shell cmd uimode night yes; sleep 3; tab97 journeys Journeys; appshot "98-colours-$pal-journeys-dark" 2; adb shell cmd uimode night no; sleep 2
 done
 open_link "settings/look" 4; end_of_list; tap "^More colours" || true; end_of_list; seek_up "^Forest colours" && sleep 1 && appshot 98-colours-forest-again 1
+# a trip's postcard, made and sent for real: the finished picture itself is checked (99-postcard-check.txt)
+. "$DIR/postcard-check.sh"
 kill $GEO 2>/dev/null || true
 
 adb logcat -d > "$OUT/logcat-full.txt"

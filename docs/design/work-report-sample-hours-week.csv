@@ -1,0 +1,29 @@
+﻿"Hours, entered by the worker"
+Shift,Start date,Start time,Finish date,Finish time,Time zone,Start to finish (min),Unpaid breaks (min),Public holiday,Hours after breaks (min),Hours after breaks (hours),Entered or changed
+1,2027-02-15,09:00,2027-02-15,17:00,Adelaide time (UTC+10:30),480,30,No,450,7.50,2027-02-15
+2,2027-02-16,08:30,2027-02-16,12:00,Adelaide time (UTC+10:30),210,0,No,210,3.50,2027-02-16
+3,2027-02-16,16:00,2027-02-16,20:00,Adelaide time (UTC+10:30),240,0,No,240,4.00,2027-02-16
+4,2027-02-18,19:00,2027-02-19,01:00,Adelaide time (UTC+10:30),360,0,Yes,360,6.00,2027-02-19
+Shifts,4
+"Start to finish, all together",21 h 30 min
+Unpaid breaks,30 min
+Hours after breaks,21 h
+"Of those, on a public holiday",6 h
+
+
+Day by day
+Day,Hours entered,Unpaid breaks
+Mon 15 Feb,7 h 30 min,30 min
+Tue 16 Feb,7 h 30 min,None
+Thu 18 Feb,6 h,None
+
+Work hours
+Week of Monday 15 February 2027
+Max Example
+Times are Adelaide time (UTC+10:30).
+"Checked on the phone by the person who recorded it, 6:00 pm, Fri 19 Feb 2027 (Adelaide time)."
+
+What this is
+"Start, finish and breaks were entered by the worker. The phone didn’t measure them."
+"This is not payroll, tax or award advice, and it is not proof of hours worked."
+It covers only the hours listed here. A shift that runs past midnight counts on the day it started.

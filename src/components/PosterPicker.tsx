@@ -1,10 +1,10 @@
 import React from 'react';
 import { Pressable, View } from 'react-native';
 import { SHOW } from '../config/release';
-import { LOOKS, Look, MapChoice, lookFor, lookOf } from '../core/posterMap';
+import { LOOKS, Look, MapChoice, lookFor } from '../core/posterMap';
 import { savePrefs } from '../services/bootstrap';
 import { MAP_PREFS } from '../services/mapStyle';
-import { setPoster, useMapChoice } from '../services/posterMap';
+import { setPoster, useMapChoice, posterFor } from '../services/posterMap';
 import { useApp } from '../state/store';
 import { radius, useMapsDark, useTheme } from '../theme';
 import { Chip, Row, T } from './ui';
@@ -37,7 +37,7 @@ export function PosterPicker() {
   );
   return (
     <View style={{ gap: 10 }}>
-      {card('auto', 'Match my colours', 'Goes with the app’s colours, and turns dark when your phone does', lookOf(lookFor('auto', 'auto', colours, night) ?? 'gulf'))}
+      {card('auto', 'Match my colours', 'Goes with the app’s colours, and turns dark when your phone does', posterFor(lookFor('auto', 'auto', colours, night) ?? 'gulf', night).look)}
       {LOOKS.map((l) => card(l.id, l.name, l.blurb, l))}
       {card('plain', 'Everyday map', 'The plain map, by day or by night', null)}
       {now === 'plain' ? <DayNight /> : null}

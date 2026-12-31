@@ -1,6 +1,7 @@
+import { workSay } from './purpose';
 import { LonLat, haversine } from './geo';
 import { LifeJourney, LifeSummary, Period, countsInTotals, lifeSummary, periodRange } from './lifeMapped';
-import { fmtKm, fmtShort, unitsAreMiles } from './units';
+import { fmtCount, fmtKm, fmtShort, unitsAreMiles } from './units';
 
 /**
  * "Today": one day (or week, month, year) as a picture and a few plain lines. Only what was recorded
@@ -68,19 +69,19 @@ export function lifeLines(f: LifeFacts, period: Period, dur: (ms: number) => str
   if (!day && period !== 'all' && newM >= 50) out.push({ key: 'grew', big: howFar(newM), words: 'of new road on your map' });
   if (s.walks) {
     const m = s.walkKm * 1000;
-    out.push({ key: 'walk', big: m >= 10 ? howFar(m) : s.walks === 1 ? 'A walk' : `${s.walks} walks`, words: m >= 10 ? 'walked' : 'too small to measure', small: s.steps ? `${s.steps.toLocaleString()} steps` : undefined });
+    out.push({ key: 'walk', big: m >= 10 ? howFar(m) : s.walks === 1 ? 'A walk' : `${fmtCount(s.walks)} walks`, words: m >= 10 ? 'walked' : 'too small to measure', small: s.steps ? `${fmtCount(s.steps)} steps` : undefined });
   }
   if (s.drives) {
     const m = s.driveKm * 1000;
-    out.push({ key: 'drive', big: m >= 10 ? howFar(m) : s.drives === 1 ? 'A drive' : `${s.drives} drives`, words: m >= 10 ? 'on the road' : 'too small to measure', small: day && newM >= 50 ? `${howFar(newM)} of it new to you` : undefined });
+    out.push({ key: 'drive', big: m >= 10 ? howFar(m) : s.drives === 1 ? 'A drive' : `${fmtCount(s.drives)} drives`, words: m >= 10 ? 'on the road' : 'too small to measure', small: day && newM >= 50 ? `${howFar(newM)} of it new to you` : undefined });
   }
   if (f.outMs >= 60_000) out.push({ key: 'out', big: dur(f.outMs), words: 'out' });
   if (day && f.stops.length) {
     const names = f.stops.flatMap((x) => (x.name ? [x.name] : [])), n = f.stops.length;
     out.push({ key: 'stops', big: n === 1 ? '1 stop' : `${n} stops`, words: '', small: names.length ? list(names, 3) : undefined });
   }
-  if (!day && s.places.length) out.push({ key: 'places', big: s.places.length === 1 ? '1 place' : `${s.places.length} places`, words: '', small: list(s.places.map((p) => p.name), 3) });
-  if (f.photos) out.push({ key: 'photos', big: f.photos === 1 ? '1 photo' : `${f.photos} photos`, words: '' });
+  if (!day && s.places.length) out.push({ key: 'places', big: s.places.length === 1 ? '1 place' : `${fmtCount(s.places.length)} places`, words: '', small: list(s.places.map((p) => p.name), 3) });
+  if (f.photos) out.push({ key: 'photos', big: f.photos === 1 ? '1 photo' : `${fmtCount(f.photos)} photos`, words: '' });
   return out;
 }
 
@@ -101,7 +102,7 @@ export function lifeTitle(period: Period, offset: number, now = Date.now(), loc?
 /** Said when a stretch has no recording. It is about the phone, never about the person. */
 export function quietWords(period: Period, offset: number, any: boolean, workOnly: boolean): { title: string; text: string } {
   if (!any) return { title: 'Your map starts here', text: 'Record a walk or a drive and it’s drawn here. Round the backyard counts.' };
-  if (workOnly) return { title: 'Only work was recorded', text: 'Work is left out unless you ask for it.' };
+  if (workOnly) return workSay({ title: 'Only work was recorded', text: 'Work is left out unless you ask for it.' }, { title: 'Only private journeys', text: 'They’re left out unless you ask for them.' });
   const when = period === 'day' ? (offset === 0 ? 'yet today' : 'this day') : `${offset === 0 ? 'yet ' : ''}this ${period}`;
   return { title: `Nothing recorded ${when}`, text: 'The phone only knows what it records. The faint lines are your map up to here.' };
 }

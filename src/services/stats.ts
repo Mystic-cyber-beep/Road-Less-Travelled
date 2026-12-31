@@ -5,7 +5,7 @@ import { getDb, kvGet, kvSet } from '../data/db';
 import { sumDriveTime } from '../core/driveTime';
 import { daysOut } from '../core/lifeMapped';
 import { countOnce } from '../core/overlap';
-import { store, toast } from '../state/store';
+import { news, store } from '../state/store';
 import { Area } from './geocode';
 import { overpassRequest } from './roadData';
 import { overpassLengthQuery } from '../core/roads';
@@ -59,6 +59,20 @@ export interface PersonStats {
   places: number;
 }
 
+/**
+ * All of somebody's new road, in metres: the one figure Home, the widgets, Journeys and the Passport say. It is what is lit for them on
+ * the map, not their trips' own figures added up: when a trip is deleted, a road that another trip has too stays lit and stays theirs.
+ * The same rule as for one
+ * trip (core/newRoad.ts): what colouring credited beyond the drive itself is taken off, so it never comes to more than their trips. (Those are added up as they are, not
+ * counted once where two were recorded at the same time: each lit its own roads.) Family's trips never come to this phone: theirs is
+ * left as it is.
+ */
+export async function newRoadM(userId: string, lit?: number): Promise<number> {
+  const db = await getDb(), litM = lit ?? (await db.getFirstAsync<{ m: number }>('SELECT COALESCE(SUM(len), 0) AS m FROM explored WHERE user_id = ?', userId))!.m;
+  const j = await db.getFirstAsync<{ far: number; over: number }>("SELECT TOTAL(distance_m) AS far, TOTAL(MAX(0, new_m - distance_m)) AS over FROM journeys WHERE user_id = ? AND status <> 'recording' AND activity = 'drive'", userId);
+  return Math.round(j?.far ? Math.min(Math.max(0, litM - j.over), j.far) : litM);
+}
+
 export async function personStats(userId: string): Promise<PersonStats> {
   const db = await getDb();
   const rows = await exploredFor([userId]);
@@ -68,15 +82,17 @@ export async function personStats(userId: string): Promise<PersonStats> {
   const pl = await db.getFirstAsync<{ n: number }>('SELECT COUNT(*) AS n FROM place_visits WHERE user_id = ?', userId);
   const went = js.filter((j) => j.distance_m > 0);
   const first = await db.getFirstAsync<{ t: number | null }>("SELECT MIN(started_at) AS t FROM journeys WHERE user_id = ? AND status <> 'recording' AND distance_m > 0", userId);
-  return { driveDays: daysOut(went), driveMs: sumDriveTime(went).movingMs, since: first?.t ?? null, userId, uniqueKm: t.uniqueKm, uniqueRoads: t.uniqueRoads, unsealedKm: t.unsealedKm, drivenKm: countOnce(js, (r) => r.distance_m).total / 1000, journeys: js.length, places: pl?.n ?? 0 };
+  const drivenKm = countOnce(js, (r) => r.distance_m).total / 1000, uniqueKm = (await newRoadM(userId, t.uniqueKm * 1000)) / 1000;
+  return { driveDays: daysOut(went), driveMs: sumDriveTime(went).movingMs, since: first?.t ?? null, userId, uniqueKm, uniqueRoads: t.uniqueRoads, unsealedKm: t.unsealedKm, drivenKm, journeys: js.length, places: pl?.n ?? 0 };
 }
 
 /** Combined family exploration: a road counts once however many of you have driven it. */
 export async function familyStats(userIds: string[]) {
   const rows = await exploredFor(userIds);
   const byPiece = new Map<string, ExploredRow>();
-  const who = new Map<string, Set<string>>();
+  const who = new Map<string, Set<string>>(), lit = new Map<string, number>();
   for (const r of rows) {
+    lit.set(r.user_id, (lit.get(r.user_id) ?? 0) + r.len / 1000);
     byPiece.set(r.piece_id, r);
     let s = who.get(roadKey(rowToPiece(r)));
     if (!s) who.set(roadKey(rowToPiece(r)), (s = new Set()));
@@ -84,7 +100,10 @@ export async function familyStats(userIds: string[]) {
   }
   const t = totals([...byPiece.values()].map(rowToPiece));
   const sharedRoads = [...who.values()].filter((s) => s.size >= 2).length;
-  return { ...t, sharedRoads };
+  // what is taken off one person's own figure is taken off here too, and together is never less than any one of them
+  let off = 0, most = 0;
+  for (const [id, km] of lit) { const own = (await newRoadM(id, km * 1000)) / 1000; off += km - own; most = Math.max(most, own); }
+  return { ...t, uniqueKm: Math.max(most, t.uniqueKm - off), sharedRoads };
 }
 
 export async function snapshot(): Promise<StatsSnapshot> {
@@ -125,7 +144,7 @@ export async function checkAchievements(announce = true): Promise<Record<string,
   }
   if (fresh.length) {
     await kvSet(key, got);
-    if (announce) setTimeout(() => toast(`Achievement unlocked: ${fresh.join(', ')}`, 'trophy'), 3800);
+    if (announce) setTimeout(() => news(`Achievement unlocked: ${fresh.join(', ')}`, 'trophy'), 3800);
   }
   return got;
 }

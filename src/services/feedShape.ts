@@ -1,15 +1,16 @@
-import { aboutMinutes } from '../core/live';
+import type { LonLat } from '../core/geo';
+import { minutes } from '../core/bigFeed';
 import { fmtKm } from '../theme';
 import { GalleryPhoto, fileKey } from './placeGallery';
 
 /** "26 km away". Never a guess: nothing when the phone doesn't know where it is. */
 export const away = (m: number | null) => (m == null ? '' : m < 400 ? 'Right here' : `${fmtKm(m, m < 10_000 ? 1 : 0)} away`.replace(/ /g, '\u00a0'));
 /** How long it takes to get there, always said as a guess; a distance once driving there isn't an afternoon's idea. */
-export function goWords(m: number | null): string {
+export function goWords(m: number | null, /** where it is: some countries' roads are slower */ at?: LonLat, from?: LonLat | null): string {
   if (m == null) return '';
   if (m < 400) return 'right here';
   if (m > 600_000) return away(m);
-  const n = Math.max(5, Math.ceil(aboutMinutes(m) / 5) * 5);
+  const n = minutes(m, at, from)!;
   return (n < 60 ? `about ${n} min` : `about ${Math.floor(n / 60)} h${n % 60 ? ` ${n % 60}` : ''}`).replace(/ /g, '\u00a0');
 }
 

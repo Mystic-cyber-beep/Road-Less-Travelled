@@ -64,7 +64,7 @@ export interface DaysPlan {
 }
 
 const MAX_DAYS = 14;
-const asCandidate = (p: Pin): OutingCandidate => ({ ...pinAsPlace(p), exploredKmNear: 0 });
+const asCandidate = (p: Pin): OutingCandidate => ({ ...pinAsPlace(p), exploredKmNear: 0, ...(p.arrival ? { curated: { access: '', arrival: p.arrival } } : {}) });
 
 /** Pins that can be a stop: not the start, not a shared route or scenic drive, not the same place twice. */
 function usablePins(input: Pick<DaysInput, 'pins' | 'startPinId'>): { pool: Pin[]; omitted: Omitted[] } {
@@ -133,7 +133,7 @@ export function splitIntoDays(input: DaysInput): DaysPlan {
     for (const p of pool) {
       const solo = recompute(input.from, [stopFor(p, prefs, true)]);
       if (solo.totalMin <= budget) { rest.push(p); continue; }
-      const each = legEstimate(input.from, p.place.lonlat).min;
+      const each = legEstimate(input.from, p.arrival ?? p.place.lonlat).min;
       omitted.push({ pinId: p.id, name: pinLabel(p), reason: `About ${fmtDuration(each)} each way from ${input.startName}: more than a ${fmtBudget(budget)} day there and back. Plan it as a road trip, or a night nearer` });
     }
     const groups: Pin[][] = [];

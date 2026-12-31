@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react';
 import { SHOW } from '../config/release';
-import { LOOKS, Look, LookId, MapChoice, lookFor, lookOf, posterStyle, roadExpression } from '../core/posterMap';
+import { LOOKS, Look, RED_NIGHT, LookId, MapChoice, lookFor, lookOf, posterStyle, roadExpression } from '../core/posterMap';
 import { kvGet, kvSet } from '../data/db';
 import { useApp } from '../state/store';
 import { ROAD_COLORS, useMapsDark } from '../theme';
@@ -30,13 +30,14 @@ export function useMapChoice(): MapChoice {
 }
 
 export interface Poster { look: Look; mapStyle: string; ink: MapInk }
-const made = new Map<LookId, Poster>();
-export function posterFor(id: LookId): Poster {
-  let p = made.get(id);
+const made = new Map<Look, Poster>();
+/** `night`: Red Earth has a night of its own. */
+export function posterFor(id: LookId, night = false): Poster {
+  const l = night && id === 'red' ? RED_NIGHT : lookOf(id);
+  let p = made.get(l);
   if (!p) {
-    const l = lookOf(id);
-    p = { look: l, mapStyle: posterStyle(id), ink: { night: l.night, casing: l.edge, land: l.land, halo: l.halo, edge: l.night ? '#000000' : '#3B3326', label: l.text, quiet: l.text, road: roadExpression(l, ROAD_COLORS), toExplore: l.toExplore } };
-    made.set(id, p);
+    p = { look: l, mapStyle: posterStyle(id, l === RED_NIGHT), ink: { night: l.night, casing: l.edge, land: l.land, halo: l.halo, edge: l.night ? '#000000' : '#3B3326', label: l.text, quiet: l.text, road: roadExpression(l, ROAD_COLORS), toExplore: l.toExplore } };
+    made.set(l, p);
   }
   return p;
 }
@@ -44,5 +45,5 @@ export function posterFor(id: LookId): Poster {
 export function usePoster(): Poster | null {
   const picked = usePicked(), pref = useApp((s) => s.mapPref), colours = useApp((s) => s.palette), dark = useMapsDark();
   const id = SHOW.posterMaps ? lookFor(picked, pref, colours, dark) : null;
-  return id && posterFor(id);
+  return id && posterFor(id, dark && (picked ?? 'auto') === 'auto');
 }

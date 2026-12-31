@@ -35,7 +35,7 @@ export default function GemSubmit() {
   }, [id]);
 
   if (!d) return null;
-  const photos = d.photos.map((p) => p.local).filter(Boolean) as string[];
+  const photos = d.photos.map((p) => (p.held ? null : p.local)).filter(Boolean) as string[];
   const draft = { title, description: desc, category, lonlat: [d.lon, d.lat] as LonLat, consentAccess, consentPublic, consentPhotos, photos: pick.length };
   const problems = gemProblems(draft, { adult: true, spots });
   const nearPrivate = problems.some((p) => p.includes('can’t be shared'));
@@ -49,7 +49,7 @@ export default function GemSubmit() {
       {nearPrivate ? (
         <Card style={{ gap: 6, borderWidth: 1, borderColor: t.danger }}>
           <Row gap={8}><Ionicons name="home" size={18} color={t.danger} /><T style={{ fontWeight: '800', color: t.danger }}>This spot can’t be shared</T></Row>
-          <T variant="small">It’s close to somewhere you often start or finish trips (like home, work or school), or a work stop. That stays private, always.</T>
+          <T variant="small">It’s close to somewhere you often start or finish trips (like home or school), or a stop you keep private. That stays private, always.</T>
         </Card>
       ) : null}
       <Field label="Name" value={title} onChange={setTitle} max={60} />
@@ -88,7 +88,7 @@ export default function GemSubmit() {
       <Button title="Send for review" icon="send" disabled={nearPrivate} onPress={async () => {
         setTried(true);
         if (problems.length) return;
-        await submitGem(d.id, draft, pick);
+        try { await submitGem(d.id, draft, pick); } catch (e: any) { return Alert.alert('Not sent', e.message); }
         Alert.alert('Sent for review', 'A person checks every suggestion before anyone else can see it. In this test build the review happens on this phone (Hidden Gems › Review queue).',
           [{ text: 'OK', onPress: () => router.replace('/gems') }]);
       }} />

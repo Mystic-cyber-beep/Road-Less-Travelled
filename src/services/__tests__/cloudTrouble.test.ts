@@ -17,6 +17,8 @@ const PG = process.env.RLT_PG_HOST;
 const d = PG ? describe : describe.skip;
 const g = globalThis as any;
 const realFetch = g.fetch;
+const WHERE: Buffer = require('fs').readFileSync(require('path').join(__dirname, '../../../test/fixtures/photos/says-where.jpg')); // a made-up place
+const CLEAN = Buffer.from(require('../../core/photoMeta').withoutDetails(WHERE)).toString('base64');
 
 d('backup in trouble', () => {
   let fake: FakeSupabase;
@@ -94,10 +96,55 @@ d('backup in trouble', () => {
     expect((await here(`SELECT COUNT(*) n FROM explored WHERE piece_id LIKE 'work-%' AND synced = 2`)).n).toBe(700);
   });
 
+  test('no photo reaches the server with where it was taken, and photos already kept or backed up are not touched', async () => {
+    const FS = require('expo-file-system/legacy'), says = (b?: Buffer) => /GPS|12\.58|xmpmeta/.test(b!.toString('latin1')), HEIC = Buffer.from('ftypheic GPSLatitude 12.58');
+    const at = (n: string) => `${FS.documentDirectory}photos/${n}.jpg`, put = (n: string, b: Buffer) => FS.writeAsStringAsync(at(n), b.toString('base64'), { encoding: 'base64' });
+    const place = async (photos: unknown[], synced = 0) => { const id = uuid(); await db.runAsync(`INSERT INTO discoveries (id, user_id, title, category, lat, lon, visited_at, photos, shared, created_at, updated_at, synced) VALUES (?, ?, 'Creek', 'other', -34.9, 138.6, 1, ?, 1, 1, 1, ?)`, id, me, JSON.stringify(photos), synced); return id; };
+    const row = async (id: string) => JSON.parse((await here('SELECT photos FROM discoveries WHERE id = ?', id)).photos);
+    // new ones: one is cleaned as it goes, one stays
+    await put('n1', WHERE); await put('n2', HEIC);
+    const fresh = await place([{ local: at('n1') }, { local: at('n2') }]);
+    // copies an earlier version sent: here and there; one that can't be cleaned; and one only online
+    const sent = async (name: string, b: Buffer) => { const p = `${me}/old/${name}.jpg`; const { error } = await (await cloud.cloud())!.storage.from('photos').upload(p, b, { upsert: true }); expect(error).toBeNull(); return p; };
+    await put('o1', WHERE); await put('o2', HEIC);
+    const o1 = await sent('o1', WHERE), o2 = await sent('o2', HEIC), o3 = await sent('o3', WHERE), o4 = await sent('o4', HEIC);
+    const old = await place([{ local: at('o1'), remote: o1 }, { local: at('o2'), remote: o2 }, { remote: o3 }, { remote: o4 }], 1);
+    const was = await row(old);
+    await sync.fullSync(); await require('../photoMend').mendStored(); await sync.fullSync();
+    expect(problem()).toBeNull();
+    const [a, b] = await row(fresh);
+    expect(says(fake.file(a.remote))).toBe(false); expect(b.remote).toBeUndefined();
+    // the switch is off (config/release.ts, PHOTO_MEND): every stored photo and every copy is exactly as it was
+    expect(require('../../config/release').PHOTO_MEND).toBe('off');
+    for (const [p, is] of [[o1, WHERE], [o2, HEIC], [o3, WHERE], [o4, HEIC]] as const) expect(fake.file(p)).toEqual(is);
+    for (const [n, is] of [['n1', WHERE], ['n2', HEIC], ['o1', WHERE], ['o2', HEIC]] as const) expect(Buffer.from(await FS.readAsStringAsync(at(n), { encoding: 'base64' }), 'base64')).toEqual(is);
+    expect(await row(old)).toEqual(was); expect((await here("SELECT COUNT(*) n FROM pending_deletes WHERE kind = 'photo'")).n).toBe(0);
+    expect((await FS.getInfoAsync(`${FS.documentDirectory}photos-before/`)).exists).toBe(false);
+    // the one that couldn't go is said, never counted as backed up
+    const { allBackedUp, backupLine, backupWords } = require('../../core/backupWords'), sum = () => store.store.get().cloud.backup!;
+    expect(sum()).toMatchObject({ waiting: 0, stuck: 1 }); expect(allBackedUp(sum())).toBe(false);
+    expect(backupWords(sum()).notes[0]).toMatch(/^1 photo isn’t backed up\. .*safe on this phone.*again after each app update/); expect(backupWords(sum()).line).not.toMatch(/^All/); expect(backupLine('a@b.c', sum())).toContain('1 photo or video is only on this phone');
+    // not tried over and over; tried again with the next version, or when asked. This time the phone can draw it
+    const before = { n2: await FS.readAsStringAsync(at('n2'), { encoding: 'base64' }) };
+    const M = require('expo-image-manipulator').ImageManipulator, was2 = M.manipulate; let drew = 0;
+    M.manipulate = () => ({ renderAsync: async () => ({ width: 4, height: 3, saveAsync: async () => { drew++; const uri = `${FS.cacheDirectory}drawn-${drew}.jpg`; await FS.writeAsStringAsync(uri, WHERE.toString('base64'), { encoding: 'base64' }); return { uri }; } }) });
+    try {
+      await sync.fullSync(); expect(drew).toBe(0);
+      await require('../../data/db').kvSet(`photos:tried:${me}`, 'an older version'); await sync.fullSync();
+    } finally { M.manipulate = was2; }
+    expect(drew).toBe(1); const n2 = (await row(fresh))[1];
+    expect(says(fake.file(n2.remote))).toBe(false); expect(n2.held).toBeUndefined(); expect(await FS.readAsStringAsync(at('n2'), { encoding: 'base64' })).toBe(before.n2);
+    expect(sum()).toMatchObject({ waiting: 0, stuck: 0 }); expect(await row(old)).toEqual(was); expect(fake.file(o2)).toEqual(HEIC);
+    // a pin's own cover never goes to the backup, so it is said too
+    await require('../../data/db').kvSet('pins:covers', { p: { local: at('n1').replace('n1', 'cover') } }); await put('cover', WHERE); await sync.countBackup();
+    expect(sum().onlyHere).toBe(1); expect(allBackedUp(sum())).toBe(false); expect(backupWords(sum()).notes[0]).toMatch(/^1 photo or video on your pins.*only on this phone/);
+    await require('../../data/db').kvSet('pins:covers', {}); await sync.countBackup();
+  });
+
   test('a photo added while its place is being sent is kept, and sent next', async () => {
     const FS = require('expo-file-system/legacy');
     const [a, b] = ['a', 'b'].map((n) => `${FS.documentDirectory}photos/${n}.jpg`);
-    for (const f of [a, b]) await FS.writeAsStringAsync(f, 'AAAA', { encoding: 'base64' });
+    for (const f of [a, b]) await FS.writeAsStringAsync(f, CLEAN, { encoding: 'base64' });
     const id = uuid();
     await db.runAsync(`INSERT INTO discoveries (id, user_id, title, category, lat, lon, visited_at, photos, shared, created_at, updated_at, synced) VALUES (?, ?, 'Creek', 'other', -34.9, 138.6, 1, ?, 0, 1, 1, 0)`, id, me, JSON.stringify([{ local: a }]));
     during(/\/discoveries/, () => db.runAsync('UPDATE discoveries SET photos = ?, synced = 0 WHERE id = ?', JSON.stringify([{ local: a }, { local: b }]), id));

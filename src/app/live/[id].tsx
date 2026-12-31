@@ -17,12 +17,13 @@ import { openDirections } from '../../services/navigation';
 import { startJourney } from '../../services/tracking';
 import { mapState } from '../../state/mapState';
 import { store, toast, useApp } from '../../state/store';
-import { useTheme } from '../../theme';
+import { usePanelTheme } from '../../components/nightPanels';
+import { useWords } from '../../components/CloseWithPage';
 
 const NOTES = ['On the service road, not the highway', 'In the main car park', 'Pulled over, wide shoulder'];
 
 export default function LiveSessionScreen() {
-  const t = useTheme();
+  const t = usePanelTheme();
   const { id } = useLocalSearchParams<{ id: string }>();
   const now = useNow(5000);
   const locked = useDriverLocked();
@@ -37,6 +38,7 @@ export default function LiveSessionScreen() {
   const [next, setNext] = useState<{ lat: number; lon: number; name: string } | null>(null); // a chosen place, before its few words
   const [as, setAs] = useState<'driver' | 'passenger' | 'walk' | null>(null);
   const [note, setNote] = useState('');
+  useWords(!!next || (spot && note !== (s?.members.find((m) => m.me)?.access?.note ?? '')));
   const [busy, setBusy] = useState(false);
   if (locked) return <EyesOnRoad />;
   if (!s && live.readAt == null) return <View style={{ flex: 1, justifyContent: 'center', backgroundColor: t.bg }}><ActivityIndicator color={t.primary} /></View>;

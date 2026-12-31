@@ -1,5 +1,5 @@
 import { Purpose, PurposePrefs, applyPurposePrefs } from '../core/purpose';
-import { getDbBeside, kvSet } from '../data/db';
+import { getDb, getDbBeside, kvSet } from '../data/db';
 import { bumpData, store } from '../state/store';
 
 /**
@@ -23,6 +23,22 @@ export async function setJourneyNote(journeyId: string, note: string) {
   const db = await getDbBeside();
   await db.runAsync('UPDATE journeys SET note = ?, synced = 0 WHERE id = ?', note.trim() || null, journeyId);
   bumpData();
+}
+
+/**
+ * The switch for work came after the Work tag. Somebody who has marked even one trip Work has already said they use it, so
+ * it starts on for them, once: turned off by hand, it stays off.
+ */
+export async function settleWork(p: PurposePrefs): Promise<PurposePrefs> {
+  if (p.work !== undefined) return p;
+  // asked each time the app opens until they say, so it has its own short list: only Work trips are in it, and opening never reads them all
+  const db = await getDb();
+  await db.execAsync("CREATE INDEX IF NOT EXISTS journeys_work ON journeys(started_at) WHERE purpose = 'work'");
+  const one = await db.getFirstAsync("SELECT 1 FROM journeys WHERE purpose = 'work' AND started_at > 0 LIMIT 1");
+  if (!one) return p;
+  const next = { ...p, work: true };
+  await kvSet('purpose:prefs', next);
+  return next;
 }
 
 export async function savePurposePrefs(p: PurposePrefs) {

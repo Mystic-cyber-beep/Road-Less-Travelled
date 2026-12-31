@@ -36,8 +36,8 @@ export function useFour(): DimensionValue {
 }
 
 /** A choice you can see: the picture, its name, and a thick edge on the one that's yours. */
-export function PictureTile({ on, label, said, onPress, children, wide, picture = true }: { on: boolean; label: string; said?: string; onPress: () => void; children?: React.ReactNode; wide?: DimensionValue; picture?: boolean }) {
-  const c = usePoster();
+export function PictureTile({ on, label, said, onPress, children, wide, picture = true, colors }: { /** the page's own colours, where it isn't a poster */ colors?: { ink: string; soft: string; go: string }; on: boolean; label: string; said?: string; onPress: () => void; children?: React.ReactNode; wide?: DimensionValue; picture?: boolean }) {
+  const poster = usePoster(), c = colors ?? poster;
   return (
     <Pressable onPress={onPress} accessibilityRole="radio" accessibilityState={{ selected: on }} accessibilityLabel={said ?? label}
       style={({ pressed }) => [{ borderRadius: 18, borderWidth: 3, borderColor: on ? c.go : 'transparent', backgroundColor: c.soft, alignItems: 'center', justifyContent: 'center', minHeight: picture ? undefined : 60, paddingBottom: 8, paddingTop: picture ? 4 : 8, overflow: 'hidden', opacity: pressed ? 0.8 : 1 }, wide ? { width: wide, flexGrow: 1 } : { width: 104 }]}>

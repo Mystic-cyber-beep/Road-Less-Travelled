@@ -1,3 +1,4 @@
+import { PURPOSES } from '../../core/purpose';
 import { Ionicons } from '@expo/vector-icons';
 import { router, useLocalSearchParams, useNavigation } from 'expo-router';
 import React, { useEffect, useMemo, useState } from 'react';
@@ -18,6 +19,7 @@ import { canMakeFilm } from '../../services/tripFilm';
 import { canPlayVideos } from '../../services/videoPlayer';
 import { toast, useApp } from '../../state/store';
 import { deviceLocale, fmtDate, fmtDuration, fmtKm, radius, useTheme } from '../../theme';
+import { useWords } from '../../components/CloseWithPage';
 
 const legWhen = (l: StoryLeg) => (l.missing ? 'This journey was deleted from Journeys, so it can’t be played' : [l.status === 'planned' ? 'Planned' : '', l.start == null ? '' : `${clockAt(l.start, l.startTz)}${l.end != null ? ` to ${clockAt(l.end, l.endTz)}` : ''}`, l.meters ? fmtKm(l.meters) : '', ...(l.parts ?? []).map((p) => `${howWords(p.mode, p.role).toLowerCase()} from ${clockAt(p.start, l.startTz)} to ${clockAt(p.end, l.startTz)}`), l.source === 'manual' ? 'entered by hand' : l.source === 'restored' ? 'from a backup' : ''].filter(Boolean).join(' · '));
 
@@ -27,6 +29,7 @@ export default function Trip() {
   const { story, ready } = useStory(id);
   const t = useTheme(), nav = useNavigation(), recording = useApp((s) => !!s.recording);
   const [offer, setOffer] = useState<Candidate[] | null>(null), [picked, setPicked] = useState<string[]>([]), [placing, setPlacing] = useState<string | null>(null), [busy, setBusy] = useState(false);
+  useWords(!!offer && picked.length > 0);
   useEffect(() => { nav.setOptions({ title: story?.board.name ?? 'Trip' }); }, [nav, story?.board.name]);
   const tl = useMemo(() => (story ? buildTimeline(story.legs, story.stops) : null), [story]);
   const sum = useMemo(() => (story ? totals(story.legs) : null), [story]);
@@ -123,7 +126,7 @@ export default function Trip() {
               <Pressable key={j.id} onPress={() => setPicked((x) => (yes ? x.filter((y) => y !== j.id) : [...x, j.id]))} accessibilityRole="checkbox" accessibilityState={{ checked: yes }} accessibilityLabel={`${j.title ?? (j.activity === 'walk' ? 'Walk' : 'Drive')}, ${fmtDate(j.started_at, true)}`}
                 style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 58, padding: 10, borderRadius: radius.md, borderWidth: 1.5, borderColor: yes ? t.primary : t.border, backgroundColor: t.card }}>
                 <Ionicons name={yes ? 'checkbox' : 'square-outline'} size={26} color={yes ? t.primary : t.muted} />
-                <View style={{ flex: 1 }}><T style={{ fontWeight: '700' }}>{j.title ?? (j.activity === 'walk' ? 'Walk' : 'Drive')}</T><T variant="small">{`${fmtDate(j.started_at, true)} · ${fmtKm(j.distance_m)}${j.purpose === 'work' ? ' · Work' : ''}`}</T></View>
+                <View style={{ flex: 1 }}><T style={{ fontWeight: '700' }}>{j.title ?? (j.activity === 'walk' ? 'Walk' : 'Drive')}</T><T variant="small">{`${fmtDate(j.started_at, true)} · ${fmtKm(j.distance_m)}${j.purpose === 'work' ? ` · ${PURPOSES.work.label}` : ''}`}</T></View>
               </Pressable>
             );
           })}

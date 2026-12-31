@@ -46,3 +46,6 @@ Last updated 30 December 2026.
 ## 8. For the release that adds community or live sharing
 - Community: `docs/store/COMMUNITY_POLICY.md`. Live sharing: `docs/LIVE_TWO_PHONE_TEST.md`.
 - Both change the listing, ratings, data safety, privacy policy and terms.
+- ⬜ Before launch, the terms and the privacy page must cover sharing a member's postcard on our own social pages: what is shown, that it is a separate
+  yes for each postcard, adults only, how to take it back, and that copies other people made can't be pulled back. The words people agree to are in
+  `src/core/socialShare.ts` (change them, change their version). Server side prepared, not applied: `supabase/migrations/20261231_social_share.sql`.

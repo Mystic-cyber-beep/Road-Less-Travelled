@@ -97,7 +97,7 @@ d('deletions waiting for the backup', () => {
 
   test('a trip deleted and put back from a file keeps its photos in the backup; one removed from it goes', async () => {
     const F = require('expo-file-system/legacy'), p = await phone(); await p.cloud.signUp(mail('f1'), pass); const uid = p.store.get().me.id, t = await drive(p, roads('f'));
-    await F.makeDirectoryAsync(`${F.documentDirectory}photos/`, { intermediates: true }); const at = ['f1.jpg', 'f2.jpg'].map((x) => `${F.documentDirectory}photos/${x}`); for (const x of at) await F.writeAsStringAsync(x, 'AAAA', { encoding: 'base64' });
+    await F.makeDirectoryAsync(`${F.documentDirectory}photos/`, { intermediates: true }); const at = ['f1.jpg', 'f2.jpg'].map((x) => `${F.documentDirectory}photos/${x}`); for (const x of at) await F.writeAsStringAsync(x, require('fs').readFileSync(require('path').join(__dirname, '../../../test/fixtures/photos/says-where.jpg')).toString('base64'), { encoding: 'base64' }); // a real picture: anything else isn't sent (services/photoSafety.ts)
     await run(p, 'UPDATE journeys SET photos = ? WHERE id = ?', JSON.stringify(at.map((local) => ({ local }))), t); await p.sync.fullSync();
     const there = () => server('select count(*) n from storage.objects where name like $1', `${uid}/%`); expect(await there()).toBe(2);
     const file = JSON.stringify((await p.exp.exportData()).data);
@@ -105,6 +105,19 @@ d('deletions waiting for the backup', () => {
     await p.sync.fullSync(); expect([await there(), await kept('f', uid), await server('select count(*) n from public.journeys where id = $1', t)]).toEqual([2, 3, 1]);
     await p.photos.removeTripPhoto(t, (await p.photos.tripPhotos(t))[0]); await p.sync.fullSync(); expect(await there()).toBe(1);
     await p.trips.deleteJourney(t); await p.sync.fullSync(); expect([await there(), await waiting(p)]).toEqual([0, 0]);
+  });
+
+  test('a trip’s photos go to the backup at an ordinary sync, without where they were taken; a file that isn’t a picture stays here, and that is said', async () => {
+    const fs = require('fs'), { withoutDetails } = require('../../core/photoMeta') as typeof import('../../core/photoMeta'), F = require('expo-file-system/legacy'), p = await phone(); await p.cloud.signUp(mail('p1'), pass);
+    const camera: Buffer = fs.readFileSync(require('path').join(__dirname, '../../../test/fixtures/photos/says-where.jpg')), own = Buffer.from(withoutDetails(camera)!), uid = p.store.get().me.id, t = await drive(p, roads('p'));
+    const put = async (name: string, b: Buffer) => { const at = `${F.documentDirectory}photos/${name}`; await F.writeAsStringAsync(at, b.toString('base64'), { encoding: 'base64' }); return at; };
+    // straight from a camera; as the app keeps them; and three empty bytes
+    const at = [await put('p-camera.jpg', camera), await put('p-own.jpg', own), await put('p-broken.jpg', Buffer.alloc(3))];
+    await run(p, 'UPDATE journeys SET photos = ? WHERE id = ?', JSON.stringify(at.map((local) => ({ local }))), t); await p.sync.fullSync();
+    expect((await fake.pool.query('select name from storage.objects where name like $1 order by name', [`${uid}/%`])).rows.map((r: any) => r.name)).toEqual(['p-camera.jpg', 'p-own.jpg'].map((x) => `${uid}/trip-${t}/${x}`));
+    for (const x of ['p-camera.jpg', 'p-own.jpg']) expect(Buffer.from(await (await realFetch((await p.sync.photoUrl(`${uid}/trip-${t}/${x}`))!)).arrayBuffer()).equals(own)).toBe(true);
+    expect(p.store.get().cloud.backup).toMatchObject({ photos: 3, stuck: 1, waiting: 0 }); expect(await p.photos.tripPhotos(t)).toHaveLength(3); // nothing is lost here
+    expect(fs.readFileSync(at[0].replace('file://', '')).equals(camera)).toBe(true);
   });
 
   test('a place deleted with no reception doesn’t come back at the next sign-in, half of it gone', async () => {

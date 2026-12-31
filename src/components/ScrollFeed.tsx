@@ -21,14 +21,15 @@ import { useTabClearance } from './tabBar';
 import { BigTitle, Button, IconName, Row, T } from './ui';
 
 // ——— the bar along the top: plain paper, like the rest ———
-export function TopBar({ title, onTitle, children }: { title: string; onTitle?: () => void; children?: ReactNode }) {
+export function TopBar({ title, sub, onTitle, children }: { title: string; /** a few small words under it */ sub?: string; onTitle?: () => void; children?: ReactNode }) {
   const t = useTheme();
   const insets = useSafeAreaInsets();
   useThemeStatusBar();
   return (
     <View style={{ backgroundColor: t.bg, paddingTop: insets.top + 2, paddingLeft: 16, paddingRight: 4, minHeight: insets.top + 56, flexDirection: 'row', alignItems: 'center' }}>
-      <Pressable onPress={onTitle} disabled={!onTitle} accessibilityRole="header" accessibilityLabel={title} accessibilityHint={onTitle ? 'Goes back to the top' : undefined} style={{ flex: 1, minHeight: 50, justifyContent: 'center' }}>
-        <T variant="display" cap={1.25} style={{ paddingTop: 4 }}>{title}</T>
+      <Pressable onPress={onTitle} disabled={!onTitle} accessibilityRole="header" accessibilityLabel={sub ? `${title}, ${sub}` : title} accessibilityHint={onTitle ? 'Goes back to the top' : undefined} style={{ flex: 1, minHeight: 50, justifyContent: 'center' }}>
+        <T variant={title.length > 13 && children ? 'displaySm' : 'display'} cap={1.25} style={{ paddingTop: 4 }}>{title}</T>
+        {sub ? <T cap={1.4} color={t.muted} style={{ fontSize: 14, lineHeight: 18, marginTop: -2 }}>{sub}</T> : null}
       </Pressable>
       {children}
     </View>
@@ -130,7 +131,7 @@ export function SavedNote({ saved, still, onChange, onDone }: { saved: Saved; st
 
 function MemoryCard({ memory, w }: { memory: { trip: MemJourney; label: string }; w: number }) {
   const t = useTheme(), { trip } = memory;
-  const segs = useMemo(() => { try { const l = trip.route ? decodePolyline(trip.route) : []; return l.length > 1 ? [l] : []; } catch { return []; } }, [trip.route]);
+  const segs = useMemo(() => { try { return (JSON.parse(trip.route ?? '[]') as string[]).map((e) => decodePolyline(e)).filter((l) => l.length > 1); } catch { return []; } }, [trip.route]);
   return (
     <Pressable onPress={() => router.push(`/journey/${trip.id}`)} accessibilityRole="button" accessibilityLabel={`${memory.label}: ${trip.title ?? 'your trip'}. Only you can see this`} style={({ pressed }) => [{ marginHorizontal: 8, marginBottom: 20, borderRadius: 22, backgroundColor: t.cardAlt, padding: 14, flexDirection: 'row', alignItems: 'center', gap: 14 }, pressed && { opacity: 0.85 }]}>
       <RouteThumb segs={segs} size={Math.min(104, w * 0.27)} color={t.cta} />

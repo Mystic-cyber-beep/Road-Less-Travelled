@@ -7,6 +7,7 @@ import { Place, PlaceKind } from '../core/places';
 import { kvGet, kvSet, uuid } from '../data/db';
 import { bumpData, useApp } from '../state/store';
 import { keepPhoto } from './discoveries';
+import { PhotoSaysWhere, copyToShare } from './photoSafety';
 
 /**
  * Photos for places already on the map, in TEST MODE: choosing, checking, review, showing,
@@ -31,9 +32,12 @@ export const lastCreditName = () => kvGet<string>('contrib:name', '');
 export async function submitPhotos(place: Place, uris: string[], d: Pick<ContributionDraft, 'caption' | 'creditName'>): Promise<Contribution[]> {
   const now = Date.now();
   const made: Contribution[] = [];
-  for (const u of uris) {
-    const kept = await keepPhoto(u); // re-encoded copy: no location or camera details inside
+  const copies: string[] = [];
+  for (const u of uris) copies.push((await copyToShare(u)).uri); // no location or camera details inside, or none of them is taken
+  for (const u of copies) {
+    const kept = await keepPhoto(u);
     if (!kept.local) continue;
+    if (kept.held) { await FileSystem.deleteAsync(kept.local, { idempotent: true }); throw new PhotoSaysWhere(); }
     made.push({ id: uuid(), placeId: place.id, placeName: place.name ?? 'Unnamed place', kind: place.kind, lonlat: place.lonlat, local: kept.local,
       caption: d.caption.trim(), creditName: d.creditName.trim(), status: 'pending', submittedAt: now, reports: [] });
   }

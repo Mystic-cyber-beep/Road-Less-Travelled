@@ -50,3 +50,15 @@ Leave out, as in 1.0.157, what isn't proven: `leave_out` "films come", direction
 | **Replay**: a long drive at the starting speed and at 50x; add a photo at a long stop | ⏳ 30x was too slow |
 | **Colours**: phone in dark mode, the app still looks like itself. They had the pink Golden Hour colours: the new look is offered once and can be turned down | ❌ on 1.0.157 |
 | The waiting notice stays away once swiped, overnight too | ⏳ |
+
+## After that: the new look (Kara said yes on 31 Dec, after the Samsung fix)
+
+Joined into this branch at team/newlook 766ccf9 (2,770 tests passed, 0 failed, on de3e7bc; then one widget label). The Samsung fix is still built from 742c3ef.
+| Must pass | State | What it proves |
+|---|---|---|
+| `[new look]` on both practice phones: trips, Finish and Save, the unlit road, lamps, the replay and its video | ⏳ | The new pages and recording together, and Finish on an iPhone |
+| The whole Android walkthrough, picture tour and widget pictures on it | ⏳ | Nothing else broke |
+| Start from the widget with the app fully closed | ⏳ no test covers it | The page it opens may not be ready to clear the press |
+| A saved pin is there after closing the app, and opens the same place | ⏳ being written | Kara's old trouble with pins |
+| Replay | ⏳ | **Replay, new look**: “Watch it again” starts by itself (with less movement asked for, it waits for Play). At 50x small places beside the road are still named and the rest are not; lamps come on behind the car. In dark mode the panel under the map is dark |
+| **Work report** (test builds only): make a day and a month report, share it, and open the real PDF from the share sheet, on both practice phones | ⏳ | The PDF opens in another app, every page is there, and nothing marked private is in it |
