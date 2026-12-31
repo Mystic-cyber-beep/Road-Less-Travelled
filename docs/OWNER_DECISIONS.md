@@ -36,7 +36,7 @@ Google first, iPhone later is the shorter road.
 
 | # | What | Minutes | Cost | Why |
 |---|---|---|---|---|
-| 14 | **Road-data server.** The one used first allows commercial apps but can be slow | 10 | Free, or about €40 a month | Must be settled before charging |
+| 14 | **Road-data server.** The shops' version uses one public server. It allows commercial apps, but can be slow and has no spare | 10 | Free, or about €40 a month | Must be settled before charging |
 | 15 | **Server backups** (Supabase Pro) | 10 | About US$25 a month | Proper backups, and the server never pauses |
 | 16 | **Email sender,** so "Forgot password" works | 20 | Free tier; may need a domain | People can get back in |
 | 17 | **Name check** at IP Australia, and a web address | 20 | Check free; address about A$25 a year | Avoids renaming later |

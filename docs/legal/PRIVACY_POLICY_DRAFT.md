@@ -34,7 +34,7 @@
 | **Photos you add** (resized before backup; we don't read a photo's location data) | When you attach them | Your memories | Your phone; private storage on our server if you're signed in |
 | **Account**: email address, display name, map colour, emoji | When you sign up | Signing in, backup and restore, identifying you to your groups | Our server |
 | **Group membership** and what you've chosen to share | When you join a group | Family sharing | Our server |
-| **Steps** on a walk | Only if you turn on step counting | Showing the steps for that walk | Your phone |
+| **Steps** on a walk | Only if you turn on step counting | Showing the steps for that walk | Your phone; your backup once our server can keep them |
 | **Subscription status** (nothing is on sale yet) | If you subscribe, once Wanderer is on sale | Turning on Wanderer | Apple or Google, and RevenueCat, which checks purchases for us. RevenueCat gets a random account number and the purchase, never your name, email or location |
 
 The app doesn't send us crash reports or usage statistics. Google and Apple may give us anonymous crash
@@ -73,7 +73,7 @@ with the public map services, and they have their own privacy rules.
 | Service | What it receives | Purpose |
 |---|---|---|
 | OpenFreeMap (map pictures) | The map area you're viewing | Drawing the map |
-| Overpass road-data servers (overpass.private.coffee, overpass-api.de) | The roughly 5 km squares you drive through or look at | Road data for colouring your drives, and places nearby |
+| Overpass road-data server (overpass.private.coffee; test versions of the app also use overpass-api.de) | The roughly 5 km squares you drive through or look at | Road data for colouring your drives, and places nearby |
 | Nominatim (OpenStreetMap) | Up to about 12 points along each finished trip, **including where it starts and ends**; the spot where you save a place; and areas you look up. In newer versions the trip points are rounded to about 1 km | Town and street names |
 | Photon (komoot) | The words you search for, and a position to put nearby results first | Place search |
 | Supabase (our backup server, in {{SERVER_REGION}}) | Your account and backed-up data, encrypted in transit | Backup, restore, groups |
@@ -84,8 +84,9 @@ with the public map services, and they have their own privacy rules.
 ## Sharing with family
 
 - Groups are private and invitation-only.
-- When you join a group, **"Share my exploration" is on** unless you turn it off in Profile. While it's on, members see
-  the roads you've explored and the places marked as shared, with their notes and photos.
+- When you join or start a group, **the app asks whether to share** what you've explored, and shares nothing unless you
+  say yes. If you do, members see the roads you've explored and the places marked as shared, with their notes and photos.
+  Older versions of the app started with this on: check "Share my exploration" in Profile.
 - A new place is marked as shared unless you turn that off as you save it.
 - Turn "Share my exploration" off and members see only your name, colour and picture.
 - Roads you've driven only on Work trips are kept private unless you change that.

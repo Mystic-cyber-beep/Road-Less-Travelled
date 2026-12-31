@@ -16,6 +16,5 @@ Made-up trips in the store version, taken on simulated phones by `tools/live-tes
 
 - **Sizes:** Google 1080×1920; Apple 1320×2868; Google banner 1024×500.
 - **State:** both sets are drafted. Home (1) and Discover (4) have changed since, so retake them. Then Kara says yes.
-- **Change before the first release:** picture 5 says "Part of the Wanderer membership". The first release sells nothing
-  and the planner is open to everyone, so remove that line from `shots.json` until Wanderer is on sale.
+- **Make picture 5 again:** its small line about a membership is gone from `shots.json`, as the first release sells nothing.
 - **Rules:** no real names, homes or trips; only photos with commercial licences, credited in the app.

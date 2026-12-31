@@ -1,7 +1,7 @@
 import 'react-native-url-polyfill/auto';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createClient, SupabaseClient } from '@supabase/supabase-js';
-import { AppState as RNAppState } from 'react-native';
+import { Alert, AppState as RNAppState } from 'react-native';
 import { getDb, kvGet, kvSet, inTransaction } from '../data/db';
 import { bringBack, removeFamilyRoads, setAside } from '../data/otherAccounts';
 import { adoptWaiting } from '../data/waitingDeletes';
@@ -208,7 +208,7 @@ export async function joinPendingInvite(): Promise<string | null> {
     return null;
   }
   try {
-    await joinFamily(code);
+    await joinFamily(code, await askToShare());
     await clearPendingInvite();
     const name = store.get().cloud.familyName;
     toast(`You’ve joined ${name ?? 'the family'}`, 'people');
@@ -280,9 +280,24 @@ export async function loadFamily() {
   setCloud({ familyId: fam?.id ?? null, familyName: fam?.name ?? null, inviteCode: fam?.invite_code ?? null, isFamilyOwner: mine.role === 'owner' });
 }
 
-export async function createFamily(name: string) {
+/** Asked each time somebody joins or starts a group. Only a yes shares anything. */
+export const askToShare = () => new Promise<boolean>((done) => Alert.alert('Share your roads with the group?',
+  'If you do, everyone in it can see the roads you’ve explored, and the places you’ve saved with their notes and photos, except ones you’ve set not to share.\n\nThey never see where you are now, or your list of trips. You can change this at any time in Profile, Family and sharing.',
+  [{ text: 'Keep them private', onPress: () => done(false) }, { text: 'Share my roads', onPress: () => done(true) }], { cancelable: false, onDismiss: () => done(false) }));
+
+/** The answer reaches the server before the group does. If it can't be sent, nobody joins. */
+async function answerSharing(share: boolean) {
+  const me: Me = { ...store.get().me, shareHistory: share };
+  if (me.id !== (await currentUserId())) throw new Error('You’re still being signed in. Try again in a moment.');
+  store.set({ me });
+  await kvSet('me', me);
+  await pushProfile();
+}
+
+export async function createFamily(name: string, share: boolean) {
   const sb = await cloud();
   if (!sb) throw new Error('Sign in first');
+  await answerSharing(share);
   const { error } = await sb.rpc('create_family', { family_name: name });
   if (error) {
     // pressed again after it was made and the answer was lost: it is there
@@ -291,9 +306,10 @@ export async function createFamily(name: string) {
   } else await loadFamily().catch(() => (require('./sync') as typeof import('./sync')).requestBackup()); // made: a sync fetches it, and keeps trying
 }
 
-export async function joinFamily(code: string) {
+export async function joinFamily(code: string, share: boolean) {
   const sb = await cloud();
   if (!sb) throw new Error('Sign in first');
+  await answerSharing(share);
   const { error } = await sb.rpc('join_family', { code });
   if (error) throw error;
   await clearPendingInvite();

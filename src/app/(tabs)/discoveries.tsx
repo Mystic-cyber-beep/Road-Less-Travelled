@@ -1,4 +1,5 @@
 import { SHOW } from '../../config/release';
+import { forSale } from '../../services/wanderer';
 import { Ionicons } from '@expo/vector-icons';
 import { closedHere, recommendOnly, verdictFor } from '../../services/recommend';
 import { useReports } from '../../services/placeReports';
@@ -219,7 +220,7 @@ export default function Discoveries() {
           <BigRow icon="flag-outline" title="Want to go" sub={wish.length ? `${wish.length} on your list` : 'Nothing on your list yet'} onPress={() => list('wish')} />
           <BigRow icon="diamond-outline" title="Been there" sub={been.length ? `${been.length} kept` : 'The places you find and keep'} onPress={() => list('been')} />
           {family.length ? <BigRow icon="people-outline" title="Family" sub="Places they’ve shared with you" onPress={() => list('family')} /> : null}
-          <BigRow testID="discover-wanderer" icon="compass-outline" title="Wanderer" sub="Plan whole days, see more of your map" onPress={() => { setMore(false); router.push('/wanderer'); }} />
+          {forSale() ? <BigRow testID="discover-wanderer" icon="compass-outline" title="Wanderer" sub="Plan whole days, see more of your map" onPress={() => { setMore(false); router.push('/wanderer'); }} /> : null}
           {SHOW.community ? <BigRow icon="images-outline" title="Inspiration" sub="Made-up posts, to try it out" onPress={() => list('community')} /> : null}
           {SHOW.community ? <BigRow icon="sparkles-outline" title="Hidden gems" sub="Suggest one, or check what others found (test)" onPress={() => { setMore(false); router.push('/gems'); }} /> : null}
         </ScrollView>

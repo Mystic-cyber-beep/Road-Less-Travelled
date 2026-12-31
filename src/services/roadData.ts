@@ -28,10 +28,10 @@ import { getSquares, squaresDate, squaresOn } from './roadSquares';
  * the basemap's vector tiles. This data is only needed for the things vector tiles can't do:
  * matching GPS to exact road pieces, legal-access rules, Surprise Me and routing.)
  */
-// The version for the stores asks the server that allows commercial apps first; overpass-api.de's rules don't
-// allow them, so it is only the spare there and must be gone before anything is sold (docs/OWNER_DECISIONS.md).
+// overpass-api.de's rules don't allow commercial apps, so the version for the stores never asks it: it has one
+// server and no spare until there is one of our own (docs/OWNER_DECISIONS.md, docs/ROAD_DATA_OPTIONS.md).
 const DE = 'https://overpass-api.de/api/interpreter', COFFEE = 'https://overpass.private.coffee/api/interpreter';
-export const OVERPASS_ENDPOINTS = STORE ? [COFFEE, DE] : [DE, COFFEE];
+export const OVERPASS_ENDPOINTS = STORE ? [COFFEE] : [DE, COFFEE];
 
 /** Walkthrough builds only: a made-up road server on the computer the phone is plugged into, which can be slow, answer with far too much, or not at all. */
 const PRACTICE = 'http://localhost:8788/roads';
@@ -113,7 +113,7 @@ async function overpass(query: string, timeoutMs = 50_000, totalMs = Infinity, m
       note(ctrl.signal.aborted ? 'no answer' : e instanceof RoadsBusy ? e.message : 'not reached');
       endpointIdx++; // next attempt goes to another server
       if (until - Date.now() < 5000) break;
-      if (attempt < attempts - 1 && (more?.() ?? true)) await sleep(Math.min(3000, 400 * (attempt + 1)));
+      if (attempt < attempts - 1 && (more?.() ?? true)) await sleep(STORE ? 3000 : Math.min(3000, 400 * (attempt + 1))); // with one server, the next try is the same one
     } finally {
       clearTimeout(timer);
     }

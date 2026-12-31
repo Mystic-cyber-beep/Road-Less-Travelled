@@ -86,11 +86,11 @@ for (const migrated of [false, true]) {
       await kara.cloud.signUp(`kara-${tag}@example.com`, 'correct-horse-1');
       karaId = kara.store.store.get().me.id;
       expect(kara.store.store.get().cloud.error ?? null).toBeNull();
-      await kara.cloud.createFamily('Family');
+      await kara.cloud.createFamily('Family', true);
 
       sav = await newPhone(fake, 'Savannah', '#3A86FF');
       await sav.cloud.signUp(`sav-${tag}@example.com`, 'another-pass-1');
-      await sav.cloud.joinFamily(kara.store.store.get().cloud.inviteCode!);
+      await sav.cloud.joinFamily(kara.store.store.get().cloud.inviteCode!, true);
       // Savannah sees the everyday roads, including the one also driven for work, but no work-only road
       const seen = (await (await sav.db.getDb()).getAllAsync<{ piece_id: string }>('SELECT piece_id FROM explored WHERE user_id = ? ORDER BY piece_id', karaId)).map((r) => r.piece_id);
       expect(seen).toEqual([`${tag}home-1`, `${tag}home-2`, `${tag}shared`]);

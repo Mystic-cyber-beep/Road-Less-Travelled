@@ -54,5 +54,5 @@ appId: app.roadlesstravelled
 - runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled:///profile', SHOT: 18-profile } }
 # nothing is on sale, so nothing is locked and nothing can be bought
 - runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled:///wanderer', SHOT: 18-wanderer } }
-- assertVisible: 'Included for now'
+- assertNotVisible: 'What Wanderer adds'
 - assertNotVisible: 'Restore purchases'

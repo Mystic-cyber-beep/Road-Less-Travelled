@@ -22,7 +22,7 @@
 <div class="card"><p><b>Photos you add</b> (resized before backup; we don't read a photo's location data)</p><p><small>When</small><br>When you attach them</p><p><small>Why</small><br>Your memories</p><p><small>Where it's kept</small><br>Your phone; private storage on our server if you're signed in</p></div>
 <div class="card"><p><b>Account</b>: email address, display name, map colour, emoji</p><p><small>When</small><br>When you sign up</p><p><small>Why</small><br>Signing in, backup and restore, identifying you to your groups</p><p><small>Where it's kept</small><br>Our server</p></div>
 <div class="card"><p><b>Group membership</b> and what you've chosen to share</p><p><small>When</small><br>When you join a group</p><p><small>Why</small><br>Family sharing</p><p><small>Where it's kept</small><br>Our server</p></div>
-<div class="card"><p><b>Steps</b> on a walk</p><p><small>When</small><br>Only if you turn on step counting</p><p><small>Why</small><br>Showing the steps for that walk</p><p><small>Where it's kept</small><br>Your phone</p></div>
+<div class="card"><p><b>Steps</b> on a walk</p><p><small>When</small><br>Only if you turn on step counting</p><p><small>Why</small><br>Showing the steps for that walk</p><p><small>Where it's kept</small><br>Your phone; your backup once our server can keep them</p></div>
 <div class="card"><p><b>Subscription status</b> (nothing is on sale yet)</p><p><small>When</small><br>If you subscribe, once Wanderer is on sale</p><p><small>Why</small><br>Turning on Wanderer</p><p><small>Where it's kept</small><br>Apple or Google, and RevenueCat, which checks purchases for us. RevenueCat gets a random account number and the purchase, never your name, email or location</p></div>
 <p>The app doesn't send us crash reports or usage statistics. Google and Apple may give us anonymous crash
 figures if you've allowed that in your phone's own settings.</p>
@@ -47,7 +47,7 @@ It is also read during an automatic drive, so the app can tell that you parked a
 account.</b> Some do receive locations, and your internet (IP) address goes with every request. We don't have contracts
 with the public map services, and they have their own privacy rules.</p>
 <div class="card"><p>OpenFreeMap (map pictures)</p><p><small>What it receives</small><br>The map area you're viewing</p><p><small>Purpose</small><br>Drawing the map</p></div>
-<div class="card"><p>Overpass road-data servers (overpass.private.coffee, overpass-api.de)</p><p><small>What it receives</small><br>The roughly 5 km squares you drive through or look at</p><p><small>Purpose</small><br>Road data for colouring your drives, and places nearby</p></div>
+<div class="card"><p>Overpass road-data server (overpass.private.coffee; test versions of the app also use overpass-api.de)</p><p><small>What it receives</small><br>The roughly 5 km squares you drive through or look at</p><p><small>Purpose</small><br>Road data for colouring your drives, and places nearby</p></div>
 <div class="card"><p>Nominatim (OpenStreetMap)</p><p><small>What it receives</small><br>Up to about 12 points along each finished trip, <b>including where it starts and ends</b>; the spot where you save a place; and areas you look up. In newer versions the trip points are rounded to about 1 km</p><p><small>Purpose</small><br>Town and street names</p></div>
 <div class="card"><p>Photon (komoot)</p><p><small>What it receives</small><br>The words you search for, and a position to put nearby results first</p><p><small>Purpose</small><br>Place search</p></div>
 <div class="card"><p>Supabase (our backup server, in [server region])</p><p><small>What it receives</small><br>Your account and backed-up data, encrypted in transit</p><p><small>Purpose</small><br>Backup, restore, groups</p></div>
@@ -55,8 +55,9 @@ with the public map services, and they have their own privacy rules.</p>
 <div class="card"><p>Apple or Google, and RevenueCat</p><p><small>What it receives</small><br>Purchase records, if you subscribe once Wanderer is on sale</p><p><small>Purpose</small><br>Subscription billing</p></div>
 <div class="card"><p>Google Maps, or another app you open from ours</p><p><small>What it receives</small><br>The destination and stops, only when you tap to open directions</p><p><small>Purpose</small><br>Directions</p></div>
 <h2>Sharing with family</h2>
-<ul><li>Groups are private and invitation-only.</li><li>When you join a group, <b>"Share my exploration" is on</b> unless you turn it off in Profile. While it's on, members see
-  the roads you've explored and the places marked as shared, with their notes and photos.</li><li>A new place is marked as shared unless you turn that off as you save it.</li><li>Turn "Share my exploration" off and members see only your name, colour and picture.</li><li>Roads you've driven only on Work trips are kept private unless you change that.</li><li>They can't see where you are now, your journey list or times, your private places, or your
+<ul><li>Groups are private and invitation-only.</li><li>When you join or start a group, <b>the app asks whether to share</b> what you've explored, and shares nothing unless you
+  say yes. If you do, members see the roads you've explored and the places marked as shared, with their notes and photos.
+  Older versions of the app started with this on: check "Share my exploration" in Profile.</li><li>A new place is marked as shared unless you turn that off as you save it.</li><li>Turn "Share my exploration" off and members see only your name, colour and picture.</li><li>Roads you've driven only on Work trips are kept private unless you change that.</li><li>They can't see where you are now, your journey list or times, your private places, or your
   private photos.</li><li>You can leave a group, or stop sharing, at any time.</li></ul>
 <h2>Your choices and rights</h2>
 <ul><li><b>Export:</b> Profile → Privacy &amp; your data → Export all my data. You get a JSON file

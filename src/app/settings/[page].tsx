@@ -148,7 +148,7 @@ function Recording() {
       <WorkChoice />
       <ListItem icon="apps" title="Home screen widgets" subtitle="Start and stop from your home screen" onPress={() => router.push('/tracking-help')} />
           <ToggleRow icon="walk" title="Count steps on walks" value={steps}
-            subtitle="Uses your phone’s step counter while you record a walk. Steps stay on this phone."
+            subtitle="Uses your phone’s step counter while you record a walk. They’re saved with the walk, and only you see them."
             onChange={async (v) => {
               if (!v) { await disableSteps(); setSteps(false); return; }
               const r = await enableSteps();

@@ -8,7 +8,8 @@ import { ScreenHeader, FooterShield, StatusShield } from '../components/brand';
 import { Button, Card, Row, SquareButton, T } from '../components/ui';
 import { Activity, STARTERS, STEP_HINT, challengeProgress, stepDone, stepLabel, stepValue } from '../core/challenges';
 import { Challenge, endChallenge, familyProgress, familyStandings, startChallenge, startStarter, useChallenges } from '../services/challenges';
-import { useWanderer } from '../services/wanderer';
+import { forSale, useWanderer } from '../services/wanderer';
+import { SHOW } from '../config/release';
 import { useApp } from '../state/store';
 import { deviceLocale, fmtKm, useTheme } from '../theme';
 
@@ -70,9 +71,9 @@ export default function Adventures() {
 
         <Card style={{ gap: 8 }}>
           <Row gap={10}><Ionicons name="create" size={20} color="#B8862F" /><T style={{ fontWeight: '800', flex: 1 }}>Make your own</T></Row>
-          <T variant="small">Build a challenge from the same steps (stop at three waterfalls, walk 20 km, explore 30 new streets) and give it a name and a time limit. Part of Wanderer.</T>
+          <T variant="small">Build a challenge from the same steps (stop at three waterfalls, walk 20 km, explore 30 new streets) and give it a name and a time limit.{forSale() ? ' Part of Wanderer.' : ''}</T>
           <Button title={wanderer ? 'Create a challenge' : 'See how it works'} icon="add-circle" kind="secondary" onPress={() => router.push('/challenge-new')} />
-          <T variant="small" color={t.muted}>Inviting friends outside your family needs a server change that hasn’t been approved yet.</T>
+          {SHOW.planned ? <T variant="small" color={t.muted}>Inviting friends outside your family needs a server change that hasn’t been approved yet.</T> : null}
         </Card>
 
         {done.length ? (

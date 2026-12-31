@@ -102,7 +102,7 @@ d('two accounts on one phone', () => {
   });
   const into = async (p: P, k: string) => { await p.cloud.signOut(); await p.cloud.signIn(mail(k), pass); };
   /** somebody with a phone of their own, in a family of theirs; gives the code to join it */
-  const relative = async (k: string, r: string[]) => { const p = await phone(), id = await up(p, k); await drive(p, r); await p.sync.fullSync(); await p.cloud.createFamily('Family'); return { id, code: p.store.get().cloud.inviteCode! }; };
+  const relative = async (k: string, r: string[]) => { const p = await phone(), id = await up(p, k); await drive(p, r); await p.sync.fullSync(); await p.cloud.createFamily('Family', true); return { id, code: p.store.get().cloud.inviteCode! }; };
 
   test('roads not backed up yet are still there when their owner is back, and are backed up then', async () => {
     const p = await phone(), a = await up(p, 'a1'); offline = true; await drive(p, roads('a')); await p.sync.fullSync(); offline = false;
@@ -115,14 +115,14 @@ d('two accounts on one phone', () => {
   test('leaving a family: its roads go, the ones of whoever used this phone before stay, and so does a road both have driven', async () => {
     const f = await relative('b0', roads('b'));
     const p = await phone(), a = await up(p, 'b1'); offline = true; await drive(p, ['b-1', 'b-own']); await p.sync.fullSync(); offline = false; await p.cloud.signOut();
-    await up(p, 'b2'); await drive(p, ['b-1', 'b-mine']); await p.cloud.joinFamily(f.code); expect(await of(p, f.id)).toEqual(roads('b'));
+    await up(p, 'b2'); await drive(p, ['b-1', 'b-mine']); await p.cloud.joinFamily(f.code, true); expect(await of(p, f.id)).toEqual(roads('b'));
     await run(p, "INSERT INTO explored (user_id, piece_id, way_id, seq, lon1, lat1, lon2, lat2, len, first_at, last_at) VALUES ('local', 'b-background', 1, 0, 1, 1, 1, 1, 1, 5, 5)"); // noticed before the account had loaded
     await p.cloud.leaveFamily(); expect([await of(p, f.id), await mine(p), await of(p, 'local')]).toEqual([[], ['b-1', 'b-mine'], ['b-background']]);
     await into(p, 'b1'); expect(await mine(p)).toEqual(['b-1', 'b-background', 'b-own']); expect(await sent(a)).toEqual(['b-1', 'b-background', 'b-own']);
   });
 
   test('somebody who stops sharing, or is no longer in the family: their roads go, also ones marked to be checked again', async () => {
-    const f = await relative('c0', roads('c')), p = await phone(); await up(p, 'c1'); const w = await drive(p, ['c-1', 'c-mine']); await p.cloud.joinFamily(f.code); await p.journal.setPurpose(w, 'work');
+    const f = await relative('c0', roads('c')), p = await phone(); await up(p, 'c1'); const w = await drive(p, ['c-1', 'c-mine']); await p.cloud.joinFamily(f.code, true); await p.journal.setPurpose(w, 'work');
     await p.journal.savePurposePrefs({ workPrivate: false } as any); await p.sync.fullSync(); expect(await of(p, f.id)).toEqual(roads('c'));
     await run(p, 'UPDATE explored SET synced = 0'); await run(p, 'UPDATE explored SET first_at = 9 WHERE user_id = ?', f.id); // as earlier versions left them
     await fake.pool.query('update public.profiles set share_history = false where id = $1', [f.id]); await p.sync.fullSync(); expect([await of(p, f.id), await mine(p)]).toEqual([[], ['c-1', 'c-mine']]);
@@ -131,9 +131,9 @@ d('two accounts on one phone', () => {
   });
 
   test('two of one family on the same phone: the second sees only what the first shares, and nothing of the first’s is lost', async () => {
-    const p = await phone(), a = await up(p, 'd1'); await drive(p, roads('d')); const w = await drive(p, ['d-work']); await p.journal.setPurpose(w, 'work'); await p.sync.fullSync(); await p.cloud.createFamily('Family'); const code = p.store.get().cloud.inviteCode!;
+    const p = await phone(), a = await up(p, 'd1'); await drive(p, roads('d')); const w = await drive(p, ['d-work']); await p.journal.setPurpose(w, 'work'); await p.sync.fullSync(); await p.cloud.createFamily('Family', true); const code = p.store.get().cloud.inviteCode!;
     offline = true; await drive(p, ['d-unsent']); await p.sync.fullSync(); offline = false; await p.cloud.signOut();
-    await up(p, 'd2'); await drive(p, ['d-1', 'd-second']); await p.cloud.joinFamily(code); await p.sync.fullSync();
+    await up(p, 'd2'); await drive(p, ['d-1', 'd-second']); await p.cloud.joinFamily(code, true); await p.sync.fullSync();
     expect(await of(p, a)).toEqual(roads('d')); expect(p.store.get().members.map((m) => m.userId)).toContain(a);
     let asked = 0; const f0 = g.fetch; g.fetch = async (u: any, o: any) => { if (/explored_pieces\?select=piece_id%2Cway/.test(String(u?.url ?? u)) || /explored_pieces\?select=piece_id,way/.test(decodeURIComponent(String(u?.url ?? u)))) asked++; return f0(u, o); };
     await p.sync.fullSync(); g.fetch = f0; expect(asked).toBe(1); // not all of them again at every backup
@@ -213,7 +213,7 @@ d('two accounts on one phone', () => {
   };
 
   test('reception going at any request of a sync: the family’s roads stay, and somebody really out of the family still loses them', async () => {
-    const f = await relative('j0', roads('j')), p = await phone(), a = await up(p, 'j1'); await drive(p, ['j-mine']); await p.cloud.joinFamily(f.code); expect(await of(p, f.id)).toEqual(roads('j'));
+    const f = await relative('j0', roads('j')), p = await phone(), a = await up(p, 'j1'); await drive(p, ['j-mine']); await p.cloud.joinFamily(f.code, true); expect(await of(p, f.id)).toEqual(roads('j'));
     let n = 0; const seen: string[] = [];
     for (;;) { const at = n; const hit = await breaking((_u, _m, i) => i === at, () => p.sync.fullSync()); if (!hit) break; n++; seen.push(`${(await of(p, f.id)).length} ${p.store.get().members.length} ${!!p.store.get().cloud.familyId}`); }
     expect([...new Set(seen)]).toEqual(['3 2 true']); expect(n).toBeGreaterThan(7); await p.sync.fullSync(); expect([p.store.get().cloud.error, await sent(a)]).toEqual([null, ['j-mine']]);
@@ -223,13 +223,13 @@ d('two accounts on one phone', () => {
   test('nobody gets stuck: creating, joining, leaving, a new code, first sign-in and an opened invitation, with the family’s request failing', async () => {
     const family = (u: string, m: string) => /\/(family_members|families)\?/.test(u) && m === 'GET', f = await relative('k0', roads('k')), p = await phone(); await up(p, 'k1');
     for (const which of [/family_members/, /families/]) {
-      expect(await breaking((u, m) => family(u, m) && which.test(u), () => p.cloud.createFamily('Ours'))).toBe(true); await p.cloud.createFamily('Ours'); expect(p.store.get().cloud.familyName).toBe('Ours'); // pressed again: it is there
+      expect(await breaking((u, m) => family(u, m) && which.test(u), () => p.cloud.createFamily('Ours', true))).toBe(true); await p.cloud.createFamily('Ours', true); expect(p.store.get().cloud.familyName).toBe('Ours'); // pressed again: it is there
       offline = false; const f0 = g.fetch; g.fetch = async (u: any, o: any) => { if (family(String(u?.url ?? u), o?.method ?? 'GET')) throw new Error('Network request failed'); return f0(u, o); };
       await p.cloud.leaveFamily(); g.fetch = f0; expect(p.store.get().cloud.familyId).toBeNull();
     }
-    expect(await breaking((u, m) => family(u, m), () => p.cloud.joinFamily(f.code))).toBe(true); await p.sync.fullSync(); expect([p.store.get().cloud.familyName, await of(p, f.id)]).toEqual(['Family', roads('k')]);
-    await p.cloud.leaveFamily(); await p.cloud.createFamily('Mine'); const was = p.store.get().cloud.inviteCode; await expect(breaking((u, m) => family(u, m), () => p.cloud.regenerateInvite())).rejects.toBeTruthy(); expect(p.store.get().cloud.inviteCode).toBeNull(); // never the old one, which no longer works
-    await p.sync.fullSync(); expect(p.store.get().cloud.inviteCode).not.toBe(was); expect(p.store.get().cloud.inviteCode).toBeTruthy(); await p.cloud.leaveFamily(); await p.cloud.joinFamily(f.code);
+    expect(await breaking((u, m) => family(u, m), () => p.cloud.joinFamily(f.code, true))).toBe(true); await p.sync.fullSync(); expect([p.store.get().cloud.familyName, await of(p, f.id)]).toEqual(['Family', roads('k')]);
+    await p.cloud.leaveFamily(); await p.cloud.createFamily('Mine', true); const was = p.store.get().cloud.inviteCode; await expect(breaking((u, m) => family(u, m), () => p.cloud.regenerateInvite())).rejects.toBeTruthy(); expect(p.store.get().cloud.inviteCode).toBeNull(); // never the old one, which no longer works
+    await p.sync.fullSync(); expect(p.store.get().cloud.inviteCode).not.toBe(was); expect(p.store.get().cloud.inviteCode).toBeTruthy(); await p.cloud.leaveFamily(); await p.cloud.joinFamily(f.code, true);
     // a new phone: signed in, everything restored, and the family with the next sync
     const r = await phone(); expect(await breaking((u, m) => family(u, m), () => r.cloud.signIn(mail('k1'), pass))).toBe(true); expect(r.store.get().cloud.signedIn).toBe(true); await r.sync.fullSync(); expect(await of(r, f.id)).toEqual(roads('k'));
     offline = true; await r.cloud.initCloud(); await r.sync.fullSync(); offline = false; expect([r.store.get().cloud.signedIn, await of(r, f.id)]).toEqual([true, roads('k')]);
@@ -238,15 +238,15 @@ d('two accounts on one phone', () => {
   });
 
   test('a member who has used this phone too: what they share is fetched once, not at every sync', async () => {
-    const p = await phone(), a = await up(p, 'l1'); await drive(p, roads('l')); await p.sync.fullSync(); await p.cloud.createFamily('Family'); const code = p.store.get().cloud.inviteCode!; await p.cloud.signOut();
-    await up(p, 'l2'); await p.cloud.joinFamily(code); expect(await of(p, a)).toEqual(roads('l')); await p.sync.fullSync(); expect(await of(p, a)).toEqual(roads('l'));
+    const p = await phone(), a = await up(p, 'l1'); await drive(p, roads('l')); await p.sync.fullSync(); await p.cloud.createFamily('Family', true); const code = p.store.get().cloud.inviteCode!; await p.cloud.signOut();
+    await up(p, 'l2'); await p.cloud.joinFamily(code, true); expect(await of(p, a)).toEqual(roads('l')); await p.sync.fullSync(); expect(await of(p, a)).toEqual(roads('l'));
     const f0 = g.fetch; let whole = 0; g.fetch = async (u: any, o: any) => { if (/explored_pieces\?.*order=piece_id/.test(String(u?.url ?? u)) && String(u?.url ?? u).includes(a)) whole++; return f0(u, o); };
     await run(p, 'UPDATE members SET synced_at = ?', Date.now() + 120_000); await p.sync.fullSync(); g.fetch = f0; expect([whole, await of(p, a), await of(p, `kept:${a}`)]).toEqual([0, roads('l'), roads('l')]);
   });
 
   test('deleted with no reception, then somebody of the same family uses the phone: it is still deleted when its owner is back', async () => {
-    const p = await phone(), a = await up(p, 'm1'), t = await drive(p, roads('m')); await drive(p, ['m-stays']); await p.sync.fullSync(); await p.cloud.createFamily('Family'); const code = p.store.get().cloud.inviteCode!;
-    offline = true; await p.trips.deleteJourney(t); await p.sync.fullSync(); offline = false; await p.cloud.signOut(); await up(p, 'm2'); await p.cloud.joinFamily(code); await p.sync.fullSync(); expect((await of(p, a)).length).toBe(4); // still in the backup
+    const p = await phone(), a = await up(p, 'm1'), t = await drive(p, roads('m')); await drive(p, ['m-stays']); await p.sync.fullSync(); await p.cloud.createFamily('Family', true); const code = p.store.get().cloud.inviteCode!;
+    offline = true; await p.trips.deleteJourney(t); await p.sync.fullSync(); offline = false; await p.cloud.signOut(); await up(p, 'm2'); await p.cloud.joinFamily(code, true); await p.sync.fullSync(); expect((await of(p, a)).length).toBe(4); // still in the backup
     await into(p, 'm1'); expect([await mine(p), await sent(a), await count(p, 'SELECT COUNT(*) n FROM pending_deletes')]).toEqual([['m-stays'], ['m-stays'], 0]);
   });
 
