@@ -33,7 +33,7 @@ import { getHere, lastKnownPlace } from '../../services/exploreActions';
 import { FeedPlace, feedPlaces, nice, quickPin, shutWords, useBeen, useLikedPlaces, useMemoryToday } from '../../services/feedMix';
 import { explorerPosts } from '../../services/peoplePosts';
 import { useMyTrips, useToday } from '../../services/leads';
-import { feedLook } from '../../config/feedLook';
+import { feedLook, needsPlaces } from '../../config/feedLook';
 import { RoadFeed, Waiting } from '../../components/look/RoadFeed';
 import { OpenLead } from '../../components/look/parts';
 import { feedRoad } from '../../services/feedRoads';
@@ -74,6 +74,7 @@ function Feed() {
   const [nobody, setNobody] = useState<Subject | null>(null);
   const [saved, setSaved] = useState<Saved | null>(null);
   const [pick, setPick] = useState<Pick>(null);
+  const [focusId, setFocusId] = useState<string | null>(null);
   const scope = useFeedScope();
   const [here, setHere] = useState<{ at: LonLat | null; allowed: boolean | null }>({ at: null, allowed: null });
   const [likedPlaces, likePlace] = useLikedPlaces();
@@ -91,9 +92,13 @@ function Feed() {
   const refresh = useCallback(() => { setRefreshing(true); locate(1500).then((at) => { setBase((b) => ({ at: at ?? b?.at ?? null, turn: (b?.turn ?? 0) + 1 })); setRefreshing(false); }); }, [locate]);
   const day = Math.floor((Date.now() - new Date().getTimezoneOffset() * 60_000) / 86_400_000);
   // today's post stays the same all day, however often you refresh
-  const daily = useMemo(() => (base ? feedPlaces(base.at, day * 31) : []), [base?.at, day]);
+  // the other pages (search, one person or area, the older look) have places of their own to find: only once one of them is asked for
+  const [bare, setBare] = useState(false), extra = useRef(false);
+  if (needsPlaces({ look: feedLook(), exploring, view, focused: !!focusId, picked: !!pick, scope: scope.kind, bare })) extra.current = true;
+  const others = extra.current ? base : null;
+  const daily = useMemo(() => (others ? feedPlaces(others.at, day * 31) : []), [others?.at, !others, day]);
   const been = useBeen();
-  const places = useMemo(() => (base ? feedPlaces(base.at, day * 31 + base.turn) : []), [base, day]);
+  const places = useMemo(() => (others ? feedPlaces(others.at, day * 31 + others.turn) : []), [others, day]);
 
   // the feed and its region index are worked out once per change of the posts, never per render
   const feed = useMemo(() => C.feedFor(s, who), [s, who]);
@@ -102,7 +107,6 @@ function Feed() {
   const mine = useMemo(() => C.myPosts(s, who), [s, who]);
   // a pin opened from My Pins shows just that post first, with a way back to everything
   const { post: only } = useLocalSearchParams<{ post?: string }>();
-  const [focusId, setFocusId] = useState<string | null>(null);
   useEffect(() => { if (only) { setFocusId(only); setView('feed'); } }, [only]);
 
   // everything the Feed can show, in one shape
@@ -202,6 +206,7 @@ function Feed() {
   }, [wall, base, likedPlaces, pins]);
 
   const feel = feedLook(), myTrips = useMyTrips(feedLook() !== 'print'), moved = useRef(false), real = useMemo(() => (feel === 'print' ? [] : explorerPosts(feed, get)), [feel, feed, get]), best = useToday({ on: feel !== 'print', here: base ? base.at : undefined, turn: base?.turn ?? 0, liked: likedPlaces, pins, real, moved });
+  useEffect(() => { setBare(!!best && !best.length); }, [best]);
   const title = focusId ? 'Saved post' : pick ? pick.name : view === 'saved' ? 'Saved' : view === 'mine' ? 'My posts' : scope.kind === 'all' ? 'Feed' : scope.kind === 'nearby' ? 'Near you' : crumbs[crumbs.length - 1];
   const narrow = !!focusId || !!pick || view !== 'feed' || scope.kind !== 'all';
   const all = () => { setFocusId(null); setPick(null); setView('feed'); setFeedScope({ kind: 'all' }); if (only) router.setParams({ post: undefined } as any); };

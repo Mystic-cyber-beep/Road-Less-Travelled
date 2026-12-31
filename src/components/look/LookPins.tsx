@@ -1,40 +1,40 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
-import React, { ReactNode, useMemo } from 'react';
+import React, { ReactNode, memo, useMemo, useRef, useState } from 'react';
 import { LinearGradient } from 'expo-linear-gradient';
-import { Pressable, View } from 'react-native';
+import { LayoutChangeEvent, Pressable, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { minutes, shortCredit, signFor } from '../../core/bigFeed';
+import { MAP_BY, minutes, signFor, underPicture } from '../../core/bigFeed';
 import { LonLat, haversine } from '../../core/geo';
+import { pictureUp } from '../../core/pinWall';
 import { Pin, pinAsPlace, pinLabel } from '../../core/pins';
+import type { Place } from '../../core/places';
 import { quickPin } from '../../services/feedMix';
 import type { Lead } from '../../services/leads';
 import { directionsTo } from '../../services/placeActions';
-import { hasKnownPhoto, leadPhoto } from '../../services/placeGallery';
+import { hasKnownPhoto } from '../../services/placeGallery';
+import { WallScroll, useUp } from '../../services/wallScroll';
 import { toast } from '../../state/store';
 import { useTheme } from '../../theme';
-import { Paper, placeOf } from '../FeedCard';
-import { FeedPhoto } from '../FeedPhoto';
-import { PinPicture, usePinPhoto } from '../PinPicture';
+import { placeOf } from '../FeedCard';
+import { PinPhoto, PinPicture, usePinPhoto } from '../PinPicture';
 import { BIG, usePage } from '../PosterPage';
 import { useStatusBar } from '../brand';
 import { Button, T } from '../ui';
 import { driveTo } from '../../services/curation';
-import { MapBy, SpotPrint, TakeMe, firstName, useFirstScreen } from './parts';
-import { PlaceRow, RoadStop, picW } from './RoadPost';
+import { SpotPrint, TakeMe, firstName, useFirstScreen } from './parts';
+import { PlaceRow, ROUND, RoadStop, picW } from './RoadPost';
 
 /** My Pins, laid out as calmly as the Feed: one place at a time, the closest first. Ideas are always said to be ideas, and are never mixed in. */
-export function LookPins({ pins, most, here, width: w, all, onOpen, add, box, clear, plan }: { /** the board a day can be made from, named when there is more than one */ plan: { id: string; name: string | null } | null; pins: Pin[]; /** how many are put up so far */ most: number; /** the button that adds one */ add: ReactNode; /** how tall the space for the page is, and how much of its foot the floating bar covers */ box: number; clear: number; here: LonLat | null; width: number; all: Lead[]; onOpen: (p: Pin) => void }) {
+export function LookPins({ pins, most, here, width: w, all, onOpen, add, box, clear, plan, scroll, top }: { /** where the page is scrolled to, and how far down it this starts: pictures far from the screen are put down */ scroll: WallScroll; top: number; /** the board a day can be made from, named when there is more than one */ plan: { id: string; name: string | null } | null; pins: Pin[]; /** how many are put up so far */ most: number; /** the button that adds one */ add: ReactNode; /** how tall the space for the page is, and how much of its foot the floating bar covers */ box: number; clear: number; here: LonLat | null; width: number; all: Lead[]; onOpen: (p: Pin) => void }) {
   const t = useTheme(), pw = picW(w), first = useFirstScreen(clear + 46, pw * 0.9, box), h = Math.min(first.h, Math.round(pw * 1.2));
-  const m = (p: { lonlat: LonLat }) => (here ? haversine(here, p.lonlat) : null), mins = (p: Pin) => minutes(m(p.place), driveTo(pinAsPlace(p)), here) ?? 9e9;
-  const list = useMemo(() => [...pins].sort((a, b) => mins(a) - mins(b) || (m(a.place) ?? 0) - (m(b.place) ?? 0)), [pins, here]);
+  const list = useMemo(() => pins.map((p) => { const m = here ? haversine(here, p.place.lonlat) : null; return { p, m: m ?? 0, mins: minutes(m, driveTo(pinAsPlace(p)), here) ?? 9e9 }; }).sort((a, b) => a.mins - b.mins || a.m - b.m).map((x) => x.p), [pins, here]);
   const ideas = useMemo(() => {
     const saved = new Set(pins.map((p) => p.place.id)), names = new Set(pins.map((p) => pinLabel(p).split(',')[0])), from = list[0]?.place.lonlat ?? here;
     const free = all.filter((x) => !x.pinned && !saved.has(x.placeId) && !names.has(firstName(x)));
     return (from ? [...free].sort((a, b) => (list.length ? haversine(from, placeOf(a)!.lonlat) - haversine(from, placeOf(b)!.lonlat) : a.lead - b.lead)) : free).slice(0, 4);
   }, [pins, all, list, here]);
-  const why = (p: Pin) => all.find((x) => x.placeId === p.place.id || firstName(x) === pinLabel(p).split(',')[0])?.why;
-  const pic = (p: Pin) => { const place = pinAsPlace(p), own = leadPhoto(place); return p.photo || hasKnownPhoto(place) ? <PinPicture pin={p} width={pw} height={h} rounded={0} /> : own ? <FeedPhoto photo={own} place={place} name={pinLabel(p)} width={pw} height={h} /> : <SpotPrint pin={p} w={pw} h={h} />; };
+  const why = useMemo(() => new Map(list.map((p) => { const name = pinLabel(p).split(',')[0]; return [p.id, all.find((x) => x.placeId === p.place.id || firstName(x) === name)?.why]; })), [list, all]);
   const more: ReactNode = ideas.length ? (
     <View style={{ paddingHorizontal: 16, paddingTop: 14, gap: 14 }}>
       <View><T variant="display" cap={1.4}>{pins.length ? `Ideas near ${pinLabel(list[0]).split(',')[0]}` : 'Start with one of these'}</T><T cap={1.6} color={t.muted} style={{ fontSize: 15, lineHeight: 20 }}>Not saved yet. Press the pin to keep one.</T></View>
@@ -47,16 +47,7 @@ export function LookPins({ pins, most, here, width: w, all, onOpen, add, box, cl
   return (
     <View style={{ paddingBottom: 20 }}>
       {up.map((p, i) => (
-        <RoadStop key={p.id} w={w} onLayout={i ? undefined : first.measure('first', h)}
-          picture={<Pressable onPress={() => onOpen(p)} accessibilityRole="button" accessibilityLabel={`${pinLabel(p)}. Opens it`} style={{ width: pw, height: h, borderRadius: 14, overflow: 'hidden' }}>{pic(p)}</Pressable>}>
-          <View style={{ gap: 2 }}>
-            <T variant="display" cap={1.4} style={{ fontSize: 25, lineHeight: 29 }}>{pinLabel(p)}</T>
-            {why(p) ? <T cap={1.7} style={{ fontSize: 17.5, lineHeight: 24 }}>{why(p)}</T> : null}
-            {here ? <T cap={1.6} color={t.muted} style={{ fontSize: 16, lineHeight: 22 }}>{signFor(m(p.place), false, driveTo(pinAsPlace(p)), here)}</T> : null}
-            <Taken pin={p} />
-          </View>
-          <TakeMe name={pinLabel(p)} m={m(p.place)} at={driveTo(pinAsPlace(p))} from={here} quiet={i > 0} go={() => directionsTo(pinAsPlace(p))} />
-        </RoadStop>
+        <Stop key={p.id} p={p} i={i} w={w} h={h} why={why.get(p.id)} here={here} onOpen={onOpen} scroll={scroll} top={top} onWords={i ? undefined : first.measure('first', ROUND.stop)} />
       ))}
       {up.length === list.length ? <>
         {plan ? <View style={{ paddingHorizontal: 16, paddingTop: 6, paddingBottom: 16, gap: 10 }}><T variant="display" cap={1.4}>{pins.length > 1 ? 'Ready to go?' : 'Make it a day out'}</T><Button title={plan.name ? `Make a day of ${plan.name}` : pins.length > 1 ? 'Make a day of these' : 'Plan a day around it'} icon="calendar-outline" kind="secondary" size="lg" onPress={() => router.push({ pathname: '/pins/plan', params: { id: plan.id } })} /></View> : null}
@@ -66,12 +57,31 @@ export function LookPins({ pins, most, here, width: w, all, onOpen, add, box, cl
   );
 }
 
+/** One place. Its picture is there while it is on the screen or near it; further off, a plain space of the same size keeps its room, as in the other walls. */
+const Stop = memo(function Stop({ p, i, w, h, why, here, onOpen, scroll, top, onWords }: { p: Pin; i: number; w: number; h: number; why?: string; here: LonLat | null; onOpen: (p: Pin) => void; scroll: WallScroll; top: number; onWords?: (e: LayoutChangeEvent) => void }) {
+  const t = useTheme(), pw = picW(w), place = pinAsPlace(p), m = here ? haversine(here, p.place.lonlat) : null, name = pinLabel(p), photo = usePinPhoto(p), at = useRef<{ y: number; h: number } | null>(null);
+  const [instead, setInstead] = useState<string | null>(null); // kept while the picture is put down
+  const up = useUp(scroll, () => pictureUp(i, at.current && { y: top + at.current.y, h: at.current.h }, scroll.screen));
+  // one that is still being looked for is a plain map until it comes, with no stamp on it
+  const pic = !up ? null : photo || hasKnownPhoto(place) ? <PinPicture pin={p} photo={photo} width={pw} height={h} rounded={0} onMap={(yes) => setInstead(yes ? MAP_BY : null)} /> : <SpotPrint pin={p} w={pw} h={h} />;
+  return (
+    <RoadStop w={w} onLayout={(e) => { const l = e.nativeEvent.layout; at.current = { y: l.y, h: l.height }; scroll.tell(); }} onWords={onWords}
+      picture={<Pressable onPress={() => onOpen(p)} accessibilityRole="button" accessibilityLabel={`${name}. Opens it`} style={{ width: pw, height: h, borderRadius: 14, overflow: 'hidden', backgroundColor: up ? undefined : t.header }}>{pic}</Pressable>}>
+      <View style={{ gap: 2 }}>
+        <T variant="display" cap={1.4} style={{ fontSize: 25, lineHeight: 29 }}>{name}</T>
+        {why ? <T cap={1.7} style={{ fontSize: 17.5, lineHeight: 24 }}>{why}</T> : null}
+        {here ? <T cap={1.6} color={t.muted} style={{ fontSize: 16, lineHeight: 22 }}>{signFor(m, false, driveTo(place), here)}</T> : null}
+        <Taken place={place} photo={photo} instead={instead} />
+      </View>
+      <TakeMe name={name} m={m} at={driveTo(place)} from={here} quiet={i > 0} go={() => directionsTo(place)} />
+    </RoadStop>
+  );
+});
+
 /** Who took the picture, or whose map it is, under every one. The licence is on the place's own page of photos. */
-function Taken({ pin }: { pin: Pin }) {
-  const t = useTheme(), place = pinAsPlace(pin), known = usePinPhoto(pin), own = known ? null : leadPhoto(place), g = known ?? own;
-  if (!g) return <MapBy p={{ soft: t.muted } as Paper} />;
-  const c = shortCredit(g.short, g.credit);
-  return <Pressable disabled={!c.more} onPress={() => router.push({ pathname: '/place-photos', params: { p: JSON.stringify(place) } })} accessibilityRole={c.more ? 'button' : 'text'} accessibilityLabel={c.more ? `${g.credit}. Photo details` : g.credit} hitSlop={{ top: 14, bottom: 14 }} style={{ alignSelf: 'flex-start' }}><T cap={1.6} color={t.muted} style={{ fontSize: 12.5, lineHeight: 17 }}>{c.more ? c.text.replace('© ', 'Photo: ') : c.text}</T></Pressable>;
+function Taken({ place, photo: g, instead }: { place: Place; photo: PinPhoto | null; /** what is there because the photo wouldn't load */ instead: string | null }) {
+  const t = useTheme(), c = underPicture(g, instead);
+  return <Pressable disabled={!c.more} onPress={() => router.push({ pathname: '/place-photos', params: { p: JSON.stringify(place) } })} accessibilityRole={c.more ? 'button' : 'text'} accessibilityLabel={c.more ? `${g!.credit}. Photo details` : c.text} hitSlop={{ top: 14, bottom: 14 }} style={{ alignSelf: 'flex-start' }}><T cap={1.6} color={t.muted} style={{ fontSize: 12.5, lineHeight: 17 }}>{c.text}</T></Pressable>;
 }
 /** Nothing pinned yet: the big sky the other first pages have, down to a horizon, and the page starts right under it. */
 function Sky({ w, add }: { w: number; add: ReactNode }) {

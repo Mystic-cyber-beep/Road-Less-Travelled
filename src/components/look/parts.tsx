@@ -1,10 +1,10 @@
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
-import React, { ReactNode, useMemo, useState } from 'react';
+import React, { ReactNode, memo, useMemo, useState } from 'react';
 import { LayoutChangeEvent, Modal, Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Path } from 'react-native-svg';
-import { shortCredit, signFor } from '../../core/bigFeed';
+import { MAP_BY, shortCredit, signFor } from '../../core/bigFeed';
 import { LonLat, haversine } from '../../core/geo';
 import type { Pin } from '../../core/pins';
 import { WAY, frameOf, useFrameMap, useSpotLook } from '../../services/placeMaps';
@@ -74,7 +74,7 @@ export function TakeMe({ name, m, at, from, shut, go, tight, quiet }: { /** one 
   if (shut) return <T cap={1.7} color={t.accentText} style={{ ...lead(17, 22), fontWeight: '800', paddingVertical: 14 }}>{shut}</T>;
   return <Button title="Take me there" icon="navigate" kind={quiet ? 'secondary' : 'cta'} size="lg" style={tight ? { minHeight: 50 } : undefined} onPress={go} label={`Take me there: ${name}${far ? `, ${far}` : ''}`} hint="Directions in your maps app" />;
 }
-export const MapBy = ({ p, short }: { p: Paper; /** a line at the right, under the photo's */ short?: boolean }) => <T cap={1.5} color={p.soft} style={{ ...lead(12, 16), textAlign: short ? 'right' : 'left' }}>{short ? 'Map © OpenStreetMap' : 'Map © OpenMapTiles, OpenStreetMap'}</T>;
+export const MapBy = ({ p, short }: { p: Paper; /** a line at the right, under the photo's */ short?: boolean }) => <T cap={1.5} color={p.soft} style={{ ...lead(12, 16), textAlign: short ? 'right' : 'left' }}>{short ? 'Map © OpenStreetMap' : MAP_BY}</T>;
 
 /** A real person's post: who, when (never closer than the month), and who can see it. */
 export function Whose({ s, p }: { s: Lead; p: Paper }) {
@@ -109,24 +109,25 @@ export function Why({ s, p, size = 27 }: { s: Lead; p: Paper; size?: number }) {
   );
 }
 /** Everywhere your own trips have been, on the real map and seen by nobody else. */
-export function RoadsMap({ lines, w, h }: { lines: LonLat[][]; w: number; h: number }) {
+export const RoadsMap = memo(function RoadsMap({ lines, w, h }: { lines: LonLat[][]; w: number; h: number }) {
   const t = usePanelTheme(), f = useMemo(() => frameOf(lines.flat(), w, h, 34), [lines, w, h]), look = useNightLook(), map = useFrameMap(f, w, h, look), way = WAY[look];
   return (
     <View accessible accessibilityRole="image" accessibilityLabel="A map of every road you have been on" style={{ width: w, height: h, overflow: 'hidden', backgroundColor: t.header }}>
       {map ? <><Image source={{ uri: map }} style={{ width: w, height: h }} contentFit="cover" /><Ways lines={lines} at={f.at} w={w} h={h} color={way.line} edge={way.edge} glow={look !== 'gulf' && look !== 'red'} wide={look !== 'gulf' && look !== 'red' ? 3.5 : 4.5} /></> : null}
     </View>
   );
-}
+});
 /**
  * The first post fits above the floating bar, buttons and all: its photo takes whatever height is left. `measure` goes on each
- * thing that is on that first screen, with how much of it is the photo.
+ * thing that is on that first screen but never on one with the photo in it: a height told a moment late would then be taken from the
+ * photo's new one, and the photo could go on changing size for ever. `more` is the fixed space round the thing.
  */
 export function useFirstScreen(clear: number, guess: number, known = 0) {
   const [own, setBox] = useState(0), box = known || own, [parts, setParts] = useState<Record<string, number>>({}), rest = Object.values(parts).reduce((a, b) => a + b, 0), insets = useSafeAreaInsets();
   const h = Math.round(Math.max(box && box < 700 ? 112 : 140, box && rest ? box - clear - rest : guess));
   return {
     h, /** the same, once the title has gone up out of the way */ tall: Math.round(h + (parts.top ?? 0) - insets.top), onBox: (e: LayoutChangeEvent) => setBox(Math.round(e.nativeEvent.layout.height)),
-    measure: (id: string, photo = 0) => (e: LayoutChangeEvent) => { const n = Math.ceil(e.nativeEvent.layout.height - photo); setParts((o) => (Math.abs((o[id] ?? 0) - n) < 2 ? o : { ...o, [id]: n })); },
+    measure: (id: string, more = 0) => (e: LayoutChangeEvent) => { const n = Math.ceil(e.nativeEvent.layout.height + more); setParts((o) => (Math.abs((o[id] ?? 0) - n) < 2 ? o : { ...o, [id]: n })); },
   };
 }
 /** A place, opened: the same order as on the road, with the map under it. The way there stays at the bottom. */

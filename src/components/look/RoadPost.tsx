@@ -1,4 +1,4 @@
-import React, { ReactNode, useRef, useState } from 'react';
+import React, { ReactNode, memo, useRef, useState } from 'react';
 import { LayoutChangeEvent, Pressable, ScrollView, View } from 'react-native';
 import type { PostCard } from '../../core/communityPosts';
 import { towards } from '../../core/lampRoad';
@@ -15,14 +15,16 @@ import { BigMap } from './parts';
 
 /** Everything has this same left edge. A postcard's paper goes a little wider, so what is printed on it lines up with the page. */
 const EDGE = 16, PAPER = 8;
+/** The fixed space round each, for working out what is left for the picture: over a stop, and over, under and inside a card. */
+export const ROUND = { stop: 10, card: 6 + 18 + PAPER * 2 };
 export const picW = (w: number) => w - EDGE * 2;
 
 /** One thing on a page: a picture, then the words, always in this order and always in the same place. */
-export function RoadStop({ picture, children, w, onLayout }: { picture?: ReactNode; children: ReactNode; w: number; onLayout?: (e: LayoutChangeEvent) => void }) {
+export function RoadStop({ picture, children, w, onLayout, onWords }: { picture?: ReactNode; children: ReactNode; w: number; onLayout?: (e: LayoutChangeEvent) => void; /** how tall everything but the picture is: `ROUND.stop` more than this */ onWords?: (e: LayoutChangeEvent) => void }) {
   return (
-    <View onLayout={onLayout} style={{ width: w, paddingTop: 10 }}>
+    <View onLayout={onLayout} style={{ width: w, paddingTop: ROUND.stop }}>
       {picture ? <View style={{ marginLeft: EDGE }}>{picture}</View> : null}
-      <View style={{ paddingHorizontal: EDGE, paddingTop: picture ? 10 : 0, paddingBottom: 26, gap: 8 }}>{children}</View>
+      <View onLayout={onWords} style={{ paddingHorizontal: EDGE, paddingTop: picture ? 10 : 0, paddingBottom: 26, gap: 8 }}>{children}</View>
     </View>
   );
 }
@@ -30,12 +32,13 @@ export function RoadStop({ picture, children, w, onLayout }: { picture?: ReactNo
  * A postcard: a big photo with nothing on it, the name with how far away it is, a line written by hand, and the road there at
  * the foot. Under the card, the one button and the four small ones. Every one in the feed is laid out exactly like this.
  */
-export function CardStop({ picture, dots, name, far, line, from, strip, note, children, w, onLayout }: { picture: ReactNode; dots?: ReactNode; name: string; /** "25 min away" */ far?: string | null; line?: string | null; /** whose it is, when it is somebody's own */ from?: ReactNode; strip?: ReactNode; /** small, under the strip */ note?: string | null; children: ReactNode; w: number; onLayout?: (e: LayoutChangeEvent) => void }) {
+export function CardStop({ picture, dots, name, far, line, from, strip, note, children, w, onWords, onUnder }: { picture: ReactNode; dots?: ReactNode; name: string; /** "25 min away" */ far?: string | null; line?: string | null; /** whose it is, when it is somebody's own */ from?: ReactNode; strip?: ReactNode; /** small, under the strip */ note?: string | null; children: ReactNode; w: number; /** how tall what is under the picture is, on the card and below it: with `ROUND.card`, all of it but the picture */ onWords?: (e: LayoutChangeEvent) => void; onUnder?: (e: LayoutChangeEvent) => void }) {
   const t = useTheme(), p = usePage();
   return (
-    <View onLayout={onLayout} style={{ width: w, paddingTop: 6, paddingBottom: 18 }}>
+    <View style={{ width: w, paddingTop: 6, paddingBottom: 18 }}>
       <View style={{ marginHorizontal: EDGE - PAPER, padding: PAPER, borderRadius: 8, backgroundColor: t.dark ? t.card : PAPER_WHITE, ...cardShadow(t) }}>
         <View style={{ borderRadius: 4, overflow: 'hidden' }}>{picture}</View>
+        <View onLayout={onWords}>
         <View style={{ height: 13, alignItems: 'center', justifyContent: 'center' }}>{dots}</View>
         <View style={{ gap: 5, paddingBottom: strip ? 8 : 4 }}>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', justifyContent: 'space-between', columnGap: 12 }}>
@@ -47,8 +50,9 @@ export function CardStop({ picture, dots, name, far, line, from, strip, note, ch
         </View>
         {strip ? <View style={{ borderRadius: 4, overflow: 'hidden' }}>{strip}</View> : null}
         {note ? <T cap={1.5} color={p.soft} style={{ fontSize: 14, lineHeight: 18, paddingTop: 6 }}>{note}</T> : null}
+        </View>
       </View>
-      <View style={{ paddingHorizontal: EDGE, paddingTop: 10, gap: 4 }}>{children}</View>
+      <View onLayout={onUnder} style={{ paddingHorizontal: EDGE, paddingTop: 10, gap: 4 }}>{children}</View>
     </View>
   );
 }
@@ -96,9 +100,9 @@ export function footWords(card: PostCard | null, lit: boolean | null): string | 
   return own ?? (!linesOf(card).length || lit == null ? null : lit ? `You’ve been down this ${way}` : `A ${way} you haven’t been down yet`);
 }
 /** A road is always seen by night, whatever the app's colours: one you know is lit, one you don't is dark, and that is plain at a glance. */
-export function NightRoad({ card, lit, w, h }: { card: PostCard; lit: boolean; w: number; h: number }) {
+export const NightRoad = memo(function NightRoad({ card, lit, w, h }: { card: PostCard; lit: boolean; w: number; h: number }) {
   return <TripMapArt look="dark" width={w} height={h} lit={lit} map={{ by: card.by ?? null, way: card.way, fresh: card.fresh, pin: { name: '', lonlat: card.at } }} />;
-}
+});
 /** The road at the foot of a card. Pressing it shows the whole map where the photo is, and again puts the photo back. */
 export function Foot({ s, v, card, lit, w, h }: { s: Lead; v: Showing; card: PostCard; lit: boolean; w: number; h: number }) {
   return (

@@ -31,7 +31,9 @@ down() { adb shell input swipe $((W / 2)) $((H * 30 / 100)) $((W / 2)) $((H * 72
 
 PID=$(adb shell pidof $ID | tr -d '\r'); T0=$(date +%s)
 adb shell dumpsys gfxinfo $ID reset > /dev/null
-for round in first again; do for t in $TABS; do mark "tab $round $t"; press $t; sleep 6; done; done
+adb shell dumpsys meminfo $ID > "$S/memory-tab-0-before.txt"; sleep 2; N=0
+# after each tab's first opening, once it has settled: what that tab costs. The two seconds after it are so the reading isn't part of the next opening. Never judged
+for round in first again; do for t in $TABS; do mark "tab $round $t"; press $t; sleep 6; [ $round = again ] || { N=$((N + 1)); adb shell dumpsys meminfo $ID > "$S/memory-tab-$N-$t.txt"; sleep 2; }; done; done
 frames tabs
 press feed; sleep 8; adb shell dumpsys gfxinfo $ID reset > /dev/null; mark "scroll"
 for i in $(seq 1 14); do up; sleep 1; done; for i in $(seq 1 6); do down; sleep 1; done
