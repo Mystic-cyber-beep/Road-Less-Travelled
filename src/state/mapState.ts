@@ -22,6 +22,11 @@ export function afterQuiet(ms: number, f: () => void): () => void {
 /** Remember the viewport (debounced) so the map reopens where it was left. */
 export const rememberView = afterQuiet(2000, () => { kvSet('mapView', { center: mapState.center, zoom: mapState.zoom }).catch(() => {}); });
 
+/** The map has come to rest: for what is worked out from what it shows. */
+const rests = new Set<() => void>();
+export const onSettled = (f: () => void) => { rests.add(f); return () => { rests.delete(f); }; };
+export const settled = () => rests.forEach((f) => f());
+
 /** How the map is being looked at, in coarse steps, for the markers standing on it. */
 let eye = { zoom: 15, bearing: 0 };
 const watchers = new Set<() => void>();

@@ -11,12 +11,12 @@ import type { Edges, Spot } from '../core/mapSpot';
 import { LonLat } from '../core/geo';
 import { PLACE_KINDS, Place, placeLabel } from '../core/places';
 import { LiveMember, LiveSession } from '../core/live';
-import { LiveLamps } from './MapLamps';
+import { LiveLamps, RestingLamps } from './MapLamps';
 import { MarkerImages, MeMarker, PeopleLayers, TrackLine } from './MapPeople';
 import { useExploredGeoJSON, useWalksGeoJSON } from '../hooks/useExplored';
 import { categoryOf } from '../services/discoveries';
 import { onMapIdle } from '../services/roadPrefetch';
-import { mapState, rememberView, setEye } from '../state/mapState';
+import { mapState, rememberView, setEye, settled } from '../state/mapState';
 import { FOLLOW, beginFollow } from '../services/followMe';
 import { getHere } from '../services/exploreActions';
 import { store, useApp } from '../state/store';
@@ -189,6 +189,8 @@ export const ExploreMap = forwardRef<ExploreMapHandle, Props>(function ExploreMa
     },
   }));
 
+  // lamps on your own map, and only there: not over the picture behind Home, a chosen day, somebody else's roads or Wander's amber
+  const mine = useApp((s) => s.viewMode.kind === 'me'), ownMap = p.prefetchRoads !== false && p.interactive !== false, ownLamps = ownMap && mine && !opening && p.showExplored !== false && !p.rangeLines && !p.wander;
   const casing = ink.casing, k = poster ? p.bold ?? 1 : 1;
   const routeFC = useMemo(() => (p.route ? lines([p.route]) : emptyFC), [p.route]);
   const altFC = useMemo(() => {
@@ -241,6 +243,7 @@ export const ExploreMap = forwardRef<ExploreMapHandle, Props>(function ExploreMa
         mapState.bounds = e.nativeEvent.bounds as [number, number, number, number];
         mapState.bearing = e.nativeEvent.bearing; mapState.pitch = e.nativeEvent.pitch ?? 0;
         setEye(mapState.zoom, e.nativeEvent.bearing);
+        if (ownMap) settled();
         if (held.current) return p.onRegionIdle?.(mapState.bounds, mapState.zoom); // not a view they chose: nothing to remember or download
         if (standUp.current && !p.follow) { standUp.current = false; if (e.nativeEvent.pitch > lean + 1) camRef.current?.easeTo({ center: mapState.center, zoom: mapState.zoom, pitch: lean, duration: 700 }); }
         rememberView();
@@ -339,7 +342,7 @@ export const ExploreMap = forwardRef<ExploreMapHandle, Props>(function ExploreMa
           paint={{ 'line-color': p.highlightColor ?? t.accent, 'line-width': 5 }} />
       </MapSource>
       <TrackLine track={p.track} />
-      {p.track === 'live' ? <LiveLamps night={ink.night} /> : null}
+      {p.track === 'live' ? <LiveLamps night={ink.night} /> : ownLamps ? <RestingLamps night={ink.night} /> : null}
 
       <MapSource id="rlt-world" data={p.world ?? emptyFC} hitbox={{ top: 16, bottom: 16, left: 16, right: 16 }}
         onPress={(e) => {

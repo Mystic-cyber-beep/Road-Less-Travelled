@@ -456,6 +456,13 @@ export async function ensureTiles(
 
 // ───────────────────────────────────────────── networks
 
+const sizes = new Map<string, number>();
+/** How much there is to read of a saved square, 0 when it isn't on the phone. */
+export async function roadSize(key: string): Promise<number> {
+  if (!sizes.get(key)) sizes.set(key, (await (await getDb()).getFirstAsync<{ n: number }>('SELECT LENGTH(data) AS n FROM road_tiles WHERE key = ?', key))?.n ?? 0);
+  return sizes.get(key)!;
+}
+
 /** The saved roads of these squares, without building anything from them. Squares not on the phone are left out. */
 export const savedWays = (keys: string[]): Promise<Map<string, Way[]>> => tileWays(keys);
 
