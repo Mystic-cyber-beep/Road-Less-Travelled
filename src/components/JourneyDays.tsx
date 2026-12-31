@@ -65,7 +65,7 @@ export const DayRow = memo(function DayRow({ day, onOpen }: { day: Day; onOpen: 
   const t = useTheme();
   const f = useMemo(() => dayFacts(day), [day]);
   const title = f.today ? 'Today' : dateWords(day.start, { weekday: 'long', day: 'numeric' });
-  const status = day.items.find((j) => j.status === 'recording' || j.status === 'paused') ? 'Recording now' : day.items.some((j) => j.status === 'pending') ? 'Waiting for reception' : day.items.some((j) => j.status === 'processing') ? 'Colouring in roads' : '';
+  const status = day.items.find((j) => j.status === 'recording' || j.status === 'paused') ? 'Recording now' : day.items.some((j) => j.status === 'pending') ? 'Roads not lit yet' : day.items.some((j) => j.status === 'processing') ? 'Colouring in roads' : '';
   return (
     <Pressable testID="day-open" onPress={() => onOpen(day)} accessibilityRole="button" accessibilityLabel={[title, f.name, farWords(f), status].filter(Boolean).join(', ')}
       style={({ pressed }) => [{ flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 84 }, pressed && { opacity: 0.65 }]}>
@@ -151,7 +151,7 @@ export function TripRow({ j, onTag, onOpen }: { j: JourneyRow; onTag: () => void
   const time = d.toLocaleTimeString(deviceLocale(), { hour: 'numeric', minute: '2-digit' });
   const status =
     j.status === 'recording' || j.status === 'paused' ? { label: 'Recording now', color: t.record, icon: 'radio-button-on' } :
-    j.status === 'pending' ? { label: 'Waiting for reception to colour in roads', color: t.accent, icon: 'cloud-offline' } :
+    j.status === 'pending' ? { label: 'Waiting to colour in roads', color: t.accent, icon: 'cloud-offline' } :
     j.status === 'processing' ? { label: 'Colouring in roads…', color: t.accent, icon: 'time' } : null;
   const name = j.title ?? (walk ? 'Walk' : j.role === 'passenger' ? 'Passenger trip' : 'Drive');
   const steps = walk && j.steps != null ? `${fmtCount(j.steps)} steps` : '';
