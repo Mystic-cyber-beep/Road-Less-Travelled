@@ -70,7 +70,7 @@ import { MapChips } from '../../components/PosterPicker';
 import { Stem } from '../../services/stems';
 import { store, toast, useApp } from '../../state/store';
 import { useTripShape } from '../../state/trip';
-import { followed, whenLeftAlone } from '../../services/followMe';
+import { followed, follower } from '../../services/followMe';
 import { WANDER_AMBER, fmtClock, fmtDate, fmtDuration, fmtKm, radius, useTheme } from '../../theme';
 import { usePanelBottom, useTabClearance } from '../../components/tabBar';
 import { readStopWatch } from '../../core/stopWatch';
@@ -106,7 +106,7 @@ export default function ExploreScreen() {
   // drive, the map and the tabs all keep working meanwhile.
   const [loading, setLoading] = useState<{ what: 'surprise' | 'route'; message: string } | null>(null);
   const opId = useRef(0);
-  const [follow, setFollow] = useState(false);
+  const [follow, setFollowing] = useState(false), [follows] = useState(() => follower(setFollowing)), setFollow = follows.set; // services/followMe.ts
   const [discoveries, setDiscoveries] = useState<Discovery[]>([]);
   const [famDisc, setFamDisc] = useState<any[]>([]);
   // Wander: no destination, unfamiliar roads stand out, places worth a stop appear nearby.
@@ -155,7 +155,7 @@ export default function ExploreScreen() {
   const sharing = useLive().sessions;
   const now = useNow(sharing.length ? 10_000 : 60_000);
   const [person, setPerson] = useState<{ s: string; m: string } | null>(null);
-  const people = useMemo(() => (sharing.length ? { sessions: sharing, now, onPress: (s: LiveSession, m: LiveMember) => { placeTapAt.current = Date.now(); if (!driverLocked) setPerson({ s: s.id, m: m.id }); } } : null), [sharing, now, driverLocked]);
+  const people = useMemo(() => (sharing.length ? { sessions: sharing, now, onPress: (s: LiveSession, m: LiveMember) => { placeTapAt.current = Date.now(); follows.touch(); if (!driverLocked) setPerson({ s: s.id, m: m.id }); } } : null), [sharing, now, driverLocked]);
   const group = useMemo((): LonLat[] => sharing.flatMap((s) => [...visible(s, now).filter((m) => !m.me).map((m): LonLat => [m.pos!.lon, m.pos!.lat]), ...(s.meeting ? [[s.meeting.lon, s.meeting.lat] as LonLat] : [])]), [sharing, now]);
   const personIn = person ? sharing.find((s) => s.id === person.s) ?? null : null;
 
@@ -216,7 +216,8 @@ export default function ExploreScreen() {
   const openingRef = useRef(false); openingRef.current = canOpen;
   useEffect(() => {
     // one that begins by itself: once it is certain, and never while somebody is moving the map themselves
-    if (followed(recording)) return whenLeftAlone(() => mapState.touchedAt, () => setFollow(true));
+    follows.trip(recording);
+    return follows.stop;
   }, [recording?.journeyId, followed(recording)]);
 
   useEffect(() => {
@@ -392,6 +393,7 @@ export default function ExploreScreen() {
     mapRef.current?.fitTo(plan.explore.coords.concat(plan.fastest.coords));
   };
 
+  const search = () => { follows.touch(); router.push('/search'); };
   const onPlacePress = (place: Place) => {
     if (driverLocked) return;
     placeTapAt.current = Date.now();
@@ -489,6 +491,7 @@ export default function ExploreScreen() {
         rangeLines={rangeMap.range.kind === 'range' ? rangeMap.map?.fc ?? null : null}
         follow={follow}
         onFollowChange={onFollowChange}
+        onTouched={follows.touch}
         onPress={onMapPress}
         onLongPress={onLongPress}
         wander={wander}
@@ -510,9 +513,9 @@ export default function ExploreScreen() {
             {opening ? (
               <>
                 <Pressable onPress={() => setHome(true)} accessibilityRole="button" accessibilityLabel="Home" style={{ width: 52, height: 52, borderRadius: 26, backgroundColor: t.card, alignItems: 'center', justifyContent: 'center', marginRight: 'auto' }}><BrandMark size={26} color={t.text} /></Pressable>
-                <Pressable onPress={() => router.push('/search')} accessibilityRole="search" accessibilityLabel="Search a place or address" style={{ width: 52, height: 52, borderRadius: 26, backgroundColor: t.card, alignItems: 'center', justifyContent: 'center' }}><Ionicons name="search" size={23} color={t.text} /></Pressable>
+                <Pressable onPress={search} accessibilityRole="search" accessibilityLabel="Search a place or address" style={{ width: 52, height: 52, borderRadius: 26, backgroundColor: t.card, alignItems: 'center', justifyContent: 'center' }}><Ionicons name="search" size={23} color={t.text} /></Pressable>
               </>
-            ) : <Pressable accessibilityRole="search" accessibilityLabel="Search a place or address" {...holdsButtons} onPress={() => router.push('/search')} style={{ flex: 1, minWidth: 0, height: 56, borderRadius: 18, backgroundColor: t.card, flexDirection: 'row', alignItems: 'center', paddingLeft: 6, paddingRight: 14, gap: 10 }}>
+            ) : <Pressable accessibilityRole="search" accessibilityLabel="Search a place or address" {...holdsButtons} onPress={search} style={{ flex: 1, minWidth: 0, height: 56, borderRadius: 18, backgroundColor: t.card, flexDirection: 'row', alignItems: 'center', paddingLeft: 6, paddingRight: 14, gap: 10 }}>
               <Pressable onPress={() => setHome(true)} disabled={!!recording} accessibilityRole="button" accessibilityLabel="Home" hitSlop={4} style={{ width: 44, height: 44, borderRadius: 14, backgroundColor: t.header, alignItems: 'center', justifyContent: 'center' }}><BrandMark size={24} color={t.headerText} /></Pressable>
               <T cap={1.4} color={destination ? t.text : t.muted} numberOfLines={1} style={{ flex: 1, fontSize: 17, fontWeight: destination ? '700' : undefined }} {...rowWords(destination ? `Search. Going to ${destination.name}` : 'Search a place or address')}>{destination ? destination.name : 'Where to?'}</T>
               {destination ? (
@@ -956,7 +959,7 @@ function RecordingBar(p: BarProps) {
 function RecordingCard({ recording, distance, locked, lastFixAt, onPause, onResume, onFinish, onDiscard, onKeepGoing, onKeep, onNotDriving }: {
   recording: NonNullable<ReturnType<typeof store.get>['recording']>; distance: number; lastFixAt: number | null;
 } & BarProps) {
-  const t = useTheme();
+  const t = useTheme(), autoWalks = useApp((s) => !!s.autoTrack.walks);
   // the clock ticks here only, so the map and lists around it aren't redrawn every second
   const [now, setNow] = useState(Date.now());
   useEffect(() => {
@@ -980,6 +983,8 @@ function RecordingCard({ recording, distance, locked, lastFixAt, onPause, onResu
   const gpsOk = lastFixAt && now - lastFixAt < 60_000;
   const walk = recording.activity === 'walk';
   const still = !paused && !recording.auto && recording.stop ? readStopWatch(recording.stop, now, walk) : null;
+  // the car has been standing and somebody is on foot: one recording, and which it is isn't known yet
+  const unsure = !paused && !walk && !!recording.auto?.parkedAt;
   const elapsed = (paused && recording.pausedAt ? recording.pausedAt : now) - recording.startedAt - (recording.breaks ?? []).reduce((n, b) => n + b.to - b.from, 0);
   if (recording.auto?.phase === 'checking') {
     // woken automatically: not yet known to be a drive
@@ -1005,14 +1010,15 @@ function RecordingCard({ recording, distance, locked, lastFixAt, onPause, onResu
         <Row gap={10}>
           <View style={{ width: 14, height: 14, borderRadius: 7, backgroundColor: paused ? t.muted : t.record }} />
           <View>
-            <T variant="h2">{paused ? 'Paused' : 'Recording'} · {fmtClock(Math.max(0, elapsed))}</T>
+            <T variant="h2">{unsure ? 'Parked? Still checking' : `${paused ? 'Paused' : 'Recording'} · ${fmtClock(Math.max(0, elapsed))}`}</T>
             <T variant="small">
               {recording.auto ? 'Automatic · ' : ''}{recording.activity === 'walk' ? 'Walking' : recording.role === 'driver' ? 'Driver' : 'Passenger'} · {paused ? 'not recording' : gpsOk ? 'GPS good' : lastFixAt ? 'no GPS signal just now' : 'waiting for GPS…'}
             </T>
           </View>
         </Row>
-        <T variant="stat">{fmtKm(distance)}</T>
+        {unsure ? null : <T variant="stat">{fmtKm(distance)}</T>}
       </Row>
+      {unsure ? <T variant="small">If you’ve walked off, your drive ends where you parked{autoWalks ? ' and your walk is saved from there' : ''}. If you drive on, it carries on.</T> : null}
       {locked ? <T variant="small" center>Eyes on the road — exploring controls are for passengers or when parked.</T> : (
         // passengers and parked: boards and the planner open over the map; recording carries on
         <Row gap={8}>
@@ -1035,6 +1041,7 @@ function RecordingCard({ recording, distance, locked, lastFixAt, onPause, onResu
           {/* above the others: it comes and goes as the car stops, and Save must not move under a finger */}
           {!locked ? <Button title={walk ? 'Discard this walk' : 'Discard this drive'} kind="ghost" size="sm" onPress={() => setAsk('discard')} /> : null}
           <T variant="h2" center>{walk ? 'Finish this walk?' : 'Finish this drive?'}</T>
+          {unsure ? <T variant="small" center>It ends where you parked.{autoWalks ? ' The walk since then is saved as its own trip.' : ''}</T> : null}
           <Row>
             <Button testID="rec-not-yet" title="Not yet" size="xl" kind="secondary" style={{ flex: 1 }} onPress={() => setAsk('no')} />
             <Button testID={walk ? 'rec-save-walk' : 'rec-save-drive'} title={walk ? 'Save walk' : 'Save drive'} icon="checkmark" size="xl" style={{ flex: 1 }} color={t.record} onPress={save} />

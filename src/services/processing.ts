@@ -6,6 +6,7 @@ import { OWN, getDb, inTransaction } from '../data/db';
 import { bumpData, store, toast } from '../state/store';
 import { PRIORITY, ensureTiles, loadNetwork, tilesAlongTrack } from './roadData';
 import { writeList } from '../core/bigJson';
+import { minutes, walkMeters } from '../core/parked';
 import { during } from './diagnostics';
 import { nearbyPlace } from './geocode';
 import { breather, inSteps, untilLeft, yieldToUI } from './pauses';
@@ -200,7 +201,10 @@ async function describePlaces(journeyId: string, track: LonLat[], userId: string
 async function processWalk(journeyId: string, j: { user_id: string; started_at: number }, opts: { quiet?: boolean }): Promise<Outcome> {
   const db = await getDb();
   const rows = await db.getAllAsync<PointRow>(`SELECT seg, t, lat, lon, acc, speed, heading FROM points WHERE journey_id = ? AND t <= COALESCE((SELECT ended_at FROM journeys WHERE id = journey_id), t) AND ${OWN} ORDER BY t`, journeyId);
-  const { lines, distance, clean } = (await inSteps('measuring a trip', measureTrip(rows, true, 3)))!;
+  const { lines: line, distance: placed, clean } = (await inSteps('measuring a trip', measureTrip(rows, true, 3)))!;
+  // inside a big building the places jump about: the steps say how far it was, and the line goes from minute to minute
+  const steps = (await db.getFirstAsync<{ steps: number | null }>('SELECT steps FROM journeys WHERE id = ?', journeyId))?.steps ?? null;
+  const { meters: distance, bySteps } = walkMeters(placed, steps, rows), lines = bySteps ? [minutes(rows.filter((r) => (r.acc ?? 10) <= 60)).map((p) => [p.lon, p.lat] as LonLat)].filter((l) => l.length > 1) : line;
   const routes = lines.map((l) => encodePolyline(l)), good = clean.map((r) => [r.lon, r.lat] as LonLat);
   const places = distance >= 50 ? await describePlaces(journeyId, good, j.user_id, j.started_at, false).catch(() => [] as string[]) : [];
   const h = new Date(j.started_at).getHours();

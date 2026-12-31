@@ -4,12 +4,13 @@ export interface MapView { bounds: Box; zoom: number }
  * When to gather the places in view, now the map has come to rest. While it follows somebody it comes to rest after every
  * picture it draws, many times a second, and all of those a busy phone couldn't hear are handed over together afterwards. So
  * nothing is ever gathered inside that event: the newest view is remembered and one timer looks at it. By hand, or when the
- * map isn't following: straight away, with the same rest between two on a slow phone. Following: every few seconds, and once more when it stops moving.
+ * map isn't following: straight away, with a short rest between two on a slow phone. Following: every few seconds, and once more when it stops moving.
  */
 export const PACE = {
   /** following: this long between two gathers; and seen from far out, where there are more of them */ every: 4_000, wide: 15_000, wideZoom: 11.5,
   /** no movement for this long is standing still, and pins are put right then, but not sooner than this after the last time */ quiet: 700, least: 1_500,
   /** however slow the phone is, gathering is never more than a tenth of its time; but it is never put off longer than this, or one long freeze would leave the map without places for hours */ rest: 9, longest: 30_000,
+  /** moved by hand, or places just downloaded: somebody is waiting for them, so only this many times as long as one takes, and at most `hand` */ soon: 2, hand: 1_500,
 };
 /** Nearly the same ground, from the same height: the same pins. */
 export function sameView(a: MapView, b: MapView): boolean {
@@ -29,13 +30,13 @@ export function gatherer<V extends MapView>(gather: (view: V, waiting: number) =
   const look = () => {
     t = null;
     if (off || !view || (view === done && !more)) return;
-    const now = Date.now(), gone = now < ended ? Infinity : now - ended, rest = Math.min(PACE.longest, took * PACE.rest); // the clock can go back
-    if (follows) {
+    const now = Date.now(), gone = now < ended ? Infinity : now - ended, rest = follows && !more ? Math.min(PACE.longest, took * PACE.rest) : Math.min(PACE.hand, took * PACE.soon); // the clock can go back
+    if (follows && !more) {
       const still = now - seenAt >= PACE.quiet || now < seenAt, need = Math.max(rest, still ? PACE.least : view.zoom < PACE.wideZoom ? PACE.wide : PACE.every);
       if (gone < need) return at(Math.max(50, Math.min(PACE.quiet, need - gone)));
-      if (!more && done && sameView(done, view)) { view = done; waiting = 0; return; } // measured from where they were gathered, so creeping along still counts
+      if (done && sameView(done, view)) { view = done; waiting = 0; return; } // measured from where they were gathered, so creeping along still counts
     }
-    else if (gone < rest) return at(Math.max(50, rest - gone)); // by hand: at once, unless the phone is that slow
+    else if (gone < rest) return at(rest - gone); // by hand: at once, unless the phone is that slow
     const v = view, n = waiting; done = v; more = false; waiting = 0;
     try { gather(v, n); } finally { ended = Date.now(); took = Math.max(0, ended - now); }
   };

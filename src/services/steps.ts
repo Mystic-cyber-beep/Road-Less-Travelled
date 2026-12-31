@@ -198,3 +198,24 @@ export async function stepsBetween(journeyId: string, from: number, to: number):
   const by = (t: number) => [...seen].reverse().find((s) => s.t <= t)?.n ?? 0;
   return Math.max(0, by(to) - by(from));
 }
+
+/**
+ * Steps during a drive that is recorded by itself, to see that they have parked and walked away. Null when the phone can't
+ * say. Android's are already in memory (services/motion.ts); an iPhone is asked for the minutes since the last time.
+ */
+let kept: { id: string; r: StepReading[] } | null = null;
+export async function driveSteps(journeyId: string, since: number): Promise<StepReading[] | null> {
+  if (Platform.OS !== 'ios' && watching === journeyId && seen.length) return seen;
+  if (Platform.OS !== 'ios') { const r = await (require('./motion') as typeof import('./motion')).stepReadings(); return r.length ? r : null; }
+  const P = pedometer();
+  if (!P || !(await stepsEnabled())) return null;
+  if (kept?.id !== journeyId) kept = { id: journeyId, r: [{ t: since, n: 0 }] };
+  const r = kept.r, to = Date.now() - 5000; // the last few seconds may not have been counted yet
+  while (to - r[r.length - 1].t >= 15_000) {
+    // a quarter of a minute at a time, so it is known when they began; long ago, a minute
+    const a = r[r.length - 1], b = Math.min(to, a.t + (to - a.t > 15 * 60_000 ? 60_000 : 15_000)), n = await P.getStepCountAsync(new Date(a.t), new Date(b)).catch(() => null);
+    if (!n) return null;
+    r.push({ t: b, n: a.n + n.steps });
+  }
+  return r;
+}
