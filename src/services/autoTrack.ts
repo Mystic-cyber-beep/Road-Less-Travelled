@@ -3,6 +3,7 @@ import * as TaskManager from 'expo-task-manager';
 import { Platform } from 'react-native';
 import { DETECT, detectIdle, detectStep, DetectFix, DetectState, boarded, newDetectState, newFootState, nextLocalHour, zoneRadius } from '../core/driveDetect';
 import { Look, Parked, QUICK, startGap, walkedOut, watchLooks } from '../core/departure';
+import { HintSeen, StartNote, plainlyApart, seeHint, vehicleAfter } from '../core/startNotes';
 import { GpsRuns, StepReading, satDown, setOff, stepsIn, walkingShare } from '../core/onFoot';
 import { haversine } from '../core/geo';
 import { autoFalseStart } from '../core/motion';
@@ -332,7 +333,7 @@ async function onLeftZone() {
   const foot = door && (stepsIn(steps, now - 3 * 60_000, now) ?? 0) >= 150 ? footStart(steps, door, out[0] ?? null, now) : null;
   const all = new Map(looks.map((x) => [x.look.t, x.l]));
   const started = await startAutoCheck(foot && door ? newFootState(now, [door.lon, door.lat], foot) : newDetectState(now), store.get().settings.defaultRole, foot ? out.map((x) => all.get(x.t)!) : [], foot ? steps : []);
-  if (started === 'started') await logAuto('checking');
+  if (started === 'started') { began = noted('fence'); await logAuto('checking'); }
   else if (started === 'busy') return; // already recording: a new zone is set when it ends
   else if (Platform.OS === 'android' && (await Location.hasStartedLocationUpdatesAsync(LOCATION_TASK).catch(() => false))) {
     // the zone can fire when the phone has only just started (or the app was closed) and Android
@@ -553,6 +554,39 @@ async function noteStartGap(id: string, walk = false) {
   if (m) await kvSet(`${START_GAP}${id}`, m);
 }
 
+/** How this trip was noticed: kept in memory until it is known to be a drive, then written down for the problem report (core/startNotes.ts). */
+let hints: HintSeen[] = [], came = 0;
+let began: { id?: string; by: StartNote['by']; hint: HintSeen | null; idle: number } | null = null;
+const noted = (by: StartNote['by']) => { const b = { id: store.get().recording?.journeyId, by, hint: hints.find((h) => Date.now() - h.at < 5 * 60_000) ?? null, idle: came }; hints = []; came = 0; return b; };
+/** Only written down: whatever goes wrong here, recording carries on as if it weren't asked. */
+function noteHints(now: { since: number; vehicle: boolean; gps?: boolean } | null, times: number[], over: boolean) {
+  try {
+    if (!now && !hints.length) return;
+    hints = seeHint(hints, now, times, now && hints[hints.length - 1]?.at !== now.since ? (require('./motion') as typeof import('./motion')).motionEvents() : []);
+    if (over && hints.length) { came++; hints = []; }
+  } catch { /* the report will say it isn't known */ }
+}
+const STARTS_KEY = 'diag:starts:v1';
+export const startNotes = () => kvGet<StartNote[]>(STARTS_KEY, []);
+/** Never waited for, and nothing depends on it. Distances and seconds only: no place is kept. */
+async function noteStart(id: string) {
+  const b = began?.id === id ? began : null; began = null;
+  const M = require('./motion') as typeof import('./motion'), parked = await kvGet<(Parked & { acc?: number | null }) | null>(ANCHOR_KEY, null);
+  const first = await (await getDb()).getFirstAsync<Look>(`SELECT t, lat, lon, speed, acc FROM points WHERE journey_id = ? AND ${OWN} ORDER BY t LIMIT 1`, id);
+  if (!first) return;
+  const known = parked?.acc != null && first.acc != null && first.t >= parked.at, least = known ? plainlyApart(parked.acc!, first.acc!) : 0;
+  const d = known ? haversine([parked.lon, parked.lat], [first.lon, first.lat]) : 0, s = (t: number | undefined) => (b?.hint && t != null ? Math.round((t - b.hint.at) / 1000) : null);
+  const android = Platform.OS === 'android', battery = android ? (() => { try { return require('expo-battery') as typeof import('expo-battery'); } catch { return null; } })() : null;
+  const ask = async (f: () => Promise<boolean>) => { const r = await bounded(f, 3000); return r.state === 'done' && typeof r.value === 'boolean' ? r.value : null; };
+  const limited = battery ? await ask(() => battery.isBatteryOptimizationEnabledAsync()) : null, saver = battery ? await ask(() => battery.isLowPowerModeEnabledAsync()) : null;
+  const n: StartNote = {
+    t: first.t, by: b?.by ?? 'unknown', hint: b?.hint?.hint ?? null, toLook: s(b?.hint?.look), toPoint: s(first.t), idle: b?.idle ?? 0, vehicle: vehicleAfter(M.motionEvents(), first.t),
+    missed: known && d >= least && d <= 20_000 ? Math.round(d / 10) * 10 : null, ...(known && d < least ? { under: Math.ceil(least / 10) * 10 } : {}),
+    sensor: M.sensorSaid(), activity: android && M.motionSupported() ? M.motionAllowed() : null, unrestricted: limited == null ? null : !limited, saver,
+  };
+  await kvSet(STARTS_KEY, [...(await startNotes()), n].slice(-10));
+}
+
 /** They walked to the car first: the drive begins there. The walk's points stay on the phone, no part of the drive. */
 async function beganAtCar(rec: RecordingState) {
   const db = await getDb();
@@ -579,6 +613,7 @@ async function act(decision: ReturnType<typeof detectIdle>, rec: NonNullable<Awa
     await logAuto('drive'); gpsRuns = { at: 0, n: 0 };
     if (rec.auto?.foot) await beganAtCar(rec).catch(() => {});
     await noteStartGap(rec.journeyId).catch(() => {});
+    noteStart(rec.journeyId).catch(() => {});
     await kvSet(MISSES_KEY, []);
     await syncUpdates(); // update the notification
     return;
@@ -653,7 +688,7 @@ async function armHere() {
     pos = fresh.state === 'done' ? fresh.value : null;
   }
   if (!pos) { await logAuto('no-position'); await ensureWatcher(); return; }
-  await kvSet(ANCHOR_KEY, { lat: pos.coords.latitude, lon: pos.coords.longitude, at: Date.now() });
+  await kvSet(ANCHOR_KEY, { lat: pos.coords.latitude, lon: pos.coords.longitude, at: Date.now(), acc: pos.coords.accuracy ?? null });
   await ensureWatcher();
   const misses = await kvGet<number[]>(MISSES_KEY, []);
   await setZone(pos.coords.latitude, pos.coords.longitude, zoneRadius(misses, Date.now()));
@@ -765,7 +800,7 @@ export async function onWatchFixes(locations: Location.LocationObject[]) {
   const misses = await kvGet<number[]>(MISSES_KEY, []);
   if (!anchor) {
     const l = locations.find((x) => (x.coords.accuracy ?? 999) <= 200);
-    if (l) await kvSet(ANCHOR_KEY, { lat: l.coords.latitude, lon: l.coords.longitude, at: l.timestamp });
+    if (l) await kvSet(ANCHOR_KEY, { lat: l.coords.latitude, lon: l.coords.longitude, at: l.timestamp, acc: l.coords.accuracy ?? null });
     return;
   }
   // a late batch from the journey that just ended (timed before we started watching from here) is not a new departure
@@ -778,6 +813,7 @@ export async function onWatchFixes(locations: Location.LocationObject[]) {
   const r = watchLooks(looks.map((x) => x.look), locations.map(asLook), anchor, zoneRadius(misses, Date.now()), quick, foot);
   const all = new Map([...looks, ...locations.map((l) => ({ look: asLook(l), l }))].map((x) => [x.look.t, x]));
   looks = r.looks.map((x) => all.get(x.t)!);
+  noteHints(now, locations.map((l) => l.timestamp), !!(r.calm || r.enough));
   if (r.calm || r.enough) { idle = { n: (quick?.idle ?? 0) + 1, at: Date.now() }; M.calmLooks(r.enough || idle.n > QUICK.idle ? QUICK.rest : 0); }
   if (now?.gps) gpsRuns.here = r.looks.filter((l) => l.t >= now.since && (l.acc ?? 999) <= 60).pop() ?? gpsRuns.here;
   if (r.closer) { gpsBegan(Date.now()); M.closerOnFoot(); }
@@ -787,6 +823,7 @@ export async function onWatchFixes(locations: Location.LocationObject[]) {
   // the looks from this departure on are real measured points: they start the journey
   const left = r.onFoot ? footStart(steps, anchor, r.go[0], Date.now()) : null;
   const started = await startAutoCheck(left ? newFootState(Date.now(), [anchor.lon, anchor.lat], left) : newDetectState(Date.now()), store.get().settings.defaultRole, r.go.map((x) => all.get(x.t)!.l), left ? steps : []);
+  if (started === 'started') began = noted(quick ? 'closer look' : 'slow look');
   if (started === 'started') await logAuto('checking', left ? `on foot, by the phone’s steps: ${r.go.length} looks on the way out` : quick ? `closer looks after ${quick.vehicle ? '“in a vehicle”' : 'movement'}: ${r.go.length} on the way out` : undefined);
   else if (started === 'busy') return; // another start won: not a failure, nothing to report
   else {

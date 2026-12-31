@@ -2,9 +2,10 @@ import * as FileSystem from 'expo-file-system/legacy';
 import * as Location from 'expo-location';
 import { Platform } from 'react-native';
 import { bounded } from '../core/bounded';
+import { describeStart } from '../core/startNotes';
 import { getDb } from '../data/db';
 import { store, toast } from '../state/store';
-import { AutoLogEntry, autoLog, isAutoActive, proven, wantsWatcher } from './autoTrack';
+import { AutoLogEntry, autoLog, isAutoActive, proven, startNotes, wantsWatcher } from './autoTrack';
 import { appBuildLabel } from './buildInfo';
 import { describeLaunch, recentLaunches } from './diagnostics';
 import { describeIncidents, incidents, note, redact } from './incidents';
@@ -143,12 +144,13 @@ export async function warnIfFull(): Promise<void> {
 
 /** The report someone can read and then choose to share. Fixed words, times and counts only. */
 export async function problemReport(checks?: Check[]): Promise<string> {
-  const [list, launches, log, counts, left] = await Promise.all([
+  const [list, launches, log, counts, left, starts] = await Promise.all([
     incidents(), recentLaunches().catch(() => []), autoLog().catch(() => []),
     ask(async () => (await getDb()).getFirstAsync<{ trips: number; points: number; waiting: number }>(
       "SELECT (SELECT COUNT(*) FROM journeys) AS trips, (SELECT COUNT(*) FROM points) AS points, (SELECT COUNT(*) FROM journeys WHERE status IN ('processing', 'pending')) AS waiting")),
     // only counted: roads of trips deleted while they were still being worked through (before that was mended, services/processing.ts)
     ask(async () => (await getDb()).getFirstAsync<{ n: number }>('SELECT COUNT(*) AS n FROM journey_pieces WHERE journey_id NOT IN (SELECT id FROM journeys)')),
+    ask(startNotes),
   ]);
   const c = checks ?? await preflight();
   return redact([
@@ -166,6 +168,10 @@ export async function problemReport(checks?: Check[]): Promise<string> {
     'Automatic recording:',
     // the event only: its detail is free text
     ...(log.length ? log.slice(-15).map((l) => `${new Date(l.t).toISOString().slice(0, 16).replace('T', ' ')} ${l.e}`) : ['Nothing noted yet']),
+    ...(Platform.OS === 'android' ? ['', `Movement sensor: ${(require('./motion') as typeof import('./motion')).sensorSaid() ?? 'not asked since the app opened'}`, ...c.filter((x) => x.key === 'motion' || x.key === 'battery').map((x) => `${x.title}: ${x.state === 'ok' ? 'allowed' : x.state === 'unknown' ? 'unknown' : 'not allowed or restricted'}`)] : []),
+    '',
+    'How the last automatic drives were noticed (distances only, no places):',
+    ...(starts?.length ? starts.map(describeStart) : ['None yet']),
     ...(launches.length ? ['', ...launches.slice(0, 3).map(describeLaunch)] : []),
   ].join('\n'));
 }

@@ -36,7 +36,10 @@ export async function ensureMotion(): Promise<string> {
 export async function endMotion() { if (motionSupported()) await stopMotion(); }
 
 /** A hint of movement may bring closer looks: only while quietly watching, never while paused, off or recording. */
-export const quickLooks = (on: boolean) => { if (Platform.OS === 'android') Native.quickLooks?.(on); };
+export const quickLooks = (on: boolean) => { if (Platform.OS !== 'android') return; const said = Native.quickLooks?.(on); if (on) sensor = typeof said === 'string' ? said : null; };
+/** What the phone said when last asked to tell of movement: "ok", or that it has no such sensor or refused. For the problem report. */
+let sensor: string | null = null;
+export const sensorSaid = () => sensor;
 /** GPS for a short while: someone is walking and may have left, and Wi-Fi alone doesn't know where. */
 export const closerOnFoot = () => { if (Platform.OS === 'android') Native.closerOnFoot?.(); };
 /** Keep the phone's step readings of the last half hour in memory (nothing is stored), so a walk's first steps are known. */
