@@ -20,7 +20,10 @@ if os.path.exists(f'{D}/kept-photo.jpg'): say(not tells(f'{D}/kept-photo.jpg'), 
 for side in ('photo', 'map'):
     f = next((p for p in (f'{D}/{side}.jpg', f'{D}/{side}.png') if os.path.exists(p)), None)
     if not f: say(False, f'{side} first: no picture was made'); continue
-    im, facts = Image.open(f).convert('RGB'), json.load(open(f'{D}/{side}.json'))
+    im = Image.open(f).convert('RGB')
+    try: facts = json.load(open(f'{D}/{side}.json'))
+    except (OSError, ValueError): facts = {}
+    if facts.get('lead') != side: say(False, f'{side} first: a picture, but the app did not say where its map is'); continue
     k = im.width / 1500
     say(im.width == 1500 and abs(im.height - facts['height']) <= 1, f'{side} first: {im.width} x {im.height}, {os.path.getsize(f) // 1024} KB')
     say(not tells(f), f'{side} first: no hidden details in the file')
