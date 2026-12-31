@@ -9,12 +9,27 @@ export const LEAVE_ALONE = 60_000;
 /** A trip under way. While the phone is still finding out whether this is a drive or a walk at all, the map stays where it is. */
 export const followed = (trip: TripShape | null): boolean => trip?.state === 'recording' && trip.phase !== 'checking';
 
-/** Goes ahead once nobody has touched the map for a minute (at once, if they haven't). Gives back how to call it off. */
-export function whenLeftAlone(touchedAt: () => number, go: () => void): () => void {
-  let t: ReturnType<typeof setTimeout> | null = null;
-  const look = () => { t = null; const gone = Date.now() - touchedAt(); if (gone >= 0 && gone < LEAVE_ALONE) t = setTimeout(look, LEAVE_ALONE - gone); else go(); };
-  look();
-  return () => { if (t) clearTimeout(t); t = null; };
+/**
+ * Whether the map follows, and who says so. A trip begun by hand is followed at once. One that began by itself is too, unless
+ * somebody has the map in hand: then a minute after they last touched it, and not at all if they touch it again before that.
+ * Whatever says to follow or not (a finger, a place opened, the follow button) ends the waiting, so the map never moves by itself later on.
+ */
+export function follower(apply: (on: boolean) => void) {
+  let touched = -Infinity, t: ReturnType<typeof setTimeout> | null = null;
+  const stop = () => { if (t) clearTimeout(t); t = null; };
+  const touch = () => { touched = Date.now(); stop(); };
+  const set = (on: boolean) => { if (on) stop(); else touch(); apply(on); };
+  return {
+    /** the map was moved or tapped, or something on it opened */ touch, set, stop,
+    /** the trip has begun, become certain, stopped for a while or ended */
+    trip(now: TripShape | null) {
+      stop();
+      if (!followed(now)) return;
+      const gone = Date.now() - touched;
+      if (now!.phase == null || gone < 0 || gone >= LEAVE_ALONE) return apply(true);
+      t = setTimeout(() => { t = null; apply(true); }, LEAVE_ALONE - gone);
+    },
+  };
 }
 
 /**
