@@ -15,8 +15,8 @@ export interface Stretch { a: LonLat; b: LonLat; /** its number */ h: number }
 export interface LampView { bounds: [number, number, number, number]; zoom: number }
 /** How far apart, in points, and how many at most of each. */
 export const SPACE = 118, MOST_LIT = 22, MOST_OFF = 12;
-/** At street level the lit ones stand closer, so a street they have been down reads as lit from end to end. */
-export const CLOSE = { from: 14, share: 0.5, most: 34 };
+/** In a suburb and closer the lit ones stand much closer together, so a street they have been down clearly has its lights on from end to end. `apart`: at least this much of SPACE between two. */
+export const CLOSE = { from: 13, share: 0.25, apart: 0.44, most: 110 };
 /** Lamps from this close; the ones that are off only at street level, where you could go and light one. */
 export const LAMPS_IN = 9, OFF_IN = 14.5;
 /** Squares of ground for thinning the roads before anything is worked out, in points: wider from far out, where a lifetime of roads is in view. */
@@ -110,7 +110,7 @@ export function* restingSteps(been: Stretch[], streets: Stretch[], v: LampView, 
   for (const x of yield* best(been, near ? CLOSE.share : 1)) {
     if (out.length >= (near ? CLOSE.most : MOST_LIT)) break;
     yield;
-    const l = alone(lerp(x.a, x.b, 0.5), gap * (near ? 0.5 : 0.62)) ? stand(x, true) : null;
+    const l = alone(lerp(x.a, x.b, 0.5), gap * (near ? CLOSE.apart : 0.62)) ? stand(x, true) : null;
     if (l) { out.push(l); taken.push(l.p); }
   }
   if (!streets.length) return out;

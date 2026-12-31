@@ -21,7 +21,7 @@ import { FOLLOW, beginFollow } from '../services/followMe';
 import { getHere } from '../services/exploreActions';
 import { store, useApp } from '../state/store';
 import { Cam } from '../core/chase';
-import { DASH, GOLD } from '../core/litMap';
+import { DASH, GOLD, PRINTS, RANGE, SOLID, wayMiddle } from '../core/litMap';
 import { roadEdge } from '../core/posterMap';
 import { MapName, STEM } from '../core/opening';
 import { TOWN_NAMES, townSize } from '../core/posterMap';
@@ -110,8 +110,8 @@ const POSTER_LEAN = 45;
 /** A walk on the lit map: a slightly slimmer gold way than a road, coming in softly, with footprints along it from close by. */
 const WALK_LIT = {
   glow: { 'line-color': GOLD.glow, 'line-opacity': ['interpolate', ['linear'], ['zoom'], 11, 0, 12.5, 0.22, 15, 0.34, 18, 0.36], 'line-blur': ['interpolate', ['linear'], ['zoom'], 11, 6, 13, 9, 15, 18, 16, 28, 18, 64], 'line-width': ['interpolate', ['linear'], ['zoom'], 11, 9, 13, 14, 15, 28, 16, 44, 18, 100] },
-  way: { 'line-color': GOLD.road, 'line-opacity': ['interpolate', ['linear'], ['zoom'], 11, 0, 12.5, 1], 'line-width': ['interpolate', ['linear'], ['zoom'], 11, 1.2, 14, 3.6, 16, 9.5, 18, 26, 19, 42], 'line-dasharray': [1, 0] },
-  middle: { 'line-color': GOLD.middle, 'line-opacity': ['interpolate', ['linear'], ['zoom'], 11, 0, 13, 0.7], 'line-blur': ['interpolate', ['linear'], ['zoom'], 14, 0.8, 16, 2.6, 18, 8], 'line-width': ['interpolate', ['linear'], ['zoom'], 11, 0.6, 14, 1.8, 16, 4.7, 18, 13, 19, 21] },
+  way: { 'line-color': GOLD.road, 'line-opacity': ['interpolate', ['linear'], ['zoom'], 11, 0, 12.5, 1], 'line-width': ['interpolate', ['linear'], ['zoom'], 11, 1.2, 14, 4, 16, 12, 18, 31, 19, 50], 'line-dasharray': SOLID },
+  middle: wayMiddle(['interpolate', ['linear'], ['zoom'], 11, 0.7, 14, 2.3, 16, 7, 18, 18, 19, 29]),
 };
 /** Places are dots from here in; further out, photos stand for them (poster maps only). */
 export const DOTS_FROM = 11;
@@ -322,16 +322,16 @@ export const ExploreMap = forwardRef<ExploreMapHandle, Props>(function ExploreMa
         <Layer id="rlt-walks-line" beforeId={ROADS} type="line" minzoom={11} layout={{ 'line-cap': 'round', 'line-join': 'round' }} paint={(goldWalk ? WALK_LIT.way : { 'line-color': WALK_COLOR, 'line-opacity': 1, 'line-width': ['interpolate', ['linear'], ['zoom'], 11, 1.6, 15, 3.4, 18, 5.5], 'line-dasharray': [1.2, 1.4] }) as any} />
         <Layer id="rlt-walks-middle" beforeId={ROADS} type="line" minzoom={11} layout={{ 'line-cap': 'round', 'line-join': 'round', visibility: goldWalk ? 'visible' : 'none' }} paint={WALK_LIT.middle as any} />
         <Layer id="rlt-walks-steps" beforeId={UNDER_NAMES} type="symbol" minzoom={DASH.from} filter={['has', 'icon'] as any}
-          layout={{ visibility: goldWalk ? 'visible' : 'none', 'symbol-placement': 'line', 'symbol-spacing': 30, 'icon-image': ['get', 'icon'] as any, 'icon-size': ['interpolate', ['linear'], ['zoom'], 15, 0.45, 16, 0.78, 17, 1.2, 18, 1.8] as any, 'icon-rotation-alignment': 'map', 'icon-pitch-alignment': 'map', 'icon-padding': 0, 'icon-ignore-placement': true }} paint={{ 'icon-opacity': ['interpolate', ['linear'], ['zoom'], DASH.from, 0, DASH.full, ['get', 'o']] as any }} />
+          layout={{ ...PRINTS.layout, visibility: goldWalk ? 'visible' : 'none' }} paint={PRINTS.paint} />
       </MapSource>
 
       <MapSource id="rlt-range" data={p.rangeLines ?? emptyFC} tolerance={0.4}>
         <Layer id="rlt-range-casing" beforeId={UNDER_PLACES} type="line" layout={{ 'line-cap': 'round', 'line-join': 'round' }}
-          paint={{ 'line-color': casing, 'line-opacity': 0.95, 'line-width': ['interpolate', ['linear'], ['zoom'], 6, 3, 10, 5, 14, 9, 18, 16] as any }} />
+          paint={litMap ? RANGE.gold : { 'line-color': casing, 'line-opacity': 0.95, 'line-blur': 0, 'line-width': ['interpolate', ['linear'], ['zoom'], 6, 3, 10, 5, 14, 9, 18, 16] as any }} />
         <Layer id="rlt-range-drive" beforeId={UNDER_PLACES} type="line" filter={['==', ['get', 'walk'], 0] as any} layout={{ 'line-cap': 'round', 'line-join': 'round' }}
-          paint={{ 'line-color': ink.road, 'line-width': ['interpolate', ['linear'], ['zoom'], 6, 2, 10, 3.2, 14, 6, 18, 11] as any }} />
+          paint={litMap ? { ...RANGE.drive, 'line-color': ink.road } : { 'line-color': ink.road, 'line-opacity': 1, 'line-width': ['interpolate', ['linear'], ['zoom'], 6, 2, 10, 3.2, 14, 6, 18, 11] as any, 'line-dasharray': SOLID }} />
         <Layer id="rlt-range-walk" beforeId={UNDER_PLACES} type="line" filter={['==', ['get', 'walk'], 1] as any} layout={{ 'line-cap': 'round', 'line-join': 'round' }}
-          paint={{ 'line-color': ink.road, 'line-width': ['interpolate', ['linear'], ['zoom'], 6, 1.8, 14, 4, 18, 6] as any, 'line-dasharray': [1.2, 1.4] }} />
+          paint={litMap ? RANGE.walk : { 'line-color': ink.road, 'line-opacity': 1, 'line-width': ['interpolate', ['linear'], ['zoom'], 6, 1.8, 14, 4, 18, 6] as any, 'line-dasharray': [1.2, 1.4] }} />
       </MapSource>
 
       <MapSource id="rlt-alt-route" data={altFC}>
@@ -348,8 +348,8 @@ export const ExploreMap = forwardRef<ExploreMapHandle, Props>(function ExploreMa
         <Layer id="rlt-highlight-line" beforeId={UNDER_PLACES} type="line" layout={{ 'line-cap': 'round', 'line-join': 'round' }}
           paint={{ 'line-color': p.highlightColor ?? t.accent, 'line-width': 5 }} />
       </MapSource>
-      <TrackLine track={p.track} />
-      {p.track === 'live' ? <LiveLamps night={ink.night} pools={ownMap && !!poster} /> : ownLamps ? <RestingLamps night={ink.night} pools={!!poster} /> : null}
+      <TrackLine track={p.track} lit={litMap} />
+      {p.track === 'live' ? <LiveLamps night={ink.night || litMap} pools={litMap} /> : ownLamps ? <RestingLamps night={ink.night || litMap} pools={!!poster} /> : null}
 
       <MapSource id="rlt-world" data={p.world ?? emptyFC} hitbox={{ top: 16, bottom: 16, left: 16, right: 16 }}
         onPress={(e) => {
@@ -456,7 +456,7 @@ export const ExploreMap = forwardRef<ExploreMapHandle, Props>(function ExploreMa
 
       <MarkerImages sessions={p.people?.sessions ?? NOBODY} />
       <PeopleLayers sessions={p.people?.sessions ?? NOBODY} now={p.people?.now ?? 0} onPress={p.people?.onPress} />
-      <MeMarker />
+      <MeMarker lit={litMap} />
     </Map>{opening ? null /* Home covers the whole map */ : <MapCredit left bottom={(p.bottomInset ?? 0) + 8} />}</>
   );
 });

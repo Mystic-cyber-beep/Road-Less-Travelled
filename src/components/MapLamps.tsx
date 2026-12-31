@@ -8,7 +8,7 @@ import { store } from '../state/store';
 import { LAMP_PICS } from '../data/lampArt';
 import { watchLamps } from '../services/liveLamps';
 import { watchResting } from '../services/mapLamps';
-import { GOLD } from '../core/litMap';
+import { poolPaint } from '../core/litMap';
 import { LAMPS_IN } from '../core/mapLamps';
 import { UNDER_PLACES } from '../services/mapStyle';
 import { useReduceMotion } from '../services/reduceMotion';
@@ -32,7 +32,7 @@ export const MapLamps = memo(function MapLamps({ id, lamps, night, bearing = 0, 
       <Images images={LAMP_PICS} />
       <MapSource id={id} data={data}>
         {pools == null ? null : <Layer id={`${id}-pools`} type="circle" minzoom={from} beforeId={ROADS} filter={['==', ['get', 'lit'], 1] as any} layout={{ visibility: pools ? 'visible' : 'none' }}
-          paint={{ 'circle-color': GOLD.glow, 'circle-pitch-alignment': 'map', 'circle-blur': 1, 'circle-opacity': ['interpolate', ['linear'], ['zoom'], from, 0, 13, 0.3, 15, 0.6] as any, 'circle-radius': ['interpolate', ['exponential', 1.6], ['zoom'], 11, 9, 14, 24, 16, 52, 18, 130] as any }} />}
+          paint={poolPaint(from)} />}
         <Layer id={`${id}-icons`} type="symbol" minzoom={from} beforeId={under}
           filter={['step', ['zoom'], ['==', ['get', 'rank'], 0], from + 1, ['<=', ['get', 'rank'], 1], from + 2, true] as any}
           layout={{ 'icon-image': ['get', 'icon'] as any, 'icon-anchor': 'bottom', 'icon-offset': [0, 3], 'icon-size': ['interpolate', ['linear'], ['zoom'], ...(from >= 14 ? [14, 0.6] : far ? [from, times(0.5), 12, times(0.62), 14, times(0.78)] : [from, 0.8, 14, 0.85]), 16, times(0.95), 18, times(1.25)] as any, 'icon-pitch-alignment': 'viewport', 'icon-rotation-alignment': 'viewport', 'icon-allow-overlap': true, 'icon-ignore-placement': true }} paint={{ 'icon-opacity': ['get', 'o'] as any }} />

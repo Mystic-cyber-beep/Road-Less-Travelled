@@ -66,7 +66,7 @@ import { useMapStyle } from '../../services/mapStyle';
 import { DOTS_FROM } from '../../components/ExploreMap';
 import { MapGround, MapHaze, useOpening, useStems } from '../../components/MapOpening';
 import { MapName, boldness, offRoads } from '../../core/opening';
-import { lateSky, roadColor, skyLook } from '../../core/posterMap';
+import { lateSky, skyLook } from '../../core/posterMap';
 import { MapChips } from '../../components/PosterPicker';
 import { Stem } from '../../services/stems';
 import { onForget } from '../../state/forget';

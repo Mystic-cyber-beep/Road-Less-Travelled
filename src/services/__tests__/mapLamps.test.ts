@@ -40,7 +40,7 @@ test('at street level: lit beside the streets gone down, off beside the others, 
   expect(off.every((x) => Math.abs(x.on![1] - (O[1] + 0.021)) > 0.0001)).toBe(true); // never a motorway
 });
 test('few from far out, only lit ones there, and none from further still', async () => {
-  for (const z of [9, 11, 13]) { const l = (await lampsFor(view(z)))!; expect(l.length).toBeGreaterThan(0); expect(l.length).toBeLessThanOrEqual(MOST_LIT); expect(l.every((x) => x.lit)).toBe(true); }
+  for (const z of [9, 11, 13]) { const l = (await lampsFor(view(z)))!; expect(l.length).toBeGreaterThan(0); expect(l.length).toBeLessThanOrEqual(z < CLOSE.from ? MOST_LIT : CLOSE.most); expect(l.every((x) => x.lit)).toBe(true); }
   expect(OFF_IN).toBeGreaterThan(13); expect(await lampsFor(view(LAMPS_IN - 0.5))).toEqual([]);
 });
 test('moving the map a little moves no lamp, and coming closer keeps those that were there', async () => {

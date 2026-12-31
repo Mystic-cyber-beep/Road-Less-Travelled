@@ -2,7 +2,7 @@ import { Layer } from '@maplibre/maplibre-react-native';
 import React, { memo, useMemo } from 'react';
 import { Look, glowOf, roadEdge } from '../core/posterMap';
 import { UNDER_NAMES } from '../services/mapStyle';
-import { DASH, GOLD } from '../core/litMap';
+import { DASH, DASHES, DASHES_EDGE, GLOW_BLUR, GLOW_WIDTH, GOLD, MIDDLE, SOLID, paintIn, painted, wayMiddle, wayWidth } from '../core/litMap';
 import { MapSource } from './MapSource';
 
 const cap = { 'line-cap': 'round', 'line-join': 'round' } as const, hidden = { ...cap, visibility: 'none' } as const;
@@ -12,23 +12,20 @@ const hot = ['coalesce', ['get', 'hot'], 0] as any, byAge = (old: number, month:
 export const ROADS = 'rlt-explored-glow';
 const isHot = ['>=', hot, 1] as any, all = ['has', 'color'] as any;
 
-/** The width at zoom 16, doubling with every step closer: what is painted on the ground grows as the ground does. */
-const painted = (at16: number, by?: any) => ['interpolate', ['exponential', 2], ['zoom'], ...[14, 19].flatMap((q) => [q, by ? ['*', by, at16 * 2 ** (q - 16)] : at16 * 2 ** (q - 16)])] as any;
-const dashIn = z(DASH.from, 0, DASH.full, 1), SOLID = [1, 0];
 /**
  * A road somebody has been down, as it lights up after a trip: gold, pale down its middle, with lamplight on the ground and the houses
  * either side, and from close by a dashed line down it in the person's own colour. Where the colours say whose road it is or what it
  * was for, its middle is that colour from further out too. Every width and strength runs smoothly from one height to the next. The
  * light stays close to its road, so a suburb with every street lit is still streets with dark blocks between them, not a yellow blur.
  */
-function litPaint(road: any, k: number, whose: boolean) {
-  const w = (n: number) => z(4, 0.9 * n, 6, 1.4 * k * n, 10, 2 * k * n, 12, 2.6 * n, 14, 5 * n, 16, 11 * n, 18, 30 * n, 19, 48 * n), more = (n: number) => byAge(n, n + 0.05, n + 0.11), side = painted(3.4, ['get', 'slot']);
+export function litPaint(road: any, k: number, whose: boolean) {
+  const more = (n: number) => byAge(n, n + 0.05, n + 0.11), side = painted(3.4, ['get', 'slot']), dashIn = paintIn();
   return {
-    light: { 'line-color': GOLD.glow, 'line-opacity': z(4, more(0.27), 10, more(0.2), 13, more(0.21), 15, more(0.32), 18, more(0.32)), 'line-blur': z(4, 4, 10, 8, 13, 10, 15, 22, 16, 34, 18, 80), 'line-width': z(4, 6, 10, 13, 13, 17, 15, 36, 16, 58, 18, 140) },
-    halo: { 'line-color': GOLD.road, 'line-opacity': 1, 'line-blur': z(10, 0.4, 16, 0.8), 'line-width': w(1) },
-    edge: { 'line-color': whose ? z(14.6, road, 15.6, GOLD.middle) : GOLD.middle, 'line-opacity': whose ? z(14.6, 0.95, 15.6, 0.6) : z(4, 0.6, 14, 0.75), 'line-blur': z(6, 0.3, 14, 1, 16, 3, 18, 9), 'line-width': w(whose ? 0.6 : 0.5) },
-    line: { 'line-color': GOLD.edge, 'line-opacity': dashIn, 'line-blur': 0, 'line-width': painted(DASH.width * DASH.edge), 'line-offset': side, 'line-dasharray': [DASH.on / DASH.edge, DASH.off / DASH.edge] },
-    core: { 'line-color': road, 'line-opacity': dashIn, 'line-blur': 0, 'line-width': painted(DASH.width), 'line-offset': side, 'line-dasharray': [DASH.on, DASH.off] },
+    light: { 'line-color': GOLD.glow, 'line-opacity': z(4, more(0.27), 10, more(0.2), 13, more(0.21), 15, more(0.32), 18, more(0.32)), 'line-blur': GLOW_BLUR, 'line-width': GLOW_WIDTH },
+    halo: { 'line-color': GOLD.road, 'line-opacity': 1, 'line-blur': z(10, 0.4, 16, 0.8), 'line-width': wayWidth(1, k) },
+    edge: whose ? { ...wayMiddle(wayWidth(0.62, k)), 'line-color': z(14.6, road, 15.6, GOLD.middle), 'line-opacity': z(14.6, 0.95, 15.6, 0.85) } : wayMiddle(wayWidth(MIDDLE, k)),
+    line: { 'line-color': GOLD.edge, 'line-opacity': dashIn, 'line-blur': 0, 'line-width': painted(DASH.width * DASH.edge), 'line-offset': side, 'line-dasharray': DASHES_EDGE },
+    core: { 'line-color': road, 'line-opacity': dashIn, 'line-blur': 0, 'line-width': painted(DASH.width), 'line-offset': side, 'line-dasharray': DASHES },
   };
 }
 
