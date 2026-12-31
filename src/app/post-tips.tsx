@@ -7,7 +7,9 @@ import { StatusTag } from '../components/brand';
 import { Avatar, Button, Card, Empty, Row, T } from '../components/ui';
 import * as C from '../core/communityPosts';
 import { COMMENT_MAX, CommentView, Thread, commentProblems, deleteComment, reportComment, threadsFor } from '../core/postComments';
+import { whereOf } from '../core/feedWords';
 import { regionLine } from '../core/postRegions';
+import { isSecret, keptLine } from '../core/postWords';
 import { addTip, useCommunity } from '../services/communityTest';
 import { actOnPost } from '../services/postGone';
 import { toast } from '../state/store';
@@ -105,7 +107,7 @@ export default function PostTips() {
         ListHeaderComponent={
           <Card style={{ gap: 6, backgroundColor: t.paper }}>
             <Row gap={8}><Ionicons name="location" size={16} color={C.postKindInfo(post.place.kind).color} /><T style={{ fontWeight: '800', flex: 1 }}>{post.place.name}</T>{post.test ? <StatusTag kind="test" label="Test post" /> : null}</Row>
-            <T variant="small">{regionLine(post.region)} · posted by {post.authorName}</T>
+            <T variant="small">{isSecret(post.place) ? keptLine(whereOf(post.place.name, post.region), post.place.name) : regionLine(post.region)} · posted by {post.authorName}</T>
             <T variant="small">Tips are short, useful notes about this public place: access, parking, conditions, the best time to go. No private messages, contact details or links. Test tips stay on this phone.</T>
           </Card>
         }

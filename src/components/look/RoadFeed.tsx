@@ -8,7 +8,7 @@ import { Lead, sawToday, useBeenDown, useMyTrips } from '../../services/leads';
 import { away } from '../../services/feedShape';
 import { useTheme } from '../../theme';
 import { Actions, CardDo, MoreAbout, usePage } from '../FeedCard';
-import { isSecret, townOf } from '../../core/postWords';
+import { isSecret, keptLine } from '../../core/postWords';
 import { PostWords } from '../PostWords';
 import { SkyStrip, useSkyClock } from '../PosterPage';
 import { useTabClearance } from '../tabBar';
@@ -17,11 +17,11 @@ import { OpenLead, TakeMe, useFirstScreen } from './parts';
 import { Credit, Dots, POST, Pictures, Post, RoadStop, picW, roadLines, roadWords, usePictures } from './RoadPost';
 
 /** Kept free under the first post, so the next one's name and the top of its photo show above the bottom bar. */
-const PEEK = POST.bottom + POST.top + 46 + POST.gap + 10;
-/** "McLaren Vale, 40 min away": the last part only when this phone knows where it is. */
+const PEEK = POST.bottom + POST.top + 44 + POST.gap + 10;
+/** "McLaren Vale, 40 min away": the last part only when this phone knows where it is, and never for a secret spot. */
 export const placeLine = (s: Pick<Lead, 'name' | 'where' | 'kind' | 'm' | 'spot' | 'from'> & Partial<Pick<Lead, 'pin'>>): string => {
-  // a secret spot's title says the town already, so the next bigger thing is said here
-  const secret = !!s.pin && isSecret(s.pin.place), town = (secret ? s.where.split(', ').filter((x) => x !== townOf({ id: s.pin!.place.id, name: s.name }))[0] ?? '' : s.where.split(', ')[0]), far = s.m == null ? null : s.m > 600_000 ? away(s.m) : signFor(s.m, false, s.spot, s.from);
+  if (s.pin && isSecret(s.pin.place)) return keptLine(s.where, s.name);
+  const town = s.where.split(', ')[0], far = s.m == null ? null : s.m > 600_000 ? away(s.m) : signFor(s.m, false, s.spot, s.from);
   return [town && town !== s.name ? town : null, far].filter(Boolean).join(', ') || s.kind;
 };
 

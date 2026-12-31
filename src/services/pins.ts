@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { LonLat, haversine } from '../core/geo';
+import { isSecret } from '../core/postWords';
 import { OutingCandidate, OutingPrefs, normalizePrefs, withBudget } from '../core/outings';
 import {
   Board, BoardDay, BoardEntry, BoardPlan, Pin, PinSource, WishEntry, absorb, pinGone, assignDay as assignDayPure, chooseStart, findPin, samePinPlace,
@@ -229,7 +230,7 @@ async function bringBack(s: PinsState): Promise<PinsState> {
   if (covers) (require('./pinCovers') as typeof import('./pinCovers')).notifyPinCovers();
   return readAll();
 }
-const twin = (x: Pin, p: Pin) => (p.origin === 'route' ? x.origin === 'route' && !!p.routeId && x.routeId === p.routeId : x.origin !== 'route' && samePinPlace(x.place, p.place));
+const twin = (x: Pin, p: Pin) => (p.origin === 'route' ? x.origin === 'route' && !!p.routeId && x.routeId === p.routeId : x.origin !== 'route' && (!isSecret(p.place) || x.postId === p.postId) && samePinPlace(x.place, p.place));
 
 /**
  * Somebody is back, and with nobody signed in more was saved in between (cloud.ts, adoptUser): one "Want to go" again, and one

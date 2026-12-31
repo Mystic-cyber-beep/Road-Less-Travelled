@@ -7,6 +7,7 @@ import { CardPhoto, Shape, TripCardArt, tripCardHeight } from '../components/Tri
 import { Segmented, StatusTag } from '../components/brand';
 import { Button, Card, T } from '../components/ui';
 import { CARD_W } from '../core/postcard';
+import { isSecret } from '../core/postWords';
 import { ToShare, creditFor, toShare, wordsWith } from '../core/socialShare';
 import { setActor, useCommunity } from '../services/communityTest';
 import { Drawn, makePicture, sendPicture } from '../services/postcard';
@@ -77,8 +78,8 @@ function Finished({ x, onUp }: { x: ToShare; onUp: () => void }) {
       <View style={{ width: w, height: (w * H) / CARD_W, alignSelf: 'center' }} accessible accessibilityRole="image" accessibilityLabel={`The finished postcard from ${x.yes.place}`}>
         <View style={{ width: LAID, height: (LAID * H) / CARD_W, transformOrigin: 'top left', transform: [{ scale: w / LAID }] }}>
           <TripCardArt key={shape} shape={shape} look={look} lead="photo" mine={false} photos={photos} width={LAID} drawing={svg} onMap={() => { seen.current.add('map'); }} onFigure={() => { seen.current.add('figure'); }} onPhoto={(u) => { seen.current.add(u); }}
-            words={{ figure: c?.figure ?? null, tail: c?.figure ? c.tail : null, name: p.place.name, line, day: null, credit: creditFor(x.yes.name) }}
-            map={{ way: c?.way ?? [], fresh: c?.fresh ?? [], pin: { name: p.place.name, lonlat: p.place.lonlat }, by: c?.by ?? null }} />
+            words={{ kept: isSecret(p.place), figure: c?.figure ?? null, tail: c?.figure ? c.tail : null, name: p.place.name, line, day: null, credit: creditFor(x.yes.name) }}
+            map={isSecret(p.place) ? null : { way: c?.way ?? [], fresh: c?.fresh ?? [], pin: { name: p.place.name, lonlat: p.place.lonlat }, by: c?.by ?? null }} />
         </View>
       </View>
       <Segmented<Shape> options={[{ key: 'post', label: 'Post' }, { key: 'story', label: 'Story' }]} value={shape} onChange={(s) => { seen.current.clear(); setShape(s); }} />

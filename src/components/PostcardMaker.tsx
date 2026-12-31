@@ -9,7 +9,7 @@ import { SHOW } from '../config/release';
 import * as C from '../core/communityPosts';
 import { haversine } from '../core/geo';
 import { CARD_W, markDay } from '../core/postcard';
-import { WORDS_MOST, captionFor, hasPosition, saysWhere, secretPlace, tidyWords, townOf } from '../core/postWords';
+import { KEPT, WORDS_MOST, captionFor, hasPosition, isSecret, saysWhere, secretPlace, tidyWords } from '../core/postWords';
 import { wayThere } from '../core/router';
 import { deviceLocale } from '../core/units';
 import { act, submit, useCommunity } from '../services/communityTest';
@@ -23,6 +23,7 @@ import { toast, useApp } from '../state/store';
 import { BIG_FONT, HAND_FONT, cardShadow, useTheme } from '../theme';
 import { FeatureChoice, FeatureConsent } from './FeatureConsent';
 import { KeyboardScroll, KeyboardScrollHandle, revealOnFocus } from './KeyboardScroll';
+import { POST } from './look/RoadPost';
 import { Sky, useLook } from './Sky';
 import { StampLook, stampLook } from './PostcardArt';
 import { PublicPlaceFinder } from './PublicPlaceFinder';
@@ -40,7 +41,7 @@ const sized = (uri: string) => new Promise<CardPhoto>((ok) => Image.getSize(uri,
 /** The words on it, in the voice of whoever sends it. */
 function wordsFor(card: TripCard | null, place: C.PostPlace | null, line: string, at: number | null, road = true): CardWords {
   const name = place?.name ?? card?.name ?? null, figure = (road && card?.figure) || null;
-  return { figure, name: name ?? (figure ? null : card?.walk ? 'A good walk' : 'A day out'), tail: figure ? card!.tail : null, line: line.trim(), day: at ? markDay(at, deviceLocale()) : null };
+  return { kept: isSecret(place), figure, name: name ?? (figure ? null : card?.walk ? 'A good walk' : 'A day out'), tail: figure ? card!.tail : null, line: line.trim(), day: at ? markDay(at, deviceLocale()) : null };
 }
 /** An evening trip is on the night map, whatever colours the app is in. */
 const lookAt = (look: StampLook, at: number | null): StampLook => { const h = at == null ? 12 : new Date(at).getHours(); return h >= 19 || h < 5 ? 'dark' : look; };
@@ -63,6 +64,8 @@ export function PostcardMaker({ journey, feed, find, lead: first }: { journey?: 
   const [promise, setPromise] = useState(false), [road, setRoad] = useState(true), [feature, setFeature] = useState<FeatureChoice>({ feature: false, rights: false }), [social, setSocial] = useState<SocialChoice>(NO_CHOICE);
   /** what they say with the post: it begins as the line on the card, and is theirs to change or leave empty */
   const [said, setSaid] = useState<string | null>(null), own = tidyWords(said ?? line), [secret, setSecret] = useState(false), [spot, setSpot] = useState<{ place: C.PostPlace; address?: PlaceAddress } | null>(null);
+  /** how tall the finished page's words are, so the sky is always behind all of them */
+  const [told, setTold] = useState(0);
   const [mapReady, setMapReady] = useState(false), [taken, setTaken] = useState<number | null>(null), svg = useRef<Svg>(null), loaded = useRef(new Set<string>()), facts = useRef<MapFacts | null>(null), scroll = useRef<KeyboardScrollHandle>(null), drop = useRef(new Animated.Value(0)).current;
 
   /** every yes was for the picture that was there: another photo, or the next postcard, is asked for by itself */
@@ -152,7 +155,7 @@ export function PostcardMaker({ journey, feed, find, lead: first }: { journey?: 
       </View>
     </View>
   );
-  const says = ['Your postcard', words.name, words.figure && `${words.figure} ${words.tail}`, written, map?.way.length ? 'A map of the way you went, without where you started and finished' : null].filter(Boolean).join('. ');
+  const says = ['Your postcard', words.name, secret ? KEPT : null, words.figure && `${words.figure} ${words.tail}`, written, map?.way.length ? 'A map of the way you went, without where you started and finished' : null].filter(Boolean).join('. ');
   const landing = { transform: [{ translateY: drop.interpolate({ inputRange: [0, 1], outputRange: [-60, 0] }) }, { rotate: drop.interpolate({ inputRange: [0, 1], outputRange: ['-9deg', '-1.2deg'] }) }] };
   const top = (right?: ReactNode) => (
     <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingTop: insets.top + 12, paddingHorizontal: 16, paddingBottom: 6 }}>
@@ -165,14 +168,18 @@ export function PostcardMaker({ journey, feed, find, lead: first }: { journey?: 
   if (!ready) return <View style={{ flex: 1, backgroundColor: t.bg }}>{top()}</View>;
 
   if (step === 'done') {
-    const w = Math.min(width - 72, ((height - insets.top - 400) * CARD_W) / H, 480);
+    const w = Math.max(200, Math.min(width - 72, ((height - insets.top - 400) * CARD_W) / H, 480)), rise = { transform: [{ translateY: drop.interpolate({ inputRange: [0, 1], outputRange: [60, 0] }) }, landing.transform[1]] };
+    // the card comes after the words on the page, never beside or behind them: when both don't fit, the page scrolls
     return (
       <View style={{ flex: 1, backgroundColor: sky.land }}>
-        <Sky look={sky} height={Math.max(300, insets.top + 290)}>
-          {top()}
-          <View style={{ paddingHorizontal: 22 }}><BigTitle color={sky.skyText} max={64} lines={1}>There it is!</BigTitle><T color={sky.skyText} style={{ fontWeight: '700' }}>Only you can see it for now.</T></View>
-        </Sky>
-        <View style={{ flex: 1, justifyContent: 'flex-end', alignItems: 'center', paddingBottom: 22 }}><Animated.View accessible accessibilityRole="image" accessibilityLabel={says} style={landing}>{art(w)}</Animated.View></View>
+        <ScrollView testID="posted" style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1 }} showsVerticalScrollIndicator={false}>
+          <Sky look={sky} height={Math.max(300, insets.top + 290, told + 90)}>{null}</Sky>
+          <View onLayout={(e) => setTold(Math.round(e.nativeEvent.layout.height))}>
+            {top()}
+            <View style={{ paddingHorizontal: 22 }}><BigTitle color={sky.skyText} max={64} lines={1}>There it is!</BigTitle><T color={sky.skyText} style={{ fontWeight: '700' }}>Only you can see it for now.</T></View>
+          </View>
+          <View style={{ flexGrow: 1, justifyContent: 'center', alignItems: 'center', paddingTop: 30, paddingBottom: 26 }}><Animated.View accessible accessibilityRole="image" accessibilityLabel={says} style={rise}>{art(w)}</Animated.View></View>
+        </ScrollView>
         {foot(<>
           <Button title="Send it to someone too" icon="paper-plane" kind="cta" size="lg" loading={busy} onPress={send} />
           <View style={{ flexDirection: 'row', gap: 10 }}>{place && !secret ? <Button title="Send the way there" icon="navigate" kind="secondary" style={{ flex: 1 }} onPress={sendWay} /> : null}<Button title="Done" kind="secondary" style={{ flex: 1 }} onPress={() => router.dismissTo(journey && !feed ? '/' : '/feed')} /></View>
@@ -183,11 +190,11 @@ export function PostcardMaker({ journey, feed, find, lead: first }: { journey?: 
 
   if (step === 'post') {
     const some = secret ? [] : card?.stops ?? [], ok = !!place && promise;
-    const tells = secret ? saysWhere(own, [spot?.place.name, card?.name, ...(card?.stops ?? []).map((x) => x.name)], place ? townOf(place) : '') : null;
-    const keep = (on: boolean) => { setSecret(on); if (on) { setSpot(place && { place, address }); setPlace(null); setAddress(undefined); setFinding(true); } else { setPlace(spot?.place ?? null); setAddress(spot?.address); setSpot(null); setFinding(!spot); } };
+    const tells = secret ? saysWhere(own, [spot?.place.name, card?.name, ...(card?.stops ?? []).map((x) => x.name)], place?.name ?? '') : null;
+    const keep = (on: boolean) => { if (on === secret) return; setSecret(on); if (on) { setSpot(place && { place, address }); setPlace(null); setAddress(undefined); setFinding(true); } else { setPlace(spot?.place ?? null); setAddress(spot?.address); setSpot(null); setFinding(!spot); } };
     // why it can't be pressed yet, said right above it
     const missing = !place || finding ? (secret ? 'First, choose the closest town.' : 'First, choose the place it shows.') : C.CONTACT.test(own) ? 'Take emails, phone numbers and links out of your words.' : secret && hasPosition(own) ? 'Take the map numbers out of your words, so the spot stays secret.' : !promise ? 'Turn on “It’s mine, and it’s fine to show” to post it.' : '';
-    const secretRow = <ToggleRow title="Keep the exact spot a secret" value={secret} onChange={keep} subtitle="People only see the closest town. No pin, no map, no road." />;
+    const choice = <SpotChoice secret={secret} onChange={keep} />;
     return (
       <View style={{ flex: 1, backgroundColor: t.bg }}>
         {top()}
@@ -197,27 +204,27 @@ export function PostcardMaker({ journey, feed, find, lead: first }: { journey?: 
             <View style={{ transform: [{ rotate: '-2.5deg' }] }}>{art(!place || finding ? 84 : 122)}</View>
             <View style={{ flex: 1, gap: 8 }}>
               {place && !finding ? (
-                <><T style={{ fontFamily: BIG_FONT, fontSize: 25, lineHeight: 30 }}>{place.name}</T><Quiet icon="swap-horizontal" label="Not here?" onPress={() => { setFinding(true); }} /></>
+                <><View><T variant="display" cap={1.4} style={POST.name}>{place.name}</T>{secret ? <T variant="small">{KEPT}</T> : null}</View><Quiet icon="swap-horizontal" label="Not here?" onPress={() => { setFinding(true); }} /></>
               ) : <T style={{ fontFamily: BIG_FONT, fontSize: 25, lineHeight: 30 }}>{secret ? 'What’s the closest town?' : 'Where is it?'}</T>}
               {card?.way.length && !secret && !finding ? <Quiet icon={road ? 'eye-off-outline' : 'eye-outline'} label={road ? 'Leave my road off' : 'Put my road back'} onPress={() => setRoad((x) => !x)} /> : null}
             </View>
           </View>
           {!place || finding ? (
             <View style={{ gap: 10 }}>
-              {secretRow}
+              {choice}
               {some.length > 1 ? <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 9 }}>{some.map((x) => <Pressable key={x.id} onPress={() => { setPlace(asPost(x)); setAddress(undefined); setFinding(false); }} accessibilityRole="button" style={{ minHeight: 50, justifyContent: 'center', paddingHorizontal: 16, borderRadius: 15, backgroundColor: t.cardAlt }}><T style={{ fontWeight: '700' }}>{x.name}</T></Pressable>)}</View> : null}
               <PublicPlaceFinder key={secret ? 'town' : 'place'} towns={secret} here={card?.stops[0]?.lonlat ?? card?.way[0]?.[0] ?? mapState.userPos ?? null} first={secret ? '' : find} onPick={(p, a) => { setPlace(secret ? secretPlace(p) : p); setAddress(a); setFinding(false); Keyboard.dismiss(); }} />
             </View>
           ) : (
             <View style={{ gap: 4 }}>
-              <View style={{ gap: 8, paddingBottom: 12 }}>
+              {choice}
+              <View style={{ gap: 8, paddingTop: 16, paddingBottom: 12 }}>
                 <T style={{ fontSize: 18, lineHeight: 24, fontWeight: '800' }}>Want to say something?</T>
                 <TextInput testID="post-words" value={said ?? line} onChangeText={setSaid} multiline maxLength={WORDS_MOST} maxFontSizeMultiplier={1.8} placeholder="What’s in the photo, a tip, how it felt. Or leave it empty." placeholderTextColor={t.muted} accessibilityLabel="Your words, if you’d like to add some" {...revealOnFocus(scroll)}
                   style={{ minHeight: Math.round(118 * Math.min(1.8, Math.max(1, fontScale || 1))), borderRadius: 16, borderWidth: 1, borderColor: t.border, backgroundColor: t.card, color: t.text, paddingHorizontal: 14, paddingTop: 12, paddingBottom: 12, fontSize: 17, lineHeight: 24, textAlignVertical: 'top' }} />
                 {tells ? <T variant="small" style={{ fontWeight: '700' }}>{`Your words say “${tells}”. Take it out to keep the spot secret.`}</T> : null}
                 {own.length > WORDS_MOST - 80 ? <T variant="small" color={t.muted}>{`${WORDS_MOST - own.length} letters left`}</T> : null}
               </View>
-              {secretRow}
               <ToggleRow title="It’s mine, and it’s fine to show" value={promise} onChange={setPromise}
                 subtitle={`I took it. Anyone you’d recognise is an adult who said yes. No children, homes or number plates, and nowhere unsafe or private.${card?.way.length && road && !secret ? ' My road is fine to show too: it leaves out where I started, where I finished and home.' : ''}`} />
               <FeatureConsent short value={feature} onChange={setFeature} />
@@ -297,6 +304,25 @@ function Start({ onTrip, onPhoto, top }: { onTrip: (id: string) => void; onPhoto
 function Tool({ icon, label, onPress }: { icon: any; label: string; onPress: () => void }) {
   const t = useTheme(), small = useWindowDimensions().width < 360;
   return <Pressable onPress={onPress} accessibilityRole="button" style={({ pressed }) => ({ height: 48, paddingHorizontal: small ? 12 : 16, borderRadius: 24, flexDirection: 'row', gap: 7, alignItems: 'center', backgroundColor: t.cardAlt, opacity: pressed ? 0.7 : 1 })}>{small ? null : <Ionicons name={icon} size={19} color={t.text} />}<T cap={small ? 1.1 : 1.3} numberOfLines={1} style={{ fontWeight: '700' }}>{label}</T></Pressable>;
+}
+/** Two ways to post, side by side and just as easy to take: nobody is steered to either. Sharing the spot is how it starts. */
+function SpotChoice({ secret, onChange }: { secret: boolean; onChange: (secret: boolean) => void }) {
+  const t = useTheme(), big = useWindowDimensions().fontScale > 1.2; // larger words get a line each
+  const one = (on: boolean, icon: 'location' | 'lock-closed', label: string, value: boolean) => (
+    <Pressable onPress={() => onChange(value)} accessibilityRole="radio" accessibilityState={{ checked: on, selected: on }} accessibilityLabel={label}
+      style={({ pressed }) => ({ flexGrow: 1, flexBasis: big ? '100%' : 138, minHeight: 62, borderRadius: 16, borderWidth: 2, borderColor: on ? t.primary : t.border, backgroundColor: t.card, paddingHorizontal: 12, paddingVertical: 9, flexDirection: 'row', alignItems: 'center', gap: 9, opacity: pressed ? 0.7 : 1 })}>
+      <Ionicons name={on ? 'checkmark-circle' : icon} size={22} color={on ? t.primary : t.muted} /><T cap={1.6} style={{ flexShrink: 1, fontSize: 16, lineHeight: 20, fontWeight: '800' }}>{label}</T>
+    </Pressable>
+  );
+  return (
+    <View style={{ gap: 8 }}>
+      <View accessibilityRole="radiogroup" accessibilityLabel="The exact spot" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
+        {one(!secret, 'location', 'Share the exact spot', false)}
+        {one(secret, 'lock-closed', 'Keep the spot to myself', true)}
+      </View>
+      <T variant="small">{secret ? 'People only see the closest town. No pin, map or road.' : 'People see where it is and can get there.'}</T>
+    </View>
+  );
 }
 function Quiet({ icon, label, onPress }: { icon: any; label: string; onPress: () => void }) {
   const t = useTheme();

@@ -2,7 +2,8 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import * as C from '../communityPosts';
-import { captionFor, clusters, hasPosition, isSecret, saysWhere, secretPlace, shortWords, tidyWords, townOf, wordsOf } from '../postWords';
+import { findPin, newPin, samePinPlace } from '../pins';
+import { captionFor, clusters, hasPosition, isSecret, keptLine, saysWhere, secretPlace, shortWords, tidyWords, wordsOf } from '../postWords';
 
 const beach: C.PostPlace = { id: 'curated:second-valley', name: 'Second Valley', kind: 'beach', lonlat: [138.22, -35.51], verified: true };
 const town: C.PostPlace = { id: 'osm:node1', name: 'Yankalilla', kind: 'area', lonlat: [138.35, -35.46], verified: false };
@@ -51,9 +52,26 @@ test('links, emails and phone numbers can’t be posted, and what is shown can�
 describe('a secret spot', () => {
   const secret = secretPlace(town);
   test('the post is about the town, says so, and passes every rule there already was', () => {
-    expect(secret).toMatchObject({ name: 'Somewhere near Yankalilla', kind: 'area', lonlat: town.lonlat }); expect([isSecret(secret), isSecret(town), townOf(secret), townOf(town)]).toEqual([true, false, 'Yankalilla', 'Yankalilla']);
+    expect(secret).toMatchObject({ name: 'Yankalilla', kind: 'area', lonlat: town.lonlat }); expect([isSecret(secret), isSecret(town)]).toEqual([true, false]);
     expect(secretPlace(secret)).toBe(secret); expect(secret.id.length).toBeLessThanOrEqual(80);
-    const p = post('', secret); expect(p.caption).toBe('Out somewhere near Yankalilla.'); expect(wordsOf(p)).toBe(''); expect(C.draftProblems(draft('', secret))).toEqual([]);
+    const p = post('', secret); expect(p.caption).toBe('Out near Yankalilla.'); expect(wordsOf(p)).toBe(''); expect(C.draftProblems(draft('', secret))).toEqual([]);
+  });
+  test('the line under it says so and never how far, on the post, in My Pins and on our social pages', () => {
+    expect(keptLine('Fleurieu Peninsula, South Australia', 'Yankalilla')).toBe('Fleurieu Peninsula · exact spot kept secret');
+    expect(keptLine('Yankalilla, South Australia', 'Yankalilla')).toBe('South Australia · exact spot kept secret'); expect(keptLine('', 'Yankalilla')).toBe('Exact spot kept secret');
+    const read = (f: string) => fs.readFileSync(path.join(__dirname, '../..', f), 'utf8');
+    expect(read('components/look/RoadFeed.tsx')).toContain('if (s.pin && isSecret(s.pin.place)) return keptLine('); expect(read('components/look/parts.tsx')).toContain("far = near ? '' : goWords(");
+    expect(read('components/FeedCard.tsx')).toMatch(/farOf = [^\n]*isSecret\(s\.pin\.place\) \? ''/); for (const f of ['PinSheet', 'PinWall']) expect(read(`components/${f}.tsx`)).toMatch(/far = secret \? KEPT/);
+    expect(read('app/social-admin.tsx')).toContain('map={isSecret(p.place) ? null'); // no pin on the town in the picture we'd put up
+  });
+  test('pinned, it is its own pin: not the town, and not another secret spot by the same town', () => {
+    const src = (postId: string) => ({ kind: 'post' as const, postId, place: secret as any }), a = newPin(src('p1'), 'a', 1), real = newPin({ kind: 'post', postId: 'p9', place: town as any }, 'c', 1);
+    expect(findPin([a, real], src('p1'))).toBe(a); expect(findPin([a, real], src('p2'))).toBeNull(); expect(samePinPlace(a.place, real.place)).toBe(false);
+    expect(findPin([a], { kind: 'post', postId: 'p9', place: town as any })).toBeNull();
+  });
+  test('sharing the spot and keeping it are two equal choices, and sharing is how it starts', () => {
+    const src = fs.readFileSync(path.join(__dirname, '../../components/PostcardMaker.tsx'), 'utf8');
+    expect(src).toContain('[secret, setSecret] = useState(false)'); expect(src).toContain("'Share the exact spot', false)"); expect(src).toContain("'Keep the spot to myself', true)");
   });
   test('their words are looked at for the name of the spot and for map numbers', () => {
     expect(saysWhere('We love second  valley, go!', ['Second Valley', null], 'Yankalilla')).toBe('Second Valley');

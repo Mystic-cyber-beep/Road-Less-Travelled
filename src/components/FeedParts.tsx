@@ -4,6 +4,7 @@ import React, { useEffect, useState } from 'react';
 import { ScrollView, View, useWindowDimensions } from 'react-native';
 import * as C from '../core/communityPosts';
 import { madeUp, personOf, whoWrote } from '../core/feedWords';
+import { KEPT, isSecret } from '../core/postWords';
 import { FeedScope, RegionNode } from '../core/postRegions';
 import { setActor } from '../services/communityTest';
 import { placeParam } from '../services/placeGallery';
@@ -31,7 +32,7 @@ export function PostSheet({ post, who, onClose }: { post: C.FeedPost | null; who
   const then = (go: () => void) => () => { onClose(); go(); };
   // every reason there is: a phone's own box only has room for three, and what somebody wrote was not one of them
   if (why && !post.mine) return (
-    <Sheet visible onClose={onClose} title="Report or block" subtitle={`${post.place.name}, ${whoWrote(post)}`}>
+    <Sheet visible onClose={onClose} title="Report or block" subtitle={[post.place.name, isSecret(post.place) ? KEPT.toLowerCase() : null, whoWrote(post)].filter(Boolean).join(', ')}>
       <ScrollView style={{ maxHeight: height * 0.62 }} contentContainerStyle={{ paddingHorizontal: 20 }}>
         {REASONS.map((r) => <ListItem key={r} icon="flag-outline" title={C.REPORT_REASONS[r]} onPress={then(() => reportPost(post, who, r))} />)}
         <ListItem icon="ban-outline" title={`Block ${personOf(post.authorName)}`} subtitle="You won’t see their posts or comments" danger onPress={then(() => blockWriter(post, who))} />
@@ -39,7 +40,7 @@ export function PostSheet({ post, who, onClose }: { post: C.FeedPost | null; who
     </Sheet>
   );
   return (
-    <Sheet visible onClose={onClose} title={post.place.name} subtitle={`${whoWrote(post)}, ${post.month}`}>
+    <Sheet visible onClose={onClose} title={post.place.name} subtitle={`${isSecret(post.place) ? `${KEPT}. ` : ''}${whoWrote(post)}, ${post.month}`}>
       <View style={{ paddingHorizontal: 20 }}>
         <ListItem icon="chatbubble-outline" title="Tips" subtitle={post.tips ? `${post.tips} from people who’ve been` : 'Add the first one'} onPress={then(() => openTips(post))} />
         {pic?.link ? <ListItem icon="images-outline" title="More photos" onPress={then(() => router.push({ pathname: '/place-photos', params: { p: placeParam(postPlace(post)), start: pic.key } }))} /> : null}

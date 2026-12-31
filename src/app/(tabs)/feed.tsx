@@ -21,7 +21,7 @@ import { Avatar, Button, Card, Row, T } from '../../components/ui';
 import * as C from '../../core/communityPosts';
 import { MixItem, mixFeed, todaysPost } from '../../core/feedMix';
 import { whereOf, madeUp, whoWrote } from '../../core/feedWords';
-import { isSecret, townOf, wordsOf } from '../../core/postWords';
+import { isSecret, keptLine, wordsOf } from '../../core/postWords';
 import { fewWords } from '../../core/freshFeed';
 import { LonLat, haversine } from '../../core/geo';
 import { PinSource } from '../../core/pins';
@@ -121,7 +121,7 @@ function Feed() {
     const at = base?.at ?? null;
     for (const p of feed) {
       const pin = pinOf(p);
-      m.set(p.id, { key: p.id, placeId: p.place.id, name: p.place.name, where: whereOf(townOf(p.place), p.region), kind: C.postKindInfo(p.place.kind).label, icon: 'location', words: '', photos: photosOf(p), m: at ? haversine(at, p.place.lonlat) : null, from: at, road: feedRoad(p), post: p, pin, liked: p.appreciated, pinned: p.saved || boardsWith(pin, pins).length > 0, starred: starred.has(p.id), been: p.mine || isSecret(p.place) ? null : been(p.place), shut: shutWords(p.place), go: () => takeMeThere(p) });
+      m.set(p.id, { key: p.id, placeId: p.place.id, name: p.place.name, where: whereOf(p.place.name, p.region), kind: C.postKindInfo(p.place.kind).label, icon: 'location', words: '', photos: photosOf(p), m: at ? haversine(at, p.place.lonlat) : null, from: at, road: feedRoad(p), post: p, pin, liked: p.appreciated, pinned: p.saved || boardsWith(pin, pins).length > 0, starred: starred.has(p.id), been: p.mine || isSecret(p.place) ? null : been(p.place), shut: shutWords(p.place), go: () => takeMeThere(p) });
     }
     for (const p of [...daily, ...places]) if (!m.has(p.id)) m.set(p.id, { ...subjectOf(p, likedPlaces, pins), from: at, been: been(p.place) });
     return m;
@@ -355,7 +355,7 @@ function MineCard({ p, width, who, starred, happy }: { p: C.FeedPost; width: num
     <View style={{ marginHorizontal: 16, paddingBottom: 30, gap: 12 }}>
       <View>
         <T variant="display" cap={1.4} style={POST.name}>{p.place.name}</T>
-        <T cap={1.5} color={t.muted} style={{ fontSize: 16, lineHeight: 21 }}>{regionLine(p.region)}</T>
+        <T cap={1.5} color={t.muted} style={{ fontSize: 16, lineHeight: 21 }}>{isSecret(p.place) ? keptLine(whereOf(p.place.name, p.region), p.place.name) : regionLine(p.region)}</T>
       </View>
       <View style={{ borderRadius: 14, overflow: 'hidden' }}><FeedPhoto photo={g} place={postPlace(p)} name={p.place.name} width={w} height={w} /></View>
       <Row gap={8} style={{ flexWrap: 'wrap' }}>
@@ -388,7 +388,7 @@ function ReviewCard({ p, width }: { p: C.StoredPost & { reports: number }; width
         <T style={{ fontWeight: '800', flex: 1 }}>{p.authorName} · {p.place.name}</T>
         <T variant="small" color={STATUS[p.status].color} style={{ fontWeight: '800' }}>{p.status === 'pending' ? 'New' : p.reports ? `${p.reports} report${p.reports > 1 ? 's' : ''}` : STATUS[p.status].label}</T>
       </Row>
-      <T variant="small">{regionLine(p.region)}</T>
+      <T variant="small">{isSecret(p.place) ? keptLine(whereOf(p.place.name, p.region), p.place.name) : regionLine(p.region)}</T>
       {!p.place.verified ? <T variant="small" color={t.accent} style={{ fontWeight: '700' }}>Tagged from the map, not independently checked: make sure it’s a real public place.</T> : null}
       <T variant="small" color={t.muted}>Check: it’s this public place, anyone you can recognise is an adult the poster says has agreed, there are no children, homes, number plates or private land, and a route starts and ends at public places.</T>
       <Measured estimate={width - 64}>{(w) => <View style={{ gap: 8 }}><PostPhoto post={p} width={w} />{p.route ? <PostMap post={p} width={w} height={130} /> : null}</View>}</Measured>

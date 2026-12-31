@@ -9,7 +9,7 @@ import { driveTo } from '../services/curation';
 import type { FeedPost } from '../core/communityPosts';
 import type { LonLat } from '../core/geo';
 import { firstLine, personOf, splitEnding, splitName, madeUp } from '../core/feedWords';
-import { isSecret, wordsOf } from '../core/postWords';
+import { KEPT, isSecret, keptLine, wordsOf } from '../core/postWords';
 import type { PinSource } from '../core/pins';
 import { PostAction, postActions, turnButton } from '../core/postActions';
 import { PLACE_KINDS, Place } from '../core/places';
@@ -36,6 +36,9 @@ export interface CardDo { like: (s: Subject, on: boolean) => void; save: (s: Sub
 /** Close by, the state goes without saying. */
 const area = (s: Subject) => (s.m != null && s.m < 400_000 ? s.where.split(', ')[0] : s.where);
 const HEART = '#FF4D5E';
+/** How long it takes to get there. Nothing for a secret spot: it would be to the town. */
+const farOf = (s: Subject) => (isSecret(s.pin.place) ? '' : goWords(s.m, endOf(s), s.from));
+const takeOf = (s: Subject) => (isSecret(s.pin.place) ? 'Take me nearby' : 'Take me there');
 export const placeOf = (s: Subject): Place | null => (s.pin.kind === 'route' ? null : (s.pin.place as Place));
 const endOf = (s: Subject) => { const p = placeOf(s); return p ? driveTo(p) : s.pin.place.lonlat; };
 
@@ -67,7 +70,7 @@ export const usePage = (): Paper => { const t = useTheme(); return { bg: t.bg, i
 
 /** What makes this feed different: you can go. One solid button on the post itself; when it is closed, that is said there instead. */
 export function Go({ s, p }: { s: Subject; p: Paper }) {
-  const t = useTheme(), far = goWords(s.m, endOf(s), s.from), take = isSecret(s.pin.place) ? 'Take me nearby' : 'Take me there';
+  const t = useTheme(), far = farOf(s), take = takeOf(s);
   if (s.shut) return (
     <View style={{ flexGrow: 1, flexBasis: 170, minHeight: 52, flexDirection: 'row', alignItems: 'center', gap: 8, paddingLeft: 4 }}>
       <Ionicons name="time-outline" size={20} color={p.star} />
@@ -159,10 +162,11 @@ const EDGE = 5, OUT = 4, noArt = () => {};
 const byline = (s: Subject, g: GalleryPhoto | undefined, art: string | null) => art ?? (!g || (s.post && g.short === `Photo: ${s.post.authorName}`) ? null : credit(g));
 /** The place, the part of the world it is in, and the photo's credit: the first lines under the photo. */
 function Where({ s, by, p, small }: { s: Subject; by: string | null; p: Paper; small?: boolean }) {
-  const size = small ? 15 : 17, st = { fontSize: size, lineHeight: Math.round(size * 1.3) }, a = small ? '' : area(s).split(', ')[0];
+  const size = small ? 15 : 17, st = { fontSize: size, lineHeight: Math.round(size * 1.3) }, secret = isSecret(s.pin.place), a = small || secret ? '' : area(s).split(', ')[0];
   return (
     <View style={{ flex: small ? undefined : 1 }}>
       <T cap={1.8} color={p.ink} style={st}><T cap={1.8} color={p.ink} style={{ ...st, fontWeight: '800' }}>{splitName(s.name)[0]}</T>{a ? `, ${a}` : ''}</T>
+      {secret ? <T cap={1.8} color={p.soft} style={{ fontSize: 14, lineHeight: 18 }}>{small ? KEPT : keptLine(s.where, s.name)}</T> : null}
       {by ? <T cap={1.8} color={p.soft} style={{ fontSize: 12, lineHeight: 16 }}>{by}</T> : null}
     </View>
   );
@@ -218,7 +222,7 @@ export const FeedCard = memo(function FeedCard({ s, shape, w: full, still, on, a
       {turned ? (
         <PostcardBack name={c.name} width={w} ratio={0.96} photo={pic(shown)} spot={c.spot} day={c.day} town={c.town} mark={c.mark} onTurn={turn} style={{ shadowOpacity: 0, elevation: 0 }}
           back={{ line: c.line, text: (c.line ? c.story.slice(c.first.length).trim() : c.story) || null, spot: road ? sharedLine(road.line) : c.spot,
-            facts: [s.m != null && s.m > 400 ? [away(s.m), s.m < 600_000 ? goWords(s.m, endOf(s), s.from) : ''].filter(Boolean).join(', ') : null, road && `The ${road.what} is ${fmtKm(road.km * 1000, road.km < 3 ? 1 : 0)}`] }} />
+            facts: [isSecret(s.pin.place) ? KEPT : s.m != null && s.m > 400 ? [away(s.m), s.m < 600_000 ? goWords(s.m, endOf(s), s.from) : ''].filter(Boolean).join(', ') : null, road && `The ${road.what} is ${fmtKm(road.km * 1000, road.km < 3 ? 1 : 0)}`] }} />
       ) : many ? (
         <FlatList horizontal pagingEnabled data={s.photos} keyExtractor={(x) => x.key} showsHorizontalScrollIndicator={false} initialNumToRender={1} windowSize={3} maxToRenderPerBatch={1} getItemLayout={(_, i) => ({ length: w, offset: w * i, index: i })}
           onScroll={(e) => { const i = Math.max(0, Math.min(s.photos.length - 1, Math.round(e.nativeEvent.contentOffset.x / w))); if (i !== at) setAt(i); }} scrollEventThrottle={32} renderItem={({ item, index }) => photo(item, index)} />
@@ -263,7 +267,7 @@ function Thump({ still, onDone }: { still: boolean; onDone: () => void }) {
 
 /** A smaller print in its own shape, for a row or two side by side: how far it is, and its pin, on the same paper. */
 export const SmallCard = memo(function SmallCard({ s, w, h, still, on }: { s: Subject; w: number; h: number; still: boolean; on: CardDo }) {
-  const t = useTheme(), p = usePaper(), g = s.photos[0], pw = w - EDGE * 2, [art, setArt] = useState<string | null>(null), far = goWords(s.m, endOf(s), s.from), keep = postActions({ name: s.name, liked: false, pinned: s.pinned, tips: 0, send: false })[2];
+  const t = useTheme(), p = usePaper(), g = s.photos[0], pw = w - EDGE * 2, [art, setArt] = useState<string | null>(null), far = farOf(s), keep = postActions({ name: s.name, liked: false, pinned: s.pinned, tips: 0, send: false })[2];
   return (
     <View style={{ width: w, padding: EDGE, paddingBottom: 0, borderRadius: 3, backgroundColor: p.bg, ...cardShadow(t) }}>
       <Pressable onPress={() => on.open(s)} accessibilityRole="button" accessibilityLabel={`Photo of ${s.name}`} accessibilityHint="Opens this place" style={({ pressed }) => [{ flexGrow: 1 }, pressed && { opacity: 0.85 }]}>
@@ -272,7 +276,7 @@ export const SmallCard = memo(function SmallCard({ s, w, h, still, on }: { s: Su
       </Pressable>
       <View style={{ flexDirection: 'row', alignItems: 'center', paddingLeft: 3, marginRight: -4 }}>
         {s.shut ? <T cap={1.6} color={p.star} style={{ flex: 1, fontSize: 14, lineHeight: 18, fontWeight: '800' }}>{s.shut}</T> : (
-          <Pressable onPress={s.go} accessibilityRole="button" accessibilityLabel={`Take me there: ${s.name}${far ? `, ${far}` : ''}`} accessibilityHint="Directions in your maps app" style={({ pressed }) => [{ flex: 1, minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: 5 }, pressed && { opacity: 0.6 }]}>
+          <Pressable onPress={s.go} accessibilityRole="button" accessibilityLabel={`${takeOf(s)}: ${s.name}${far ? `, ${far}` : ''}`} accessibilityHint="Directions in your maps app" style={({ pressed }) => [{ flex: 1, minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: 5 }, pressed && { opacity: 0.6 }]}>
             <Ionicons name="navigate" size={15} color={p.act} /><T cap={1.6} color={p.act} style={{ flexShrink: 1, fontSize: 14, lineHeight: 18, fontWeight: '800' }}>{far || 'Go'}</T>
           </Pressable>
         )}
@@ -285,7 +289,7 @@ export const SmallCard = memo(function SmallCard({ s, w, h, still, on }: { s: Su
 /** One picture in Explore's wall. Its credit is on the card it opens. */
 export const Tile = memo(function Tile({ s, w, h, still, on }: { s: Subject; w: number; h: number; still: boolean; on: CardDo }) {
   return (
-    <Pressable onPress={() => on.open(s)} accessibilityRole="button" accessibilityLabel={[s.name, away(s.m) || s.where].filter(Boolean).join('. ')} style={({ pressed }) => [{ width: w, height: h, overflow: 'hidden' }, pressed && { opacity: 0.85 }]}>
+    <Pressable onPress={() => on.open(s)} accessibilityRole="button" accessibilityLabel={[s.name, isSecret(s.pin.place) ? KEPT : away(s.m) || s.where].filter(Boolean).join('. ')} style={({ pressed }) => [{ width: w, height: h, overflow: 'hidden' }, pressed && { opacity: 0.85 }]}>
       <FeedPhoto photo={s.photos[0] ?? null} place={placeOf(s)} name={s.name} width={w} height={h} still={still} />
     </Pressable>
   );

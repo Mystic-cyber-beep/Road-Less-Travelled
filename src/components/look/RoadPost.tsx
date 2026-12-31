@@ -28,7 +28,7 @@ export function RoadStop({ picture, children, w, onLayout, onWords }: { picture?
   );
 }
 /** Round a post: over its name, and between the name and the photo. */
-export const POST = { top: 8, gap: 10, bottom: 30, /** the place's name: the title, and a step smaller than a page's own */ name: { fontSize: 22, lineHeight: 26 } };
+export const POST = { top: 8, gap: 10, bottom: 30, /** the place's name: the title, and well under a page's own, the same on every post */ name: { fontSize: 19, lineHeight: 24 } };
 /**
  * A post, and every one is laid out exactly like this: the name and where it is, the photo with nothing on it, whose photo it is,
  * what they wrote with it if they did, then one row of what you can do.

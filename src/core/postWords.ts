@@ -14,7 +14,7 @@ const letters = (s: string) => [...s].length;
 export const tidyWords = (s: string) => s.replace(/\r\n?/g, '\n').replace(/[\u202a-\u202e\u2066-\u2069]/g, '').replace(/[ \t]+$/gm, '').replace(/\n{3,}/g, '\n\n').trim();
 
 type At = { place: Pick<PostPlace, 'id' | 'name'>; card?: Pick<PostCard, 'figure' | 'tail'> };
-const ours = (p: At) => [...(p.card?.figure ? [`${p.card.figure} ${p.card.tail}.`] : []), isSecret(p.place) ? `Out ${p.place.name.replace(/^S/, 's')}.` : `Out at ${p.place.name}.`];
+const ours = (p: At) => [...(p.card?.figure ? [`${p.card.figure} ${p.card.tail}.`] : []), `Out ${isSecret(p.place) ? 'near' : 'at'} ${p.place.name}.`];
 /** What a post is kept with: their words, and ours after them only when there are too few. */
 export function captionFor(words: string, p: At): string {
   const own = tidyWords(words);
@@ -32,12 +32,14 @@ export function wordsOf(p: At & { caption: string }): string {
 }
 
 // ——— a secret spot: only the closest town is ever named ———
-/** The post is about a town, and says so. The place itself was never given to the post, so nothing in it can give it away. */
-const SECRET = 'secret:', NEAR = 'Somewhere near ';
+/** The post is about a town, and is called just that. The place itself was never given to the post, so nothing in it can give it away. */
+const SECRET = 'secret:';
+/** Said quietly wherever a secret spot is shown, so nobody takes the town for the place. */
+export const KEPT = 'Exact spot kept secret';
 export const isSecret = (p: { id?: string } | null | undefined) => !!p?.id?.startsWith(SECRET);
-export const secretPlace = (town: PostPlace): PostPlace => (isSecret(town) ? town : { ...town, id: `${SECRET}${town.id}`.slice(0, 80), name: `${NEAR}${town.name}`.slice(0, 80), kind: 'area' });
-/** "Yankalilla", whether the post is about it or only near it. */
-export const townOf = (p: { id: string; name: string }) => (isSecret(p) ? p.name.replace(NEAR, '') : p.name);
+export const secretPlace = (town: PostPlace): PostPlace => (isSecret(town) ? town : { ...town, id: `${SECRET}${town.id}`.slice(0, 80), kind: 'area' });
+/** "Fleurieu Peninsula · exact spot kept secret": the line under the town. `where`: the parts of the world it is in, nearest first. Never how far, since that would be to the town. */
+export const keptLine = (where: string, town: string) => { const part = where.split(', ').find((x) => x && x !== town); return part ? `${part} · ${KEPT[0].toLowerCase()}${KEPT.slice(1)}` : KEPT; };
 /** Big enough that naming it doesn't point at one bay or one track. */
 export const TOWNS = ['city', 'town', 'village', 'suburb'];
 /** The name of the spot, if their words still say it. */
