@@ -117,7 +117,7 @@ function Planner() {
   ].filter(Boolean).join(' · ');
 
   return (
-    <PlainPage title="Adventure Planner" subtitle="One place worth the trip, and good stops on the way" scroll={scroll}><View style={{ gap: 20 }}>
+    <PlainPage title="Plan a day out" subtitle="One place worth the trip, and good stops on the way" scroll={scroll}><View style={{ gap: 20 }}>
       <Card style={{ padding: 16, gap: 8, borderRadius: 24 }}>
         <T center style={{ fontWeight: '800', fontSize: 17, lineHeight: 22 }}>How much time, all up?</T>
         <PostcardFan minutes={minutes} />

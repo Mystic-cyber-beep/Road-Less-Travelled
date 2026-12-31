@@ -79,7 +79,7 @@ export function PostCard({ post }: { post: CommunityPost & { distance: number | 
   const place = post.place as Place;
   const addToOuting = async () => {
     const list = (await savedOutings()).filter((s) => !s.completedAt);
-    if (!list.length) { Alert.alert('No saved outings', 'Plan an outing in the Adventure Planner and save it, then you can add this place to it.'); return; }
+    if (!list.length) { Alert.alert('No saved outings', 'Save one from “Plan a day out” first, then you can add this place to it.'); return; }
     const add = async (id: string) => { if (await addStop(id, place)) toast('Added to your outing, where it adds the least time.', 'add-circle'); };
     if (list.length === 1) return add(list[0].id);
     const names = list.slice(0, 5).map((s) => s.outing.title);

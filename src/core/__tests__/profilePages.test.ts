@@ -13,7 +13,7 @@ const HOME: Record<string, Record<string, string>> = {
   Recording: {
     'automatic recording': "'/auto-recording'", 'reliable recording': "'/tracking-help'", 'home screen widgets': 'Home screen widgets', 'trip purposes': "'/purposes'", 'count steps': 'enableSteps(', 'your circle': "'/circle'", 'first times': 'setFirsts(',
   },
-  Family: { family: "'/family'", 'share live': "'/live'", 'share my roads with family': 'shareHistory' },
+  Family: { family: "'/family'", 'my people': "'/live'", 'share my roads with family': 'shareHistory' },
   Maps: {
     'map look': '<MapChips', 'day or night map': '<DayNight', 'kilometres or miles': 'units: u', 'which maps app': 'setNavApp(', 'dirt roads': 'allowUnsealed: v', '4WD tracks': 'allow4wd: v',
     'detour': 'maxDetour: d', 'offline maps': "'/offline'", 'reported places': "'/place-reports'",
