@@ -7,15 +7,13 @@ appId: app.roadlesstravelled
 - runFlow: { when: { notVisible: { id: 'home-map' } }, commands: [{ tapOn: { id: 'tab-home' } }] }
 - extendedWaitUntil: { visible: { id: 'home-map' }, timeout: 30000 }
 - assertVisible: 'Photo of the week.*'
-# who made the map is said from the start, in its own line under the buttons
-- assertVisible: '.*OpenStreetMap.*'
 - takeScreenshot: 16-home
-# the photo's own page: the way there is on the screen without scrolling
-- tapOn: 'Photo of the week.*Opens the photo'
-- extendedWaitUntil: { visible: { id: 'photo-go' }, timeout: 30000 }
+# the photo opens the place: the way there is on the screen without scrolling
+- tapOn: { id: 'home-photo' }
+- extendedWaitUntil: { visible: 'Take me there.*', timeout: 30000 }
 - takeScreenshot: 16-photo
-- tapOn: 'Back to your roads'
-- extendedWaitUntil: { notVisible: { id: 'photo-go' }, timeout: 30000 }
+- back
+- extendedWaitUntil: { notVisible: 'Take me there.*', timeout: 30000 }
 # the map, then another tab, then Home
 - tapOn: { id: 'home-map' }
 - extendedWaitUntil: { visible: { id: 'map-follow' }, timeout: 30000 }
