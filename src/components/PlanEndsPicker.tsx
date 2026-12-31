@@ -12,6 +12,7 @@ import { fmtKm, radius, useTheme } from '../theme';
 import { SearchHelp } from './SearchHelp';
 import { Sheet } from './PinButton';
 import { Row, T } from './ui';
+import { useWords } from './CloseWithPage';
 
 /**
  * Where a plan starts and ends, shown above the time budget. Start: your location by default, or a
@@ -66,6 +67,7 @@ export function placesFirst(list: Found[]): Found[] {
 export function EndSheet({ which, near, onClose, onPick, title, subtitle, extra }: { title?: string; subtitle?: string; extra?: { icon: string; title: string; sub: string; end: PlanEnd } | null; which: 'start' | 'finish' | 'spot' | null; near: LonLat | null; onClose: () => void; onPick: (e: PlanEnd | null) => void }) {
   const t = useTheme();
   const [q, setQ] = useState('');
+  useWords(!!which && !!q.trim());
   const s = usePlaceSearch(q, { near: near ?? (mapState.zoom >= 4 ? mapState.center : null), me: near, tidy: placesFirst, off: !which });
   useEffect(() => { if (!which) setQ(''); }, [which]);
   const option = (icon: any, title: string, sub: string, on: () => void, key?: string) => (

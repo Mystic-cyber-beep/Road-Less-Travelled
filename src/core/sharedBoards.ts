@@ -1,5 +1,5 @@
 import type { AccountId } from './communityPosts';
-import { Pin, PinPlace, samePinPlace } from './pins';
+import { Pin, PinPlace, isPublic, isPublicPin, samePinPlace } from './pins';
 
 /**
  * Shared adventure boards, TEST MODE: a board two known people plan together (a day out with the
@@ -26,9 +26,10 @@ export const roleOf = (b: SharedBoard, who: AccountId): Role | null => b.members
 const must = (s: SharedState, id: string) => { const b = s.boards.find((x) => x.id === id); if (!b) throw new ShareError('That board is no longer shared'); return b; };
 const put = (s: SharedState, b: SharedBoard): SharedState => ({ boards: s.boards.map((x) => (x.id === b.id ? b : x)) });
 
-/** Only the public facts of a pin: never notes, visits, photos on the phone, dates or itinerary. */
+/** Only the public facts of a pin: never notes, visits, photos on the phone, dates or itinerary. Somebody's own spot is refused. */
 export function publicPin(p: Pin, by: AccountId, id: string, now: number): SharedPin {
-  const { id: pid, name, kind, lonlat, aliases, wikidata } = p.place;
+  if (!isPublicPin(p)) throw new ShareError('That’s your own spot: only public places can be shared');
+  const { id: pid, name, kind, lonlat, wikidata } = p.place, aliases = p.place.aliases?.filter((id) => isPublic({ id }));
   return {
     id, addedBy: by, addedAt: now,
     place: { id: pid, name, kind, lonlat: [lonlat[0], lonlat[1]], ...(aliases?.length ? { aliases: [...aliases] } : {}), ...(wikidata ? { wikidata } : {}) },

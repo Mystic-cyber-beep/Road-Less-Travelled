@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { LonLat, simplify } from '../core/geo';
+import { isPublic } from '../core/pins';
 import { Place } from '../core/places';
 import { MapSize, STAMP, StampMap, StampView, drawTile, joinMaps, stampTiles, stampView, wideBox } from '../core/postcard';
 import { kvGet, kvSet } from '../data/db';
@@ -14,7 +15,7 @@ export type Spot = { readonly at: LonLat[]; /** what is marked: a pin (and a dot
 const spot = (at: LonLat[], show: Spot['show']) => ({ at, show }) as unknown as Spot;
 
 /** Places anybody could look up. Somebody's own saved or suggested spot isn't one: its map would say where they go. */
-export const isPublic = (p: Pick<Place, 'id' | 'wikidata'>) => /^(osm|scenic|curated|card|pick):/.test(p.id) || !!p.wikidata;
+export { isPublic };
 
 /** A pin on a public place, or a dotted way through several. Null if any of them isn't public: the card then has a drawn stamp. */
 export const publicSpot = (...places: Pick<Place, 'id' | 'wikidata' | 'lonlat'>[]): Spot | null =>

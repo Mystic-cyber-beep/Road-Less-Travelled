@@ -63,7 +63,7 @@ for f in "$HERE"/flows/[0-9]*.yaml; do
   [[ "${ONLY:-}" = [0-9]* ]] && [ "$n" != 00-setup ] && [[ " $ONLY " != *" $n "* ]] && continue
   [ -n "$FROM" ] && [ "$n" != 00-setup ] && { [ "$FROM" = 17-update ] || [[ "$n" < "$FROM" ]]; } && continue # passed or failed on the first phone
   # My Trips is far the longest part (8 minutes on Android before videos were added; an iPhone takes about three times as long)
-  LIMIT=900; { [ "$n" = 19-trips ] || [ "$n" = 22-directions ] || [ "$n" = 28-replay-film ]; } && LIMIT=2700; [ "$n" = 25-finish-busy ] && LIMIT=4800; { [ "$n" = 26-unlit-road ] || [ "$n" = 27-light-up ]; } && LIMIT=3600
+  LIMIT=900; { [ "$n" = 19-trips ] || [ "$n" = 22-directions ] || [ "$n" = 28-replay-film ] || [ "$n" = 29-pins-stay ]; } && LIMIT=2700; [ "$n" = 25-finish-busy ] && LIMIT=4800; { [ "$n" = 26-unlit-road ] || [ "$n" = 27-light-up ]; } && LIMIT=3600
   T0=$(date +%s); AGAIN=
   # the road lighting up (26): only when the phone isn't asking for less movement, which "no animations" on a pretend Android phone means
   ENV=(); [ "$n" = 26-unlit-road ] && { grep -rqs --exclude=UnlitCard.tsx '<UnlitCard' "$HERE"/../../src/app/\(tabs\) "$HERE"/../../src/components && ENV=(-e ROW=1); [ "$OS" = ios ] || adb shell settings put global transition_animation_scale 1; }

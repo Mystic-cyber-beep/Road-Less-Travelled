@@ -28,6 +28,7 @@ import { useWallScroll } from '../../services/wallScroll';
 import { usePinCovers } from '../../services/pinCovers';
 import { hasKnownPhoto } from '../../services/placeGallery';
 import { useTheme } from '../../theme';
+import { useWords } from '../../components/CloseWithPage';
 
 type Look = 'places' | 'boards' | 'map';
 const PAGE = 24;
@@ -179,6 +180,7 @@ function NewBoardSheet({ visible, onClose }: { visible: boolean; onClose: () => 
   const t = useTheme();
   const [name, setName] = useState('');
   const [where, setWhere] = useState('');
+  useWords(visible && !!(name.trim() || where.trim()));
   const create = async () => {
     if (!name.trim()) return;
     const b = await createBoard({ name, region: where.trim() || null });

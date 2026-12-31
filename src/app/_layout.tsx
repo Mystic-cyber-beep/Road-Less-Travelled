@@ -12,6 +12,7 @@ import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-cont
 import { useDriveNotificationTaps } from '../hooks/useDriveNotificationTaps';
 import { useLiveTracking } from '../hooks/useLiveTracking';
 import { NavSheetHost } from '../components/NavSheet';
+import { PageInFront } from '../components/CloseWithPage';
 import { PageBar } from '../components/PageBar';
 import { ClosedSheetHost } from '../components/ClosedNote';
 import { PinPickerHost } from '../components/PinButton';
@@ -59,6 +60,7 @@ export default function RootLayout() {
       <StatusBar style={bar} />
       <Touches><AppStack /></Touches>
       <ToastHost />
+      <PageInFront />
       <PinPickerHost />
       <NavSheetHost />
       <ClosedSheetHost />

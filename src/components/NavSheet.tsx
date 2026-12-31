@@ -30,7 +30,7 @@ export function NavSheetHost() {
   );
   const missing = ask.missing, remember = picked ?? !missing;
   return (
-    <Sheet visible={ready} onClose={closeNav} title={ask.legs != null ? 'Waze takes one place at a time' : missing ? `${NAV_NAME[missing]} doesn’t seem to be on this phone` : ask.own ? 'How do you want to go?' : 'Which maps app?'}
+    <Sheet everyPage visible={ready} onClose={closeNav} title={ask.legs != null ? 'Waze takes one place at a time' : missing ? `${NAV_NAME[missing]} doesn’t seem to be on this phone` : ask.own ? 'How do you want to go?' : 'Which maps app?'}
       subtitle={ask.legs != null ? 'Open the next one here each time you’ve parked' : missing ? 'Use another one this time' : undefined}>
       <ScrollView style={{ flexShrink: 1 }} contentContainerStyle={{ paddingHorizontal: 20, gap: 10, paddingBottom: 6 }}>
         {ask.legs != null ? <>

@@ -2,6 +2,7 @@
 
 Written 31 Dec 2026 for the work branch (`claude/hopeful-carson-w8t3ch`), from 3811048. The bolder new look is on `team/newlook` and stays out.
 ✅ passed, with the run named · 🟡 partly · ❌ failing · ⏳ not tried on this code. A pass on an older commit says which.
+**Frozen for the build: 742c3ef** (later commits on the branch are checks and notes only).
 **Every "must pass" row has to be ✅ on the exact commit that is built.** The commit is frozen first; anything joined after that means running the affected rows again.
 
 What it is for: Finish and Save that answer, walks from the front door, the widget, the replay, and colours that stay put.
@@ -12,19 +13,17 @@ Leave out, as in 1.0.157, what isn't proven: `leave_out` "films come", direction
 
 | # | Must pass | State | What it proves, and what it doesn't |
 |---|---|---|---|
-| 1 | All automated tests, type check and privacy, on the frozen commit | ⏳ | The logic. Nothing about how a phone feels |
+| 1 | All automated tests, type check and privacy, on the frozen commit | ✅ on 7d6163c with the database: 2,496 passed, 0 failed, 12 skipped; type check clean. 742c3ef changes only the practice week, with its own tests passed | The logic. Nothing about how a phone feels |
 | 2 | **An update over 1.0.157 keeps the drive being recorded or saved** (`upgradeFromOld.test`) | ✅ in tests | Phone storage made by 1.0.157's own code, in three states: mid-drive; parked with a Finish that never answered; just after Save. All positions kept in each, also when the phone is switched off at any write along the way. Also from 1.0.119, 1.0.129 and 1.0.135. It doesn't run Android's own installer |
 | 3 | The same on a simulated phone: `13-update`, in the full walkthrough | ⏳ | A real install over old storage with 120 trips and, new, a drive being recorded. The storage is the first version's, not 1.0.157's |
-| 4 | **Finish and Save**: `25-finish-busy` (`[android only] [finish]`) | ⏳ 52867944820 on 660cc4a: pressed in all five drives and always answered (Finish 244 to 503 ms, Save 481 to 1,383 ms, longest pause 998 ms), but it ended FAIL: the drive with one huge road answer never got one. The flow is changed and has two new drives; it needs a run on the frozen commit | A phone filled with a made-up busy week. Seven drives with Wandering on; Finish must answer within 1 s and Save within 2 s: by day, dark, with slow roads, no reception, one huge road answer, and twice as in Kara's report: many places near, a long drive still waiting for its roads, another app in front for minutes, opened again, then Finish a minute later and at once. About an hour. A simulated phone isn't as slow as a real one |
-| 5 | **Walks from the front door, and trips by themselves**: the notice check (`notices`) | 🟡 all passed on f6c3de0 (52855245515); ⏳ on the frozen commit | The step counter code builds and runs; a pretend walk began 14 s after setting off and ended once; steps about the house start nothing; drives still start; a swiped notice stays away. The steps are pretend, so not the Samsung's own delay |
+| 4 | **Finish and Save**: `25-finish-busy` (`[android only] [finish]`) | ✅ 52918904495 on aaf1bfd (app code of 7d6163c), Android: seven drives, day, dark, no reception, slow roads, one huge road answer, opened again, opened and finished. Finish 209 to 585 ms, Save 486 to 1,256 ms, longest pause 645 ms, opening again at most 2.4 s. iPhone half ended before Finish (the check looked too early, and a sheet stayed over a page a link opened: fixed in the new look), so Finish on an iPhone is not proven | A phone filled with a made-up busy week. Seven drives with Wandering on; Finish must answer within 1 s and Save within 2 s: by day, dark, with slow roads, no reception, one huge road answer, and twice as in Kara's report: many places near, a long drive still waiting for its roads, another app in front for minutes, opened again, then Finish a minute later and at once. About an hour. A simulated phone isn't as slow as a real one |
+| 5 | **Walks from the front door, and trips by themselves**: the notice check (`notices`) | ✅ 52919756038 on 82c9382 (app code of 7d6163c), 0 failed: drives noticed after 10, 10 and 11 s, a walk after 15 s, each ended by itself and was saved once. With no sensor it can take 69 s (52907190570) | The step counter code builds and runs; a pretend walk began 14 s after setting off and ended once; steps about the house start nothing; drives still start; a swiped notice stays away. The steps are pretend, so not the Samsung's own delay |
 | 6 | Android walkthrough, every part (`[android only]`) | ⏳ last full one, 52846262329 on 875e924, failed | No crash; every main page works; `20-recording-busy` keeps a whole drive while the app is used; `21-speed` for memory. Read every FAIL and say whether the app or the test was wrong |
-| 7 | Picture tour, all pictures looked at by a person | ⏳ | **Replay, new look**: “Watch it again” starts by itself (with less movement asked for, it waits for Play). At 50x small places beside the road are still named and the rest are not; lamps come on behind the car. In dark mode the panel under the map is dark | ⏳ |
-| **Colours**: the same look with the phone light and dark, photos not darkened, the clock readable on every page, and "Always light, Always dark or Follow my phone". Also My Pins, day plans, no cut-off words. About 80 of its taps used old wording on 25a8bf5: mend those first, or say which pages weren't seen |
-| 8 | **Replay**: `19-trips` (runs with row 4) | ❌ 52863251875 on 3811048: after "Play this trip" on the demo trip, "More" didn't show. App or test: not known yet | Plays to the end at 50x, controls stay after a touch, a stop takes a photo and carries on. It can't say whether a long drive feels right |
-| 9 | **Widget** during a trip (`widgetDuringTrip.test`) and the widget picture check | ✅ in tests, ⏳ pictures | Distance about once a minute, Recording or Paused, and Stop, with the app left or closed; no maps drawn during a trip. No test presses Stop on a real home screen in this version |
+| 7 | Picture tour, all pictures looked at by a person | ⏳ | **Colours**: the same look with the phone light and dark, photos not darkened, the clock readable on every page, and "Always light, Always dark or Follow my phone". Also My Pins, day plans, no cut-off words. About 80 of its taps used old wording on 25a8bf5: mend those first, or say which pages weren't seen |
+| 8 | **Replay**: `19-trips` (runs with row 4) | ✅ on Android, 52918904495 (`19-trips` passed); the iPhone half did not get that far | Plays to the end at 50x, controls stay after a touch, a stop takes a photo and carries on. It can't say whether a long drive feels right |
+| 9 | **Widget** during a trip (`widgetDuringTrip.test`) and the widget picture check | ✅ in tests, and ✅ pictures 52927264604 on d9a96a6: Recording in every size, 0.1 then 1.1 miles with the app left, its own Stop saved the drive. Known: on the wide one "Recording · this drive" runs under Stop | Distance about once a minute, Recording or Paused, and Stop, with the app left or closed; no maps drawn during a trip. No test presses Stop on a real home screen in this version |
 | 10 | The finished file: certificate, app id, build number above 157, permissions, what is left out | ⏳ | It installs over 1.0.157. Compare with 1.0.157 (52811229725) line by line; physical activity permission is worded for steps |
 | 11 | The public privacy page that explains step readings is up | ⏳ Kara's go-ahead | It must be up before, or with, this version |
-| 12 | **Work report** (test builds only): make a day and a month report, share it, and open the real PDF from the share sheet, on both practice phones | ⏳ | The PDF opens in another app, every page is there, and nothing marked private is in it |
 
 ## Order that wastes the least time
 
@@ -51,3 +50,15 @@ Leave out, as in 1.0.157, what isn't proven: `leave_out` "films come", direction
 | **Replay**: a long drive at the starting speed and at 50x; add a photo at a long stop | ⏳ 30x was too slow |
 | **Colours**: phone in dark mode, the app still looks like itself. They had the pink Golden Hour colours: the new look is offered once and can be turned down | ❌ on 1.0.157 |
 | The waiting notice stays away once swiped, overnight too | ⏳ |
+
+## After that: the new look (Kara said yes on 31 Dec, after the Samsung fix)
+
+Joined into this branch at team/newlook 766ccf9 (2,770 tests passed, 0 failed, on de3e7bc; then one widget label). The Samsung fix is still built from 742c3ef.
+| Must pass | State | What it proves |
+|---|---|---|
+| `[new look]` on both practice phones: trips, Finish and Save, the unlit road, lamps, the replay and its video | ⏳ | The new pages and recording together, and Finish on an iPhone |
+| The whole Android walkthrough, picture tour and widget pictures on it | ⏳ | Nothing else broke |
+| Start from the widget with the app fully closed | ⏳ no test covers it | The page it opens may not be ready to clear the press |
+| A saved pin is there after closing the app, and opens the same place | ⏳ being written | Kara's old trouble with pins |
+| Replay | ⏳ | **Replay, new look**: “Watch it again” starts by itself (with less movement asked for, it waits for Play). At 50x small places beside the road are still named and the rest are not; lamps come on behind the car. In dark mode the panel under the map is dark |
+| **Work report** (test builds only): make a day and a month report, share it, and open the real PDF from the share sheet, on both practice phones | ⏳ | The PDF opens in another app, every page is there, and nothing marked private is in it |

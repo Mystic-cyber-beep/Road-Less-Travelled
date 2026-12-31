@@ -3,8 +3,8 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { AppState, TextInput, View, useWindowDimensions } from 'react-native';
 import { KeyboardScroll } from '../../components/KeyboardScroll';
 import { Clip, newClips } from '../../components/TripClip';
-import { Button, Chip, Row, T } from '../../components/ui';
-import { FILM, HIDE_CHOICES, Hide, filmPlan } from '../../core/tripFilm';
+import { Button, Chip, Row, T, ToggleRow } from '../../components/ui';
+import { FILM, FILM_TITLE, HIDE_CHOICES, Hide, filmPlan, hasOwnWords } from '../../core/tripFilm';
 import { LOOKS, LookId } from '../../core/posterMap';
 import { buildTimeline } from '../../core/tripStory';
 import { holdAwake } from '../../services/keepAwake';
@@ -34,10 +34,10 @@ const HIDE_WORDS: Record<Hide, string> = { 500: '500 m', 1000: '1 km', 2000: '2 
 
 function Maker({ story, spots, unsure }: { story: TripStory; spots: [number, number][]; unsure: boolean }) {
   const t = useTheme(), clips = useRef(newClips()), w = Math.min(300, useWindowDimensions().width - 32), tall = Math.round((w * FILM.h) / FILM.w);
-  const [title, setTitle] = useState(story.board.name), [hide, setHide] = useState<Hide>(500), [part, setPart] = useState<number | null>(null), [file, setFile] = useState<string | null>(null), [kept, setKept] = useState(false);
+  const [title, setTitle] = useState(FILM_TITLE), [ownWords, setOwnWords] = useState(false), wrote = !story.demo && hasOwnWords(story.legs, story.stops), [hide, setHide] = useState<Hide>(500), [part, setPart] = useState<number | null>(null), [file, setFile] = useState<string | null>(null), [kept, setKept] = useState(false);
   // the look of the map they are using; Gulf, or After dark at night, when that is the everyday one
   const poster = usePoster(), [picked, setLook] = useState<LookId | null>(null), look = picked ?? poster?.look.id ?? (t.dark ? 'dark' : 'gulf');
-  const film = useMemo(() => filmPlan(buildTimeline(story.legs, story.stops, { legs: !!story.outing }), { title, hide, spots, tz: story.info.tz, locale: deviceLocale(), look, distance: (m) => fmtKm(m), minutes: fmtDuration, demo: story.demo }), [story, title, hide, spots, look]);
+  const film = useMemo(() => filmPlan(buildTimeline(story.legs, story.stops, { legs: !!story.outing }), { title, ownWords: ownWords || story.demo, hide, spots, tz: story.info.tz, locale: deviceLocale(), look, distance: (m) => fmtKm(m), minutes: fmtDuration, demo: story.demo }), [story, title, ownWords, hide, spots, look]);
   const alive = useRef(true), making = part != null;
   useEffect(() => () => { alive.current = false; stopFilm(); dropFilms(); }, []);
   useEffect(() => (making ? holdAwake() : undefined), [making]);
@@ -63,6 +63,8 @@ function Maker({ story, spots, unsure }: { story: TripStory; spots: [number, num
       <View style={{ gap: 8 }}>
         <T variant="label">Title on the video</T>
         <TextInput accessibilityLabel="Title on the video" value={title} maxLength={60} editable={!making} onChangeText={(x) => change(() => setTitle(x))} style={{ minHeight: 52, borderRadius: 14, borderWidth: 1, borderColor: t.border, backgroundColor: t.card, color: t.text, paddingHorizontal: 14, fontSize: 17 }} />
+        {story.board.name && title !== story.board.name ? <Row style={{ flexWrap: 'wrap' }}><Chip label={`Call it “${story.board.name}”`} onPress={() => { if (!making) change(() => setTitle(story.board.name.slice(0, 60))); }} /></Row> : null}
+        {wrote ? <ToggleRow title="Show what I wrote" subtitle="What you called the places, and your words on photos. Left out unless you turn this on." value={ownWords} onChange={(x) => { if (!making) change(() => setOwnWords(x)); }} /> : null}
       </View>
       <View style={{ gap: 8 }}>
         <T variant="label">Look</T>
@@ -84,7 +86,7 @@ function Maker({ story, spots, unsure }: { story: TripStory; spots: [number, num
       ) : (
         <View style={{ backgroundColor: t.cardAlt, borderRadius: 14, padding: 14, gap: 4 }}>
           <T style={{ fontWeight: '800' }}>{`About ${Math.round(film.ms / 1000)} seconds, upright, without sound`}</T>
-          <T variant="small" color={t.text}>{`It shows the map, your route, the names of stops, the days and ${film.scenes.some((x) => x.kind === 'photo') ? 'a few of your photos, cropped to fill the screen, with their credits' : 'how far you went'}. It ends with a postcard.${film.leftOut.videos ? ' Your videos appear as a still picture.' : ''}${film.leftOut.photos ? ` ${film.leftOut.photos} more ${film.leftOut.photos === 1 ? 'photo isn’t' : 'photos aren’t'} included.` : ''}${film.leftOut.parts ? ` ${film.leftOut.parts} shorter ${film.leftOut.parts === 1 ? 'part is' : 'parts are'} only on the opening map.` : ''} It doesn’t show clock times. Check the photos yourself: they may show a house, a number plate or other people.`}</T>
+          <T variant="small" color={t.text}>{`It shows the map, your route, ${ownWords || story.demo ? 'the names of stops, ' : ''}the days and ${film.scenes.some((x) => x.kind === 'photo') ? 'a few of your photos, cropped to fill the screen, with their credits' : 'how far you went'}. It ends with a postcard.${film.leftOut.videos ? ' Your videos appear as a still picture.' : ''}${film.leftOut.photos ? ` ${film.leftOut.photos} more ${film.leftOut.photos === 1 ? 'photo isn’t' : 'photos aren’t'} included.` : ''}${film.leftOut.parts ? ` ${film.leftOut.parts} shorter ${film.leftOut.parts === 1 ? 'part is' : 'parts are'} only on the opening map.` : ''} It doesn’t show clock times. Check the photos yourself: they may show a house, a number plate or other people.`}</T>
         </View>
       )}
       {making ? (

@@ -19,6 +19,7 @@ import { canMakeFilm } from '../../services/tripFilm';
 import { canPlayVideos } from '../../services/videoPlayer';
 import { toast, useApp } from '../../state/store';
 import { deviceLocale, fmtDate, fmtDuration, fmtKm, radius, useTheme } from '../../theme';
+import { useWords } from '../../components/CloseWithPage';
 
 const legWhen = (l: StoryLeg) => (l.missing ? 'This journey was deleted from Journeys, so it can’t be played' : [l.status === 'planned' ? 'Planned' : '', l.start == null ? '' : `${clockAt(l.start, l.startTz)}${l.end != null ? ` to ${clockAt(l.end, l.endTz)}` : ''}`, l.meters ? fmtKm(l.meters) : '', ...(l.parts ?? []).map((p) => `${howWords(p.mode, p.role).toLowerCase()} from ${clockAt(p.start, l.startTz)} to ${clockAt(p.end, l.startTz)}`), l.source === 'manual' ? 'entered by hand' : l.source === 'restored' ? 'from a backup' : ''].filter(Boolean).join(' · '));
 
@@ -28,6 +29,7 @@ export default function Trip() {
   const { story, ready } = useStory(id);
   const t = useTheme(), nav = useNavigation(), recording = useApp((s) => !!s.recording);
   const [offer, setOffer] = useState<Candidate[] | null>(null), [picked, setPicked] = useState<string[]>([]), [placing, setPlacing] = useState<string | null>(null), [busy, setBusy] = useState(false);
+  useWords(!!offer && picked.length > 0);
   useEffect(() => { nav.setOptions({ title: story?.board.name ?? 'Trip' }); }, [nav, story?.board.name]);
   const tl = useMemo(() => (story ? buildTimeline(story.legs, story.stops) : null), [story]);
   const sum = useMemo(() => (story ? totals(story.legs) : null), [story]);

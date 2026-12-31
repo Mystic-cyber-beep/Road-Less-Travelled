@@ -31,6 +31,7 @@ import { rowToPiece } from '../../services/stats';
 import { bumpData, useApp } from '../../state/store';
 import { BIG_FONT, deviceLocale, fmtDate, fmtDuration, fmtKm, radius, useTheme } from '../../theme';
 import { fmtCount } from '../../core/units';
+import { CloseWithPage } from '../../components/CloseWithPage';
 
 export default function JourneyDetail() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -268,6 +269,7 @@ function TripPhotosCard({ journeyId }: { journeyId: string }) {
       </Row>
       {photos.length ? <T variant="small">Hold a photo to remove it.</T> : null}
       <Modal visible={!!view} transparent animationType="fade" onRequestClose={() => setView(null)}>
+        {view ? <CloseWithPage onClose={() => setView(null)} /> : null}
         <Pressable style={{ flex: 1, backgroundColor: '#000e', justifyContent: 'center' }} onPress={() => setView(null)} accessibilityLabel="Close photo">
           {view ? <Image source={{ uri: view }} style={{ width: '100%', height: '80%' }} resizeMode="contain" /> : null}
         </Pressable>

@@ -1,0 +1,35 @@
+# One post in the Feed saved, the app closed and opened, and the pin looked for (29-pins-stay.yaml)
+appId: app.roadlesstravelled
+---
+- runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled:///feed?post=${POST}' } }
+- scrollUntilVisible: { element: 'Save .* to your pins', direction: DOWN, centerElement: true, timeout: 60000 }
+- takeScreenshot: ${SHOT}-1-feed
+- tapOn: { text: 'Save .* to your pins', retryTapIfNoChange: false }
+- extendedWaitUntil: { visible: '.* is pinned. Change boards', timeout: 30000 }
+- runFlow: { file: pin-read.yaml, env: { WHEN: first, BOARDS: '1' } }
+# closed completely, and opened again
+- runFlow: fresh.yaml
+- runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled:///boards' } }
+- scrollUntilVisible: { element: '${NAME}. Opens it', direction: DOWN, centerElement: true, timeout: 90000 }
+- takeScreenshot: ${SHOT}-2-my-pins
+- tapOn: { text: '${NAME}. Opens it', retryTapIfNoChange: false }
+- extendedWaitUntil: { visible: 'On 1 .*Change boards', timeout: 30000 }
+- assertVisible: 'Photo: .*'
+- takeScreenshot: ${SHOT}-3-opened
+- scrollUntilVisible: { element: 'Show it on the map', direction: DOWN, timeout: 30000 }
+- tapOn: { text: 'Show it on the map', retryTapIfNoChange: false }
+- extendedWaitUntil: { visible: { id: 'home-map' }, timeout: 60000 }
+- waitForAnimationToEnd: { timeout: 8000 }
+- takeScreenshot: ${SHOT}-4-map
+- runFlow: { file: pin-read.yaml, env: { WHEN: opened again, BOARDS: '1' } }
+# the same one saved once more, on another board: still one pin
+- runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled:///feed?post=${POST}' } }
+- scrollUntilVisible: { element: '.* is pinned. Change boards', direction: DOWN, centerElement: true, timeout: 60000 }
+- tapOn: { text: '.* is pinned. Change boards', retryTapIfNoChange: false }
+- extendedWaitUntil: { visible: 'Save to a board', timeout: 30000 }
+- scrollUntilVisible: { element: 'Bali .* place.*', direction: DOWN, timeout: 30000 }
+- tapOn: { text: 'Bali .* place.*', retryTapIfNoChange: false }
+- extendedWaitUntil: { visible: 'Bali .* saved here', timeout: 30000 }
+- takeScreenshot: ${SHOT}-5-again
+- tapOn: { text: 'Done', retryTapIfNoChange: false }
+- runFlow: { file: pin-read.yaml, env: { WHEN: saved again, BOARDS: '2' } }

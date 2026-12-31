@@ -70,7 +70,7 @@ else:
     for i, st, a, e, m in d.execute("select id, status, started_at, ended_at, distance_m from journeys where coalesce(ended_at, started_at) >= ? order by started_at", (t,)).fetchall():
         p = d.execute("select lat, lon from points where journey_id = ? order by seg, t", (i,)).fetchall()
         far = sum(hypot(y[0] - x[0], (y[1] - x[1]) * cos(radians(x[0]))) * 111195 for x, y in zip(p, p[1:]))
-        n += st != 'recording' and far > 1000
+        n += st != 'recording' and far > 700 # not told of the movement, about 1 km of the 2.1 to 2.4 km is left (968 m once): how late it began is checked by itself
         print(f"[notice] trip: {st}, began {round((a - t) / 1000)} s after, ended {round((e - t) / 1000) if e else '-'} s after, {len(p)} points, {round(far)} m by its points, {round(m or 0)} m saved", file=sys.stderr)
     print(n)
 PY
@@ -233,8 +233,9 @@ round() { # name; the notice is not showing at the start, and must stay that way
   park 360
   check "$n: nothing left saying Recording" not up Recording
   check "$n: the drive was saved, once" saved "$t"
-  # told of the movement after 10 s, its beginning is kept (without that it began 68 and 70 s late)
-  [ "$n" = swiped ] && { local b; b=$(began "$t"); note "began ${b:-?} s after setting off"; check "$n: the beginning was kept" [ "${b:-99}" -le 30 ]; }
+  # told of the movement after 10 s, its beginning is kept; never told (no sensor), it looks once a minute: 68 to 70 s late, never more
+  local b; b=$(began "$t"); note "began ${b:-?} s after setting off"
+  if [ "$n" = swiped ]; then check "$n: the beginning was kept" [ "${b:-99}" -le 30 ]; else check "$n: with no sensor, noticed at the next look" [ "${b:-999}" -le 80 ]; fi
   check "$n: watching in front again" in_front
 }
 

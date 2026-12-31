@@ -6,7 +6,7 @@ import { SharedLink, SourceApp, safeUrl } from '../core/linkImport';
 import { Place, PlaceKind } from '../core/places';
 import { kvGet, kvSet, uuid } from '../data/db';
 import { Place as Found } from './geocode';
-import { pinTo, updatePin } from './pins';
+import { FIRST_BOARD, pinTo, pinToOne, updatePin } from './pins';
 
 /**
  * Places saved from other apps (Save to Road Less Travelled). Private to this phone, like every
@@ -91,7 +91,8 @@ export function linkPlace(name: string, at: LonLat): Place {
 }
 
 export async function saveImported(place: Place, boardIds: string[], link: SharedLink, note?: string, pendingId?: string): Promise<string> {
-  const pin = await pinTo(boardIds, { kind: 'place', place });
+  // no board yet, or none chosen: the first one is made, so it is never saved where nobody can see it
+  const pin = boardIds.length ? await pinTo(boardIds, { kind: 'place', place }) : (await pinToOne({ kind: 'place', place }, (s) => s.boards.find((b) => b.name === FIRST_BOARD) ?? { name: FIRST_BOARD })).pin;
   if (note?.trim()) await updatePin(pin.id, { note: note.trim().slice(0, 500) });
   if (link.url || link.app !== 'text') {
     const all = await pinLinks();

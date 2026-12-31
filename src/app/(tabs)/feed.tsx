@@ -340,7 +340,7 @@ function MineCard({ p, width, who, starred, happy }: { p: C.FeedPost; width: num
       <T>{p.caption}</T>
       {starred ? <StarMark /> : null}
       {p.photo ? <FeatureConsent value={{ feature: happy, rights: happy }} onChange={(v) => setFeatureConsent(p.id, v.feature, v.rights).then(() => { if (starred && !v.feature) toast('Taken off Home'); }).catch((e) => Alert.alert('Not done', e.message))} /> : null}
-      <SocialForPost post={p} />
+      <SocialForPost key={p.id} post={p} />
       {p.decisionNote ? <T variant="small" color={t.muted}>Moderator: {p.decisionNote}</T> : null}
       <Button title="Withdraw" icon="trash-outline" kind="secondary" size="sm" onPress={() => Alert.alert('Withdraw this post?', 'It disappears from everyone’s feed straight away.', [
         { text: 'Cancel', style: 'cancel' },

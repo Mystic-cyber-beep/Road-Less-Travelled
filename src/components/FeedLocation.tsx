@@ -10,6 +10,7 @@ import { radius, useTheme } from '../theme';
 import { called } from '../core/placeMatch';
 import { SearchHelp } from './SearchHelp';
 import { Input, Row, T } from './ui';
+import { CloseWithPage, useWords } from './CloseWithPage';
 
 /** The map's results that can be a destination for the feed, each name and region once. */
 const destinations = (list: Found[]) => { const seen = new Set<string>(); return list.filter((p) => { const f = asFeedPlace(p), k = f && `${f.name}|${f.sub}`; return !!k && !seen.has(k) && !!seen.add(k); }); };
@@ -28,6 +29,7 @@ export function FeedLocationPicker({ visible, scope, nodes, countries, onPick, o
   const t = useTheme();
   const insets = useSafeAreaInsets();
   const [q, setQ] = useState('');
+  useWords(visible && !!q.trim());
   const [at, setAt] = useState<string | null>(null);
   const node = at ? nodes.get(at) : null;
   const rows = useMemo(() => {
@@ -56,6 +58,7 @@ export function FeedLocationPicker({ visible, scope, nodes, countries, onPick, o
   );
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose} statusBarTranslucent>
+      {visible ? <CloseWithPage onClose={onClose} /> : null}
       <Pressable style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.35)' }} onPress={onClose} accessibilityRole="button" accessibilityLabel="Close" />
       <View style={{ maxHeight: '85%', backgroundColor: t.card, borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 20, paddingBottom: insets.bottom + 16, gap: 10 }}>
         <Row gap={8}>
@@ -111,6 +114,7 @@ export function FeedSearch({ scope, crumbs, count, nodes, onChange, onBrowse }: 
 }) {
   const t = useTheme();
   const [q, setQ] = useState('');
+  useWords(!!q.trim());
   const [recent, setRecent] = useState<FeedPlace[]>([]);
   useEffect(() => { recentFeedPlaces().then(setRecent).catch(() => {}); }, [scope]);
   const local = useMemo(() => (q.trim() ? placeOptions(nodes, q, 6) : []), [q, nodes]);

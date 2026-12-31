@@ -6,7 +6,7 @@ import { PAPER } from '../core/bigType';
 import { Pin, pinAsPlace, placeKindOf } from '../core/pins';
 import { PLACE_KINDS } from '../core/places';
 import { usePinCovers } from '../services/pinCovers';
-import { heroOf, usePlaceGallery } from '../services/placeGallery';
+import { hasKnownPhoto, leadPhoto, heroOf, usePlaceGallery } from '../services/placeGallery';
 import { usePlaceMap } from '../services/placeMaps';
 import { usePanelTheme } from './nightPanels';
 import { Topo } from './art';
@@ -19,8 +19,8 @@ export function usePinPhoto(pin: Pin | null): { source: number | { uri: string }
   if (!pin || !place) return null;
   const own = covers[pin.id];
   if (own) return { source: { uri: own.local }, credit: 'Your photo, private to you', short: '' };
-  if (pin.photo) return { source: { uri: pin.photo }, credit: `Photo: ${pin.credit ?? 'the post’s author'}`, short: pin.credit ?? '' };
-  const h = heroOf(place, gallery);
+  if (pin.photo) return { source: { uri: pin.photo }, credit: `Photo: ${pin.credit?.replace(/^Photo: /, '') ?? 'the post’s author'}`, short: pin.credit ?? '' };
+  const h = heroOf(place, gallery) ?? (hasKnownPhoto(place) ? null : leadPhoto(place)); // the one it had in the feed, where that is the only one there is
   return h ? { source: h.asset ?? { uri: h.uri }, credit: h.credit, short: h.short, link: h.link } : null;
 }
 
