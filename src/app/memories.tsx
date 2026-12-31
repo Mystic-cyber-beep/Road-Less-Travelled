@@ -4,7 +4,7 @@ import { Image, Pressable, ScrollView, View, useWindowDimensions } from 'react-n
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Patch, RouteThumb, SceneArt } from '../components/art';
-import { BigStat, ScreenHeader, FooterShield, StatusShield } from '../components/brand';
+import { BigStats, ScreenHeader, FooterShield, StatusShield } from '../components/brand';
 import { EmptyState } from '../components/EmptyState';
 import { SHOW } from '../config/release';
 import { Card, Chip, Row, SquareButton, T } from '../components/ui';
@@ -87,11 +87,11 @@ function MonthCard({ m }: { m: MonthMemory }) {
         </Pressable>
       </View>
       <View style={{ padding: 14, gap: 12 }}>
-        <Row gap={10} style={{ alignItems: 'flex-start' }}>
-          <BigStat value={fmtKm(m.newM, 0)} label="new road" color={t.primary} />
-          <BigStat value={String(m.drives.length)} label={m.drives.length === 1 ? 'drive' : 'drives'} />
-          {m.walks.length ? <BigStat value={fmtKm(m.walkedM, 1)} label="walked" color={WALK_COLOR} /> : <BigStat value={String(m.towns.length)} label="places passed" />}
-        </Row>
+        <BigStats gap={10} items={[
+          { value: fmtKm(m.newM, 0), label: 'new road', color: t.primary },
+          { value: String(m.drives.length), label: m.drives.length === 1 ? 'drive' : 'drives' },
+          m.walks.length ? { value: fmtKm(m.walkedM, 1), label: 'walked', color: WALK_COLOR } : { value: String(m.towns.length), label: 'places passed' },
+        ]} />
         {m.photos.length ? (
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6 }}>
             {m.photos.slice(0, 12).map((p, i) => (

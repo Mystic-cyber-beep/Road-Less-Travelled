@@ -1,7 +1,7 @@
 import { useFocusEffect } from 'expo-router';
 import React, { useCallback, useState } from 'react';
 import { ScrollView, View } from 'react-native';
-import { BigStat } from '../components/brand';
+import { BigStats } from '../components/brand';
 import { EmptyState } from '../components/EmptyState';
 import { WandererGate } from '../components/WandererGate';
 import { Card, Row, Section, T } from '../components/ui';
@@ -49,11 +49,11 @@ function Insights() {
       <T variant="small">Worked out on your phone from your own journeys. Untagged trips use their suggested purpose.</T>
 
       <Card style={{ marginTop: 16 }}>
-        <Row gap={12} style={{ alignItems: 'flex-start' }}>
-          <BigStat value={`${adv.total}`} label={adv.total === 1 ? 'adventure recorded' : 'adventures recorded'} color={PURPOSES.adventure.color} />
-          <BigStat value={share30 != null ? `${Math.round(share30 * 100)}%` : '–'} label="new road, last 30 days" color={t.primary} />
-          <BigStat value={shareAll != null ? `${Math.round(shareAll * 100)}%` : '–'} label="new road, all time" />
-        </Row>
+        <BigStats items={[
+          { value: `${adv.total}`, label: adv.total === 1 ? 'adventure recorded' : 'adventures recorded', color: PURPOSES.adventure.color },
+          { value: share30 != null ? `${Math.round(share30 * 100)}%` : '–', label: 'new road, last 30 days', color: t.primary },
+          { value: shareAll != null ? `${Math.round(shareAll * 100)}%` : '–', label: 'new road, all time' },
+        ]} />
       </Card>
 
       <Section title="Last six months">

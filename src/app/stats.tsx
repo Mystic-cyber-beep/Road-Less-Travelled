@@ -14,7 +14,7 @@ import React, { useCallback, useState, useEffect, useRef } from 'react';
 import { ActivityIndicator, Modal, Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
 import { router } from 'expo-router';
 import { Stamp, Topo } from '../components/art';
-import { BigStat, ScreenHeader, FooterShield, StatusShield, StatusTag } from '../components/brand';
+import { BigStats, ScreenHeader, FooterShield, StatusShield, StatusTag } from '../components/brand';
 import { Avatar, Button, Card, Chip, Input, Progress, Row, Section, SquareButton, T } from '../components/ui';
 import { ACHIEVEMENTS, Achievement, StatsSnapshot } from '../core/achievements';
 import { daysSince, daysWords } from '../core/lifeMapped';
@@ -99,18 +99,11 @@ export default function Stats() {
               <T style={{ color: t.headerMuted, fontSize: 12 }}>{lv.title} · level {lv.level}</T>
             </View>
           </Row>
-          <Row gap={8} style={{ justifyContent: 'space-between' }}>
-            {[
-              { v: String(beenCount), l: beenCount === 1 ? 'place visited' : 'places visited' },
-              { v: String(outingsDone), l: outingsDone === 1 ? 'outing done' : 'outings done' },
-              { v: km(uniqueKm), l: 'new road' },
-            ].map((x) => (
-              <View key={x.l} style={{ flex: 1 }}>
-                <T style={{ color: t.headerText, fontFamily: 'BarlowCondensed_700Bold', fontSize: 24 }}>{x.v}</T>
-                <T style={{ color: t.headerMuted, fontSize: 12 }}>{x.l}</T>
-              </View>
-            ))}
-          </Row>
+          <BigStats gap={8} max={26} ink={t.headerText} muted={t.headerMuted} items={[
+            { value: String(beenCount), label: beenCount === 1 ? 'place visited' : 'places visited' },
+            { value: String(outingsDone), label: outingsDone === 1 ? 'outing done' : 'outings done' },
+            { value: km(uniqueKm), label: 'new road' },
+          ]} />
         </View>
       </ScreenHeader>
 
@@ -119,33 +112,33 @@ export default function Stats() {
         <PinsEntry />
         <Card style={{ marginTop: 16, gap: 16 }}>
           {mine?.driveDays ? (
-            <Row gap={12} style={{ alignItems: 'flex-start' }}>
-              <BigStat value={km(mine.drivenKm)} label="driven in total" />
-              <BigStat value={String(mine.driveDays)} label={mine.driveDays === 1 ? 'day of driving' : 'days of driving'} color={t.primary} />
-              <BigStat value={mine.driveMs >= 60_000 ? fmtDuration(mine.driveMs) : '—'} label="behind the wheel" />
-            </Row>
+            <BigStats items={[
+              { value: km(mine.drivenKm), label: 'driven in total' },
+              { value: String(mine.driveDays), label: mine.driveDays === 1 ? 'day of driving' : 'days of driving', color: t.primary },
+              { value: mine.driveMs >= 60_000 ? fmtDuration(mine.driveMs) : '—', label: 'behind the wheel' },
+            ]} />
           ) : null}
           {mine?.since ? <T>{`Your first trip was ${fmtDate(mine.since, true)}. That’s ${daysWords(daysSince(mine.since))} of exploring so far.`}</T> : null}
-          <Row gap={12} style={{ alignItems: 'flex-start' }}>
-            <BigStat value={km(uniqueKm)} label="new road explored" color={t.primary} />
-            <BigStat value={String(mine?.uniqueRoads ?? 0)} label="different roads" />
-            <BigStat value={String(mine?.places ?? 0)} label="suburbs & towns" />
-          </Row>
-          <Row gap={12} style={{ alignItems: 'flex-start' }}>
-            <BigStat value={String(mine?.journeys ?? 0)} label="journeys" />
-            <BigStat value={km(mine?.unsealedKm ?? 0)} label="unsealed" />
-          </Row>
+          <BigStats items={[
+            { value: km(uniqueKm), label: 'new road explored', color: t.primary },
+            { value: String(mine?.uniqueRoads ?? 0), label: 'different roads' },
+            { value: String(mine?.places ?? 0), label: 'suburbs & towns' },
+          ]} />
+          <BigStats items={[
+            { value: String(mine?.journeys ?? 0), label: 'journeys' },
+            { value: km(mine?.unsealedKm ?? 0), label: 'unsealed' },
+          ]} />
           <T variant="small">New road counts once, however often you drive it.</T>
         </Card>
 
         {onFoot ? (
           <Section title="On foot">
             <Card style={{ gap: 10 }}>
-              <Row gap={12} style={{ alignItems: 'flex-start' }}>
-                <BigStat value={String(onFoot.n)} label={onFoot.n === 1 ? 'walk' : 'walks'} color={WALK_COLOR} />
-                <BigStat value={km(onFoot.d / 1000)} label="walked" color={WALK_COLOR} />
-                <BigStat value={onFoot.steps != null ? onFoot.steps.toLocaleString(deviceLocale()) : '—'} label="steps counted" />
-              </Row>
+              <BigStats items={[
+                { value: String(onFoot.n), label: onFoot.n === 1 ? 'walk' : 'walks', color: WALK_COLOR },
+                { value: km(onFoot.d / 1000), label: 'walked', color: WALK_COLOR },
+                { value: onFoot.steps != null ? onFoot.steps.toLocaleString(deviceLocale()) : '—', label: 'steps counted' },
+              ]} />
               <T variant="small">Walks are kept apart from driving: they don’t colour roads or count towards driving stamps. Steps only show when your phone counted them.</T>
             </Card>
           </Section>
@@ -236,16 +229,10 @@ export default function Stats() {
       {family ? (
         <Section title="Family">
           <Card style={{ gap: 12 }}>
-            <Row style={{ justifyContent: 'space-between' }}>
-              <View>
-                <T variant="serifNum">{km(family.combined.uniqueKm)}</T>
-                <T variant="small">explored together · {family.combined.uniqueRoads} roads</T>
-              </View>
-              <View style={{ alignItems: 'flex-end' }}>
-                <T variant="serifNum">{family.combined.sharedRoads}</T>
-                <T variant="small">roads you share</T>
-              </View>
-            </Row>
+            <BigStats items={[
+              { value: km(family.combined.uniqueKm), label: `explored together · ${family.combined.uniqueRoads} roads` },
+              { value: String(family.combined.sharedRoads), label: 'roads you share' },
+            ]} />
             {family.people.sort((a, b) => b.uniqueKm - a.uniqueKm).map((p) => (
               <View key={p.userId} style={{ gap: 6 }}>
                 <Row>
