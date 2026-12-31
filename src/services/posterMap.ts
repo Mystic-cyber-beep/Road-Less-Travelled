@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react';
 import { SHOW } from '../config/release';
-import { LOOKS, Look, RED_NIGHT, LookId, MapChoice, lookFor, lookOf, posterStyle, roadExpression, styleText } from '../core/posterMap';
+import { LOOKS, Look, RED_NIGHT, LookId, MapChoice, lookFor, lookOf, posterStyle, roadExpression, namesBeside } from '../core/posterMap';
 import { duskOf } from '../core/litMap';
 import { kvGet, kvSet } from '../data/db';
 import { useApp } from '../state/store';
@@ -47,7 +47,7 @@ const litOnes = new Map<Look, Poster>();
 /** The same map at dusk, for the main map, where their own roads are lit (core/litMap.ts). */
 export function litPoster(day: Poster): Poster {
   let p = litOnes.get(day.look);
-  if (!p) { const l = duskOf(day.look); litOnes.set(day.look, (p = { look: l, mapStyle: styleText(l), /* a road's colour is the paint down its golden middle: always just as it was picked */ ink: { ...inkFor(l), road: ['get', 'color'] } })); }
+  if (!p) { const l = duskOf(day.look); litOnes.set(day.look, (p = { look: l, mapStyle: namesBeside(l), /* a road's colour is the paint down its golden middle: always just as it was picked */ ink: { ...inkFor(l), road: ['get', 'color'] } })); }
   return p;
 }
 /** The poster map to draw, or null for the everyday one. */

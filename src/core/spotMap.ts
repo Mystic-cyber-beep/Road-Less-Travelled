@@ -8,15 +8,17 @@ export const SPOT_LOOKS = {
   gulf: { land: '#F3E2BD', wood: '#ABCFA8', sea: '#0B7F8C', minor: '#FFFAEE', major: '#E0AC58' },
   red: { land: '#BF4128', wood: '#A93720', sea: '#0F3B47', minor: '#D9704E', major: '#F7B795' },
   redNight: { land: '#3A1A12', wood: '#30150E', sea: '#0A2630', minor: '#74402C', major: '#C98059' },
-  /** Still night, but the streets show, as on the big map up close (Kara: "still dark, but you can see where you are") */
-  dark: { land: '#1F4238', wood: '#193830', sea: '#0F5575', minor: '#568173', major: '#7FA998' },
+  /** The last light after sunset, as on the big map (core/litMap.ts): blue sea, green hills, and land unlike either, so it can be seen where you are */
+  dark: { land: '#3F526E', wood: '#23614B', sea: '#07568A', minor: '#8A9DB9', major: '#B5C0D0' },
 } as const;
+/** Beaches, on the dusk map. */
+export const SAND = '#77706F';
 export type SpotLook = keyof typeof SPOT_LOOKS;
 /** What the names on the night map are written in. The edge round them is darker than any ground, so they can be read over a road too. */
-export const NIGHT_NAMES = { place: '#F4F8EE', road: '#D3E6DB', water: '#B5DDEA', edge: '#0A1F19', waterEdge: '#0B3B54' } as const;
+export const NIGHT_NAMES = { place: '#FFF8E9', road: '#E6EBF3', water: '#C9E6F7', edge: '#1A2B3B', waterEdge: '#05304F' } as const;
 
 /** Where the names on a still map must not be (their road, its lamps, the edges of the picture), and how much bigger than usual they are written. */
-export interface SpotNames { clear: LonLat[]; big: number; /** south and north: only places between them are named, so one near the seam of two strips is never named on both */ from?: number; to?: number }
+export interface SpotNames { clear: LonLat[]; big: number; /** south and north: only places between them are named, so one near the seam of two strips is never named on both */ from?: number; to?: number; }
 /** Something every name keeps away from is this wide on the picture, in dots. */
 export const CLEAR_BOX = 14;
 
@@ -32,7 +34,8 @@ export interface Strip extends SpotFrame { /** the size it is drawn */ width: nu
  */
 export const MOST_DOTS = 125_000;
 export function stripsOf(f: Placed, w: number, h: number): { up: number; strips: Strip[] } {
-  const zoom = Math.ceil(f.zoom - 0.001), up = 2 ** (zoom - f.zoom), n = Math.max(1, Math.ceil((w * h * up * up) / Math.max(MOST_DOTS, w * h * 1.03))), width = Math.ceil(w * up), height = Math.ceil((h * up) / n) + (n > 1 ? 2 : 0);
+  // just short of a whole step the next one along has hardly any more names or streets than the picture needs: one more
+  const zoom = Math.ceil(f.zoom + 0.25 - 0.001), up = 2 ** (zoom - f.zoom), n = Math.max(1, Math.ceil((w * h * up * up) / Math.max(MOST_DOTS, w * h * 1.03))), width = Math.ceil(w * up), height = Math.ceil((h * up) / n) + (n > 1 ? 2 : 0);
   return { up, strips: Array.from({ length: n }, (_, i) => {
     const y = (h * (i + 0.5)) / n;
     return { center: f.back([w / 2, y]), zoom, width, height, left: (w - width / up) / 2, top: y - height / up / 2, w: width / up, h: height / up };
@@ -79,13 +82,13 @@ const road = (id: string, color: string, width: unknown, ...kinds: string[]) => 
  * main roads, wherever there is room. Only a map nobody else sees is given names; anything that can be shared has none.
  */
 export function spotStyle(look: SpotLook, names?: SpotNames): string {
-  const c = SPOT_LOOKS[look], night = look === 'dark';
+  const night = look === 'dark', c = SPOT_LOOKS[look];
   const roads = night ? [
     road('path', c.minor, z(12, 0.4, 15, 1.2), 'path', 'track', 'service'),
     road('small', c.minor, z(11, 0.7, 13, 1.3, 15, 3.4), 'minor', 'busway'),
     road('middle', c.minor, z(9, 0.7, 12, 1.7, 14, 3.6), 'tertiary'),
-    road('big', c.major, z(7, 0.7, 10, 1.4, 12, 2.4, 14, 4.6), 'secondary', 'primary'),
-    road('fast', c.major, z(6, 1, 10, 2, 12, 3.2, 14, 6), 'trunk', 'motorway'),
+    road('big', c.major, z(7, 0.9, 10, 1.7, 12, 2.4, 14, 4.6), 'secondary', 'primary'),
+    road('fast', c.major, z(6, 1.5, 10, 2.8, 12, 3.4, 14, 6), 'trunk', 'motorway'),
   ] : [
     road('path', c.minor, z(12, 0.6, 15, 1.4), 'path', 'track', 'service'),
     road('small', c.minor, z(11, 0.6, 14, 2.6), 'minor', 'tertiary'),
@@ -102,6 +105,7 @@ export function spotStyle(look: SpotLook, names?: SpotNames): string {
       { id: 'land', type: 'background', paint: { 'background-color': c.land } },
       of('trees', 'fill', 'landcover', { 'fill-color': c.wood, 'fill-antialias': false }, { filter: cls('wood', 'grass', 'wetland') }),
       of('park', 'fill', 'park', { 'fill-color': c.wood, 'fill-antialias': false }),
+      ...(night ? [of('sand', 'fill', 'landcover', { 'fill-color': SAND, 'fill-antialias': false }, { filter: cls('sand') })] : []),
       of('stream', 'line', 'waterway', { 'line-color': c.sea, 'line-width': z(8, 0.6, 13, 1.8, 16, 5) }),
       of('sea', 'fill', 'water', { 'fill-color': c.sea, 'fill-antialias': false }, { filter: ['!=', ['get', 'brunnel'], 'tunnel'] }),
       ...roads,
@@ -118,7 +122,7 @@ function written({ big, from = -90, to = 90 }: SpotNames): object[] {
     of(id, 'symbol', layer, { 'text-color': color, 'text-halo-color': edge, 'text-halo-width': 1.5 }, { filter, ...(minzoom ? { minzoom } : {}),
       layout: { 'text-field': ['coalesce', ['get', 'name:en'], ['get', 'name:latin'], ['get', 'name']], 'text-font': [`Noto Sans ${font}`], 'text-size': px, 'text-max-width': 7, ...layout } });
   // a place's name may step aside from what is in its way before it is left out
-  const place = (id: string, px: unknown, minzoom: number, room: number, ...kinds: string[]) => name(id, 'place', ['all', cls(...kinds), here], px, { minzoom, 'text-padding': room * big, 'symbol-sort-key': ['coalesce', ['get', 'rank'], 99], 'text-variable-anchor': ['center', 'top', 'bottom', 'left', 'right'], 'text-radial-offset': id === 'city' ? 1.9 : 1.3, 'text-justify': 'auto' });
+  const place = (id: string, px: unknown, minzoom: number, room: number, ...kinds: string[]) => name(id, 'place', ['all', cls(...kinds), here], px, { minzoom, 'text-padding': room * big, 'symbol-sort-key': ['coalesce', ['get', 'rank'], 99], 'text-variable-anchor': ['center', 'top', 'bottom', 'left', 'right', 'top-left', 'top-right', 'bottom-left', 'bottom-right'], 'text-radial-offset': id === 'city' ? 1.9 : 1.3, 'text-justify': 'auto' });
   const along = { 'symbol-placement': 'line', 'symbol-spacing': Math.round(180 * big), 'text-max-angle': 30, 'text-padding': 4 * big, font: 'Regular', color: n.road };
   return [
     name('street-name', 'transportation_name', ['all', LINE, cls('minor', 'tertiary')], size(13, 11, 16, 13), { ...along, minzoom: 13 }),

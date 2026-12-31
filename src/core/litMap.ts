@@ -16,10 +16,10 @@ interface Dusk { a: Partial<Ground>; b: Partial<Ground>; c: Partial<Ground>; /**
 /** Three grounds for each look, light to dark. In all of them the streets are paler than the land, so they can always be followed. */
 const DUSK: Record<LookId | 'red-night', Dusk> = {
   gulf: {
-    a: { land: '#879CA2', urban: '#7F959C', wood: '#749A8F', park: '#70978B', sand: '#96A8AA', building: '#73898F', sea: '#0D5F72', minor: '#D3DEDD', major: '#E3E3D2', motorway: '#ECE0BC', rail: '#5F7278', border: '#4A6068', toExplore: '#DDEBDD' },
-    b: { land: '#5C7480', urban: '#566E7A', wood: '#46696A', park: '#436766', sand: '#6B7F86', building: '#4B636F', sea: '#0B4358', minor: '#8FA3AB', major: '#A9B4B0', motorway: '#BDBCA6', rail: '#40545F', border: '#A9B5B8', toExplore: '#9AD3B0' },
-    c: { land: '#33485A', urban: '#2F4354', wood: '#28444B', park: '#264247', sand: '#3D505F', building: '#283B4B', sea: '#0A2A40', minor: '#5F7787', major: '#7B8E98', motorway: '#979F98', rail: '#22323F', border: '#7F929D', toExplore: '#6FB48F' },
-    pale: 0.5, sky: ['#123B52', '#3E6474', '#8FA3AB'],
+    a: { land: '#7F9FAB', urban: '#7797A4', wood: '#66A094', park: '#639C90', sand: '#92AFB5', building: '#6A8B99', sea: '#0B5F78', minor: '#D2E3E8', major: '#E6EAD9', motorway: '#F0E3BC', rail: '#547686', border: '#3D6072', toExplore: '#E0EFE6' },
+    b: { land: '#3F526E', urban: '#3A4C67', wood: '#23614B', park: '#2A6B52', sand: '#77706F', building: '#31425C', sea: '#07568A', minor: '#8A9DB9', major: '#B5C0D0', motorway: '#D8CBB9', rail: '#2B3A53', border: '#BAC3DB', toExplore: '#9BD0C0' },
+    c: { land: '#1D3D56', urban: '#1A374F', wood: '#184249', park: '#174046', sand: '#294A61', building: '#152F45', sea: '#052336', minor: '#527389', major: '#758FA0', motorway: '#9AA59F', rail: '#10273A', border: '#728EA0', toExplore: '#68A99A' },
+    pale: 0.5, sky: ['#123559', '#4C5D84', '#C98A72'],
   },
   red: {
     a: { land: '#A63D2B', urban: '#A8432F', wood: '#913322', park: '#8C301F', sand: '#AB4531', building: '#8E3424', sea: '#0D3542', minor: '#CF6C4C', major: '#E29675', motorway: '#EDB08F' },
@@ -49,7 +49,7 @@ export function duskOf(l: Look, k: number = LIT): Look {
   for (const g of GROUND) out[g] = mix(from[g], to[g], f as number);
   // pale names on a darkened ground; on the lightest day ones they stay dark
   if (l.night || k >= d.pale) Object.assign(out, l.night ? { halo: mix(out.land, '#000000', 0.5) } : { night: true, text: '#FFF8E9', halo: mix(out.land, '#04141C', 0.62), waterText: '#D5ECEE', edge: '#0B2230', skyText: '#FFF8E9', sky: d.sky });
-  else out.halo = mix(out.land, '#FFFFFF', 0.45);
+  else Object.assign(out, { halo: mix(out.land, '#FFFFFF', 0.45), sky: ['#4E93A8', '#86AEB9', '#B9CDD0'] });
   return out;
 }
 
@@ -65,3 +65,41 @@ export const GOLD = { road: '#FFC24A', middle: '#FFF3CC', glow: '#FFB637', edge:
  * The dark edge is the same dashes drawn wider: the same length on the ground, and round ends that stick out evenly all round.
  */
 export const DASH = { from: 15, full: 15.8, /** width at zoom 16 */ width: 3, edge: 1.55, on: 2.4, off: 3.9 };
+
+// ───────────────────────── how the map draws them, for every line on the lit map: roads, walks, a chosen day, and the trip being recorded
+const z = (...stops: any[]) => ['interpolate', ['linear'], ['zoom'], ...stops] as any;
+/** The width at zoom 16, doubling with every step closer: what is painted on the ground grows as the ground does. */
+export const painted = (at16: number, by?: any) => ['interpolate', ['exponential', 2], ['zoom'], ...[14, 19].flatMap((q) => [q, by ? ['*', by, at16 * 2 ** (q - 16)] : at16 * 2 ** (q - 16)])] as any;
+/** The way itself. `n`: a share of its width; `k`: bolder from far off, for somebody with only a few roads. */
+export const wayWidth = (n = 1, k = 1) => z(4, 0.9 * n, 6, 1.4 * k * n, 10, 2 * k * n, 12, 2.6 * n, 14, 5.4 * n, 16, 13 * n, 18, 34 * n, 19, 54 * n);
+export const GLOW_BLUR = z(4, 4, 10, 8, 13, 10, 15, 22, 16, 34, 18, 80), GLOW_WIDTH = z(4, 6, 10, 13, 13, 17, 15, 36, 16, 58, 18, 140);
+/** Pale and warm down the middle, with a clear golden edge each side: just light from far off, a street from close by. */
+export const wayMiddle = (width: any) => ({ 'line-color': GOLD.middle, 'line-opacity': z(4, 0.6, 13, 0.7, 15, 0.85), 'line-blur': z(6, 0.3, 14, 0.7, 16, 1.2, 18, 3), 'line-width': width }) as any;
+export const MIDDLE = 0.58;
+/** Dashes and footprints come in together, once they are big enough to read. */
+export const paintIn = (to: any = 1) => z(DASH.from, 0, DASH.full, to);
+export const DASHES = [DASH.on, DASH.off], DASHES_EDGE = DASHES.map((x) => x / DASH.edge), SOLID = [1, 0];
+/** Footprints along a line whose features say their picture and strength (`icon`, `o`): see components/MapPeople.tsx on why they do. */
+export const PRINTS = {
+  layout: { 'symbol-placement': 'line', 'symbol-spacing': 32, 'icon-image': ['get', 'icon'], 'icon-size': z(15, 0.6, 16, 1.05, 17, 1.6, 18, 2.4), 'icon-rotation-alignment': 'map', 'icon-pitch-alignment': 'map', 'icon-padding': 0, 'icon-ignore-placement': true },
+  paint: { 'icon-opacity': paintIn(['get', 'o']) },
+} as any;
+/** The trip being recorded, lit behind them as they go. */
+export const trackPaint = (color: string, walk: boolean) => ({
+  light: { 'line-color': GOLD.glow, 'line-opacity': 0.34, 'line-blur': GLOW_BLUR, 'line-width': GLOW_WIDTH },
+  gold: { 'line-color': GOLD.road, 'line-blur': z(10, 0.4, 16, 0.8), 'line-width': wayWidth() },
+  middle: wayMiddle(wayWidth(MIDDLE)),
+  dashes: { 'line-color': color, 'line-opacity': walk ? 0 : paintIn(), 'line-width': painted(DASH.width), 'line-dasharray': DASHES },
+}) as any;
+/** A chosen day or time: the same gold, over the names of streets as that map always was. */
+export const RANGE = {
+  gold: { 'line-color': GOLD.road, 'line-opacity': 1, 'line-blur': z(10, 0.4, 16, 0.8), 'line-width': wayWidth() },
+  drive: { 'line-opacity': paintIn(), 'line-width': painted(DASH.width), 'line-dasharray': DASHES },
+  walk: { 'line-color': '#4A3208', 'line-opacity': paintIn(), 'line-width': painted(DASH.width * 0.8), 'line-dasharray': [0.2, 3] },
+} as any;
+/** The pool of light under a lit lamp. `from`: how close lamps are first shown, where it comes in from nothing. */
+export const poolPaint = (from: number) => ({
+  'circle-color': GOLD.glow, 'circle-pitch-alignment': 'map', 'circle-blur': 1,
+  'circle-opacity': from < 13 ? z(from, 0, 13, 0.3, 15, 0.6) : z(from, 0, from + 1, 0.6),
+  'circle-radius': ['interpolate', ['exponential', 1.6], ['zoom'], 11, 9, 14, 24, 16, 52, 18, 130],
+}) as any;

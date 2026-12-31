@@ -3,7 +3,7 @@ import { View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import { cornersSteps, litSteps } from '../core/litRoads';
 import { lookOf } from '../core/posterMap';
-import { GOLD } from '../core/litMap';
+import { GOLD, duskOf } from '../core/litMap';
 import { SPOT_LOOKS, roomSteps } from '../core/spotMap';
 import { useSteps } from '../services/longTrip';
 import { frameOf, useNamedMap } from '../services/placeMaps';
@@ -21,7 +21,7 @@ export const MyLitMap = memo(function MyLitMap({ routes, who, width, height, pad
   const art = useSteps(() => {
     if (!routes || !f) return null;
     // no names under the phone's clock, or where the page comes up over the bottom of the map
-    const y = up ? 0 : height - land, covered: [number, number, number, number][] = [[0, y, width, y + Math.max(0, pad.top - 26)], [0, y + height - pad.bottom, width, y + height]];
+    const y = up ? 0 : height - land, covered: [number, number, number, number][] = [[0, y, width, y + Math.max(0, pad.top - 26)], [0, y + height - pad.bottom + 22, width, y + height], [width - 150, y + height - pad.bottom, width, y + height]];
     return (function* () { const lit = yield* litSteps(routes, f); return { ...lit, room: yield* roomSteps(f, width, land, { lines: lit.px, lamps: lit.lamps, lampH: 26, covered }) }; })();
   }, [routes, f], size).is;
   const map = useNamedMap(art?.f ?? null, art?.room ?? null, width, land, 'me');
@@ -42,7 +42,7 @@ export const MyLitMap = memo(function MyLitMap({ routes, who, width, height, pad
 
 /** Nobody has been anywhere yet: a dark street with only its first light on. */
 export const FirstStreet = memo(function FirstStreet({ width, height }: { width: number; height: number }) {
-  const look = lookOf('dark'), x = (k: number) => k * width, y = (k: number) => k * height;
+  const look = duskOf(lookOf('gulf')), x = (k: number) => k * width, y = (k: number) => k * height;
   const road = (w: number) => <Path d={`M${x(0.3)},${y(1.04)}C${x(0.42)},${y(0.78)} ${x(0.86)},${y(0.74)} ${x(0.64)},${y(0.5)}S${x(0.3)},${y(0.34)} ${x(0.5)},${y(0.12)}`} stroke={w > 30 ? look.edge : look.minor} strokeWidth={w} fill="none" strokeLinecap="round" />;
   return (
     <View accessible={false} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden style={{ width, height, overflow: 'hidden', backgroundColor: look.land }}>

@@ -8,7 +8,7 @@ import { CAR, CAR_SIZE, Turn, calmAt, glidePlace, nearWay, paceNow, turnTo } fro
 import { Cam, ChasePath, GLIDE, Moving, TICK, behind, calmCam, chaseCam, chaseZoom, isSmall, metresPerPx, onScreen, pathOf, photosNear, runAt, placeAt, unsureAt, unsureBands, wholeCam } from '../core/chase';
 import { LonLat, haversine } from '../core/geo';
 import { FIRST_NAME, FIRST_PLACE, FIRST_ROAD, calmNames, mix } from '../core/posterMap';
-import { DASH, GOLD } from '../core/litMap';
+import { DASH, GOLD, MIDDLE } from '../core/litMap';
 import { useApp } from '../state/store';
 import { LAMPS_FROM, WayLamp, lampMode, lampsNow, lampsSteps, lampsWholeSteps, linesOf, reached } from '../core/replayLamps';
 import { Item, MODE_INFO, Mode, Play, Speed, Timeline, advance, followZoom, frameAt, splitAtDateLine, travelOf, viewOf } from '../core/tripStory';
@@ -121,26 +121,28 @@ export const PosterTripMap = memo(function PosterTripMap(p: Props) {
   const unsure = path ? unsureAt(path, o) : null;
   const wide = (k: number) => ['interpolate', ['exponential', 2], ['zoom'], 9, ['*', ['get', 'm'], (2 * k) / metresPerPx(9, here?.[1] ?? 0)], 22, ['*', ['get', 'm'], (2 * k) / metresPerPx(22, here?.[1] ?? 0)]] as any;
   // the moving part's edge ends square, so no seam shows where it meets the finished part
-  const golden = ['==', ['get', 'color'], GOLD.road], byZoom = (...a: number[]) => ['interpolate', ['linear'], ['zoom'], ...a] as any, MARKS = 13.4, seen = byZoom(MARKS, 0, 14, 1);
+  const golden = ['==', ['get', 'color'], GOLD.road], byZoom = (...a: unknown[]) => ['interpolate', ['linear'], ['zoom'], ...a] as any, MARKS = 13.4, seen = byZoom(MARKS, 0, 14, 1);
   const driven = ['all', golden, ['==', ['get', 'foot'], 0]] as any, walked = ['==', ['get', 'foot'], 1] as any, other = ['all', ['==', ['get', 'made'], 0], ['!', golden]] as any;
   // the street as on the big map (OwnRoads), only never so thin from far out that the way they are watching is lost
-  const street = (k: number) => byZoom(4, 2.6 * k, 10, 4.4 * k, 13, 6.4 * k, 14, 8 * k, 16, 11 * k, 18, 30 * k, 19, 48 * k);
+  const street = (k: number) => byZoom(4, 2.6 * k, 10, 4.4 * k, 13, 6.4 * k, 14, 8 * k, 16, 13 * k, 18, 34 * k, 19, 54 * k);
   // the paint too: most drives are watched from about 14, where the big map's would be a hair. Closer in it is the same
+  // at the end a walk is seen from further up, and its footprints are what is left of it: a wider way, pale enough for them to be read
+  const endMiddle = byZoom(...[4, 10, 14, 16, 18].flatMap((q, i) => [q, ['case', ['==', ['get', 'foot'], 1], 11, [1.5, 2.6, 4.6, 7.5, 20][i]]]));
   const dash = (k: number) => ['interpolate', ['exponential', 2], ['zoom'], 14, 1.9 * k, 16, DASH.width * k, 19, DASH.width * k * 8] as any;
   const strong = (id: string, ends: 'round' | 'butt') => [
     // lamplight on the ground either side of the street
     <Layer key="g" id={`${id}-glow`} type="line" beforeId={FIRST_NAME} filter={golden as any} layout={{ ...cap, 'line-cap': ends }} paint={{ 'line-color': GOLD.glow, 'line-opacity': 0.32, 'line-blur': byZoom(4, 5, 13, 12, 15, 22, 16, 34, 18, 80), 'line-width': byZoom(4, 9, 13, 24, 15, 38, 16, 58, 18, 140) }} />,
     <Layer key="c" id={`${id}-casing`} type="line" beforeId={FIRST_PLACE} filter={other} layout={{ ...cap, 'line-cap': ends }} paint={{ 'line-color': look.travelEdge, 'line-width': byZoom(4, 4, 10, 7, 13, 10, 17, 13.5) }} />,
     <Layer key="l" id={`${id}-line`} type="line" beforeId={FIRST_PLACE} filter={other} layout={cap} paint={{ 'line-color': ['get', 'color'] as any, 'line-width': byZoom(4, 2.2, 10, 4.2, 13, 6.4, 17, 9) }} />,
-    <Layer key="w" id={`${id}-foot-line`} type="line" beforeId={FIRST_PLACE} filter={walked} layout={cap} paint={{ 'line-color': GOLD.road, 'line-width': over ? 11 : street(0.86) }} />,
+    <Layer key="w" id={`${id}-foot-line`} type="line" beforeId={FIRST_PLACE} filter={walked} layout={cap} paint={{ 'line-color': GOLD.road, 'line-width': over ? 17 : street(0.86) }} />,
     <Layer key="r" id={`${id}-street`} type="line" beforeId={FIRST_PLACE} filter={driven} layout={cap} paint={{ 'line-color': GOLD.road, 'line-width': street(1) }} />,
-    <Layer key="m" id={`${id}-middle`} type="line" beforeId={FIRST_PLACE} filter={golden as any} layout={{ ...cap, 'line-cap': ends }} paint={{ 'line-color': GOLD.middle, 'line-opacity': 0.75, 'line-blur': byZoom(6, 0.6, 14, 1.4, 16, 3, 18, 9), 'line-width': street(0.5) }} />,
+    <Layer key="m" id={`${id}-middle`} type="line" beforeId={FIRST_PLACE} filter={golden as any} layout={{ ...cap, 'line-cap': ends }} paint={{ 'line-color': GOLD.middle, 'line-opacity': byZoom(4, 0.6, 13, 0.7, 15, 0.85), 'line-blur': byZoom(6, 0.3, 14, 0.7, 16, 1.2, 18, 3), 'line-width': over ? endMiddle : street(MIDDLE) }} />,
     // road paint: line, gap, line, in their own colour; from too far out for it there is only the light
     <Layer key="de" id={`${id}-paint-edge`} type="line" beforeId={FIRST_PLACE} minzoom={MARKS} filter={driven} layout={cap} paint={{ 'line-color': GOLD.edge, 'line-opacity': seen, 'line-width': dash(DASH.edge), 'line-dasharray': [DASH.on / DASH.edge, DASH.off / DASH.edge] }} />,
     <Layer key="d" id={`${id}-paint`} type="line" beforeId={FIRST_PLACE} minzoom={MARKS} filter={driven} layout={cap} paint={{ 'line-color': mine, 'line-opacity': seen, 'line-width': dash(1), 'line-dasharray': [DASH.on, DASH.off] }} />,
     // on foot: footprints. At the end, seen from further up, they are bigger: what is left of a walk is its footprints
     <Layer key="s" id={`${id}-steps`} type="symbol" beforeId={FIRST_PLACE} minzoom={13} filter={walked}
-      layout={{ 'symbol-placement': 'line', 'symbol-spacing': over ? 18 : 30, 'icon-image': ['get', 'icon'] as any, 'icon-size': over ? 1.15 : byZoom(14, 0.5, 15, 0.6, 16, 0.78, 17, 1.2, 18, 1.8), 'icon-rotation-alignment': 'map', 'icon-pitch-alignment': 'map', 'icon-allow-overlap': true, 'icon-ignore-placement': true }} paint={{ 'icon-opacity': over ? 1 : seen }} />,
+      layout={{ 'symbol-placement': 'line', 'symbol-spacing': over ? 21 : 30, 'icon-image': ['get', 'icon'] as any, 'icon-size': over ? 1.5 : byZoom(14, 0.5, 15, 0.6, 16, 0.78, 17, 1.2, 18, 1.8), 'icon-rotation-alignment': 'map', 'icon-pitch-alignment': 'map', 'icon-allow-overlap': true, 'icon-ignore-placement': true }} paint={{ 'icon-opacity': over ? 1 : seen }} />,
     <Layer key="f" id={`${id}-flight`} type="line" beforeId={FIRST_PLACE} filter={['==', ['get', 'made'], 1] as any} layout={cap} paint={{ 'line-color': ['get', 'color'] as any, 'line-width': 4, 'line-dasharray': [1, 2.2] }} />,
   ];
 

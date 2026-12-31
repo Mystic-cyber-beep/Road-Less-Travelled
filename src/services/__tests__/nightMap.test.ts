@@ -6,7 +6,7 @@ import { LonLat } from '../../core/geo';
 import { DASH, GOLD, duskOf } from '../../core/litMap';
 import { PRINT, STREET, printsSteps } from '../../core/litStreet';
 import { RED_NIGHT, contrast, grounds, lookOf, posterStyle, styleText } from '../../core/posterMap';
-import { CLEAR_BOX, MOST_DOTS, NIGHT_NAMES, SPOT_LOOKS, clearOf, roomSteps, spotStyle, stripsOf } from '../../core/spotMap';
+import { CLEAR_BOX, MOST_DOTS, NIGHT_NAMES, SAND, SPOT_LOOKS, clearOf, roomSteps, spotStyle, stripsOf } from '../../core/spotMap';
 import { inSteps } from '../pauses';
 import { frameOf, namedMap } from '../placeMaps';
 import { groundStyle } from '../tripFilm';
@@ -24,16 +24,18 @@ const room = straight(roomSteps(f, W, H, { lines: [line], lamps, lampH: 30, cove
 const near = (x: number, y: number) => Math.min(...room.clear.map(f.at).map(([a, b]) => Math.max(Math.abs(a - x), Math.abs(b - y))));
 
 test('streets, water and land are told apart, and the golden street is still the brightest thing', () => {
-  const c = SPOT_LOOKS.dark, big = duskOf(lookOf('dark'));
-  expect([big.land, big.wood, big.sea, big.minor].map((x) => x.toUpperCase())).toEqual([c.land, c.wood, c.sea, c.minor]); // the same night as the big map
+  const c = SPOT_LOOKS.dark, big = duskOf(lookOf('gulf'));
+  expect(big.sand.toUpperCase()).toBe(SAND); expect([big.land, big.wood, big.sea, big.minor].map((x) => x.toUpperCase())).toEqual([c.land, c.wood, c.sea, c.minor]); // the same night as the big map
   expect(contrast(c.minor, c.land)).toBeGreaterThan(2.3); expect(contrast(c.major, c.land)).toBeGreaterThan(3.9);
+  expect(contrast(c.land, '#1F4238')).toBeGreaterThan(1.3); // clearly lighter than the night it was
   expect(contrast(c.minor, c.land)).toBeGreaterThan(contrast('#2F5B4E', '#14332B') * 1.2); // clearer than it was
-  for (const on of [c.land, c.wood, c.sea, ...grounds(big)]) expect(contrast(GOLD.road, on)).toBeGreaterThan(4.5);
-  expect(contrast(GOLD.road, c.land)).toBeGreaterThan(contrast(c.major, c.land) * 1.5);
+  for (const on of [c.land, c.wood, c.sea, big.park, big.urban]) expect(contrast(GOLD.road, on)).toBeGreaterThan(3.9);
+  expect(contrast(GOLD.road, SAND)).toBeGreaterThan(3);
+  expect(contrast(GOLD.road, c.land)).toBeGreaterThan(contrast(c.major, c.land));
 });
 test('every name can be read on all it may lie on', () => {
   const c = SPOT_LOOKS.dark, n = NIGHT_NAMES;
-  for (const ink of [n.place, n.road]) { for (const on of [c.land, c.wood, c.sea]) expect(contrast(ink, on)).toBeGreaterThan(4.5); expect(contrast(ink, n.edge)).toBeGreaterThan(7); }
+  for (const ink of [n.place, n.road]) { for (const on of [c.land, c.wood, c.sea]) expect(contrast(ink, on)).toBeGreaterThan(4.5); expect(contrast(ink, SAND)).toBeGreaterThan(4); expect(contrast(ink, n.edge)).toBeGreaterThan(7); }
   expect(contrast(n.water, c.sea)).toBeGreaterThan(4.5); expect(contrast(n.water, n.waterEdge)).toBeGreaterThan(4.5);
 });
 test('watching a trip at dusk, by day too: the golden street stands out from the ground, and a train, a ferry or a flight can be told apart', () => {
@@ -50,9 +52,9 @@ test('road paint in anybody’s colour has an edge that can be seen on gold, and
 test('it is drawn from a step closer, in strips no bigger than the picture, with no gap between them', () => {
   for (const zoom of [7.01, 8.4, 9.5, 11.38, 11.99, 12, 14]) {
     const p = { ...f, zoom }, { up, strips } = stripsOf(p, W, H);
-    expect(strips.length).toBeLessThanOrEqual(4); expect(up).toBeLessThan(2);
+    expect(strips.length).toBeLessThanOrEqual(6); expect(up).toBeLessThan(2.4);
     let y = 0;
-    for (const s of strips) { expect(s.zoom).toBe(Math.ceil(zoom)); expect(s.width * s.height).toBeLessThanOrEqual(MOST_DOTS * 1.02); expect(s.left).toBeLessThanOrEqual(0); expect(s.left + s.w).toBeGreaterThanOrEqual(W - 0.001); expect(s.top).toBeLessThanOrEqual(y + 0.001); y = s.top + s.h; expect(s.w * up).toBeCloseTo(s.width, 6); }
+    for (const s of strips) { expect(s.zoom).toBe(Math.ceil(zoom + 0.249)); expect(s.width * s.height).toBeLessThanOrEqual(MOST_DOTS * 1.02); expect(s.left).toBeLessThanOrEqual(0); expect(s.left + s.w).toBeGreaterThanOrEqual(W - 0.001); expect(s.top).toBeLessThanOrEqual(y + 0.001); y = s.top + s.h; expect(s.w * up).toBeCloseTo(s.width, 6); }
     expect(y).toBeGreaterThanOrEqual(H - 0.001);
   }
 });

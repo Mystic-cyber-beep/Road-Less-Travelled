@@ -2,7 +2,7 @@ import React, { memo, useEffect, useState } from 'react';
 import { View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import type { Day } from '../core/journeyDays';
-import { DASH, GOLD } from '../core/litMap';
+import { DASH, GOLD, MIDDLE } from '../core/litMap';
 import { PAINT, PRINT, STREET } from '../core/litStreet';
 import { lookOf, roadColor } from '../core/posterMap';
 import { SPOT_LOOKS } from '../core/spotMap';
@@ -42,6 +42,8 @@ export const DayLit = memo(function DayLit({ day, width, height, big }: { day: D
         {art.close ? <>
           <Path d={art.walks} stroke={GOLD.road} strokeWidth={STREET.walk} {...round} />
           <Path d={art.drives} stroke={GOLD.road} strokeWidth={STREET.road} {...round} />
+          <Path d={art.walks} stroke={GOLD.middle} strokeOpacity={0.85} strokeWidth={STREET.walk * MIDDLE} {...round} />
+          <Path d={art.drives} stroke={GOLD.middle} strokeOpacity={0.85} strokeWidth={STREET.road * MIDDLE} {...round} />
           <Path d={art.drives} stroke={GOLD.edge} strokeWidth={STREET.paint * DASH.edge} strokeDasharray={PAINT} {...round} />
           <Path d={art.drives} stroke={mine} strokeWidth={STREET.paint} strokeDasharray={PAINT} {...round} />
           <Path d={art.prints} fill={PRINT} />

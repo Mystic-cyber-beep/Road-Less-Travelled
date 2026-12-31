@@ -5,6 +5,7 @@ import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import React, { memo, useEffect, useMemo, useState } from 'react';
 import { Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { SHOW } from '../config/release';
 import { LonLat } from '../core/geo';
 import { Day, DayFacts, JourneyRow, dayFacts, dayStatus, dayTitle, farWords, keptLine, kmWords, nameOf } from '../core/journeyDays';
@@ -49,9 +50,11 @@ const useDayMap = (f: DayFacts, day: Day) => useRouteMap(f.photo || closeIn(f, d
 
 /** The two newest days: where you went, lit up at night. The newest is `big`. Pressing it opens the day. */
 export const DayFeature = memo(function DayFeature({ day, width, big, late, onOpen }: { day: Day; width: number; big?: boolean; /** trips whose start was missed */ late: ReadonlySet<string>; onOpen: (day: Day) => void }) {
-  const f = useMemo(() => dayFacts(day), [day]), { height } = useWindowDimensions(), t = useTheme(), play = SHOW.trips && f.done && !!big;
+  const f = useMemo(() => dayFacts(day), [day]), { height, fontScale } = useWindowDimensions(), inset = useSafeAreaInsets(), t = useTheme(), play = SHOW.trips && f.done && !!big;
   const status = dayStatus(day), title = dayTitle(day.start), name = nameOf(f, late.has(day.items[0].id)), missed = day.items.some((j) => late.has(j.id)) ? 'The start wasn’t recorded' : '';
-  const h = Math.round(big ? Math.max(height < 700 ? 170 : 210, Math.min(width * 0.94, height * (height < 700 ? 0.27 : 0.345))) : width * 0.46), soft = useMemo(() => closeIn(f, day), [f, day]);
+  // the newest is as tall as leaves "Watch it again" clear of the bar: everything else down to there is 514 high, and more with bigger words
+  const room = height - inset.top - inset.bottom - 514 - Math.max(0, fontScale - 1) * 260;
+  const h = Math.round(big ? Math.max(height < 700 ? 170 : 200, Math.min(width * 0.94, height < 700 ? height * 0.27 : room)) : width * 0.46), soft = useMemo(() => closeIn(f, day), [f, day]);
   return (
     <View style={{ gap: 12 }}>
       <Pressable testID="day-open" onPress={() => onOpen(day)} accessibilityRole="button" accessibilityLabel={[title, name, status || farWords(f), missed].filter(Boolean).join(', ')} style={({ pressed }) => [{ gap: 10 }, pressed && { opacity: 0.85 }]}>

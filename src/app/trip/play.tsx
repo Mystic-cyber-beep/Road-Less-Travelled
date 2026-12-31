@@ -26,7 +26,7 @@ import { mediaWords } from '../../core/tripVideo';
 import { holdAwake } from '../../services/keepAwake';
 import { canMakeFilm } from '../../services/tripFilm';
 import { useTimeline } from '../../services/longTrip';
-import { litPoster, usePoster } from '../../services/posterMap';
+import { litPoster, posterFor, usePoster } from '../../services/posterMap';
 import { NOT_READY } from '../../components/NotReady';
 import { TripStop, addToStop, isPhotosCard, storyFor, useStory } from '../../services/tripStories';
 import { useApp } from '../../state/store';
@@ -85,7 +85,7 @@ function Player({ id, tl, name, demo, outing, work, onWork }: { id: string; tl: 
   const t = usePanelTheme();
   const insets = useSafeAreaInsets();
   const { width, height, fontScale } = useWindowDimensions();
-  const wide = width > height, nav = useNavigation(), still = useReduceMotion(), day = usePoster(), poster = day && litPoster(day);
+  const wide = width > height, nav = useNavigation(), still = useReduceMotion(), day = usePoster(), poster = day && litPoster(day.look.id === 'dark' ? posterFor('gulf') : day); // one dusk by day and by night, as on Journeys
   const [s, setS] = useState<Play>(START);
   const [playing, setPlaying] = useState(false);
   const [speed, setSpeed] = useState<Speed>(() => firstSpeed(tl));

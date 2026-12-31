@@ -41,7 +41,7 @@ async function next(): Promise<void> {
   drawing = false;
 }
 /** The night maps were made lighter on 1 January 2027: a picture from before isn't the same one, so it is drawn again the first time it is wanted. */
-const drawnAs = (look: SpotLook) => (look === 'dark' ? 'dark4' : look);
+const drawnAs = (look: SpotLook) => (look === 'dark' ? 'dark8' : look);
 let tidied = false;
 /** The night pictures from before that, once, when the first new one is there. Nothing waits for it. */
 async function dropOld() {
