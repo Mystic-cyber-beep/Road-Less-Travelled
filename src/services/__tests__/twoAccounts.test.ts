@@ -3,6 +3,9 @@
  * never sees, counts, exports or sends them; a family's roads still go when somebody leaves or stops sharing.
  * The app's real sync code against a local PostgreSQL with the real rules; made-up people and roads.
  */
+import * as fs from 'fs';
+import * as path from 'path';
+import type { AppState } from '../../state/store';
 import { FakeSupabase, startFakeSupabase } from '../../../test/fake-supabase';
 
 jest.setTimeout(120_000);
@@ -54,11 +57,48 @@ d('two accounts on one phone', () => {
   const of = (p: P, uid: string) => ids(p, 'SELECT piece_id AS id FROM explored WHERE user_id = ? ORDER BY piece_id', uid);
   const sent = async (uid: string) => (await fake.pool.query('select piece_id from public.explored_pieces where user_id = $1 order by 1', [uid])).rows.map((r) => r.piece_id);
   const up = async (p: P, k: string) => { await p.cloud.signUp(mail(k), pass); return p.store.get().me.id; };
-  test('a place left showing on the map isn’t there for the next account, nor after “Delete everything”', async () => {
-    const p = await phone(), focus = { lonlat: [138.6, -34.9] as [number, number], at: 1, spots: [{ id: 'x', name: 'Made-up spot', lonlat: [138.6, -34.9] as [number, number] }], place: null, title: 'Made-up spot' }, on = () => p.store.get().focus;
-    await up(p, 'z1'); p.store.set({ focus }); await p.cloud.signOut(); expect(on()).toBeNull();
-    p.store.set({ focus }); await up(p, 'z2'); expect(on()).toBeNull();
-    p.store.set({ focus }); await p.exp.deleteEverything(); expect(on()).toBeNull();
+  /**
+   * Everything the app holds while it is open, each piece naming a made-up place or person. The type asks for every field there is, so one
+   * added later doesn't get past here: say what it could name, and put it away in state/forget.ts or among KEPT, with the reason.
+   */
+  const M = 'Zzyzx', AT: [number, number] = [12.34567, -45.67891], named = { id: M, name: M, detail: M, lonlat: AT };
+  const full = (now: AppState, tripOn: boolean): AppState => ({
+    ready: now.ready, boot: { phase: 'ready', error: null } /* the app's own words */, onboarded: true, me: { ...now.me, name: M }, dataVersion: now.dataVersion,
+    members: [{ userId: M, name: M, color: '#000', emoji: null, sharing: true }], recording: tripOn ? { journeyId: 'trip', state: 'recording', seg: 0, startedAt: 1, role: 'driver' } : null,
+    live: { distance: 5, fixes: 1, lastFixAt: 1, speed: 3, fastAt: 1, track: [AT] }, processing: { journeyId: M, message: M },
+    themePref: 'light', nightMap: true, palette: 'gulf', mapPref: 'auto', viewMode: { kind: 'member', userId: M }, mapRange: { kind: 'range', start: 1, end: 2, period: 'custom', label: M }, showUnexplored: true, showWalks: true,
+    wandererPreview: false, entitlement: null /* services/wanderer.ts asks again for each account */, purposePrefs: now.purposePrefs, settings: now.settings, autoTrack: now.autoTrack,
+    cloud: { ...now.cloud, error: M, familyName: M, inviteCode: M }, toast: { id: -1, text: M }, news: [{ text: M }],
+    destination: { name: M, detail: M, lonlat: AT }, focus: { lonlat: AT, at: 1, spots: [named], place: null, title: M }, mapRequest: 1, mapEveryone: 1,
+  });
+  /** where a made-up name or spot is still found */
+  const left = (x: unknown, at = ''): string[] => (x && typeof x === 'object' ? Object.entries(x).flatMap(([k, v]) => left(v, at ? `${at}.${k}` : k)) : (typeof x === 'string' && x.includes(M)) || AT.includes(x as number) ? [at] : []);
+  const elsewhere = () => {
+    const outings = require('../outings') as typeof import('../outings'), nav = require('../navigation') as typeof import('../navigation'), closed = require('../closedAsk') as typeof import('../closedAsk'), guide = require('../guidance') as typeof import('../guidance'), way = { to: AT, name: M };
+    const look = require('../placeSearch') as typeof import('../placeSearch'), geo = require('../geocode') as typeof import('../geocode'), pins = require('../pins') as typeof import('../pins');
+    return {
+      fill() { require('expo-location').watchPositionAsync ??= async () => ({ remove() {} }); outings.rememberPlans(AT, [{ id: M } as any]); closed.askClosed({ place: named as any, info: {} as any }); pins.openPinPicker({ kind: 'place', place: named as any }); guide.startGuidance(way, { line: [AT, [12.35, -45.68]], distance: 1500, duration: 100, steps: [], notices: [] } as any, { by: null }); void nav; void look; void geo; },
+      still: () => ({ plan: outings.plannedOuting(M), shut: closed.closedAsk(), way: guide.guidance(), sheet: pins.pickerNow() }),
+    };
+  };
+  const NOTHING = { plan: null, shut: null, way: null, sheet: null };
+  for (const tripOn of [false, true]) test(`nothing held in memory names a place or a person after signing out, another account, or “Delete everything”${tripOn ? '; a trip goes on being recorded' : ''}`, async () => {
+    const p = await phone(), mem = elsewhere(), fill = () => { p.store.set(full(p.store.get(), tripOn)); mem.fill(); }, found = () => left({ ...p.store.get(), recording: null }).sort();
+    const trip = () => expect(p.store.get().recording?.journeyId ?? null).toBe(tripOn ? 'trip' : null);
+    await up(p, 'z1' + tripOn); fill(); expect(found().length).toBeGreaterThan(15); expect(mem.still().plan).not.toBeNull();
+    // KEPT: this phone's own name, as its trips stay on it after signing out; and the line of a trip still being recorded
+    const line = tripOn ? ['live.track.0.0', 'live.track.0.1'] : [];
+    await p.cloud.signOut(); expect(found()).toEqual([...line, 'me.name']); expect(mem.still()).toEqual(NOTHING); trip();
+    fill(); await up(p, 'z2' + tripOn); expect(found()).toEqual(line); expect(mem.still()).toEqual(NOTHING); trip();
+    fill(); p.store.set({ recording: null }); await p.exp.deleteEverything(); expect(found()).toEqual([]); expect(mem.still()).toEqual(NOTHING); expect(p.store.get().cloud).toMatchObject({ signedIn: false, email: null });
+  });
+  test('adding a backup to a phone used without one is the same person: what they were doing stays', async () => {
+    const p = await phone(); p.store.set({ destination: { name: M, detail: '', lonlat: AT } }); await up(p, 'z3'); expect(p.store.get().destination?.name).toBe(M); expect(p.store.get().me.name).toBe('Test');
+  });
+  test('searches kept while the app is open are put away with the rest', () => {
+    const src = (x: string) => fs.readFileSync(path.join(__dirname, '../..', x), 'utf8');
+    for (const x of ['outings', 'guidance', 'navigation', 'closedAsk', 'geocode', 'placeSearch', 'feedPlaces', 'feedScope', 'pins'].map((n) => `services/${n}.ts`)) expect([x, /^onForget\(/m.test(src(x))]).toEqual([x, true]);
+    expect(src('app/(tabs)/index.tsx')).toMatch(/onForget\(/); // a planned route, Surprise Me and an open card are held by the map's own screen
   });
   const into = async (p: P, k: string) => { await p.cloud.signOut(); await p.cloud.signIn(mail(k), pass); };
   /** somebody with a phone of their own, in a family of theirs; gives the code to join it */

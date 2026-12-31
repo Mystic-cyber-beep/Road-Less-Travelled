@@ -1,11 +1,13 @@
 import { useEffect, useState } from 'react';
 import { ALL, FeedScope } from '../core/postRegions';
 import { kvGet, kvSet } from '../data/db';
+import { onForget } from '../state/forget';
 
 /** The community feed's place filter (All world, Nearby, or a country → region → destination), kept between visits. */
 const KEY = 'community:feed:scope';
 let scope: FeedScope | null = null;
 const listeners = new Set<() => void>();
+onForget(() => { if (scope && scope.kind !== 'all') setFeedScope(ALL); }); // a place somebody chose
 
 function valid(x: any): x is FeedScope {
   if (!x || typeof x !== 'object') return false;

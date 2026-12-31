@@ -6,6 +6,7 @@ import { NAVIGATION } from '../config/release';
 import { kvGet, kvSet } from '../data/db';
 import { toast } from '../state/store';
 import { askClosed, closedByName, wayToOpenPart } from './closedAsk';
+import { onForget } from '../state/forget';
 
 /**
  * "Take me there": opens the maps app this person likes. Asked once, then remembered, and changed any
@@ -33,6 +34,7 @@ export const useNavAsk = () => useSyncExternalStore(sub, () => ask, () => ask);
 export function useNavPref(): NavPref { load(); return useSyncExternalStore(sub, () => pref, () => pref); }
 export const navAsk = () => ask;
 export function closeNav() { ask = null; tell(); }
+onForget(closeNav);
 /** null: ask next time. */
 export async function setNavApp(app: NavApp | null) { await load(); pref = app ? { ...pref, own: false, drive: app, ...(app === 'waze' ? {} : { walk: app }) } : {}; tell(); await kvSet(KEY, pref); }
 
