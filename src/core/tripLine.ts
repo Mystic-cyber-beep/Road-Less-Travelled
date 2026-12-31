@@ -10,7 +10,7 @@ import { behind } from './vehicleMarkers';
 export const PIECE = 120, OVERLAP_MS = 2500;
 export interface TripLine { /** GeoJSON, as text: the very same text for as long as it hasn't changed */ older: string; newest: string }
 const NONE = '{"type":"FeatureCollection","features":[]}';
-const feature = (coords: string) => `{"type":"FeatureCollection","features":[{"type":"Feature","properties":{},"geometry":{"type":"LineString","coordinates":[${coords}]}}]}`;
+const feature = (coords: string) => `{"type":"FeatureCollection","features":[{"type":"Feature","properties":{"icon":"rlt-m-prints","o":1},"geometry":{"type":"LineString","coordinates":[${coords}]}}]}`;
 const same = (a: LonLat, b: LonLat) => a === b || (a[0] === b[0] && a[1] === b[1]);
 
 /** The newest points, back to at least `m` metres along the way (all of them, if it isn't that long). */

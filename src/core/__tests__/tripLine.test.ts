@@ -56,3 +56,7 @@ test('on the map: two pieces that keep their ids, drawn again only for the tripâ
   expect(t.match(/<MapSource id="[^"]+"/g)).toEqual(['<MapSource id="rlt-track"', '<MapSource id="rlt-track-now"']); expect(t).toContain('id="rlt-track-line"'); expect(t).toContain('id="rlt-track-now-line"');
   expect(s).not.toMatch(/useApp\(\(s\) => s\.recording\)/); expect(s).toMatch(/!front/);
 });
+test('no trip under way: none of its layers is shown, for a map pays for an empty one too', () => {
+  const s: string = require('fs').readFileSync(require('path').join(__dirname, '../../components/MapPeople.tsx'), 'utf8'), t = s.slice(s.indexOf('export function TrackLine'), s.indexOf('export function MeMarker'));
+  expect(t).toMatch(/some && on \? 'visible' : 'none'/); expect([...t.matchAll(/<Layer [^>]*layout=\{(\w+)[^>]*>/g)].map((m) => m[1]).filter((x) => !['cap', 'line', 'prints'].includes(x))).toEqual([]);
+});

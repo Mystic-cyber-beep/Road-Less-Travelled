@@ -85,7 +85,7 @@ function Player({ id, tl, name, demo, outing, work, onWork }: { id: string; tl: 
   const t = usePanelTheme();
   const insets = useSafeAreaInsets();
   const { width, height, fontScale } = useWindowDimensions();
-  const wide = width > height, nav = useNavigation(), still = useReduceMotion(), poster = usePoster();
+  const wide = width > height, nav = useNavigation(), still = useReduceMotion(), poster = usePoster(true);
   const [s, setS] = useState<Play>(START);
   const [playing, setPlaying] = useState(false);
   const [speed, setSpeed] = useState<Speed>(() => firstSpeed(tl));

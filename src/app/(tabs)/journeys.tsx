@@ -10,7 +10,8 @@ import { useTabClearance } from '../../components/tabBar';
 import { SHOW } from '../../config/release';
 import { sumDriveTime } from '../../core/driveTime';
 import { Day, JourneyRow, MonthJump, nextJump, sameDays, sameTrips } from '../../core/journeyDays';
-import { countsInTotals, groupByDay, lifeHeadline, lifeSummary, periodRange, daysOut, daysWords } from '../../core/lifeMapped';
+import { countsInTotals, groupByDay, lifeHeadline, lifeSummary, periodRange } from '../../core/lifeMapped';
+import { TopFact, journeysTop } from '../../core/journeysTop';
 import { countOnce } from '../../core/overlap';
 import { Purpose, PURPOSES, effectivePurpose, isPurpose, purposesShown } from '../../core/purpose';
 import { WALK_COLOR } from '../../core/walk';
@@ -22,9 +23,8 @@ import { PAGE_TOP, PageSky, SkyStrip, useSkyClock, useSkyFoot } from '../../comp
 import { START_GAP } from '../../services/autoTrack';
 import { useApp } from '../../state/store';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { dateWords, fmtDuration, fmtKm, useSky, useTheme, wordedFor } from '../../theme';
+import { BIG_FONT, dateWords, fmtDuration, fmtKm, useSky, useTheme, wordedFor } from '../../theme';
 import { perAccount } from '../../components/perAccount';
-import { fmtCount } from '../../core/units';
 
 type Filter = 'all' | Purpose;
 type Activity = 'all' | 'drive' | 'walk';
@@ -51,7 +51,7 @@ function Journeys() {
   const [activity, setActivity] = useState<Activity>('all');
   const [open, setOpen] = useState<Day | null>(null);
   const [more, setMore] = useState(false);
-  const { width, fontScale } = useWindowDimensions();
+  const { width, height: screenH, fontScale } = useWindowDimensions();
   const [tagging, setTagging] = useState<JourneyRow | null>(null);
 
   const worded = useRef('');
@@ -86,12 +86,12 @@ function Journeys() {
   const walks = counted.filter((r) => r.activity === 'walk');
   const driveTime = sumDriveTime(drives);
   const walked = countOnce(walks, (r) => r.distance_m).total;
-  // of what is shown: with no filter, the same sum Profile has, on wheels and on foot
-  const all = (shown.length ? shown : rows).filter(countsInTotals), far = countOnce(all, (r) => r.distance_m).total, over = `over ${daysWords(daysOut(all))}`.replace(/ /g, '\u00A0'); // kept together, so a line never ends on its own number
-  const headline = !rows.length ? '' : far >= 500 ? `${fmtKm(far, 0).replace(' ', '\u00A0')} ${over}` : all.length ? `${fmtCount(all.length)} ${all.length === 1 ? 'trip' : 'trips'} ${over}` : 'Your first road is on its way';
+  // of what is shown: with no filter, the same sums Profile has, on wheels and on foot
+  const { headline, facts } = useMemo(() => journeysTop(shown.length ? shown : rows, !!rows.length), [shown, rows]);
 
   // as big as its longest part allows, at any text size
-  const size = Math.min(42, (Math.min(width, 640) - EDGE * 2 - 60) / (0.52 * Math.max(...headline.split(' ').map((x) => x.length), 1) * Math.min(fontScale, 1.25)));
+  // on a small phone the top is lower, so that the newest day and its button fit above the bar
+  const small = screenH < 700, size = Math.min(small ? Math.max(23, Math.min(28, (Math.min(width, 640) - EDGE * 2 - 60) / (0.54 * Math.max(headline.length, 1)))) : 42, (Math.min(width, 640) - EDGE * 2 - 60) / (0.52 * Math.max(...headline.split(' ').map((x) => x.length), 1) * Math.min(fontScale, 1.25)));
 
   // the two newest days are pictures; the first of the older ones in each month carries the month's name
   const [latest, second, months] = useMemo(() => {
@@ -140,12 +140,15 @@ function Journeys() {
               <Button title="Start an adventure" icon="play" size="lg" kind="cta" onPress={() => router.dismissTo('/')} style={sky.id === 'red' ? { borderWidth: 2, borderColor: sky.skyText } : undefined} />
             </RoadsTop>
           ) : (
-            <View style={{ marginBottom: 20 }}>
+            <View style={{ marginBottom: small ? 12 : 20 }}>
               <PageSky words={top + PAGE_TOP + headH} fade={170} />
-              <View style={{ width: page, alignSelf: 'center', paddingHorizontal: EDGE, paddingTop: top + PAGE_TOP, gap: 16 }}>
-                <View onLayout={(e) => setHeadH(Math.round(e.nativeEvent.layout.height))} style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 12, minHeight: 92, marginBottom: foot ? 12 : 0 }}>
-                  <View style={{ flex: 1 }}>{headline ? <BigTitle width={w - 60} max={size} min={Math.min(size, 24)} color={sky.skyText}>{headline}</BigTitle> : null}</View>
-                  {moreButton}
+              <View style={{ width: page, alignSelf: 'center', paddingHorizontal: EDGE, paddingTop: top + PAGE_TOP, gap: small ? 10 : 16 }}>
+                <View onLayout={(e) => setHeadH(Math.round(e.nativeEvent.layout.height))} style={{ gap: small ? 4 : 12, marginBottom: foot ? 12 : 0 }}>
+                  <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 12, minHeight: loaded ? 0 : small ? 48 : 92 }}>
+                    <View style={{ flex: 1 }}>{headline ? <BigTitle width={w - 60} max={size} min={Math.min(size, 24)} color={sky.skyText}>{headline}</BigTitle> : null}</View>
+                    {moreButton}
+                  </View>
+                  {facts.length ? <Facts facts={facts} width={w} color={sky.skyText} /> : null}
                 </View>
                 {trips}
                 {only ? <Button title={`Only ${only}. Show everything`} icon="close" kind="secondary" onPress={() => { setFilter('all'); setActivity('all'); }} /> : null}
@@ -206,6 +209,22 @@ function Journeys() {
         onPick={async (p) => { if (tagging) await setPurpose(tagging.id, p); setTagging(null); }} />
       {none ? null : <SkyStrip past={past} />}
       <MapRangeSheet visible={calOpen} onClose={() => setCalOpen(false)} value={mapRange} onPicked={() => router.dismissTo('/')} />
+    </View>
+  );
+}
+
+/** Today, the hours at the wheel and the way on foot: one tidy row under the big line, as big as fits on it at any text size. */
+function Facts({ facts, width, color }: { facts: TopFact[]; width: number; color: string }) {
+  const { fontScale, height } = useWindowDimensions(), low = height < 700, gap = width < 340 ? 16 : 24;
+  const long = facts.reduce((n, f) => n + Math.max(f.value.length, f.what.length * 0.62), 0), size = Math.min(low ? 21 : 25, (width - gap * (facts.length - 1)) / (0.56 * long * Math.min(fontScale, 1.3)));
+  return (
+    <View testID="journeys-facts" style={{ flexDirection: 'row', gap }}>
+      {facts.map((f) => (
+        <View key={f.id} accessible accessibilityLabel={`${f.value} ${f.what}`}>
+          <T cap={1.3} color={color} numberOfLines={1} style={{ fontFamily: BIG_FONT, fontSize: size, lineHeight: Math.round(size * 1.18), letterSpacing: -0.5 }}>{f.value}</T>
+          <T cap={1.3} color={color} numberOfLines={1} style={{ fontSize: Math.min(15, size * 0.68), lineHeight: 20, fontWeight: '600' }}>{f.what}</T>
+        </View>
+      ))}
     </View>
   );
 }

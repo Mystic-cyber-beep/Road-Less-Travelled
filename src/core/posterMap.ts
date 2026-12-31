@@ -215,12 +215,20 @@ function build(l: Look): object {
     ],
   };
 }
+/** A look as the map reads it. */
+export const styleText = (l: Look) => JSON.stringify(build(l));
+/** The same with the names of streets beside them from close by, for a map with something painted down the middle of its roads. */
+export function namesBeside(l: Look): string {
+  const s = build(l) as { layers: any[] };
+  for (const n of s.layers) if (n['source-layer'] === 'transportation_name' && n.id !== 'poster-road-number') n.layout['text-offset'] = lin(14.6, ['literal', [0, 0]], 15.4, ['literal', [0, 0.95]], 17, ['literal', [0, 1.35]], 19, ['literal', [0, 2]]);
+  return JSON.stringify(s);
+}
 const made = new Map<string, string>();
 /** Text, and the same text every time, so the map is never told to start again. */
 export function posterStyle(id: LookId, night = false): string {
   const l = night && id === 'red' ? RED_NIGHT : lookOf(id), key = l === RED_NIGHT ? 'red-night' : id;
   let s = made.get(key);
-  if (!s) { s = JSON.stringify(build(l)); made.set(key, s); }
+  if (!s) { s = styleText(l); made.set(key, s); }
   return s;
 }
 
