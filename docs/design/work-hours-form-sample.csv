@@ -1,7 +1,8 @@
-﻿Timesheet
+﻿Work hours
 Bluegum Support (made up)
 Mon 1 Feb to Sun 14 Feb 2027
 Sam Example
+"Not a timesheet, payroll record, NDIS claim or proof of working hours."
 
 Employee number,0417
 Shift notes are done,Ticked
@@ -33,9 +34,6 @@ Participant,Hours,Travel time,Driven (km)
 AB,15 h,5 h,28.0 km
 CD,9 h,1 h 30 min,42.0 km
 
-Notes
-Swapped a start with a workmate.
-
 Signature
 
 Checked by
@@ -46,4 +44,4 @@ Checked by
 "The worker says overlapping clients are each paid, so the hours to pay are more than the time worked."
 "Kilometres recorded by the phone, not checked against a trip meter. Rounding can put a column 0.1 or so out."
 A shift past midnight counts on the day it started.
-"Times are Adelaide time (UTC+10:30). Checked by the worker 9:00 am, Mon 15 Feb 2027. Not payroll, tax or award advice, and not proof of hours worked."
+"Times are Adelaide time (UTC+10:30). Checked by the worker 9:00 am, Mon 15 Feb 2027."

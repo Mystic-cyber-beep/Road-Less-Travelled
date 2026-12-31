@@ -12,166 +12,164 @@ endobj
 << /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>
 endobj
 5 0 obj
-<< /Title (Timesheet, Mon 1 Feb to Sun 14 Feb 2027, Bluegum Support \(made up\)) >>
+<< /Title (Work hours, Mon 1 Feb to Sun 14 Feb 2027, Bluegum Support \(made up\)) >>
 endobj
 6 0 obj
 << /Type /Page /Parent 2 0 R /MediaBox [0 0 595.28 841.89] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> /XObject << /I1 8 0 R >> >> /Contents 7 0 R >>
 endobj
 7 0 obj
-<< /Length 10817 >>
+<< /Length 10676 >>
 stream
 q 130 0 0 43.33 423.28 764.56 cm /I1 Do Q
 BT /F2 15 Tf 0 0 0 rg 42 792.59 Td (Bluegum Support \(made up\)) Tj ET
-BT /F2 11 Tf 0.043 0.353 0.369 rg 42 774.27 Td (Timesheet) Tj ET
+BT /F2 11 Tf 0.043 0.353 0.369 rg 42 774.27 Td (Work hours) Tj ET
 BT /F2 14 Tf 0 0 0 rg 42 742.28 Td (Mon 1 Feb to Sun 14 Feb 2027) Tj ET
 BT /F1 10.5 Tf 0.353 0.4 0.392 rg 42 726.81 Td (Sam Example) Tj ET
-0.929 0.957 0.953 rg 42 684.57 250.64 30.67 re f
-BT /F1 7.2 Tf 0.353 0.4 0.392 rg 52 703.88 Td (Employee number) Tj ET
-BT /F2 8.7 Tf 0 0 0 rg 52 692.57 Td (0417) Tj ET
-0.929 0.957 0.953 rg 302.64 684.57 250.64 30.67 re f
-BT /F1 7.2 Tf 0.353 0.4 0.392 rg 312.64 703.88 Td (Shift notes are done) Tj ET
-BT /F2 8.7 Tf 0 0 0 rg 312.64 692.57 Td (Ticked) Tj ET
-BT /F2 8.2 Tf 0 0 0 rg 42 666.2 Td (31 h 30 min worked + 1 h 30 min of overlap paid again + 6 h 30 min of travel = 39 h 30 min to pay.) Tj ET
-BT /F2 9.7 Tf 0.043 0.353 0.369 rg 42 645.45 Td (Each shift) Tj ET
-BT /F2 7.4 Tf 0.353 0.4 0.392 rg 48 620.65 Td (Day) Tj ET
-BT /F2 7.4 Tf 0.353 0.4 0.392 rg 118.69 620.65 Td (Start) Tj ET
-BT /F2 7.4 Tf 0.353 0.4 0.392 rg 177.49 620.65 Td (Finish) Tj ET
-BT /F2 7.4 Tf 0.353 0.4 0.392 rg 274.22 620.65 Td (Hours) Tj ET
-BT /F2 7.4 Tf 0.353 0.4 0.392 rg 313.14 620.65 Td (Unpaid break) Tj ET
-BT /F2 7.4 Tf 0.353 0.4 0.392 rg 377.55 629.9 Td (Overlap, paid) Tj ET
-BT /F2 7.4 Tf 0.353 0.4 0.392 rg 405.11 620.65 Td (again) Tj ET
-BT /F2 7.4 Tf 0.353 0.4 0.392 rg 449.79 620.65 Td (Travel time) Tj ET
-BT /F2 7.4 Tf 0.353 0.4 0.392 rg 506.57 620.65 Td (Driven \(km\)) Tj ET
-0.353 0.4 0.392 RG 0.6 w 42 615.65 m 553.28 615.65 l S
-BT /F2 8.2 Tf 0.114 0.169 0.165 rg 48 605.44 Td (Mon 1 Feb) Tj ET
-BT /F2 8.2 Tf 0.114 0.169 0.165 rg 118.69 605.44 Td (9:00 am) Tj ET
-BT /F2 8.2 Tf 0.114 0.169 0.165 rg 177.49 605.44 Td (4:00 pm) Tj ET
-BT /F2 8.2 Tf 0.114 0.169 0.165 rg 255.49 605.44 Td (6 h 30 min) Tj ET
-BT /F2 8.2 Tf 0.114 0.169 0.165 rg 334.04 605.44 Td (30 min) Tj ET
-BT /F2 8.2 Tf 0.114 0.169 0.165 rg 398.46 605.44 Td (30 min) Tj ET
-BT /F2 8.2 Tf 0.114 0.169 0.165 rg 448.75 605.44 Td (1 h 30 min) Tj ET
-BT /F2 8.2 Tf 0.114 0.169 0.165 rg 521.75 605.44 Td (9.4 km) Tj ET
-BT /F1 7.6 Tf 0.353 0.4 0.392 rg 118.69 592.55 Td (AB) Tj ET
-BT /F1 7.6 Tf 0.353 0.4 0.392 rg 285.03 592.55 Td (3 h) Tj ET
-BT /F1 7.6 Tf 0.353 0.4 0.392 rg 478.29 592.55 Td (1 h) Tj ET
-BT /F1 7.6 Tf 0.353 0.4 0.392 rg 529.12 592.55 Td (None) Tj ET
-BT /F1 7.6 Tf 0.353 0.4 0.392 rg 118.69 581.06 Td (CD) Tj ET
-BT /F1 7.6 Tf 0.353 0.4 0.392 rg 285.03 581.06 Td (3 h) Tj ET
-BT /F1 7.6 Tf 0.353 0.4 0.392 rg 466.05 581.06 Td (30 min) Tj ET
-BT /F1 7.6 Tf 0.353 0.4 0.392 rg 524.47 581.06 Td (9.4 km) Tj ET
-BT /F1 7.6 Tf 0.353 0.4 0.392 rg 118.69 569.57 Td (6 h 30 min worked + 30 min of overlap paid again + 1 h 30 min of travel = 8 h 30 min to pay.) Tj ET
-0.835 0.863 0.855 RG 0.6 w 42 566.48 m 553.28 566.48 l S
-BT /F2 8.2 Tf 0.114 0.169 0.165 rg 48 556.26 Td (Wed 3 Feb) Tj ET
-BT /F2 8.2 Tf 0.114 0.169 0.165 rg 118.69 556.26 Td (8:30 am) Tj ET
-BT /F2 8.2 Tf 0.114 0.169 0.165 rg 177.49 556.26 Td (2:30 pm) Tj ET
-BT /F2 8.2 Tf 0.114 0.169 0.165 rg 283.75 556.26 Td (6 h) Tj ET
-BT /F2 8.2 Tf 0.114 0.169 0.165 rg 339.52 556.26 Td (None) Tj ET
-BT /F2 8.2 Tf 0.114 0.169 0.165 rg 403.94 556.26 Td (None) Tj ET
-BT /F2 8.2 Tf 0.114 0.169 0.165 rg 477.01 556.26 Td (1 h) Tj ET
-BT /F2 8.2 Tf 0.114 0.169 0.165 rg 517.19 556.26 Td (11.7 km) Tj ET
-BT /F1 7.6 Tf 0.353 0.4 0.392 rg 118.69 543.38 Td (AB) Tj ET
-BT /F1 7.6 Tf 0.353 0.4 0.392 rg 285.03 543.38 Td (3 h) Tj ET
-BT /F1 7.6 Tf 0.353 0.4 0.392 rg 478.29 543.38 Td (1 h) Tj ET
-BT /F1 7.6 Tf 0.353 0.4 0.392 rg 520.25 543.38 Td (11.7 km) Tj ET
-BT /F1 7.6 Tf 0.353 0.4 0.392 rg 118.69 531.88 Td (6 h worked + 1 h of travel = 7 h to pay.) Tj ET
-0.835 0.863 0.855 RG 0.6 w 42 528.8 m 553.28 528.8 l S
-BT /F2 8.2 Tf 0.114 0.169 0.165 rg 48 518.58 Td (Thu 4 Feb) Tj ET
-BT /F2 8.2 Tf 0.114 0.169 0.165 rg 118.69 518.58 Td (9:00 am) Tj ET
-BT /F2 8.2 Tf 0.114 0.169 0.165 rg 177.49 518.58 Td (4:00 pm) Tj ET
-BT /F2 8.2 Tf 0.114 0.169 0.165 rg 255.49 518.58 Td (6 h 30 min) Tj ET
-BT /F2 8.2 Tf 0.114 0.169 0.165 rg 334.04 518.58 Td (30 min) Tj ET
-BT /F2 8.2 Tf 0.114 0.169 0.165 rg 398.46 518.58 Td (30 min) Tj ET
-BT /F2 8.2 Tf 0.114 0.169 0.165 rg 448.75 518.58 Td (1 h 30 min) Tj ET
-BT /F2 8.2 Tf 0.114 0.169 0.165 rg 517.19 518.58 Td (14.0 km) Tj ET
-BT /F1 7.6 Tf 0.353 0.4 0.392 rg 118.69 505.69 Td (AB) Tj ET
-BT /F1 7.6 Tf 0.353 0.4 0.392 rg 285.03 505.69 Td (3 h) Tj ET
-BT /F1 7.6 Tf 0.353 0.4 0.392 rg 478.29 505.69 Td (1 h) Tj ET
-BT /F1 7.6 Tf 0.353 0.4 0.392 rg 529.12 505.69 Td (None) Tj ET
-BT /F1 7.6 Tf 0.353 0.4 0.392 rg 118.69 494.2 Td (CD) Tj ET
-BT /F1 7.6 Tf 0.353 0.4 0.392 rg 285.03 494.2 Td (3 h) Tj ET
-BT /F1 7.6 Tf 0.353 0.4 0.392 rg 466.05 494.2 Td (30 min) Tj ET
-BT /F1 7.6 Tf 0.353 0.4 0.392 rg 520.25 494.2 Td (14.0 km) Tj ET
-BT /F1 7.6 Tf 0.353 0.4 0.392 rg 118.69 482.71 Td (6 h 30 min worked + 30 min of overlap paid again + 1 h 30 min of travel = 8 h 30 min to pay.) Tj ET
-0.835 0.863 0.855 RG 0.6 w 42 479.62 m 553.28 479.62 l S
-BT /F2 8.2 Tf 0.114 0.169 0.165 rg 48 469.4 Td (Tue 9 Feb) Tj ET
-BT /F2 8.2 Tf 0.114 0.169 0.165 rg 118.69 469.4 Td (8:30 am) Tj ET
-BT /F2 8.2 Tf 0.114 0.169 0.165 rg 177.49 469.4 Td (2:30 pm) Tj ET
-BT /F2 8.2 Tf 0.114 0.169 0.165 rg 283.75 469.4 Td (6 h) Tj ET
-BT /F2 8.2 Tf 0.114 0.169 0.165 rg 339.52 469.4 Td (None) Tj ET
-BT /F2 8.2 Tf 0.114 0.169 0.165 rg 403.94 469.4 Td (None) Tj ET
-BT /F2 8.2 Tf 0.114 0.169 0.165 rg 477.01 469.4 Td (1 h) Tj ET
-BT /F2 8.2 Tf 0.114 0.169 0.165 rg 517.19 469.4 Td (16.3 km) Tj ET
-BT /F1 7.6 Tf 0.353 0.4 0.392 rg 118.69 456.52 Td (AB) Tj ET
-BT /F1 7.6 Tf 0.353 0.4 0.392 rg 285.03 456.52 Td (3 h) Tj ET
-BT /F1 7.6 Tf 0.353 0.4 0.392 rg 478.29 456.52 Td (1 h) Tj ET
-BT /F1 7.6 Tf 0.353 0.4 0.392 rg 520.25 456.52 Td (16.3 km) Tj ET
-BT /F1 7.6 Tf 0.353 0.4 0.392 rg 118.69 445.03 Td (6 h worked + 1 h of travel = 7 h to pay.) Tj ET
-0.835 0.863 0.855 RG 0.6 w 42 441.94 m 553.28 441.94 l S
-BT /F2 8.2 Tf 0.114 0.169 0.165 rg 48 431.72 Td (Thu 11 Feb) Tj ET
-BT /F2 8.2 Tf 0.114 0.169 0.165 rg 118.69 431.72 Td (9:00 am) Tj ET
-BT /F2 8.2 Tf 0.114 0.169 0.165 rg 177.49 431.72 Td (4:00 pm) Tj ET
-BT /F2 8.2 Tf 0.114 0.169 0.165 rg 255.49 431.72 Td (6 h 30 min) Tj ET
-BT /F2 8.2 Tf 0.114 0.169 0.165 rg 334.04 431.72 Td (30 min) Tj ET
-BT /F2 8.2 Tf 0.114 0.169 0.165 rg 398.46 431.72 Td (30 min) Tj ET
-BT /F2 8.2 Tf 0.114 0.169 0.165 rg 448.75 431.72 Td (1 h 30 min) Tj ET
-BT /F2 8.2 Tf 0.114 0.169 0.165 rg 517.19 431.72 Td (18.6 km) Tj ET
-BT /F1 7.6 Tf 0.353 0.4 0.392 rg 118.69 418.84 Td (AB) Tj ET
-BT /F1 7.6 Tf 0.353 0.4 0.392 rg 285.03 418.84 Td (3 h) Tj ET
-BT /F1 7.6 Tf 0.353 0.4 0.392 rg 478.29 418.84 Td (1 h) Tj ET
-BT /F1 7.6 Tf 0.353 0.4 0.392 rg 529.12 418.84 Td (None) Tj ET
-BT /F1 7.6 Tf 0.353 0.4 0.392 rg 118.69 407.34 Td (CD) Tj ET
-BT /F1 7.6 Tf 0.353 0.4 0.392 rg 285.03 407.34 Td (3 h) Tj ET
-BT /F1 7.6 Tf 0.353 0.4 0.392 rg 466.05 407.34 Td (30 min) Tj ET
-BT /F1 7.6 Tf 0.353 0.4 0.392 rg 520.25 407.34 Td (18.6 km) Tj ET
-BT /F1 7.6 Tf 0.353 0.4 0.392 rg 118.69 395.85 Td (6 h 30 min worked + 30 min of overlap paid again + 1 h 30 min of travel = 8 h 30 min to pay.) Tj ET
-0.929 0.957 0.953 rg 42 376.05 511.28 16.71 re f
-BT /F2 8.2 Tf 0.114 0.169 0.165 rg 48 381.54 Td (Total) Tj ET
-BT /F2 8.2 Tf 0.114 0.169 0.165 rg 250.93 381.54 Td (31 h 30 min) Tj ET
-BT /F2 8.2 Tf 0.114 0.169 0.165 rg 319.91 381.54 Td (1 h 30 min) Tj ET
-BT /F2 8.2 Tf 0.114 0.169 0.165 rg 384.33 381.54 Td (1 h 30 min) Tj ET
-BT /F2 8.2 Tf 0.114 0.169 0.165 rg 448.75 381.54 Td (6 h 30 min) Tj ET
-BT /F2 8.2 Tf 0.114 0.169 0.165 rg 517.19 381.54 Td (70.0 km) Tj ET
-0.929 0.957 0.953 rg 42 359.34 511.28 16.71 re f
-BT /F2 8.2 Tf 0.114 0.169 0.165 rg 48 364.83 Td (Travel, on top of the hours) Tj ET
-BT /F2 8.2 Tf 0.114 0.169 0.165 rg 255.49 364.83 Td (6 h 30 min) Tj ET
-0.929 0.957 0.953 rg 42 342.63 511.28 16.71 re f
-BT /F2 8.2 Tf 0.114 0.169 0.165 rg 48 348.11 Td (Hours to pay) Tj ET
-BT /F2 8.2 Tf 0.114 0.169 0.165 rg 250.93 348.11 Td (39 h 30 min) Tj ET
-0.835 0.863 0.855 RG 0.6 w 42 342.63 m 553.28 342.63 l S
-BT /F2 9.7 Tf 0.043 0.353 0.369 rg 42 324.67 Td (By participant) Tj ET
-BT /F2 7.4 Tf 0.353 0.4 0.392 rg 48 309.12 Td (Participant) Tj ET
-BT /F2 7.4 Tf 0.353 0.4 0.392 rg 293.3 309.12 Td (Hours) Tj ET
-BT /F2 7.4 Tf 0.353 0.4 0.392 rg 394.91 309.12 Td (Travel time) Tj ET
-BT /F2 7.4 Tf 0.353 0.4 0.392 rg 506.57 309.12 Td (Driven \(km\)) Tj ET
-0.353 0.4 0.392 RG 0.6 w 42 304.12 m 553.28 304.12 l S
-BT /F1 8.2 Tf 0.114 0.169 0.165 rg 48 293.9 Td (AB) Tj ET
-BT /F1 8.2 Tf 0.114 0.169 0.165 rg 298.73 293.9 Td (15 h) Tj ET
-BT /F1 8.2 Tf 0.114 0.169 0.165 rg 422.58 293.9 Td (5 h) Tj ET
-BT /F1 8.2 Tf 0.114 0.169 0.165 rg 518.11 293.9 Td (28.0 km) Tj ET
-0.835 0.863 0.855 RG 0.6 w 42 289.42 m 553.28 289.42 l S
-BT /F1 8.2 Tf 0.114 0.169 0.165 rg 48 279.21 Td (CD) Tj ET
-BT /F1 8.2 Tf 0.114 0.169 0.165 rg 303.28 279.21 Td (9 h) Tj ET
-BT /F1 8.2 Tf 0.114 0.169 0.165 rg 395.7 279.21 Td (1 h 30 min) Tj ET
-BT /F1 8.2 Tf 0.114 0.169 0.165 rg 518.11 279.21 Td (42.0 km) Tj ET
-0.835 0.863 0.855 RG 0.6 w 42 274.73 m 553.28 274.73 l S
-BT /F2 9.7 Tf 0.043 0.353 0.369 rg 42 256.77 Td (Notes) Tj ET
-BT /F1 8.2 Tf 0 0 0 rg 42 245.1 Td (Swapped a start with a workmate.) Tj ET
-0.114 0.169 0.165 RG 0.8 w 42 206.32 m 358.99 206.32 l S
-0.114 0.169 0.165 RG 0.8 w 399.9 206.32 m 553.28 206.32 l S
-BT /F1 7.7 Tf 0.353 0.4 0.392 rg 42 194.32 Td (Signature, Sam Example) Tj ET
-BT /F1 7.7 Tf 0.353 0.4 0.392 rg 399.9 194.32 Td (Date) Tj ET
-0.114 0.169 0.165 RG 0.8 w 42 154.32 m 358.99 154.32 l S
-0.114 0.169 0.165 RG 0.8 w 399.9 154.32 m 553.28 154.32 l S
-BT /F1 7.7 Tf 0.353 0.4 0.392 rg 42 142.32 Td (Checked by) Tj ET
-BT /F1 7.7 Tf 0.353 0.4 0.392 rg 399.9 142.32 Td (Date) Tj ET
-BT /F1 7.6 Tf 0.353 0.4 0.392 rg 42 122.49 Td (In this form\222s words, \223Participant\224 is a client.) Tj ET
-BT /F1 7.6 Tf 0.353 0.4 0.392 rg 42 112.16 Td (Start, finish, breaks, client times and travel time were entered by the worker. Hours run from start to finish, less any unpaid break.) Tj ET
-BT /F1 7.6 Tf 0.353 0.4 0.392 rg 42 101.82 Td (The worker says travel is paid as a set time each way, not recorded driving, and is on top of the hours.) Tj ET
-BT /F1 7.6 Tf 0.353 0.4 0.392 rg 42 91.49 Td (The worker says overlapping clients are each paid, so the hours to pay are more than the time worked.) Tj ET
-BT /F1 7.6 Tf 0.353 0.4 0.392 rg 42 81.15 Td (Kilometres recorded by the phone, not checked against a trip meter. Rounding can put a column 0.1 or so out.) Tj ET
-BT /F1 7.6 Tf 0.353 0.4 0.392 rg 42 70.81 Td (A shift past midnight counts on the day it started.) Tj ET
-BT /F1 7.6 Tf 0.353 0.4 0.392 rg 42 60.48 Td (Times are Adelaide time \(UTC+10:30\). Checked by the worker 9:00 am, Mon 15 Feb 2027. Not payroll, tax or award advice, and not proof of hours) Tj ET
-BT /F1 7.6 Tf 0.353 0.4 0.392 rg 42 50.14 Td (worked.) Tj ET
+BT /F2 9.5 Tf 0 0 0 rg 42 711.55 Td (Not a timesheet, payroll record, NDIS claim or proof of working hours.) Tj ET
+0.929 0.957 0.953 rg 42 669.65 250.64 30.67 re f
+BT /F1 7.2 Tf 0.353 0.4 0.392 rg 52 688.96 Td (Employee number) Tj ET
+BT /F2 8.7 Tf 0 0 0 rg 52 677.65 Td (0417) Tj ET
+0.929 0.957 0.953 rg 302.64 669.65 250.64 30.67 re f
+BT /F1 7.2 Tf 0.353 0.4 0.392 rg 312.64 688.96 Td (Shift notes are done) Tj ET
+BT /F2 8.7 Tf 0 0 0 rg 312.64 677.65 Td (Ticked) Tj ET
+BT /F2 8.2 Tf 0 0 0 rg 42 651.28 Td (31 h 30 min worked + 1 h 30 min of overlap paid again + 6 h 30 min of travel = 39 h 30 min to pay.) Tj ET
+BT /F2 9.7 Tf 0.043 0.353 0.369 rg 42 630.53 Td (Each shift) Tj ET
+BT /F2 7.4 Tf 0.353 0.4 0.392 rg 48 605.73 Td (Day) Tj ET
+BT /F2 7.4 Tf 0.353 0.4 0.392 rg 118.69 605.73 Td (Start) Tj ET
+BT /F2 7.4 Tf 0.353 0.4 0.392 rg 177.49 605.73 Td (Finish) Tj ET
+BT /F2 7.4 Tf 0.353 0.4 0.392 rg 274.22 605.73 Td (Hours) Tj ET
+BT /F2 7.4 Tf 0.353 0.4 0.392 rg 313.14 605.73 Td (Unpaid break) Tj ET
+BT /F2 7.4 Tf 0.353 0.4 0.392 rg 377.55 614.98 Td (Overlap, paid) Tj ET
+BT /F2 7.4 Tf 0.353 0.4 0.392 rg 405.11 605.73 Td (again) Tj ET
+BT /F2 7.4 Tf 0.353 0.4 0.392 rg 449.79 605.73 Td (Travel time) Tj ET
+BT /F2 7.4 Tf 0.353 0.4 0.392 rg 506.57 605.73 Td (Driven \(km\)) Tj ET
+0.353 0.4 0.392 RG 0.6 w 42 600.73 m 553.28 600.73 l S
+BT /F2 8.2 Tf 0.114 0.169 0.165 rg 48 590.52 Td (Mon 1 Feb) Tj ET
+BT /F2 8.2 Tf 0.114 0.169 0.165 rg 118.69 590.52 Td (9:00 am) Tj ET
+BT /F2 8.2 Tf 0.114 0.169 0.165 rg 177.49 590.52 Td (4:00 pm) Tj ET
+BT /F2 8.2 Tf 0.114 0.169 0.165 rg 255.49 590.52 Td (6 h 30 min) Tj ET
+BT /F2 8.2 Tf 0.114 0.169 0.165 rg 334.04 590.52 Td (30 min) Tj ET
+BT /F2 8.2 Tf 0.114 0.169 0.165 rg 398.46 590.52 Td (30 min) Tj ET
+BT /F2 8.2 Tf 0.114 0.169 0.165 rg 448.75 590.52 Td (1 h 30 min) Tj ET
+BT /F2 8.2 Tf 0.114 0.169 0.165 rg 521.75 590.52 Td (9.4 km) Tj ET
+BT /F1 7.6 Tf 0.353 0.4 0.392 rg 118.69 577.63 Td (AB) Tj ET
+BT /F1 7.6 Tf 0.353 0.4 0.392 rg 285.03 577.63 Td (3 h) Tj ET
+BT /F1 7.6 Tf 0.353 0.4 0.392 rg 478.29 577.63 Td (1 h) Tj ET
+BT /F1 7.6 Tf 0.353 0.4 0.392 rg 529.12 577.63 Td (None) Tj ET
+BT /F1 7.6 Tf 0.353 0.4 0.392 rg 118.69 566.14 Td (CD) Tj ET
+BT /F1 7.6 Tf 0.353 0.4 0.392 rg 285.03 566.14 Td (3 h) Tj ET
+BT /F1 7.6 Tf 0.353 0.4 0.392 rg 466.05 566.14 Td (30 min) Tj ET
+BT /F1 7.6 Tf 0.353 0.4 0.392 rg 524.47 566.14 Td (9.4 km) Tj ET
+BT /F1 7.6 Tf 0.353 0.4 0.392 rg 118.69 554.65 Td (6 h 30 min worked + 30 min of overlap paid again + 1 h 30 min of travel = 8 h 30 min to pay.) Tj ET
+0.835 0.863 0.855 RG 0.6 w 42 551.56 m 553.28 551.56 l S
+BT /F2 8.2 Tf 0.114 0.169 0.165 rg 48 541.34 Td (Wed 3 Feb) Tj ET
+BT /F2 8.2 Tf 0.114 0.169 0.165 rg 118.69 541.34 Td (8:30 am) Tj ET
+BT /F2 8.2 Tf 0.114 0.169 0.165 rg 177.49 541.34 Td (2:30 pm) Tj ET
+BT /F2 8.2 Tf 0.114 0.169 0.165 rg 283.75 541.34 Td (6 h) Tj ET
+BT /F2 8.2 Tf 0.114 0.169 0.165 rg 339.52 541.34 Td (None) Tj ET
+BT /F2 8.2 Tf 0.114 0.169 0.165 rg 403.94 541.34 Td (None) Tj ET
+BT /F2 8.2 Tf 0.114 0.169 0.165 rg 477.01 541.34 Td (1 h) Tj ET
+BT /F2 8.2 Tf 0.114 0.169 0.165 rg 517.19 541.34 Td (11.7 km) Tj ET
+BT /F1 7.6 Tf 0.353 0.4 0.392 rg 118.69 528.46 Td (AB) Tj ET
+BT /F1 7.6 Tf 0.353 0.4 0.392 rg 285.03 528.46 Td (3 h) Tj ET
+BT /F1 7.6 Tf 0.353 0.4 0.392 rg 478.29 528.46 Td (1 h) Tj ET
+BT /F1 7.6 Tf 0.353 0.4 0.392 rg 520.25 528.46 Td (11.7 km) Tj ET
+BT /F1 7.6 Tf 0.353 0.4 0.392 rg 118.69 516.96 Td (6 h worked + 1 h of travel = 7 h to pay.) Tj ET
+0.835 0.863 0.855 RG 0.6 w 42 513.88 m 553.28 513.88 l S
+BT /F2 8.2 Tf 0.114 0.169 0.165 rg 48 503.66 Td (Thu 4 Feb) Tj ET
+BT /F2 8.2 Tf 0.114 0.169 0.165 rg 118.69 503.66 Td (9:00 am) Tj ET
+BT /F2 8.2 Tf 0.114 0.169 0.165 rg 177.49 503.66 Td (4:00 pm) Tj ET
+BT /F2 8.2 Tf 0.114 0.169 0.165 rg 255.49 503.66 Td (6 h 30 min) Tj ET
+BT /F2 8.2 Tf 0.114 0.169 0.165 rg 334.04 503.66 Td (30 min) Tj ET
+BT /F2 8.2 Tf 0.114 0.169 0.165 rg 398.46 503.66 Td (30 min) Tj ET
+BT /F2 8.2 Tf 0.114 0.169 0.165 rg 448.75 503.66 Td (1 h 30 min) Tj ET
+BT /F2 8.2 Tf 0.114 0.169 0.165 rg 517.19 503.66 Td (14.0 km) Tj ET
+BT /F1 7.6 Tf 0.353 0.4 0.392 rg 118.69 490.77 Td (AB) Tj ET
+BT /F1 7.6 Tf 0.353 0.4 0.392 rg 285.03 490.77 Td (3 h) Tj ET
+BT /F1 7.6 Tf 0.353 0.4 0.392 rg 478.29 490.77 Td (1 h) Tj ET
+BT /F1 7.6 Tf 0.353 0.4 0.392 rg 529.12 490.77 Td (None) Tj ET
+BT /F1 7.6 Tf 0.353 0.4 0.392 rg 118.69 479.28 Td (CD) Tj ET
+BT /F1 7.6 Tf 0.353 0.4 0.392 rg 285.03 479.28 Td (3 h) Tj ET
+BT /F1 7.6 Tf 0.353 0.4 0.392 rg 466.05 479.28 Td (30 min) Tj ET
+BT /F1 7.6 Tf 0.353 0.4 0.392 rg 520.25 479.28 Td (14.0 km) Tj ET
+BT /F1 7.6 Tf 0.353 0.4 0.392 rg 118.69 467.79 Td (6 h 30 min worked + 30 min of overlap paid again + 1 h 30 min of travel = 8 h 30 min to pay.) Tj ET
+0.835 0.863 0.855 RG 0.6 w 42 464.7 m 553.28 464.7 l S
+BT /F2 8.2 Tf 0.114 0.169 0.165 rg 48 454.48 Td (Tue 9 Feb) Tj ET
+BT /F2 8.2 Tf 0.114 0.169 0.165 rg 118.69 454.48 Td (8:30 am) Tj ET
+BT /F2 8.2 Tf 0.114 0.169 0.165 rg 177.49 454.48 Td (2:30 pm) Tj ET
+BT /F2 8.2 Tf 0.114 0.169 0.165 rg 283.75 454.48 Td (6 h) Tj ET
+BT /F2 8.2 Tf 0.114 0.169 0.165 rg 339.52 454.48 Td (None) Tj ET
+BT /F2 8.2 Tf 0.114 0.169 0.165 rg 403.94 454.48 Td (None) Tj ET
+BT /F2 8.2 Tf 0.114 0.169 0.165 rg 477.01 454.48 Td (1 h) Tj ET
+BT /F2 8.2 Tf 0.114 0.169 0.165 rg 517.19 454.48 Td (16.3 km) Tj ET
+BT /F1 7.6 Tf 0.353 0.4 0.392 rg 118.69 441.6 Td (AB) Tj ET
+BT /F1 7.6 Tf 0.353 0.4 0.392 rg 285.03 441.6 Td (3 h) Tj ET
+BT /F1 7.6 Tf 0.353 0.4 0.392 rg 478.29 441.6 Td (1 h) Tj ET
+BT /F1 7.6 Tf 0.353 0.4 0.392 rg 520.25 441.6 Td (16.3 km) Tj ET
+BT /F1 7.6 Tf 0.353 0.4 0.392 rg 118.69 430.11 Td (6 h worked + 1 h of travel = 7 h to pay.) Tj ET
+0.835 0.863 0.855 RG 0.6 w 42 427.02 m 553.28 427.02 l S
+BT /F2 8.2 Tf 0.114 0.169 0.165 rg 48 416.8 Td (Thu 11 Feb) Tj ET
+BT /F2 8.2 Tf 0.114 0.169 0.165 rg 118.69 416.8 Td (9:00 am) Tj ET
+BT /F2 8.2 Tf 0.114 0.169 0.165 rg 177.49 416.8 Td (4:00 pm) Tj ET
+BT /F2 8.2 Tf 0.114 0.169 0.165 rg 255.49 416.8 Td (6 h 30 min) Tj ET
+BT /F2 8.2 Tf 0.114 0.169 0.165 rg 334.04 416.8 Td (30 min) Tj ET
+BT /F2 8.2 Tf 0.114 0.169 0.165 rg 398.46 416.8 Td (30 min) Tj ET
+BT /F2 8.2 Tf 0.114 0.169 0.165 rg 448.75 416.8 Td (1 h 30 min) Tj ET
+BT /F2 8.2 Tf 0.114 0.169 0.165 rg 517.19 416.8 Td (18.6 km) Tj ET
+BT /F1 7.6 Tf 0.353 0.4 0.392 rg 118.69 403.92 Td (AB) Tj ET
+BT /F1 7.6 Tf 0.353 0.4 0.392 rg 285.03 403.92 Td (3 h) Tj ET
+BT /F1 7.6 Tf 0.353 0.4 0.392 rg 478.29 403.92 Td (1 h) Tj ET
+BT /F1 7.6 Tf 0.353 0.4 0.392 rg 529.12 403.92 Td (None) Tj ET
+BT /F1 7.6 Tf 0.353 0.4 0.392 rg 118.69 392.42 Td (CD) Tj ET
+BT /F1 7.6 Tf 0.353 0.4 0.392 rg 285.03 392.42 Td (3 h) Tj ET
+BT /F1 7.6 Tf 0.353 0.4 0.392 rg 466.05 392.42 Td (30 min) Tj ET
+BT /F1 7.6 Tf 0.353 0.4 0.392 rg 520.25 392.42 Td (18.6 km) Tj ET
+BT /F1 7.6 Tf 0.353 0.4 0.392 rg 118.69 380.93 Td (6 h 30 min worked + 30 min of overlap paid again + 1 h 30 min of travel = 8 h 30 min to pay.) Tj ET
+0.929 0.957 0.953 rg 42 361.13 511.28 16.71 re f
+BT /F2 8.2 Tf 0.114 0.169 0.165 rg 48 366.62 Td (Total) Tj ET
+BT /F2 8.2 Tf 0.114 0.169 0.165 rg 250.93 366.62 Td (31 h 30 min) Tj ET
+BT /F2 8.2 Tf 0.114 0.169 0.165 rg 319.91 366.62 Td (1 h 30 min) Tj ET
+BT /F2 8.2 Tf 0.114 0.169 0.165 rg 384.33 366.62 Td (1 h 30 min) Tj ET
+BT /F2 8.2 Tf 0.114 0.169 0.165 rg 448.75 366.62 Td (6 h 30 min) Tj ET
+BT /F2 8.2 Tf 0.114 0.169 0.165 rg 517.19 366.62 Td (70.0 km) Tj ET
+0.929 0.957 0.953 rg 42 344.42 511.28 16.71 re f
+BT /F2 8.2 Tf 0.114 0.169 0.165 rg 48 349.91 Td (Travel, on top of the hours) Tj ET
+BT /F2 8.2 Tf 0.114 0.169 0.165 rg 255.49 349.91 Td (6 h 30 min) Tj ET
+0.929 0.957 0.953 rg 42 327.71 511.28 16.71 re f
+BT /F2 8.2 Tf 0.114 0.169 0.165 rg 48 333.19 Td (Hours to pay) Tj ET
+BT /F2 8.2 Tf 0.114 0.169 0.165 rg 250.93 333.19 Td (39 h 30 min) Tj ET
+0.835 0.863 0.855 RG 0.6 w 42 327.71 m 553.28 327.71 l S
+BT /F2 9.7 Tf 0.043 0.353 0.369 rg 42 309.75 Td (By participant) Tj ET
+BT /F2 7.4 Tf 0.353 0.4 0.392 rg 48 294.2 Td (Participant) Tj ET
+BT /F2 7.4 Tf 0.353 0.4 0.392 rg 293.3 294.2 Td (Hours) Tj ET
+BT /F2 7.4 Tf 0.353 0.4 0.392 rg 394.91 294.2 Td (Travel time) Tj ET
+BT /F2 7.4 Tf 0.353 0.4 0.392 rg 506.57 294.2 Td (Driven \(km\)) Tj ET
+0.353 0.4 0.392 RG 0.6 w 42 289.2 m 553.28 289.2 l S
+BT /F1 8.2 Tf 0.114 0.169 0.165 rg 48 278.98 Td (AB) Tj ET
+BT /F1 8.2 Tf 0.114 0.169 0.165 rg 298.73 278.98 Td (15 h) Tj ET
+BT /F1 8.2 Tf 0.114 0.169 0.165 rg 422.58 278.98 Td (5 h) Tj ET
+BT /F1 8.2 Tf 0.114 0.169 0.165 rg 518.11 278.98 Td (28.0 km) Tj ET
+0.835 0.863 0.855 RG 0.6 w 42 274.5 m 553.28 274.5 l S
+BT /F1 8.2 Tf 0.114 0.169 0.165 rg 48 264.29 Td (CD) Tj ET
+BT /F1 8.2 Tf 0.114 0.169 0.165 rg 303.28 264.29 Td (9 h) Tj ET
+BT /F1 8.2 Tf 0.114 0.169 0.165 rg 395.7 264.29 Td (1 h 30 min) Tj ET
+BT /F1 8.2 Tf 0.114 0.169 0.165 rg 518.11 264.29 Td (42.0 km) Tj ET
+0.835 0.863 0.855 RG 0.6 w 42 259.81 m 553.28 259.81 l S
+0.114 0.169 0.165 RG 0.8 w 42 223.81 m 358.99 223.81 l S
+0.114 0.169 0.165 RG 0.8 w 399.9 223.81 m 553.28 223.81 l S
+BT /F1 7.7 Tf 0.353 0.4 0.392 rg 42 211.81 Td (Signature, Sam Example) Tj ET
+BT /F1 7.7 Tf 0.353 0.4 0.392 rg 399.9 211.81 Td (Date) Tj ET
+0.114 0.169 0.165 RG 0.8 w 42 171.81 m 358.99 171.81 l S
+0.114 0.169 0.165 RG 0.8 w 399.9 171.81 m 553.28 171.81 l S
+BT /F1 7.7 Tf 0.353 0.4 0.392 rg 42 159.81 Td (Checked by) Tj ET
+BT /F1 7.7 Tf 0.353 0.4 0.392 rg 399.9 159.81 Td (Date) Tj ET
+BT /F1 7.6 Tf 0.353 0.4 0.392 rg 42 139.99 Td (In this form\222s words, \223Participant\224 is a client.) Tj ET
+BT /F1 7.6 Tf 0.353 0.4 0.392 rg 42 129.65 Td (Start, finish, breaks, client times and travel time were entered by the worker. Hours run from start to finish, less any unpaid break.) Tj ET
+BT /F1 7.6 Tf 0.353 0.4 0.392 rg 42 119.32 Td (The worker says travel is paid as a set time each way, not recorded driving, and is on top of the hours.) Tj ET
+BT /F1 7.6 Tf 0.353 0.4 0.392 rg 42 108.98 Td (The worker says overlapping clients are each paid, so the hours to pay are more than the time worked.) Tj ET
+BT /F1 7.6 Tf 0.353 0.4 0.392 rg 42 98.64 Td (Kilometres recorded by the phone, not checked against a trip meter. Rounding can put a column 0.1 or so out.) Tj ET
+BT /F1 7.6 Tf 0.353 0.4 0.392 rg 42 88.31 Td (A shift past midnight counts on the day it started.) Tj ET
+BT /F1 7.6 Tf 0.353 0.4 0.392 rg 42 77.97 Td (Times are Adelaide time \(UTC+10:30\). Checked by the worker 9:00 am, Mon 15 Feb 2027.) Tj ET
 endstream
 endobj
 8 0 obj
@@ -188,11 +186,11 @@ xref
 0000000176 00000 n 
 0000000273 00000 n 
 0000000375 00000 n 
-0000000474 00000 n 
-0000000641 00000 n 
-0000011511 00000 n 
+0000000475 00000 n 
+0000000642 00000 n 
+0000011371 00000 n 
 trailer
 << /Size 9 /Root 1 0 R /Info 5 0 R >>
 startxref
-29377
+29237
 %%EOF
