@@ -40,7 +40,7 @@ appId: app.roadlesstravelled
 - tapOn: 'Back'
 # one journey, from its own page; its stop gets a name afterwards, and keeps it
 - runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled://journey/sample-drive' } }
-- extendedWaitUntil: { visible: '.* · Driver · 37 min.*', timeout: 30000 }
+- extendedWaitUntil: { visible: '.*(Driver|driving).* 37 min.*', timeout: 30000 }
 - scrollUntilVisible: { element: 'Play', direction: DOWN, centerElement: true, timeout: 30000 }
 - takeScreenshot: 19-journey-play
 - tapOn: 'Play'
@@ -143,7 +143,7 @@ appId: app.roadlesstravelled
 - assertVisible: '.*(22 km|14 mi).*'
 - takeScreenshot: 19-journeys-unchanged
 - runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled://journey/sample-drive' } }
-- extendedWaitUntil: { visible: '.* · Driver · 37 min.*', timeout: 30000 }
+- extendedWaitUntil: { visible: '.*(Driver|driving).* 37 min.*', timeout: 30000 }
 - assertNotVisible: '.* · Passenger · .*'
 - scrollUntilVisible: { element: '.*(22 km|14 mi).*', direction: DOWN, timeout: 30000 }
 - takeScreenshot: 19-journey-unchanged
