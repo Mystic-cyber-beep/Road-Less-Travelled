@@ -15,7 +15,7 @@ import { BigRow, BigTitle, Button, Row, SquareButton, T } from '../../components
 import { haversine } from '../../core/geo';
 import { fmtDuration } from '../../core/outings';
 import { Board, BoardDay, Pin, centreOf, dayEstimate, itinerary, pinLabel } from '../../core/pins';
-import { PinsState, addDay, assignToDay, boardPins, deleteBoard, deleteDay, moveInItinerary, renameDay, summarise, updateBoard, usePins } from '../../services/pins';
+import { PinsState, addDay, assignToDay, boardPins, deleteBoard, deleteDay, moveInItinerary, renameDay, summarise, updateBoard, usePins, withEnd } from '../../services/pins';
 import { makeTrip } from '../../services/tripStories';
 import { useWallScroll } from '../../services/wallScroll';
 import { mapState } from '../../state/mapState';
@@ -147,7 +147,7 @@ function Itinerary({ s, board, pins, onMenu }: { s: PinsState; board: Board; pin
       {board.start ? <Row gap={6}><Ionicons name="home-outline" size={15} color={t.muted} /><T variant="small">{`Days start and end at ${board.start.name}`}</T></Row> : null}
       {it.days.map((g) => {
         const stops = g.entries.map((e) => byId(e.pinId)).filter(Boolean);
-        const est = dayEstimate(stops.map((p) => ({ lonlat: p.place.lonlat, kind: p.place.kind })), board.start?.lonlat ?? null);
+        const est = dayEstimate(stops.map((p) => ({ lonlat: withEnd(p).arrival ?? p.place.lonlat, kind: p.place.kind })), board.start?.lonlat ?? null);
         return (
           <View key={g.day!.id} style={{ gap: 8 }}>
             <Row>

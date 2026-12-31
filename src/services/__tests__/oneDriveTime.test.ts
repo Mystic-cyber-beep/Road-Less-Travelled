@@ -3,7 +3,10 @@ import { driveWords } from '../../core/closer';
 import { driveSaid } from '../../core/driveEstimate';
 import { haversine } from '../../core/geo';
 import { legEstimate } from '../../core/outings';
+import { planFromBoard } from '../../core/pins';
+import { DEFAULT_PREFS } from '../../core/outings';
 import { curatedNear, driveTo } from '../curation';
+import { withEnd } from '../pins';
 
 const inMinutes = (words: string) => { const h = /(\d+) h/.exec(words)?.[1] ?? '0', m = /(\d+) min/.exec(words)?.[1] ?? /h (\d+)/.exec(words)?.[1] ?? '0'; return +h * 60 + +m; };
 
@@ -17,4 +20,13 @@ test('from one spot, a place is the same drive away on Discover, in the Feed, in
       n++;
     }
   expect(n).toBeGreaterThan(40);
+});
+
+test('a day planned from pins measures to the same car park', () => {
+  const from: [number, number] = [138.6035, -34.9545];
+  for (const p of curatedNear([138.6, -34.93], 60)) {
+    const pin = withEnd({ id: p.id, place: { ...p, name: p.name! } } as any);
+    const plan = planFromBoard({ boardId: 'b', boardName: 'b', from, startName: 'here', pins: [pin], prefs: { ...DEFAULT_PREFS, minutes: 720 } as any });
+    if (plan.outing && !p.route) expect([p.name, driveSaid(plan.outing.stops[0].legMin)]).toEqual([p.name, driveSaid(legEstimate(from, driveTo(p)).min)]);
+  }
 });
