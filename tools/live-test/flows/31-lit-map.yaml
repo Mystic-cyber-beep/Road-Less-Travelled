@@ -5,12 +5,11 @@ appId: app.roadlesstravelled
 - runFlow: fresh.yaml
 - runFlow: clear.yaml
 # a few roads to be gold
-- runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled://test-server?trip=1' } }
-- extendedWaitUntil: { visible: 'Sample drive ready', timeout: 60000 }
+- runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled://test-server?golden=1' } }
+- extendedWaitUntil: { visible: 'Golden roads ready', timeout: 60000 }
 - runFlow: clear.yaml
 - runFlow: to-map.yaml
 - extendedWaitUntil: { visible: { id: 'map-follow' }, timeout: 30000 }
-- tapOn: { id: 'map-follow' }
 - waitForAnimationToEnd: { timeout: 8000 }
 - takeScreenshot: 31-1-lit
 - tapOn: 'What the map shows.*'
