@@ -46,6 +46,9 @@ test('a big panel at night is the night’s own ground, easy to read, in every c
     const t = themeFor(id, true), n = atNight(t);
     expect([id, contrast(n.header, n.bg) < 1.4, contrast(n.headerText, n.header) >= 7, contrast(n.headerMuted, n.header) >= 4.5]).toEqual([id, true, true, true]);
     expect([n.cta, n.tabOn]).toEqual([t.cta, t.tabOn]);
+    // the main button is plain to see on it (the measure of theme.ts), and so are its words
+    const rgb = (c: string) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16)), [x, y] = [rgb(n.onBand), rgb(n.header)];
+    expect([id, n.onBand, Math.hypot(...x.map((v, i) => v - y[i])) >= 90, contrast(n.onBandText, n.onBand) >= 4.5]).toEqual([id, t.cta, true, true]);
   }
 });
 
