@@ -91,13 +91,14 @@ export function alongRoad(lines: XY[][], o: { w: number; h: number; by: 'car' | 
     }
   }
   const total = pieces.reduce((m, p) => m + Math.max(0, p.long - IN_FROM_END * 2), 0), most = 7, apart = H * 1.25, lamps: LampSpot[] = [];
-  for (const p of pieces) {
+  // a second and third look, closer together, when little fitted the first time: the same rules decide what may stand
+  for (const tries of [1, 2, 4]) for (const p of lamps.length < 4 ? pieces : []) {
     const mid = inner(p.l, p.along, IN_FROM_END, p.long - IN_FROM_END);
     if (mid.length < 2) continue;
-    for (const s of lampSpots(mid, { most: Math.max(1, Math.round((most * (p.long - IN_FROM_END * 2)) / total)), apart, off: H * 0.24 })) {
+    for (const s of lampSpots(mid, { most: tries * Math.max(1, Math.round((most * (p.long - IN_FROM_END * 2)) / total)), apart: apart / tries, off: H * 0.24 })) {
       const hx = s.x + s.lean * H * 0.2, hy = s.y - H * 0.95;
-      if (lamps.length < most && inPicture(s.x, s.y) && clearOfEnds(s.x, s.y) && clearOfEnds(hx, hy, IN_FROM_END * 0.8) && free(s.x, s.y, H * 0.3) && free(hx, hy, H * 0.4)
-        && lamps.every((q) => Math.hypot(q.x - s.x, q.y - s.y) >= apart * 0.7) && (!me || (far([me.x, me.y], s.x, s.y - H * 0.3, body * 0.55) && far([me.x, me.y], hx, hy, body * 0.45)))) lamps.push(s);
+      if (lamps.length < (tries > 1 ? 4 : most) && inPicture(s.x, s.y) && clearOfEnds(s.x, s.y) && clearOfEnds(hx, hy, IN_FROM_END * 0.8) && free(s.x, s.y, H * 0.3) && free(hx, hy, H * 0.4)
+        && lamps.every((q) => Math.hypot(q.x - s.x, q.y - s.y) >= apart * (tries > 1 ? 1 : 0.7)) && (!me || (far([me.x, me.y], s.x, s.y - H * 0.3, body * 0.55) && far([me.x, me.y], hx, hy, body * 0.45)))) lamps.push(s);
     }
   }
   return { lamps, h: H, me, prints };

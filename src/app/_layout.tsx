@@ -225,6 +225,7 @@ function AppStack() {
       <Stack.Protected guard={SHOW.testTools}>
         <Stack.Screen name="brand" options={{ title: 'Brand' }} />
         <Stack.Screen name="spotlight-admin" />
+        <Stack.Screen name="social-admin" />
         <Stack.Screen name="test-server" />
       </Stack.Protected>
     </Stack>

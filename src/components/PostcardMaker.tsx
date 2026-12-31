@@ -28,6 +28,7 @@ import { PublicPlaceFinder } from './PublicPlaceFinder';
 import { CardMap, CardPhoto, CardWords, MapFacts, Shape, TripCardArt, tripCardHeight } from './TripCardArt';
 import { useReduceMotion } from './TripMap';
 import { Segmented } from './brand';
+import { NO_CHOICE, SocialChoice, SocialConsent, finished } from './SocialConsent';
 import { BigTitle, Button, T, ToggleRow } from './ui';
 
 /** The card is laid out this wide and shown smaller, so an iPhone's picture of it is sharp (services/postcard.ts). */
@@ -58,7 +59,7 @@ export function PostcardMaker({ journey, feed, find, lead: first }: { journey?: 
   const [step, setStep] = useState<Step>(journey ? 'card' : 'start'), [card, setCard] = useState<TripCard | null>(null), [ready, setReady] = useState(!journey);
   const [photos, setPhotos] = useState<CardPhoto[]>([]), [place, setPlace] = useState<C.PostPlace | null>(null), [address, setAddress] = useState<PlaceAddress | undefined>();
   const [line, setLine] = useState(''), [shape, setShape] = useState<Shape>('post'), [lead, setLead] = useState<'photo' | 'map' | null>(first ?? null), [busy, setBusy] = useState(false), [finding, setFinding] = useState(!!find);
-  const [promise, setPromise] = useState(false), [road, setRoad] = useState(true), [feature, setFeature] = useState<FeatureChoice>({ feature: false, rights: false });
+  const [promise, setPromise] = useState(false), [road, setRoad] = useState(true), [feature, setFeature] = useState<FeatureChoice>({ feature: false, rights: false }), [social, setSocial] = useState<SocialChoice>(NO_CHOICE);
   const [mapReady, setMapReady] = useState(false), [taken, setTaken] = useState<number | null>(null), svg = useRef<Svg>(null), loaded = useRef(new Set<string>()), facts = useRef<MapFacts | null>(null), scroll = useRef<KeyboardScrollHandle>(null), drop = useRef(new Animated.Value(0)).current;
 
   useEffect(() => { clearOld(); }, []);
@@ -129,6 +130,8 @@ export function PostcardMaker({ journey, feed, find, lead: first }: { journey?: 
         ...(l ? { route: { line: l, from: `near ${from}`, to: `near ${to}`, km: Math.round(m / 1000) } } : {}), consentPublic: promise, consentRoute: promise && road, ...(region ? { region } : {}),
       });
       if (feature.feature) await (require('../services/spotlight') as typeof import('../services/spotlight')).setFeatureConsent(made.id, feature.feature, feature.rights).catch(() => {});
+      const yes = finished(social); // its own choice: whatever becomes of it, the postcard is posted
+      if (yes) await (require('../services/socialShare') as typeof import('../services/socialShare')).sayYes(made.id, yes).catch(() => {});
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
       setStep('done');
     } catch (e: any) { Alert.alert('Not posted', e.message); } finally { setBusy(false); }
@@ -197,6 +200,7 @@ export function PostcardMaker({ journey, feed, find, lead: first }: { journey?: 
               <ToggleRow title="It’s mine, and it’s fine to show" value={promise} onChange={setPromise}
                 subtitle={`I took it. Anyone you’d recognise is an adult who said yes. No children, homes or number plates, and nowhere unsafe or private.${card?.way.length && road ? ' My road is fine to show too: it leaves out where I started, where I finished and home.' : ''}`} />
               <FeatureConsent short value={feature} onChange={setFeature} />
+              <SocialConsent value={social} onChange={setSocial} />
               <T variant="small" style={{ paddingTop: 6 }}>People see {community.profiles[who]?.name ?? C.TEST_ACCOUNTS[who].defaultName}, the place and the month. Never where you are. You can take it back any time.</T>
             </View>
           )}

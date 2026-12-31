@@ -8,6 +8,7 @@ import { ScreenHeader, StatusShield } from '../../components/brand';
 import { EmptyCard } from '../../components/EmptyCard';
 import { ExploreGrid, OnePlace } from '../../components/ExploreGrid';
 import { CardDo, StarMark, Subject, placeIcon } from '../../components/FeedCard';
+import { SocialForPost } from '../../components/SocialConsent';
 import { FeatureConsent } from '../../components/FeatureConsent';
 import { Face, FeedView, PostSheet, ShowSheet } from '../../components/FeedParts';
 import { photosOf } from '../../components/FeedPhoto';
@@ -202,7 +203,8 @@ function Feed() {
   );
 
   if (mod) return <Review s={s} header={<View style={{ gap: 12 }}><ScreenHeader title="Review" seed={7} right={<Button title="Test tools" size="sm" kind="secondary" onPress={() => setChoosing(true)} />} />
-    <Button title="Pick the Photo of the week" icon="star-outline" kind="secondary" style={{ marginHorizontal: 16 }} onPress={() => router.push('/spotlight-admin')} /></View>} sheet={sheet} width={width} clear={clear} />;
+    <Button title="Pick the Photo of the week" icon="star-outline" kind="secondary" style={{ marginHorizontal: 16 }} onPress={() => router.push('/spotlight-admin')} />
+    <Button title="For our social pages" icon="share-social-outline" kind="secondary" style={{ marginHorizontal: 16 }} onPress={() => router.push('/social-admin')} /></View>} sheet={sheet} width={width} clear={clear} />;
   // kept up to date while it is open: a like or a save shows at once
   const opened = one ? subjects.get(one.key) ?? { ...one, liked: likedPlaces.has(one.key), pinned: boardsWith(one.pin, pins).length > 0 } : null;
   const popup = opened ? <OnePlace s={opened} all={wall} on={on} still={still} note={note} onClose={() => setOne(null)} /> : null;
@@ -307,6 +309,7 @@ function MineCard({ p, width, who, starred, happy }: { p: C.FeedPost; width: num
       <T>{p.caption}</T>
       {starred ? <StarMark /> : null}
       {p.photo ? <FeatureConsent value={{ feature: happy, rights: happy }} onChange={(v) => setFeatureConsent(p.id, v.feature, v.rights).then(() => { if (starred && !v.feature) toast('Taken off Home'); }).catch((e) => Alert.alert('Not done', e.message))} /> : null}
+      <SocialForPost post={p} />
       {p.decisionNote ? <T variant="small" color={t.muted}>Moderator: {p.decisionNote}</T> : null}
       <Button title="Withdraw" icon="trash-outline" kind="secondary" size="sm" onPress={() => Alert.alert('Withdraw this post?', 'It disappears from everyone’s feed straight away.', [
         { text: 'Cancel', style: 'cancel' },
