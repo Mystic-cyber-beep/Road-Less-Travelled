@@ -93,14 +93,14 @@ function Recovery({ title, text, detail, busy, onRetry, color, muted, bg, button
   return (
     <View accessibilityLiveRegion="polite" style={{ flex: 1, backgroundColor: bg, alignItems: 'center', justifyContent: 'center', padding: 32, gap: 16 }}>
       {busy ? <ActivityIndicator size="large" color={button} /> : null}
-      <Text accessibilityRole="header" style={{ color, fontSize: 20, fontWeight: '700', textAlign: 'center' }}>{title}</Text>
+      <Text testID={onRetry ? 'problem-title' : undefined} accessibilityRole="header" style={{ color, fontSize: 20, fontWeight: '700', textAlign: 'center' }}>{title}</Text>
       {text ? <Text style={{ color, fontSize: 15, lineHeight: 22, textAlign: 'center' }}>{text}</Text> : null}
       {onRetry ? (
         <Pressable onPress={onRetry} accessibilityRole="button" accessibilityLabel="Try again" style={{ backgroundColor: button, borderRadius: 26, minHeight: 52, paddingHorizontal: 32, justifyContent: 'center' }}>
           <Text style={{ color: buttonText, fontSize: 17, fontWeight: '700' }}>Try again</Text>
         </Pressable>
       ) : null}
-      {detail ? <Text style={{ color: muted, fontSize: 12, textAlign: 'center' }}>{detail}</Text> : null}
+      {detail ? <Text testID={onRetry ? 'problem-detail' : undefined} style={{ color: muted, fontSize: 12, textAlign: 'center' }}>{detail}</Text> : null}
     </View>
   );
 }

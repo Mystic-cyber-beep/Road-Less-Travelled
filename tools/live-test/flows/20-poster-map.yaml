@@ -3,7 +3,7 @@
 # only good for comparing one build with the next; a real phone has the last word.
 appId: app.roadlesstravelled
 ---
-- runFlow: warm-up.yaml
+- runFlow: fresh.yaml
 - runFlow: clear.yaml
 # the opening view shows once each time the app starts
 - stopApp

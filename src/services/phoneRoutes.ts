@@ -1,12 +1,12 @@
 import { BBox, LonLat, bboxIntersects, bboxOf, expandBBox, haversine, lerp } from '../core/geo';
 import { Junction, kerbNear, nextJunction, phoneWay } from '../core/phoneRoute';
 import { BIG_ROADS, MID_ROADS, SquareKind } from '../core/roadSquares';
-import { Way, everyRoad, parseOverpass } from '../core/roads';
+import { Way, everyRoad } from '../core/roads';
 import { Rules, WayGraph, Wish, footWay, noRules as nothing, readRules } from '../core/wayGraph';
 import { fmtKm } from '../core/units';
 import { getDb, inTransaction } from '../data/db';
 import { store } from '../state/store';
-import { PRIORITY, RoadsBusy, aboutHere, claimTiles, ensureTiles, holdBackground, missingTiles, overpassRequest, saveTiles, savedWays, setRoadFocus, tilesAlongTrack, tilesAround, yieldToUI } from './roadData';
+import { PRIORITY, RoadsBusy, aboutHere, claimTiles, ensureTiles, holdBackground, missingTiles, overpassRequest, roadsOf, saveTiles, savedWays, setRoadFocus, tilesAlongTrack, tilesAround, yieldToUI } from './roadData';
 import { getSquares, squaresOn } from './roadSquares';
 import { NoRoute, RoutePrefs, RouteProvider } from './routing';
 import { TRACING } from './trace';
@@ -76,7 +76,7 @@ export function areaQuery(a: Area): string {
 /** An answer, cut into the squares it was asked for. */
 async function keep(a: Area, json: any): Promise<void> {
   if (!Array.isArray(json?.elements)) throw new Error('not an answer');
-  const roads = parseOverpass(json), rules = readRules(json), db = await table(), rows: [string, Square][] = [];
+  const roads = await roadsOf(json), rules = readRules(json), db = await table(), rows: [string, Square][] = [];
   const within = (ways: Way[], b: BBox) => ways.filter((w) => bboxIntersects(bboxOf(w.c), b));
   // banned turns carry no position: each square keeps those of its own roads
   const own = (ways: Way[]): Rules => { const ids = new Set(ways.map((w) => w.id)); return { turns: rules.turns.filter((t) => ids.has(t.from)), round: rules.round.filter((i) => ids.has(i)) }; };

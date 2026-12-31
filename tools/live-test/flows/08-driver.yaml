@@ -2,7 +2,7 @@
 # The emulator often says 0.3 m/s while its place moves at 15: the app must still see a moving car
 appId: app.roadlesstravelled
 ---
-- runFlow: warm-up.yaml
+- runFlow: fresh.yaml
 - runScript: { file: step.js, env: { STEP: 'me?from=-35.0200,138.8000&to=-34.9700,138.8600&speed=15' } }
 - runFlow: clear.yaml
 - runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled://track?action=start' } }
