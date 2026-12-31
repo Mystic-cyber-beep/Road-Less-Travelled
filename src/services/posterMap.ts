@@ -50,9 +50,9 @@ export function litPoster(day: Poster): Poster {
   if (!p) { const l = duskOf(day.look); litOnes.set(day.look, (p = { look: l, mapStyle: namesBeside(l), /* a road's colour is the paint down its golden middle: always just as it was picked */ ink: { ...inkFor(l), road: ['get', 'color'] } })); }
   return p;
 }
-/** The poster map to draw, or null for the everyday one. */
-export function usePoster(): Poster | null {
+/** The poster map to draw, or null for the everyday one. `lit`: the map with their roads lit is the last light after sunset by day and by night, so a dark app has the same one; colours and maps somebody picked stay theirs. */
+export function usePoster(lit = false): Poster | null {
   const picked = usePicked(), pref = useApp((s) => s.mapPref), colours = useApp((s) => s.palette), dark = useMapsDark();
-  const id = SHOW.posterMaps ? lookFor(picked, pref, colours, dark) : null;
-  return id && posterFor(id, dark && (picked ?? 'auto') === 'auto');
+  const id = SHOW.posterMaps ? lookFor(picked, pref, colours, dark && !lit) : null, p = id && posterFor(id, dark && (picked ?? 'auto') === 'auto');
+  return p && lit ? litPoster(p) : p;
 }

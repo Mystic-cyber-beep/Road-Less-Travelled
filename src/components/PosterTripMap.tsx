@@ -131,7 +131,7 @@ export const PosterTripMap = memo(function PosterTripMap(p: Props) {
   const dash = (k: number) => ['interpolate', ['exponential', 2], ['zoom'], 14, 1.9 * k, 16, DASH.width * k, 19, DASH.width * k * 8] as any;
   const strong = (id: string, ends: 'round' | 'butt') => [
     // lamplight on the ground either side of the street
-    <Layer key="g" id={`${id}-glow`} type="line" beforeId={FIRST_NAME} filter={golden as any} layout={{ ...cap, 'line-cap': ends }} paint={{ 'line-color': GOLD.glow, 'line-opacity': 0.32, 'line-blur': byZoom(4, 5, 13, 12, 15, 22, 16, 34, 18, 80), 'line-width': byZoom(4, 9, 13, 24, 15, 38, 16, 58, 18, 140) }} />,
+    <Layer key="g" id={`${id}-glow`} type="line" beforeId={FIRST_NAME} filter={golden as any} layout={{ ...cap, 'line-cap': ends }} paint={{ 'line-color': GOLD.glow, 'line-opacity': 0.32, 'line-blur': byZoom(4, 5, 13, 11, 15, 18, 16, 26, 18, 60), 'line-width': byZoom(4, 9, 13, 21, 15, 32, 16, 45, 18, 106) }} />,
     <Layer key="c" id={`${id}-casing`} type="line" beforeId={FIRST_PLACE} filter={other} layout={{ ...cap, 'line-cap': ends }} paint={{ 'line-color': look.travelEdge, 'line-width': byZoom(4, 4, 10, 7, 13, 10, 17, 13.5) }} />,
     <Layer key="l" id={`${id}-line`} type="line" beforeId={FIRST_PLACE} filter={other} layout={cap} paint={{ 'line-color': ['get', 'color'] as any, 'line-width': byZoom(4, 2.2, 10, 4.2, 13, 6.4, 17, 9) }} />,
     <Layer key="w" id={`${id}-foot-line`} type="line" beforeId={FIRST_PLACE} filter={walked} layout={cap} paint={{ 'line-color': GOLD.road, 'line-width': over ? 17 : street(0.86) }} />,
