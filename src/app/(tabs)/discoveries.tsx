@@ -1,4 +1,5 @@
 import { SHOW } from '../../config/release';
+import { EmptyState as FirstOne } from '../../components/EmptyState';
 import { Ionicons } from '@expo/vector-icons';
 import { closedHere, recommendOnly, verdictFor } from '../../services/recommend';
 import { useReports } from '../../services/placeReports';
@@ -157,7 +158,7 @@ export default function Discoveries() {
               subtitle={{ nearby: '', community: 'Made-up posts, to try it out', wish: 'Everywhere on your list', been: 'The places you found and kept', family: 'Shared by your family' }[tab]}
               right={<SquareButton icon="close" testID={tab === 'nearby' ? 'discover-front' : undefined} label="Back to Discover" onPress={() => { setTab('nearby'); setBrowse(false); router.setParams({ tab: undefined }); listRef.current?.scrollToOffset({ offset: 0, animated: false }); }} />} />}
             {tab === 'community' ? <CommunityHeader f={feedF} setF={setFeedF} /> : null}
-            {tab === 'wish' ? (
+            {tab === 'wish' && wish.length ? (
               <View style={{ marginHorizontal: 20 }}><BigRow icon="bookmark-outline" title="See them in My Pins" sub="On your Want to go board, with your other boards" onPress={() => router.dismissTo('/boards')} /></View>
             ) : null}
             {tab === 'nearby' && browse ? (
@@ -197,9 +198,9 @@ export default function Discoveries() {
                 action={unverifiedCount ? <Button title="Show unverified map places" icon="eye-outline" kind="secondary" onPress={() => setShowUnverified(true)} /> : undefined} />
             )
           ) : tab === 'wish' ? (
-            <EmptyState icon="flag-outline" title="Your list of places to go" text="Press Keep it for later on a place, or press and hold the map, to build a list of places you want to see." action={<Button title="Browse nearby" icon="compass" kind="secondary" onPress={() => setTab('nearby')} />} />
+            <FirstOne style={{ marginHorizontal: 16, marginBottom: 90 }} title="Where to one day?" text="Press Keep it for later on a place, or press and hold the map. It waits for you here." action="Find somewhere" onPress={() => setTab('nearby')} also={{ title: 'Save a place', onPress: addHere }} />
           ) : tab === 'been' ? (
-            <EmptyState icon="diamond-outline" title="Your treasure map is empty" text="Save the beaches, lookouts, cafés and hidden corners you find, with photos and notes. Long-press anywhere on the map to save that spot." />
+            <FirstOne style={{ marginHorizontal: 16, marginBottom: 90 }} title="Been somewhere good?" text="Keep the beaches, lookouts and hidden corners you find, with your photos and a few words. Press and hold the map to save a spot." action="Save a place" onPress={addHere} />
           ) : (
             <EmptyState icon="people-outline" title="Nothing shared yet" text="Places your family share will show up here." />
           )
@@ -208,11 +209,11 @@ export default function Discoveries() {
           ? <PlaceCard p={item as Near} exact={!!origin?.exact} avoid={avoid.get(item.id)} />
           : <DiscoveryCard d={item as Discovery} />)}
       />
-      {tab !== 'been' && tab !== 'wish' ? null : (
+      {(tab === 'been' && been.length) || (tab === 'wish' && wish.length) ? (
         <View style={{ position: 'absolute', bottom: clear - 2, right: 16 }}>
           <Button title="Save a place" icon="add" kind="cta" onPress={addHere} style={cardShadow(t)} />
         </View>
-      )}
+      ) : null /* with none yet it is in the picture's own words, not over them */}
       <Sheet visible={more} onClose={() => setMore(false)} title="More">
         <ScrollView contentContainerStyle={{ paddingHorizontal: 20 }}>
           <BigRow icon="add-circle-outline" title="Save a place" sub="Where you are now, with your own photo and words" onPress={() => { setMore(false); addHere(); }} />

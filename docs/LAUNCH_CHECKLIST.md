@@ -1,6 +1,6 @@
 # Launch checklist
 
-Last updated 31 December 2026, checked against the code at 98d7544.
+Last updated 31 December 2026, checked against the code on `team/launch-store`.
 ✅ done · ☑️ built, not proven on a real phone · 🟡 prepared, not finished or approved · ⬜ to do · 👤 Kara · 🤖 Claude
 
 Kara's steps, in order: `docs/OWNER_DECISIONS.md` (A1, C3 and so on below).
@@ -45,13 +45,20 @@ directions. No answer on any form changed.
 - ✅ Google's "collects location data… even when the app is closed" words come straight before the phone's own question.
 - ✅ A trip started by hand needs only "While using the app". Automatic recording needs "all the time".
 - ✅ "Part of the Wanderer membership" is off the outing picture.
-- ⬜ 🤖 **Joining a family group starts with sharing on,** and a new place starts shared with family. Better to ask.
-  The forms and policy say how it is today.
+- 🟡 🤖 **Joining a family group starts with sharing on.** Being mended on `team/launch-app`: it asks each time somebody starts
+  or joins a group, naming roads and places both. When that is joined, change the policy, `PRIVACY_AND_LOCATION.md` and this line.
 - ⬜ 🤖 **"Steps stay on your phone"** (iPhone's permission words and the switch) stops being true once the server update
   for walks is applied. Change the words first.
 - ☑️ A Want to go place restored from the backup came back as *been there*. Mended, without a server change: tested with a pretend server, not yet on a phone.
 - ⬜ 🤖 1 km squares are finer than Google's line between "precise" and "approximate" (3 square km), so the form says
   precise location is shared. Rounding to about 2 km would let that become No.
+
+- ☑️ Walks, notes, trip photos and pins the backup doesn't hold are named before anybody signs up, in Privacy, and counted
+  under Account and backup. **Change those words when the server update is applied** (`src/core/backupWords.ts`).
+- ☑️ Trips backed up before that update are sent once more afterwards, with their notes and purposes. Without this they would
+  have stayed behind.
+- ☑️ Every page of the shop version looked at in a browser, light and dark, with trips; and light, brand new. Mended: the older
+  "My life mapped" and My Pins, a passport full of noughts, a "2027 recap" with nothing in it, two plain empty pages.
 
 ## 6. Dates set by others
 | Date | What |

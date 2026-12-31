@@ -112,7 +112,8 @@ export default function Stats() {
       <View style={{ paddingHorizontal: 16 }}>
         <AdventuresEntry />
         <PinsEntry />
-        <Card style={{ marginTop: 16, gap: 16 }}>
+        {/* nothing recorded yet: a page of noughts is no way to begin */}
+        {mine?.journeys || uniqueKm > 0 ? <Card style={{ marginTop: 16, gap: 16 }}>
           {mine?.driveDays ? (
             <BigStats items={[
               { value: km(mine.drivenKm), label: 'driven in total' },
@@ -131,7 +132,7 @@ export default function Stats() {
             { value: km(mine?.unsealedKm ?? 0), label: 'unsealed' },
           ]} />
           <T variant="small">New road counts once, however often you drive it.</T>
-        </Card>
+        </Card> : null}
 
         {onFoot ? (
           <Section title="On foot">
