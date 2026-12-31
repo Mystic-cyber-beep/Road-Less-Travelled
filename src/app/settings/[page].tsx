@@ -169,7 +169,6 @@ function Family() {
   return (
     <>
       <ListItem icon="people" title="Family" subtitle={cloud.familyName ? cloud.familyName : 'Share explored roads with your family'} onPress={() => router.push('/family')} />
-      {SHOW.live ? <ListItem icon="people-circle-outline" title="My people" subtitle="Share a journey, meet up or drive in convoy. Off until you start it." onPress={() => router.push('/live')} /> : null}
           <ToggleRow icon="share-social" title="Share my exploration with family" subtitle="Family members can see the roads you’ve explored (never where you are now)."
             value={me.shareHistory} onChange={(v) => saveMe({ shareHistory: v })} />
     </>

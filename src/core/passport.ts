@@ -48,7 +48,7 @@ export const PATCHES: Record<string, PatchStyle> = {
   gem_1: { motif: 'gem', palette: 'berry', shape: 'hex', value: (s) => s.discoveries, goal: 1, unit: 'places', hint: 'Save a place you love in Discoveries.' },
   gem_25: { motif: 'chest', palette: 'gold', shape: 'circle', value: (s) => s.discoveries, goal: 25, unit: 'places', hint: 'Save the lookouts, cafés and beaches you find.' },
   gem_variety: { motif: 'leaf', palette: 'meadow', shape: 'arch', value: (s) => s.discoveryCategories, goal: 5, unit: 'places', hint: 'Save places in five different categories.' },
-  family: { motif: 'family', palette: 'forest', shape: 'shield', value: (s) => s.familyMembers, goal: 2, unit: 'members', hint: 'Invite someone from Profile › Family and sharing.' },
+  family: { motif: 'family', palette: 'forest', shape: 'shield', value: (s) => s.familyMembers, goal: 2, unit: 'members', hint: 'Invite someone from Profile › Family.' },
   family_roads: { motif: 'heart', palette: 'berry', shape: 'circle', value: (s) => s.sharedRoads, goal: 10, unit: 'roads', hint: 'Drive a road someone in your family has explored.' },
 };
 

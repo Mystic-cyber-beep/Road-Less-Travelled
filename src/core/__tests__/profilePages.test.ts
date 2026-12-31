@@ -13,7 +13,7 @@ const HOME: Record<string, Record<string, string>> = {
   Recording: {
     'automatic recording': "'/auto-recording'", 'reliable recording': "'/tracking-help'", 'home screen widgets': 'and home screen widgets', 'trip purposes': "'/purposes'", 'count steps': 'enableSteps(', 'your circle': "'/circle'", 'first times': 'setFirsts(', 'work, on or off': '<WorkChoice',
   },
-  Family: { family: "'/family'", 'my people': "'/live'", 'share my roads with family': 'shareHistory' },
+  Family: { family: "'/family'", 'share my roads with family': 'shareHistory' },
   Maps: {
     'map look': '<MapChips', 'day or night map': '<DayNight', 'kilometres or miles': 'units: u', 'which maps app': 'setNavApp(', 'dirt roads': 'allowUnsealed: v', '4WD tracks': 'allow4wd: v',
     'detour': 'maxDetour: d', 'offline maps': "'/offline'", 'reported places': "'/place-reports'",
@@ -35,4 +35,10 @@ test('Work is on Profile only for somebody who switched it on', () => { expect(p
 test('the Passport and Wanderer each have one clear way in', () => {
   expect(read('app/(tabs)/journeys.tsx').match(/'\/stats'/g)).toHaveLength(1);
   expect(read('app/(tabs)/discoveries.tsx').match(/'\/wanderer'/g)).toHaveLength(1);
+});
+
+test('my people, which used to be in Profile, is on Home, and only there', () => {
+  expect(read('components/home/Home.tsx')).toMatch(/title="My people"[^\n]*router\.push\('\/live'\)/);
+  expect(pages).not.toContain("'/live'");
+  expect(read('services/live.ts')).toContain('Home → My people');
 });

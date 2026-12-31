@@ -13,7 +13,7 @@ import { kvGet, kvSet, uuid } from '../data/db';
  */
 const HELD = 'photos:held';
 export const fileName = (uri: string) => uri.split('/').pop()!;
-export const HELD_WORDS = 'We couldn’t take out where this photo was taken, so it won’t be shared. It’s safe on this phone. Privacy and backup shows if it isn’t backed up.';
+export const HELD_WORDS = 'We couldn’t take out where this photo was taken, so it won’t be shared. It’s safe on this phone. Account and privacy shows if it isn’t backed up.';
 export class PhotoSaysWhere extends Error { constructor() { super('That photo still says where it was taken, and we couldn’t take that out. Please choose another one.'); } }
 
 export async function readPhoto(uri: string, part?: 'ends'): Promise<Uint8Array> {

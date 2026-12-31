@@ -9,11 +9,13 @@ export function shapeOf(id: string): number {
   return SHAPES[h % SHAPES.length];
 }
 
-/** Two (or three) columns, each new pin going to the shorter one: order is kept from top to bottom. */
-export function wallColumns<P extends { id: string }>(pins: P[], cols: number, extra = 0.3, tall: (p: P) => number = (p) => shapeOf(p.id)): { pin: P; ratio: number }[][] {
+/** Two (or three) columns, each new pin going to the shorter one: order is kept from top to bottom.
+ *  `kept` remembers which one each landed in: it stays there when its shape is learned or more go up. */
+export function wallColumns<P extends { id: string }>(pins: P[], cols: number, extra = 0.3, tall: (p: P) => number = (p) => shapeOf(p.id), kept?: Map<string, number>): { pin: P; ratio: number }[][] {
   const out = Array.from({ length: cols }, () => ({ h: 0, list: [] as { pin: P; ratio: number }[] }));
   for (const pin of pins) {
-    const c = out.reduce((a, b) => (b.h < a.h - 0.01 ? b : a));
+    const c = out[kept?.get(pin.id) ?? -1] ?? out.reduce((a, b) => (b.h < a.h - 0.01 ? b : a));
+    kept?.set(pin.id, out.indexOf(c));
     const ratio = tall(pin);
     c.list.push({ pin, ratio }); c.h += ratio + extra;
   }

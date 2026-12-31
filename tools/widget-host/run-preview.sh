@@ -485,9 +485,9 @@ fi
 
 # ---- The Feed: the made-up posts, one place at a time, tips, reporting one, and the moderator who looks at it ----
 feed() { to_tabs; tap "#tab-feed"; sleep 3; no_keys; to_top; maybe "^Show everything$"; }
-show() { feed; tap "^What to show" && sleep 2; } # the sheet: where from, saved, mine, and the test tools
+show() { feed; tap "^Search and choose what to show" && sleep 2; } # the sheet: where from, saved, mine, and the test tools
 feed; appshot 50-feed 3; swipe_up; appshot 50-feed-2 2
-feed; tap "^Explore places" && sleep 3 && appshot 50-feed-explore 2 && tap "^Close Explore"
+show && tap "^Search every photo" && sleep 3 && appshot 50-feed-explore 2 && tap "^Close Explore"
 show && appshot 59-feed-what-to-show 1; back
 # The first page: report the made-up post by somebody else, with the phone's own box, and take down the one of your own (the two
 # posts only the practice build has: services/sampleData.ts). Each must be gone where it was, and from the top down
@@ -497,7 +497,7 @@ feed; bring "^More about Semaphore Jetty$" && appshot 54-first-page-post 1 && ta
 if tap "^Report or block"; then sleep 2; appshot 54-report-or-block 1; tap "^Report this post" && sleep 1 && appshot 54-report-why 1 && tap "^Not this place" && sleep 2 && appshot 54-reported-gone 1 && gone_from_feed "^More about Semaphore Jetty$"; fi
 feed; bring "^More about Granite Island$" && tap "^More about Granite Island$" && sleep 2 && appshot 54-own-sheet 1
 if tap "^Take this post down"; then sleep 2; appshot 54-take-down 1; tap "^Withdraw$" && sleep 2 && appshot 54-own-gone 1 && gone_from_feed "^More about Granite Island$"; fi
-feed; tap "^Post a place you went" && appshot 51-post-start 4 && back
+feed; tap "^Post a photo$" && appshot 51-post-start 4 && back
 show && tap "^Test tools" && sleep 1 && appshot 51-test-tools 1 && seek "^Maya$" && sleep 2
 feed; seek "^Save .* to your pins$" && sleep 2 && appshot 53-saved-note 1
 show && tap "^My posts" && appshot 51-my-posts 2
@@ -512,7 +512,7 @@ fsearch Peru && choose "^Show posts from Peru" "Clear search" && appshot 80-feed
 fsearch Hahndorf && choose "^Show posts from Hahndorf" "Clear search" && appshot 80-feed-hahndorf-empty 2 && swipe_up && appshot 80-feed-hahndorf-empty-2 1
 fsearch Ubud && choose "^Show posts from Ubud" "Clear search" && appshot 59-feed-bali 2 && swipe_up && appshot 59-feed-bali-2 2
 # the last chip of a row that slides sideways: countries and regions
-show; for k in 1 2 3 4 5; do maybe "^My state or a region" && break; xy=$(at "^Nearby$|^Recent: ") || break; set -- $xy; adb shell input swipe 950 "$2" 250 "$2" 400; sleep 1; done
+show; for k in 1 2 3 4 5; do maybe "^A state or region" && break; xy=$(at "^Nearby$|^Recent: ") || break; set -- $xy; adb shell input swipe 950 "$2" 250 "$2" 400; sleep 1; done
 sleep 1; appshot 59-feed-picker 1; tap "^Close place picker"; sleep 1; back
 fsearch "Second %sValley" && choose "^Show posts from Second Valley" "Clear search"; seek "^[0-9]+ comments? |^Comment on " && sleep 3 && appshot 60-tips-thread 1
 tap "Add a useful tip" && type_in "Test%stip:%sthe%sbest%slight%sis%searly%smorning." && sleep 1 && tap "^Send" && sleep 2 && appshot 60-tips-added 1
