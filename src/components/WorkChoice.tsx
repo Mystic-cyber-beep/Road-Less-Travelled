@@ -13,7 +13,7 @@ export function WorkChoice() {
   return (
     <View>
       <ToggleRow icon="briefcase-outline" title="I use this for work too" value={on} onChange={(work) => savePurposePrefs({ work })}
-        subtitle={on ? (SHOW.workReport ? 'Your report is in Journeys, under More. Turn this off any time: nothing is deleted.' : 'You can mark trips as Work. Turn this off any time: nothing is deleted.') : 'Off unless you want it'} />
+        subtitle={on ? (SHOW.workReport ? 'Work is on your Profile now. Turn this off any time: nothing is deleted.' : 'You can mark trips as Work. Turn this off any time: nothing is deleted.') : 'Off unless you want it'} />
       {on && SHOW.workReport ? <WorkWays /> : null}
     </View>
   );
