@@ -43,4 +43,6 @@ test('asking for one stretch gives the same lamps as the whole way', () => {
   const p = moveOf(town), all = lampsAlong(p, 5), some = lampsAlong(p, 5, [], { from: 6000, to: 12_000 }); expect(some.length).toBeGreaterThan(2); expect(some).toEqual(all.filter((x) => x.m >= 6000 && x.m < 12_000));
 });
 test('none over water, on rails or in the air', () => { for (const m of ['train', 'ferry'] as Mode[]) expect(lampsAlong(moveOf(story(m, line(20, 50), 13)), 5)).toEqual([]); });
-test('the end: a few along everywhere they went, all lit', () => { const l = lampsWhole(motorway, 700); expect(l.length).toBeGreaterThan(2); expect(l.length).toBeLessThanOrEqual(AT_END); expect(l.every((x) => x.lit)).toBe(true); });
+test('the end: along everywhere they went, all lit, and enough to say so', () => {
+  const s = lampsWhole(stroll, 10); expect(s.length).toBeGreaterThan(5); expect(s.length).toBeLessThanOrEqual(AT_END); for (let i = 1; i < s.length; i++) expect(haversine(s[i].p, s[i - 1].p)).toBeLessThan(10 * 90);
+  const l = lampsWhole(motorway, 700); expect(l.length).toBeGreaterThan(2); expect(l.length).toBeLessThanOrEqual(AT_END); expect(l.every((x) => x.lit)).toBe(true); });
