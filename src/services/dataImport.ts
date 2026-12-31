@@ -3,6 +3,7 @@ import * as FileSystem from 'expo-file-system/legacy';
 import { Platform } from 'react-native';
 import { Entry, ZipReader } from '../core/zipStore';
 import { getDb, inTransaction, kvGet, kvSet } from '../data/db';
+import { ME } from '../data/pinOwner';
 import { Kind, stopWaiting } from '../data/waitingDeletes';
 import { DEFAULT_ME, bumpData, store } from '../state/store';
 import { BACKUP_JSON, clearOldExports, needRoom, photoNames } from './dataExport';
@@ -354,7 +355,7 @@ async function restorePins(data: BackupFile, s: ImportSummary) {
       if (here.boards.some((x) => x.id === b.id)) { boardId.set(b.id, b.id); s.alreadyHere++; continue; }
       if (b.system === 'wish' && wishHere) { boardId.set(b.id, wishHere.id); s.alreadyHere++; continue; }
       await db.runAsync(
-        'INSERT OR IGNORE INTO pin_boards (id, name, cover_pin, country, region, starts_at, ends_at, someday, start, system, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+        `INSERT OR IGNORE INTO pin_boards (id, name, cover_pin, country, region, starts_at, ends_at, someday, start, system, created_at, updated_at, user_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ${ME})`,
         String(b.id), b.name, str(b.coverPinId), str(b.country), str(b.region), b.startsAt == null ? null : num(b.startsAt), b.endsAt == null ? null : num(b.endsAt),
         b.someday ? 1 : 0, b.start ? JSON.stringify(b.start) : null, b.system === 'wish' ? 'wish' : null, num(b.createdAt, now), num(b.updatedAt, now),
       );
@@ -368,7 +369,7 @@ async function restorePins(data: BackupFile, s: ImportSummary) {
           : known.find((x) => x.origin !== 'route' && C.samePinPlace(x.place, p.place)));
       if (same) { pinId.set(p.id, same.id); s.alreadyHere++; continue; }
       await db.runAsync(
-        'INSERT OR IGNORE INTO pins (id, place_id, place, origin, post_id, route_id, title, discovery_id, photo, credit, note, visited_at, withdrawn, lon, lat, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+        `INSERT OR IGNORE INTO pins (id, place_id, place, origin, post_id, route_id, title, discovery_id, photo, credit, note, visited_at, withdrawn, lon, lat, created_at, user_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ${ME})`,
         p.id, p.place.id, JSON.stringify(p.place), String(p.origin ?? 'place'), str(p.postId), str(p.routeId), str(p.title), str(p.discoveryId),
         str(p.photo), str(p.credit), str(p.note), p.visitedAt == null ? null : num(p.visitedAt), p.withdrawn ? 1 : 0, num(p.place.lonlat[0]), num(p.place.lonlat[1]), num(p.createdAt, now),
       );

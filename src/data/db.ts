@@ -120,6 +120,25 @@ const MIGRATIONS: string[] = [
   ALTER TABLE explored ADD COLUMN guess INTEGER NOT NULL DEFAULT 0;
   UPDATE explored SET guess = -1 WHERE synced <> 1 AND guess = 0;
   `,
+  // v11 (additive): whose each saved place and each board is (data/pinOwner.ts). The two tables used to be made by
+  // services/pins.ts, so here as they were, for a phone without them. Today's rows: whoever this phone is used by, or 'local'.
+  `
+  CREATE TABLE IF NOT EXISTS pin_boards (
+    id TEXT PRIMARY KEY NOT NULL, name TEXT NOT NULL, cover_pin TEXT, country TEXT, region TEXT,
+    starts_at INTEGER, ends_at INTEGER, someday INTEGER NOT NULL DEFAULT 0, start TEXT, system TEXT,
+    created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL
+  );
+  CREATE TABLE IF NOT EXISTS pins (
+    id TEXT PRIMARY KEY NOT NULL, place_id TEXT NOT NULL, place TEXT NOT NULL, origin TEXT NOT NULL,
+    post_id TEXT, route_id TEXT, title TEXT, discovery_id TEXT, photo TEXT, credit TEXT, note TEXT,
+    visited_at INTEGER, withdrawn INTEGER NOT NULL DEFAULT 0, lon REAL NOT NULL, lat REAL NOT NULL, created_at INTEGER NOT NULL
+  );
+  CREATE INDEX IF NOT EXISTS pins_place ON pins(place_id);
+  ALTER TABLE pin_boards ADD COLUMN user_id TEXT NOT NULL DEFAULT 'local';
+  ALTER TABLE pins ADD COLUMN user_id TEXT NOT NULL DEFAULT 'local';
+  UPDATE pin_boards SET user_id = COALESCE((SELECT CASE WHEN json_valid(v) THEN json_extract(v, '$.id') END FROM kv WHERE k = 'me'), 'local') WHERE user_id = 'local';
+  UPDATE pins SET user_id = COALESCE((SELECT CASE WHEN json_valid(v) THEN json_extract(v, '$.id') END FROM kv WHERE k = 'me'), 'local') WHERE user_id = 'local';
+  `,
 ];
 
 /**

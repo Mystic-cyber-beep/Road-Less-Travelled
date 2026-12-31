@@ -6,29 +6,20 @@ import {
   moveEntry as moveEntryPure, newPin, pinAsPlace, pinLabel, planFromBoard, postPhoto, reconcilePosts, wishPin,
 } from '../core/pins';
 import { getDb, getDbBeside, inTransaction, kvGet, kvSet, uuid } from '../data/db';
+import { ME, mine } from '../data/pinOwner';
 import { store, toast } from '../state/store';
 import { onAccountChange } from '../state/accountChange';
 
 /**
  * My Pins storage (on this phone, private): boards, pins and the many-to-many link between them,
- * plus optional itinerary days. Additive tables, created on startup; nothing existing is changed.
+ * plus optional itinerary days. Boards and pins say whose they are (tables in data/db.ts); every read here is of the
+ * signed-in person's only (data/pinOwner.ts). The link and days, created on startup, follow their board.
  * The old Want to go list (discoveries with wish = 1) is copied into a "Want to go" board once per
  * entry; the entries themselves stay exactly as they were (still readable in Discoveries).
  */
 export type { Board, BoardDay, BoardEntry, Pin, PinSource } from '../core/pins';
 
 const SCHEMA = `
-  CREATE TABLE IF NOT EXISTS pin_boards (
-    id TEXT PRIMARY KEY NOT NULL, name TEXT NOT NULL, cover_pin TEXT, country TEXT, region TEXT,
-    starts_at INTEGER, ends_at INTEGER, someday INTEGER NOT NULL DEFAULT 0, start TEXT, system TEXT,
-    created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL
-  );
-  CREATE TABLE IF NOT EXISTS pins (
-    id TEXT PRIMARY KEY NOT NULL, place_id TEXT NOT NULL, place TEXT NOT NULL, origin TEXT NOT NULL,
-    post_id TEXT, route_id TEXT, title TEXT, discovery_id TEXT, photo TEXT, credit TEXT, note TEXT,
-    visited_at INTEGER, withdrawn INTEGER NOT NULL DEFAULT 0, lon REAL NOT NULL, lat REAL NOT NULL, created_at INTEGER NOT NULL
-  );
-  CREATE INDEX IF NOT EXISTS pins_place ON pins(place_id);
   CREATE TABLE IF NOT EXISTS board_pins (
     board_id TEXT NOT NULL, pin_id TEXT NOT NULL, added_at INTEGER NOT NULL, day_id TEXT, ord REAL NOT NULL DEFAULT 0,
     PRIMARY KEY (board_id, pin_id)
@@ -49,19 +40,19 @@ let line: Promise<unknown> = Promise.resolve();
  * over the new one, and two presses at once would each find the place not saved yet. Never call one from inside another.
  */
 function turn<R>(f: () => Promise<R>): Promise<R> { const run = line.then(f); line = run.catch(() => {}); return run; }
-/** Goes up when everything is deleted: a save that was waiting then must not put anything back. */
+/** Goes up when everything is deleted, or somebody else signs in: a save that was waiting then must not put anything back. */
 let era = 0;
-class Forgotten extends Error { constructor() { super('Everything was deleted meanwhile'); } }
+class Forgotten extends Error { constructor() { super('Everything was deleted, or somebody else signed in, meanwhile'); } }
 const SAVING = 'Saving…';
 let slow = 0;
 /** A change somebody asked for, in its turn. When it has to wait (the storage can be busy), it says so after a second. */
 async function save<R>(f: (stop: () => boolean) => Promise<R>): Promise<R> {
-  const was = era, stop = () => era !== was;
+  const was = era, who = store.get().me.id, stop = () => era !== was;
   let late = false;
   const t = setTimeout(() => { late = true; slow++; toast(SAVING, 'time-outline'); emit(); }, 1000);
   try {
     await loadPins();
-    return await turn(async () => { if (stop()) throw new Forgotten(); const r = await f(stop); if (stop()) throw new Forgotten(); return r; });
+    return await turn(async () => { if (stop()) throw new Forgotten(); asker = who; let r: R; try { r = await f(stop); } finally { asker = null; } if (stop()) throw new Forgotten(); return r; });
   } finally {
     clearTimeout(t);
     if (late) { slow--; if (store.get().toast?.text === SAVING) store.set({ toast: null }); emit(); }
@@ -69,7 +60,14 @@ async function save<R>(f: (stop: () => boolean) => Promise<R>): Promise<R> {
 }
 type Db = Awaited<ReturnType<typeof getDb>>;
 /** Several writes that are all there or not there at all, wherever the app is closed. */
-async function together(f: (d: Db) => Promise<void>) { await db(); const d = await getDb(); await inTransaction(() => f(d)); }
+async function together(f: (d: Db) => Promise<void>) { await db(); const d = await getDb(), who = asker; await inTransaction(async () => { if (who) await still(d, who); await f(d); }); }
+/** Whose change is being saved now: one at a time (`turn`). */
+let asker: string | null = null;
+/** Pressed by one person and saved once somebody else is signed in: not saved, and so not said to be, rather than put among theirs. */
+async function still(d: Db, who: string) {
+  const now = (await d.getFirstAsync<{ id: string }>(`SELECT ${ME} AS id`))?.id ?? 'local';
+  if (now !== who && now !== 'local' && who !== 'local') throw new Error('Somebody else has signed in');
+}
 let version = 0;
 const listeners = new Set<() => void>();
 const emit = () => { version++; listeners.forEach((f) => f()); };
@@ -92,14 +90,14 @@ const rowPin = (r: any): Pin => ({
 
 async function writePin(p: Pin, d?: Db) {
   await (d ?? await db()).runAsync(
-    'INSERT OR REPLACE INTO pins (id, place_id, place, origin, post_id, route_id, title, discovery_id, photo, credit, note, visited_at, withdrawn, lon, lat, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+    `INSERT OR REPLACE INTO pins (id, place_id, place, origin, post_id, route_id, title, discovery_id, photo, credit, note, visited_at, withdrawn, lon, lat, created_at, user_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ${ME})`,
     p.id, p.place.id, JSON.stringify(p.place), p.origin, p.postId ?? null, p.routeId ?? null, p.title ?? null, p.discoveryId ?? null,
     p.photo ?? null, p.credit ?? null, p.note ?? null, p.visitedAt ?? null, p.withdrawn ? 1 : 0, p.place.lonlat[0], p.place.lonlat[1], p.createdAt,
   );
 }
 async function writeBoard(b: Board, d?: Db) {
   await (d ?? await db()).runAsync(
-    'INSERT OR REPLACE INTO pin_boards (id, name, cover_pin, country, region, starts_at, ends_at, someday, start, system, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+    `INSERT OR REPLACE INTO pin_boards (id, name, cover_pin, country, region, starts_at, ends_at, someday, start, system, created_at, updated_at, user_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ${ME})`,
     b.id, b.name, b.coverPinId ?? null, b.country ?? null, b.region ?? null, b.startsAt ?? null, b.endsAt ?? null, b.someday ? 1 : 0,
     b.start ? JSON.stringify(b.start) : null, b.system ?? null, b.createdAt, b.updatedAt,
   );
@@ -108,10 +106,10 @@ async function writeBoard(b: Board, d?: Db) {
 async function readAll(given?: Db): Promise<PinsState> {
   const d = given ?? await db();
   return {
-    boards: (await d.getAllAsync<any>('SELECT * FROM pin_boards ORDER BY created_at')).map(rowBoard),
-    pins: (await d.getAllAsync<any>('SELECT * FROM pins')).map(rowPin),
-    entries: (await d.getAllAsync<any>('SELECT * FROM board_pins')).map((r) => ({ boardId: r.board_id, pinId: r.pin_id, addedAt: r.added_at, dayId: r.day_id, ord: r.ord })),
-    days: (await d.getAllAsync<any>('SELECT * FROM board_days')).map((r) => ({ id: r.id, boardId: r.board_id, label: r.label, ord: r.ord })),
+    boards: (await d.getAllAsync<any>(`SELECT * FROM pin_boards WHERE ${mine('pin_boards')} ORDER BY created_at`)).map(rowBoard),
+    pins: (await d.getAllAsync<any>(`SELECT * FROM pins WHERE ${mine('pins')}`)).map(rowPin),
+    entries: (await d.getAllAsync<any>(`SELECT * FROM board_pins WHERE ${mine('board_pins')}`)).map((r) => ({ boardId: r.board_id, pinId: r.pin_id, addedAt: r.added_at, dayId: r.day_id, ord: r.ord })),
+    days: (await d.getAllAsync<any>(`SELECT * FROM board_days WHERE ${mine('board_days')}`)).map((r) => ({ id: r.id, boardId: r.board_id, label: r.label, ord: r.ord })),
   };
 }
 
@@ -139,8 +137,9 @@ async function reconcile(s: PinsState): Promise<PinsState> {
   for (const id of ids) ok.set(id, await postResolver(id).catch(() => true)); // unknown (offline): keep as is
   const next = reconcilePosts(s.pins, (id) => ok.get(id) !== false);
   const changed = next.filter((p, i) => p !== s.pins[i]);
-  for (const p of changed) await writePin(p);
-  return changed.length ? { ...s, pins: next } : s;
+  if (!changed.length) return s;
+  await together(async (d) => { const there = new Set((await readAll(d)).pins.map((p) => p.id)); for (const p of changed) if (there.has(p.id)) await writePin(p, d); });
+  return readAll();
 }
 
 // ——— The old Want to go list ———
@@ -154,43 +153,44 @@ const WISH_BOARD = 'pins:wishBoard';
  * is marked visited.
  */
 export async function migrateWishlist(): Promise<number> {
-  const d = await db();
-  const me = store.get().me.id;
-  const rows = await d.getAllAsync<Omit<WishEntry, 'wish'> & { wish: number }>('SELECT id, title, category, lat, lon, note, created_at, wish FROM discoveries WHERE user_id = ?', me).catch(() => []);
-  const done = new Set(await kvGet<string[]>(WISH_DONE, []));
-  const fresh = rows.filter((r) => r.wish && !done.has(r.id));
-  const pins = (await d.getAllAsync<any>('SELECT * FROM pins WHERE discovery_id IS NOT NULL')).map(rowPin);
-  // been there since it was pinned: mark the pin visited
-  for (const p of pins) {
-    const r = rows.find((x) => x.id === p.discoveryId);
-    if (r && !r.wish && !p.visitedAt) await writePin({ ...p, visitedAt: Date.now() });
-  }
-  if (!fresh.length) return 0;
-  let boardId = await kvGet<string | null>(WISH_BOARD, null);
-  const exists = boardId ? await d.getFirstAsync('SELECT id FROM pin_boards WHERE id = ?', boardId) : null;
-  if (!boardId && !exists) {
-    const now = Date.now();
-    const b: Board = { id: uuid(), name: 'Want to go', someday: true, system: 'wish', createdAt: now, updatedAt: now };
-    await writeBoard(b);
-    boardId = b.id;
-    await kvSet(WISH_BOARD, boardId);
-  } else if (!exists) { // the board was deleted: new entries stay in Discoveries only
-    await kvSet(WISH_DONE, [...done, ...fresh.map((r) => r.id)]);
-    return 0;
-  }
-  const all = (await d.getAllAsync<any>('SELECT * FROM pins')).map(rowPin);
-  for (const r of fresh) {
-    const ref = await kvGet<{ id: string; kind?: string; wikidata?: string } | null>(`placeref:${r.id}`, null);
-    let pin = wishPin({ ...r, wish: true }, uuid(), ref);
-    const same = all.find((p) => p.origin !== 'route' && findPin([p], { kind: 'place', place: pinAsPlace(pin) }));
-    if (same) pin = same;
-    else { await writePin(pin); all.push(pin); }
-    const n = await d.getFirstAsync<{ n: number }>('SELECT COUNT(*) AS n FROM board_pins WHERE board_id = ?', boardId);
-    await d.runAsync('INSERT OR IGNORE INTO board_pins (board_id, pin_id, added_at, day_id, ord) VALUES (?, ?, ?, NULL, ?)', boardId, pin.id, r.created_at, n?.n ?? 0);
-    done.add(r.id);
-  }
-  await kvSet(WISH_DONE, [...done]);
-  return fresh.length;
+  type Row = Omit<WishEntry, 'wish'> & { wish: number };
+  const look = async (d: Db) => {
+    const rows = await d.getAllAsync<Row>(`SELECT id, title, category, lat, lon, note, created_at, wish FROM discoveries WHERE user_id = ${ME}`).catch(() => []);
+    const all = (await d.getAllAsync<any>(`SELECT * FROM pins WHERE ${mine('pins')}`)).map(rowPin), done = new Set(await kvGet<string[]>(WISH_DONE, []));
+    // been there since it was pinned: mark the pin visited
+    const been = all.filter((p) => p.discoveryId && !p.visitedAt && rows.some((r) => r.id === p.discoveryId && !r.wish));
+    return { all, done, been, fresh: rows.filter((r) => r.wish && !done.has(r.id)) };
+  };
+  const first = await look(await db());
+  if (!first.fresh.length && !first.been.length) return 0;
+  let n = 0;
+  await together(async (d) => { // the pins, their board, and that they were brought: at once, for the person here now
+    const { all, done, been, fresh } = await look(d), keep = (k: string, v: unknown) => d.runAsync('INSERT OR REPLACE INTO kv (k, v) VALUES (?, ?)', k, JSON.stringify(v));
+    for (const p of been) await writePin(Object.assign(p, { visitedAt: Date.now() }), d);
+    if (!fresh.length) return;
+    let boardId = await kvGet<string | null>(WISH_BOARD, null);
+    if (!boardId) {
+      const now = Date.now(), b: Board = { id: uuid(), name: 'Want to go', someday: true, system: 'wish', createdAt: now, updatedAt: now };
+      await writeBoard(b, d);
+      await keep(WISH_BOARD, boardId = b.id);
+    } else if (!(await d.getFirstAsync(`SELECT id FROM pin_boards WHERE id = ? AND ${mine('pin_boards')}`, boardId))) { // the board was deleted: new entries stay in Discoveries only
+      await keep(WISH_DONE, [...done, ...fresh.map((r) => r.id)]);
+      return;
+    }
+    for (const r of fresh) {
+      const ref = await kvGet<{ id: string; kind?: string; wikidata?: string } | null>(`placeref:${r.id}`, null);
+      let pin = wishPin({ ...r, wish: true }, uuid(), ref);
+      const same = all.find((p) => p.origin !== 'route' && findPin([p], { kind: 'place', place: pinAsPlace(pin) }));
+      if (same) pin = same;
+      else { await writePin(pin, d); all.push(pin); }
+      const c = await d.getFirstAsync<{ n: number }>('SELECT COUNT(*) AS n FROM board_pins WHERE board_id = ?', boardId);
+      await d.runAsync('INSERT OR IGNORE INTO board_pins (board_id, pin_id, added_at, day_id, ord) VALUES (?, ?, ?, NULL, ?)', boardId, pin.id, r.created_at, c?.n ?? 0);
+      done.add(r.id);
+    }
+    await keep(WISH_DONE, [...done]);
+    n = fresh.length;
+  });
+  return n;
 }
 
 // ——— Loading ———
@@ -330,16 +330,18 @@ function newBoard(init: NewBoard): Board {
     someday: init.someday ?? !(init.startsAt || init.endsAt), start: init.start ?? null, createdAt: now, updatedAt: now };
 }
 export async function createBoard(init: NewBoard): Promise<Board> {
-  return save(async () => { const b = newBoard(init); await writeBoard(b); await refresh(); return b; });
+  return save(async () => { const b = newBoard(init); await together((d) => writeBoard(b, d)); await refresh(); return b; });
 }
 
 export async function updateBoard(id: string, patch: Partial<Omit<Board, 'id' | 'createdAt'>>): Promise<void> {
   await save(async () => {
-    const b = (await readAll()).boards.find((x) => x.id === id);
-    if (!b) return;
-    const next = { ...b, ...patch, updatedAt: Date.now() };
-    if (patch.name !== undefined) next.name = patch.name.trim().slice(0, 60) || b.name;
-    await writeBoard(next);
+    await together(async (d) => {
+      const b = (await readAll(d)).boards.find((x) => x.id === id);
+      if (!b) return;
+      const next = { ...b, ...patch, updatedAt: Date.now() };
+      if (patch.name !== undefined) next.name = patch.name.trim().slice(0, 60) || b.name;
+      await writeBoard(next, d);
+    });
     await refresh();
   });
 }
@@ -436,9 +438,11 @@ export async function movePin(pinId: string, fromBoardId: string, toBoardId: str
 
 export async function updatePin(pinId: string, patch: Partial<Pick<Pin, 'note' | 'visitedAt'>>): Promise<void> {
   await save(async () => {
-    const p = (await readAll()).pins.find((x) => x.id === pinId);
-    if (!p) throw new Error('That place was removed meanwhile');
-    await writePin({ ...p, ...patch });
+    await together(async (d) => {
+      const p = (await readAll(d)).pins.find((x) => x.id === pinId);
+      if (!p) throw new Error('That place was removed meanwhile');
+      await writePin({ ...p, ...patch }, d);
+    });
     await refresh();
   });
 }
@@ -456,9 +460,12 @@ export async function isPinned(src: PinSource): Promise<boolean> { return boards
 
 export async function addDay(boardId: string, label?: string): Promise<BoardDay> {
   return save(async () => {
-    const mine = (await readAll()).days.filter((d) => d.boardId === boardId);
-    const day: BoardDay = { id: uuid(), boardId, label: label?.trim() || `Day ${mine.length + 1}`, ord: mine.reduce((m, d) => Math.max(m, d.ord), -1) + 1 };
-    await (await db()).runAsync('INSERT INTO board_days (id, board_id, label, ord) VALUES (?, ?, ?, ?)', day.id, boardId, day.label, day.ord);
+    let day!: BoardDay;
+    await together(async (d) => {
+      const had = (await readAll(d)).days.filter((x) => x.boardId === boardId);
+      day = { id: uuid(), boardId, label: label?.trim() || `Day ${had.length + 1}`, ord: had.reduce((m, x) => Math.max(m, x.ord), -1) + 1 };
+      await d.runAsync('INSERT INTO board_days (id, board_id, label, ord) VALUES (?, ?, ?, ?)', day.id, boardId, day.label, day.ord);
+    });
     await refresh();
     return day;
   });

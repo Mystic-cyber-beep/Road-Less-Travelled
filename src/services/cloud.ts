@@ -11,6 +11,7 @@ import { clearPendingInvite, getPendingInvite } from './invite';
 import { bumpData, DEFAULT_ME, Me, Member, setCloud, store, toast } from '../state/store';
 import { PurposePrefs, applyPurposePrefs } from '../core/purpose';
 import { changeHands, comeBack, hasKept } from '../data/accountThings';
+import { OWNED } from '../data/pinOwner';
 import { accountChanged } from '../state/accountChange';
 import { mapState, openingView } from '../state/mapState';
 
@@ -142,6 +143,7 @@ async function adoptUser(uid: string) {
     for (const t of ['journeys', 'discoveries']) await db.runAsync(`UPDATE ${t} SET user_id = ?, synced = 0 WHERE user_id = 'local'`, uid);
     await db.runAsync(`UPDATE OR REPLACE explored SET user_id = ?, synced = 0 WHERE user_id = 'local'`, uid);
     await db.runAsync(`UPDATE OR REPLACE place_visits SET user_id = ?, synced = 0 WHERE user_id = 'local'`, uid);
+    for (const t of OWNED) await db.runAsync(`UPDATE ${t} SET user_id = ? WHERE user_id = 'local'`, uid); // saved places and boards (data/pinOwner.ts)
     await adoptWaiting(db, uid);
     await bringBack(db, uid);
     await setAside(db, uid); // whoever used the app here before: theirs, and not for this account to see

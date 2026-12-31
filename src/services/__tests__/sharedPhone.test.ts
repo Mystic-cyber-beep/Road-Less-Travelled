@@ -113,8 +113,8 @@ d('what is a person’s stays with their account', () => {
   });
 
   test('one account: what was made before signing in is theirs, and nothing moves, signing in, out and in again', async () => {
-    const p = await phone(); await fill(p); await p.db.kvSet('achievements:local', { first: 1 }); const was = theirs(await all(p)); delete was.me;
-    const same = async () => { const x = theirs(await all(p)); delete x.me; expect(x).toEqual({ ...was, 'table members': [] }); };
+    const p = await phone(); await fill(p); await p.db.kvSet('achievements:local', { first: 1 }); const now = async () => { const x = theirs(await all(p)); delete x.me; for (const t of ['table pins', 'table pin_boards']) x[t] = (x[t] as any[]).map(({ user_id, ...r }) => r); return x; }, was = await now(); // (whose they are is said on them now)
+    const same = async () => { const x = await now(); expect(x).toEqual({ ...was, 'table members': [] }); };
     const a = await up(p, 'c1'); await same(); expect([p.store.get().me.name, await p.db.kvGet(`achievements:${a}`, {}), p.change.accountTimes()]).toEqual(['Ada', { first: 1 }, 0]);
     await p.cloud.signOut(); await p.cloud.signIn(mail('c1'), pass); await same(); expect(p.change.accountTimes()).toBe(0);
     expect(await count(p, "SELECT COUNT(*) n FROM kv WHERE k LIKE 'kept:%'")).toBe(0);
@@ -224,6 +224,13 @@ d('what is a person’s stays with their account', () => {
     for (const k of ['social:test:v1', 'tripLight', 'unlit', 'work:addresses', 'home:area', 'feed:seen:v1']) expect([k, await p.db.kvGet(k, null)]).toEqual([k, null]);
     expect(un.shownNow()).toBeNull(); expect(await light.lightDue()).toBeNull();
     await p.cloud.signOut(); await p.cloud.signIn(mail('q1'), pass); expect([await p.work.addresses(), usesWork(p.store.get().purposePrefs), await p.db.kvGet('tripLight', null)]).toEqual([['boss@example.com'], true, { seen: ['x'] }]);
+  });
+
+  test('deleting everything turns work off in memory too: the next new account doesn’t start with it on', async () => {
+    const p = await phone(); await up(p, 's1'); await p.cloud.signOut(); await up(p, 's2'); const C = require('../../core/purpose') as typeof import('../../core/purpose'), J = require('../journal') as typeof import('../journal');
+    await J.savePurposePrefs({ work: true, defaultPurpose: 'work', colors: { work: '#123456' } } as any); expect([C.usesWork(p.store.get().purposePrefs), C.PURPOSES.work.color]).toEqual([true, '#123456']); const on = C.PURPOSES.work.label;
+    await p.exp.deleteEverything(); const off = () => { expect(p.store.get().purposePrefs).toEqual({ workPrivate: true }); expect(C.PURPOSES.work.label).not.toBe(on); expect(C.PURPOSES.work.color).not.toBe('#123456'); }; off();
+    await p.cloud.setCloudConfig({ url: fake.url, anonKey: fake.anonKey }); await p.cloud.signUp(mail('s3'), pass); off();
   });
 
   test('deleting everything of one person’s: originals kept beside their photos go, the other’s stay', async () => {

@@ -1,5 +1,6 @@
 import type { SQLiteDatabase } from 'expo-sqlite';
 import { setAside } from './otherAccounts';
+import { mine, OWNED } from './pinOwner';
 import { settingsOf, STAYS, tablesOf } from './whose';
 
 /**
@@ -12,17 +13,22 @@ const AWAY = 'kept:', TABLE = 'table:';
 const awayOf = (user: string) => `${AWAY}${user}:`;
 const marks = (l: unknown[]) => l.map(() => '?').join(',');
 const has = async (db: SQLiteDatabase, table: string) => !!(await db.getFirstAsync("SELECT 1 AS yes FROM sqlite_master WHERE type = 'table' AND name = ?", table));
+/** `mine` asks for the person once, where it asks at all. */
+const asks = (table: string, user: string) => (mine(table, '?').includes('?') ? [user] : []);
 
 async function aside(db: SQLiteDatabase, user: string) {
   const to = awayOf(user), { one, many } = settingsOf('account');
   await db.runAsync(`UPDATE OR REPLACE kv SET k = ? || k WHERE k IN (${marks(one)})${many.map(() => ' OR substr(k, 1, ?) = ?').join('')}`, to, ...one, ...many.flatMap((p) => [p.length, p]));
+  const going: string[] = [];
   for (const t of tablesOf('account')) {
     if (!(await has(db, t))) continue;
-    const rows = await db.getAllAsync<Record<string, unknown>>(`SELECT * FROM ${t}`);
+    const rows = await db.getAllAsync<Record<string, unknown>>(`SELECT * FROM ${t} WHERE ${mine(t, '?')}`, ...asks(t, user));
     if (!rows.length) continue;
     await db.runAsync('INSERT OR REPLACE INTO kv (k, v) VALUES (?, ?)', to + TABLE + t, JSON.stringify(rows));
-    await db.runAsync(`DELETE FROM ${t}`);
+    going.push(t);
   }
+  // each only once all are written down: what is on a board is known by the board
+  for (const t of going) await db.runAsync(`DELETE FROM ${t} WHERE ${mine(t, '?')}`, ...asks(t, user));
 }
 
 async function back(db: SQLiteDatabase, user: string) {
@@ -62,7 +68,7 @@ const theirs = (user: string) => [awayOf(user).length, awayOf(user)];
 
 /** Is anything on this phone somebody else's, who signed in on it too? A family's roads are only copies, and don't count. */
 export async function somebodyElses(db: SQLiteDatabase, user: string): Promise<boolean> {
-  for (const t of BY_USER) if (await db.getFirstAsync(`SELECT 1 AS yes FROM ${t} WHERE user_id NOT IN (?, 'local') LIMIT 1`, user)) return true;
+  for (const t of [...BY_USER, ...OWNED]) if (await db.getFirstAsync(`SELECT 1 AS yes FROM ${t} WHERE user_id NOT IN (?, 'local') LIMIT 1`, user)) return true;
   return !!(await db.getFirstAsync(`SELECT 1 AS yes FROM explored WHERE substr(user_id, 1, ${AWAY.length}) = '${AWAY}' AND user_id <> ? LIMIT 1`, AWAY + user))
     || !!(await db.getFirstAsync(`SELECT 1 AS yes FROM kv WHERE ${THEIRS} LIMIT 1`, ...theirs(user)));
 }
@@ -92,7 +98,7 @@ export async function wipeOne(db: SQLiteDatabase, user: string) {
   await db.runAsync(`DELETE FROM explored WHERE substr(user_id, 1, ${AWAY.length}) <> '${AWAY}' OR user_id = ?`, AWAY + user);
   for (const u of me) await db.runAsync(`UPDATE pending_deletes SET owners = replace(owners, '|' || ? || '|', '|') WHERE instr(owners, '|' || ? || '|') > 0`, u, u);
   await db.runAsync("DELETE FROM pending_deletes WHERE owners = '|'");
-  for (const t of tablesOf('account')) if (await has(db, t)) await db.runAsync(`DELETE FROM ${t}`);
+  for (const t of tablesOf('account')) if (await has(db, t)) await db.runAsync(`DELETE FROM ${t} WHERE ${mine(t, '?')}`, ...asks(t, user));
 
   const picture = await others(db, user), stay = STAYS.filter((k) => !k.endsWith(':')), many = STAYS.filter((k) => k.endsWith(':')), byName = ['achievements:', 'restored:', 'server:met:'], byId = ['startGap:', 'startSteps:', 'placeref:'];
   await db.runAsync(
