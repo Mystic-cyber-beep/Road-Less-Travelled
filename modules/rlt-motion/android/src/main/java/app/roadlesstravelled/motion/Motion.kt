@@ -13,8 +13,6 @@ import android.hardware.SensorManager
 import android.hardware.TriggerEvent
 import android.hardware.TriggerEventListener
 import android.os.Build
-import android.os.Handler
-import android.os.Looper
 import android.os.SystemClock
 import android.util.Log
 import androidx.core.content.ContextCompat
@@ -105,13 +103,16 @@ object Motion {
   private const val QUICK_MS = 120_000L
   /** FOOT.gpsRest in onFoot.ts */
   private const val FOOT_GPS_REST = 5 * 60_000L
-  private val main = Handler(Looper.getMainLooper())
   private var armed = false
   private var since = 0L
   private var vehicle = false
   private var gps = false
   private var footGpsAt = 0L
   private var rest = 0L
+  /** Until then (this clock runs while the phone sleeps) the sensor is still asked, but what it says brings no looks. */
+  private var restUntil = 0L
+  /** When a run of closer looks is over, whether or not the phone gave any look to end it by. */
+  private var runUntil = 0L
   private var listener: TriggerEventListener? = null
   /** Emulator test build only (MotionReceiver): stands in for the sensor a pretend phone hasn't got. */
   private var pretend = false
@@ -128,12 +129,14 @@ object Motion {
       since = 0L
     }
     calm()
+    synchronized(this) { restUntil = 0L }
     return "off"
   }
 
   /**
    * The significant-motion sensor: runs in the phone's low-power chip, needs no permission, wakes the phone once when
-   * it is carried or driven off, and then has to be asked again.
+   * it is carried or driven off, and then has to be asked again. That is done the moment it has spoken: a timer would stop
+   * with the phone's sleep, and leave it unasked for as long as it sleeps.
    */
   fun arm(ctx: Context): String {
     val app = ctx.applicationContext
@@ -156,6 +159,10 @@ object Motion {
 
   private fun fired(app: Context) {
     synchronized(this) { armed = false }
+    arm(app)
+    val now = SystemClock.elapsedRealtime()
+    if (synchronized(this) { since != 0L && now <= runUntil }) return // looking closely already
+    if (synchronized(this) { now < restUntil }) { noteSensor(app, "resting"); return }
     noteSensor(app, "fired")
     hint(app, false)
   }
@@ -170,16 +177,16 @@ object Motion {
   private const val KEY_SENSOR = "sensor"
   private const val KEEP_SENSOR = 20
 
-  /** The same word again soon after is counted with the one before. `late`: seconds later than it should have been. */
-  private fun noteSensor(ctx: Context, what: String, late: Long = 0L) = synchronized(KEY_SENSOR) {
+  /** The same word again soon after is counted with the one before. */
+  private fun noteSensor(ctx: Context, what: String) = synchronized(KEY_SENSOR) {
     try {
       val p = prefs(ctx)
       val all = JSONArray(p.getString(KEY_SENSOR, "[]"))
       val now = System.currentTimeMillis()
       val last = if (all.length() > 0) all.getJSONObject(all.length() - 1) else null
-      if (last != null && last.optString("e") == what && late == 0L && now - last.optLong("u", last.optLong("t")) in 0L..60_000L)
+      if (last != null && last.optString("e") == what && now - last.optLong("u", last.optLong("t")) in 0L..60_000L)
         last.put("u", now).put("n", last.optInt("n", 1) + 1)
-      else all.put(JSONObject().put("t", now).put("e", what).also { if (late > 0L) it.put("late", late) })
+      else all.put(JSONObject().put("t", now).put("e", what))
       val keep = JSONArray()
       for (i in maxOf(0, all.length() - KEEP_SENSOR) until all.length()) keep.put(all.get(i))
       p.edit().putString(KEY_SENSOR, keep.toString()).apply()
@@ -195,13 +202,12 @@ object Motion {
   fun hint(ctx: Context, inVehicle: Boolean, onFoot: Boolean = false) {
     val app = ctx.applicationContext
     if (!prefs(app).getBoolean(KEY_QUICK, false)) return
+    // a run nothing has ended (no look came): over by now
+    if (synchronized(this) { since != 0L && SystemClock.elapsedRealtime() > runUntil }) { calm(); synchronized(this) { since = 0L } }
     synchronized(this) { if (since != 0L && (vehicle || (!inVehicle && (!onFoot || gps)))) return }
     val done = Runnable {
-      val wait = synchronized(Motion) { since = 0L; rest.also { rest = 0L } }
-      if (wait > 0L) {
-        val due = SystemClock.elapsedRealtime() + wait
-        main.postDelayed({ arm(app); noteSensor(app, "asked-again", (SystemClock.elapsedRealtime() - due) / 1000) }, wait)
-      } else arm(app)
+      synchronized(Motion) { since = 0L; if (rest > 0L) restUntil = SystemClock.elapsedRealtime() + rest; rest = 0L }
+      arm(app)
     }
     val began = System.currentTimeMillis()
     val ok = try {
@@ -212,8 +218,8 @@ object Motion {
       false
     }
     noteSensor(app, if (ok) "looks" else "no-looks")
-    if (ok) synchronized(this) { since = began; vehicle = inVehicle; gps = inVehicle || onFoot }
-    else main.postDelayed({ arm(app) }, 60_000) // not watching just now: asked again later
+    if (ok) synchronized(this) { runUntil = SystemClock.elapsedRealtime() + QUICK_MS; since = began; vehicle = inVehicle; gps = inVehicle || onFoot }
+    else { synchronized(this) { restUntil = SystemClock.elapsedRealtime() + 60_000 }; arm(app) } // not watching just now
     Log.i(TAG, "[motion] ${if (inVehicle) "vehicle" else if (onFoot) "on foot" else "moving"}: closer looks ${if (ok) "on" else "not possible"}")
   }
 
@@ -226,7 +232,7 @@ object Motion {
 
   fun quickNow(): String = synchronized(this) { if (since == 0L) "null" else JSONObject().put("since", since).put("vehicle", vehicle).put("gps", gps).toString() }
 
-  /** Back to the slow looks; the phone is asked to say when it moves again after `restMs`. */
+  /** Back to the slow looks; that the phone moves counts again after `restMs`. */
   fun calm(restMs: Long = 0L) {
     synchronized(this) { rest = if (since != 0L) restMs else 0L }
     try { consumer().getMethod("endQuickLooks").invoke(null) } catch (e: Throwable) { Log.w(TAG, "could not end closer looks", e) }

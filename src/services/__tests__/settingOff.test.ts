@@ -102,6 +102,18 @@ describe('setting off on Android', () => {
     await gone();
   });
 
+  test('the phone is asked for its movement sensor again at a slow look, in case it had refused; never during closer looks', async () => {
+    const t = Date.now() - 30_000;
+    await parkedAt(t - 600_000);
+    mockQuick.on = null;
+    await deliver([at(5, t)]);
+    expect(mockQuick.on).toBe(true);
+    mockQuick.on = null; mockQuick.now = { since: t, vehicle: false };
+    await deliver([at(5, t + 2000)]);
+    expect(mockQuick.on).toBeNull();
+    mockQuick.now = null;
+  });
+
   test('turned off: nothing waits for movement', async () => {
     await auto.disableAutoTrack();
     expect(mockQuick.on).toBe(false);

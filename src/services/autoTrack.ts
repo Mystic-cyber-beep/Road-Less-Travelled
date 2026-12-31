@@ -805,6 +805,7 @@ export async function onWatchFixes(locations: Location.LocationObject[]) {
   }
   // a late batch from the journey that just ended (timed before we started watching from here) is not a new departure
   const M = require('./motion') as typeof import('./motion'), now = M.quickNow(), quick = now && { ...now, idle: Date.now() - idle.at < 30 * 60_000 ? idle.n : 0 };
+  if (!now) M.quickLooks(true); // asked already: nothing happens. Refused, or in a new process: asked again
   const steps = s.walks ? await stepReadings() : [], hour = Date.now() - 3600_000;
   if (gpsRuns.n && satDown(steps, gpsStart, Date.now())) gpsRuns = { at: 0, n: 0 };
   // one Android began by itself ("walking") counts too, but doesn't hold up the app's own
