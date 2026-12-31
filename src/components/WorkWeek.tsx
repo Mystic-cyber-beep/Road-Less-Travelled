@@ -8,7 +8,7 @@ import { Card, Row, T } from './ui';
 
 /** The week as it will be sent: the same words and figures as the PDF (core/workWeek.ts). Tap a day to change it. */
 export function WeekPage({ week: w, onDay }: { week: Week; onDay: (day: string) => void }) {
-  const t = useTheme(), line = (c: WeekLine) => [c.hours, c.travel !== 'None' && c.travel ? `${c.travel} travel` : '', c.km !== 'None' ? c.km : ''].filter((x) => x && x !== 'None').join(' · ');
+  const t = useTheme(), keep = (x: string) => x.replace(/ /g, '\u00a0'), line = (c: WeekLine) => [c.hours, c.travel !== 'None' && c.travel ? `${c.travel} travel` : '', c.km !== 'None' ? c.km : ''].filter((x) => x && x !== 'None').map(keep).join('\u00a0· ');
   const pair = (a: string, b: string) => <View key={a} accessible accessibilityLabel={`${a}: ${b}`} style={{ flexDirection: 'row', gap: 12 }}><T style={{ flex: 1 }}>{a}</T><T style={{ flex: 2, textAlign: 'right' }}>{b}</T></View>;
   return (
     <View style={{ gap: 12, marginTop: 18 }}>
@@ -22,7 +22,7 @@ export function WeekPage({ week: w, onDay }: { week: Week; onDay: (day: string) 
           {d.spans.map((s) => <T key={s.start}>{`${s.start} to ${s.finish}${d.spans.length > 1 ? ` (${s.hours})` : ''}`}</T>)}
           <T variant="small">{[d.travel !== 'None' ? `${d.travel} travel time` : '', d.km !== 'None' ? `${d.km} driven` : ''].filter(Boolean).join(' · ') || 'No driving recorded'}</T>
           {d.clients.length ? <View style={{ gap: 2, paddingTop: 6, borderTopWidth: 1, borderColor: t.border }}>{d.clients.map((c) => pair(c.who, line(c)))}</View> : null}
-          {d.notes.map((n) => <T key={n} variant="small" color={t.accentText}>{n}</T>)}
+          {d.notes.map((n) => <T key={n} variant="small" color={d.spans.length ? undefined : t.accentText}>{n}</T>)}
         </Card>
       ))}
       {w.clients.length ? <Card style={{ gap: 6, backgroundColor: t.cardAlt }}><T variant="h2">By client</T>{w.clients.map((c) => pair(c.who, line(c)))}</Card> : null}

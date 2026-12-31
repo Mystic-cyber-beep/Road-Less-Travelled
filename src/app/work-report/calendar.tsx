@@ -127,6 +127,7 @@ export default function WorkCalendar() {
             </View>
           </Section>
         ) : null}
+        <View style={{ height: 14 }} />
         <BigRow icon="close-circle-outline" title="Stop using my calendar" sub="Your calendar and your checked times stay as they are" right={null} onPress={() => act(async () => { await stopCalendar(); setTicks({}); }, 'Stopped. To take away the permission too, use your phone’s settings.')} />
       </KeyboardScroll>
       <Foot said={said}><Button title={ticked.length ? `Add ${ticked.length === 1 ? 'one' : ticked.length} to check` : 'Tick what was work'} icon="checkmark" kind="cta" size="lg" disabled={!good} loading={busy} onPress={() => act(async () => { await addToCheck(ticked.map((e) => ({ key: e.key, who: ticks[e.key], start: e.start, end: e.end }))); setTicks({}); })} /></Foot>
