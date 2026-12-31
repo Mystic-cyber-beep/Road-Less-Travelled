@@ -10,9 +10,11 @@ import { OWN, getDb, inTransaction, kvGet, wipePersonalData } from '../data/db';
 import { waitToDelete } from '../data/waitingDeletes';
 import { DEFAULT_ME, bumpData, store } from '../state/store';
 import { deleteAccountRemote, signOut } from './cloud';
+import { discardJourney, finishJourney } from './tracking';
+import { somebodyElses, theirPhotos, wipeOne } from '../data/accountThings';
+import { accountChanged } from '../state/accountChange';
 import { BEFORE } from './photoMend';
 import { forOwnFile, readyToSend } from './photoSafety';
-import { discardJourney } from './tracking';
 
 /**
  * Everything that's yours, as one JSON object. `format` 2 added journeyPieces, savedOutings,
@@ -275,17 +277,34 @@ export async function shareJourneyGpx(id: string, title: string) {
   await Sharing.shareAsync(path, { mimeType: 'application/gpx+xml' });
 }
 
-/** Delete every journey and all exploration (keeps profile and discoveries). */
-export async function deleteAllJourneys() {
+/** The trip being recorded goes with the rest. One that somebody else began on this phone is theirs: that is saved. */
+async function dropRecording(me: string) {
+  const id = store.get().recording?.journeyId, j = id ? await (await getDb()).getFirstAsync<{ user_id: string }>('SELECT user_id FROM journeys WHERE id = ?', id) : null;
+  if (j && j.user_id !== me && j.user_id !== 'local') await finishJourney({ by: 'auto' }); else await discardJourney();
+}
+
+/**
+ * Delete every journey and all exploration (keeps profile and discoveries), here and in the backup: also trips their other
+ * phones have sent. With no reception that is done later, for what the backup had when this phone last reached it: `reached` false.
+ */
+export async function deleteAllJourneys(): Promise<{ reached: boolean }> {
   const db = await getDb();
   const me = store.get().me.id;
-  await discardJourney();
+  const { lastMet, pushProfile } = require('./cloud') as typeof import('./cloud');
+  const before = await lastMet(me);
+  const unsent = await db.getAllAsync<{ id: string }>('SELECT id FROM journeys WHERE user_id = ? AND synced <> 1', me); // one may be on its way right now, and arrive after that moment
+  if (store.get().cloud.signedIn) await bounded(() => pushProfile(), 8000);
+  const by = await lastMet(me), reached = !!by && by !== before;
+  await dropRecording(me);
   const js = await db.getAllAsync<{ id: string }>('SELECT id FROM journeys WHERE user_id = ?', me);
   const ps = await db.getAllAsync<{ piece_id: string }>('SELECT piece_id FROM explored WHERE user_id = ?', me);
   for (const j of js) { await require('./tripPhotos').forgetTripPhotos(j.id); await require('./tripStories').deleteTrip(`journey:${j.id}`); }
   await require('./workReport').forgetWorkNotes().catch(() => {});
   await inTransaction(async () => {
-    for (const j of js) await waitToDelete(db, 'journey', j.id, me);
+    if (by) await waitToDelete(db, 'all', by, me);
+    for (const j of unsent) await waitToDelete(db, 'journey', j.id, me);
+    // the ones that moment may not cover: sent just now, changed since, or from before it was kept
+    for (const j of await db.getAllAsync<{ id: string }>(`SELECT id FROM journeys WHERE user_id = ?${by ? ' AND synced <> 1' : ''}`, me)) await waitToDelete(db, 'journey', j.id, me);
     for (const p of ps) await waitToDelete(db, 'piece', p.piece_id, me);
     await db.runAsync('DELETE FROM points WHERE journey_id IN (SELECT id FROM journeys WHERE user_id = ?)', me);
     await db.runAsync('DELETE FROM journey_pieces WHERE journey_id IN (SELECT id FROM journeys WHERE user_id = ?)', me);
@@ -295,24 +314,34 @@ export async function deleteAllJourneys() {
     await db.runAsync('DELETE FROM place_stops WHERE user_id = ?', me);
   });
   bumpData();
+  return { reached };
 }
 
 /** Permanently delete the account (cloud + this phone). */
 export async function deleteEverything() {
-  await discardJourney();
+  const db = await getDb(), me = store.get().me.id, shared = await somebodyElses(db, me);
+  await dropRecording(me);
   if (store.get().cloud.signedIn) await deleteAccountRemote();
   else await signOut().catch(() => {});
+  // now, not only when the app is next opened: what it recorded would be the next person's
+  const auto = require('./autoTrack') as typeof import('./autoTrack');
+  await bounded(async () => { await auto.disableAutoTrack('walks'); await auto.disableAutoTrack('drives'); }, 8000);
+  await bounded(() => (require('./sync') as typeof import('./sync')).backupDone(), 8000); // one still running would write down, after this, that everything is here
   await FileSystem.deleteAsync(`${FileSystem.cacheDirectory}films`, { idempotent: true }).catch(() => {}); // a story's video still being looked at
-  const dir = `${FileSystem.documentDirectory}photos/`;
-  await FileSystem.deleteAsync(dir, { idempotent: true }).catch(() => {});
+  // the photos, and the originals kept beside them (photoMend.ts): only their own, if somebody else's are here too
+  const theirs = shared ? await theirPhotos(db, me) : '';
+  for (const dir of [`${FileSystem.documentDirectory}photos/`, BEFORE()]) {
+    if (!shared) { await FileSystem.deleteAsync(dir, { idempotent: true }).catch(() => {}); continue; }
+    for (const f of await FileSystem.readDirectoryAsync(dir).catch(() => [] as string[])) if (!theirs.includes(f) && !theirs.includes(f.replace(/^on-/, ''))) await FileSystem.deleteAsync(dir + f, { idempotent: true }).catch(() => {});
+  }
   await clearOldExports(0);
-  await FileSystem.deleteAsync(BEFORE(), { idempotent: true }).catch(() => {});
   const pins = require('./pins') as typeof import('./pins');
   pins.forgetPins(); // a save still waiting puts nothing back
-  await wipePersonalData();
+  if (shared) await inTransaction(() => wipeOne(db, me)); else await wipePersonalData();
   pins.forgetPins(); // nor is any still held in memory
   (require('./profilePicture') as typeof import('./profilePicture')).forgetPicture();
   store.set({ entitlement: null, wandererPreview: false, me: DEFAULT_ME, members: [], onboarded: false, recording: null });
+  if (shared) await accountChanged(); // the next to sign in may be somebody else
   bumpData();
   pins.refreshPins().catch(() => {}); // not waited for
 }

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { SharedAdventure } from '../core/adventures';
 import { kvGet, kvSet } from '../data/db';
 import { SAMPLE_ADVENTURES } from '../data/sampleAdventures';
+import { onAccountChange } from '../state/accountChange';
 
 /**
  * Shared adventures on this phone: the saved list, private drafts made from journeys, and which
@@ -14,6 +15,7 @@ const progressKey = (id: string) => `adventures:leg:${id}`;
 type Listener = () => void;
 const listeners = new Set<Listener>();
 const changed = () => listeners.forEach((l) => l());
+onAccountChange(changed);
 
 export async function savedAdventureIds(): Promise<string[]> {
   return kvGet<string[]>(SAVED, []);

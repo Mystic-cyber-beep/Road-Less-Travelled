@@ -77,6 +77,7 @@ import { usePanelTheme } from '../../components/nightPanels';
 import { WANDER_AMBER, fmtClock, fmtDate, fmtDuration, fmtKm, radius, useTheme } from '../../theme';
 import { usePanelBottom, useTabClearance } from '../../components/tabBar';
 import { readStopWatch } from '../../core/stopWatch';
+import { perAccount } from '../../components/perAccount';
 
 
 type Panel =
@@ -87,7 +88,8 @@ type Panel =
   | { kind: 'road'; info: RoadInfo }
   | { kind: 'place'; place: Place };
 
-export default function ExploreScreen() {
+export default perAccount(ExploreScreen);
+function ExploreScreen() {
   const t = usePanelTheme();
   const clear = useTabClearance();
   const bottom = usePanelBottom();
@@ -473,6 +475,7 @@ export default function ExploreScreen() {
     toast(choice === 'walk' ? 'Recording your walk. You can lock your phone.' : choice === 'driver' ? 'Recording. You can lock your phone or open Google Maps.' : 'Recording. Enjoy the ride!', choice === 'walk' ? 'walk' : 'radio-button-on');
   };
 
+  const notYet = () => toast('Your phone couldn’t save that. Try again in a moment.', 'alert-circle');
   const finish = async () => {
     const line = store.get().live.track, walk = recording?.activity === 'walk';
     const id = await finishJourney(); // throws only if it couldn't be saved: the card says so
@@ -675,8 +678,8 @@ export default function ExploreScreen() {
         {!recording && !opening && !driverLocked && panel.kind === 'none' ? <PostcardOffer /> : null}
         {recording ? (
           <RecordingBar locked={driverLocked}
-            onPause={() => pauseJourney()} onResume={() => resumeJourney()} onFinish={finish} onDiscard={() => discardJourney()} onKeepGoing={(k) => { keepRecording(k).catch(() => {}); }}
-            onKeep={() => startJourney(recording.role)} onNotDriving={() => discardJourney()} />
+            onPause={() => { pauseJourney().catch(notYet); }} onResume={() => { resumeJourney().catch(notYet); }} onFinish={finish} onDiscard={() => discardJourney()} onKeepGoing={(k) => { keepRecording(k).catch(() => {}); }}
+            onKeep={() => startJourney(recording.role)} onNotDriving={() => { discardJourney().catch(notYet); }} />
         ) : opening ? (
           <HomeCards photo={featured} credit={nowhere ? null : poster!.look.text} onPhoto={() => setBigPhoto(true)} warn={isAutoActive(autoTrack) && autoReady === false ? 'Auto-recording needs attention' : null}
             here={here} fresh={fresh} onRoad={setRoadToday} short={height < SHORT}

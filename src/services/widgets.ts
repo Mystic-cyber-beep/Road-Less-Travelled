@@ -13,6 +13,7 @@ import { isAutoActive } from './autoTrack';
 import { during, notePhase } from './diagnostics';
 import { MapPref, mapIsNight } from './mapStyle';
 import { waysIn } from './roadData';
+import { accountTimes, onAccountChange } from '../state/accountChange';
 import { newRoadM } from './stats';
 
 /**
@@ -30,6 +31,8 @@ let owed = false;
 /** Something on the maps changed since a half-finished set was begun. */
 let startOver = false;
 class NotNow extends Error {}
+/** The maps on the home screen show where the one before has been: gone at once, and drawn again when the app is left. */
+onAccountChange(() => { mapsNow = null; begun = null; idea = null; lastMapAt = 0; updateWidgetsSoon(0, true); });
 const mapsMayBeDrawn = () => !store.get().recording && AppState.currentState !== 'active' && AppState.currentState !== 'inactive';
 
 export function updateWidgetsSoon(delayMs = 1500, redrawMap = false) {
@@ -107,7 +110,7 @@ export async function updateWidgets(redrawMap = false, asked = false) {
     mapError = 'no folder for widget images';
     maps = null;
   } else if (redrawMap || owed || stale || !maps) {
-    const allowed = () => (asked ? !store.get().recording : mapsMayBeDrawn());
+    const whose = accountTimes(), allowed = () => whose === accountTimes() && (asked ? !store.get().recording : mapsMayBeDrawn());
     owed = true;
     if (redrawMap && drawing) startOver = true;
     // one set at a time: on a slow phone they used to pile up, a new one every minute

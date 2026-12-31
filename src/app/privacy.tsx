@@ -9,6 +9,8 @@ import { initCloud } from '../services/cloud';
 import { ExportPlan, clearOldExports, deleteAllJourneys, deleteEverything, exportAll, exportWarning, planExport, sizeText, withoutVideos } from '../services/dataExport';
 import { findBackupFiles, importBackupFile, summaryText } from '../services/dataImport';
 import { useApp } from '../state/store';
+import { getDb } from '../data/db';
+import { somebodyElses } from '../data/accountThings';
 import { useTheme } from '../theme';
 
 export default function Privacy() {
@@ -19,6 +21,8 @@ export default function Privacy() {
   const stillPaying = plan.active && plan.willRenew && !plan.gift ? ` This doesn’t cancel your Wanderer subscription: cancel it in ${storeName()} first.` : '';
   const [busy, setBusy] = useState(false);
   useEffect(() => { clearOldExports().catch(() => {}); }, []); // copies made for earlier exports don't stay on the phone
+  const me = useApp((s) => s.me.id), [shared, setShared] = useState(false); // somebody else has things kept on this phone
+  useEffect(() => { getDb().then((db) => somebodyElses(db, me)).then(setShared).catch(() => {}); }, [me]);
   /** what a long export or restore is doing, in place of its description */
   const [doing, setDoing] = useState<{ what: 'export' | 'restore'; text: string } | null>(null);
   const step = (what: 'export' | 'restore', words: string) => (part: number) => setDoing({ what, text: `${words} ${Math.floor(part * 100)}%. Keep the app open.` });
@@ -95,17 +99,19 @@ export default function Privacy() {
             ])} />
           <Divider />
           <ListItem icon="trash" danger title="Delete all journeys" subtitle="Removes every journey and all explored roads (here and in the backup)"
-            onPress={() => Alert.alert('Delete all journeys?', 'All journeys and your explored roads will be permanently deleted. Discoveries are kept.', [
+            onPress={() => Alert.alert('Delete all journeys?', 'All journeys and your explored roads on this phone will be permanently deleted. Discoveries are kept.' + (cloud.signedIn ? '\n\nTrips your other phones have sent to your backup are deleted from the backup too. The copies on those phones stay there until you delete them on each phone, but they are no longer in your backup.' : ''), [
               { text: 'Cancel', style: 'cancel' },
               { text: 'Delete all', style: 'destructive', onPress: () => guard(async () => {
-                await deleteAllJourneys();
-                if (cloud.signedIn) await (await import('../services/sync')).fullSync();
+                const { reached } = await deleteAllJourneys();
+                if (!cloud.signedIn) return;
+                if (!reached) Alert.alert('Deleted on this phone', 'Your backup couldn’t be reached. What it had when this phone last reached it is deleted next time you’re connected. Anything another phone sent after that stays in the backup.');
+                await (await import('../services/sync')).fullSync();
               }) },
             ])} />
           <Divider />
           <ListItem icon="person-remove" danger title={cloud.signedIn ? 'Delete my account' : 'Delete all my data'}
-            subtitle={cloud.signedIn ? 'Permanently deletes your account, backup and everything on this phone' : 'Erases everything on this phone'}
-            onPress={() => Alert.alert('Delete everything?', 'This permanently deletes your profile, journeys, explored roads, discoveries and photos' + (cloud.signedIn ? ', including your cloud backup and family membership' : '') + '. This can’t be undone.' + stillPaying, [
+            subtitle={cloud.signedIn ? 'Permanently deletes your account, your backup and everything of yours on this phone' : 'Erases everything of yours on this phone'}
+            onPress={() => Alert.alert('Delete everything of yours?', 'This permanently deletes your profile, journeys, explored roads, discoveries and photos' + (cloud.signedIn ? ', including your cloud backup and family membership' : '') + '. This can’t be undone.' + (shared ? '\n\nSomebody else has used the app on this phone too. What’s theirs isn’t touched.' : '') + stillPaying, [
               { text: 'Cancel', style: 'cancel' },
               { text: 'Delete forever', style: 'destructive', onPress: () => guard(async () => {
                 await deleteEverything();

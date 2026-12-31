@@ -7,6 +7,7 @@ import { kvGet, kvSet } from '../data/db';
 import { getHere } from './exploreActions';
 import * as R from './roadData';
 import type { Backend, Card } from './live';
+import { onAccountChange } from '../state/accountChange';
 
 /**
  * The preview: the whole of live sharing on this phone alone, with made-up people, so it can be
@@ -20,6 +21,7 @@ interface Sess {
   me: Card & { sharing: boolean; until: number | null; status: string; statusAt: number; access: any; pos: any };
 }
 let all: Sess[] | null = null;
+onAccountChange(() => { all = null; });
 const load = async () => (all ??= await kvGet<Sess[]>(KEY, []));
 const save = async () => { await kvSet(KEY, all ?? []); };
 /** Quicker on the test emulator, where nobody is watching the clock. */

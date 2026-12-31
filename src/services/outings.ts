@@ -15,6 +15,7 @@ import { getHere, lastKnownPlace, noLocationReason } from './exploreActions';
 import { exploredNear, placesFor } from './planner';
 import { loadReports } from './placeReports';
 import { recommendOnly } from './recommend';
+import { onAccountChange } from '../state/accountChange';
 
 /**
  * A+ Adventure Planner (Wanderer preview): plan, save, adjust and follow whole outings.
@@ -279,6 +280,7 @@ export function useSavedOutings() {
 
 /** The latest plans, so the itinerary screen can open one before it's saved. */
 let lastPlans: { from: LonLat; outings: Outing[] } | null = null;
+onAccountChange(() => { lastPlans = null; });
 export const rememberPlans = (from: LonLat, outings: Outing[]) => { lastPlans = { from, outings }; };
 export const plannedOuting = (id: string) => {
   const o = lastPlans?.outings.find((x) => x.id === id);

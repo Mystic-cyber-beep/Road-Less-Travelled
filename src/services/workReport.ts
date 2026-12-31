@@ -1,3 +1,4 @@
+import { onAccountChange } from '../state/accountChange';
 import * as FileSystem from 'expo-file-system/legacy';
 import * as Sharing from 'expo-sharing';
 import { CLIENT_RULES, ClientTime, DriveMark, Limit, SORTS, clientProblem, guessSort, onceMs } from '../core/workClients';
@@ -337,6 +338,7 @@ async function makeFile(r: Report, format: Format, now: number): Promise<string>
 
 /** The report somebody has just read and approved, on its way to the email page. Not kept anywhere. */
 let approved: { seen: Report; kind: ReportKind; key: string } | null = null;
+onAccountChange(() => { approved = null; });
 export const approve = (seen: Report, kind: ReportKind, key: string) => { approved = { seen, kind, key }; };
 export const approvedReport = () => approved;
 

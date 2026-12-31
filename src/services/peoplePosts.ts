@@ -1,3 +1,4 @@
+import { onAccountChange } from '../state/accountChange';
 import type { Subject } from '../components/FeedCard';
 import type { FeedPost } from '../core/communityPosts';
 import { madeUp, storyOf } from '../core/feedWords';
@@ -39,6 +40,7 @@ export async function yourPosts(here: LonLat | null): Promise<Lead[]> {
 
 /** What your family share with you, newest first. Asked for in the background and only kept in memory, as everywhere else in the app. */
 let family: Discovery[] = [], signed = new Map<string, string>(), asking: Promise<boolean> | null = null;
+onAccountChange(() => { family = []; signed = new Map(); asking = null; });
 export const familyPosts = (here: LonLat | null): Lead[] => family.flatMap((d) => {
   const m = store.get().members.find((x) => x.userId === d.user_id); if (!m) return [];
   const photos = d.photos.flatMap((p, i): GalleryPhoto[] => { const uri = p.remote && signed.get(p.remote); return uri ? [{ key: `family:${d.id}:${i}`, uri, credit: `Photo: ${m.name}`, short: `Photo: ${m.name}` }] : []; });

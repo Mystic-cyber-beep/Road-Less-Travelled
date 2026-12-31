@@ -154,7 +154,9 @@ export async function endStepCount(
   const spans = activeSpans(mine && since != null ? Math.min(since, startedAt) : startedAt, endedAt, breaks);
   const listening = mine ? sub : null;
   const total = () => spans.reduce((n, [a, b]) => n + Math.max(0, takenBy(b) - takenBy(a)), 0);
-  const counted = !mine || (since != null && !timed) ? null : timed ? total() : countedBy(endedAt);
+  // ended before the counter said anything new: what it had said already is still true, if that reaches the end of the walk
+  const reaches = since != null && seen.length > 1 && endedAt - seen[seen.length - 1].t < 60_000;
+  const counted = !mine || (since != null && !timed && !reaches) ? null : timed || since != null ? total() : countedBy(endedAt);
   watching = null;
   const stop = () => { listening?.remove(); if (sub === listening) sub = null; };
   if (!mine) { sub?.remove(); sub = null; }

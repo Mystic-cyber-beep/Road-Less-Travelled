@@ -198,6 +198,12 @@ d('two accounts on one phone', () => {
     await run(p, 'UPDATE members SET synced_at = ?', Date.now() + 120_000); await p.sync.fullSync(); g.fetch = f0; expect([whole, await of(p, a), await of(p, `kept:${a}`)]).toEqual([0, roads('l'), roads('l')]);
   });
 
+  test('an older version left only copies of their own roads: they are fetched again, even if the signal goes as they sign in', async () => {
+    const p = await phone(), a = await up(p, 'n1'); await drive(p, roads('n')); await p.sync.fullSync(); await p.cloud.signOut(); await up(p, 'n2');
+    await run(p, 'DELETE FROM explored WHERE user_id IN (?, ?)', a, `kept:${a}`); for (const r of roads('n')) await run(p, 'INSERT INTO explored (user_id, piece_id, way_id, seq, lon1, lat1, lon2, lat2, len, first_at, last_at, synced) VALUES (?, ?, 7, 0, 138.6, -34.9, 138.61, -34.9, 50, 0, 0, 1)', a, r);
+    await p.cloud.signOut(); await breaking((u, m) => /explored_pieces/.test(u) && m === 'GET', () => p.cloud.signIn(mail('n1'), pass)); await p.sync.fullSync(); expect(await mine(p)).toEqual(roads('n'));
+  });
+
   test('deleted with no reception, then somebody of the same family uses the phone: it is still deleted when its owner is back', async () => {
     const p = await phone(), a = await up(p, 'm1'), t = await drive(p, roads('m')); await drive(p, ['m-stays']); await p.sync.fullSync(); await p.cloud.createFamily('Family'); const code = p.store.get().cloud.inviteCode!;
     offline = true; await p.trips.deleteJourney(t); await p.sync.fullSync(); offline = false; await p.cloud.signOut(); await up(p, 'm2'); await p.cloud.joinFamily(code); await p.sync.fullSync(); expect((await of(p, a)).length).toBe(4); // still in the backup
@@ -205,10 +211,10 @@ d('two accounts on one phone', () => {
   });
 
   test('an older version kept only the family’s copies of the owner’s roads: they are lit again, even if the first try is cut off', async () => {
-    const p = await phone(), a = await up(p, 'n1'); await drive(p, roads('n')); await p.sync.fullSync(); await p.cloud.signOut(); await up(p, 'n2'); await p.sync.fullSync();
+    const p = await phone(), a = await up(p, 'q1'); await drive(p, roads('n')); await p.sync.fullSync(); await p.cloud.signOut(); await up(p, 'q2'); await p.sync.fullSync();
     await run(p, 'DELETE FROM explored'); for (const r of roads('n')) await run(p, "INSERT INTO explored (user_id, piece_id, way_id, seq, lon1, lat1, lon2, lat2, len, first_at, last_at, synced) VALUES (?, ?, 1, 0, 1, 1, 1, 1, 1, 0, 0, 1)", a, r);
     const f0 = g.fetch; g.fetch = async (u: any, o: any) => { if (/explored_pieces/.test(String(u?.url ?? u))) throw new Error('Network request failed'); return f0(u, o); };
-    await into(p, 'n1').catch(() => {}); await p.sync.fullSync().catch(() => {}); g.fetch = f0;
+    await into(p, 'q1').catch(() => {}); await p.sync.fullSync().catch(() => {}); g.fetch = f0;
     await p.sync.fullSync(); expect([await mine(p), await sent(a)]).toEqual([roads('n'), roads('n')]);
   });
 

@@ -1,7 +1,7 @@
 import * as Location from 'expo-location';
 import * as TaskManager from 'expo-task-manager';
 import { Platform } from 'react-native';
-import { DETECT, detectIdle, detectStep, DetectFix, DetectState, boarded, newDetectState, newFootState, nextLocalHour, zoneRadius } from '../core/driveDetect';
+import { DETECT, detectIdle, detectStep, DetectFix, DetectState, beganDriving, newDetectState, newFootState, nextLocalHour, zoneRadius } from '../core/driveDetect';
 import { Look, Parked, QUICK, startGap, walkedOut, watchLooks } from '../core/departure';
 import { HintSeen, StartNote, firedNear, plainlyApart, seeHint, vehicleAfter } from '../core/startNotes';
 import { GpsRuns, StepReading, satDown, setOff, stepsIn, walkingShare } from '../core/onFoot';
@@ -10,7 +10,7 @@ import { autoFalseStart } from '../core/motion';
 import { OWN, getDb } from '../data/db';
 import { kvGet, kvSet } from '../data/db';
 import { AutoTrackState, RecordingState, store, toast } from '../state/store';
-import { LOCATION_TASK, askAllTheTime, currentRec, discardJourney, finishJourney, permissionStatus, splitNow, splitTrip, startAutoCheck, startWatching, syncUpdates, updateRec } from './tracking';
+import { LOCATION_TASK, askAllTheTime, currentRec, discardJourney, finishJourney, permissionStatus, splitNow, splitTrip, startAutoCheck, stillRecording, startWatching, syncUpdates, updateRec } from './tracking';
 import { bounded } from '../core/bounded';
 import { newStopWatch, stepStopWatch } from '../core/stopWatch';
 import { WalkFix, walkDistanceOf, walkPoints } from '../core/walk';
@@ -451,9 +451,13 @@ async function parkedAndWalked(rec: RecordingState, now: number, over: boolean):
 /** (finishing adds half a minute, for a car seen to stop late: here it is known) */
 const at = (a: DetectState, cut: WalkedAway): DetectState => ({ ...a, lastMovingAt: cut.parkedAt - 25_000 });
 
+async function driveStepsOf(rec: RecordingState, since: number): Promise<StepReading[] | null> {
+  const s = await bounded(() => (require('./steps') as typeof import('./steps')).driveSteps(rec.journeyId, since), 3000);
+  return s.state === 'done' && s.value?.length ? s.value : null;
+}
 async function parked(rec: RecordingState, now: number, over: boolean) {
   const since = Math.max(rec.startedAt, now - 3600_000);
-  const s = await bounded(() => (require('./steps') as typeof import('./steps')).driveSteps(rec.journeyId, since), 3000), all = s.state === 'done' && s.value?.length ? s.value : null;
+  const all = await driveStepsOf(rec, since);
   const fixes = await (await getDb()).getAllAsync<DetectFix>('SELECT t, lat, lon, speed, acc FROM points WHERE journey_id = ? AND t >= ? ORDER BY t', rec.journeyId, since);
   // a counter that wasn't listened to all along says nothing about the time before
   const steps = all && all[0].t <= now - 6 * 60_000 ? all : null;
@@ -588,12 +592,16 @@ async function noteStart(id: string) {
 }
 
 /** They walked to the car first: the drive begins there. The walk's points stay on the phone, no part of the drive. */
-async function beganAtCar(rec: RecordingState) {
+async function beganAtCar(rec: RecordingState): Promise<boolean> {
   const db = await getDb();
-  const at = boarded(await db.getAllAsync<DetectFix>('SELECT t, lat, lon, speed, acc FROM points WHERE journey_id = ? ORDER BY t', rec.journeyId));
-  if (at == null) return;
-  await db.runAsync('UPDATE journeys SET own_from = ?, started_at = ? WHERE id = ?', at, at, rec.journeyId);
+  const fixes = await db.getAllAsync<DetectFix>('SELECT t, lat, lon, speed, acc FROM points WHERE journey_id = ? ORDER BY t', rec.journeyId);
+  const at = beganDriving(fixes, await driveStepsOf(rec, rec.startedAt) ?? [], !!rec.auto?.foot);
+  // asking for the steps can take seconds: finished, paused or discarded meanwhile, the trip stays as it was saved
+  if (at == null || !stillRecording(rec.journeyId)) return false;
+  const kept = await db.runAsync("UPDATE journeys SET own_from = ?, started_at = ? WHERE id = ? AND status = 'recording'", at, at, rec.journeyId);
+  if (!kept.changes) return false;
   await updateRec(rec.journeyId, (r) => ({ ...r, startedAt: at }));
+  return true;
 }
 
 async function act(decision: ReturnType<typeof detectIdle>, rec: NonNullable<Awaited<ReturnType<typeof currentRec>>>) {
@@ -611,8 +619,8 @@ async function act(decision: ReturnType<typeof detectIdle>, rec: NonNullable<Awa
     if (!(await keep())) return;
     require('./steps').dropStepCount(rec.journeyId);
     await logAuto('drive'); gpsRuns = { at: 0, n: 0 };
-    if (rec.auto?.foot) await beganAtCar(rec).catch(() => {});
-    await noteStartGap(rec.journeyId).catch(() => {});
+    // walked there first: nothing of the drive is missing
+    if (!(await beganAtCar(rec).catch(() => false))) await noteStartGap(rec.journeyId).catch(() => {});
     noteStart(rec.journeyId).catch(() => {});
     await kvSet(MISSES_KEY, []);
     await syncUpdates(); // update the notification

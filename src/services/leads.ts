@@ -1,3 +1,4 @@
+import { onAccountChange } from '../state/accountChange';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Subject } from '../components/FeedCard';
 import { leading } from '../core/bigFeed';
@@ -41,6 +42,7 @@ const SEEN = 'feed:seen:v1';
 type Days = [last: number, before: number];
 export const dayNumber = (now = Date.now()) => Math.floor((now - new Date(now).getTimezoneOffset() * 60_000) / 86_400_000);
 let seen: Record<string, Days> | null = null, later: ReturnType<typeof setTimeout> | undefined;
+onAccountChange(() => { clearTimeout(later); seen = null; });
 /** Looked at today. Written down a moment later, so scrolling never waits for it. */
 export function sawToday(keys: string[]) {
   const day = dayNumber(), news = keys.filter((k) => seen && seen[k]?.[0] !== day); if (!news.length || !seen) return;

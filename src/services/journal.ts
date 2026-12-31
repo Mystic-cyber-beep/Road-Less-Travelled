@@ -1,6 +1,10 @@
 import { Purpose, PurposePrefs, applyPurposePrefs } from '../core/purpose';
-import { getDb, getDbBeside, kvSet } from '../data/db';
+import { getDb, getDbBeside, kvGet, kvSet } from '../data/db';
 import { bumpData, store } from '../state/store';
+
+/** One trip, if it belongs to whoever uses the app now: a link can name somebody else's on this phone. */
+export const myJourney = async (id: string) =>
+  (await getDbBeside()).getFirstAsync<any>("SELECT * FROM journeys WHERE id = ? AND user_id IN (?, 'local')", id, store.get().me.id);
 
 /**
  * Journey purpose and journal notes. Saved on this phone; they go to the cloud backup once the
@@ -34,7 +38,9 @@ export async function settleWork(p: PurposePrefs): Promise<PurposePrefs> {
   // asked each time the app opens until they say, so it has its own short list: only Work trips are in it, and opening never reads them all
   const db = await getDb();
   await db.execAsync("CREATE INDEX IF NOT EXISTS journeys_work ON journeys(started_at) WHERE purpose = 'work'");
-  const one = await db.getFirstAsync("SELECT 1 FROM journeys WHERE purpose = 'work' AND started_at > 0 LIMIT 1");
+  // their own trips only, on a phone somebody else uses too (the + keeps it on that short list)
+  const me = (await kvGet<{ id?: string } | null>('me', null))?.id ?? 'local';
+  const one = await db.getFirstAsync("SELECT 1 FROM journeys WHERE purpose = 'work' AND started_at > 0 AND +user_id IN (?, 'local') LIMIT 1", me);
   if (!one) return p;
   const next = { ...p, work: true };
   await kvSet('purpose:prefs', next);

@@ -8,7 +8,11 @@ import { adoptWaiting } from '../data/waitingDeletes';
 import { BUILT_IN_SERVER } from '../config/server';
 import { AUTH_URL, INVITE_URL } from '../config/links';
 import { clearPendingInvite, getPendingInvite } from './invite';
-import { Me, setCloud, store, toast } from '../state/store';
+import { bumpData, DEFAULT_ME, Me, Member, setCloud, store, toast } from '../state/store';
+import { PurposePrefs, applyPurposePrefs } from '../core/purpose';
+import { changeHands, comeBack, hasKept } from '../data/accountThings';
+import { accountChanged } from '../state/accountChange';
+import { mapState, openingView } from '../state/mapState';
 
 /**
  * Cloud backup + private family sharing on Supabase (free tier). The server address and
@@ -80,6 +84,9 @@ async function keptSignIn(sb: SupabaseClient): Promise<{ id: string; email: stri
   } catch { return null; }
 }
 
+/** Signed in on this phone, whether or not that can be renewed right now. False once signed out, or once the server has refused it. */
+export const signInKept = async (): Promise<boolean> => { const sb = store.get().cloud.signedIn ? await cloud() : null; return !!sb && !!(await keptSignIn(sb)); };
+
 let appStateSub: { remove(): void } | null = null;
 
 export async function initCloud() {
@@ -112,9 +119,20 @@ export async function initCloud() {
 async function adoptUser(uid: string) {
   const me = store.get().me;
   if (me.id === uid) return;
-  const db = await getDb();
+  const db = await getDb(), other = me.id !== 'local'; // somebody else was signed in here before
+  let known = false; // nobody was, but this person's things were kept from before that
+  const read = async <T>(k: string) => { const r = await db.getFirstAsync<{ v: string }>('SELECT v FROM kv WHERE k = ?', k); try { return r && (JSON.parse(r.v) as T); } catch { return null; } };
+  const write = (k: string, v: unknown) => db.runAsync('INSERT OR REPLACE INTO kv (k, v) VALUES (?, ?)', k, JSON.stringify(v));
+  let next: Me = { ...me, id: uid };
   await inTransaction(async () => {
-    if (me.id !== 'local') {
+    if (other) {
+      await changeHands(db, me.id, uid);
+    } else if ((known = await hasKept(db, uid))) await comeBack(db, uid);
+    if (other || known) next = { ...DEFAULT_ME, ...(await read<Me>('me')), id: uid };
+    await write('me', next);
+    const ach = other ? null : await read<Record<string, number>>('achievements:local'); // the first account's, never the next one's too
+    if (ach && Object.keys(ach).length) await write(`achievements:${uid}`, { ...(await read<Record<string, number>>(`achievements:${uid}`)), ...ach });
+    if (other) {
       // what the one before saw of this account, as family, is only a copy: left lit, it would undo what was deleted here and not sent
       await setAside(db, me.id);
       const copies = await db.runAsync('DELETE FROM explored WHERE user_id = ?', uid);
@@ -128,11 +146,18 @@ async function adoptUser(uid: string) {
     await bringBack(db, uid);
     await setAside(db, uid); // whoever used the app here before: theirs, and not for this account to see
   });
-  const ach = await kvGet<Record<string, number>>('achievements:local', {});
-  if (Object.keys(ach).length) await kvSet(`achievements:${uid}`, { ...(await kvGet(`achievements:${uid}`, {})), ...ach });
-  const next: Me = { ...me, id: uid };
-  store.set({ me: next });
-  await kvSet('me', next);
+  if (!other && !known) { store.set({ me: next }); return; }
+  const kept: PurposePrefs = { workPrivate: true, ...(await kvGet<PurposePrefs>('purpose:prefs', {})) };
+  const purposePrefs = await (require('./journal') as typeof import('./journal')).settleWork(kept).catch(() => kept);
+  applyPurposePrefs(purposePrefs);
+  const members = (await db.getAllAsync<any>('SELECT * FROM members')).map((m): Member => ({ userId: m.user_id, name: m.name, color: m.color, emoji: m.emoji, sharing: !!m.sharing }));
+  Object.assign(mapState, { center: [10, 25], zoom: 1.2, bounds: null });
+  await openingView(uid);
+  store.set({ me: next, members, purposePrefs, viewMode: { kind: 'me' }, mapRange: { kind: 'all' }, destination: null, focus: null });
+  setCloud({ ...NO_FAMILY, backup: null, error: null, lastSync: await kvGet<number | null>('lastSync', null) });
+  await accountChanged();
+  bumpData();
+  if (other) toast('What was saved here under another account stays with that account.', 'people');
 }
 
 export async function signUp(email: string, password: string): Promise<{ needsConfirm: boolean }> {
@@ -173,6 +198,7 @@ export async function resetPassword(email: string, code: string, password: strin
 }
 
 async function afterSignIn(uid: string, email: string) {
+  const before = store.get().me.id, changed = before !== 'local' && before !== uid;
   setCloud({ signedIn: true, email });
   // If this account already has a profile (e.g. new phone), restore it.
   const sb = (await cloud())!;
@@ -189,6 +215,8 @@ async function afterSignIn(uid: string, email: string) {
   const { fullSync } = require('./sync');
   await fullSync({ restore: true });
   await joinPendingInvite();
+  // trips of theirs that were still to be worked through when somebody else signed in
+  if (changed) (require('./processing') as typeof import('./processing')).processPending().catch(() => {});
 }
 
 /**
@@ -209,7 +237,7 @@ export async function joinPendingInvite(): Promise<string | null> {
     toast(`You’ve joined ${name ?? 'the family'}`, 'people');
     return name;
   } catch (e: any) {
-    if (!e?.code) return null; // no answer: tried again when the app is next opened or signed in to
+    if (e?.code !== 'P0001') return null; // no answer, or a server in trouble: kept, and tried again another time
     // a wrong or replaced code: drop it so it doesn't fail on every sign-in; the Family screen
     // still lets them type a new one
     await clearPendingInvite();
@@ -249,11 +277,27 @@ export async function pushProfile() {
   if (!sb || !uid) return;
   const me = store.get().me;
   if (me.id !== uid) return; // just signed in, and the name here is still the one before's
-  const { error } = await sb.from('profiles').upsert({
-    id: uid, display_name: me.name || 'Explorer', color: me.color, emoji: me.emoji, share_history: me.shareHistory, updated_at: new Date().toISOString(),
-  });
+  if (!me.name) { // the app was closed while they were signing in on a phone somebody else used: their own name isn't written over
+    const { data: had, error: unknown } = await sb.from('profiles').select('*').eq('id', uid).maybeSingle();
+    if (unknown) throw unknown; // no answer isn't "no name"
+    if (had?.display_name && had.display_name !== 'Explorer' && store.get().me.id === uid) {
+      const mine: Me = { id: uid, name: had.display_name, color: had.color, emoji: had.emoji ?? me.emoji, shareHistory: had.share_history };
+      store.set({ me: mine });
+      await kvSet('me', mine);
+      return pushProfile();
+    }
+  }
+  const { data, error } = await sb.from('profiles').upsert({
+    id: uid, display_name: me.name || 'Explorer', color: me.color, emoji: me.emoji, share_history: me.shareHistory, updated_at: 'now',
+  }).select('updated_at').single();
   if (error) throw error;
+  await metServer(uid, data.updated_at);
 }
+
+const metKey = (uid: string) => `server:met:${uid}`;
+/** When this phone last reached the backup, by the backup's own clock ('now' is filled in there): each time is later than the one before. */
+export const metServer = (uid: string, at: string) => kvSet(metKey(uid), at);
+export const lastMet = (uid: string) => kvGet<string | null>(metKey(uid), null);
 
 // ───────────── family
 const NO_FAMILY = { familyId: null, familyName: null, inviteCode: null, isFamilyOwner: false };

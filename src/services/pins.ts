@@ -7,6 +7,7 @@ import {
 } from '../core/pins';
 import { getDb, getDbBeside, inTransaction, kvGet, kvSet, uuid } from '../data/db';
 import { store, toast } from '../state/store';
+import { onAccountChange } from '../state/accountChange';
 
 /**
  * My Pins storage (on this phone, private): boards, pins and the many-to-many link between them,
@@ -269,6 +270,8 @@ export async function initPins() { await loadPins(true); emit(); }
 
 /** Reload from storage (and bring over any Want to go places saved the old way since): on opening My Pins. */
 export async function refreshPins() { await loadPins(true); emit(); }
+
+onAccountChange(async () => { forgetPins(); picker = null; instead = null; await initPins(); });
 
 async function refresh() { const was = era, s = await readAll(); if (was === era) { cache = s; emit(); } return s; }
 

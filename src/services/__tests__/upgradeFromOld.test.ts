@@ -148,7 +148,7 @@ test('from the very first version, switched off at any step of the upgrade itsel
     expect(m.store.get()).toMatchObject({ ready: true, onboarded: true, me: { name: 'Test Person' } });
     expect((raw().prepare('PRAGMA user_version').get() as any).user_version).toBeGreaterThanOrEqual(9);
   }
-  expect(new Set(steps)).toEqual(new Set([1, 2, 3, 4, 5, 6, 7, 8, 9])); // it really was stopped between, and inside, every step
+  expect(new Set(steps)).toEqual(new Set([1, 2, 3, 4, 5, 6, 7, 8, 9, 10])); // it really was stopped between, and inside, every step
 });
 
 // signed in; never signed in; the setting unreadable; no setting at all

@@ -12,6 +12,7 @@ import { SKY_GONE, YouTop } from '../../components/PosterTops';
 import { countsInTotals, daysOut, daysWords } from '../../core/lifeMapped';
 import { countOnce } from '../../core/overlap';
 import { getDb } from '../../data/db';
+import { perAccount } from '../../components/perAccount';
 
 const open = (page: string) => router.push({ pathname: '/settings/[page]', params: { page } });
 const ROWS: [string, IconName, string][] = [
@@ -23,7 +24,8 @@ const ROWS: [string, IconName, string][] = [
 ];
 
 /** You, standing on your map, and five plain ways in. Everything else is on the page behind one of them (settings/[page].tsx). */
-export default function Profile() {
+export default perAccount(Profile);
+function Profile() {
   const t = useTheme(), clear = useTabClearance();
   const name = useApp((s) => s.me.name), out = useDaysOut(), [past, setPast] = useState(false); // scrolled past the sky
   return (

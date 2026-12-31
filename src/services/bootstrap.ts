@@ -6,7 +6,7 @@ import { bounded } from '../core/bounded';
 import { getDb, kvGet, kvSet, retryOpening } from '../data/db';
 import { AppState, bumpData, DEFAULT_ME, Me, Member, store } from '../state/store';
 import { NEW_PALETTE, setUnits } from '../theme';
-import { mapState } from '../state/mapState';
+import { openingView } from '../state/mapState';
 import { initCloud } from './cloud';
 import { processPending } from './processing';
 import { fullSync } from './sync';
@@ -96,13 +96,7 @@ async function hydrate() {
     (m): Member => ({ userId: m.user_id, name: m.name, color: m.color, emoji: m.emoji, sharing: !!m.sharing }),
   );
   setUnits(settings.units ?? 'auto');
-  const view = await kvGet<{ center: [number, number]; zoom: number } | null>('mapView', null);
-  if (view && view.zoom >= 5) Object.assign(mapState, view);
-  else {
-    // No saved view, or one zoomed out to a continent: start near this account's latest explored road (+: newest first, not every road sorted).
-    const last = await (await getDb()).getFirstAsync<{ lon1: number; lat1: number }>("SELECT lon1, lat1 FROM explored WHERE +user_id IN (?, 'local') ORDER BY last_at DESC LIMIT 1", me.id).catch(() => null);
-    if (last) Object.assign(mapState, { center: [last.lon1, last.lat1], zoom: 10.5 });
-  }
+  await openingView(me.id);
   if (store.get().ready) return; // an earlier, slower attempt got there first
   store.set({ me, onboarded, themePref, nightMap, palette, mapPref, settings, members, showUnexplored, wandererPreview, purposePrefs });
   await loadAutoTrack();

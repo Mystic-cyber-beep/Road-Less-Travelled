@@ -1,3 +1,4 @@
+import { onAccountChange } from '../state/accountChange';
 import * as Location from 'expo-location';
 import { AppState } from 'react-native';
 import { LonLat, decodePolyline, haversine, simplify } from '../core/geo';
@@ -27,6 +28,7 @@ export interface TripLight {
 
 /** What the map was showing when Finish was pressed, so the first showing needs nothing read again while the trip is being worked through. */
 let just: { id: string; line: LonLat[]; walk: boolean } | null = null;
+onAccountChange(() => { just = null; });
 
 /** Where the recording has a hole it stays a hole: no line is drawn across it. */
 function parts(line: LonLat[], walk: boolean): LonLat[][] {

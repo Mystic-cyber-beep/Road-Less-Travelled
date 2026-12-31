@@ -11,6 +11,7 @@
  */
 import { Platform } from 'react-native';
 import { kvGet, kvSet } from '../data/db';
+import { onAccountChange } from '../state/accountChange';
 
 /** For everything sent through `notify`, together: one a day at most, and none from 9 in the evening until 8 in the morning. */
 export const LIMITS = { every: 24 * 3600_000, from: 21, to: 8 };
@@ -23,6 +24,9 @@ export async function setNotices(on: boolean) {
   await kvSet(KEY, { ...(await kept()), off: !on });
   if (!on) for (const id of await shown()) await N().dismissNotificationAsync(id).catch(() => {});
 }
+
+/** What is still up is about the one before. */
+onAccountChange(async () => { for (const id of await shown()) await N().dismissNotificationAsync(id).catch(() => {}); });
 
 export function allowed(k: Kept, now: number): boolean {
   const h = new Date(now).getHours();
