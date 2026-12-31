@@ -36,16 +36,18 @@ export const PAGE_TOP = 12;
 /**
  * The one sky at the top of every page. `words` is how far down things stand on it (from the top of the screen): that far it is sky, and
  * under it, it goes into the page's own ground. Where the page's own ink could be read on the sky it takes `fade` to do that; where it
- * couldn't (a dark sky over light paper), what follows the words is on plain ground. It has to be the first thing in what it is behind.
+ * couldn't (a dark sky over light paper) it is one plain sky to the end of the words, then a clean edge. It has to be the first thing in what it is behind.
  */
-export function PageSky({ words, fade = 120, ground }: { words: number; fade?: number; /** the page's ground, when it isn't paper */ ground?: string }) {
+const SKY_PAD = 12; // plain sky under the last of the words
+export function PageSky({ words, fade = 120, ground, over }: { words: number; fade?: number; /** it is over a map: it fades to nothing */ over?: boolean; /** the page's ground, when it isn't paper */ ground?: string }) {
   const { sky } = useSky(), t = useTheme(), top = useSafeAreaInsets().top, key = useId().replace(/\W/g, ''), to = ground ?? t.bg;
-  const soft = !!ground || contrast(t.text, sky[1]) >= 4.5, h = Math.round(soft ? words + fade : words + 28);
+  const soft = !!ground || contrast(t.text, sky[1]) >= 4.5, h = Math.round(soft ? words + fade : words + SKY_PAD);
+  if (!soft) return <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: 0, height: h, backgroundColor: sky[0] }} />;
   return (
     <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: 0, height: h }} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
       <Svg width="100%" height={h}>
         <Defs><LinearGradient id={`p${key}`} x1="0" y1="0" x2="0" y2="1">
-          <Stop offset="0" stopColor={sky[0]} /><Stop offset={Math.min(0.9, top / h)} stopColor={sky[0]} /><Stop offset={Math.min(0.95, words / h)} stopColor={sky[1]} /><Stop offset="1" stopColor={to} />
+          <Stop offset="0" stopColor={sky[0]} /><Stop offset={Math.min(0.9, top / h)} stopColor={sky[0]} /><Stop offset={Math.min(0.95, words / h)} stopColor={sky[1]} /><Stop offset="1" stopColor={over ? sky[1] : to} stopOpacity={over ? 0 : 1} />
         </LinearGradient></Defs>
         <Rect x="0" y="0" width="100%" height={h} fill={`url(#p${key})`} />
       </Svg>

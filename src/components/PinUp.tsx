@@ -18,7 +18,7 @@ import { CREDIT, useSky, useTheme } from '../theme';
 import { useStatusBar } from './brand';
 import { PinPicture } from './PinPicture';
 import { INK, PAPER_WHITE } from './PostcardArt';
-import { BigTitle, Button, IconName, T } from './ui';
+import { BigTitle, Button, IconName, SquareButton, T } from './ui';
 
 /**
  * How a pin board looks, and nothing else: what it is made of, a photo pinned to it, its labels and its paper. What is on it and
@@ -131,12 +131,12 @@ export interface RoundAct { icon: IconName; label: string; onPress: () => void }
 /** The name of a board, and the one yellow button. With large words it goes under the name; with a way back, that has a line of its own with the rest, so a long name has the width. */
 export function BoardTop({ title, line, back, more, onAdd }: { title: string; line?: string | null; back?: boolean; more?: RoundAct; onAdd?: () => void }) {
   const ink = useBoardInk().top, { width, fontScale } = useWindowDimensions(), stack = !back && fontScale > 1.3, [taken, setTaken] = useState(138);
-  const round = (a: RoundAct) => <Pressable key={a.label} onPress={a.onPress} accessibilityRole="button" accessibilityLabel={a.label} style={({ pressed }) => [{ width: 48, height: 48, borderRadius: 24, backgroundColor: PAPER_WHITE, alignItems: 'center', justifyContent: 'center' }, pressed && { opacity: 0.8 }]}><Ionicons name={a.icon} size={23} color={INK} /></Pressable>;
+  const round = (a: RoundAct) => <SquareButton key={a.label} icon={a.icon} label={a.label} onPress={a.onPress} />;
   const add = onAdd ? <View onLayout={(e) => setTaken(Math.ceil(e.nativeEvent.layout.width))}><Button title="Add a pin" icon="add" kind="cta" onPress={onAdd} style={{ paddingHorizontal: 14 }} /></View> : null;
   const words = (w: number) => <View style={back || stack ? undefined : { flex: 1 }}><BigTitle width={w} max={42} lines={back ? 2 : 1} color={ink}>{title}</BigTitle>{line ? <T cap={1.6} color={ink} style={{ fontSize: 16, lineHeight: 21, fontWeight: '700' }}>{line}</T> : null}</View>;
   if (stack) return <View style={{ alignItems: 'flex-start', gap: 4, paddingBottom: 12 }}>{words(width - SIDES * 2)}{add}</View>;
   if (!back) return <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>{words(width - SIDES * 2 - (add ? taken + 10 : 0))}{add}</View>;
-  return <View style={{ gap: 10 }}><View style={{ flexDirection: 'row', gap: 10 }}>{round({ icon: 'arrow-back', label: 'Back', onPress: () => (router.canGoBack() ? router.back() : router.dismissTo('/boards')) })}<View style={{ flex: 1 }} />{more ? round(more) : null}{add}</View>{words(width - SIDES * 2)}</View>;
+  return <View style={{ gap: 10 }}><View style={{ flexDirection: 'row', gap: 10 }}>{round({ icon: 'chevron-back', label: 'Back', onPress: () => (router.canGoBack() ? router.back() : router.dismissTo('/boards')) })}<View style={{ flex: 1 }} />{more ? round(more) : null}{add}</View>{words(width - SIDES * 2)}</View>;
 }
 /** The board itself, the whole of the screen. It stays where it is and what is pinned to it moves. */
 export function BoardPage({ children, over, scroll, onScroll, foot }: { children: ReactNode; /** sheets, and anything that doesn't move */ over?: ReactNode; scroll?: ReturnType<typeof import('../services/wallScroll').useWallScroll>; onScroll?: React.ComponentProps<typeof ScrollView>['onScroll']; /** the room to leave under the last thing */ foot: number }) {

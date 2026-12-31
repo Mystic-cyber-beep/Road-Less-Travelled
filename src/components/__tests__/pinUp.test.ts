@@ -3,7 +3,7 @@ jest.mock('react-native', () => ({ ...jest.requireActual('../../../test/shims/re
   useWindowDimensions: () => ({ width: 411, height: 914, fontScale: 1 }), useColorScheme: () => 'light', Animated: { Value: class { interpolate() { return 0; } }, View: 'View' }, Easing: { out: () => 0, inOut: () => 0, ease: 0, bezier: () => 0 }, AccessibilityInfo: { addEventListener: () => ({ remove() {} }), isReduceMotionEnabled: async () => false }, Dimensions: { get: () => ({ width: 411, height: 914 }) } }));
 jest.mock('expo-image', () => ({ Image: 'Photo' })); jest.mock('expo-router', () => ({ router: {} })); jest.mock('expo-linear-gradient', () => ({ LinearGradient: 'View' })); jest.mock('@expo/vector-icons', () => ({ Ionicons: 'Icon' }));
 jest.mock('react-native-svg', () => new Proxy({ __esModule: true, default: 'Svg' }, { get: (o: any, k: string) => o[k] ?? k })); jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) }));
-jest.mock('../PinPicture', () => ({ PinPicture: 'PinPicture' })); jest.mock('../PostcardArt', () => ({ INK: '#000', PAPER_WHITE: '#fff', SUN: '#fc0' })); jest.mock('../brand', () => ({ useStatusBar() {} })); jest.mock('../ui', () => ({ T: 'T', Button: 'Button', BigTitle: 'BigTitle' }));
+jest.mock('../PinPicture', () => ({ PinPicture: 'PinPicture' })); jest.mock('../PostcardArt', () => ({ INK: '#000', PAPER_WHITE: '#fff', SUN: '#fc0' })); jest.mock('../brand', () => ({ useStatusBar() {} })); jest.mock('../ui', () => ({ T: 'T', Button: 'Button', SquareButton: 'SquareButton', BigTitle: 'BigTitle' }));
 jest.mock('../../theme', () => ({ useTheme: () => ({ dark: false }), useSky: () => ({ id: 'gulf', sky: ['#5FBDBE', '#A9D9CE', '#FFEFC9'], skyText: '#0B2F34', sea: '#0B7F8C' }), CREDIT: { photo: {}, map: {} } }));
 const mockShapes: Record<string, number> = {};
 jest.mock('../../services/pinShapes', () => ({ usePinShapes: () => true, pinShape: (p: any) => mockShapes[p.id] ?? 1.3, learnPinShape: () => false })); jest.mock('../../services/pinCovers', () => ({ usePinCovers: () => ({}) })); jest.mock('../../services/beenDays', () => ({ useBeenDays: () => ({}) }));
@@ -81,4 +81,16 @@ test('a photo stays in its column when shapes are learned and more go up', () =>
     expect(last.flat()).toHaveLength(48);
     refs.length = 0; expect(draw(16)).not.toEqual(first); // dealt afresh, those shapes do land differently: the memory is what holds them
   } finally { for (const k of Object.keys(mockShapes)) delete mockShapes[k]; }
+});
+
+const page = (f: string) => require('fs').readFileSync(require('path').join(__dirname, f), 'utf8') as string;
+test('an opened pin keeps its two buttons under the part that scrolls', () => {
+  const s = page('../PinSheet.tsx'), end = s.lastIndexOf('</ScrollView>');
+  expect(end).toBeGreaterThan(0);
+  for (const b of ['title="Take me there"', 'Change boards`']) { expect(s.split(b)).toHaveLength(2); expect(s.indexOf(b)).toBeGreaterThan(end); }
+});
+
+test('the point of the plain pin is the bottom of its box, where a map holds it', () => {
+  const s = page('../discover/parts.tsx'), [, top, high] = s.match(/viewBox="0 (-?[\d.]+) 24 (\d+)"><Path d="M12 1.6C/)!, [, from, down] = s.match(/4\.8 4\.6 ([\d.]+)c0 5\.3 7\.4 ([\d.]+) 7\.4 \2/)!, [, edge] = s.match(/strokeWidth=\{([\d.]+)\} strokeLinejoin="round" \/><Circle cx=\{12\}/)!;
+  expect(Number(from) + Number(down) + Number(edge) / 2 - Number(top)).toBeCloseTo(Number(high), 5);
 });

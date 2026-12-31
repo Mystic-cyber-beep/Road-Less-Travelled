@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # The live-sharing walkthrough: the same steps on an Android emulator or an iPhone simulator, against
-# the throwaway server. A commit message with [android only] [finish] runs only the replay and the Finish and Save check. [new look] is the run for a version of the six everyday pages.
+# the throwaway server. A commit message with [android only] [finish] runs only the replay and the Finish and Save check.
+# [new look] is the run for a version of the six everyday pages, and has to pass before that version goes on a real phone.
 # run.sh android <app.apk> <out>    |    run.sh ios <App.app> <out> <simulator id>
 set -u
 OS="$1"; APP="$(cd "$(dirname "$2")" && pwd)/$(basename "$2")"; OUT="$(mkdir -p "$3" && cd "$3" && pwd)"; SIM="${4:-}"

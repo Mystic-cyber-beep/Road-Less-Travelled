@@ -41,7 +41,7 @@ import { REPORT_REASONS } from '../../core/gems';
 import { familyDiscoveries } from '../../services/sync';
 import { mapState } from '../../state/mapState';
 import { store, useApp } from '../../state/store';
-import { cardShadow, fmtDate, fmtKm, useTheme } from '../../theme';
+import { cardShadow, fmtDate, fmtKm, radius, useTheme } from '../../theme';
 import { useTabClearance } from '../../components/tabBar';
 import { perAccount } from '../../components/perAccount';
 
@@ -151,7 +151,7 @@ function Discoveries() {
               right={<SquareButton icon="close" testID={tab === 'nearby' ? 'discover-front' : undefined} label="Back to Discover" onPress={home} />} />
             {tab === 'community' ? <CommunityHeader f={feedF} setF={setFeedF} /> : null}
             {tab === 'wish' ? (
-              <View style={{ marginHorizontal: 20 }}><BigRow icon="bookmark-outline" title="See them in My Pins" sub="On your Want to go board, with your other boards" onPress={() => router.dismissTo('/boards')} /></View>
+              <View style={{ marginHorizontal: 20 }}><BigRow icon="pin-outline" title="See them in My Pins" sub="On your Want to go board, with your other boards" onPress={() => router.dismissTo('/boards')} /></View>
             ) : null}
             {tab === 'nearby' ? (
               <View style={{ gap: 10 }}>
@@ -275,11 +275,11 @@ function DiscoveryCard({ d }: { d: Discovery }) {
     <View style={{ flexDirection: 'row', alignItems: 'center', marginHorizontal: 16 }}>
       <Pressable onPress={() => router.push({ pathname: '/discovery/[id]', params: { id: d.id, ...(d.mine ? {} : { family: '1' }) } })} accessibilityRole="button" accessibilityLabel={[d.title, c.label, d.ownerName, when, d.note].filter(Boolean).join(', ')}
         style={({ pressed }) => [{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 14 }, pressed && { opacity: 0.7 }]}>
-        <View style={{ width: 112, height: 112, borderRadius: 18, overflow: 'hidden' }}>
+        <View style={{ width: 112, height: 112, borderRadius: radius.photo, overflow: 'hidden' }}>
           {photo ? <Image source={{ uri: photo }} style={{ width: 112, height: 112 }} contentFit="cover" /> : (
             <>
               <SceneArt motif={art.motif} palette={art.palette} width={112} height={112} />
-              {d.mine ? <View style={{ position: 'absolute', left: 0, top: 0 }}><SavedPlacePhoto discoveryId={d.id} lonlat={[d.lon, d.lat]} width={112} height={112} /></View> : null}
+              {d.mine ? <View style={{ position: 'absolute', left: 0, top: 0, backgroundColor: t.bg }}><SavedPlacePhoto discoveryId={d.id} lonlat={[d.lon, d.lat]} width={112} height={112} /></View> : null}
             </>
           )}
         </View>

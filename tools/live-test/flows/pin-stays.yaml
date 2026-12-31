@@ -10,9 +10,9 @@ appId: app.roadlesstravelled
 # closed completely, and opened again
 - runFlow: fresh.yaml
 - runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled:///boards' } }
-- scrollUntilVisible: { element: '${NAME}. Opens it', direction: DOWN, centerElement: true, timeout: 90000 }
+- scrollUntilVisible: { element: '${NAME}(, .*)?', direction: DOWN, centerElement: true, timeout: 90000 }
 - takeScreenshot: ${SHOT}-2-my-pins
-- tapOn: { text: '${NAME}. Opens it', retryTapIfNoChange: false }
+- tapOn: { text: '${NAME}(, .*)?', retryTapIfNoChange: false }
 - extendedWaitUntil: { visible: 'On 1 .*Change boards', timeout: 30000 }
 - assertVisible: 'Photo: .*'
 - takeScreenshot: ${SHOT}-3-opened

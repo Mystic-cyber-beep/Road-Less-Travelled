@@ -101,7 +101,7 @@ export default function AddLink() {
       const place = choice.kind === 'link' ? linkPlace(choice.name, choice.at) : choice.kind === 'known' ? choice.k.place : savedAs(choice.r);
       const ids = await target();
       await saveImported(place, ids, shared, note, pendingId ?? undefined);
-      toast(`Saved ${place.name} to your board`, 'bookmark');
+      toast(`Saved ${place.name} to your board`, 'pin');
       if (ids[0]) router.replace(`/pins/${ids[0]}`); else router.dismissTo('/boards');
     } catch { toast('That didn’t save. Try again.'); } finally { setBusy(false); }
   };
@@ -111,7 +111,7 @@ export default function AddLink() {
     try {
       const ids = await target();
       await savePending(shared, note, ids[0]);
-      toast('Kept in My Pins under “Find location”', 'bookmark');
+      toast('Kept in My Pins under “Find location”', 'pin');
       router.dismissTo('/boards');
     } catch { toast('That didn’t save. Try again.'); } finally { setBusy(false); }
   };
@@ -218,7 +218,7 @@ export default function AddLink() {
       </View>
 
       <TextInput value={note} onChangeText={setNote} placeholder="Your note (optional)" placeholderTextColor={t.muted} multiline maxLength={500} accessibilityLabel="Your note" style={[input, { minHeight: 60, textAlignVertical: 'top' }]} {...focus} />
-      <Button title={choice ? `Save ${choice.kind === 'link' ? choice.name : choice.kind === 'known' ? choice.k.place.name : choice.r.name}` : 'Choose the place first'} icon="bookmark" kind="cta" disabled={!choice || busy || (!boardId && !newBoard.trim())} onPress={save} />
+      <Button title={choice ? `Save ${choice.kind === 'link' ? choice.name : choice.kind === 'known' ? choice.k.place.name : choice.r.name}` : 'Choose the place first'} icon="pin" kind="cta" disabled={!choice || busy || (!boardId && !newBoard.trim())} onPress={save} />
       {!choice ? <Button title="Keep it to find the location later" icon="time-outline" kind="secondary" disabled={busy} onPress={later} /> : null}
       <T variant="small" color={t.muted}>Private to you. We keep the link so you can open it again; we don’t copy the post’s photos or words, and nothing is shared.</T>
     </KeyboardScroll>

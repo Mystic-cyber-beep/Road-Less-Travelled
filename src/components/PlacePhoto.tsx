@@ -11,6 +11,7 @@ import { SceneArt } from './art';
 import { placeArt } from './artMap';
 import { LittleScene } from './LittleScene';
 import { T } from './ui';
+import { CREDIT, radius } from '../theme';
 import { useLook } from '../services/mapLook';
 import { useApp } from '../state/store';
 
@@ -18,7 +19,7 @@ import { useApp } from '../state/store';
  * A place's real, licensed photo with its credit; otherwise (no verified photo, offline, still
  * loading, or it failed to load) an illustration that's clearly labelled as one.
  */
-export function PlacePhoto({ place, width, height, onPress, onLongPress, onlyPhoto, radius = 0, avoid, noCount, compact, sub, generic, fallback }: { /** shown instead of the illustration when there is no photo to show (see PlacePicture) */ fallback?: (failed: boolean) => ReactNode; noCount?: boolean; place: Place; width: number; height: number; onPress?: () => void; onLongPress?: () => void; onlyPhoto?: boolean; radius?: number; avoid?: string | null;
+export function PlacePhoto({ place, width, height, onPress, onLongPress, onlyPhoto, radius: r = 0, avoid, noCount, compact, sub, generic, fallback, within }: { /** `height` is all the room there is, credit and all: the photo is shorter instead */ within?: boolean; /** shown instead of the illustration when there is no photo to show (see PlacePicture) */ fallback?: (failed: boolean) => ReactNode; noCount?: boolean; place: Place; width: number; height: number; onPress?: () => void; onLongPress?: () => void; onlyPhoto?: boolean; radius?: number; avoid?: string | null;
   /** no photo: a small branded name card instead of a big illustration (boards, lists) */
   compact?: boolean; sub?: string; generic?: boolean }) {
   const gallery = usePlaceGallery(place);
@@ -33,14 +34,16 @@ export function PlacePhoto({ place, width, height, onPress, onLongPress, onlyPho
   const gallery0 = show ? () => router.push({ pathname: '/place-photos', params: { p: placeParam(place), start: photo.key } }) : undefined;
   const open = gallery0 ?? onPress;
   if (!show && compact) {
-    return <CompactPlaceCard place={place} width={width} height={height} radius={radius} sub={sub} generic={generic} onPress={onPress} onLongPress={onLongPress} />;
+    return <CompactPlaceCard place={place} width={width} height={height} radius={r} sub={sub} generic={generic} onPress={onPress} onLongPress={onLongPress} />;
   }
+  const small = width < 200, h = show && within ? height - CREDIT.photo.lineHeight - 4 : height;
   return (
-    <View style={{ width, height, overflow: 'hidden', borderRadius: radius }}>
+    <View style={{ width }}>
+    <View style={{ width, height: h, overflow: 'hidden', borderRadius: r }}>
       <Pressable onPress={open} onLongPress={onLongPress} delayLongPress={350} disabled={!open && !onLongPress} accessibilityRole={open ? 'button' : undefined}
         accessibilityLabel={show ? `Photo of ${place.name ?? 'this place'}${gallery.length > 1 ? `, 1 of ${gallery.length}. Opens all photos` : ''}` : `Illustration of a ${place.kind}`}>
         {show ? (
-          <Image source={photo.asset ?? { uri: photo.uri }} style={{ width, height }} contentFit="cover" cachePolicy="disk" transition={200}
+          <Image source={photo.asset ?? { uri: photo.uri }} style={{ width, height: h }} contentFit="cover" cachePolicy="disk" transition={200}
             onLoad={() => notePhoto(photo.asset ? 'bundled' : 'online', true)}
             onError={() => { notePhoto(photo.asset ? 'bundled' : 'online', false); setFailed(photo.key); }} />
         ) : (
@@ -49,24 +52,24 @@ export function PlacePhoto({ place, width, height, onPress, onLongPress, onlyPho
       </Pressable>
       {show && !noCount && gallery.length > 1 ? (
         <Pressable onPress={gallery0} hitSlop={10} accessibilityRole="button" accessibilityLabel={`See all ${gallery.length} photos`}
-          style={{ position: 'absolute', right: 8, bottom: width < 200 ? 40 : 30, backgroundColor: '#0000008C', borderRadius: 10, paddingHorizontal: 8, paddingVertical: 4, flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+          style={{ position: 'absolute', right: 8, bottom: 8, backgroundColor: '#0000008C', borderRadius: 10, paddingHorizontal: 8, paddingVertical: 4, flexDirection: 'row', alignItems: 'center', gap: 4 }}>
           <Ionicons name="images-outline" size={12} color="#fff" />
           <T cap={1.4} style={{ color: '#fff', fontSize: 11.5, fontWeight: '800' }}>{`1 / ${gallery.length}`}</T>
         </Pressable>
       ) : null}
-      {show ? (
-        <Pressable onPress={() => (photo.link ? Linking.openURL(photo.link) : open?.())} accessibilityRole="link"
-          accessibilityLabel={`${photo.credit}.${photo.link ? ' Opens the photo’s page and licence.' : ''}`}
-          style={{ position: 'absolute', right: 0, bottom: 0, left: 0, backgroundColor: '#0000008C', paddingHorizontal: 10, paddingVertical: 4 }}>
-          <T numberOfLines={width < 200 ? 2 : 1} cap={1.5} style={{ color: '#fff', fontSize: width < 200 ? 9 : 10.5, fontWeight: '600' }}>
-            {width < 200 ? photo.short : photo.credit}
-          </T>
-        </Pressable>
-      ) : (
+      {show ? null : (
         <View pointerEvents="none" style={{ position: 'absolute', right: 10, bottom: 8 }}>
           <T cap={1.5} style={{ color: '#ffffffcc', fontSize: 10, fontWeight: '700' }}>Illustration</T>
         </View>
       )}
+    </View>
+      {show ? (
+        // whose photo it is, under it and never on it. All of it, but on a small tile, where the rest is one press away
+        <Pressable onPress={() => (photo.link ? Linking.openURL(photo.link) : open?.())} accessibilityRole="link" hitSlop={{ top: 4, bottom: 8 }}
+          accessibilityLabel={`${photo.credit}.${photo.link ? ' Opens the photo’s page and licence.' : ''}`} style={{ paddingTop: small ? 4 : 5, paddingHorizontal: within ? 0 : small ? 8 : r ? 2 : 14 }}>
+          <T variant="small" numberOfLines={within ? 1 : undefined} cap={within ? 1 : small ? 1.3 : 1.6} style={CREDIT.photo}>{small ? photo.short : photo.credit}</T>
+        </Pressable>
+      ) : null}
     </View>
   );
 }
@@ -87,7 +90,7 @@ function CompactPlaceCard({ place, width, height, radius, sub, generic, onPress,
       </Pressable>
     );
   }
-  const k = generic || !PLACE_KINDS[place.kind] ? { label: 'Saved place', icon: 'bookmark', color: '#3E6B55' } : PLACE_KINDS[place.kind];
+  const k = generic || !PLACE_KINDS[place.kind] ? { label: 'Saved place', icon: 'pin', color: '#3E6B55' } : PLACE_KINDS[place.kind];
   return (
     <Pressable onPress={onPress} onLongPress={onLongPress} delayLongPress={350} disabled={!onPress && !onLongPress} accessibilityRole={onPress ? 'button' : undefined}
       accessibilityLabel={`${place.name ?? 'Saved place'}. No photo yet`}
@@ -112,5 +115,5 @@ export function SavedPlacePhoto({ discoveryId, refJson, lonlat, width, height = 
   const { width: w } = useWindowDimensions();
   const place = useSavedPlace(discoveryId, lonlat, refJson);
   if (!place) return null;
-  return <PlacePhoto place={place} width={width ?? w - 32} height={height} onlyPhoto radius={width ? 0 : 16} />;
+  return <PlacePhoto place={place} width={width ?? w - 32} height={height} onlyPhoto within={!!width} radius={radius.photo} />;
 }

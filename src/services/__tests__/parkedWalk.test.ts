@@ -373,7 +373,7 @@ describe('Finish after parking and walking off, as the map does it (services/aft
   async function finish(byHand = true) {
     require('react-native').AppState.currentState = 'active';
     await m.tracking.refreshLive(); const said = words(), line = m.store.get().live.track, walk = m.store.get().recording?.activity === 'walk', id = (await m.tracking.finishJourney())!;
-    parts().light.heardAt([6, 4, 2, 0].map((x) => ({ t: Date.now() - x * 1000, lon: 0, lat: 0, speed: 0, acc: 5 }))); // standing still, as the map had heard (hooks/useLiveTracking.ts)
+    const { heardAt } = parts().light; heardAt({ t: 1, lon: 0, lat: 0, speed: 0, acc: 5 }); for (let s = 70; s >= 0; s -= 2) heardAt({ t: Date.now() - s * 1000, lon: 0, lat: 0, speed: 0, acc: 5 }); // standing still, as the map had heard (hooks/useLiveTracking.ts)
     const { after, light } = parts(), asked = jest.spyOn(light, 'lightNow'), opens = after.afterFinish(id, byHand ? { line, walk } : undefined);
     return { id, line, walk, said, asked, opens };
   }

@@ -17,7 +17,7 @@ import { SceneArt } from './art';
 import { placeArt } from './artMap';
 import { PinPicture } from './PinPicture';
 import { PrintStack } from './PrintStack';
-import { Button, Row, T } from './ui';
+import { Button, Row, SquareButton, T } from './ui';
 import { CloseWithPage, useWords } from './CloseWithPage';
 
 export { openPinPicker } from '../services/pins';
@@ -36,28 +36,29 @@ export type { PinSource } from '../core/pins';
  */
 export function PinButton({ source, title, compact, size = 'sm', kind = 'secondary', style, onLight, onBefore, ink, savedInk }: {
   /** `compact` on paper: the icon's own colour */ ink?: string; /** and once it is saved, the same red as in the Feed */ savedInk?: string;
-  source: PinSource; /** instead of "Pin" */ title?: string; /** shown inside a sheet: closes it first (an iPhone shows one sheet at a time) */ onBefore?: () => void; compact?: boolean; size?: 'sm' | 'md'; kind?: 'primary' | 'secondary' | 'ghost' | 'cta'; style?: StyleProp<ViewStyle>; onLight?: boolean;
+  source: PinSource; /** instead of "Pin" */ title?: string; /** shown inside a sheet: closes it first (an iPhone shows one sheet at a time) */ onBefore?: () => void; compact?: boolean; size?: 'sm' | 'md' | 'lg'; kind?: 'primary' | 'secondary' | 'ghost' | 'cta'; style?: StyleProp<ViewStyle>; onLight?: boolean;
 }) {
   const t = useTheme();
   const s = usePins();
   const pinned = boardsWith(source, s).length > 0;
   const name = source.kind === 'route' ? source.title : sourcePlace(source).name;
+  const save = () => { if (onBefore) { onBefore(); setTimeout(() => openPinPicker(source), 350); } else openPinPicker(source); };
   if (compact) {
     return (
-      <Pressable onPress={() => openPinPicker(source)} accessibilityRole="button" accessibilityLabel={pinned ? `${name} is saved. Change boards` : `Save ${name} to a board`} hitSlop={8}
+      <Pressable onPress={save} accessibilityRole="button" accessibilityLabel={pinned ? `${name} is saved. Change boards` : `Save ${name} to a board`} hitSlop={8}
         style={({ pressed }) => [{ width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: pinned ? t.cta : onLight ? t.card : '#000000AA' }, pressed && { opacity: 0.8 }, style]}>
         <Ionicons name={pinned ? 'pin' : 'pin-outline'} size={20} color={(pinned ? savedInk : undefined) ?? ink ?? (pinned ? t.ctaText : onLight ? t.text : '#fff')} />
       </Pressable>
     );
   }
-  return <Button title={pinned ? 'Saved' : title ?? 'Save'} icon={pinned ? 'pin' : 'pin-outline'} size={size} kind={pinned ? 'cta' : kind} style={style} onPress={() => { if (onBefore) { onBefore(); setTimeout(() => openPinPicker(source), 350); } else openPinPicker(source); }} />;
+  return <Button title={pinned ? 'Saved' : title ?? 'Save'} icon={pinned ? 'pin' : 'pin-outline'} size={size} kind={pinned ? 'cta' : kind} style={style} onPress={save} />;
 }
 
 /**
  * A bottom sheet: dimmed backdrop, rounded card from the bottom, closes on back or outside tap, and when a link or
  * a notification opens another page under it (CloseWithPage). A box to type in inside one says useWords().
  */
-export function Sheet({ visible, onClose, title = '', subtitle, bare, everyPage, children }: { visible: boolean; /** it is in the root layout, over whichever page is showing */ everyPage?: boolean; onClose: () => void; title?: string; /** no title row: what is inside starts at the top (a big picture), with Close over it */ bare?: boolean; subtitle?: string; children: ReactNode }) {
+export function Sheet({ visible, onClose, title = '', subtitle, bare, everyPage, children }: { visible: boolean; /** it is in the root layout, over whichever page is showing */ everyPage?: boolean; onClose: () => void; title?: string; /** no title row: what is inside starts at the top (a big picture), under Close */ bare?: boolean; subtitle?: string; children: ReactNode }) {
   const t = useTheme();
   const insets = useSafeAreaInsets();
   // Android draws edge to edge, so the keyboard covers the sheet unless it's lifted by hand
@@ -74,7 +75,7 @@ export function Sheet({ visible, onClose, title = '', subtitle, bare, everyPage,
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
         <Pressable style={{ flex: 1, backgroundColor: '#0000007A' }} onPress={onClose} accessibilityLabel="Close" />
         <View style={{ backgroundColor: t.bg, borderTopLeftRadius: 24, borderTopRightRadius: 24, paddingTop: 10, paddingBottom: lift ? 10 : insets.bottom + 14, marginBottom: lift, maxHeight: lift ? (winH - lift) * 0.9 : '82%' }}>
-          <View style={{ alignSelf: 'center', width: 40, height: 4, borderRadius: 2, backgroundColor: t.border, marginBottom: 10 }} />
+          <View style={{ alignSelf: 'center', width: 40, height: 4, borderRadius: 2, backgroundColor: t.border, marginBottom: bare ? 54 : 10 }} />
           {bare ? null : <Row style={{ paddingHorizontal: 20, marginBottom: 6, alignItems: 'flex-start' }}>
             <View style={{ flex: 1 }}>
               <T variant="display">{title}</T>
@@ -86,9 +87,7 @@ export function Sheet({ visible, onClose, title = '', subtitle, bare, everyPage,
           </Row>}
           {children}
           {bare ? (
-            <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel="Close" style={{ position: 'absolute', right: 26, top: 34, width: 48, height: 48, borderRadius: 24, backgroundColor: PAPER.bg, alignItems: 'center', justifyContent: 'center' }}>
-              <Ionicons name="close" size={26} color={PAPER.ink} />
-            </Pressable>
+            <View style={{ position: 'absolute', right: 16, top: 10 }}><SquareButton icon="close" label="Close" onPress={onClose} /></View>
           ) : null}
         </View>
       </KeyboardAvoidingView>

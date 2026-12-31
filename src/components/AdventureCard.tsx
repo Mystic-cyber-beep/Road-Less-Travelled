@@ -78,7 +78,7 @@ export function AdventureCard({ a, saved }: { a: SharedAdventure; saved: boolean
               <T style={{ color: '#fff', fontSize: 11, fontWeight: '800', letterSpacing: 0.6 }}>{label}</T>
             </View>
             <T variant="small" color={t.primary} style={{ fontWeight: '700', flex: 1 }}>{THEME_LABEL[a.theme]} · {REGIONS[regionOf(a.start.lonlat)]}</T>
-            {saved ? <Ionicons name="bookmark" size={16} color={t.primary} /> : null}
+            {saved ? <Ionicons name="pin" size={16} color={t.primary} /> : null}
           </Row>
           <T style={{ fontFamily: 'Barlow_700Bold', fontSize: 20, lineHeight: 25 }}>{a.title}</T>
           <Row gap={14} style={{ flexWrap: 'wrap' }}>

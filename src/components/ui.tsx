@@ -152,13 +152,13 @@ export function IconButton({ icon, onPress, label, size = 48, color, bg, style, 
 }
 
 /** A square with a picture: "more", close or back at the top of a page. `tall`: beside a big button, as tall as it is. */
-export function SquareButton({ icon, label, onPress, on, loading, kind = 'secondary', tall, testID }: { testID?: string; tall?: boolean; icon: IconName; label: string; onPress?: () => void; on?: boolean; loading?: boolean; kind?: 'secondary' | 'paper' }) {
+export function SquareButton({ icon, label, onPress, on, loading, kind = 'secondary', tall, tint, testID }: { /** its picture's own colour */ tint?: string; testID?: string; tall?: boolean; icon: IconName; label: string; onPress?: () => void; on?: boolean; loading?: boolean; kind?: 'secondary' | 'paper' }) {
   const t = usePanelTheme();
   const bg = on ? t.text : kind === 'paper' ? PAPER.bg : t.cardAlt, fg = on ? t.bg : kind === 'paper' ? PAPER.ink : t.text;
   return (
     <Pressable testID={testID} onPress={onPress} disabled={loading} accessibilityRole="button" accessibilityLabel={label} accessibilityState={on === undefined ? undefined : { selected: on }}
       style={({ pressed }) => [{ width: tall ? 60 : 48, minHeight: tall ? 60 : 48, borderRadius: 18, backgroundColor: bg, alignItems: 'center', justifyContent: 'center' }, pressed && { opacity: 0.8 }]}>
-      {loading ? <ActivityIndicator color={fg} /> : <Ionicons name={icon} size={tall ? 25 : 23} color={fg} />}
+      {loading ? <ActivityIndicator color={fg} /> : <Ionicons name={icon} size={tall ? 25 : 23} color={tint ?? fg} />}
     </Pressable>
   );
 }

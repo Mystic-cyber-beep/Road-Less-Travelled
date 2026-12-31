@@ -8,8 +8,7 @@ import { usePlaceMap } from '../../services/placeMaps';
 import { CREDIT, radius, useTheme } from '../../theme';
 import { usePage } from '../PosterPage';
 import { T } from '../ui';
-import { PlacePin } from './PostcardMap';
-import { Words, keepSign, srcOf } from './parts';
+import { PlacePin, Words, keepSign, srcOf } from './parts';
 
 export const openSpot = (s: Spot) => { if (!s.place) return; openedFrom(s); router.push({ pathname: '/somewhere', params: { p: placeParam(s.place) } }); };
 
@@ -33,7 +32,7 @@ export function OnePlace({ s, width, small, tall, open, onFailed }: { s: Spot; w
 function SpotPicture({ s, open }: { s: Spot; open: boolean }) {
   const c = usePage(), [seen, setSeen] = useState(open);
   useEffect(() => { if (open) setSeen(true); }, [open]);
-  return <View style={{ flex: 1 }}>{seen ? <SpotMap s={s} /> : null}<View style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 34, alignItems: 'center', justifyContent: 'center' }}><PlacePin size={40} color={c.go} /></View></View>;
+  return <View style={{ flex: 1 }}>{seen ? <SpotMap s={s} /> : null}<View style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 40 /* its point is on the spot, the middle of the picture */, alignItems: 'center', justifyContent: 'center' }}><PlacePin size={40} color={c.go} /></View></View>;
 }
 function SpotMap({ s }: { s: Spot }) {
   const map = usePlaceMap(s.lonlat);

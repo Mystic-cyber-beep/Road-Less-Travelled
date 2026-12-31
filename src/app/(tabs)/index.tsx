@@ -765,8 +765,8 @@ function PlaceAbout({ p, style, onMap, onLeave }: { p: Place; style: StyleProp<V
   const notes = placeNotes(p);
   return (
     <>
-      <ScrollView style={style} contentContainerStyle={{ gap: 12 }} showsVerticalScrollIndicator>
-<PlacePhoto place={p} width={winWidth - 40} height={190} onlyPhoto radius={16} />
+      <ScrollView style={style} contentContainerStyle={{ gap: 12, paddingBottom: 6 }} showsVerticalScrollIndicator>
+          <PlacePhoto place={p} width={winWidth - 40} height={190} onlyPhoto radius={radius.photo} />
           {p.related?.length ? <T variant="small" numberOfLines={2}>{`Also here: ${p.related.map((r) => r.name).join(', ')}`}</T> : null}
           {p.info.description ? <T variant="small" numberOfLines={3}>{p.info.description}</T> : null}
           <ClosedNote place={p} noSave onLeave={onLeave} />
@@ -780,19 +780,22 @@ function PlaceAbout({ p, style, onMap, onLeave }: { p: Place; style: StyleProp<V
               ))}
             </Row>
           ) : null}
-          {p.source !== 'community' ? <LetsGoButton place={p} onBefore={onLeave} /> : null}
-          <Button title={SHOW.community ? 'Photos · add yours' : 'Photos'} icon="camera-outline" kind="ghost" size="sm" onPress={() => { onLeave?.(); router.push({ pathname: '/place-photos', params: { p: placeParam(p) } }); }} />
-        {onMap ? <Button title="Show it on the map" icon="map-outline" kind="ghost" size="sm" onPress={onMap} /> : null}
           <TierLine p={p} dated />
-          <ReportPlaceButton place={p} compact />
-          <T variant="small" style={{ fontSize: 11, lineHeight: 15 }}>
+          <View>
+            {p.source !== 'community' ? <LetsGoButton row place={p} onBefore={onLeave} /> : null}
+            <BigRow icon="camera-outline" title={SHOW.community ? 'Photos · add yours' : 'Photos'} onPress={() => { onLeave?.(); router.push({ pathname: '/place-photos', params: { p: placeParam(p) } }); }} />
+            {onMap ? <BigRow icon="map-outline" title="Show it on the map" onPress={onMap} /> : null}
+            <ReportPlaceButton place={p} row />
+          </View>
+          <T variant="small" style={{ fontSize: 12, lineHeight: 16 }}>
             Check access, closures and fees before you go.
           </T>
-          </ScrollView>
-          <Row>
-            <PinButton source={{ kind: 'place', place: p }} {...(isShut(p) ? { title: 'Save it for when it opens', kind: 'cta' as const } : { kind: 'secondary' as const })} size="md" style={{ flex: 1 }} onBefore={onLeave} />
-            {isShut(p) ? null : <Button title="Take me there" kind="cta" icon={fontScale > 1.3 ? undefined : 'navigate'} style={{ flex: fontScale > 1.3 ? 1.8 : 1.6, paddingHorizontal: 12 }} onPress={() => { onLeave?.(); directionsTo(p); }} />}
-          </Row>
+      </ScrollView>
+      {isShut(p) ? <PinButton source={{ kind: 'place', place: p }} title="Save it for when it opens" kind="cta" size="lg" onBefore={onLeave} />
+        : <Row gap={8}>
+            <Button title="Take me there" kind="cta" size="lg" icon={fontScale > 1.3 ? undefined : 'navigate'} style={{ flex: 1, paddingHorizontal: 12 }} onPress={() => { onLeave?.(); directionsTo(p); }} />
+            <PinButton compact onLight source={{ kind: 'place', place: p }} style={{ width: 60, height: 60, borderRadius: 18, backgroundColor: t.cardAlt }} ink={t.text} savedInk={t.accentText} onBefore={onLeave} />
+          </Row>}
     </>
   );
 }
@@ -1027,7 +1030,7 @@ function MoreSheet({ visible, onClose, featured, showDistance, km, week, wander,
       <ScrollView contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 10 }}>
         {featured ? (
           <View style={{ marginTop: 6, marginBottom: 6 }}>
-            <PlacePhoto place={featured} width={width - 40} height={170} onlyPhoto radius={18} />
+            <PlacePhoto place={featured} width={width - 40} height={170} onlyPhoto radius={radius.photo} />
             <BigRow title={placeLabel(featured)} sub={`${PLACE_KINDS[featured.kind].label}${showDistance ? `, ${fmtKm(featured.distance)} away` : ''}`} onPress={go(() => onPlace(featured))} />
           </View>
         ) : null}
@@ -1123,7 +1126,7 @@ function RecordingCard({ recording, distance, locked, lastFixAt, onPause, onResu
       {locked ? <T variant="small" center>Eyes on the road. The rest is here once you’ve parked.</T> : (
         // passengers and parked: boards and the planner open over the map; recording carries on
         <Row gap={8}>
-          <Button title="My Pins" icon="bookmarks-outline" kind="secondary" size="sm" style={{ flex: 1 }} onPress={() => router.dismissTo('/boards')} />
+          <Button title="My Pins" icon="pin-outline" kind="secondary" size="sm" style={{ flex: 1 }} onPress={() => router.dismissTo('/boards')} />
           <Button title="Plan" icon="map-outline" kind="secondary" size="sm" style={{ flex: 1 }} onPress={() => router.push('/plan')} />
           {SHOW.live ? <Button title="Share" icon="navigate-circle-outline" kind="secondary" size="sm" style={{ flex: 1 }} onPress={() => router.push(liveState().sessions.length ? '/live' : { pathname: '/live/new', params: { kind: 'share' } })} /> : null}
         </Row>
