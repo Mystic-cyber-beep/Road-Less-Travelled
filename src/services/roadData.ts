@@ -6,6 +6,7 @@ import { getDb, inTransaction } from '../data/db';
 import { store } from '../state/store';
 import { busy } from './busy';
 import { breather, yieldToUI } from './pauses';
+import { TRACING, heldWhile, pieces, trace } from './trace';
 import { getSquares, squaresDate, squaresOn } from './roadSquares';
 
 /**
@@ -93,10 +94,16 @@ async function overpass(query: string, timeoutMs = 50_000, totalMs = Infinity, m
         throw new RoadsBusy(`Overpass busy (${res.status})`);
       }
       if (!res.ok) throw new Error(`Overpass error ${res.status}`);
-      const text = typeof res.text === 'function' ? await res.text() : null, took = Date.now() - began;
+      const heads = Date.now(), up = heldWhile();
+      let text: string | null, held = 0;
+      try { text = typeof res.text === 'function' ? await res.text() : null; } finally { held = up(); }
+      const took = Date.now() - began;
       clearTimeout(timer);
+      // the answer comes down and is handed to the app in one go: `held` is the longest the app couldn't answer meanwhile
+      if (text != null) trace('roads-answer', { kb: Math.round(text.length / 1024), asked: heads - began, came: took - (heads - began), held });
       if (text != null) await hold?.(text.length);
-      const json = text != null ? await readAnswer(text, breather()) : await res.json();
+      const p = pieces(breather()), json = text != null ? await readAnswer(text, p.rest) : await res.json();
+      if (text != null) trace('roads-read', p.said(true));
       if (json?.remark && /runtime error|timed out|out of memory/i.test(json.remark)) throw new RoadsBusy(json.remark);
       note('ok', took);
       return json;
@@ -120,8 +127,9 @@ export { overpass as overpassRequest, yieldToUI };
 const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 /** The same roads as `parseOverpass`, with room for a press on the way. */
 export async function roadsOf(json: any): Promise<Way[]> {
-  const out: Way[] = [], all: any[] = json?.elements ?? [], rest = breather();
-  for (let i = 0; i < all.length; i += 100) { for (const w of parseOverpass({ elements: all.slice(i, i + 100) })) out.push(w); await rest(); }
+  const out: Way[] = [], all: any[] = json?.elements ?? [], p = pieces(breather());
+  for (let i = 0; i < all.length; i += 100) { for (const w of parseOverpass({ elements: all.slice(i, i + 100) })) out.push(w); await p.rest(); }
+  trace('roads-made', { roads: out.length, ...p.said() });
   return out;
 }
 /** The roads of one saved square, from its text. */
@@ -178,7 +186,8 @@ async function fromSquares(keys: string[]): Promise<string[]> {
 
 /** Keep these roads as whole squares. Only for an answer that holds every road of each of them. */
 export async function saveTiles(ways: Way[], tileKeys: string[]): Promise<void> {
-  const perTile = new Map<string, Way[]>(tileKeys.map((k) => [k, []])), rest = breather();
+  const perTile = new Map<string, Way[]>(tileKeys.map((k) => [k, []])), text = pieces(breather()), rest = text.rest, hand = pieces(rest), t0 = Date.now();
+  let kb = 0;
   const tiles = tileKeys.map((k) => ({ k, bb: tileBBox(k) }));
   for (let i = 0; i < ways.length; i++) {
     const w = ways[i], wb = bboxOf(w.c);
@@ -192,16 +201,18 @@ export async function saveTiles(ways: Way[], tileKeys: string[]): Promise<void> 
     const some = ready; ready = []; size = 0;
     if (some.length) {
       await yieldToUI(); // joining the last of it took a moment, and handing it over takes another
-      await inTransaction(async () => { for (const [k, data] of some) await busy('storing roads', () => db.runAsync('INSERT OR REPLACE INTO road_tiles (key, fetched_at, data) VALUES (?, ?, ?)', k, now, data)); });
+      await inTransaction(async () => { for (const [k, data] of some) await hand.run(() => busy('storing roads', () => db.runAsync('INSERT OR REPLACE INTO road_tiles (key, fetched_at, data) VALUES (?, ?, ?)', k, now, data))); });
     }
     for (const [k] of some) { known.add(k); remember(k, perTile.get(k)!); }
   };
   for (const [k, list] of perTile) {
-    const data = await writeList(list, rest, (join) => busy('storing roads', join));
-    ready.push([k, data]); size += data.length;
+    const data = await writeList(list, rest, (join) => text.run(() => busy('storing roads', join)));
+    ready.push([k, data]); size += data.length; kb += data.length / 1024;
     if (size > 500_000) await put();
   }
   await put();
+  // `text`: making it; `hand`: giving it to the database, which then writes on its own; `ms`: all of it, waiting for its turn included
+  if (TRACING) trace('roads-stored', { squares: tileKeys.length, kb: Math.round(kb), text: text.said().one, hand: hand.said().one, ms: Date.now() - t0 });
 }
 
 interface Job {

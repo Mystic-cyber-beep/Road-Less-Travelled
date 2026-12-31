@@ -3,7 +3,7 @@
 # same drive again and again: for six minutes by day and in the dark, long enough for everything the app does only now and then to come round
 # (widget pictures are drawn again after four); then with a slow road server, no reception, and one huge answer.
 # That one goes further: on opening, the map still shows where the last drive ended, and asks for the roads there before the watch begins.
-# Each time the positions stop coming before Finish is pressed. answers.js judges: 1 second to answer, 2 to be saved.
+# Each time the positions stop coming before Finish is pressed. answers.js judges: 1 second to answer (on opening the app and during the drive, each told apart), 2 to be saved.
 appId: app.roadlesstravelled
 ---
 - runFlow: fresh.yaml
