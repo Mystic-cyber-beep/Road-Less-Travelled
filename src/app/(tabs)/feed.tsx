@@ -33,7 +33,7 @@ import { FeedPlace, feedPlaces, nice, quickPin, shutWords, useBeen, useLikedPlac
 import { explorerPosts } from '../../services/peoplePosts';
 import { useMyRoads, useToday } from '../../services/leads';
 import { feedLook } from '../../config/feedLook';
-import { RoadFeed } from '../../components/look/RoadFeed';
+import { RoadFeed, Waiting } from '../../components/look/RoadFeed';
 import { OpenLead } from '../../components/look/parts';
 import { feedRoad } from '../../services/feedRoads';
 import { setFeedScope, useFeedScope } from '../../services/feedScope';
@@ -221,6 +221,8 @@ function Feed() {
   // kept up to date while it is open: a like or a save shows at once
   const opened = one ? subjects.get(one.key) ?? { ...one, liked: likedPlaces.has(one.key), pinned: boardsWith(one.pin, pins).length > 0 } : null;
   const popup = opened ? <OnePlace s={opened} all={wall} on={on} still={still} note={note} onClose={() => setOne(null)} /> : null;
+  const waits = s.posts.filter((x) => x.account === actor && x.status === 'pending').sort((a, b) => b.createdAt - a.createdAt)[0];
+  const top = waits ? <View>{big}<Waiting post={waits} /></View> : big;
   const quiet = nobody ? (
     <Sheet visible onClose={() => setNobody(null)} title={nobody.name}>
       <View style={{ paddingHorizontal: 20, gap: 14, paddingBottom: 8 }}>
@@ -232,7 +234,7 @@ function Feed() {
   if (feel !== 'print' && !exploring && view === 'feed' && !narrow && (!best || best.length)) {
     if (!best) return <View style={{ flex: 1, backgroundColor: t.bg }}>{big}</View>;
     const lead = one ? best.find((x) => x.key === one.key) : null;
-    return <><RoadFeed here={base?.at ?? null} all={best} map={myRoads} on={on} still={still} bar={big} onMove={() => { moved.current = true; }} />{lead ? <OpenLead key={lead.key} s={lead} all={best} on={on} still={still} note={note} onClose={() => setOne(null)} onOpen={setOne} /> : note}{quiet}{sheet}</>;
+    return <><RoadFeed here={base?.at ?? null} all={best} map={myRoads} on={on} still={still} bar={top} onMove={() => { moved.current = true; }} />{lead ? <OpenLead key={lead.key} s={lead} all={best} on={on} still={still} note={note} onClose={() => setOne(null)} onOpen={setOne} /> : note}{quiet}{sheet}</>;
   }
   if (exploring) return <>{quiet}<ExploreGrid all={wall} find={find} on={on} still={still} note={opened ? null : note} onClose={() => setExploring(false)} />{popup}</>;
   if (view !== 'mine' && order.length) {

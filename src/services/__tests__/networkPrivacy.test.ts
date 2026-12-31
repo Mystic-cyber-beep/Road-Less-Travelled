@@ -180,13 +180,14 @@ test('only these files can send anything: a new one has to be checked here first
     && /[^\w.]fetch\(|downloadAsync\(|uploadAsync\(|XMLHttpRequest|new WebSocket|createClient\(/.test(readFileSync(`src/${f}`, 'utf8'))).sort();
   // cloud: our own server, only with an account · liveServer: sharing tests, off · placePhotos: a place's public id, no
   // position · figures: the drawings that come with the app, from the developer's computer in development only (__DEV__)
+  // sync: fetches the person's own backed-up photo from our own server, by the server's signed link, to take its location out (mendPhotos)
   // driveCheck: the walkthrough's own computer, below
   // stamp: map squares some 30 km across or bigger, as the map itself asks for, and nothing else (src/__tests__/postcard.test.ts)
   // postcard (Let's go): a copy of a public place's credited photo, from its own web address, and nothing about who or where
   // a private place is asked for only as a region about 50 km wide
   // roadSquares: off, no host is chosen (config/roadSquares.ts); then only the names of map squares about 5 or 10 km across
   // routing: nobody unless a build names a server · geocode and roadData: everything above
-  expect(talks).toEqual(['services/cloud.ts', 'services/driveCheck.ts', 'services/figures.ts', 'services/geocode.ts', 'services/liveServer.ts', 'services/placePhotos.ts', 'services/postcard.ts', 'services/roadData.ts', 'services/roadSquares.ts', 'services/routing.ts', 'services/stamp.ts']);
+  expect(talks).toEqual(['services/cloud.ts', 'services/driveCheck.ts', 'services/figures.ts', 'services/geocode.ts', 'services/liveServer.ts', 'services/placePhotos.ts', 'services/postcard.ts', 'services/roadData.ts', 'services/roadSquares.ts', 'services/routing.ts', 'services/stamp.ts', 'services/sync.ts']);
 });
 
 test('what the drive in a walkthrough reports goes only to the computer it runs on, and never from a build people have', () => {

@@ -5,6 +5,7 @@ import type { Lead } from '../../services/leads';
 import { useTheme } from '../../theme';
 import { placeOf } from '../FeedCard';
 import { FeedPhoto } from '../FeedPhoto';
+import { PostcardMap } from '../PostcardPost';
 import { T } from '../ui';
 import { BigMap, TinyMap } from './parts';
 
@@ -54,7 +55,7 @@ function OnRoad({ children, end }: { children: string; end?: ReactNode }) {
 }
 
 /** One stop: the sign, a picture, then the words, always in this order and always in the same place. */
-export function RoadStop({ sign, end, picture, wide, children, w, last, road = true, onLayout }: { sign?: string | null; /** on the same line as the sign, at the right */ end?: ReactNode; picture?: ReactNode; /** now and then a picture runs the whole width of the screen */ wide?: boolean; children: ReactNode; w: number; /** the road ends here */ last?: boolean; /** the road is only in the Feed: elsewhere the same layout stands on its own */ road?: boolean; onLayout?: (e: LayoutChangeEvent) => void }) {
+export function RoadStop({ sign, end, picture, wide, children, w, last, road = true, onLayout }: { sign?: string | null; /** on the same line as the sign, at the right */ end?: ReactNode; picture?: ReactNode; /** now and then a picture runs the whole width of the screen */ wide?: boolean; children: ReactNode; w: number; /** the road ends here */ last?: boolean; /** false on a page without the road: the same layout stands on its own */ road?: boolean; onLayout?: (e: LayoutChangeEvent) => void }) {
   return (
     <View onLayout={onLayout} style={{ width: w, paddingTop: 10 }}>
       {road ? <Centre last={last} /> : null}
@@ -68,7 +69,7 @@ export function RoadStop({ sign, end, picture, wide, children, w, last, road = t
 /** Which picture of a post is showing. The map is always the one after the last photo. */
 export function usePictures(s: Lead) {
   const photos = s.photos.slice(0, 4), [at, setAt] = useState(0), [used, setUsed] = useState(false), jump = useRef<(i: number) => void>(() => {});
-  return { photos, at, setAt, used, setUsed, jump, map: at === photos.length, has: !!placeOf(s) };
+  return { photos, at, setAt, used, setUsed, jump, map: at === photos.length, has: !!placeOf(s) || !!s.post?.card };
 }
 type Showing = ReturnType<typeof usePictures>;
 /** A post's photos, one at a time: swipe for the next, and the map after the last. */
@@ -85,7 +86,7 @@ export function Pictures({ s, v, w, h, still, onOpen }: { s: Lead; v: Showing; w
               {i === 0 || (used && Math.abs(i - at) < 2) ? <FeedPhoto photo={g} place={i ? placeOf(s) : undefined} name={s.name} width={w} height={h} still={still} /> : null}
             </Pressable>
           ))}
-          {v.has ? <View style={{ width: w, height: h }}>{used && at >= photos.length - 1 ? <BigMap s={s} w={w} h={h} /> : null}</View> : null}
+          {v.has ? <View style={{ width: w, height: h }}>{used && at >= photos.length - 1 ? (s.post?.card ? <PostcardMap card={s.post.card} width={w} height={h} /> : <BigMap s={s} w={w} h={h} />) : null}</View> : null}
         </ScrollView>
       </View>
     </View>
@@ -101,7 +102,7 @@ export function OtherSide({ s, v, size = 80 }: { s: Lead; v: Showing; size?: num
   const t = useTheme(); if (!v.has) return null;
   return (
     <Pressable onPress={() => v.jump.current(v.map ? 0 : v.photos.length)} accessibilityRole="button" accessibilityLabel={v.map ? `Back to the photo of ${s.name}` : s.road ? `Show the road to ${s.name} on a map` : `Show ${s.name} on a map`} style={({ pressed }) => [{ alignSelf: 'flex-start', borderRadius: 14, borderWidth: 2, borderColor: t.border, overflow: 'hidden', transform: [{ scale: pressed ? 0.95 : 1 }] }]}>
-      {v.map ? <FeedPhoto photo={v.photos[0]} name={s.name} width={size} height={size} /> : <TinyMap s={s} size={size} />}
+      {v.map ? <FeedPhoto photo={v.photos[0]} name={s.name} width={size} height={size} /> : s.post?.card ? <PostcardMap card={s.post.card} width={size} height={size} /> : <TinyMap s={s} size={size} />}
     </Pressable>
   );
 }

@@ -5,6 +5,7 @@ import { Place } from '../core/places';
 import { effectivePurpose } from '../core/purpose';
 import { getDb, kvGet, kvSet, uuid } from '../data/db';
 import { bumpData, store, useApp } from '../state/store';
+import { mustBeFine } from './photoSafety';
 
 /**
  * Hidden Gems in TEST MODE: the whole flow (suggest, check, review, publish, report, withdraw)
@@ -45,6 +46,7 @@ export async function myPrivateSpots(): Promise<LonLat[]> {
 }
 
 export async function submitGem(discoveryId: string, d: GemDraft, photos: string[]): Promise<Gem> {
+  for (const p of photos) await mustBeFine(p);
   const g: Gem = { id: uuid(), discoveryId, title: d.title.trim(), description: d.description.trim(), category: d.category, lonlat: d.lonlat,
     photos: photos.slice(0, 3), status: 'pending', submittedAt: Date.now(), reports: [] };
   await save([...(await all()), g]);

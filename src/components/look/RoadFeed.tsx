@@ -1,8 +1,10 @@
+import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import React, { ReactElement, useMemo, useRef, useState } from 'react';
 import { Animated, View, useWindowDimensions } from 'react-native';
 import { outwards, paced, signFor } from '../../core/bigFeed';
 import { fewWords } from '../../core/freshFeed';
+import type { StoredPost } from '../../core/communityPosts';
 import { LonLat, haversine } from '../../core/geo';
 import { SCENIC_DRIVES, ScenicDrive } from '../../data/scenicDrives';
 import { driveLine } from '../../services/feedRoads';
@@ -10,6 +12,7 @@ import { Lead, dayNumber, sawToday } from '../../services/leads';
 import { useTheme } from '../../theme';
 import { Actions, CardDo, usePage } from '../FeedCard';
 import { Postcard } from '../Postcard';
+import { postcardWords } from '../PostcardPost';
 import { StatusShield } from '../brand';
 import { useTabClearance } from '../tabBar';
 import { Button, T } from '../ui';
@@ -60,10 +63,10 @@ export function RoadFeed({ all, map, here, on, still, bar, onMove }: { onMove: (
 }
 
 function Post({ s, first, w, h, on, still, onLayout }: { s: Lead; first: boolean; w: number; h: number; on: CardDo; still: boolean; onLayout?: React.ComponentProps<typeof View>['onLayout'] }) {
-  const p = usePage(), v = usePictures(s), g = v.photos[v.at];
+  const p = usePage(), v = usePictures(s), g = v.photos[v.at], drove = s.post?.card ? postcardWords(s.post.card).line : null; // "16 km I'd never driven before", from their postcard
   return (
     <RoadStop w={w} onLayout={onLayout} sign={signFor(s.m, first, s.spot)} end={<Dots v={v} />} picture={<Pictures s={s} v={v} w={picW(w)} h={h} still={still} onOpen={() => on.open(s)} />}>
-      <View style={{ flexDirection: 'row', gap: 12 }}><View style={{ flex: 1, minHeight: 84, justifyContent: 'center', gap: 6 }}><Why s={s} p={p} size={25} />{s.who ? <Whose s={s} p={p} /> : null}</View><OtherSide s={s} v={v} /></View>
+      <View style={{ flexDirection: 'row', gap: 12 }}><View style={{ flex: 1, minHeight: 84, justifyContent: 'center', gap: 6 }}><Why s={s} p={p} size={25} />{drove ? <T cap={1.6} color={p.ink} style={{ fontFamily: 'Caveat_700Bold', fontSize: 23, lineHeight: 28 }}>{drove}</T> : null}{s.who ? <Whose s={s} p={p} /> : null}</View><OtherSide s={s} v={v} /></View>
       <TakeMe name={s.name} m={s.m} at={s.spot} shut={s.shut} go={s.go} tight />
       <View style={{ flexDirection: 'row', alignItems: 'center' }}><Actions s={s} on={on} still={still} p={p} /><View style={{ flex: 1, alignItems: 'flex-end' }}>{v.map ? null : <By s={s} g={g} p={p} right />}<MapBy p={p} short /></View></View>
     </RoadStop>
@@ -82,3 +85,16 @@ function Card({ s, w, on, still }: { s: Lead; w: number; on: CardDo; still: bool
 }
 const SEEN = { itemVisiblePercentThreshold: 45, minimumViewTime: 700 };
 const saw = ({ viewableItems: v }: { viewableItems: { item: Item }[] }) => sawToday(v.flatMap(({ item: x }) => ('s' in x ? [x.s.key] : [])));
+/** Somebody has just posted and wonders where it went: their photo, and that it is being looked at. Gone once it is decided. */
+export function Waiting({ post }: { post: StoredPost }) {
+  const t = useTheme(), name = post.place?.name;
+  return (
+    <View accessible accessibilityRole="text" accessibilityLabel={`Your photo${name ? ` of ${name}` : ''}. We’re looking at it first. Only you can see it for now.`} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingBottom: 6 }}>
+      {post.photo ? <Image source={{ uri: post.photo }} style={{ width: 46, height: 46, borderRadius: 10, backgroundColor: t.cardAlt }} contentFit="cover" /> : null}
+      <View style={{ flex: 1 }}>
+        <T cap={1.6} style={{ fontSize: 16, lineHeight: 21, fontWeight: '800' }}>{name ?? 'Your photo'}</T>
+        <T cap={1.6} color={t.muted} style={{ fontSize: 14.5, lineHeight: 19 }}>We’re looking at it first. Only you see it for now.</T>
+      </View>
+    </View>
+  );
+}

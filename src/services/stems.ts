@@ -1,5 +1,6 @@
 import { ImageSourcePropType } from 'react-native';
 import { LonLat } from '../core/geo';
+import { Aside } from '../core/opening';
 import { Place, genericName, isSuggestable, placeLabel } from '../core/places';
 import { suitability } from '../core/quality';
 import { asPlace, catalogueIn, inSeason, verified } from './catalogue';
@@ -8,7 +9,7 @@ import { catalogueGallery, curatedPhoto } from './placeGallery';
 import { PhotoStop } from './tripStories';
 
 /** A photo that can stand on the map: somewhere they have been and photographed, or a checked place with a licensed photo. */
-export interface Stem { id: string; lonlat: LonLat; image: ImageSourcePropType; name: string; /** open this place */ place?: Place; /** or go here */ to?: string; /** the pin this stands in for */ pin?: string; /** the one place to go and light up next */ next?: boolean }
+export interface Stem { id: string; lonlat: LonLat; image: ImageSourcePropType; name: string; /** open this place */ place?: Place; /** or go here */ to?: string; /** the pin this stands in for */ pin?: string; /** the one place to go and light up next: a small card set to the side of it, clear of their roads and of names */ next?: Aside & { width: number; height: number; /** the name without its photo, where there is less room */ plain?: boolean; /** no clear room for a card at all: only its dot, and the sky says what it is */ dot?: boolean } }
 
 /** Their own photos first: a pin with a picture, then a stop on a trip. */
 export function ownStems(pins: readonly Discovery[], stops: readonly PhotoStop[]): Stem[] {

@@ -39,7 +39,7 @@ export default function BoardScreen() {
   const [more, setMore] = useState(false);
   useEffect(() => {
     nav.setOptions({
-      title: board?.name ?? '',
+      title: '', // the board's name is the first thing on the page
       headerRight: board ? () => (
         <Pressable onPress={() => setEditing(true)} accessibilityRole="button" accessibilityLabel="Edit board" hitSlop={10} style={{ padding: 6 }}>
           <Ionicons name="create-outline" size={23} color={t.text} />

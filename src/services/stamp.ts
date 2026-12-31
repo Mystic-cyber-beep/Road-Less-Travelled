@@ -14,7 +14,7 @@ export type Spot = { readonly at: LonLat[]; /** what is marked: a pin (and a dot
 const spot = (at: LonLat[], show: Spot['show']) => ({ at, show }) as unknown as Spot;
 
 /** Places anybody could look up. Somebody's own saved or suggested spot isn't one: its map would say where they go. */
-export const isPublic = (p: Pick<Place, 'id' | 'wikidata'>) => /^(osm|scenic|curated|card):/.test(p.id) || !!p.wikidata;
+export const isPublic = (p: Pick<Place, 'id' | 'wikidata'>) => /^(osm|scenic|curated|card|pick):/.test(p.id) || !!p.wikidata;
 
 /** A pin on a public place, or a dotted way through several. Null if any of them isn't public: the card then has a drawn stamp. */
 export const publicSpot = (...places: Pick<Place, 'id' | 'wikidata' | 'lonlat'>[]): Spot | null =>
@@ -45,7 +45,11 @@ const keyOf = (v: StampView, s: MapSize) => `stamp:v1:${v.z}:${v.x.toFixed(3)}:$
 
 /** The map round a place, kept on the phone afterwards. Null with no reception: the stamp is drawn instead. */
 export function stampMap(points: LonLat[], size: MapSize = STAMP): Promise<Stamp | null> {
-  const view = stampView(points, size), key = keyOf(view, size), had = kept.get(key);
+  return mapOf(stampView(points, size), size);
+}
+/** The same for a window somebody else has worked out (core/tripCard.ts). */
+export function mapOf(view: StampView, size: MapSize): Promise<Stamp | null> {
+  const key = keyOf(view, size), had = kept.get(key);
   if (had) return Promise.resolve(had);
   let p = asking.get(key);
   if (!p) { p = read(view, key, size).finally(() => asking.delete(key)); asking.set(key, p); }

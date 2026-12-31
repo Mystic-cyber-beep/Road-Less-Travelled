@@ -16,6 +16,9 @@ export function clearParts(line: LonLat[], zones: { c: LonLat; r: number }[]): L
   return out;
 }
 
+/** The one shared rule for what is left out round a private spot. For a trip in several pieces, give `clearParts()` each piece with these. */
+export const homeZones = (spots: LonLat[], r = 500) => spots.map((s) => hideZone(s, r));
+
 /**
  * A trip's line with home left out, for anything that is shared: nothing within `r` metres of where it began, where
  * it ended, or the person's usual spots (`myPrivateSpots()`), however often it passes them. Give each part to
@@ -23,5 +26,5 @@ export function clearParts(line: LonLat[], zones: { c: LonLat; r: number }[]): L
  */
 export function awayFromHome(track: LonLat[], spots: LonLat[], r = 500): LonLat[][] {
   if (track.length < 2) return [];
-  return clearParts(track, [track[0], track[track.length - 1], ...spots].map((s) => hideZone(s, r)));
+  return clearParts(track, homeZones([track[0], track[track.length - 1], ...spots], r));
 }

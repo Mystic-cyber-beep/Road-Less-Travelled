@@ -1,4 +1,5 @@
 import * as FileSystem from 'expo-file-system/legacy';
+import { fileName, fineToSend, heldPhotos, holdPhoto, readyToSend, sentAgain, tidyPhotos, toSendAgain } from './photoSafety';
 import { getDb, kvGet, kvSet, inTransaction } from '../data/db';
 import { BackupSummary, Member, bumpData, setCloud, store } from '../state/store';
 import { cloud, currentUserId, loadFamily, pushProfile } from './cloud';
@@ -95,7 +96,7 @@ export function fullSync(opts: { restore?: boolean } = {}): Promise<void> {
         await kvSet(`restored:${uid}`, true);
       }
       await releaseUnsent(uid);
-      await eachOne([pushDeletes, pushExplored, pushJourneys, pushDiscoveries, pushPlaces], (step) => step(uid));
+      await eachOne([mendPhotos, pushDeletes, pushExplored, pushJourneys, pushDiscoveries, pushPlaces], (step) => step(uid));
       await loadFamily();
       await pullFamily(uid);
       setCloud({ backup: await backupSummary(uid) });
@@ -124,8 +125,9 @@ export async function backupSummary(uid: string): Promise<BackupSummary> {
   const roads = await one('SELECT COUNT(*) n FROM explored WHERE user_id IN (?, ?)', ...mine);
   const discoveries = await one('SELECT COUNT(*) n FROM discoveries WHERE user_id IN (?, ?)', ...mine);
   const photoRows = await db.getAllAsync<{ photos: string | null }>('SELECT photos FROM discoveries WHERE user_id IN (?, ?)', ...mine);
+  const held = await heldPhotos(); // these stay here, so nothing is waiting for them
   let photos = 0, photosWaiting = 0;
-  for (const r of photoRows) for (const ph of JSON.parse(r.photos || '[]') as Photo[]) { photos++; if (!ph.remote) photosWaiting++; }
+  for (const r of photoRows) for (const ph of JSON.parse(r.photos || '[]') as Photo[]) { photos++; if (!ph.remote && !(ph.local && held.has(fileName(ph.local)))) photosWaiting++; }
   const waiting =
     (await one("SELECT COUNT(*) n FROM journeys WHERE (user_id = 'local' OR (user_id = ? AND synced IN (0, 3))) AND status = 'complete'", uid)) +
     (await one("SELECT COUNT(*) n FROM explored WHERE user_id = 'local' OR (user_id = ? AND synced IN (0, 3))", uid)) +
@@ -265,7 +267,7 @@ async function pushJourneys(uid: string) {
   });
 }
 
-export interface Photo { local?: string; remote?: string }
+export interface Photo { local?: string; remote?: string; /** stays on this phone: where it was taken couldn't be taken out (photoSafety.ts) */ held?: boolean }
 
 /** Notes which photos are on the server without undoing photos added or removed meanwhile. */
 async function rememberUploaded(table: 'journeys' | 'discoveries', id: string, sent: Photo[]) {
@@ -279,6 +281,60 @@ async function rememberUploaded(table: 'journeys' | 'discoveries', id: string, s
     JSON.stringify(now.map((p) => (!p.remote && p.local && at.has(p.local) ? { ...p, remote: at.get(p.local) } : p))), id, row.photos);
 }
 
+/**
+ * Copies already in the backup that say where they were taken (sent by an earlier version when a photo couldn't be
+ * redrawn): sent again without it, in the same place. If it can't be taken out, the photo is kept here and its copy
+ * online removed. A photo that is only online is fetched first, and nothing online goes until it is safely on this phone.
+ */
+async function mendPhotos(uid: string) {
+  await tidyPhotos();
+  const sb = (await cloud())!, db = await getDb(), again = await toSendAgain(), looked = new Set(await kvGet<string[]>('photos:online:v1', []));
+  let fetched = 0;
+  for (const table of ['journeys', 'discoveries'] as const) {
+    const rows = await db.getAllAsync<{ id: string; photos: string }>(`SELECT id, photos FROM ${table} WHERE user_id = ? AND photos LIKE '%"remote"%'`, uid);
+    for (const r of rows) {
+      const change: ((l: Photo[]) => void)[] = [], drop: string[] = [];
+      for (const ph of JSON.parse(r.photos) as Photo[]) {
+        if (!ph.remote || !ph.remote.startsWith(`${uid}/`) || looked.has(ph.remote)) continue;
+        const name = fileName(ph.remote), here = ph.local && (await FileSystem.getInfoAsync(ph.local)).exists ? ph.local : null;
+        if (here && !again.has(fileName(here))) { looked.add(ph.remote); continue; } // it was fine when it was sent
+        let from = here;
+        if (!from) {
+          if (fetched++ >= 20) continue; // the rest next time
+          const url = await photoUrl(ph.remote), to = `${FileSystem.cacheDirectory}look-${name}`;
+          if (!url) continue;
+          await FileSystem.makeDirectoryAsync(FileSystem.cacheDirectory!, { intermediates: true }).catch(() => {});
+          const got = await FileSystem.downloadAsync(url, to);
+          if (got.status !== 200) { await FileSystem.deleteAsync(to, { idempotent: true }); continue; }
+          if (await fineToSend(to)) { looked.add(ph.remote); await FileSystem.deleteAsync(to, { idempotent: true }); continue; }
+          from = to;
+        }
+        const bytes = await readyToSend(from);
+        if (bytes) {
+          const { error } = await sb.storage.from('photos').upload(ph.remote, bytes, { contentType: 'image/jpeg', upsert: true });
+          if (error) throw error;
+          looked.add(ph.remote);
+        } else {
+          const gone = ph.remote, kept = here ?? `${FileSystem.documentDirectory}photos/${name}`;
+          if (!here) { await FileSystem.makeDirectoryAsync(`${FileSystem.documentDirectory}photos/`, { intermediates: true }).catch(() => {}); await FileSystem.copyAsync({ from, to: kept }); }
+          await holdPhoto(fileName(kept));
+          drop.push(gone);
+          change.push((l) => { for (const p of l) if (p.remote === gone) { delete p.remote; p.local = kept; p.held = true; } });
+        }
+        if (!here) await FileSystem.deleteAsync(from, { idempotent: true }).catch(() => {});
+        await sentAgain(name);
+      }
+      if (change.length) {
+        const now = (await db.getFirstAsync<{ photos: string }>(`SELECT photos FROM ${table} WHERE id = ?`, r.id))?.photos ?? null, l = JSON.parse(now || '[]') as Photo[];
+        change.forEach((f) => f(l));
+        const done = await db.runAsync(`UPDATE ${table} SET photos = ?, synced = 0 WHERE id = ? AND photos IS ?`, JSON.stringify(l), r.id, now);
+        if (done.changes) for (const gone of drop) await db.runAsync("INSERT OR IGNORE INTO pending_deletes (kind, id) VALUES ('photo', ?)", gone);
+      }
+      await kvSet('photos:online:v1', [...looked]);
+    }
+  }
+}
+
 /** Trip photos go to your own private folder (<you>/trip-<journey>/): family can't read them. */
 async function uploadTripPhotos(uid: string, r: any): Promise<string[]> {
   const sb = (await cloud())!;
@@ -289,11 +345,13 @@ async function uploadTripPhotos(uid: string, r: any): Promise<string[]> {
     if (ph.remote || !ph.local) continue;
     const info = await FileSystem.getInfoAsync(ph.local);
     if (!info.exists) continue;
-    const b64 = await FileSystem.readAsStringAsync(ph.local, { encoding: FileSystem.EncodingType.Base64 });
+    const bytes = await readyToSend(ph.local); // never with where it was taken; null stays on the phone
+    if (!bytes) { await holdPhoto(fileName(ph.local)); continue; }
     const path = `${uid}/trip-${r.id}/${ph.local.split('/').pop()}`;
-    const { error } = await sb.storage.from('photos').upload(path, base64ToBytes(b64), { contentType: 'image/jpeg', upsert: true });
+    const { error } = await sb.storage.from('photos').upload(path, bytes, { contentType: 'image/jpeg', upsert: true });
     if (error) throw error;
     ph.remote = path;
+    await sentAgain(fileName(ph.local));
     changed = true;
   }
   if (changed) await rememberUploaded('journeys', r.id, photos);
@@ -313,12 +371,13 @@ async function pushDiscoveries(uid: string) {
       if (ph.remote || !ph.local) continue;
       const info = await FileSystem.getInfoAsync(ph.local);
       if (!info.exists) continue;
-      const b64 = await FileSystem.readAsStringAsync(ph.local, { encoding: FileSystem.EncodingType.Base64 });
-      const bytes = base64ToBytes(b64);
+      const bytes = await readyToSend(ph.local);
+      if (!bytes) { await holdPhoto(fileName(ph.local)); continue; }
       const path = `${uid}/${r.id}/${ph.local.split('/').pop()}`;
       const { error } = await sb.storage.from('photos').upload(path, bytes, { contentType: 'image/jpeg', upsert: true });
       if (error) throw error;
       ph.remote = path;
+      await sentAgain(fileName(ph.local));
     }
     const { error } = await sb.from('discoveries').upsert({
       id: r.id, user_id: uid, title: r.title, note: r.note, category: r.category, lat: r.lat, lon: r.lon,
@@ -497,20 +556,3 @@ export async function familyDiscoveries(): Promise<any[]> {
   return data ?? [];
 }
 
-function base64ToBytes(b64: string): Uint8Array {
-  const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
-  const lookup = new Uint8Array(256);
-  for (let i = 0; i < chars.length; i++) lookup[chars.charCodeAt(i)] = i;
-  const clean = b64.replace(/[^A-Za-z0-9+/]/g, '');
-  const len = Math.floor((clean.length * 3) / 4);
-  const out = new Uint8Array(len);
-  let p = 0;
-  for (let i = 0; i < clean.length; i += 4) {
-    const a = lookup[clean.charCodeAt(i)], b = lookup[clean.charCodeAt(i + 1)];
-    const c = lookup[clean.charCodeAt(i + 2)], d = lookup[clean.charCodeAt(i + 3)];
-    if (p < len) out[p++] = (a << 2) | (b >> 4);
-    if (p < len) out[p++] = ((b & 15) << 4) | (c >> 2);
-    if (p < len) out[p++] = ((c & 3) << 6) | d;
-  }
-  return out;
-}

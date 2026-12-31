@@ -152,7 +152,7 @@ function AppStack() {
       <Stack.Screen name="track" options={{ headerShown: false, animation: 'none' }} />
       <Stack.Screen name="auto-recording" options={{ title: 'Automatic recording' }} />
       <Stack.Screen name="wanderer" options={{ headerShown: false, ...noPad }} />
-      <Stack.Screen name="plan" options={{ title: 'Adventure Planner' }} />
+      <Stack.Screen name="plan" options={{ headerShown: false, ...noPad }} />
       <Stack.Screen name="insights" options={{ title: 'Exploration insights' }} />
       <Stack.Screen name="life" options={SHOW.today ? { headerShown: false, ...noPad } : { title: 'My life mapped' }} />
       <Stack.Screen name="purposes" options={{ title: 'Trip purposes' }} />
@@ -163,8 +163,10 @@ function AppStack() {
       <Stack.Screen name="challenge-new" options={{ title: 'New adventure' }} />
       <Stack.Screen name="gem-nearby" options={{ title: 'Another area, or a 4WD' }} />
       <Stack.Screen name="closer" options={{ headerShown: false, ...noPad }} />
+      <Stack.Screen name="somewhere" options={{ headerShown: false, ...noPad }} />
       <Stack.Screen name="how-long" options={{ headerShown: false, ...noPad }} />
       <Stack.Screen name="new-street" options={{ headerShown: false, ...noPad }} />
+      <Stack.Screen name="unlit" options={{ headerShown: false, ...noPad }} />
       <Stack.Screen name="scenic-drives" options={{ headerShown: false, ...noPad }} />
       <Stack.Screen name="place-reports" options={{ title: 'Reported places' }} />
       <Stack.Screen name="place-photos" options={{ title: 'Photos' }} />
@@ -184,7 +186,7 @@ function AppStack() {
         <Stack.Screen name="gems" options={{ title: 'Hidden Gems' }} />
         <Stack.Screen name="gem-submit" options={{ title: 'Suggest a Hidden Gem' }} />
         <Stack.Screen name="photo-add" options={{ title: 'Add your photo' }} />
-        <Stack.Screen name="post-new" options={{ title: 'Create a post' }} />
+        <Stack.Screen name="post-new" options={{ headerShown: false, ...noPad }} />
         <Stack.Screen name="post-tips" />
         <Stack.Screen name="route/[id]" options={{ title: 'Shared adventure' }} />
         <Stack.Screen name="route-draft" options={{ title: 'Create shareable adventure' }} />
@@ -209,6 +211,9 @@ function AppStack() {
       </Stack.Protected>
       <Stack.Protected guard={LETS_GO}>
         <Stack.Screen name="lets-go" options={{ title: 'Let’s go.' }} />
+      </Stack.Protected>
+      <Stack.Protected guard={SHOW.postcards}>
+        <Stack.Screen name="postcard" options={{ headerShown: false, ...noPad }} />
       </Stack.Protected>
       <Stack.Protected guard={SHOW.workReport}>
         <Stack.Screen name="work-report/index" options={{ title: 'Work report' }} />

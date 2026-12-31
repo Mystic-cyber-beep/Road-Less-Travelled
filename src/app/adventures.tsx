@@ -5,7 +5,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Patch } from '../components/art';
 import { ScreenHeader, FooterShield, StatusShield } from '../components/brand';
-import { Button, Card, Row, T } from '../components/ui';
+import { Button, Card, Row, SquareButton, T } from '../components/ui';
 import { Activity, STARTERS, STEP_HINT, challengeProgress, stepDone, stepLabel, stepValue } from '../core/challenges';
 import { Challenge, endChallenge, familyProgress, familyStandings, startChallenge, startStarter, useChallenges } from '../services/challenges';
 import { useWanderer } from '../services/wanderer';
@@ -31,11 +31,8 @@ export default function Adventures() {
   return (
     <View style={{ flex: 1, backgroundColor: t.bg }}>
     <ScrollView style={{ flex: 1, backgroundColor: t.bg }} contentContainerStyle={{ paddingBottom: insets.bottom + 32 }}>
-      <ScreenHeader eyebrow="Things to do" title="Adventures" subtitle="Small missions that fill in from your real drives, walks and places. No racing, no rush." seed={53}
-        right={<Pressable onPress={() => router.back()} accessibilityRole="button" accessibilityLabel="Back" hitSlop={10}
-          style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: t.card, alignItems: 'center', justifyContent: 'center' }}>
-          <Ionicons name="close" size={22} color={t.text} />
-        </Pressable>} />
+      <ScreenHeader plain eyebrow="Things to do" title="Adventures" subtitle="Small missions that fill in from your real drives, walks and places. No racing, no rush." seed={53}
+        right={<SquareButton icon="close" label="Back" onPress={() => (router.canGoBack() ? router.back() : router.dismissTo('/'))} />} />
 
       <View style={{ padding: 16, gap: 14 }}>
         {active.length ? <T variant="eyebrow">In progress</T> : null}
@@ -95,7 +92,7 @@ export default function Adventures() {
         {expired.length ? <T variant="small">{expired.length} adventure{expired.length === 1 ? '' : 's'} ran out of time. Start again whenever you like.</T> : null}
       </View>
     </ScrollView>
-    <StatusShield />
+    <StatusShield plain />
     <FooterShield />
     </View>
   );

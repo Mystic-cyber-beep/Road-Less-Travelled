@@ -27,17 +27,20 @@ export function roadPace(at?: LonLat): { winding: number; speed: number } {
   return { winding: WINDING, speed: 1 };
 }
 
+/** `speed` compares country roads. A town's pace is slow already, so it is never slowed by as much. */
+const townSpeed = (speed: number) => Math.max(speed, 0.65);
+
 /** `straight`: metres in a straight line. `at`: somewhere near the middle of the way. */
 export function driveEstimate(straight: number, at?: LonLat): { km: number; min: number } {
   const { winding, speed } = roadPace(at), km = (Math.max(0, straight) / 1000) * winding;
-  return { km, min: (Math.min(km, TOWN_KM) / TOWN + Math.max(0, km - TOWN_KM) / COUNTRY) * (60 / speed) };
+  return { km, min: (Math.min(km, TOWN_KM) / (TOWN * townSpeed(speed)) + Math.max(0, km - TOWN_KM) / (COUNTRY * speed)) * 60 };
 }
 export const driveMinutes = (straight: number, at?: LonLat): number => Math.max(1, Math.round(driveEstimate(straight, at).min));
 /** The other way round: the straight-line distance (km) a drive of `min` minutes covers. */
 export function driveReachKm(min: number, at?: LonLat): number {
   if (min <= 0) return 0;
-  const { winding, speed } = roadPace(at), h = (min * speed) / 60, town = TOWN_KM / TOWN;
-  return (h <= town ? h * TOWN : TOWN_KM + (h - town) * COUNTRY) / winding;
+  const { winding, speed } = roadPace(at), h = min / 60, slow = TOWN * townSpeed(speed), town = TOWN_KM / slow;
+  return (h <= town ? h * slow : TOWN_KM + (h - town) * COUNTRY * speed) / winding;
 }
 /** The last minute somebody could sensibly expect to arrive: a quarter longer, and time to park. */
 export const slowMinutes = (min: number): number => Math.ceil(min * 1.25) + 5;

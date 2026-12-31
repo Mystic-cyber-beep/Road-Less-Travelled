@@ -99,6 +99,18 @@ export const REPORT_REASONS: Record<ReportReason, string> = {
  * from the map can be tagged too: the moderator sees which is which, and readers see "Mapped".
  */
 export interface PostPlace { id: string; name: string; kind: PostKind; lonlat: LonLat; verified: boolean; detail?: string }
+/** What a trip's postcard adds to its photo. No day, no time: the month is on the post already. */
+export interface PostCard {
+  /** "16 km" and "I'd never driven before"; null when the road was left off */
+  figure: string | null; tail: string | null;
+  /** the line they wrote, or empty */
+  line: string;
+  way: LonLat[][]; fresh: LonLat[][];
+  /** the tagged public place */
+  at: LonLat;
+  /** up to three more */
+  photos?: { uri: string; ratio: number }[];
+}
 export interface PostDraft {
   place: PostPlace;
   caption: string;
@@ -107,6 +119,8 @@ export interface PostDraft {
   photoCredit?: string;
   /** the photo's own shape, width over height, so it is never cropped. Older posts have none and are measured when shown */
   photoRatio?: number;
+  /** the postcard this photo came on, when it came from a trip. The lines have home, the start and the end cut out already */
+  card?: PostCard;
   /** a route the author trimmed: from and to are named public places */
   route?: { line: LonLat[]; from: string; to: string; km: number };
   consentPublic: boolean;
@@ -214,6 +228,7 @@ export function submitPost(s: CommunityState, who: AccountId, d: PostDraft, now 
   const post: StoredPost = {
     id: `post-${ids()}`, account: who, authorPublicId: prof.publicId, authorName: prof.name,
     place: d.place, caption: d.caption.trim(), ...(d.photo ? { photo: d.photo, photoCredit: d.photoCredit, ...(d.photoRatio && Number.isFinite(d.photoRatio) && d.photoRatio > 0 ? { photoRatio: +d.photoRatio.toFixed(3) } : {}) } : {}),
+    ...(d.card ? { card: { ...d.card, photos: d.card.photos?.slice(0, 3) } } : {}),
     ...(d.route ? { route: { ...d.route, from: d.route.from.trim(), to: d.route.to.trim() } } : {}),
     ...(d.region ? { region: d.region } : {}),
     status: 'pending', createdAt: now,

@@ -1,0 +1,93 @@
+/**
+ * Where a photo was taken never leaves the phone with it. A real JPEG and a real PNG that hold a made-up place
+ * (12°34'56" S, 98°7'6.5" E, open sea) in every spot a camera writes one: test/fixtures/photos.
+ */
+import * as fs from 'fs';
+import * as path from 'path';
+import { saysNothing, withoutDetails } from '../../core/photoMeta';
+
+const FIX = path.join(__dirname, '../../../test/fixtures/photos'), JPG = fs.readFileSync(`${FIX}/says-where.jpg`), PNG = fs.readFileSync(`${FIX}/says-where.png`);
+const HEIC = Buffer.from('\0\0\0\x18ftypheic\0\0\0\0mif1heic Exif GPSLatitude 12.5822 S', 'latin1'); // a kind the app can't clean by itself
+const TELLS = /GPS|12\.58|98\.1|98,7|12,34|xmpmeta|\xa9xyz|Made-up Camera|ftyp/;
+const says = (b: Uint8Array) => TELLS.test(Buffer.from(b).toString('latin1'));
+jest.mock('../sync', () => ({ photoUrl: async () => null, requestBackup: () => {} }));
+const FS = require('expo-file-system/legacy'), at = (u: string) => u.replace('file://', ''), bytes = (u: string) => fs.readFileSync(at(u));
+const put = (name: string, b: Buffer, dir = FS.documentDirectory) => { const u = `${dir}${name}`; fs.mkdirSync(path.dirname(at(u)), { recursive: true }); fs.writeFileSync(at(u), b); return u; };
+let S: typeof import('../photoSafety'), D: typeof import('../discoveries'), db: any;
+beforeAll(async () => {
+  require('expo-sqlite').__resetAll();
+  S = require('../photoSafety'); D = require('../discoveries'); db = await require('../../data/db').getDb();
+  const { store } = require('../../state/store'); store.set({ me: { ...store.get().me, id: 'u1', name: 'Test' } });
+});
+
+describe('the file itself', () => {
+  test('the test photos really do say where they were taken', () => { expect(says(JPG)).toBe(true); expect(says(PNG) || PNG.includes('eXIf')).toBe(true); expect(saysNothing(JPG)).toBe(false); expect(saysNothing(PNG)).toBe(false); });
+  test('taking it out leaves the picture exactly as it was, the right way up', () => {
+    const c = Buffer.from(withoutDetails(JPG)!);
+    expect(says(c)).toBe(false); expect(saysNothing(c)).toBe(true);
+    const scan = JPG.subarray(JPG.indexOf(Buffer.from([0xff, 0xda])), JPG.lastIndexOf(Buffer.from([0xff, 0xd9])));
+    expect(c.includes(scan)).toBe(true);
+    expect(c.subarray(2, 38)).toEqual(Buffer.from([0xff, 0xe1, 0, 34, 0x45, 0x78, 0x69, 0x66, 0, 0, 0x4d, 0x4d, 0, 0x2a, 0, 0, 0, 8, 0, 1, 1, 0x12, 0, 3, 0, 0, 0, 1, 0, 6, 0, 0, 0, 0, 0, 0]));
+    const p = withoutDetails(PNG)!; expect(Buffer.from(p).includes('eXIf')).toBe(false); expect(saysNothing(p)).toBe(true);
+  });
+  test('anything it can’t be sure of is never called fine', () => {
+    for (const b of [HEIC, JPG.subarray(0, 6000), Buffer.from('hello'), Buffer.alloc(0), Buffer.concat([JPG.subarray(0, 40), Buffer.alloc(40)])]) { expect(withoutDetails(b)).toBeNull(); expect(saysNothing(b)).toBe(false); }
+  });
+});
+
+describe('when the phone can’t redraw a photo (as in these tests)', () => {
+  test('a photo is kept without where it was taken', async () => {
+    const p = await D.keepPhoto(put('pick.jpg', JPG));
+    expect(p.held).toBeUndefined(); expect(says(bytes(p.local!))).toBe(false); expect(await S.isHeld(p.local!)).toBe(false);
+  });
+  test('one it can’t clean is kept exactly as it was, held, and can’t be sent', async () => {
+    const p = await D.keepPhoto(put('pick.heic', HEIC));
+    expect(bytes(p.local!)).toEqual(HEIC); expect(p.held).toBe(true); expect(await S.isHeld(p.local!)).toBe(true);
+    expect(await S.readyToSend(p.local!)).toBeNull(); expect(await S.fineToSend(p.local!)).toBe(false);
+  });
+  test('a trip, a pin, a place and a trip story all keep it that way', async () => {
+    await db.runAsync("INSERT INTO journeys (id, user_id, started_at, ended_at, status, role, updated_at) VALUES ('j', 'u1', 1, 2, 'complete', 'driver', 1)");
+    await require('../tripPhotos').addTripPhotos('j', [put('t.jpg', JPG), put('t.heic', HEIC)]);
+    const [a, b] = await require('../tripPhotos').tripPhotos('j');
+    expect(says(bytes(a.local))).toBe(false); expect(b.held).toBe(true); expect(bytes(b.local)).toEqual(HEIC);
+    // every place that keeps a photo goes through keepPhoto, so none can keep one another way
+    const src = path.join(__dirname, '../..'), who = (fs.readdirSync(src, { recursive: true }) as string[]).map(String).filter((f) => /\.tsx?$/.test(f) && !/__tests__/.test(f) && /keepPhoto\(/.test(fs.readFileSync(path.join(src, f), 'utf8'))).sort();
+    expect(who).toEqual(['app/discovery/[id].tsx', 'services/contributions.ts', 'services/discoveries.ts', 'services/pinCovers.ts', 'services/tripPhotos.ts', 'services/tripStories.ts']);
+  });
+  test('what others would see is cleaned, or kindly refused with nothing left behind', async () => {
+    const { submitPhotos, myContributions } = require('../contributions'), place = { id: 'p', name: 'Jetty', kind: 'beach', lonlat: [98, -12] };
+    await submitPhotos(place, [put('c.jpg', JPG)], { caption: '', creditName: 'T' });
+    const [c] = await myContributions(); expect(says(bytes(c.local))).toBe(false);
+    const files = fs.readdirSync(at(`${FS.documentDirectory}photos/`)).length;
+    await expect(submitPhotos(place, [put('c2.jpg', JPG), put('c.heic', HEIC)], { caption: '', creditName: 'T' })).rejects.toThrow('still says where it was taken');
+    expect(await myContributions()).toHaveLength(1); expect(fs.readdirSync(at(`${FS.documentDirectory}photos/`))).toHaveLength(files);
+    expect(says(bytes((await S.copyToShare(put('s.jpg', JPG))).uri))).toBe(false);
+    await expect(require('../gems').submitGem('d', { title: 'x', description: '', category: 'beach', lonlat: [98, -12] }, [put('g.jpg', JPG)])).rejects.toThrow('still says where');
+    const post = { place: { id: 'curated:x', name: 'Jetty', kind: 'beach', lonlat: [98, -12], verified: true }, caption: 'A lovely old jetty', photo: put('n.jpg', JPG), consentPublic: true, consentRoute: false };
+    await expect(require('../communityTest').submit(post)).rejects.toThrow('still says where');
+  });
+});
+
+describe('photos already on the phone', () => {
+  test('are cleaned where they are, or held; none is lost, and one stopped halfway is put back', async () => {
+    const dirty = put('photos/old-1.jpg', JPG), odd = put('photos/old-2.jpg', HEIC), fine = put('photos/old-3.jpg', Buffer.from(withoutDetails(JPG)!)), half = put('photos/old-4.jpg.tidy', Buffer.from(withoutDetails(JPG)!));
+    const clip = put('photos/clip.mp4', Buffer.from('a video')), before = bytes(fine);
+    await S.tidyPhotos();
+    expect(says(bytes(dirty))).toBe(false); expect(bytes(odd)).toEqual(HEIC); expect(await S.isHeld(odd)).toBe(true); expect(bytes(fine)).toEqual(before);
+    expect(saysNothing(bytes(half.replace('.tidy', '')))).toBe(true); expect(bytes(clip).toString()).toBe('a video');
+    expect([...(await S.toSendAgain())].sort()).toEqual(expect.arrayContaining(['old-1.jpg', 'old-2.jpg'])); expect((await S.toSendAgain()).has('old-3.jpg')).toBe(false);
+    expect(fs.readdirSync(at(`${FS.documentDirectory}photos/`)).filter((f) => f.endsWith('.tidy'))).toEqual([]);
+  });
+  test('“Export all my data” leaves out the held ones and says so', async () => {
+    const { planExport, exportWarning } = require('../dataExport'), p = await planExport();
+    expect(p.held).toBe(1); expect(p.missing).toBe(0); expect(exportWarning(p)).toContain('1 photo still says where it was taken, so it isn’t in the file: keep your own copy.');
+    for (const f of p.files) expect(says(bytes(`${FS.documentDirectory}photos/${f.name}`))).toBe(false);
+  });
+});
+
+test('no photo file is read for sending except through photoSafety', () => {
+  const sync = fs.readFileSync(path.join(__dirname, '../sync.ts'), 'utf8');
+  expect(sync).not.toMatch(/readAsStringAsync|base64/);
+  const root = path.join(__dirname, '../..'), up = (fs.readdirSync(root, { recursive: true }) as string[]).map(String).filter((f) => /\.tsx?$/.test(f) && !/__tests__/.test(f) && /\.upload\(|uploadAsync|createUploadTask/.test(fs.readFileSync(path.join(root, f), 'utf8')));
+  expect(up).toEqual(['services/sync.ts']);
+});

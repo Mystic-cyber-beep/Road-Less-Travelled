@@ -1,5 +1,5 @@
 import { purposeColor, dominantPurpose, piecePurposes } from '../core/purpose';
-import { RoadRow, RoadStyle, roadText } from '../core/roadText';
+import { RoadRow, RoadStyle, hotness, roadText } from '../core/roadText';
 import { decodePolyline } from '../core/geo';
 import { ring, softArea } from '../core/smallWalks';
 import { getDb } from '../data/db';
@@ -32,13 +32,13 @@ export async function exploredLayer(mode: ViewMode, me: Pick<Me, 'id' | 'color'>
   const db = await getDb();
   const marks = ids.map(() => '?').join(',');
   const sums = await db.getAllAsync(
-    `SELECT user_id, COUNT(*) AS n, TOTAL(way_id) AS w, TOTAL(seq) AS s, TOTAL(lon1 + 3 * lon2) AS x, TOTAL(lat1 + 3 * lat2) AS y FROM explored WHERE user_id IN (${marks}) GROUP BY user_id ORDER BY user_id`, ...ids);
+    `SELECT user_id, COUNT(*) AS n, TOTAL(way_id) AS w, TOTAL(seq) AS s, TOTAL(lon1 + 3 * lon2) AS x, TOTAL(lat1 + 3 * lat2) AS y, MAX(last_at) AS newest, TOTAL(last_at / 86400000) AS days FROM explored WHERE user_id IN (${marks}) GROUP BY user_id ORDER BY user_id`, ...ids);
   const colors = ids.map((id) => (id === me.id ? me.color : members.find((m) => m.userId === id)?.color ?? '#888888'));
   // colours by purpose also change with a trip's purpose, which the roads don't show
   const key = JSON.stringify([mode, ids, colors, sums, mode.kind === 'purpose' ? version : 0]);
   if (kept?.key === key) return kept.data;
   if (making?.key === key) return making.job;
-  const job = build(mode, me, ids, colors, (sums as { user_id: string }[]).map((r) => r.user_id));
+  const job = build(mode, me, ids, colors, sums as { user_id: string; newest: number }[]);
   making = { key, job };
   try {
     const data = await job;
@@ -47,9 +47,9 @@ export async function exploredLayer(mode: ViewMode, me: Pick<Me, 'id' | 'color'>
   } finally { if (making?.job === job) making = null; }
 }
 
-async function build(mode: ViewMode, me: Pick<Me, 'id' | 'color'>, ids: string[], colors: string[], having: string[]): Promise<string> {
+async function build(mode: ViewMode, me: Pick<Me, 'id' | 'color'>, ids: string[], colors: string[], sums: { user_id: string; newest: number }[]): Promise<string> {
   const db = await getDb();
-  const t0 = Date.now();
+  const t0 = Date.now(), having = sums.map((r) => r.user_id), newest = new Map(sums.map((r) => [r.user_id, r.newest]));
   let styleOf: (r: RoadRow) => RoadStyle | null;
   if (mode.kind === 'purpose') {
     // your roads, each in the colour of the most adventurous trip that drove it
@@ -69,9 +69,9 @@ async function build(mode: ViewMode, me: Pick<Me, 'id' | 'color'>, ids: string[]
     let last: RoadRow | null = null;
     for (;;) {
       const rows: RoadRow[] = await db.getAllAsync<RoadRow>(
-        `SELECT user_id, way_id, seq, piece_id, lon1, lat1, lon2, lat2 FROM explored WHERE user_id = ? ${last ? 'AND (way_id, seq, piece_id) > (?, ?, ?)' : ''} ORDER BY way_id, seq, piece_id LIMIT ${PAGE}`,
+        `SELECT user_id, way_id, seq, piece_id, lon1, lat1, lon2, lat2, last_at FROM explored WHERE user_id = ? ${last ? 'AND (way_id, seq, piece_id) > (?, ?, ?)' : ''} ORDER BY way_id, seq, piece_id LIMIT ${PAGE}`,
         ...(last ? [id, last.way_id, last.seq, last.piece_id] : [id]));
-      out.add(rows, styleOf);
+      out.add(rows, (r) => { const s = styleOf(r), hot = s && hotness(r.last_at, newest.get(r.user_id) ?? 0); return hot ? { ...s!, hot } : s; });
       if (rows.length < PAGE) break;
       last = rows[rows.length - 1];
       await breathe();
