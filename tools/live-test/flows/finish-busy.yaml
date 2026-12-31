@@ -1,9 +1,10 @@
-# One drive for 25-finish-busy.yaml. NAME, LOOK (gulf or dark), MODE (the road server), FROM (where along the street), LEAST (seconds watched)
+# One drive for 25-finish-busy.yaml. NAME, LOOK (gulf or dark), MODE (the road server), FROM (where along the street), LEAST (seconds watched).
+# TO (where it parks), MORE (added to the made-up week), AWAY (behind another app until here) and STAY (then watched until here): 'no' for not
 appId: app.roadlesstravelled
 ---
 - runScript: { file: step.js, env: { STEP: 'me?from=${FROM},138.8000&to=${FROM},138.8000' } }
 - runScript: { file: step.js, env: { STEP: 'roads-are?mode=quick' } }
-- runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled://test-server?week=${LOOK}' } }
+- runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled://test-server?week=${LOOK}${MORE}' } }
 - extendedWaitUntil: { visible: 'Week ready', timeout: 180000 }
 # opened afresh, as in the morning
 - stopApp
@@ -22,12 +23,27 @@ appId: app.roadlesstravelled
 - extendedWaitUntil: { visible: { id: 'start-driver' }, timeout: 30000 }
 - tapOn: { id: 'start-driver', retryTapIfNoChange: false }
 - extendedWaitUntil: { visible: { id: 'rec-finish' }, timeout: 40000 }
-# 25 m/s up the street and out past the roads already on the phone, then parked; and then no positions at all
-- runScript: { file: step.js, env: { STEP: 'me?to=-34.7900,138.8000&speed=25' } }
-- runScript: { file: step.js, env: { STEP: at, WANT: 'lat>=-34.7901', TRIES: '260' } }
-- runScript: { file: step.js, env: { STEP: 'positions?on=0' } }
-- takeScreenshot: '25-${NAME}'
-- runScript: { file: step.js, env: { STEP: at, WANT: 'lat=never', TRIES: '10', EITHER: '1' } }
+# up the street and out past the roads already on the phone, then parked; and then no positions at all
+- runFlow:
+    when: { true: '${AWAY == "no"}' }
+    commands:
+      - runScript: { file: step.js, env: { STEP: 'me?to=${TO},138.8000&speed=25' } }
+      - runScript: { file: step.js, env: { STEP: at, WANT: 'lat>=${TO}', TRIES: '320' } }
+# or as somebody really drives: another app in front for minutes, then this one opened again. Still moving when Finish is pressed
+- runFlow:
+    when: { true: '${AWAY != "no"}' }
+    commands:
+      - runScript: { file: step.js, env: { STEP: 'me?to=${TO},138.8000&speed=14' } }
+      - pressKey: Home
+      - runScript: { file: step.js, env: { STEP: at, WANT: 'lat>=${AWAY}', TRIES: '320' } }
+      - launchApp: { stopApp: false }
+      - runFlow: { when: { true: '${STAY != "no"}' }, commands: [{ runScript: { file: step.js, env: { STEP: at, WANT: 'lat>=${STAY}', TRIES: '120' } } }, { takeScreenshot: '25-${NAME}' }] }
+- runFlow:
+    when: { true: '${AWAY == "no"}' }
+    commands:
+      - runScript: { file: step.js, env: { STEP: 'positions?on=0' } }
+      - takeScreenshot: '25-${NAME}'
+      - runScript: { file: step.js, env: { STEP: at, WANT: 'lat=never', TRIES: '10', EITHER: '1' } }
 # once each, never again if nothing happens: that is the fault being looked for
 - tapOn: { id: 'rec-finish', retryTapIfNoChange: false }
 - extendedWaitUntil: { visible: { id: 'rec-save-drive' }, timeout: 60000 }
@@ -41,7 +57,7 @@ appId: app.roadlesstravelled
 - extendedWaitUntil: { visible: 'Answers .*', timeout: 60000 }
 - copyTextFrom: 'Answers .*'
 # the road server really was asked (with no reception, nothing can be)
-- runFlow: { when: { true: '${MODE != "none"}' }, commands: [{ runScript: { file: step.js, env: { STEP: roads-are, WANT: 'asked>=1' } } }] }
+- runFlow: { when: { true: '${MODE != "none" && AWAY == "no"}' }, commands: [{ runScript: { file: step.js, env: { STEP: roads-are, WANT: 'asked>=1' } } }] }
 - runFlow: { when: { true: '${MODE == "huge"}' }, commands: [{ runScript: { file: step.js, env: { STEP: roads-are, WANT: 'huge=1' } } }] }
 - runScript: { file: answers.js, env: { SAID: '${maestro.copiedText}', WHAT: '${NAME}', FOR: '${LEAST}' } }
 - runFlow: clear.yaml
