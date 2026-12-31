@@ -23,7 +23,15 @@ A test build now carries part of that map: every road from the Barossa to Cape J
 - **Not in the code, and not in a normal build.** The file in the repository is empty. The test build puts in the newest "Road squares" run's map; with none to be had it carries on as before.
 - **It gets older.** Its date is shown under "Good to know". A new app brings a new one.
 
-SPEED_TABLE
+How long a first route takes on a phone, worked out from the real roads of Adelaide on a computer made to count as 20 times slower. Work is the phone's own time, and pause is the longest it can't answer a press. Nobody has timed Kara's phone.
+
+| Trip | Before: roads already saved, work / pause | Before: road server asked, work | Now: saved | Now: from inside the app | Now: road server asked |
+|---|---|---|---|---|---|
+| 5 km | 8.8 s / 7.8 s | 24.1 s, plus the wait | 4.6 s / 0.4 s | 7.5 s / 0.4 s, no wait | 8.4 s / 0.5 s, plus the wait |
+| 20 km | 6.0 s / 5.4 s | 14.8 s, plus the wait | 4.4 s / 0.3 s | 7.9 s / 0.3 s, no wait | 8.1 s / 0.4 s, plus the wait |
+| 60 km | 9.0 s / 8.2 s | 19.3 s, plus the wait | 7.8 s / 0.3 s | 9.5 s / 0.3 s, plus one small question at the edge of that map | 12.3 s / 0.5 s, plus the wait |
+
+The wait for the free road servers was the real trouble: 266 s in all on the practice phone. The "before" server figures include a little of the pretend server's own work. A new way after a wrong turn takes 0.2 to 1.1 s. Every way of getting the roads gave the same route, turn for turn. The pretend trips are measured with a copy of the map for Adelaide to Victor Harbor, not the whole file.
 
 ## The choices
 

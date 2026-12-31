@@ -83,15 +83,19 @@ const textOf = async (s: Square, rest: () => Promise<void>) => `{"ways":${await 
 /** An answer, cut into the squares it was asked for. */
 async function keep(a: Area, json: any): Promise<void> {
   if (!Array.isArray(json?.elements)) throw new Error('not an answer');
-  const roads = await roadsOf(json), rules = readRules(json), db = await table(), rows: [string, Square][] = [];
-  const within = (ways: Way[], b: BBox) => ways.filter((w) => bboxIntersects(bboxOf(w.c), b));
+  const roads = await roadsOf(json), rules = readRules(json), db = await table(), rows: [string, Square][] = [], rest = breather();
+  // each road's outline once, not once for every square; and a rest after each square, so a press is always answered
+  type Boxed = { w: Way; b: BBox };
+  const boxed = async (ways: Way[]) => { const out: Boxed[] = []; for (let i = 0; i < ways.length; i++) { out.push({ w: ways[i], b: bboxOf(ways[i].c) }); if (i % 200 === 199) await rest(); } return out; };
+  const within = async (ways: Boxed[], b: BBox) => { const out: Way[] = []; for (let i = 0; i < ways.length; i++) { if (bboxIntersects(ways[i].b, b)) out.push(ways[i].w); if (i % 4000 === 3999) await rest(); } await rest(); return out; };
+  const all = await boxed(roads);
   // banned turns carry no position: each square keeps those of its own roads
   const own = (ways: Way[]): Rules => { const ids = new Set(ways.map((w) => w.id)); return { turns: rules.turns.filter((t) => ids.has(t.from)), round: rules.round.filter((i) => ids.has(i)) }; };
-  for (const kind of ['mid', 'big'] as const) { const re = new RegExp(ROADS[kind]), some = a[kind].length ? roads.filter((w) => re.test(w.h)) : []; for (const k of a[kind]) { const ways = within(some, boxOf(kind, k)); rows.push([`${kind}:${k}`, { ways, rules: own(ways) }]); } }
-  for (const k of a.rules) rows.push([`rules:${k}`, { ways: [], rules: a.full.includes(k) ? own(within(roads, boxOf('full', k))) : rules }]);
-  if (a.foot.length) { const paths = json.elements.filter((e: any) => e.type === 'way').flatMap((e: any) => { const w = footWay(e); return w ? [w] : []; }); for (const k of a.foot) rows.push([`foot:${k}`, { ways: within(paths, boxOf('foot', k)), rules: nothing() }]); }
+  for (const kind of ['mid', 'big'] as const) { const re = new RegExp(ROADS[kind]), some = a[kind].length ? all.filter((x) => re.test(x.w.h)) : []; for (const k of a[kind]) { const ways = await within(some, boxOf(kind, k)); rows.push([`${kind}:${k}`, { ways, rules: own(ways) }]); } }
+  for (const k of a.rules) rows.push([`rules:${k}`, { ways: [], rules: a.full.includes(k) ? own(await within(all, boxOf('full', k))) : rules }]);
+  if (a.foot.length) { const paths = json.elements.filter((e: any) => e.type === 'way').flatMap((e: any) => { const w = footWay(e); return w ? [w] : []; }), lines = await boxed(paths); for (const k of a.foot) rows.push([`foot:${k}`, { ways: await within(lines, boxOf('foot', k)), rules: nothing() }]); }
   if (a.full.length) await saveTiles(roads, a.full);
-  const ready: [string, string][] = [], rest = breather();
+  const ready: [string, string][] = [];
   for (const [k, s] of rows) ready.push([k, await textOf(s, rest)]);
   await inTransaction(async () => { for (const [k, data] of ready) await db.runAsync('INSERT OR REPLACE INTO nav_squares (key, fetched_at, data) VALUES (?, ?, ?)', k, Date.now(), data); });
 }
