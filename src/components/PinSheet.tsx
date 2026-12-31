@@ -8,11 +8,12 @@ import { copyPin, movePin, openPinPicker, setCover, sortBoards, summarise, unpin
 import { isShut } from '../services/closures';
 import { directionsTo, showPlaceOnMap } from '../services/placeActions';
 import { toast } from '../state/store';
-import { fmtKm, useTheme } from '../theme';
+import { useTheme } from '../theme';
 import { ClosedNote } from './ClosedNote';
 import { openPinSource, pinSourceLine } from './PinBoard';
 import { Sheet } from './PinButton';
-import { MAP_BY } from '../core/bigFeed';
+import { MAP_BY, signFor } from '../core/bigFeed';
+import { driveTo } from '../services/curation';
 import { PinPicture, usePinPhoto } from './PinPicture';
 import { PrintStack } from './PrintStack';
 import { BigRow, BigTitle, Button, Row, SquareButton, T } from './ui';
@@ -46,7 +47,7 @@ export function PinSheet({ pin: given, board, here, onClose }: { pin: Pin | null
   const close = () => { setStep('pin'); onClose(); };
   const place = pinAsPlace(pin);
   const w = Math.min(width, 640) - 32;
-  const far = here ? `${fmtKm(haversine(here, pin.place.lonlat))} away` : null;
+  const far = here ? signFor(haversine(here, pin.place.lonlat), false, driveTo(place), here) : null;
   const boards = () => {
     close();
     // one sheet at a time: an iPhone won't open the second while the first is still going
@@ -105,7 +106,7 @@ export function PinSheet({ pin: given, board, here, onClose }: { pin: Pin | null
           <BigRow icon="camera-outline" title={covers[pin.id] ? 'Choose a different photo of mine' : 'Use my own photo'} sub={covers[pin.id] ? undefined : 'Only you see it'} onPress={() => doing(async () => { close(); if (await choosePinCover(pin.id)) toast('Your photo is on this pin now. Only you see it.', 'image-outline'); })} />
           {covers[pin.id] ? <BigRow icon="close-circle-outline" title="Stop using my photo" onPress={() => doing(() => removePinCover(pin.id))} /> : null}
           {from ? <BigRow icon="image-outline" title="Put it on the board’s cover" onPress={() => doing(async () => { await setCover(from.id, pin.id); close(); toast('Cover changed', 'image-outline'); })} /> : null}
-          {from ? <BigRow icon="trash-outline" title={`Remove from ${from.name}`} right={null} onPress={() => doing(async () => { await unpin(from.id, pin.id); close(); toast(`Removed from ${from.name}`, 'bookmark-outline'); })} /> : null}
+          {from ? <BigRow icon="trash-outline" title={`Unpin it from ${from.name}`} right={null} onPress={() => doing(async () => { await unpin(from.id, pin.id); close(); toast(`Unpinned from ${from.name}`, 'bookmark-outline'); })} /> : null}
         </View>
       </ScrollView>
     </Sheet>

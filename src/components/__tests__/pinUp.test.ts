@@ -1,0 +1,55 @@
+/** My Pins as it is really drawn: the page's own components are run, and what comes out is read. Only the phone's own pieces are stood in for. */
+jest.mock('react-native', () => ({ ...jest.requireActual('../../../test/shims/react-native'), View: 'View', Pressable: 'Pressable', Modal: 'Modal', ScrollView: 'ScrollView', FlatList: 'FlatList', Text: 'Text', TextInput: 'TextInput', StyleSheet: { create: (x: any) => x, flatten: (x: any) => x, absoluteFill: {}, hairlineWidth: 1 },
+  useWindowDimensions: () => ({ width: 411, height: 914, fontScale: 1 }), useColorScheme: () => 'light', Animated: { Value: class { interpolate() { return 0; } }, View: 'View' }, Easing: { out: () => 0, inOut: () => 0, ease: 0, bezier: () => 0 }, AccessibilityInfo: { addEventListener: () => ({ remove() {} }), isReduceMotionEnabled: async () => false }, Dimensions: { get: () => ({ width: 411, height: 914 }) } }));
+jest.mock('expo-image', () => ({ Image: 'Photo' })); jest.mock('expo-router', () => ({ router: {} })); jest.mock('expo-linear-gradient', () => ({ LinearGradient: 'View' })); jest.mock('@expo/vector-icons', () => ({ Ionicons: 'Icon' }));
+jest.mock('react-native-svg', () => new Proxy({ __esModule: true, default: 'Svg' }, { get: (o: any, k: string) => o[k] ?? k })); jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) }));
+jest.mock('../PinPicture', () => ({ PinPicture: 'PinPicture' })); jest.mock('../PostcardArt', () => ({ INK: '#000', PAPER_WHITE: '#fff' })); jest.mock('../brand', () => ({ useStatusBar() {} })); jest.mock('../ui', () => ({ T: 'T' }));
+jest.mock('../../theme', () => ({ BIG_FONT: '', useTheme: () => ({ dark: false }) }));
+jest.mock('../../services/pinShapes', () => ({ usePinShapes: () => true, pinShape: () => 1.3, learnPinShape: () => false })); jest.mock('../../services/pinCovers', () => ({ usePinCovers: () => ({}) })); jest.mock('../../services/beenDays', () => ({ useBeenDays: () => ({}) }));
+jest.mock('../../services/openAgain', () => ({ useOpenAgain: () => new Set() })); jest.mock('../../services/closures', () => ({ closureFor: (p: any) => (p.id === 'made-up:3' ? { label: 'Closed for now' } : null) }));
+import * as React from 'react';
+import { newPin } from '../../core/pins';
+import { makeWallScroll } from '../../services/wallScroll';
+import { ME, SeaBoard, lean } from '../PinUp';
+
+/** Runs a component once, the way React would for its first drawing. */
+const inside = (React as any).__CLIENT_INTERNALS_DO_NOT_USE_OR_WARN_USERS_THEY_CANNOT_UPGRADE;
+const hooks = { useState: (v: any) => [typeof v === 'function' ? v() : v, () => {}], useMemo: (f: any) => f(), useCallback: (f: any) => f, useRef: (v: any) => ({ current: v }), useEffect() {}, useSyncExternalStore: (_: any, f: any) => f(), useContext: (c: any) => c._currentValue, useId: () => 'x' };
+function drawn(node: any, out: { type: string; props: any }[] = []): typeof out {
+  if (Array.isArray(node)) { node.forEach((x) => drawn(x, out)); return out; }
+  if (!node || typeof node !== 'object') return out;
+  const f = typeof node.type === 'function' ? node.type : node.type?.type;
+  if (f) return drawn(f(node.props), out);
+  if (typeof node.type === 'string') out.push({ type: node.type, props: node.props });
+  drawn(node.props?.picture, out); drawn(node.props?.children, out); return out;
+}
+const words = (xs: ReturnType<typeof drawn>) => xs.filter((x) => x.type === 'T').map((x) => [x.props.children].flat().join(''));
+const pin = (i: number) => newPin({ kind: 'place', place: { id: `made-up:${i}`, name: `Example ${i}`, kind: 'lookout', lonlat: [138.6, -34.9] } as any }, `p${i}`, 1);
+const board = (n: number, more: object = {}) => { const was = inside.H; inside.H = hooks; try { return drawn(React.createElement(SeaBoard as any, { pins: Array.from({ length: n }, (_, i) => pin(i)), width: 354, onOpen() {}, scroll: makeWallScroll(), ...more })); } finally { inside.H = was; } };
+const has = (xs: ReturnType<typeof drawn>, type: string) => xs.filter((x) => x.type === type), prints = (xs: ReturnType<typeof drawn>) => xs.filter((x) => x.type === 'Pressable'), pinsIn = (xs: ReturnType<typeof drawn>, color: string) => xs.filter((x) => x.type === 'Circle' && x.props.fill === color).length;
+
+test.each([1, 2, 12, 200])('%i pins: every one is up once, with its name and one pin in it', (n) => {
+  const xs = board(n), said = words(xs);
+  expect(prints(xs)).toHaveLength(n); for (let i = 0; i < n; i++) expect(said.filter((x) => x === `Example ${i}`)).toHaveLength(1);
+  expect(pinsIn(xs, ME.color)).toBe(n);
+  // two hundred at once, and only the few at the top have a picture until it is known where the rest are
+  expect(has(xs, 'PinPicture').length).toBeLessThanOrEqual(8); expect(has(xs, 'PinPicture').length).toBe(Math.min(n, 8));
+});
+test('nothing is laid on a photo', () => { for (const x of has(board(5), 'PinPicture')) expect(x.props.children).toBeUndefined(); });
+test('a print hangs the same way whatever else is up, and never by much', () => { for (let i = 0; i < 300; i++) { const a = lean(`p${i}`); expect(a).toBe(lean(`p${i}`)); expect(Math.abs(a)).toBeGreaterThanOrEqual(1); expect(Math.abs(a)).toBeLessThanOrEqual(3.4); } });
+test('one that is closed says so, to the eye and to a screen reader', () => { const xs = board(5); expect(words(xs)).toContain('Closed for now'); expect(prints(xs).map((x) => x.props.accessibilityLabel)).toContain('Example 3, Closed for now'); });
+test('where a friend pins as well, whose it is, is in words and not only in the colour', () => {
+  const jess = { name: 'Jess', color: '#FFB92E' }, xs = board(4, { by: (p: any) => (p.id === 'p1' ? jess : ME) });
+  expect(pinsIn(xs, jess.color)).toBe(1); expect(words(xs).filter((x) => x === 'from Jess')).toHaveLength(1); expect(prints(xs).map((x) => x.props.accessibilityLabel)).toContain('Example 1, pinned by Jess');
+});
+test('ideas on a bare board have no pin holding them up, and are said not to be pinned', () => {
+  const xs = board(4, { loose: true }); expect(words(xs).filter((x) => x === 'Pin it up')).toHaveLength(4); for (const x of prints(xs)) expect(x.props.accessibilityLabel).toMatch(/not pinned yet$/);
+});
+
+test('your own photo of a pin is only ever asked for on your own pages', () => {
+  const fs = require('fs'), path = require('path'), root = path.join(__dirname, '../..'), found: string[] = [];
+  const look = (d: string) => { for (const f of fs.readdirSync(d, { withFileTypes: true })) { const p = path.join(d, f.name); if (f.isDirectory()) { if (f.name !== '__tests__') look(p); } else if (/\.tsx?$/.test(f.name) && /pinCovers'|usePinPhoto|pins:covers/.test(fs.readFileSync(p, 'utf8'))) found.push(path.relative(root, p)); } };
+  look(root);
+  // dataExport is your own backup, on your phone. The shared boards, postcards and everything that is sent aren't here, and must not be. PinWall's `Print` is given places, never your pins, for a card
+  expect(found.sort()).toEqual(['components/PinPicture.tsx', 'components/PinSheet.tsx', 'components/PinUp.tsx', 'components/PinWall.tsx', 'services/dataExport.ts', 'services/dataImport.ts', 'services/onlyHere.ts', 'services/pinCovers.ts', 'services/pins.ts']);
+});

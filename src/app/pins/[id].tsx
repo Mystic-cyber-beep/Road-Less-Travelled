@@ -1,22 +1,21 @@
 import { SHOW } from '../../config/release';
 import { Ionicons } from '@expo/vector-icons';
-import { router, useLocalSearchParams, useNavigation } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import React, { useEffect, useMemo, useState } from 'react';
 import { Alert, Pressable, ScrollView, TextInput, View, useWindowDimensions } from 'react-native';
 import { EmptyCard } from '../../components/EmptyCard';
 import { boardWhen } from '../../components/PinBoard';
 import { PinThumb, Sheet } from '../../components/PinButton';
-import { PrintStack } from '../../components/PrintStack';
 import { PinSheet } from '../../components/PinSheet';
-import { Credit, PinWall } from '../../components/PinWall';
+import { BlankPrint, BoardNote, BoardPage, BoardTop, PaperButton, SeaBoard } from '../../components/PinUp';
 import { PinsMap } from '../../components/PinsMap';
-import { Segmented } from '../../components/brand';
-import { BigRow, BigTitle, Button, Row, SquareButton, T } from '../../components/ui';
+import { BigRow, Button, Row, T } from '../../components/ui';
 import { fmtDuration } from '../../core/outings';
 import { Board, BoardDay, Pin, dayEstimate, itinerary, pinAsPlace, pinLabel } from '../../core/pins';
-import { PinsState, addDay, assignToDay, boardPins, deleteBoard, deleteDay, moveInItinerary, renameDay, summarise, updateBoard, usePins, withEnd } from '../../services/pins';
+import { PinsState, addDay, assignToDay, boardPins, deleteBoard, deleteDay, moveInItinerary, renameDay, updateBoard, usePins, withEnd } from '../../services/pins';
+import { useHereOrLast } from '../../services/hereOrLast';
 import { makeTrip } from '../../services/tripStories';
-import { useWallScroll } from '../../services/wallScroll';
+import { usePutUp, useWallScroll } from '../../services/wallScroll';
 import { mapState } from '../../state/mapState';
 import { showOnMap } from '../../services/placeActions';
 import { toast } from '../../state/store';
@@ -25,88 +24,67 @@ import { useWords } from '../../components/CloseWithPage';
 
 type View_ = 'photos' | 'map' | 'plan';
 
-/** One board: its places as a wall, on a map, or by day. */
+/** One of your boards: its places pinned up, on a map, or by day. */
 export default function BoardScreen() {
   const t = useTheme();
   const { width, height: winH } = useWindowDimensions();
   const { id, view } = useLocalSearchParams<{ id: string; view?: View_ }>();
-  const nav = useNavigation();
-  const s = usePins();
+  const s = usePins(), here = useHereOrLast();
   const board = s.boards.find((b) => b.id === id) ?? null;
   const pins = useMemo(() => (board ? boardPins(s, board.id) : []), [s, board]);
-  const [tab, setTab] = useState<View_>(view ?? 'photos');
-  const [menu, setMenu] = useState<Pin | null>(null), scroll = useWallScroll();
+  const [tab, setTab] = useState<View_>(view ?? 'photos'), show = pins.length ? tab : 'photos';
+  const [menu, setMenu] = useState<Pin | null>(null), scroll = useWallScroll(), { most, onScroll } = usePutUp(scroll, pins.length);
   const [editing, setEditing] = useState(false);
   const [more, setMore] = useState(false);
-  useEffect(() => {
-    nav.setOptions({
-      title: '', // the board's name is the first thing on the page
-      headerRight: board ? () => (
-        <Pressable onPress={() => setEditing(true)} accessibilityRole="button" accessibilityLabel="Edit board" hitSlop={10} style={{ padding: 6 }}>
-          <Ionicons name="create-outline" size={23} color={t.text} />
-        </Pressable>
-      ) : undefined,
-    });
-  }, [board?.name, nav, t.text]);
-
   if (!board) {
     return s.ready ? (
-      <View style={{ flex: 1, backgroundColor: t.bg, padding: 16 }}>
-        <EmptyCard icon="albums-outline" title="This board is no longer here" text="It may have been deleted on this phone. Your other boards are in My Pins."
+      <BoardPage foot={56}>
+        <BoardTop back title="My Pins" acts={[]} />
+        <EmptyCard style={{ marginTop: 20 }} icon="albums-outline" title="This board is no longer here" text="It may have been deleted on this phone. Your other boards are in My Pins."
           action={<Button title="My Pins" icon="grid-outline" onPress={() => router.dismissTo('/boards')} />} />
-      </View>
+      </BoardPage>
     ) : <View style={{ flex: 1, backgroundColor: t.bg }} />;
   }
   const facts = [`${pins.length} place${pins.length === 1 ? '' : 's'}`, board.region && !board.name.toLowerCase().includes(board.region.toLowerCase()) ? board.region : null, board.startsAt ? boardWhen(board) : null].filter(Boolean).join(', ');
-  const cover = summarise(s, board).cover;
   const plan = () => router.push({ pathname: '/pins/plan', params: { id: board.id } });
   const planDays = () => router.push({ pathname: '/pins/plan', params: { id: board.id, mode: s.days.some((d) => d.boardId === board.id) && s.entries.some((e) => e.boardId === board.id && e.dayId) ? 'mine' : 'days' } });
   const story = async () => { await makeTrip(board.id); router.push({ pathname: '/trip/[id]', params: { id: board.id } }); };
   const away = (f: () => void) => { setMore(false); setTimeout(f, 350); };
 
+  const w = Math.min(width, 900) - 36, find = () => router.dismissTo('/(tabs)/discoveries');
   return (
-    <View style={{ flex: 1, backgroundColor: t.bg }}>
-      <ScrollView onLayout={scroll.onLayout} onScroll={scroll.onScroll} scrollEventThrottle={100} contentContainerStyle={{ paddingBottom: 56 }}>
-        {pins.length ? <View style={{ alignItems: 'center', paddingTop: 18 }}><PrintStack pins={pins} cover={cover} width={Math.min(width * 0.78, 420)} height={Math.round(Math.min(width * 0.56, 300))} /></View> : null}
-        <View onLayout={scroll.onBox} style={{ padding: 16, gap: 16 }}>
-          <View style={{ paddingHorizontal: 4 }}>
-            <BigTitle width={width - 40} max={48}>{board.name}</BigTitle>
-            <T style={{ fontWeight: '700' }}>{facts}</T>
-          </View>
-          {pins.length ? (
-            <Row gap={10}>
-              <Button title="Plan a day out" kind="cta" size="lg" style={{ flex: 1 }} onPress={plan} />
-              <SquareButton icon="ellipsis-horizontal" label="More for this board" onPress={() => setMore(true)} />
-            </Row>
-          ) : null}
-          {pins.length ? <Segmented<View_> value={tab} onChange={setTab} options={[{ key: 'photos', label: 'Places' }, { key: 'map', label: 'Map' }, { key: 'plan', label: 'Days' }]} /> : null}
-          {!pins.length ? (
-            <EmptyCard icon="bookmark" title="Nothing here yet"
-              text={`Press Save on a place in Discover${SHOW.community ? ' or the Feed' : ''} and choose this board.`}
-              action={<View style={{ alignSelf: 'stretch', gap: 10 }}>
-                <Button title="Find places" kind="cta" size="lg" onPress={() => router.dismissTo('/(tabs)/discoveries')} />
-                <Button title="Paste a link" kind="secondary" onPress={() => router.push('/add-link')} />
-              </View>} />
-          ) : tab === 'photos' ? (
-            <><PinWall scroll={scroll} pins={pins} width={width - 32} here={mapState.userPos} onOpen={setMenu} /><Credit /></>
-          ) : tab === 'map' ? (
-            <PinsMap pins={pins} width={width - 32} height={Math.max(320, winH * 0.52)} onOpen={setMenu} />
-          ) : (
-            <Itinerary s={s} board={board} pins={pins} onMenu={setMenu} />
-          )}
-        </View>
-      </ScrollView>
-      <PinSheet board={board} pin={menu} here={mapState.userPos} onClose={() => setMenu(null)} />
+    <BoardPage scroll={scroll} onScroll={onScroll} foot={56} over={<>
+      <PinSheet board={board} pin={menu} here={here} onClose={() => setMenu(null)} />
       <Sheet visible={more} onClose={() => setMore(false)} title={board.name}>
         <View style={{ paddingHorizontal: 20 }}>
+          {pins.length ? <BigRow icon="car-outline" title="Plan a day out" sub="The best way round these places" onPress={() => away(plan)} /> : null}
           {pins.length >= 3 ? <BigRow icon="calendar-outline" title="Plan it as days" sub="We suggest which places go together" onPress={() => away(planDays)} /> : null}
           {SHOW.trips && board.system !== 'wish' ? <BigRow icon="film-outline" title="Trip story" sub="This trip, played on a map" onPress={() => away(story)} /> : null}
+          {pins.length ? <BigRow icon="list-outline" title="Its days" sub="Which place on which day" onPress={() => away(() => setTab('plan'))} /> : null}
           <BigRow icon="map-outline" title="See them on my map" onPress={() => away(openAll)} />
           <BigRow icon="create-outline" title="Change the board" sub="Name, dates, where outings start, or delete it" onPress={() => away(() => setEditing(true))} />
         </View>
       </Sheet>
       <EditBoard board={board} pins={pins} visible={editing} onClose={() => setEditing(false)} />
-    </View>
+    </>}>
+      <BoardTop back title={board.name} line={pins.length ? facts : null} acts={[
+        ...(!pins.length ? [] : show === 'photos' ? [{ icon: 'map-outline' as const, label: 'See them on the map', onPress: () => setTab('map') }] : [{ icon: 'images-outline' as const, label: 'Back to the photos', onPress: () => setTab('photos') }]),
+        { icon: 'ellipsis-horizontal', label: 'More for this board', onPress: () => setMore(true) },
+      ]} />
+      {!pins.length ? (
+        <View style={{ alignItems: 'center', gap: 26, paddingTop: 34 }}>
+          <BlankPrint width={Math.round(w * 0.74)} words="Where to first?" onPress={find} />
+          <PaperButton title="Paste a link" icon="link" onPress={() => router.push('/add-link')} />
+        </View>
+      ) : show === 'map' ? <View style={{ paddingTop: 14 }}><PinsMap pins={pins} width={w} height={Math.max(320, winH * 0.62)} onOpen={setMenu} /></View>
+        : show === 'plan' ? <View style={{ marginTop: 14, padding: 16, borderRadius: 18, backgroundColor: t.bg }}><Itinerary s={s} board={board} pins={pins} onMenu={setMenu} /></View> : (
+          <View onLayout={scroll.onBox} style={{ paddingTop: 22, gap: 30 }}>
+            <SeaBoard pins={pins.slice(0, most)} width={w} scroll={scroll} onOpen={setMenu} more={pins.length < 4 ? (x) => <BlankPrint width={x} words="Where to next?" onPress={find} /> : undefined} />
+            <PaperButton title="Plan a day out" icon="car-outline" onPress={plan} />
+          </View>
+        )}
+      <BoardNote />
+    </BoardPage>
   );
 
   function openAll() {

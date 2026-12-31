@@ -182,8 +182,8 @@ function AppStack() {
       <Stack.Screen name="picture" options={{ title: 'Your picture' }} />
       <Stack.Screen name="map-look" options={{ title: 'Map appearance' }} />
       <Stack.Screen name="rlt/auth" options={{ title: 'Road Less Travelled' }} />
-      <Stack.Screen name="pins/index" options={{ title: 'My Pins' }} />
-      <Stack.Screen name="pins/[id]" options={{ title: '' }} />
+      <Stack.Screen name="pins/index" options={{ headerShown: false, ...noPad }} />
+      <Stack.Screen name="pins/[id]" options={{ headerShown: false, ...noPad }} />
       <Stack.Screen name="pins/plan" options={{ headerShown: false, ...noPad }} />
       {/* unfinished or on-phone-only parts: in a store build these screens don't exist, even by link (config/release.ts) */}
       <Stack.Protected guard={SHOW.community}>

@@ -23,7 +23,7 @@ import { INK, PAPER_WHITE } from './PostcardArt';
 import { T } from './ui';
 
 /** The print's white edge, and the ink on it: paper is white in every look, light or dark. */
-export const FEW = 3;
+const FEW = 3;
 const EDGE = 5, SOFT = '#5F4A40', TEAL = '#0A6A75', RED = '#A32B16';
 
 /**
@@ -102,14 +102,3 @@ export function Credit() {
 
 /** Any place as something the wall can show, before anybody has saved it. */
 export const asWall = (place: Place): Pin => ({ id: place.id, place: sourcePlace({ kind: 'place', place }), origin: 'place', createdAt: 0 } as Pin);
-
-/** With only a few pins, an empty place on the wall for the next one. It is a button, not a picture of somewhere. */
-export function RoomForMore({ width, onPress }: { width: number; onPress: () => void }) {
-  const t = usePanelTheme();
-  return (
-    <Pressable onPress={onPress} accessibilityRole="button" style={({ pressed }) => [{ width, minHeight: 132, borderRadius: 4, borderWidth: 2, borderStyle: 'dashed', borderColor: t.muted, alignItems: 'center', justifyContent: 'center', gap: 6, padding: 16, marginTop: 4 }, pressed && { opacity: 0.7 }]}>
-      <Ionicons name="add" size={30} color={t.text} />
-      <T variant="displaySm" cap={1.5} center>Where to next?</T>
-    </Pressable>
-  );
-}
