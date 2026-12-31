@@ -1,0 +1,55 @@
+/** The road map that comes with the app: made by tools/roads, read a square at a time, and used before any road server. Made-up roads. */
+import * as fs from 'node:fs';
+import * as os from 'node:os';
+import * as path from 'node:path';
+import { m, longestStep } from '../../core/__tests__/helpers';
+import type { LonLat } from '../../core/geo';
+import { pack } from '../../../tools/roads/pack';
+import { build } from '../../../tools/roads/build';
+
+process.env.EXPO_PUBLIC_NAVIGATION = '1';
+jest.mock('expo-router', () => ({ router: { push: () => {} } }));
+const NEAR = { minLon: 138.55, minLat: -34.95, maxLon: 138.65, maxLat: -34.85 }, box = { minLon: 138.5, minLat: -35, maxLon: 138.7, maxLat: -34.8 };
+const road = (id: number, name: string, nodes: number[], pts: [number, number][], tags = {}) => JSON.stringify({ type: 'way', id, nodes, tags: { highway: 'residential', name, ...tags }, geometry: pts.map(([x, y]) => { const [lon, lat] = m(x, y); return { lat, lon }; }) });
+const LINES = [
+  road(1, 'Pretend Street', [1, 2, 3], [[0, 0], [0, 500], [0, 900]]), road(2, 'Invented Avenue', [2, 4], [[0, 500], [400, 500]]), road(3, 'Made-up Lane', [3, 5, 4], [[0, 900], [400, 900], [400, 500]]),
+  JSON.stringify({ type: 'relation', id: 9, tags: { type: 'restriction', restriction: 'no_right_turn' }, members: [{ type: 'way', ref: 1, role: 'from' }, { type: 'node', ref: 2, role: 'via' }, { type: 'way', ref: 2, role: 'to' }] }),
+];
+const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'rlt-pack-')), file = path.join(dir, 'roads.zip');
+let asked: string[] = [];
+const sq = () => require('../shippedRoads') as typeof import('../shippedRoads'), go = (from: LonLat, to: LonLat, again = false) => (require('../routing') as typeof import('../routing')).getRoute({ from, to, again });
+beforeAll(async () => { await build({ lines: (async function* () { yield* LINES; })(), out: dir, date: '2026-12-29', area: box, name: 'made-up' } as any); const p = pack(dir, NEAR); fs.writeFileSync(file, p.file); expect(p.list.turns).toBe(true); });
+afterAll(() => fs.rmSync(dir, { recursive: true, force: true }));
+beforeEach(() => {
+  jest.resetModules(); require('expo-sqlite').__resetAll(); asked = [];
+  (globalThis as any).fetch = async (_: string, o: any) => { asked.push(decodeURIComponent(o.body)); throw new Error('Network request failed'); };
+  sq().useRoadsIn(file);
+});
+
+test('a first route near home asks nobody anything, and keeps a banned turn', async () => {
+  const r = await go(m(0, 5), m(390, 500));
+  expect(asked).toEqual([]); expect(r.steps.map((s) => s.road).filter(Boolean)).toEqual(['Pretend Street', 'Made-up Lane', 'Invented Avenue']); expect(r.note).toBeUndefined();
+  const db = await (require('../../data/db') as typeof import('../../data/db')).getDb();
+  expect(await db.getFirstAsync('SELECT COUNT(*) AS n FROM road_tiles')).toEqual({ n: 0 }); // the map of where they've been isn't touched
+});
+test('roads a server gave since are used instead, and older ones are not', async () => {
+  const { getDb } = require('../../data/db') as typeof import('../../data/db'), db = await getDb(), key = (p: LonLat) => `${Math.floor(p[0] * 20 + 1e-9)}_${Math.floor(p[1] * 20 + 1e-9)}`;
+  const put = async (at: number, nm: string) => { (require('../phoneRoutes') as typeof import('../phoneRoutes')).forgetPhoneRoads(); (require('../roadData') as typeof import('../roadData')).resetRoadMemory(); await db.runAsync('INSERT OR REPLACE INTO road_tiles (key, fetched_at, data) VALUES (?, ?, ?)', key(m(0, 0)), at, JSON.stringify([{ id: 1, n: [1, 2, 3], c: [m(0, 0), m(0, 500), m(0, 900)], h: 'residential', nm }])); return (await go(m(0, 5), m(0, 800))).steps[0].road; };
+  expect(await put(Date.parse('2026-12-01'), 'Old Name')).toBe('Pretend Street'); expect(await put(Date.parse('2026-12-30'), 'New Name')).toBe('New Name'); expect(asked).toEqual([]);
+});
+test('outside it, or with a damaged file, the road servers are asked as before', async () => {
+  await expect(go(m(-9000, 0), m(-8000, 0))).rejects.toMatchObject({ why: 'offline' }); expect(asked.length).toBeGreaterThan(0);
+  const b = fs.readFileSync(file), bad = path.join(dir, 'bad.zip'); b.fill(7, b.indexOf('squares.bin') + 11, b.lastIndexOf('roads.json') - 60); fs.writeFileSync(bad, b);
+  sq().useRoadsIn(bad); asked = []; await expect(go(m(0, 5), m(390, 500))).rejects.toMatchObject({ why: 'offline' }); expect(asked.length).toBeGreaterThan(0);
+  fs.writeFileSync(bad, 'nonsense'); sq().useRoadsIn(bad); expect(await sq().shippedRoads()).toBeNull();
+});
+test('the one in the repository is empty, so the code carries no map, and a normal build has none at all', () => {
+  expect(fs.statSync('assets/roads/roads.zip').size).toBeLessThan(1000);
+  expect(fs.readFileSync('src/config/shippedRoads.ts', 'utf8')).toMatch(/EXPO_PUBLIC_NAVIGATION === '1' && process\.env\.EXPO_PUBLIC_STORE !== '1' \? require/);
+});
+test('a town of roads is put together in small pieces', async () => {
+  const { WayGraph } = require('../../core/wayGraph') as typeof import('../../core/wayGraph'), { gently } = require('../../core/slices') as typeof import('../../core/slices'), { breather } = require('../roadData') as typeof import('../roadData');
+  const ways = Array.from({ length: 20_000 }, (_, i) => { const x = (i % 200) * 60, y = Math.floor(i / 200) * 60; return { id: i + 1, n: [i, i + 1, i + 201], c: [m(x, y), m(x + 60, y), m(x + 60, y + 60)] as LonLat[], h: 'residential' }; });
+  const all = await longestStep(async () => new WayGraph(ways)), bits = await longestStep(async () => { const g = await gently(WayGraph.making(ways, { turns: [], round: [] }), breather()); return g!; });
+  expect(bits.result.edges).toBe(all.result.edges); expect(bits.longest).toBeLessThan(all.longest / 2);
+});

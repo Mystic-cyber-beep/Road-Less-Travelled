@@ -39,6 +39,25 @@ function drive(ps: LonLat[], t0 = 0, o: Partial<NavFix> = {}): NavFix[] {
 }
 const run = (p: RoutePlan, fixes: NavFix[], s: NavState = newNav()) => fixes.reduce((x, f) => stepNav(p, x, f), s);
 
+describe('a wrong turn is plain in a few seconds', () => {
+  const p = plan(), corner = P[1], a = drive(P.slice(0, 2)), t0 = a.at(-1)!.t, s0 = run(p, a);
+  /** Seconds after the corner until it says so. */
+  const until = (to: LonLat, o: Partial<NavFix> = {}) => { let s = s0; for (const f of drive([corner, to], t0, o)) { s = stepNav(p, s, f); if (s.phase === 'off') return (f.t - t0) / 1000; } return null; };
+  test('straight past it, or the wrong way at it', () => {
+    expect(until([138.6, -34.88])).toBeLessThanOrEqual(4); // straight on
+    expect(until([138.589, -34.89])).toBeLessThanOrEqual(4); // left, not right
+    let s = s0; const on = drive([corner, [138.6, -34.88]], t0); for (const f of on) { s = stepNav(p, s, f); if (f.t - t0 > 4000) expect(s.phase).toBe('off'); } // and it stays off: nearer than 40 m isn't back on
+  });
+  test('the right way, a wide corner, a jump, or a vague or slow reading says nothing sooner', () => {
+    expect(until(P[2])).toBeNull();
+    expect(until([138.6, -34.88], { acc: 35 })).toBeGreaterThan(5); expect(until([138.6, -34.88], { heading: null })).toBeGreaterThan(5);
+    // 18 m wide of the corner, then round it
+    let s = s0; for (const f of [...drive([corner, [138.6, -34.88984]], t0), ...drive([[138.6, -34.88984], [138.604, -34.88984]], t0 + 1000)]) { s = stepNav(p, s, f); expect(s.phase).toBe('following'); }
+    // two readings that jump away and back
+    const b = drive([corner, P[2]], t0); s = s0; b.forEach((f, i) => { s = stepNav(p, s, i === 4 || i === 5 ? { ...f, lonlat: [f.lonlat[0], f.lonlat[1] + 0.0006 * (i - 3)], heading: 0 } : f); expect(s.phase).toBe('following'); });
+  });
+});
+
 describe('who works out routes', () => {
   test('nobody by default, and never a free demonstration server', () => {
     expect(routeConfig(undefined, undefined)).toEqual({ kind: 'none' });

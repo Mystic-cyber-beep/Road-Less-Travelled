@@ -19,6 +19,7 @@ import { mapsAppsFor, openDirections, openIn } from '../../services/navigation';
 import { NAV_NAME, realPlace } from '../../core/navApps';
 import { NoRoute, PATIENCE_MS, RoutePrefs, routeInTime, routeProvider } from '../../services/routing';
 import { placeFromParam } from '../../services/placeGallery';
+import { shippedDate } from '../../services/shippedRoads';
 import { useDriverLocked } from '../../hooks/useDriverLocked';
 import { hasVoice } from '../../services/voice';
 import { useApp } from '../../state/store';
@@ -57,6 +58,10 @@ export default function RoutePreview() {
   const [route, setRoute] = useState<Route | null>(null);
   const [busy, setBusy] = useState(false);
   const [auto, setAuto] = useState(false);
+  const [helper, setHelper] = useState(false);
+  // the day the roads that came with the app are from
+  const [mapOf, setMapOf] = useState<number | null>(null);
+  useEffect(() => { if (by?.onPhone) shippedDate().then(setMapOf); }, [by]);
   const [problem, setProblem] = useState<string | null>(null);
   // no route in time, or no reception: their maps app instead, right here, with this place filled in
   const [instead, setInstead] = useState<{ saved: string | null; offline: boolean } | null>(null);
@@ -130,7 +135,7 @@ export default function RoutePreview() {
     <View style={{ flex: 1, backgroundColor: t.bg }}>
       <GuideMap poster={poster} plan={plan} to={trip.to} walk={walk} height={top} under={26} />
       <View style={{ position: 'absolute', top: insets.top + 8, left: 14 }}><IconButton icon="arrow-back" label="Back" size={52} onPress={() => router.back()} /></View>
-      <ScrollView style={{ flex: 1, marginTop: -26, backgroundColor: t.bg, borderTopLeftRadius: 26, borderTopRightRadius: 26 }} contentContainerStyle={{ padding: 20, gap: 14, paddingBottom: insets.bottom + 20 }}>
+      <ScrollView style={{ flex: 1, marginTop: -26, backgroundColor: t.bg, borderTopLeftRadius: 26, borderTopRightRadius: 26 }} contentContainerStyle={{ padding: 20, gap: 14, paddingBottom: route ? 12 : insets.bottom + 20 }}>
         <View accessible accessibilityLabel={`From where you are now, to ${trip.name}${chosen.detail ? `, ${chosen.detail}` : ''}`} style={{ gap: 2 }}>
           <T variant="hero">{trip.name}</T>
           {trip.arrival || chosen.detail ? <T variant="small">{trip.arrival ? `Arriving at: ${trip.arrival}` : chosen.detail}</T> : null}
@@ -150,7 +155,7 @@ export default function RoutePreview() {
           {by?.onPhone && !walk ? <Chip big icon="trail-sign" label="Dirt roads welcome" selected={!!prefs.dirt} onPress={() => like({ ...prefs, dirt: !prefs.dirt })} /> : null}
         </Row>}
         {prefs.dirt && !walk ? <T variant="small">Dirt can be rough, or closed after rain. The map can’t see today’s surface, so turn back if it doesn’t suit your car.</T> : null}
-        {route ? <Button title="Start" icon="navigate" size="lg" onPress={() => { startGuidance({ ...trip, prefs, ...(place ? { place } : {}) }, route, { by, auto }); router.push('/nav/guide'); }} /> : null}
+        {route && !walk ? <ToggleRow title="A passenger has the phone" subtitle={helper ? 'Waze and Google Maps stay one tap away while you’re moving.' : 'Off: nothing can be pressed until the car stops.'} value={helper} onChange={setHelper} /> : null}
         {route ? (
           <View style={{ gap: 8 }}>
             <Button title={turns ? 'Hide the turns' : `See the ${route.steps.length} steps`} icon="list" size="sm" kind="ghost" onPress={() => setTurns(!turns)} />
@@ -187,7 +192,8 @@ export default function RoutePreview() {
         </Row>
         {more ? <View style={{ gap: 8 }}>{[
           'These directions have never been tried on a real road.',
-          'The time is an estimate. It doesn’t know today’s traffic, roadworks or closures, and there may be tolls or gates the map doesn’t have.',
+          'It doesn’t know today’s traffic, roadworks, floods, fires or closed roads, so the time is an estimate. There may be tolls or gates the map doesn’t have.',
+          mapOf ? `The road map is from ${new Date(mapOf).toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' })}. A road opened or changed since then isn’t on it.` : 'A new or changed road may be missing.',
           walk ? 'Footpaths, steps and crossings are only as good as the map.' : 'Banned turns and one-way streets are followed where the map has them. It doesn’t know lanes. A speed limit shown may be wrong or missing.',
           trip.arrival || trip.person ? null : 'We haven’t checked where to park or enter.',
           by?.onPhone ? 'The phone works the way out itself, so nobody is told where you are or where you’re going. Roads it doesn’t have yet come from OpenStreetMap, which sees only the area.' : null,
@@ -197,6 +203,8 @@ export default function RoutePreview() {
         ].filter(Boolean).map((x) => <T key={x} variant="small">{x}</T>)}</View> : null}
         {shut || instead ? null : <Button title="Open in Waze, Google or Apple" icon="open-outline" kind="secondary" onPress={() => { openDirections(trip.to, { told: true, ask: true, elsewhere: true, walk, names: [trip.name] }); }} />}
       </ScrollView>
+      {/* always in reach, however much there is to read above it */}
+      {route ? <View style={{ paddingHorizontal: 20, paddingTop: 10, paddingBottom: insets.bottom + 12, backgroundColor: t.bg }}><Button title="Start" icon="navigate" size="lg" onPress={() => { startGuidance({ ...trip, prefs, helper: helper && !walk, ...(place ? { place } : {}) }, route, { by, auto }); router.push('/nav/guide'); }} /></View> : null}
     </View>
   );
 }
