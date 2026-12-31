@@ -15,7 +15,7 @@
 
 ## 1 Jan, 00:40 — One plan for every page (Kara: "a proper laid out plan of what each page is"). Read this first
 
-Kara asked us to stop handing teams more ideas and to be clear about what each page is for, what it does today and how it is laid out. **`docs/PAGE_PLAN.md`** is that plan: ten pages (Home, the map, Journeys, a trip, Feed, Discover, My Pins, My people, Profile, Work), one job each, the layout from top to bottom, and every feature marked on your phone / practice only / built but not on the phone / half done / not built. 🟡 **It is a proposal until Kara says yes.**
+Kara asked us to stop handing teams more ideas and to be clear about what each page is for, what it does today and how it is laid out. **`docs/PAGE_PLAN.md`** is that plan: ten pages (Home, the map, Journeys, a trip, Feed, Discover, My Pins, My people, Profile, Work), one job each, the layout from top to bottom, and every feature marked on your phone / practice only / built but not on the phone / half done / not built. ✅ **Kara said yes to the plan and its order on 1 January.** Kara also asked for a team on each page and for a much better, less messy layout: one set of layout rules for every page is in the same file.
 
 - Design teams finish the piece in hand and stop. A new idea, from Kara, ChatGPT or Claude, goes under its page in the plan before anyone builds it.
 - One step is finished and on a phone before the next begins: everyday pages, the map with directions, a trip, My people, the shops, Work.

@@ -1,10 +1,39 @@
 # The page plan (31 December 2026)
 
-**Status: a proposal, waiting for Kara's yes.** One job per page. Teams build to this and to nothing else: no new page, door or
+**Status: Kara said yes on 1 January 2027, to the plan and the order.** One job per page. Teams build to this and to nothing else: no new page, door or
 feature unless it is added here first. "On your phone" means Android 1.0.157 or the 1.0.169 update, not proof on every phone.
 A page is finished when it passes Kara's four questions: does this make me want to do this, does it make me want to go there, how does it make me feel, does it excite me.
 
 Labels: On your phone · Practice only · Built, not on your phone · Half done · Not built.
+
+## One layout for every page
+
+Kara: "it needs to be laid out so much better. It's really messy." These rules win over any older design.
+
+1. **One thing to look at first.** One big picture, map or board at the top. Nothing competes with it.
+2. **One yellow button at most.** Everything else is quieter. If two things want to be yellow, one is on the wrong page.
+3. **Same bones everywhere:** the same side margins, one title size, one text size, one small size, one corner shape, and the same gap between blocks, from the shared theme and `src/components/look/parts.tsx`. No page invents its own.
+4. **Everything lines up** on the same left edge. Nothing floats on its own, nothing is cut off, nothing sits under the floating bar.
+5. **Few words.** A heading is a few words. No sentence explaining a button that explains itself. Nothing written over a photo, and photos are never darkened.
+6. **Ocean blues, warm lamp yellow, night skies.** People who already chose colours keep them.
+7. **One way in.** If something can be opened from two places on the same page, remove one. Anything not in the plan's layout for that page goes to the page it belongs to, never lost.
+8. **Works for a new person too:** the empty page looks finished and invites them out.
+9. **Small phone, big text, dark mode:** all three checked, with pictures.
+
+A page is ready for Kara when its builder and a separate checker, who didn't build it, both say yes to Kara's four questions and to these nine rules, from pictures of the real page with made-up trips.
+
+## Who has which page (step 1)
+
+| Page | Its team's branch |
+|---|---|
+| Home | `page/home` |
+| Feed | `page/feed` |
+| Discover | `page/discover` |
+| My Pins | `page/pins` |
+| Journeys | `page/journeys` |
+| Profile | `page/profile` |
+
+A team changes only its own page. A change to shared parts goes to the lead first. Two checkers look at all six: one for the look, one for whether everything works and no saved data is touched.
 
 ## Home
 
