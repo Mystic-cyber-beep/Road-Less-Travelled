@@ -5,6 +5,7 @@ import {
   ActivityIndicator, Platform, Pressable, StyleProp, StyleSheet, Switch, Text, TextInput, TextInputProps, TextStyle, View, ViewStyle, useWindowDimensions,
 } from 'react-native';
 import { PAPER, bigSize } from '../core/bigType';
+import { figureWidth } from '../core/figures';
 import { usePanelTheme } from './nightPanels';
 import { BIG_FONT, Theme, cardShadow, radius } from '../theme';
 
@@ -303,9 +304,9 @@ export function Input(props: TextInputProps & { label?: string }) {
 }
 
 export function Stat({ value, label, color, icon }: { value: string; label: string; color?: string; icon?: IconName }) {
-  const t = usePanelTheme();
+  const t = usePanelTheme(), { fontScale } = useWindowDimensions(); // as wide as its figure: a long one takes the next line whole
   return (
-    <View style={{ flex: 1, minWidth: 140, backgroundColor: t.card, borderRadius: radius.md, padding: 14, gap: 2 }}>
+    <View style={{ flex: 1, minWidth: Math.max(140, Math.ceil(figureWidth(value) * 27 * Math.min(fontScale, 1.4)) + 31), backgroundColor: t.card, borderRadius: radius.md, padding: 14, gap: 2 }}>
       {icon ? <Ionicons name={icon} size={18} color={color ?? t.primary} style={{ marginBottom: 4 }} /> : null}
       <T variant="stat" color={color}>{value}</T>
       <T variant="small">{label}</T>

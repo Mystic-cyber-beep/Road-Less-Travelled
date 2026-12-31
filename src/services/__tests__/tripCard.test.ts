@@ -49,7 +49,7 @@ test('home in the middle is left out, set by them or only noticed', async () => 
 });
 test('the figure is the one on the trip’s page, and isn’t there until the page knows it', async () => {
   expect((await cards.tripCard('out'))!.figure).toBe(fmtKm(11_240));
-  expect(fs.readFileSync(path.join(__dirname, '../../app/journey/[id].tsx'), 'utf8')).toContain('<BigStat value={fmtKm(newMetres(j))} label="new road"');
+  expect(fs.readFileSync(path.join(__dirname, '../../app/journey/[id].tsx'), 'utf8')).toContain("{ value: fmtKm(newMetres(j)), label: 'new road'");
   const p = (await cards.tripCard('pending'))!;
   expect(p.figure).toBeNull(); expect(p.fresh).toEqual([]);
 });
