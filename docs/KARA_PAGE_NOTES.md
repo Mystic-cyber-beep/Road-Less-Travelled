@@ -16,11 +16,14 @@
 
 Order: these first, then the rest (directions, dirt roads near Adelaide).
 
-## What it is for (Kara, 1 January 2027, with a tester's ideas)
+## Why people would want it (Kara, 1 January 2027)
 
-"Life mapped": somebody's own movements, theirs to look back on.
-- **Away somewhere new** (Bali): which streets have we already been down, and which haven't we? People keep walking the same ones and miss the rest.
-- **After a night out**: watch the footsteps and see where the night went.
-- **Something lost** (keys): go back over exactly where they walked and stopped.
+**These are examples of how the app helps people. They are not features, and nothing here is to be built as its own button, page or mode.** Being able to watch back what you did already gives people all of it.
 
-The street-light map is the signature and has to be perfected: it must look right and feel right.
+- Away somewhere new: seeing which streets you've been down, and which you keep missing.
+- After a night out, or when something is lost: watching where you went.
+- Everyday life: steps, drives, and noticing it's the same way to work and back every day, so somebody might try another street just to turn on some new street lights.
+
+"Life mapped." It should inspire people. What matters is getting the street-light map right.
+
+**How to read Kara:** an example says why, and is a test for what we already have. Only something Kara asks for goes in the app. If it isn't clear which, ask in one line.
