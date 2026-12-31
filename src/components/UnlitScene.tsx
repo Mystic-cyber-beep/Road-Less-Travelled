@@ -1,8 +1,8 @@
 import React, { memo, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { Animated, Easing, View } from 'react-native';
-import Svg, { Circle, Defs, G, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
+import Svg, { Circle, Defs, Ellipse, G, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
 import { Look, lookOf } from '../core/posterMap';
-import { Pick, Spot, View as Over, flat, lookAlong, runsOf } from '../core/unlit';
+import { Scene, Spot, View as Over, flat, lookAlong, runsOf } from '../core/unlit';
 import { TRACING, frameGaps } from '../services/trace';
 import { Lamp } from './Lamp';
 import { Figure } from './SmallSteps';
@@ -28,7 +28,7 @@ function drawn(list: number[][], v: Over): [string, string, string] {
   return out;
 }
 
-const Land = memo(function Land({ pick, v, width, height, horizon, look, night }: { pick: Pick; v: Over; width: number; height: number; horizon: number; look: Look; night: boolean }) {
+const Land = memo(function Land({ pick, v, width, height, horizon, look, night }: { pick: Scene; v: Over; width: number; height: number; horizon: number; look: Look; night: boolean }) {
   const id = useId().replace(/\W/g, ''), dim = useMemo(() => drawn(pick.dim, v), [pick, v]), lit = useMemo(() => drawn(pick.lit, v), [pick, v]), u = Math.min(1, width / 390);
   return (
     <Svg width={width} height={height}>
@@ -49,16 +49,21 @@ const Land = memo(function Land({ pick, v, width, height, horizon, look, night }
 });
 const STARS = [[0.06, 0.1, 1.1], [0.2, 0.06, 0.9], [0.36, 0.12, 1.2], [0.52, 0.05, 0.9], [0.68, 0.15, 1.1], [0.93, 0.32, 1], [0.6, 0.86, 0.8], [0.95, 0.75, 1], [0.76, 0.66, 0.8]];
 
-interface Laid { runs: (Spot & { m: number })[][]; long: number; lamps: (Spot & { m: number; side: number })[]; wide: number }
+interface Laid { runs: (Spot & { m: number })[][]; long: number; lamps: (Spot & { m: number; side: number })[]; wide: number; /** a lamp's height, in widths of the road */ tall: number }
 /** The unlit road on the picture, in short steps so it narrows as it goes, with a street lamp every so often. */
-function lay(pick: Pick, v: Over, width: number, small: boolean): Laid {
+function lay(pick: Scene, v: Over, width: number, small: boolean): Laid {
   let m = 0;
   const runs = runsOf(pick).map((r) => { const o: (Spot & { m: number })[] = []; for (let i = 0; i < r.length; i++) {
     const a = r[Math.max(0, i - 1)], b = r[i], n = i ? Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / (v.deep / 40))) : 1;
     for (let k = i ? 1 : 0; k <= (i ? n : 0); k++) { const q = v.at(a[0] + ((b[0] - a[0]) * k) / n, a[1] + ((b[1] - a[1]) * k) / n); if (!q) continue; const w = o[o.length - 1]; if (w) m += Math.hypot(q.x - w.x, q.y - w.y); o.push({ ...q, m }); }
   } return o; }).filter((r) => r.length > 1);
+  if (pick.runs) { // a whole trip: a narrower road, and a few lamps along all of it, none standing on another
+    const all = runs.flat(), few = Math.max(2, Math.min(8, Math.round(m / 90))), lamps: Laid['lamps'] = [], wide = width * 0.062;
+    for (let i = 0; i < few; i++) { const at = (m * (i + 0.5)) / few, q = all.reduce((a, p) => (Math.abs(p.m - at) < Math.abs(a.m - at) ? p : a)); if (!lamps.some((l) => Math.hypot(l.x - q.x, l.y - q.y) < wide * 1.6)) lamps.push({ ...q, side: i % 2 ? -1 : 1 }); }
+    return { runs, long: m, lamps: lamps.sort((a, b) => b.y - a.y), wide, tall: 2.6 };
+  }
   const lamps = (small ? [0.4] : [0.22, 0.52, 0.84]).map((f, i) => { const q = runs[0].reduce((a, p) => (Math.abs(p.m - runs[0][runs[0].length - 1].m * f) < Math.abs(a.m - runs[0][runs[0].length - 1].m * f) ? p : a)); return { ...q, side: i % 2 ? -1 : 1 }; });
-  return { runs, long: m, lamps, wide: width * (small ? 0.34 : 0.17) };
+  return { runs, long: m, lamps, wide: width * (small ? 0.34 : 0.17), tall: 1.55 };
 }
 /** A strip along the road up to `to`, `k` times as wide as the road. */
 function strip(l: Laid, to: number, k: number, more = 0): string {
@@ -80,10 +85,21 @@ function strip(l: Laid, to: number, k: number, more = 0): string {
   }
   return s;
 }
-const spotAt = (l: Laid, to: number) => { const r = l.runs[0]; for (let i = 1; i < r.length; i++) if (r[i].m >= to) { const a = r[i - 1], b = r[i], f = (to - a.m) / (b.m - a.m || 1); return { x: a.x + (b.x - a.x) * f, y: a.y + (b.y - a.y) * f, d: a.d + (b.d - a.d) * f }; } return r[r.length - 1]; };
+const spotAt = (l: Laid, to: number, whole = false) => { const r = whole ? l.runs.flat() : l.runs[0]; for (let i = 1; i < r.length; i++) if (r[i].m >= to) { const a = r[i - 1], b = r[i], f = (to - a.m) / (b.m - a.m || 1); return { x: a.x + (b.x - a.x) * f, y: a.y + (b.y - a.y) * f, d: a.d + (b.d - a.d) * f }; } return r[r.length - 1]; };
 
 /** The road itself: dark between pale kerbs, then gold from their feet to the far end, the lamps coming on as it passes. */
-function Road({ l, width, height, k, day }: { l: Laid; width: number; height: number; k: number; day: boolean }) {
+/** Little footprints along the way they walked, left and right, smaller further off. */
+function prints(l: Laid): { x: number; y: number; r: number; a: number }[] {
+  const all = l.runs.flat(), out: { x: number; y: number; r: number; a: number }[] = [];
+  for (let m = l.wide * 0.5, n = 0; m < l.long && n < 90; n++) {
+    const p = spotAt(l, m, true), q = spotAt(l, Math.min(l.long, m + 2), true), d = Math.hypot(q.x - p.x, q.y - p.y) || 1, w = l.wide * p.d, s = n % 2 ? 1 : -1;
+    if (w > 3 && all.length > 1) out.push({ x: p.x - ((q.y - p.y) / d) * w * 0.17 * s, y: p.y + ((q.x - p.x) / d) * w * 0.17 * s, r: w * 0.13, a: (Math.atan2(q.x - p.x, p.y - q.y) * 180) / Math.PI });
+    m += Math.max(3, w * 0.62);
+  }
+  return out;
+}
+function Road({ l, width, height, k, day, feet, soft = 6 }: { l: Laid; width: number; height: number; k: number; day: boolean; /** end in footprints */ feet?: boolean; /** how many layers of glow */ soft?: number }) {
+  const steps = useMemo(() => (feet ? prints(l) : []), [l, feet]);
   const all = useMemo(() => ({ kerb: strip(l, Infinity, 1, Math.max(1.4, l.wide * 0.05)), road: strip(l, Infinity, 1) }), [l]);
   const to = l.long * k, middle = l.runs.map((r) => `M${r.map(xy).join('L')}`).join(''), round = { strokeLinejoin: 'round' } as const;
   return (
@@ -92,11 +108,12 @@ function Road({ l, width, height, k, day }: { l: Laid; width: number; height: nu
       <Path d={all.road} fill="#030D0B" {...round} />
       {k < 1 ? <Path d={middle} stroke="#6E8F82" strokeWidth={Math.max(1, l.wide * 0.03)} strokeDasharray={`${l.wide * 0.16} ${l.wide * 0.2}`} {...LINE} strokeLinecap="butt" /> : null}
       {k > 0 ? <G>
-        {day ? null : [2.1, 1.9, 1.7, 1.52, 1.36, 1.2].map((w) => <Path key={w} d={strip(l, to, w)} fill={NIGHT.gold} fillOpacity={0.09} />)}
+        {day ? null : (soft < 6 ? [2.4, 2, 1.65, 1.3] : [2.1, 1.9, 1.7, 1.52, 1.36, 1.2]).map((w) => <Path key={w} d={strip(l, to, w)} fill={NIGHT.gold} fillOpacity={0.54 / soft} />)}
         <Path d={strip(l, to, 1)} fill={day ? DAY_ROAD : NIGHT.gold} />
         {day ? null : <Path d={strip(l, to, 0.4)} fill="#FFF3CC" fillOpacity={0.85} />}
       </G> : null}
-      {l.lamps.slice().reverse().map((p, i) => <Lamp key={i} x={p.x + p.side * l.wide * p.d * 0.85} y={p.y} h={l.wide * 1.55 * p.d} lean={p.side > 0 ? -1 : 1} on={k > 0 ? (to - p.m) / (l.long * 0.05) + 0.25 : 0} day={day} />)}
+      {steps.map((s, i) => <G key={`s${i}`} transform={`translate(${s.x.toFixed(1)} ${s.y.toFixed(1)}) rotate(${s.a.toFixed(0)})`}><Ellipse cx={0} cy={-s.r * 0.5} rx={s.r * 0.72} ry={s.r * 1.05} fill="#FFF6E2" /><Circle cx={0} cy={s.r * 1.15} r={s.r * 0.52} fill="#FFF6E2" /></G>)}
+      {l.lamps.slice().reverse().map((p, i) => <Lamp key={i} x={p.x + p.side * l.wide * p.d * 0.85} y={p.y} h={l.wide * l.tall * p.d} lean={p.side > 0 ? -1 : 1} on={k > 0 ? (to - p.m) / (l.long * 0.05) + 0.25 : 0} day={day} />)}
     </Svg>
   );
 }
@@ -106,7 +123,7 @@ function Road({ l, width, height, k, day }: { l: Laid; width: number; height: nu
  * with it lit, 'now' lights it from end to end as they go down it, and then the sun comes up (with less movement: straight
  * to the end). Nothing in it moves otherwise.
  */
-export const UnlitScene = memo(function UnlitScene({ pick, width, height, horizon, base, lit, still, onLit, figure }: { pick: Pick; width: number; height: number; horizon: number; /** where they stand, down the picture */ base: number; lit: boolean | 'now'; still?: boolean; onLit?: () => void; /** how big they are at the front; none in a very small picture */ figure?: number }) {
+export const UnlitScene = memo(function UnlitScene({ pick, width, height, horizon, base, lit, still, onLit, figure }: { pick: Scene; width: number; height: number; horizon: number; /** where they stand, down the picture */ base: number; lit: boolean | 'now'; still?: boolean; onLit?: () => void; /** how big they are at the front; none in a very small picture */ figure?: number }) {
   const v = useMemo(() => lookAlong(pick, width, horizon, base), [pick, width, horizon, base]), l = useMemo(() => lay(pick, v, width, !figure), [pick, v, width, figure]);
   const [k, setK] = useState(lit === true || (lit === 'now' && still) ? 1 : 0), sun = useRef(new Animated.Value(lit === true || (lit === 'now' && still) ? 1 : 0)).current, told = useRef(onLit);
   const [up, setUp] = useState(lit === true || (lit === 'now' && !!still)), [going, setGoing] = useState(false);
@@ -115,12 +132,13 @@ export const UnlitScene = memo(function UnlitScene({ pick, width, height, horizo
     if (lit !== 'now') { setK(lit ? 1 : 0); setUp(!!lit); setGoing(false); sun.setValue(lit ? 1 : 0); return; }
     if (still) { setK(1); setUp(true); sun.setValue(1); told.current?.(); return; }
     setK(0); setUp(false); setGoing(true); sun.setValue(0);
+    const long = pick.runs ? 4200 : 2800;
     let id = 0, t0 = 0, rise: Animated.CompositeAnimation | null = null;
     const road = frameGaps('light-up'), dawn = frameGaps('daybreak');
     const tick = (t: number) => { dawn.frame(t); id = requestAnimationFrame(tick); };
     const step = (t: number) => {
       t0 ||= t; road.frame(t);
-      const x = Math.min(1, Math.max(0, (t - t0 - 700) / 2800)); // a moment in the dark first
+      const x = Math.min(1, Math.max(0, (t - t0 - 700) / long)); // a moment in the dark first
       setK(x < 0.5 ? 2 * x * x : 1 - (2 - 2 * x) ** 2 / 2);
       if (x < 1) { id = requestAnimationFrame(step); return; }
       setGoing(false); road.stop();
@@ -131,13 +149,13 @@ export const UnlitScene = memo(function UnlitScene({ pick, width, height, horizo
     id = requestAnimationFrame(step);
     return () => { cancelAnimationFrame(id); rise?.stop(); };
   }, [lit, still]);
-  const walk = pick.mode === 'walk', end = l.runs[0][l.runs[0].length - 1].m, at = (walk ? 0.12 : 0.14) * end + k * end * (walk ? 0.78 : 0.72), me = spotAt(l, at), to = spotAt(l, Math.min(end, at + Math.max(6, end * 0.06))), size = (figure ?? 0) * Math.max(0.36, me.d);
+  const walk = pick.mode === 'walk', trip = !!pick.runs, end = trip ? l.long : l.runs[0][l.runs[0].length - 1].m, at = trip ? k * end * 0.999 : (walk ? 0.12 : 0.14) * end + k * end * (walk ? 0.78 : 0.72), me = spotAt(l, at, trip), near = trip && k >= 1 ? at - 8 : at, a = near === at ? me : spotAt(l, near, trip), to = near === at ? spotAt(l, Math.min(end, at + (trip ? 8 : Math.max(6, end * 0.06))), trip) : me, size = (figure ?? 0) * Math.max(trip ? 0.6 : 0.36, me.d);
   const layer = { position: 'absolute', left: 0, top: 0 } as const, day = up || !!lit;
   return (
     <View style={{ width, height, overflow: 'hidden', backgroundColor: NIGHT.land }} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden pointerEvents="none">
-      {up ? null : <View style={layer}><Land pick={pick} v={v} width={width} height={height} horizon={horizon} look={NIGHT} night /><Road l={l} width={width} height={height} k={k} day={false} /></View>}
-      {day ? <Animated.View style={[layer, { opacity: sun }]}><Land pick={pick} v={v} width={width} height={height} horizon={horizon} look={DAY} night={false} /><Road l={l} width={width} height={height} k={1} day /></Animated.View> : null}
-      {figure ? <View style={{ position: 'absolute', left: me.x - size / 2, top: me.y - size / 2 }}><Figure walk={walk} walking={going} size={size} heading={((Math.atan2(to.x - me.x, me.y - to.y) * 180) / Math.PI + 360) % 360} /></View> : null}
+      {up ? null : <View style={layer}><Land pick={pick} v={v} width={width} height={height} horizon={horizon} look={NIGHT} night /><Road l={l} width={width} height={height} k={k} day={false} soft={trip ? 4 : 6} /></View>}
+      {day ? <Animated.View style={[layer, { opacity: sun }]}><Land pick={pick} v={v} width={width} height={height} horizon={horizon} look={DAY} night={false} /><Road l={l} width={width} height={height} k={1} day feet={walk && !!figure} /></Animated.View> : null}
+      {figure ? <View style={{ position: 'absolute', left: me.x - size / 2, top: me.y - size / 2 }}><Figure walk={walk} walking={going} size={size} heading={((Math.atan2(to.x - a.x, a.y - to.y) * 180) / Math.PI + 360) % 360} /></View> : null}
     </View>
   );
 });

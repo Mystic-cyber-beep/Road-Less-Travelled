@@ -109,6 +109,7 @@ export default function JourneyDetail() {
       ) : null}
       {shape ? <Button title="The shape you made" icon="shuffle" kind="cta" onPress={() => router.push(`/left-right/${id}`)} /> : null}
       {close ? <Button title="Walk it again" icon="play" kind="cta" size="lg" onPress={() => router.push(`/walk/${id}`)} /> : SHOW.trips && j.ended_at && j.status !== 'recording' && j.status !== 'paused' ? <Button title="Play" icon="play" kind="secondary" onPress={() => router.push({ pathname: '/trip/play', params: { id: `journey:${id}` } })} /> : null}
+      {!close && j.ended_at && j.status !== 'recording' && j.status !== 'paused' ? <Button title="Watch it light up" icon="bulb-outline" kind="secondary" onPress={() => router.push(`/lit/${id}`)} /> : null}
       {j.status === 'pending' ? (
         <Card style={{ gap: 10 }}>
           <T>This journey was recorded without reception. Its roads will be coloured automatically once you’re connected.</T>

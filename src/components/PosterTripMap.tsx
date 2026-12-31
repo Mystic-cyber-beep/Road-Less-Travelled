@@ -8,7 +8,7 @@ import { CAR, CAR_SIZE, Turn, calmAt, glidePlace, nearWay, paceNow, turnTo } fro
 import { Cam, ChasePath, GLIDE, Moving, TICK, behind, calmCam, chaseCam, chaseZoom, isSmall, metresPerPx, onScreen, pathOf, photosNear, runAt, soFar, placeAt, unsureAt, unsureBands, wholeCam } from '../core/chase';
 import { LonLat, haversine, simplify } from '../core/geo';
 import { FIRST_NAME, FIRST_PLACE, FIRST_ROAD, mix } from '../core/posterMap';
-import { lampsAlong, lampsNow, lampsWhole, reached } from '../core/replayLamps';
+import { LAMPS_FROM, lampsAlong, lampsNow, lampsWhole, reached } from '../core/replayLamps';
 import { Item, MODE_INFO, Mode, Play, Speed, Timeline, advance, followZoom, frameAt, splitAtDateLine, travelOf, viewOf } from '../core/tripStory';
 import { STEPS } from '../data/markerArt';
 import { useMapStyle } from '../services/mapStyle';
@@ -159,7 +159,7 @@ export const PosterTripMap = memo(function PosterTripMap(p: Props) {
             <Layer id="trip-all-flight" type="line" beforeId={FIRST_NAME} filter={['==', ['get', 'made'], 1] as any} layout={cap} paint={{ 'line-color': ['get', 'color'] as any, 'line-opacity': 0.5, 'line-width': 3.5, 'line-dasharray': [1, 2.2] }} /></MapSource>
           <MapSource id="trip-played" data={done}>{strong('trip-played', 'round')}</MapSource>
           <MapSource id="trip-now" data={live}>{strong('trip-now', 'butt')}</MapSource>
-          <MapLamps id="trip-lamps" lamps={lamps} night={look.night} bearing={at.current?.bearing ?? 0} under={FIRST_NAME} from={0} size={1.05} />
+          <MapLamps id="trip-lamps" lamps={lamps} night={look.night} bearing={at.current?.bearing ?? 0} under={FIRST_NAME} from={LAMPS_FROM} />
           {p.tl.stops.map((s, i) => (!s.stop.lonlat || !near(s.stop.lonlat) ? null : photos.includes(i)
             ? <Marker key={`photo-${i}`} id={`trip-photo-${i}`} lngLat={s.stop.lonlat} anchor="bottom"><Standing n={i + 1} uri={s.stop.media.find((m) => m.kind === 'photo' && m.uri != null && !m.missing)!.uri!} rim={look.night ? look.text : '#FFFFFF'} /></Marker>
             : <Marker key={`stop-${i}`} id={`trip-stop-${i}`} lngLat={s.stop.lonlat} anchor="center"><StopDot n={i + 1} on={p.play.stop === i} /></Marker>))}

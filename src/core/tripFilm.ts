@@ -1,7 +1,8 @@
 import { CAMERA, CAR, Turn, calmPlace, glidePlace, longWay, nearWay, turnTo } from './calm';
 import { PITCH, PITCH_SMALL, chaseZoom, isSmall, metresPerPx, pathOf, placeAt } from './chase';
-import { LonLat, haversine, simplify } from './geo';
+import { LonLat, bearing, haversine, simplify } from './geo';
 import { CREDIT, LookId, lookOf } from './posterMap';
+import { AHEAD, lampsAlong } from './replayLamps';
 import { Item, MODE_INFO, Media, Mode, MovePoint, StoryLeg, StorySprite, TRAVEL_LABEL, Timeline, howWords, travelOf, viewOf } from './tripStory';
 import { dayAt, dayLabel } from './tripTime';
 
@@ -41,7 +42,8 @@ interface View { ground: Ground; cams: number[]; pitch: number; lines: Line[] }
 export type MapScene = View & {
   kind: 'map'; ms: number; /** the opening: its lines draw themselves, and its words are in the sky */ title: boolean; pins: Pin[];
   /** who is travelling: x, y and how far along the way, 0 to 1, over and over. `go`: how far they have come on every frame; `face`: which way they look (degrees, never wrapped) */
-  run: { pts: number[]; color: string; dashed: boolean; sprite: StorySprite | null; dot: boolean; foot: boolean; go: number[]; face: number[]; spot?: number[] } | null;
+  run: { pts: number[]; color: string; dashed: boolean; sprite: StorySprite | null; dot: boolean; foot: boolean; go: number[]; face: number[]; spot?: number[];
+    /** street lamps beside the way: x, y, how far along the way it comes on, and which way it leans (degrees, clockwise from north), over and over. `glow`: how much of the way one takes to come on; 0: all lit from the start */ lamps?: number[]; glow?: number; /** footprints left by a walk: x, y, how far along, and the way they point */ feet?: number[] } | null;
   /** big words, each from this many ms in */ says: { from: number; head: string; sub: string }[];
 };
 export type PhotoScene = { kind: 'photo'; ms: number; uri: string | number; head: string; sub: string; credit: string; /** where it stood on the screen, to open out from */ from: [number, number] | null };
@@ -117,6 +119,8 @@ function settle(cams: number[], step: number, which: number[], secs: number, end
   const n = cams.length / step;
   for (const j of which) { const v = Array.from({ length: n }, (_, i) => cams[i * step + j]); for (let i = 0; i < n; i++) { const wide = Math.round(FILM.fps * secs), w = ends ? Math.min(i, n - 1 - i, wide) : wide; let sum = 0, all = 0; for (let d = -w; d <= w; d++) { const k = w + 1 - Math.abs(d); sum += v[Math.max(0, Math.min(n - 1, i + d))] * k; all += k; } cams[i * step + j] = r4(sum / all); } }
 }
+/** How far apart the street lamps stand in the picture, at least. */
+const FILM_APART = 60;
 /** A choice for whoever watches: a small vehicle, or only a glowing dot; and whether the map may turn at all. */
 export interface Motion { dot?: boolean; still?: boolean }
 const spread = <X,>(all: X[], n: number): X[] => (all.length <= n ? all : Array.from({ length: n }, (_, i) => all[Math.round((i * (all.length - 1)) / Math.max(1, n - 1))]));
@@ -244,6 +248,7 @@ export function filmPlan(tl: Timeline, o: { title: string; hide: Hide; spots: Lo
         const ms = Math.floor(whole / parts), secs = (ms - hold) / 1000, points = (FILM.pace * secs * (1 - EASE)) / closer, zoomOf = (mpp: number) => Math.log2(metresPerPx(0, lat) / mpp);
         const mpp = Math.max(foot ? 0.35 : 2.4, Math.min(foot ? 12 : FILM.wide, r.m / points)), shown = small ? r.m : Math.min(r.m, mpp * points), start = parts > 1 ? ((r.m - shown) * part) / (parts - 1) : r.m - shown;
         const zoom = small ? chaseZoom(path, 2, FILM.dp) : zoomOf(mpp), pitch = small ? PITCH_SMALL : PITCH, perSec = small ? r.m / secs : mpp * FILM.pace;
+        const mppOf = metresPerPx(zoom, lat); // metres a point, as shown
         const g = groundAt(zoom, r.pts[0].p), n = Math.max(2, Math.round((ms / 1000) * FILM.fps)), dt = 1000 / FILM.fps, cams: number[] = [], go: number[] = [], face: number[] = [], spot: number[] = [];
         let cam: Turn = { deg: still || small ? 0 : longWay(path, start, zoom) ?? 0, rate: 0 }, look: Turn | null = null;
         for (let i = 0; i <= n; i++) {
@@ -257,6 +262,10 @@ export function filmPlan(tl: Timeline, o: { title: string; hide: Hide; spots: Lo
         }
         settle(cams, 4, [0, 1], 0.8, true); settle(cams, 4, [3], 0.8); settle(face, 1, [0], 0.4); settle(spot, 2, [0, 1], 0.15, true);
         cover(g, cams, pitch, add);
+        // street lamps, each on as they reach it; and a walk leaves footprints. Only along the way as shown, and never one inside a hidden circle
+        const lit = lampsAlong(path, mppOf, [...r.passing.map((p) => p.stop), ...standing].flatMap((s) => (s.lonlat ? [s.lonlat] : [])), FILM_APART, Math.max(0, start - mppOf * 320), start + shown + mppOf * FILM_APART * AHEAD).filter((l) => !near(l.p)).flatMap((l) => [...onGround(g, l.p).map(r2), Math.round((l.m / r.m) * 1e6) / 1e6, r2(l.over)]);
+        const feet: number[] = [];
+        if (foot) for (let m = Math.max(0, start - mppOf * 320), step = mppOf * 15; m <= start + shown; m += step) feet.push(...onGround(g, placeAt(path, m)).map(r2), Math.round((m / r.m) * 1e6) / 1e6, r2(bearing(placeAt(path, m - step / 2), placeAt(path, m + step / 2))));
         const every = Math.max(1, Math.ceil(r.pts.length / 1500)), some = r.pts.filter((_, i) => i % every === 0 || i === r.pts.length - 1), d = day(r.start, r.leg.startTz);
         // words only when there is something to say: where they are heading, how they travel when it isn't by car, or a place going by
         const how = filmWords(r.leg.mode, r.leg.role), going = r.to?.name ? `To ${r.to.name}` : how === TRAVEL_LABEL.driving || how === TRAVEL_LABEL.passenger ? '' : how;
@@ -267,7 +276,7 @@ export function filmPlan(tl: Timeline, o: { title: string; hide: Hide; spots: Lo
         // said once, for long enough to read, and then the view has the screen to itself
         for (let i = says.length - 1; i >= 0; i--) if ((says[i].head || says[i].sub) && (says[i + 1]?.from ?? ms) - says[i].from > 4_200) says.splice(i + 1, 0, { from: says[i].from + 3_400, head: '', sub: '' });
         scenes.push({ kind: 'map', ms, ground: g, cams, pitch, lines: runs.slice(0, runs.indexOf(r)).map((x) => way(x, g)), title: false, says,
-          run: { pts: some.flatMap((p) => [...onGround(g, p.p).map(r2), Math.round((p.o / r.m) * 1e6) / 1e6]), color: color(r.leg), dashed: false, sprite: o.motion?.dot ? null : MODE_INFO[r.leg.mode].sprite, dot: !!o.motion?.dot, foot, go, face, spot }, pins: [...r.passing.map((p) => pin(g, p.stop, false)), ...[...been, ...(r.to?.lonlat ? [r.to] : [])].map((s) => pin(g, s))] });
+          run: { pts: some.flatMap((p) => [...onGround(g, p.p).map(r2), Math.round((p.o / r.m) * 1e6) / 1e6]), color: color(r.leg), dashed: false, sprite: o.motion?.dot ? null : MODE_INFO[r.leg.mode].sprite, dot: !!o.motion?.dot, foot, go, face, spot, lamps: lit, glow: still ? 0 : (mppOf * 14) / r.m, ...(foot ? { feet } : {}) }, pins: [...r.passing.map((p) => pin(g, p.stop, false)), ...[...been, ...(r.to?.lonlat ? [r.to] : [])].map((s) => pin(g, s))] });
         }
       } else if (b.flight && fly.has(b.flight)) {
         const f = b.flight, { g, at } = wholeView(f.line, 235, 470), cams = [...at.map(round), 0.96, still ? 0 : -2, ...at.map(round), 1, still ? 0 : 2], n = f.line.length - 1, steps = Math.round((T.flight / 1000) * FILM.fps);

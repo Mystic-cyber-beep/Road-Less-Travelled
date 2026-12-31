@@ -55,6 +55,7 @@ import { prefetchAround } from '../../services/roadPrefetch';
 import { StartPanel } from '../../components/StartPanel';
 import { StartChoice, chooseStart, openStart } from '../../services/startTrip';
 import { TRACING, answers, timed, touchWait, trace } from '../../services/trace';
+import { lightNow } from '../../services/tripLight';
 import { discardJourney, finishJourney, keepRecording, pauseJourney, resumeJourney, startJourney } from '../../services/tracking';
 import { familyDiscoveries } from '../../services/sync';
 import { mapState } from '../../state/mapState';
@@ -416,8 +417,11 @@ export default function ExploreScreen() {
   };
 
   const finish = async () => {
+    const line = store.get().live.track, walk = recording?.activity === 'walk';
     const id = await finishJourney(); // throws only if it couldn't be saved: the card says so
     setFollow(false);
+    // saved: now the way they went lights up
+    if (id && lightNow(id, line, walk)) router.push(`/lit/${id}`);
     if (id) processJourney(id).catch(() => toast('Journey saved — roads will be coloured shortly.', 'time'));
   };
 
