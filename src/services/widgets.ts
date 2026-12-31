@@ -99,6 +99,7 @@ export async function updateWidgets(redrawMap = false, asked = false) {
   if (AppState.currentState !== 'active') await require('./tracking').measureUnwatched().catch(() => {});
   let maps = await kvGet<WidgetMaps | null>('widgetMaps', null);
   if (maps && !maps.lightSquare) maps = null; // drawn by an older version
+  mapsNow = dir ? maps : null;
   if (!dir) {
     // No shared folder for images: still update the text and buttons, just without a map.
     mapError = 'no folder for widget images';
@@ -111,8 +112,9 @@ export async function updateWidgets(redrawMap = false, asked = false) {
     if (allowed() && !drawing) {
       drawing = true;
       try {
+        await tell(w, dir); // first what is true now: the maps can take minutes, and a saved trip kept its Stop all that time
         const t0 = Date.now();
-        maps = await during('widget maps', () => drawMaps(dir, allowed));
+        mapsNow = await during('widget maps', () => drawMaps(dir, allowed));
         owed = startOver; // something changed while they were being drawn: once more, next time
         lastMapAt = Date.now();
         await kvSet('widgetMapAt', lastMapAt).catch(() => {});
@@ -124,11 +126,17 @@ export async function updateWidgets(redrawMap = false, asked = false) {
       } finally { drawing = false; }
     }
   }
-  const badge = Platform.OS === 'ios' && dir ? await ensureBadge(dir) : null;
-  w.updateRoadWidgets({ ...(await widgetProps(maps)), badge });
+  await tell(w, dir);
   await noteStatus(mapError);
 }
 let mapError: string | null = null, drawing = false;
+/** The newest finished set of maps: an update that began before it was drawn must not bring back the older, deleted one. */
+let mapsNow: WidgetMaps | null = null;
+async function tell(w: typeof import('../widgets'), dir: string | null) {
+  const badge = Platform.OS === 'ios' && dir ? await ensureBadge(dir) : null;
+  const props = await widgetProps(() => mapsNow);
+  w.updateRoadWidgets({ ...props, badge }); // nothing is waited for between reading the trip and saying it
+}
 
 /**
  * The folder the widgets read images from. expo-widgets reports it, but on Android that value can
@@ -172,12 +180,14 @@ export const widgetMaps = (m: WidgetMaps | null, pref: MapPref) => ({
   mapDarkSquare: (mapIsNight(pref, true) ? m?.darkSquare : m?.lightSquare) ?? null,
 });
 
-export async function widgetProps(maps: WidgetMaps | null): Promise<RoadWidgetProps> {
-  const s = store.get();
-  const rec = s.recording;
-  const auto = s.autoTrack;
+export async function widgetProps(given: WidgetMaps | null | (() => WidgetMaps | null)): Promise<RoadWidgetProps> {
   const db = await getDb();
-  const mine = await db.getFirstAsync<{ m: number }>('SELECT COALESCE(SUM(len), 0) AS m FROM explored WHERE user_id = ?', s.me.id);
+  const mine = await db.getFirstAsync<{ m: number }>('SELECT COALESCE(SUM(len), 0) AS m FROM explored WHERE user_id = ?', store.get().me.id);
+  let on: boolean, next: Awaited<ReturnType<typeof ideaFor>>;
+  do next = await ideaFor((on = !!store.get().recording)); while (on !== !!store.get().recording); // it began or ended meanwhile
+  // The trip is read last, after everything that is waited for. Two updates can overlap (Pause, then Finish): read
+  // first, the slower one could end by saying Stop about a trip that was over.
+  const s = store.get(), rec = s.recording, auto = s.autoTrack, maps = typeof given === 'function' ? given() : given;
   const autoOn = isAutoActive(auto);
   const secondary = !auto.enabled ? '' : autoOn ? 'Pause' : 'Resume';
   const secondaryUrl = autoOn ? 'roadlesstravelled://track?action=pause' : 'roadlesstravelled://track?action=resume';
@@ -187,7 +197,7 @@ export async function widgetProps(maps: WidgetMaps | null): Promise<RoadWidgetPr
     secondaryUrl,
     ...widgetMaps(maps, s.mapPref),
     explored: fmtKm(mine?.m ?? 0),
-    ...(await ideaFor(!!rec)),
+    ...next,
     autoLine: !auto.enabled ? '' : autoOn ? 'Auto on · ready' : auto.pausedUntil
       ? `Auto paused until ${new Date(auto.pausedUntil).toLocaleTimeString(deviceLocale(), { hour: 'numeric', minute: '2-digit' })}` : 'Auto paused',
   };

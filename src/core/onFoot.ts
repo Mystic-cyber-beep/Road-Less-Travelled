@@ -25,6 +25,14 @@ export const FOOT = {
   doubt: 35,
   /** GPS that found nobody leaving isn't tried again for this long */
   gpsRest: 5 * 60_000,
+  /** after this many that found nobody leaving, one is only a glance: over once it is plain they are where they were. With no good position at all it runs its full time */
+  glances: 2,
+  glance: 30_000,
+  sameSpot: 60,
+  sameStep: 25,
+  /** sat down this long, with next to no steps: what came to nothing before then says nothing about now */
+  sat: 15 * 60_000,
+  satSteps: 100,
   /** two looks further apart than this don't make one walk */
   joined: 150_000,
   /** nobody walks further than this without the steps for it: metres a step, at the very most */
@@ -58,6 +66,15 @@ export function steady(r: StepReading[], now: number): boolean {
   if (!last || now - last.t > 20_000) return false;
   const from = Math.max(r[0].t, last.t - FOOT.window);
   return (stepsIn(r, from, last.t) ?? 0) >= FOOT.steady;
+}
+
+/** GPS tried for somebody who hadn't left: when it last began, how often since they sat down or made a trip, and where the last two found them. */
+export interface GpsRuns { at: number; n: number; here?: Look; was?: Look }
+
+/** Have they sat down (or slept) since then? */
+export function satDown(r: StepReading[], since: number, now: number): boolean {
+  if (now - since >= 2 * 3600_000) return true;
+  return r.some((x) => x.t - FOOT.sat >= since && x.t - FOOT.sat >= r[0].t && stepsIn(r, x.t - FOOT.sat, x.t)! < FOOT.satSteps);
 }
 
 /** How much of a stretch of time was spent walking along: 0 to 1, in half minutes. Null when it isn't known. */

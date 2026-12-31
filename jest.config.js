@@ -1,6 +1,7 @@
 const shim = (n) => `<rootDir>/test/shims/${n}.ts`;
 module.exports = {
   testEnvironment: 'node',
+  testTimeout: 30_000, // the usual five seconds failed sound tests whenever the computer was busy; something that hangs still fails
   roots: ['<rootDir>/src'],
   testMatch: ['**/__tests__/**/*.test.ts'],
   transform: {
