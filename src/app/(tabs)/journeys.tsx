@@ -1,18 +1,17 @@
-import { newMetres, newRoadWords } from '../../core/newRoad';
 import { router, useFocusEffect } from 'expo-router';
+import { LinearGradient } from 'expo-linear-gradient';
 import React, { useCallback, useMemo, useRef, useState } from 'react';
 import { RefreshControl, ScrollView, SectionList, View, useWindowDimensions } from 'react-native';
-import { StatusShield } from '../../components/brand';
-import { DayButtons, DayPostcard, DayRow, DaySheet } from '../../components/JourneyDays';
+import { StatusShield, useStatusBar } from '../../components/brand';
+import { DayFeature, DayRow, DaySheet } from '../../components/JourneyDays';
 import { MapRangeSheet } from '../../components/MapRangePicker';
 import { Sheet } from '../../components/PinButton';
-import { FirstTimeCard } from '../../components/SmallSteps';
 import { PurposeSheet } from '../../components/PurposeSheet';
-import { BigRow, Button, Chip, SquareButton, T } from '../../components/ui';
+import { BigRow, BigTitle, Button, Chip, SquareButton, T } from '../../components/ui';
 import { useTabClearance } from '../../components/tabBar';
 import { SHOW } from '../../config/release';
 import { sumDriveTime } from '../../core/driveTime';
-import { Day, JourneyRow, MonthJump, earnedDays, nextJump, roadsSteps, roadsTop, sameDays, sameTrips } from '../../core/journeyDays';
+import { Day, JourneyRow, MonthJump, nextJump, sameDays, sameTrips } from '../../core/journeyDays';
 import { countsInTotals, groupByDay, lifeHeadline, lifeSummary, periodRange, daysOut, daysWords } from '../../core/lifeMapped';
 import { countOnce } from '../../core/overlap';
 import { Purpose, PURPOSES, effectivePurpose, isPurpose, purposesShown, usesWork } from '../../core/purpose';
@@ -21,17 +20,23 @@ import { getDb } from '../../data/db';
 import { setPurpose } from '../../services/journal';
 import { processPending } from '../../services/processing';
 import { RoadsTop, SKY_GONE } from '../../components/PosterTops';
-import { LonLat } from '../../core/geo';
-import { useSteps } from '../../services/longTrip';
+import { usePage } from '../../components/PosterPage';
+import { START_GAP } from '../../services/autoTrack';
 import { useApp } from '../../state/store';
-import { newRoadM } from '../../services/stats';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { dateWords, fmtDuration, fmtKm, useTheme, wordedFor } from '../../theme';
 import { fmtCount } from '../../core/units';
 
 type Filter = 'all' | Purpose;
 type Activity = 'all' | 'drive' | 'walk';
 
-/** Everywhere you've been, day by day. The last day out is a postcard at the top; press any day to open it. */
+/** Room at each side of the page: everything on it starts on this one line. */
+const EDGE = 20;
+
+/**
+ * Journeys (docs/PAGE_PLAN.md): how far and over how many days, My trips, the newest day big with its map lit up, the day
+ * before it smaller, then every older day the same. Everything else is in one place, under the three dots.
+ */
 export default function Journeys() {
   const t = useTheme();
   const clear = useTabClearance();
@@ -39,24 +44,27 @@ export default function Journeys() {
   const mapRange = useApp((s) => s.mapRange);
   const me = useApp((s) => s.me), work = useApp((s) => usesWork(s.purposePrefs));
   const version = useApp((s) => s.dataVersion);
-  const [rows, setRows] = useState<JourneyRow[]>([]), [allNew, setAllNew] = useState(0), [loaded, setLoaded] = useState(false);
+  const c = usePage(), top = useSafeAreaInsets().top;
+  const [rows, setRows] = useState<JourneyRow[]>([]), [late, setLate] = useState<ReadonlySet<string>>(new Set()), [loaded, setLoaded] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [filter, setFilter] = useState<Filter>('all');
   const [activity, setActivity] = useState<Activity>('all');
   const [open, setOpen] = useState<Day | null>(null);
   const [more, setMore] = useState(false);
-  const { width } = useWindowDimensions();
+  const { width, fontScale } = useWindowDimensions();
   const [tagging, setTagging] = useState<JourneyRow | null>(null);
 
   const worded = useRef('');
   const load = useCallback(async () => {
-    const db = await getDb(), lit = await newRoadM(me.id);
+    const db = await getDb();
     const now = await db.getAllAsync<JourneyRow>('SELECT id, started_at, ended_at, status, role, distance_m, new_m, repeat_m, title, error, route, places, purpose, note, activity, steps, photos, moving_ms, est_ms FROM journeys WHERE user_id = ? ORDER BY started_at DESC', me.id);
+    // trips whose start was missed: where they began is never named
+    const missed = await db.getAllAsync<{ k: string }>('SELECT k FROM kv WHERE k >= ? AND k < ?', START_GAP, `${START_GAP}~`).catch(() => []);
     // only what changed is drawn again; all of it when the day, the units or the phone's language has changed
     const words = wordedFor(), same = words === worded.current;
     worded.current = words;
     setRows((before) => (same ? sameTrips(before, now) : now));
-    setAllNew(lit); setLoaded(true);
+    setLate((was) => (was.size === missed.length && missed.every((x) => was.has(x.k.slice(START_GAP.length))) ? was : new Set(missed.map((x) => x.k.slice(START_GAP.length))))); setLoaded(true);
   }, [me.id]);
 
   useFocusEffect(useCallback(() => { load(); }, [load, version]));
@@ -77,13 +85,21 @@ export default function Journeys() {
   const drives = counted.filter((r) => r.activity !== 'walk' && countsInTotals(r));
   const walks = counted.filter((r) => r.activity === 'walk');
   const driveTime = sumDriveTime(drives);
-  const total = countOnce(drives, (r) => r.distance_m).total;
-  const totalNew = filter !== 'all' ? drives.reduce((s, r) => s + newMetres(r), 0) : allNew; // of everything, the figure the Passport has
   const walked = countOnce(walks, (r) => r.distance_m).total;
+  // of what is shown: with no filter, the same sum Profile has, on wheels and on foot
+  const all = (shown.length ? shown : rows).filter(countsInTotals), far = countOnce(all, (r) => r.distance_m).total, over = `over ${daysWords(daysOut(all))}`.replace(/ /g, '\u00A0'); // kept together, so a line never ends on its own number
+  const headline = !rows.length ? '' : far >= 500 ? `${fmtKm(far, 0).replace(' ', '\u00A0')} ${over}` : all.length ? `${fmtCount(all.length)} ${all.length === 1 ? 'trip' : 'trips'} ${over}` : 'Your first road is on its way';
 
-  const cards = useMemo(() => earnedDays(sections.flatMap((s) => s.data)), [sections]), latest = sections[0]?.data[0];
-  const w = Math.min(width, 640) - 32, only = activity !== 'all' ? (activity === 'walk' ? 'walks' : 'drives') : filter !== 'all' ? PURPOSES[filter].label.toLowerCase() + ' trips' : '';
-  const line = !rows.length ? 'Everywhere you go, kept for you' : [`${fmtCount(counted.length)} ${counted.length === 1 ? 'trip' : 'trips'}`, total >= 500 ? `${fmtKm(total, 0)} driven on ${daysWords(daysOut(drives))}` : '', totalNew >= 500 ? `${newRoadWords(totalNew)} of new road` : ''].filter(Boolean).join(', ');
+  // as big as its longest part allows, at any text size
+  const size = Math.min(42, (Math.min(width, 640) - EDGE * 2 - 72) / (0.52 * Math.max(...headline.split(' ').map((x) => x.length), 1) * Math.min(fontScale, 1.25)));
+
+  // the two newest days are pictures; the first of the older ones in each month carries the month's name
+  const [latest, second, months] = useMemo(() => {
+    const list = sections.flatMap((x) => x.data), older = new Map<string, string>();
+    for (const x of sections) { const d = x.data.find((y) => y !== list[0] && y !== list[1]); if (d) older.set(d.key, x.title); }
+    return [list[0], list[1], older] as const;
+  }, [sections]);
+  const page = Math.min(width, 640), w = page - EDGE * 2, only = activity !== 'all' ? (activity === 'walk' ? 'walks' : 'drives') : filter !== 'all' ? PURPOSES[filter].label.toLowerCase() + ' trips' : '';
   const week = useMemo(() => lifeHeadline(lifeSummary(rows, periodRange('week')), 'week'), [rows]);
   // a month further down than the list has got to yet: go as far as it reaches, and ask again, until it is there or you take over
   const month = useRef<MonthJump | null>(null);
@@ -99,14 +115,16 @@ export default function Journeys() {
   const away = (f: () => void) => { setMore(false); setTimeout(f, 350); };
   const go = (href: Parameters<typeof router.push>[0]) => { setMore(false); router.push(href); };
 
-  // every road so far, without what can't be seen in a picture of all of them
-  const roads = useSteps<LonLat[][]>(() => (loaded ? roadsSteps(rows) : null), [rows, loaded]).is, tops = useMemo(() => roadsTop(loaded, rows, roads), [loaded, rows, roads]), [past, setPast] = useState(false); // scrolled past the sky
-  const moreButton = <SquareButton icon="ellipsis-horizontal" label="More: your trips, memories, passport and calendar" testID="journeys-more" onPress={() => setMore(true)} />;
+  const [past, setPast] = useState(false), none = loaded && !rows.length; // scrolled past the sky
+  useStatusBar((past ? t.dark : c.scene.id !== 'gulf') ? 'light' : 'dark');
+  const moreButton = <SquareButton icon="ellipsis-horizontal" label="More: memories, passport, calendar and what to show" testID="journeys-more" onPress={() => setMore(true)} />;
+  // the one yellow button. A new person's is the way out of the door, and My trips is then under the three dots
+  const trips = SHOW.trips ? <Button testID="journeys-trips" title="My trips" icon="trail-sign" size="lg" kind="cta" onPress={() => go('/trip')} /> : null;
 
   return (
     <View style={{ flex: 1, backgroundColor: t.bg }}>
       <SectionList
-        contentContainerStyle={{ paddingBottom: !rows.length ? 0 : clear + 12 }}
+        contentContainerStyle={{ paddingBottom: none ? 0 : clear + 12 }}
         sections={sections}
         ref={listRef}
         keyExtractor={(g) => g.key}
@@ -117,33 +135,42 @@ export default function Journeys() {
         stickySectionHeadersEnabled={false}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={async () => { setRefreshing(true); await processPending(); await load(); setRefreshing(false); }} />}
         ListHeaderComponent={
-          <View>
-            {/* its place, its words and More are there from the start, and the roads come onto it: nothing under it moves */}
-            <RoadsTop past={past} lines={tops} title={!loaded ? '' : rows.length ? 'You’ve been places.' : 'Your first road goes here.'} line={!loaded ? '' : rows.length ? (total >= 500 ? `${fmtKm(total, 0)} driven on ${daysWords(daysOut(drives))}` : line) : 'Walk it, drive it, and it lights up.'} right={moreButton} onPress={() => go('/circle')}>
-              {!loaded || rows.length ? null : <Button title="Start an adventure" icon="play" kind="cta" size="xl" onPress={() => router.dismissTo('/')} />}
+          none ? (
+            <RoadsTop past={past} lines={[]} title="Your first road goes here." line="Walk it, drive it, and it lights up." right={moreButton}>
+              <View style={{ paddingHorizontal: EDGE - 16 }}><Button title="Start an adventure" icon="play" size="lg" kind="cta" onPress={() => router.dismissTo('/')} /></View>
             </RoadsTop>
-            {rows.length ? <FirstTimeCard width={Math.min(width, 640)} /> : null}
-            {only ? <View style={{ paddingHorizontal: 16, paddingTop: 10, alignItems: 'flex-start' }}><Button title={`Only ${only}. Show everything`} icon="close" kind="secondary" onPress={() => { setFilter('all'); setActivity('all'); }} /></View> : null}
-          </View>
+          ) : (
+            <View style={{ marginBottom: 20 }}>
+              <LinearGradient pointerEvents="none" colors={[c.scene.sky[0], c.scene.sky[1], t.dark ? t.bg : c.scene.sky[2], t.bg]} locations={[0, 0.5, 0.85, 1]} style={{ position: 'absolute', left: 0, right: 0, top: 0, height: top + 270 }} />
+              <View style={{ width: page, alignSelf: 'center', paddingHorizontal: EDGE, paddingTop: top + 16, gap: 16 }}>
+                <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 12, minHeight: 92 }}>
+                  <View style={{ flex: 1 }}>{headline ? <BigTitle width={w - 72} max={size} min={Math.min(size, 24)} color={c.scene.skyText}>{headline}</BigTitle> : null}</View>
+                  {moreButton}
+                </View>
+                {trips}
+                {only ? <Button title={`Only ${only}. Show everything`} icon="close" kind="secondary" onPress={() => { setFilter('all'); setActivity('all'); }} /> : null}
+              </View>
+            </View>
+          )
         }
         ListEmptyComponent={rows.length ? (
           <View style={{ padding: 32, alignItems: 'center' }}><T center>No {only || 'trips'} yet.</T></View>
         ) : undefined}
-        renderSectionHeader={({ section }) => (section.data[0] === latest ? null : <T variant="display" style={{ marginTop: 30, marginBottom: 8, marginHorizontal: 20 }}>{section.title}</T>)}
-        ItemSeparatorComponent={() => <View style={{ height: 12 }} />}
         renderItem={({ item }) => (
-          <View style={{ marginHorizontal: 16 }}>
-            {item === latest ? (
-              <View style={{ paddingTop: 14, paddingBottom: 12, gap: 18 }}><DayPostcard day={item} width={w} onOpen={setOpen} /><DayButtons day={item} /></View>
-            ) : cards.has(item.key) ? <View style={{ paddingVertical: 10 }}><DayPostcard day={item} width={w} onOpen={setOpen} /></View>
-              : <DayRow day={item} onOpen={setOpen} />}
+          <View style={{ width: page, alignSelf: 'center', paddingHorizontal: EDGE }}>
+            {item === latest || item === second ? <View style={{ paddingBottom: 20 }}><DayFeature day={item} width={w} big={item === latest} late={late} onOpen={setOpen} /></View> : (
+              <>
+                {months.has(item.key) ? <T variant="display" header style={{ marginTop: 14, marginBottom: 8 }}>{months.get(item.key)}</T> : null}
+                <DayRow day={item} late={late.has(item.items[0].id)} onOpen={setOpen} />
+              </>
+            )}
           </View>
         )}
       />
       <DaySheet day={open} onClose={() => setOpen(null)} onTag={setTagging} />
       <Sheet visible={more} onClose={() => setMore(false)} title="More">
         <ScrollView contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 8 }}>
-          {SHOW.trips ? <BigRow testID="journeys-trips" icon="airplane-outline" title="My trips" sub="Plan one, then watch it again on the map" onPress={() => go('/trip')} /> : null}
+          {SHOW.trips && none ? <BigRow testID="journeys-trips-first" icon="trail-sign-outline" title="My trips" sub="Plan one before you go" onPress={() => go('/trip')} /> : null}
           <BigRow icon="albums-outline" title="Memories" sub="The best of each month" onPress={() => go('/memories')} />
           {rows.length ? <BigRow icon="footsteps-outline" title="Your circle" sub="Watch the ground you’ve covered grow" onPress={() => go('/circle')} /> : null}
           <BigRow icon="ribbon-outline" title="Adventure Passport" sub="Milestones, stamps and areas explored" onPress={() => go('/stats')} />

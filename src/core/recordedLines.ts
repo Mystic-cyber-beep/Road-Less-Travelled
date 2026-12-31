@@ -7,10 +7,13 @@ import { WalkFix, walkDistanceSteps, walkPointsSteps } from './walk';
 const LOST = { ms: 5 * 60_000, m: 200, jump: 2000 };
 
 /** A trip's recorded line, in pieces: broken where it was paused or the recording lost its way, so a gap is never drawn as a road that was taken. */
-export function splitAtGaps<P extends { t: number; lon: number; lat: number }>(points: P[]): P[][] {
+export const splitAtGaps = <P extends { t: number; lon: number; lat: number }>(points: P[]): P[][] => straight(splitSteps(points));
+/** The same with places to stop: a whole day's drive has tens of thousands of positions. */
+function* splitSteps<P extends { t: number; lon: number; lat: number }>(points: P[]): Steps<P[][]> {
   const out: P[][] = [];
-  let cur: P[] = [];
+  let cur: P[] = [], n = 0;
   for (const p of points) {
+    if (++n % (A_FEW * 5) === 0) yield;
     const was = cur[cur.length - 1];
     if (was) {
       const m = haversine([was.lon, was.lat], [p.lon, p.lat]);
@@ -38,7 +41,7 @@ export function* measureTrip(fixes: Row[], walk: boolean, tolerance: number): St
     distance += walk ? yield* walkDistanceSteps(c as WalkFix[]) : yield* drivenDistanceSteps(c as GpsPoint[]);
     yield;
     for (const p of c) clean.push(p as GpsPoint);
-    for (const part of splitAtGaps<{ t: number; lon: number; lat: number }>(c)) {
+    for (const part of yield* splitSteps<{ t: number; lon: number; lat: number }>(c)) {
       const l = yield* simplifySteps(part.map((p) => [p.lon, p.lat] as LonLat), tolerance);
       if (l.length > 1) lines.push(l);
     }
