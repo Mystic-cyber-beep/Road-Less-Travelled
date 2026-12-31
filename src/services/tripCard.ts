@@ -64,6 +64,11 @@ export async function tripsWithCards(most = 6): Promise<string[]> {
   const rows = await (await getDb()).getAllAsync<Row>(`SELECT ${COLS} FROM journeys WHERE user_id = ? AND ended_at IS NOT NULL ORDER BY started_at DESC LIMIT 60`, store.get().me.id);
   return rows.filter((r) => worthACard(r, photosOf(r).length)).slice(0, most).map((r) => r.id);
 }
+/** The newest few finished trips, for asking once whether the last one should be a postcard. */
+export async function lastTrips(): Promise<(TripRow & { id: string; photos: number })[]> {
+  const rows = await (await getDb()).getAllAsync<Row>(`SELECT ${COLS} FROM journeys WHERE user_id = ? AND ended_at IS NOT NULL ORDER BY started_at DESC LIMIT 3`, store.get().me.id);
+  return rows.map((r) => ({ ...r, photos: photosOf(r).length }));
+}
 /** The trip somebody was on at that moment (up to half an hour after it ended), from the photo's own date. */
 export async function tripAt(at: number): Promise<string | null> {
   const r = await (await getDb()).getFirstAsync<Row>(`SELECT ${COLS} FROM journeys WHERE user_id = ? AND started_at <= ? AND ended_at >= ? ORDER BY started_at DESC LIMIT 1`, store.get().me.id, at, at - 30 * 60_000);

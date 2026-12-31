@@ -1,6 +1,6 @@
 import { LonLat, haversine, simplify } from './geo';
 import { clearParts, homeZones } from './homeArea';
-import { MapSize, StampView, onStamp } from './postcard';
+import { MapSize, StampView } from './postcard';
 import { effectivePurpose } from './purpose';
 import { fmtKm } from './units';
 
@@ -61,7 +61,7 @@ export function figureOf(j: TripRow, passenger: boolean, before: Before): { figu
 }
 /** Never a work trip: where somebody works, and who for, isn't theirs alone to show. */
 export const mayShow = (j: TripRow) => !!j.ended_at && j.status !== 'recording' && j.status !== 'paused' && effectivePurpose(j).purpose !== 'work';
-export const worthACard = (j: TripRow, photos: number) => mayShow(j) && (photos > 0 || newRoad(j) != null);
+export const worthACard = (j: TripRow, photos: number) => mayShow(j) && (photos > 0 || newRoad(j) != null || (j.activity === 'walk' && j.status === 'complete' && j.distance_m >= 3000)); // a shorter walk has no map left once its ends are hidden
 
 /** The towns on the way, in order, without the first and the last. */
 export const middleTowns = (towns: string[]) => { const ends = new Set([towns[0], towns[towns.length - 1]]); return towns.slice(1, -1).filter((x) => !ends.has(x)); };
@@ -91,5 +91,3 @@ export function longest(lines: LonLat[][]): LonLat[] | null {
   const l = [...lines].sort((a, b) => lengthOf(b) - lengthOf(a))[0];
   return l && lengthOf(l) >= 1500 ? l : null;
 }
-/** The lines as they are drawn on the picture. */
-export const drawnPath = (lines: LonLat[][], view: StampView, size: MapSize) => lines.map((l) => `M${l.map((p) => onStamp(view, p, size).join(' ')).join('L')}`).join('');

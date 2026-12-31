@@ -5,12 +5,16 @@ import { useApp } from '../state/store';
 import { stampLook } from './PostcardArt';
 import { TripMapArt } from './TripCardArt';
 
-/** A trip postcard's map as a page of its own in the Feed: the way and the first-time roads, no words, paper or buttons. Print MAP_CREDIT (core/postcard.ts) with it. */
-export function PostcardMap({ card, width, height }: { card: PostCard; width: number; height: number }) {
+/**
+ * A postcard's little map in the Feed, any shape down to about 92 high: the road with the app's street lamps along it and their car or
+ * walker on it, no words, paper or buttons. With no `way`, only the spot. The lamps are decoration: nothing beside them may say a street is lit.
+ * Print MAP_CREDIT (core/postcard.ts) with it.
+ */
+export function PostcardMap({ card, width, height, lit = true }: { card: PostCard; width: number; height: number; /** false: a road they haven't been down yet, its lamps off */ lit?: boolean }) {
   const look = stampLook(useApp((s) => s.palette));
   return (
     <View accessible accessibilityRole="image" accessibilityLabel={card.way?.length ? 'Map of the way they went, first-time roads bright. Where they started and finished is left off.' : 'Map of where this is'} style={{ width, height, overflow: 'hidden' }}>
-      <TripMapArt look={look} width={width} height={height} map={{ way: card.way ?? [], fresh: card.fresh ?? [], pin: card.at ? { name: '', lonlat: card.at } : null }} />
+      <TripMapArt look={look} width={width} height={height} lit={lit} map={{ by: card.by ?? null, way: card.way ?? [], fresh: card.fresh ?? [], pin: card.at ? { name: '', lonlat: card.at } : null }} />
     </View>
   );
 }
