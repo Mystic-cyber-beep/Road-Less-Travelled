@@ -60,5 +60,5 @@ appId: app.roadlesstravelled
 # the road server really was asked (with no reception, nothing can be)
 - runFlow: { when: { true: '${MODE != "none" && AWAY == "no"}' }, commands: [{ runScript: { file: step.js, env: { STEP: roads-are, WANT: 'asked>=1' } } }] }
 - runFlow: { when: { true: '${MODE == "huge"}' }, commands: [{ runScript: { file: step.js, env: { STEP: roads-are, WANT: 'huge=1' } } }] }
-- runScript: { file: answers.js, env: { SAID: '${maestro.copiedText}', WHAT: '${NAME}', FOR: '${LEAST}', AWAY: '${AWAY}' } }
+- runScript: { file: answers.js, env: { SAID: '${maestro.copiedText}', WHAT: '${NAME}', FOR: '${LEAST}' } }
 - runFlow: clear.yaml
