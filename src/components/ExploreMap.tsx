@@ -3,6 +3,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { Camera, CameraRef, Layer, Map, MapRef, Marker, OfflineManager } from '@maplibre/maplibre-react-native';
 import { MapSource } from './MapSource';
 import { Image } from 'expo-image';
+import Svg, { Circle, Line } from 'react-native-svg';
 import React, { forwardRef, memo, useState, useEffect, useImperativeHandle, useMemo, useRef } from 'react';
 import { View } from 'react-native';
 import { LonLat } from '../core/geo';
@@ -16,8 +17,11 @@ import { mapState, rememberView, setEye } from '../state/mapState';
 import { useApp } from '../state/store';
 import { Cam } from '../core/chase';
 import { roadEdge } from '../core/posterMap';
-import { STEM } from '../core/opening';
+import { MapName, STEM } from '../core/opening';
+import { TOWN_NAMES, townSize } from '../core/posterMap';
 import { Stem } from '../services/stems';
+import { NO_ROADS } from '../services/roadLayer';
+import { OwnRoads } from './OwnRoads';
 import { UNDER_NAMES, useMapStyle } from '../services/mapStyle';
 import { useReduceMotion } from './TripMap';
 import { WANDER_AMBER, useTheme } from '../theme';
@@ -29,6 +33,8 @@ export interface ExploreMapHandle {
   flyTo(p: LonLat, zoom?: number): void;
   fitTo(points: LonLat[], padding?: { top: number; bottom: number; left: number; right: number }): void;
   zoom(): Promise<number>;
+  /** the towns named on a poster map as it is now, so nothing is stood on top of one */
+  names(): Promise<MapName[]>;
 }
 
 interface Props {
@@ -129,6 +135,16 @@ export const ExploreMap = forwardRef<ExploreMapHandle, Props>(function ExploreMa
       camRef.current?.fitBounds([w, s, e, n], { padding, duration: 1000 });
     },
     zoom: async () => (await mapRef.current?.getZoom()) ?? mapState.zoom,
+    names: async () => {
+      const [found, zoom] = await Promise.all([mapRef.current?.queryRenderedFeatures({ layers: TOWN_NAMES.map((n) => n.layer) }), mapRef.current?.getZoom()]);
+      const seen = new Set<string>();
+      return (found ?? []).flatMap((f): MapName[] => {
+        const text = String(f.properties?.['name:en'] ?? f.properties?.['name:latin'] ?? f.properties?.name ?? '');
+        if (f.geometry.type !== 'Point' || !text || seen.has(text)) return [];
+        seen.add(text);
+        return [{ at: f.geometry.coordinates as LonLat, text, size: townSize(String(f.properties?.class), zoom ?? mapState.zoom) }];
+      });
+    },
   }));
 
   const casing = ink.casing, k = poster ? p.bold ?? 1 : 1;
@@ -150,7 +166,7 @@ export const ExploreMap = forwardRef<ExploreMapHandle, Props>(function ExploreMa
   }), [p.places]);
   const showRoadsToExplore = (showUnexplored || !!p.wander) && p.showExplored !== false;
   const placeHalo = ink.halo;
-  const roomFC = useMemo((): GeoJSON.FeatureCollection => (p.stems?.length ? { type: 'FeatureCollection', features: p.stems.map((s) => ({ type: 'Feature', properties: { icon: 'rlt-m-nib', o: 0.01 }, geometry: { type: 'Point', coordinates: s.lonlat } })) } : emptyFC), [p.stems]);
+  const roomFC = useMemo((): GeoJSON.FeatureCollection => (p.stems?.length ? { type: 'FeatureCollection', features: p.stems.filter((s) => !s.next).map((s) => ({ type: 'Feature', properties: { icon: 'rlt-m-nib', o: 0.01 }, geometry: { type: 'Point', coordinates: s.lonlat } })) } : emptyFC), [p.stems]);
   // photos stand on a poster map while it is zoomed out; the dots come in as you get closer
   const dotsFrom = poster && !p.wander ? DOTS_FROM : 0;
 
@@ -253,43 +269,7 @@ export const ExploreMap = forwardRef<ExploreMapHandle, Props>(function ExploreMa
           paint={{ 'line-color': WALK_COLOR, 'line-width': ['interpolate', ['linear'], ['zoom'], 11, 1.6, 15, 3.4, 18, 5.5] as any, 'line-dasharray': [1.2, 1.4] }} />
       </MapSource>
 
-      <MapSource id="rlt-explored" data={p.showExplored === false ? emptyFC : explored} tolerance={0.3}>
-        {/* a poster map: the light your roads throw on the ground around them */}
-        <Layer
-          id="rlt-explored-glow"
-          beforeId={UNDER_NAMES}
-          type="line"
-          layout={{ 'line-cap': 'round', 'line-join': 'round', visibility: poster && !p.wander ? 'visible' : 'none' }}
-          paint={{ 'line-color': poster?.look.night ? ink.road : poster?.look.travelEdge ?? '#FFFFFF', 'line-opacity': poster?.look.night ? 0.3 : 0.75, 'line-blur': ['interpolate', ['linear'], ['zoom'], 6, 3, 14, 10] as any, 'line-width': ['interpolate', ['linear'], ['zoom'], 6, 7, 10, 13, 14, 22, 18, 30] as any }}
-        />
-        <Layer
-          id="rlt-explored-casing"
-          beforeId={UNDER_NAMES}
-          type="line"
-          layout={{ 'line-cap': 'round', 'line-join': 'round' }}
-          paint={{
-            // in Wander: the map's own land colour, so the amber beside your road simply disappears
-            'line-color': p.wander ? ink.land : poster ? roadEdge(poster.look) : casing,
-            'line-opacity': 0.95,
-            // your own roads are the strongest thing on the map. In Wander the edge is wider, so the
-            // other half of a divided road (mapped as two lines) doesn't show amber beside your road
-            'line-width': (p.wander
-              ? ['interpolate', ['linear'], ['zoom'], 6, 2.6, 10, 5, 12, 11, 14, 17, 18, 30]
-              : ['interpolate', ['linear'], ['zoom'], 6, 2.6 * k, 10, (poster ? 6.4 : 4.2) * k, 14, 8.5 * k, 18, 16]) as any,
-          }}
-        />
-        <Layer
-          id="rlt-explored-line"
-          beforeId={UNDER_NAMES}
-          type="line"
-          layout={{ 'line-cap': 'round', 'line-join': 'round' }}
-          paint={{
-            'line-color': ink.road,
-            'line-width': ['interpolate', ['linear'], ['zoom'], 6, 1.6 * k, 10, (poster ? 4 : 2.8) * k, 14, 5.5 * k, 18, 10.5] as any,
-            'line-offset': ['interpolate', ['linear'], ['zoom'], 6, ['*', ['get', 'slot'], 1.2], 10, ['*', ['get', 'slot'], 2.2], 14, ['*', ['get', 'slot'], 4.2], 18, ['*', ['get', 'slot'], 8.5]] as any,
-          }}
-        />
-      </MapSource>
+      <OwnRoads data={p.showExplored === false ? NO_ROADS : explored} look={poster?.look ?? null} road={ink.road} edge={casing} land={ink.land} bold={k} wander={!!p.wander} />
 
       <MapSource id="rlt-range" data={p.rangeLines ?? emptyFC} tolerance={0.4}>
         <Layer id="rlt-range-casing" type="line" layout={{ 'line-cap': 'round', 'line-join': 'round' }}
@@ -324,7 +304,7 @@ export const ExploreMap = forwardRef<ExploreMapHandle, Props>(function ExploreMa
         }}>
         <Layer id="rlt-world-region" type="circle" maxzoom={8} filter={['==', ['get', 'kind'], 'region'] as any}
           paint={{ 'circle-color': t.primary, 'circle-opacity': 0.9, 'circle-radius': ['interpolate', ['linear'], ['get', 'n'], 0, 9, 40, 16, 120, 22] as any, 'circle-stroke-color': '#fff', 'circle-stroke-width': 2 }} />
-        <Layer id="rlt-world-pins" type="circle" maxzoom={8} filter={['==', ['get', 'kind'], 'pins'] as any}
+        <Layer id="rlt-world-pins" beforeId={UNDER_NAMES} type="circle" maxzoom={8} filter={['==', ['get', 'kind'], 'pins'] as any}
           paint={{ 'circle-color': t.cta, 'circle-radius': 11, 'circle-stroke-color': '#fff', 'circle-stroke-width': 2, 'circle-translate': [14, -14] }} />
         <Layer id="rlt-world-label" type="symbol" minzoom={3.5} maxzoom={8}
           layout={{ 'text-field': ['get', 'label'] as any, 'text-size': 11.5, 'text-font': ['Noto Sans Bold'], 'text-offset': [0, 1.6], 'text-anchor': 'top', 'text-max-width': 12, 'text-optional': true }}
@@ -384,7 +364,7 @@ export const ExploreMap = forwardRef<ExploreMapHandle, Props>(function ExploreMa
         <Layer id="rlt-stem-room-mark" type="symbol" layout={{ 'icon-image': ['get', 'icon'] as any, 'icon-size': 3.4, 'icon-anchor': 'bottom', 'icon-allow-overlap': true, 'icon-ignore-placement': false }} paint={{ 'icon-opacity': ['get', 'o'] as any }} />
       </MapSource>
       {(p.stems ?? []).map((s) => (
-        <Marker key={s.id} id={`rlt-stem-${s.id}`} lngLat={s.lonlat} anchor="bottom" onPress={() => p.onStem?.(s)}><StandingPhoto s={s} gone={p.onStemGone} rim={poster?.look.night ? poster.look.text : '#FFFFFF'} /></Marker>
+        <Marker key={s.id} id={`rlt-stem-${s.id}`} lngLat={s.lonlat} anchor={s.next?.dot ? 'center' : s.next ? `${s.next.dy < 0 ? 'bottom' : 'top'}-${s.next.dx > 0 ? 'left' : 'right'}` : 'bottom'} offset={s.next && !s.next.dot ? [s.next.dx > 0 ? -7 : 7, s.next.dy < 0 ? 7 : -7] : undefined} onPress={() => p.onStem?.(s)}>{s.next ? <NextPlace s={s} gone={p.onStemGone} /> : <StandingPhoto s={s} gone={p.onStemGone} rim={poster?.look.night ? poster.look.text : '#FFFFFF'} />}</Marker>
       ))}
       {(p.pins ?? []).map((pin) => {
         const c = categoryOf(pin.category);
@@ -417,14 +397,34 @@ export const ExploreMap = forwardRef<ExploreMapHandle, Props>(function ExploreMa
 const StandingPhoto = memo(function StandingPhoto({ s, rim, gone }: { s: Stem; rim: string; gone?: (id: string) => void }) {
   const [failed, setFailed] = useState(false);
   if (failed) return <View />;
-  const size = s.next ? STEM.photo + 22 : STEM.photo;
   return (
-    <View accessible accessibilityRole="button" accessibilityLabel={s.next ? `${s.name}. You haven’t been here yet` : `${s.name}. Photo`} style={{ alignItems: 'center' }}>
-      {s.next ? <View style={{ maxWidth: 170, marginBottom: -10, zIndex: 1, borderRadius: 12, paddingHorizontal: 10, paddingVertical: 5, backgroundColor: rim }}><T center cap={1.2} color="#0E3438" style={{ fontWeight: '800', fontSize: 14, lineHeight: 17 }} numberOfLines={2}>{s.name}</T><T center cap={1.2} color="#0E3438" style={{ fontSize: 12, lineHeight: 15 }}>Not lit yet</T></View> : null}
-      <View style={{ width: size, height: size, borderRadius: size / 2, borderWidth: 4, borderColor: rim, overflow: 'hidden', backgroundColor: rim }}>
+    <View accessible accessibilityRole="button" accessibilityLabel={`${s.name}. Photo`} style={{ alignItems: 'center' }}>
+      <View style={{ width: STEM.photo, height: STEM.photo, borderRadius: STEM.photo / 2, borderWidth: 4, borderColor: rim, overflow: 'hidden', backgroundColor: rim }}>
         <Image source={s.image as any} style={{ flex: 1 }} contentFit="cover" cachePolicy="disk" onError={() => { setFailed(true); gone?.(s.id); }} />
       </View>
       <View style={{ width: 5, height: STEM.stem, borderBottomLeftRadius: 3, borderBottomRightRadius: 3, backgroundColor: rim }} />
+    </View>
+  );
+});
+
+const CARD = '#FFFDF5', INK = '#0E3438';
+/** The one place to go and light up: a dot where it is, and a small card off to the side on a thin line, where it covers nothing of theirs. */
+const NextPlace = memo(function NextPlace({ s, gone }: { s: Stem; gone?: (id: string) => void }) {
+  const [failed, setFailed] = useState(false);
+  if (failed || !s.next) return <View />;
+  if (s.next.dot) return <View accessible accessibilityRole="button" accessibilityLabel={`${s.name}. You haven’t been here yet`} style={{ width: 48, height: 48, alignItems: 'center', justifyContent: 'center' }}><View style={{ width: 20, height: 20, borderRadius: 10, backgroundColor: CARD, borderWidth: 5, borderColor: INK }} /></View>;
+  const { dx, dy, width: w, height: h } = s.next, W = Math.abs(dx) + w + 7, H = Math.abs(dy) + h + 7, right = dx > 0, up = dy < 0;
+  const x = right ? 7 : W - 7, y = up ? H - 7 : 7, x2 = right ? dx + 21 : w - 14, y2 = up ? h - 10 : dy + 17; // the line runs in under the card's near corner
+  return (
+    <View accessible accessibilityRole="button" accessibilityLabel={`${s.name}. You haven’t been here yet`} style={{ width: W, height: H }}>
+      <Svg width={W} height={H} style={{ position: 'absolute', left: 0, top: 0, overflow: 'visible' }}>
+        <Line x1={x} y1={y} x2={x2} y2={y2} stroke={INK} strokeOpacity={0.55} strokeWidth={4.5} strokeLinecap="round" /><Line x1={x} y1={y} x2={x2} y2={y2} stroke={CARD} strokeWidth={2.5} strokeLinecap="round" />
+        <Circle cx={x} cy={y} r={5.5} fill={CARD} stroke={INK} strokeWidth={2.5} />
+      </Svg>
+      <View style={{ position: 'absolute', left: right ? dx + 7 : 0, top: up ? 0 : dy + 7, width: w, height: h, borderRadius: 13, backgroundColor: CARD, flexDirection: 'row', alignItems: 'center', gap: 8, padding: 4, paddingLeft: s.next.plain ? 10 : 4, paddingRight: 8 }}>
+        {s.next.plain ? null : <Image source={s.image as any} style={{ width: 44, height: h - 8, borderRadius: 10 }} contentFit="cover" cachePolicy="disk" onError={() => { setFailed(true); gone?.(s.id); }} />}
+        <View style={{ flex: 1 }}><T cap={1.2} color={INK} style={{ fontWeight: '800', fontSize: 14, lineHeight: 17 }} numberOfLines={2}>{s.name}</T><T cap={1.2} color={INK} style={{ fontSize: 12, lineHeight: 15 }}>Not lit yet</T></View>
+      </View>
     </View>
   );
 });

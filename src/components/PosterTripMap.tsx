@@ -149,8 +149,8 @@ export const PosterTripMap = memo(function PosterTripMap(p: Props) {
           <MapSource id="trip-played" data={done}>{strong('trip-played', 'round')}</MapSource>
           <MapSource id="trip-now" data={live}>{strong('trip-now', 'butt')}</MapSource>
           {p.tl.stops.map((s, i) => (!s.stop.lonlat || !near(s.stop.lonlat) ? null : photos.includes(i)
-            ? <Marker key={s.stop.id} id={`trip-photo-${i}`} lngLat={s.stop.lonlat} anchor="bottom"><Standing n={i + 1} uri={s.stop.media.find((m) => m.kind === 'photo' && m.uri != null && !m.missing)!.uri!} rim={look.night ? look.text : '#FFFFFF'} /></Marker>
-            : <Marker key={s.stop.id} id={`trip-stop-${i}`} lngLat={s.stop.lonlat} anchor="center"><StopDot n={i + 1} on={p.play.stop === i} /></Marker>))}
+            ? <Marker key={`photo-${i}`} id={`trip-photo-${i}`} lngLat={s.stop.lonlat} anchor="bottom"><Standing n={i + 1} uri={s.stop.media.find((m) => m.kind === 'photo' && m.uri != null && !m.missing)!.uri!} rim={look.night ? look.text : '#FFFFFF'} /></Marker>
+            : <Marker key={`stop-${i}`} id={`trip-stop-${i}`} lngLat={s.stop.lonlat} anchor="center"><StopDot n={i + 1} on={p.play.stop === i} /></Marker>))}
           {here && !chase ? <Marker id="trip-me" lngLat={here} anchor="center"><Mover mode={p.mode} heading={f!.heading} walking={!!f?.moving && p.on && !p.still} /></Marker> : null}
         </Map>
         {/* the far edge of the map melts into the sky */}

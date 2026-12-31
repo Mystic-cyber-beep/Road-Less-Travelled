@@ -5,6 +5,7 @@ import { Pressable, View, useWindowDimensions } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LonLat, simplify } from '../core/geo';
+import { glowOf, roadColor } from '../core/posterMap';
 import { walkerOf } from '../core/vehicleMarkers';
 import { useLook } from '../services/mapLook';
 import { frameOf, useFrameMap } from '../services/placeMaps';
@@ -17,8 +18,7 @@ import { useTabClearance } from './tabBar';
 import { T } from './ui';
 
 /**
- * Two page tops for Kara to choose from (services/tryouts.ts), in the family of the map's own opening view:
- * the painted sky with big plain words on it, and what is yours standing in front of it.
+ * The tops of Journeys and Profile, in the family of Home's own view of the map: the painted sky with big plain words on it, and what is yours standing in front of it.
  */
 function SkyWords({ title, line, right }: { title: string; line: string; right?: ReactNode }) {
   const c = usePage(), top = useSafeAreaInsets().top, { width } = useWindowDimensions(), small = width < 350;
@@ -33,13 +33,24 @@ function SkyWords({ title, line, right }: { title: string; line: string; right?:
   );
 }
 
+/** This far down, a page has left its sky behind, and the phone's clock sits on the page's own paper. */
+export const SKY_GONE = 200;
+/** The clock and battery: read against the sky, then against the page. */
+function useClock(past?: boolean) {
+  const c = usePage(), t = useTheme();
+  useStatusBar((past ? t.dark : c.scene.id !== 'gulf') ? 'light' : 'dark');
+}
+
+/** The colour of their roads here: the one they chose, or the look's own. */
+const useRoad = () => { const c = usePage(), mine = useApp((s) => s.me.color); return roadColor(c.scene, mine); };
+
 /** How much of the print the sky lies over. */
 const UNDER = 84;
 
 /** Journeys: every road and walk so far, bright on one print, under the sky. With nothing yet, the road that is waiting. */
-export function RoadsTop({ lines, title, line, right, onPress, children }: { lines: LonLat[][]; title: string; line: string; right?: ReactNode; onPress?: () => void; children?: ReactNode }) {
-  const c = usePage(), t = useTheme(), color = useApp((s) => s.me.color), me = walkerOf(useLook()), insets = useSafeAreaInsets(), clear = useTabClearance(), { width, height } = useWindowDimensions();
-  useStatusBar(c.scene.id === 'gulf' ? 'dark' : 'light');
+export function RoadsTop({ past, lines, title, line, right, onPress, children }: { past?: boolean; lines: LonLat[][]; title: string; line: string; right?: ReactNode; onPress?: () => void; children?: ReactNode }) {
+  const c = usePage(), t = useTheme(), road = useRoad(), me = walkerOf(useLook()), insets = useSafeAreaInsets(), clear = useTabClearance(), { width, height } = useWindowDimensions();
+  useClock(past);
   const sky = insets.top + 176, h = Math.round(lines.length ? Math.min(560, Math.max(430, height * 0.6)) : height), w = Math.min(width, 640), land = h - sky + 40;
   const f = useMemo(() => {
     if (!lines.length) return null;
@@ -50,9 +61,10 @@ export function RoadsTop({ lines, title, line, right, onPress, children }: { lin
   }, [lines, w, land]);
   const map = useFrameMap(f ?? { center: [0, 0], zoom: 1 }, w, land);
   const d = useMemo(() => (f ? lines.map((l) => simplify(l, 40).map((p, i) => { const [x, y] = f.at(p); return `${i ? 'L' : 'M'}${x.toFixed(1)},${y.toFixed(1)}`; }).join('')).join('') : ''), [f, lines]);
+  const glow = glowOf(c.scene);
   if (!f) return (
     <View>
-      <LittleScene width={width} height={h} marker={me === 'dot' ? 'walk' : me} color={color} horizon={0.4} feet={0.74} lit={false} size={Math.min(width * 0.7, h * 0.34)} />
+      <LittleScene width={width} height={h} marker={me === 'dot' ? 'walk' : me} color={road} horizon={0.4} feet={0.74} lit={false} size={Math.min(width * 0.7, h * 0.34)} />
       <SkyWords title={title} line={line} right={right} />
       {children ? <View style={{ position: 'absolute', left: 16, right: 16, bottom: clear }}>{children}</View> : null}
     </View>
@@ -64,9 +76,10 @@ export function RoadsTop({ lines, title, line, right, onPress, children }: { lin
         <View style={{ position: 'absolute', left: (width - w) / 2, bottom: 0, width: w, height: land }}>
           {map ? <Image source={{ uri: map }} style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 }} contentFit="cover" transition={250} /> : null}
           <View style={{ position: 'absolute', left: 0, top: 0 }}><Svg width={w} height={land}>
-            <Path d={d} stroke={color} strokeOpacity={0.28} strokeWidth={16} fill="none" strokeLinecap="round" strokeLinejoin="round" />
-            <Path d={d} stroke={c.scene.edge} strokeWidth={8} fill="none" strokeLinecap="round" strokeLinejoin="round" />
-            <Path d={d} stroke={color} strokeWidth={5} fill="none" strokeLinecap="round" strokeLinejoin="round" />
+            {/* the same warm light the roads have on Home */}
+            {[24, 17, 11].map((n, i) => <Path key={n} d={d} stroke={glow.tint ?? road} strokeOpacity={[0.14, 0.2, 0.34][i]} strokeWidth={n} fill="none" strokeLinecap="round" strokeLinejoin="round" />)}
+            <Path d={d} stroke={glow.light} strokeWidth={7} fill="none" strokeLinecap="round" strokeLinejoin="round" />
+            <Path d={d} stroke={road} strokeWidth={4} fill="none" strokeLinecap="round" strokeLinejoin="round" />
           </Svg></View>
           <T cap={1.2} color={c.scene.text} style={{ position: 'absolute', right: 8, bottom: 6, fontSize: 10.5, lineHeight: 14 }}>© OpenStreetMap</T>
         </View>
@@ -79,12 +92,12 @@ export function RoadsTop({ lines, title, line, right, onPress, children }: { lin
 }
 
 /** Profile: you, out on the road you have lit, with your name on the sky. */
-export function YouTop({ name, line, onPress }: { name: string; line: string; onPress: () => void }) {
-  const c = usePage(), color = useApp((s) => s.me.color), look = walkerOf(useLook()), { width, height } = useWindowDimensions(), h = Math.round(Math.max(300, height * 0.42));
-  useStatusBar(c.scene.id === 'gulf' ? 'dark' : 'light');
+export function YouTop({ past, name, line, onPress }: { past?: boolean; name: string; line: string; onPress: () => void }) {
+  const c = usePage(), road = useRoad(), look = walkerOf(useLook()), { width, height } = useWindowDimensions(), h = Math.round(Math.max(300, height * 0.42));
+  useClock(past);
   return (
     <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel="You on your road. Change how you look">
-      <LittleScene width={width} height={h} marker={look === 'dot' ? 'walk' : look} color={color} horizon={0.5} feet={0.93} size={Math.min(width * 0.66, h * 0.6)} />
+      <LittleScene width={width} height={h} marker={look === 'dot' ? 'walk' : look} color={road} horizon={0.5} feet={0.93} size={Math.min(width * 0.66, h * 0.6)} />
       <SkyWords title={name} line={line} />
     </Pressable>
   );

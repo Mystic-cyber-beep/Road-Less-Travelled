@@ -1,10 +1,13 @@
 # Finish and Save answer at once, whatever the phone is busy with. Once, on a real phone in its first week of heavy use,
 # they didn't: a drive started by hand, Wandering on, the bold map. Here is a phone like that (data/keenWeek.ts), and the
 # same drive five times: for six minutes by day and in the dark, long enough for everything the app does only now and then to come round
-# (widget pictures are drawn again after four); then with a slow road server, no reception, and one huge answer (last: the likeliest to fail, see finishBusy.test.ts).
+# (widget pictures are drawn again after four); then with a slow road server, no reception, and one huge answer (last).
 # Each time the positions stop coming before Finish is pressed. answers.js judges: 1 second to answer, 2 to be saved.
 appId: app.roadlesstravelled
 ---
+# opened afresh: whatever happened in the part before has nothing to do with this one
+- stopApp
+- launchApp
 - runFlow: warm-up.yaml
 - runFlow: clear.yaml
 - runFlow: { file: finish-busy.yaml, env: { NAME: day, LOOK: gulf, MODE: quick, FROM: '-34.8720', LEAST: '330' } }

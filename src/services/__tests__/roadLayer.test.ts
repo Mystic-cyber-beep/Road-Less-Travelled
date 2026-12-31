@@ -31,7 +31,7 @@ test('the same lines as joining everything at once, across every page', async ()
   expect(want.length).toBeGreaterThan(300);
   const text = await exploredLayer(ME, me, [], 1);
   expect(lines(text)).toEqual(want);
-  expect(JSON.parse(text).features[0].properties).toEqual({ color: '#112233', slot: 0, user: 'local' });
+  expect(JSON.parse(text).features[0].properties).toEqual({ color: '#112233', slot: 0, user: 'local', hot: 2 }); // all from the newest day
 });
 test('made once: other changes and other copies of the map reuse it; a new road redraws it', async () => {
   const a = await exploredLayer(ME, me, [], 1);
