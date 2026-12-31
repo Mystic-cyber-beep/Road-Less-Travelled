@@ -41,6 +41,7 @@ import { BigRow, BigTitle, Button, Chip, IconButton, OnHeader, Row, SquareButton
 import { Suggestion } from '../../core/explore';
 import { LonLat, haversine } from '../../core/geo';
 import { PLACE_KINDS, Place, PlaceKind, genericName, isSuggestable, kindsLabel, placeLabel, placeNotes } from '../../core/places';
+import { newRoadWords } from '../../core/newRoad';
 import { LifeSummary, lifeSummary, periodRange } from '../../core/lifeMapped';
 import { lifeFacts } from '../../components/LifeMapped';
 import { PlacePhoto } from '../../components/PlacePhoto';
@@ -55,6 +56,7 @@ import { prefetchAround } from '../../services/roadPrefetch';
 import { StartPanel } from '../../components/StartPanel';
 import { StartChoice, chooseStart, openStart } from '../../services/startTrip';
 import { TRACING, answers, timed, touchWait, trace } from '../../services/trace';
+import { newRoadM } from '../../services/stats';
 import { afterFinish } from '../../services/afterFinish';
 import { discardJourney, finishJourney, keepRecording, pauseJourney, resumeJourney, startJourney } from '../../services/tracking';
 import { familyDiscoveries } from '../../services/sync';
@@ -330,9 +332,8 @@ export default function ExploreScreen() {
   useFocusEffect(
     useCallback(() => {
       getHere({ ask: false }).then((p) => p && setHere(p)).catch(() => {});
-      getDb()
-        .then((db) => db.getFirstAsync<{ m: number }>('SELECT COALESCE(SUM(len), 0) AS m FROM explored WHERE user_id = ?', store.get().me.id))
-        .then((r) => setMyKm(r?.m ?? 0))
+      newRoadM(store.get().me.id)
+        .then(setMyKm)
         .catch(() => {});
       const wk = periodRange('week');
       getDb()
@@ -904,7 +905,7 @@ function MapPanel({ bare, wander, zoomedOut, km, small, nearby, showDistance, on
   const t = usePanelTheme();
   const { width } = useWindowDimensions();
   const words = wander ? (zoomedOut ? 'Zoom in and they show up.' : 'You’ve never driven the amber ones. Pick any that look inviting.')
-    : km == null ? 'Finding your roads…' : km > 0 ? `${fmtKm(km)} of roads are yours. Go light up more.` : 'Every road you take lights up here.';
+    : km == null ? 'Finding your roads…' : km > 0 ? `${newRoadWords(km)} of roads are yours. Go light up more.` : 'Every road you take lights up here.';
   const actions = (
     <Row gap={10}>
       <Button testID="map-start" title="Start adventure" icon="play" kind="paper" size="lg" onPress={onStart} style={{ flex: 1, paddingHorizontal: 12 }} />
@@ -959,7 +960,7 @@ function MoreSheet({ visible, onClose, featured, showDistance, km, week, wander,
   const { width } = useWindowDimensions();
   const wanderer = useWanderer(); // the planner is part of Wanderer; without it, Discover has the free ways to find somewhere
   const go = (f: () => void) => () => { onClose(); f(); };
-  const facts = week?.trips ? lifeFacts(week).slice(0, 2).join(', ') : km == null ? 'Loading…' : km > 0 ? `${fmtKm(km)} explored so far` : 'Nothing yet this week';
+  const facts = week?.trips ? lifeFacts(week).slice(0, 2).join(', ') : km == null ? 'Loading…' : km > 0 ? `${newRoadWords(km)} explored so far` : 'Nothing yet this week';
   const attention = autoOn && autoReady === false;
   return (
     <Sheet visible={visible} onClose={onClose} title="More ways to explore">

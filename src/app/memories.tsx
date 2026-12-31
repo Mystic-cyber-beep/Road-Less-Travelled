@@ -1,3 +1,4 @@
+import { newRoadWords } from '../core/newRoad';
 import { router } from 'expo-router';
 import React, { useMemo, useState } from 'react';
 import { Image, Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
@@ -88,7 +89,7 @@ function MonthCard({ m }: { m: MonthMemory }) {
       </View>
       <View style={{ padding: 14, gap: 12 }}>
         <BigStats gap={10} items={[
-          { value: fmtKm(m.newM, 0), label: 'new road', color: t.primary },
+          { value: newRoadWords(m.newM), label: 'new road', color: t.primary },
           { value: String(m.drives.length), label: m.drives.length === 1 ? 'drive' : 'drives' },
           m.walks.length ? { value: fmtKm(m.walkedM, 1), label: 'walked', color: WALK_COLOR } : { value: String(m.towns.length), label: 'places passed' },
         ]} />

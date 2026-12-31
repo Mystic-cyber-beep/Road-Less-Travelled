@@ -199,6 +199,20 @@ describe('recording a drive in the background', () => {
     expect(got.unique_km_10).toBeUndefined();
   });
 
+  test('trips that share a road: Home, the widget, Journeys, the Passport and the page of everything say one figure, also once one of them is deleted', async () => {
+    const db = await m.db.getDb(), me = m.store.store.get().me.id, { newMetres, newRoadWords } = require('../../core/newRoad') as typeof import('../../core/newRoad'), { lifeSummary, periodRange } = require('../../core/lifeMapped') as typeof import('../../core/lifeMapped');
+    const rows = () => db.getAllAsync<any>('SELECT * FROM journeys WHERE user_id = ?', me);
+    const all = async () => { const all_ = await m.stats.newRoadM(me), w = await (require('../widgets') as typeof import('../widgets')).widgetProps(null); return { all: all_, words: new Set([newRoadWords(all_), newRoadWords((await m.stats.personStats(me)).uniqueKm * 1000), newRoadWords((await m.stats.familyStats([me])).uniqueKm * 1000), newRoadWords(lifeSummary(await rows(), periodRange('all'), all_).newKm * 1000), (w as any).explored]) }; };
+    const js = await rows(), sum = (l: any[]) => l.reduce((n, j) => n + newMetres(j), 0), before = await all();
+    expect(js).toHaveLength(2); expect(js.every((j) => j.repeat_m > 0 || j.new_m > 1000)).toBe(true); expect(before.words.size).toBe(1);
+    expect(Math.abs(before.all - sum(js))).toBeLessThan(1); // the trips' own figures come to the same
+    // without the first of them (put back afterwards): the road the second one shares stays lit, and stays theirs
+    const kept = await db.getAllAsync<any>('SELECT * FROM explored'), pieces = await db.getAllAsync<any>('SELECT * FROM journey_pieces'), points = await db.getAllAsync<any>('SELECT * FROM points'), first = [...js].sort((a, b) => a.started_at - b.started_at)[0];
+    await m.processing.deleteJourney(first.id); const after = await all(); expect(after.words.size).toBe(1); expect(after.all).toBeGreaterThan(1000); expect(sum(await rows())).toBeLessThan(400);
+    await db.runAsync('DELETE FROM explored'); await db.runAsync('DELETE FROM points'); await db.runAsync('DELETE FROM pending_deletes'); await db.runAsync('DELETE FROM journey_pieces');
+    for (const [table, list] of [['journeys', [first]], ['explored', kept], ['journey_pieces', pieces], ['points', points]] as const) for (const x of list) await db.runAsync(`INSERT INTO ${table} (${Object.keys(x).join(', ')}) VALUES (${Object.keys(x).map(() => '?').join(', ')})`, ...(Object.values(x) as any[]));
+  });
+
   test('deleting journeys removes only roads no other journey explored', async () => {
     const db = await m.db.getDb();
     const js = await db.getAllAsync<{ id: string }>('SELECT id FROM journeys ORDER BY started_at');

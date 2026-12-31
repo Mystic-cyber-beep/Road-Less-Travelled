@@ -1,4 +1,4 @@
-import { newMetres } from '../../core/newRoad';
+import { newMetres, newRoadWords } from '../../core/newRoad';
 import { SHOW } from '../../config/release';
 import { driveTime, Leg, legs } from '../../core/driveTime';
 import { Stack, router, useLocalSearchParams } from 'expo-router';
@@ -131,7 +131,7 @@ export default function JourneyDetail() {
         ) : (
           <BigStats items={[
             { value: fmtKm(j.distance_m), label: 'driven' },
-            { value: fmtKm(newMetres(j)), label: 'new road', color: t.primary },
+            { value: newRoadWords(newMetres(j)), label: 'new road', color: t.primary },
             { value: fmtKm(j.repeat_m), label: 'familiar road' },
           ]} />
         )}

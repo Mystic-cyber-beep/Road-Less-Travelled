@@ -1,3 +1,4 @@
+import { newRoadWords } from '../core/newRoad';
 import { router, useLocalSearchParams } from 'expo-router';
 import React, { useMemo, useState } from 'react';
 import { Image, Pressable, ScrollView, Share, View, useWindowDimensions } from 'react-native';
@@ -72,7 +73,7 @@ function Story({ year, month }: { year?: number; month?: string }) {
     </Page>,
     <Page key="road" w={width} h={pageH} seed={7}>
       <T style={{ color: GOLD, fontSize: 13, fontWeight: '800', letterSpacing: 2 }}>NEW ROAD</T>
-      <T style={{ color: INK, fontFamily: 'BarlowCondensed_700Bold', fontSize: 64 }}>{fmtKm(r.newM, r.newM < 10_000 ? 1 : 0)}</T>
+      <T style={{ color: INK, fontFamily: 'BarlowCondensed_700Bold', fontSize: 64 }}>{newRoadWords(r.newM)}</T>
       <T style={{ color: INK + 'dd', fontSize: 18 }}>of road you had never driven, out of {fmtKm(r.drivenM, 0)} in {r.drives} drive{r.drives === 1 ? '' : 's'}.</T>
       {r.towns.length ? <T style={{ color: INK + 'cc', fontSize: 16, marginTop: 18 }}>You passed through {r.towns.length} place{r.towns.length === 1 ? '' : 's'}: {r.towns.slice(0, 8).join(', ')}{r.towns.length > 8 ? '…' : ''}</T> : null}
     </Page>,
@@ -125,7 +126,7 @@ function Story({ year, month }: { year?: number; month?: string }) {
       <T style={{ color: INK, fontFamily: 'BarlowCondensed_700Bold', fontSize: 34, marginTop: 18 }}>Adventure is closer than you think.</T>
       <T style={{ color: INK + 'cc', fontSize: 16, marginTop: 6 }}>Where to next?</T>
       <Pressable accessibilityRole="button" onPress={() => Share.share({ message:
-        `My ${label} on Road Less Travelled: ${fmtKm(r.newM, 0)} of new road, ${r.drives} drives${r.walks ? `, ${r.walks} walks` : ''}, ${r.places} places saved and ${r.patches.length} stamps collected.` })}
+        `My ${label} on Road Less Travelled: ${newRoadWords(r.newM)} of new road, ${r.drives} drives${r.walks ? `, ${r.walks} walks` : ''}, ${r.places} places saved and ${r.patches.length} stamps collected.` })}
         style={{ marginTop: 24, backgroundColor: GOLD, borderRadius: 26, paddingVertical: 14, paddingHorizontal: 22, flexDirection: 'row', gap: 8, alignItems: 'center', alignSelf: 'flex-start' }}>
         <Ionicons name="share-outline" size={20} color="#1F3B2E" />
         <T style={{ color: '#1F3B2E', fontWeight: '800', fontSize: 16 }}>Share a summary</T>

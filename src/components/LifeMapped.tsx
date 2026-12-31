@@ -1,3 +1,4 @@
+import { newRoadWords } from '../core/newRoad';
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import React, { useMemo } from 'react';
@@ -45,7 +46,7 @@ export function LifeLegend({ s }: { s: LifeSummary }) {
 export function lifeFacts(s: LifeSummary): string[] {
   const out: string[] = [];
   if (s.drives) out.push(`${fmtKm(s.driveKm * 1000, 0)} driven${s.driveDays > 1 ? ` on ${s.driveDays} days` : ''}`);
-  if (s.newKm >= 0.05) out.push(`${fmtKm(s.newKm * 1000, s.newKm < 10 ? 1 : 0)} new road`);
+  if (s.newKm >= 0.05) out.push(`${newRoadWords(s.newKm * 1000)} new road`);
   if (s.walks) out.push(`${s.walks} ${s.walks === 1 ? 'walk' : 'walks'}${s.steps != null ? ` · ${s.steps.toLocaleString()} steps` : ''}`);
   if (s.movingMs >= 60_000) out.push(`${fmtDuration(s.movingMs)} on the move`);
   if (s.places.length) out.push(`${s.places.length} ${s.places.length === 1 ? 'place' : 'places'}`);
@@ -67,7 +68,7 @@ export function LifeMappedCard({ rows, period = 'week' }: { rows: LifeJourney[];
         </View>
         <Ionicons name="chevron-forward" size={20} color={t.muted} />
       </Row>
-      <T variant="small" color={t.text}>{lifeHeadline(s, period, (km) => fmtKm(km * 1000))}</T>
+      <T variant="small" color={t.text}>{lifeHeadline(s, period)}</T>
       {s.trips ? <LifeBar s={s} /> : null}
       {facts.length ? <T variant="small" numberOfLines={2}>{facts.join(' · ')}</T> : null}
     </Pressable>

@@ -1,3 +1,4 @@
+import { newRoadWords } from '../core/newRoad';
 import { SHOW } from '../config/release';
 import { usePanelTheme } from '../components/nightPanels';
 import { deviceLocale } from '../theme';
@@ -31,7 +32,7 @@ import { PersonStats, areaExploration, checkAchievements, familyStats, personSta
 import { useApp } from '../state/store';
 import { fmtDate, fmtDuration, fmtKm, radius, useTheme } from '../theme';
 
-const km = (v: number) => fmtKm(v * 1000, v < 100 ? 1 : 0);
+const km = (v: number) => fmtKm(v * 1000);
 /** whole numbers for goals ("21 of 50 km", or miles where the phone uses miles) */
 const kmShort = (v: number) => fmtKm(v * 1000, 0);
 
@@ -102,7 +103,7 @@ export default function Stats() {
           <BigStats gap={8} max={26} ink={t.headerText} muted={t.headerMuted} items={[
             { value: String(beenCount), label: beenCount === 1 ? 'place visited' : 'places visited' },
             { value: String(outingsDone), label: outingsDone === 1 ? 'outing done' : 'outings done' },
-            { value: km(uniqueKm), label: 'new road' },
+            { value: newRoadWords(uniqueKm * 1000), label: 'new road' },
           ]} />
         </View>
       </ScreenHeader>
@@ -120,7 +121,7 @@ export default function Stats() {
           ) : null}
           {mine?.since ? <T>{`Your first trip was ${fmtDate(mine.since, true)}. That’s ${daysWords(daysSince(mine.since))} of exploring so far.`}</T> : null}
           <BigStats items={[
-            { value: km(uniqueKm), label: 'new road explored', color: t.primary },
+            { value: newRoadWords(uniqueKm * 1000), label: 'new road explored', color: t.primary },
             { value: String(mine?.uniqueRoads ?? 0), label: 'different roads' },
             { value: String(mine?.places ?? 0), label: 'suburbs & towns' },
           ]} />
@@ -230,7 +231,7 @@ export default function Stats() {
         <Section title="Family">
           <Card style={{ gap: 12 }}>
             <BigStats items={[
-              { value: km(family.combined.uniqueKm), label: `explored together · ${family.combined.uniqueRoads} roads` },
+              { value: newRoadWords(family.combined.uniqueKm * 1000), label: `explored together · ${family.combined.uniqueRoads} roads` },
               { value: String(family.combined.sharedRoads), label: 'roads you share' },
             ]} />
             {family.people.sort((a, b) => b.uniqueKm - a.uniqueKm).map((p) => (
@@ -238,7 +239,7 @@ export default function Stats() {
                 <Row>
                   <Avatar mine={p.userId === me.id} emoji={p.emoji} name={p.name} color={p.color} size={32} />
                   <T style={{ flex: 1, fontWeight: '600' }}>{p.name}</T>
-                  <T variant="small">{km(p.uniqueKm)} · {p.uniqueRoads} roads</T>
+                  <T variant="small">{newRoadWords(p.uniqueKm * 1000)} · {p.uniqueRoads} roads</T>
                 </Row>
                 <Progress value={family.combined.uniqueKm ? p.uniqueKm / family.combined.uniqueKm : 0} color={p.color} />
               </View>

@@ -1,4 +1,4 @@
-import { newMetres } from '../core/newRoad';
+import { newMetres, newRoadWords } from '../core/newRoad';
 import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
@@ -165,7 +165,7 @@ export function TripRow({ j, onTag, onOpen }: { j: JourneyRow; onTag: () => void
         ) : (
           <T variant="small" numberOfLines={3}>
             {time}{j.moving_ms != null ? `, ${fmtDuration(j.moving_ms)}${walk ? '' : ' driving'}` : j.ended_at ? `, ${fmtDuration(j.ended_at - j.started_at)}` : ''}{far ? `, ${far}` : ''}{steps ? `, ${steps}` : ''}
-            {!walk && j.new_m >= 50 ? <T variant="small" color={t.primary} style={{ fontWeight: '700' }}>{`, ${fmtKm(newMetres(j))} new`}</T> : null}
+            {!walk && j.new_m >= 50 ? <T variant="small" color={t.primary} style={{ fontWeight: '700' }}>{`, ${newRoadWords(newMetres(j))} new`}</T> : null}
           </T>
         )}
       </View>
