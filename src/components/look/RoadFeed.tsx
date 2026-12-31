@@ -10,7 +10,7 @@ import { SCENIC_DRIVES, ScenicDrive } from '../../data/scenicDrives';
 import { driveLine } from '../../services/feedRoads';
 import { Lead, dayNumber, roadsNear, sawToday, useBeenDown } from '../../services/leads';
 import { useTheme } from '../../theme';
-import { Actions, CardDo, usePage } from '../FeedCard';
+import { Actions, CardDo, MoreAbout, usePage } from '../FeedCard';
 import { StatusShield } from '../brand';
 import { useTabClearance } from '../tabBar';
 import { Button, T } from '../ui';
@@ -62,10 +62,10 @@ export function RoadFeed({ all, trips, here, on, still, bar, onMove }: { onMove:
 const Post = memo(function Post({ s, been, w, h, on, still, words, under }: { s: Lead; /** has whoever is looking been down its road; null while that isn't known */ been: boolean | null; w: number; h: number; on: CardDo; still: boolean; /** only for the first: they measure what isn't the photo */ words?: ViewProps['onLayout']; under?: ViewProps['onLayout'] }) {
   const p = usePage(), v = usePictures(s), g = v.photos[v.at], card = useMemo(() => footOf(s), [s.key, !!s.road]);
   return (
-    <CardStop w={w} onWords={words} onUnder={under} name={s.name} far={signFor(s.m, false, s.spot, s.from)} line={s.post?.card?.line || s.why} from={s.who ? <Whose s={s} p={p} /> : null} road={<RoadWords s={s} v={v} words={footWords(card, been)} />} dots={<Dots v={v} />}
+    <CardStop w={w} onWords={v.map ? undefined : words} onUnder={v.map ? undefined : under /* the photo's own size, so the map opens in the same space */} name={s.name} far={signFor(s.m, false, s.spot, s.from)} line={s.post?.card?.line || s.why} from={s.who || s.post ? <View style={{ flexDirection: 'row', alignItems: 'center', minHeight: 48 }}><View style={{ flex: 1 }}><Whose s={s} p={p} /></View><MoreAbout s={s} on={on} p={p} /></View> : null} road={<RoadWords s={s} v={v} words={footWords(card, been)} />} dots={<Dots v={v} />}
       picture={<Pictures s={s} v={v} w={picW(w)} h={h} still={still} onOpen={() => on.open(s)} />}>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', columnGap: 4 }}>
-        <Actions s={s} on={on} still={still} p={p} more close />
+        <Actions s={s} on={on} still={still} p={p} close />
         <TakeMe name={s.name} m={s.m} at={s.spot} from={s.from} shut={s.shut} go={s.go} pill />
       </View>
       {v.map ? <MapBy p={p} /> : <By s={s} g={g} p={p} />}
@@ -75,7 +75,7 @@ const Post = memo(function Post({ s, been, w, h, on, still, words, under }: { s:
 /** A drive's own card: a big road, worked out once and not each time the list grows. */
 const DriveStop = memo(function DriveStop({ d, lit, w, h }: { d: ScenicDrive; lit: boolean | null; w: number; h: number }) {
   const p = usePage(), card = useMemo(() => driveCard(d), [d]);
-  return <CardStop w={w} name={d.name} line={fewWords(d.why, 90)} road={<T cap={1.5} color={p.soft} style={{ fontSize: 15, lineHeight: 20, paddingVertical: 6 }}>{footWords(card, lit)}</T>} picture={<View accessible accessibilityRole="image" accessibilityLabel={`Map of ${d.name}`}><NightRoad card={card} lit={!!lit} w={picW(w)} h={h} /></View>}><Button title="See this drive" icon="car-outline" kind="secondary" size="lg" onPress={() => router.push({ pathname: '/scenic-drives', params: { drive: d.id } })} /><MapBy p={p} /></CardStop>;
+  return <CardStop w={w} name={d.name} line={fewWords(d.why, 90)} road={!footWords(card, lit) ? null : <T cap={1.5} color={p.soft} style={{ fontSize: 15, lineHeight: 20, paddingVertical: 6 }}>{footWords(card, lit)}</T>} picture={<View accessible accessibilityRole="image" accessibilityLabel={`Map of ${d.name}`}><NightRoad card={card} lit={!!lit} w={picW(w)} h={h} /></View>}><Button title="See this drive" icon="car-outline" kind="secondary" size="lg" onPress={() => router.push({ pathname: '/scenic-drives', params: { drive: d.id } })} /><MapBy p={p} /></CardStop>;
 });
 const SEEN = { itemVisiblePercentThreshold: 45, minimumViewTime: 700 };
 const saw = ({ viewableItems: v }: { viewableItems: { item: Item }[] }) => sawToday(v.flatMap(({ item: x }) => ('s' in x ? [x.s.key] : [])));

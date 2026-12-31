@@ -70,9 +70,9 @@ export function SpotPrint({ pin, w, h }: { pin: Pin; w: number; h: number }) {
 }
 /** The app's one main button. When a place is closed, that is said there instead. */
 export function TakeMe({ name, m, at, from, shut, go, quiet, pill }: { /** one of a list: only the first of them is red */ quiet?: boolean; /** beside other buttons, only as wide as its words */ pill?: boolean; name: string; m: number | null; at?: LonLat; from?: LonLat | null; shut?: string | null; go: () => void }) {
-  const t = usePanelTheme(), { width } = useWindowDimensions(), far = goWords(m, at, from), slim = !!pill && width < 360;
+  const t = usePanelTheme(), { width } = useWindowDimensions(), far = goWords(m, at, from), slim = !!pill && width < 400; // narrower, its words alone, so it is beside the others on every post
   if (shut) return <T cap={1.7} color={t.accentText} style={{ ...lead(17, 22), fontWeight: '800', paddingVertical: pill ? 6 : 14 }}>{shut}</T>;
-  return <Button title="Take me there" icon={slim ? undefined : 'navigate'} kind={quiet ? 'secondary' : 'cta'} size={pill ? 'md' : 'lg'} style={pill ? { minHeight: 48, borderRadius: 24, paddingHorizontal: slim ? 13 : 16 } : undefined} onPress={go} label={`Take me there: ${name}${far ? `, ${far}` : ''}`} hint="Directions in your maps app" />;
+  return <Button title="Take me there" icon={slim ? undefined : 'navigate'} kind={quiet ? 'secondary' : 'cta'} size={pill ? 'md' : 'lg'} style={pill ? { minHeight: 48, borderRadius: 24, paddingHorizontal: width < 360 ? 10 : slim ? 13 : 16 } : undefined} onPress={go} label={`Take me there: ${name}${far ? `, ${far}` : ''}`} hint="Directions in your maps app" />;
 }
 export const MapBy = ({ p }: { p: Paper }) => <T cap={1.5} color={p.soft} style={lead(12, 16)}>{MAP_BY}</T>;
 
@@ -94,7 +94,7 @@ export function By({ s, g, p }: { s: Lead; g?: GalleryPhoto; p: Paper }) {
   if (!g || s.who) return null; // a person's own photo: their name is on the post already
   const c = shortCredit(g.short, g.credit);
   return (
-    <Pressable onPress={() => router.push({ pathname: '/place-photos', params: { p: JSON.stringify(placeOf(s)) } })} accessibilityRole="button" accessibilityLabel={`${g.credit}. Photo details`} hitSlop={{ top: 14, bottom: 14 }} style={{ alignSelf: 'flex-start', paddingVertical: 2 }}>
+    <Pressable onPress={() => router.push({ pathname: '/place-photos', params: { p: JSON.stringify(placeOf(s)) } })} accessibilityRole="button" accessibilityLabel={`${g.credit}. Photo details`} hitSlop={{ top: 2, bottom: 14 }} style={{ alignSelf: 'flex-start', paddingVertical: 2 }}>
       <T cap={1.6} color={p.soft} style={lead(12.5, 17)}>{c.more ? c.text.replace('© ', 'Photo: ') : c.text}</T>
     </Pressable>
   );

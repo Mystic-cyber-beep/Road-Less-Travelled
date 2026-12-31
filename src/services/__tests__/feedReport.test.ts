@@ -76,7 +76,7 @@ test('the pages: the first one opens the one sheet there is, and an opened post 
   const feed = readFileSync('src/app/(tabs)/feed.tsx', 'utf8'), road = feed.slice(feed.indexOf('return <><RoadFeed'), feed.indexOf('if (exploring)'));
   expect(road).toMatch(/\{menu\}/);
   expect(feed.match(/<PostSheet /g)).toHaveLength(1);
-  expect(readFileSync('src/components/look/RoadFeed.tsx', 'utf8')).toMatch(/<Actions [^>]*\bmore\b/);
+  const cards = readFileSync('src/components/look/RoadFeed.tsx', 'utf8'); expect(cards).toMatch(/<MoreAbout s=\{s\}/); expect(readFileSync('src/components/FeedCard.tsx', 'utf8')).toMatch(/MoreAbout = [^\n]*s\.post[^\n]*on\.more\(s\)/);
   expect(readFileSync('src/components/look/parts.tsx', 'utf8')).toMatch(/<Actions [^>]*\bmore\b/);
   for (const f of ['src/components/FeedPost.tsx', 'src/app/post-tips.tsx', 'src/app/(tabs)/feed.tsx']) expect(readFileSync(f, 'utf8')).toMatch(/actOnPost\(/);
   expect(feed).not.toMatch(/\bact\(\(\w+\) => C\.withdraw/); // My posts too

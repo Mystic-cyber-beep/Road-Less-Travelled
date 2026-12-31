@@ -113,12 +113,14 @@ export function Actions({ s, on, still, p, more, close }: { s: Subject; on: Card
       {acts.map((a) => (off(a.id) ? <View key={a.id} style={{ width: close ? 48 : 54, height: 48 }} /> :
         <View key={a.id} style={{ flexDirection: 'row', alignItems: 'center', minWidth: close ? 48 : 54 }}>
           <Hop still={still} icon={a.icon} on={a.on} color={a.id === 'more' ? p.soft : !a.on ? p.ink : a.id === 'love' ? p.red : p.star} label={a.label} onPress={press[a.id]} {...(a.id === 'keep' ? { onLongPress: () => on.choose(s), hint: 'Hold to choose a board' } : {})} />
-          {a.count ? <T cap={1.5} color={p.ink} style={{ marginLeft: -5, marginRight: 8, fontSize: 15, lineHeight: 20, fontWeight: '700' }}>{a.count}</T> : null}
+          {a.count ? <T cap={1.5} color={p.ink} style={{ marginLeft: -5, marginRight: close ? 0 : 8, fontSize: 15, lineHeight: 20, fontWeight: '700' }}>{a.count}</T> : null}
         </View>
       ))}
     </View>
   );
 }
+/** Report it, block them, or take your own down: three dots beside whose post it is, so what is under every post is the same. */
+export const MoreAbout = ({ s, on, p }: { s: Subject; on: CardDo; p: Paper }) => (s.post ? <Hop still icon="ellipsis-horizontal" on={false} color={p.soft} label={`More about ${s.name}`} onPress={() => on.more(s)} /> : null);
 const thump = () => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {}); };
 
 /** A small, proud mark on a photo that was picked for everyone's Home. */
