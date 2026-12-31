@@ -128,6 +128,11 @@ async function adoptUser(uid: string) {
     await write('me', next);
     const ach = other ? null : await read<Record<string, number>>('achievements:local'); // the first account's, never the next one's too
     if (ach && Object.keys(ach).length) await write(`achievements:${uid}`, { ...(await read<Record<string, number>>(`achievements:${uid}`)), ...ach });
+    if (other) {
+      // what the one before saw of this account, as family, is only a copy: left lit, it would undo what was deleted here and not sent
+      await setAside(db, me.id);
+      await db.runAsync('DELETE FROM explored WHERE user_id = ?', uid);
+    }
     for (const t of ['journeys', 'discoveries']) await db.runAsync(`UPDATE ${t} SET user_id = ?, synced = 0 WHERE user_id = 'local'`, uid);
     await db.runAsync(`UPDATE OR REPLACE explored SET user_id = ?, synced = 0 WHERE user_id = 'local'`, uid);
     await db.runAsync(`UPDATE OR REPLACE place_visits SET user_id = ?, synced = 0 WHERE user_id = 'local'`, uid);
@@ -142,7 +147,7 @@ async function adoptUser(uid: string) {
   Object.assign(mapState, { center: [10, 25], zoom: 1.2, bounds: null });
   await openingView(uid);
   store.set({ me: next, members, purposePrefs, viewMode: { kind: 'me' }, mapRange: { kind: 'all' }, destination: null, focus: null });
-  setCloud({ familyId: null, familyName: null, inviteCode: null, isFamilyOwner: false, backup: null, error: null, lastSync: await kvGet<number | null>('lastSync', null) });
+  setCloud({ ...NO_FAMILY, backup: null, error: null, lastSync: await kvGet<number | null>('lastSync', null) });
   await accountChanged();
   bumpData();
 }
@@ -233,6 +238,7 @@ export async function joinPendingInvite(): Promise<string | null> {
     toast(`You’ve joined ${name ?? 'the family'}`, 'people');
     return name;
   } catch (e: any) {
+    if (!e?.code) return null; // no answer: tried again when the app is next opened or signed in to
     // a wrong or replaced code: drop it so it doesn't fail on every sign-in; the Family screen
     // still lets them type a new one
     await clearPendingInvite();
@@ -294,16 +300,21 @@ export const metServer = (uid: string, at: string) => kvSet(metKey(uid), at);
 export const lastMet = (uid: string) => kvGet<string | null>(metKey(uid), null);
 
 // ───────────── family
+const NO_FAMILY = { familyId: null, familyName: null, inviteCode: null, isFamilyOwner: false };
+
+/** Which family, as the server says it. No answer is an error, never "none": that takes the family's roads off this phone. */
 export async function loadFamily() {
   const sb = await cloud();
   const uid = await currentUserId();
   if (!sb || !uid) return;
-  const { data: mine } = await sb.from('family_members').select('family_id, role').eq('user_id', uid).maybeSingle();
+  const { data: mine, error } = await sb.from('family_members').select('family_id, role').eq('user_id', uid).maybeSingle();
+  if (error) throw error;
   if (!mine) {
-    setCloud({ familyId: null, familyName: null, inviteCode: null, isFamilyOwner: false });
+    setCloud(NO_FAMILY);
     return;
   }
-  const { data: fam } = await sb.from('families').select('id, name, invite_code').eq('id', mine.family_id).single();
+  const { data: fam, error: gone } = await sb.from('families').select('id, name, invite_code').eq('id', mine.family_id).single();
+  if (gone) throw gone;
   setCloud({ familyId: fam?.id ?? null, familyName: fam?.name ?? null, inviteCode: fam?.invite_code ?? null, isFamilyOwner: mine.role === 'owner' });
 }
 
@@ -311,8 +322,11 @@ export async function createFamily(name: string) {
   const sb = await cloud();
   if (!sb) throw new Error('Sign in first');
   const { error } = await sb.rpc('create_family', { family_name: name });
-  if (error) throw error;
-  await loadFamily();
+  if (error) {
+    // pressed again after it was made and the answer was lost: it is there
+    await loadFamily().catch(() => {});
+    if (!store.get().cloud.familyId) throw error;
+  } else await loadFamily().catch(() => (require('./sync') as typeof import('./sync')).requestBackup()); // made: a sync fetches it, and keeps trying
 }
 
 export async function joinFamily(code: string) {
@@ -321,7 +335,7 @@ export async function joinFamily(code: string) {
   const { error } = await sb.rpc('join_family', { code });
   if (error) throw error;
   await clearPendingInvite();
-  await loadFamily();
+  await loadFamily().catch(() => {}); // joined: the sync asks again, and keeps trying
   const { fullSync } = require('./sync');
   await fullSync();
 }
@@ -338,7 +352,7 @@ export async function leaveFamily() {
     await db.runAsync('DELETE FROM members');
   });
   store.set({ members: [] });
-  await loadFamily();
+  setCloud(NO_FAMILY);
 }
 
 export async function regenerateInvite() {
@@ -346,6 +360,7 @@ export async function regenerateInvite() {
   if (!sb) return;
   const { error } = await sb.rpc('regenerate_invite');
   if (error) throw error;
+  setCloud({ inviteCode: null }); // the old one no longer works, whether or not the new one can be fetched now
   await loadFamily();
 }
 

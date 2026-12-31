@@ -24,10 +24,9 @@ async function move(db: SQLiteDatabase, from: string, to: string, which = '1') {
 const HERE = 'first_journey IS NOT NULL';
 /**
  * For somebody who has used this phone themselves: all that isn't known to be a copy. A copy has no date (0), nothing to
- * send and no trip of theirs. (Before 30 December copies had dates: of those it can't be told, so they are kept, unseen.)
+ * send and doesn't say by which trip. (Before 30 December copies had dates: of those it can't be told, so they are kept, unseen.)
  */
-const THEIRS = `first_at <> 0 OR synced <> 1 OR ${HERE}
-  OR EXISTS (SELECT 1 FROM journey_pieces jp JOIN journeys j ON j.id = jp.journey_id WHERE jp.piece_id = explored.piece_id AND j.user_id = explored.user_id)`;
+const THEIRS = `first_at <> 0 OR synced <> 1 OR ${HERE}`;
 
 /** Everybody's but this account's. Inside a transaction, and before anything of another account's is taken away. */
 export async function setAside(db: SQLiteDatabase, user: string) {

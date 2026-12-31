@@ -11,6 +11,7 @@ jest.mock('../../../modules/rlt-motion', () => ({
   quickLooks: (on: boolean) => { mockQuick.on = on; return 'ok'; }, quickNow: () => mockQuick.now, calm: () => { mockQuick.calmed++; mockQuick.now = null; },
 }));
 
+jest.mock('../buildInfo', () => ({ appBuildLabel: () => 'test' }));
 jest.setTimeout(60_000);
 const g = globalThis as any;
 g.fetch = jest.fn(async () => ({ ok: false, status: 404, json: async () => ({}) }));
@@ -22,7 +23,7 @@ describe('setting off on Android', () => {
   const tracking = require('../tracking') as typeof import('../tracking'), auto = require('../autoTrack') as typeof import('../autoTrack');
   const { store } = require('../../state/store') as typeof import('../../state/store'), { getDb, kvGet, kvSet } = require('../../data/db') as typeof import('../../data/db');
   const points = async (id: string) => (await getDb()).getAllAsync<{ t: number; lon: number }>('SELECT t, lon FROM points WHERE journey_id = ? ORDER BY t', id);
-  const parkedAt = (t: number) => { const [lon, lat] = metres(0, 0); return kvSet('auto:anchor', { lat, lon, at: t }); };
+  const parkedAt = (t: number, acc?: number) => { const [lon, lat] = metres(0, 0); return kvSet('auto:anchor', { lat, lon, at: t, ...(acc ? { acc } : {}) }); };
   const gone = async () => { await tracking.discardJourney().catch(() => {}); mockQuick.now = null; };
 
   beforeAll(async () => { g.__loc.started = false; g.__loc.foreground = true; await auto.loadAutoTrack(); await auto.enableAutoTrack(); });
@@ -38,7 +39,7 @@ describe('setting off on Android', () => {
 
   test('driving off: the trip begins at the parked place, with the real looks in between, not where it was noticed', async () => {
     const t = Date.now() - 40_000;
-    await parkedAt(t - 600_000);
+    await parkedAt(t - 600_000, 12);
     mockQuick.now = { since: t - 1000, vehicle: false };
     await deliver([at(5, t)]); await deliver([at(90, t + 10_000)]);
     expect(store.get().recording).toBeNull();
@@ -53,6 +54,11 @@ describe('setting off on Android', () => {
     expect(await kvGet(`${auto.START_GAP}${rec.journeyId}`, null)).toBeNull(); // nothing was missed
     await gone();
     expect(mockQuick.on).toBe(true); // watching again
+    await new Promise((r) => setTimeout(r, 300));
+    expect((await auto.startNotes()).pop()).toMatchObject({ t, by: 'closer look', hint: 'movement sensor', toLook: 1, toPoint: 1, idle: 0, vehicle: null, missed: null, under: 100, sensor: 'ok', activity: true });
+    const report = await (require('../preflight') as typeof import('../preflight')).problemReport([]);
+    expect(report).toMatch(/noticed by closer look; hint: movement sensor, first look 1 s after it, first point 1 s after it; Android hadn’t said “in a vehicle”; missed at the start under 100 m, too little to tell; sensor ok; activity allowed/);
+    expect(report).not.toMatch(/\d\.\d{3,}/);
   });
 
   test('noticed late: how much is missing is kept to be said, and no point is made up for it', async () => {
@@ -64,6 +70,9 @@ describe('setting off on Android', () => {
     expect(store.get().recording?.auto?.phase).toBe('driving');
     expect(await kvGet<number>(`${auto.START_GAP}${rec.journeyId}`, 0)).toBeGreaterThan(1250);
     expect((await points(rec.journeyId))[0].t).toBe(t);
+    await new Promise((r) => setTimeout(r, 300));
+    const n = (await auto.startNotes()).pop()!;
+    expect(n).toMatchObject({ t, by: 'slow look', hint: null, missed: null }); // this parked place came without its accuracy (an older version): nothing is claimed
     await gone();
   });
 
