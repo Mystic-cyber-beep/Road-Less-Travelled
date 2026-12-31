@@ -1,5 +1,7 @@
 # The page plan (31 December 2026)
 
+> **Kara's own notes on each page (`KARA_PAGE_NOTES.md`, 1 January 2027) replace this plan wherever they differ.**
+
 **Status: Kara said yes on 1 January 2027, to the plan and the order.** One job per page. Teams build to this and to nothing else: no new page, door or
 feature unless it is added here first. "On your phone" means Android 1.0.157 or the 1.0.169 update, not proof on every phone.
 A page is finished when it passes Kara's four questions: does this make me want to do this, does it make me want to go there, how does it make me feel, does it excite me.
