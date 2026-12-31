@@ -1,7 +1,11 @@
+import * as FileSystem from 'expo-file-system/legacy';
+import { AppState } from 'react-native';
+import { readAnswer, readList, writeList } from '../core/bigJson';
 import { BBox, LonLat, bboxIntersects, bboxOf, expandBBox } from '../core/geo';
 import { RoadNetwork, TILE_DEG, Way, overpassQuery, parseOverpass, tileBBox, tileKeyFor, tilesForBBox } from '../core/roads';
 import { STORE } from '../config/release';
 import { getDb, inTransaction } from '../data/db';
+import { store } from '../state/store';
 import { getSquares, squaresDate, squaresOn } from './roadSquares';
 
 /**
@@ -51,8 +55,9 @@ export const roadAnswers: { ms: number; said: string }[] = [];
  * `totalMs`: give up after this long in all, however many servers are left to ask (someone is waiting).
  * `more` (directions): asked before each new try; false once nobody is waiting. What has been asked already is still
  * let finish, and a server that said it was too busy is given its rest, which the other callers can't wait for.
+ * `hold`: told how long an answer is before any of it is read, and may put that off.
  */
-async function overpass(query: string, timeoutMs = 50_000, totalMs = Infinity, more?: () => boolean): Promise<any> {
+async function overpass(query: string, timeoutMs = 50_000, totalMs = Infinity, more?: () => boolean, hold?: (length: number) => Promise<void>): Promise<any> {
   const until = Date.now() + totalMs;
   let lastErr: unknown, busy = false;
   const attempts = OVERPASS_ENDPOINTS.length * 2;
@@ -72,7 +77,7 @@ async function overpass(query: string, timeoutMs = 50_000, totalMs = Infinity, m
       }
     }
     const url = OVERPASS_ENDPOINTS[endpointIdx % OVERPASS_ENDPOINTS.length], began = Date.now();
-    const note = (said: string) => { roadAnswers.push({ ms: Date.now() - began, said }); if (roadAnswers.length > 12) roadAnswers.shift(); };
+    const note = (said: string, ms = Date.now() - began) => { roadAnswers.push({ ms, said }); if (roadAnswers.length > 12) roadAnswers.shift(); };
     const ctrl = new AbortController();
     const timer = setTimeout(() => ctrl.abort(), Math.min(timeoutMs, Math.max(0, until - Date.now())));
     try {
@@ -88,9 +93,12 @@ async function overpass(query: string, timeoutMs = 50_000, totalMs = Infinity, m
         throw new RoadsBusy(`Overpass busy (${res.status})`);
       }
       if (!res.ok) throw new Error(`Overpass error ${res.status}`);
-      const json = await res.json();
+      const text = typeof res.text === 'function' ? await res.text() : null, took = Date.now() - began;
+      clearTimeout(timer);
+      if (text != null) await hold?.(text.length);
+      const json = text != null ? await readAnswer(text, breather()) : await res.json();
       if (json?.remark && /runtime error|timed out|out of memory/i.test(json.remark)) throw new RoadsBusy(json.remark);
-      note('ok');
+      note('ok', took);
       return json;
     } catch (e) {
       lastErr = e;
@@ -110,8 +118,28 @@ async function overpass(query: string, timeoutMs = 50_000, totalMs = Infinity, m
 export { overpass as overpassRequest };
 
 const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
-/** Let the UI handle touches/rendering between chunks of heavy work. */
-export const yieldToUI = () => new Promise<void>((r) => setTimeout(r, 0));
+/**
+ * Let the UI handle touches/rendering between chunks of heavy work. With the app behind another, Android may run no timer
+ * until the next position comes, so there the phone is also asked something small, and its answer lets everything waiting
+ * in (that the app was opened again, a position) just the same.
+ */
+export const yieldToUI = () => new Promise<void>((r) => {
+  setTimeout(r, 0);
+  if (AppState?.currentState === 'background') FileSystem.getInfoAsync(FileSystem.documentDirectory ?? 'file:///').then(() => r(), () => r());
+});
+/** For long work in small steps: call it after each, and about every 12 ms it lets the UI in. */
+export function breather(): () => Promise<void> {
+  let t = Date.now();
+  return async () => { if (Date.now() - t >= 12) { await yieldToUI(); t = Date.now(); } };
+}
+/** The same roads as `parseOverpass`, with room for a press on the way. */
+export async function roadsOf(json: any): Promise<Way[]> {
+  const out: Way[] = [], all: any[] = json?.elements ?? [], rest = breather();
+  for (let i = 0; i < all.length; i += 100) { for (const w of parseOverpass({ elements: all.slice(i, i + 100) })) out.push(w); await rest(); }
+  return out;
+}
+/** The roads of one saved square, from its text. */
+export const waysIn = (data: string): Promise<Way[]> => readList<Way>(data, breather());
 
 // ───────────────────────────────────────────── in-memory caches
 
@@ -137,15 +165,15 @@ export function resetRoadMemory() {
 // ───────────────────────────────────────────── download
 
 /** Fetch roads for a bbox and store them split into tiles. */
-async function fetchBlock(b: BBox, tileKeys: string[]): Promise<void> {
+async function fetchBlock(b: BBox, tileKeys: string[], job: Job): Promise<void> {
   if (squaresOn()) {
     tileKeys = await fromSquares(tileKeys);
     if (!tileKeys.length) return;
     b = tileKeys.map(tileBBox).reduce((a, c) => ({ minLon: Math.min(a.minLon, c.minLon), minLat: Math.min(a.minLat, c.minLat), maxLon: Math.max(a.maxLon, c.maxLon), maxLat: Math.max(a.maxLat, c.maxLat) }));
   }
-  const json = await overpass(overpassQuery(b, tileKeys.length > 1 ? 90 : 40), tileKeys.length > 1 ? 100_000 : 50_000);
+  const json = await overpass(overpassQuery(b, tileKeys.length > 1 ? 90 : 40), tileKeys.length > 1 ? 100_000 : 50_000, Infinity, undefined, (n) => afterTrip(job, n));
   await yieldToUI();
-  const ways = parseOverpass(json);
+  const ways = await roadsOf(json);
   await yieldToUI();
   await saveTiles(ways, tileKeys);
 }
@@ -164,23 +192,27 @@ async function fromSquares(keys: string[]): Promise<string[]> {
 
 /** Keep these roads as whole squares. Only for an answer that holds every road of each of them. */
 export async function saveTiles(ways: Way[], tileKeys: string[]): Promise<void> {
-  const perTile = new Map<string, Way[]>(tileKeys.map((k) => [k, []]));
+  const perTile = new Map<string, Way[]>(tileKeys.map((k) => [k, []])), rest = breather();
   const tiles = tileKeys.map((k) => ({ k, bb: tileBBox(k) }));
-  for (const w of ways) {
-    const wb = bboxOf(w.c);
+  for (let i = 0; i < ways.length; i++) {
+    const w = ways[i], wb = bboxOf(w.c);
     for (const t of tiles) if (bboxIntersects(wb, t.bb)) perTile.get(t.k)!.push(w);
+    if (i % 100 === 99) await rest();
   }
-  const db = await getDb();
-  const now = Date.now();
-  await inTransaction(async () => {
-    for (const [k, list] of perTile) {
-      await db.runAsync('INSERT OR REPLACE INTO road_tiles (key, fetched_at, data) VALUES (?, ?, ?)', k, now, JSON.stringify(list));
-    }
-  });
+  const db = await getDb(), now = Date.now();
+  // made ready before the database is taken, so a trip's own positions never wait for that; a few squares at a time
+  let ready: [string, string][] = [], size = 0;
+  const put = async () => {
+    const some = ready; ready = []; size = 0;
+    if (some.length) await inTransaction(async () => { for (const [k, data] of some) await db.runAsync('INSERT OR REPLACE INTO road_tiles (key, fetched_at, data) VALUES (?, ?, ?)', k, now, data); });
+    for (const [k] of some) { known.add(k); remember(k, perTile.get(k)!); }
+  };
   for (const [k, list] of perTile) {
-    known.add(k);
-    remember(k, list);
+    const data = await writeList(list, rest);
+    ready.push([k, data]); size += data.length;
+    if (size > 500_000) await put();
   }
+  await put();
 }
 
 interface Job {
@@ -189,7 +221,11 @@ interface Job {
   center: LonLat;
   done: Promise<string[]>; // resolves to the keys that failed
   resolve: (failed: string[]) => void;
+  /** its answer is here but not read yet (afterTrip): read it now */
+  go?: () => void;
 }
+/** Somebody needs it sooner now. */
+function raise(j: Job, prio: number) { if (j.prio < prio) { j.prio = prio; j.go?.(); } }
 
 const queue: Job[] = [];
 const inflight = new Map<string, Job>();
@@ -239,13 +275,31 @@ function pump() {
   }
 }
 
+/** An answer this long, fetched only in case, isn't read during a trip; no more than this much is kept waiting. In characters. */
+const LONG = 1_000_000, MOST_HELD = 16_000_000, SETTLE_MS = 5000;
+let held = 0;
+/**
+ * Reading a town's roads is seconds of work for the phone, and during a trip nobody is waiting for roads fetched in case.
+ * So that waits until the trip is over and has been saved, or until somebody asks for those roads. Others may download
+ * meanwhile. If the app is closed first, nothing is lost: they are asked for again when they are next wanted.
+ */
+async function afterTrip(job: Job, length: number): Promise<void> {
+  if (length < LONG || job.prio > PRIORITY.background || !store.get().recording || held + length > MOST_HELD) return;
+  held += length; active--; pump();
+  await new Promise<void>((go) => {
+    const off = store.subscribe(() => { if (!store.get().recording) { off(); setTimeout(go, SETTLE_MS); } });
+    job.go = () => { off(); go(); };
+  });
+  job.go = undefined; held -= length; active++;
+}
+
 async function runJob(job: Job): Promise<string[]> {
   const b = job.keys.map(tileBBox).reduce((a, c) => ({
     minLon: Math.min(a.minLon, c.minLon), minLat: Math.min(a.minLat, c.minLat),
     maxLon: Math.max(a.maxLon, c.maxLon), maxLat: Math.max(a.maxLat, c.maxLat),
   }));
   try {
-    await fetchBlock(b, job.keys);
+    await fetchBlock(b, job.keys, job);
     return [];
   } catch {
     if (job.keys.length === 1) return job.keys;
@@ -253,7 +307,7 @@ async function runJob(job: Job): Promise<string[]> {
     const failed: string[] = [];
     for (const k of job.keys) {
       try {
-        await fetchBlock(tileBBox(k), [k]);
+        await fetchBlock(tileBBox(k), [k], job);
       } catch {
         failed.push(k);
       }
@@ -291,7 +345,7 @@ export function claimTiles(keys: string[]): { ask: string[]; coming: Promise<unk
     const j = inflight.get(k), at = j ? queue.indexOf(j) : -1;
     if (!j) { ask.push(k); continue; }
     if (at >= 0 && j.prio === PRIORITY.background && j.keys.length === 1) { queue.splice(at, 1); over.push(j); ask.push(k); continue; }
-    if (j.prio < PRIORITY.now) j.prio = PRIORITY.now;
+    raise(j, PRIORITY.now);
     coming.push(j.done);
   }
   let resolve!: (f: string[]) => void;
@@ -369,7 +423,7 @@ export async function ensureTiles(
   for (const k of missing) {
     const j = inflight.get(k);
     if (j && !force) {
-      if (j.prio < prio) j.prio = prio; // someone needs it sooner now
+      raise(j, prio);
       const w = waits.find((x) => x.job === j);
       if (w) w.keys.push(k);
       else waits.push({ job: j, keys: [k] });
@@ -421,7 +475,7 @@ async function tileWays(keys: string[]): Promise<Map<string, Way[]>> {
   for (const key of need) {
     const r = await db.getFirstAsync<{ data: string }>('SELECT data FROM road_tiles WHERE key = ?', key);
     if (!r) continue;
-    const ways = JSON.parse(r.data) as Way[];
+    const ways = await waysIn(r.data);
     remember(key, ways);
     out.set(key, ways);
     known.add(key);
@@ -438,11 +492,8 @@ export async function tilesWithoutCare(keys: string[]): Promise<string[]> {
 
 /** A town's square is tens of thousands of pieces of road: a part at a time, so taps are answered in between. */
 async function addSlowly(net: RoadNetwork, ways: Way[]) {
-  let t = Date.now();
-  for (let i = 0; i < ways.length; i += 20) {
-    net.addWays(ways.slice(i, i + 20));
-    if (Date.now() - t >= 12) { await yieldToUI(); t = Date.now(); }
-  }
+  const rest = breather();
+  for (let i = 0; i < ways.length; i += 20) { net.addWays(ways.slice(i, i + 20)); await rest(); }
   await yieldToUI();
 }
 

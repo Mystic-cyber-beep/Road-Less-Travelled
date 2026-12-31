@@ -1,7 +1,7 @@
 # Buying Wanderer in the practice store: declined, backed out, bought, reopened, ended, restored. No money can move.
 appId: app.roadlesstravelled
 ---
-- runFlow: warm-up.yaml
+- runFlow: fresh.yaml
 - runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled://insights' } }
 - extendedWaitUntil: { visible: 'Part of Wanderer', timeout: 20000 }
 - takeScreenshot: 15-locked

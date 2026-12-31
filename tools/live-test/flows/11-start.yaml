@@ -2,7 +2,7 @@
 # with the old fault (many copies of the map) put back on purpose, to see what it did.
 appId: app.roadlesstravelled
 ---
-- runFlow: warm-up.yaml
+- runFlow: fresh.yaml
 - runScript: { file: step.js, env: { STEP: 'me' } }
 - runFlow: clear.yaml
 - runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled://test-server?history=1' } }
