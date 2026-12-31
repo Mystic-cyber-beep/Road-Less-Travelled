@@ -27,7 +27,13 @@ The light-up after a walk: the road golden, the little footsteps in it, the stre
 
 It is about yourself and what you've done, and helping and inspiring each other. Never about taking somebody else's. Somebody might want to light up every street in Adelaide, or all of South Australia, or turn down another street on the way to a friend's just to light it.
 
+## Sharing a spot in the Feed
+
+People choose: share the exact spot, or keep it to themselves. A secret one just says the town ("Yankalilla"), not in huge bold letters and not "Somewhere near". Somebody who wants to know can ask in the comments.
+
 ## To think and talk about, not to build yet
+
+Sending the exact spot to just the one person who asked ("maybe").
 
 Challenges with friends or family in Wanderer (how many different streets walked or driven in a week). Another app makes walks into territory people take from each other; ours shows where you've been and where you could go.
 
