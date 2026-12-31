@@ -4,7 +4,7 @@ import NetInfo from '@react-native-community/netinfo';
 import { AppState as RNAppState } from 'react-native';
 import { bounded } from '../core/bounded';
 import { settleOwnerless } from '../data/accountThings';
-import { getDb, inTransaction, kvGet, kvSet, retryOpening } from '../data/db';
+import { getDb, inTransaction, kvGet, kvSet, onlyNew, retryOpening } from '../data/db';
 import { deletionLeft, deletionWaiting, photosGone } from '../data/deleting';
 import { AppState, bumpData, DEFAULT_ME, Me, Member, store, toast } from '../state/store';
 import { NEW_PALETTE, setUnits } from '../theme';
@@ -29,6 +29,8 @@ const phase = (name: string) => {
   if (!store.get().ready) store.set({ boot: { ...store.get().boot, phase: name } });
 };
 
+/** Everything asked over the network goes through `onlyNew` (data/db.ts). */
+let asking = false;
 /**
  * Open the app. Only what is stored on the phone is needed to show it; the location service, the
  * network, maps and repairs all follow afterwards and can't hold it up. If the storage itself fails
@@ -37,6 +39,7 @@ const phase = (name: string) => {
  */
 export function bootstrap(): Promise<void> {
   if (store.get().ready) return Promise.resolve();
+  if (!asking && typeof globalThis.fetch === 'function') { asking = true; globalThis.fetch = onlyNew(globalThis.fetch.bind(globalThis)) as typeof fetch; }
   opening ??= (async () => {
     startTrace();
     store.set({ boot: { phase: 'opening', error: null } });

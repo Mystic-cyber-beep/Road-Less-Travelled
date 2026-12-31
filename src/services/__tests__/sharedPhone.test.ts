@@ -163,7 +163,7 @@ d('what is a person’s stays with their account', () => {
     expect(Object.keys(theirs(await all(p))).filter((x) => !x.startsWith('table '))).toEqual([]); expect([await p.db.kvGet('near:b:138,-34', null), await p.db.kvGet('palette', null), await p.db.kvGet(`startGap:${a.t}`, null), await p.db.kvGet(`placeref:${k}1-spot`, null)]).toEqual([null, 'earth', 5, { id: 'q' }]);
     expect(await (await p.db.getDb()).getAllAsync("SELECT k, v FROM kv WHERE k LIKE '%' || ? || '%' OR v LIKE '%' || ? || '%'", b, b)).toEqual([]); expect(await count(p, 'SELECT COUNT(*) n FROM pending_deletes WHERE owners LIKE ?', `%${b}%`)).toBe(0);
     expect(await count(p, "SELECT COUNT(*) n FROM pending_deletes WHERE id IN (?, 'both') AND owners = ?", `${k}1-gone`, `|${a.uid}|`)).toBe(2);
-    expect(p.store.get().me.id).toBe('local'); await p.own.setOwnPlace('home', { lonlat: [2, 2], detail: 'Nobody’s' }); // somebody looks round before signing in
+    expect(p.store.get().me.id).toBe('local'); p.db.newStart(); await p.own.setOwnPlace('home', { lonlat: [2, 2], detail: 'Nobody’s' }); // somebody looks round before signing in
     await p.cloud.signIn(mail(`${k}1`), pass); offline = true;
     expect(noFamily(theirs(await all(p)))).toEqual(noFamily(a.was)); expect(p.store.get().me).toMatchObject({ id: a.uid, name: 'Ada' }); expect(await lit(p, `${k}1-`)).toBe(2); expect((await p.own.ownPlaces()).home?.detail).toBe('1 Example Street'); expect(await count(p, "SELECT COUNT(*) n FROM kv WHERE k LIKE 'kept:%' OR v LIKE '%Nobody%'")).toBe(0); // nothing put away where nobody can see it
     offline = false; await p.sync.fullSync(); expect(await kept(`${k}1-`, a.uid)).toBe(2);
@@ -241,7 +241,7 @@ d('what is a person’s stays with their account', () => {
     const file = JSON.parse(JSON.stringify((await p.exp.exportData()).data)); expect(JSON.stringify(file)).toMatch(/WREN-417/); expect(JSON.stringify(file)).not.toMatch(/QUILL|Bluegum|cal-WREN/); // the calendar's own ids are in no file
     const D = p.work.DIR, X = require('expo-file-system/legacy'), copy = async () => { await X.makeDirectoryAsync(D, { intermediates: true }); await X.writeAsStringAsync(`${D}WREN.csv`, 'WREN'); }; await copy(); p.work.approve({} as any, 'week' as any, 'k');
     // the second one deletes everything of theirs: the first one's is untouched, and theirs is nowhere
-    await p.exp.deleteEverything(); expect(await has(p)).toEqual([null, null, null]); const db = await p.db.getDb(), left = JSON.stringify(await db.getAllAsync('SELECT * FROM kv')); expect(left).not.toMatch(/WREN|Ridge/); expect(left).toMatch(/QUILL/);
+    await p.exp.deleteEverything(); p.db.newStart(); expect(await has(p)).toEqual([null, null, null]); const db = await p.db.getDb(), left = JSON.stringify(await db.getAllAsync('SELECT * FROM kv')); expect(left).not.toMatch(/WREN|Ridge/); expect(left).toMatch(/QUILL/);
     expect([(await X.getInfoAsync(D)).exists, p.work.approvedReport()]).toEqual([false, null]); for (const f of [p.work.forgetWorkHours, p.exp.deleteAllJourneys]) { await copy(); await f(); expect((await X.getInfoAsync(D)).exists).toBe(false); } // nor in the last copy made for sharing
     expect(JSON.stringify(await db.getAllAsync('SELECT * FROM kv'))).toMatch(/QUILL/); // also with only the hours, or only the trips, deleted
     // made since by nobody signed in, then the first is back: both are there, each client with a number of their own
@@ -261,7 +261,7 @@ d('what is a person’s stays with their account', () => {
     const p = await phone(); await p.work.changePrefs((x) => ({ ...x, ...CHOSE })); await up(p, 'v1'); expect(await p.work.reportPrefs()).toMatchObject(CHOSE); // only they have used it
     await p.exp.deleteEverything(); await p.cloud.setCloudConfig({ url: fake.url, anonKey: fake.anonKey }); await up(p, 'v2'); await p.own.setOwnPlace('home', { lonlat: [1, 1], detail: 'A Road' }); await copy(p); await p.cloud.signOut();
     await up(p, 'v3'); expect(await there(p)).toBe(false); await p.exp.deleteEverything(); // the last copy isn't the next person's
-    await p.cloud.setCloudConfig({ url: fake.url, anonKey: fake.anonKey }); await p.work.changePrefs((x) => ({ ...x, ...CHOSE })); await cal().readFrom(['c']); await cal().writeTo('c'); await cal().addToCheck([{ key: 'k', who: 'AB', start: 1, end: 2 }]);
+    await p.cloud.setCloudConfig({ url: fake.url, anonKey: fake.anonKey }); p.db.newStart(); await p.work.changePrefs((x) => ({ ...x, ...CHOSE })); await cal().readFrom(['c']); await cal().writeTo('c'); await cal().addToCheck([{ key: 'k', who: 'AB', start: 1, end: 2 }]);
     await p.cloud.signIn(mail('v2'), pass); const r = await p.work.reportPrefs(); expect(r).toMatchObject({ name: 'Ada', shifts: CHOSE.shifts }); for (const k of ['initials', 'places', 'noClients', 'shared', 'homePaid', 'travelPaid'] as const) expect([k, r[k]]).toEqual([k, undefined]);
     expect(await cal().calendarPrefs()).toMatchObject({ read: [], write: null, check: [{ who: 'AB' }] });
   });

@@ -74,7 +74,7 @@ test.each([['fails', 'job failed'], ['ends well', '']])('another job has the sto
   h.end(why ? new Error(why) : undefined); await h.job; expect(await said).toBe('deleted'); await wait(20);
   expect(there()).toEqual(NOTHING); expect(kv('job')).toBeNull(); expect(asked()).toBe(false); expect(early).toBe('waiting');
   // and the app can be used again at once
-  await a.db.kvSet('palette', 'sea'); const b = await a.pins.createBoard({ name: 'New' }); expect([kv('palette'), n('pin_boards'), b.name]).toEqual(['"sea"', 1, 'New']);
+  a.db.newStart(); await a.db.kvSet('palette', 'sea'); const b = await a.pins.createBoard({ name: 'New' }); expect([kv('palette'), n('pin_boards'), b.name]).toEqual(['"sea"', 1, 'New']);
 });
 
 test('the app is closed while another job still has it: finished at the next opening, before anybody is given the storage', async () => {

@@ -13,7 +13,7 @@ import { waitToDelete } from '../data/waitingDeletes';
 import { DEFAULT_ME, bumpData, store } from '../state/store';
 import { deleteAccountRemote, signOut } from './cloud';
 import { discardJourney, finishJourney } from './tracking';
-import { somebodyElses } from '../data/accountThings';
+import { forgetView } from '../state/mapState';
 import { accountChanged } from '../state/accountChange';
 import { forOwnFile, readyToSend } from './photoSafety';
 
@@ -330,7 +330,7 @@ export async function deleteEverything(waiting?: (kept: boolean) => void): Promi
   let kept = false, photosLeft = 0;
   const t = setTimeout(() => { waiting?.(kept); }, 4000);
   try {
-    const db = await getDb(), me = store.get().me.id, shared = await somebodyElses(db, me);
+    const db = await getDb(), me = store.get().me.id;
     const dropped = await bounded(() => dropRecording(me), 5000); // storage that is stuck mustn't keep somebody from deleting what is theirs
     if (dropped.state === 'failed') throw dropped.error;
     if (store.get().cloud.signedIn) await deleteAccountRemote();
@@ -354,9 +354,10 @@ export async function deleteEverything(waiting?: (kept: boolean) => void): Promi
       const purposePrefs: PurposePrefs = { workPrivate: true }; // as on a new phone: work is off until somebody turns it on
       applyPurposePrefs(purposePrefs);
       store.set({ entitlement: null, wandererPreview: false, me: DEFAULT_ME, members: [], onboarded: false, recording: null, purposePrefs });
-    });
+      forgetView(); // where the map was: it is written down again a moment after it last moved
+    }, me);
     setDeleting(false); // what is made from here on is new
-    if (shared) await accountChanged(); // the next to sign in may be somebody else
+    await bounded(accountChanged, 2000); // whatever still has theirs in memory forgets it, or would write it down again
     bumpData();
     pins.refreshPins().catch(() => {}); // not waited for
     return photosLeft;

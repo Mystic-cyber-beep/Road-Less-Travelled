@@ -1,3 +1,4 @@
+import { NEWCOMERS, TABLES } from './whose';
 import { ME, ownWishes } from './pinOwner';
 import * as SQLite from 'expo-sqlite';
 
@@ -166,6 +167,34 @@ async function withoutExistingColumns(db: SQLite.SQLiteDatabase, sql: string): P
 export const OWN = 't >= COALESCE((SELECT own_from FROM journeys WHERE id = journey_id), t) AND t <= COALESCE((SELECT own_to FROM journeys WHERE id = journey_id), t)';
 
 /**
+ * What was under way as everything was deleted (a timer, an answer from the server, a list somebody was about to add to) can come
+ * to its saving any time later, and asks for the storage then. It looks like any other save, so it is stopped by when and by whom:
+ * until the next person begins (`newStart`), nothing is put in but what whose.ts names in NEWCOMERS; and after that, nothing that
+ * names the account that was deleted, until it signs in again. Answers to questions asked before are never passed on (`onlyNew`).
+ */
+let nobodyYet = false, deletions = 0;
+const deleted = new Set<string>();
+function late(sql: string, args: any[]): boolean {
+  if (!nobodyYet && !deleted.size) return false;
+  const into = [...sql.matchAll(/\bINTO\s+["`]?(\w+)/gi)].map((m) => m[1]);
+  if (!into.length) return false; // a change to a row that is gone does nothing
+  const all = args.flat(), k = String(/\bINTO\s+kv\b[^)]*\)\s*VALUES\s*\(\s*'([^']*)'/i.exec(sql)?.[1] ?? all[0]);
+  if (nobodyYet && into.some((t) => (t === 'kv' ? !NEWCOMERS.some((n) => (n.endsWith(':') ? k.startsWith(n) : k === n)) : TABLES[t] !== 'phone'))) return true;
+  return [...deleted].some((id) => all.some((a) => typeof a === 'string' && a.includes(id)));
+}
+/** Somebody begins: they finished the first pages, pressed Start, or signed in (`who`). True if it was after a deletion. */
+export function newStart(who?: string): boolean {
+  const was = nobodyYet;
+  nobodyYet = false;
+  if (who) deleted.delete(who);
+  return was;
+}
+/** What is asked over the network: an answer that comes only after everything was deleted is an error, as with no reception. */
+export function onlyNew<A extends any[], R>(ask: (...a: A) => Promise<R>): (...a: A) => Promise<R> {
+  return async (...a) => { const n = deletions, r = await ask(...a); if (n !== deletions) throw new Error('Everything was deleted meanwhile'); return r; };
+}
+
+/**
  * The database as everybody is given it. Its writes, or everything, can be refused from one moment on: then work that began
  * before a deletion can put nothing back after it (`alone`). The beginning and end of a transaction always go through.
  */
@@ -174,6 +203,7 @@ function handle(raw: SQLite.SQLiteDatabase): Handle {
   let no: 'nothing' | 'writes' | 'all' = 'nothing';
   const through = (how: 'runAsync' | 'execAsync' | 'getFirstAsync' | 'getAllAsync', writes: boolean) => async (sql: string, ...args: any[]) => {
     if ((no === 'all' || (writes && no === 'writes')) && !/^\s*(BEGIN|COMMIT|ROLLBACK)\b[^;]*;?\s*$/i.test(sql)) throw new Error('Everything was deleted meanwhile');
+    if (writes && late(sql, args)) throw new Error('Everything was deleted meanwhile');
     return (raw as any)[how](sql, ...args);
   };
   return Object.assign(Object.create(raw) as Handle, {
@@ -249,9 +279,9 @@ export async function inTransaction(fn: () => Promise<void>): Promise<void> {
 /**
  * One thing done with nothing else going on: "Delete everything" (deleting.ts). From this moment what began before is refused, so it
  * ends; whoever asks for the storage waits; and once the work that had it is over, `work` has it alone. Then the storage is given out anew.
- * If it fails and `failed` has made sure it won't happen later either, everything goes on as it was; if not, the storage stays shut.
+ * `who`: whose things went, or null. If it fails and `failed` has made sure it won't happen later either, everything goes on as it was; if not, the storage stays shut.
  */
-export async function alone(work: (db: SQLite.SQLiteDatabase) => Promise<void>, failed: (db: SQLite.SQLiteDatabase) => Promise<boolean>, after: () => void): Promise<void> {
+export async function alone(work: (db: SQLite.SQLiteDatabase) => Promise<void>, failed: (db: SQLite.SQLiteDatabase) => Promise<boolean>, after: () => void, who: string | null = null): Promise<void> {
   const old = (await getDb()) as Handle, mine = raw!;
   old.refuse('all');
   let shut = false;
@@ -262,6 +292,7 @@ export async function alone(work: (db: SQLite.SQLiteDatabase) => Promise<void>, 
       old.refuse('nothing');
       throw e;
     }
+    nobodyYet = true; deletions++; if (who && who !== 'local') deleted.add(who);
     old.refuse('writes'); // it may still look, and finds nothing of what there was
   });
   txQueue = run.catch(() => {});

@@ -2,7 +2,7 @@ import 'react-native-url-polyfill/auto';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createClient, SupabaseClient } from '@supabase/supabase-js';
 import { AppState as RNAppState } from 'react-native';
-import { getDb, kvGet, kvSet, inTransaction } from '../data/db';
+import { getDb, kvGet, kvSet, inTransaction, newStart } from '../data/db';
 import { STILL_DELETING, isDeleting } from '../data/deleting';
 import { bringBack, removeFamilyRoads, setAside } from '../data/otherAccounts';
 import { adoptWaiting } from '../data/waitingDeletes';
@@ -122,6 +122,7 @@ export async function initCloud() {
 async function adoptUser(uid: string) {
   const me = store.get().me;
   if (me.id === uid) return;
+  newStart(uid); // what is saved from here on is theirs
   const db = await getDb(), other = me.id !== 'local'; // somebody else was signed in here before
   let known = false; // nobody was, but this person's things were kept from before that
   const read = async <T>(k: string) => { const r = await db.getFirstAsync<{ v: string }>('SELECT v FROM kv WHERE k = ?', k); try { return r && (JSON.parse(r.v) as T); } catch { return null; } };

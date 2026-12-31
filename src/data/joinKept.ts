@@ -72,7 +72,7 @@ export function join(how: Join | undefined, theirs: Any, now: Any): Any {
  * and client). It stays under their id, with what only the other one says, and its notes go to it. Any other difference is not
  * for us to judge: both stay, and the report says which day overlaps (core/workReport.ts, clash).
  */
-function sameHours(theirs: Any, now: Any): [Any, Any] {
+function sameHours(theirs: Any, now: Any, visits = new Map<string, string>()): [Any, Any] {
   if (!isMap(theirs) || !isMap(now)) return [theirs, now];
   const a = { ...theirs }, b = { ...now }, to = new Map<string, string>();
   for (const [part, parts] of [['shifts', ['start', 'end', 'breakMs', 'job']], ['clients', ['start', 'end', 'who']]] as const) {
@@ -83,7 +83,7 @@ function sameHours(theirs: Any, now: Any): [Any, Any] {
       const i = isMap(x) ? had.get(key(x)) : undefined;
       if (i == null || a[part][i].id === x.id) return true;
       const { entered: _e, changed: _c, ...rest } = x;
-      if (part === 'shifts') to.set(x.id, a[part][i].id);
+      (part === 'shifts' ? to : visits).set(x.id, a[part][i].id);
       a[part][i] = { ...rest, ...a[part][i] };
       return false;
     });
@@ -94,6 +94,12 @@ function sameHours(theirs: Any, now: Any): [Any, Any] {
     b.notes = notes;
   }
   return [a, b];
+}
+/** Client times that became one: what is known of the other's in the calendar is known of the one that stays, so it isn't put there twice. */
+export function sameVisits(theirs: Any, now: Any, calendar: Any): Any {
+  const same = new Map<string, string>(), wrote = isMap(calendar) ? calendar.wrote : null;
+  sameHours(theirs, now, same);
+  return isMap(wrote) && same.size ? { ...calendar, wrote: { ...wrote, ...Object.fromEntries([...same].flatMap(([from, to]) => (wrote[from] ? [[to, wrote[from]]] : []))) } } : calendar;
 }
 /** One setting, its own way. */
 export const joinKept = (k: string, theirs: Any, now: Any): Any => join(JOINS[k], ...(k === 'work:report' ? sameHours(theirs, now) : ([theirs, now] as [Any, Any])));

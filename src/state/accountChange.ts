@@ -10,7 +10,8 @@ export const onAccountChange = (f: () => unknown) => { forget.add(f); };
 export const accountTimes = () => times;
 export async function accountChanged() {
   times++;
-  for (const f of forget) try { await f(); } catch (e) { console.warn('[account]', String(e)); }
+  // all begin at once: one that has to wait for the storage doesn't leave the next still holding theirs
+  await Promise.all([...forget].map(async (f) => { try { await f(); } catch (e) { console.warn('[account]', String(e)); } }));
   screens.forEach((f) => f());
 }
 export const useAccountTimes = () => useSyncExternalStore((f) => { screens.add(f); return () => { screens.delete(f); }; }, accountTimes, accountTimes);

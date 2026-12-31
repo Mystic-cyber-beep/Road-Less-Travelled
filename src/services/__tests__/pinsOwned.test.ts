@@ -129,7 +129,7 @@ test('answered after somebody else signed in: nothing changes hands. While a tri
 test('“Delete everything”: on a phone somebody else used too, what has no owner stays; once theirs is all there is, it goes', async () => {
   await shared(); const p = app(), db = await p.db.getDb(); raw().exec("UPDATE challenges SET user_id = 'local'; UPDATE place_stops SET user_id = 'local'"); // not opened to the end
   p.store.set({ me: { ...p.store.get().me, id: 'two' } }); await p.exp.deleteEverything(); expect(whose()).toEqual(['nobody', 'one', 'nobody']);
-  await p.db.kvSet('me', { id: 'one' }); p.store.set({ me: { ...p.store.get().me, id: 'one' } }); expect(await p.things.somebodyElses(db, 'one')).toBe(false);
+  p.db.newStart(); await p.db.kvSet('me', { id: 'one' }); p.store.set({ me: { ...p.store.get().me, id: 'one' } }); expect(await p.things.somebodyElses(db, 'one')).toBe(false);
   await p.exp.deleteEverything(); expect(whose()).toEqual([undefined, undefined, undefined]);
 });
 
@@ -200,7 +200,7 @@ d('two people on one phone', () => {
   });
 
   /** the first one's things are kept, the second has deleted everything, and nobody is signed in */
-  const between = async (p: P, k: string) => { await up(p, `${k}2`); await save(p, 'Gone'); await p.exp.deleteEverything(); await p.cloud.setCloudConfig({ url: fake.url, anonKey: fake.anonKey }); await p.pins.initPins(); expect(p.store.get().me.id).toBe('local'); expect(await seen(p)).toEqual([]); };
+  const between = async (p: P, k: string) => { await up(p, `${k}2`); await save(p, 'Gone'); await p.exp.deleteEverything(); await p.cloud.setCloudConfig({ url: fake.url, anonKey: fake.anonKey }); p.db.newStart(); await p.pins.initPins(); expect(p.store.get().me.id).toBe('local'); expect(await seen(p)).toEqual([]); };
 
   test('saved between one leaving and the other coming back: both are there, once each, with one Want to go', async () => {
     const p = await updated(), a = await up(p, 'g1'), O = require('../outings') as typeof import('../outings'), A = require('../adventures') as typeof import('../adventures'), F = require('expo-file-system/legacy'), pic = `${F.documentDirectory}photos/own.jpg`;
@@ -244,7 +244,7 @@ d('two people on one phone', () => {
     raw().exec("UPDATE challenges SET user_id = 'local'; UPDATE place_stops SET user_id = 'local'"); await into(p, 'k1'); expect([whose(), await adventures()]).toEqual([['nobody', a, 'nobody'], []]);
     expect(await askNow('They’re mine')).toHaveLength(1); expect([whose(), await adventures()]).toEqual([[a, a, a], ['c1']]);
     // the first deletes everything; an adventure is begun with nobody signed in; the second is back
-    await p.exp.deleteEverything(); const id = await (require('../challenges') as typeof import('../challenges')).startStarter(Object.keys((require('../../core/challenges') as any).STARTERS)[0]);
+    await p.exp.deleteEverything(); p.db.newStart(); const id = await (require('../challenges') as typeof import('../challenges')).startStarter(Object.keys((require('../../core/challenges') as any).STARTERS)[0]);
     await p.cloud.setCloudConfig({ url: fake.url, anonKey: fake.anonKey }); await p.cloud.signIn(mail('k2'), pass); expect([p.store.get().me.id, await adventures()]).toEqual([b, [id]]);
   });
 

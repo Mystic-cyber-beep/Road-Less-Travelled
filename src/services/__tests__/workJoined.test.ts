@@ -27,6 +27,17 @@ test('the same start, end, break and client is one shift, with both notes; diffe
   expect(joinKept('work:report', { shifts: 'no', notes: null }, { shifts: [null], notes: 3 })).toBeTruthy(); expect(joinKept('work:report', null, { name: 'A' })).toEqual({ name: 'A' });
 });
 
+test('a visit typed twice and already in their calendar isn’t offered to it again', async () => {
+  for (const kept of [{ wrote: { b: 'e0' } }, { wrote: { c: 'e9' } }, null]) {
+    require('expo-sqlite').__resetAll(); const p = app(), db = await p.db.getDb(), { comeBack } = require('../../data/accountThings') as typeof import('../../data/accountThings');
+    await p.db.kvSet('kept:one:work:report', { clients: [visit('c', 'AB', at(1), at(2))] }); if (kept) await p.db.kvSet('kept:one:work:calendar', kept);
+    await p.db.kvSet('work:report', { clients: [visit('v', 'AB', at(1), at(2)), visit('w', 'CD', at(1), at(2))] }); await p.db.kvSet('work:calendar', { wrote: { v: 'e1' } });
+    await p.db.inTransaction(() => comeBack(db, 'one')); const all = (await p.db.kvGet<any>('work:report', null)).clients, wrote = (await p.cal.calendarPrefs()).wrote;
+    expect(all.map((c: any) => c.id).sort()).toEqual(['c', 'w']); expect(wrote).toMatchObject({ ...kept?.wrote, c: (kept?.wrote as any)?.c ?? 'e1' }); expect(Object.values(wrote)).toContain('e1'); // each event is still known as ours
+    expect((require('../../core/workCalendar') as typeof import('../../core/workCalendar')).notWritten(all, wrote, 0, NOW).map((c) => c.id)).toEqual(['w']);
+  }
+});
+
 const PG = process.env.RLT_PG_HOST, d = PG ? describe : describe.skip, g = globalThis as any, realFetch = g.fetch;
 const app = () => { jest.resetModules(); return { cloud: require('../cloud') as typeof import('../cloud'), work: require('../workReport') as typeof import('../workReport'), forms: require('../workForms') as typeof import('../workForms'), cal: require('../workCalendar') as typeof import('../workCalendar'), exp: require('../dataExport') as typeof import('../dataExport'), db: require('../../data/db') as typeof import('../../data/db'), store: (require('../../state/store') as typeof import('../../state/store')).store }; };
 const week = async (p: ReturnType<typeof app>, prefs: object) => { await p.db.kvSet('work:report', { tz: 'UTC', ...prefs }); return (await p.work.review('week'))!.report; };

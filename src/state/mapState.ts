@@ -13,6 +13,9 @@ export const mapState: { center: LonLat; zoom: number; bounds: [number, number, 
   pitch: 0,
 };
 
+/** Nobody's map: as on a new phone. */
+export const forgetView = () => { Object.assign(mapState, { center: [10, 25], zoom: 1.2, bounds: null, userPos: null, bearing: 0, pitch: 0 }); };
+
 /** Does something once nothing has been said for `ms`. One timer however often it is told: the map says it has moved for every picture it draws. */
 export function afterQuiet(ms: number, f: () => void): () => void {
   let last = 0, t: ReturnType<typeof setTimeout> | null = null;

@@ -1,6 +1,6 @@
 import type { SQLiteDatabase } from 'expo-sqlite';
 import { setAside } from './otherAccounts';
-import { GUARDED, joinKept, JOINS } from './joinKept';
+import { GUARDED, joinKept, sameVisits, JOINS } from './joinKept';
 import { mine, OWNED } from './pinOwner';
 import { settingsOf, STAYS, tablesOf, whoseSetting } from './whose';
 
@@ -74,6 +74,8 @@ export const hasKept = async (db: SQLiteDatabase, user: string) => !!(await db.g
 export async function comeBack(db: SQLiteDatabase, user: string) {
   // what was made since, with nobody signed in, comes along as at a first sign-in; of a thing there can be only one of (home, say), theirs counts
   const read = (v: string) => { try { return JSON.parse(v); } catch { return null; } };
+  const one = async (k: string) => read((await db.getFirstAsync<{ v: string }>('SELECT v FROM kv WHERE k = ?', k))?.v ?? 'null'), cal = await one('work:calendar');
+  if (cal) await db.runAsync("UPDATE kv SET v = ? WHERE k = 'work:calendar'", JSON.stringify(sameVisits(await one(`${awayOf(user)}work:report`), await one('work:report'), cal)));
   for (const r of await db.getAllAsync<{ k: string; now: string; kept: string }>('SELECT n.k AS k, n.v AS now, o.v AS kept FROM kv n JOIN kv o ON o.k = ? || n.k', awayOf(user)))
     if (JOINS[r.k]) await db.runAsync('UPDATE kv SET v = ? WHERE k = ?', JSON.stringify(joinKept(r.k, read(r.kept), read(r.now))), awayOf(user) + r.k);
   // with none of their own to join it with, too: what only they may switch on isn't

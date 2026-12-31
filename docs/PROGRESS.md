@@ -12,6 +12,10 @@
 - **Current phase:** Phase 1 (secure foundations and worldwide basics).
 
 ## Done (newest first)
+- **31 Dec, team/late-row, nothing comes back after "Delete everything" (the version after the new look)** ☑️ in code and tests, not on a phone. A save that was still on its way (the name being sent, badges, where the map was, a suburb's name) could be written after the deletion. 1.0.169 has it too, for where the map was, a suburb's name, one's own places, a board and the name and colour.
+  - One gate in `src/data/db.ts`: until somebody begins (`newStart`: "Let's go" on the first page, or signing in) only how the app looks can be saved; after that, nothing naming the deleted account until it signs in again; and network answers asked for before are dropped (`onlyNew`). A new way into the app past the first pages must call `newStart`, or its saves are refused until the app is reopened.
+  - What the app had in memory is forgotten after every deletion, also on a phone one person uses. `lateRow.test.ts` holds each save back on purpose; a new setting or table is in it by itself.
+  - A visit typed twice that becomes one keeps its mark for the calendar, so it isn't added there twice.
 - **31 Dec, team/deleted, "Delete everything" is true when it says so (next version)** ☑️ in code and tests, not on a phone. Before: with something else half-way through saving, it said done, and if that failed or the app was closed, trips and all were back; a note being saved a moment before brought its place back.
 - **31 Dec, team/pins-owned, saved places belong to a person (next version)** ☑️ in code and tests, not on a phone. Schema v11 (additive): each pin and board has its owner. On a phone two people share, each sees only their own pins, boards and wishes, and all of them again when they are back.
   - Somebody back on the phone after the other deleted everything keeps their own and what was saved in between: lists are joined (`src/data/joinKept.ts`), of a single choice their own counts, one "Want to go", one pin for a place.

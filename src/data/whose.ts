@@ -57,6 +57,9 @@ export const SETTINGS: Record<string, Whose> = {
 export const STAYS: string[] = ['theme', 'theme:nightMap', 'palette', 'look:offer', 'mapPref', 'map:poster', 'settings', 'showUnexplored', 'explore:wander', 'explore:cardSmall', 'explore:places', 'nav:app', 'nav:mute', 'leftRight',
   'cloudConfig', 'asked:notifications', 'repair:journeyTimes', 'repair:journeyTimes:v1', 'repair:pausedTimes:v1', 'offline:places:'];
 
+/** All that may be written down between "Delete everything" and the next person beginning (db.ts, `newStart`): how the app looks, and an invitation just opened. */
+export const NEWCOMERS: string[] = [...STAYS, 'pendingInvite'];
+
 export const TABLES: Record<string, Whose> = {
   journeys: 'named', points: 'named', journey_pieces: 'named', explored: 'named', discoveries: 'named', place_visits: 'named', place_stops: 'named', challenges: 'named', pending_deletes: 'named',
   members: 'account',
