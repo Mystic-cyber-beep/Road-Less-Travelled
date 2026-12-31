@@ -1,3 +1,4 @@
+import { tidyPhotos } from './photoSafety';
 import { PurposePrefs, applyPurposePrefs } from '../core/purpose';
 import NetInfo from '@react-native-community/netinfo';
 import { AppState as RNAppState } from 'react-native';
@@ -162,7 +163,7 @@ async function startServices(me: Me, db: Awaited<ReturnType<typeof getDb>>) {
   });
   require('./dataExport').clearOldExports(86400_000).catch(() => {}); // export files hold private places and photos
   resumeRegionProgress().catch(() => {});
-  setTimeout(() => (require('./photoSafety') as typeof import('./photoSafety')).tidyPhotos().catch(() => {}), 15_000); // photos kept by earlier versions, once the first screens are up
+  setTimeout(() => tidyPhotos().catch(() => {}), 15_000); // photos kept by earlier versions, once the first screens are up
   // emulator screenshot builds only (no-op everywhere else; see sampleData.ts)
   if (process.env.EXPO_PUBLIC_SAMPLE_DATA === '1' && process.env.EXPO_PUBLIC_STORE !== '1') require('./sampleData').seedSampleData().catch(() => {});
 }
