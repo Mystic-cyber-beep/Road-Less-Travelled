@@ -1,4 +1,4 @@
-import { DETECT, DetectFix, detectIdle, detectStep, newDetectState, nextLocalHour, zoneRadius } from '../driveDetect';
+import { DETECT, DetectFix, boarded, detectIdle, detectStep, newDetectState, nextLocalHour, zoneRadius } from '../driveDetect';
 
 const T0 = Date.UTC(2026, 11, 21, 8, 0, 0);
 const LAT = -34.9;
@@ -155,5 +155,20 @@ describe('automatic walks (their own opt-in)', () => {
     const s = run(newDetectState(T0), track(150, 1.4), both).state;
     const on = track(1200, 1.4, { t0: s.lastPosAt + 3000, x0: 400 }).map((f, i) => (i % 400 === 200 ? { ...f, speed: 9 } : f));
     expect(run(s, on, both).decision).toBe('none');
+  });
+});
+
+describe('where a drive began, after a walk to the car', () => {
+  const rough = (n: number, speed: number, gpsSpeed: boolean, o = {}) => track(n, speed, { every: 10, gpsSpeed, ...o }).map((f) => ({ ...f, acc: 45 }));
+  const good = (from: DetectFix, x0: number) => track(20, 14, { t0: from.t + 3000, x0 });
+  test('a drive whose first places are rough keeps its first 40 seconds, with or without speeds', () => {
+    for (const gpsSpeed of [true, false]) { const r = rough(5, 14, gpsSpeed); expect(boarded([...r, ...good(r[4], 602)])).toBeNull(); }
+    // …also when it then stood at a red light, seen well
+    const r = rough(5, 14, false), light = track(8, 0, { t0: r[4].t + 3000, x0: 570 });
+    expect(boarded([...r, ...light, ...good(light[7], 570)])).toBeNull();
+  });
+  test('a real walk to the car, seen roughly, is still left out', () => {
+    const r = rough(12, 1.4, false), sat = track(6, 0, { t0: r[11].t + 3000, x0: 155 });
+    expect(boarded([...r, ...sat, ...good(sat[5], 155)])).toBeGreaterThanOrEqual(sat[5].t);
   });
 });

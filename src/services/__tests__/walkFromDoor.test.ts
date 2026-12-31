@@ -4,10 +4,10 @@
  */
 import { gauss, m as metres, rng } from '../../core/__tests__/helpers';
 
-const mockPhone = { ring: [] as { t: number; n: number }[], listening: null as boolean | null, now: null as any, gps: 0, cb: null as null | ((r: any) => void), first: null as number | null };
+const mockPhone = { ring: [] as { t: number; n: number }[], listening: null as boolean | null, now: null as any, gps: 0, acc: 25, calmed: null as null | (() => void), cb: null as null | ((r: any) => void), first: null as number | null };
 jest.mock('../../../modules/rlt-motion', () => ({
   motionAvailable: () => true, motionPermission: () => true, motionOn: () => true, startMotion: async () => 'ok', stopMotion: async () => {},
-  motionEventsRaw: () => '[]', appExitsRaw: () => '[]', endNotice: () => true, quickLooks: () => 'ok', quickNow: () => mockPhone.now, calm: () => { mockPhone.now = null; },
+  motionEventsRaw: () => '[]', appExitsRaw: () => '[]', endNotice: () => true, quickLooks: () => 'ok', quickNow: () => mockPhone.now, calm: () => { if (mockPhone.calmed) mockPhone.calmed(); mockPhone.now = null; },
   closerOnFoot: () => { mockPhone.gps++; }, stepReadings: async () => (mockPhone.listening ? [...mockPhone.ring] : []),
   stepWatch: (on: boolean) => { mockPhone.listening = on; if (!on) mockPhone.ring = []; return 'ok'; },
 }));
@@ -31,7 +31,7 @@ const T0 = 1_780_000_000_000, one = async (sql: string, ...a: any[]) => (await m
 beforeEach(async () => {
   require('expo-sqlite').__resetAll(); require('expo-location');
   Object.assign(g.__loc, { started: false, options: null, geofence: null, foreground: true, failStart: false });
-  Object.assign(mockPhone, { ring: [], listening: null, now: null, gps: 0, cb: null, first: null });
+  Object.assign(mockPhone, { ring: [], listening: null, now: null, gps: 0, acc: 25, calmed: null, cb: null, first: null });
   jest.resetModules();
   require('react-native').Platform.OS = 'android';
   m = { auto: require('../autoTrack'), store: require('../../state/store').store, db: require('../../data/db'), tracking: require('../tracking') };
@@ -63,7 +63,7 @@ async function live(from: number, secs: number, where: (s: number) => number, sp
     const rec = m.store.get().recording;
     if (s % (rec ? 3 : 10)) continue;
     const [longitude, latitude] = metres(where(s) + gauss(r) * 2, gauss(r) * 2);
-    await g.__tasks.get('rlt-location-recording')({ data: { locations: [{ timestamp: t, coords: { latitude, longitude, accuracy: rec ? 8 : 25, speed: rec ? speed : null, heading: null } }] }, error: null });
+    await g.__tasks.get('rlt-location-recording')({ data: { locations: [{ timestamp: t, coords: { latitude, longitude, accuracy: rec ? 8 : mockPhone.acc, speed: rec ? speed : null, heading: null } }] }, error: null });
   }
   return from + secs * 1000;
 }
@@ -133,8 +133,33 @@ test('walked to the car, then drove: the drive begins at the car, and nothing is
   expect(Math.abs(j.own_from - sat)).toBeLessThanOrEqual(6000);
   expect(j.started_at).toBe(j.own_from); expect(rec.startedAt).toBe(j.own_from);
   expect((await one('SELECT MIN(t) t FROM points WHERE journey_id = ?', id)).t).toBeLessThan(car);
+  // the first look was an old place, a kilometre off: leaving that out must not bring the walk back into the drive
+  const db = await m.db.getDb(), own = () => one('SELECT own_from, started_at FROM journeys WHERE id = ?', id);
+  await db.runAsync('UPDATE points SET lat = lat + 0.01 WHERE journey_id = ? AND t = (SELECT MIN(t) FROM points WHERE journey_id = ?)', id, id);
   await m.tracking.finishJourney();
-  expect((await one('SELECT own_from, started_at FROM journeys WHERE id = ?', id)).started_at).toBe(j.own_from);
+  expect(await own()).toEqual({ own_from: j.own_from, started_at: j.own_from });
+  // the same for a trip put right after the app was closed in the middle of it
+  await db.runAsync("UPDATE journeys SET status = 'recording', ended_at = NULL, own_from = ?, started_at = ? WHERE id = ?", j.own_from, j.own_from, id);
+  expect((await m.tracking.repairStrandedJourneys()).saved).toBe(1);
+  expect(await own()).toEqual({ own_from: j.own_from, started_at: j.own_from });
+});
+
+test('on their feet deep in a building away from the car: GPS is as ready as ever, but only for a glance', async () => {
+  await ready();
+  const spells: number[] = []; let t = T0;
+  mockPhone.acc = 900; // no idea where, all day
+  const end = () => { if (mockPhone.now) spells.push(Math.round((Date.now() - mockPhone.now.since) / 1000)); mockPhone.now = null; };
+  mockPhone.calmed = end;
+  for (let k = 0; k < 150; k++) {
+    const had = mockPhone.gps;
+    t = await live(t, 10, () => 50, 70);
+    if (mockPhone.gps > had) mockPhone.now = { since: t, vehicle: false, gps: true };
+    else if (mockPhone.now && t - mockPhone.now.since >= 120_000) end();
+  }
+  expect(mockPhone.gps).toBe(5); // 25 minutes: every five, as before
+  expect(spells).toEqual([120, 120, 40, 40, 40]);
+  expect(m.store.get().recording).toBeNull();
+  mockPhone.acc = 25;
 });
 
 test('steps about the house: nothing begins', async () => {
