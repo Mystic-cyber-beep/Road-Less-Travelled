@@ -3,7 +3,7 @@
 # so what was kept can be checked: every stretch, no long gap, the right distance, one trip, nothing left recording.
 appId: app.roadlesstravelled
 ---
-- runFlow: warm-up.yaml
+- runFlow: fresh.yaml
 # standing where the drive begins: a pretend phone's sensors never move, so Android thinks it is still at the last place
 # and gives that as the first position (410 m away, once)
 - runScript: { file: step.js, env: { STEP: 'me?from=-35.0200,138.8000&to=-35.0200,138.8000' } }
