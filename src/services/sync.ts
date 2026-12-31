@@ -340,7 +340,9 @@ async function pushExplored(uid: string) {
       if (Math.trunc(r.last_at) > ms(t.last_at)!) add(r.piece_id, 'last_at', iso(r.last_at), 'lt');
       if (r.first_at > 0 && Math.trunc(r.first_at) < ms(t.first_at)!) add(r.piece_id, 'first_at', iso(r.first_at), 'gt');
     }
-    for (const { col, value, only, ids } of tell.values()) for (let i = 0; i < ids.length; i += 100) { // few: all the roads of one drive have its times
+    // only for work now: the family no longer sees it before it says anything new; and shown again only once all is said
+    const turn = (t: { col: string; value: any }) => (t.col !== 'private' ? 1 : t.value ? 0 : 2);
+    for (const { col, value, only, ids } of [...tell.values()].sort((a, b) => turn(a) - turn(b))) for (let i = 0; i < ids.length; i += 100) { // few: all the roads of one drive have its times
       const q = sb.from('explored_pieces').update({ [col]: value }).eq('user_id', uid).in('piece_id', ids.slice(i, i + 100));
       const { error } = await (only ? q[only](col, value) : q);
       if (error) throw error;

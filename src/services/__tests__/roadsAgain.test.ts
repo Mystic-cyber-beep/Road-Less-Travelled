@@ -253,4 +253,21 @@ test('a map that no longer has them: found again from where the drive went; with
     await db.runAsync(`INSERT INTO explored (user_id, piece_id, way_id, seq, lon1, lat1, lon2, lat2, len, highway, unsealed, first_at, last_at, times, guess, synced) SELECT 'kept:' || user_id, piece_id, way_id, seq, lon1, lat1, lon2, lat2, len, highway, unsealed, 400, 800, 2, 2, 0 FROM explored`);
     await o.bringBack(db, me); expect(await all('SELECT DISTINCT user_id = ? AS mine, guess, times, first_at, last_at, synced FROM explored', me)).toEqual([{ mine: 1, guess: -1, times: 2, first_at: 400, last_at: 9000, synced: 0 }]);
   });
+
+  test('a road in the backup that is only for work now: private before anything new is said of it, and shown again only once all is said, wherever the connection drops', async () => {
+    const { uid, n: roads } = await known('again22'), f0 = g.fetch, told = async (at: number) => { let k = 0; g.fetch = async (u: any, o: any) => { if (!/explored_pieces/.test(String(u?.url ?? u)) || !o?.method || o.method === 'GET') return f0(u, o); if (k >= at) throw new Error('Network request failed'); k++; return f0(u, o); }; await p.sync.fullSync(); g.fetch = f0; return k; };
+    for (const guess of [0, -1]) for (const work of [true, false]) {
+      let at = 0, last = -1;
+      for (; ; at++) {
+        await fake!.pool.query("update public.explored_pieces set private = $2, times = 40, first_at = 'epoch'::timestamptz + interval '1000 s', last_at = 'epoch'::timestamptz + interval '2000 s' where user_id = $1", [uid, !work]);
+        await db.runAsync('UPDATE journeys SET purpose = ?', work ? 'work' : null); await db.runAsync('UPDATE explored SET guess = ?, synced = 0, times = 41, first_at = 900000, last_at = 3000000', guess);
+        const k = await told(at), now = (await fake!.pool.query('select distinct private, times, first_at, last_at from public.explored_pieces where user_id = $1', [uid])).rows; expect(now.length).toBe(1);
+        const news = now[0].times !== 40 || +new Date(now[0].first_at) !== 1000000 || +new Date(now[0].last_at) !== 2000000, whole = now[0].times === 41 && +new Date(now[0].first_at) === 900000 && +new Date(now[0].last_at) === 3000000;
+        if (work) expect([guess, at, news && !now[0].private]).toEqual([guess, at, false]); else expect([guess, at, !now[0].private && !whole]).toEqual([guess, at, false]);
+        if (k < at || k === last) { expect([whole, now[0].private]).toEqual([true, work]); break; } last = k;
+        await p.sync.fullSync(); expect([first(await server(uid)), await isPrivate(uid)]).toEqual([['41 900000 3000000'], work ? roads : 0]); // the next backup puts it right
+      }
+      expect(at).toBeGreaterThan(4);
+    }
+  });
 });

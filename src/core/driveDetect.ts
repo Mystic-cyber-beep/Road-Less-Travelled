@@ -125,7 +125,7 @@ export function beganDriving(fixes: DetectFix[], steps: StepReading[], foot: boo
  * it. The ride began there, not when it got fast. Only ever earlier than `till`, so it never takes more out of a drive; and
  * only from exact places, because rough ones wander about by themselves. A phone that tells of steps once a minute is
  * believed only about whole reports: where it can't be known how many were taken, nothing is changed.
- * Still so: if the last minute's steps are never told at all, up to about 113 m of the walk is left in the drive.
+ * Still so: if the last minute's steps are never told at all, that much of the walk is left in the drive: up to 148 m walking briskly, 244 m jogging (measured).
  */
 function rodeSlowly(fixes: DetectFix[], steps: StepReading[], till: number): number {
   const ok: DetectFix[] = [], most = mostSteps(steps, fixes[0].t);
