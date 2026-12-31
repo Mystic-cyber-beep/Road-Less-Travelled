@@ -9,7 +9,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { PAPER } from '../core/bigType';
 import { Pin, PinSource, pinAsPlace, sourcePlace } from '../core/pins';
 import { heroOf, usePlaceGallery } from '../services/placeGallery';
-import { boardsWith, closePinPicker, pinFor, createBoard, openPinPicker, pinTo, sortBoards, summarise, unpin, usePinPicker, usePins, movePin, pickerInstead, usedBoard } from '../services/pins';
+import { FIRST_BOARD, boardsWith, closePinPicker, pinFor, createBoard, openPinPicker, pinTo, pinToOne, sortBoards, summarise, unpin, usePinPicker, usePins, movePin, pickerInstead, usedBoard, useSaving } from '../services/pins';
 import { useReduceMotion } from '../services/reduceMotion';
 import { toast } from '../state/store';
 import { radius, useTheme } from '../theme';
@@ -121,9 +121,6 @@ function Tick({ on }: { on: boolean }) {
   );
 }
 
-/** The board offered for someone's very first pin. They can rename it like any other. */
-const FIRST_BOARD = 'Places to go';
-
 /**
  * The "Save to a board" sheet, mounted once (root layout). Tap a board to pin or unpin there; one
  * place can be on several boards. "New board" makes one and pins to it straight away.
@@ -134,7 +131,7 @@ export function PinPickerHost() {
   const t = useTheme();
   const [naming, setNaming] = useState<string | null>(null);
   useWords(!!source && !!naming?.trim());
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useState(false), saving = useSaving();
   const close = () => { setNaming(null); closePinPicker(); };
   if (!source) return null;
   const on = new Set(boardsWith(source, s));
@@ -154,24 +151,26 @@ export function PinPickerHost() {
         else { await pinTo([boardId], source); toast(`Saved to ${boardName}`, 'pin'); }
         usedBoard(boardId);
       }
-    } finally { setBusy(false); }
+    } catch { toast('That didn’t save. Try again.'); } finally { setBusy(false); }
   };
   const create = async (given?: string) => {
     const n = (given ?? naming ?? '').trim();
     if (!n || busy) return;
     setBusy(true);
     try {
-      const b = await createBoard({ name: n });
-      thump();
       const from = pickerInstead(), pin = pinFor(source, s);
-      if (from && pin && on.has(from)) await movePin(pin.id, from, b.id); else await pinTo([b.id], source);
+      let b: { id: string; name: string };
+      if (from && pin && on.has(from)) { b = await createBoard({ name: n }); await movePin(pin.id, from, b.id); }
+      else b = (await pinToOne(source, () => ({ name: n }))).board;
+      thump();
       usedBoard(b.id);
       toast(`Saved to ${b.name}`, 'pin');
       setNaming(null);
-    } finally { setBusy(false); }
+    } catch { toast('That didn’t save. Try again.'); } finally { setBusy(false); }
   };
   return (
     <Sheet everyPage visible onClose={close} title="Save to a board" subtitle={`${name}. Only you see your boards`}>
+      {saving ? <T variant="small" center>Saving…</T> : null}
       <ScrollView style={{ maxHeight: 460 }} contentContainerStyle={{ paddingHorizontal: 20, paddingVertical: 6, gap: 2 }} keyboardShouldPersistTaps="handled">
         {boards.map(({ board, count, cover, pins }) => {
           const sel = on.has(board.id);

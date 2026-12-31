@@ -12,7 +12,7 @@ import { asCuratedPlace, curatedDestinations } from './curation';
 import { lastKnownPlace } from './exploreActions';
 import { closureFor } from './closures';
 import { GalleryPhoto, catalogueGallery, fileKey, leadPhoto } from './placeGallery';
-import { boardPins, createBoard, lastBoard, loadPins, pinTo, sortBoards, usedBoard } from './pins';
+import { FIRST_BOARD, boardPins, lastBoard, pinToOne, sortBoards, usedBoard } from './pins';
 
 /** A real, public place the Feed can show, with its licensed photos. */
 export interface FeedPlace { id: string; place: Place; name: string; why: string; area: string; photos: GalleryPhoto[]; m: number | null; near: boolean; /** somebody has looked at its photo and it makes you want to go */ good: boolean; /** `why` was written about this very place */ said?: boolean; /** "Closed for now" */ shut?: string | null }
@@ -99,13 +99,14 @@ export const useLikedPlaces = () => useIdSet(LIKED);
 
 /** One tap to keep a place, on the board it belongs on (core/rightBoard); a first one is made when none suits. Returns that board. */
 export async function quickPin(src: PinSource): Promise<{ id: string; name: string }> {
-  const s = await loadPins(), p = sourcePlace(src);
+  const p = sourcePlace(src), last = await lastBoard();
   const { regionForTaggedPlace } = require('./postRegion') as typeof import('./postRegion');
   let r: ReturnType<typeof regionForTaggedPlace> = null;
   try { r = regionForTaggedPlace({ id: p.id, lonlat: p.lonlat }, null); } catch {}
-  const id = rightBoard(sortBoards(s).map((board) => ({ board, pins: boardPins(s, board.id) })), { name: p.name, kind: p.kind, lonlat: p.lonlat, areas: [r?.destination, r?.admin?.name, r?.countryName].filter((x): x is string => !!x) }, await lastBoard());
-  const board = s.boards.find((b) => b.id === id) ?? s.boards.find((b) => b.name === 'Places to go') ?? await createBoard({ name: 'Places to go' });
-  await pinTo([board.id], src);
+  const { board } = await pinToOne(src, (s) => {
+    const id = rightBoard(sortBoards(s).map((b) => ({ board: b, pins: boardPins(s, b.id) })), { name: p.name, kind: p.kind, lonlat: p.lonlat, areas: [r?.destination, r?.admin?.name, r?.countryName].filter((x): x is string => !!x) }, last);
+    return s.boards.find((b) => b.id === id) ?? s.boards.find((b) => b.name === FIRST_BOARD) ?? { name: FIRST_BOARD };
+  });
   await usedBoard(board.id);
   return { id: board.id, name: board.name };
 }

@@ -62,6 +62,8 @@ export function PostcardMaker({ journey, feed, find, lead: first }: { journey?: 
   const [promise, setPromise] = useState(false), [road, setRoad] = useState(true), [feature, setFeature] = useState<FeatureChoice>({ feature: false, rights: false }), [social, setSocial] = useState<SocialChoice>(NO_CHOICE);
   const [mapReady, setMapReady] = useState(false), [taken, setTaken] = useState<number | null>(null), svg = useRef<Svg>(null), loaded = useRef(new Set<string>()), facts = useRef<MapFacts | null>(null), scroll = useRef<KeyboardScrollHandle>(null), drop = useRef(new Animated.Value(0)).current;
 
+  /** every yes was for the picture that was there: another photo, or the next postcard, is asked for by itself */
+  const askAgain = () => { setPromise(false); setFeature({ feature: false, rights: false }); setSocial(NO_CHOICE); };
   useEffect(() => { clearOld(); }, []);
   const openTrip = async (id: string, with_?: CardPhoto[]) => {
     const c = await tripCard(id).catch(() => null);
@@ -92,7 +94,7 @@ export function PostcardMaker({ journey, feed, find, lead: first }: { journey?: 
       if (!got) return;
       loaded.current.clear();
       if (step === 'start') { if (got.trip) await openTrip(got.trip, got.photos); else setReady(true); setStep('card'); }
-      setPhotos(got.photos); setTaken(got.at);
+      setPhotos(got.photos); setTaken(got.at); askAgain();
       if (!lead) setLead(null);
     } catch (e) { toast(e instanceof PhotoSaysWhere ? e.message : 'That photo couldn’t be used. Try another.', 'alert-circle'); }
   };
@@ -136,7 +138,7 @@ export function PostcardMaker({ journey, feed, find, lead: first }: { journey?: 
       setStep('done');
     } catch (e: any) { Alert.alert('Not posted', e.message); } finally { setBusy(false); }
   };
-  const back = () => (step === 'post' ? setStep('card') : step === 'card' && !journey ? (setStep('start'), setCard(null), setPhotos([]), setPlace(null), setLine('')) : router.canGoBack() ? router.back() : router.dismissTo('/'));
+  const back = () => (step === 'post' ? setStep('card') : step === 'card' && !journey ? (setStep('start'), setCard(null), setPhotos([]), setPlace(null), setLine(''), askAgain()) : router.canGoBack() ? router.back() : router.dismissTo('/'));
 
   const art = (w: number, live = true) => (
     <View style={{ width: w, height: (w * H) / CARD_W, borderRadius: 6, backgroundColor: '#FFFDF8', ...cardShadow(t), shadowOpacity: 0.3, elevation: 10 }}>

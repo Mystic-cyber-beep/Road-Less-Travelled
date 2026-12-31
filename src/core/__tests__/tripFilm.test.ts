@@ -1,6 +1,6 @@
 import { CAMERA, CAR, CAR_SIZE } from '../calm';
 import { LonLat, haversine } from '../geo';
-import { Film, HIDE_CHOICES, MAP_CREDIT, MapScene, FILM, Motion, filmPlan, filmWords, fromGround, glide, hideZone, onFilm, onGround, toGround } from '../tripFilm';
+import { Film, HIDE_CHOICES, MAP_CREDIT, MapScene, FILM, FILM_TITLE, Motion, filmPlan, hasOwnWords, filmWords, fromGround, glide, hideZone, onFilm, onGround, toGround } from '../tripFilm';
 import { StoryLeg, StoryStop, TrackPoint, buildTimeline } from '../tripStory';
 
 const T0 = Date.UTC(2027, 5, 4, 0, 0), ADL = 'Australia/Adelaide', HOME: LonLat = [138.6, -34.9];
@@ -9,7 +9,7 @@ const outAndBack = (km: number, v = 15): TrackPoint[] => { const n = Math.round(
 const leg = (points: TrackPoint[], more: Partial<StoryLeg> = {}): StoryLeg => ({ id: 'l', ord: 0, source: 'recorded', status: 'completed', mode: 'car', role: 'driver', title: 'Home, 12 Example Street to Aldinga', start: points[0]?.t ?? null, end: points[points.length - 1]?.t ?? null, startTz: ADL, endTz: ADL, points, meters: 1, movingMs: 1, journeyId: 'j', ...more });
 const stop = (id: string, lonlat: LonLat | null, t: number, more: Partial<StoryStop> = {}): StoryStop => ({ id, ord: 0, start: t, end: t + 60_000, tz: ADL, lonlat, name: id, source: 'manual', journeyId: 'j', media: [], ...more });
 const photo = (id: string, credit: string | null = null) => ({ id, kind: 'photo' as const, uri: `file:///${id}.jpg`, importedAt: 1, takenAt: null, credit });
-const plan = (legs: StoryLeg[], stops: StoryStop[] = [], o: Partial<Parameters<typeof filmPlan>[1]> = {}) => filmPlan(buildTimeline(legs, stops), { title: 'A day out', hide: 500, spots: [], look: 'gulf', tz: ADL, locale: 'en-AU', distance: (m) => `${(m / 1000).toFixed(1)} km`, minutes: (ms) => `${Math.round(ms / 60_000)} min`, ...o });
+const plan = (legs: StoryLeg[], stops: StoryStop[] = [], o: Partial<Parameters<typeof filmPlan>[1]> = {}) => filmPlan(buildTimeline(legs, stops), { title: 'A day out', ownWords: true, hide: 500, spots: [], look: 'gulf', tz: ADL, locale: 'en-AU', distance: (m) => `${(m / 1000).toFixed(1)} km`, minutes: (ms) => `${Math.round(ms / 60_000)} min`, ...o });
 const onMaps = (f: Film) => f.scenes.filter((s): s is MapScene => s.kind === 'map'), moves = (f: Film) => onMaps(f).filter((s) => s.run && !s.run.dashed);
 /** Every place the film draws anywhere, back on the earth. */
 const drawn = (f: Film): LonLat[] => {
@@ -181,4 +181,15 @@ describe('street lamps and footprints', () => {
     }
   });
   it('for a still map they are simply lit; a flight has none', () => { expect(moves(plan([leg(outAndBack(20))], [], { motion: { still: true } })!)[0].run!.glow).toBe(0); });
+});
+
+test('nothing they named or wrote is in it until they say so: not the trip’s name, a stop’s, a photo’s words or where they flew', () => {
+  const legs = [leg(outAndBack(12)), leg([], { id: 'f', ord: 2, mode: 'flight', role: 'passenger', start: T0 + 9e6, end: T0 + 12e6, from: { name: 'Adelaide', lonlat: [138.5, -34.9] }, to: { name: 'Mum in Perth', lonlat: [115.9, -31.9] } })];
+  const stops = [stop('Where we met', [138.6, -34.83], T0 + 600_000, { media: [{ ...photo('p'), caption: 'our secret beach' }] })];
+  const said = (o: object) => JSON.stringify(plan(legs, stops, { hide: 0, ...o })!.scenes), words = /Where we met|secret beach|Mum in Perth|Example Street/;
+  expect(said({ ownWords: undefined, title: FILM_TITLE })).not.toMatch(words); expect(said({ ownWords: undefined, title: ' ' })).toContain('Took the long way');
+  for (const w of ['Where we met', 'Mum in Perth']) expect(said({ ownWords: true })).toContain(w);
+  expect(hasOwnWords(legs, stops)).toBe(true); expect(hasOwnWords([legs[0]], [stop('x', null, T0, { name: null })])).toBe(false);
+  const page = require('fs').readFileSync(require('path').join(__dirname, '../../app/trip/film.tsx'), 'utf8');
+  expect(page).toContain('useState(FILM_TITLE)'); expect(page).toContain('[ownWords, setOwnWords] = useState(false)'); expect(page).toContain('Call it “${story.board.name}”');
 });
