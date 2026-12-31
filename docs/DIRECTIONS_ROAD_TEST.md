@@ -9,7 +9,7 @@ About 15 minutes. Needs a test copy of the app with directions switched on; they
 1. Start in a public car park and finish at another, a few minutes' drive away on ordinary streets. Grange jetty to Henley Square would do. Don't start or finish at anyone's home, and stay off the freeway.
 2. Phone charged, sound up, location on. Open Google Maps or Waze too, so there is another way to get there.
 3. Press **Record**, so we can check the trip is kept properly at the same time.
-4. Press **Where to?** at the top of the map, search for the finish and press **Take me there**. It starts looking for the way by itself. Write down how many seconds until **Start** appears. With the road map inside the app it should be seconds. Waze and Google Maps are on the same page the whole time: if ours can't find the way, go with one of those, and tell us.
+4. Press **Map** on Home, then **Where to?** at the top of the map, search for the finish and press **Take me there**. It starts looking for the way by itself. Write down how many seconds until **Start** appears. With the road map inside the app it should be seconds. Waze and Google Maps are on the same page the whole time: if ours can't find the way, go with one of those, and tell us.
 5. Look at the line and **See the … steps**. If it looks silly or unsafe, take a screenshot and stop here. That is a useful result.
 
 ## On the way (8 minutes)

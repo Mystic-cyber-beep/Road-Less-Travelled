@@ -570,8 +570,6 @@ export default function ExploreScreen() {
   const altRoute = panel.kind === 'route' ? panel.plan.fastest.coords : null;
   const highlight = panel.kind === 'surprise' ? panel.s.lines : undefined;
 
-  // the app can take them there itself: said in words, where there is room
-  const whereTo = NAVIGATION && width >= 360 && fontScale <= 1.3 && !(roadToday && height < SHORT && featured);
   return (
     <View style={{ flex: 1, backgroundColor: t.bg }}>
       <ExploreMap
@@ -627,9 +625,7 @@ export default function ExploreScreen() {
                   <Picture source={featured.asset ?? { uri: featured.uri! }} style={{ flex: 1 }} contentFit="cover" cachePolicy="disk" />
                 </Pressable>
               ) : null}
-              <Pressable onPress={search} accessibilityRole="search" accessibilityLabel="Search a place or address" style={{ minWidth: 52, height: 52, borderRadius: 26, backgroundColor: t.card, flexDirection: 'row', gap: 8, paddingHorizontal: whereTo ? 18 : 0, alignItems: 'center', justifyContent: 'center' }}>
-                <Ionicons name="search" size={23} color={t.text} />{whereTo ? <T cap={1.2} style={{ fontSize: 17, fontWeight: '700' }}>Where to?</T> : null}
-              </Pressable>
+              <Pressable onPress={search} accessibilityRole="search" accessibilityLabel="Search a place or address" style={{ width: 52, height: 52, borderRadius: 26, backgroundColor: t.card, alignItems: 'center', justifyContent: 'center' }}><Ionicons name="search" size={23} color={t.text} /></Pressable>
             </Row>
           ) : <Row gap={8}>
             <Pressable accessibilityRole="search" accessibilityLabel="Search a place or address" {...holdsButtons} onPress={search} style={{ flex: 1, minWidth: 0, height: 56, borderRadius: 18, backgroundColor: t.card, flexDirection: 'row', alignItems: 'center', paddingLeft: 6, paddingRight: 14, gap: 10 }}>
