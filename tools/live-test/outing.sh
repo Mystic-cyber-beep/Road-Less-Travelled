@@ -61,7 +61,7 @@ if [ "$WHAT" = whole ]; then
   for i in $(seq 1 30); do look; [ "$GOING" = 0 ] && break; sleep 20; done
   sleep 45 # its roads and distance
 else
-  sleep 80; look # the app is unsure from about 1 to 4 minutes after parking, and by now they are 100 m away
+  sleep 65; look # the app is unsure from about 1 to 4 minutes after parking, and by now they are some 80 m away
   ( # the message is up for three and a half seconds: pictures one after another from when Save can be pressed
     for i in $(seq 1 240); do grep -q 'rec-save.*COMPLETED' "$OUT/finish.txt" 2>/dev/null && break; sleep 0.5; done
     for i in $(seq -w 1 16); do shot "saved-$i"; done ) & BURST=$!

@@ -476,7 +476,7 @@ export function useOpenAppPosition() {
     if (!sharing) return;
     const L = require('expo-location') as typeof import('expo-location');
     let sub: { remove(): void } | null = null, over = false;
-    L.watchPositionAsync({ accuracy: L.Accuracy.High, timeInterval: 5000, distanceInterval: 0 }, (l) => {
+    L.watchPositionAsync({ accuracy: L.Accuracy.High, timeInterval: 5000, distanceInterval: 0, mayShowUserSettingsDialog: false }, (l) => {
       if (store.get().recording?.state !== 'recording') onRecordedFixes([l]);
     }).then((x) => { if (over) x.remove(); else sub = x; }).catch(() => {});
     return () => { over = true; sub?.remove(); };
