@@ -18,7 +18,7 @@ appId: app.roadlesstravelled
 - extendedWaitUntil: { visible: 'Watching the answers', timeout: 30000 }
 - runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled:///' } }
 - runFlow: to-map.yaml
-- assertVisible: 'Wandering'
+- extendedWaitUntil: { visible: 'Wandering', timeout: 30000 }
 - tapOn: { id: 'map-start', retryTapIfNoChange: false }
 - extendedWaitUntil: { visible: { id: 'start-driver' }, timeout: 30000 }
 - tapOn: { id: 'start-driver', retryTapIfNoChange: false }

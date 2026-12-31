@@ -31,6 +31,7 @@ import { PersonStats, areaExploration, checkAchievements, familyStats, personSta
 import { useApp } from '../state/store';
 import { fmtDate, fmtDuration, fmtKm, radius, useTheme } from '../theme';
 import { fmtCount } from '../core/units';
+import { CloseWithPage } from '../components/CloseWithPage';
 
 const km = (v: number) => fmtKm(v * 1000);
 /** whole numbers for goals ("21 of 50 km", or miles where the phone uses miles) */
@@ -263,6 +264,7 @@ function PatchDetail({ a, snap, unlockedAt, onClose }: { a: Achievement | null; 
   const prog = snap ? a.progress(snap) : 0;
   return (
     <Modal visible transparent animationType="fade" onRequestClose={onClose} statusBarTranslucent>
+      <CloseWithPage onClose={onClose} />
       <Pressable accessible={false} onPress={onClose} style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.55)', alignItems: 'center', justifyContent: 'center', padding: 24 }}>
         <Pressable accessible={false} style={{ backgroundColor: t.card, borderRadius: 28, padding: 24, alignItems: 'center', gap: 10, width: '100%', maxWidth: 380 }}>
           <Stamp motif={ps.motif} palette={ps.palette} size={170} locked={!unlockedAt} progress={prog} seed={3} />

@@ -24,6 +24,7 @@ import { MapArt, StampArt, stampLook } from '../PostcardArt';
 import { BarIcon, TopBar } from '../ScrollFeed';
 import { Button, T } from '../ui';
 import { PlaceRow } from './RoadPost';
+import { CloseWithPage } from '../CloseWithPage';
 
 /** Pieces the road Feed and its My Pins are made of (config/feedLook.ts). */
 export const firstName = (s: Lead) => s.name.split(',')[0];
@@ -135,6 +136,7 @@ export function OpenLead({ s, all, on, still, note, onClose, onOpen }: { s: Lead
   const near = useMemo(() => (place ? all.filter((x) => x.key !== s.key).map((x) => ({ x, d: haversine(place.lonlat, placeOf(x)!.lonlat) })).filter((x) => x.d < 60_000).sort((a, b) => a.d - b.d).slice(0, 3) : []), [s.key, all]);
   return (
     <Modal visible animationType={still ? 'none' : 'slide'} onRequestClose={onClose} statusBarTranslucent navigationBarTranslucent>
+      <CloseWithPage onClose={onClose} />
       <View style={{ flex: 1, backgroundColor: t.bg }}>
         <TopBar title=""><View style={{ flexDirection: 'row' }}><BarIcon icon="close" label="Close" onPress={onClose} /></View></TopBar>
         <ScrollView testID="open-lead" style={{ width: w, alignSelf: 'center' }} contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 28, gap: 14 }}>

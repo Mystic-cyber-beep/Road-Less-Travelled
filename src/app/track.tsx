@@ -6,6 +6,7 @@ import { pauseAutoTrack, resumeAutoTrack } from '../services/autoTrack';
 import { finishJourney, startJourney } from '../services/tracking';
 import { store, toast } from '../state/store';
 import { useTheme } from '../theme';
+import { whenTyped } from '../core/sheetClose';
 
 /**
  * Quick actions from the home-screen widgets and the "Are you driving?" notification:
@@ -19,7 +20,7 @@ export default function TrackAction() {
     const s = store.get();
     // straight to the app: the action runs behind it, so a slow phone service can't leave this
     // empty screen up (the recording card shows what is happening)
-    router.dismissTo(s.onboarded ? '/' : '/onboarding');
+    whenTyped(() => router.dismissTo(s.onboarded ? '/' : '/onboarding')); // unless a sheet with something typed in it is still up: then once it is closed
     if (s.onboarded) run(action).catch(() => Alert.alert('That didn’t work', action === 'stop' ? 'Your trip is still recording and nothing is lost. Press Finish on the map to try again.' : 'Please try again.'));
   }, [action]);
   return (

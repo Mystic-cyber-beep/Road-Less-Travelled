@@ -10,6 +10,7 @@ import { shapeOf, sideBySide } from '../services/feedShape';
 import { BarIcon, TopBar } from './ScrollFeed';
 import { useTabClearance } from './tabBar';
 import { T } from './ui';
+import { CloseWithPage } from './CloseWithPage';
 
 type Only = 'all' | 'near' | 'liked' | 'saved';
 const ONLY: { id: Only; label: string }[] = [{ id: 'all', label: 'Everywhere' }, { id: 'near', label: 'Near me' }, { id: 'liked', label: 'Liked' }, { id: 'saved', label: 'Saved' }];
@@ -67,6 +68,7 @@ export function OnePlace({ s, all, on, still, note, onClose }: { s: Subject; all
   const near = useMemo(() => (at ? all.filter((x) => x.key !== s.key && x.placeId !== s.placeId && x.photos.length && !x.shut && x.pin.kind !== 'route').map((x) => ({ x, d: haversine(at, (x.pin as any).place.lonlat) })).filter((y) => y.d < 120_000).sort((a, b) => a.d - b.d).map((y) => y.x).filter((x, i, xs) => x.photos[0].key !== s.photos[0]?.key && xs.findIndex((y) => y.photos[0].key === x.photos[0].key) === i /* never the same photo twice */).slice(0, 6) : []), [s.key, all]);
   return (
     <Modal visible animationType={still ? 'none' : 'slide'} onRequestClose={onClose} statusBarTranslucent navigationBarTranslucent>
+      <CloseWithPage onClose={onClose} />
       {/* it ends above the phone's own buttons, so the last row is never half under them */}
       <View style={{ flex: 1, backgroundColor: t.bg, paddingBottom: insets.bottom }}>
         <TopBar title={s.name}><BarIcon icon="close" label="Close" onPress={onClose} /></TopBar>

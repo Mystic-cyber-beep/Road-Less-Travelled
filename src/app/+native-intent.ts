@@ -1,4 +1,5 @@
 import { router } from 'expo-router';
+import { whenTyped } from '../core/sheetClose';
 import { tabPath } from '../core/tabPath';
 
 /**
@@ -9,5 +10,5 @@ import { tabPath } from '../core/tabPath';
 export function redirectSystemPath({ path, initial }: { path: string; initial: boolean }): string {
   const tab = initial ? null : tabPath(path);
   if (!tab) return path;
-  try { router.dismissTo(tab as any); return ''; } catch { return path; } // empty: nothing more to open
+  try { whenTyped(() => router.dismissTo(tab as any)); return ''; } catch { return path; } // empty: nothing more to open
 }

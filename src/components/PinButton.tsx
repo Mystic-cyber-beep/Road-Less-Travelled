@@ -18,6 +18,7 @@ import { placeArt } from './artMap';
 import { PinPicture } from './PinPicture';
 import { PrintStack } from './PrintStack';
 import { Button, Row, T } from './ui';
+import { CloseWithPage, useWords } from './CloseWithPage';
 
 export { openPinPicker } from '../services/pins';
 export type { PinSource } from '../core/pins';
@@ -52,8 +53,11 @@ export function PinButton({ source, title, compact, size = 'sm', kind = 'seconda
   return <Button title={pinned ? 'Saved' : title ?? 'Save'} icon={pinned ? 'pin' : 'pin-outline'} size={size} kind={pinned ? 'cta' : kind} style={style} onPress={() => { if (onBefore) { onBefore(); setTimeout(() => openPinPicker(source), 350); } else openPinPicker(source); }} />;
 }
 
-/** A bottom sheet: dimmed backdrop, rounded card from the bottom, closes on back or outside tap. */
-export function Sheet({ visible, onClose, title = '', subtitle, bare, children }: { visible: boolean; onClose: () => void; title?: string; /** no title row: what is inside starts at the top (a big picture), with Close over it */ bare?: boolean; subtitle?: string; children: ReactNode }) {
+/**
+ * A bottom sheet: dimmed backdrop, rounded card from the bottom, closes on back or outside tap, and when a link or
+ * a notification opens another page under it (CloseWithPage). A box to type in inside one says useWords().
+ */
+export function Sheet({ visible, onClose, title = '', subtitle, bare, everyPage, children }: { visible: boolean; /** it is in the root layout, over whichever page is showing */ everyPage?: boolean; onClose: () => void; title?: string; /** no title row: what is inside starts at the top (a big picture), with Close over it */ bare?: boolean; subtitle?: string; children: ReactNode }) {
   const t = useTheme();
   const insets = useSafeAreaInsets();
   // Android draws edge to edge, so the keyboard covers the sheet unless it's lifted by hand
@@ -64,6 +68,8 @@ export function Sheet({ visible, onClose, title = '', subtitle, bare, children }
   const wasOpen = useRef(false);
   useEffect(() => { if (wasOpen.current && !visible) Keyboard.dismiss(); wasOpen.current = visible; }, [visible]);
   return (
+    <>
+    {visible ? <CloseWithPage onClose={onClose} everyPage={everyPage} /> : null}
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose} statusBarTranslucent>
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
         <Pressable style={{ flex: 1, backgroundColor: '#0000007A' }} onPress={onClose} accessibilityLabel="Close" />
@@ -87,6 +93,7 @@ export function Sheet({ visible, onClose, title = '', subtitle, bare, children }
         </View>
       </KeyboardAvoidingView>
     </Modal>
+    </>
   );
 }
 
@@ -126,6 +133,7 @@ export function PinPickerHost() {
   const s = usePins();
   const t = useTheme();
   const [naming, setNaming] = useState<string | null>(null);
+  useWords(!!source && !!naming?.trim());
   const [busy, setBusy] = useState(false);
   const close = () => { setNaming(null); closePinPicker(); };
   if (!source) return null;
@@ -163,7 +171,7 @@ export function PinPickerHost() {
     } finally { setBusy(false); }
   };
   return (
-    <Sheet visible onClose={close} title="Save to a board" subtitle={`${name}. Only you see your boards`}>
+    <Sheet everyPage visible onClose={close} title="Save to a board" subtitle={`${name}. Only you see your boards`}>
       <ScrollView style={{ maxHeight: 460 }} contentContainerStyle={{ paddingHorizontal: 20, paddingVertical: 6, gap: 2 }} keyboardShouldPersistTaps="handled">
         {boards.map(({ board, count, cover, pins }) => {
           const sel = on.has(board.id);

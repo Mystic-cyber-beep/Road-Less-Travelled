@@ -21,6 +21,7 @@ import { useWallScroll } from '../../services/wallScroll';
 import { mapState } from '../../state/mapState';
 import { store, toast } from '../../state/store';
 import { fmtKm, radius, useTheme } from '../../theme';
+import { useWords } from '../../components/CloseWithPage';
 
 type View_ = 'photos' | 'map' | 'plan';
 
@@ -125,6 +126,7 @@ function Itinerary({ s, board, pins, onMenu }: { s: PinsState; board: Board; pin
   const [moving, setMoving] = useState<Pin | null>(null);
   const [naming, setNaming] = useState<BoardDay | null>(null);
   const [label, setLabel] = useState('');
+  useWords(!!naming && label !== naming.label);
   const byId = (id: string) => pins.find((p) => p.id === id)!;
   const row = (pinId: string, i: number, n: number) => {
     const p = byId(pinId);
@@ -212,6 +214,7 @@ function EditBoard({ board, pins, visible, onClose }: { board: Board; pins: Pin[
   const [to, setTo] = useState(iso(board.endsAt));
   const [startPin, setStartPin] = useState<string | null>(board.start?.pinId ?? null);
   useEffect(() => { if (visible) { setName(board.name); setRegion(board.region ?? ''); setFrom(iso(board.startsAt)); setTo(iso(board.endsAt)); setStartPin(board.start?.pinId ?? null); } }, [visible]);
+  useWords(visible && (name !== board.name || region !== (board.region ?? '') || from !== iso(board.startsAt) || to !== iso(board.endsAt) || startPin !== (board.start?.pinId ?? null)));
   const parse = (v: string) => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(v.trim()); return m ? Date.UTC(+m[1], +m[2] - 1, +m[3]) : null; };
   const bad = (from && parse(from) == null) || (to && parse(to) == null) || (parse(from) && parse(to) && parse(to)! < parse(from)!);
   const save = async () => {
