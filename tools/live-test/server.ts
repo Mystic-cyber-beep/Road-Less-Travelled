@@ -135,6 +135,8 @@ const log: string[] = [];
     nav: async () => navNow(),
     'nav-lines': async () => nav.told.filter((e) => e.what === 'said').map((e) => ({ t: e.t, front: e.front, line: e.line })),
     'nav-drive': async (q) => { nav.speed = Number(q.get('speed') ?? 18); if (nav.mode === 'waiting') { if (!nav.path.length) throw new Error('the app has given no route'); nav.mode = 'route'; } return navNow(); },
+    /** on foot, exactly along the way the app picked (flows/26-unlit-road.yaml): `nav` says when it is there */
+    'walk-along': async (q, body) => { Object.assign(nav, afresh()); if (!(body?.line?.length > 1)) throw new Error('no way to walk'); nav.path = body.line.slice(); nav.mode = 'route'; nav.speed = Number(q.get('speed') ?? 2); return { corners: nav.path.length }; },
     'nav-miss': async () => { if (!nav.wrong?.some((w) => w.at > nav.along)) throw new Error('no wrong turn left to take'); nav.miss = true; return navNow(); },
     /** something only the computer can do to the phone: run.sh does it, within a second or two (directions.sh) */
     'nav-do': async (q) => { nav.todo.push(q.get('what')!); return { ok: true }; },

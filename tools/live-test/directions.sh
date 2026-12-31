@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # What flows/22-directions.yaml needs the computer to do to the pretend phone, and what is checked afterwards.
-#   directions.sh <sleep|wake|signal-off|signal-on|gps-off|gps-on|frames|frames-done> <android|ios> <out> [simulator id]
+#   directions.sh <sleep|wake|signal-off|signal-on|gps-off|gps-on|frames|frames-done|film-*|film-done> <android|ios> <out> [simulator id]
 #   directions.sh check <android|ios> <out> [simulator id] <PASS|FAIL>
 set -u
 DO="$1"; OS="$2"; D="$3/directions"; SIM="${4:-}"; ID=app.roadlesstravelled; HERE="$(cd "$(dirname "$0")" && pwd)"; mkdir -p "$D"
@@ -23,6 +23,11 @@ case "$DO-$OS" in
   gps-on-ios) say "positions back" ;;
   frames-android) adb shell dumpsys gfxinfo $ID reset > /dev/null; say "counting frames" ;;
   frames-done-android) adb shell dumpsys gfxinfo $ID > "$D/frames.txt"; adb shell dumpsys activity services > "$D/services.txt"; adb shell dumpsys audio > "$D/audio.txt"; say "frames counted" ;;
+  # a film of the screen, to look for blank moments in (film.py). In the background: positions have to keep coming
+  film-done-android) adb shell pkill -INT screenrecord; sleep 2; N=$(cat "$D/filming"); adb pull /sdcard/rlt-film.mp4 "$3/$N.mp4" > /dev/null 2>&1; adb shell rm -f /sdcard/rlt-film.mp4; say "filmed $N" ;;
+  film-done-ios) kill -INT "$(cat "$D/film.pid")"; sleep 2; say "filmed $(cat "$D/filming")" ;;
+  film-*-android) echo "${DO#film-}" > "$D/filming"; nohup adb shell screenrecord --time-limit 120 --bit-rate 8000000 /sdcard/rlt-film.mp4 > /dev/null 2>&1 & ;;
+  film-*-ios) echo "${DO#film-}" > "$D/filming"; nohup xcrun simctl io "$SIM" recordVideo --codec h264 --force "$3/${DO#film-}.mp4" > /dev/null 2>&1 & echo $! > "$D/film.pid" ;;
   check-*)
     curl -s http://127.0.0.1:8788/nav > "$D/drive.json"; curl -s http://127.0.0.1:8788/nav-lines > "$D/said.json"
     if [ "$OS" = android ]; then
