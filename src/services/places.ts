@@ -1,5 +1,6 @@
 import { haversine, LonLat } from '../core/geo';
 import { Place, THEMED_KINDS, isSuggestable, mergeSamePlaces, parsePlaces, placeTileBBox, placeTileKey, placeTilesFor, placesQuery } from '../core/places';
+import { warmNames } from '../core/canonical';
 import { kvGet, kvSet } from '../data/db';
 import { asPlace, catalogueIn } from './catalogue';
 import { overpassRequest } from './roadData';
@@ -24,6 +25,7 @@ async function cachedTile(tile: string): Promise<Place[] | null> {
   if (!cached) return null;
   // older versions' tiles are re-checked with today's rules before they're used, even offline
   const places = (cached.places ?? []).filter(isSuggestable);
+  warmNames(places); // a square at a time, with room between: gathering many new ones at once was the slow part
   mem.set(tile, places); // show stale places meanwhile; refreshed below when expired
   // tiles saved before gardens and heritage sites joined the catalogue refresh when online
   return Date.now() - cached.at < TTL && (cached.v ?? 1) >= CATALOGUE_VERSION ? places : null;
@@ -43,7 +45,7 @@ async function downloadTiles(tiles: string[]): Promise<boolean> {
     const byTile = new Map<string, Place[]>(tiles.map((k) => [k, []]));
     for (const p of all) byTile.get(placeTileKey(p.lonlat[0], p.lonlat[1]))?.push(p);
     for (const [tile, places] of byTile) {
-      mem.set(tile, places.filter(isSuggestable));
+      warmNames(places); mem.set(tile, places.filter(isSuggestable));
       kvSet(cacheKey(tile), { at: Date.now(), places, v: CATALOGUE_VERSION }).catch(() => {});
     }
     return true;
@@ -54,14 +56,19 @@ async function downloadTiles(tiles: string[]): Promise<boolean> {
   }
 }
 
+/** The bundled catalogue as places, worked out once: it never changes while the app is open. */
+let bundled: Place[] | null = null;
+const allPlaces = () => catalogueIn([-180, -90, 180, 90]).map(asPlace).filter(isSuggestable);
 /**
  * Places cached in memory for the box (instant, no network). Op shops, cafés, markets and farm
  * gates only when asked for (Discoveries filters, themed days): they'd crowd the map otherwise.
  */
 export function cachedPlaces(bounds: [number, number, number, number], includeThemed = false): Place[] {
   // the bundled catalogue first (checked facts, works offline), so its entry leads when merged
-  const out: Place[] = catalogueIn(bounds).map(asPlace).filter((p) => isSuggestable(p) && (includeThemed || !THEMED_KINDS.includes(p.kind)));
-  for (const tile of placeTilesFor(bounds, 40)) out.push(...(mem.get(tile) ?? []).filter((p) => isSuggestable(p) && (includeThemed || !THEMED_KINDS.includes(p.kind))));
+  const out: Place[] = [], [w, s, e, n] = bounds;
+  for (const p of (bundled ??= allPlaces())) { const [x, y] = p.lonlat; if (x >= w && x <= e && y >= s && y <= n && (includeThemed || !THEMED_KINDS.includes(p.kind))) out.push(p); }
+  // squares were checked with isSuggestable as they came into memory
+  for (const tile of placeTilesFor(bounds, 40)) for (const p of mem.get(tile) ?? []) if (includeThemed || !THEMED_KINDS.includes(p.kind)) out.push(p);
   return mergeSamePlaces(out, haversine);
 }
 
@@ -91,6 +98,14 @@ export async function loadPlacesFor(bounds: [number, number, number, number], zo
   } finally {
     busy = false;
   }
+}
+
+let waitingFor: (() => void) | null = null, loadingView = false;
+/** The same for the map, which can move on while an earlier view is still loading: the newest view is looked at when that is done. */
+export function loadInView(bounds: [number, number, number, number], zoom: number, onLoaded: () => void): void {
+  if (loadingView) { waitingFor = () => loadInView(bounds, zoom, onLoaded); return; }
+  loadingView = true;
+  loadPlacesFor(bounds, zoom, onLoaded).catch(() => {}).finally(() => { loadingView = false; const next = waitingFor; waitingFor = null; next?.(); });
 }
 
 export function nearestPlaces(places: Place[], here: LonLat, limit = 3): (Place & { distance: number })[] {
