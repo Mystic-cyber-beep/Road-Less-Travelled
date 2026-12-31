@@ -30,6 +30,7 @@ export function useLiveTracking() {
         if (said != null && said >= 0) now = said;
         else if (before && dt >= 0.5 && dt < 20 && (f.coords.accuracy ?? 99) <= 30) now = haversine(before.p, here) / dt;
         if (now != null) speed = now;
+        heardAt({ t: f.timestamp, lat: here[1], lon: here[0], speed: said != null && said >= 0 ? said : null, acc: f.coords.accuracy });
         watch = stepWatch(watch, { t: f.timestamp, lat: here[1], lon: here[0], speed: now, acc: f.coords.accuracy });
         if (!before || dt >= 0.5 || dt < 0) before = { p: here, t: f.timestamp };
         if (f.coords.accuracy != null && f.coords.accuracy > 50) continue;
@@ -42,7 +43,6 @@ export function useLiveTracking() {
         }
         track.push(p);
       }
-      heardAt(watch.recent);
       store.set({ live: { distance, track, fixes: n, lastFixAt: fixes[fixes.length - 1].timestamp, speed, fastAt: watch.fastAt } });
       if (track.length) onDriveProgress(track[track.length - 1]);
     });

@@ -1,7 +1,6 @@
-import * as Location from 'expo-location';
 import { AppState } from 'react-native';
 import { LonLat, decodePolyline, haversine } from '../core/geo';
-import { FAST, Place, movingUntil, standing } from '../core/moving';
+import { Place, movingUntil, standing } from '../core/moving';
 import { softArea } from '../core/smallWalks';
 import { Scene, aroundSteps, flat, plainSteps } from '../core/unlit';
 import { newMetres } from '../core/newRoad';
@@ -13,6 +12,7 @@ import { store } from '../state/store';
 import { leanTrip, onForget } from './longTrip';
 import { inSteps } from './pauses';
 import { cachedTileKeys, loadNetwork, tilesAround, yieldToUI } from './roadData';
+import { stillAt } from './whereNow';
 
 /**
  * A trip's own light-up, once it is over: the way they went, drawn from what is on this phone and shown only to them. It says
@@ -29,42 +29,25 @@ export interface TripLight {
 
 /** What the map was showing when Finish was pressed, so the first showing needs nothing read again while the trip is being worked through. */
 let just: { id: string; line: LonLat[]; walk: boolean } | null = null;
-onForget(() => { just = null; });
+onForget(() => { just = null; lately = []; });
 
 const atLeast = (l: LonLat[], m: number) => { for (let i = 1; i < l.length && m > 0; i++) m -= haversine(l[i - 1], l[i]); return m <= 0; };
 /** Long enough to be a road on a picture. A saved straight road is only its two ends. A few steps round a garden have a page of their own, which draws no exact path. */
 export const canLight = (line: LonLat[], walk: boolean) => line.length > 1 && atLeast(line, walk ? 120 : 300) && !(walk && softArea(line));
 
-/** The last good positions of the trip being recorded (hooks/useLiveTracking.ts), so that Finish needn't wait to know. */
+/** Every position of the last minute and a half of the trip being recorded (hooks/useLiveTracking.ts), so that Finish never waits to know. */
 let lately: Place[] = [];
-export const heardAt = (p: Place[]) => { lately = p; };
-/** Finish was pressed: should its light-up open? Only for somebody looking at the app, and only when they are known to be standing still: also a walk, which may have been left on in the car. Otherwise it waits for Home (components/LightUp.tsx). */
+export const heardAt = (p: Place) => { lately = [...lately.filter((x) => x.t < p.t && p.t - x.t <= 90_000), p]; };
+export const LONG_STILL = 60_000, OVER = 2 * 60_000, THERE = 60;
+/**
+ * Finish was pressed: should its light-up open? Only for somebody looking at the app, and only when the trip itself has heard them standing
+ * still for a minute: longer than most red lights. Also a walk, which may have been left on in the car. Otherwise it waits for Home (components/LightUp.tsx).
+ */
 export function lightNow(id: string, line: LonLat[], walk: boolean): boolean {
   const l = store.get().live, now = Date.now();
   if (AppState.currentState !== 'active' || line.length < 4 || !canLight(line, walk)) return false;
   just = { id, line, walk };
-  return now >= movingUntil(l.fastAt, l.lastFixAt) && standing(lately, now, walk);
-}
-
-/**
- * Are they standing still right now, recorded or not? Asked only when a light-up is about to open by itself. It listens to the phone's
- * position for a few seconds. It used to ask twice for one instead: a phone may answer both times with one it had kept, and a car on the
- * road then looked parked (31 Dec). It never asks for permission; when it can't be known, the answer is no.
- */
-export async function standingStill(most = 15_000): Promise<boolean> {
-  try {
-    if (!(await Location.getForegroundPermissionsAsync()).granted) return false;
-    const asked = Date.now(), heard: Place[] = [];
-    return await new Promise<boolean>((done) => {
-      let over = false, sub: { remove: () => void } | null = null;
-      const end = (x: boolean) => { if (over) return; over = true; clearTimeout(clock); sub?.remove(); done(x); }, clock = setTimeout(() => end(false), most);
-      Location.watchPositionAsync({ accuracy: Location.Accuracy.BestForNavigation, timeInterval: 1000, distanceInterval: 0, mayShowUserSettingsDialog: false }, ({ timestamp: t, coords: c }) => {
-        if (t < asked - 1000 || t <= (heard[heard.length - 1]?.t ?? 0)) return; // one the phone had kept
-        heard.push({ t, lat: c.latitude, lon: c.longitude, speed: c.speed, acc: c.accuracy });
-        if ((c.speed ?? 0) > FAST) end(false); else if (standing(heard, Date.now())) end(true);
-      }).then((x) => { if (over) x.remove(); else sub = x; }, () => end(false));
-    });
-  } catch { return false; }
+  return now >= movingUntil(l.fastAt, l.lastFixAt) && standing(lately, now, LONG_STILL);
 }
 
 type Row = TripRow & { id: string; title: string | null; route: string | null; started_at: number; role: string | null; photos: string | null; error: string | null };
@@ -122,7 +105,9 @@ let saving: Promise<unknown> = Promise.resolve();
  * when nothing new has started for half an hour. Only the last one, only for two days, and never work: that isn't anyone's adventure.
  * Gives back its last trip.
  */
-export async function lightDue(now = Date.now()): Promise<string | null> {
+export const lightDue = async (now = Date.now()): Promise<string | null> => (await due(now))?.id ?? null;
+/** `end`, `at`: when and where the last of it ended. */
+async function due(now: number): Promise<{ id: string; end: number; at: LonLat | null } | null> {
   if (store.get().recording) return null;
   const rows = await (await getDb()).getAllAsync<Row>(`SELECT ${COLS} FROM journeys WHERE user_id = ? AND ended_at IS NOT NULL AND ended_at > ? ORDER BY started_at DESC LIMIT 20`, store.get().me.id, now - FOR);
   const o = outingsOf(rows).pop(), last = o?.[o.length - 1];
@@ -133,7 +118,22 @@ export async function lightDue(now = Date.now()): Promise<string | null> {
   if (!own.some((t, i) => canLight(legs[i].flat(), onFoot(t)))) return null;
   const a = linesOf(o[0].id, o[0].route)[0]?.[0], z = linesOf(last.id, last.route).flat().pop(); // never pop the line itself: it may be the map's own
   const home = !!a && !!z && haversine(a, z) < 300 && !(o.length === 1 && onFoot(last)); // round and back on foot may be from the car
-  return home || now - last.ended_at! > SOON ? own[own.length - 1].id : null;
+  return home || now - last.ended_at! > SOON ? { id: own[own.length - 1].id, end: last.ended_at!, at: z ?? null } : null;
+}
+/**
+ * May it open by itself, now? Only two minutes or more after the trip ended, with the phone standing still where it ended: at a red light, in a
+ * queue, or anywhere further on, they may be driving. Not knowing is no. `stop` when nobody waits for the answer any more: it stops listening.
+ */
+export function lightHere(): { id: Promise<string | null>; stop: () => void } {
+  let over = false, ask: ReturnType<typeof stillAt> | null = null;
+  const id = (async () => {
+    const d = await due(Date.now()).catch(() => null);
+    if (over || !d?.at || Date.now() - d.end < OVER) return null;
+    ask = stillAt();
+    const p = await ask.at;
+    return !over && p && haversine([p.lon, p.lat], d.at) <= THERE + (p.acc ?? 0) ? d.id : null;
+  })();
+  return { id, stop: () => { over = true; ask?.stop(); } };
 }
 /** It has begun to play. Its page leads to the postcard, so that isn't asked about again on Home. */
 export const lightSeen = (t: TripLight) => (saving = saving.catch(() => {}).then(async () => {

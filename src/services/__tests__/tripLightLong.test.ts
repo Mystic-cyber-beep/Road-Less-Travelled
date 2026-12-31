@@ -13,7 +13,7 @@ const drive = (km: number): LonLat[] => { let a = 0.6, x = 0, y = 0, seed = 7; c
 const begin = async (id: string, line: LonLat[]) => {
   (AppState as any).currentState = 'active'; const db = await getDb(); await db.runAsync('DELETE FROM journeys');
   await db.runAsync("INSERT INTO journeys (id, user_id, started_at, ended_at, status, role, activity, distance_m, updated_at) VALUES (?, ?, 1000, 900000, 'processing', 'driver', 'drive', 1, 1)", id, store.get().me.id);
-  heardAt([6, 4, 2, 0].map((s) => ({ t: Date.now() - s * 1000, lon: 0, lat: 0, speed: 0, acc: 5 }))); expect(lightNow(id, line, false)).toBe(true);
+  heardAt({ t: 1, lon: 0, lat: 0, speed: 0, acc: 5 }); for (let s = 70; s >= 0; s -= 2) heardAt({ t: Date.now() - s * 1000, lon: 0, lat: 0, speed: 0, acc: 5 }); expect(lightNow(id, line, false)).toBe(true);
 };
 const near = (p: number[], l: number[][]) => Math.min(...l.slice(1).map((b, i) => { const a = l[i], dx = b[0] - a[0], dy = b[1] - a[1], k = Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / (dx * dx + dy * dy || 1))); return Math.hypot(p[0] - a[0] - k * dx, p[1] - a[1] - k * dy); }));
 
