@@ -1,4 +1,5 @@
-import { LonLat, bearing, haversine } from './geo';
+import { A_FEW, Steps, straight } from './bySteps';
+import { LonLat, bearing, haversine, lengthSteps } from './geo';
 import { MarkerId } from './vehicleMarkers';
 import { dayAt, toUtc } from './tripTime';
 
@@ -101,11 +102,14 @@ const topSpeed = (m: Mode) => MAX_MS[m] ?? 70; // m/s: faster than this isn't th
 export const REPLAY = { acc: 100, gapMs: 5 * 60_000, gapM: 2000, stopRadius: 60, stopAcc: 50, silent: 5 * 60_000, away: 60_000 };
 
 /** Fixes good enough to draw, in time order: poor ones, repeats and single wild jumps are left out. */
-export function goodPoints(points: TrackPoint[], mode: Mode): TrackPoint[] {
+export const goodPoints = (points: TrackPoint[], mode: Mode): TrackPoint[] => straight(goodSteps(points, mode));
+/** The same with places to stop: every step of a long day is measured. */
+export function* goodSteps(points: TrackPoint[], mode: Mode): Steps<TrackPoint[]> {
   const p = points.filter((x) => [x.t, x.lat, x.lon].every(Number.isFinite) && Math.abs(x.lat) <= 90 && Math.abs(x.lon) <= 180 && (x.acc ?? 0) <= REPLAY.acc).slice().sort((a, b) => a.t - b.t);
   const top = topSpeed(mode), out: TrackPoint[] = [];
   const v = (a: TrackPoint, b: TrackPoint) => haversine([a.lon, a.lat], [b.lon, b.lat]) / Math.max(0.5, (b.t - a.t) / 1000);
   for (let i = 0; i < p.length; i++) {
+    if (i % A_FEW === 0) yield;
     const prev = out[out.length - 1], next = p[i + 1];
     if (prev && p[i].t <= prev.t) continue;
     if (prev && next && v(prev, p[i]) > top && v(p[i], next) > top && v(prev, next) <= top) continue;
@@ -135,13 +139,16 @@ export interface FoundStop { start: number; end: number; lonlat: LonLat; fixes: 
  * Stops of at least `minMs`: the phone stayed within 60 m and kept reporting (never silent for over
  * five minutes, never paused). A phone that went quiet and woke in the same place proves nothing, so it isn't a stop.
  */
-export function findStops(points: TrackPoint[], minMs: number, mode: Mode = 'car'): FoundStop[] {
-  const p = goodPoints(points, mode).filter((x) => (x.acc ?? 0) <= REPLAY.stopAcc);
+export const findStops = (points: TrackPoint[], minMs: number, mode: Mode = 'car'): FoundStop[] => straight(findStopsSteps(points, minMs, mode));
+/** The same with places to stop. */
+export function* findStopsSteps(points: TrackPoint[], minMs: number, mode: Mode = 'car'): Steps<FoundStop[]> {
+  const p = (yield* goodSteps(points, mode)).filter((x) => (x.acc ?? 0) <= REPLAY.stopAcc);
   const out: FoundStop[] = [];
-  let i = 0;
+  let i = 0, done = 0;
   while (i < p.length - 1) {
     let last = i;
     for (let j = i + 1; j < p.length && p[j].seg === p[i].seg && p[j].t - p[j - 1].t <= REPLAY.silent; j++) {
+      if (++done % A_FEW === 0) yield;
       if (haversine(at(p[i]), at(p[j])) <= REPLAY.stopRadius) last = j;
       else if (p[j].t - p[last].t > REPLAY.away) break; // really left (a stray fix comes straight back)
     }
@@ -186,7 +193,9 @@ export function inOrder<E extends { ord: number; start: number | null }>(events:
  * A recording with stretches marked as another way of travelling, as one leg for each stretch. They meet at
  * the same fix, so nothing is added or lost: the distances and times still add up to what was measured.
  */
-export function byPart(leg: StoryLeg): StoryLeg[] {
+export const byPart = (leg: StoryLeg): StoryLeg[] => straight(partSteps(leg));
+/** The same with places to stop. */
+export function* partSteps(leg: StoryLeg): Steps<StoryLeg[]> {
   const pts = leg.points;
   if (!leg.parts?.length || pts.length < 2 || leg.start == null || leg.end == null) return [leg];
   const partAt = (t: number) => leg.parts!.filter((p) => t >= p.start && t < p.end).pop() ?? null;
@@ -202,13 +211,14 @@ export function byPart(leg: StoryLeg): StoryLeg[] {
     runs.splice(i, 1);
     if (i && runs[i] && runs[i].part === runs[i - 1].part) { runs[i - 1].to = runs[i].to; runs.splice(i, 1); }
   }
-  const size = (a: number, b: number) => { let m = 0, ms = 0; for (let i = a + 1; i <= b; i++) if (!isGap(pts[i - 1], pts[i], leg.mode)) { m += haversine(at(pts[i - 1]), at(pts[i])); ms += pts[i].t - pts[i - 1].t; } return { m, ms }; };
-  const all = size(0, pts.length - 1);
-  return runs.map((r, k) => {
-    const s = size(r.from, r.to);
-    return { ...leg, parts: undefined, id: `${leg.id}#${k}`, points: pts.slice(r.from, r.to + 1), start: k ? pts[r.from].t : leg.start, end: k < runs.length - 1 ? pts[r.to].t : leg.end,
-      meters: all.m ? (leg.meters * s.m) / all.m : 0, movingMs: all.ms ? (leg.movingMs * s.ms) / all.ms : 0, ...(r.part ? { mode: r.part.mode, role: r.part.role, title: r.part.title || howWords(r.part.mode, r.part.role) } : null) };
-  });
+  const size = function* (a: number, b: number): Steps<{ m: number; ms: number }> { let m = 0, ms = 0; for (let i = a + 1; i <= b; i++) { if (i % A_FEW === 0) yield; if (!isGap(pts[i - 1], pts[i], leg.mode)) { m += haversine(at(pts[i - 1]), at(pts[i])); ms += pts[i].t - pts[i - 1].t; } } return { m, ms }; };
+  const all = yield* size(0, pts.length - 1), out: StoryLeg[] = [];
+  for (const [k, r] of runs.entries()) {
+    const s = yield* size(r.from, r.to);
+    out.push({ ...leg, parts: undefined, id: `${leg.id}#${k}`, points: pts.slice(r.from, r.to + 1), start: k ? pts[r.from].t : leg.start, end: k < runs.length - 1 ? pts[r.to].t : leg.end,
+      meters: all.m ? (leg.meters * s.m) / all.m : 0, movingMs: all.ms ? (leg.movingMs * s.ms) / all.ms : 0, ...(r.part ? { mode: r.part.mode, role: r.part.role, title: r.part.title || howWords(r.part.mode, r.part.role) } : null) });
+  }
+  return out;
 }
 /** The stretch around a moment, between the nearest stops, breaks and parts already marked. Only offered: the person says what it was. */
 export function stretchAt(leg: StoryLeg, stops: Pick<StoryStop, 'start' | 'end' | 'hidden'>[], t: number): [number, number] | null {
@@ -244,14 +254,18 @@ export function countedOnce(legs: StoryLeg[]): { kept: KeptLeg[]; repeated: stri
 export interface Totals { meters: Record<Travel, number>; ms: Record<Travel, number>; gapMs: number; pausedMs: number; handLegs: number }
 const zero = (): Record<Travel, number> => ({ driving: 0, passenger: 0, walking: 0, cycling: 0, flying: 0 });
 /** Measured distance and time, by how you travelled. A leg typed in by hand adds its entered time only, never a distance. */
-export function totals(legs: StoryLeg[]): Totals {
+export const totals = (legs: StoryLeg[]): Totals => straight(totalsSteps(legs));
+/** The same with places to stop. */
+export function* totalsSteps(legs: StoryLeg[]): Steps<Totals> {
   const o: Totals = { meters: zero(), ms: zero(), gapMs: 0, pausedMs: 0, handLegs: 0 };
-  for (const { leg, share } of countedOnce(legs.flatMap(byPart)).kept) {
+  const all: StoryLeg[] = [];
+  for (const l of legs) all.push(...yield* partSteps(l));
+  for (const { leg, share } of countedOnce(all).kept) {
     const k = travelOf(leg.mode, leg.role);
     if (leg.source === 'manual' || leg.mode === 'flight') { o.handLegs++; if (leg.start != null && leg.end != null) o.ms[k] += Math.max(0, leg.end - leg.start); continue; }
     o.meters[k] += leg.meters * share; o.ms[k] += leg.movingMs * share;
-    const p = goodPoints(leg.points, leg.mode);
-    for (let i = 1; i < p.length; i++) if (isGap(p[i - 1], p[i], leg.mode)) o[p[i].seg !== p[i - 1].seg ? 'pausedMs' : 'gapMs'] += p[i].t - p[i - 1].t;
+    const p = yield* goodSteps(leg.points, leg.mode);
+    for (let i = 1; i < p.length; i++) { if (i % A_FEW === 0) yield; if (isGap(p[i - 1], p[i], leg.mode)) o[p[i].seg !== p[i - 1].seg ? 'pausedMs' : 'gapMs'] += p[i].t - p[i - 1].t; }
   }
   return o;
 }
@@ -321,12 +335,13 @@ export interface Timeline { items: Item[]; stops: StopMark[]; chapters: Chapter[
 
 const IDLE = { ms: 60_000, m: 25, shown: 10_000 };
 /** Play time for each point: real time, except that standing about is shortened (the clock on screen still tells the truth). */
-function offsets(p: TrackPoint[], near = IDLE.m): MovePoint[] {
+function* offsets(p: TrackPoint[], near = IDLE.m): Steps<MovePoint[]> {
   const out: MovePoint[] = [];
-  let o = 0, i = 0;
+  let o = 0, i = 0, done = 0;
   while (i < p.length) {
     let j = i;
-    while (j + 1 < p.length && haversine(at(p[i]), at(p[j + 1])) <= near) j++;
+    if (++done % A_FEW === 0) yield;
+    while (j + 1 < p.length && haversine(at(p[i]), at(p[j + 1])) <= near) { j++; if (++done % A_FEW === 0) yield; }
     const span = p[j].t - p[i].t, k = span > IDLE.ms && !onTheMove(p.slice(i, j + 1)) ? IDLE.shown / span : 1;
     for (let x = i; x <= j; x++) out.push({ o: o + (p[x].t - p[i].t) * k, t: p[x].t, p: at(p[x]), acc: p[x].acc ?? null });
     o += span * k;
@@ -342,14 +357,15 @@ function offsets(p: TrackPoint[], near = IDLE.m): MovePoint[] {
  * changes: the clock, the line and the distances are as recorded.
  */
 export const OPEN = { from: 25 * 60_000, speed: 22, straight: 0.97, look: 45_000, ease: 60_000, rate: 0.5 };
-export function openRoad(m: MovePoint[]): MovePoint[] {
+export const openRoad = (m: MovePoint[]): MovePoint[] => straight(openSteps(m));
+export function* openSteps(m: MovePoint[]): Steps<MovePoint[]> {
   const n = m.length, run = [0];
   if (n < 3 || m.some((x) => x.t == null)) return m;
-  for (let i = 1; i < n; i++) run.push(run[i - 1] + haversine(m[i - 1].p, m[i].p));
-  const near = (ms: number, f: (a: number, b: number, i: number) => number) => { let a = 0, b = 0; return m.map((x, i) => { while (m[a].t! < x.t! - ms) a++; while (b < n - 1 && m[b + 1].t! <= x.t! + ms) b++; return f(a, b, i); }); };
-  const rate = near(OPEN.look, (a, b) => { const far = run[b] - run[a], s = (m[b].t! - m[a].t!) / 1000; return s > 0 && far / s >= OPEN.speed && haversine(m[a].p, m[b].p) >= far * OPEN.straight ? OPEN.rate : 1; });
+  for (let i = 1; i < n; i++) { if (i % A_FEW === 0) yield; run.push(run[i - 1] + haversine(m[i - 1].p, m[i].p)); }
+  const near = function* (ms: number, f: (a: number, b: number, i: number) => number): Steps<number[]> { let a = 0, b = 0; const out: number[] = []; for (const [i, x] of m.entries()) { if (i % A_FEW === 0) yield; while (m[a].t! < x.t! - ms) a++; while (b < n - 1 && m[b + 1].t! <= x.t! + ms) b++; out.push(f(a, b, i)); } return out; };
+  const rate = yield* near(OPEN.look, (a, b) => { const far = run[b] - run[a], s = (m[b].t! - m[a].t!) / 1000; return s > 0 && far / s >= OPEN.speed && haversine(m[a].p, m[b].p) >= far * OPEN.straight ? OPEN.rate : 1; });
   const sum = [0]; for (const r of rate) sum.push(sum[sum.length - 1] + r);
-  const eased = near(OPEN.ease, (a, b) => (sum[b + 1] - sum[a]) / (b - a + 1));
+  const eased = yield* near(OPEN.ease, (a, b) => (sum[b + 1] - sum[a]) / (b - a + 1));
   let o = 0;
   return m.map((x, i) => { if (i) o += (x.o - m[i - 1].o) * ((eased[i - 1] + eased[i]) / 2); return { ...x, o }; });
 }
@@ -367,8 +383,13 @@ export const footNear = (p: TrackPoint[]): number => {
 };
 
 /** `legs`: name each journey as a chapter too (a day out: there and back). `fine`: play short walks step by step (the chase view). `open`: the open road of a long drive goes by quicker. */
-export function buildTimeline(allLegs: StoryLeg[], allStops: StoryStop[], opt: { legs?: boolean; fine?: boolean; open?: boolean } = {}): Timeline {
-  const { kept, repeated } = countedOnce(allLegs.flatMap(byPart));
+export interface Told { legs?: boolean; fine?: boolean; open?: boolean }
+export const buildTimeline = (allLegs: StoryLeg[], allStops: StoryStop[], opt: Told = {}): Timeline => straight(timelineSteps(allLegs, allStops, opt));
+/** The same with places to stop: a page never builds a day's driving in one go (services/longTrip.ts). */
+export function* timelineSteps(allLegs: StoryLeg[], allStops: StoryStop[], opt: Told = {}): Steps<Timeline> {
+  const parts: StoryLeg[] = [];
+  for (const l of allLegs) parts.push(...yield* partSteps(l));
+  const { kept, repeated } = countedOnce(parts);
   const stops = allStops.filter((s) => !s.hidden);
   const inside = new Map<string, StoryStop[]>(), loose: StoryStop[] = [];
   for (const s of stops) {
@@ -381,12 +402,13 @@ export function buildTimeline(allLegs: StoryLeg[], allStops: StoryStop[], opt: {
   const arrive = (p: LonLat | null, leg: StoryLeg, start: number | null) => {
     if (here && p && haversine(here, p) > 500) raw.push({ it: { kind: 'gap', why: 'between', leg, len: 0, from: here, to: p, start: lastEnd, end: start, ms: lastEnd != null && start != null && start > lastEnd ? start - lastEnd : null } });
   };
-  const track = (leg: StoryLeg, pts: TrackPoint[]) => {
+  const track = function* (leg: StoryLeg, pts: TrackPoint[]): Steps<void> {
     let from = 0;
     for (let i = 1; i <= pts.length; i++) {
+      if (i % A_FEW === 0) yield;
       if (i < pts.length && !isGap(pts[i - 1], pts[i], leg.mode)) continue;
       const piece = pts.slice(from, i);
-      if (piece.length > 1) { const m = offsets(piece, opt.fine && leg.mode === 'walk' ? footNear(piece) : IDLE.m); raw.push({ it: { kind: 'move', leg, len: m[m.length - 1].o, pts: m, start: piece[0].t, end: piece[piece.length - 1].t } }); }
+      if (piece.length > 1) { const m = yield* offsets(piece, opt.fine && leg.mode === 'walk' ? footNear(piece) : IDLE.m); raw.push({ it: { kind: 'move', leg, len: m[m.length - 1].o, pts: m, start: piece[0].t, end: piece[piece.length - 1].t } }); }
       if (i < pts.length) raw.push({ it: { kind: 'gap', why: pts[i - 1].seg !== pts[i].seg ? 'paused' : 'lost', leg, len: 0, from: at(pts[i - 1]), to: at(pts[i]), start: pts[i - 1].t, end: pts[i].t, ms: pts[i].t - pts[i - 1].t } });
       from = i;
     }
@@ -397,30 +419,34 @@ export function buildTimeline(allLegs: StoryLeg[], allStops: StoryStop[], opt: {
     if (e.s) { raw.push({ stop: e.s }); continue; }
     const { leg, from, to } = e.k!;
     if (leg.points.length > 1) {
-      let pts = goodPoints(leg.points, leg.mode).filter((p) => (from == null || p.t >= from) && (to == null || p.t <= to));
+      const good = yield* goodSteps(leg.points, leg.mode);
+      let pts = good.filter((p) => (from == null || p.t >= from) && (to == null || p.t <= to));
       if (pts.length) arrive(at(pts[0]), leg, pts[0].t);
       for (const s of (inside.get(leg.id) ?? []).sort((a, b) => a.start! - b.start!)) {
         const end = Math.max(s.start!, s.end ?? s.start!);
-        track(leg, pts.filter((p) => p.t <= s.start!));
+        yield* track(leg, pts.filter((p) => p.t <= s.start!));
         raw.push({ stop: s });
         const rest = pts.filter((p) => p.t >= end), was = pts.filter((p) => p.t <= s.start!).pop();
         if (rest.length && was && (was.seg !== rest[0].seg || haversine(at(was), at(rest[0])) > 500)) raw.push({ it: { kind: 'gap', why: was.seg !== rest[0].seg ? 'paused' : 'lost', leg, len: 0, from: at(was), to: at(rest[0]), start: was.t, end: rest[0].t, ms: rest[0].t - was.t } });
         // a stop without an end carries on from exactly where it was
         pts = rest.length && was && was.seg === rest[0].seg && rest[0].t !== was.t && end === s.start ? [was, ...rest] : rest;
       }
-      track(leg, pts);
-      const lastPt = goodPoints(leg.points, leg.mode).filter((p) => to == null || p.t <= to).pop();
+      yield* track(leg, pts);
+      const lastPt = good.filter((p) => to == null || p.t <= to).pop();
       if (lastPt) { here = at(lastPt); lastEnd = lastPt.t; }
     } else if (leg.lines?.some((l) => l.length > 1)) {
-      const lines = leg.lines.filter((l) => l.length > 1), m = lines.map((l) => l.reduce((s, p, i) => (i ? s + haversine(l[i - 1], p) : 0), 0)), all = m.reduce((a, b) => a + b, 0) || 1;
+      const lines = leg.lines.filter((l) => l.length > 1), m: number[] = [];
+      for (const l of lines) m.push(yield* lengthSteps(l));
+      const all = m.reduce((a, b) => a + b, 0) || 1;
       const ms = leg.movingMs || (from != null && to != null ? to - from : 0) || (all / 12) * 1000;
       arrive(lines[0][0], leg, from);
-      lines.forEach((l, i) => {
+      for (const [i, l] of lines.entries()) {
         if (i) raw.push({ it: { kind: 'gap', why: 'lost', leg, len: 0, from: lines[i - 1][lines[i - 1].length - 1], to: l[0], start: null, end: null, ms: null } });
         let run = 0;
-        const pts = l.map((p, j): MovePoint => { if (j) run += haversine(l[j - 1], p); return { o: (run / all) * ms, t: null, p }; });
+        const pts: MovePoint[] = [];
+        for (const [j, p] of l.entries()) { if (j % A_FEW === 0) yield; if (j) run += haversine(l[j - 1], p); pts.push({ o: (run / all) * ms, t: null, p }); }
         raw.push({ it: { kind: 'move', leg, len: pts[pts.length - 1].o, pts, start: i ? null : from, end: null } });
-      });
+      }
       const end = lines[lines.length - 1];
       here = end[end.length - 1]; lastEnd = to;
     } else {
@@ -434,7 +460,7 @@ export function buildTimeline(allLegs: StoryLeg[], allStops: StoryStop[], opt: {
   let quick = false;
   if (opt.open && raw.reduce((s, r) => s + ('it' in r && r.it.kind === 'move' ? r.it.len : 0), 0) > OPEN.from) for (const r of raw) {
     if (!('it' in r) || r.it.kind !== 'move' || r.it.leg.mode === 'walk' || r.it.leg.mode === 'bicycle') continue;
-    const pts = openRoad(r.it.pts), len = pts[pts.length - 1].o;
+    const pts = yield* openSteps(r.it.pts), len = pts[pts.length - 1].o;
     if (len < r.it.len * 0.97) { r.it = { ...r.it, pts, len }; quick = true; }
   }
   // things that aren't played in real time get a share of the bar big enough to see and touch
@@ -445,11 +471,15 @@ export function buildTimeline(allLegs: StoryLeg[], allStops: StoryStop[], opt: {
     if ('stop' in r) { marks.push({ at: pos, stop: r.stop }); continue; }
     const len = r.it.kind === 'flight' ? Math.max(real * 0.08, 20_000) : r.it.kind === 'gap' ? Math.max(real * 0.015, 5_000) : Math.max(1, r.it.len);
     items.push({ ...r.it, at: pos, len } as Item);
+    const it = items[items.length - 1];
+    if (it.kind === 'move') far.set(it, yield* lengthSteps(it.pts.map((x) => x.p)));
     pos += len;
   }
   return { items, stops: marks, total: pos, repeated, ...(quick ? { quick } : null), planned: allLegs.filter((l) => l.status === 'planned').length, chapters: chaptersOf(items, marks, !!opt.legs) };
 }
 
+/** How long each part's line is: asked again at every step of a replay. */
+const far = new WeakMap<Item, number>();
 function chaptersOf(items: Item[], marks: StopMark[], byLeg: boolean): Chapter[] {
   const out: Chapter[] = [];
   let day = '', n = 0, leg = '';
@@ -548,8 +578,8 @@ export function playedOf(item: Extract<Item, { kind: 'move' }>, pos: number, her
 /** How close to look, so the miniature crosses the screen at a pace the eye can follow at this speed. */
 export function followZoom(item: Item, speed: Speed): number {
   if (item.kind !== 'move') return 12;
-  let m = 0;
-  for (let i = 1; i < item.pts.length; i++) m += haversine(item.pts[i - 1].p, item.pts[i].p);
+  let m = far.get(item);
+  if (m == null) far.set(item, (m = straight(lengthSteps(item.pts.map((x) => x.p)))));
   const v = (m / Math.max(1, item.len / 1000)) * speed, lat = item.pts[0].p[1];
   return Math.max(9.5, Math.min(item.leg.mode === 'walk' ? 18 : 16, // close enough to see laps of a garden
     Math.log2((78_271.5 * Math.cos((lat * Math.PI) / 180) * 55) / Math.max(0.5, v))));

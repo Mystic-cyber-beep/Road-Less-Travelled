@@ -50,7 +50,7 @@ function Page({ id, outing }: { id: string; outing: boolean }) {
   const top = insets.top + Math.max(116, day && fresh ? newsTall + 24 : 0); // room for a new achievement above the words, beside Close
   // walkthroughs only: what the page had to show at each moment
   const says = locked ? 'locked' : trip === undefined ? 'opening' : !trip ? 'nothing' : show ?? (trip.wait ? `wait ${trip.wait}` : 'ready');
-  useEffect(() => { trace('lit-page', { says, by: outing ? 'itself' : 'save', night, news: fresh, streets: trip?.streets }); }, [says, fresh]);
+  useEffect(() => { trace('lit-page', { says, by: outing ? 'itself' : 'save', night, news: fresh, streets: trip?.streets, drawn: scene ? scene.dim.length + scene.lit.length : 0 }); }, [says, fresh]);
   if (locked || trip === null) return (
     <View style={{ flex: 1, backgroundColor: NIGHT.land }}>
       <ScrollView contentContainerStyle={{ flexGrow: 1, justifyContent: 'center', padding: 24, paddingTop: top, gap: 14 }}>

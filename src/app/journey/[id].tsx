@@ -1,6 +1,7 @@
 import { newMetres, newRoadWords } from '../../core/newRoad';
 import { SHOW } from '../../config/release';
-import { driveTime, Leg, legs } from '../../core/driveTime';
+import { Leg, driveTimeSteps, legsSteps } from '../../core/driveTime';
+import { inSteps } from '../../services/pauses';
 import { Stack, router, useLocalSearchParams } from 'expo-router';
 import React, { useEffect, useRef, useState } from 'react';
 import { Alert, Image, Modal, Pressable, ScrollView, TextInput, View, useWindowDimensions } from 'react-native';
@@ -71,8 +72,8 @@ export default function JourneyDetail() {
       setNewLines(mergeToLines(pieces.map(rowToPiece)));
       const fixes = await db.getAllAsync<any>(`SELECT t, lat, lon, seg FROM points WHERE journey_id = ? AND t <= ? AND ${OWN} ORDER BY t`, id, row.ended_at ?? Date.now());
       setClose(row.activity === 'walk' ? await closeUp(id).then((w) => (w && isSmall(w) ? w : null)).catch(() => null) : null);
-      setParts(row.activity === 'walk' ? [] : legs(fixes));
-      setPausedMs(driveTime(fixes).pausedMs);
+      setParts(row.activity === 'walk' ? [] : (await inSteps('measuring a trip', legsSteps(fixes)))!);
+      setPausedMs((await inSteps('measuring a trip', driveTimeSteps(fixes)))!.pausedMs);
       setTimeout(() => mapRef.current?.fitTo(segs.flat(), { top: 40, bottom: 40, left: 40, right: 40 }), 600);
     })();
   }, [id, version]);

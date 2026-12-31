@@ -6,8 +6,9 @@ import { Alert, Pressable, ScrollView, TextInput, View, useWindowDimensions } fr
 import { AdventureMap, THEME_LABEL } from '../components/AdventureCard';
 import { FilterChips } from '../components/brand';
 import { Button, Card, Row, T, ToggleRow } from '../components/ui';
-import { SharedAdventure, draftLine, trackLength, trimToPlace } from '../core/adventures';
-import { LonLat } from '../core/geo';
+import { SharedAdventure, draftSteps, trackLength, trimToPlace } from '../core/adventures';
+import { LonLat, lengthSteps } from '../core/geo';
+import { useSteps } from '../services/longTrip';
 import { PLACE_KINDS, Place, placeLabel } from '../core/places';
 import { OWN, getDb } from '../data/db';
 import { saveDraft } from '../services/adventures';
@@ -52,8 +53,9 @@ export default function RouteDraftScreen() {
     })().catch(() => setBlocked('Couldn’t load this journey.'));
   }, [journey]);
 
-  const line = useMemo(() => (track ? draftLine({ track, trimStartM: trimStart, trimEndM: trimEnd, startPublic: picked.start, endPublic: picked.end }) : null), [track, trimStart, trimEnd, picked]);
-  const total = track ? trackLength(track) : 0;
+  // never the line of an earlier choice: until this one is ready there is none, so nothing can be shared with it
+  const { is: line, now: cut } = useSteps<LonLat[] | null>(() => (track ? draftSteps({ track, trimStartM: trimStart, trimEndM: trimEnd, startPublic: picked.start, endPublic: picked.end }) : null), [track, trimStart, trimEnd, picked.start, picked.end], `${trimStart} ${trimEnd} ${picked.start} ${picked.end}`);
+  const total = useSteps(() => (track ? lengthSteps(track) : null), [track]).is ?? 0;
   const suggest = (p: LonLat | undefined) => (p ? nearestPlaces(cachedPlaces(boxAround(p, 1)), p, 3).filter((x) => x.distance < 1000 && x.name) : []);
   const startSuggestions = useMemo(() => suggest(line?.[0]), [line]);
   const endSuggestions = useMemo(() => suggest(line?.[line.length - 1]), [line]);
@@ -119,7 +121,7 @@ export default function RouteDraftScreen() {
       <Suggest list={startSuggestions} end={false} />
       <Trim label="Removed from the end" value={trimEnd} set={(n) => { setTrimEnd(n); setPicked((x) => ({ ...x, end: false })); }} />
       <Suggest list={endSuggestions} end />
-      {!line ? <T color={t.danger}>Too little route is left to share. Remove less from the ends.</T> : <T variant="small">Sharing {fmtKm(trackLength(line))} of this {fmtKm(total)} trip.</T>}
+      {!line && !cut ? null : !line ? <T color={t.danger}>Too little route is left to share. Remove less from the ends.</T> : <T variant="small">Sharing {fmtKm(trackLength(line))} of this {fmtKm(total)} trip.</T>}
 
       <T variant="label">2. Describe it</T>
       <TextInput value={title} onChangeText={setTitle} placeholder="Name it (e.g. The back road to Lobethal)" placeholderTextColor={t.muted} style={input} maxLength={60} />

@@ -1,12 +1,17 @@
+import { A_FEW, Steps, straight } from './bySteps';
 import { LonLat, haversine, projectToSegment } from './geo';
 import { hideZone } from './tripFilm';
 
 /** The stretches of a line where nothing is `hidden`, never joined across a gap. A step that passes through a hidden circle is a gap too. */
-export function clearParts(line: LonLat[], zones: { c: LonLat; r: number }[]): LonLat[][] {
+export const clearParts = (line: LonLat[], zones: { c: LonLat; r: number }[]): LonLat[][] => straight(clearPartsSteps(line, zones));
+/** The same with places to stop, for a long line. */
+export function* clearPartsSteps(line: LonLat[], zones: { c: LonLat; r: number }[]): Steps<LonLat[][]> {
+  let n = 0;
   const out: LonLat[][] = [];
   let part: LonLat[] = [];
   const end = () => { if (part.length > 1) out.push(part); part = []; };
   for (const p of line) {
+    if (++n % Math.max(1, Math.ceil(A_FEW / (zones.length + 1))) === 0) yield;
     if (zones.some((z) => haversine(p, z.c) < z.r)) { end(); continue; }
     const before = part[part.length - 1];
     if (before && zones.some((z) => projectToSegment(z.c, before, p).dist < z.r)) end();

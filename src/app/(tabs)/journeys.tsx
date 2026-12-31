@@ -21,6 +21,8 @@ import { getDb } from '../../data/db';
 import { setPurpose } from '../../services/journal';
 import { processPending } from '../../services/processing';
 import { RoadsTop, SKY_GONE } from '../../components/PosterTops';
+import { LonLat, simplifySteps } from '../../core/geo';
+import { useSteps } from '../../services/longTrip';
 import { useApp } from '../../state/store';
 import { newRoadM } from '../../services/stats';
 import { dateWords, fmtDuration, fmtKm, useTheme, wordedFor } from '../../theme';
@@ -97,7 +99,8 @@ export default function Journeys() {
   const away = (f: () => void) => { setMore(false); setTimeout(f, 350); };
   const go = (href: Parameters<typeof router.push>[0]) => { setMore(false); router.push(href); };
 
-  const roads = useMemo(() => rows.filter((r) => r.status === 'complete').slice(0, 300).flatMap(keptLine), [rows]), [past, setPast] = useState(false); // scrolled past the sky
+  // every road so far, without what can't be seen in a picture of all of them
+  const roads = useSteps<LonLat[][]>(() => (loaded ? (function* () { const out: LonLat[][] = []; for (const r of rows.filter((x) => x.status === 'complete').slice(0, 300)) { yield; for (const l of keptLine(r)) out.push(yield* simplifySteps(l, 10)); } return out; })() : null), [rows, loaded]).is, [past, setPast] = useState(false); // scrolled past the sky
   const moreButton = <SquareButton icon="ellipsis-horizontal" label="More: your trips, memories, passport and calendar" testID="journeys-more" onPress={() => setMore(true)} />;
 
   return (
@@ -115,7 +118,7 @@ export default function Journeys() {
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={async () => { setRefreshing(true); await processPending(); await load(); setRefreshing(false); }} />}
         ListHeaderComponent={
           <View>
-            {loaded ? <RoadsTop past={past} lines={roads} title={rows.length ? 'You’ve been places.' : 'Your first road goes here.'} line={rows.length ? (total >= 500 ? `${fmtKm(total, 0)} driven on ${daysWords(daysOut(drives))}` : line) : 'Walk it, drive it, and it lights up.'} right={moreButton} onPress={() => go('/circle')}>
+            {loaded && roads ? <RoadsTop past={past} lines={roads} title={rows.length ? 'You’ve been places.' : 'Your first road goes here.'} line={rows.length ? (total >= 500 ? `${fmtKm(total, 0)} driven on ${daysWords(daysOut(drives))}` : line) : 'Walk it, drive it, and it lights up.'} right={moreButton} onPress={() => go('/circle')}>
               {rows.length ? null : <Button title="Start an adventure" icon="play" kind="cta" size="xl" onPress={() => router.dismissTo('/')} />}
             </RoadsTop> : null}
             {rows.length ? <FirstTimeCard width={Math.min(width, 640)} /> : null}

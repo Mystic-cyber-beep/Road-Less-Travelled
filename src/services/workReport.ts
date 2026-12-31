@@ -10,9 +10,11 @@ import { privateSpots } from '../core/gems';
 import { isPurpose } from '../core/purpose';
 import { isZone, phoneZone } from '../core/tripTime';
 import { pdfFits, pdfOf } from '../core/workPdf';
-import { HIDDEN, InsideInput, Measured, Period, Places, Report, ReportKind, ReportPrefs, SHIFT_BREAK, Span, TripChoice, TripInput, WorkRow, buildReport, csvOf, dur, htmlOf, joinSpans, measure, partsOf, periodsOf, sheetOf, workParts } from '../core/workReport';
+import { HIDDEN, InsideInput, Measured, Period, Places, Report, ReportKind, ReportPrefs, SHIFT_BREAK, Span, TripChoice, TripInput, WorkRow, buildReport, csvOf, dur, htmlOf, joinSpans, measureSteps, partsSteps, periodsOf, sheetOf, workParts } from '../core/workReport';
 import { OWN, getDb, kvGet, kvSet, uuid } from '../data/db';
 import { store } from '../state/store';
+import type { Steps } from '../core/bySteps';
+import { inSteps } from './pauses';
 import { knownPlaces } from './geocode';
 
 /**
@@ -160,9 +162,11 @@ const COLUMNS = 'id, started_at, ended_at, status, role, activity, distance_m, s
 /** The only way trips get into a report: marked Work by the person. A guess or an untagged trip never does. */
 const workTrips = async () => (await getDb()).getAllAsync<WorkRow>(`SELECT ${COLUMNS} FROM journeys WHERE user_id = ? AND purpose = 'work' ORDER BY started_at`, store.get().me.id);
 
+/** A long day is gone through a little at a time. */
+const stepped = async <R,>(work: Steps<R>): Promise<R> => (await inSteps('measuring a trip', work))!;
 const measured = new Map<string, Measured>();
 async function measureTrip(r: WorkRow): Promise<Measured> {
-  if (r.ended_at == null) return measure({ ...r, ended_at: r.started_at }, []);
+  if (r.ended_at == null) return stepped(measureSteps({ ...r, ended_at: r.started_at }, []));
   const key = `${r.id}|${r.started_at}|${r.ended_at}|${r.status}|${r.activity}|${r.distance_m}|${r.steps ?? ''}`, had = measured.get(key);
   if (had) return had;
   const db = await getDb();
@@ -174,16 +178,16 @@ async function measureTrip(r: WorkRow): Promise<Measured> {
       if (line.length > 1) ends = [line[0], line[line.length - 1]];
     } catch {}
   }
-  let m = measure({ ...r, ended_at: r.ended_at }, fixes, ends);
+  let m = await stepped(measureSteps({ ...r, ended_at: r.ended_at }, fixes, ends));
   // a walk is as far here as everywhere else in the app, which goes by the steps when the places jump about (indoors)
   if (r.activity === 'walk' && r.steps && m.meters > 0) {
     const all = await db.getFirstAsync<WorkRow & { ended_at: number }>(`SELECT ${COLUMNS} FROM journeys WHERE id = ? AND status = 'complete' AND ended_at IS NOT NULL`, r.id);
     if (all && all.distance_m > 0) {
-      const raw = all.started_at === r.started_at && all.ended_at === r.ended_at ? m.meters : measure(all, await db.getAllAsync<GpsPoint & { seg: number }>(`SELECT seg, t, lat, lon, acc, speed, heading FROM points WHERE journey_id = ? AND t <= ? AND ${OWN} ORDER BY t`, r.id, all.ended_at)).meters;
+      const raw = all.started_at === r.started_at && all.ended_at === r.ended_at ? m.meters : (await stepped(measureSteps(all, await db.getAllAsync<GpsPoint & { seg: number }>(`SELECT seg, t, lat, lon, acc, speed, heading FROM points WHERE journey_id = ? AND t <= ? AND ${OWN} ORDER BY t`, r.id, all.ended_at)))).meters;
       if (raw > 0 && Math.abs(all.distance_m / raw - 1) > 0.1) {
         // rough places are still somebody walking about, not a phone with no location
         const meters = (m.meters * all.distance_m) / raw;
-        m = { ...measure({ ...r, ended_at: r.ended_at }, fixes, ends, 100), meters, bySteps: true };
+        m = { ...(await stepped(measureSteps({ ...r, ended_at: r.ended_at }, fixes, ends, 100))), meters, bySteps: true };
       }
     }
   }
@@ -293,11 +297,12 @@ export async function tripParts(id: string): Promise<{ row: WorkRow; parts: Trip
   const hidden = joinSpans((await reportPrefs()).trips?.[id]?.hidden ?? [], whole.started_at, whole.ended_at);
   if (!fixes.length) return { row, parts: [], hidden };
   // cut again wherever a private part begins or ends, so what is shown is always what will happen
-  const cuts = [...new Set([...partsOf(whole, fixes).map(([a]) => a), whole.ended_at, ...hidden.flat()])].sort((a, b) => a - b);
-  const parts = cuts.slice(1).map((b, i): TripPart => {
-    const m = measure({ ...whole, started_at: cuts[i], ended_at: b }, fixes);
-    return { span: [cuts[i], b], meters: m.meters, movingMs: m.movingMs, stoppedMs: m.stoppedMs, pausedMs: m.pausedMs, hidden: hidden.some(([x, y]) => x <= cuts[i] && y >= b) };
-  });
+  const cuts = [...new Set([...(await stepped(partsSteps(whole, fixes))).map(([a]) => a), whole.ended_at, ...hidden.flat()])].sort((a, b) => a - b);
+  const parts: TripPart[] = [];
+  for (const [i, b] of cuts.slice(1).entries()) {
+    const m = await stepped(measureSteps({ ...whole, started_at: cuts[i], ended_at: b }, fixes));
+    parts.push({ span: [cuts[i], b], meters: m.meters, movingMs: m.movingMs, stoppedMs: m.stoppedMs, pausedMs: m.pausedMs, hidden: hidden.some(([x, y]) => x <= cuts[i] && y >= b) });
+  }
   return { row, parts, hidden };
 }
 

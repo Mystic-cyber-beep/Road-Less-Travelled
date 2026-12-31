@@ -88,6 +88,13 @@ export function lineLength(coords: LonLat[]): number {
   return d;
 }
 
+/** The same with places to stop: every step of a long recording is worked out by itself. */
+export function* lengthSteps(coords: LonLat[]): Steps<number> {
+  let d = 0;
+  for (let i = 1; i < coords.length; i++) { if (i % 100 === 0) yield; d += haversine(coords[i - 1], coords[i]); }
+  return d;
+}
+
 export function bboxOf(coords: LonLat[]): BBox {
   let minLon = Infinity, minLat = Infinity, maxLon = -Infinity, maxLat = -Infinity;
   for (const [lon, lat] of coords) {

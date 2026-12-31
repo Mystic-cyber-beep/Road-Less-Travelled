@@ -1,14 +1,14 @@
 import { useLocalSearchParams } from 'expo-router';
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { AppState, TextInput, View, useWindowDimensions } from 'react-native';
 import { KeyboardScroll } from '../../components/KeyboardScroll';
 import { Clip, newClips } from '../../components/TripClip';
 import { Button, Chip, Row, T, ToggleRow } from '../../components/ui';
-import { FILM, FILM_TITLE, HIDE_CHOICES, Hide, filmPlan, hasOwnWords } from '../../core/tripFilm';
+import { FILM, Film, FILM_TITLE, HIDE_CHOICES, Hide, filmSteps, hasOwnWords } from '../../core/tripFilm';
 import { LOOKS, LookId } from '../../core/posterMap';
-import { buildTimeline } from '../../core/tripStory';
 import { holdAwake } from '../../services/keepAwake';
 import { myPrivateSpots } from '../../services/gems';
+import { useSteps, useTimeline } from '../../services/longTrip';
 import { usePoster } from '../../services/posterMap';
 import { canMakeFilm, dropFilms, keepFilm, makeFilm, sendFilm, stopFilm } from '../../services/tripFilm';
 import { TripStory, useStory } from '../../services/tripStories';
@@ -37,7 +37,9 @@ function Maker({ story, spots, unsure }: { story: TripStory; spots: [number, num
   const [title, setTitle] = useState(FILM_TITLE), [ownWords, setOwnWords] = useState(false), wrote = !story.demo && hasOwnWords(story.legs, story.stops), [hide, setHide] = useState<Hide>(500), [part, setPart] = useState<number | null>(null), [file, setFile] = useState<string | null>(null), [kept, setKept] = useState(false);
   // the look of the map they are using; Gulf, or After dark at night, when that is the everyday one
   const poster = usePoster(), [picked, setLook] = useState<LookId | null>(null), look = picked ?? poster?.look.id ?? (t.dark ? 'dark' : 'gulf');
-  const film = useMemo(() => filmPlan(buildTimeline(story.legs, story.stops, { legs: !!story.outing }), { title, ownWords: ownWords || story.demo, hide, spots, tz: story.info.tz, locale: deviceLocale(), look, distance: (m) => fmtKm(m), minutes: fmtDuration, demo: story.demo }), [story, title, ownWords, hide, spots, look]);
+  const { is: tl, now: told } = useTimeline(story, () => ({ legs: !!story.outing }));
+  const { is: film, now } = useSteps<Film | null>(() => tl && filmSteps(tl, { title, ownWords: ownWords || story.demo, hide, spots, tz: story.info.tz, locale: deviceLocale(), look, distance: (m) => fmtKm(m), minutes: fmtDuration, demo: story.demo }), [story, tl, title, ownWords, hide, spots, look]);
+  const planned = told && now; // what they have just changed is in it
   const alive = useRef(true), making = part != null;
   useEffect(() => () => { alive.current = false; stopFilm(); dropFilms(); }, []);
   useEffect(() => (making ? holdAwake() : undefined), [making]);
@@ -45,7 +47,7 @@ function Maker({ story, spots, unsure }: { story: TripStory; spots: [number, num
   useEffect(() => { if (!making) return; const s = AppState.addEventListener('change', (x) => { if (x === 'background') { stopFilm(); toast('The video stopped because the app was left. Nothing was saved.', 'information-circle'); } }); return () => s.remove(); }, [making]);
   const change = (f: () => void) => { f(); setFile(null); setKept(false); };
   const make = async () => {
-    if (!film) return;
+    if (!film || !planned) return;
     setPart(0); setFile(null); setKept(false);
     const r = await makeFilm(film, (k) => { if (alive.current) setPart(k); });
     if (!alive.current) return;
@@ -78,7 +80,7 @@ function Maker({ story, spots, unsure }: { story: TripStory; spots: [number, num
           : 'The video will show exactly where this starts and ends. If that is your home, anyone you send it to will know where you live.'}</T>
         {unsure && hide ? <T variant="small" color={t.danger}>The places you often start or finish couldn’t be checked, so only this story’s own start and end are hidden.</T> : null}
       </View>
-      {!film ? (
+      {!film && !(tl && planned) ? null : !film ? (
         <View style={{ backgroundColor: t.cardAlt, borderRadius: 14, padding: 14, gap: 4 }}>
           <T style={{ fontWeight: '800' }}>Nothing left to show</T>
           <T variant="small" color={t.text}>{hide ? 'All of this is close to where it starts or ends, so it is all hidden. You can still play it here, or choose to hide less.' : 'The phone recorded too few places to draw.'}</T>
@@ -103,7 +105,7 @@ function Maker({ story, spots, unsure }: { story: TripStory; spots: [number, num
           <Button title="Share" icon="share-outline" kind="secondary" onPress={() => { sendFilm(file).catch(() => toast('Sharing didn’t open. Try again.', 'alert-circle')); }} />
           <T variant="small" center>A copy you save or share is yours to delete: the app can’t take it back.</T>
         </View>
-      ) : <Button title="Make the video" icon="film-outline" kind="cta" size="lg" disabled={!film} onPress={make} />}
+      ) : <Button title="Make the video" icon="film-outline" kind="cta" size="lg" disabled={!film || !planned} onPress={make} />}
     </KeyboardScroll>
   );
 }

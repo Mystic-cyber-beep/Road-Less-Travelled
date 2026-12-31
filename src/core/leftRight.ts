@@ -1,4 +1,5 @@
-import { LonLat, bearing, bearingDiff, haversine, lerp, projectToSegment, simplify } from './geo';
+import { A_FEW, Steps, straight } from './bySteps';
+import { LonLat, bearing, bearingDiff, haversine, lerp, projectToSegment, simplifySteps } from './geo';
 import { Piece, RoadNetwork } from './roads';
 
 /**
@@ -179,9 +180,12 @@ const d2s = (a: Spot | null, b: Spot) => (a ? haversine(a.p, b.p) / Math.max(0.5
 // ───────────────────────── afterwards
 
 /** The corners in a line: about how many times they went left and right. */
-export function turnsOf(line: LonLat[]): { left: number; right: number } {
-  const s = simplify(line, 18), out = { left: 0, right: 0 };
+export const turnsOf = (line: LonLat[]): { left: number; right: number } => straight(turnsSteps(line));
+/** The same with places to stop, for a long trip. */
+export function* turnsSteps(line: LonLat[]): Steps<{ left: number; right: number }> {
+  const s = yield* simplifySteps(line, 18), out = { left: 0, right: 0 };
   for (let i = 1; i < s.length - 1; i++) {
+    if (i % A_FEW === 0) yield;
     const turn = signed(bearing(s[i - 1], s[i]), bearing(s[i], s[i + 1]));
     if (Math.abs(turn) >= 50 && Math.abs(turn) <= 150) out[turn < 0 ? 'left' : 'right']++;
   }

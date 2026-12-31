@@ -1,13 +1,14 @@
 import * as FileSystem from 'expo-file-system/legacy';
 import { useEffect, useState } from 'react';
 import { Alert } from 'react-native';
-import { driveTime } from '../core/driveTime';
+import { driveTimeSteps } from '../core/driveTime';
 import { LonLat, decodePolyline } from '../core/geo';
 import type { Board } from '../core/pins';
 import { ClipFacts, clipFacts, clipWarning, mediaWords } from '../core/tripVideo';
 import { Purpose, isPurpose } from '../core/purpose';
-import { LegPart, Media, Mode, Spot, StoryLeg, StoryStop, TrackPoint, findStops, goodPoints, isMode, notKept, recordedMode, parkedAfter, parkedHow, takenFrom } from '../core/tripStory';
+import { LegPart, Media, Mode, Spot, StoryLeg, StoryStop, TrackPoint, findStopsSteps, goodSteps, isMode, notKept, recordedMode, parkedAfter, parkedHow, takenFrom } from '../core/tripStory';
 import { walkedThrough } from '../core/chase';
+import { inSteps } from './pauses';
 import { dayAt, dayLabel, isZone, phoneZone, toUtc } from '../core/tripTime';
 import { deviceLocale } from '../core/units';
 import { OWN, getDb, getDbBeside, inTransaction, uuid } from '../data/db';
@@ -364,11 +365,11 @@ async function recordedLeg(j: any, base: Pick<TripLeg, 'id' | 'ord' | 'status' |
   const d = await db(), mode: Mode = isMode(fix.mode) ? fix.mode : recordedMode(j.activity), role = (fix.role ?? j.role) === 'passenger' ? 'passenger' as const : 'driver' as const;
   // a fix every few seconds is plenty to draw and play, and keeps a fortnight's trip light. `seg` changes at each pause.
   const points = await d.getAllAsync<TrackPoint>(`SELECT seg, MIN(t) AS t, lat, lon, acc, speed FROM points WHERE journey_id = ? AND (acc IS NULL OR acc <= 100) AND ${OWN} GROUP BY seg, t / 4000 ORDER BY t`, j.id);
-  const good = goodPoints(points, mode), lines = good.length > 1 ? undefined : (json<string[]>(j.route) ?? []).map((e) => decodePolyline(e));
-  const movingMs = j.moving_ms ?? (points.length > 1 ? driveTime(points).movingMs : Math.max(0, (j.ended_at ?? j.started_at) - j.started_at)), purpose = isPurpose(j.purpose) ? j.purpose : null;
+  const good = (await inSteps('measuring a trip', goodSteps(points, mode)))!, lines = good.length > 1 ? undefined : (json<string[]>(j.route) ?? []).map((e) => decodePolyline(e));
+  const movingMs = j.moving_ms ?? (points.length > 1 ? (await inSteps('measuring a trip', driveTimeSteps(points)))!.movingMs : Math.max(0, (j.ended_at ?? j.started_at) - j.started_at)), purpose = isPurpose(j.purpose) ? j.purpose : null;
   return {
     leg: { ...base, source: lines ? 'restored' : 'recorded', mode, role, title: fix.title ?? j.title ?? '', start: j.started_at, end: j.ended_at, points: good, lines, meters: j.distance_m ?? 0, movingMs, journeyId: j.id, purpose, work: purpose === 'work' },
-    found: notKept(findStops(points, stopMin * 60_000, mode), kept, j.id).map((f) => ({ id: `found:${j.id}:${f.start}`, ord: base.ord, start: f.start, end: f.end, tz: base.startTz, lonlat: f.lonlat, name: null, source: 'found' as const, journeyId: j.id, media: [], kept: false })),
+    found: notKept((await inSteps('measuring a trip', findStopsSteps(points, stopMin * 60_000, mode)))!, kept, j.id).map((f) => ({ id: `found:${j.id}:${f.start}`, ord: base.ord, start: f.start, end: f.end, tz: base.startTz, lonlat: f.lonlat, name: null, source: 'found' as const, journeyId: j.id, media: [], kept: false })),
   };
 }
 /** Where a recording ended, or null when nothing says. */

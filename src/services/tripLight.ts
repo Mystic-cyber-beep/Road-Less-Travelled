@@ -1,7 +1,6 @@
 import * as Location from 'expo-location';
 import { AppState } from 'react-native';
-import { LonLat, decodePolyline, haversine, simplifySteps } from '../core/geo';
-import { A_FEW, Steps } from '../core/bySteps';
+import { LonLat, decodePolyline, haversine } from '../core/geo';
 import { FAST, movingUntil } from '../core/moving';
 import { softArea } from '../core/smallWalks';
 import { Scene, aroundSteps, flat, plainSteps } from '../core/unlit';
@@ -11,6 +10,7 @@ import { TripRow, figureOf, mayShow, worthACard } from '../core/tripCard';
 import { fmtKm } from '../core/units';
 import { getDb, kvGet, kvSet } from '../data/db';
 import { store } from '../state/store';
+import { leanTrip } from './longTrip';
 import { inSteps } from './pauses';
 import { cachedTileKeys, loadNetwork, tilesAround, yieldToUI } from './roadData';
 
@@ -30,20 +30,14 @@ export interface TripLight {
 /** What the map was showing when Finish was pressed, so the first showing needs nothing read again while the trip is being worked through. */
 let just: { id: string; line: LonLat[]; walk: boolean } | null = null;
 
-/** Where the recording has a hole it stays a hole: no line is drawn across it. */
-function* parts(line: LonLat[], walk: boolean): Steps<LonLat[][]> {
-  const out: LonLat[][] = [[]];
-  for (let i = 0; i < line.length; i++) { if (i % A_FEW === 0) yield; if (i && haversine(line[i - 1], line[i]) > (walk ? 150 : 600)) out.push([]); out[out.length - 1].push(line[i]); }
-  return out.filter((l) => l.length > 1);
-}
 const atLeast = (l: LonLat[], m: number) => { for (let i = 1; i < l.length && m > 0; i++) m -= haversine(l[i - 1], l[i]); return m <= 0; };
-/** Long enough to be a road on a picture. A few steps round a garden have a page of their own, which draws no exact path. */
-export const canLight = (line: LonLat[], walk: boolean) => line.length > 3 && atLeast(line, walk ? 120 : 300) && !(walk && softArea(line));
+/** Long enough to be a road on a picture. A saved straight road is only its two ends. A few steps round a garden have a page of their own, which draws no exact path. */
+export const canLight = (line: LonLat[], walk: boolean) => line.length > 1 && atLeast(line, walk ? 120 : 300) && !(walk && softArea(line));
 
 /** Finish was pressed: should its light-up open? Only for somebody looking at the app, and never while the car is moving. */
 export function lightNow(id: string, line: LonLat[], walk: boolean): boolean {
   const l = store.get().live;
-  if (AppState.currentState !== 'active' || (!walk && Date.now() < movingUntil(l.fastAt, l.lastFixAt)) || !canLight(line, walk)) return false;
+  if (AppState.currentState !== 'active' || (!walk && Date.now() < movingUntil(l.fastAt, l.lastFixAt)) || line.length < 4 || !canLight(line, walk)) return false;
   just = { id, line, walk };
   return true;
 }
@@ -73,14 +67,6 @@ const COLS = 'id, status, activity, purpose, distance_m, new_m, ended_at, title,
 const outingWith = (rows: Row[], id: string) => outingsOf(rows).find((o) => o.some((j) => j.id === id)) ?? [];
 const photosOf = (j: Row) => { try { return (JSON.parse(j.photos || '[]') as { local?: string }[]).filter((p) => p.local).length; } catch { return 0; } };
 
-/** Every line without what can't be seen anyway. After hours of driving that is far the longest part, and it comes just as Save has been pressed: once, and with places to stop. */
-function* thinSteps(lines: LonLat[][], walk: boolean): Steps<{ walk: boolean; line: LonLat[]; off: number }[]> {
-  const off = walk ? 3 : 6, out: { walk: boolean; line: LonLat[]; off: number }[] = [];
-  for (const l of lines) for (const x of l === just?.line ? yield* parts(l, walk) : [l]) out.push({ walk, line: yield* simplifySteps(x, off), off });
-  return out;
-}
-let thinned = new Map<string, Promise<{ walk: boolean; line: LonLat[]; off: number }[] | null>>();
-
 /** One trip, or with `whole` everything of the outing it was part of (a work trip is never part of one here). */
 export async function tripLight(id: string, whole = false): Promise<TripLight | null> {
   const db = await getDb(), me = store.get().me.id, day = 24 * 3600_000;
@@ -90,10 +76,7 @@ export async function tripLight(id: string, whole = false): Promise<TripLight | 
   const all = outingWith(near, id).filter(mayShow), trips = whole && all.length > 1 ? all : [j], many = trips.length > 1;
   const legs = trips.map((t) => ({ t, walk: onFoot(t), lines: linesOf(t.id, t.route) })).filter((l) => l.lines.length);
   if (!legs.some((l) => canLight(l.lines.flat(), l.walk))) return null;
-  // the page looks again at every save: what it has thinned already is kept, for the trips it is showing
-  const keyOf = (l: (typeof legs)[number]) => `${l.t.id} ${l.walk} ${l.t.route ?? just?.line.length}`, kept = new Map(legs.map((l) => [keyOf(l), thinned.get(keyOf(l)) ?? inSteps('measuring a trip', thinSteps(l.lines, l.walk))]));
-  thinned = kept;
-  const lean = (await Promise.all(kept.values())).flatMap((x) => x!);
+  const lean = (await Promise.all(legs.map((l) => leanTrip({ id: l.t.id, walk: l.walk, route: l.lines[0] === just?.line ? null : l.t.route, lines: l.lines })))).flat();
   if (!lean.length) return null;
   const thin = (await inSteps('measuring a trip', plainSteps(lean, 80)))!;
   const here = thin[0].line[0], runs = thin.map((l) => l.line.map((p) => flat(here, p))), walk = legs.every((l) => l.walk), scene: Scene = { mode: walk ? 'walk' : 'drive', here, road: [], dim: [], lit: [], runs, foot: thin.map((l) => l.walk) };

@@ -37,9 +37,11 @@ if (WHAT === 'stand') { // on the corner of two of the made-up streets: one ever
     });
     page.forEach(function (l, i) { if (l.v.says === 'now' && !(page[i + 1] && page[i + 1].v.says === 'day')) wrong.push('it did not end'); });
     // a trip's own light-up (app/lit/[id].tsx) leaves the streets round about out when they take too long: now and then is right, every time isn't
-    var drawn = lines.filter(function (l) { return l.what === 'lit-page' && l.v.says === 'now' && l.v.streets; }).map(function (l) { return l.v.streets; });
-    if (drawn.length) say('the streets round about: ' + drawn.join(', '));
+    var plays = lines.filter(function (l) { return l.what === 'lit-page' && l.v.says === 'now' && l.v.streets; }), drawn = plays.map(function (l) { return l.v.streets; });
+    if (drawn.length) say('the streets round about: ' + plays.map(function (l) { return l.v.streets + (l.v.streets === 'there' ? ' (' + l.v.drawn + ')' : ''); }).join(', '));
     if (drawn.indexOf('given up') >= 0 && drawn.indexOf('there') < 0) wrong.push('the streets round about were given up every time');
+    // the walk is among the made-up streets, and this phone has them: they are found, and really drawn
+    if (dark && !plays.some(function (l) { return l.v.streets === 'there' && l.v.drawn > 0; })) wrong.push('the walk never had its streets round it');
     say('how smooth it looks can only be judged on a real phone');
     if (dark && frames.some(function (l) { return l.v.what === 'daybreak'; })) wrong.push('the day broke with the app dark');
     if (dark) {

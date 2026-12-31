@@ -1,6 +1,6 @@
 /**
  * What the walkthrough's own checks (tools/live-test/flows/unlit.js, lit.js) let through on a pretend phone. It draws without a graphics chip,
- * so how even the lights look isn't asked there; that the app never stands still under them, that that it draws at least a few pictures a second and that it ends, is.
+ * so how even the lights look isn't asked there; that the app never stands still under them, that it draws at least a few pictures a second and that it ends, is.
  */
 import * as fs from 'fs';
 import * as path from 'path';
@@ -36,11 +36,14 @@ test('streets left out once are fine; left out every time are not', () => {
   const plays = (...s: string[]) => s.flatMap((streets, i) => [page('lit-page', 'now', `${10 + i * 10}.000`, { by: 'itself', night: false, streets }), light(), dawn(), page('lit-page', 'day', `${17 + i * 10}.000`, { by: 'itself', night: false })]);
   for (const [file, what] of [['lit.js', 'itself'], ['unlit.js', 'lighting']]) {
     const l = (...s: string[]) => [...plays(...s), ...(file === 'unlit.js' ? unlit() : [])];
-    expect(check(file, what, l('given up', 'there')).join()).toContain('given up, there'); expect(() => check(file, what, l('none'))).not.toThrow();
+    expect(check(file, what, l('given up', 'there')).join()).toMatch(/given up, there/); expect(() => check(file, what, l('none'))).not.toThrow();
     expect(() => check(file, what, l('given up'))).toThrow(/given up every time/); expect(() => check(file, what, l('given up', 'none'))).toThrow(/every time/);
   }
 });
 test('left half way by a tap on Skip is not a pause, and is not asked to end by itself', () => {
-  const v = { by: 'save', night: true }, l = [page('lit-page', 'now', '10.000', v), ['lit-skip', { at: '11.000' }] as Line, page('lit-page', 'day', '11.100', v), page('lit-page', 'now', '20.000', v), light(), page('lit-page', 'day', '27.000', v)];
+  const v = { by: 'save', night: true, streets: 'there', drawn: 12 }, l = [page('lit-page', 'now', '10.000', v), ['lit-skip', { at: '11.000' }] as Line, page('lit-page', 'day', '11.100', v), page('lit-page', 'now', '20.000', v), light(), page('lit-page', 'day', '27.000', v)];
   expect(() => check('lit.js', 'skipped', l)).not.toThrow();
+  // the walk goes among the made-up streets: none found, or found with none drawn, is a fault
+  const but = (more: object) => l.map(([w, x]) => [w, w === 'lit-page' ? { ...x, ...more } : x] as Line);
+  expect(() => check('lit.js', 'skipped', but({ streets: 'none' }))).toThrow(/never had its streets/); expect(() => check('lit.js', 'skipped', but({ drawn: 0 }))).toThrow(/never had its streets/);
 });
