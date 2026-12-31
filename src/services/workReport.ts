@@ -174,13 +174,17 @@ async function measureTrip(r: WorkRow): Promise<Measured> {
       if (line.length > 1) ends = [line[0], line[line.length - 1]];
     } catch {}
   }
-  const m = measure({ ...r, ended_at: r.ended_at }, fixes, ends);
+  let m = measure({ ...r, ended_at: r.ended_at }, fixes, ends);
   // a walk is as far here as everywhere else in the app, which goes by the steps when the places jump about (indoors)
   if (r.activity === 'walk' && r.steps && m.meters > 0) {
     const all = await db.getFirstAsync<WorkRow & { ended_at: number }>(`SELECT ${COLUMNS} FROM journeys WHERE id = ? AND status = 'complete' AND ended_at IS NOT NULL`, r.id);
     if (all && all.distance_m > 0) {
       const raw = all.started_at === r.started_at && all.ended_at === r.ended_at ? m.meters : measure(all, await db.getAllAsync<GpsPoint & { seg: number }>(`SELECT seg, t, lat, lon, acc, speed, heading FROM points WHERE journey_id = ? AND t <= ? AND ${OWN} ORDER BY t`, r.id, all.ended_at)).meters;
-      if (raw > 0 && Math.abs(all.distance_m / raw - 1) > 0.1) { m.meters *= all.distance_m / raw; m.bySteps = true; }
+      if (raw > 0 && Math.abs(all.distance_m / raw - 1) > 0.1) {
+        // rough places are still somebody walking about, not a phone with no location
+        const meters = (m.meters * all.distance_m) / raw;
+        m = { ...measure({ ...r, ended_at: r.ended_at }, fixes, ends, 100), meters, bySteps: true };
+      }
     }
   }
   if (measured.size > 400) measured.clear();

@@ -44,7 +44,7 @@ export interface Measured {
 const QUIET = 10 * 60_000;
 const finished = (r: WorkRow): r is WorkRow & { ended_at: number } => r.ended_at != null && r.status !== 'recording' && r.status !== 'paused';
 
-export function measure(row: { started_at: number; ended_at: number; activity: string; distance_m: number }, fixes: (GpsPoint & { seg: number })[], ends?: [LonLat, LonLat] | null): Measured {
+export function measure(row: { started_at: number; ended_at: number; activity: string; distance_m: number }, fixes: (GpsPoint & { seg: number })[], ends?: [LonLat, LonLat] | null, walkAcc = 30): Measured {
   const span = Math.max(0, row.ended_at - row.started_at), walk = row.activity === 'walk';
   const out: Measured = { meters: 0, movingMs: 0, stoppedMs: 0, pausedMs: 0, missingMs: 0, stops: 0, gaps: [], pauses: [], quietMs: 0, restored: false, first: null, last: null };
   if (!fixes.length) {
@@ -66,7 +66,7 @@ export function measure(row: { started_at: number; ended_at: number; activity: s
     if (i) { out.pausedMs += r0 - end; if (r0 - end >= 60_000) out.pauses.push({ from: end, to: r0 }); } else gap(end, r0, null, 'start');
     end = r1;
     // the same quality rule as the distance, but keeping the fixes of a parked phone: they show the stop
-    const p = cleanPoints(raw, { ...DEFAULT_MATCH, minSpacing: 0, maxAccuracy: walk ? 30 : 50 }, walk ? 7 : undefined) as typeof raw;
+    const p = cleanPoints(raw, { ...DEFAULT_MATCH, minSpacing: 0, maxAccuracy: walk ? walkAcc : 50 }, walk ? 7 : undefined) as typeof raw;
     if (!p.length) { gap(r0, r1, null, 'middle'); return; }
     out.first ??= ll(p[0]);
     if (before) since += haversine(before, ll(p[0]));
