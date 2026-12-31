@@ -99,6 +99,12 @@ describe('who has the map: the place, until something else is asked for', () => 
     setMapRange({ kind: 'range', start: 1, end: 2, label: 'Then' }); expect(store.get().focus).toBeNull(); setMapRange({ kind: 'all' });
     for (const p of ['components/TodayPage.tsx', 'components/JourneyDays.tsx', 'app/life.tsx', 'components/MapRangePicker.tsx']) expect(fs.readFileSync(path.join(__dirname, '../..', p), 'utf8')).not.toMatch(/store\.set\(\{ mapRange/);
   });
+  test('“See the map” on a shared trip shows the people, and a place pressed while it gets ready still wins', () => {
+    const { did, hold, itself, go } = setUp(); hold.show(f()); hold.letGo(); /* it is asked for */ if (!hold.shown()) go.fitTo([[0, 0]]); expect(did).toEqual(['fit']);
+    hold.show(f()); hold.letGo(); hold.show(f()); /* a place pressed during the wait */ itself.fitTo([[0, 0]]); expect(did).toEqual(['fit']);
+    const src = HOME(), ask = src.indexOf('useEffect(() => { if (everyone) { hold.letGo(); setHome(false); } }, [everyone]);'), wait = src.indexOf('if (!hold.shown()) seeRef.current();');
+    expect(ask).toBeGreaterThan(0); expect(wait).toBeGreaterThan(ask); expect(src.match(/\[everyone\]\)/g)).toHaveLength(1);
+  });
   test('it goes when the app has been away for hours, not for a phone call', () => { expect(longAway(0, 20 * 60_000)).toBe(false); expect(longAway(0, 4 * 3_600_000)).toBe(true); });
 });
 
@@ -108,8 +114,8 @@ describe('whose it was', () => {
     store.set({ focus: f() }); const cloud = require('../../services/cloud'); const p = cloud.signOut().catch(() => {}); expect(store.get().focus).toBeNull(); await p;
   });
   test('so do another account and “Delete everything”, and the map drops what it was showing', () => {
-    const cloud = src('services/cloud.ts'), adopt = cloud.slice(cloud.indexOf('async function adoptUser')); expect(adopt.slice(0, adopt.indexOf('\n}'))).toMatch(/store\.set\(\{ me: next, focus: null \}\)/);
-    const del = src('services/dataExport.ts'); expect(del.slice(del.indexOf('async function deleteEverything'))).toMatch(/me: DEFAULT_ME[^}]*focus: null/);
+    const cloud = src('services/cloud.ts'), adopt = cloud.slice(cloud.indexOf('async function adoptUser')); expect(adopt.slice(0, adopt.indexOf('\n}'))).toMatch(/forgetWhere\(\)/);
+    const del = src('services/dataExport.ts'); expect(del.slice(del.indexOf('async function deleteEverything'))).toMatch(/me: DEFAULT_ME[\s\S]{0,140}forgetWhere\(\)/);
     expect(HOME()).toMatch(/if \(!focus\) \{ hold\.show\(null\); setSpot\(null\);/);
   });
 });

@@ -8,6 +8,7 @@ import { isTown, namesLike, spellingsFor } from '../core/townNames';
 import { catalogue, catalogueEntryFor, matchCatalogue, regionLabel, stateName } from './catalogue';
 import { NearPlace, findNear, nearKept } from './nearby';
 import { Area, Place, SearchOptions, roughly, searchAreas, searchPlaces } from './geocode';
+import { onForget } from '../state/forget';
 
 /**
  * Searching for somewhere to go: the person's saved places and the ones already in the app (at once,
@@ -71,6 +72,7 @@ export async function lookUp(typed: string, near?: LonLat, o?: SearchOptions): P
 const kept = new Map<string, { at: number; r: LookedUp }>();
 const HOUR = 3_600_000;
 export const forgetSearches = () => kept.clear();
+onForget(forgetSearches);
 
 export async function searchMap(typed: string, near?: LonLat, o?: SearchOptions): Promise<LookedUp> {
   const at = near ? roughly(near) : null, key = `${typed.trim().toLowerCase()}|${at ? `${at.lat},${at.lon}` : ''}`;

@@ -7,6 +7,7 @@ import {
 } from '../core/pins';
 import { getDb, getDbBeside, inTransaction, kvGet, kvSet, uuid } from '../data/db';
 import { store, toast } from '../state/store';
+import { onForget } from '../state/forget';
 
 /**
  * My Pins storage (on this phone, private): boards, pins and the many-to-many link between them,
@@ -543,6 +544,9 @@ const LAST = 'pins:lastBoard';
 export const lastBoard = () => kvGet<string | null>(LAST, null);
 export const usedBoard = (id: string) => kvSet(LAST, id).catch(() => {});
 export function closePinPicker() { picker = null; instead = null; pickerListeners.forEach((f) => f()); }
+onForget(closePinPicker);
+/** what it is open for */
+export const pickerNow = (): PinSource | null => picker;
 export function usePinPicker(): PinSource | null {
   const [, setV] = useState(0);
   useEffect(() => { const f = () => setV((v) => v + 1); pickerListeners.add(f); return () => { pickerListeners.delete(f); }; }, []);

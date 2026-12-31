@@ -2,6 +2,7 @@ import { useSyncExternalStore } from 'react';
 import { LonLat } from '../core/geo';
 import { Place } from '../core/places';
 import { ClosedInfo, closureFor } from './closures';
+import { onForget } from '../state/forget';
 
 /** "Take me there" to somewhere that is closed: it says so first (ClosedSheetHost). `go` only when some of it is open. */
 export interface ClosedAsk { place: Place; info: ClosedInfo; go?: () => void }
@@ -9,6 +10,7 @@ let ask: ClosedAsk | null = null;
 const subs = new Set<() => void>();
 export const closedAsk = () => ask;
 export function askClosed(a: ClosedAsk | null) { ask = a; subs.forEach((f) => f()); }
+onForget(() => askClosed(null));
 export const useClosedAsk = () => useSyncExternalStore((f) => { subs.add(f); return () => { subs.delete(f); }; }, closedAsk, closedAsk);
 
 /**

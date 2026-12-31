@@ -8,7 +8,8 @@ import { adoptWaiting } from '../data/waitingDeletes';
 import { BUILT_IN_SERVER } from '../config/server';
 import { AUTH_URL, INVITE_URL } from '../config/links';
 import { clearPendingInvite, getPendingInvite } from './invite';
-import { Me, setCloud, store, toast } from '../state/store';
+import { forgetWhere } from '../state/forget';
+import { DEFAULT_ME, Me, setCloud, store, toast } from '../state/store';
 
 /**
  * Cloud backup + private family sharing on Supabase (free tier). The server address and
@@ -131,7 +132,8 @@ async function adoptUser(uid: string) {
   const ach = await kvGet<Record<string, number>>('achievements:local', {});
   if (Object.keys(ach).length) await kvSet(`achievements:${uid}`, { ...(await kvGet(`achievements:${uid}`, {})), ...ach });
   const next: Me = { ...me, id: uid };
-  store.set({ me: next, focus: null }); // what the one before was looking at on the map is theirs
+  store.set({ me: next });
+  if (me.id !== 'local') forgetWhere(); // a phone used without an account until now is still the same person's
   await kvSet('me', next);
 }
 
@@ -176,6 +178,7 @@ async function afterSignIn(uid: string, email: string) {
   setCloud({ signedIn: true, email });
   // If this account already has a profile (e.g. new phone), restore it.
   const sb = (await cloud())!;
+  const before = store.get().me.id;
   const { data: prof } = await sb.from('profiles').select('*').eq('id', uid).maybeSingle();
   await adoptUser(uid);
   if (prof) {
@@ -184,6 +187,8 @@ async function afterSignIn(uid: string, email: string) {
     await kvSet('me', me);
     await kvSet('onboarded', true);
   } else {
+    // a new account on a phone somebody else's was used on: it doesn't start with their name
+    if (before !== 'local' && before !== uid) { const me: Me = { ...DEFAULT_ME, id: uid }; store.set({ me }); await kvSet('me', me); }
     await pushProfile();
   }
   const { fullSync } = require('./sync');
@@ -229,7 +234,7 @@ export async function signInFromEmailLink(p: Record<string, string>): Promise<'s
 }
 
 export async function signOut() {
-  store.set({ focus: null }); // a place still showing on the map, with its name
+  forgetWhere();
   // nobody is left able to see you after you sign out
   await (require('./live') as typeof import('./live')).stopAll().catch(() => {});
   const sb = await cloud();

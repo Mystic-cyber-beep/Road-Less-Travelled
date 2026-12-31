@@ -3,6 +3,7 @@ import { LonLat, haversine } from '../core/geo';
 import { foldName } from '../core/placeMatch';
 import { kvGet, kvSet } from '../data/db';
 import { USER_AGENT } from './roadData';
+import { onForget } from '../state/forget';
 
 /**
  * Free OpenStreetMap-based search:
@@ -50,6 +51,7 @@ async function getJson(url: string, timeout = 15000, stop?: AbortSignal) {
  * in memory only.
  */
 const answers = new Map<string, { at: number; json: any }>();
+onForget(() => answers.clear()); // not the wait between two questions
 const DAY = 86_400_000;
 
 /** Each service is asked at most once a second, whoever is asking. A search given up while it waits is never sent and takes nobody's turn. */

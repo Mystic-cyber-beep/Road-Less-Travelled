@@ -7,6 +7,7 @@ import { NavFix, NavState, NavView, RoutePlan, asked, awayWords, THERE, newNav, 
 import { Route } from '../core/navigation';
 import { NoRoute, RoutePrefs, RouteProvider, getRoute, routeProvider } from './routing';
 import { TRACING } from './trace';
+import { onForget } from '../state/forget';
 
 /**
  * One trip being followed, while its screen is open. It listens to the phone's position by itself, and
@@ -67,6 +68,7 @@ export function endGuidance(): void {
   asking?.abort(); asking = null;
   if (g) set(null);
 }
+onForget(endGuidance);
 
 function listen() {
   let over = false, sub: { remove(): void } | null = null;

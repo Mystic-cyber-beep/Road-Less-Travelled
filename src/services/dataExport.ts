@@ -8,7 +8,8 @@ import { decodePolyline } from '../core/geo';
 import { Picture } from '../core/profilePicture';
 import { OWN, getDb, inTransaction, kvGet, wipePersonalData } from '../data/db';
 import { waitToDelete } from '../data/waitingDeletes';
-import { DEFAULT_ME, bumpData, store } from '../state/store';
+import { forgetWhere } from '../state/forget';
+import { DEFAULT_ME, bumpData, setCloud, store } from '../state/store';
 import { deleteAccountRemote, signOut } from './cloud';
 import { BEFORE } from './photoMend';
 import { forOwnFile, readyToSend } from './photoSafety';
@@ -312,7 +313,10 @@ export async function deleteEverything() {
   await wipePersonalData();
   pins.forgetPins(); // nor is any still held in memory
   (require('./profilePicture') as typeof import('./profilePicture')).forgetPicture();
-  store.set({ entitlement: null, wandererPreview: false, me: DEFAULT_ME, members: [], onboarded: false, recording: null, focus: null });
+  store.set({ entitlement: null, wandererPreview: false, me: DEFAULT_ME, members: [], onboarded: false, recording: null });
+  setCloud({ signedIn: false, email: null });
+  forgetWhere();
+  (require('./howLong') as typeof import('./howLong')).forgetReminder().catch(() => {}); // it would still come, and name the place
   bumpData();
   pins.refreshPins().catch(() => {}); // not waited for
 }

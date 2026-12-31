@@ -71,6 +71,7 @@ import { MapName, boldness, offRoads } from '../../core/opening';
 import { lateSky, printLook, roadColor, skyLook } from '../../core/posterMap';
 import { MapChips } from '../../components/PosterPicker';
 import { Stem } from '../../services/stems';
+import { onForget } from '../../state/forget';
 import { store, toast, useApp } from '../../state/store';
 import { useTripShape } from '../../state/trip';
 import { followed, follower } from '../../services/followMe';
@@ -182,6 +183,8 @@ export default function ExploreScreen() {
     go.fitTo([...group, ...(own ? [own] : [])], { top: insets.top + 175, bottom: Math.min(bottomH.current + clear + 34, height * 0.62), left: 56, right: 84 });
   };
   const everyone = useApp((s) => s.mapEveryone), everyoneDone = useRef(0);
+  // asked for now: the place gives way before the wait, so one pressed during the wait still wins
+  useEffect(() => { if (everyone) { hold.letGo(); setHome(false); } }, [everyone]);
   useEffect(() => {
     if (everyone === everyoneDone.current || !group.length) return;
     everyoneDone.current = everyone;
@@ -206,7 +209,6 @@ export default function ExploreScreen() {
   const mapRequest = useApp((s) => s.mapRequest);
   useEffect(() => { if (mapRequest) setHome(false); }, [mapRequest]);
   useEffect(() => { if (rangeMap.range.kind === 'range') setHome(false); }, [rangeMap.range]);
-  useEffect(() => { if (everyone) setHome(false); }, [everyone]);
   jobs.current = !!destination || !!spot || panel.kind !== 'none' || wander || rangeMap.range.kind === 'range';
   // the Home tab always means Home, from the map or from any other tab (the map keeps its place
   // underneath, and Open map returns to it); while recording it shows the live map. Android back on the map goes Home before leaving the app
@@ -443,6 +445,9 @@ export default function ExploreScreen() {
     opId.current++;
     setLoading(null);
   };
+
+  // a planned route, Surprise Me and an open card are this screen's own: they go when somebody else is to use the app
+  useEffect(() => onForget(() => { left.current = null; opId.current++; setLoading(null); setPanel({ kind: 'none' }); setAbout(null); setPerson(null); }), []);
 
   const doSurprise = async (again = false) => {
     Haptics.selectionAsync().catch(() => {});
