@@ -18,7 +18,7 @@ import { Avatar, Button, Card, Chip, Input, Progress, Row, Section, T } from '..
 import { ACHIEVEMENTS, Achievement, StatsSnapshot } from '../core/achievements';
 import { daysSince, daysWords } from '../core/lifeMapped';
 import { MILESTONES, level, patchOf, progressText } from '../core/passport';
-import { PURPOSES, PURPOSE_ORDER, Purpose, effectivePurpose } from '../core/purpose';
+import { PURPOSES, PURPOSE_ORDER, Purpose, purposesShown, effectivePurpose } from '../core/purpose';
 import { purposeTotals } from '../services/journal';
 import { usersForView } from '../services/roadLayer';
 import { Area, areaAt, nearbyPlace, searchAreas } from '../services/geocode';
@@ -196,7 +196,7 @@ export default function Stats() {
                   {PURPOSE_ORDER.map((k) => mix[k] > 0 ? <View key={k} style={{ flex: mix[k], backgroundColor: PURPOSES[k].color }} /> : null)}
                 </View>
                 <Row gap={8} style={{ justifyContent: 'space-between' }}>
-                  {PURPOSE_ORDER.map((k) => (
+                  {purposesShown((k) => mix[k] > 0).map((k) => (
                     <View key={k} style={{ flex: 1 }}>
                       <Row gap={6}><View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: PURPOSES[k].color }} /><T variant="small" style={{ fontWeight: '700' }}>{PURPOSES[k].label}</T></Row>
                       <T style={{ fontFamily: 'Barlow_700Bold', fontSize: 18 }}>{Math.round((mix[k] / mixTotal) * 100)}%</T>
@@ -206,7 +206,7 @@ export default function Stats() {
                 </Row>
                 <T variant="small">Untagged trips are counted by their suggested purpose. Tag trips in Journeys.</T>
               </>
-            ) : <T variant="small">Once you’ve recorded a few trips, you’ll see how much of your driving is adventure, everyday and work.</T>}
+            ) : <T variant="small">Once you’ve recorded a few trips, you’ll see how much of your driving is adventure and how much is everyday.</T>}
           </Card>
         </Section>
 

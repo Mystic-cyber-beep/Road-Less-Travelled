@@ -56,7 +56,7 @@ export async function restoreWorkReport(data: any) {
       hidden: Array.isArray(x.hidden) ? x.hidden.filter((h: any) => Array.isArray(h) && h.length === 2 && h.every(Number.isFinite)) : undefined }));
   }
   for (const [k, v] of Object.entries(obj(data.notes))) if (typeof v === 'string') notes[k] = v;
-  const rest = JSON.parse(JSON.stringify({ places: (['stops', 'towns', 'names'] as Places[]).find((x) => x === data.places), name: text(data.name), tz: zone(data.tz) }));
+  const rest = JSON.parse(JSON.stringify({ places: (['none', 'stops', 'towns', 'names'] as Places[]).find((x) => x === data.places), name: text(data.name), tz: zone(data.tz) }));
   const shifts = (Array.isArray(data.shifts) ? data.shifts : []).map(obj).filter((x: any) => text(x.id) && num(x.start) && num(x.end) && x.end > x.start && num(x.breakMs) && x.breakMs >= 0 && num(x.entered))
     .map((x: any): Shift => JSON.parse(JSON.stringify({ id: x.id, start: x.start, end: x.end, breakMs: x.breakMs, job: text(x.job)?.slice(0, 40), entered: x.entered, changed: num(x.changed) ? x.changed : undefined })));
   if (shifts.length) await changePrefs((p) => { const had = p.shifts ?? [], add: Shift[] = []; for (const x of shifts) if (!shiftProblem(x, [...had, ...add]) && !had.some((y) => y.id === x.id)) add.push(x); return { ...p, shifts: [...had, ...add] }; });
@@ -156,7 +156,7 @@ export async function review(kind: ReportKind, key?: string | null, or: { near?:
     else for (const [from, to] of parts) { const part = { ...row, started_at: from, ended_at: to }; kept.push({ row: part, m: await measureTrip(part), later: kept.some((x) => x.row.id === row.id) }); }
     await new Promise((r) => setTimeout(r, 0)); // a long month: let the screen draw
   }
-  if (prefs.places && prefs.places !== 'stops') await nameTowns(whole, kept);
+  if (prefs.places === 'towns' || prefs.places === 'names') await nameTowns(whole, kept);
   if (prefs.places === 'names') {
     const db = await getDb();
     for (const x of new Set([...whole, ...kept])) x.title = (await db.getFirstAsync<{ title: string | null }>("SELECT title FROM journeys WHERE id = ? AND purpose = 'work'", x.row.id))?.title;
@@ -165,7 +165,8 @@ export async function review(kind: ReportKind, key?: string | null, or: { near?:
   const noJob = job ? every.filter((x) => !jobOf(x.id)).filter((x) => (kind === 'shift' ? x.started_at < period.to + SHIFT_BREAK && (x.ended_at ?? x.started_at) > period.from - SHIFT_BREAK : periodsOf(kind, [x], tzOf)[0].key === period.key)).length : 0;
   const noJobHours = job ? (prefs.shifts ?? []).filter((x) => !x.job && (kind === 'shift' ? overlap(x, { start: period.from, end: period.to }) > 0 : periodsOf(kind, [], tzOf, [x], tz)[0].key === period.key)).length : 0;
   const suggest = suggestShifts(kept.filter((x) => x.row.ended_at != null && !prefs.trips?.[x.row.id]?.out).map((x) => ({ start: x.row.started_at, end: x.row.ended_at!, job: jobOf(x.row.id) })), prefs.shifts ?? []);
-  return { kind, period, periods, at, tz, prefs, jobs, job, noJob, noJobHours, suggest, report: buildReport(kind, period, kept, prefs, tz, job, shifts, inside), all: buildReport(kind, period, whole, none, tz, job) };
+  const ways = store.get().purposePrefs.ways;
+  return { kind, period, periods, at, tz, prefs, jobs, job, noJob, noJobHours, suggest, report: buildReport(kind, period, kept, { ...prefs, ways }, tz, job, shifts, inside), all: buildReport(kind, period, whole, { ...none, ways }, tz, job) };
 }
 
 /** Long enough for somebody to have gone home in between: where they stopped and set off again isn't named. */

@@ -49,7 +49,7 @@ export default function GemSubmit() {
       {nearPrivate ? (
         <Card style={{ gap: 6, borderWidth: 1, borderColor: t.danger }}>
           <Row gap={8}><Ionicons name="home" size={18} color={t.danger} /><T style={{ fontWeight: '800', color: t.danger }}>This spot can’t be shared</T></Row>
-          <T variant="small">It’s close to somewhere you often start or finish trips (like home, work or school), or a work stop. That stays private, always.</T>
+          <T variant="small">It’s close to somewhere you often start or finish trips (like home or school), or a stop you keep private. That stays private, always.</T>
         </Card>
       ) : null}
       <Field label="Name" value={title} onChange={setTitle} max={60} />

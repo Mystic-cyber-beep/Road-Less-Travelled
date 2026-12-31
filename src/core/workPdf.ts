@@ -50,12 +50,14 @@ export function pdfOf(s: Sheet): string {
     for (const x of s.warnings) say(x, 10, { x: M + 14, w });
     y += 8;
   }
-  if (s.hours) { heading('Hours, entered by the worker'); s.hours.forEach((p) => pair(p)); }
+  const hours = () => { if (s.hours) { heading('Hours, entered by the worker'); s.hours.forEach((p) => pair(p)); } };
+  if (s.hoursFirst) hours();
   if (s.totals.length) { heading('Travel, recorded by the phone'); s.totals.forEach((p) => pair(p)); }
+  if (!s.hoursFirst) hours();
 
   if (s.table) {
     heading('Day by day', 50);
-    const cols = (s.table.head.length > 6 ? [0.16, 0.16, 0.09, 0.16, 0.16, 0.11, 0.16] : [0.2, 0.11, 0.19, 0.19, 0.11, 0.2]).map((f) => f * W), size = 9.5;
+    const narrow = s.table.head.map((h, i) => (i ? /^(Trips|Stops)/.test(h) ? 0.7 : 1.1 : 1.1)), cols = narrow.map((f) => (f / narrow.reduce((a, b) => a + b, 0)) * W), size = 9.5;
     const row = (cells: string[], bold: boolean) => {
       const lines = cells.map((c, i) => wrap(c, size, cols[i] - 8, bold)), h = Math.max(...lines.map((l) => l.length)) * 12 + 6;
       room(h); let x = M;
@@ -69,15 +71,16 @@ export function pdfOf(s: Sheet): string {
 
   for (const day of s.days) {
     heading(day.heading, 70);
-    say(day.sum, 9.5, { ink: C.soft }); y += 4;
+    if (day.sum) { say(day.sum, 9.5, { ink: C.soft }); y += 4; }
     for (const x of day.shifts) {
       // what was entered on the left, what was recorded on the right: side by side, never mixed
       const half = (W - 14) / 2 - 24, size = 9.5, L = M + 12, R = M + (W + 14) / 2 + 12, side = (f: [string, string][]) => f.map(([a, b]) => { const v = wrap(b, size, half * 0.6, true); return { a: wrap(a, size, half - 10 - Math.max(...v.map((l) => textWidth(l, size, true)))), v }; });
       const lines = (f: ReturnType<typeof side>) => f.reduce((h, r) => h + Math.max(r.a.length, r.v.length) * 12.5 + 4, 0), a = side(x.entered), b = side(x.phone), h = Math.max(lines(a), lines(b)) + 30;
       room(h + 46);
       y += 4; say(x.head, 12, { bold: true }); y += 4;
-      d.box(M, y, (W - 14) / 2, h, C.wash); d.box(M + (W + 14) / 2, y, (W - 14) / 2, h, C.wash);
+      d.box(M, y, (W - 14) / 2, h, C.wash); if (x.phone.length) d.box(M + (W + 14) / 2, y, (W - 14) / 2, h, C.wash);
       for (const [f, at, title] of [[a, L, 'Entered by the worker'], [b, R, 'Recorded by the phone in that time']] as const) {
+        if (!f.length) continue;
         let k = y + 17; d.text(title, at, k, size, { bold: true, ink: C.main }); k += 6;
         for (const r of f) { r.a.forEach((l, i) => d.text(l, at, k + 10 + i * 12.5, size, { ink: C.soft })); r.v.forEach((l, i) => d.text(l, at + half, k + 10 + i * 12.5, size, { bold: true, right: true })); k += Math.max(r.a.length, r.v.length) * 12.5 + 4; }
       }

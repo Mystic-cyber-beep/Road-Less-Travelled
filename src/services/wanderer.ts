@@ -136,7 +136,7 @@ export const FREE_FEATURES = [
   'Nearby places, scenic drives and Want to go',
   'Discoveries with photos and notes, and My Pins',
   'Adventure Passport stamps and starter challenges',
-  'Trip tags: Adventure, Everyday, Work',
+  'Trip tags, so you can see what your trips were for',
   'Family sharing and both widgets',
   'Export and delete your data, always',
 ];

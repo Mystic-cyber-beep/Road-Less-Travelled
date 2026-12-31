@@ -1,3 +1,4 @@
+import { PURPOSES } from '../../core/purpose';
 import { Ionicons } from '@expo/vector-icons';
 import { router, useLocalSearchParams, useNavigation } from 'expo-router';
 import React, { useEffect, useMemo, useState } from 'react';
@@ -123,7 +124,7 @@ export default function Trip() {
               <Pressable key={j.id} onPress={() => setPicked((x) => (yes ? x.filter((y) => y !== j.id) : [...x, j.id]))} accessibilityRole="checkbox" accessibilityState={{ checked: yes }} accessibilityLabel={`${j.title ?? (j.activity === 'walk' ? 'Walk' : 'Drive')}, ${fmtDate(j.started_at, true)}`}
                 style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 58, padding: 10, borderRadius: radius.md, borderWidth: 1.5, borderColor: yes ? t.primary : t.border, backgroundColor: t.card }}>
                 <Ionicons name={yes ? 'checkbox' : 'square-outline'} size={26} color={yes ? t.primary : t.muted} />
-                <View style={{ flex: 1 }}><T style={{ fontWeight: '700' }}>{j.title ?? (j.activity === 'walk' ? 'Walk' : 'Drive')}</T><T variant="small">{`${fmtDate(j.started_at, true)} · ${fmtKm(j.distance_m)}${j.purpose === 'work' ? ' · Work' : ''}`}</T></View>
+                <View style={{ flex: 1 }}><T style={{ fontWeight: '700' }}>{j.title ?? (j.activity === 'walk' ? 'Walk' : 'Drive')}</T><T variant="small">{`${fmtDate(j.started_at, true)} · ${fmtKm(j.distance_m)}${j.purpose === 'work' ? ` · ${PURPOSES.work.label}` : ''}`}</T></View>
               </Pressable>
             );
           })}

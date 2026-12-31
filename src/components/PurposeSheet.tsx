@@ -2,11 +2,11 @@ import { Ionicons } from '@expo/vector-icons';
 import React from 'react';
 import { Modal, Pressable, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Purpose, PURPOSE_ORDER, PURPOSES } from '../core/purpose';
+import { Purpose, PURPOSES, purposesShown } from '../core/purpose';
 import { radius, useTheme } from '../theme';
 import { Row, T } from './ui';
 
-/** Bottom sheet to tag a journey as Adventure, Everyday or Work. */
+/** Bottom sheet to tag a journey with what it was for. */
 export function PurposeSheet({ visible, current, onPick, onClose }: { visible: boolean; current: Purpose | null; onPick: (p: Purpose | null) => void; onClose: () => void }) {
   const t = useTheme();
   const insets = useSafeAreaInsets();
@@ -16,7 +16,7 @@ export function PurposeSheet({ visible, current, onPick, onClose }: { visible: b
       <View style={{ backgroundColor: t.card, borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 20, paddingBottom: insets.bottom + 20, gap: 10 }}>
         <T variant="displaySm">What kind of trip was this?</T>
         <T variant="small">Tags stay on this phone. They help you see how much of your driving is real adventure.</T>
-        {PURPOSE_ORDER.map((k) => {
+        {purposesShown((k) => k === current).map((k) => {
           const p = PURPOSES[k];
           const on = current === k;
           return (

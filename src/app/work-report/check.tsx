@@ -50,8 +50,7 @@ export default function CheckReport() {
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, padding: 12, borderRadius: 14, backgroundColor: t.cardAlt }}>
           {s.big.map((b) => <View key={b.label} accessible accessibilityLabel={`${b.value} ${b.label}`} style={{ flexGrow: 1, flexBasis: s.big.length > 3 ? '45%' : '28%' }}><T variant="h2" cap={1.2} center>{b.value}</T><T variant="small" cap={1.4} center>{b.label}</T></View>)}
         </View>
-        {s.hours ? <View style={{ gap: 8 }}><T variant="h2">Hours, entered by the worker</T>{pairs(s.hours)}</View> : null}
-        {s.totals.length ? <View style={{ gap: 8 }}><T variant="h2">Travel, recorded by the phone</T>{pairs(s.totals)}</View> : null}
+        {(s.hoursFirst ? ['h', 't'] : ['t', 'h']).map((k) => { const f = k === 'h' ? s.hours : s.totals; return f?.length ? <View key={k} style={{ gap: 8 }}><T variant="h2">{k === 'h' ? 'Hours, entered by the worker' : 'Travel, recorded by the phone'}</T>{pairs(f)}</View> : null; })}
         {s.table ? (
           <View style={{ gap: 10 }}>
             <Divider />
@@ -63,12 +62,12 @@ export default function CheckReport() {
         {s.days.map((d) => (
           <View key={d.heading} style={{ gap: 12 }}>
             <Divider />
-            <View><T variant="h2">{d.heading}</T><T variant="small">{d.sum}</T></View>
+            <View><T variant="h2">{d.heading}</T>{d.sum ? <T variant="small">{d.sum}</T> : null}</View>
             {d.shifts.map((x) => (
               <View key={x.head} style={{ gap: 6, padding: 12, borderRadius: 14, backgroundColor: t.cardAlt }}>
                 <T variant="displaySm">{x.head}</T>
                 <T variant="label" color={t.text}>Entered by the worker</T><View style={{ gap: 2 }}>{pairs(x.entered)}</View>
-                <T variant="label" color={t.text} style={{ marginTop: 6 }}>Recorded by the phone in that time</T><View style={{ gap: 2 }}>{pairs(x.phone)}</View>
+                {x.phone.length ? <><T variant="label" color={t.text} style={{ marginTop: 6 }}>Recorded by the phone in that time</T><View style={{ gap: 2 }}>{pairs(x.phone)}</View></> : null}
                 <T variant="small">{x.when}</T>
               </View>
             ))}

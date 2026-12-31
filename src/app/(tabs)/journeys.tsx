@@ -15,7 +15,7 @@ import { sumDriveTime } from '../../core/driveTime';
 import { Day, JourneyRow, MonthJump, earnedDays, keptLine, nextJump, sameDays, sameTrips } from '../../core/journeyDays';
 import { countsInTotals, groupByDay, lifeHeadline, lifeSummary, periodRange, daysOut, daysWords } from '../../core/lifeMapped';
 import { countOnce } from '../../core/overlap';
-import { Purpose, PURPOSES, effectivePurpose, isPurpose } from '../../core/purpose';
+import { Purpose, PURPOSES, effectivePurpose, isPurpose, purposesShown, usesWork } from '../../core/purpose';
 import { WALK_COLOR } from '../../core/walk';
 import { getDb } from '../../data/db';
 import { setPurpose } from '../../services/journal';
@@ -34,7 +34,7 @@ export default function Journeys() {
   const clear = useTabClearance();
   const [calOpen, setCalOpen] = useState(false);
   const mapRange = useApp((s) => s.mapRange);
-  const me = useApp((s) => s.me);
+  const me = useApp((s) => s.me), work = useApp((s) => usesWork(s.purposePrefs));
   const version = useApp((s) => s.dataVersion);
   const [rows, setRows] = useState<JourneyRow[]>([]), [loaded, setLoaded] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
@@ -146,14 +146,14 @@ export default function Journeys() {
           <BigRow icon="ribbon-outline" title="Adventure Passport" sub="Milestones, stamps and areas explored" onPress={() => go('/stats')} />
           <BigRow icon="pulse-outline" title={SHOW.today ? 'Today, and every day' : 'Your week'} sub={SHOW.today ? 'Your days, weeks and years, each as one picture' : week} onPress={() => go('/life')} />
           <BigRow icon="calendar-outline" title="Pick a day" sub="See any day, or any few, on the map" onPress={() => away(() => setCalOpen(true))} />
-          {SHOW.workReport ? <BigRow icon="document-text-outline" title="Work report" sub="Your hours and work trips, on one tidy page to hand in" onPress={() => go('/work-report')} /> : null}
+          {SHOW.workReport ? work && <BigRow icon="document-text-outline" title="Work report" sub="Your hours and work trips, on one tidy page to hand in" onPress={() => go('/work-report')} /> : null}
           {rows.length ? (
             <View style={{ gap: 10, paddingTop: 14 }}>
               <T variant="displaySm">Show me</T>
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
                 <Chip big label="Everything" selected={!only} onPress={() => { setFilter('all'); setActivity('all'); setMore(false); }} />
                 {walks.length || activity !== 'all' ? <><Chip big label="Drives" selected={activity === 'drive'} onPress={() => { setFilter('all'); setActivity('drive'); setMore(false); }} /><Chip big label="Walks" color={WALK_COLOR} selected={activity === 'walk'} onPress={() => { setFilter('all'); setActivity('walk'); setMore(false); }} /></> : null}
-                {(['adventure', 'everyday', 'work'] as const).map((p) => <Chip big key={p} label={PURPOSES[p].label} color={PURPOSES[p].color} selected={filter === p} onPress={() => { setActivity('all'); setFilter(p); setMore(false); }} />)}
+                {purposesShown((k) => rows.some((r) => r.purpose === k)).map((p) => <Chip big key={p} label={PURPOSES[p].label} color={PURPOSES[p].color} selected={filter === p} onPress={() => { setActivity('all'); setFilter(p); setMore(false); }} />)}
               </View>
               {sections.length > 1 ? (
                 <>

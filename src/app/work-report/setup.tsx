@@ -3,13 +3,16 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { KeyboardScroll } from '../../components/KeyboardScroll';
 import { ZonePick } from '../../components/TripForms';
+import { WorkWays } from '../../components/WorkChoice';
 import { Input, Section, T } from '../../components/ui';
 import { isZone, phoneZone } from '../../core/tripTime';
-import { Places, ReportPrefs } from '../../core/workReport';
+import { Places, ReportPrefs, placesOf } from '../../core/workReport';
 import { changePrefs, reportPrefs } from '../../services/workReport';
+import { useApp } from '../../state/store';
 import { radius, useTheme } from '../../theme';
 
 const PLACES: { key: Places; title: string; text: string }[] = [
+  { key: 'none', title: 'No places', text: 'Nothing about where you went.' },
   { key: 'stops', title: 'Stop numbers only', text: '“Stop 1 to Stop 2”. No place names at all.' },
   { key: 'towns', title: 'Towns and suburbs', text: '“Unley to Norwood”. Never a street. Where your day starts and ends is never named, in case it’s home.' },
   { key: 'names', title: 'Towns, and the names I gave my trips', text: 'Check first that no trip’s name says who you visited or where they live.' },
@@ -18,6 +21,7 @@ const PLACES: { key: Places; title: string; text: string }[] = [
 /** What goes on every report: place names or none, the person's own name, and whose clock. */
 export default function ReportSetup() {
   const t = useTheme(), [p, setP] = useState<ReportPrefs | null>(null), [name, setName] = useState('');
+  const ways = useApp((s) => s.purposePrefs.ways);
   const load = useCallback(() => reportPrefs().catch(() => ({})).then((x: ReportPrefs) => { setP(x); return x; }), []);
   useEffect(() => { load().then((x) => setName(x.name ?? '')); }, [load]);
   if (!p) return <View style={{ flex: 1, backgroundColor: t.bg }} />;
@@ -26,10 +30,11 @@ export default function ReportSetup() {
     <KeyboardScroll style={{ flex: 1, backgroundColor: t.bg }} contentContainerStyle={{ padding: 16, paddingBottom: 48 }} keyboardShouldPersistTaps="handled">
       <Input label="Your name on the report" value={name} maxLength={60} placeholder="Leave empty for no name" autoCorrect={false} style={{ minHeight: 48 }}
         onChangeText={(v) => { setName(v); changePrefs((x) => ({ ...x, name: v })).catch(() => {}); }} />
+      <Section title="Your work"><WorkWays /></Section>
       <Section title="Where you went">
         <View accessibilityRole="radiogroup" style={{ gap: 8 }}>
           {PLACES.map((x) => {
-            const on = (p.places ?? 'stops') === x.key;
+            const on = placesOf(p, ways) === x.key;
             return (
               <Pressable key={x.key} onPress={() => change({ places: x.key })} accessibilityRole="radio" accessibilityState={{ checked: on, selected: on }} accessibilityLabel={`${x.title}. ${x.text}`}
                 style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 60, padding: 14, borderRadius: radius.lg, borderWidth: 2, borderColor: on ? t.primary : t.card, backgroundColor: t.card }}>

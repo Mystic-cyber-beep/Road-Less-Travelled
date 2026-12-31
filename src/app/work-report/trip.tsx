@@ -5,7 +5,7 @@ import { KeyboardScroll } from '../../components/KeyboardScroll';
 import { ZonePick } from '../../components/TripForms';
 import { NoteInput } from '../../components/WorkForms';
 import { BigRow, BigTitle, Button, Chip, Input, Row, Section, T } from '../../components/ui';
-import { ReportTrip, TRAVEL, tripFacts, tripNotes, when } from '../../core/workReport';
+import { ReportTrip, tripFacts, tripNotes, travelWord, when } from '../../core/workReport';
 import { Purpose } from '../../core/purpose';
 import { setPurpose } from '../../services/journal';
 import { changeTrip, review } from '../../services/workReport';
@@ -16,11 +16,12 @@ import { useTheme } from '../../theme';
 export default function WorkTrip() {
   const { id } = useLocalSearchParams<{ id: string }>(), t = useTheme();
   const [x, setX] = useState<ReportTrip | null | undefined>(undefined), [out, setOut] = useState(false), [note, setNote] = useState(''), [zones, setZones] = useState(false), [tz, setTz] = useState('UTC');
-  const [jobs, setJobs] = useState<string[]>([]), [job, setJob] = useState<string | null>(null), [newJob, setNewJob] = useState(''), [more, setMore] = useState<'job' | 'not' | null>(null), [cut, setCut] = useState(false);
+  const [how, setHow] = useState(''), [jobs, setJobs] = useState<string[]>([]), [job, setJob] = useState<string | null>(null), [newJob, setNewJob] = useState(''), [more, setMore] = useState<'job' | 'not' | null>(null), [cut, setCut] = useState(false);
   const first = useRef(true);
   const load = useCallback(async () => {
     const r = await review('shift', null, { trip: id, whole: true }).catch(() => null), trip = r?.all.trips.find((y) => y.id === id) ?? null, c = r?.prefs.trips?.[id];
     if (r) { setTz(r.tz); setJobs(r.jobs); }
+    if (r && trip) setHow(travelWord(r.report, trip.travel));
     setX(trip); setOut(!!c?.out); setJob(c?.job ?? null); setCut(!!c?.hidden?.length);
     if (first.current && trip) { first.current = false; setNote(trip.note ?? ''); setZones(trip.startTz !== trip.endTz); }
   }, [id]);
@@ -33,7 +34,7 @@ export default function WorkTrip() {
   return (
     <KeyboardScroll style={{ flex: 1, backgroundColor: t.bg }} contentContainerStyle={{ padding: 20, paddingBottom: 48 }} keyboardShouldPersistTaps="handled">
       <BigTitle max={30}>{when(x, tz)}</BigTitle>
-      <T style={{ marginTop: 6 }}>{[TRAVEL[x.travel], ...tripFacts(x).filter(([a]) => a !== 'Start to finish').map(([a, b]) => (a === 'Distance recorded' ? b : `${a.toLowerCase()} ${b}`))].join(' · ')}</T>
+      <T style={{ marginTop: 6 }}>{[how, ...tripFacts(x).filter(([a]) => a !== 'Start to finish').map(([a, b]) => (a === 'Distance recorded' ? b : `${a.toLowerCase()} ${b}`))].join(' · ')}</T>
       {tripNotes(x, tz).map((n) => <T key={n} color={t.accentText} style={{ marginTop: 6 }}>{n}</T>)}
       {out ? <T style={{ marginTop: 10, fontWeight: '700' }}>Left out of your reports.</T> : null}
 

@@ -9,6 +9,7 @@ import { BrandLockup, ScreenHeader, StatusShield } from '../../components/brand'
 import { Avatar, BigRow, Button, Chip, IconName, Input, ListItem, Row, Section, SquareButton, T, ToggleRow } from '../../components/ui';
 import { LEGAL } from '../../config/legal';
 import { SHOW } from '../../config/release';
+import { WorkChoice } from '../../components/WorkChoice';
 import { Figure, WHO, WHO_LABEL, personId } from '../../core/figure';
 import { NAV_NAME, NavApp } from '../../core/navApps';
 import { WALKERS } from '../../core/vehicleMarkers';
@@ -141,7 +142,8 @@ function Recording() {
     <>
       <ListItem icon="car-sport" title="Automatic recording" subtitle={autoTrackLabel(autoTrack)} onPress={() => router.push('/auto-recording')} />
       <ListItem icon="battery-charging" title="Reliable recording" subtitle={Platform.OS === 'ios' ? 'Location permission and tips' : 'Permissions and Samsung battery settings'} onPress={() => router.push('/tracking-help')} />
-      <ListItem icon="color-palette" title="Trip purposes" subtitle="Adventure, Everyday and Work" onPress={() => router.push('/purposes')} />
+      <ListItem icon="color-palette" title="Trip purposes" subtitle="What each trip was for, and its colour" onPress={() => router.push('/purposes')} />
+      <WorkChoice />
       <ListItem icon="apps" title="Home screen widgets" subtitle="Start and stop from your home screen" onPress={() => router.push('/tracking-help')} />
           <ToggleRow icon="walk" title="Count steps on walks" value={steps}
             subtitle="Uses your phone’s step counter while you record a walk. Steps stay on this phone."

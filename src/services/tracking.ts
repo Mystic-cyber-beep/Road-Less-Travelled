@@ -1,3 +1,4 @@
+import { newTripPurpose } from '../core/purpose';
 import { newWatch, stepWatch } from '../core/moving';
 import * as Location from 'expo-location';
 import * as TaskManager from 'expo-task-manager';
@@ -448,7 +449,7 @@ export function startAutoCheck(auto: RecordingState['auto'], role: 'driver' | 'p
     try {
       await db.runAsync(
         'INSERT INTO journeys (id, user_id, started_at, status, role, updated_at, purpose) VALUES (?, ?, ?, ?, ?, ?, ?)',
-        id, store.get().me.id, startedAt, 'recording', role, now, store.get().purposePrefs.defaultPurpose ?? null,
+        id, store.get().me.id, startedAt, 'recording', role, now, newTripPurpose(store.get().purposePrefs),
       );
       await setRec({ journeyId: id, state: 'recording', seg: 0, startedAt, role, auto });
       store.set({ live: { distance: 0, fixes: 0, lastFixAt: null, speed: null, fastAt: null, track: [] } });
@@ -543,7 +544,7 @@ async function startJourneyNow(role: 'driver' | 'passenger', activity: 'drive' |
   try {
     await db.runAsync(
       'INSERT INTO journeys (id, user_id, started_at, status, role, updated_at, purpose, activity) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
-      id, me.id, now, 'recording', role, now, store.get().purposePrefs.defaultPurpose ?? null, activity,
+      id, me.id, now, 'recording', role, now, newTripPurpose(store.get().purposePrefs), activity,
     );
     await setRec({ journeyId: id, state: 'recording', seg: 0, startedAt: now, role, stop: newStopWatch(now), ...(activity === 'walk' ? { activity } : {}) });
     store.set({ live: { distance: 0, fixes: 0, lastFixAt: null, speed: null, fastAt: null, track: [] } });

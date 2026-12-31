@@ -48,7 +48,7 @@ test('a day with hours between the trips: offered from first trip to last, and o
   expect([q.suggest, q.report.days.length, s.trips]).toEqual([[], 1, 2]);
   expect([s.hoursMs, s.totals.spanMs, s.noTripMs]).toEqual([7.5 * H, 64 * M, 8 * H - 64 * M]);
   expect(adds(q)).toBe(true);
-  expect(sheet.big[0]).toEqual({ value: '7 h 30 min', label: 'hours, entered' });
+  expect(sheet.big[3]).toEqual({ value: '7 h 30 min', label: 'of work, entered' });
   expect(words.entered).toEqual([['Start', '8:00 am'], ['Finish', '4:00 pm'], ['Start to finish', '8 h'], ['Unpaid breaks', '30 min'], ['Hours after breaks', '7 h 30 min']]);
   expect(words.phone.map(([a]) => a)).toEqual(['First trip started', 'Last trip finished', 'Driving', 'Stopped on a trip', 'No trip in this report']);
   expect(words.phone.slice(0, 2)).toEqual([['First trip started', '8:37 am'], ['Last trip finished', '3:30 pm']]); // still what the phone saw, not what was typed
@@ -63,7 +63,7 @@ test('hours with no trip at all are a day of their own', async () => {
   expect([r.period.key, r.report.trips.length, m.w.isReady(r.report)]).toEqual(['day:2027-01-18', 0, true]);
   expect(s.days[0].shifts[0].phone).toEqual([['No trip in this report', '3 h']]);
   expect(s.totals).toEqual([]);
-  expect(s.big).toEqual([{ value: '3 h', label: 'hours, entered' }]);
+  expect(s.big).toEqual([{ value: '3 h', label: 'of work, entered' }]);
   for (const text of all(r)) expect(text).toMatch(/3 h|,3\.00,/);
   expect((await m.w.review('month'))!.report.shifts).toHaveLength(1);
   await m.w.removeShift(r.report.shifts[0].id);
