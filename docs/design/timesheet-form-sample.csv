@@ -1,0 +1,49 @@
+﻿Timesheet
+Bluegum Support (made up)
+Mon 1 Feb to Sun 14 Feb 2027
+Sam Example
+
+Employee number,0417
+Shift notes are done,Ticked
+
+31 h 30 min worked + 1 h 30 min of overlap paid again + 6 h 30 min of travel = 39 h 30 min to pay.
+
+Each shift
+Day,Start,Finish,Hours,Hours (number),Unpaid break,Unpaid break (min),"Overlap, paid again","Overlap, paid again (number)",Travel time,Travel time (min),Driven (km),Notes
+2027-02-01,09:00,16:00,6 h 30 min,6.50,30 min,30,30 min,0.50,1 h 30 min,90,9.4,6 h 30 min worked + 30 min of overlap paid again + 1 h 30 min of travel = 8 h 30 min to pay.
+2027-02-03,08:30,14:30,6 h,6.00,None,0,None,0.00,1 h,60,11.7,6 h worked + 1 h of travel = 7 h to pay.
+2027-02-04,09:00,16:00,6 h 30 min,6.50,30 min,30,30 min,0.50,1 h 30 min,90,14.0,6 h 30 min worked + 30 min of overlap paid again + 1 h 30 min of travel = 8 h 30 min to pay.
+2027-02-09,08:30,14:30,6 h,6.00,None,0,None,0.00,1 h,60,16.3,6 h worked + 1 h of travel = 7 h to pay.
+2027-02-11,09:00,16:00,6 h 30 min,6.50,30 min,30,30 min,0.50,1 h 30 min,90,18.6,6 h 30 min worked + 30 min of overlap paid again + 1 h 30 min of travel = 8 h 30 min to pay.
+Total,,,31 h 30 min,31.50,1 h 30 min,90,1 h 30 min,1.50,6 h 30 min,390,70.0,
+Hours to pay,,,39 h 30 min,39.50,,,,,,,,31 h 30 min worked + 1 h 30 min of overlap paid again + 6 h 30 min of travel = 39 h 30 min to pay.
+
+Day,Participant,Hours,Travel time,Driven (km)
+Mon 1 Feb,AB,3 h,1 h,None
+Mon 1 Feb,CD,3 h,30 min,9.4 km
+Wed 3 Feb,AB,3 h,1 h,11.7 km
+Thu 4 Feb,AB,3 h,1 h,None
+Thu 4 Feb,CD,3 h,30 min,14.0 km
+Tue 9 Feb,AB,3 h,1 h,16.3 km
+Thu 11 Feb,AB,3 h,1 h,None
+Thu 11 Feb,CD,3 h,30 min,18.6 km
+
+By participant
+Participant,Hours,Travel time,Driven (km)
+AB,15 h,5 h,28.0 km
+CD,9 h,1 h 30 min,42.0 km
+
+Notes
+Swapped a start with a workmate.
+
+Signature
+
+Checked by
+
+"In this form’s words, “Participant” is a client."
+"Start, finish, breaks, client times and travel time were entered by the worker. Hours run from start to finish, less any unpaid break."
+"The worker says travel is paid as a set time each way, not recorded driving, and is on top of the hours."
+"The worker says overlapping clients are each paid, so the hours to pay are more than the time worked."
+"Kilometres recorded by the phone, not checked against a trip meter. Rounding can put a column 0.1 or so out."
+A shift past midnight counts on the day it started.
+"Times are Adelaide time (UTC+10:30). Checked by the worker 9:00 am, Mon 15 Feb 2027. Not payroll, tax or award advice, and not proof of hours worked."

@@ -8,6 +8,7 @@ import { BigRow, BigTitle, Button, Card, Chip, IconButton, IconName, Row, Sectio
 import { dayAt } from '../../core/tripTime';
 import { Places, ReportKind, ReportTrip, bigOf, clientLine, clientRows, shiftLine, driveRows, sharedWords, travelWord, dur, noteKey, payOf, payWords, periodTitle, shortDay, timeAt, tripFacts, tripNotes, warnings, when, whereOf, whole } from '../../core/workReport';
 import { weekOf } from '../../core/workWeek';
+import { FormsRow } from '../../components/WorkFormPage';
 import { Figures, WeekPage } from '../../components/WorkWeek';
 import { OverlapAsk } from '../../components/WorkTrips';
 import { SharedRule, wayWords } from '../../core/workClients';
@@ -63,6 +64,7 @@ export default function WorkReport() {
       <Button title="Add my hours" icon="time-outline" kind="cta" size="lg" onPress={() => router.push('/work-report/hours')} />
       <BigRow icon="footsteps-outline" title="Add a trip I recorded" sub="Only if some of it was travel" onPress={mark} />
       {calRow}
+      <FormsRow />
       <BigRow icon="options-outline" title="What it shows" sub="Your name, places and how you work" onPress={() => router.push('/work-report/setup')} />
     </View>
   ) : (
@@ -72,6 +74,7 @@ export default function WorkReport() {
       <Button title="Choose my work trips" icon="briefcase-outline" kind="cta" size="lg" onPress={mark} />
       <BigRow icon="time-outline" title="Add hours without a trip" sub="For work with no driving" onPress={() => router.push('/work-report/hours')} />
       {calRow}
+      <FormsRow />
     </View>
   );
 
@@ -209,6 +212,7 @@ export default function WorkReport() {
           <View style={{ gap: 14 }}>
             <NoteInput label={`A note about this ${word}`} value={note} maxLength={600} placeholder="e.g. Forgot to start the first trip"
               onChangeText={(v) => { setNote(v); changePrefs((p) => ({ ...p, notes: { ...p.notes, [noteKey(period.key, job)]: v } })).catch(() => {}); }} />
+            <FormsRow />
             <BigRow icon="options-outline" title="What it shows" sub={[SHOWS[report.places], report.name || 'No name on it'].join('. ')} onPress={() => router.push('/work-report/setup')} />
           </View>
         </Section>

@@ -145,7 +145,7 @@ const slot = (kind: ReportKind, day: string) => `${kind}:${kind === 'day' ? day 
  * started in, and so do the trips inside them, so an overnight shift stays in one piece. Any other trip belongs to the
  * day it started in.
  */
-export function periodsOf(kind: ReportKind, rows: WorkRow[], tzOf: (id: string) => string, shifts: Shift[] = [], tz = 'UTC', jobOf: (id: string) => string | null = () => null, clients: ClientTime[] = []): Period[] {
+export function periodsOf(kind: ReportKind, rows: WorkRow[], tzOf: (id: string) => string, shifts: Shift[] = [], tz = 'UTC', jobOf: (id: string) => string | null = () => null, clients: ClientTime[] = [], /** which period a day is in, when it isn't the usual one (core/workForm.ts) */ keyOf = (day: string) => slot(kind, day)): Period[] {
   const out: Period[] = [], sorted = [...rows].sort((a, b) => a.started_at - b.started_at), endOf = (r: WorkRow) => Math.max(r.started_at, r.ended_at ?? r.started_at);
   const mine = (r: WorkRow) => shiftsFor({ start: r.started_at, end: endOf(r), job: jobOf(r.id) }, shifts);
   if (kind === 'shift') {
@@ -164,9 +164,9 @@ export function periodsOf(kind: ReportKind, rows: WorkRow[], tzOf: (id: string) 
     return out.sort((a, b) => a.from - b.from);
   }
   const at = (key: string, from: number, to: number) => { let p = out.find((x) => x.key === key); if (!p) out.push((p = { key, from, to, ids: [], shifts: [], clients: [] })); p.from = Math.min(p.from, from); p.to = Math.max(p.to, to); return p; };
-  for (const s of shifts) at(slot(kind, dayAt(s.start, tz)), s.start, s.end).shifts.push(s.id);
-  for (const c of clients) at(slot(kind, dayAt((shiftsFor(c, shifts)[0] ?? c).start, tz)), c.start, c.end).clients.push(c.id);
-  for (const r of sorted) { const s = mine(r)[0]; at(slot(kind, s ? dayAt(s.start, tz) : dayAt(r.started_at, tzOf(r.id))), r.started_at, endOf(r)).ids.push(r.id); }
+  for (const s of shifts) at(keyOf(dayAt(s.start, tz)), s.start, s.end).shifts.push(s.id);
+  for (const c of clients) at(keyOf(dayAt((shiftsFor(c, shifts)[0] ?? c).start, tz)), c.start, c.end).clients.push(c.id);
+  for (const r of sorted) { const s = mine(r)[0]; at(keyOf(s ? dayAt(s.start, tz) : dayAt(r.started_at, tzOf(r.id))), r.started_at, endOf(r)).ids.push(r.id); }
   return out.sort((a, b) => a.from - b.from);
 }
 
@@ -347,7 +347,7 @@ export function buildReport(kind: ReportKind, period: Period, inputs: TripInput[
   return {
     hoursFirst, foot: ways?.includes('move') ? 'On foot or by bike' : TRAVEL.walk, kind, key: period.key, job, tz, shifts: hours, outsideMs, places, trips, days, totals, clients, clientMs: sharedRule === 'each' ? clients.reduce((t, x) => t + x.ms, 0) : onceMs(times), shared, sharedRule, extraMs, askShared: !prefs.shared && sharedTimes(everyone).length > 0, travelMs: all((d) => d.travelMs), topMs: all((d) => d.topMs), waitMs: all((d) => d.waitMs), travelUsed, toSortM: travelUsed.some((x) => x.way !== 'old' && x.way.by === 'drove') ? sorted.none.meters : 0, clientOutsideMs, drives: trips.some((x) => x.drives.some((d) => d.sort)) ? sorted : null, name: prefs.name?.trim() ?? '', note: prefs.notes?.[noteKey(period.key, job)]?.trim() ?? '',
     from: Math.min(...[...trips, ...hours].map((x) => x.start), ...(trips.length || hours.length ? [] : [period.from])), to: Math.max(...[...trips, ...hours].map((x) => x.end), ...(trips.length || hours.length ? [] : [period.to])),
-    day: kind === 'week' ? period.key.slice(5) : kind === 'month' ? period.key.slice(6) : dayAt(period.from, period.shifts.length ? tz : prefs.trips?.[period.ids[0]]?.startTz ?? tz),
+    day: kind === 'week' ? period.key.slice(5, 15) : kind === 'month' ? period.key.slice(6) : dayAt(period.from, period.shifts.length ? tz : prefs.trips?.[period.ids[0]]?.startTz ?? tz),
     unfinished: mine.filter((x) => !finished(x.row)).length,
   };
 }
@@ -374,7 +374,7 @@ export const TRAVEL: Record<Travel, string> = { driver: 'Driving', passenger: 'A
 const plural = (n: number, one: string, many = `${one}s`) => `${fmtCount(n)} ${n === 1 ? one : many}`;
 
 export const periodTitle = (kind: ReportKind, p: { from: number; key: string }, tz: string) =>
-  kind === 'month' ? monthName(p.key.slice(6)) : kind === 'week' ? `Week of ${longDay(p.key.slice(5))}` : kind === 'day' ? longDay(p.key.slice(4)) : `Shift from ${timeAt(p.from, tz)}, ${longDay(dayAt(p.from, tz))}`;
+  kind === 'month' ? monthName(p.key.slice(6)) : kind === 'week' ? `Week of ${longDay(p.key.slice(5, 15))}` : kind === 'day' ? longDay(p.key.slice(4)) : `Shift from ${timeAt(p.from, tz)}, ${longDay(dayAt(p.from, tz))}`;
 
 /** Daylight saving began or ended while the trip was going. */
 const clocksChanged = (x: { start: number; end: number; startTz: string; endTz: string }) => x.startTz === x.endTz && zoneLabel(x.startTz, x.start) !== zoneLabel(x.endTz, x.end);
@@ -658,7 +658,7 @@ ${d.trips.map((x) => `<div class="trip"><h3>${esc(x.head)}</h3><p>${esc(x.where)
 }
 
 /** Text a spreadsheet would run as a formula is made plain. */
-const cell = (v: string | number | null) => {
+export const cell = (v: string | number | null) => {
   let s = v == null ? '' : String(v);
   if (typeof v === 'string' && /^\s*[=+\-@\t\r]/.test(s)) s = `'${s}`;
   return /[",\n\r;]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;

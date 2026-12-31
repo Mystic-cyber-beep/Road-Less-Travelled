@@ -312,7 +312,7 @@ export interface Review {
 }
 
 /** The report for one shift, day or week: by its key, or the one around a moment or holding a trip, else the newest. Null when there are no work trips. `whole`: whichever job it was for. */
-export async function review(kind: ReportKind, key?: string | null, or: { near?: number; trip?: string; whole?: boolean } = {}): Promise<Review | null> {
+export async function review(kind: ReportKind, key?: string | null, or: { near?: number; trip?: string; whole?: boolean; /** a business's own pay period */ keyOf?: (day: string) => string } = {}): Promise<Review | null> {
   await queue;
   const [every, prefs] = [await workTrips(), await reportPrefs()], tz = isZone(prefs.tz) ? prefs.tz : phoneZone();
   const jobOf = (id: string) => prefs.trips?.[id]?.job?.trim() || null, jobs = [...new Set([...every.map((x) => jobOf(x.id)), ...(prefs.shifts ?? []).map((x) => x.job)].filter((x): x is string => !!x))].sort();
@@ -320,7 +320,7 @@ export async function review(kind: ReportKind, key?: string | null, or: { near?:
   const shifts = (prefs.shifts ?? []).filter((x) => !job || x.job === job), tzOf = (id: string) => prefs.trips?.[id]?.startTz ?? tz;
   // a report for one job has the clients seen in that job's hours
   const clients = (prefs.clients ?? []).filter((c) => !job || shiftsFor(c, prefs.shifts ?? [])[0]?.job === job);
-  const periods = periodsOf(kind, rows, tzOf, shifts, tz, jobOf, clients);
+  const periods = periodsOf(kind, rows, tzOf, shifts, tz, jobOf, clients, or.keyOf);
   if (!periods.length) return null;
   let at = periods.findIndex((p) => p.key === key);
   if (at < 0) at = periods.findIndex((p) => (or.trip ? p.ids.includes(or.trip) : or.near != null && or.near >= p.from && or.near <= p.to));
@@ -346,8 +346,8 @@ export async function review(kind: ReportKind, key?: string | null, or: { near?:
     for (const x of new Set([...whole, ...kept])) x.title = (await db.getFirstAsync<{ title: string | null }>("SELECT title FROM journeys WHERE id = ? AND purpose = 'work'", x.row.id))?.title;
   }
   const none = { ...prefs, trips: Object.fromEntries(Object.entries(prefs.trips ?? {}).map(([id, c]) => [id, { ...c, out: false }])) };
-  const noJob = job ? every.filter((x) => !jobOf(x.id)).filter((x) => (kind === 'shift' ? x.started_at < period.to + SHIFT_BREAK && (x.ended_at ?? x.started_at) > period.from - SHIFT_BREAK : periodsOf(kind, [x], tzOf)[0].key === period.key)).length : 0;
-  const noJobHours = job ? (prefs.shifts ?? []).filter((x) => !x.job && (kind === 'shift' ? overlap(x, { start: period.from, end: period.to }) > 0 : periodsOf(kind, [], tzOf, [x], tz)[0].key === period.key)).length : 0;
+  const noJob = job ? every.filter((x) => !jobOf(x.id)).filter((x) => (kind === 'shift' ? x.started_at < period.to + SHIFT_BREAK && (x.ended_at ?? x.started_at) > period.from - SHIFT_BREAK : periodsOf(kind, [x], tzOf, [], tz, undefined, [], or.keyOf)[0].key === period.key)).length : 0;
+  const noJobHours = job ? (prefs.shifts ?? []).filter((x) => !x.job && (kind === 'shift' ? overlap(x, { start: period.from, end: period.to }) > 0 : periodsOf(kind, [], tzOf, [x], tz, undefined, [], or.keyOf)[0].key === period.key)).length : 0;
   // from every work trip, not only this day's: a pick-up after midnight belongs to the shift before it
   const items = rows.filter((x) => x.ended_at != null && !prefs.trips?.[x.id]?.out).flatMap((x) => workParts(x.started_at, x.ended_at!, prefs.trips?.[x.id]?.hidden).filter(([a, b]) => b > a).map(([a, b]) => ({ start: a, end: b, job: jobOf(x.id), here: period.ids.includes(x.id) })));
   if (!jobs.length) items.push(...clients.map((c) => ({ start: c.start, end: c.end, job: null, here: period.clients.includes(c.id) })));
@@ -407,7 +407,7 @@ export async function tripParts(id: string): Promise<{ row: WorkRow; parts: Trip
   return { row, parts, hidden };
 }
 
-const DIR = `${FileSystem.cacheDirectory}work-report/`;
+export const DIR = `${FileSystem.cacheDirectory}work-report/`;
 /** Copies made for sharing don't stay on the phone: cleared whenever the report is opened or made again. */
 export const clearCopies = () => FileSystem.deleteAsync(DIR, { idempotent: true }).catch(() => {});
 

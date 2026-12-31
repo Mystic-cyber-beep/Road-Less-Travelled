@@ -50,6 +50,7 @@ export async function exportData() {
     settings: await kvGet<Record<string, unknown> | null>('settings', null),
     purposePrefs: await kvGet<Record<string, unknown> | null>('purpose:prefs', null),
     workReport: await kvGet<Record<string, unknown> | null>('work:report', null), // notes and choices typed for work reports
+    workForms: await (require('./workForms') as typeof import('./workForms')).formsForExport(), // timesheet forms, and what was typed in their boxes
     // My Pins: boards, pins, which board each pin is on, itinerary days
     // links each pin was saved from (kept privately), and shared posts still waiting for a place
     ownPlaces: await kvGet<Record<string, unknown>>('own:places', {}), // home and work, when saved for "take me home"

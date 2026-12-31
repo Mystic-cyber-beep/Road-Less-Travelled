@@ -62,6 +62,13 @@ export const NAVIGATION = !STORE && process.env.EXPO_PUBLIC_NAVIGATION === '1';
  */
 export const LETS_GO = !STORE && process.env.EXPO_PUBLIC_LETS_GO === '1';
 
+/**
+ * A business's own timesheet form (src/app/work-report/forms.tsx): set up once, shared as a small file, filled in from
+ * the worker's own report. A preview that no business has tried. Only in a test build made with
+ * EXPO_PUBLIC_WORK_FORMS=1, never in one for the stores.
+ */
+export const WORK_FORMS = !STORE && process.env.EXPO_PUBLIC_WORK_FORMS === '1';
+
 
 /**
  * Going over photos people ALREADY have, on the phone and in their backup, to take out where they were taken

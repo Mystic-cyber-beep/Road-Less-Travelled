@@ -1,4 +1,4 @@
-import { LETS_GO, NAVIGATION, SHOW } from '../config/release';
+import { LETS_GO, NAVIGATION, SHOW, WORK_FORMS } from '../config/release';
 import { BarlowCondensed_500Medium, BarlowCondensed_700Bold } from '@expo-google-fonts/barlow-condensed';
 import { useFonts } from 'expo-font';
 import { Ionicons } from '@expo/vector-icons';
@@ -229,6 +229,11 @@ function AppStack() {
         <Stack.Screen name="work-report/calendar" options={{ title: 'My calendar' }} />
         <Stack.Screen name="work-report/setup" options={{ title: 'What it shows' }} />
         <Stack.Screen name="work-report/check" options={{ title: 'Check and share' }} />
+        <Stack.Protected guard={WORK_FORMS}>
+          <Stack.Screen name="work-report/forms" options={{ title: 'Timesheet forms' }} />
+          <Stack.Screen name="work-report/form-setup" options={{ title: 'Set up a form' }} />
+          <Stack.Screen name="work-report/timesheet" options={{ title: 'Timesheet' }} />
+        </Stack.Protected>
       </Stack.Protected></Stack.Protected>
       <Stack.Protected guard={NAVIGATION}>
         <Stack.Screen name="nav/preview" options={{ headerShown: false }} />

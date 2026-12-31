@@ -77,6 +77,8 @@ export interface BackupFile {
   purposePrefs?: Record<string, unknown>;
   /** notes and choices for work reports (services/workReport.ts) */
   workReport?: Record<string, unknown> | null;
+  /** timesheet forms (services/workForms.ts) */
+  workForms?: unknown;
   /** My Pins (services/pins.ts loadPins) */
   pins?: { boards?: Rows; pins?: Rows; boardPins?: Rows; days?: Rows } | null;
   /** trip stories (services/tripStories.ts): links, stops, typed-in legs and which photo goes where */
@@ -289,6 +291,7 @@ export async function importBackup(data: BackupFile, came: Set<string> = new Set
     if (next !== store.get().purposePrefs) { store.set({ purposePrefs: next }); (require('../core/purpose') as typeof import('../core/purpose')).applyPurposePrefs(next); }
   }
   if (data.workReport) await (require('./workReport') as typeof import('./workReport')).restoreWorkReport(data.workReport);
+  if (data.workForms) await (require('./workForms') as typeof import('./workForms')).restoreForms(data.workForms);
   if (await restoreProfile(data.profile).catch(() => false)) s.profile = true;
   bumpData();
   if (store.get().cloud?.signedIn) require('./sync').requestBackup?.();
