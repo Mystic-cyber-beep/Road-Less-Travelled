@@ -8,7 +8,7 @@ import { Time } from '../../components/WorkTime';
 import { BigRow, BigTitle, Button, Card, Chip, Input, Row, T } from '../../components/ui';
 import { dayAt, isZone, phoneZone } from '../../core/tripTime';
 import { CLIENT_RULES, ClientTime, LimitPer, TravelWay, clientProblem, wayFor, wayWords } from '../../core/workClients';
-import { askWho, nameFor, nameKey } from '../../core/workNames';
+import { askWho, nameFor, nameKey, whichOf } from '../../core/workNames';
 import { ReportPrefs, dur, clientNumbers, limitsOn, timeAt } from '../../core/workReport';
 import { overlap } from '../../core/workShift';
 import { around, limitWords, removeClient, reportPrefs, saveClient, setTravelWay } from '../../services/workReport';
@@ -43,8 +43,8 @@ export default function Client() {
   }, [id, from, to, check]);
   if (!p) return <View style={{ flex: 1, backgroundColor: t.bg }} />;
 
-  const tz = isZone(p.tz) ? p.tz : phoneZone(), all = p.clients ?? [], others = all.filter((x) => x.id !== id), names = [...new Set([...all].reverse().map((x) => x.who))].slice(0, 12), name = nameFor(p, who), was = all.find((x) => x.id === id)?.who, ask = askWho(p, was, who), self = was && ((ask && same) || nameKey(was) === nameKey(who)) ? was : name; // who this is, as saved now
-  const limits = limitsOn(p), now = start && end ? { id, who: name, start, end, ...(way?.by === 'set' || (!way && old) ? ticks : {}), travel: way, ...(planned ? { planned } : {}) } : null, wrong = now ? clientProblem({ ...now, who: self }, others) : null, hours = Number(limit.replace(',', '.')), badLimit = !!limit.trim() && !(hours > 0 && hours <= 744), good = now && !wrong && (!limits || !badLimit) && (!ask || same != null);
+  const tz = isZone(p.tz) ? p.tz : phoneZone(), all = p.clients ?? [], others = all.filter((x) => x.id !== id), names = [...new Set([...all].reverse().map((x) => x.who))].slice(0, 12), name = nameFor(p, who), which = whichOf(p, who), was = all.find((x) => x.id === id)?.who, ask = askWho(p, was, who), self = was && ((ask && same) || nameKey(was) === nameKey(who)) ? was : name; // who this is, as saved now
+  const limits = limitsOn(p), now = start && end ? { id, who: name, start, end, ...(way?.by === 'set' || (!way && old) ? ticks : {}), travel: way, ...(planned ? { planned } : {}) } : null, wrong = now ? clientProblem({ ...now, who: self }, others) : null, hours = Number(limit.replace(',', '.')), badLimit = !!limit.trim() && !(hours > 0 && hours <= 744), good = now && !wrong && (!limits || !badLimit) && (!ask || same != null) && !which.length;
   const typed = limit.trim() && !badLimit ? { hours, per } : null, also = now && !wrong ? others.filter((x) => x.who !== self && overlap(x, now) >= 60_000) : [];
   const used = now && !wrong && typed ? limitWords({ ...p, limits: { ...p.limits, [name]: typed }, clients: [...others, { ...now, id: '', entered: 0 } as ClientTime] }, name, now.start, tz) : null;
   const travelPaid = async (w: TravelWay, scope: Scope) => {
@@ -66,6 +66,13 @@ export default function Client() {
         <Card style={{ gap: 12 }}>
           {names.length ? <Row gap={8} style={{ flexWrap: 'wrap' }}>{names.map((n) => <Chip big key={n} label={n} selected={name === n} onPress={() => { setWho(n); setSame(null); known(p, n); if (!id) fresh(p, n); }} />)}</Row> : null}
           <Input label="Initials or a nickname" value={who} maxLength={CLIENT_RULES.nameMax} placeholder="e.g. AB" autoCorrect={false} autoCapitalize="characters" style={{ minHeight: 48 }} onChangeText={(v) => { setWho(v); setSame(null); if (p.limits?.[v.trim()]) known(p, v.trim()); if (!id) fresh(p, v.trim()); }} />
+          {which.length ? (
+            <View accessibilityLiveRegion="polite" style={{ gap: 10, padding: 14, borderRadius: 16, borderWidth: 2, borderColor: t.primary }}>
+              <T style={{ fontWeight: '700' }}>{which.length === 2 ? `Is that ${which[0]} or ${which[1]}?` : 'Which one is that?'}</T>
+              <Row gap={8} style={{ flexWrap: 'wrap' }}>{which.map((n) => <Chip big key={n} label={n} spoken={`${n}, spelt ${[...n].map((c) => (c !== c.toLowerCase() ? `capital ${c}` : c === c.toUpperCase() ? c : `small ${c}`)).join(' ')}`} selected={false} onPress={() => { setWho(n); setSame(null); known(p, n); if (!id) fresh(p, n); }} />)}</Row>
+              <T variant="small">Somebody new needs a name that’s different in more than capitals.</T>
+            </View>
+          ) : null}
           {ask ? (
             <View accessibilityLiveRegion="polite" style={{ gap: 10, padding: 14, borderRadius: 16, borderWidth: 2, borderColor: t.primary }}>
               <T style={{ fontWeight: '700' }}>{`Is ${name} the same person as ${was}, or somebody else?`}</T>
@@ -73,7 +80,7 @@ export default function Client() {
               {same == null ? null : <T variant="small">{same ? `${was} becomes ${name} on every visit. They keep their number, drives, travel and limit.` : `Only this visit changes. ${was} keeps everything else.`}</T>}
             </View>
           ) : null}
-          {!p.initials ? <T variant="small">{`This stays on your phone. Your report says ${clientNumbers(p).has(self) ? `“${clientNumbers(p).get(self)}”` : 'a number, like “Client 1”'}. You can show initials in “What it shows”.`}</T> : <><NameNudge text={who} /><T variant="small">It’s printed on your report, so not a full name. You can keep clients off it in “What it shows”.</T></>}
+          {which.length ? null : !p.initials ? <T variant="small">{`This stays on your phone. Your report says ${clientNumbers(p).has(self) ? `“${clientNumbers(p).get(self)}”` : 'a number, like “Client 1”'}. You can show initials in “What it shows”.`}</T> : <><NameNudge text={who} /><T variant="small">It’s printed on your report, so not a full name. You can keep clients off it in “What it shows”.</T></>}
         </Card>
         <Time label="Picked up or started" value={start} tz={tz} onChange={setStart} hint={null} day={null} picks={picks.start} from={from ? Number(from) : undefined} />
         <Time label="Dropped off or finished" value={end} tz={tz} onChange={setEnd} hint={null} day={start ? dayAt(start, tz) : null} picks={picks.end} from={to ? Number(to) : undefined} />

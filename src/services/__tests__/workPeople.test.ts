@@ -95,3 +95,18 @@ test('the time between trips says only what is true, and the email itself says w
   for (const text of [htmlOf(sheetOf(r, NOW)), csvOf(r, NOW), weekHtml(weekOf(k, NOW)), csvOf(k, NOW)]) { expect(text).toMatch(/no work trip in this report/i); expect(text).not.toMatch(/not recorded|not classified/i); }
   w.approve(r, 'day', DAY); expect(await w.emailReport('robin@example.com', 'pdf', NOW)).toBe('opened'); expect(mockMail[0].body).toContain('This is not a timesheet, payroll record, NDIS claim or proof of working hours.');
 });
+test('work hours deleted, then a backup put back: who was on each drive comes back too, and nothing said since is changed', async () => {
+  await phone(); await visit('a', 'AB'); await mark('d1', ['AB']); await mark('d2', ['AB', 'CD']); const file = JSON.parse(JSON.stringify(await w.reportPrefs()));
+  await w.forgetWorkHours(); await w.changeTrip('d1', { note: 'since' }); await mark('d2', ['ZZ']); await w.restoreWorkReport(file);
+  let t = (await w.reportPrefs()).trips!; expect([t.d1.drives!.map((d) => [d.sort, d.who]), t.d1.note, t.d2.drives![0].who]).toEqual([[['with', ['AB']]], 'since', ['ZZ']]); expect((await of())!.AB).toBe(1);
+  // sorted another way since: that is their answer, and nobody is put on it
+  await w.forgetWorkHours(); const x = drive(); await w.sortDrives([{ id: 'd1', span: [x.start, x.end], mark: { sort: 'home' } }]); await w.restoreWorkReport(file);
+  t = (await w.reportPrefs()).trips!; expect([t.d1.drives!.map((d) => [d.sort, d.who]), t.d2.drives![0].who]).toEqual([[['home', undefined]], ['AB', 'CD']]);
+});
+test('two people alike but for capitals: a third way to type it asks which, and is never given to one of them', async () => {
+  await old(); await w.twoPeople(['AB', 'ab']); const N = require('../../core/workNames') as typeof import('../../core/workNames'), before = await w.reportPrefs();
+  await expect(visit('c', 'Ab', '05T09:00', '05T10:00')).rejects.toThrow('which'); await expect(visit('a', ' aB ', '03T09:00', '03T10:00')).rejects.toThrow('which'); expect(await w.reportPrefs()).toEqual(before);
+  await visit('c', ' ab ', '05T09:00', '05T10:00'); expect((await w.reportPrefs()).clients!.map((c) => c.who)).toEqual(['AB', 'ab', 'ab']); // typed just as one of them is
+  expect([N.whichOf(before, 'Ab'), N.whichOf(before, 'AB'), N.whichOf(before, 'ZZ')]).toEqual([['AB', 'ab'], [], []]);
+  await w.samePerson(['AB', 'ab']); await visit('d', 'Ab', '06T09:00', '06T10:00'); expect(new Set((await w.reportPrefs()).clients!.map((c) => c.who)).size).toBe(1); // one person: nothing to ask
+});

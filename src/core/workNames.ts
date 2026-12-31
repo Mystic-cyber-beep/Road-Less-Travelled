@@ -1,4 +1,4 @@
-import type { ClientTime } from './workClients';
+import type { ClientTime, DriveMark } from './workClients';
 import type { Numbers, ReportPrefs } from './workReport';
 
 /** Who is who among the names somebody typed: "AB", "ab" and " AB " are one person, and a new name for them can be the same person too. Pure. */
@@ -12,7 +12,13 @@ const everybody = (p: ReportPrefs) => [...new Set([...inVisits(p), ...inDrives(p
 /** The name as it is already written here, when what was typed is only another way to type it. */
 export function nameFor(p: ReportPrefs, typed: string): string {
   const who = tidy(typed), all = everybody(p);
-  return all.includes(typed.trim()) ? typed.trim() : all.find((x) => nameKey(x) === nameKey(who)) ?? who;
+  return exact(all, typed) ?? all.find((x) => nameKey(x) === nameKey(who)) ?? who;
+}
+const exact = (all: string[], typed: string) => [typed.trim(), tidy(typed)].find((x) => all.includes(x));
+/** More than one person here is written like this but for capitals or spaces, and it is exactly none of them: only they know which. */
+export function whichOf(p: ReportPrefs, typed: string): string[] {
+  const all = everybody(p), alike = all.filter((x) => nameKey(x) === nameKey(typed));
+  return alike.length > 1 && !exact(all, typed) ? alike : [];
 }
 /** A visit's name was changed to one nobody here has: it could be the same person with a new name, or somebody else. Only they know. */
 export const askWho = (p: ReportPrefs, was: string | undefined, typed: string) => !!was && !!typed.trim() && nameKey(was) !== nameKey(typed) && !everybody(p).some((x) => nameKey(x) === nameKey(typed));
@@ -39,6 +45,11 @@ export function joined(p: ReportPrefs, names: string[]): ReportPrefs {
   const n = (x: string) => p.clientNumbers?.of[x] ?? Infinity, [to, ...rest] = [...names].sort((a, b) => n(a) - n(b));
   return rest.reduce((q, from) => renamed(q, from, to), p);
 }
+/** Drives in a file that say who was there, for the same drives here that say nobody. What each was for has to agree: anything said since stays. */
+export const whoFrom = (mine: DriveMark[] | undefined, file: DriveMark[] | undefined) => mine?.map((d) => {
+  const f = d.who?.length ? undefined : file?.find((x) => x.sort === d.sort && x.span[0] === d.span[0] && x.span[1] === d.span[1] && x.who?.length);
+  return f ? { ...d, who: f.who } : d;
+});
 /** Until they say, two spellings count as one person wherever time could be paid twice. */
 export function asOne(p: ReportPrefs): (who: string) => string {
   const m = new Map(twinsIn(p).flatMap((all) => all.map((x): [string, string] => [x, all[0]])));
