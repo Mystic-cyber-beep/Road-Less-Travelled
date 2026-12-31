@@ -4,8 +4,9 @@ About **20 minutes on foot**, then **one normal drive**. Only the steps marked â
 **Never touch the phone while driving:** tap only when parked. Don't force-stop, uninstall or clear data. If a step goes
 wrong, stop and note the time.
 
-**What each phone has now, as the handover records it (30 December):** Kara's Samsung 1.0.119. Savannah's iPhone has
-a TestFlight build; its exact number isn't confirmed (1.0.129 is the approved one). Read the number in Profile.
+**What each phone has now, as the handover records it (31 December):** Kara's Samsung 1.0.157. Savannah's iPhone
+1.0.139, seen in TestFlight by Kara. Read the number in Profile before starting. 1.0.157 can freeze at Finish or Save:
+wait for the fixed version before doing the â˜… steps on the Samsung.
 
 | | Pass mark | Samsung | iPhone |
 |---|---|---|---|

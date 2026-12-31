@@ -99,6 +99,8 @@ adb shell appops set app.roadlesstravelled android:mock_location allow > /dev/nu
 GEO=$!
 adb shell am start -W -n app.roadlesstravelled/.MainActivity > /dev/null
 sleep 8
+# the help page opened above is still on top of the welcome page: back to it first
+for k in 1 2 3; do adb exec-out uiautomator dump /dev/tty 2>/dev/null | grep -q "welcome-go" && break; adb shell input keyevent KEYCODE_BACK; sleep 2; adb shell am start -W -n app.roadlesstravelled/.MainActivity > /dev/null; sleep 4; done
 if tap "#welcome-go"; then
   sleep 2; tap "#welcome-name" && adb shell input text "Kara"; adb shell input keyevent KEYCODE_BACK; sleep 1
   for k in 1 2 3 4 5 6; do maybe "#welcome-skip" && break; maybe "#welcome-next"; sleep 2; done; sleep 6
@@ -108,7 +110,10 @@ fi
 kill $GEO 2>/dev/null || true
 ( for i in $(seq 1 400); do adb emu geo fix 138.80 "$(awk "BEGIN{printf \"%.6f\", -35.02 + $i * 0.000126}")" > /dev/null 2>&1; sleep 1; done ) &
 MOVE=$!
-rows() { adb shell "sqlite3 /data/data/app.roadlesstravelled/files/SQLite/roadlesstravelled.db \"select status, round(distance_m), (select count(*) from points where journey_id=id) from journeys order by started_at desc limit 1\"" 2>/dev/null | tr -d '\r'; }
+adb root > /dev/null 2>&1; sleep 3; adb wait-for-device
+# read on this computer, with its unwritten part (-wal), as the practice phone may have no sqlite3 of its own
+rows() { local d=/tmp/rlt-rows; rm -rf $d; mkdir -p $d; for f in "" -wal; do adb pull "/data/data/app.roadlesstravelled/files/SQLite/roadlesstravelled.db$f" "$d/a.db$f" > /dev/null 2>&1; done
+  python3 -c 'import sqlite3; print("|".join(map(str, sqlite3.connect("/tmp/rlt-rows/a.db").execute("select status, round(distance_m), (select count(*) from points where journey_id = journeys.id) from journeys order by started_at desc limit 1").fetchone() or ["no trip"])))' 2>&1 | tail -1; }
 adb shell am start -W -a android.intent.action.VIEW -d "roadlesstravelled://track?action=start" app.roadlesstravelled > /dev/null
 sleep 15; adb exec-out screencap -p > "$OUT/4-recording-app.png"
 adb shell input keyevent KEYCODE_HOME; sleep 6
@@ -119,7 +124,10 @@ adb shell cmd uimode night no; sleep 3; shot 4-recording-stop "RoadTracker:260x9
 if tap "Stop"; then sleep 12; adb exec-out screencap -p > "$OUT/4-recording-stopped-app.png"; echo "after the widget's own Stop: $(rows)" >> "$OUT/4-widgets.txt"; else echo "NO STOP on the widget" >> "$OUT/4-widgets.txt"; fi
 kill $MOVE 2>/dev/null || true; adb shell input keyevent KEYCODE_HOME; sleep 6
 shot 4-recording-over "$SMALL"; cat "$OUT/4-widgets.txt"
-[ "${WIDGETS_ONLY:-}" = true ] && { adb logcat -d | grep -iE "widget|glance|ReactNativeJS|AndroidRuntime|FATAL" | tail -600 > "$OUT/logcat.txt"; exit 0; }
+[ "${WIDGETS_ONLY:-}" = true ] && { adb logcat -d | grep -iE "widget|glance|ReactNativeJS|AndroidRuntime|FATAL" | tail -600 > "$OUT/logcat.txt"
+  # a trip that never started, or a Stop that did nothing, is a failure, not a set of pictures
+  grep -q "^at first: recording|" "$OUT/4-widgets.txt" && grep -q "^two minutes on.*: recording|" "$OUT/4-widgets.txt" && grep -q "own Stop: [a-z]" "$OUT/4-widgets.txt" && ! grep -q "own Stop: recording|" "$OUT/4-widgets.txt" && exit 0
+  echo "FAIL: the widgets were not seen through a whole trip"; exit 1; }
 ( for i in $(seq 1 150); do adb emu geo fix 138.80 -35.02 > /dev/null 2>&1; sleep 2; done ) &
 GEO=$!
 adb shell am start -W -n app.roadlesstravelled/.MainActivity > /dev/null; sleep 5
