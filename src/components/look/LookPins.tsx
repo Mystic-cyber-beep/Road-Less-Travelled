@@ -8,16 +8,16 @@ import { MAP_BY, minutes, signFor, underPicture } from '../../core/bigFeed';
 import { LonLat, haversine } from '../../core/geo';
 import { pictureUp } from '../../core/pinWall';
 import { Pin, pinAsPlace, pinLabel } from '../../core/pins';
+import type { Place } from '../../core/places';
 import { quickPin } from '../../services/feedMix';
 import type { Lead } from '../../services/leads';
 import { directionsTo } from '../../services/placeActions';
-import { hasKnownPhoto, leadPhoto } from '../../services/placeGallery';
+import { hasKnownPhoto } from '../../services/placeGallery';
 import { WallScroll, useUp } from '../../services/wallScroll';
 import { toast } from '../../state/store';
 import { useTheme } from '../../theme';
 import { placeOf } from '../FeedCard';
-import { FeedPhoto } from '../FeedPhoto';
-import { PinPicture, usePinPhoto } from '../PinPicture';
+import { PinPhoto, PinPicture, usePinPhoto } from '../PinPicture';
 import { BIG, usePage } from '../PosterPage';
 import { useStatusBar } from '../brand';
 import { Button, T } from '../ui';
@@ -59,10 +59,11 @@ export function LookPins({ pins, most, here, width: w, all, onOpen, add, box, cl
 
 /** One place. Its picture is there while it is on the screen or near it; further off, a plain space of the same size keeps its room, as in the other walls. */
 const Stop = memo(function Stop({ p, i, w, h, why, here, onOpen, scroll, top, onWords }: { p: Pin; i: number; w: number; h: number; why?: string; here: LonLat | null; onOpen: (p: Pin) => void; scroll: WallScroll; top: number; onWords?: (e: LayoutChangeEvent) => void }) {
-  const t = useTheme(), pw = picW(w), place = pinAsPlace(p), m = here ? haversine(here, p.place.lonlat) : null, name = pinLabel(p), own = leadPhoto(place), at = useRef<{ y: number; h: number } | null>(null);
+  const t = useTheme(), pw = picW(w), place = pinAsPlace(p), m = here ? haversine(here, p.place.lonlat) : null, name = pinLabel(p), photo = usePinPhoto(p), at = useRef<{ y: number; h: number } | null>(null);
   const [instead, setInstead] = useState<string | null>(null); // kept while the picture is put down
   const up = useUp(scroll, () => pictureUp(i, at.current && { y: top + at.current.y, h: at.current.h }, scroll.screen));
-  const pic = !up ? null : p.photo || hasKnownPhoto(place) ? <PinPicture pin={p} width={pw} height={h} rounded={0} onMap={(yes) => setInstead(yes ? MAP_BY : null)} /> : own ? <FeedPhoto photo={own} place={place} name={name} width={pw} height={h} onArt={setInstead} /> : <SpotPrint pin={p} w={pw} h={h} />;
+  // one that is still being looked for is a plain map until it comes, with no stamp on it
+  const pic = !up ? null : photo || hasKnownPhoto(place) ? <PinPicture pin={p} photo={photo} width={pw} height={h} rounded={0} onMap={(yes) => setInstead(yes ? MAP_BY : null)} /> : <SpotPrint pin={p} w={pw} h={h} />;
   return (
     <RoadStop w={w} onLayout={(e) => { const l = e.nativeEvent.layout; at.current = { y: l.y, h: l.height }; scroll.tell(); }} onWords={onWords}
       picture={<Pressable onPress={() => onOpen(p)} accessibilityRole="button" accessibilityLabel={`${name}. Opens it`} style={{ width: pw, height: h, borderRadius: 14, overflow: 'hidden', backgroundColor: up ? undefined : t.header }}>{pic}</Pressable>}>
@@ -70,7 +71,7 @@ const Stop = memo(function Stop({ p, i, w, h, why, here, onOpen, scroll, top, on
         <T variant="display" cap={1.4} style={{ fontSize: 25, lineHeight: 29 }}>{name}</T>
         {why ? <T cap={1.7} style={{ fontSize: 17.5, lineHeight: 24 }}>{why}</T> : null}
         {here ? <T cap={1.6} color={t.muted} style={{ fontSize: 16, lineHeight: 22 }}>{signFor(m, false, driveTo(place), here)}</T> : null}
-        <Taken pin={p} instead={instead} />
+        <Taken place={place} photo={photo} instead={instead} />
       </View>
       <TakeMe name={name} m={m} at={driveTo(place)} from={here} quiet={i > 0} go={() => directionsTo(place)} />
     </RoadStop>
@@ -78,8 +79,8 @@ const Stop = memo(function Stop({ p, i, w, h, why, here, onOpen, scroll, top, on
 });
 
 /** Who took the picture, or whose map it is, under every one. The licence is on the place's own page of photos. */
-function Taken({ pin, instead }: { pin: Pin; /** what is there because the photo wouldn't load */ instead: string | null }) {
-  const t = useTheme(), place = pinAsPlace(pin), g = usePinPhoto(pin) ?? leadPhoto(place), c = underPicture(g, instead);
+function Taken({ place, photo: g, instead }: { place: Place; photo: PinPhoto | null; /** what is there because the photo wouldn't load */ instead: string | null }) {
+  const t = useTheme(), c = underPicture(g, instead);
   return <Pressable disabled={!c.more} onPress={() => router.push({ pathname: '/place-photos', params: { p: JSON.stringify(place) } })} accessibilityRole={c.more ? 'button' : 'text'} accessibilityLabel={c.more ? `${g!.credit}. Photo details` : c.text} hitSlop={{ top: 14, bottom: 14 }} style={{ alignSelf: 'flex-start' }}><T cap={1.6} color={t.muted} style={{ fontSize: 12.5, lineHeight: 17 }}>{c.text}</T></Pressable>;
 }
 /** Nothing pinned yet: the big sky the other first pages have, down to a horizon, and the page starts right under it. */
