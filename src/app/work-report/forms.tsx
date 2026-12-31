@@ -9,8 +9,8 @@ import { KeptForm, isFull, keptForms, openFormFile, startForm } from '../../serv
 import { reportPrefs } from '../../services/workReport';
 import { useTheme } from '../../theme';
 
-/** Timesheets laid out a business's own way: open one that was sent, or set one up to send. */
-export default function TimesheetForms() {
+/** Work hours laid out a business's own way: open one that was sent, or set one up to send. */
+export default function WorkHoursForms() {
   const t = useTheme(), [forms, setForms] = useState<KeptForm[] | null>(null), [full, setFull] = useState(false), [busy, setBusy] = useState(false), [said, say] = useSaid();
   const load = useCallback(() => keptForms().then((k) => { setForms(k.forms); setFull(isFull(k)); }, () => setForms([])), []);
   useFocusEffect(useCallback(() => { load(); }, [load]));
@@ -21,7 +21,7 @@ export default function TimesheetForms() {
       const r = await openFormFile();
       if (!r) return;
       if (!r.ok) return say(r.why);
-      router.push({ pathname: '/work-report/timesheet', params: { id: r.form.id } });
+      router.push({ pathname: '/work-report/form', params: { id: r.form.id } });
     } catch { say('That file couldn’t be opened. Save it on this phone first, then try again.'); } finally { setBusy(false); }
   };
   const start = async (k: StartKey) => {
@@ -31,7 +31,7 @@ export default function TimesheetForms() {
   };
   return (
     <ScrollView style={{ flex: 1, backgroundColor: t.bg }} contentContainerStyle={{ padding: 16, paddingBottom: 40, gap: 12 }}>
-      <T>Does your work have its own way of doing timesheets? Its form lays out the hours and figures you already have.</T>
+      <T>Does your work have its own way of writing down hours? Its form lays out the hours and figures you already have.</T>
       {said ? <View accessibilityLiveRegion="polite"><T color={t.accentText} style={{ fontWeight: '700' }}>{said}</T></View> : null}
       {forms.map(({ form: f, mine }) => {
         const draft = mine && !f.business;
@@ -40,7 +40,7 @@ export default function TimesheetForms() {
             <T variant="h2">{f.business || 'No name yet'}</T>
             <T variant="small">{`${mine ? 'Set up on this phone' : 'Opened from a file'}. ${f.period.weeks === 2 ? 'Fortnightly' : 'Weekly'}.`}</T>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 8 }}>
-              {draft ? null : <Button title="Fill it in" label={`Fill in the timesheet for ${f.business}`} icon="document-text-outline" style={{ flexGrow: 1 }} onPress={() => router.push({ pathname: '/work-report/timesheet', params: { id: f.id } })} />}
+              {draft ? null : <Button title="Fill it in" label={`Fill in the form for ${f.business}`} icon="document-text-outline" style={{ flexGrow: 1 }} onPress={() => router.push({ pathname: '/work-report/form', params: { id: f.id } })} />}
               {mine ? <Button title={draft ? 'Finish setting it up' : 'Change it'} label={draft ? undefined : `Change the form for ${f.business}`} icon="create-outline" kind="secondary" style={{ flexGrow: 1 }} onPress={() => router.push({ pathname: '/work-report/form-setup', params: { id: f.id } })} /> : null}
             </View>
           </Card>

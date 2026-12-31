@@ -21,10 +21,14 @@ export type FormBlock =
   | { key: 'sign'; heading: string; name: string }
   | { key: 'checked'; heading: string; name: string };
 export interface FormPage {
-  title: string; business: string; logo?: string; lines: string[]; boxes: [string, string][]; missing: string[]; /** how the hours to pay are made up, when overlap is paid again */ pay: string | null; blocks: FormBlock[]; about: string[];
+  title: string; /** what it is not, on every copy */ not: string; business: string; logo?: string; lines: string[]; boxes: [string, string][]; missing: string[]; /** how the hours to pay are made up, when overlap is paid again */ pay: string | null; blocks: FormBlock[]; about: string[];
   /** for the spreadsheet: the days again, in numbers */
   numbers: string[][];
 }
+/** The one place the app uses these words: to say that a form isn't any of them. */
+export const NOT_THIS = 'Not a timesheet, payroll record, NDIS claim or proof of working hours.';
+/** The note written for one period of one form. The person's own notes on their report never come here. */
+export const noteBox = (period: string) => `note:${period}`;
 export type Answers = Record<string, string | boolean>;
 /** Kept by its words and its kind: a box that says something new starts empty. */
 export const boxKey = (b: { label: string; kind: string }) => `${b.kind}:${b.label.trim().toLowerCase()}`;
@@ -56,7 +60,7 @@ export function askedFor(was: Report, f: WorkForm, names: string[]): Report {
   // breaks in a column of their own aren't said again under the day
   const shifts = (all: Report['shifts']) => (on('breaks') ? all.map((x) => ({ ...x, breakMs: 0 })) : all);
   return {
-    ...r, places: 'none', note: on('notes') ? r.note : '', trips: trips(r.trips), shifts: shifts(r.shifts), travelMs: travel ? r.travelMs : 0,
+    ...r, places: 'none', note: '', trips: trips(r.trips), shifts: shifts(r.shifts), travelMs: travel ? r.travelMs : 0,
     // travel that is part of the hours to pay keeps the words for how it's paid, whatever the form asks for
     travelUsed: travel || r.topMs ? r.travelUsed.map((x) => ({ ...x, who: clients ? x.who : [] })) : [], toSortM: travel || on('km') ? r.toSortM : 0,
     clients: clients ? r.clients.map((c) => ({ ...c, times: c.times.map(time), travelMs: travel ? c.travelMs : 0 })) : [],
@@ -92,13 +96,13 @@ export function formPage(r: Report, f: WorkForm, answers: Answers, madeAt: numbe
   for (const { key } of f.lines) {
     if (COLUMNS.includes(key)) { if (!blocks.some((b) => b.key === 'days')) blocks.push({ key: 'days', heading: `Each ${low(visit)}`, head: ['Day', 'Start', 'Finish', ...cols.map(head)], rows }); }
     else if (key === 'clients') { if (w.clients.length) blocks.push({ key, heading: word(key), head: [client, ...each.map(head)], rows: w.clients.map((c) => ({ kind: 'day', cells: [c.who === 'No client' ? `No ${low(client)}` : c.who, ...each.map((k) => figures(k, c, '', ''))] })) }); }
-    else if (key === 'notes') { if (lean.note) blocks.push({ key, heading: word(key), text: lean.note }); }
+    else if (key === 'notes') { const a = answers[noteBox(r.key)], text = typeof a === 'string' ? a.trim().slice(0, FORM_RULES.note) : ''; if (text) blocks.push({ key, heading: word(key), text }); }
     else blocks.push({ key: key as 'sign', heading: word(key), name: key === 'sign' ? r.name : '' });
   }
   const mean: Partial<Record<LineKey, string>> = { hours: 'hours', breaks: 'unpaid break', overlap: 'overlap paid again', travel: 'travel time', km: 'distance driven' };
   const own = [...(f.words.client && client !== USUAL.client && on('clients') ? [`“${client}” is a client`] : []), ...f.lines.filter((l) => l.word && mean[l.key] && !sameWord(l)).map((l) => `“${l.word}” is ${mean[l.key]}`)];
   return {
-    title: 'Timesheet', business: f.business, ...(f.logo ? { logo: f.logo } : {}), missing, pay: w.pay,
+    title: 'Work hours', not: NOT_THIS, business: f.business, ...(f.logo ? { logo: f.logo } : {}), missing, pay: w.pay,
     lines: [payTitle(payDays(r.key)), ...(r.name ? [r.name] : []), ...(r.job ? [`Job: ${r.job}`] : [])],
     boxes: f.boxes.map((b): [string, string] => { const a = answers[boxKey(b)]; return [b.label, b.kind === 'tick' ? (a === true ? 'Ticked' : 'Not ticked') : (typeof a === 'string' && a.trim().slice(0, FORM_RULES.answer)) || 'Left empty']; }),
     blocks,
@@ -144,6 +148,7 @@ function draw(p: FormPage, S: number): Pdf {
   if (j) { const k = Math.min(130 / j.w, 56 / j.h), w = j.w * k, x = j.h * k; d.jpeg(j, M + W - w, top, w, x); foot = top + x; beside = W - w - 16; }
   say(p.business, 15, { bold: true, width: beside }); y += 2; say(p.title, 11, { bold: true, ink: C.main, width: beside }); y = Math.max(y, foot) + 8;
   say(p.lines[0], 14, { bold: true }); for (const l of p.lines.slice(1)) say(l, 10.5, { ink: C.soft });
+  y += 2; say(p.not, 9.5, { bold: true });
   if (p.boxes.length) {
     y += 8;
     for (let i = 0; i < p.boxes.length; i += 2) {
@@ -201,7 +206,7 @@ export function formHtml(p: FormPage): string {
 <html lang="en"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${esc(name(p))}</title><style>
 body{margin:0;background:#fff;color:#1d2b2a;font:15px/1.4 system-ui,-apple-system,Roboto,sans-serif}main{max-width:760px;margin:0 auto;padding:20px 16px}h1{font-size:21px;margin:2px 0}h2{font-size:16px;color:#0b5a5e;margin:18px 0 2px}p{margin:3px 0}img{float:right;max-width:170px;max-height:76px}.box{display:inline-block;background:#edf4f3;border-radius:8px;padding:6px 12px;margin:6px 8px 0 0}.box b{display:block}
 table{width:100%;border-collapse:collapse}th,td{text-align:right;padding:5px 0 5px 8px;vertical-align:top}th:first-child,td:first-child,.days th:nth-child(-n+3),.days td:nth-child(-n+3){text-align:left;padding-left:0}th{color:#5a6664;font-size:13px}.day td{border-top:1px solid #d5dcda;font-weight:700}.total td{background:#edf4f3;font-weight:700}.client td,.soft,.soft td{color:#5a6664;font-size:13px}.sign{display:flex;gap:40px;margin-top:52px}.sign span{flex:2;border-top:1px solid #1d2b2a;color:#5a6664;font-size:13px}.sign span+span{flex:1}@media print{@page{size:A4;margin:12mm}main{padding:0;max-width:none}body{font-size:9.5pt}}
-</style></head><body><main>${p.logo ? `<img alt="" src="data:image/jpeg;base64,${p.logo}">` : ''}<p><b>${esc(p.business)}</b></p><p><b>${esc(p.title)}</b></p><h1>${esc(p.lines[0])}</h1>${p.lines.slice(1).map((l) => `<p>${esc(l)}</p>`).join('')}
+</style></head><body><main>${p.logo ? `<img alt="" src="data:image/jpeg;base64,${p.logo}">` : ''}<p><b>${esc(p.business)}</b></p><p><b>${esc(p.title)}</b></p><h1>${esc(p.lines[0])}</h1>${p.lines.slice(1).map((l) => `<p>${esc(l)}</p>`).join('')}<p><b>${esc(p.not)}</b></p>
 ${p.boxes.map(([a, b]) => `<div class="box">${esc(a)}<b>${esc(b)}</b></div>`).join('')}${p.missing.map((m) => `<p><b>${esc(m)}</b></p>`).join('')}${p.pay ? `<p><b>${esc(p.pay)}</b></p>` : ''}
 ${p.blocks.map(block).join('\n')}
 <div style="margin-top:20px">${p.about.map((x) => `<p class="soft">${esc(x)}</p>`).join('')}</div></main></body></html>
@@ -210,7 +215,7 @@ ${p.blocks.map(block).join('\n')}
 
 /** The same page as rows, with each figure as a number too. */
 export function formCsv(p: FormPage): string {
-  const rows: string[][] = [[p.title], [p.business], ...p.lines.map((l) => [l]), ...(p.boxes.length ? [[], ...p.boxes] : []), ...(p.missing.length ? [[], ...p.missing.map((m) => [m])] : []), ...(p.pay ? [[], [p.pay]] : [])];
+  const rows: string[][] = [[p.title], [p.business], ...p.lines.map((l) => [l]), [p.not], ...(p.boxes.length ? [[], ...p.boxes] : []), ...(p.missing.length ? [[], ...p.missing.map((m) => [m])] : []), ...(p.pay ? [[], [p.pay]] : [])];
   for (const b of p.blocks) {
     rows.push([], [b.heading]);
     if (b.key === 'days') {
@@ -225,4 +230,4 @@ export function formCsv(p: FormPage): string {
   rows.push([], ...p.about.map((x) => [x]));
   return `\ufeff${rows.map((r) => r.map(cell).join(',')).join('\r\n')}\r\n`;
 }
-export const formName = (p: FormPage, first: string) => ['timesheet', first, p.lines.length > 1 ? p.lines[1] : ''].filter(Boolean).join('-').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 60);
+export const formName = (p: FormPage, first: string) => ['work-hours-form', first, p.lines.length > 1 ? p.lines[1] : ''].filter(Boolean).join('-').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 60);

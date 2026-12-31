@@ -9,7 +9,7 @@ import { useTheme } from '../theme';
 import { BigRow, Card, Divider, Input, T } from './ui';
 
 /** The one way in, from the work report. Nothing at all unless this build has it. */
-export const FormsRow = () => (WORK_FORMS ? <BigRow icon="reader-outline" title="Timesheet forms" sub="Your work’s own layout, or set one up for a business" onPress={() => router.push('/work-report/forms')} /> : null);
+export const FormsRow = () => (WORK_FORMS ? <BigRow icon="reader-outline" title="Work hours forms" sub="Your work’s own layout, or set one up for a business" onPress={() => router.push('/work-report/forms')} /> : null);
 
 const span = (r: FormRow) => (r.cells[1] ? `${r.cells[1]} to ${r.cells[2]}` : '');
 
@@ -25,6 +25,7 @@ export function FormOnScreen({ page: p }: { page: FormPage }) {
         {p.logo ? <Image source={{ uri: `data:image/jpeg;base64,${p.logo}` }} accessibilityLabel="Their logo" resizeMode="contain" style={{ width: 150, height: 62, marginBottom: 6, alignSelf: 'flex-start' }} /> : null}
         <T variant="displaySm">{p.business || 'The business’s name'}</T><T style={{ fontWeight: '700' }} color={t.primary}>{p.title}</T>
         {p.lines.map((l, i) => <T key={i} style={i ? undefined : { fontWeight: '700' }}>{l}</T>)}
+        <T variant="small" color={t.text}>{p.not}</T>
       </View>
       {p.boxes.length ? <View style={{ gap: 8, padding: 12, borderRadius: 14, backgroundColor: t.cardAlt }}>{p.boxes.map(([a, b]) => <View key={a} accessible accessibilityLabel={`${a}: ${b}`}><T variant="small">{a}</T><T style={{ fontWeight: '700' }}>{b}</T></View>)}</View> : null}
       {p.missing.map((m) => <T key={m} color={t.accentText} style={{ fontWeight: '700' }}>{m}</T>)}

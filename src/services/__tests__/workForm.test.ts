@@ -2,13 +2,14 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { cleanJpeg, fromBase64, toBase64 } from '../../core/jpeg';
 import { FORM_RULES, LINES, STARTS, WorkForm, formFile, formText, low, newForm, openForm, payDays, payKey, startOf, wrongWords } from '../../core/workForm';
-import { FormPage, askedFor, boxKey, formCsv, formFits, formHtml, formPage, formPdf, initialsFor, payTitle } from '../../core/workFormPage';
+import { onWhite } from '../../core/pngWhite';
+import { FormPage, NOT_THIS, askedFor, boxKey, formCsv, formFits, formHtml, formPage, formPdf, initialsFor, noteBox, payTitle } from '../../core/workFormPage';
 import { sampleReport } from '../../core/workFormSample';
 import { Report } from '../../core/workReport';
 import { weekOf } from '../../core/workWeek';
 import { PLACE, Trip, trip } from './workDays';
 
-/** A business's own timesheet form. Made-up people and businesses only. */
+/** A business's own work hours form. Made-up people and businesses only. */
 jest.mock('../../core/units', () => { const u = jest.requireActual('../../core/units'); u.setUnits('km'); return { ...u, deviceLocale: () => 'en-AU' }; });
 const shared: { path: string; text: string }[] = [];
 jest.mock('expo-sharing', () => ({ isAvailableAsync: async () => true, shareAsync: async (p: string) => { shared.push({ path: p, text: require('node:fs').readFileSync(p.replace('file://', ''), 'utf8') }); } }));
@@ -17,9 +18,11 @@ const TZ = 'Australia/Adelaide', NOW = Date.parse('2027-02-15T09:00:00+10:30'), 
 const seg = (m: number, body: number[]) => [0xff, m, (body.length + 2) >> 8, (body.length + 2) & 255, ...body];
 const jpeg = (o: { w?: number; h?: number; extra?: number[]; tail?: number[]; parts?: number } = {}) => { const n = o.parts ?? 1; return Uint8Array.from([0xff, 0xd8, ...seg(0xe0, [74, 70, 73, 70, 0]), ...(o.extra ?? []), ...seg(0xdb, [0, 1]), ...seg(0xc0, [8, 0, o.h ?? 8, (o.w ?? 8) >> 8, (o.w ?? 8) & 255, n, ...Array(n * 3).fill(1)]), ...seg(0xc4, [0, 1]), ...seg(0xda, [1, 1, 0, 0, 63, 0]), 1, 2, 0xff, 0, 3, 0xff, 0xd9, ...(o.tail ?? [])]); };
 const form = (o: Partial<WorkForm> = {}): WorkForm => ({ ...newForm('support', ID, '2027-02-01'), business: 'Bluegum Support', ...o });
+/** With the note line, which none of the three to start from has. */
+const noted = (o: Partial<WorkForm> = {}) => { const f = form(o); return { ...f, lines: [...f.lines, { key: 'notes' as const }] }; };
 const why = (text: string) => { const r = openForm(text); return r.ok ? null : r.why; };
-const words = (p: FormPage) => [p.title, p.business, ...p.lines, ...p.boxes.flat(), ...p.missing, ...(p.pay ? [p.pay] : []), ...p.blocks.flatMap((b) => (b.key === 'days' || b.key === 'clients' ? [b.heading, ...b.head, ...b.rows.flatMap((r) => r.cells)] : b.key === 'notes' ? [b.heading, b.text] : [b.heading, b.name])), ...p.about];
-const made = (f = form(), change: (r: Report) => Report = (r) => r) => { const s = sampleReport(f, '2027-02-03', TZ), r = change(s.report); return { r, p: formPage(r, f, {}, NOW, s.names) }; };
+const words = (p: FormPage) => [p.title, p.business, ...p.lines, p.not, ...p.boxes.flat(), ...p.missing, ...(p.pay ? [p.pay] : []), ...p.blocks.flatMap((b) => (b.key === 'days' || b.key === 'clients' ? [b.heading, ...b.head, ...b.rows.flatMap((r) => r.cells)] : b.key === 'notes' ? [b.heading, b.text] : [b.heading, b.name])), ...p.about];
+const made = (f = form(), change: (r: Report) => Report = (r) => r) => { const s = sampleReport(f, '2027-02-03', TZ), r = change(s.report); return { r, p: formPage(r, f, s.answers, NOW, s.names) }; };
 const days = (p: FormPage) => p.blocks.find((b) => b.key === 'days') as Extract<FormPage['blocks'][number], { key: 'days' }>;
 
 describe('what may come in', () => {
@@ -52,9 +55,9 @@ describe('what may come in', () => {
 
   test('a form can’t ask for what the report doesn’t show, nor speak of pay', () => {
     for (const x of ['Home address', 'Client’s full name', 'Participant name', 'Clients names', 'Where did you go', 'Route taken', 'GPS location', 'Suburb', 'Date of birth', 'Medicare number', 'Bank details', 'Phone', 'Your email', 'Diagnosis', 'Password', 'Names of people seen', 'Places visited']) expect([x, wrongWords(x, 60)]).toEqual([x, expect.stringMatching(/can’t ask/)]);
-    for (const x of ['Payslip', 'Pay slip', 'Hourly rate', 'Award level', 'Tax', 'Super', 'NDIS claim', 'GST', 'Wages', 'Amount owed']) expect([x, wrongWords(x, 60)]).toEqual([x, expect.stringMatching(/not pay/)]);
+    for (const x of ['Hourly rate', 'Award level', 'Tax', 'Super', 'NDIS claim', 'Claim number', 'Proof of hours', 'GST', 'Wages', 'Amount owed']) expect([x, wrongWords(x, 60)]).toEqual([x, expect.stringMatching(/not pay/)]);
     for (const x of ['Employee number', 'Cost code', 'Payroll number', 'Participant', 'Customer', 'Site', 'Van checked', 'Supervisor', 'Job number', 'Shift', 'Smoko', 'Overtime agreed', 'Tools returned']) expect([x, wrongWords(x, 60)]).toEqual([x, null]);
-    expect(wrongWords('Best Payslips', 60, 'name')).toMatch(/not a payslip/);
+    for (const x of ['Best Payslips', 'Pay slip', 'Timesheet', 'Weekly time sheet', 'Payroll record']) for (const part of ['name', 'word'] as const) expect([x, wrongWords(x, 60, part)]).toEqual([x, expect.stringMatching(/can’t be called that/)]);
     // what this app writes itself passes the same rules
     for (const l of LINES) expect([l.usual, wrongWords(l.usual, FORM_RULES.word)]).toEqual([l.usual, null]);
   });
@@ -69,6 +72,19 @@ describe('what may come in', () => {
     for (const b of [png, svg, jpeg({ w: 9000 }), jpeg({ w: 481 }), jpeg().slice(0, -2), jpeg().slice(0, 20), jpeg({ parts: 4 }), new Uint8Array(0)]) expect(why(formFile(form({ logo: toBase64(b) || 'AA' })))).toMatch(/logo/);
     for (const s of ['https://a.example/logo.jpg', 'data:image/jpeg;base64,AAAA', 'file:///x', 'not base64!']) expect(why(formText(form({ logo: s })))).toMatch(/logo/);
     const big = [...jpeg()]; big.splice(-2, 0, ...Array(FORM_RULES.logoBytes).fill(1)); expect(why(formFile(form({ logo: toBase64(Uint8Array.from(big)) })))).toMatch(/logo/);
+  });
+
+  test('a see-through logo is put on white, whichever way the phone wrote it', () => {
+    const { PNG } = require('pngjs');
+    const px = [[0, 0, 0, 0], [200, 100, 0, 255], [0, 0, 0, 128], [255, 255, 255, 0]], png = new PNG({ width: 2, height: 2 }); png.data = Buffer.from(px.flat());
+    const want = [255, 255, 255, 255, 200, 100, 0, 255, 127, 127, 127, 255, 255, 255, 255, 255], seen = (b: Uint8Array | null) => [...PNG.sync.read(Buffer.from(b!)).data];
+    for (const filterType of [0, 1, 2, 3, 4]) expect(seen(onWhite(PNG.sync.write(png, { filterType }), 480))).toEqual(want);
+    expect(seen(onWhite(PNG.sync.write({ width: 2, height: 2, data: Buffer.from(Uint16Array.from(px.flat(), (x) => x * 257).buffer) }, { bitDepth: 16 }), 480)).slice(0, 8)).toEqual(want.slice(0, 8));
+    const flat = PNG.sync.write(png, { colorType: 2 }); expect(PNG.sync.read(Buffer.from(onWhite(flat, 480)!)).width).toBe(2);
+    // a bigger one with every kind of row
+    const big = new PNG({ width: 90, height: 70 }); for (let i = 0; i < big.data.length; i++) big.data[i] = (i * 37 + (i >> 5)) % 256; const src = [...big.data];
+    seen(onWhite(PNG.sync.write(big), 480)).forEach((v, i) => { const al = src[(i >> 2) * 4 + 3] / 255; expect(Math.abs(v - (i % 4 === 3 ? 255 : src[i] * al + 255 * (1 - al)))).toBeLessThanOrEqual(1); });
+    for (const b of [jpeg(), new Uint8Array(0), PNG.sync.write(big).subarray(0, 60)]) expect(onWhite(b, 480)).toBe(null); expect(onWhite(PNG.sync.write(big), 80)).toBe(null);
   });
 
   test('bytes at random never get in, and never crash it', () => {
@@ -97,7 +113,7 @@ describe('what goes on the paper', () => {
     const totals = t.rows.filter((x) => x.kind === 'total'); expect([totals[0].cells[3], totals[0].cells[6], totals[0].cells[7]]).toEqual([w.total.hours, w.total.travel, w.total.km]);
     // overlapping clients both paid: the same bigger figure, with how it is made up, as the ordinary report
     expect(p.pay).toBe(w.pay); expect(totals.slice(1).map((x) => [x.cells[0], x.cells[3]])).toEqual(w.total.pay.slice(1)); expect(w.total.pay.map(([x]) => x)).toEqual(['Overlap, paid again', 'Travel, on top of the hours', 'Hours to pay']); expect(totals[0].cells[5]).toBe(w.total.pay[0][1]);
-    expect(p.blocks.map((b) => b.key)).toEqual(['days', 'clients', 'notes', 'sign', 'checked']); expect(p.blocks[1].heading).toBe('By participant');
+    expect(p.blocks.map((b) => b.key)).toEqual(['days', 'clients', 'sign', 'checked']); expect(p.blocks[1].heading).toBe('By participant');
     const f = form({ lines: [{ key: 'sign' }, { key: 'notes', word: 'Remarks' }, { key: 'km', word: 'Trip km' }, { key: 'hours', word: 'On site' }] }), q = made(f).p;
     expect(q.blocks.map((b) => b.heading)).toEqual(['Signature', 'Remarks', 'Each shift']); expect(days(q).head.slice(3)).toEqual(['Trip km (km)', 'On site']);
     expect(q.about[0]).toBe('In this form’s words, “Trip km” is distance driven, “On site” is hours.');
@@ -139,7 +155,23 @@ describe('what goes on the paper', () => {
     for (const x of [JSON.stringify(p), formCsv(p)]) { expect(x).not.toMatch(/\bkm\b|Kilometres|Travel time|\bAB\b|\bCD\b|workmate|Signature/); }
     // somebody who keeps clients off has none to give, and the form can't bring them back
     const none = formPage({ ...made().r, clients: [], days: made().r.days.map((d) => ({ ...d, clients: [] })) }, form(), {}, NOW);
-    expect(none.blocks.map((b) => b.key)).toEqual(['days', 'notes', 'sign', 'checked']); expect(JSON.stringify(none)).not.toMatch(/"AB"|"CD"/);
+    expect(none.blocks.map((b) => b.key)).toEqual(['days', 'sign', 'checked']); expect(JSON.stringify(none)).not.toMatch(/"AB"|"CD"/);
+  });
+
+  test('every copy says what it is not, and the signature lines are only lines', () => {
+    expect(NOT_THIS).toBe('Not a timesheet, payroll record, NDIS claim or proof of working hours.');
+    for (const s of STARTS) { const { p } = made({ ...newForm(s.key, ID, '2027-02-01'), business: 'Bluegum' }); expect([p.title, p.not]).toEqual(['Work hours', NOT_THIS]); for (const x of [formPdf(p), formHtml(p), formCsv(p)]) expect(x.split(NOT_THIS)).toHaveLength(2); }
+    const { p } = made(); expect(p.blocks.filter((b) => b.key === 'sign' || b.key === 'checked').map((b) => b.heading)).toEqual(['Signature', 'Checked by']);
+    // and nowhere else in the app is it called one
+    const root = path.join(__dirname, '../..'), files = (fs.readdirSync(root, { recursive: true }) as string[]).filter((f) => /\.(tsx?|json)$/.test(f) && !f.includes('__tests__'));
+    expect(files.filter((f) => /time[ _-]?sheet/i.test(f) || /time[ _-]?sheet/i.test(fs.readFileSync(path.join(root, f), 'utf8').replace(NOT_THIS, '')))).toEqual([]);
+  });
+
+  test('a note is written for the form, or there is none: the one on the worker’s report is never carried over', () => {
+    for (const s of STARTS) expect(s.make().lines.map((l) => l.key)).not.toContain('notes');
+    const r = made(form(), (x) => ({ ...x, note: 'DIARY' })).r, at = (a: Record<string, string>, f = noted()) => formPage(r, f, a, NOW);
+    for (const p of [at({}), at({ [noteBox('week:2027-02-15+14')]: 'OTHERWEEK' }), at({ [noteBox(r.key)]: 'MINE' }, form())]) { for (const x of [JSON.stringify(p), formCsv(p), formPdf(p)]) expect(x).not.toMatch(/DIARY|OTHERWEEK|MINE/); expect(p.blocks.some((b) => b.key === 'notes')).toBe(false); }
+    expect(at({ [noteBox(r.key)]: ' MINE ' }).blocks.find((b) => b.key === 'notes')).toEqual({ key: 'notes', heading: 'Notes', text: 'MINE' });
   });
 
   test('a day of work with no hours entered is said, even when the form has no line for it', () => {
@@ -155,10 +187,10 @@ describe('what goes on the paper', () => {
   });
 
   test('what anybody types can’t become code or a formula, and long words and long periods still fit', () => {
-    const f = form({ boxes: [{ label: 'Cost code', kind: 'text' }] }), r = made(f, (x) => ({ ...x, name: '<img src=x>', note: '=HYPERLINK("http://x")' })).r, p = formPage(r, f, { 'text:cost code': '=1+1' }, NOW);
+    const f = noted({ boxes: [{ label: 'Cost code', kind: 'text' }] }), r = made(f, (x) => ({ ...x, name: '<img src=x>', note: 'DIARY' })).r, p = formPage(r, f, { 'text:cost code': '=1+1', [noteBox(r.key)]: '=HYPERLINK("http://x")' }, NOW);
     expect(formHtml(p)).toContain('&lt;img src=x&gt;'); expect(formCsv(p)).toContain("'=1+1"); expect(formCsv(p)).toContain(`"'=HYPERLINK(""http://x"")"`);
     const W = 'W'.repeat(24), wide = form({ business: 'W'.repeat(60), words: { client: W, visit: W }, lines: LINES.map((l) => ({ key: l.key, word: W })), boxes: Array.from({ length: 6 }, (_, i) => ({ label: `${'W'.repeat(58)}${i}`, kind: 'text' as const })), logo: toBase64(jpeg({ parts: 3 })) });
-    const big = made(wide, (x) => ({ ...x, note: 'word '.repeat(120), days: [...x.days, ...x.days.map((d) => ({ ...d, day: '2027-02-12' })), ...x.days, ...x.days] })).p, pdf = formPdf(big);
+    const big = made(wide, (x) => ({ ...x, days: [...x.days, ...x.days.map((d) => ({ ...d, day: '2027-02-12' })), ...x.days, ...x.days] })).p, pdf = formPdf(big);
     // everything stays on the paper
     for (const m of pdf.matchAll(/ ([\d.-]+) ([\d.-]+) Td/g)) { expect(Number(m[1])).toBeGreaterThanOrEqual(40); expect(Number(m[1])).toBeLessThan(556); expect(Number(m[2])).toBeGreaterThan(14); expect(Number(m[2])).toBeLessThan(842); }
     expect(formFits(made(form({ business: 'Nguyễn' })).p)).toBe(false);
@@ -203,7 +235,7 @@ describe('on the phone', () => {
     const got = await s.addForm(formFile(form())); if (!got.ok) throw new Error(got.why);
     await s.saveAnswers(ID, { 'text:employee number': '0417' });
     const f = (await s.keptForm(ID))!.form, r = (await s.payReview(f))!, page = formPage(r.report, f, (await s.keptForms()).answers[ID], NOW, []), seen = { r, form: f, page };
-    expect(await s.sharePage(seen, 'page')).toBe('shared'); expect(shared[0].path).toMatch(/timesheet-2027-02-01-pat-example\.pdf$/); expect(shared[0].text).toBe(formPdf(page));
+    expect(await s.sharePage(seen, 'page')).toBe('shared'); expect(shared[0].path).toMatch(/work-hours-form-2027-02-01-pat-example\.pdf$/); expect(shared[0].text).toBe(formPdf(page));
     expect(await s.sharePage(seen, 'csv')).toBe('shared'); expect(shared[1].text).toBe(formCsv(page)); expect(fs.readdirSync(path.dirname(shared[1].path.replace('file://', '')))).toHaveLength(1);
     await w.saveShift({ start: at('04T09:00'), end: at('04T10:00'), breakMs: 0 }, NOW); expect(await s.sharePage(seen, 'csv')).toBe('changed');
     const again = { ...seen, r: (await s.payReview(f))! }; await s.addForm(formFile(form({ words: { client: 'Guest' } }))); expect(await s.sharePage(again, 'csv')).toBe('changed'); expect(shared).toHaveLength(2);
@@ -215,9 +247,22 @@ describe('on the phone', () => {
   test('a form set up here is never written over by a file, and a shared form says nothing about the worker', async () => {
     await phone(); const f = await s.startForm('trade', TZ); await s.saveForm({ ...f, business: 'Ridge' });
     await s.saveAnswers(f.id, { 'text:job number': 'MINE' });
-    await s.shareForm((await s.keptForm(f.id))!.form); expect(shared[0].path).toMatch(/timesheet-form-ridge\.json$/); expect(shared[0].text).not.toMatch(/MINE|Pat/);
+    await s.shareForm((await s.keptForm(f.id))!.form); expect(shared[0].path).toMatch(/work-hours-form-ridge\.json$/); expect(shared[0].text).not.toMatch(/MINE|Pat/);
     const r = await s.addForm(shared[0].text.replace('Ridge', 'Changed')); expect(r.ok && r.form.id).not.toBe(f.id); expect((await s.keptForm(f.id))!.form.business).toBe('Ridge');
     for (let i = 0; i < 12; i++) await s.addForm(formFile(form({ id: `another-form-${i}` }))); expect((await s.keptForms()).forms).toHaveLength(FORM_RULES.kept);
+  });
+
+  test('choosing a logo: its clear parts are white before it is a JPEG, and no copy of it is left behind', async () => {
+    const { PNG } = require('pngjs'), clear = new PNG({ width: 2, height: 1 }), saved: string[] = [], cache = require('expo-file-system/legacy').cacheDirectory as string, gone = (u: string) => !fs.existsSync(u.replace('file://', '')); clear.data = Buffer.from([0, 0, 0, 0, 9, 9, 9, 255]);
+    fs.mkdirSync(cache.replace('file://', ''), { recursive: true }); fs.writeFileSync(`${cache.replace('file://', '')}picked.png`, 'x');
+    let turned: number[] = [];
+    jest.doMock('expo-image-picker', () => ({ launchImageLibraryAsync: async () => ({ canceled: false, assets: [{ uri: `${cache}picked.png` }] }) }), { virtual: true });
+    jest.doMock('expo-image-manipulator', () => ({ SaveFormat: { PNG: 'png', JPEG: 'jpeg' }, ImageManipulator: { manipulate: (uri: string) => ({ resize() {}, renderAsync: async () => ({ width: 2, height: 1, saveAsync: async ({ format }: { format: string }) => {
+      if (format === 'jpeg') turned = [...PNG.sync.read(fs.readFileSync(uri.replace('file://', ''))).data];
+      const to = `${cache}made-${saved.length}`; fs.writeFileSync(to.replace('file://', ''), 'x'); saved.push(uri, to); return { uri: to, base64: format === 'png' ? PNG.sync.write(clear).toString('base64') : toBase64(jpeg()) };
+    } }) }) } }), { virtual: true });
+    await phone(); const l = await s.pickLogo(); expect(turned).toEqual([255, 255, 255, 255, 9, 9, 9, 255]); expect(cleanJpeg(fromBase64(l!)!, 480)).toMatchObject({ w: 8, h: 8 }); expect(saved).toHaveLength(4); expect(saved.every(gone)).toBe(true);
+    jest.dontMock('expo-image-picker'); jest.dontMock('expo-image-manipulator');
   });
 
   test('forms come back from a backup through the same door, and never over one that is here', async () => {
@@ -234,13 +279,13 @@ describe('switched off', () => {
   const load = (env: Record<string, string>) => { const was = { ...process.env }; delete process.env.EXPO_PUBLIC_STORE; delete process.env.EXPO_PUBLIC_WORK_FORMS; Object.assign(process.env, env); let on = false; jest.isolateModules(() => { on = require('../../config/release').WORK_FORMS; }); process.env = was; return on; };
   test('off unless a test build asks for it, never in the stores, with no way in and no build that turns it on', () => {
     expect([load({}), load({ EXPO_PUBLIC_WORK_FORMS: '1' }), load({ EXPO_PUBLIC_WORK_FORMS: '1', EXPO_PUBLIC_STORE: '1' })]).toEqual([false, true, false]);
-    expect(read('src/app/_layout.tsx')).toMatch(/guard=\{WORK_FORMS\}>\s*<Stack\.Screen name="work-report\/forms"[^\n]*\n\s*<Stack\.Screen name="work-report\/form-setup"[^\n]*\n\s*<Stack\.Screen name="work-report\/timesheet"[^\n]*\n\s*<\/Stack\.Protected>/);
+    expect(read('src/app/_layout.tsx')).toMatch(/guard=\{WORK_FORMS\}>\s*<Stack\.Screen name="work-report\/forms"[^\n]*\n\s*<Stack\.Screen name="work-report\/form-setup"[^\n]*\n\s*<Stack\.Screen name="work-report\/form"[^\n]*\n\s*<\/Stack\.Protected>/);
     expect(read('src/components/WorkFormPage.tsx')).toContain('FormsRow = () => (WORK_FORMS ? <BigRow');
     const all = (fs.readdirSync(path.join(root, 'src'), { recursive: true }) as string[]).filter((f) => /\.tsx?$/.test(f) && !f.includes('__tests__')); expect(all.filter((f) => read(`src/${f}`).includes("'/work-report/forms'"))).toEqual(['components/WorkFormPage.tsx']);
     for (const f of fs.readdirSync(path.join(root, '.github/workflows'))) expect(read(`.github/workflows/${f}`)).not.toContain('WORK_FORMS');
   });
   test('it never talks to a server, and never says payslip, price or buy', () => {
-    const files = ['src/core/workForm.ts', 'src/core/workFormPage.ts', 'src/core/workFormSample.ts', 'src/core/jpeg.ts', 'src/services/workForms.ts', 'src/components/WorkFormPage.tsx', 'src/app/work-report/forms.tsx', 'src/app/work-report/form-setup.tsx', 'src/app/work-report/timesheet.tsx'];
-    for (const f of files) { expect(read(f)).not.toMatch(/\bfetch\(|supabase|services\/cloud|XMLHttp|WebSocket|console\./); if (!f.endsWith('workForm.ts')) expect([f, /[Pp]ay ?slip|\bbuy\b|purchase|subscri|\bprice|\bA\$|NDIS/.exec(read(f))?.[0]]).toEqual([f, undefined]); }
+    const files = ['src/core/workForm.ts', 'src/core/workFormPage.ts', 'src/core/workFormSample.ts', 'src/core/jpeg.ts', 'src/services/workForms.ts', 'src/components/WorkFormPage.tsx', 'src/app/work-report/forms.tsx', 'src/app/work-report/form-setup.tsx', 'src/app/work-report/form.tsx'];
+    for (const f of files) { expect(read(f)).not.toMatch(/\bfetch\(|supabase|services\/cloud|XMLHttp|WebSocket|console\./); if (!f.endsWith('workForm.ts')) expect([f, /[Pp]ay ?slip|\bbuy\b|purchase|subscri|\bprice|\bA\$|NDIS/.exec(read(f).replace(NOT_THIS, ''))?.[0]]).toEqual([f, undefined]); }
   });
 });

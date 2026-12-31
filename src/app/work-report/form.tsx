@@ -7,20 +7,20 @@ import { Foot, NameNudge, NoteInput, useSaid } from '../../components/WorkForms'
 import { BigRow, Button, Card, IconButton, Input, Row, T, ToggleRow } from '../../components/ui';
 import { dayAt, isZone, phoneZone } from '../../core/tripTime';
 import { FORM_RULES, WorkForm, payDays } from '../../core/workForm';
-import { Answers, FormPage, boxKey, formFits, formPage, initialsFor, payTitle } from '../../core/workFormPage';
+import { Answers, FormPage, boxKey, formFits, formPage, initialsFor, noteBox, payTitle } from '../../core/workFormPage';
 import { sampleReport } from '../../core/workFormSample';
-import { Report, noteKey } from '../../core/workReport';
+import { Report } from '../../core/workReport';
 import { PageFormat, keptForms, payReview, removeForm, saveAnswers, sharePage } from '../../services/workForms';
-import { Review, changePrefs, isReady, reportPrefs } from '../../services/workReport';
+import { Review, isReady, reportPrefs } from '../../services/workReport';
 import { useTheme } from '../../theme';
 
 type Got = { form: WorkForm; mine: boolean; r: Review | null; report: Report | null; names: string[]; at: number; today: string };
 
 /** The worker's figures on a business's form: pick the pay period, fill the boxes, read all of it, then send it. */
-export default function Timesheet() {
+export default function WorkHoursForm() {
   const { id, sample } = useLocalSearchParams<{ id: string; sample?: string }>(), t = useTheme();
-  const [got, setGot] = useState<Got | null | undefined>(undefined), [a, setA] = useState<Answers>({}), [read, setRead] = useState(false), [busy, setBusy] = useState<PageFormat | null>(null), [note, setNote] = useState(''), [said, say] = useSaid();
-  const key = useRef<string | null>(null), turn = useRef(0), typed = useRef<string | null>(null), first = useRef(true);
+  const [got, setGot] = useState<Got | null | undefined>(undefined), [a, setA] = useState<Answers>({}), [read, setRead] = useState(false), [busy, setBusy] = useState<PageFormat | null>(null), [said, say] = useSaid();
+  const key = useRef<string | null>(null), turn = useRef(0), first = useRef(true);
   const load = useCallback(async () => {
     const mine = ++turn.current;
     try {
@@ -28,8 +28,8 @@ export default function Timesheet() {
       if (!f) return setGot(null);
       const p = await reportPrefs(), tz = isZone(p.tz) ? p.tz : phoneZone(), today = dayAt(Date.now(), tz), made = sample ? sampleReport(f.form, today, tz) : null, r = made ? null : await payReview(f.form, key.current);
       if (mine !== turn.current) return;
-      if (r) { key.current = r.period.key; const n = noteKey(r.period.key, r.job); if (typed.current !== n) { typed.current = n; setNote(r.prefs.notes?.[n] ?? ''); } }
-      if (first.current) { first.current = false; setA(made ? {} : k.answers[id] ?? {}); }
+      if (r) key.current = r.period.key;
+      if (first.current) { first.current = false; setA(made?.answers ?? k.answers[id] ?? {}); }
       const next: Got = { form: f.form, mine: !!f.mine, r, report: made?.report ?? (r && isReady(r.report) ? r.report : null), names: made?.names ?? [...(p.clients ?? [])].sort((x, y) => x.entered - y.entered).map((c) => c.who), at: Date.now(), today };
       setGot((had) => { if (had && JSON.stringify([had.form, had.report]) !== JSON.stringify([next.form, next.report])) setRead(false); return next; });
     } catch { if (mine === turn.current) setGot(null); }
@@ -77,10 +77,10 @@ export default function Timesheet() {
             <T variant="small">Only put in what you’re happy to send. A box can stay empty.</T>
           </Card>
         ) : null}
-        {page && r && notes ? <NoteInput label={`A note about this ${word}`} value={note} maxLength={600} placeholder="e.g. Swapped a shift" onChangeText={(v) => { setNote(v); setRead(false); changePrefs((p) => ({ ...p, notes: { ...p.notes, [noteKey(r.period.key, r.job)]: v } })).then(load, () => say('That couldn’t be saved.')); }} /> : null}
+        {page && r && notes ? <NoteInput label="A note for this form" value={typeof a[noteBox(r.period.key)] === 'string' ? (a[noteBox(r.period.key)] as string) : ''} maxLength={FORM_RULES.note} placeholder="e.g. Swapped a shift" onChangeText={(v) => answer(noteBox(r.period.key), v)} /> : null}
         {page ? (
           <>
-            {r && (r.noJob || r.noJobHours) ? <T color={t.accentText}>Some work here has no job chosen, so it isn’t on this timesheet. See it under All work.</T> : null}
+            {r && (r.noJob || r.noJobHours) ? <T color={t.accentText}>Some work here has no job chosen, so it isn’t on this form. See it under All work.</T> : null}
             {renamed.map((w) => <T key={w} variant="small">{`${w} is printed as ${initials.get(w)}. Only you see this.`}</T>)}
             {hidden ? <T variant="small">This form has a part for each client. You keep clients off your reports, so it’s left out.</T> : null}
             {!sample && got.report?.askShared ? <BigRow icon="help-circle-outline" title="Two clients overlap" sub="It counts once for now. Say if your work pays you for both" onPress={() => router.push('/work-report/setup')} /> : null}

@@ -2,6 +2,7 @@ import * as FileSystem from 'expo-file-system/legacy';
 import * as Sharing from 'expo-sharing';
 import { kvGet, kvSet, uuid } from '../data/db';
 import { cleanJpeg, fromBase64, toBase64 } from '../core/jpeg';
+import { onWhite } from '../core/pngWhite';
 import { mondayOf } from '../core/workReport';
 import { dayAt } from '../core/tripTime';
 import { Answers, FormPage, formCsv, formFits, formHtml, formName, formPdf } from '../core/workFormPage';
@@ -9,8 +10,8 @@ import { FORM_RULES, Opened, StartKey, WorkForm, formFile, formText, newForm, op
 import { DIR, Review, clearCopies, isReady, review } from './workReport';
 
 /**
- * Timesheet forms on this phone: the ones set up here and the ones opened from a file. Forms and what was typed in
- * their boxes stay in this phone's own store. Nothing here talks to a server: a form, and a filled-in timesheet, each
+ * Work hours forms on this phone: the ones set up here and the ones opened from a file. Forms and what was typed in
+ * their boxes stay in this phone's own store. Nothing here talks to a server: a form, and a filled-in one, each
  * leave only as a file, through the phone's share sheet.
  */
 export interface KeptForm { form: WorkForm; /** set up on this phone, so it can be changed here */ mine?: boolean }
@@ -48,7 +49,7 @@ export async function openFormFile(): Promise<(Opened & { again?: boolean }) | n
   const r = await File.pickFileAsync({ mimeTypes: ['application/json', 'text/plain', 'application/octet-stream'] });
   if (r.canceled) return null;
   // its size first: a big file is never read into memory
-  if ((r.result.size ?? 0) > FORM_RULES.file * 4) return { ok: false, why: 'This file is too big to be a timesheet form.' };
+  if ((r.result.size ?? 0) > FORM_RULES.file * 4) return { ok: false, why: 'This file is too big to be a work hours form.' };
   return addForm(await r.result.text());
 }
 
@@ -60,7 +61,7 @@ async function out(name: string, text: string, mimeType: string, UTI: string, di
   await Sharing.shareAsync(`${DIR}${name}`, { mimeType, UTI, dialogTitle });
   return 'shared';
 }
-export const shareForm = (f: WorkForm) => out(`timesheet-form-${f.business.normalize('NFD').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) || 'business'}.json`, formFile(f), 'application/json', 'public.json', 'Share this form');
+export const shareForm = (f: WorkForm) => out(`work-hours-form-${f.business.normalize('NFD').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) || 'business'}.json`, formFile(f), 'application/json', 'public.json', 'Share this form');
 
 /** The worker's report for this form's own pay period. */
 export const payReview = (f: WorkForm, key?: string | null, near?: number) => review('week', key, { near, keyOf: payKey(f.period) });
@@ -70,27 +71,38 @@ export async function sharePage(seen: { r: Review; form: WorkForm; page: FormPag
   const now = await payReview(seen.form, seen.r.period.key), form = (await keptForm(seen.form.id))?.form;
   if (!now || now.period.key !== seen.r.period.key || !isReady(now.report) || JSON.stringify(now.report) !== JSON.stringify(seen.r.report) || JSON.stringify(form) !== JSON.stringify(seen.form)) return 'changed';
   const name = formName(seen.page, seen.r.period.key.slice(5, 15));
-  if (format === 'csv') return out(`${name}.csv`, formCsv(seen.page), 'text/csv', 'public.comma-separated-values-text', 'Your timesheet');
-  return formFits(seen.page) ? out(`${name}.pdf`, formPdf(seen.page), 'application/pdf', 'com.adobe.pdf', 'Your timesheet') : out(`${name}.html`, formHtml(seen.page), 'text/html', 'public.html', 'Your timesheet');
+  if (format === 'csv') return out(`${name}.csv`, formCsv(seen.page), 'text/csv', 'public.comma-separated-values-text', 'Your work hours');
+  return formFits(seen.page) ? out(`${name}.pdf`, formPdf(seen.page), 'application/pdf', 'com.adobe.pdf', 'Your work hours') : out(`${name}.html`, formHtml(seen.page), 'text/html', 'public.html', 'Your work hours');
 }
 
-/** A photo or picture they choose, made small and plain: no place, no camera, nothing but the picture. Null: changed their mind. */
+/**
+ * A picture they choose, made small and plain: no place, no camera, nothing but the picture. What was see-through is
+ * put on white first, because a JPEG would make it black. Null: changed their mind.
+ */
 export async function pickLogo(): Promise<string | null> {
-  const { discardWorking, pickPicture } = require('./profilePicture') as typeof import('./profilePicture'), w = await pickPicture();
-  if (!w) return null;
+  const ImagePicker = require('expo-image-picker') as typeof import('expo-image-picker'), { ImageManipulator, SaveFormat } = require('expo-image-manipulator') as typeof import('expo-image-manipulator');
+  const r = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 1, exif: false }), a = r.canceled ? null : r.assets?.[0], temp: string[] = [];
+  if (!a) return null;
+  const cache = FileSystem.cacheDirectory;
+  // the picker's own copy still says where the picture was taken; never the one in their gallery
+  if (cache && a.uri.startsWith(cache)) temp.push(a.uri);
+  const save = async (uri: string, size: number | null, o: { compress: number; format: import('expo-image-manipulator').SaveFormat }) => {
+    const c = ImageManipulator.manipulate(uri); let img = await c.renderAsync();
+    if (size && Math.max(img.width, img.height) > size) { c.resize(img.width >= img.height ? { width: size } : { height: size }); img = await c.renderAsync(); }
+    const made = await img.saveAsync({ ...o, base64: true }); temp.push(made.uri);
+    return fromBase64((made.base64 ?? '').replace(/\s/g, ''));
+  };
   try {
-    const { ImageManipulator, SaveFormat } = require('expo-image-manipulator') as typeof import('expo-image-manipulator');
-    const side = FORM_RULES.logoSide;
+    const side = FORM_RULES.logoSide, png = await save(a.uri, side, { compress: 1, format: SaveFormat.PNG }), white = png && onWhite(png, side);
+    if (!white || !cache) throw new Error('logo_unread');
+    const flat = `${cache}logo-${uuid()}.png`; temp.push(flat);
+    await FileSystem.writeAsStringAsync(flat, toBase64(white), { encoding: FileSystem.EncodingType.Base64 });
     for (const [size, compress] of [[side, 0.85], [side, 0.6], [320, 0.6], [200, 0.5]]) {
-      const ctx = ImageManipulator.manipulate(w.uri);
-      if (Math.max(w.width, w.height) > size) ctx.resize(w.width >= w.height ? { width: size } : { height: size });
-      const made = await (await ctx.renderAsync()).saveAsync({ compress, format: SaveFormat.JPEG, base64: true });
-      await FileSystem.deleteAsync(made.uri, { idempotent: true }).catch(() => {});
-      const bytes = fromBase64((made.base64 ?? '').replace(/\s/g, '')), j = bytes && cleanJpeg(bytes, side);
+      const bytes = await save(flat, size, { compress, format: SaveFormat.JPEG }), j = bytes && cleanJpeg(bytes, side);
       if (j && j.bytes.length <= FORM_RULES.logoBytes) return toBase64(j.bytes);
     }
     throw new Error('logo_too_big');
-  } finally { await discardWorking(w); }
+  } finally { for (const x of temp) await FileSystem.deleteAsync(x, { idempotent: true }).catch(() => {}); }
 }
 
 /** For the backup file: forms and what was typed in their boxes. */
@@ -105,7 +117,7 @@ export async function restoreForms(data: unknown) {
     const draft = x.mine === true && raw.business === '', r = openForm(formText({ ...raw, ...(draft ? { business: 'x' } : {}) }));
     if (!r.ok) continue;
     const form = draft ? { ...r.form, business: '' } : r.form, told = (d!.answers as Record<string, unknown> | undefined)?.[form.id];
-    const answers = Object.fromEntries(Object.entries(told && typeof told === 'object' ? told : {}).slice(0, 40).filter(([k, v]) => k.length <= FORM_RULES.box + 5 && (typeof v === 'boolean' || typeof v === 'string')).map(([k, v]) => [k, typeof v === 'string' ? v.slice(0, FORM_RULES.answer) : v])) as Answers;
+    const answers = Object.fromEntries(Object.entries(told && typeof told === 'object' ? told : {}).slice(0, 400).filter(([k, v]) => k.length <= FORM_RULES.box + 5 && (typeof v === 'boolean' || typeof v === 'string')).map(([k, v]) => [k, typeof v === 'string' ? v.slice(0, k.startsWith('note:') ? FORM_RULES.note : FORM_RULES.answer) : v])) as Answers;
     await change((k) => (k.forms.some((y) => y.form.id === form.id) || isFull(k) ? k : { forms: [...k.forms, { form, ...(x.mine === true ? { mine: true } : {}) }], answers: { ...k.answers, [form.id]: answers } }));
   }
 }

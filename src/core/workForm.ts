@@ -1,7 +1,7 @@
 import { cleanJpeg, fromBase64, toBase64 } from './jpeg';
 
 /**
- * A business's own timesheet form: which lines, in what order, in whose words, for which days. It holds no figures and
+ * A business's own work hours form: which lines, in what order, in whose words, for which days. It holds no figures and
  * no worker's details, only how to lay out what that worker's own report already shows. It arrives as a file from
  * somebody we don't know, so everything in it is checked here, and anything this app doesn't know is refused. Pure.
  */
@@ -10,7 +10,7 @@ export const FORM_RULES = {
   file: 120_000,
   name: 60, word: 24, box: 60, boxes: 6,
   /** what is typed into a box */
-  answer: 60,
+  answer: 60, /** the note a worker writes for one */ note: 600,
   /** the logo: a JPEG, this many bytes and this many dots each way at most */
   logoBytes: 60_000, logoSide: 480,
   /** forms kept on one phone */
@@ -26,7 +26,7 @@ export const LINES: { key: LineKey; usual: string; what: string }[] = [
   { key: 'travel', usual: 'Travel time', what: 'Paid travel, however their work counts it' },
   { key: 'km', usual: 'Driven', what: 'Distance driven for work, recorded by the phone' },
   { key: 'clients', usual: 'By client', what: 'The same figures for each client, by initials only' },
-  { key: 'notes', usual: 'Notes', what: 'The worker’s own note, if they write one' },
+  { key: 'notes', usual: 'Notes', what: 'A note the worker writes for this form, if they want to' },
   { key: 'sign', usual: 'Signature', what: 'A line to sign on paper' },
   { key: 'checked', usual: 'Checked by', what: 'A second line, for whoever checks it' },
 ];
@@ -53,8 +53,8 @@ export const low = (s: string) => (/^\p{Lu}[^\p{Lu}]*$/u.test(s) ? s[0].toLowerC
 
 /** Things a form must never ask a worker for: the report doesn't show them, so neither can a form. */
 const ASKS = /\b(address|home|house|street|suburb|post ?code|route|map|maps|gps|location|locations|where|place|places|destination|live|lives|surname|full names?|last names?|(client|customer|participant|patient|resident)\P{L}{0,3}s?\P{L}{0,3}names?|names? of|born|birth|dob|birthday|age|medicare|passport|licen[cs]e|bank|bsb|account (number|name|details)|(credit|debit|id) card|card number|tfn|password|passcode|pin|diagnos\p{L}*|disabilit\p{L}*|medication|medical|health|phone|mobile|email|e-mail)\b/iu;
-/** A timesheet says what was worked, never what is owed. */
-const PAY = /\b(pay ?-?slips?|payslips?|pay ?-?stubs?|rates?|wages?|salary|earnings|award|tax|taxes|paye|payg|super|superannuation|gst|vat|ndis|invoice|amount|owed|owing)\b|[$€£¥]/iu;
+/** It says what was worked, never what is owed. */
+const RECORD = /\b(time ?-?sheets?|pay ?-?slips?|pay ?-?stubs?|payroll records?)\b/iu, PAY = /\b(claims?|proof|rates?|wages?|salary|earnings|award|tax|taxes|paye|payg|super|superannuation|gst|vat|ndis|invoice|amount|owed|owing)\b|[$€£¥]/iu;
 const LINK = /:\/\/|\bwww\.|\bjavascript:|\bdata:|@|\b[\p{L}\p{N}-]+\.(com|net|org|au|nz|uk|us|ca|io|co|app|info|biz|ly|me|link|xyz|top|site|online|dev|gov|edu)\b/iu;
 /** letters, numbers and ordinary punctuation: nothing invisible, nothing that turns the writing around, no code */
 const PLAIN = /^[\p{L}\p{M}\p{N}\p{Zs}.,'’‘“”"!?&()+/#:;–—_-]+$/u;
@@ -66,8 +66,9 @@ export function wrongWords(s: string, max: number, part: 'name' | 'word' = 'word
   if (x.length > max) return `Keep it to ${max} letters.`;
   if (LINK.test(x)) return 'No links, websites or email addresses.';
   if (!PLAIN.test(x)) return 'Only letters, numbers and ordinary punctuation.';
-  if (part === 'name') return /pay ?-?slip/i.test(x) ? 'This is a timesheet, not a payslip.' : null;
-  if (PAY.test(x)) return 'A timesheet shows what was worked, not pay, rates or tax.';
+  if (RECORD.test(x)) return 'It can’t be called that. It’s a form for work hours, and nothing more official.';
+  if (part === 'name') return null;
+  if (PAY.test(x)) return 'It shows what was worked, not pay, rates, tax or claims.';
   return ASKS.test(x) ? 'A form can’t ask for this. It isn’t on the worker’s own report.' : null;
 }
 
@@ -77,7 +78,7 @@ const isObj = (v: unknown): v is Obj => !!v && typeof v === 'object' && !Array.i
 /** Only these names, nothing else beside them. */
 const only = (o: Obj, names: string[]) => Object.keys(o).every((k) => names.includes(k));
 
-const MARK = 'road-less-travelled-timesheet-form';
+const MARK = 'road-less-travelled-work-hours-form';
 export const formText = (f: WorkForm) => JSON.stringify({ what: MARK, version: 1, ...f });
 export const formFile = (f: WorkForm) => formText(tidy(f));
 /** Made of its known parts only, so what is shared is never more than a form. */
@@ -88,11 +89,11 @@ export const tidy = (f: WorkForm): WorkForm => ({
 });
 
 export type Opened = { ok: true; form: WorkForm } | { ok: false; why: string };
-const NOT = 'This isn’t a timesheet form from this app.', MORE = 'This form has something in it this app doesn’t know, so it wasn’t opened.';
+const NOT = 'This isn’t a work hours form from this app.', MORE = 'This form has something in it this app doesn’t know, so it wasn’t opened.';
 /** The one way in, for a file, a backup and what is stored alike. */
 export function openForm(text: string): Opened {
   const no = (why: string): Opened => ({ ok: false, why });
-  if (text.length > FORM_RULES.file) return no('This file is too big to be a timesheet form.');
+  if (text.length > FORM_RULES.file) return no('This file is too big to be a work hours form.');
   let d: unknown;
   try { d = JSON.parse(text.replace(/^\ufeff/, '')); } catch { return no(NOT); }
   if (!isObj(d) || d.what !== MARK) return no(NOT);
@@ -112,7 +113,7 @@ export function openForm(text: string): Opened {
     if (why) return bad(`“${short(l.word as string)}”`, why);
     lines.push({ key: l.key as LineKey, ...(l.word ? { word: (l.word as string).trim() } : {}) });
   }
-  if (!lines.some((l) => l.key === 'hours')) return no('This form has no hours on it, so it isn’t a timesheet.');
+  if (!lines.some((l) => l.key === 'hours')) return no('This form has no hours on it, so it wasn’t opened.');
 
   if (!isObj(d.words) || !only(d.words, ['client', 'visit'])) return no(MORE);
   const words: FormWords = {};
@@ -164,9 +165,9 @@ export const payDays = (key: string): [string, string] => { const a = key.slice(
 
 export type StartKey = 'support' | 'trade' | 'round';
 export const STARTS: { key: StartKey; label: string; make: () => Omit<WorkForm, 'id' | 'business' | 'period'> & { weeks: 1 | 2 } }[] = [
-  { key: 'support', label: 'Support work', make: () => ({ weeks: 2, words: { client: 'Participant', visit: 'Shift' }, boxes: [{ label: 'Employee number', kind: 'text' }, { label: 'Shift notes are done', kind: 'tick' }], lines: [{ key: 'hours' }, { key: 'breaks' }, { key: 'overlap' }, { key: 'travel' }, { key: 'km' }, { key: 'clients' }, { key: 'notes' }, { key: 'sign' }, { key: 'checked' }] }) },
-  { key: 'trade', label: 'Tradesperson', make: () => ({ weeks: 1, words: { client: 'Customer', visit: 'Job' }, boxes: [{ label: 'Job number', kind: 'text' }, { label: 'Cost code', kind: 'text' }], lines: [{ key: 'hours', word: 'On the tools' }, { key: 'breaks', word: 'Smoko and lunch' }, { key: 'km' }, { key: 'clients' }, { key: 'notes', word: 'Materials and notes' }, { key: 'sign' }] }) },
-  { key: 'round', label: 'Cleaner or delivery', make: () => ({ weeks: 1, words: { client: 'Customer', visit: 'Run' }, boxes: [{ label: 'Employee number', kind: 'text' }, { label: 'Vehicle checked', kind: 'tick' }], lines: [{ key: 'km' }, { key: 'hours' }, { key: 'breaks' }, { key: 'notes' }, { key: 'sign' }] }) },
+  { key: 'support', label: 'Support work', make: () => ({ weeks: 2, words: { client: 'Participant', visit: 'Shift' }, boxes: [{ label: 'Employee number', kind: 'text' }, { label: 'Shift notes are done', kind: 'tick' }], lines: [{ key: 'hours' }, { key: 'breaks' }, { key: 'overlap' }, { key: 'travel' }, { key: 'km' }, { key: 'clients' }, { key: 'sign' }, { key: 'checked' }] }) },
+  { key: 'trade', label: 'Tradesperson', make: () => ({ weeks: 1, words: { client: 'Customer', visit: 'Job' }, boxes: [{ label: 'Job number', kind: 'text' }, { label: 'Cost code', kind: 'text' }], lines: [{ key: 'hours', word: 'On the tools' }, { key: 'breaks', word: 'Smoko and lunch' }, { key: 'km' }, { key: 'clients' }, { key: 'sign' }] }) },
+  { key: 'round', label: 'Cleaner or delivery', make: () => ({ weeks: 1, words: { client: 'Customer', visit: 'Run' }, boxes: [{ label: 'Employee number', kind: 'text' }, { label: 'Vehicle checked', kind: 'tick' }], lines: [{ key: 'km' }, { key: 'hours' }, { key: 'breaks' }, { key: 'sign' }] }) },
 ];
 export function newForm(start: StartKey, id: string, monday: string): WorkForm {
   const { weeks, ...rest } = STARTS.find((x) => x.key === start)!.make();

@@ -77,7 +77,7 @@ export interface BackupFile {
   purposePrefs?: Record<string, unknown>;
   /** notes and choices for work reports (services/workReport.ts) */
   workReport?: Record<string, unknown> | null;
-  /** timesheet forms (services/workForms.ts) */
+  /** work hours forms (services/workForms.ts) */
   workForms?: unknown;
   /** My Pins (services/pins.ts loadPins) */
   pins?: { boards?: Rows; pins?: Rows; boardPins?: Rows; days?: Rows } | null;

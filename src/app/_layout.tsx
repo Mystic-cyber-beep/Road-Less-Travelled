@@ -230,9 +230,9 @@ function AppStack() {
         <Stack.Screen name="work-report/setup" options={{ title: 'What it shows' }} />
         <Stack.Screen name="work-report/check" options={{ title: 'Check and share' }} />
         <Stack.Protected guard={WORK_FORMS}>
-          <Stack.Screen name="work-report/forms" options={{ title: 'Timesheet forms' }} />
+          <Stack.Screen name="work-report/forms" options={{ title: 'Work hours forms' }} />
           <Stack.Screen name="work-report/form-setup" options={{ title: 'Set up a form' }} />
-          <Stack.Screen name="work-report/timesheet" options={{ title: 'Timesheet' }} />
+          <Stack.Screen name="work-report/form" options={{ title: 'Work hours' }} />
         </Stack.Protected>
       </Stack.Protected></Stack.Protected>
       <Stack.Protected guard={NAVIGATION}>

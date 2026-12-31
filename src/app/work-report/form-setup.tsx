@@ -64,7 +64,7 @@ export default function FormSetup() {
                         <Button title="Up" label={`Move ${word} up`} icon="arrow-up" kind="secondary" style={{ flexGrow: 1 }} disabled={!i} onPress={() => move(l.key, -1)} />
                         <Button title="Down" label={`Move ${word} down`} icon="arrow-down" kind="secondary" style={{ flexGrow: 1 }} disabled={i === f.lines.length - 1} onPress={() => move(l.key, 1)} />
                       </Row>
-                      {l.key === 'hours' ? <T variant="small">Every timesheet has this one.</T> : <Button title="Leave it out" label={`Leave ${word} out`} kind="ghost" onPress={() => { words.current[l.key] = l.word; setOpen(null); put({ lines: f.lines.filter((x) => x.key !== l.key) }); }} />}
+                      {l.key === 'hours' ? <T variant="small">Every form has this one.</T> : <Button title="Leave it out" label={`Leave ${word} out`} kind="ghost" onPress={() => { words.current[l.key] = l.word; setOpen(null); put({ lines: f.lines.filter((x) => x.key !== l.key) }); }} />}
                     </View>
                   ) : null}
                 </Card>
@@ -122,7 +122,7 @@ export default function FormSetup() {
       </KeyboardScroll>
       <Foot said={said}>
         {problem ? <T variant="small" center cap={1.3}>{problem}</T> : null}
-        <Button title="See it filled in" icon="eye-outline" kind="secondary" onPress={() => router.push({ pathname: '/work-report/timesheet', params: { id: f.id, sample: '1' } })} />
+        <Button title="See it filled in" icon="eye-outline" kind="secondary" onPress={() => router.push({ pathname: '/work-report/form', params: { id: f.id, sample: '1' } })} />
         <Button title="Send the form" icon="share-outline" kind="cta" size="lg" disabled={!!problem} loading={busy === 'share'} onPress={share} />
       </Foot>
     </View>
