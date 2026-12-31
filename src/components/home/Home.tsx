@@ -11,12 +11,12 @@ import { Place, PlaceKind } from '../../core/places';
 import { Spotlight, whereLine } from '../../core/spotlight';
 import { photoFailed } from '../../services/spotlight';
 import { trace } from '../../services/trace';
-import { BIG_FONT, cardShadow, useTheme } from '../../theme';
+import { CREDIT, cardShadow, useSky, useTheme } from '../../theme';
 import { Lamp } from '../Lamp';
 import { INK, PAPER_WHITE } from '../PostcardArt';
-import { usePage } from '../PosterPage';
+import { PAGE_TOP, PageSky } from '../PosterPage';
 import { useTabClearance } from '../tabBar';
-import { IconName, T } from '../ui';
+import { Button, IconName, T } from '../ui';
 
 /** The yellow of a lit street lamp, for the drawing. */
 const YELLOW = '#FFC24A', WATER = '#0B7F8C', SOFT = '#5F4A40';
@@ -31,27 +31,24 @@ const bigger = (uri: string) => uri.replace(/(\/thumb\/.+\/)960px-/, '$11920px-'
  * leaves; where big letters leave it too little, the page scrolls.
  */
 export function Home({ photo, looking, onOpenMap, onPlace }: { /** null: none yet, or none that would load */ photo: Spotlight | null; /** still finding this week's */ looking: boolean; onOpenMap: () => void; onPlace: (p: Place) => void }) {
-  const t = useTheme(), { scene } = usePage(), insets = useSafeAreaInsets(), clear = useTabClearance(), { width, height, fontScale } = useWindowDimensions();
+  const t = useTheme(), scene = useSky(), insets = useSafeAreaInsets(), clear = useTabClearance(), { width, height, fontScale } = useWindowDimensions();
   const aside = width > height, listed = (fontScale > 1.25 && !aside) || (!SHOW.trips && !SHOW.live); // big letters: they go one under another, each on one line. So does one by itself
   useEffect(() => { trace('home-shown'); }, []);
   const card = <Postcard photo={photo} looking={looking} onPlace={onPlace} least={aside ? 90 : Math.min(width * 0.72, height * 0.27)} />;
   const doors = (
     <View style={{ gap: GAP, ...(aside ? { flex: 1, justifyContent: 'center' } : null) }}>
-      <Pressable testID="home-map" onPress={onOpenMap} accessibilityRole="button" accessibilityLabel="Open the map"
-        style={({ pressed }) => [{ minHeight: 64, borderRadius: 18, backgroundColor: t.cta, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, paddingHorizontal: 16, paddingVertical: 8 }, pressed && { opacity: 0.88 }]}>
-        <Ionicons name="map" size={25} color={t.ctaText} /><T cap={1.4} color={t.ctaText} style={{ fontFamily: BIG_FONT, fontSize: 21, lineHeight: 26, letterSpacing: -0.2, flexShrink: 1 }}>Open the map</T>
-      </Pressable>
+      <Button testID="home-map" title="Open the map" icon="map" kind="cta" size="lg" onPress={onOpenMap} />
       <View style={{ flexDirection: listed ? 'column' : 'row', gap: listed ? 8 : 10 }}>
         <Quiet testID="home-how-long" icon="time-outline" title="How long have you got?" listed={listed} onPress={() => router.push('/how-long')} />
-        {SHOW.trips ? <Quiet testID="home-plan" icon="calendar-outline" title="Plan a trip" listed={listed} onPress={() => router.push('/trip')} /> : null}
+        {SHOW.trips ? <Quiet testID="home-plan" icon="trail-sign-outline" title="Plan a trip" listed={listed} onPress={() => router.push('/trip')} /> : null}
         {SHOW.live ? <Quiet testID="home-people" icon="people-outline" title="My people" listed={listed} onPress={() => router.push('/live')} /> : null}
       </View>
     </View>
   );
   return (
     <View testID="home" style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, zIndex: 50, elevation: 50, backgroundColor: scene.sea }}>
-      <LinearGradient pointerEvents="none" colors={[scene.sky[0], scene.sky[1], scene.sky[2]]} style={{ position: 'absolute', left: 0, right: 0, top: 0, height: Math.round(height * 0.58) }} />
-      <ScrollView alwaysBounceVertical={false} showsVerticalScrollIndicator={false} contentContainerStyle={{ flexGrow: 1, paddingTop: insets.top + GAP, paddingBottom: clear, paddingLeft: SIDE + insets.left, paddingRight: SIDE + insets.right, gap: GAP + 4, flexDirection: aside ? 'row' : 'column' }}>
+      <PageSky words={Math.round(height * 0.3)} fade={Math.round(height * 0.62)} ground={scene.sea} />
+      <ScrollView alwaysBounceVertical={false} showsVerticalScrollIndicator={false} contentContainerStyle={{ flexGrow: 1, paddingTop: insets.top + PAGE_TOP, paddingBottom: clear, paddingLeft: SIDE + insets.left, paddingRight: SIDE + insets.right, gap: GAP + 4, flexDirection: aside ? 'row' : 'column' }}>
         {card}
         {doors}
       </ScrollView>
@@ -98,7 +95,7 @@ function Postcard({ photo, looking, onPlace, least }: { photo: Spotlight | null;
         </View>
       </Pressable>
       <Pressable disabled={!photo.link} onPress={() => photo.link && Linking.openURL(photo.link).catch(() => {})} hitSlop={{ bottom: 12 }} accessibilityRole={photo.link ? 'link' : undefined} accessibilityLabel={`${by}${photo.link ? '. Opens the photo’s own page' : ''}`} style={{ paddingHorizontal: 5, paddingTop: 5, paddingBottom: 3 }}>
-        <T cap={1.4} color={SOFT} style={{ fontSize: 12, lineHeight: 16 }}>{by}</T>
+        <T cap={1.4} color={SOFT} style={CREDIT.photo}>{by}</T>
       </Pressable>
     </View>
   );
