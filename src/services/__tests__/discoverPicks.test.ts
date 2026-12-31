@@ -52,6 +52,11 @@ test('somewhere they say they’ve been is gone', async () => {
   await sayBeen(top!.place.id);
   expect((await discoverPicks(ADELAIDE, DAY)).all.map((x) => x.place.id)).not.toContain(top!.place.id);
 });
+test('no front postcard comes back within five days of leading, for a month from Adelaide', async () => {
+  const led: string[] = [];
+  for (let d = 0; d < 30; d++) led.push((await discoverPicks(ADELAIDE, DAY + d * 24 * HOUR)).deck[0].place.id);
+  led.forEach((x, i) => expect(led.slice(Math.max(0, i - 5), i)).not.toContain(x));
+});
 test('near sunset a sunset place leads and says when to leave; after dark it is for tomorrow', async () => {
   const eve = await discoverPicks(ADELAIDE, DAY + 9 * HOUR); // half past six
   expect(eve.night).toBeNull(); expect(eve.deck[0].sunset).toBe(true); expect(eve.deck[0].today).toMatch(/^Sunset’s at 8:2\d.*Leave by \d/);

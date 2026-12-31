@@ -28,9 +28,11 @@ export function deal(pool: Card[], past: Dealt[], day: number, first?: string): 
   const handy = pool.filter((c) => c.min <= HANDY), cards = handy.length >= DECK ? handy : pool;
   // the front card: near enough to go now, not one that led lately, and not the same kind as yesterday's
   const near = handy, tops = near.filter((c) => c.top), close = tops.filter((c) => c.min <= 45), good = close.length > 2 ? close : tops, leads = good.length ? good : near.length ? near : pool, ago = by.get(before.reduce((m, d) => (d.day > m.day ? d : m), { day: -1, deck: [], more: [] } as Dealt).deck[0])?.group;
-  const inTurn = oldest(leads, (d) => d.deck.slice(0, 1)), never = inTurn.filter((c) => last(c.id, (d) => d.deck.slice(0, 1)) === last(inTurn[0]?.id ?? '', (d) => d.deck.slice(0, 1)));
+  const led = (d: Dealt) => d.deck.slice(0, 1), inTurn = oldest(leads, led), free = inTurn.filter((c) => !wasDeck.has(c.id));
+  // having led, a place waits for half of the others (a week at most) before it leads again, even if that means two of a kind in a row
+  const rested = free.filter((c) => day - last(c.id, led) > Math.min(7, Math.floor(leads.length / 2)));
   const kept = (today?.deck ?? []).map((id) => by.get(id)).filter((c): c is Card => !!c);
-  const lead = (first && by.get(first)) || kept[0] || oldest(never, (d) => d.deck).find((c) => !wasDeck.has(c.id) && c.group !== ago) || inTurn.find((c) => !wasDeck.has(c.id) && c.group !== ago) || inTurn.find((c) => c.group !== ago) || inTurn[0];
+  const lead = (first && by.get(first)) || kept[0] || rested.find((c) => c.group !== ago) || rested[0] || free[0] || inTurn[0];
   const deck: Card[] = lead ? [lead] : [];
   for (const c of kept) if (deck.length < DECK && clear(c, deck)) deck.push(c);
   fill(deck, DECK, oldest(cards, (d) => d.deck), wasDeck);
