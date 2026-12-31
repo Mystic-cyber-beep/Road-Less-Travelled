@@ -41,7 +41,7 @@ appId: app.roadlesstravelled
 # one journey, from its own page; its stop gets a name afterwards, and keeps it
 - runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled://journey/sample-drive' } }
 - extendedWaitUntil: { visible: '.*(Driver|driving).* 37 min.*', timeout: 30000 }
-- scrollUntilVisible: { element: 'Play', direction: DOWN, centerElement: true, timeout: 30000 }
+- scrollUntilVisible: { element: 'Play', direction: DOWN, timeout: 30000 }
 - takeScreenshot: 19-journey-play
 - tapOn: 'Play'
 - runFlow: replay-ready.yaml
