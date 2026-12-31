@@ -57,9 +57,10 @@ async function work(say: (words: string) => void): Promise<Again> {
   const before = await lit();
   say('Looking in your backup…');
   const { relightFromBackup } = require('./sync') as typeof import('./sync');
-  // not reached: from the phone alone, and the next backup asks for everything first. It knows the real dates and counts, which mustn't be written over
+  // not reached, or not all of it: from the phone alone, and the next backup asks for everything first. It knows the real dates and counts, which mustn't be written over
   if (!(await relightFromBackup(() => !!stop()).catch(() => false))) await db.runAsync('DELETE FROM kv WHERE k = ?', `restored:${me}`);
 
+  out.stopped = stop();
   let offline = false;
   const trips = await tripsMissing(me);
   for (const [i, t] of trips.entries()) {
@@ -134,7 +135,7 @@ async function rowsOf(net: RoadNetwork, ids: Set<string>): Promise<string> {
 
 /**
  * Only what isn't lit, and isn't waiting to be deleted. Its dates and how often are those of the trips here that list it: too few if
- * older ones were deleted, and nobody can know. New to the backup, so they are sent. False: stopped, or the trip is gone, and nothing is written.
+ * older ones were deleted, and nobody can know. So they are marked (`guess`): sent, but never over what the backup knows itself. False: stopped, or the trip is gone, and nothing is written.
  */
 async function light(id: string, me: string, roads: string, more: string, held: () => boolean): Promise<boolean> {
   const db = await getDb(), col = (i: number) => `json_extract(r.value, '$[${i}]')`;
@@ -147,11 +148,11 @@ async function light(id: string, me: string, roads: string, more: string, held: 
     if (named.changes) await db.runAsync('UPDATE journeys SET synced = 0 WHERE id = ?', id);
     const of = (what: string) => `(SELECT ${what} FROM journey_pieces jp JOIN journeys j ON j.id = jp.journey_id WHERE jp.piece_id = ${col(0)} AND j.user_id = ?)`;
     await db.runAsync(
-      `INSERT OR IGNORE INTO explored (user_id, piece_id, way_id, seq, lon1, lat1, lon2, lat2, len, name, highway, unsealed, first_at, last_at, times, first_journey, synced)
-       SELECT ?, ${Array.from({ length: 11 }, (_, i) => col(i)).join(', ')}, ${of('MIN(j.started_at)')}, ${of('MAX(COALESCE(j.ended_at, j.started_at))')}, ${of('COUNT(*)')},
+      `INSERT OR IGNORE INTO explored (user_id, piece_id, way_id, seq, lon1, lat1, lon2, lat2, len, name, highway, unsealed, first_at, last_at, times, guess, first_journey, synced)
+       SELECT ?, ${Array.from({ length: 11 }, (_, i) => col(i)).join(', ')}, ${of('MIN(j.started_at)')}, ${of('MAX(COALESCE(j.ended_at, j.started_at))')}, ${of('COUNT(*)')}, ${of('COUNT(*)')},
          (SELECT j.id FROM journey_pieces jp JOIN journeys j ON j.id = jp.journey_id WHERE jp.piece_id = ${col(0)} AND j.user_id = ? ORDER BY j.started_at LIMIT 1), 0
        FROM json_each(?) r WHERE ${col(0)} NOT IN (SELECT value FROM json_each(?)) AND EXISTS (SELECT 1 FROM journey_pieces jp WHERE jp.journey_id = ? AND jp.piece_id = ${col(0)})`,
-      me, me, me, me, me, roads, gone, id);
+      me, me, me, me, me, me, roads, gone, id);
     done = true;
   });
   return done;

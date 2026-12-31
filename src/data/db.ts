@@ -113,6 +113,11 @@ const MIGRATIONS: string[] = [
   UPDATE pending_deletes SET owners = '|' || substr(id, 1, instr(id, '/') - 1) || '|' WHERE owners IS NULL AND kind = 'photo' AND instr(id, '/') > 1;
   UPDATE pending_deletes SET owners = (SELECT '|' || NULLIF(CASE WHEN json_valid(v) THEN json_extract(v, '$.id') END, 'local') || '|' FROM kv WHERE k = 'me') WHERE owners IS NULL AND kind <> 'photo';
   `,
+  // v10 (additive): a road whose dates and count were only worked out from the trips here (services/roadsAgain.ts): the count it was
+  // given then. It never replaces what the backup knows of that road (services/sync.ts). 0: known, as for every road before this.
+  `
+  ALTER TABLE explored ADD COLUMN guess INTEGER NOT NULL DEFAULT 0;
+  `,
 ];
 
 /**

@@ -7,7 +7,7 @@ import type { SQLiteDatabase } from 'expo-sqlite';
  * Somebody can be both, on a phone that is shared at home: then what they share is fetched again beside what is kept.
  */
 const AWAY = 'kept:';
-const COLS = 'piece_id, way_id, seq, lon1, lat1, lon2, lat2, len, name, highway, unsealed, first_at, last_at, times, first_journey, synced';
+const COLS = 'piece_id, way_id, seq, lon1, lat1, lon2, lat2, len, name, highway, unsealed, first_at, last_at, times, first_journey, synced, guess';
 
 /** Never one over the other: the earliest and the latest of both, and sent again unless both are in the backup. */
 async function move(db: SQLiteDatabase, from: string, to: string, which = '1') {
@@ -15,6 +15,7 @@ async function move(db: SQLiteDatabase, from: string, to: string, which = '1') {
     `INSERT INTO explored (user_id, ${COLS}) SELECT ?, ${COLS} FROM explored WHERE user_id = ? AND (${which})
      ON CONFLICT(user_id, piece_id) DO UPDATE SET
        first_at = CASE WHEN first_at = 0 THEN excluded.first_at WHEN excluded.first_at = 0 THEN first_at ELSE MIN(first_at, excluded.first_at) END,
+       guess = CASE WHEN guess = 0 AND excluded.guess = 0 THEN 0 ELSE MAX(times, excluded.times) END,
        last_at = MAX(last_at, excluded.last_at), times = MAX(times, excluded.times), first_journey = COALESCE(first_journey, excluded.first_journey),
        synced = CASE WHEN synced = 1 AND excluded.synced = 1 THEN 1 ELSE 0 END`, to, from);
   await db.runAsync(`DELETE FROM explored WHERE user_id = ? AND (${which})`, from);

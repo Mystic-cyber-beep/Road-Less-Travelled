@@ -34,7 +34,7 @@ async function drive(from = 0, to = LONG) {
 }
 const all = (sql: string, ...a: any[]) => db.getAllAsync(sql, ...a) as Promise<any[]>;
 const lit = () => all('SELECT * FROM explored ORDER BY user_id, piece_id');
-const plain = (l: any[]) => l.map(({ synced, ...x }) => x);
+const plain = (l: any[]) => l.map(({ synced, guess, ...x }) => x);
 const trips = () => all('SELECT id, title, distance_m, new_m, repeat_m, route, places, started_at, ended_at FROM journeys ORDER BY id');
 
 test('roads that were never sent are lit again just as they were; the drives are untouched, and then nothing is offered', async () => {
@@ -111,5 +111,48 @@ test('a map that no longer has them: found again from where the drive went; with
     const uid = await signed('again2'); await drive(0, 1500); await db.runAsync('UPDATE explored SET times = 40, first_at = 1000000, synced = 0'); await p.sync.fullSync(); const known = await server(uid);
     await db.runAsync('DELETE FROM explored'); online = false; expect((await p.again.workRoadsAgain()).roads).toBe(known.length); await p.sync.fullSync(); online = true; await p.sync.fullSync(); expect(await server(uid)).toEqual(known);
     expect((await all('SELECT DISTINCT times, first_at FROM explored'))).toEqual([{ times: 40, first_at: 1000000 }]);
+  });
+
+  const REAL = { times: 40, first_at: 1000000 }, differ = () => all('SELECT DISTINCT times, first_at FROM explored'), real = async (uid: string) => { const l = await server(uid); return [l.length, l.filter((r) => r.times === 40 && +new Date(r.first_at) === 1000000).length]; };
+  const known = async (k: string) => { const uid = await signed(k); await drive(0, 1500); await db.runAsync('UPDATE explored SET times = 40, first_at = 1000000, synced = 0'); await p.sync.fullSync(); return { uid, n: (await server(uid)).length }; };
+
+  test('worked out while signed out, then signed in while another backup is asked for: the real ones stay', async () => {
+    const { uid, n } = await known('again3'); await p.cloud.signOut(); await db.runAsync('DELETE FROM explored'); expect((await p.again.workRoadsAgain()).roads).toBe(n);
+    const f0 = g.fetch; let other: Promise<void> | null = null; g.fetch = async (u: any, o: any) => { if (!other && /profiles\?select/.test(String(u?.url ?? u))) { other = p.sync.fullSync(); await other; } return f0(u, o); }; // a trip finished as they sign in, say: before anything is fetched again
+    await p.cloud.signIn('again3@example.com', 'correct-horse-1'); g.fetch = f0; expect(other).toBeTruthy(); await p.sync.fullSync(); await p.sync.fullSync(); expect([await real(uid), await differ()]).toEqual([[n, n], [REAL]]);
+  });
+
+  test('poor reception, and a backup already past its restoring: the real ones stay', async () => {
+    const { uid, n } = await known('again4'); await db.runAsync('DELETE FROM explored'); const f0 = g.fetch; let open!: () => void; const gate = new Promise<void>((r) => { open = r; }); let other: Promise<void> | null = null, held = 0;
+    g.fetch = async (u: any, o: any) => {
+      const url = decodeURIComponent(String(u?.url ?? u)), get = (o?.method ?? 'GET') === 'GET';
+      if (get && /explored_pieces\?select=\*/.test(url)) { other ??= p.sync.fullSync(); throw new Error('Network request failed'); } // another backup begins as this one's question fails
+      if (other && get && /select=private/.test(url)) { held++; await gate; } return f0(u, o);
+    };
+    await p.again.workRoadsAgain(); expect(held).toBeGreaterThan(0); g.fetch = f0; open(); await other;
+    await p.sync.fullSync(); await p.sync.fullSync(); expect([await real(uid), await differ()]).toEqual([[n, n], [REAL]]);
+  });
+
+  test('the rule itself: sent straight over them, a worked-out road changes nothing the backup has, takes back what it says, and is counted on from there', async () => {
+    const { uid, n } = await known('again5'), before = await server(uid), id = before[3].piece_id; const t = await drive(1600, 2000); await db.runAsync("UPDATE explored SET times = 2, guess = 2, first_at = 5, last_at = 9, synced = 0"); // the restored flag still there: no timing helps
+    await db.runAsync("UPDATE explored SET times = 3, last_at = 1900000000000 WHERE piece_id = ?", id); // driven once more since
+    await p.sync.fullSync(); const now = await server(uid); expect(now.length).toBeGreaterThan(n);
+    for (const b of before) expect(now.find((x) => x.piece_id === b.piece_id)).toEqual(b.piece_id === id ? { ...b, times: 41, last_at: '2030-03-17T17:46:40+00:00' } : b);
+    for (const x of now.filter((r) => !before.some((b) => b.piece_id === r.piece_id))) expect([x.times, +new Date(x.first_at)]).toEqual([2, 5]); // new to it: the best that is known
+    expect(await all('SELECT 1 FROM explored WHERE guess <> 0 OR synced <> 1')).toEqual([]); expect(await all('SELECT times FROM explored WHERE piece_id = ?', id)).toEqual([{ times: 41 }]); void t;
+  });
+
+  test('a reply that is lost, a file made meanwhile, and another account in between: still never over the real ones', async () => {
+    const { uid, n } = await known('again6'); await db.runAsync("UPDATE explored SET times = 2, guess = 1, first_at = 5, last_at = 9, synced = 0"); const f0 = g.fetch; let cut = 0;
+    g.fetch = async (u: any, o: any) => { const r = await f0(u, o); if (/explored_pieces/.test(String(u?.url ?? u)) && o?.method === 'POST' && !cut++) throw new Error('Network request failed'); return r; }; await p.sync.fullSync(); g.fetch = f0; expect([cut, (await server(uid))[0].times]).toEqual([1, 40]);
+    const exp = require('../dataExport') as typeof import('../dataExport'), imp = require('../dataImport') as typeof import('../dataImport'), file = JSON.stringify((await exp.exportData()).data); await db.runAsync('DELETE FROM explored'); await imp.importBackup(imp.parseBackup(file)); expect((await all('SELECT DISTINCT times, guess FROM explored'))).toEqual([{ times: 2, guess: 1 }]);
+    online = false; await p.cloud.signOut().catch(() => {}); online = true; await p.cloud.signUp('again7@example.com', 'correct-horse-1'); await p.cloud.signOut(); await p.cloud.signIn('again6@example.com', 'correct-horse-1'); await p.sync.fullSync(); await p.sync.fullSync();
+    expect((await server(uid)).map((r) => [r.times, +new Date(r.first_at)])).toEqual(Array(n).fill([41, 1000000]));
+  });
+
+  test('a recording that begins while the backup’s roads are being written gets in at once, and nothing more is written', async () => {
+    const uid = await signed('again8'); await drive(0, 500); await p.sync.fullSync(); await fake!.pool.query("insert into public.explored_pieces (user_id, piece_id, way_id, seq, lon1, lat1, lon2, lat2, len, first_at, last_at, times) select $1, 'many-' || i, i, 0, 138.6, -34.9, 138.6, -34.9, 50, now(), now(), 1 from generate_series(1, 3000) i", [uid]);
+    await db.runAsync('DELETE FROM explored'); const run = db.runAsync.bind(db); let k = 0; db.runAsync = async (...x: any[]) => { if (/INSERT INTO explored/.test(x[0]) && ++k === 100) p.store.set({ recording: { journeyId: 'now', state: 'recording', startedAt: 1, seg: 0 } as any }); return run(...x); };
+    expect(await p.again.workRoadsAgain()).toMatchObject({ stopped: 'recording' }); expect(k).toBe(500); db.runAsync = run; p.store.set({ recording: null }); await p.sync.fullSync(); expect(await all('SELECT COUNT(*) n FROM explored')).toEqual([{ n: (await server(uid)).length }]);
   });
 });
