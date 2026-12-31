@@ -359,7 +359,21 @@ export async function startUpdates(role: 'driver' | 'passenger', mode: 'manual' 
   if (mode !== 'watch') require('./motion').quickLooks(false);
   // the step counter is listened to only while a walk could begin (also by parking and walking away), or a check asks whether this is one
   const auto = require('./autoTrack') as typeof import('./autoTrack');
-  require('./motion').stepWatch((mode === 'watch' || mode === 'checking' || mode === 'auto') && !!store.get().autoTrack.walks && auto.isAutoActive());
+  const asleep = mode === 'watch' && auto.sleepsBetween();
+  require('./motion').stepWatch(((mode === 'watch' && !asleep) || mode === 'checking' || mode === 'auto') && !!store.get().autoTrack.walks && auto.isAutoActive());
+  if (asleep) {
+    // the store version: no location and no service. These are kept ready for when the phone wakes the app (patches/expo-location)
+    const s = store.get().autoTrack;
+    require('./motion').asleepFor(s.enabled, !!s.walks);
+    await Location.startLocationUpdatesAsync(LOCATION_TASK, {
+      accuracy: Location.Accuracy.High, timeInterval: 3000, distanceInterval: 0, pausesUpdatesAutomatically: false, showsBackgroundLocationIndicator: false,
+      foregroundService: { notificationTitle: 'Checking for a trip…', notificationBody: 'You’ve set off. If this isn’t a trip, it stops by itself in a few minutes.', killServiceOnDestroy: false },
+      asleep: s.pausedUntil ?? 0,
+    } as Location.LocationTaskOptions);
+    require('./motion').quickLooks(false);
+    auto.fellAsleep();
+    return;
+  }
   if (mode === 'watch') {
     // Android, automatic recording on and nothing recording: low-power location (Wi-Fi and mobile
     // network, not GPS), only when the phone has moved. Keeping this one service running is what
@@ -678,10 +692,21 @@ async function finishNow(opts: { only?: string; endedAt?: number; by?: 'auto'; /
     await fitToFixes(rec.journeyId, opts.endedAt != null || settled);
   } catch {}
   const steps = rec.activity === 'walk' ? bounded(saveSteps(rec, ended), 1500) : null;
-  await bounded(syncUpdates(), 1500);
+  if (!asleepAfter()) await bounded(syncUpdates(), 1500);
   await steps;
-  require('./autoTrack').afterRecording().catch(() => {});
+  watchAgain();
   return rec.journeyId;
+}
+
+const asleepAfter = (): boolean => { const a = require('./autoTrack') as typeof import('./autoTrack'); return a.sleepsBetween() && a.wantsWatcher(); };
+/**
+ * A trip is over: ready for the next. In the store version nothing holds the app awake once the service has stopped, and Android may
+ * freeze it at once: so the zone is set first, while the service still runs (a few seconds), and then it stops.
+ */
+function watchAgain() {
+  const last = asleepAfter(), auto = require('./autoTrack') as typeof import('./autoTrack');
+  if (last) auto.fellAsleep(Infinity);
+  auto.afterRecording().catch(() => {}).then(() => (last ? syncUpdates() : null)).catch(() => {}).then(() => { if (last) auto.fellAsleep(); });
 }
 
 /** ms: how long it may wait for its turn to save */
@@ -780,8 +805,8 @@ async function discardNow() {
   await db.runAsync('DELETE FROM points WHERE journey_id = ?', rec.journeyId);
   await db.runAsync('DELETE FROM journeys WHERE id = ?', rec.journeyId);
   require('./steps').dropStepCount(rec.journeyId); // a discarded walk must not leave the step counter running
-  await bounded(syncUpdates(), 1500);
-  require('./autoTrack').afterRecording().catch(() => {});
+  if (!asleepAfter()) await bounded(syncUpdates(), 1500);
+  watchAgain();
 }
 
 /**

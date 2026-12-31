@@ -51,17 +51,18 @@ the background to notice when you start driving, then records that drive. You ca
 - delete any trip it recorded;
 - turn it off completely.
 
-It catches most trips, not every one. Android shows a notification while the app is recording or waiting for your next
-drive. iPhone shows its own location indicator.
+It catches most trips, not every one. Android shows a notification while the app is recording or
+checking whether a trip has begun. iPhone shows its own location indicator.
 
 On Android, if you allow "Physical activity", the phone tells the app when you start moving in a
-vehicle or on foot, so automatic recording can restart if Android has closed the app. The app
-keeps only the kind of movement and the time (the last 30, on your phone); it never stores a
+vehicle or on foot, so automatic recording can begin although
+nothing of the app is running. If it says you are walking, the app takes one rough position to see whether you have left the place
+where you stopped, and doesn't keep it. The app keeps only the kind of movement and the time (the last 30, on your phone); it never stores a
 position with them and never sends them anywhere. Without this permission automatic recording
-still works while its background notification is running.
+still works, but notices trips later and can miss short ones.
 
-If you also turn on automatic walks, the phone's own step counter tells the app when you walk away from where you were, so
-the walk begins near the door. Those readings stay in the phone's memory for half an hour. The steps that belong to a walk are saved with it, like the rest of the walk; the others are thrown away.
+If you also turn on automatic walks, the phone's own step counter is read while a trip is being checked or
+recorded, to tell a walk from a drive. Those readings stay in the phone's memory for half an hour. The steps that belong to a walk are saved with it, like the rest of the walk; the others are thrown away.
 It is also read during an automatic drive, so the app can tell that you parked and walked away and end the drive at the car. On iPhone that happens only if you turned on step counting.
 
 ## Services that receive data to make the app work
