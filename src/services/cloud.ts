@@ -13,6 +13,7 @@ import { bumpData, DEFAULT_ME, Me, Member, setCloud, store, toast } from '../sta
 import { PurposePrefs, applyPurposePrefs } from '../core/purpose';
 import { changeHands, comeBack, hasKept } from '../data/accountThings';
 import { OWNED } from '../data/pinOwner';
+import { orderPins } from './comingBack';
 import { accountChanged } from '../state/accountChange';
 import { mapState, openingView } from '../state/mapState';
 
@@ -149,7 +150,7 @@ async function adoptUser(uid: string) {
     for (const t of ['challenges', 'place_stops']) await db.runAsync(`UPDATE OR IGNORE ${t} SET user_id = ? WHERE user_id = 'local'`, uid);
     for (const t of ['place_visits', 'place_stops']) await db.runAsync(`DELETE FROM ${t} WHERE user_id = 'local'`); // theirs has it already
     for (const t of OWNED) await db.runAsync(`UPDATE ${t} SET user_id = ? WHERE user_id = 'local'`, uid); // saved places and boards (data/pinOwner.ts)
-    if (known) await (require('./pins') as typeof import('./pins')).joinAfterReturn(db);
+    if (known) await orderPins(db);
     await adoptWaiting(db, uid);
     await bringBack(db, uid);
     await setAside(db, uid); // whoever used the app here before: theirs, and not for this account to see
