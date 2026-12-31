@@ -1,53 +1,55 @@
 import React, { useState } from 'react';
 import { View } from 'react-native';
 import { dayAt } from '../core/tripTime';
-import { DriveMark } from '../core/workClients';
+import { HomePaid, homeKnown } from '../core/workClients';
 import { SORTED, dur, shortDay, timeAt } from '../core/workReport';
 import { setPurpose } from '../services/journal';
-import { Offer, changeTrip, sortDrives } from '../services/workReport';
+import { Offer, answersOf, changeTrip, sortDrives, startsOn, switchOf } from '../services/workReport';
 import { fmtKm, useTheme } from '../theme';
 import { Button, Chip, Row, T, ToggleRow } from './ui';
 
 const both = (a: string[]) => (a.length > 1 ? `${a.slice(0, -1).join(', ')} and ${a[a.length - 1]}` : a[0]), S = (who: string) => `${who}’s`;
 
+/** Asked once, the first time a drive to or from home is offered. It can be changed under "What it shows". */
+export function HomePaidAsk({ value, onChange }: { value?: HomePaid; onChange: (v: HomePaid) => void }) {
+  return (
+    <View style={{ gap: 8 }}>
+      <T style={{ fontWeight: '700' }}>Does your work pay for driving to and from home?</T>
+      <View accessibilityRole="radiogroup"><Row gap={8} style={{ flexWrap: 'wrap' }}>{([['yes', 'Yes'], ['no', 'No'], ['unsure', 'Not sure']] as const).map(([k, l]) => <Chip big key={k} label={l} spoken={`${l}. Does your work pay for driving to and from home?`} selected={value === k} onPress={() => onChange(k)} />)}</Row></View>
+    </View>
+  );
+}
+
 /**
  * The trips that look like a client's, matched for the person to look over: one press keeps them all, any can be
  * switched off first, and none of it counts before that press.
  */
-export function TripOffer({ offer: o, tz, onDone, onLater }: { offer: Offer; tz: string; onDone: (words: string) => void; onLater: () => void }) {
+export function TripOffer({ offer: o, tz, homePaid, onHomePaid, onDone, onLater }: { offer: Offer; tz: string; homePaid?: HomePaid; onHomePaid: (v: HomePaid) => void; onDone: (words: string) => void; onLater: () => void }) {
   const t = useTheme(), names = [...new Set(o.times.map((c) => c.who))].sort(), known = [...new Set([...names, ...o.drives.flatMap((x) => x.who)])].sort();
   // a trip outside the hours they entered, or one never marked as work, is only on if they switch it on
   const [on, setOn] = useState<Record<string, boolean>>({}), [rest, setRest] = useState<Record<string, string[]>>({}), [busy, setBusy] = useState(false), [failed, setFailed] = useState(false);
-  const id = (x: { id: string; span: [number, number] }) => `${x.id}|${x.span[0]}`, is = (x: Offer['drives'][number], who: string) => on[`${id(x.d)}|${who}`] ?? !x.d.outside;
+  const [asked] = useState(!homePaid), id = (d: Offer['rest'][number]) => switchOf(d, ''), is = (x: Offer['drives'][number], who: string) => on[switchOf(x.d, who)] ?? startsOn(x, homePaid);
+  const home = (x: Offer['drives'][number], who: string) => (x.sort !== 'home' ? '' : `To or from home${is(x, who) || on[switchOf(x.d, who)] != null ? '' : homeKnown(homePaid) ? ', which your work doesn’t pay for' : '. Off until you know if it’s paid'}`);
   const words = (at: number, meters: number) => `${timeAt(at, tz)}, ${fmtKm(meters, 1).replace(/ /g, '\u00a0')}`, night = (at: number) => (dayAt(at, tz) !== dayAt(o.at, tz) ? shortDay(dayAt(at, tz)) : '');
   const mine = (who: string) => o.drives.filter((x) => x.fresh.includes(who));
   const save = async () => {
     setBusy(true); setFailed(false);
     try {
-      const sorted: Parameters<typeof sortDrives>[0] = [];
-      for (const x of o.drives) {
-        const who = x.who.filter((w) => !x.fresh.includes(w) || is(x, w));
-        if (x.d.outside && !x.fresh.some((w) => is(x, w))) continue; // not said to be anybody's: left as it was
-        const sort: DriveMark['sort'] = who.length || x.sort !== 'with' ? x.sort : 'between';
-        sorted.push({ id: x.d.id, span: x.d.span, mark: { sort, ...(who.length ? { who } : {}) } });
-      }
-      for (const d of o.rest) { const who = rest[id(d)] ?? []; sorted.push({ id: d.id, span: d.span, mark: { sort: d.guess.sort, ...(who.length ? { who } : {}) } }); }
-      for (const x of o.unmarked) if (on[x.row.id]) {
-        if (x.job) await changeTrip(x.row.id, { job: x.job });
-        await setPurpose(x.row.id, 'work'); sorted.push({ id: x.row.id, span: [x.row.started_at, x.row.ended_at!], mark: { sort: x.sort, who: x.who } });
-      }
-      await sortDrives(sorted, o.times.map((c) => c.id));
-      onDone('Saved. You can change any in “Sort my driving”.');
+      const { sorted, looked, open } = answersOf(o, homePaid, on, rest);
+      for (const x of o.unmarked) if (on[x.row.id]) { if (x.job) await changeTrip(x.row.id, { job: x.job }); await setPurpose(x.row.id, 'work'); }
+      await sortDrives(sorted, looked, open);
+      onDone(Object.values(open).includes('unsure') ? 'Saved. Drives to and from home aren’t sorted yet.' : 'Saved. You can change any in “Sort my driving”.');
     } catch { setFailed(true); setBusy(false); }
   };
   return (
     <View style={{ padding: 16, gap: 12, borderRadius: 18, borderWidth: 2, borderColor: t.primary }}>
       <T variant="h2">{shortDay(dayAt(o.at, tz))}</T>
+      {asked && o.drives.some((x) => x.sort === 'home') ? <HomePaidAsk value={homePaid} onChange={onHomePaid} /> : null}
       {names.map((who) => { const list = mine(who); return list.length ? (
         <View key={who}>
           <T style={{ fontWeight: '700' }}>{list.length === 1 ? `This trip looks like ${S(who)}` : `These ${list.length} trips look like ${S(who)}`}</T>
           {list.map((x) => { const others = x.who.filter((w) => w !== who && (!x.fresh.includes(w) || is(x, w))); return (
-            <ToggleRow key={id(x.d)} title={words(x.d.span[0], x.d.meters)} subtitle={[night(x.d.span[0]), dur(x.d.ms), others.length ? `Also ${both(others.map(S))}` : '', x.sort === 'home' ? 'To or from home' : '', x.d.outside ? 'Outside your hours' : ''].filter(Boolean).join(' · ')} value={is(x, who)} onChange={(v) => setOn((y) => ({ ...y, [`${id(x.d)}|${who}`]: v }))} />
+            <ToggleRow key={id(x.d)} title={words(x.d.span[0], x.d.meters)} subtitle={[night(x.d.span[0]), dur(x.d.ms), others.length ? `Also ${both(others.map(S))}` : '', home(x, who), x.d.outside ? 'Outside your hours' : ''].filter(Boolean).join(' · ')} value={is(x, who)} onChange={(v) => setOn((y) => ({ ...y, [switchOf(x.d, who)]: v }))} />
           ); })}
         </View>
       ) : null; })}

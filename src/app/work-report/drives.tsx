@@ -2,25 +2,26 @@ import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import React, { useCallback, useState } from 'react';
 import { ScrollView, View } from 'react-native';
 import { Foot, useSaid } from '../../components/WorkForms';
-import { TripOffer } from '../../components/WorkTrips';
+import { HomePaidAsk, TripOffer } from '../../components/WorkTrips';
 import { calendarPrefs } from '../../services/workCalendar';
 import { BigTitle, Button, Card, Chip, Row, T } from '../../components/ui';
 import { dayAt } from '../../core/tripTime';
-import { DriveMark, SORTS } from '../../core/workClients';
+import { DriveMark, HomePaid, SORTS } from '../../core/workClients';
 import { ReportKind, SORTED, dur, shortDay, timeAt } from '../../core/workReport';
-import { Drive, Offer, Review, drivesIn, offers, review, sortDrives } from '../../services/workReport';
+import { Drive, Offer, Review, changePrefs, drivesIn, fillFor, offers, review, sortDrives } from '../../services/workReport';
 import { fmtKm, useTheme } from '../../theme';
 
 /** What each drive was for, so driving can be shown on its own. The person says; the app only offers a guess. */
 export default function Drives() {
   const { kind, period } = useLocalSearchParams<{ kind: ReportKind; period: string }>(), t = useTheme();
-  const [r, setR] = useState<Review | null>(null), [all, setAll] = useState<Drive[] | null>(null), [offer, setOffer] = useState<Offer[]>([]), [said, say] = useSaid();
-  const load = useCallback(async () => { const x = await review(kind, period).catch(() => null); setR(x); setOffer(x ? await offers(x.period.clients, (await calendarPrefs()).check).catch(() => []) : []); setAll(x ? await drivesIn(x) : []); }, [kind, period]);
+  const [r, setR] = useState<Review | null>(null), [all, setAll] = useState<Drive[] | null>(null), [offer, setOffer] = useState<Offer[]>([]), [said, say] = useSaid(), [paid, setPaid] = useState<HomePaid | undefined>();
+  const load = useCallback(async () => { const x = await review(kind, period).catch(() => null); setR(x); setPaid(x?.prefs.homePaid); setOffer(x ? await offers(x.period.clients, (await calendarPrefs()).check).catch(() => []) : []); setAll(x ? await drivesIn(x) : []); }, [kind, period]);
   useFocusEffect(useCallback(() => { load(); }, [load]));
   if (!all) return <View style={{ flex: 1, backgroundColor: t.bg }} />;
   if (!r || (!all.length && !offer.length)) return <View style={{ padding: 24 }}><T>No drives here. A walk, or a ride in somebody else’s car, isn’t sorted.</T></View>;
 
-  const names = [...new Set([...r.report.clients.map((c) => c.who), ...(r.prefs.clients ?? []).filter((c) => r.period.clients.includes(c.id)).map((c) => c.who), ...all.flatMap((d) => d.mark?.who ?? [])])].sort(), left = all.filter((d) => !d.mark);
+  const names = [...new Set([...r.report.clients.map((c) => c.who), ...(r.prefs.clients ?? []).filter((c) => r.period.clients.includes(c.id)).map((c) => c.who), ...all.flatMap((d) => d.mark?.who ?? [])])].sort(), left = all.filter((d) => !d.mark), fill = left.filter((d) => fillFor(d, paid)), homes = left.some((d) => d.guess.sort === 'home' && d.guess.who);
+  const pays = (v: HomePaid) => { setPaid(v); changePrefs((x) => ({ ...x, homePaid: v })).catch(() => {}); };
   const put = async (changes: { d: Drive; mark: Omit<DriveMark, 'span'> | null }[]) => {
     const next = all.map((x) => { const c = changes.find((y) => y.d === x); return c ? { ...x, mark: c.mark ? { span: x.span, ...c.mark } : null } : x; });
     setAll(next);
@@ -32,10 +33,11 @@ export default function Drives() {
     <View style={{ flex: 1, backgroundColor: t.bg }}>
       <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: 16, paddingBottom: 32, gap: 14 }}>
         <BigTitle max={36}>What was each drive for?</BigTitle>
-        {offer.map((o) => <TripOffer key={o.key} offer={o} tz={r.tz} onDone={(words) => { say(words); load(); }} onLater={() => setOffer((x) => x.filter((y) => y !== o))} />)}
+        {offer.map((o) => <TripOffer key={o.key} offer={o} tz={r.tz} homePaid={paid} onHomePaid={pays} onDone={(words) => { say(words); load(); }} onLater={() => setOffer((x) => x.filter((y) => y !== o))} />)}
         {offer.length ? null : <>
-        {left.length ? <Button title={left.length === all.length ? 'Fill it in for me' : `Fill in the other ${left.length}`} icon="color-wand-outline" kind="secondary" onPress={() => put(left.map((d) => ({ d, mark: d.guess })))} /> : null}
-        {left.length ? <T variant="small">It guesses from your clients’ times, and home at each end of the day. Change any that are wrong.</T> : null}
+        {homes ? <HomePaidAsk value={paid} onChange={pays} /> : null}
+        {fill.length ? <Button title={fill.length === all.length ? 'Fill it in for me' : `Fill in ${fill.length === 1 ? 'one' : fill.length} for me`} icon="color-wand-outline" kind="secondary" onPress={() => put(fill.map((d) => ({ d, mark: fillFor(d, paid) })))} /> : null}
+        {fill.length ? <T variant="small">{`It guesses from your clients’ times, and home at each end of the day. Change any that are wrong.${fill.length < left.length ? ' Drives to and from home are left until you know if they’re paid.' : ''}`}</T> : null}
         {all.map((d) => (
           <Card key={`${d.id}${d.span[0]}`} style={{ gap: 10 }}>
             <View><T style={{ fontWeight: '700' }}>{`${kind === 'day' ? '' : `${shortDay(dayAt(d.span[0], r.tz))}, `}From ${timeAt(d.span[0], r.tz)}`}</T><T variant="small">{words([d])}</T></View>

@@ -4,6 +4,7 @@ import { Pressable, View } from 'react-native';
 import { KeyboardScroll } from '../../components/KeyboardScroll';
 import { ZonePick } from '../../components/TripForms';
 import { WorkWays } from '../../components/WorkChoice';
+import { HomePaidAsk } from '../../components/WorkTrips';
 import { Chip, Input, Row, Section, T, ToggleRow } from '../../components/ui';
 import { isZone, phoneZone } from '../../core/tripTime';
 import { CLIENT_RULES } from '../../core/workClients';
@@ -52,6 +53,10 @@ export default function ReportSetup() {
           <T style={{ fontWeight: '700' }}>When you’re with two clients at once</T>
           <Row gap={8} style={{ flexWrap: 'wrap' }}>{([['once', 'Count the time once'], ['each', 'Count it for each']] as const).map(([k, l]) => <Chip big key={k} label={l} selected={(p.shared ?? CLIENT_RULES.shared) === k} onPress={() => change({ shared: k })} />)}</Row>
           <T variant="small">Ask your work which they use. Your report says which one you chose.</T>
+        </View>
+        <View style={{ gap: 8, marginTop: 16 }}>
+          <HomePaidAsk value={p.homePaid} onChange={(homePaid) => change({ homePaid })} />
+          <T variant="small">{`${p.homePaid === 'yes' ? 'Drives to and from home start switched on for the client they’re nearest to.' : p.homePaid === 'no' ? 'Drives to and from home don’t count for a client unless you switch one on.' : 'Until you know, drives to and from home stay “Not sorted yet”.'} Drives you’ve sorted already stay as they are.`}</T>
         </View>
         <ToggleRow icon="hourglass-outline" title="Limits on hours" subtitle="Keep an eye on a client’s hours each week. Only you see it." value={limitsOn(p)} onChange={(v) => change({ showLimits: v })} />
       </Section>

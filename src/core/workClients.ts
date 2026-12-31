@@ -25,6 +25,9 @@ export const CLIENT_RULES = {
   leadMs: 2 * 3600_000,
   longest: 24 * 3600_000,
 };
+/** Whether their work pays for driving to and from home. Not answered is the same as not sure: never claimed, never dropped. */
+export type HomePaid = 'yes' | 'no' | 'unsure';
+export const homeKnown = (p?: HomePaid) => p === 'yes' || p === 'no';
 export type SharedRule = 'once' | 'each';
 export type LimitPer = 'day' | 'week' | 'month';
 export interface Limit { hours: number; per: LimitPer }
@@ -37,6 +40,8 @@ export interface ClientTime {
   planned?: [number, number];
   /** they have looked over which trips were for this time, so it isn't asked again */
   matched?: boolean;
+  /** a drive to or from home near this time still has no answer: `held` while another time that day waits, `unsure` until they know if it's paid */
+  homeOpen?: 'held' | 'unsure';
 }
 export const travelMs = (x: Pick<ClientTime, 'there' | 'home'>) => ((x.there ?? 0) + (x.home ?? 0)) * 60_000;
 
@@ -78,10 +83,11 @@ export function clientProblem(c: Pick<ClientTime, 'who' | 'start' | 'end'> & { i
   return others.some((o) => o.id !== c.id && o.who === c.who.trim() && overlap(o, c) > 0) ? 'overlap' : null;
 }
 
-/** A guess to look over, never used until the person says so: with whoever was on, home at each end of the day, else between. A drive that leads to a client's time is theirs too. */
+/** A guess to look over, never used until the person says so: with whoever was on, home at each end of the day, else between. A drive that leads to a client's time is theirs too, and so is the last one home after it. */
 export function guessSort(drive: Time, times: ClientTime[], end: boolean): Omit<DriveMark, 'span'> {
   const len = Math.max(1, drive.end - drive.start), who = [...new Set(times.filter((c) => overlap(c, drive) / len >= CLIENT_RULES.mostly).map((c) => c.who))].sort();
   const reach = who.length ? CLIENT_RULES.driveSlackMs : CLIENT_RULES.leadMs, next = times.filter((c) => !who.includes(c.who) && c.start >= drive.start && c.start - drive.end <= reach), first = Math.min(...next.map((c) => c.start));
-  const lead = [...new Set(next.filter((c) => c.start - first < 60_000).map((c) => c.who))], all = [...who, ...lead].sort();
+  const lead = [...new Set(next.filter((c) => c.start - first < 60_000).map((c) => c.who))], past = who.length || lead.length || !end ? [] : times.filter((c) => c.start < drive.start && drive.start - c.end <= CLIENT_RULES.leadMs), last = Math.max(...past.map((c) => c.end));
+  const all = [...who, ...lead, ...new Set(past.filter((c) => last - c.end < 60_000).map((c) => c.who))].sort();
   return { sort: who.length ? 'with' : end ? 'home' : 'between', ...(all.length ? { who: all } : {}) };
 }

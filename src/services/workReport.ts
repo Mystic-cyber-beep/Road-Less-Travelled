@@ -1,6 +1,6 @@
 import * as FileSystem from 'expo-file-system/legacy';
 import * as Sharing from 'expo-sharing';
-import { CLIENT_RULES, ClientTime, DriveMark, Limit, SORTS, clientProblem, guessSort, onceMs } from '../core/workClients';
+import { CLIENT_RULES, HomePaid, homeKnown, ClientTime, DriveMark, Limit, SORTS, clientProblem, guessSort, onceMs } from '../core/workClients';
 import { Shift, Suggested, overlap, shiftProblem, shiftsFor, suggestShifts } from '../core/workShift';
 import { fileName, subjectOf, weekFile } from '../core/workEmail';
 import { LonLat, decodePolyline, haversine } from '../core/geo';
@@ -45,7 +45,7 @@ export async function forgetWorkTrip(id: string) {
   if (p.trips?.[id] || Object.keys(p.notes ?? {}).some((k) => ofShift(k, id))) await changePrefs((x) => { const trips = { ...x.trips }, notes = { ...x.notes }; delete trips[id]; for (const k of Object.keys(notes)) if (ofShift(k, id)) delete notes[k]; return { ...x, trips, notes }; });
 }
 /** Every journey is being deleted: so are the notes and choices about them. How the report is set up stays. */
-export const forgetWorkNotes = async () => { await forgetCalendar(); await changePrefs(({ places, name, tz, shared, showLimits }) => ({ places, name, tz, shared, showLimits })); };
+export const forgetWorkNotes = async () => { await forgetCalendar(); await changePrefs(({ places, name, tz, shared, homePaid, showLimits }) => ({ places, name, tz, shared, homePaid, showLimits })); };
 
 /** From a backup file: added where this phone has nothing of its own, and only if it is what it should be. */
 export async function restoreWorkReport(data: any) {
@@ -61,9 +61,9 @@ export async function restoreWorkReport(data: any) {
       hidden: Array.isArray(x.hidden) ? x.hidden.filter((h: any) => Array.isArray(h) && h.length === 2 && h.every(Number.isFinite)) : undefined }));
   }
   for (const [k, v] of Object.entries(obj(data.notes))) if (typeof v === 'string') notes[k] = v;
-  const rest = JSON.parse(JSON.stringify({ places: (['none', 'stops', 'towns', 'names'] as Places[]).find((x) => x === data.places), name: text(data.name), tz: zone(data.tz), noClients: data.noClients === true || undefined, shared: data.shared === 'each' || data.shared === 'once' ? data.shared : undefined, showLimits: typeof data.showLimits === 'boolean' ? data.showLimits : undefined }));
+  const rest = JSON.parse(JSON.stringify({ places: (['none', 'stops', 'towns', 'names'] as Places[]).find((x) => x === data.places), name: text(data.name), tz: zone(data.tz), noClients: data.noClients === true || undefined, shared: data.shared === 'each' || data.shared === 'once' ? data.shared : undefined, homePaid: (['yes', 'no', 'unsure'] as HomePaid[]).find((x) => x === data.homePaid), showLimits: typeof data.showLimits === 'boolean' ? data.showLimits : undefined }));
   const mins = (v: any) => (num(v) && v > 0 && v <= CLIENT_RULES.travelMax ? Math.round(v) : undefined), travel = Object.fromEntries(Object.entries(obj(data.travel)).filter(([w, m]) => w.trim() && mins(m)).map(([w, m]) => [w.slice(0, CLIENT_RULES.nameMax), mins(m)!]));
-  const clients = (Array.isArray(data.clients) ? data.clients : []).map(obj).filter((x: any) => text(x.id) && names([x.who])!.length && num(x.start) && num(x.end) && num(x.entered)).map((x: any): ClientTime => JSON.parse(JSON.stringify({ id: x.id, who: names([x.who])![0], start: x.start, end: x.end, entered: x.entered, changed: num(x.changed) ? x.changed : undefined, matched: x.matched === true || undefined, there: mins(x.there), home: mins(x.home), planned: Array.isArray(x.planned) && x.planned.length === 2 && x.planned.every(num) ? x.planned : undefined })));
+  const clients = (Array.isArray(data.clients) ? data.clients : []).map(obj).filter((x: any) => text(x.id) && names([x.who])!.length && num(x.start) && num(x.end) && num(x.entered)).map((x: any): ClientTime => JSON.parse(JSON.stringify({ id: x.id, who: names([x.who])![0], start: x.start, end: x.end, entered: x.entered, changed: num(x.changed) ? x.changed : undefined, matched: x.matched === true || undefined, homeOpen: (['held', 'unsure'] as const).find((k) => k === x.homeOpen), there: mins(x.there), home: mins(x.home), planned: Array.isArray(x.planned) && x.planned.length === 2 && x.planned.every(num) ? x.planned : undefined })));
   const limits = Object.fromEntries(Object.entries(obj(data.limits)).filter(([, l]) => num(obj(l).hours) && l.hours > 0 && ['day', 'week', 'month'].includes(l.per)).map(([w, l]) => [w, { hours: l.hours, per: l.per }]));
   const shifts = (Array.isArray(data.shifts) ? data.shifts : []).map(obj).filter((x: any) => text(x.id) && num(x.start) && num(x.end) && x.end > x.start && num(x.breakMs) && x.breakMs >= 0 && num(x.entered))
     .map((x: any): Shift => JSON.parse(JSON.stringify({ id: x.id, start: x.start, end: x.end, breakMs: x.breakMs, job: text(x.job)?.slice(0, 40), holiday: x.holiday === true || undefined, entered: x.entered, changed: num(x.changed) ? x.changed : undefined })));
@@ -96,7 +96,7 @@ export async function saveClient(c: Omit<ClientTime, 'id' | 'entered' | 'changed
     const had = p.clients ?? [], was = had.find((x) => x.id === id), limits = { ...p.limits };
     if (clientProblem({ ...c, id }, had)) throw new Error('client');
     if (limit) limits[who] = limit; else if (limit === null) delete limits[who];
-    const next: ClientTime = JSON.parse(JSON.stringify({ id, who, start: c.start, end: c.end, entered: was?.entered ?? now, changed: was ? now : undefined, there: c.there || undefined, home: c.home || undefined, planned: c.planned ?? was?.planned, matched: (was?.matched && was.who === who && was.start === c.start && was.end === c.end) || undefined }));
+    const next: ClientTime = JSON.parse(JSON.stringify({ id, who, start: c.start, end: c.end, entered: was?.entered ?? now, changed: was ? now : undefined, there: c.there || undefined, home: c.home || undefined, planned: c.planned ?? was?.planned, ...(was?.matched && was.who === who && was.start === c.start && was.end === c.end ? { matched: true, homeOpen: was.homeOpen } : {}) }));
     return { ...p, limits, clients: [...had.filter((x) => x.id !== id), next].sort((a, b) => a.start - b.start) };
   });
   return id;
@@ -132,12 +132,14 @@ async function drivesOf(ids: string[], prefs: ReportPrefs): Promise<Drive[]> {
   out.sort((a, b) => a.span[0] - b.span[0]);
   const t = (d: Drive) => shiftsFor({ start: d.span[0], end: d.span[1] }, shifts)[0]?.id;
   const same = (a: Drive | undefined, b: Drive) => { if (!a) return false; return t(a) || t(b) ? t(a) === t(b) : b.span[0] - a.span[1] < SHIFT_BREAK; };
+  // a drive just outside the hours is still part of that day: only the first and last of it are the ones from and to home
+  const joined = (a: Drive | undefined, b: Drive | undefined) => !!a && !!b && (same(a, b) || (!(t(a) && t(b)) && b.span[0] - a.span[1] <= CLIENT_RULES.leadMs));
   // the moving part only: the stop after a drive is usually where somebody was dropped off
   out.forEach((d, i) => {
     const near = i > 0 && d.span[0] - out[i - 1].span[1] < SHIFT_BREAK && !(t(out[i - 1]) && t(d)); d.run = i ? out[i - 1].run + (same(out[i - 1], d) || near ? 0 : 1) : 0;
     // a client in another shift isn't who this drive was leading to
     const own = t(d), theirs = clients.filter((c) => { const s = shiftsFor(c, shifts)[0]?.id; return !own || !s || s === own; });
-    d.guess = guessSort(moving(d), theirs, !same(out[i - 1], d) || !out[i + 1] || !same(d, out[i + 1]));
+    d.guess = guessSort(moving(d), theirs, !joined(out[i - 1], d) || !joined(d, out[i + 1]));
   });
   for (const d of out) d.outside = !t(d) && out.some((x) => x.run === d.run && t(x));
   return out;
@@ -145,14 +147,16 @@ async function drivesOf(ids: string[], prefs: ReportPrefs): Promise<Drive[]> {
 type Sorted = { id: string; span: Span; mark: Omit<DriveMark, 'span'> | null };
 const moving = (d: { span: Span; ms: number }) => ({ start: d.span[0], end: Math.min(d.span[1], d.span[0] + Math.max(60_000, d.ms)) });
 /** `looked`: the client times whose trips they have now looked over. */
-export const sortDrives = (all: Sorted[], looked: string[] = []) => changePrefs((p) => {
+export const sortDrives = (all: Sorted[], looked: string[] = [], open: Record<string, ClientTime['homeOpen']> = {}) => changePrefs((p) => {
   const trips = { ...p.trips };
   for (const { id, span, mark } of all) { const rest = (trips[id]?.drives ?? []).filter((k) => k.span[1] <= span[0] || k.span[0] >= span[1]); trips[id] = { ...trips[id], drives: mark ? [...rest, { span, ...mark }].sort((a, b) => a.span[0] - b.span[0]) : rest }; }
-  return { ...p, trips, ...(looked.length ? { clients: (p.clients ?? []).map((c) => (looked.includes(c.id) ? { ...c, matched: true } : c)) } : {}) };
+  return { ...p, trips, ...(looked.length ? { clients: (p.clients ?? []).map((c) => (looked.includes(c.id) ? { ...c, matched: true, homeOpen: open[c.id] } : c)) } : {}) };
 });
 
 /** One day's trips to look over beside its clients' times. Nothing in it counts until it is accepted. */
 export interface Offer {
+  /** a drive home that waits until every time that day is checked */
+  held: boolean;
   key: string; at: number; times: ClientTime[];
   /** drives that look like a client's: `who` is who it would be for, `fresh` who is being asked about */
   drives: { d: Drive; who: string[]; fresh: string[]; sort: DriveMark['sort'] }[];
@@ -161,29 +165,53 @@ export interface Offer {
   /** a drive then that isn't marked as anything: only ever asked about, never ticked for them */
   unmarked: { row: Marked; meters: number; ms: number; who: string[]; sort: DriveMark['sort']; job: string | null }[];
 }
+/** Whether a trip starts switched on. A drive to or from home goes by what their work pays, and nothing else. */
+export const startsOn = (x: Offer['drives'][number], paid?: HomePaid) => (x.sort === 'home' ? paid === 'yes' : !x.d.outside);
+export const switchOf = (d: Drive, who: string) => `${d.id}|${d.span[0]}|${who}`;
+/** What one press keeps. `on`: the switches they touched. `rest`: who they gave the other drives to. */
+export function answersOf(o: Offer, paid: HomePaid | undefined, on: Record<string, boolean> = {}, rest: Record<string, string[]> = {}): { sorted: Sorted[]; looked: string[]; open: Record<string, ClientTime['homeOpen']> } {
+  const sorted: Sorted[] = [], open: Record<string, ClientTime['homeOpen']> = {}, said = (sort: DriveMark['sort'], who: string[]) => ({ sort, ...(who.length ? { who } : {}) });
+  if (o.held) for (const c of o.times) open[c.id] = 'held';
+  for (const x of o.drives) {
+    const is = (w: string) => on[switchOf(x.d, w)] ?? startsOn(x, paid), kept = x.fresh.some(is), touched = x.fresh.some((w) => on[switchOf(x.d, w)] != null);
+    if (!kept && !touched && x.sort === 'home' && !homeKnown(paid)) { for (const c of o.times) if (x.fresh.includes(c.who)) open[c.id] ??= 'unsure'; continue; } // no answer yet: not claimed, not dropped
+    if (!kept && !touched && x.sort !== 'home' && x.d.outside) continue; // not said to be anybody's: left as it was
+    const who = x.who.filter((w) => !x.fresh.includes(w) || is(w));
+    sorted.push({ id: x.d.id, span: x.d.span, mark: said(!who.length && x.sort === 'with' ? 'between' : x.sort, who) });
+  }
+  for (const d of o.rest) sorted.push({ id: d.id, span: d.span, mark: said(d.guess.sort, rest[switchOf(d, '')] ?? []) });
+  for (const x of o.unmarked) if (on[x.row.id]) sorted.push({ id: x.row.id, span: [x.row.started_at, x.row.ended_at!], mark: said(x.sort, x.who) });
+  return { sorted, looked: o.times.map((c) => c.id), open };
+}
+/** "Fill it in for me", for one drive. Null: it could be a client's drive to or from home, and nobody has said if that's paid. */
+export const fillFor = (d: Drive, paid?: HomePaid): Omit<DriveMark, 'span'> | null => (d.guess.sort !== 'home' || !d.guess.who || paid === 'yes' ? d.guess : paid === 'no' ? { sort: 'home' } : null);
 /** Which trips look like these clients' times. Only drives marked Work, and drives nobody has marked, to ask about. */
 export async function offers(ids: string[], waiting: { start: number; end: number }[] = []): Promise<Offer[]> {
   await queue;
-  const prefs = await reportPrefs(), times = (prefs.clients ?? []).filter((c) => ids.includes(c.id) && !c.matched), shifts = prefs.shifts ?? [];
+  const prefs = await reportPrefs(), times = (prefs.clients ?? []).filter((c) => ids.includes(c.id) && (!c.matched || c.homeOpen === 'held' || (!!c.homeOpen && homeKnown(prefs.homePaid)))), shifts = prefs.shifts ?? [];
   if (!times.length || prefs.noClients) return [];
   const from = Math.min(...times.map((c) => c.start)) - 24 * 3600_000, to = Math.max(...times.map((c) => c.end)) + 24 * 3600_000, out: Offer[] = [], db = await getDb();
   const rows = (await workTrips()).filter((x) => x.ended_at != null && x.ended_at > from && x.started_at < to && x.role !== 'passenger' && x.activity !== 'walk' && !prefs.trips?.[x.id]?.out), all = await drivesOf(rows.map((x) => x.id), prefs);
-  const fits = (who: string[] | undefined, x: { start: number; end: number }) => times.filter((c) => who?.includes(c.who) && c.start < x.end + CLIENT_RULES.leadMs + 1 && c.end > x.start), put = (at: number, list: ClientTime[], run: number | null) => {
+  const fits = (who: string[] | undefined, x: { start: number; end: number }) => times.filter((c) => who?.includes(c.who) && c.start <= x.end + CLIENT_RULES.leadMs && c.end >= x.start - CLIENT_RULES.leadMs), put = (at: number, list: ClientTime[], run: number | null) => {
     let o = out.find((y) => (run != null && y.key === `run${run}`) || list.some((c) => y.times.includes(c)));
-    if (!o) out.push((o = { key: run == null ? `at${at}` : `run${run}`, at, times: [], drives: [], rest: [], unmarked: [] }));
+    if (!o) out.push((o = { key: run == null ? `at${at}` : `run${run}`, at, held: false, times: [], drives: [], rest: [], unmarked: [] }));
     for (const c of list) if (!o.times.includes(c)) o.times.push(c);
     return o;
   };
   // sorted already, before there was anything to ask: somebody whose drives all say what they were for, with this client in one
-  const done = (c: ClientTime) => { const own = all.filter((d) => fits(d.guess.who, moving(d)).includes(c)); return own.length > 0 && own.every((d) => d.mark) && own.some((d) => d.mark!.who?.includes(c.who)); }, ask = times.filter((c) => !done(c));
+  const done = (c: ClientTime) => { if (c.matched) return false; const own = all.filter((d) => fits(d.guess.who, moving(d)).includes(c)); return own.length > 0 && own.every((d) => d.mark) && own.some((d) => d.mark!.who?.includes(c.who)); }, ask = times.filter((c) => !done(c));
+  const soon = (d: Drive) => waiting.some((w) => w.start < d.span[1] + SHIFT_BREAK && w.end > d.span[0] - SHIFT_BREAK);
   for (const d of all) {
-    const own = fits(d.guess.who, moving(d)).filter((c) => ask.includes(c)), fresh = [...new Set(own.map((c) => c.who))].filter((w) => !d.mark?.who?.includes(w)).sort();
+    // times looked over before are only asked about a drive home that was left without an answer
+    const own = fits(d.guess.who, moving(d)).filter((c) => ask.includes(c) && (!c.matched || (!d.mark && d.guess.sort === 'home'))), fresh = [...new Set(own.map((c) => c.who))].filter((w) => !d.mark?.who?.includes(w)).sort();
     if (!own.length) continue;
     const o = put(d.span[0], own, d.run);
+    if (d.guess.sort === 'home' && !own.some((c) => c.start >= d.span[0]) && soon(d)) { o.held = true; continue; }
     if (fresh.length) o.drives.push({ d, fresh, who: [...new Set([...(d.mark ? d.mark.who ?? [] : d.guess.who ?? []), ...fresh])].sort(), sort: d.guess.sort === 'with' ? 'with' : d.mark?.sort ?? d.guess.sort });
   }
   for (const row of await db.getAllAsync<Marked>(`SELECT ${COLUMNS}, purpose, title FROM journeys WHERE user_id = ? AND purpose IS NULL AND status = 'complete' AND role = 'driver' AND activity = 'drive' AND ended_at > ? AND started_at < ? ORDER BY started_at`, store.get().me.id, from, to)) {
-    const x = { start: row.started_at, end: row.ended_at! }, s = shiftsFor(x, shifts)[0], g = guessSort(x, ask, false), own = fits(g.who, x).filter((c) => overlap(c, x) > 0 || c.start - x.end <= CLIENT_RULES.driveSlackMs);
+    const x = { start: row.started_at, end: row.ended_at! }, s = shiftsFor(x, shifts)[0], by = (d: Drive) => Math.max(d.span[0] - x.end, x.start - d.span[1]) <= CLIENT_RULES.leadMs, edge = !all.some((d) => d.span[0] < x.start && by(d)) || !all.some((d) => d.span[0] > x.start && by(d));
+    const g = guessSort(x, ask.filter((c) => !c.matched), edge), own = fits(g.who, x).filter((c) => !c.matched && (overlap(c, x) > 0 || Math.max(c.start - x.end, x.start - c.end) <= CLIENT_RULES.driveSlackMs));
     if (!own.length) continue;
     const parts = await partsIn(row);
     if (parts.length > 1) continue; // a long recording with several drives in it is looked at whole, where trips are marked
@@ -192,8 +220,8 @@ export async function offers(ids: string[], waiting: { start: number; end: numbe
   }
   for (const o of out) {
     o.times.sort((a, b) => a.start - b.start); o.at = shiftsFor(o.times[0], shifts)[0]?.start ?? Math.min(o.times[0].start, o.at);
-    const runs = new Set(o.drives.map((x) => x.d.run)), rest = all.filter((d) => runs.has(d.run) && !d.mark && !d.outside && !o.drives.some((x) => x.d === d));
-    if (rest.length && !waiting.some((w) => w.start < rest[rest.length - 1].span[1] + SHIFT_BREAK && w.end > rest[0].span[0] - SHIFT_BREAK)) o.rest = rest;
+    const runs = new Set(o.drives.map((x) => x.d.run)), rest = all.filter((d) => runs.has(d.run) && !d.mark && !d.outside && !o.drives.some((x) => x.d === d) && !(d.guess.sort === 'home' && d.guess.who)); // a drive home that could be a client's isn't put down as nobody's
+    if (!rest.some(soon)) o.rest = rest;
   }
   return out.filter((o) => o.drives.length || o.unmarked.length).sort((a, b) => a.at - b.at);
 }

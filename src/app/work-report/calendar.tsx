@@ -10,7 +10,7 @@ import { CalEvent, initialsFor, notWritten, plannedBeside } from '../../core/wor
 import { CLIENT_RULES } from '../../core/workClients';
 import { Report, ReportPrefs, mondayOf, shortDay, spanWords } from '../../core/workReport';
 import { CalendarPrefs, OneCalendar, addToCheck, askCalendar, calendarAllowed, calendarPrefs, calendars, checked, dropCheck, eventsIn, hasCalendar, readFrom, stopCalendar, writeTimes, writeTo } from '../../services/workCalendar';
-import { Offer, offers, reportPrefs, review, saveClient } from '../../services/workReport';
+import { Offer, changePrefs, offers, reportPrefs, review, saveClient } from '../../services/workReport';
 import { useTheme } from '../../theme';
 
 const plus = (day: string, n: number) => new Date(Date.parse(`${day}T12:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10);
@@ -98,7 +98,7 @@ export default function WorkCalendar() {
         ) : null}
         {theirs.length ? (
           <Section title="Whose trips were they?">
-            <View style={{ gap: 10 }}>{theirs.map((o) => <TripOffer key={`${o.key}|${o.times.map((c) => c.id).join()}|${o.rest.length}`} offer={o} tz={tz} onDone={(words) => { say(words); load(); }} onLater={() => setLater((x) => [...x, o.key])} />)}</View>
+            <View style={{ gap: 10 }}>{theirs.map((o) => <TripOffer key={`${o.key}|${o.times.map((c) => c.id).join()}|${o.rest.length}`} offer={o} tz={tz} homePaid={mine.homePaid} onHomePaid={(v) => { setMine((x) => ({ ...x, homePaid: v })); changePrefs((x) => ({ ...x, homePaid: v })).catch(() => {}); }} onDone={(words) => { say(words); load(); }} onLater={() => setLater((x) => [...x, o.key])} />)}</View>
           </Section>
         ) : null}
         <Section title="Which were work?">

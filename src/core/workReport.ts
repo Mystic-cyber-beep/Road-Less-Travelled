@@ -1,4 +1,4 @@
-import { CLIENT_RULES, ClientTime, DriveMark, DriveSort, Limit, Shared, SharedRule, onceMs, sharedExtra, sharedTimes, travelMs } from './workClients';
+import { CLIENT_RULES, HomePaid, ClientTime, DriveMark, DriveSort, Limit, Shared, SharedRule, onceMs, sharedExtra, sharedTimes, travelMs } from './workClients';
 import { WorkWay, drivesForWork } from './workWays';
 import { DRIVE_TIME, legs, parkedRuns, stretches } from './driveTime';
 import { LonLat, haversine } from './geo';
@@ -177,7 +177,7 @@ export interface TripChoice { out?: boolean; note?: string; startTz?: string; en
 /** `job`: only trips for that one; notes are kept apart for each (`noteKey`) */
 /** Somebody who doesn't drive for work gets no places at all until they choose some. */
 export const placesOf = (p: { places?: Places }, ways?: WorkWay[] | null): Places => p.places ?? (drivesForWork(ways) ? 'stops' : 'none');
-export interface ReportPrefs { /** how they work (kept in the purpose settings, not here) */ ways?: WorkWay[]; clients?: ClientTime[]; limits?: Record<string, Limit>; /** keep clients out of the report */ noClients?: boolean; /** each client's usual travel time, in minutes each way */ travel?: Record<string, number>; shared?: SharedRule; /** show limits on a client's hours. Not said: only if one was already set */ showLimits?: boolean; shifts?: Shift[]; job?: string; places?: Places; name?: string; tz?: string; trips?: Record<string, TripChoice>; notes?: Record<string, string> }
+export interface ReportPrefs { /** how they work (kept in the purpose settings, not here) */ ways?: WorkWay[]; clients?: ClientTime[]; limits?: Record<string, Limit>; /** keep clients out of the report */ noClients?: boolean; /** each client's usual travel time, in minutes each way */ travel?: Record<string, number>; shared?: SharedRule; homePaid?: HomePaid; /** show limits on a client's hours. Not said: only if one was already set */ showLimits?: boolean; shifts?: Shift[]; job?: string; places?: Places; name?: string; tz?: string; trips?: Record<string, TripChoice>; notes?: Record<string, string> }
 export const limitsOn = (p: ReportPrefs) => p.showLimits ?? Object.keys(p.limits ?? {}).length > 0;
 export const noteKey = (period: string, job?: string | null) => (job ? `${period}|${job}` : period);
 

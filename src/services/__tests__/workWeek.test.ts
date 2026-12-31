@@ -121,7 +121,7 @@ test('the week, with travel time on its own beside the drive the phone recorded'
   await fresh();
   const x = await week(), wed = x.w.days.find((d) => d.key === '2027-02-03')!;
   expect(wed).toMatchObject({ day: 'Wed 3 Feb', spans: [{ start: '9:00 am', finish: '4:00 pm' }], hours: '7 h', travel: '2 h', km: '25.1 km' });
-  expect(wed.clients).toEqual([{ who: 'AB', hours: '3 h 45 min', travel: '1 h 30 min', km: '21.2 km' }, { who: 'CD', hours: '5 h 25 min', travel: '30 min', km: '14.0 km' }]);
+  expect(wed.clients).toEqual([{ who: 'AB', hours: '3 h 45 min', travel: '1 h 30 min', km: '21.2 km' }, { who: 'CD', hours: '5 h 25 min', travel: '30 min', km: '17.9 km' }]);
   expect(x.w.notes.join(' ')).toMatch(/isn’t part of the hours, and it isn’t recorded driving/); expect(x.w.notes.join(' ')).toMatch(/counted once\./);
   expect(x.w.missing[0]).toMatch(/Tue 2 Feb and Fri 5 Feb have work but no start and finish/);
   everywhere(x.w, x.r);
