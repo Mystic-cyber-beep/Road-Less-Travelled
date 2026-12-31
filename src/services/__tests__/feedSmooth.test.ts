@@ -1,5 +1,6 @@
 jest.mock('expo-router', () => ({ router: {} }));
 import { needsPlaces } from '../../config/feedLook';
+import { MAP_BY, underPicture } from '../../core/bigFeed';
 import { pictureUp } from '../../core/pinWall';
 import { newPin } from '../../core/pins';
 import { leads, lookFrom, marked } from '../leads';
@@ -56,4 +57,28 @@ describe('the road doesn’t find the older look’s places as well', () => {
   test('but for every page that shows them', () => {
     for (const x of [{ look: 'print' as const }, { exploring: true }, { view: 'saved' }, { focused: true }, { picked: true }, { scope: 'nearby' }, { bare: true }]) expect(needsPlaces({ ...road, ...x })).toBe(true);
   });
+});
+
+describe('nobody is credited for a photo that isn’t there', () => {
+  const free = { short: 'Sam Example · CC BY 4.0', credit: 'Photo: Sam Example · CC BY 4.0' };
+  test('its photographer while it shows', () => { expect(underPicture(free, null)).toEqual({ text: 'Photo: Sam Example', more: true }); expect(underPicture({ short: '', credit: 'Your photo, private to you' }, null)).toEqual({ text: 'Your photo, private to you', more: false }); });
+  test('the map when the photo won’t load, or there is none', () => { expect(underPicture(free, MAP_BY)).toEqual({ text: MAP_BY, more: false }); expect(underPicture(null, null)).toEqual({ text: MAP_BY, more: false }); });
+  test('a drawing is said to be one', () => expect(underPicture(free, 'A drawing, not a photo')).toEqual({ text: 'A drawing, not a photo', more: false }));
+});
+
+test('the speed run names what memory each tab’s first opening left', () => {
+  const { execFileSync, spawnSync } = require('child_process'), fs = require('fs'), os = require('os'), path = require('path'), tools = path.join(__dirname, '../../../tools/live-test');
+  const d = fs.mkdtempSync(path.join(os.tmpdir(), 'speed-')), put = (n: string, s: string) => fs.writeFileSync(path.join(d, n), s), mem = (n: string, mb: number) => put(`memory-${n}.txt`, `  Native Heap   ${mb * 512}  1\n  TOTAL PSS:   ${mb * 1024}  TOTAL RSS: 1`);
+  const tabs = ['journeys', 'feed', 'discover', 'pins', 'profile', 'home'], marks = ['1 open 1', '2 open 2'], log = ['2.5 I [rlt] home-shown {}'];
+  ['first', 'again'].forEach((r, i) => tabs.forEach((t, j) => { const at = 10 + i * 10 + j; marks.push(`${at} tab ${r} ${t}`); log.push(`${at}.5 I [rlt] tab-shown {"ms":100}`); }));
+  put('marks.txt', [...marks, '40 scroll', '50 scrolled'].join('\n')); put('log.txt', log.join('\n')); put('process.txt', 'same');
+  put('frames-feed.txt', 'Total frames rendered: 100\nJanky frames: 1 (1%)\n90th percentile: 20ms');
+  mem('early', 700); mem('late', 720); mem('tab-0-before', 400); tabs.forEach((t, i) => mem(`tab-${i + 1}-${t}`, 450 + i * 10));
+  const r = spawnSync('python3', [path.join(tools, 'speed.py'), d, path.join(tools, 'speed-limits.json')], { encoding: 'utf8' });
+  expect(r.stdout).toContain('PASS 21-speed');
+  const got = JSON.parse(fs.readFileSync(path.join(d, 'speed.json'), 'utf8'));
+  expect(Object.keys(got.more.memory_tabs)).toEqual(['before', ...tabs]);
+  expect(got.more.memory_tabs.journeys).toEqual({ all: 450, native: 225, more: 50 }); expect(got.more.memory_tabs.pins.more).toBe(10);
+  expect(Object.keys(got.measured)).not.toContain('memory_tabs'); // never judged
+  execFileSync('bash', ['-n', path.join(tools, 'speed.sh')]); fs.rmSync(d, { recursive: true });
 });

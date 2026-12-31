@@ -4,7 +4,7 @@ import React, { ReactNode, memo, useMemo, useState } from 'react';
 import { LayoutChangeEvent, Modal, Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Path } from 'react-native-svg';
-import { shortCredit, signFor } from '../../core/bigFeed';
+import { MAP_BY, shortCredit, signFor } from '../../core/bigFeed';
 import { LonLat, haversine } from '../../core/geo';
 import type { Pin } from '../../core/pins';
 import { WAY, frameOf, useFrameMap, useSpotLook } from '../../services/placeMaps';
@@ -74,7 +74,7 @@ export function TakeMe({ name, m, at, from, shut, go, tight, quiet }: { /** one 
   if (shut) return <T cap={1.7} color={t.accentText} style={{ ...lead(17, 22), fontWeight: '800', paddingVertical: 14 }}>{shut}</T>;
   return <Button title="Take me there" icon="navigate" kind={quiet ? 'secondary' : 'cta'} size="lg" style={tight ? { minHeight: 50 } : undefined} onPress={go} label={`Take me there: ${name}${far ? `, ${far}` : ''}`} hint="Directions in your maps app" />;
 }
-export const MapBy = ({ p, short }: { p: Paper; /** a line at the right, under the photo's */ short?: boolean }) => <T cap={1.5} color={p.soft} style={{ ...lead(12, 16), textAlign: short ? 'right' : 'left' }}>{short ? 'Map © OpenStreetMap' : 'Map © OpenMapTiles, OpenStreetMap'}</T>;
+export const MapBy = ({ p, short }: { p: Paper; /** a line at the right, under the photo's */ short?: boolean }) => <T cap={1.5} color={p.soft} style={{ ...lead(12, 16), textAlign: short ? 'right' : 'left' }}>{short ? 'Map © OpenStreetMap' : MAP_BY}</T>;
 
 /** A real person's post: who, when (never closer than the month), and who can see it. */
 export function Whose({ s, p }: { s: Lead; p: Paper }) {

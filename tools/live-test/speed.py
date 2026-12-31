@@ -58,6 +58,10 @@ def read(d: Path):
     def kept(n):
         t = text(n); m = re.search(r'TOTAL PSS:\s*(\d+)', t); part = lambda w: re.search(rf'^\s*{w}\s+(\d+)', t, re.M)
         return {'all': round(int(m[1]) / 1024), **{k: round(int(x[1]) / 1024) for k, w in (('native', 'Native Heap'), ('java', 'Dalvik Heap'), ('unknown', 'Unknown')) if (x := part(w))}} if m else None
+    tabs = sorted(d.glob('memory-tab-*.txt'), key=lambda f: int(f.stem.split('-')[2])); was = None; more['memory_tabs'] = {}
+    for f in tabs: # in the order they were opened, with how much more there is than before it
+        k = kept(f.name)
+        if k: more['memory_tabs'][f.stem.split('-')[3]] = {**k, **({'more': k['all'] - was} if was is not None else {})}; was = k['all']
     rounds = sorted(d.glob('memory-round-*.txt'), key=lambda f: int(re.search(r'(\d+)', f.stem)[1]))
     more['memory_rounds'] = [kept(f.name) for f in rounds]; more['memory_tidied'] = kept('memory-tidied.txt'); more['really_tidied'] = bool(re.search(r'SIGUSR1|GC freed', text('tidy.txt')))
     if text('process.txt').strip() != 'same': raise ValueError('the app was closed and started again during the ten minutes')

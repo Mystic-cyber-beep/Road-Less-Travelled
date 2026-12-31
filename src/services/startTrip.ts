@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react';
 import { note } from './incidents';
-import { trace } from './trace';
+import { answers, trace } from './trace';
 import { startJourney } from './tracking';
 
 /**
@@ -46,7 +46,7 @@ export async function chooseStart(choice: StartChoice, wait: number | null = nul
   try {
     const r = await startJourney(choice === 'walk' ? 'passenger' : choice, choice === 'walk' ? 'walk' : 'drive', wanted);
     const ms = Date.now() - t0;
-    trace('start-done', { ok: r.ok, ms });
+    trace('start-done', { ok: r.ok, ms }); if (r.ok) answers.driving();
     if (!wanted()) return false;
     if (r.ok) { if (ms > 3000) note('start-slow', { ms, d: 'phone answering' }); set(CLOSED); return true; }
     set({ open: true, choice: null, slow: false, problem: r.reason ?? 'Something went wrong. Please try again.' });

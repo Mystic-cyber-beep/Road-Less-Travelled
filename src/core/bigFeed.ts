@@ -32,6 +32,13 @@ export function shortCredit(short: string, full: string): { text: string; more: 
   const [who, licence] = short.replace(/^(©|Photo:)\s*/, '').split(' · ');
   return who && /^(CC[ -]|CC0|Public domain)/i.test(licence ?? '') ? { text: `© ${who}`, more: true } : { text: full, more: false };
 }
+export const MAP_BY = 'Map © OpenMapTiles, OpenStreetMap';
+/** What to say under a pin's picture. `instead`: the photo wouldn't load and this is what is there, so nobody is thanked for a photo that can't be seen. */
+export function underPicture(photo: { short: string; credit: string } | null, instead: string | null): { text: string; more: boolean } {
+  if (instead || !photo) return { text: instead ?? MAP_BY, more: false };
+  const c = shortCredit(photo.short, photo.credit);
+  return c.more ? { ...c, text: c.text.replace('© ', 'Photo: ') } : c;
+}
 
 /**
  * One thing at a time, and after every third place something of another kind, the whole width of the screen: a postcard from your

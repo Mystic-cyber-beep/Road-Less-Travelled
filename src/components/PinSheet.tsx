@@ -12,6 +12,7 @@ import { fmtKm, useTheme } from '../theme';
 import { ClosedNote } from './ClosedNote';
 import { openPinSource, pinSourceLine } from './PinBoard';
 import { Sheet } from './PinButton';
+import { MAP_BY } from '../core/bigFeed';
 import { PinPicture, usePinPhoto } from './PinPicture';
 import { PrintStack } from './PrintStack';
 import { BigRow, BigTitle, Button, Row, SquareButton, T } from './ui';
@@ -37,7 +38,7 @@ export function PinSheet({ pin: given, board, here, onClose }: { pin: Pin | null
     try { await f(); } catch { toast('That didn’t save. Try again.', 'alert-circle'); } finally { busy.current = false; }
   };
   const wait = saving ? <T variant="small" center>Saving…</T> : null;
-  const photo = usePinPhoto(pin);
+  const found = usePinPhoto(pin), [onMap, setOnMap] = useState<string | null>(null), photo = pin && onMap === pin.id ? null : found; // a photo that won't load isn't credited: the map is there
   if (!pin) return null;
   const on = s.entries.filter((e) => e.pinId === pin.id).map((e) => e.boardId);
   const from = board ?? s.boards.find((b) => b.id === on[0]) ?? null;
@@ -73,13 +74,13 @@ export function PinSheet({ pin: given, board, here, onClose }: { pin: Pin | null
       {wait}
       <ScrollView contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 12 }}>
         <Pressable onPress={() => { close(); openPinSource(pin); }} accessibilityRole="button" accessibilityLabel={`${pinLabel(pin)}. Opens ${pin.origin === 'route' ? 'the route' : pin.postId && !pin.withdrawn ? 'the post' : 'the map'}`}>
-          <PinPicture pin={pin} width={w} height={Math.round(Math.min(w * 1.05, height * 0.42 / Math.max(1, Math.min(fontScale, 1.6) * 0.95)))} rounded={22} />
+          <PinPicture pin={pin} width={w} height={Math.round(Math.min(w * 1.05, height * 0.42 / Math.max(1, Math.min(fontScale, 1.6) * 0.95)))} rounded={22} onMap={(yes) => setOnMap(yes ? pin.id : null)} />
         </Pressable>
         {photo ? (
           <Pressable disabled={!photo.link} onPress={() => photo.link && Linking.openURL(photo.link)} accessibilityRole={photo.link ? 'link' : undefined} hitSlop={{ top: 4, bottom: 10 }} style={{ paddingTop: 5, paddingHorizontal: 4 }}>
             <T variant="small" style={{ fontSize: 12, lineHeight: 16 }}>{photo.credit}</T>
           </Pressable>
-        ) : null}
+        ) : <T variant="small" style={{ fontSize: 12, lineHeight: 16, paddingTop: 5, paddingHorizontal: 4 }}>{MAP_BY}</T>}
         <View style={{ paddingHorizontal: 4, paddingTop: 10 }}>
           <BigTitle width={w - 8} max={44}>{pinLabel(pin)}</BigTitle>
           <T style={{ fontWeight: '700' }}>{[pinSourceLine(pin), far].filter(Boolean).join(', ')}</T>

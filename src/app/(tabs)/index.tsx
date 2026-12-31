@@ -225,11 +225,16 @@ export default function ExploreScreen() {
   const [names, setNames] = useState<MapName[] | null>(null), asking = useRef(0), openView = opening && !bigPhoto ? view : null;
   const readNames = useCallback(() => {
     const turn = ++asking.current;
-    let last = -1, tries = 0;
+    let last = -1, tries = 0, waits = 0;
     const look = async () => {
       if (turn !== asking.current || store.get().recording) return;
-      const got = await mapRef.current?.names().catch(() => []) ?? [];
+      const got = await mapRef.current?.names().catch(() => []) ?? null;
       if (turn !== asking.current) return;
+      if (!got) { // the map hasn't loaded: photos are placed without its names after a while, and it is asked again for a minute
+        if (++waits === 7) setNames((was) => was ?? []);
+        if (waits < 130) setTimeout(look, 450);
+        return;
+      }
       // tiles are still arriving while the count grows; without reception there may be no names at all
       const same = got.length > 0 && got.length === last;
       last = got.length; tries++;

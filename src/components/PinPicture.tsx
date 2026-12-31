@@ -25,14 +25,14 @@ export function usePinPhoto(pin: Pin | null): { source: number | { uri: string }
 }
 
 /** A pin's picture: its photo, or else a piece of map of the very spot with the pin on it. */
-export function PinPicture({ pin, width, height, rounded = 18, onSize }: { pin: Pin; width: number; height: number; rounded?: number; /** the photo's true size, once it is loaded */ onSize?: (w: number, h: number) => void }) {
+export function PinPicture({ pin, width, height, rounded = 18, onSize, onMap }: { pin: Pin; width: number; height: number; rounded?: number; /** the photo's true size, once it is loaded */ onSize?: (w: number, h: number) => void; /** the photo wouldn't load and the map is there instead (true), or it did load (false): for whoever writes the credit */ onMap?: (yes: boolean) => void }) {
   const photo = usePinPhoto(pin);
   const [failed, setFailed] = useState<string | null>(null);
   const key = photo ? JSON.stringify(photo.source) : '';
   const show = photo && failed !== key;
   return (
     <View style={{ width, height, borderRadius: rounded, overflow: 'hidden' }}>
-      {show ? <Image source={photo.source} style={{ width, height }} contentFit="cover" cachePolicy="disk" transition={180} onLoad={onSize ? (e) => onSize(e.source?.width ?? 0, e.source?.height ?? 0) : undefined} onError={() => setFailed(key)} />
+      {show ? <Image source={photo.source} style={{ width, height }} contentFit="cover" cachePolicy="disk" transition={180} onLoad={(e) => { onSize?.(e.source?.width ?? 0, e.source?.height ?? 0); onMap?.(false); }} onError={() => { setFailed(key); onMap?.(true); }} />
         : <SpotMap pin={pin} width={width} height={height} />}
     </View>
   );
