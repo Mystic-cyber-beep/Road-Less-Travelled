@@ -164,6 +164,23 @@ d('accounts, backup and family sharing', () => {
     const fam = await sav.sync.familyDiscoveries();
     expect(fam.map((x: any) => x.title)).toEqual(['Secret waterfall']);
     expect(await sav.sync.photoUrl(photoPath)).toBeTruthy();
+    // opened: what the phone has comes at once, before anything online is waited for, and then the online copy
+    const open = (id: string) => { const shown: any[] = []; return { shown, done: sav.sync.openFamilyDiscovery(id, (r, why) => { shown.push(why ?? r.title); }) }; };
+    const one = open(fam[0].id); expect(one.shown).toEqual(['Secret waterfall']);
+    await one.done; expect(one.shown).toEqual(['Secret waterfall', 'Secret waterfall']);
+    // no signal: the same, at once and for as long as it takes; and the list keeps what it had
+    const online = g.fetch; g.fetch = async () => { throw new TypeError('Network request failed'); };
+    try {
+      const two = open(fam[0].id); expect(two.shown).toEqual(['Secret waterfall']);
+      await two.done; expect(two.shown).toEqual(['Secret waterfall']);
+      expect((await sav.sync.familyDiscoveries()).map((x: any) => x.title)).toEqual(['Secret waterfall']);
+      const none = open('00000000-0000-4000-8000-000000000000'); await none.done; expect(none.shown).toEqual(['away']);
+      // whoever has the phone next is shown nothing of it
+      const was = sav.store.store.get(); (require('../../state/forget') as typeof import('../../state/forget')).forgetWhere();
+      sav.store.store.set({ cloud: was.cloud, members: was.members });
+      const after = open(fam[0].id); await after.done; expect(after.shown).toEqual(['away']);
+    } finally { g.fetch = online; }
+    const none = open('00000000-0000-4000-8000-000000000000'); await none.done; expect(none.shown).toEqual(['gone']);
     // her journeys stay private: Kara can't read them
     const karaBefore = await kara.stats.personStats(karaId);
     await kara.sync.fullSync();

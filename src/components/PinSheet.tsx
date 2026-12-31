@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Linking, Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
 import { LonLat, haversine } from '../core/geo';
 import { Board, Pin, pinAsPlace, pinLabel } from '../core/pins';
+import { KEPT, isSecret } from '../core/postWords';
 import { openLabel, openPinLink, usePinLinks } from '../services/linkImports';
 import { choosePinCover, removePinCover, usePinCovers } from '../services/pinCovers';
 import { copyPin, movePin, openPinPicker, setCover, sortBoards, summarise, unpin, updatePin, usePins, useSaving } from '../services/pins';
@@ -47,11 +48,11 @@ export function PinSheet({ pin: given, board, here, onClose }: { pin: Pin | null
   const close = () => { setStep('pin'); onClose(); };
   const place = pinAsPlace(pin);
   const w = Math.min(width, 640) - 32;
-  const far = here ? signFor(haversine(here, pin.place.lonlat), false, driveTo(place), here) : null;
+  const secret = isSecret(pin.place), far = secret ? KEPT.toLowerCase() : here ? signFor(haversine(here, pin.place.lonlat), false, driveTo(place), here) : null;
   const boards = () => {
     close();
     // one sheet at a time: an iPhone won't open the second while the first is still going
-    setTimeout(() => openPinPicker(pin.origin === 'route' && pin.routeId ? { kind: 'route', routeId: pin.routeId, title: pin.title ?? pin.place.name, place } : { kind: 'place', place }), 350);
+    setTimeout(() => openPinPicker(pin.origin === 'route' && pin.routeId ? { kind: 'route', routeId: pin.routeId, title: pin.title ?? pin.place.name, place } : secret && pin.postId ? { kind: 'post', postId: pin.postId, place: { id: pin.place.id, name: pin.place.name, kind: 'area', lonlat: pin.place.lonlat }, photo: pin.photo, credit: pin.credit } : { kind: 'place', place }), 350);
   };
   if (step !== 'pin' && from) return (
     <Sheet visible onClose={close} title={step === 'move' ? 'Move it to' : 'Also save it to'} subtitle={pinLabel(pin)}>
@@ -83,23 +84,18 @@ export function PinSheet({ pin: given, board, here, onClose }: { pin: Pin | null
           </Pressable>
         ) : <T variant="small" style={{ fontSize: 12, lineHeight: 16, paddingTop: 5, paddingHorizontal: 4 }}>{MAP_BY}</T>}
         <View style={{ paddingHorizontal: 4, paddingTop: 10 }}>
-          <BigTitle width={w - 8} max={44}>{pinLabel(pin)}</BigTitle>
+          {secret ? <T header variant="display" cap={1.4} style={{ fontSize: 19, lineHeight: 24 }}>{pinLabel(pin)}</T> : <BigTitle width={w - 8} max={44}>{pinLabel(pin)}</BigTitle>}
           <T style={{ fontWeight: '700' }}>{[pinSourceLine(pin), far].filter(Boolean).join(', ')}</T>
           <ClosedNote place={place} noSave onLeave={close} />
           {pin.note ? <T style={{ marginTop: 6 }}>{pin.note}</T> : null}
         </View>
-        <Row gap={10} style={{ marginTop: 16, marginBottom: 8 }}>
-          {shut ? <Button title="Show it on the map" size="lg" icon="map" kind="secondary" style={{ flex: 1 }} onPress={() => { close(); showPlaceOnMap(place); }} />
-            : <Button title="Take me there" kind="cta" size="lg" icon="navigate" style={{ flex: 1 }} onPress={() => { close(); directionsTo(place); }} />}
-          <SquareButton icon="pin" tint={t.accentText} label={`On ${on.length} board${on.length === 1 ? '' : 's'}. Change boards`} tall onPress={boards} />
-        </Row>
-        <View style={{ paddingHorizontal: 4 }}>
+        <View style={{ paddingHorizontal: 4, paddingTop: 12 }}>
           {links.filter((l) => l.url).map((l, i) => (
             <BigRow key={`${l.url}${i}`} icon="open-outline" title={i === 0 ? openLabel(l) : `${openLabel(l)} (${i + 1})`}
               onPress={async () => { close(); if (!(await openPinLink(l))) toast('Couldn’t open that link. The post may have been removed or made private.', 'alert-circle-outline'); }} />
           ))}
           {pin.origin === 'route' || (pin.postId && !pin.withdrawn) ? <BigRow icon="open-outline" title={pin.origin === 'route' ? 'Open the route' : 'Open the post'} onPress={() => { close(); openPinSource(pin); }} /> : null}
-          <BigRow icon="map-outline" title="Show it on the map" onPress={() => { close(); showPlaceOnMap(place); }} />
+          <BigRow icon="map-outline" title={secret ? 'Show the town on the map' : 'Show it on the map'} onPress={() => { close(); showPlaceOnMap(place); }} />
           <BigRow icon={pin.visitedAt ? 'checkmark-circle' : 'checkmark-circle-outline'} title={pin.visitedAt ? 'You’ve been here' : 'I’ve been here'} sub={pin.visitedAt ? 'Press to undo' : undefined} onPress={() => doing(() => updatePin(pin.id, { visitedAt: pin.visitedAt ? null : Date.now() }))} />
           {from && others.length ? <BigRow icon="arrow-forward-outline" title="Move to another board" sub={`Now on ${from.name}`} onPress={() => setStep('move')} /> : null}
           {from && others.length ? <BigRow icon="copy-outline" title="Also save to another board" onPress={() => setStep('copy')} /> : null}
@@ -109,6 +105,12 @@ export function PinSheet({ pin: given, board, here, onClose }: { pin: Pin | null
           {from ? <BigRow icon="trash-outline" title={`Unpin it from ${from.name}`} right={null} onPress={() => doing(async () => { await unpin(from.id, pin.id); close(); toast(`Unpinned from ${from.name}`, 'pin-outline'); })} /> : null}
         </View>
       </ScrollView>
+      {/* always there, however long the rest is and however big the words are */}
+      <Row gap={10} style={{ paddingHorizontal: 16, paddingTop: 10 }}>
+        {shut ? <Button title="Show it on the map" size="lg" icon="map" kind="secondary" style={{ flex: 1 }} onPress={() => { close(); showPlaceOnMap(place); }} />
+          : <Button title={secret ? 'Take me nearby' : 'Take me there'} kind="cta" size="lg" icon={fontScale > 1.3 ? undefined : 'navigate'} style={{ flex: 1, paddingHorizontal: 12 }} onPress={() => { close(); directionsTo(place); }} />}
+        <SquareButton icon="pin" tint={t.accentText} label={`On ${on.length} board${on.length === 1 ? '' : 's'}. Change boards`} tall onPress={boards} />
+      </Row>
     </Sheet>
   );
 }

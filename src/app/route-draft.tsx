@@ -8,12 +8,13 @@ import { FilterChips } from '../components/brand';
 import { Button, Card, Row, T, ToggleRow } from '../components/ui';
 import { SharedAdventure, draftSteps, trackLength, trimToPlace } from '../core/adventures';
 import { LonLat, lengthSteps } from '../core/geo';
+import { readable } from '../core/posterMap';
 import { useSteps } from '../services/longTrip';
 import { PLACE_KINDS, Place, placeLabel } from '../core/places';
 import { OWN, getDb } from '../data/db';
 import { saveDraft } from '../services/adventures';
 import { boxAround, cachedPlaces, nearestPlaces } from '../services/places';
-import { toast } from '../state/store';
+import { store, toast } from '../state/store';
 import { fmtKm, radius, useTheme } from '../theme';
 
 const STEP = 250;
@@ -44,7 +45,7 @@ export default function RouteDraftScreen() {
   useEffect(() => {
     (async () => {
       const db = await getDb();
-      const j = await db.getFirstAsync<{ purpose: string | null; activity: string | null; status: string }>('SELECT purpose, activity, status FROM journeys WHERE id = ?', journey);
+      const j = await db.getFirstAsync<{ purpose: string | null; activity: string | null; status: string }>("SELECT purpose, activity, status FROM journeys WHERE id = ? AND user_id IN (?, 'local')", journey, store.get().me.id);
       if (!j) return setBlocked('This journey is no longer here.');
       if (j.purpose === 'work') return setBlocked(workSay('Work trips can’t be made into shareable adventures, to keep where you work private.', 'This trip is private, so it can’t be made into a shareable adventure.'));
       if (j.status !== 'complete') return setBlocked('Wait until this journey has finished processing.');
@@ -100,8 +101,8 @@ export default function RouteDraftScreen() {
       <T variant="small">Nearby public places:</T>
       {list.map((p) => (
         <Pressable key={p.id} onPress={() => snap(p, end)} accessibilityRole="button" accessibilityLabel={`${end ? 'Finish' : 'Start'} at ${placeLabel(p)}`}
-          style={{ borderRadius: radius.pill, borderWidth: 1, borderColor: PLACE_KINDS[p.kind].color, paddingHorizontal: 10, paddingVertical: 4 }}>
-          <T variant="small" color={PLACE_KINDS[p.kind].color} style={{ fontWeight: '700' }}>{placeLabel(p)}</T>
+          style={{ borderRadius: radius.pill, borderWidth: 1, borderColor: readable(PLACE_KINDS[p.kind].color, [t.card, t.bg]), paddingHorizontal: 10, paddingVertical: 4 }}>
+          <T variant="small" color={readable(PLACE_KINDS[p.kind].color, [t.card, t.bg])} style={{ fontWeight: '700' }}>{placeLabel(p)}</T>
         </Pressable>
       ))}
     </Row>

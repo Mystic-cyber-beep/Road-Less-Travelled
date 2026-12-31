@@ -87,7 +87,7 @@ export function PlaceArt({ place, width, height, radius = 0, onPress, onLongPres
 }) {
   const { fontScale } = useWindowDimensions(), l = useArtLook(), night = l.id === 'dark';
   const still = useStill(place, night, !wait), [bad, setBad] = useState<string | null>(null), [nameH, setNameH] = useState(0);
-  const k = PLACE_KINDS[place.kind] ?? { label: 'Saved place', icon: 'bookmark' }, name = place.name ?? k.label;
+  const k = PLACE_KINDS[place.kind] ?? { label: 'Saved place', icon: 'pin' }, name = place.name ?? k.label;
   const small = width < 220 || height < 170, pad = small ? 11 : 18, pic = still && still !== bad ? still : null;
   // the name is up in the sky, as on a travel poster, and the land starts under it
   const words = bare ? 0 : (nameH || height * 0.3) + pad, up = Math.min(0.82, Math.max(spot ?? 0.46, bare ? 0 : (words + (height - words) * 0.42) / height)), at = placeStill(width, height, up);

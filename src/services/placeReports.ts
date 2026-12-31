@@ -4,6 +4,7 @@ import { haversine } from '../core/geo';
 import { Place } from '../core/places';
 import { kvGet, kvSet } from '../data/db';
 import { bumpData } from '../state/store';
+import { onAccountChange } from '../state/accountChange';
 
 /**
  * "Report wrong place": a place reported as not what it says (not a lookout, wrong location, closed
@@ -41,6 +42,8 @@ const KEY = 'places:reports:v1';
 let cache: PlaceReport[] = [];
 let loaded = false;
 const listeners = new Set<() => void>();
+
+onAccountChange(async () => { loaded = false; await loadReports(); listeners.forEach((f) => f()); });
 
 export async function loadReports(): Promise<PlaceReport[]> {
   if (!loaded) { cache = await kvGet<PlaceReport[]>(KEY, []).catch(() => []); loaded = true; }

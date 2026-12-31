@@ -220,7 +220,7 @@ function Quiet({ title, text, action, busy, bare }: { title: string; text?: stri
         <T cap={1.25} style={{ color: t.headerText, fontFamily: 'Barlow_700Bold', fontSize: size, lineHeight: Math.round(size * 1.02), letterSpacing: -1 }}>{title}</T>
         {text ? <T style={{ color: t.headerText, fontSize: 17, lineHeight: 24 }}>{text}</T> : null}
         {action}
-        {busy || bare ? null : <Plain title="Open the map" onPress={openLiveMap} />}
+        {busy || bare ? null : <Plain title="Open my map" onPress={openLiveMap} />}
       </ScrollView>
       {bare ? null : <Round icon="chevron-back" label="Back" onPress={() => (router.canGoBack() ? router.back() : router.dismissTo('/'))} style={{ position: 'absolute', left: 16, top: insets.top + 10 }} />}
     </View>

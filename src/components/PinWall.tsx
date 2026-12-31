@@ -5,6 +5,7 @@ import { LonLat, haversine } from '../core/geo';
 import { nearScreen, wallColumns } from '../core/pinWall';
 import { Pin, pinAsPlace, pinLabel, placeKindOf, sourcePlace } from '../core/pins';
 import { PLACE_KINDS, Place } from '../core/places';
+import { KEPT, isSecret } from '../core/postWords';
 import { useBeenDays } from '../services/beenDays';
 import { closureFor } from '../services/closures';
 import { directionsTo } from '../services/placeActions';
@@ -60,7 +61,7 @@ const Tile = React.memo(function Tile({ pin, width, here, onOpen, day, toSave, a
   const at = useRef<{ y: number; h: number } | null>(null);
   const near = useSyncExternalStore(useCallback((f: () => void) => scroll?.listen(f) ?? (() => {}), [scroll]),
     () => !scroll || !at.current || nearScreen({ y: scroll.box + top.current + at.current.y, h: at.current.h }, scroll.screen));
-  const far = here ? `${fmtKm(haversine(here, pin.place.lonlat))} away` : PLACE_KINDS[placeKindOf(pin.place.kind)].label;
+  const secret = isSecret(pin.place), far = secret ? KEPT : here ? `${fmtKm(haversine(here, pin.place.lonlat))} away` : PLACE_KINDS[placeKindOf(pin.place.kind)].label;
   const shut = closureFor(place), been = pin.visitedAt ? `Been there${day ? `, ${fmtDate(day)}` : ''}` : null;
   const state = shut ? shut.label : again ? 'Open again' : null;
   const small = large ? { fontSize: 15.5, lineHeight: 20 } : { fontSize: 14, lineHeight: 18 }, big = useWindowDimensions().fontScale > 1.4; // large text gets the whole width, so no name breaks inside a word
@@ -78,9 +79,9 @@ const Tile = React.memo(function Tile({ pin, width, here, onOpen, day, toSave, a
         </Pressable>
         {toSave ? <PinButton compact source={{ kind: 'place', place }} style={{ width: 48, height: 48, borderRadius: 24, backgroundColor: 'transparent' }} ink={INK} />
           : shut?.hold ? null : (
-            <Pressable onPress={() => directionsTo(place)} accessibilityRole="button" accessibilityLabel={`Take me there: ${name}`} style={({ pressed }) => [large ? { minHeight: 48, marginLeft: 10, marginVertical: 8, borderRadius: 14, backgroundColor: go, paddingHorizontal: 15, flexDirection: 'row', alignItems: 'center', gap: 8 } : { width: 48, height: 48, marginRight: -4, alignItems: 'center', justifyContent: 'center' }, pressed && { opacity: 0.6 }]}>
+            <Pressable onPress={() => directionsTo(place)} accessibilityRole="button" accessibilityLabel={`${secret ? 'Take me nearby' : 'Take me there'}: ${name}`} style={({ pressed }) => [large ? { minHeight: 48, marginLeft: 10, marginVertical: 8, borderRadius: 14, backgroundColor: go, paddingHorizontal: 15, flexDirection: 'row', alignItems: 'center', gap: 8 } : { width: 48, height: 48, marginRight: -4, alignItems: 'center', justifyContent: 'center' }, pressed && { opacity: 0.6 }]}>
               <Ionicons name="navigate" size={large ? 18 : 21} color={large ? onGo : go} />
-              {large ? <T cap={1.5} color={onGo} style={{ fontSize: 15.5, lineHeight: 20, fontWeight: '800' }}>Take me there</T> : null}
+              {large ? <T cap={1.5} color={onGo} style={{ fontSize: 15.5, lineHeight: 20, fontWeight: '800' }}>{secret ? 'Take me nearby' : 'Take me there'}</T> : null}
             </Pressable>
           )}
       </View>

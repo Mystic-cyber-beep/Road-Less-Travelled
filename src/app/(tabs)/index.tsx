@@ -77,6 +77,7 @@ import { usePanelTheme } from '../../components/nightPanels';
 import { WANDER_AMBER, fmtClock, fmtDate, fmtDuration, fmtKm, radius, useTheme } from '../../theme';
 import { usePanelBottom, useTabClearance } from '../../components/tabBar';
 import { readStopWatch } from '../../core/stopWatch';
+import { perAccount } from '../../components/perAccount';
 
 type Panel =
   | { kind: 'none' }
@@ -86,7 +87,8 @@ type Panel =
   | { kind: 'road'; info: RoadInfo }
   | { kind: 'place'; place: Place; /** asked for on the map: a low card, so the map is what is seen */ brief?: boolean };
 
-export default function ExploreScreen() {
+export default perAccount(ExploreScreen);
+function ExploreScreen() {
   const t = usePanelTheme();
   const clear = useTabClearance();
   const bottom = usePanelBottom();
@@ -192,7 +194,7 @@ export default function ExploreScreen() {
   const seeRef = useRef(seeEveryone); seeRef.current = seeEveryone;
   const { ink, poster } = useMapStyle(), palette = useApp((s) => s.palette);
   const atHome = home && !recording && !driverLocked;
-  // under Home the map waits on their own roads, lying ready for "Open the map"
+  // under Home the map waits on their own roads, lying ready for "Open my map"
   const opening = atHome && !!poster && height >= 560;
   const left = useRef<{ center: LonLat; zoom: number } | null>(null), jobs = useRef(false); // where the working map was, when it has something on it to go back to
   const goHome = useCallback(() => { hold.letGo(); if (jobs.current) left.current = { center: mapState.center, zoom: mapState.zoom }; setLayersOpen(false); setHome(true); }, []);
@@ -521,6 +523,7 @@ export default function ExploreScreen() {
     toast(choice === 'walk' ? 'Recording your walk. You can lock your phone.' : choice === 'driver' ? 'Recording. You can lock your phone or open Google Maps.' : 'Recording. Enjoy the ride!', choice === 'walk' ? 'walk' : 'radio-button-on');
   };
 
+  const notYet = () => toast('Your phone couldn’t save that. Try again in a moment.', 'alert-circle');
   const finish = async () => {
     hold.letGo(); // it is this trip they want to see now
     const line = store.get().live.track, walk = recording?.activity === 'walk';
@@ -718,8 +721,8 @@ export default function ExploreScreen() {
         {!recording && !driverLocked && panel.kind === 'none' ? <PostcardOffer /> : null}
         {recording ? (
           <RecordingBar locked={driverLocked}
-            onPause={() => pauseJourney()} onResume={() => resumeJourney()} onFinish={finish} onDiscard={() => discardJourney()} onKeepGoing={(k) => { keepRecording(k).catch(() => {}); }}
-            onKeep={() => startJourney(recording.role)} onNotDriving={() => discardJourney()} />
+            onPause={() => { pauseJourney().catch(notYet); }} onResume={() => { resumeJourney().catch(notYet); }} onFinish={finish} onDiscard={() => discardJourney()} onKeepGoing={(k) => { keepRecording(k).catch(() => {}); }}
+            onKeep={() => startJourney(recording.role)} onNotDriving={() => { discardJourney().catch(notYet); }} />
         ) : panel.kind === 'none' ? (
           <MapPanel bare={!!poster && !wander} wander={wander} attention={isAutoActive(autoTrack) && autoReady === false} zoomedOut={zoomedOut} km={myKm} small={cardSmall} nearby={nearby} showDistance={!!here} onPlace={onPlacePress}
             onStart={(e?: any) => openStart(touchWait(e))} onMore={() => setMoreOpen(true)}

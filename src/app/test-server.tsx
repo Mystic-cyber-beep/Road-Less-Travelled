@@ -3,7 +3,7 @@ import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import React, { useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { T } from '../components/ui';
-import { setCloudConfig, signUp } from '../services/cloud';
+import { setCloudConfig, signIn, signUp } from '../services/cloud';
 import { checkLive } from '../services/live';
 import { OWN, getDb, inTransaction } from '../data/db';
 import { answers, takeTrace } from '../services/trace';
@@ -17,16 +17,17 @@ import { savePrefs } from '../services/bootstrap';
 /** Emulator walkthrough only (EXPO_PUBLIC_SAMPLE_DATA): use the throwaway test server and a made-up account. */
 const TEST_BUILD = process.env.EXPO_PUBLIC_SAMPLE_DATA === '1';
 export default function TestServer() {
-  const p = useLocalSearchParams<{ url?: string; key?: string; email?: string; history?: string; maps?: string; report?: string; trip?: string; last?: string; week?: string; roads?: string; answers?: string; waiting?: string; unlit?: string; at?: string; n?: string; pins?: string }>();
+  const p = useLocalSearchParams<{ url?: string; key?: string; email?: string; history?: string; maps?: string; report?: string; trip?: string; last?: string; week?: string; roads?: string; answers?: string; waiting?: string; unlit?: string; at?: string; n?: string; pins?: string; back?: string; left?: string; hold?: string; samples?: string }>();
   const [said, setSaid] = useState('Connecting…');
   useEffect(() => {
     if (!TEST_BUILD || !p.url || !p.key || !p.email) return;
+    setSaid('Connecting…');
     (async () => {
       await setCloudConfig({ url: p.url!, anonKey: p.key! });
-      await signUp(p.email!, 'correct-horse-1');
+      await (p.back ? signIn : signUp)(p.email!, 'correct-horse-1'); // `back`: somebody who has an account already
       setSaid(`Test server ready: ${await checkLive(true)}`);
     })().catch((e) => setSaid(`Test server failed: ${String(e?.message ?? e)}`));
-  }, [p.url, p.key, p.email]);
+  }, [p.url, p.key, p.email, p.back, p.n]);
   // years of heavy use, to time the buttons against (made up; the same size as largeHistory.test.ts)
   useEffect(() => { if (TEST_BUILD && p.history) seedHistory().then(() => setSaid('History ready'), (e) => setSaid(`History failed: ${String(e?.message ?? e)}`)); }, [p.history]);
   // somebody very keen, one week in (data/keenWeek.ts): the app is closed and opened again afterwards, as it would be
@@ -47,6 +48,13 @@ export default function TestServer() {
   useEffect(() => { if (TEST_BUILD && p.last) lastTrip().then(setSaid, (e) => setSaid(`No last trip: ${String(e?.message ?? e)}`)); }, [p.last]);
   // one saved place, read from the storage itself (tools/live-test/flows/29-pins-stay.yaml, judged by pins.js)
   useEffect(() => { if (TEST_BUILD && p.pins) (require('../services/testPins') as typeof import('../services/testPins')).onePin(p.pins).then(setSaid, (e) => setSaid(`No pins: ${String(e?.message ?? e)}`)); }, [p.pins, p.n]);
+  // "Delete everything" (tools/live-test/flows/30-deleted.yaml): what is left, something that has the storage, and no sample trips from now on
+  useEffect(() => {
+    if (!TEST_BUILD || !(p.left || p.hold || p.samples)) return;
+    const d = require('../services/testDeleting') as typeof import('../services/testDeleting');
+    setSaid('Looking…');
+    (p.left ? d.whatIsLeft() : p.hold ? d.holdStorage().then(() => 'Storage held') : d.samplesOff().then(() => 'Samples are off')).then(setSaid, (e) => setSaid(`Not done: ${String(e?.message ?? e)}`));
+  }, [p.left, p.hold, p.samples]);
   if (!TEST_BUILD) return <Redirect href="/" />;
   return <View style={{ flex: 1, justifyContent: 'center', padding: 24 }}><T center>{said}</T></View>;
 }

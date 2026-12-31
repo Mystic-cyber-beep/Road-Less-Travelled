@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { kvGet, kvSet } from '../data/db';
+import { onAccountChange } from '../state/accountChange';
 
 /**
  * Your own photo as a pin's cover: private to this phone (copied into the app's photo folder,
@@ -12,6 +13,7 @@ const listeners = new Set<() => void>();
 export const pinCovers = () => kvGet<Record<string, PinCover>>(KEY, {});
 /** Tell open screens the covers changed (after a restore). */
 export function notifyPinCovers() { listeners.forEach((f) => f()); }
+onAccountChange(notifyPinCovers);
 
 export async function setPinCover(pinId: string, local: string) {
   const all = await pinCovers();

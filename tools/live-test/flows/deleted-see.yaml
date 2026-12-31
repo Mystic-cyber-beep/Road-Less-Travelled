@@ -1,0 +1,21 @@
+# What somebody sees of their trips and pins on the pages themselves, then what the storage holds (30-deleted.yaml)
+appId: app.roadlesstravelled
+---
+- runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled:///journeys' } }
+- runFlow:
+    when: { true: '${WANT.indexOf("nothing") === 0}' }
+    commands:
+      - extendedWaitUntil: { visible: 'Your first road goes here.*', timeout: 60000 }
+      - takeScreenshot: '${SHOT}-trips'
+      - runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled:///boards' } }
+      - extendedWaitUntil: { visible: 'Where do you want to go.*', timeout: 60000 }
+      - assertNotVisible: '${PIN}(, .*)?'
+- runFlow:
+    when: { true: '${WANT.indexOf("nothing") !== 0}' }
+    commands:
+      - extendedWaitUntil: { visible: { id: 'journeys-trips' }, timeout: 60000 }
+      - takeScreenshot: '${SHOT}-trips'
+      - runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled:///boards' } }
+      - scrollUntilVisible: { element: '${PIN}(, .*)?', direction: DOWN, timeout: 90000 }
+- takeScreenshot: '${SHOT}-pins'
+- runFlow: { file: deleted-read.yaml, env: { ONLY_IT: '1' } }

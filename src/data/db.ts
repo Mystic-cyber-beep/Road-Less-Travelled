@@ -1,3 +1,5 @@
+import { MOVED, NEWCOMERS, SHARED, TABLES } from './whose';
+import { ME, ownWishes } from './pinOwner';
 import * as SQLite from 'expo-sqlite';
 
 /**
@@ -113,6 +115,37 @@ const MIGRATIONS: string[] = [
   UPDATE pending_deletes SET owners = '|' || substr(id, 1, instr(id, '/') - 1) || '|' WHERE owners IS NULL AND kind = 'photo' AND instr(id, '/') > 1;
   UPDATE pending_deletes SET owners = (SELECT '|' || NULLIF(CASE WHEN json_valid(v) THEN json_extract(v, '$.id') END, 'local') || '|' FROM kv WHERE k = 'me') WHERE owners IS NULL AND kind <> 'photo';
   `,
+  // v10 (additive): a road whose dates and count were only worked out from the trips here (services/roadsAgain.ts): the count it was
+  // given then. It never replaces what the backup knows of that road (services/sync.ts). 0: known, and the backup has met it.
+  // -1: driven here (or from a file), and not met in the backup yet: merged with what is there. So is all that was unsent before this.
+  `
+  ALTER TABLE explored ADD COLUMN guess INTEGER NOT NULL DEFAULT 0;
+  UPDATE explored SET guess = -1 WHERE synced <> 1 AND guess = 0;
+  `,
+  // v11 (additive): whose each saved place and each board is (data/pinOwner.ts). The two tables used to be made by
+  // services/pins.ts, so here as they were, for a phone without them. Today's rows: whoever this phone is used by, or 'local';
+  // then the wishes of anybody else who used it go to them (ownWishes).
+  `
+  CREATE TABLE IF NOT EXISTS pin_boards (
+    id TEXT PRIMARY KEY NOT NULL, name TEXT NOT NULL, cover_pin TEXT, country TEXT, region TEXT,
+    starts_at INTEGER, ends_at INTEGER, someday INTEGER NOT NULL DEFAULT 0, start TEXT, system TEXT,
+    created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL
+  );
+  CREATE TABLE IF NOT EXISTS pins (
+    id TEXT PRIMARY KEY NOT NULL, place_id TEXT NOT NULL, place TEXT NOT NULL, origin TEXT NOT NULL,
+    post_id TEXT, route_id TEXT, title TEXT, discovery_id TEXT, photo TEXT, credit TEXT, note TEXT,
+    visited_at INTEGER, withdrawn INTEGER NOT NULL DEFAULT 0, lon REAL NOT NULL, lat REAL NOT NULL, created_at INTEGER NOT NULL
+  );
+  CREATE INDEX IF NOT EXISTS pins_place ON pins(place_id);
+  CREATE TABLE IF NOT EXISTS board_pins (
+    board_id TEXT NOT NULL, pin_id TEXT NOT NULL, added_at INTEGER NOT NULL, day_id TEXT, ord REAL NOT NULL DEFAULT 0,
+    PRIMARY KEY (board_id, pin_id)
+  );
+  ALTER TABLE pin_boards ADD COLUMN user_id TEXT NOT NULL DEFAULT 'local';
+  ALTER TABLE pins ADD COLUMN user_id TEXT NOT NULL DEFAULT 'local';
+  UPDATE pin_boards SET user_id = COALESCE((SELECT CASE WHEN json_valid(v) THEN json_extract(v, '$.id') END FROM kv WHERE k = 'me'), 'local') WHERE user_id = 'local';
+  UPDATE pins SET user_id = COALESCE((SELECT CASE WHEN json_valid(v) THEN json_extract(v, '$.id') END FROM kv WHERE k = 'me'), 'local') WHERE user_id = 'local';
+  `,
 ];
 
 /**
@@ -133,7 +166,62 @@ async function withoutExistingColumns(db: SQLite.SQLiteDatabase, sql: string): P
 /** The positions of a trip that are its own (all of them stay stored). For queries on `points`. */
 export const OWN = 't >= COALESCE((SELECT own_from FROM journeys WHERE id = journey_id), t) AND t <= COALESCE((SELECT own_to FROM journeys WHERE id = journey_id), t)';
 
-let dbPromise: Promise<SQLite.SQLiteDatabase> | null = null;
+/**
+ * What was under way as everything was deleted (a timer, an answer from the server, a list somebody was about to add to) can come
+ * to its saving any time later, and asks for the storage then. It looks like any other save, so it is stopped by when and by whom:
+ * until the next person begins (`newStart`), nothing is put in but what whose.ts names in NEWCOMERS; and after that, nothing that
+ * is that account's own, until it signs in again (somebody else's family can still have them in it: whose.ts, `SHARED`). Answers to questions asked before are never passed on (`onlyNew`).
+ */
+let nobodyYet = false, deletions = 0;
+const deleted = new Set<string>();
+/** Is this somebody's own? Their name on a setting, or on what it says it is about; or a row that is theirs. A list with them in it isn't. */
+function own(id: string, into: string[], sql: string, all: any[], k: string): boolean {
+  if (!into.includes('kv')) return !into.includes('members') && !sql.includes(SHARED) && !sql.includes(MOVED) && all.includes(id);
+  if (k.includes(id)) return true;
+  const v = all[all.length - 1];
+  if (typeof v !== 'string' || !v.includes(id)) return false;
+  try { const x = JSON.parse(v); return !!x && typeof x === 'object' && !Array.isArray(x) && (x.id === id || x.user === id || id in x); } catch { return false; }
+}
+function late(sql: string, args: any[]): boolean {
+  if (!nobodyYet && !deleted.size) return false;
+  const into = [...sql.matchAll(/\bINTO\s+["`]?(\w+)/gi)].map((m) => m[1]);
+  if (!into.length) return false; // a change to a row that is gone does nothing
+  const all = args.flat(), k = String(/\bINTO\s+kv\b[^)]*\)\s*VALUES\s*\(\s*'([^']*)'/i.exec(sql)?.[1] ?? all[0]);
+  if (nobodyYet && into.some((t) => (t === 'kv' ? !NEWCOMERS.some((n) => (n.endsWith(':') ? k.startsWith(n) : k === n)) : TABLES[t] !== 'phone'))) return true;
+  return [...deleted].some((id) => own(id, into, sql, all, k));
+}
+/** Somebody begins: they finished the first pages, pressed Start, or signed in (`who`). True if it was after a deletion. */
+export function newStart(who?: string): boolean {
+  const was = nobodyYet;
+  nobodyYet = false;
+  if (who) deleted.delete(who);
+  return was;
+}
+/** What is asked over the network: an answer that comes only after everything was deleted is an error, as with no reception. */
+export function onlyNew<A extends any[], R>(ask: (...a: A) => Promise<R>): (...a: A) => Promise<R> {
+  return async (...a) => { const n = deletions, r = await ask(...a); if (n !== deletions) throw new Error('Everything was deleted meanwhile'); return r; };
+}
+
+/**
+ * The database as everybody is given it. Its writes, or everything, can be refused from one moment on: then work that began
+ * before a deletion can put nothing back after it (`alone`). The beginning and end of a transaction always go through.
+ */
+type Handle = SQLite.SQLiteDatabase & { refuse(what: 'nothing' | 'writes' | 'all'): void };
+function handle(raw: SQLite.SQLiteDatabase): Handle {
+  let no: 'nothing' | 'writes' | 'all' = 'nothing';
+  const through = (how: 'runAsync' | 'execAsync' | 'getFirstAsync' | 'getAllAsync', writes: boolean) => async (sql: string, ...args: any[]) => {
+    if ((no === 'all' || (writes && no === 'writes')) && !/^\s*(BEGIN|COMMIT|ROLLBACK)\b[^;]*;?\s*$/i.test(sql)) throw new Error('Everything was deleted meanwhile');
+    if (writes && late(sql, args)) throw new Error('Everything was deleted meanwhile');
+    return (raw as any)[how](sql, ...args);
+  };
+  return Object.assign(Object.create(raw) as Handle, {
+    runAsync: through('runAsync', true), execAsync: through('execAsync', true), getFirstAsync: through('getFirstAsync', false), getAllAsync: through('getAllAsync', false),
+    refuse: (what: typeof no) => { no = what; },
+  });
+}
+let raw: SQLite.SQLiteDatabase | null = null;
+
+let dbPromise: Promise<Handle> | null = null;
 let dbOpen = false;
 
 /** Opening the same file is stuck: let the next getDb() try again. Never touches the file or an open database. */
@@ -155,12 +243,18 @@ export function getDb(): Promise<SQLite.SQLiteDatabase> {
         // upgrade simply runs that step again next time, instead of failing on every start
         await db.withTransactionAsync(async () => {
           await db.execAsync(sql);
+          if (next === 11) {
+            await ownWishes(db);
+            await (require('./accountThings') as typeof import('./accountThings')).settleOwnerless(db, (await db.getFirstAsync<{ id: string }>(`SELECT ${ME} AS id`))!.id);
+          }
           await db.execAsync(`PRAGMA user_version = ${next}`);
         });
         v = next;
       }
+      // "Delete everything", cut off by the app being closed: finished before anybody is given the storage
+      await (require('./deleting') as typeof import('./deleting')).finishAsked(db, uuid);
       dbOpen = true;
-      return db;
+      return handle(raw = db);
     })().catch((e) => {
       dbPromise = null;
       throw e;
@@ -188,6 +282,33 @@ export async function inTransaction(fn: () => Promise<void>): Promise<void> {
   });
   txQueue = run.catch(() => {});
   return run;
+}
+
+/**
+ * One thing done with nothing else going on: "Delete everything" (deleting.ts). From this moment what began before is refused, so it
+ * ends; whoever asks for the storage waits; and once the work that had it is over, `work` has it alone. Then the storage is given out anew.
+ * `who`: whose things went, or null. If it fails and `failed` has made sure it won't happen later either, everything goes on as it was; if not, the storage stays shut.
+ */
+export async function alone(work: (db: SQLite.SQLiteDatabase) => Promise<void>, failed: (db: SQLite.SQLiteDatabase) => Promise<boolean>, after: () => void, who: string | null = null): Promise<void> {
+  const old = (await getDb()) as Handle, mine = raw!;
+  old.refuse('all');
+  let shut = false;
+  const run = txQueue.then(async () => {
+    try { await work(mine); } catch (e) {
+      shut = !(await failed(mine));
+      if (shut) throw new Error('Your phone’s storage isn’t answering. Close the app and open it again.');
+      old.refuse('nothing');
+      throw e;
+    }
+    nobodyYet = true; deletions++; if (who && who !== 'local') deleted.add(who);
+    old.refuse('writes'); // it may still look, and finds nothing of what there was
+  });
+  txQueue = run.catch(() => {});
+  // whoever asks meanwhile may be going on with something from before: it can look afterwards, not write
+  dbPromise = run.then(() => old, (e) => { if (shut) throw e; return old; });
+  dbPromise.catch(() => {});
+  await run;
+  try { after(); } finally { dbPromise = Promise.resolve(handle(mine)); } // nobody has the new one while the old is still in memory
 }
 
 interface Write { how: 'runAsync' | 'execAsync'; sql: string; args: any[] }
@@ -238,19 +359,9 @@ export async function latestPoint(userId: string): Promise<{ lon: number; lat: n
      WHERE j.user_id = ? ORDER BY j.started_at DESC LIMIT 1`, userId);
 }
 
-/** Wipe all personal data (used for account deletion / reset). Map tile caches are kept. */
+/** Wipe all personal data at once. "Delete everything" goes through `alone` (deleting.ts), so that nothing can undo it. */
 export async function wipePersonalData(): Promise<void> {
-  const db = await getDb();
-  await db.execAsync(`
-    DELETE FROM journeys; DELETE FROM points; DELETE FROM journey_pieces; DELETE FROM explored;
-    DELETE FROM members; DELETE FROM discoveries; DELETE FROM place_visits; DELETE FROM pending_deletes;
-    DELETE FROM challenges; DELETE FROM place_stops;
-    DELETE FROM kv WHERE k NOT IN ('theme');
-  `);
-  // My Pins (created on startup by services/pins.ts; absent on a phone that never opened it)
-  await db.execAsync('DELETE FROM board_pins; DELETE FROM board_days; DELETE FROM pins; DELETE FROM pin_boards;').catch(() => {});
-  // trip stories (services/tripStories.ts, made on first use)
-  await db.execAsync('DELETE FROM trip_media; DELETE FROM trip_events; DELETE FROM trip_stories;').catch(() => {});
+  await (require('./deleting') as typeof import('./deleting')).wipeAll(await getDb());
 }
 
 export function uuid(): string {

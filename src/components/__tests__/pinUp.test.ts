@@ -55,8 +55,8 @@ test('your own photo of a pin is only ever asked for on your own pages', () => {
   const fs = require('fs'), path = require('path'), root = path.join(__dirname, '../..'), found: string[] = [];
   const look = (d: string) => { for (const f of fs.readdirSync(d, { withFileTypes: true })) { const p = path.join(d, f.name); if (f.isDirectory()) { if (f.name !== '__tests__') look(p); } else if (/\.tsx?$/.test(f.name) && /pinCovers'|usePinPhoto|pins:covers/.test(fs.readFileSync(p, 'utf8'))) found.push(path.relative(root, p)); } };
   look(root);
-  // dataExport is your own backup, on your phone. The shared boards, postcards and everything that is sent aren't here, and must not be. PinWall's `Print` is given places, never your pins, for a card
-  expect(found.sort()).toEqual(['components/PinPicture.tsx', 'components/PinSheet.tsx', 'components/PinUp.tsx', 'components/PinWall.tsx', 'services/dataExport.ts', 'services/dataImport.ts', 'services/onlyHere.ts', 'services/pinCovers.ts', 'services/pins.ts']);
+  // the three in data/ only say whose it is, when more than one person uses the phone. dataExport is your own backup, on your phone. The shared boards, postcards and everything that is sent aren't here, and must not be. PinWall's `Print` is given places, never your pins, for a card
+  expect(found.sort()).toEqual(['components/PinPicture.tsx', 'components/PinSheet.tsx', 'components/PinUp.tsx', 'components/PinWall.tsx', 'data/joinKept.ts', 'data/pinOwner.ts', 'data/whose.ts', 'services/dataExport.ts', 'services/dataImport.ts', 'services/onlyHere.ts', 'services/pinCovers.ts', 'services/pins.ts']);
 });
 
 test('the map opens on the nearest few pins, and on all of them when none is near', () => {
@@ -81,4 +81,16 @@ test('a photo stays in its column when shapes are learned and more go up', () =>
     expect(last.flat()).toHaveLength(48);
     refs.length = 0; expect(draw(16)).not.toEqual(first); // dealt afresh, those shapes do land differently: the memory is what holds them
   } finally { for (const k of Object.keys(mockShapes)) delete mockShapes[k]; }
+});
+
+const page = (f: string) => require('fs').readFileSync(require('path').join(__dirname, f), 'utf8') as string;
+test('an opened pin keeps its two buttons under the part that scrolls', () => {
+  const s = page('../PinSheet.tsx'), end = s.lastIndexOf('</ScrollView>');
+  expect(end).toBeGreaterThan(0);
+  for (const b of [": 'Take me there'}", 'Change boards`']) { expect(s.split(b)).toHaveLength(2); expect(s.indexOf(b)).toBeGreaterThan(end); }
+});
+
+test('the point of the plain pin is the bottom of its box, where a map holds it', () => {
+  const s = page('../discover/parts.tsx'), [, top, high] = s.match(/viewBox="0 (-?[\d.]+) 24 (\d+)"><Path d="M12 1.6C/)!, [, from, down] = s.match(/4\.8 4\.6 ([\d.]+)c0 5\.3 7\.4 ([\d.]+) 7\.4 \2/)!, [, edge] = s.match(/strokeWidth=\{([\d.]+)\} strokeLinejoin="round" \/><Circle cx=\{12\}/)!;
+  expect(Number(from) + Number(down) + Number(edge) / 2 - Number(top)).toBeCloseTo(Number(high), 5);
 });

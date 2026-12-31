@@ -51,7 +51,7 @@ export function PinButton({ source, title, compact, size = 'sm', kind = 'seconda
       </Pressable>
     );
   }
-  return <Button title={pinned ? 'Saved' : title ?? 'Save'} icon={pinned ? 'pin' : 'pin-outline'} size={size} kind={pinned ? 'cta' : kind} style={style} onPress={save} />;
+  return <Button title={pinned ? 'Saved' : title ?? 'Save'} icon={pinned ? 'pin' : 'pin-outline'} size={size} kind={kind /* saved is said quietly: the page's one main button is another */} style={style} onPress={save} />;
 }
 
 /**

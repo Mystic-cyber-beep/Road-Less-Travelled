@@ -14,6 +14,7 @@ import { showPlaceOnMap } from '../services/placeActions';
 import { PinButton } from './PinButton';
 import { mapState } from '../state/mapState';
 import { toast } from '../state/store';
+import { readable } from '../core/posterMap';
 import { fmtKm, radius, useTheme } from '../theme';
 import { FilterChips, StatusTag } from './brand';
 import { PlacePhoto } from './PlacePhoto';
@@ -94,7 +95,7 @@ export function PostCard({ post }: { post: CommunityPost & { distance: number | 
           <View style={{ backgroundColor: t.accent, borderRadius: radius.sm, paddingHorizontal: 8, paddingVertical: 2 }}>
             <T style={{ color: '#fff', fontSize: 11, fontWeight: '800', letterSpacing: 0.6 }}>SAMPLE</T>
           </View>
-          <T variant="small" color={PLACE_KINDS[place.kind].color} style={{ fontWeight: '700', flex: 1 }}>{PLACE_KINDS[place.kind].label} · {REGIONS[post.region]}</T>
+          <T variant="small" color={readable(PLACE_KINDS[place.kind].color, [t.card])} style={{ fontWeight: '700', flex: 1 }}>{PLACE_KINDS[place.kind].label} · {REGIONS[post.region]}</T>
           {post.distance != null ? <T variant="small">{fmtKm(post.distance)}</T> : null}
         </Row>
         <T style={{ fontFamily: 'Barlow_700Bold', fontSize: 20, lineHeight: 25 }}>{place.name}</T>

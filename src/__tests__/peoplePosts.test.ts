@@ -23,7 +23,7 @@ describe('real people in the Feed, only as they may be seen today', () => {
     mockRows.fam = []; expect(await askFamily()).toBe(true); expect(familyPosts(null)).toEqual([]);
   });
   it('never lets a made-up sample in', () => {
-    const p = (o: object) => ({ id: '1', photo: 'x', caption: 'Hello there', authorName: 'Maya', month: 'November 2026', mine: false, ...o }) as any, s = () => ({ photos: [{}] }) as any;
+    const p = (o: object) => ({ id: '1', photo: 'x', caption: 'Hello there', place: { id: 'curated:x', name: 'Rapid Bay' }, authorName: 'Maya', month: 'November 2026', mine: false, ...o }) as any, s = () => ({ photos: [{}] }) as any;
     expect(explorerPosts([p({ test: true }), p({ id: 'test-seed-1', test: true, mine: true })], s)).toEqual([]);
     expect(explorerPosts([p({})], s)[0].who).toMatchObject({ kind: 'explorer', name: 'Maya', when: 'November 2026' });
   });

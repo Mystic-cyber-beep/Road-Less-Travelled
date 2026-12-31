@@ -2,15 +2,18 @@ import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import React, { useEffect, useState } from 'react';
 import { Pressable, View } from 'react-native';
+import type { LonLat } from '../../core/geo';
+import { dirtLine } from '../../data/dirtRoads';
 import { Spot, openedFrom } from '../../services/discoverMap';
 import { placeParam } from '../../services/placeGallery';
-import { usePlaceMap } from '../../services/placeMaps';
+import { SpotLook, drawNext, placeMap, placeMapKey, routeKey, routeMap, usePlaceMap, useRouteMap } from '../../services/placeMaps';
 import { CREDIT, radius, useTheme } from '../../theme';
 import { usePage } from '../PosterPage';
 import { T } from '../ui';
 import { PlacePin, Words, keepSign, srcOf } from './parts';
 
-export const openSpot = (s: Spot) => { if (!s.place) return; openedFrom(s); router.push({ pathname: '/somewhere', params: { p: placeParam(s.place) } }); };
+/** Opens it: a drive on its own page, which has the whole road and what to check first. */
+export const openSpot = (s: Spot) => { if (!s.place) return; if (s.place.route) { router.push({ pathname: '/scenic-drives', params: { drive: s.place.id } }); return; } openedFrom(s); router.push({ pathname: '/somewhere', params: { p: placeParam(s.place) } }); };
 
 /** One place: its photo, and beside it its name, how far, and the one reason to go. The map above stays the big thing on the page. */
 export function OnePlace({ s, width, small, tall, open, onFailed }: { s: Spot; width: number; /** little room: the photo is smaller and the reason to go is left out */ small: boolean; /** the same for every place, so the map above never moves */ tall: number; /** it is the one in front: only then is a map drawn for it when there's no photo */ open: boolean; onFailed: () => void }) {
@@ -28,13 +31,25 @@ export function OnePlace({ s, width, small, tall, open, onFailed }: { s: Spot; w
     </Pressable>
   );
 }
-/** Nobody has a photo of it we can show: the map of the spot, which is plainly a map. */
-function SpotPicture({ s, open }: { s: Spot; open: boolean }) {
-  const c = usePage(), [seen, setSeen] = useState(open);
+/** Nobody has a photo of it we can show: the map of the spot, which is plainly a map. For a dirt road we have the shape of, the whole road on its map. */
+export function SpotPicture({ s, open }: { s: Spot; open: boolean }) {
+  const c = usePage(), [seen, setSeen] = useState(open), line = dirtLine(s.id);
   useEffect(() => { if (open) setSeen(true); }, [open]);
-  return <View style={{ flex: 1 }}>{seen ? <SpotMap s={s} /> : null}<View style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 34, alignItems: 'center', justifyContent: 'center' }}><PlacePin size={40} color={c.go} /></View></View>;
+  if (line) return <View style={{ flex: 1 }}>{seen ? <RoadMap id={s.id} line={line} /> : null}</View>;
+  return <View style={{ flex: 1 }}>{seen ? <SpotMap s={s} /> : null}<View style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 40 /* its point is on the spot, the middle of the picture */, alignItems: 'center', justifyContent: 'center' }}><PlacePin size={40} color={c.go} /></View></View>;
+}
+const roadId = (id: string) => id.replace(/\W/g, '-');
+/** Has the maps of these drawn next, in this order, whether they are on the page yet or not. */
+export function drawSoon(l: Spot[], look: SpotLook) {
+  const some = l.map((s) => ({ s, line: dirtLine(s.id) }));
+  for (const { s, line } of some) if (line) routeMap(roadId(s.id), async () => [line], look); else placeMap(s.lonlat, look);
+  drawNext(some.map(({ s, line }) => (line ? routeKey(roadId(s.id), look) : placeMapKey(s.lonlat, look))));
 }
 function SpotMap({ s }: { s: Spot }) {
   const map = usePlaceMap(s.lonlat);
+  return map ? <Image source={{ uri: map }} style={{ flex: 1 }} contentFit="cover" accessible={false} /> : null;
+}
+function RoadMap({ id, line }: { id: string; line: LonLat[] }) {
+  const map = useRouteMap(roadId(id), async () => [line]);
   return map ? <Image source={{ uri: map }} style={{ flex: 1 }} contentFit="cover" accessible={false} /> : null;
 }

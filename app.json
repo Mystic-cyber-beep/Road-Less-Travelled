@@ -99,6 +99,7 @@
       "./plugins/withMapApps",
       "./plugins/withMotionTestHook",
       "./plugins/withPurchasesPods",
+      "./plugins/withWorkCalendar",
       "expo-router",
       [
         "expo-location",

@@ -1,4 +1,5 @@
-import { DETECT, DetectFix, boarded, detectIdle, detectStep, newDetectState, nextLocalHour, zoneRadius } from '../driveDetect';
+import { DETECT, DetectFix, beganDriving, boarded, boardedAfterWalk, detectIdle, detectStep, newDetectState, nextLocalHour, zoneRadius } from '../driveDetect';
+import { gauss, rng } from './helpers';
 
 const T0 = Date.UTC(2026, 11, 21, 8, 0, 0);
 const LAT = -34.9;
@@ -170,5 +171,42 @@ describe('where a drive began, after a walk to the car', () => {
   test('a real walk to the car, seen roughly, is still left out', () => {
     const r = rough(12, 1.4, false), sat = track(6, 0, { t0: r[11].t + 3000, x0: 155 });
     expect(boarded([...r, ...sat, ...good(sat[5], 155)])).toBeGreaterThanOrEqual(sat[5].t);
+  });
+});
+
+describe('a walk first, then a car nobody knew they were walking to', () => {
+  const at = (s: number, m: number, acc = 8): DetectFix => ({ t: s * 1000, lat: -35 + m / 111_195, lon: 138.6, speed: null, acc });
+  const walk = Array.from({ length: 60 }, (_, i) => at(i * 3, i * 4)), ride = Array.from({ length: 12 }, (_, i) => at(180 + i * 3, 240 + i * 36));
+  const steps = (n: number) => [{ t: -60_000, n: 100 }, ...Array.from({ length: 36 }, (_, i) => ({ t: (i + 1) * 5000, n: 100 + Math.round((n * (i + 1)) / 36) }))];
+  test('cut where the ride begins when the steps reach that far', () => expect(Math.abs(boardedAfterWalk([...walk, ...ride], steps(310))! - 180_000)).toBeLessThanOrEqual(3000));
+  test('rough places that jump don’t hide it', () => expect(boardedAfterWalk([at(-20, -60, 30), at(-10, 50, 30), ...walk, ...ride], steps(310))).not.toBeNull());
+  test('left whole when they don’t, when there are none, or nobody counted', () => { for (const r of [steps(60), steps(0), []]) expect(boardedAfterWalk([...walk, ...ride], r)).toBeNull(); });
+  test('slowly round a car park after a walk is part of the drive: nothing after the steps end is cut', () => {
+    const E = 111_195 * Math.cos((35 * Math.PI) / 180);
+    for (const [v, R] of [[3, 30], [3, 20], [2.5, 40]]) for (let seed = 1; seed <= 20; seed++) {
+      const r = rng(seed), noisy = (f: DetectFix) => ({ ...f, lat: f.lat + (gauss(r) * 4) / 111_195, lon: f.lon + (gauss(r) * 4) / E });
+      const round = Array.from({ length: 30 }, (_, i) => { const w = ((i + 1) * 3 * v) / R, f = at(120 + (i + 1) * 3, 160 + R * Math.sin(w)); return { ...f, lon: 138.6 + (R - R * Math.cos(w)) / E }; });
+      const off = Array.from({ length: 12 }, (_, i) => at(213 + i * 3, 160 + (i + 1) * 36));
+      for (const foot of [true, false]) { const got = beganDriving([...walk.slice(0, 40), ...round, ...off].map(noisy), [{ t: -60_000, n: 100 }, ...Array.from({ length: 24 }, (_, i) => ({ t: (i + 1) * 5000, n: 100 + (i + 1) * 9 }))], foot);
+        // the engine starts at 120 s; most of the walk is still left out
+        expect(got).toBeGreaterThanOrEqual(60_000); expect(got).toBeLessThanOrEqual(147_000); }
+    }
+  });
+  // a phone that tells of its steps once a minute, from `off` seconds in; Android says nothing more once they stop, an iPhone does
+  const minutely = (end: number, spm: number, off: number, goesOn: boolean) => {
+    const out = [{ t: -90_000 + off * 1000, n: 100 }];
+    for (let s = off - 30; s < end + 260; s += 60) { const n = 100 + Math.round((Math.max(0, Math.min(end, s)) * spm) / 60); if (goesOn || n > out[out.length - 1].n) out.push({ t: s * 1000, n }); }
+    return out;
+  };
+  test.each([['ordinary', 1.35, 105], ['brisk', 1.9, 125], ['a jog', 2.8, 160]])('steps told of once a minute: %s to the car is all left out', (_, v, spm) => {
+    let kept = 0;
+    for (const acc of [3, 8]) for (const goesOn of [true, false]) for (let seed = 1; seed <= 50; seed++) {
+      const r = rng(seed), end = 150 + (seed % 5) * 12, wander = (f: DetectFix) => ({ ...f, lat: f.lat + (gauss(r) * acc * 0.6) / 111_195, lon: f.lon + (gauss(r) * acc * 0.6) / 91_000 });
+      const way = [...Array.from({ length: Math.floor(end / 3) }, (_, i) => at(i * 3, i * 3 * v, acc)), ...Array.from({ length: 6 }, (_, i) => at(end + i * 3, end * v, acc))].map(wander);
+      const off = Array.from({ length: 14 }, (_, i) => ({ ...at(end + 18 + i * 3, end * v + (i + 1) * 36, acc), speed: 12 }));
+      const got = beganDriving([...way.map((f) => ({ ...f, speed: v })), ...off], minutely(end, spm, seed % 60, goesOn), true);
+      if (got == null || got < end * 1000 - 3000) kept++;
+    }
+    expect(kept).toBe(0);
   });
 });

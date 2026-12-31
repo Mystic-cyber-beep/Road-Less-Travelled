@@ -4,6 +4,7 @@ import { pathSteps } from '../core/chase';
 import { LonLat, haversine, simplifySteps } from '../core/geo';
 import { wayAroundSteps } from '../core/posterMap';
 import { Told, Timeline, Totals, StoryLeg, StoryStop, timelineSteps, totalsSteps } from '../core/tripStory';
+import { onForget } from '../state/forget';
 import { store } from '../state/store';
 import { inSteps } from './pauses';
 
@@ -26,11 +27,9 @@ function* leanSteps(lines: LonLat[][], walk: boolean, raw: boolean): Steps<Lean[
   return out;
 }
 const kept = new Map<string, Promise<Lean[]>>(), KEEP = 8;
-const others = new Set<() => void>();
-/** For whatever else holds something of a trip in memory: `f` is called when that has to go. */
-export const onForget = (f: () => void) => { others.add(f); };
 /** Everything was deleted, or somebody else signed in: nothing of the trips before is still held here. What is being worked out isn't put back. */
-export function forgetTrips() { kept.clear(); others.forEach((f) => f()); }
+export function forgetTrips() { kept.clear(); }
+onForget(forgetTrips);
 let whose = store.get().me.id;
 store.subscribe(() => { const id = store.get().me.id; if (id !== whose) { whose = id; forgetTrips(); } });
 /** A trip's line without what can't be seen anyway. `route`: as it was saved; without one, `lines` is the recording itself, all in one. */

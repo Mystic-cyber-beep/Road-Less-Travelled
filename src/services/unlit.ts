@@ -1,3 +1,4 @@
+import { onAccountChange } from '../state/accountChange';
 import { useCallback, useEffect, useState } from 'react';
 import { AppState } from 'react-native';
 import { LonLat, decodePolyline, expandBBox, haversine, projectToSegment } from '../core/geo';
@@ -166,6 +167,7 @@ export const watched = (x: { pick: Pick; journeyId: string }) => change((n) => (
 
 /** The last answer, so the page opens straight onto the road the row on Home was showing. Checked again straight after. */
 let last: { key: string; u: Unlit } | null = null;
+onAccountChange(() => { last = null; subs.forEach((s) => s()); });
 const keyNow = () => `${dayKey(Date.now())} ${store.get().me.id}`;
 export const look = async (here: LonLat | null, o?: { again: boolean }) => { const key = keyNow(), u = await unlitToday(here, o); last = { key, u }; return u; };
 export const shownNow = (): Unlit | null => (last?.key === keyNow() && (last.u.state === 'dark' || last.u.state === 'lit') ? last.u : null);

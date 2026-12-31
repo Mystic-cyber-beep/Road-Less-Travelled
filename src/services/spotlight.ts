@@ -10,6 +10,7 @@ import { kvGet, kvSet } from '../data/db';
 import { closureFor } from './closures';
 import { communityState, currentActor, useCommunity } from './communityTest';
 import { leadPhoto } from './placeGallery';
+import { onAccountChange } from '../state/accountChange';
 
 /**
  * Photo of the week, on this phone (test mode): the moderator's picks and the authors' consent
@@ -30,6 +31,8 @@ const SCENIC: (PlaceKind | 'area')[] = ['waterfall', 'beach', 'lookout', 'reserv
 let state: S.SpotlightState | null = null;
 const listeners = new Set<() => void>();
 const emit = () => listeners.forEach((f) => f());
+
+onAccountChange(() => { state = null; emit(); });
 
 async function load(): Promise<S.SpotlightState> {
   if (!state) { const kept = await kvGet<S.SpotlightState | null>(KEY, null); state ??= { ...S.EMPTY_SPOTLIGHT, ...kept }; } // two screens can ask at once

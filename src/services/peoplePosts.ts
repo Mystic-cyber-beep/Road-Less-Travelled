@@ -1,6 +1,8 @@
+import { onForget } from '../state/forget';
 import type { Subject } from '../components/FeedCard';
 import type { FeedPost } from '../core/communityPosts';
-import { madeUp, storyOf } from '../core/feedWords';
+import { madeUp } from '../core/feedWords';
+import { tidyWords, wordsOf } from '../core/postWords';
 import { fewWords } from '../core/freshFeed';
 import { LonLat, haversine } from '../core/geo';
 import type { PinSource } from '../core/pins';
@@ -25,7 +27,7 @@ const kindOf = (category: string): PlaceKind => (category in PLACE_KINDS ? categ
 
 function lead(d: Discovery, photos: GalleryPhoto[], who: Who, here: LonLat | null): Lead {
   const place: Place = { id: `${d.mine ? 'mine' : 'family'}:${d.id}`, kind: kindOf(d.category), name: d.title, lonlat: [d.lon, d.lat], source: 'curated', info: {} } as Place, pin: PinSource = { kind: 'place', place }, why = fewWords(d.note, 110);
-  return { key: place.id, placeId: place.id, name: d.title, where: '', kind: categoryOf(d.category).label, icon: 'location', words: why, said: !!why, why, photos, m: here ? haversine(here, place.lonlat) : null, from: here, road: null, post: null, pin, shut: null, liked: false, pinned: false, go: () => directionsTo(place), lead: 0, big: true, spot: place.lonlat, who, at: d.visited_at } as Lead;
+  return { key: place.id, placeId: place.id, name: d.title, where: '', kind: categoryOf(d.category).label, icon: 'location', words: why, said: !!why, why, note: tidyWords(d.note ?? ''), photos, m: here ? haversine(here, place.lonlat) : null, from: here, road: null, post: null, pin, shut: null, liked: false, pinned: false, go: () => directionsTo(place), lead: 0, big: true, spot: place.lonlat, who, at: d.visited_at } as Lead;
 }
 
 /** Your own places that have a photo on this phone. */
@@ -39,6 +41,7 @@ export async function yourPosts(here: LonLat | null): Promise<Lead[]> {
 
 /** What your family share with you, newest first. Asked for in the background and only kept in memory, as everywhere else in the app. */
 let family: Discovery[] = [], signed = new Map<string, string>(), asking: Promise<boolean> | null = null;
+onForget(() => { family = []; signed = new Map(); asking = null; });
 export const familyPosts = (here: LonLat | null): Lead[] => family.flatMap((d) => {
   const m = store.get().members.find((x) => x.userId === d.user_id); if (!m) return [];
   const photos = d.photos.flatMap((p, i): GalleryPhoto[] => { const uri = p.remote && signed.get(p.remote); return uri ? [{ key: `family:${d.id}:${i}`, uri, credit: `Photo: ${m.name}`, short: `Photo: ${m.name}` }] : []; });
@@ -62,5 +65,6 @@ export const borrowed = (p: FeedPost, g?: GalleryPhoto): string | null => (g?.sh
 /** Approved posts by real people, as the Feed already lets this person see them. */
 export const explorerPosts = (feed: FeedPost[], subjects: (id: string) => Subject | undefined): Lead[] => feed.filter((p) => p.photo && !madeUp(p) && !/^Test post/i.test(p.caption)).flatMap((p) => {
   const s = subjects(p.id); if (!s?.photos.length) return [];
-  return [{ ...s, why: fewWords(p.card?.line || storyOf(p.caption), 110), lead: 0, big: true, spot: s.pin?.place.lonlat, who: { kind: p.mine ? 'you' : 'explorer', name: p.mine ? 'You' : p.authorName, color: store.get().me.color, emoji: null, when: p.month, seenBy: borrowed(p, s.photos[0]) } } as Lead];
+  const note = wordsOf(p);
+  return [{ ...s, why: fewWords(note, 110), note, lead: 0, big: true, spot: s.pin?.place.lonlat, who: { kind: p.mine ? 'you' : 'explorer', name: p.mine ? 'You' : p.authorName, color: store.get().me.color, emoji: null, when: p.month, seenBy: borrowed(p, s.photos[0]) } } as Lead];
 });

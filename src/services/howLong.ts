@@ -14,6 +14,7 @@ import { photoTaste } from './catalogue';
 import { listDiscoveries } from './discoveries';
 import { Gem, gemsNear } from './gemFinder';
 import { GalleryPhoto, fileKey, goodPhotos, photoName } from './placeGallery';
+import { onAccountChange } from '../state/accountChange';
 
 /**
  * "How long have you got?": what truly fits, there and back, from where someone is now. The time is worked out by the
@@ -151,6 +152,13 @@ export async function remindMe(h: HeadBack): Promise<boolean> {
   await kvSet(KEY, h).catch(() => {});
   return true;
 }
+/** The one before isn't reminded on somebody else's watch; theirs is set again when they are back, if its time hasn't come. */
+onAccountChange(async () => {
+  await require('expo-notifications').cancelScheduledNotificationAsync?.(NOTE).catch(() => {});
+  loaded = true; now = null; tell();
+  const x = await kvGet<HeadBack | null>(KEY, null);
+  if (x && x.at > Date.now()) await remindMe(x);
+});
 export async function forgetReminder(): Promise<void> {
   loaded = true; now = null; tell();
   await kvSet(KEY, null).catch(() => {});

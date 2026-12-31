@@ -35,7 +35,7 @@ export default function Somewhere() {
   const when = found?.when.replace(/^About (\d+) minutes’ (drive|walk)$/, (_, m, w) => `${m} min ${w === 'walk' ? 'walk' : 'away'}`), dark = !!found?.today?.startsWith('It’ll be dark');
   const facts = found?.easy.filter((x) => x !== 'Best in daylight') ?? [];
   const words = (
-    <View style={{ paddingHorizontal: 16, gap: 8 }}>
+    <View style={{ paddingHorizontal: 16, gap: 8, marginTop: -25 /* 16 under the panel's edge, which is 23 up over the map */ }}>
       {when ? <T color={t.muted} style={{ fontSize: 17, lineHeight: 23 }}>{when}</T> : null}
       {found?.today ? <T color={dark ? c.ink : t.muted} style={{ fontSize: 17, lineHeight: 23, fontWeight: dark ? '800' : '400' }}>{found.today}</T> : null}
       <T color={c.ink} style={{ fontSize: 19, lineHeight: 26, fontWeight: '600' }}>{found?.why ?? place.info.description ?? ''}</T>
@@ -58,7 +58,7 @@ export default function Somewhere() {
     <View style={{ flex: 1, backgroundColor: c.panel }}>
       <ScrollView scrollEventThrottle={100} onScroll={(e) => setPast(e.nativeEvent.contentOffset.y > mapH - insets.top - 20)} contentContainerStyle={{ paddingBottom: foot + 20, gap: 18 }}>
         <View>
-          <WayMap still here={here} to={place.lonlat} width={width} height={mapH} top={words0 + 16} bottom={34} />
+          <WayMap still here={here} to={place.lonlat} width={width} height={mapH} top={Math.min(skyH, mapH - 34 - 90)} bottom={34} />
           <PageSky words={words0} fade={56} over />
           <View onLayout={(e) => setTitleH(Math.round(e.nativeEvent.layout.height))} style={{ position: 'absolute', left: 16, right: 16, top: insets.top + PAGE_TOP + 56 }}><BigTitle width={width - 32} max={BIG.fontSize} lines={2} color={sky.skyText}>{name}</BigTitle></View>
           <MapCredit bottom={28} />

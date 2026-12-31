@@ -92,6 +92,7 @@ export async function startFakeSupabase(conn: { host: string; port: number; user
     const claims = claimsOf(auth?.replace(/^Bearer /, ''));
     const role = claims?.role === 'authenticated' ? 'authenticated' : 'anon';
     const c = await pool.connect();
+    c.setTypeParser(1184, (v: string) => `${v.replace(' ', 'T')}:00`); // to the microsecond, as the real server answers
     try {
       await c.query('begin');
       await c.query(`select set_config('request.jwt.claim.sub', $1, true), set_config('request.jwt.claims', $2, true)`, [claims?.sub ?? '', JSON.stringify(claims ?? {})]);
@@ -184,6 +185,15 @@ export async function startFakeSupabase(conn: { host: string; port: number; user
     return parts.length ? ` where ${parts.join(' and ')}` : '';
   }
 
+  /** the rows that were written, when they were asked for */
+  const wanted = (q: URLSearchParams, prefer: string) => (/return=representation/.test(prefer) ? ` returning ${(q.get('select') ?? '*').split(',').map((s) => (s.trim() === '*' ? '*' : ident(s.trim()))).join(', ')}` : '');
+  function answer(req: http.IncomingMessage, res: http.ServerResponse, status: number, q: URLSearchParams, done: { rows: any[] }) {
+    if (!/return=representation/.test(String(req.headers.prefer ?? ''))) return send(res, status, null);
+    if (!String(req.headers.accept).includes('vnd.pgrst.object')) return send(res, status === 204 ? 200 : status, done.rows);
+    if (done.rows.length !== 1) throw httpError(406, 'PGRST116', `JSON object requested, multiple (or no) rows returned (${done.rows.length})`);
+    return send(res, status === 204 ? 200 : status, done.rows[0]);
+  }
+
   async function rest(req: http.IncomingMessage, res: http.ServerResponse, path: string, q: URLSearchParams, body: any) {
     const prefer = String(req.headers.prefer ?? '');
     const authz = req.headers.authorization;
@@ -242,16 +252,21 @@ export async function startFakeSupabase(conn: { host: string; port: number; user
         const upd = keys.filter((k) => !conflict.includes(k));
         sql += ` on conflict (${conflict.map(ident).join(', ')}) do ${upd.length ? `update set ${upd.map((k) => `${ident(k)} = excluded.${ident(k)}`).join(', ')}` : 'nothing'}`;
       } else if (/resolution=ignore-duplicates/.test(prefer)) sql += ' on conflict do nothing';
-      await asRequester(authz, (c) => c.query(sql, [JSON.stringify(rows)]));
-      return send(res, 201, null);
+      return answer(req, res, 201, q, await asRequester(authz, (c) => c.query(sql + wanted(q, prefer), [JSON.stringify(rows)])));
     }
 
     if (req.method === 'DELETE') {
       const params: unknown[] = [];
       const w = where(table, q, params);
       if (!w) throw httpError(400, '21000', 'DELETE requires a WHERE clause');
-      await asRequester(authz, (c) => c.query(`delete from public.${ident(table)}${w}`, params));
-      return send(res, 204, null);
+      return answer(req, res, 204, q, await asRequester(authz, (c) => c.query(`delete from public.${ident(table)}${w}${wanted(q, prefer)}`, params)));
+    }
+
+    if (req.method === 'PATCH') {
+      const params: unknown[] = [JSON.stringify(body)], w = where(table, q, params), keys = Object.keys(body);
+      for (const k of keys) if (!cols.has(k)) throw httpError(400, 'PGRST204', `Could not find the '${k}' column of '${table}' in the schema cache`);
+      const set = keys.map((k) => `${ident(k)} = (select ${ident(k)} from json_populate_record(null::public.${ident(table)}, $1::json))`).join(', ');
+      return answer(req, res, 204, q, await asRequester(authz, (c) => c.query(`update public.${ident(table)} set ${set}${w}${wanted(q, prefer)}`, params)));
     }
     throw httpError(405, 'PGRST000', `method ${req.method}`);
   }

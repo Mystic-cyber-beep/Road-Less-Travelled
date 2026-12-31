@@ -1,3 +1,4 @@
+import { PurposePrefs, applyPurposePrefs } from '../core/purpose';
 import { File, FileMode } from 'expo-file-system';
 import * as FileSystem from 'expo-file-system/legacy';
 import * as Sharing from 'expo-sharing';
@@ -6,14 +7,16 @@ import { bounded } from '../core/bounded';
 import { CHUNK, ZipWriter } from '../core/zipStore';
 import { decodePolyline } from '../core/geo';
 import { Picture } from '../core/profilePicture';
-import { OWN, getDb, inTransaction, kvGet, wipePersonalData } from '../data/db';
+import { OWN, getDb, alone, inTransaction, kvGet, uuid } from '../data/db';
+import { STILL_DELETING, ask, carryOut, isDeleting, setDeleting, takeBack } from '../data/deleting';
 import { waitToDelete } from '../data/waitingDeletes';
 import { forgetWhere } from '../state/forget';
 import { DEFAULT_ME, bumpData, setCloud, store } from '../state/store';
 import { deleteAccountRemote, signOut } from './cloud';
-import { BEFORE } from './photoMend';
+import { discardJourney, finishJourney } from './tracking';
+import { forgetView } from '../state/mapState';
+import { accountChanged } from '../state/accountChange';
 import { forOwnFile, readyToSend } from './photoSafety';
-import { discardJourney } from './tracking';
 
 /**
  * Everything that's yours, as one JSON object. `format` 2 added journeyPieces, savedOutings,
@@ -51,6 +54,7 @@ export async function exportData() {
     settings: await kvGet<Record<string, unknown> | null>('settings', null),
     purposePrefs: await kvGet<Record<string, unknown> | null>('purpose:prefs', null),
     workReport: await kvGet<Record<string, unknown> | null>('work:report', null), // notes and choices typed for work reports
+    workForms: await (require('./workForms') as typeof import('./workForms')).formsForExport(), // work hours forms, and what was typed in their boxes
     // My Pins: boards, pins, which board each pin is on, itinerary days
     // links each pin was saved from (kept privately), and shared posts still waiting for a place
     ownPlaces: await kvGet<Record<string, unknown>>('own:places', {}), // home and work, when saved for "take me home"
@@ -276,18 +280,35 @@ export async function shareJourneyGpx(id: string, title: string) {
   await Sharing.shareAsync(path, { mimeType: 'application/gpx+xml' });
 }
 
-/** Delete every journey and all exploration (keeps profile and discoveries). */
 const forgetTrips = () => (require('./longTrip') as typeof import('./longTrip')).forgetTrips();
-export async function deleteAllJourneys() {
+/** The trip being recorded goes with the rest. One that somebody else began on this phone is theirs: that is saved. */
+async function dropRecording(me: string) {
+  const id = store.get().recording?.journeyId, j = id ? await (await getDb()).getFirstAsync<{ user_id: string }>('SELECT user_id FROM journeys WHERE id = ?', id) : null;
+  if (j && j.user_id !== me && j.user_id !== 'local') await finishJourney({ by: 'auto' }); else await discardJourney();
+}
+
+/**
+ * Delete every journey and all exploration (keeps profile and discoveries), here and in the backup: also trips their other
+ * phones have sent. With no reception that is done later, for what the backup had when this phone last reached it: `reached` false.
+ */
+export async function deleteAllJourneys(): Promise<{ reached: boolean }> {
   const db = await getDb();
   const me = store.get().me.id;
-  await discardJourney();
+  const { lastMet, pushProfile } = require('./cloud') as typeof import('./cloud');
+  const before = await lastMet(me);
+  const unsent = await db.getAllAsync<{ id: string }>('SELECT id FROM journeys WHERE user_id = ? AND synced <> 1', me); // one may be on its way right now, and arrive after that moment
+  if (store.get().cloud.signedIn) await bounded(() => pushProfile(), 8000);
+  const by = await lastMet(me), reached = !!by && by !== before;
+  await dropRecording(me);
   const js = await db.getAllAsync<{ id: string }>('SELECT id FROM journeys WHERE user_id = ?', me);
   const ps = await db.getAllAsync<{ piece_id: string }>('SELECT piece_id FROM explored WHERE user_id = ?', me);
   for (const j of js) { await require('./tripPhotos').forgetTripPhotos(j.id); await require('./tripStories').deleteTrip(`journey:${j.id}`); }
   await require('./workReport').forgetWorkNotes().catch(() => {});
   await inTransaction(async () => {
-    for (const j of js) await waitToDelete(db, 'journey', j.id, me);
+    if (by) await waitToDelete(db, 'all', by, me);
+    for (const j of unsent) await waitToDelete(db, 'journey', j.id, me);
+    // the ones that moment may not cover: sent just now, changed since, or from before it was kept
+    for (const j of await db.getAllAsync<{ id: string }>(`SELECT id FROM journeys WHERE user_id = ?${by ? ' AND synced <> 1' : ''}`, me)) await waitToDelete(db, 'journey', j.id, me);
     for (const p of ps) await waitToDelete(db, 'piece', p.piece_id, me);
     await db.runAsync('DELETE FROM points WHERE journey_id IN (SELECT id FROM journeys WHERE user_id = ?)', me);
     await db.runAsync('DELETE FROM journey_pieces WHERE journey_id IN (SELECT id FROM journeys WHERE user_id = ?)', me);
@@ -298,28 +319,53 @@ export async function deleteAllJourneys() {
   });
   forgetTrips();
   bumpData();
+  return { reached };
 }
 
-/** Permanently delete the account (cloud + this phone). */
-export async function deleteEverything() {
-  await discardJourney();
-  if (store.get().cloud.signedIn) await deleteAccountRemote();
-  else await signOut().catch(() => {});
-  await FileSystem.deleteAsync(`${FileSystem.cacheDirectory}films`, { idempotent: true }).catch(() => {}); // a story's video still being looked at
-  const dir = `${FileSystem.documentDirectory}photos/`;
-  await FileSystem.deleteAsync(dir, { idempotent: true }).catch(() => {});
-  await clearOldExports(0);
-  await FileSystem.deleteAsync(BEFORE(), { idempotent: true }).catch(() => {});
-  const pins = require('./pins') as typeof import('./pins');
-  pins.forgetPins(); // a save still waiting puts nothing back
-  await wipePersonalData();
-  pins.forgetPins(); // nor is any still held in memory
-  forgetTrips(); // or the line of any trip
-  (require('./profilePicture') as typeof import('./profilePicture')).forgetPicture();
-  store.set({ entitlement: null, wandererPreview: false, me: DEFAULT_ME, members: [], onboarded: false, recording: null });
-  setCloud({ signedIn: false, email: null });
-  forgetWhere();
-  (require('./howLong') as typeof import('./howLong')).forgetReminder().catch(() => {}); // it would still come, and name the place
-  bumpData();
-  pins.refreshPins().catch(() => {}); // not waited for
+/**
+ * Permanently delete the account (cloud + this phone). When this answers it is done, and nothing brings any of it back (data/deleting.ts).
+ * With one exception, which it answers: how many photos the phone wouldn't let go of yet. Everything else is gone, and each opening tries those again.
+ * `waiting`: it is taking long, because something else has the phone's storage. True: it is finished even if the app is closed now.
+ */
+export async function deleteEverything(waiting?: (kept: boolean) => void): Promise<number> {
+  if (isDeleting()) throw new Error(STILL_DELETING);
+  setDeleting(true);
+  let kept = false, photosLeft = 0;
+  const t = setTimeout(() => { waiting?.(kept); }, 4000);
+  try {
+    const db = await getDb(), me = store.get().me.id;
+    const dropped = await bounded(() => dropRecording(me), 5000); // storage that is stuck mustn't keep somebody from deleting what is theirs
+    if (dropped.state === 'failed') throw dropped.error;
+    if (store.get().cloud.signedIn) await deleteAccountRemote();
+    else await signOut(true).catch(() => {});
+    const asked = await ask(db, me, uuid());
+    kept = asked.kept;
+    // now, not only when the app is next opened: what it recorded would be the next person's
+    const auto = require('./autoTrack') as typeof import('./autoTrack');
+    await Promise.all([
+      bounded(async () => { await auto.disableAutoTrack('walks'); await auto.disableAutoTrack('drives'); }, 8000),
+      bounded(() => (require('./sync') as typeof import('./sync')).backupDone(), 8000), // one still running would write down, after this, that everything is here
+    ]);
+    await FileSystem.deleteAsync(`${FileSystem.cacheDirectory}films`, { idempotent: true }).catch(() => {}); // a story's video still being looked at
+    await clearOldExports(0);
+    await (require('./workReport') as typeof import('./workReport')).forgetCopies(); // a work report made for sharing
+    const pins = require('./pins') as typeof import('./pins');
+    pins.forgetPins(); // a save still waiting puts nothing back
+    await alone(async (d) => { photosLeft = await carryOut(d, asked.request); }, (d) => takeBack(d, asked.request), () => {
+      pins.forgetPins(); // nor is any still held in memory
+      (require('./profilePicture') as typeof import('./profilePicture')).forgetPicture();
+      const purposePrefs: PurposePrefs = { workPrivate: true }; // as on a new phone: work is off until somebody turns it on
+      applyPurposePrefs(purposePrefs);
+      store.set({ entitlement: null, wandererPreview: false, me: DEFAULT_ME, onboarded: false, recording: null, purposePrefs });
+      setCloud({ signedIn: false, email: null });
+      forgetWhere();
+      forgetView(); // where the map was: it is written down again a moment after it last moved
+    }, me);
+    setDeleting(false); // what is made from here on is new
+    require('./howLong'); // a "Head back" reminder set when the app was last open would still come, and name the place
+    await bounded(accountChanged, 2000); // whatever still has theirs in memory forgets it, or would write it down again
+    bumpData();
+    pins.refreshPins().catch(() => {}); // not waited for
+    return photosLeft;
+  } finally { clearTimeout(t); setDeleting(false); }
 }

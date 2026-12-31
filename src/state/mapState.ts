@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react';
 import { LonLat } from '../core/geo';
-import { kvSet } from '../data/db';
+import { getDb, kvGet, kvSet } from '../data/db';
 
 /** Last map viewport, remembered across tab switches and used for "download this area". */
 export const mapState: { center: LonLat; zoom: number; bounds: [number, number, number, number] | null; userPos: LonLat | null; bearing: number; pitch: number } = {
@@ -13,6 +13,9 @@ export const mapState: { center: LonLat; zoom: number; bounds: [number, number, 
   pitch: 0,
 };
 
+/** Nobody's map: as on a new phone. */
+export const forgetView = () => { Object.assign(mapState, { center: [10, 25], zoom: 1.2, bounds: null, userPos: null, bearing: 0, pitch: 0 }); };
+
 /** Does something once nothing has been said for `ms`. One timer however often it is told: the map says it has moved for every picture it draws. */
 export function afterQuiet(ms: number, f: () => void): () => void {
   let last = 0, t: ReturnType<typeof setTimeout> | null = null;
@@ -21,6 +24,15 @@ export function afterQuiet(ms: number, f: () => void): () => void {
 }
 /** Remember the viewport (debounced) so the map reopens where it was left. */
 export const rememberView = afterQuiet(2000, () => { kvSet('mapView', { center: mapState.center, zoom: mapState.zoom }).catch(() => {}); });
+
+/** Where the map opens: where it was left, else near this account's latest explored road. */
+export async function openingView(user: string) {
+  const view = await kvGet<{ center: [number, number]; zoom: number } | null>('mapView', null);
+  if (view && view.zoom >= 5) { Object.assign(mapState, view); return; }
+  // No saved view, or one zoomed out to a continent (+: newest first, not every road sorted).
+  const last = await (await getDb()).getFirstAsync<{ lon1: number; lat1: number }>("SELECT lon1, lat1 FROM explored WHERE +user_id IN (?, 'local') ORDER BY last_at DESC LIMIT 1", user).catch(() => null);
+  if (last) Object.assign(mapState, { center: [last.lon1, last.lat1], zoom: 10.5 });
+}
 
 /** How the map is being looked at, in coarse steps, for the markers standing on it. */
 let eye = { zoom: 15, bearing: 0 };

@@ -1,8 +1,10 @@
 import { File, FileMode } from 'expo-file-system';
 import * as FileSystem from 'expo-file-system/legacy';
 import { Platform } from 'react-native';
+import { isSecret } from '../core/postWords';
 import { Entry, ZipReader } from '../core/zipStore';
 import { getDb, inTransaction, kvGet, kvSet } from '../data/db';
+import { ME } from '../data/pinOwner';
 import { Kind, stopWaiting } from '../data/waitingDeletes';
 import { DEFAULT_ME, bumpData, store } from '../state/store';
 import { BACKUP_JSON, clearOldExports, needRoom, photoNames } from './dataExport';
@@ -77,6 +79,8 @@ export interface BackupFile {
   purposePrefs?: Record<string, unknown>;
   /** notes and choices for work reports (services/workReport.ts) */
   workReport?: Record<string, unknown> | null;
+  /** work hours forms (services/workForms.ts) */
+  workForms?: unknown;
   /** My Pins (services/pins.ts loadPins) */
   pins?: { boards?: Rows; pins?: Rows; boardPins?: Rows; days?: Rows } | null;
   /** trip stories (services/tripStories.ts): links, stops, typed-in legs and which photo goes where */
@@ -203,13 +207,22 @@ export async function importBackup(data: BackupFile, came: Set<string> = new Set
     }
     for (const p of data.exploredRoadPieces ?? []) {
       if (!p?.piece_id || !real(p.lon1, p.lat1, p.lon2, p.lat2)) continue;
+      // of a road worked out from the trips (guess) and one whose dates and count are known, the known one counts, whichever is the file's
       const had = await db.getFirstAsync('SELECT 1 AS x FROM explored WHERE user_id = ? AND piece_id = ?', me, String(p.piece_id));
       await db.runAsync(
-        `INSERT INTO explored (user_id, piece_id, way_id, seq, lon1, lat1, lon2, lat2, len, name, highway, unsealed, first_at, last_at, times, first_journey, synced)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0)
-         ON CONFLICT(user_id, piece_id) DO UPDATE SET times = MAX(times, excluded.times), last_at = MAX(last_at, excluded.last_at), first_at = MIN(first_at, excluded.first_at)`,
+        `INSERT INTO explored (user_id, piece_id, way_id, seq, lon1, lat1, lon2, lat2, len, name, highway, unsealed, first_at, last_at, times, first_journey, synced, guess)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?)
+         ON CONFLICT(user_id, piece_id) DO UPDATE SET
+           guess = CASE WHEN explored.guess > 0 AND excluded.guess > 0 THEN explored.guess + MAX(0, excluded.times - explored.times) WHEN explored.guess > 0 THEN -1 ELSE explored.guess END,
+           synced = CASE WHEN explored.guess > 0 AND excluded.guess <= 0 THEN 0 ELSE explored.synced END,
+           times = CASE WHEN (explored.guess > 0) = (excluded.guess > 0) THEN MAX(explored.times, excluded.times)
+             WHEN excluded.guess > 0 THEN explored.times ELSE excluded.times + MAX(0, explored.times - explored.guess) END,
+           last_at = CASE WHEN (explored.guess > 0) = (excluded.guess > 0) OR (explored.guess > 0 AND explored.times > explored.guess) THEN MAX(explored.last_at, excluded.last_at)
+             WHEN excluded.guess > 0 THEN explored.last_at ELSE excluded.last_at END,
+           first_at = CASE WHEN (explored.guess > 0) = (excluded.guess > 0) THEN MIN(explored.first_at, excluded.first_at)
+             WHEN excluded.guess > 0 THEN explored.first_at ELSE excluded.first_at END`,
         me, String(p.piece_id), num(p.way_id), num(p.seq), num(p.lon1), num(p.lat1), num(p.lon2), num(p.lat2), num(p.len), str(p.name), str(p.highway),
-        p.unsealed ? 1 : 0, num(p.first_at, now), num(p.last_at, now), Math.max(1, num(p.times, 1)), str(p.first_journey),
+        p.unsealed ? 1 : 0, num(p.first_at, now), num(p.last_at, now), Math.max(1, num(p.times, 1)), str(p.first_journey), num(p.guess, 0) > 0 ? num(p.guess, 0) : -1,
       );
       if (had) s.alreadyHere++; else { s.roadPieces++; await wanted('piece', p.piece_id); }
     }
@@ -289,6 +302,7 @@ export async function importBackup(data: BackupFile, came: Set<string> = new Set
     if (next !== store.get().purposePrefs) { store.set({ purposePrefs: next }); (require('../core/purpose') as typeof import('../core/purpose')).applyPurposePrefs(next); }
   }
   if (data.workReport) await (require('./workReport') as typeof import('./workReport')).restoreWorkReport(data.workReport);
+  if (data.workForms) await (require('./workForms') as typeof import('./workForms')).restoreForms(data.workForms);
   if (await restoreProfile(data.profile).catch(() => false)) s.profile = true;
   bumpData();
   if (store.get().cloud?.signedIn) require('./sync').requestBackup?.();
@@ -345,7 +359,7 @@ async function restorePins(data: BackupFile, s: ImportSummary) {
       if (here.boards.some((x) => x.id === b.id)) { boardId.set(b.id, b.id); s.alreadyHere++; continue; }
       if (b.system === 'wish' && wishHere) { boardId.set(b.id, wishHere.id); s.alreadyHere++; continue; }
       await db.runAsync(
-        'INSERT OR IGNORE INTO pin_boards (id, name, cover_pin, country, region, starts_at, ends_at, someday, start, system, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+        `INSERT OR IGNORE INTO pin_boards (id, name, cover_pin, country, region, starts_at, ends_at, someday, start, system, created_at, updated_at, user_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ${ME})`,
         String(b.id), b.name, str(b.coverPinId), str(b.country), str(b.region), b.startsAt == null ? null : num(b.startsAt), b.endsAt == null ? null : num(b.endsAt),
         b.someday ? 1 : 0, b.start ? JSON.stringify(b.start) : null, b.system === 'wish' ? 'wish' : null, num(b.createdAt, now), num(b.updatedAt, now),
       );
@@ -356,10 +370,10 @@ async function restorePins(data: BackupFile, s: ImportSummary) {
       if (!okPin(p)) continue;
       const same = known.find((x) => x.id === p.id)
         ?? (p.origin === 'route' ? known.find((x) => x.origin === 'route' && !!p.routeId && x.routeId === p.routeId)
-          : known.find((x) => x.origin !== 'route' && C.samePinPlace(x.place, p.place)));
+          : known.find((x) => x.origin !== 'route' && (!isSecret(p.place) || x.postId === p.postId) && C.samePinPlace(x.place, p.place)));
       if (same) { pinId.set(p.id, same.id); s.alreadyHere++; continue; }
       await db.runAsync(
-        'INSERT OR IGNORE INTO pins (id, place_id, place, origin, post_id, route_id, title, discovery_id, photo, credit, note, visited_at, withdrawn, lon, lat, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+        `INSERT OR IGNORE INTO pins (id, place_id, place, origin, post_id, route_id, title, discovery_id, photo, credit, note, visited_at, withdrawn, lon, lat, created_at, user_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ${ME})`,
         p.id, p.place.id, JSON.stringify(p.place), String(p.origin ?? 'place'), str(p.postId), str(p.routeId), str(p.title), str(p.discoveryId),
         str(p.photo), str(p.credit), str(p.note), p.visitedAt == null ? null : num(p.visitedAt), p.withdrawn ? 1 : 0, num(p.place.lonlat[0]), num(p.place.lonlat[1]), num(p.createdAt, now),
       );

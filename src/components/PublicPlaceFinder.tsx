@@ -6,6 +6,7 @@ import { CuratedPlace } from '../core/curated';
 import { LonLat, haversine } from '../core/geo';
 import { called, foldName } from '../core/placeMatch';
 import { PlaceKind } from '../core/places';
+import { TOWNS } from '../core/postWords';
 import { usePlaceSearch } from '../hooks/usePlaceSearch';
 import { catalogueEntryFor, searchCatalogue, verified } from '../services/catalogue';
 import { Place as Found, PlaceAddress } from '../services/geocode';
@@ -41,21 +42,23 @@ function verifiedPlaces(text: string, here: LonLat | null): Option[] {
 /** A named public place, never a house or a street address. */
 const taggable = (r: Found) => !!C.publicKindFor(r.key, r.kind) && !!r.name && !/^\d/.test(r.name);
 
+const isTown = (r: Found) => r.key === 'place' && TOWNS.includes(r.kind);
+
 /** Find a public place by name. The nearest checked ones are there before anything is typed. */
-export function PublicPlaceFinder({ here, first = '', onPick }: { here: LonLat | null; /** words to begin with */ first?: string; onPick: (p: C.PostPlace, address?: PlaceAddress) => void }) {
+export function PublicPlaceFinder({ here, first = '', towns, onPick }: { /** only a town or suburb: for a spot that is kept secret */ towns?: boolean; here: LonLat | null; /** words to begin with */ first?: string; onPick: (p: C.PostPlace, address?: PlaceAddress) => void }) {
   const t = useTheme();
   const [q, setQ] = useState(first);
   // public places from the map too (beaches, parks, cafés, towns…): searched as you type
-  const checked = useMemo(() => verifiedPlaces(q, here), [q, here]);
-  const search = usePlaceSearch(q, { near: here, me: here, tidy: (l) => l.filter(taggable), mine: (p) => !!p.ours, known: !!q.trim() && checked.length > 0, off: false });
+  const checked = useMemo(() => (towns ? [] : verifiedPlaces(q, here)), [q, here, towns]);
+  const search = usePlaceSearch(q, { near: here, me: here, tidy: (l) => l.filter((r) => taggable(r) && (!towns || isTown(r))), mine: (p) => !towns && !!p.ours, known: !!q.trim() && checked.length > 0, off: false });
   const mapped = useMemo(() => search.found.list.flatMap((r): Option[] => {
-    if (r.close && checked.length) return [];
+    if (towns && !isTown(r) || r.close && checked.length) return [];
     const e = r.ours ? catalogueEntryFor(r) : null;
     // our own checked places: the ones that fit are listed already, so only one with a similar name is new here
     if (e && verified(e)) return r.close ? [{ id: e.id, name: e.name!, kind: e.kind, lonlat: e.lonlat, verified: true, sub: r.detail, distance: r.distance }] : [];
     return [{ id: `osm:${r.osm?.type ?? ''}${r.osm?.id ?? r.id}`, name: r.name, kind: e?.kind ?? C.publicKindFor(r.key, r.kind)!, lonlat: r.lonlat, verified: false, detail: r.detail,
       sub: `Mapped${r.detail ? ` · ${r.detail.split(', ').slice(-2).join(', ')}` : ''}`, distance: r.distance, address: r.address }];
-  }), [search.found, checked]);
+  }), [search.found, checked, towns]);
   const options = useMemo(() => {
     const names = new Set(checked.map((p) => p.name.toLowerCase()));
     return [...checked.slice(0, q.trim() ? 8 : 12), ...mapped.filter((m) => !names.has(m.name.toLowerCase()))];
@@ -63,8 +66,8 @@ export function PublicPlaceFinder({ here, first = '', onPick }: { here: LonLat |
 
   return (
     <View style={{ gap: 8 }}>
-            <Input placeholder="Search a beach, park, café, town…" value={q} onChangeText={setQ} autoFocus={!!first} accessibilityLabel="Search public places" returnKeyType="search" onSubmitEditing={search.press} />
-            <T variant="small">A beach, park, café or town, never an address, so it can’t point at anybody’s home.{search.state === 'busy' ? ' Searching…' : ''}</T>
+            <Input placeholder={towns ? 'Search the closest town' : 'Search a beach, park, café, town…'} value={q} onChangeText={setQ} autoFocus={!!first} accessibilityLabel={towns ? 'Search the closest town' : 'Search public places'} returnKeyType="search" onSubmitEditing={search.press} />
+            <T variant="small">{towns ? 'Only its name is shown. The spot itself isn’t in the post at all.' : 'A beach, park, café or town, never an address, so it can’t point at anybody’s home.'}{search.state === 'busy' ? ' Searching…' : ''}</T>
             <SearchHelp note={search.note} offline={search.state === 'offline'} spellings={search.found.spellings} onRetry={search.press} onSpelling={(x) => { setQ(x); search.press(); }} />
             {options.slice(0, q.trim() ? 12 : 6).map((p) => (
               <Pressable key={p.id} onPress={() => { if (!search.justChanged()) { const { distance, sub, address, ...x } = p; onPick(x, address); } }} accessibilityRole="button" accessibilityLabel={`Tag ${p.name}`}

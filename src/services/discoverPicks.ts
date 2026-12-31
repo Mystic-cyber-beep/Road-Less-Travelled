@@ -12,6 +12,7 @@ import { Closer, beenNear, closerPlaces } from './closer';
 import { isShut } from './closures';
 import { curatedDestinations, asCuratedPlace } from './curation';
 import { scenicPlaces } from './outings';
+import { onForget } from '../state/forget';
 import { inSteps } from './pauses';
 import { Steps, straight } from '../core/bySteps';
 import { GalleryPhoto, curatedPhoto, fileKey, goodPhotos, photoName } from './placeGallery';
@@ -74,6 +75,7 @@ async function drives(here: LonLat): Promise<Closer[]> {
 /** What the page last showed, so an opened place has its words at once. */
 export type Known = Omit<Pick, 'photo' | 'spot' | 'group' | 'sunset' | 'top' | 'dark'> & { photo: GalleryPhoto | null };
 const known = new Map<string, Known>();
+onForget(() => known.clear()); // how far it was, and whether they had been
 /** For a place found another way (on Discover's map, somewhere else in the world). What was worked out from here is never replaced. */
 export const tellPick = (k: Known) => { if (!known.has(k.place.id)) known.set(k.place.id, k); };
 export const knownPick = (id: string | undefined): Known | null => (id ? known.get(id) ?? null : null);

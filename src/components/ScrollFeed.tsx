@@ -15,6 +15,7 @@ import { BIG_FONT, ON_PHOTO, deviceLocale, fmtKm, useSky, useTheme } from '../th
 import { RouteThumb } from './art';
 import { CardDo, FeedCard, SmallCard, Subject } from './FeedCard';
 import { shapeOf } from '../services/feedShape';
+import { onForget } from '../state/forget';
 import { FeedPhoto } from './FeedPhoto';
 import { BIG, PAGE_TOP, PageSky, useSkyClock, useSkyFoot } from './PosterPage';
 import { useTabClearance } from './tabBar';
@@ -211,3 +212,4 @@ export function ScrollFeed({ items, get, memory, on, stamps, today, known, bar, 
 const inRow = (s: Subject, w: number) => { const r = shapeOf(s.photos[0]), h = Math.min(200, (w * 0.8) / r); return { w: Math.max(132, Math.round(h * r)), h: Math.round(Math.max(h, r < 0.66 ? 132 / r : 0)) }; };
 const AT = 'feed:at', VIEW = { itemVisiblePercentThreshold: 55, minimumViewTime: 180 };
 let saveAt: any = null;
+onForget(() => clearTimeout(saveAt)); // how far they had got isn't written down as somebody else's

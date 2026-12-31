@@ -102,6 +102,10 @@ function missing(o: Old): string[] {
     }
     if (t !== 'kv' && (raw().prepare(`SELECT COUNT(*) n FROM ${t}`).get() as any).n !== rows.length) out.push(`${t}: more than before`);
   }
+  if (o.tables.pins) { // each saved place and board has the owner this phone had
+    const kv = o.tables.kv.rows.find((r) => r[0] === 'me'), who = kv ? JSON.parse(kv[1]).id : 'local';
+    for (const t of ['pins', 'pin_boards']) for (const r of raw().prepare(`SELECT id, user_id FROM ${t}`).all() as any[]) if (r.user_id !== who) out.push(`${t} ${r.id}: whose is ${r.user_id}, not ${who}`);
+  }
   if ((raw().prepare('PRAGMA integrity_check').get() as any).integrity_check !== 'ok') out.push('the database is damaged');
   return out;
 }
@@ -148,7 +152,7 @@ test('from the very first version, switched off at any step of the upgrade itsel
     expect(m.store.get()).toMatchObject({ ready: true, onboarded: true, me: { name: 'Test Person' } });
     expect((raw().prepare('PRAGMA user_version').get() as any).user_version).toBeGreaterThanOrEqual(9);
   }
-  expect(new Set(steps)).toEqual(new Set([1, 2, 3, 4, 5, 6, 7, 8, 9])); // it really was stopped between, and inside, every step
+  expect(new Set(steps)).toEqual(new Set([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11])); // it really was stopped between, and inside, every step
 });
 
 // signed in; never signed in; the setting unreadable; no setting at all

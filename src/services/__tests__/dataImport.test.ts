@@ -18,7 +18,7 @@ type M = ReturnType<typeof load>;
 
 const T = 1766300000000;
 async function seed(m: M, user: string) {
-  m.store.store.set({ me: { ...m.store.store.get().me, id: user, name: 'Kara' } });
+  m.store.store.set({ me: { ...m.store.store.get().me, id: user, name: 'Kara' } }); await m.db.kvSet('me', m.store.store.get().me); // as signing in does
   const db = await m.db.getDb();
   for (let i = 0; i < 3; i++) {
     await db.runAsync(
@@ -80,7 +80,7 @@ describe('export, then restore on a fresh install', () => {
   test('everything comes back on a new phone, under the new account', async () => {
     require('expo-sqlite').__resetAll(); // uninstall and reinstall
     m = load();
-    m.store.store.set({ me: { ...m.store.store.get().me, id: 'u-new' } });
+    m.store.store.set({ me: { ...m.store.store.get().me, id: 'u-new' } }); await m.db.kvSet('me', m.store.store.get().me); // as signing in does
     const s = await m.imp.importBackup(m.imp.parseBackup(file));
     expect(s).toEqual({ journeys: 3, roadPieces: 4, discoveries: 1, places: 1, challenges: 1, placeStops: 1, savedOutings: 1, boards: 1, pins: 1, trips: 0, alreadyHere: 0, photosMissing: 1, profile: true });
     // the wish-listed discovery's Want to go pin comes back once (not again from the discovery)
@@ -133,7 +133,7 @@ describe('restoring onto a phone that already has its own data', () => {
     const file = JSON.stringify((await m.exp.exportData()).data);
     require('expo-sqlite').__resetAll();
     m = load();
-    m.store.store.set({ me: { ...m.store.store.get().me, id: 'u-1' } });
+    m.store.store.set({ me: { ...m.store.store.get().me, id: 'u-1' } }); await m.db.kvSet('me', m.store.store.get().me); // as signing in does
     const db = await m.db.getDb();
     // this phone's own things: a newer drive, the same road driven more often, its own settings
     await db.runAsync("INSERT INTO journeys (id, user_id, started_at, status, role, updated_at, title) VALUES ('mine', 'u-1', ?, 'complete', 'driver', ?, 'New phone drive')", T + 99, T);

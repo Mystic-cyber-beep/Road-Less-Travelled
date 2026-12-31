@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Path } from 'react-native-svg';
 import { MAP_BY, shortCredit, signFor } from '../../core/bigFeed';
 import { LonLat, haversine } from '../../core/geo';
+import { isSecret, keptLine } from '../../core/postWords';
 import type { Pin } from '../../core/pins';
 import { WAY, frameOf, useFrameMap, useSpotLook } from '../../services/placeMaps';
 import type { Lead } from '../../services/leads';
@@ -19,11 +20,12 @@ import { Avatar } from '../Avatar';
 import { Actions, CardDo, Paper, placeOf, usePage } from '../FeedCard';
 import { FeedPhoto } from '../FeedPhoto';
 import { SpotMap } from '../PinPicture';
+import { PostWords } from '../PostWords';
 import { asWall } from '../PinWall';
 import { MapArt, StampArt, stampLook } from '../PostcardArt';
 import { BarIcon, TopBar } from '../ScrollFeed';
 import { Button, T } from '../ui';
-import { PlaceRow } from './RoadPost';
+import { POST, PlaceRow } from './RoadPost';
 import { CloseWithPage } from '../CloseWithPage';
 
 /** Pieces the road Feed and its My Pins are made of (config/feedLook.ts). */
@@ -69,10 +71,10 @@ export function SpotPrint({ pin, w, h }: { pin: Pin; w: number; h: number }) {
   );
 }
 /** The app's one main button. When a place is closed, that is said there instead. */
-export function TakeMe({ name, m, at, from, shut, go, quiet, pill }: { /** one of a list: only the first of them is yellow */ quiet?: boolean; /** beside other buttons, only as wide as its words */ pill?: boolean; name: string; m: number | null; at?: LonLat; from?: LonLat | null; shut?: string | null; go: () => void }) {
-  const t = usePanelTheme(), { width } = useWindowDimensions(), far = goWords(m, at, from), slim = !!pill && width < 400; // narrower, its words alone, so it is beside the others on every post
+export function TakeMe({ name, m, at, from, shut, go, quiet, pill, near }: { /** a secret spot: only to the town they named */ near?: boolean; /** one of a list: only the first of them is yellow */ quiet?: boolean; /** beside other buttons, only as wide as its words */ pill?: boolean; name: string; m: number | null; at?: LonLat; from?: LonLat | null; shut?: string | null; go: () => void }) {
+  const t = usePanelTheme(), { width } = useWindowDimensions(), far = near ? '' : goWords(m, at, from) /* that would be to the town, not to the spot */, slim = !!pill && width < 400; // narrower, its words alone, so it is beside the others on every post
   if (shut) return <T cap={1.7} color={t.accentText} style={{ ...lead(17, 22), fontWeight: '800', paddingVertical: pill ? 6 : 14 }}>{shut}</T>;
-  return <Button title="Take me there" icon={slim ? undefined : 'navigate'} kind={quiet ? 'secondary' : 'cta'} size={pill ? 'md' : 'lg'} style={slim ? { paddingHorizontal: width < 360 ? 10 : 14 } : undefined} onPress={go} label={`Take me there: ${name}${far ? `, ${far}` : ''}`} hint="Directions in your maps app" />;
+  return <Button title={near ? 'Take me nearby' : 'Take me there'} icon={slim ? undefined : 'navigate'} kind={quiet ? 'secondary' : 'cta'} size={pill ? 'md' : 'lg'} style={slim ? { paddingHorizontal: width < 360 ? 10 : 14 } : undefined} onPress={go} label={`${near ? 'Take me nearby' : 'Take me there'}: ${name}${far ? `, ${far}` : ''}`} hint="Directions in your maps app" />;
 }
 export const MapBy = ({ p }: { p: Paper }) => <T cap={1.5} color={p.soft} style={CREDIT.map}>{MAP_BY}</T>;
 
@@ -99,12 +101,13 @@ export function By({ s, g, p }: { s: Lead; g?: GalleryPhoto; p: Paper }) {
     </Pressable>
   );
 }
-/** The name once, and why you'd go. */
-export function Why({ s, p, size = 27 }: { s: Lead; p: Paper; size?: number }) {
+/** The name once, and why you'd go, or all of what the person who posted it wrote. */
+export function Why({ s, p, under }: { s: Lead; p: Paper; /** right under the name, as on the road: how far, or that the spot is a secret */ under?: string | null }) {
   return (
     <View style={{ gap: 2 }}>
-      <T variant="display" cap={1.4} color={p.ink} style={lead(size, Math.round(size * 1.14))}>{s.name}</T>
-      {s.why ? <T cap={1.7} color={p.ink} style={size > 22 ? lead(17.5, 24) : lead(15.5, 21)}>{s.why}</T> : null}
+      <T variant="display" cap={1.4} color={p.ink} style={POST.name}>{s.name}</T>
+      {under ? <T cap={1.5} color={p.soft} style={{ ...lead(15.5, 20), paddingBottom: 4 }}>{under}</T> : null}
+      {s.who ? <PostWords words={s.note ?? ''} w={0} p={p} all /> : s.why ? <T cap={1.7} color={p.ink} style={lead(17.5, 24)}>{s.why}</T> : null}
     </View>
   );
 }
@@ -134,7 +137,7 @@ export function useFirstScreen(clear: number, guess: number, known = 0) {
 export function OpenLead({ s, all, on, still, note, road, onClose, onOpen }: { s: Lead; all: Lead[]; on: CardDo; still: boolean; note?: ReactNode; /** about the road there, under its map: "You’ve been down this road" */ road?: string | null; onClose: () => void; onOpen: (s: Lead) => void }) {
   const t = usePanelTheme(), p = usePage(), { width, height } = useWindowDimensions(), w = Math.min(width, 640), pw = w - 32, insets = useSafeAreaInsets();
   const g = s.photos[0], place = placeOf(s), ph = Math.round(Math.min(height * 0.56, pw / Math.min(1.5, shapeOf(g)))), round = { borderRadius: radius.photo, overflow: 'hidden' } as const;
-  const near = useMemo(() => (place ? all.filter((x) => x.key !== s.key).map((x) => ({ x, d: haversine(place.lonlat, placeOf(x)!.lonlat) })).filter((x) => x.d < 60_000).sort((a, b) => a.d - b.d).slice(0, 3) : []), [s.key, all]);
+  const secret = isSecret(s.pin.place), near = useMemo(() => (place && !secret ? all.filter((x) => x.key !== s.key && !isSecret(x.pin.place)).map((x) => ({ x, d: haversine(place.lonlat, placeOf(x)!.lonlat) })).filter((x) => x.d < 60_000).sort((a, b) => a.d - b.d).slice(0, 3) : []), [s.key, all]);
   return (
     <Modal visible animationType={still ? 'none' : 'slide'} onRequestClose={onClose} statusBarTranslucent navigationBarTranslucent>
       <CloseWithPage onClose={onClose} />
@@ -142,13 +145,13 @@ export function OpenLead({ s, all, on, still, note, road, onClose, onOpen }: { s
         <TopBar title=""><BarIcon icon="close" label="Close" onPress={onClose} /></TopBar>
         <ScrollView testID="open-lead" style={{ width: w, alignSelf: 'center' }} contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 28, gap: 14 }}>
           <View style={round}><FeedPhoto photo={g} place={place} name={s.name} width={pw} height={ph} still={still} /></View>
-          <View style={{ gap: 8 }}><Why s={s} p={p} size={28} />{goWords(s.m, s.spot, s.from) ? <T cap={1.6} color={p.soft} style={lead(16, 21)}>{`${signFor(s.m, false, s.spot, s.from)}`}</T> : null}{s.who ? <Whose s={s} p={p} /> : <By s={s} g={g} p={p} />}</View>
+          <View style={{ gap: 8 }}><Why s={s} p={p} under={secret ? keptLine(s.where, s.name) : goWords(s.m, s.spot, s.from) ? signFor(s.m, false, s.spot, s.from) : null} />{s.who ? <Whose s={s} p={p} /> : <By s={s} g={g} p={p} />}</View>
           <Actions s={s} on={on} still={still} p={p} more />
           {s.photos.slice(1, 4).map((x) => <View key={x.key} style={{ gap: 5 }}><View style={round}><FeedPhoto photo={x} place={place} name={s.name} width={pw} height={Math.round(pw / Math.min(1.6, Math.max(1, shapeOf(x))))} still={still} /></View><By s={s} g={x} p={p} /></View>)}
-          {place ? <View style={{ gap: 5, paddingTop: 12 }}><T variant="display" cap={1.4}>{s.road ? `The last ${fmtKm(s.road.km * 1000, 0)} there` : 'Where it is'}</T><View style={round}><BigMap s={s} w={pw} h={Math.round(pw * 0.86)} /></View>{road ? <T cap={1.6} color={p.ink} style={lead(16, 21)}>{road}</T> : null}<MapBy p={p} /></View> : null}
+          {place && !secret ? <View style={{ gap: 5, paddingTop: 12 }}><T variant="display" cap={1.4}>{s.road ? `The last ${fmtKm(s.road.km * 1000, 0)} there` : 'Where it is'}</T><View style={round}><BigMap s={s} w={pw} h={Math.round(pw * 0.86)} /></View>{road ? <T cap={1.6} color={p.ink} style={lead(16, 21)}>{road}</T> : null}<MapBy p={p} /></View> : null}
           {near.length ? <View style={{ gap: 12, paddingTop: 12 }}><T variant="display" cap={1.4}>While you’re out there</T>{near.map(({ x, d }) => <PlaceRow key={x.key} s={x} sub={`${fmtKm(d)} from here`} label={`${x.name}, ${fmtKm(d)} from here`} onPress={() => onOpen(x)} />)}</View> : null}
         </ScrollView>
-        <View style={{ backgroundColor: t.bg, borderTopWidth: 1, borderColor: p.rule, paddingHorizontal: 16, paddingTop: 10, paddingBottom: insets.bottom + 10 }}><TakeMe name={s.name} m={s.m} at={s.spot} from={s.from} shut={s.shut} go={s.go} /></View>
+        <View style={{ backgroundColor: t.bg, borderTopWidth: 1, borderColor: p.rule, paddingHorizontal: 16, paddingTop: 10, paddingBottom: insets.bottom + 10 }}><TakeMe near={secret} name={s.name} m={s.m} at={s.spot} from={s.from} shut={s.shut} go={s.go} /></View>
         {note}
       </View>
     </Modal>

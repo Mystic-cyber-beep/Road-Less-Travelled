@@ -1,0 +1,22 @@
+# A short drive and a place saved from the Feed, and what the storage then holds of both (30-deleted.yaml)
+appId: app.roadlesstravelled
+---
+- runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled://test-server?roads=1' } }
+- extendedWaitUntil: { visible: 'Practice roads ready', timeout: 30000 }
+- runScript: { file: step.js, env: { STEP: 'roads-are?mode=quick' } }
+- runScript: { file: step.js, env: { STEP: 'me?from=-34.8300,138.8000&to=-34.8300,138.8000' } }
+- runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled:///' } }
+- runFlow: to-map.yaml
+- tapOn: { id: 'map-start', retryTapIfNoChange: false }
+- extendedWaitUntil: { visible: { id: 'start-driver' }, timeout: 30000 }
+- tapOn: { id: 'start-driver', retryTapIfNoChange: false }
+- extendedWaitUntil: { visible: { id: 'rec-finish' }, timeout: 40000 }
+- runScript: { file: step.js, env: { STEP: 'me?to=-34.8180,138.8000&speed=20' } }
+- runScript: { file: step.js, env: { STEP: at, WANT: 'lat>=-34.8181', TRIES: '80' } }
+- runFlow: finish.yaml
+- runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled:///feed?post=${POST}' } }
+- scrollUntilVisible: { element: 'Save .* to your pins', direction: DOWN, centerElement: true, timeout: 60000 }
+- tapOn: { text: 'Save .* to your pins', retryTapIfNoChange: false }
+- extendedWaitUntil: { visible: '.* is pinned. Change boards', timeout: 30000 }
+- takeScreenshot: ${SHOT}
+- runFlow: { file: deleted-read.yaml, env: { WANT: made } }

@@ -55,17 +55,22 @@ export function spotStyle(look: SpotLook): string {
 
 const done = new Map<string, string>(), busy = new Map<string, Promise<string | null>>();
 /** One is drawn at a time. What a page is about goes to the front, so opening it never waits for a long list behind it. */
-const waiting: (() => Promise<void>)[] = [];
+const waiting: { key: string; run: () => Promise<void> }[] = [];
 let drawing = false;
-function takeTurn(job: () => Promise<string | null>, first?: boolean): Promise<string | null> {
+function takeTurn(key: string, job: () => Promise<string | null>, first?: boolean): Promise<string | null> {
   return new Promise((ok) => {
-    waiting[first ? 'unshift' : 'push'](async () => ok(await job().catch(() => null)));
+    waiting[first || soon.has(key) ? 'unshift' : 'push']({ key, run: async () => ok(await job().catch(() => null)) });
+    if (soon.has(key)) inOrder();
     if (!drawing) next();
   });
 }
+/** The ones a page is coming to, in order: they go before anything else that waits. The one being drawn is finished first. */
+let soon = new Map<string, number>();
+export function drawNext(keys: string[]) { soon = new Map(keys.map((k, i) => [k, i])); inOrder(); }
+const inOrder = () => { const at = (k: string) => soon.get(k) ?? soon.size; waiting.sort((a, b) => at(a.key) - at(b.key)); };
 async function next(): Promise<void> {
   drawing = true;
-  for (let job = waiting.shift(); job; job = waiting.shift()) await job();
+  for (let job = waiting.shift(); job; job = waiting.shift()) { soon.delete(job.key); await job.run(); }
   drawing = false;
 }
 let failedAt = 0; // no reception: don't make every pin in a long wall wait its turn to find that out
@@ -80,7 +85,7 @@ function picture(key: string, what: () => Picture | Promise<Picture>, first?: bo
   const job = (async () => {
     const file = `${DIR}${key}.png`;
     if ((await FileSystem.getInfoAsync(file).catch(() => ({ exists: false }))).exists) { done.set(key, file); return file; }
-    const uri = await takeTurn(() => draw(what, file), first);
+    const uri = await takeTurn(key, () => draw(what, file), first);
     if (uri) done.set(key, uri);
     return uri;
   })().finally(() => busy.delete(key));
@@ -117,7 +122,7 @@ export function wayBounds(segs: LonLat[][]): [number, number, number, number] {
 }
 
 /** One drawn before night roads were lit isn't the same picture. */
-const routeKey = (id: string, look: SpotLook) => `way${look === 'dark' ? 3 : 2}_${id}_${look}`;
+export const routeKey = (id: string, look: SpotLook) => `way${look === 'dark' ? 3 : 2}_${id}_${look}`;
 /** Where you went, drawn on the same map. `id` names it: give a new one when the line changes. */
 export const routeMap = (id: string, lines: () => Promise<LonLat[][]>, look: SpotLook) => picture(routeKey(id, look), async () => {
   const segs = await lines(), bounds = wayBounds(segs), thin = Math.min(12, (bounds[3] - bounds[1]) * 111_320 / 150);

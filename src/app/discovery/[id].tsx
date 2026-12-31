@@ -12,20 +12,19 @@ import { Button, Chip, Input, Row, T } from '../../components/ui';
 import { LetsGoButton } from '../../components/LetsGoButton';
 import { PinButton } from '../../components/PinButton';
 import { kindForCategory } from '../../core/pins';
+import { readable } from '../../core/posterMap';
 import { openDirections } from '../../services/navigation';
 import { CATEGORIES, categoryOf, deleteDiscovery, getDiscovery, keepPhoto, saveDiscovery } from '../../services/discoveries';
 import { nearbyPlace } from '../../services/geocode';
-import { cloud } from '../../services/cloud';
-import { Photo, photoUrl } from '../../services/sync';
+import { Photo, openFamilyDiscovery, photoUrl } from '../../services/sync';
 import { showOnMap } from '../../services/placeActions';
-import { store, useApp } from '../../state/store';
+import { store } from '../../state/store';
 import { fmtDate, radius, useTheme } from '../../theme';
 
 /** Add / edit a discovery (or view a family member's shared one). */
 export default function DiscoveryScreen() {
   const params = useLocalSearchParams<{ id: string; lat?: string; lon?: string; family?: string; title?: string; category?: string; note?: string; wish?: string; ref?: string }>();
   const t = useTheme();
-  const members = useApp((s) => s.members);
   const isNew = params.id === 'new';
   const readOnly = params.family === '1';
   const [loaded, setLoaded] = useState(isNew);
@@ -42,7 +41,10 @@ export default function DiscoveryScreen() {
   const [owner, setOwner] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
+  const [missing, setMissing] = useState<'gone' | 'away' | null>(null);
+
   useEffect(() => {
+    let here = true;
     (async () => {
       if (isNew) {
         if (isFinite(lat) && isFinite(lon)) {
@@ -52,13 +54,14 @@ export default function DiscoveryScreen() {
         return;
       }
       if (readOnly) {
-        const sb = await cloud();
-        const { data } = (await sb?.from('discoveries').select('*').eq('id', params.id).maybeSingle()) ?? { data: null };
-        if (data) {
+        return openFamilyDiscovery(params.id, (data, why) => { // at once with what the phone has, then again with the online copy
+          if (!here) return;
+          setMissing(why ?? null); setLoaded(true);
+          if (!data) return;
           setTitle(data.title); setNote(data.note ?? ''); setCategory(data.category); setLat(data.lat); setLon(data.lon);
           setVisitedAt(Date.parse(data.visited_at)); setPhotos((data.photos ?? []).map((p: string) => ({ remote: p })));
-          setOwner(members.find((m) => m.userId === data.user_id)?.name ?? 'Family member');
-        }
+          setOwner(store.get().members.find((m) => m.userId === data.user_id)?.name ?? 'Family member');
+        });
       } else {
         const d = await getDiscovery(params.id);
         if (d) {
@@ -68,6 +71,7 @@ export default function DiscoveryScreen() {
       }
       setLoaded(true);
     })();
+    return () => { here = false; };
   }, [params.id]);
 
   // signed URLs for photos that only exist in the cloud (restored backup / family)
@@ -109,7 +113,12 @@ export default function DiscoveryScreen() {
 
   const shiftDate = (days: number) => setVisitedAt((v) => Math.min(Date.now(), v + days * 86400000));
   const c = categoryOf(category);
-  if (!loaded) return <View style={{ flex: 1, backgroundColor: t.bg }} />;
+  if (!loaded || missing) return (
+    <View style={{ flex: 1, backgroundColor: t.bg, padding: 16 }}>
+      {readOnly ? <Stack.Screen options={{ title: 'Family’s discovery' }} /> : null}
+      {readOnly ? <T>{missing === 'gone' ? 'This place isn’t shared with you any more.' : missing ? 'This place couldn’t be reached. Try again when you have reception.' : 'Getting this place…'}</T> : null}
+    </View>
+  );
 
   return (
     <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1, backgroundColor: t.bg }}>
@@ -141,13 +150,13 @@ export default function DiscoveryScreen() {
         {readOnly ? (
           <View style={{ gap: 6 }}>
             <T variant="title">{title}</T>
-            <T variant="small" color={c.color}>{c.label} · {fmtDate(visitedAt)}</T>
+            <T variant="small" color={readable(c.color, [t.bg])}>{c.label} · {fmtDate(visitedAt)}</T>
             {note ? <T>{note}</T> : null}
           </View>
         ) : (
           <>
             <Segmented<'wish' | 'been'> value={wish ? 'wish' : 'been'} onChange={(k) => { setWish(k === 'wish'); if (k === 'been' && wish) setVisitedAt(Date.now()); }}
-              options={[{ key: 'wish', label: 'Want to go', icon: 'bookmark-outline' }, { key: 'been', label: 'Been there', icon: 'checkmark-circle-outline' }]} />
+              options={[{ key: 'wish', label: 'Want to go', icon: 'pin-outline' }, { key: 'been', label: 'Been there', icon: 'checkmark-circle-outline' }]} />
             <Input label="Name" value={title} onChangeText={setTitle} placeholder="e.g. Secret swimming hole" />
             <T variant="label">Category</T>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>

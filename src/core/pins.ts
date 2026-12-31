@@ -1,5 +1,6 @@
 import { LonLat, haversine } from './geo';
 import { idsOf, samePlace } from './canonical';
+import { isSecret } from './postWords';
 import { PLACE_KINDS, Place, PlaceKind, PlaceSource, THEMED_KINDS } from './places';
 import {
   Outing, OutingCandidate, OutingPrefs, OutingStop, budgetMinutes, cautionsFor, fmtBudget, fmtDuration, legEstimate, notability,
@@ -162,6 +163,7 @@ const asCanon = (p: PinPlace): Place => ({ id: p.id, kind: placeKindOf(p.kind), 
 
 /** Two places that are one destination: the same id or alias, the same Wikidata item, or the same name close by (core/canonical rules). */
 export function samePinPlace(a: PinPlace, b: PinPlace): boolean {
+  if (isSecret(a) !== isSecret(b)) return false; // a secret spot has the town's name and position, and isn't the town
   const ia = idsOf(a), ib = idsOf(b);
   if (ia.some((x) => ib.includes(x))) return true;
   return samePlace(asCanon(a), asCanon(b), haversine);
@@ -176,6 +178,7 @@ export function findPin(pins: Pin[], src: PinSource): Pin | null {
   if (src.kind === 'post') {
     const byPost = pins.find((p) => p.postId === src.postId);
     if (byPost) return byPost;
+    if (isSecret(src.place)) return null; // two secret spots by one town are two places: only the post says which
   }
   const pl = sourcePlace(src);
   return pins.find((p) => p.origin !== 'route' && samePinPlace(p.place, pl)) ?? null;

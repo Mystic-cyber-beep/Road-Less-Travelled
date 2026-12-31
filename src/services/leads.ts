@@ -1,3 +1,4 @@
+import { onAccountChange } from '../state/accountChange';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Subject } from '../components/FeedCard';
 import { leading } from '../core/bigFeed';
@@ -17,7 +18,7 @@ import { directionsTo } from './placeActions';
 import { catalogueGallery, fileKey, leadPhoto } from './placeGallery';
 
 /** A real place with a photo that makes you want to go, and why, in a few words.  */
-export interface Lead extends Subject { /** where the drive there ends */ spot: LonLat; lead: number; big: boolean; why: string; /** a real person's post, and who may see it */ who?: Who; /** when, for the order only: never shown closer than the month */ at?: number }
+export interface Lead extends Subject { /** where the drive there ends */ spot: LonLat; lead: number; big: boolean; why: string; /** all of what the person wrote with it, just as they wrote it */ note?: string; /** a real person's post, and who may see it */ who?: Who; /** when, for the order only: never shown closer than the month */ at?: number }
 interface Pick { name: string; why: string; short?: string; id?: string; kind?: string; lonlat?: LonLat }
 const PICKS = require('../data/feedLead.json') as Pick[];
 
@@ -61,6 +62,7 @@ const SEEN = 'feed:seen:v1';
 type Days = [last: number, before: number];
 export const dayNumber = (now = Date.now()) => Math.floor((now - new Date(now).getTimezoneOffset() * 60_000) / 86_400_000);
 let seen: Record<string, Days> | null = null, later: ReturnType<typeof setTimeout> | undefined;
+onAccountChange(() => { clearTimeout(later); seen = null; });
 /** Looked at today. Written down a moment later, so scrolling never waits for it. */
 export function sawToday(keys: string[]) {
   const day = dayNumber(), news = keys.filter((k) => seen && seen[k]?.[0] !== day); if (!news.length || !seen) return;

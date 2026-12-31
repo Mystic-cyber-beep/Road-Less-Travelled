@@ -266,6 +266,8 @@ open_link life 5 && appshot 12-life 3 && tap "^Month$" && appshot 12-life-month 
 # Discover: its front, then everything near you (the first download for an area can take a minute on the free server)
 to_tabs; tap "#tab-discover" && appshot 15-discover 6
 tap "#discover-more" && appshot 15-discover-more 2 && back
+tap "#discover-below" && appshot 15-discover-list 3; tap "#tab-discover"
+tap "#discover/dirt" && appshot 15-discover-dirt 5 && tap "#discover-below" && appshot 15-discover-dirt-list 5; tap "#discover/dirt"
 browse_all() { to_tabs; tap "#tab-discover"; sleep 2; to_top; maybe "#discover-front"; tap "#discover-more"; sleep 1; tap "#discover-browse" && sleep 3; }
 browse_all && wait_for "^Take me there" 60
 appshot 15-discoveries-nearby 3; swipe_up; appshot 15-discoveries-nearby-2 2
@@ -464,12 +466,12 @@ adb shell am force-stop app.roadlesstravelled
 adb shell am start -n app.roadlesstravelled/.MainActivity > /dev/null; sleep 3
 tab_ms "#tab-discover" "Search any place in the world|Everything near you" | tee -a "$OUT/startup-check.txt"
 tab_ms "#tab-journeys" "Watch it again" | tee -a "$OUT/startup-check.txt"
-tab_ms "#tab-home" "Open the map|What the map shows" | tee -a "$OUT/startup-check.txt"
+tab_ms "#tab-home" "Open my map|What the map shows" | tee -a "$OUT/startup-check.txt"
 appshot 58-cold-start-home 2
 adb shell input keyevent KEYCODE_HOME; sleep 20
 adb shell am start -n app.roadlesstravelled/.MainActivity > /dev/null; sleep 1
 tab_ms "#tab-discover" "Search any place in the world|Everything near you" | tee -a "$OUT/startup-check.txt"
-tab_ms "#tab-home" "Open the map|What the map shows" | tee -a "$OUT/startup-check.txt"
+tab_ms "#tab-home" "Open my map|What the map shows" | tee -a "$OUT/startup-check.txt"
 appshot 58-resume-home 3
 open_link tracking-help 6; to_top; appshot 58-preflight 1; maybe "^Show [0-9]+ that" && appshot 58-preflight-all 1
 seek "^Show problem report"; appshot 58-problem-report 3
@@ -480,7 +482,7 @@ map_search() { to_tabs; tap "#tab-home"; sleep 2; to_map; tap "Search a place or
 if map_search Australia && tap "^Go to Australia"; then
   sleep 6; appshot 58-zoomed-out 1
   tab_ms "#tab-discover" "Search any place in the world|Everything near you" "zoomed out: " | tee -a "$OUT/startup-check.txt"
-  tab_ms "#tab-home" "Open the map|What the map shows" "zoomed out: " | tee -a "$OUT/startup-check.txt"
+  tab_ms "#tab-home" "Open my map|What the map shows" "zoomed out: " | tee -a "$OUT/startup-check.txt"
 fi
 
 # ---- The Feed: the made-up posts, one place at a time, tips, reporting one, and the moderator who looks at it ----
@@ -494,7 +496,7 @@ show && appshot 59-feed-what-to-show 1; back
 adb shell settings put system font_scale 2.0; sleep 5; feed; bring "^More about Semaphore Jetty$" && appshot 54-first-page-largest-text 1
 adb shell settings put system font_scale 1.0; sleep 5
 feed; bring "^More about Semaphore Jetty$" && appshot 54-first-page-post 1 && tap "^More about Semaphore Jetty$" && sleep 2 && appshot 54-first-page-sheet 1
-if tap "^Report or block"; then sleep 2; appshot 54-report-or-block 1; tap "^Report this post" && sleep 1 && appshot 54-report-why 1 && tap "^Not this place" && sleep 2 && appshot 54-reported-gone 1 && gone_from_feed "^More about Semaphore Jetty$"; fi
+if tap "^Report or block"; then sleep 2; appshot 54-report-or-block 1; tap "^Not this place" && sleep 2 && appshot 54-reported-gone 1 && gone_from_feed "^More about Semaphore Jetty$"; fi
 feed; bring "^More about Granite Island$" && tap "^More about Granite Island$" && sleep 2 && appshot 54-own-sheet 1
 if tap "^Take this post down"; then sleep 2; appshot 54-take-down 1; tap "^Withdraw$" && sleep 2 && appshot 54-own-gone 1 && gone_from_feed "^More about Granite Island$"; fi
 feed; tap "^Post a photo$" && appshot 51-post-start 4 && back
@@ -518,7 +520,7 @@ fsearch "Second %sValley" && choose "^Show posts from Second Valley" "Clear sear
 tap "Add a useful tip" && type_in "Test%stip:%sthe%sbest%slight%sis%searly%smorning." && sleep 1 && tap "^Send" && sleep 2 && appshot 60-tips-added 1
 # report that post, then look at it as the moderator and put it back.
 no_keys; back; seek "^More about " && sleep 2 && appshot 53-post-menu 1
-if tap "^Report or block"; then sleep 2; tap "^Report this post" && sleep 1 && tap "^Not this place" && sleep 2 && appshot 53-reported 2; fi
+if tap "^Report or block"; then sleep 2; tap "^Not this place" && sleep 2 && appshot 53-reported 2; fi
 show && tap "^Test tools" && sleep 1 && seek "^Moderator" && appshot 52-review-reported 4 && swipe_up && appshot 52-review-reported-2 2; seek "^Keep$" && appshot 52-kept 2
 to_top; tap "^Test tools" && sleep 2 && tap "^Test tools" ; sleep 1; seek "^Maya$" && sleep 2
 

@@ -1,3 +1,4 @@
+import { isSecret, keptLine } from './postWords';
 import { LonLat } from './geo';
 import { PlaceKind } from './places';
 import * as C from './communityPosts';
@@ -59,8 +60,9 @@ export function regionAt([lon, lat]: LonLat): SpotlightRegion | null {
 }
 
 /** "Henley Beach, Adelaide, SA": where a featured photo was taken, in the words you would write on it. */
-export function whereLine(place: { name: string; lonlat: LonLat }): string {
+export function whereLine(place: { id?: string; name: string; lonlat: LonLat }): string {
   const r = regionAt(place.lonlat);
+  if (isSecret(place)) return `${place.name}, ${keptLine(r?.where ?? '', place.name)}`;
   if (!r) return place.name;
   const parts = r.where.split(', ');
   // "Kangaroo Island, SA" rather than "Seal Bay Kangaroo Island, Kangaroo Island, SA"

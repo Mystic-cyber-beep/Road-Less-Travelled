@@ -41,14 +41,16 @@ import { REPORT_REASONS } from '../../core/gems';
 import { familyDiscoveries } from '../../services/sync';
 import { mapState } from '../../state/mapState';
 import { store, useApp } from '../../state/store';
-import { cardShadow, fmtDate, fmtKm, radius, useTheme } from '../../theme';
+import { fmtDate, fmtKm, radius, useTheme } from '../../theme';
 import { useTabClearance } from '../../components/tabBar';
+import { perAccount } from '../../components/perAccount';
 
 type Tab = 'nearby' | 'community' | 'wish' | 'been' | 'family';
 type Near = Place & { distance: number };
 const NEAR_KM = 25;
 
-export default function Discoveries() {
+export default perAccount(Discoveries);
+function Discoveries() {
   const t = useTheme();
   const clear = useTabClearance();
   const version = useApp((s) => s.dataVersion);
@@ -130,18 +132,20 @@ export default function Discoveries() {
     router.push({ pathname: '/discovery/[id]', params: { id: 'new', ...(here ? { lat: String(here[1]), lon: String(here[0]) } : {}) } });
   };
 
+  const own = tab === 'been' || tab === 'wish'; // the lists with "Save a place" under them
   const [more, setMore] = useState(false);
   const TITLES: Record<Tab, string> = { nearby: 'Everything near you', community: 'Inspiration', wish: 'Want to go', been: 'Been there', family: 'Family' };
   const list = (k: Tab) => { setMore(false); setTab(k); };
   const home = () => { setTab('nearby'); setBrowse(false); router.setParams({ tab: undefined }); };
-  const go = (path: '/new-street' | '/scenic-drives' | '/gems') => { setMore(false); router.push(path); };
+  const go = (path: '/how-long' | '/new-street' | '/scenic-drives' | '/gems') => { setMore(false); router.push(path); };
 
   return (
     <View style={{ flex: 1, backgroundColor: t.bg }}>
       {front ? <DiscoverFront more={() => setMore(true)} /> : <FlatList
         data={data as any[]}
         keyExtractor={(d) => d.key ?? d.id}
-        contentContainerStyle={{ paddingBottom: clear + 44, gap: 14 }}
+        style={{ flex: 1 }}
+        contentContainerStyle={{ paddingBottom: own ? 24 : clear + 44, gap: 14 }}
         ListHeaderComponent={
           <View style={{ gap: 14 }}>
             <ScreenHeader plain title={TITLES[tab]}
@@ -181,7 +185,7 @@ export default function Discoveries() {
             loadingNear || (origin && near == null) ? (
               <Row style={{ padding: 24, justifyContent: 'center' }}><ActivityIndicator color={t.primary} /><T variant="small" style={{ flex: 1 }}>Finding places near you… The first time in an area this can take up to a minute.</T></Row>
             ) : !origin ? (
-              <EmptyState icon="compass-outline" title="Where are you exploring?" text="Allow location, or open an area on the Explore map, and places worth a stop will appear here." action={<Button title="Open the map" icon="map" kind="secondary" onPress={() => openLiveMap()} />} />
+              <EmptyState icon="compass-outline" title="Where are you exploring?" text="Allow location, or open an area on the Explore map, and places worth a stop will appear here." action={<Button title="Open my map" icon="map" kind="secondary" onPress={() => openLiveMap()} />} />
             ) : (
               <EmptyState icon="leaf-outline" title={unverifiedCount ? 'No verified places of this kind nearby yet' : 'Nothing found here yet'}
                 text={unverifiedCount ? `Rather than suggest somewhere unchecked, nothing is listed. There ${unverifiedCount === 1 ? 'is 1 map-only place' : `are ${unverifiedCount} map-only places`} you can look at yourself (not verified), or try another kind of place.` : 'Our catalogue has no named places of this kind nearby. Try another kind, or look somewhere else on the map.'}
@@ -199,14 +203,15 @@ export default function Discoveries() {
           ? <PlaceCard p={item as Near} exact={!!origin?.exact} avoid={avoid.get(item.id)} />
           : <DiscoveryCard d={item as Discovery} />)}
       />}
-      {tab !== 'been' && tab !== 'wish' ? null : (
-        <View style={{ position: 'absolute', bottom: clear - 2, right: 16 }}>
-          <Button title="Save a place" icon="add" kind="cta" onPress={addHere} style={cardShadow(t)} />
+      {!own ? null : ( // under the list, never over a card's words
+        <View style={{ paddingHorizontal: 16, paddingTop: 10, paddingBottom: clear, backgroundColor: t.bg }}>
+          <Button title="Save a place" icon="add" kind="cta" onPress={addHere} />
         </View>
       )}
       <Sheet visible={more} onClose={() => setMore(false)} title="More">
         <ScrollView contentContainerStyle={{ paddingHorizontal: 20 }}>
           <BigRow testID="discover-browse" icon="list-outline" title="Everything near you" sub="Cafés, op shops and markets too" onPress={() => { setMore(false); setBrowse(true); loadNearby(true); }} />
+          <BigRow testID="discover/how-long" icon="time-outline" title="How long have you got?" onPress={() => go('/how-long')} />
           <BigRow testID="discover/new-street" icon="footsteps-outline" title="A street you’ve never been down" onPress={() => go('/new-street')} />
           <BigRow testID="discover/scenic-drives" icon="car-sport-outline" title="Scenic drives" onPress={() => go('/scenic-drives')} />
           <BigRow testID="discover-wanderer" icon="compass-outline" title="Wanderer" sub="Plan whole days, see more of your map" onPress={() => { setMore(false); router.push('/wanderer'); }} />
@@ -268,18 +273,16 @@ function DiscoveryCard({ d }: { d: Discovery }) {
   const c = categoryOf(d.category);
   const art = categoryArt(d.category);
   const photo = d.photos.find((p) => p.local)?.local;
+  const drawing = <View style={{ width: 112, height: 112, borderRadius: radius.photo, overflow: 'hidden' }}><SceneArt motif={art.motif} palette={art.palette} width={112} height={112} /></View>;
   const when = d.wish ? `On your list since ${fmtDate(d.created_at)}` : fmtDate(d.visited_at);
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', marginHorizontal: 16 }}>
       <Pressable onPress={() => router.push({ pathname: '/discovery/[id]', params: { id: d.id, ...(d.mine ? {} : { family: '1' }) } })} accessibilityRole="button" accessibilityLabel={[d.title, c.label, d.ownerName, when, d.note].filter(Boolean).join(', ')}
         style={({ pressed }) => [{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 14 }, pressed && { opacity: 0.7 }]}>
-        <View style={{ width: 112, height: 112, borderRadius: radius.photo, overflow: 'hidden' }}>
-          {photo ? <Image source={{ uri: photo }} style={{ width: 112, height: 112 }} contentFit="cover" /> : (
-            <>
-              <SceneArt motif={art.motif} palette={art.palette} width={112} height={112} />
-              {d.mine ? <View style={{ position: 'absolute', left: 0, top: 0, backgroundColor: t.bg }}><SavedPlacePhoto discoveryId={d.id} lonlat={[d.lon, d.lat]} width={112} height={112} /></View> : null}
-            </>
-          )}
+        {/* only the picture is rounded: whose photo it is stands under it, whole */}
+        <View style={{ width: 112 }}>
+          {photo ? <Image source={{ uri: photo }} style={{ width: 112, height: 112, borderRadius: radius.photo }} contentFit="cover" />
+            : d.mine ? <SavedPlacePhoto discoveryId={d.id} lonlat={[d.lon, d.lat]} width={112} height={112} fallback={drawing} /> : drawing}
         </View>
         <View style={{ flex: 1 }}>
           <T variant="displaySm">{d.title}</T>
