@@ -1,23 +1,20 @@
-import { Ionicons } from '@expo/vector-icons';
-import React, { ReactNode, memo, useRef, useState } from 'react';
+import React, { ReactNode, useState } from 'react';
 import { LayoutChangeEvent, Pressable, ScrollView, View } from 'react-native';
-import type { PostCard } from '../../core/communityPosts';
+import { MAP_BY } from '../../core/bigFeed';
 import { towards } from '../../core/lampRoad';
-import type { GalleryPhoto } from '../../services/placeGallery';
 import type { Lead } from '../../services/leads';
-import { cardShadow, useTheme } from '../../theme';
+import { borrowed } from '../../services/peoplePosts';
+import { useTheme } from '../../theme';
 import { placeOf, usePage } from '../FeedCard';
 import { FeedPhoto } from '../FeedPhoto';
-import { PAPER_WHITE } from '../PostcardArt';
 import { PostcardMap, postcardWords } from '../PostcardPost';
-import { TripMapArt } from '../TripCardArt';
 import { T } from '../ui';
-import { BigMap } from './parts';
+import { BigMap, By } from './parts';
 
-/** Everything has this same left edge. A postcard's paper goes a little wider, so what is printed on it lines up with the page. */
-const EDGE = 16, PAPER = 8;
+/** Everything has this same left edge. */
+const EDGE = 16;
 /** The fixed space round each, for working out what is left for the picture: over a stop, and over, under and inside a card. */
-export const ROUND = { stop: 10, card: 6 + 18 + PAPER * 2 };
+export const ROUND = { stop: 10, card: 40 };
 export const picW = (w: number) => w - EDGE * 2;
 
 /** One thing on a page: a picture, then the words, always in this order and always in the same place. */
@@ -29,91 +26,87 @@ export function RoadStop({ picture, children, w, onLayout, onWords }: { picture?
     </View>
   );
 }
+/** Round a post: over its name, and between the name and the photo. */
+export const POST = { top: 8, gap: 10, bottom: 30 };
 /**
- * A postcard: a big photo with nothing on it, the name with how far away it is, a line written by hand, and a few words about the
- * road there, which open the map. Under the card, one row of what you can do. Every one in the feed is laid out exactly like this.
+ * A post, and every one is laid out exactly like this: the name and where it is, the photo with nothing on it, whose photo it is,
+ * then one row of what you can do.
  */
-export function CardStop({ picture, dots, name, far, line, from, road, children, w, onWords, onUnder }: { picture: ReactNode; dots?: ReactNode; name: string; /** "25 min away" */ far?: string | null; line?: string | null; /** whose it is, when it is somebody's own */ from?: ReactNode; /** small, at the foot */ road?: ReactNode; children: ReactNode; w: number; /** how tall what is under the picture is, on the card and below it: with `ROUND.card`, all of it but the picture */ onWords?: (e: LayoutChangeEvent) => void; onUnder?: (e: LayoutChangeEvent) => void }) {
-  const t = useTheme(), p = usePage();
+export function Post({ name, place, more, picture, by, dots, children, w, onOver, onUnder }: { name: string; /** where it is and how far, on one line */ place: string; /** three dots, on somebody's own post */ more?: ReactNode; picture: ReactNode; by: ReactNode; dots?: ReactNode; children: ReactNode; w: number; /** how tall what is over and under the photo is */ onOver?: (e: LayoutChangeEvent) => void; onUnder?: (e: LayoutChangeEvent) => void }) {
+  const p = usePage();
   return (
-    <View style={{ width: w, paddingTop: 6, paddingBottom: 18 }}>
-      <View style={{ marginHorizontal: EDGE - PAPER, padding: PAPER, borderRadius: 8, backgroundColor: t.dark ? t.card : PAPER_WHITE, ...cardShadow(t) }}>
-        <View style={{ borderRadius: 4, overflow: 'hidden' }}>{picture}</View>
-        <View onLayout={onWords}>
-        <View style={{ height: 13, alignItems: 'center', justifyContent: 'center' }}>{dots}</View>
-        <View style={{ gap: 5, paddingBottom: road ? 0 : 4 }}>
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', justifyContent: 'space-between', columnGap: 12 }}>
-            <T variant="display" cap={1.4} color={p.ink} style={{ flexShrink: 1, fontSize: 25, lineHeight: 29 }}>{name}</T>
-            {far ? <T cap={1.5} color={p.soft} style={{ fontSize: 16, lineHeight: 21, fontWeight: '700' }}>{far}</T> : null}
-          </View>
-          {line ? <T cap={1.5} color={p.ink} style={{ fontFamily: 'Caveat_700Bold', fontSize: 25, lineHeight: 28 }}>{line}</T> : null}
-          {from}
+    <View style={{ width: w, paddingHorizontal: EDGE, paddingTop: POST.top, paddingBottom: POST.bottom }}>
+      <View onLayout={onOver} style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 8 }}>
+        <View style={{ flex: 1 }}>
+          <T variant="display" cap={1.4} color={p.ink}>{name}</T>
+          <T cap={1.5} color={p.soft} style={{ fontSize: 16, lineHeight: 21 }}>{place}</T>
         </View>
-        {road}
-        </View>
+        {more ? <View style={{ marginRight: -11 }}>{more}</View> : null}
       </View>
-      <View onLayout={onUnder} style={{ paddingHorizontal: EDGE, paddingTop: 8, gap: 2 }}>{children}</View>
+      <View style={{ marginTop: POST.gap, borderRadius: 14, overflow: 'hidden' }}>{picture}</View>
+      <View onLayout={onUnder}>
+        <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 12, paddingTop: 7, paddingBottom: 3 }}>
+          <View style={{ flex: 1 }}>{by}</View>
+          {dots}
+        </View>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', columnGap: 4 }}>{children}</View>
+      </View>
     </View>
   );
 }
 
 /** Which picture of a post is showing. The map is always the one after the last photo. */
 export function usePictures(s: Lead) {
-  const photos = s.photos.slice(0, 4), [at, setAt] = useState(0), [used, setUsed] = useState(false), jump = useRef<(i: number) => void>(() => {});
-  return { photos, at, setAt, used, setUsed, jump, map: at === photos.length, has: !!placeOf(s) || !!s.post?.card };
+  const photos = s.photos.slice(0, 4), [at, setAt] = useState(0), [used, setUsed] = useState(false), [art, setArt] = useState<string | null>(null);
+  // a post with no photo, or one that won't load, has the place drawn from the map in the very same space
+  return { photos, at, setAt, used, setUsed, /** what is there instead of the photo: its credit */ art: at ? null : art, setArt, shots: Math.max(1, photos.length), map: at === Math.max(1, photos.length), has: !!placeOf(s) || !!s.post?.card };
 }
 type Showing = ReturnType<typeof usePictures>;
+const noArt = () => {};
 /** A post's photos, one at a time: swipe for the next, and the map after the last. */
 export function Pictures({ s, v, w, h, still, onOpen }: { s: Lead; v: Showing; w: number; h: number; still: boolean; onOpen: () => void }) {
-  const t = useTheme(), { photos, at, used } = v, n = photos.length + (v.has ? 1 : 0), ref = useRef<React.ComponentRef<typeof ScrollView>>(null);
-  v.jump.current = (to) => { v.setUsed(true); ref.current?.scrollTo({ x: to * w, animated: !still && Math.abs(to - at) < 2 }); v.setAt(to); };
+  const t = useTheme(), { photos, at, used, shots } = v, n = shots + (v.has ? 1 : 0);
   return (
     <View style={{ width: w }}>
       <View style={{ backgroundColor: t.cardAlt }}>
-        <ScrollView ref={ref} horizontal pagingEnabled nestedScrollEnabled showsHorizontalScrollIndicator={false} scrollEnabled={n > 1} style={{ width: w, height: h }} onScrollBeginDrag={() => v.setUsed(true)}
-          onMomentumScrollEnd={(e) => v.setAt(Math.max(0, Math.min(n - 1, Math.round(e.nativeEvent.contentOffset.x / w))))}>
-          {photos.map((g, i) => (
-            <Pressable key={g.key} onPress={onOpen} accessibilityRole="button" accessibilityLabel={`Photo ${photos.length > 1 ? `${i + 1} of ${photos.length} ` : ''}of ${s.name}. Opens it`} style={{ width: w, height: h }}>
-              {i === 0 || (used && Math.abs(i - at) < 2) ? <FeedPhoto photo={g} place={i ? placeOf(s) : undefined} name={s.name} width={w} height={h} still={still} /> : null}
+        <ScrollView horizontal pagingEnabled nestedScrollEnabled showsHorizontalScrollIndicator={false} scrollEnabled={n > 1} style={{ width: w, height: h }} onScrollBeginDrag={() => v.setUsed(true)} scrollEventThrottle={48}
+          onScroll={(e) => { const x = e.nativeEvent.contentOffset.x, i = Math.max(0, Math.min(n - 1, Math.round(x / w))); if (x > 1 && !used) v.setUsed(true); if (i !== at) v.setAt(i); }}>
+          {(photos.length ? photos : [null]).map((g, i) => (
+            <Pressable key={g?.key ?? 'none'} onPress={onOpen} accessibilityRole="button" accessibilityLabel={!g || (!i && v.art) ? `Drawing of ${s.name}. Opens it` : `Photo ${photos.length > 1 ? `${i + 1} of ${photos.length} ` : ''}of ${s.name}. Opens it`} style={{ width: w, height: h }}>
+              {i === 0 || (used && Math.abs(i - at) < 2) ? <FeedPhoto photo={g} place={placeOf(s)} name={s.name} width={w} height={h} still={still} onArt={i ? noArt : v.setArt} /> : null}
             </Pressable>
           ))}
-          {v.has ? <View style={{ width: w, height: h }}>{used && at >= photos.length - 1 ? (s.post?.card ? <PostcardMap card={s.post.card} width={w} height={h} /> : <BigMap s={s} w={w} h={h} />) : null}</View> : null}
+          {v.has ? <View style={{ width: w, height: h }}>{used && at >= shots - 1 ? (s.post?.card ? <PostcardMap card={s.post.card} width={w} height={h} /> : <BigMap s={s} w={w} h={h} />) : null}</View> : null}
         </ScrollView>
       </View>
     </View>
   );
 }
-/** How many photos there are to swipe through, under them so nothing lies on a photo. */
+/** The road a post is about: the author's own trip as they shared it, or the real road to a place. Nothing is made up: empty when there is none. */
+export const roadLines = (s: Lead) => (s.post?.card ? s.post.card.way : s.road ? [s.road.what === 'in' ? towards(s.road.line, s.road.pin) : s.road.line] : []).filter((l) => l.length > 1);
+/** What to say about it. `been`: null while that isn't known, and then nothing is. */
+export function roadWords(s: Lead, been: boolean | null): string | null {
+  const card = s.post?.card, way = (card ? card.by === 'walk' : s.road?.what === 'walk') ? 'path' : 'road';
+  return (card && postcardWords(card).line) || (!roadLines(s).length || been == null ? null : been ? `You’ve been down this ${way}` : `A ${way} you haven’t been down yet`);
+}
+/** How many there are to swipe through, under them so nothing lies on a photo. The last is the map. */
 export function Dots({ v }: { v: Showing }) {
-  const t = useTheme(), n = v.photos.length + (v.has ? 1 : 0); if (v.photos.length < 2) return null;
-  return <View importantForAccessibility="no-hide-descendants" accessibilityElementsHidden style={{ flexDirection: 'row', gap: 6 }}>{Array.from({ length: n }, (_, i) => <View key={i} style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: i === v.at ? t.text : t.border }} />)}</View>;
+  const t = useTheme(), n = v.shots + (v.has ? 1 : 0); if (n < 2) return null;
+  return <View importantForAccessibility="no-hide-descendants" accessibilityElementsHidden style={{ flexDirection: 'row', gap: 6, paddingTop: 6 }}>{Array.from({ length: n }, (_, i) => <View key={i} style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: i === v.at ? t.text : t.border }} />)}</View>;
 }
-/** The road a post is about: the author's own trip as they shared it, or the real road to a place, ending there. Nothing is made up: with no road it is only the spot. */
-export function footOf(s: Lead): PostCard | null {
-  const place = placeOf(s), r = s.road;
-  return s.post?.card ?? (place ? { figure: null, tail: null, line: '', way: r ? [r.what === 'in' ? towards(r.line, r.pin) : r.line] : [], fresh: [], at: place.lonlat, by: r?.what === 'walk' ? 'walk' : 'car' } : null);
-}
-export const linesOf = (c: PostCard | null) => c?.way.filter((l) => l.length > 1) ?? [];
-/** The words under it. Never that a road has lights: the lamps are only our way of drawing where you have been. */
-export function footWords(card: PostCard | null, lit: boolean | null): string | null {
-  const way = card?.by === 'walk' ? 'path' : 'road', own = card ? postcardWords(card).line : null;
-  return own ?? (!linesOf(card).length || lit == null ? null : lit ? `You’ve been down this ${way}` : `A ${way} you haven’t been down yet`);
-}
-/** A road is always seen by night, whatever the app's colours: one you know is lit, one you don't is dark, and that is plain at a glance. */
-export const NightRoad = memo(function NightRoad({ card, lit, w, h }: { card: PostCard; lit: boolean; w: number; h: number }) {
-  return <TripMapArt look="dark" width={w} height={h} lit={lit} map={{ by: card.by ?? null, way: card.way, fresh: card.fresh, pin: { name: '', lonlat: card.at } }} />;
-});
-/** The road there, in a few words. Pressing them shows its map where the photo is, and again puts the photo back. */
-export function RoadWords({ s, v, words }: { s: Lead; v: Showing; words: string | null }) {
-  const p = usePage(), t = useTheme();
-  if (!v.has) return words ? <T cap={1.5} color={p.soft} style={{ fontSize: 15, lineHeight: 20, paddingVertical: 6 }}>{words}</T> : null;
-  return (
-    <Pressable onPress={() => v.jump.current(v.map ? 0 : v.photos.length)} accessibilityRole="button" accessibilityLabel={v.map ? `Back to the photo of ${s.name}` : `${words ? `${words}. ` : ''}Shows ${s.name} on the map`}
-      hitSlop={{ top: 4, bottom: 8 }} style={({ pressed }) => [{ minHeight: 36, flexDirection: 'row', alignItems: 'center', gap: 8 }, pressed && { opacity: 0.6 }]}>
-      <Ionicons name={v.map ? 'image-outline' : 'map-outline'} size={19} color={t.primary} />
-      <T cap={1.5} color={p.soft} style={{ flexShrink: 1, fontSize: 15, lineHeight: 20, fontWeight: '600' }}>{v.map ? 'Back to the photo' : words ?? 'See it on the map'}</T>
-    </Pressable>
-  );
+/** Whose photo it is, always in this one place: who took it, or the person who posted it. Somebody made up is always said to be. */
+export function Credit({ s, v, onWho }: { s: Lead; v: Showing; onWho?: (s: Lead) => void }) {
+  const p = usePage(), g = v.photos[v.at], who = s.who, st = { fontSize: 12.5, lineHeight: 17, paddingVertical: 2 }; // the same as `By`, so nothing below moves
+  const says = (text: string) => <T cap={1.6} color={p.soft} style={st}>{text}</T>;
+  if (v.map) return says((s.post?.card && postcardWords(s.post.card).line) || MAP_BY);
+  // a sample post borrows the place's own photo: whoever took that is thanked, never the one who posted it
+  const lent = !!who && !!s.post && !v.art && !!g && !!borrowed(s.post, g);
+  if (who) {
+    const said = who.kind === 'you' ? (v.art || lent ? 'Your post' : 'Your photo') : `${v.art || lent ? 'Posted by' : 'Photo:'} ${who.name}`, words = [`${said}, ${who.when}`, lent ? null : who.seenBy].filter(Boolean).join('. ');
+    const line = who.kind === 'explorer' && onWho ? <Pressable onPress={() => onWho(s)} accessibilityRole="button" accessibilityLabel={`${words}. Shows only their posts`} hitSlop={{ top: 6, bottom: 8 }}>{says(words)}</Pressable> : says(words);
+    return lent ? <View>{line}<By s={{ ...s, who: undefined }} g={g} p={p} /></View> : line;
+  }
+  return !g || v.art ? says(v.art ?? '') : <By s={s} g={g} p={p} />;
 }
 
 /** A quiet row for "what else": a small picture, a name, a few words, and one thing to press at the end. */

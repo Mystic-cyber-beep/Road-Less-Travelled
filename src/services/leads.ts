@@ -134,8 +134,6 @@ export function useMyTrips(on: boolean): LonLat[][] | null {
   }, [v, on]);
   return m;
 }
-/** Your own roads around where you were last out, for a map of them. Null until there are two to show. */
-export const roadsNear = (trips: LonLat[][] | null): LonLat[][] | null => (trips && trips.length > 1 ? trips.slice(0, 400).filter((x) => haversine(x[0], trips[0][0]) < 120_000) : null);
 
 /**
  * Which of these roads you have been down. Worked out here, on this phone, a few bends at a time between other things so a

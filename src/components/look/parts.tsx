@@ -131,7 +131,7 @@ export function useFirstScreen(clear: number, guess: number, known = 0) {
   };
 }
 /** A place, opened: the same order as on the road, with the map under it. The way there stays at the bottom. */
-export function OpenLead({ s, all, on, still, note, onClose, onOpen }: { s: Lead; all: Lead[]; on: CardDo; still: boolean; note?: ReactNode; onClose: () => void; onOpen: (s: Lead) => void }) {
+export function OpenLead({ s, all, on, still, note, road, onClose, onOpen }: { s: Lead; all: Lead[]; on: CardDo; still: boolean; note?: ReactNode; /** about the road there, under its map: "You’ve been down this road" */ road?: string | null; onClose: () => void; onOpen: (s: Lead) => void }) {
   const t = usePanelTheme(), p = usePage(), { width, height } = useWindowDimensions(), w = Math.min(width, 640), pw = w - 32, insets = useSafeAreaInsets();
   const g = s.photos[0], place = placeOf(s), ph = Math.round(Math.min(height * 0.56, pw / Math.min(1.5, shapeOf(g)))), round = { borderRadius: 14, overflow: 'hidden' } as const;
   const near = useMemo(() => (place ? all.filter((x) => x.key !== s.key).map((x) => ({ x, d: haversine(place.lonlat, placeOf(x)!.lonlat) })).filter((x) => x.d < 60_000).sort((a, b) => a.d - b.d).slice(0, 3) : []), [s.key, all]);
@@ -145,7 +145,7 @@ export function OpenLead({ s, all, on, still, note, onClose, onOpen }: { s: Lead
           <View style={{ gap: 8 }}><Why s={s} p={p} size={28} />{goWords(s.m, s.spot, s.from) ? <T cap={1.6} color={p.soft} style={lead(16, 21)}>{`${signFor(s.m, false, s.spot, s.from)}`}</T> : null}{s.who ? <Whose s={s} p={p} /> : <By s={s} g={g} p={p} />}</View>
           <Actions s={s} on={on} still={still} p={p} more />
           {s.photos.slice(1, 4).map((x) => <View key={x.key} style={{ gap: 5 }}><View style={round}><FeedPhoto photo={x} place={place} name={s.name} width={pw} height={Math.round(pw / Math.min(1.6, Math.max(1, shapeOf(x))))} still={still} /></View><By s={s} g={x} p={p} /></View>)}
-          {place ? <View style={{ gap: 5, paddingTop: 12 }}><T variant="display" cap={1.4}>{s.road ? `The last ${fmtKm(s.road.km * 1000, 0)} there` : 'Where it is'}</T><View style={round}><BigMap s={s} w={pw} h={Math.round(pw * 0.86)} /></View><MapBy p={p} /></View> : null}
+          {place ? <View style={{ gap: 5, paddingTop: 12 }}><T variant="display" cap={1.4}>{s.road ? `The last ${fmtKm(s.road.km * 1000, 0)} there` : 'Where it is'}</T><View style={round}><BigMap s={s} w={pw} h={Math.round(pw * 0.86)} /></View>{road ? <T cap={1.6} color={p.ink} style={lead(16, 21)}>{road}</T> : null}<MapBy p={p} /></View> : null}
           {near.length ? <View style={{ gap: 12, paddingTop: 12 }}><T variant="display" cap={1.4}>While you’re out there</T>{near.map(({ x, d }) => <PlaceRow key={x.key} s={x} sub={`${fmtKm(d)} from here`} label={`${x.name}, ${fmtKm(d)} from here`} onPress={() => onOpen(x)} />)}</View> : null}
         </ScrollView>
         <View style={{ backgroundColor: t.bg, borderTopWidth: 1, borderColor: p.rule, paddingHorizontal: 16, paddingTop: 10, paddingBottom: insets.bottom + 10 }}><TakeMe name={s.name} m={s.m} at={s.spot} from={s.from} shut={s.shut} go={s.go} /></View>

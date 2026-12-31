@@ -1,84 +1,73 @@
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
-import React, { ReactElement, memo, useMemo } from 'react';
-import { FlatList, View, ViewProps, useWindowDimensions } from 'react-native';
-import { outwards, paced, signFor } from '../../core/bigFeed';
-import { fewWords } from '../../core/freshFeed';
-import type { PostCard, StoredPost } from '../../core/communityPosts';
-import { LonLat, haversine } from '../../core/geo';
-import { SCENIC_DRIVES, ScenicDrive } from '../../data/scenicDrives';
-import { driveLine } from '../../services/feedRoads';
-import { Lead, dayNumber, roadsNear, sawToday, useBeenDown } from '../../services/leads';
+import React, { ComponentProps, ReactElement, memo, useMemo } from 'react';
+import { FlatList, RefreshControl, View, ViewProps, useWindowDimensions } from 'react-native';
+import { outwards, signFor } from '../../core/bigFeed';
+import type { StoredPost } from '../../core/communityPosts';
+import { Lead, sawToday, useBeenDown, useMyTrips } from '../../services/leads';
+import { away } from '../../services/feedShape';
 import { useTheme } from '../../theme';
 import { Actions, CardDo, MoreAbout, usePage } from '../FeedCard';
 import { StatusShield } from '../brand';
 import { useTabClearance } from '../tabBar';
 import { Button, T } from '../ui';
-import { By, MapBy, RoadsMap, TakeMe, Whose, useFirstScreen } from './parts';
-import { CardStop, Dots, Pictures, ROUND, RoadStop, picW, usePictures, footOf, footWords, linesOf, RoadWords, NightRoad } from './RoadPost';
+import { OpenLead, TakeMe, useFirstScreen } from './parts';
+import { Credit, Dots, POST, Pictures, Post, RoadStop, picW, roadLines, roadWords, usePictures } from './RoadPost';
 
-type Item = { key: string; s: Lead } | { key: 'drive'; d: ScenicDrive } | { key: 'map' | 'yours' | 'end' };
-/** What comes past, in order: places and people's own posts, further and further out (the pacing is in core/bigFeed). */
-export function route(all: Lead[], map: boolean, drive: ScenicDrive | null, day: number): Item[] {
-  const other: Item[] = [...(map ? [{ key: 'map' as const }] : []), ...(drive ? [{ key: 'drive' as const, d: drive }] : [])]; if (day % 2) other.reverse();
-  return [...paced<Item>(outwards(all).map((s) => ({ key: s.key, s })), other), { key: 'yours' }, { key: 'end' }];
-}
-/** A drive close enough to go and do, whose real road is on the phone: a different one each day. */
-export function driveFor(day: number, near: LonLat | null): ScenicDrive | null {
-  const xs = near ? SCENIC_DRIVES.filter((d) => driveLine(d.id) && haversine(near, d.from) < 120_000) : [];
-  return xs.length ? xs[day % xs.length] : null;
-}
-const driveCard = (d: ScenicDrive): PostCard => ({ figure: null, tail: null, line: '', way: [driveLine(d.id)!], fresh: [], at: d.to, by: 'car' });
-/** The first photo has all the room there is: its buttons come down to the bottom bar, and the next photo shows from under it. */
-const PEEK = -20;
-const Big = ({ children }: { children: string }) => <T variant="display" cap={1.4} style={{ fontSize: 25, lineHeight: 29 }}>{children}</T>;
-const Say = ({ children }: { children: string }) => <T cap={1.7} style={{ fontSize: 17.5, lineHeight: 24 }}>{children}</T>;
+/** Kept free under the first post, so the next one's name and the top of its photo show above the bottom bar. */
+const PEEK = POST.bottom + POST.top + 52 + POST.gap + 10;
+/** "McLaren Vale, 40 min away": the last part only when this phone knows where it is. */
+export const placeLine = (s: Pick<Lead, 'name' | 'where' | 'kind' | 'm' | 'spot' | 'from'>): string => {
+  const town = s.where.split(', ')[0], far = s.m == null ? null : s.m > 600_000 ? away(s.m) : signFor(s.m, false, s.spot, s.from);
+  return [town && town !== s.name ? town : null, far].filter(Boolean).join(', ') || s.kind;
+};
 
-/** Postcards from where you could go, one at a time, further and further from where you are. */
-export function RoadFeed({ all, trips, here, on, still, bar, onMove }: { onMove: () => void; all: Lead[]; /** your own, for the map of them and to light the roads you know */ trips: LonLat[][] | null; here: LonLat | null; on: CardDo; still: boolean; bar: ReactElement }) {
-  const t = useTheme(), p = usePage(), clear = useTabClearance(), { width } = useWindowDimensions(), w = Math.min(width, 640), pw = picW(w), day = dayNumber();
-  const map = useMemo(() => roadsNear(trips), [trips]), drive = useMemo(() => driveFor(day, here), [day, here]);
-  const roads = useMemo(() => [...(drive ? [{ key: drive.id, lines: [driveLine(drive.id)!] }] : []), ...all.flatMap((s) => { const lines = linesOf(footOf(s)); return lines.length ? [{ key: s.key, lines }] : []; })], [all, drive]), been = useBeenDown(roads, trips);
-  const items = useMemo(() => route(all, !!map, drive, day), [all.map((x) => x.key).join(), !!map, drive, day]);
-  const first = useFirstScreen(clear + PEEK, pw * 0.8), most = Math.round(pw * 1.2), h = Math.min(first.h, most), tall = Math.max(h, Math.min(first.tall, most)), now = (s: Lead) => all.find((x) => x.key === s.key) ?? s;
-  const row = ({ item: x, index }: { item: Item; index: number }) => {
-    if ('s' in x) return <Post s={now(x.s)} been={x.s.who?.kind === 'you' ? true : been?.[x.s.key] ?? null} w={w} h={index ? tall : h} on={on} still={still} words={index ? undefined : first.measure('card', ROUND.card)} under={index ? undefined : first.measure('under')} />;
-    if (x.key === 'drive') { const d = (x as { d: ScenicDrive }).d; return <DriveStop d={d} lit={been?.[d.id] ?? null} w={w} h={Math.min(tall, Math.round(pw * 0.8))} />; }
-    if (x.key === 'map') return map ? <CardStop w={w} name="Your own roads" line="Look how far you’ve been" picture={<RoadsMap lines={map} w={pw} h={tall} />}><Button title="Open my map" icon="map-outline" kind="secondary" size="lg" onPress={() => router.dismissTo('/(tabs)')} /><MapBy p={p} /></CardStop> : null;
-    if (x.key === 'yours') return <RoadStop w={w}><Big>Been somewhere good?</Big><Say>Your photo could be the reason someone goes.</Say><Button title="Share a photo" icon="camera-outline" kind="secondary" size="lg" onPress={() => router.push('/post-new')} /></RoadStop>;
-    return <RoadStop w={w}><Big>Which one will you go and see?</Big><Say>There are different ones here tomorrow.</Say><Button title="Find more places" icon="compass-outline" kind="secondary" size="lg" onPress={() => router.dismissTo('/(tabs)/discoveries')} /></RoadStop>;
-  };
+/**
+ * Where you could go, one big photo at a time and every one laid out the same. Everybody's: further and further from where you are.
+ * `only`: just some of it (one area, one person, what you saved), in the order given, with the bar staying put so there is a way back.
+ */
+export function RoadFeed({ all, on, still, bar, onMove, onWho, only, refreshing, onRefresh }: { onMove?: () => void; all: Lead[]; on: CardDo; still: boolean; bar: ReactElement; onWho?: (s: Lead) => void; only?: boolean; refreshing: boolean; onRefresh: () => void }) {
+  const t = useTheme(), clear = useTabClearance(), { width } = useWindowDimensions(), w = Math.min(width, 640), pw = picW(w);
+  const keys = all.map((x) => x.key).join(), order = useMemo(() => (only ? all : outwards(all)).map((x) => x.key), [keys, !only]);
+  const items = useMemo(() => { const m = new Map(all.map((x) => [x.key, x])); return order.flatMap((k) => m.get(k) ?? []); }, [all, order]);
+  // every photo the same size: as tall as leaves the first post whole above the bar, never taller than a phone's own upright photo
+  const first = useFirstScreen(clear + PEEK, pw * 1.1), h = Math.round(Math.max(pw * 0.76, Math.min(first.h, pw * 1.25)));
   return (
     <View style={{ flex: 1, backgroundColor: t.bg }}>
-      <FlatList testID="feed-list" onLayout={first.onBox} onScrollBeginDrag={onMove} viewabilityConfig={SEEN} onViewableItemsChanged={saw}
-        ListHeaderComponent={<View onLayout={first.measure('top')}>{bar}</View>} ListFooterComponent={<View style={{ height: clear }} />}
-        data={items} keyExtractor={(x) => x.key} renderItem={row} style={{ flex: 1, width: w, alignSelf: 'center' }} showsVerticalScrollIndicator={false} initialNumToRender={2} maxToRenderPerBatch={1} windowSize={5} />
+      {only ? bar : null}
+      <FlatList testID="feed-list" onLayout={first.onBox} onScrollBeginDrag={onMove} viewabilityConfig={SEEN} onViewableItemsChanged={only ? unseen : saw}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={t.primary} colors={[t.primary]} />}
+        ListHeaderComponent={only ? undefined : <View onLayout={first.measure('top')}>{bar}</View>}
+        ListFooterComponent={<View style={{ paddingBottom: clear }}><RoadStop w={w}>
+          <T variant="display" cap={1.4}>{only ? 'That’s all of them' : 'Where to first?'}</T>
+          {only ? null : <Button title="Find more places" icon="compass-outline" kind="secondary" size="lg" onPress={() => router.dismissTo('/(tabs)/discoveries')} />}
+        </RoadStop></View>}
+        data={items} keyExtractor={(x) => x.key} style={{ flex: 1, width: w, alignSelf: 'center' }} showsVerticalScrollIndicator={false} initialNumToRender={2} maxToRenderPerBatch={1} windowSize={5}
+        renderItem={({ item, index }) => <OnePost s={item} w={w} h={h} on={on} still={still} onWho={onWho} over={index ? undefined : first.measure('over', POST.top + POST.gap)} under={index ? undefined : first.measure('under')} />} />
       <StatusShield plain />
     </View>
   );
 }
 
 /** Drawn again only when something about it has changed: the list draws all it holds each time one more comes in, and that was the longest wait while scrolling. */
-const Post = memo(function Post({ s, been, w, h, on, still, words, under }: { s: Lead; /** has whoever is looking been down its road; null while that isn't known */ been: boolean | null; w: number; h: number; on: CardDo; still: boolean; /** only for the first: they measure what isn't the photo */ words?: ViewProps['onLayout']; under?: ViewProps['onLayout'] }) {
-  const p = usePage(), v = usePictures(s), g = v.photos[v.at], card = useMemo(() => footOf(s), [s.key, !!s.road]);
+const OnePost = memo(function OnePost({ s, w, h, on, still, onWho, over, under }: { s: Lead; w: number; h: number; on: CardDo; still: boolean; onWho?: (s: Lead) => void; /** only for the first: they measure what isn't the photo */ over?: ViewProps['onLayout']; under?: ViewProps['onLayout'] }) {
+  const p = usePage(), v = usePictures(s);
   return (
-    <CardStop w={w} onWords={v.map ? undefined : words} onUnder={v.map ? undefined : under /* the photo's own size, so the map opens in the same space */} name={s.name} far={signFor(s.m, false, s.spot, s.from)} line={s.post?.card?.line || s.why} from={s.who || s.post ? <View style={{ flexDirection: 'row', alignItems: 'center', minHeight: 48 }}><View style={{ flex: 1 }}><Whose s={s} p={p} /></View><MoreAbout s={s} on={on} p={p} /></View> : null} road={<RoadWords s={s} v={v} words={footWords(card, been)} />} dots={<Dots v={v} />}
-      picture={<Pictures s={s} v={v} w={picW(w)} h={h} still={still} onOpen={() => on.open(s)} />}>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', columnGap: 4 }}>
-        <Actions s={s} on={on} still={still} p={p} close />
-        <TakeMe name={s.name} m={s.m} at={s.spot} from={s.from} shut={s.shut} go={s.go} pill />
-      </View>
-      {v.map ? <MapBy p={p} /> : <By s={s} g={g} p={p} />}
-    </CardStop>
+    <Post w={w} onOver={over} onUnder={v.at ? undefined : under /* a longer or shorter credit further along must not move the photo */} name={s.name} place={placeLine(s)} more={s.post ? <MoreAbout s={s} on={on} p={p} /> : null}
+      picture={<Pictures s={s} v={v} w={picW(w)} h={h} still={still} onOpen={() => on.open(s)} />} by={<Credit s={s} v={v} onWho={onWho} />} dots={<Dots v={v} />}>
+      <View style={{ marginLeft: -6 }}><Actions s={s} on={on} still={still} p={p} close /></View>
+      <TakeMe name={s.name} m={s.m} at={s.spot} from={s.from} shut={s.shut} go={s.go} pill />
+    </Post>
   );
-});
-/** A drive's own card: a big road, worked out once and not each time the list grows. */
-const DriveStop = memo(function DriveStop({ d, lit, w, h }: { d: ScenicDrive; lit: boolean | null; w: number; h: number }) {
-  const p = usePage(), card = useMemo(() => driveCard(d), [d]);
-  return <CardStop w={w} name={d.name} line={fewWords(d.why, 90)} road={!footWords(card, lit) ? null : <T cap={1.5} color={p.soft} style={{ fontSize: 15, lineHeight: 20, paddingVertical: 6 }}>{footWords(card, lit)}</T>} picture={<View accessible accessibilityRole="image" accessibilityLabel={`Map of ${d.name}`}><NightRoad card={card} lit={!!lit} w={picW(w)} h={h} /></View>}><Button title="See this drive" icon="car-outline" kind="secondary" size="lg" onPress={() => router.push({ pathname: '/scenic-drives', params: { drive: d.id } })} /><MapBy p={p} /></CardStop>;
-});
+}, (a, b) => a.s === b.s && a.w === b.w && a.h === b.h && a.on === b.on && a.still === b.still && a.onWho === b.onWho && !a.over === !b.over);
 const SEEN = { itemVisiblePercentThreshold: 45, minimumViewTime: 700 };
-const saw = ({ viewableItems: v }: { viewableItems: { item: Item }[] }) => sawToday(v.flatMap(({ item: x }) => ('s' in x ? [x.s.key] : [])));
+const saw = ({ viewableItems: v }: { viewableItems: { item: Lead }[] }) => sawToday(v.map((x) => x.item.key));
+const unseen = () => {};
+/** A place, opened, with whether you have been down the road there. Worked out on this phone for this one place, and told to nobody. */
+export function OpenPost(x: ComponentProps<typeof OpenLead>) {
+  const lines = useMemo(() => roadLines(x.s), [x.s.key]), trips = useMyTrips(lines.length > 0), been = useBeenDown(useMemo(() => (lines.length ? [{ key: x.s.key, lines }] : []), [lines]), trips);
+  return <OpenLead {...x} road={roadWords(x.s, x.s.who?.kind === 'you' ? true : been?.[x.s.key] ?? null)} />;
+}
 /** Somebody has just posted and wonders where it went: their photo, and that it is being looked at. Gone once it is decided. */
 export function Waiting({ post }: { post: StoredPost }) {
   const t = useTheme(), name = post.place?.name;
