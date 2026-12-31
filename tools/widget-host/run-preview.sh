@@ -485,7 +485,7 @@ fi
 
 # ---- The Feed: the made-up posts, one place at a time, tips, reporting one, and the moderator who looks at it ----
 feed() { to_tabs; tap "#tab-feed"; sleep 3; no_keys; to_top; maybe "^Show everything$"; }
-show() { feed; tap "^Search and choose what to show" && sleep 2; } # the sheet: where from, saved, mine, and the test tools
+show() { feed; tap "^Search and choose what to show" && sleep 2; } # the sheet: where from, My Pins, my posts, and the test tools
 feed; appshot 50-feed 3; swipe_up; appshot 50-feed-2 2
 show && tap "^Search every photo" && sleep 3 && appshot 50-feed-explore 2 && tap "^Close Explore"
 show && appshot 59-feed-what-to-show 1; back
@@ -501,7 +501,7 @@ feed; tap "^Post a photo$" && appshot 51-post-start 4 && back
 show && tap "^Test tools" && sleep 1 && appshot 51-test-tools 1 && seek "^Maya$" && sleep 2
 feed; seek "^Save .* to your pins$" && sleep 2 && appshot 53-saved-note 1
 show && tap "^My posts" && appshot 51-my-posts 2
-show && tap "^Saved" && appshot 53-saved 2
+show && tap "^My Pins$" && sleep 2 && appshot 53-my-pins 2 # what was just saved is there: the one place for pins
 # any place in the world, searched for directly
 fsearch() { local w; show; tap "Search any place, city or country" && for w in $1; do type_in "$w"; sleep 1; done; sleep 9; }
 fsearch "Victor %sHarbour" && appshot 78-feed-search-victor 1 && choose "^Show posts from Victor Harbo" "Clear search" && appshot 78-feed-victor 2

@@ -55,7 +55,7 @@ describe('the road doesn’t find the older look’s places as well', () => {
   const road = { look: 'road' as const, exploring: false, view: 'feed', focused: false, picked: false, scope: 'all', bare: false };
   test('not for the road itself', () => expect(needsPlaces(road)).toBe(false));
   test('but for every page that shows them', () => {
-    for (const x of [{ look: 'print' as const }, { exploring: true }, { view: 'saved' }, { focused: true }, { picked: true }, { scope: 'nearby' }, { bare: true }]) expect(needsPlaces({ ...road, ...x })).toBe(true);
+    for (const x of [{ look: 'print' as const }, { exploring: true }, { view: 'mine' }, { focused: true }, { picked: true }, { scope: 'nearby' }, { bare: true }]) expect(needsPlaces({ ...road, ...x })).toBe(true);
   });
 });
 
@@ -85,4 +85,11 @@ test('the speed run names what memory each tab’s first opening left', () => {
   const less = JSON.parse(fs.readFileSync(path.join(d, 'speed.json'), 'utf8')).more.memory_tabs;
   expect(Object.keys(less)).toEqual(['before', 'journeys', 'feed', 'pins', 'home']); expect(less.feed.more).toBe(10); expect(less.pins).toEqual({ all: 480, native: 240 }); expect(less.home).not.toHaveProperty('more');
   execFileSync('bash', ['-n', path.join(tools, 'speed.sh')]); fs.rmSync(d, { recursive: true });
+});
+
+test('everything pinned is in My Pins and nowhere else: the Feed has no short list of its own that could look like a lost pin', () => {
+  const read = (f: string) => require('fs').readFileSync(require('path').join(__dirname, '../..', f), 'utf8') as string;
+  expect(read('components/FeedParts.tsx')).toMatch(/title="My Pins" chevron=\{false\} onPress=\{onPins\}/);
+  expect(read('app/(tabs)/feed.tsx')).toMatch(/onPins=\{\(\) => \{ setChoosing\(false\); router\.dismissTo\('\/boards'\); \}\}/);
+  for (const f of ['components/FeedParts.tsx', 'app/(tabs)/feed.tsx', 'components/ExploreGrid.tsx']) expect(read(f)).not.toMatch(/'saved'|Nothing saved yet/);
 });

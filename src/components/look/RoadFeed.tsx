@@ -24,7 +24,7 @@ export const placeLine = (s: Pick<Lead, 'name' | 'where' | 'kind' | 'm' | 'spot'
 
 /**
  * Where you could go, one big photo at a time and every one laid out the same. Everybody's: further and further from where you are.
- * `only`: just some of it (one area, one person, what you saved), in the order given, with the bar staying put so there is a way back.
+ * `only`: just some of it (one area or one person), in the order given, with the bar staying put so there is a way back.
  */
 export function RoadFeed({ all, on, still, bar, onMove, onWho, only, refreshing, onRefresh }: { onMove?: () => void; all: Lead[]; on: CardDo; still: boolean; bar: ReactElement; onWho?: (s: Lead) => void; only?: boolean; refreshing: boolean; onRefresh: () => void }) {
   const t = useTheme(), clear = useTabClearance(), { width } = useWindowDimensions(), w = Math.min(width, 640), pw = picW(w);

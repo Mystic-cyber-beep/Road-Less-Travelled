@@ -126,13 +126,12 @@ function Feed() {
 
   const inPick = useCallback((x: Subject) => !pick || (pick.kind === 'person' ? x.post?.authorPublicId === pick.id : (x.post ? x.post.region?.destination ?? '' : x.where) === pick.id), [pick]);
   const { order, today } = useMemo((): { order: MixItem[]; today: number } => {
-    const from = view === 'saved' ? feed.filter((p) => subjects.get(p.id)?.pinned) : scoped;
-    const chosen = focusId ? from.filter((p) => p.id === focusId) : from.filter((p) => inPick(subjects.get(p.id)!));
+    const chosen = focusId ? scoped.filter((p) => p.id === focusId) : scoped.filter((p) => inPick(subjects.get(p.id)!));
     // drives take turns on the map; words are posts with no photo
     let n = 0;
     const posts = chosen.map((p) => ({ id: p.id, placeId: p.place.id, shape: !p.photo ? 'words' as const : feedRoad(p) && n++ % 3 === 1 ? 'drive' as const : 'photo' as const }));
     const open = !focusId && pick?.kind !== 'person' && (scope.kind === 'all' || scope.kind === 'nearby' || pick);
-    const xs = !open ? [] : places.filter((p) => (view === 'saved' ? subjects.get(p.id)?.pinned : true) && inPick(subjects.get(p.id)!) && (scope.kind !== 'nearby' || (p.m != null && p.m < scope.km * 1000)));
+    const xs = !open ? [] : places.filter((p) => inPick(subjects.get(p.id)!) && (scope.kind !== 'nearby' || (p.m != null && p.m < scope.km * 1000)));
     const card = (p: FeedPlace) => ({ id: p.id, photos: p.photos.length, near: p.near, good: p.good }), plain = view === 'feed' && !pick && !focusId && scope.kind === 'all';
     const recent = new Set(s.posts.filter((p) => Date.now() - p.createdAt < 2 * 86_400_000).map((p) => p.id));
     const first = plain ? todaysPost({ posts: posts.map((p) => ({ ...p, fresh: recent.has(p.id) && !subjects.get(p.id)!.post!.mine })), places: daily.map(card) }) : [];
@@ -176,7 +175,7 @@ function Feed() {
 
   const sheet = (
     <ShowSheet visible={choosing} onClose={() => setChoosing(false)} view={view} setView={(v) => { setPick(null); setView(v); }} scope={scope} setScope={(x) => { setPick(null); setFeedScope(x); }} crumbs={crumbs} count={scoped.length} nodes={idx.nodes} countries={idx.countries}
-      onSearch={() => { setChoosing(false); setExploring(true); }} actor={actor} waiting={waiting} names={{ 'explorer-a': s.profiles['explorer-a']?.name ?? C.TEST_ACCOUNTS['explorer-a'].label, 'explorer-b': s.profiles['explorer-b']?.name ?? C.TEST_ACCOUNTS['explorer-b'].label }}
+      onSearch={() => { setChoosing(false); setExploring(true); }} onPins={() => { setChoosing(false); router.dismissTo('/boards'); }} actor={actor} waiting={waiting} names={{ 'explorer-a': s.profiles['explorer-a']?.name ?? C.TEST_ACCOUNTS['explorer-a'].label, 'explorer-b': s.profiles['explorer-b']?.name ?? C.TEST_ACCOUNTS['explorer-b'].label }}
       onAgain={() => addRegionalTestPosts().then(() => toast('The test posts are back'))}
       onReset={() => Alert.alert('Reset the test feed?', 'Deletes every test post, save, report and block on this phone. Your journeys and places are not touched.', [
         { text: 'Cancel', style: 'cancel' }, { text: 'Reset', style: 'destructive', onPress: () => resetTestCommunity().then(() => toast('Test feed reset')) }])} />
@@ -208,19 +207,19 @@ function Feed() {
     return [...hit, ...more.filter((x): x is Subject => !!x)];
   }, [wall, base, likedPlaces, pins]);
 
-  // the road's own shape of the same things, for one area, one person or what you saved
+  // the road's own shape of the same things, for one area or one person
   const chosen = useMemo((): Lead[] => (feedLook() === 'print' ? [] : [...new Set(order.flatMap((x) => ('post' in x ? [x.post] : 'place' in x ? [x.place] : 'places' in x ? x.places : [])))].flatMap((k) => { const x = subjects.get(k); return x ? [asLead(x)] : []; })), [order, subjects]);
   const onlyWho = useCallback((x: Subject) => { const p = x.post; if (p) { setView('feed'); setFocusId(null); setPick({ kind: 'person', id: p.authorPublicId, name: whoWrote(p) }); } }, []);
   const feel = feedLook(), moved = useRef(false), real = useMemo(() => (feel === 'print' ? [] : explorerPosts(feed, get)), [feel, feed, get]), best = useToday({ on: feel !== 'print', here: base ? base.at : undefined, turn: base?.turn ?? 0, liked: likedPlaces, pins, real, moved });
   useEffect(() => { setBare(!!best && !best.length); }, [best]);
-  const title = focusId ? 'Saved post' : pick ? pick.name : view === 'saved' ? 'Saved' : view === 'mine' ? 'My posts' : scope.kind === 'all' ? 'Feed' : scope.kind === 'nearby' ? 'Near you' : crumbs[crumbs.length - 1];
+  const title = focusId ? 'Saved post' : pick ? pick.name : view === 'mine' ? 'My posts' : scope.kind === 'all' ? 'Feed' : scope.kind === 'nearby' ? 'Near you' : crumbs[crumbs.length - 1];
   // the person whose posts these were has been blocked, or has none left: back to everybody's
   const nobodyLeft = pick?.kind === 'person' && ready && !feed.some((p) => p.authorPublicId === pick.id);
   useEffect(() => { if (nobodyLeft) setPick(null); }, [nobodyLeft]);
   const narrow = !!focusId || !!pick || view !== 'feed' || scope.kind !== 'all';
   const all = () => { setFocusId(null); setPick(null); setView('feed'); setFeedScope({ kind: 'all' }); if (only) router.setParams({ post: undefined } as any); };
   const under = title === 'Near you' && scope.kind === 'nearby' ? `Within ${scope.km} km` : undefined;
-  // posting, and one button for the rest: searching, areas, what you saved, your own posts and the test tools are all in its sheet
+  // posting, and one button for the rest: searching, areas, the way to My Pins, your own posts and the test tools are all in its sheet
   const bar = (top?: () => void) => (
     <TopBar title={title} sub={under} onTitle={top}>
       {narrow ? <BarIcon icon="close" label="Show everything" onPress={all} /> : null}
@@ -282,10 +281,10 @@ function Feed() {
           <EmptyCard style={{ marginHorizontal: 16 }} icon="map-outline" title={here.at ? `Nothing within ${scope.km} km yet` : 'Finding where you are…'} text="Try a wider distance, or somewhere you plan to visit."
             action={<Row gap={8} style={{ flexWrap: 'wrap', justifyContent: 'center' }}><Button title="Everywhere" icon="earth" onPress={all} /><Button title="Change place" kind="secondary" onPress={() => setChoosing(true)} /></Row>} />
         ) : (
-          <EmptyCard style={{ marginHorizontal: 16 }} icon={view === 'saved' ? 'pin-outline' : 'images-outline'}
-            title={view === 'feed' ? 'No posts yet' : view === 'saved' ? 'Nothing saved yet' : 'You haven’t posted yet'}
-            text={view === 'saved' ? 'Pin a place and it waits for you here.' : 'Share a photo or a road from a real public place you went to.'}
-            action={view === 'saved' ? <Button title="Find a place" onPress={all} /> : <Button title="Create a post" icon="add" onPress={() => router.push('/post-new')} />} />
+          <EmptyCard style={{ marginHorizontal: 16 }} icon="images-outline"
+            title={view === 'feed' ? 'No posts yet' : 'You haven’t posted yet'}
+            text="Share a photo or a road from a real public place you went to."
+            action={<Button title="Create a post" icon="add" onPress={() => router.push('/post-new')} />} />
         )}
         renderItem={({ item }) => <MineCard p={item} width={width} who={who} starred={starred.has(item.id)} happy={consentFor(spot, item as any)} />} />
       {sheet}
