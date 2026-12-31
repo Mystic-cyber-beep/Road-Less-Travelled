@@ -234,7 +234,7 @@ function Player({ id, tl, name, demo, outing, work, onWork }: { id: string; tl: 
   );
 
   return (
-    <View style={{ flex: 1, backgroundColor: t.bg }} onTouchStart={() => setFinger(true)} onTouchEnd={lifted} onTouchCancel={lifted}>
+    <View testID="replay-page" style={{ flex: 1, backgroundColor: t.bg }} onTouchStart={() => setFinger(true)} onTouchEnd={lifted} onTouchCancel={lifted}>
       {poster ? <PosterTripMap poster={poster} tl={tl} index={index} play={s} speed={speed} mode={leg?.mode ?? 'car'} on={on} still={still} follow={follow} sky={sky} bottom={low} under={Math.max(0, (bare && !told ? insets.bottom : tv ? tvH + 8 : panelH) - low)}
         onTouched={() => { if (follow) setFollow(false); }} onTap={() => setBare(false)} />
       : <TripMap ref={map} tl={tl} index={index} pos={s.pos} here={f?.p ? { p: f.p, heading: f.heading, moving: f.moving && on } : null} mode={leg?.mode ?? 'car'} still={still} stopNow={s.stop} bottom={tv ? (bare ? 0 : tvH + 8) : bare ? 0 : wide ? panelH + 8 : panelH}

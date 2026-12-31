@@ -121,3 +121,10 @@ test('every copy of the Start button carries its id: the bold map draws its own'
   expect(starts.length).toBeGreaterThan(1);
   for (const b of starts) expect(b).toContain('testID="map-start"');
 });
+
+test('a replay is waited for by its page, never by its controls: they leave while it plays, and a slow phone may only be read after that', () => {
+  const [, steps] = yaml.loadAll(fs.readFileSync(path.join(FLOWS, 'replay-ready.yaml'), 'utf8')) as any[];
+  expect(steps[0].extendedWaitUntil.visible).toEqual({ id: 'replay-page' });
+  const back = steps.find((s: any) => s.repeat).repeat.commands.find((c: any) => c.runFlow?.when?.notVisible === 'Pause'); // a touch on the map has them back
+  expect(back.runFlow.commands[0].tapOn.point).toBeTruthy();
+});
