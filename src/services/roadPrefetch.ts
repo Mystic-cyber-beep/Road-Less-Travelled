@@ -1,3 +1,4 @@
+import { afterQuiet } from '../state/mapState';
 import NetInfo from '@react-native-community/netinfo';
 import { LonLat, haversine } from '../core/geo';
 import { tilesForBBox } from '../core/roads';
@@ -18,7 +19,6 @@ const MIN_ZOOM = 12;
 const MAX_TILES_PER_VIEW = 12;
 const IDLE_MS = 1200;
 
-let timer: ReturnType<typeof setTimeout> | null = null;
 let backoffUntil = 0;
 let failures = 0;
 let lastTrackPrefetch: LonLat | null = null;
@@ -50,19 +50,19 @@ async function prefetch(keys: string[]) {
 }
 
 /** Call when the map stops moving. */
-export function onMapIdle(center: LonLat, zoom: number, bounds: [number, number, number, number] | null) {
-  if (timer) clearTimeout(timer);
-  timer = setTimeout(() => {
-    timer = null;
-    cancelBackgroundDownloads(); // the view has moved: what was queued for the old view can wait
-    if (zoom < MIN_ZOOM) return;
-    setRoadFocus(center);
-    const keys = bounds
-      ? byDistance(tilesForBBox({ minLon: bounds[0], minLat: bounds[1], maxLon: bounds[2], maxLat: bounds[3] }), center)
-      : tilesAround(center, 2500);
-    prefetch(keys.slice(0, MAX_TILES_PER_VIEW)).catch(() => {});
-  }, IDLE_MS);
-}
+let idleView: { center: LonLat; zoom: number; bounds: [number, number, number, number] | null } | null = null;
+const whenIdle = afterQuiet(IDLE_MS, () => {
+  if (!idleView) return;
+  const { center, zoom, bounds } = idleView;
+  cancelBackgroundDownloads(); // the view has moved: what was queued for the old view can wait
+  if (zoom < MIN_ZOOM) return;
+  setRoadFocus(center);
+  const keys = bounds
+    ? byDistance(tilesForBBox({ minLon: bounds[0], minLat: bounds[1], maxLon: bounds[2], maxLat: bounds[3] }), center)
+    : tilesAround(center, 2500);
+  prefetch(keys.slice(0, MAX_TILES_PER_VIEW)).catch(() => {});
+});
+export function onMapIdle(center: LonLat, zoom: number, bounds: [number, number, number, number] | null) { idleView = { center, zoom, bounds }; whenIdle(); }
 
 /** Roads around a place you are (app start, Surprise Me's first ring). */
 export function prefetchAround(p: LonLat, radiusM = 2500) {

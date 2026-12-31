@@ -1,6 +1,7 @@
 import { SHOW } from '../../config/release';
 import { LiveMember, LiveSession, visible } from '../../core/live';
-import { Gathered, gatherNow } from '../../core/mapPins';
+import { Gatherer, MapView, gatherer } from '../../core/mapPins';
+import { busy, busyAbout } from '../../services/busy';
 import { ClosedNote } from '../../components/ClosedNote';
 import { isShut } from '../../services/closures';
 import { closedByName } from '../../services/closedAsk';
@@ -46,7 +47,7 @@ import { PlacePhoto } from '../../components/PlacePhoto';
 import { ExplorationPlan } from '../../core/router';
 import { getDb, kvGet, kvSet } from '../../data/db';
 import { autoReadiness, autoTrackLabel, isAutoActive } from '../../services/autoTrack';
-import { cachedPlaces, loadPlacesFor, nearestPlaces } from '../../services/places';
+import { cachedPlaces, loadInView, nearestPlaces } from '../../services/places';
 import { savePrefs } from '../../services/bootstrap';
 import { listDiscoveries, Discovery } from '../../services/discoveries';
 import { RoadInfo, explorationRoute, getHere, noLocationReason, roadInfoAt, surpriseMe } from '../../services/exploreActions';
@@ -232,22 +233,33 @@ export default function ExploreScreen() {
     // place pins only once zoomed in to a region: zoomed out to a country or the world they'd be
     // unreadable, and gathering them for the whole view is slow
     const now = v.zoom >= 8 ? timed('places', () => cachedPlaces(v.bounds)) : [];
+    busyAbout('map places', { things: now.length });
     // the map settles after every position while it follows you: the same places aren't handed to it again
     setPlaces((was) => (was.length === now.length && was.every((p, i) => p.id === now[i].id && p.name === now[i].name) ? was : now));
   }, []);
 
   // told of a hand on the map at once: the map can come to rest before the screen is drawn again
-  const gathered = useRef<Gathered | null>(null), following = useRef(follow); following.current = follow;
+  const following = useRef(follow); following.current = follow;
   const onFollowChange = useCallback((on: boolean) => { following.current = on; setFollow(on); }, []);
+  // while it follows somebody the map says it has come to rest for every picture it draws: nothing slow happens in there (core/mapPins.ts)
+  const gathering = useRef<Gatherer<MapView> | null>(null), gatheredAt = useRef(0);
+  useEffect(() => {
+    const g = gathering.current = gatherer<MapView>((v, waiting) => {
+      if (!store.get().recording) setSeen({ center: mapState.center, zoom: v.zoom }); // only photos on the map use it, and there are none during a trip
+      const t0 = Date.now();
+      busy('map places', refreshPlaces, { waiting, zoom: Math.round(v.zoom) });
+      trace('map-gather', { waiting, after: t0 - gatheredAt.current, ms: Date.now() - t0, zoom: Math.round(v.zoom), following: following.current, off: (() => { const l = store.get().live.track; return l.length ? Math.round(haversine(l[l.length - 1], mapState.center)) : null; })() }); gatheredAt.current = t0;
+      if (store.get().onboarded && !openingRef.current) loadInView(v.bounds, v.zoom, g.again);
+    });
+    if (viewRef.current) g.settled(viewRef.current, false);
+    return g.stop;
+  }, [refreshPlaces]);
   const onRegionIdle = useCallback((bounds: [number, number, number, number], zoom: number) => {
-    viewRef.current = { bounds, zoom };
-    if (!store.get().recording) setSeen({ center: mapState.center, zoom }); // only photos on the map use it, and there are none during a trip
+    const v = viewRef.current = { bounds, zoom };
     setZoomedOutFar(zoom < 8);
     setZoomedOut(zoom < 11.5);
-    const view = { bounds, zoom, at: Date.now() };
-    if (gatherNow(gathered.current, view, !!store.get().recording && following.current)) { gathered.current = view; refreshPlaces(); }
-    if (store.get().onboarded && !openingRef.current) loadPlacesFor(bounds, zoom, refreshPlaces).catch(() => {});
-  }, [refreshPlaces]);
+    gathering.current?.settled(v, following.current);
+  }, []);
 
   const toggleWander = async () => {
     Haptics.selectionAsync().catch(() => {});
@@ -582,7 +594,7 @@ export default function ExploreScreen() {
               if (here) setSettled(true);
               if (!here) return Alert.alert('Location', await noLocationReason());
               setFollow(true);
-              mapRef.current?.flyTo(here, 15);
+              mapRef.current?.comeCloser();
             }}
           />}
         </View>
