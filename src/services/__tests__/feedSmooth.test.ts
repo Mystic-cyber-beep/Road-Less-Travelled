@@ -74,11 +74,15 @@ test('the speed run names what memory each tab’s first opening left', () => {
   put('marks.txt', [...marks, '40 scroll', '50 scrolled'].join('\n')); put('log.txt', log.join('\n')); put('process.txt', 'same');
   put('frames-feed.txt', 'Total frames rendered: 100\nJanky frames: 1 (1%)\n90th percentile: 20ms');
   mem('early', 700); mem('late', 720); mem('tab-0-before', 400); tabs.forEach((t, i) => mem(`tab-${i + 1}-${t}`, 450 + i * 10));
-  const r = spawnSync('python3', [path.join(tools, 'speed.py'), d, path.join(tools, 'speed-limits.json')], { encoding: 'utf8' });
+  const run = () => spawnSync('python3', [path.join(tools, 'speed.py'), d, path.join(tools, 'speed-limits.json')], { encoding: 'utf8' }), r = run();
   expect(r.stdout).toContain('PASS 21-speed');
   const got = JSON.parse(fs.readFileSync(path.join(d, 'speed.json'), 'utf8'));
   expect(Object.keys(got.more.memory_tabs)).toEqual(['before', ...tabs]);
   expect(got.more.memory_tabs.journeys).toEqual({ all: 450, native: 225, more: 50 }); expect(got.more.memory_tabs.pins.more).toBe(10);
   expect(Object.keys(got.measured)).not.toContain('memory_tabs'); // never judged
+  // one reading lost: the next tab isn't said to have cost what two did
+  fs.rmSync(path.join(d, 'memory-tab-3-discover.txt')); put('memory-tab-5-profile.txt', 'the phone said nothing'); run();
+  const less = JSON.parse(fs.readFileSync(path.join(d, 'speed.json'), 'utf8')).more.memory_tabs;
+  expect(Object.keys(less)).toEqual(['before', 'journeys', 'feed', 'pins', 'home']); expect(less.feed.more).toBe(10); expect(less.pins).toEqual({ all: 480, native: 240 }); expect(less.home).not.toHaveProperty('more');
   execFileSync('bash', ['-n', path.join(tools, 'speed.sh')]); fs.rmSync(d, { recursive: true });
 });

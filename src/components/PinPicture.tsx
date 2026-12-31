@@ -11,8 +11,9 @@ import { usePlaceMap } from '../services/placeMaps';
 import { usePanelTheme } from './nightPanels';
 import { Topo } from './art';
 
+export type PinPhoto = { source: number | { uri: string }; credit: string; short: string; link?: string };
 /** The photo to show for a pin, and who took it: your own, then its post's, then the place's own checked photo. Never a photo of somewhere else. */
-export function usePinPhoto(pin: Pin | null): { source: number | { uri: string }; credit: string; short: string; link?: string } | null {
+export function usePinPhoto(pin: Pin | null): PinPhoto | null {
   const covers = usePinCovers();
   const place = pin ? pinAsPlace(pin) : null;
   const gallery = usePlaceGallery(place);
@@ -25,8 +26,8 @@ export function usePinPhoto(pin: Pin | null): { source: number | { uri: string }
 }
 
 /** A pin's picture: its photo, or else a piece of map of the very spot with the pin on it. */
-export function PinPicture({ pin, width, height, rounded = 18, onSize, onMap }: { pin: Pin; width: number; height: number; rounded?: number; /** the photo's true size, once it is loaded */ onSize?: (w: number, h: number) => void; /** the photo wouldn't load and the map is there instead (true), or it did load (false): for whoever writes the credit */ onMap?: (yes: boolean) => void }) {
-  const photo = usePinPhoto(pin);
+export function PinPicture({ photo: given, pin, width, height, rounded = 18, onSize, onMap }: { /** when whoever writes the words under it has already asked for the photo: the same one, so the two always go together */ photo?: PinPhoto | null; pin: Pin; width: number; height: number; rounded?: number; /** the photo's true size, once it is loaded */ onSize?: (w: number, h: number) => void; /** the photo wouldn't load and the map is there instead (true), or it did load (false): for whoever writes the credit */ onMap?: (yes: boolean) => void }) {
+  const asked = usePinPhoto(given === undefined ? pin : null), photo = given === undefined ? asked : given;
   const [failed, setFailed] = useState<string | null>(null);
   const key = photo ? JSON.stringify(photo.source) : '';
   const show = photo && failed !== key;
