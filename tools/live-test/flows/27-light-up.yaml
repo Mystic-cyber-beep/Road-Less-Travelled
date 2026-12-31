@@ -48,6 +48,8 @@ appId: app.roadlesstravelled
 - extendedWaitUntil: { visible: 'Unlit log.*', timeout: 30000 }
 - copyTextFrom: 'Unlit log.*'
 - runScript: { file: lit.js, env: { WHAT: moving, SAID: '${maestro.copiedText}' } }
+# from here on a pretend iPhone that stands still goes on hearing where it is, as a real one does (server.ts, sway)
+- runFlow: { when: { platform: iOS }, commands: [{ runScript: { file: step.js, env: { STEP: 'sway?on=1' } } }] }
 # parked, and back on Home, but further on than where the trip ended: it stays shut
 - runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled:///' } }
 - extendedWaitUntil: { visible: { id: 'home-map|map-start' }, timeout: 60000 }
@@ -120,6 +122,7 @@ appId: app.roadlesstravelled
 # as it was found
 - runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled://test-server?unlit=light' } }
 - extendedWaitUntil: { visible: 'The app is light now', timeout: 30000 }
+- runScript: { file: step.js, env: { STEP: 'sway?on=0' } }
 - runScript: { file: step.js, env: { STEP: 'nav-new' } }
 - runScript: { file: step.js, env: { STEP: 'me?from=-35.02,138.8&to=-35.02,138.8&hop=1' } }
 - runFlow: clear.yaml

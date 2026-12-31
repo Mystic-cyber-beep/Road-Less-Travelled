@@ -125,7 +125,7 @@ for f in "$HERE"/flows/[0-9]*.yaml; do
   # what the phone's own logs say about it, and the signal back on whatever happened
   if [ "$n" = 22-directions ]; then bash "$HERE/directions.sh" signal-on "$OS" "$OUT" "$SIM"; bash "$HERE/directions.sh" check "$OS" "$OUT" "$SIM" "$R" | tee -a "$OUT/results.txt"; [ "${PIPESTATUS[0]}" = 0 ] || BAD=1; fi
   # every part starts from the same place, whatever the one before it did
-  curl -s "http://127.0.0.1:8788/reception?on=1" > /dev/null
+  curl -s "http://127.0.0.1:8788/reception?on=1" > /dev/null; curl -s "http://127.0.0.1:8788/sway?on=0" > /dev/null
   if [ "$n" = 25-finish-busy ]; then
     { grep -hoE 'Answers \([^)]*\) .*' "$n.txt" || grep -rhoE 'Answers \([^)]*\) .*' "$OUT/debug/$n"; } 2>/dev/null | sort -u | sed 's/^/  /' | tee -a "$OUT/results.txt"
     for d in signal-on gps-on; do bash "$HERE/directions.sh" $d "$OS" "$OUT" "$SIM"; done; curl -s "http://127.0.0.1:8788/positions?on=1" > /dev/null

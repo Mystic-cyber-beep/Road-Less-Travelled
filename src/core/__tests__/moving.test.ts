@@ -1,4 +1,4 @@
-import { Place, droveOff, movingUntil, newWatch, stepWatch } from '../moving';
+import { Place, droveOff, movingUntil, newWatch, standing, stepWatch } from '../moving';
 
 const T = 1_000_000;
 // [seconds, reported m/s, metres travelled so far]
@@ -51,4 +51,8 @@ describe('driven off, with a page open: a place that wobbles as it does indoors'
     k = 7; const got = [2.2, 4].map((v) => [5, 12, 20].map((acc) => { const a = tries(acc, 15, 1, 180, (u) => u * v, 30); return [a[30], a[59]]; }));
     for (const x of got) for (const [half] of x) expect(half).toBeLessThanOrEqual(60);
   });
+});
+test('a pretend iPhone put a metre north and back every two seconds is standing still; one that says it once and goes quiet isn’t known to be', () => {
+  const sway = Array.from({ length: 12 }, (_, i) => at([i * 2, 0, i % 2])).map((p) => ({ ...p, speed: null }));
+  expect(standing(sway, sway[11].t)).toBe(true); expect(standing(sway.slice(0, 2), sway[1].t + 40_000)).toBe(false); expect(standing(sway.slice(0, 2), sway[1].t)).toBe(false);
 });

@@ -1,5 +1,9 @@
 import * as Location from 'expo-location';
+import { Platform } from 'react-native';
 import { Place, droveOff, goingOn, offAgain, standing } from '../core/moving';
+
+/** Every reading, moved or not: lying still is what is being asked. On an iPhone that is Apple's own "no filter", -1; with 0 it is only said to tell of a move. Android's is 0. */
+const EVERY = Platform.OS === 'ios' ? -1 : 0;
 
 /**
  * The phone's own positions for as long as somebody needs them, new ones only: a phone may first answer with one it had kept. It never
@@ -11,7 +15,7 @@ function listen(told: (heard: Place[]) => void, never: () => void = () => {}): (
   (async () => {
     if (!(await Location.getForegroundPermissionsAsync()).granted) return never();
     if (over) return;
-    const x = await Location.watchPositionAsync({ accuracy: Location.Accuracy.BestForNavigation, timeInterval: 1000, distanceInterval: 0, mayShowUserSettingsDialog: false }, ({ timestamp: t, coords: c }) => {
+    const x = await Location.watchPositionAsync({ accuracy: Location.Accuracy.BestForNavigation, timeInterval: 1000, distanceInterval: EVERY, mayShowUserSettingsDialog: false }, ({ timestamp: t, coords: c }) => {
       if (over || t < asked - 1000 || t <= (heard[heard.length - 1]?.t ?? 0)) return;
       heard = [...heard.filter((p) => t - p.t <= 90_000), { t, lat: c.latitude, lon: c.longitude, speed: c.speed != null && c.speed >= 0 ? c.speed : null, acc: c.accuracy }];
       told(heard);
