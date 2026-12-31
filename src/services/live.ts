@@ -117,14 +117,20 @@ function keep(p: Partial<Kept>): Promise<void> { kept = { ...kept, ...p, on: HER
  * where anyone is), so they aren't picked up again if the phone closes the app meanwhile. If the phone's storage as a whole is
  * what is stuck, this can't be saved either: then only the server, told at once, or the session's own time limit ends it.
  */
-interface Ended { on: string | null; ids: string[]; stop: Stop }
+interface Ended { on: string | null; ended: { ids: string[]; stop: Stop }[] }
+let unsaved: Ended['ended'] = []; // stops the database doesn't have yet: the file holds them all
+let noting: Promise<unknown> = Promise.resolve();
 const ENDED = `${FileSystem.documentDirectory}live-ended.json`;
-const forgetEnded = () => FileSystem.deleteAsync(ENDED, { idempotent: true }).catch(() => {});
+/** Brings the file up to date, one time after the other. */
+const noteEnded = () => (noting = noting.then(() => bounded(() => (unsaved.length ? FileSystem.writeAsStringAsync(ENDED, JSON.stringify({ on: HERE, ended: unsaved } satisfies Ended)) : FileSystem.deleteAsync(ENDED, { idempotent: true })), 5000)));
+const nowSaved = (had: Ended['ended']) => { unsaved = unsaved.filter((x) => !had.includes(x)); return noteEnded(); };
 async function endedBefore() {
   const r = await bounded(async () => ((await FileSystem.getInfoAsync(ENDED)).exists ? (JSON.parse(await FileSystem.readAsStringAsync(ENDED)) as Ended) : null), 2000), e = r.state === 'done' ? r.value : null;
-  if (r.state === 'late' || !e) { if (r.state === 'failed') forgetEnded(); return; }
-  if (e.on === HERE && kept.sharing.some((id) => e.ids.includes(id))) keep({ sharing: kept.sharing.filter((id) => !e.ids.includes(id)), stops: [...kept.stops, e.stop] }).then(forgetEnded, () => {});
-  else forgetEnded();
+  if (r.state === 'late') return;
+  const still = (e?.on === HERE && Array.isArray(e.ended) ? e.ended : []).filter((x) => kept.sharing.some((id) => x.ids.includes(id))), ids = still.flatMap((x) => x.ids);
+  unsaved = [...still, ...unsaved];
+  if (still.length) keep({ sharing: kept.sharing.filter((id) => !ids.includes(id)), stops: [...kept.stops, ...still.map((x) => x.stop)] }).then(() => nowSaved(still), () => {});
+  else if (e || r.state === 'failed') noteEnded();
 }
 
 // ───────────────────────── the server
@@ -245,6 +251,7 @@ export function refreshLiveSessions(): Promise<void> {
       sessions = sessions.filter((s) => !kept.stops.some((x) => x.id === s.id && x.do !== 'off'))
         .map((s) => (kept.stops.some((x) => x.id === s.id || (x.do === 'finish' && s.kind !== 'meet')) ? { ...s, members: s.members.map((m) => (m.me ? { ...m, sharing: false, pos: null } : m)) } : s));
       await reconcile(sessions);
+      if (was !== changes) return; // stopped while that was being saved
       set({ sessions, readAt: Date.now(), offline: false });
     } catch (e) {
       if (isNetwork(e)) set({ offline: true });
@@ -329,10 +336,12 @@ async function take(locations: LocationObject[]) {
   } finally { busy = false; }
 }
 
-let finishing = 0;
+let finishing = 0, byFinish = false;
+/** Did the last press of Finish end any sharing? */
+export const finishEndedSharing = () => byFinish;
 /** Finish was pressed (`byPerson`: sharing ends, at once), or a recording has ended by itself: that only ends "until I finish". */
 export async function onRecordingFinished(byPerson: boolean) {
-  if (byPerson) finishing++;
+  if (byPerson) { finishing++; byFinish = false; }
   try { await loadLive(); } finally { if (byPerson) finishing--; }
   recent = [];
   if (!kept.sharing.length) return;
@@ -353,9 +362,12 @@ async function stop(s: Stop) {
   if (!sharing.length) { last = null; set({ hidden: false, sentAt: null }); }
   const ids = kept.sharing.filter((id) => !sharing.includes(id)), saved = keep({ sharing, stops: [...kept.stops, s] }), told = flushStops(); // the server isn't kept waiting for this phone's storage
   told.catch(() => {});
-  if (ids.length && (await bounded(saved, 300)).state !== 'done') {
-    const noted = bounded(FileSystem.writeAsStringAsync(ENDED, JSON.stringify({ on: HERE, ids, stop: s } satisfies Ended)), 5000);
-    saved.then(() => noted.then(forgetEnded), () => {});
+  if (ids.length) {
+    if (s.do === 'finish') byFinish = true;
+    unsaved = [...unsaved, { ids, stop: s }];
+    const had = unsaved;
+    if ((await bounded(saved, 300)).state === 'done') { unsaved = unsaved.filter((x) => !had.includes(x)); if (had.length > 1) noteEnded(); }
+    else { noteEnded(); saved.then(() => nowSaved(had), () => {}); }
   }
   await saved; await told; await saving;
 }
@@ -515,4 +527,4 @@ export function useOpenAppPosition() {
   }, [sharing]);
 }
 /** For tests: this phone's memory, as after the app was closed. */
-export function forgetLiveMemory() { loading = null; kept = { mode: 'preview', codes: {}, sharing: [], showTrail: false, stops: [] }; motion = null; last = null; spots = null; recent = []; checkedAt = 0; busy = false; state = { ...state, sessions: [], codes: {}, mode: 'preview', offline: false, stopping: false, hidden: false, sentAt: null }; }
+export function forgetLiveMemory() { loading = null; unsaved = []; kept = { mode: 'preview', codes: {}, sharing: [], showTrail: false, stops: [] }; motion = null; last = null; spots = null; recent = []; checkedAt = 0; busy = false; state = { ...state, sessions: [], codes: {}, mode: 'preview', offline: false, stopping: false, hidden: false, sentAt: null }; }
