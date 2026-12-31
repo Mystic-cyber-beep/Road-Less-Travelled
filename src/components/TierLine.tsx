@@ -1,20 +1,23 @@
 import { Ionicons } from '@expo/vector-icons';
 import React from 'react';
 import { Linking, Pressable, View } from 'react-native';
-import { Place, THEMED_KINDS, accessSentence } from '../core/places';
+import { Place, accessSentence } from '../core/places';
 import { VERDICT_LABEL } from '../core/verification';
 import { accessRead } from '../services/catalogue';
 import { closureFor, openCheck } from '../services/closures';
-import { checkedVerdict } from '../services/recommend';
+import { tierOf } from '../services/recommend';
 import { useTheme } from '../theme';
 import { T } from './ui';
 
-/** How well checked this place is (the recommendation gate, core/verification.ts), on every place and stop card. */
-export function TierLine({ p }: { p: Place }) {
+/**
+ * How well checked this place is (the recommendation gate, core/verification.ts), on every place and stop card. `dated`: VisitNote is
+ * on the same page, and says when its official page was last read: then that is the one line about it.
+ */
+export function TierLine({ p, dated }: { p: Place; dated?: boolean }) {
   const t = useTheme();
-  const v = checkedVerdict(p);
-  const themed = THEMED_KINDS.includes(p.kind) && v !== 'rejected';
-  const label = themed ? 'From the map: check hours and access' : v === 'verified' ? 'Verified' : v === 'type-confirmed' ? 'Type confirmed · access not reviewed' : v === 'unverified' ? 'Map only · not verified' : 'Reported or not a public place';
+  const tier = tierOf(p, dated);
+  if (!tier) return null;
+  const { v, themed, label } = tier;
   const icon = v === 'verified' ? 'shield-checkmark' : v === 'type-confirmed' ? 'checkmark-circle-outline' : v === 'rejected' ? 'eye-off-outline' : 'help-circle-outline';
   const c = v === 'verified' ? t.primary : v === 'type-confirmed' ? t.text : t.accentText;
   return (

@@ -63,3 +63,20 @@ test('the pages: the first one opens the one sheet there is, and an opened post 
   expect(readFileSync('src/components/look/parts.tsx', 'utf8')).toMatch(/<Actions [^>]*\bmore\b/);
   for (const f of ['src/components/FeedPost.tsx', 'src/app/post-tips.tsx']) expect(readFileSync(f, 'utf8')).toMatch(/actOnPost\(/);
 });
+
+test('the practice build has one made-up post by somebody else and one of its own on the first page; no other build does', async () => {
+  const start = async (on: string) => {
+    jest.resetModules(); require('expo-sqlite').__resetAll(); process.env.EXPO_PUBLIC_SAMPLE_DATA = on;
+    const { seedSamplePosts } = require('../sampleData') as typeof import('../sampleData'), town = require('../communityTest') as typeof import('../communityTest');
+    await seedSamplePosts(); await seedSamplePosts();
+    const { explorerPosts } = require('../peoplePosts') as typeof import('../peoplePosts');
+    const seen = async () => explorerPosts(C.feedFor(await town.communityState(), 'explorer-a'), (id) => ({ key: id, photos: [{}] }) as any).map((x) => [x.key, x.who!.kind, x.who!.name]);
+    return { town, seen };
+  };
+  const was = process.env.EXPO_PUBLIC_SAMPLE_DATA;
+  try {
+    expect(await (await start('')).seen()).toEqual([]);
+    const a = await start('1'); expect(await a.seen()).toEqual([['post-sample-theirs', 'explorer', 'Tom (test)'], ['post-sample-mine', 'you', 'You']]);
+    await a.town.act((s) => C.withdraw(C.report(s, 'explorer-a', 'post-sample-theirs', 'not_this_place'), 'explorer-a', 'post-sample-mine')); expect(await a.seen()).toEqual([]);
+  } finally { if (was === undefined) delete process.env.EXPO_PUBLIC_SAMPLE_DATA; else process.env.EXPO_PUBLIC_SAMPLE_DATA = was; }
+});

@@ -168,7 +168,7 @@ function StopPage({ st, n, count, s }: { st: OutingStop; n: number; count: numbe
         {st.why.map((w) => note('heart-outline', w, t.primary))}
         {st.cautions.filter((c) => c !== read && c !== `Access: ${read}`).map((c) => note('alert-circle-outline', readable(c), t.accentText))}
         <VisitNote p={p} />
-        <TierLine p={p} />
+        <TierLine p={p} dated />
       </View>
       <View style={{ marginTop: 14 }}>
         <BigRow icon="images-outline" title="See photos" onPress={() => router.push({ pathname: '/place-photos', params: { p: placeParam(p) } })} />

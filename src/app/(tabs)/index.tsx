@@ -745,7 +745,7 @@ function PlaceAbout({ p, style, onMap, onLeave }: { p: Place; style: StyleProp<V
           {p.source !== 'community' ? <LetsGoButton place={p} onBefore={onLeave} /> : null}
           <Button title={SHOW.community ? 'Photos · add yours' : 'Photos'} icon="camera-outline" kind="ghost" size="sm" onPress={() => { onLeave?.(); router.push({ pathname: '/place-photos', params: { p: placeParam(p) } }); }} />
         {onMap ? <Button title="Show it on the map" icon="map-outline" kind="ghost" size="sm" onPress={onMap} /> : null}
-          <TierLine p={p} />
+          <TierLine p={p} dated />
           <ReportPlaceButton place={p} compact />
           <T variant="small" style={{ fontSize: 11, lineHeight: 15 }}>
             Check access, closures and fees before you go.
