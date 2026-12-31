@@ -1,5 +1,6 @@
 import { SHOW } from '../../config/release';
 import { LiveMember, LiveSession, visible } from '../../core/live';
+import { Gathered, gatherNow } from '../../core/mapPins';
 import { ClosedNote } from '../../components/ClosedNote';
 import { isShut } from '../../services/closures';
 import { closedByName } from '../../services/closedAsk';
@@ -265,12 +266,16 @@ export default function ExploreScreen() {
     setPlaces((was) => (was.length === now.length && was.every((p, i) => p.id === now[i].id && p.name === now[i].name) ? was : now));
   }, []);
 
+  // told of a hand on the map at once: the map can come to rest before the screen is drawn again
+  const gathered = useRef<Gathered | null>(null), following = useRef(follow); following.current = follow;
+  const onFollowChange = useCallback((on: boolean) => { following.current = on; setFollow(on); }, []);
   const onRegionIdle = useCallback((bounds: [number, number, number, number], zoom: number) => {
     viewRef.current = { bounds, zoom };
     if (!store.get().recording) setSeen({ center: mapState.center, zoom }); // only photos on the map use it, and there are none during a trip
     setZoomedOutFar(zoom < 8);
     setZoomedOut(zoom < 11.5);
-    refreshPlaces();
+    const view = { bounds, zoom, at: Date.now() };
+    if (gatherNow(gathered.current, view, !!store.get().recording && following.current)) { gathered.current = view; refreshPlaces(); }
     if (store.get().onboarded && !openingRef.current) loadPlacesFor(bounds, zoom, refreshPlaces).catch(() => {});
   }, [refreshPlaces]);
 
@@ -498,7 +503,7 @@ export default function ExploreScreen() {
         onWorldPress={(b) => { setFollow(false); mapRef.current?.fitTo([[b[0], b[1]], [b[2], b[3]]], { top: insets.top + 150, bottom: 220, left: 40, right: 40 }); }}
         rangeLines={!opening && rangeMap.range.kind === 'range' ? rangeMap.map?.fc ?? null : null}
         follow={follow}
-        onFollowChange={setFollow}
+        onFollowChange={onFollowChange}
         onPress={onMapPress}
         onLongPress={onLongPress}
         wander={wander && !opening}
