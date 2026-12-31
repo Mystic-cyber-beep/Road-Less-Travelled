@@ -57,19 +57,40 @@ done
 DIR="$(cd "$(dirname "$0")" && pwd)"
 # Everything pressed or looked for goes through these, with the pattern written out as "…" beside them: a test
 # (src/core/__tests__/liveTestFlows.test.ts) reads them and checks each is still in the app. An id ("#tab-feed") beats words.
-MISSED=0
+# how many so far: read from the list, as a miss inside `… | tee` happens in a copy of this shell
+missed() { local n; n=$(grep -c '' "$OUT/missed/index.txt" 2>/dev/null); echo "${n:-0}"; }
 dump() { rm -f /tmp/ui.xml; adb shell rm -f /sdcard/ui.xml; adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1; adb pull /sdcard/ui.xml /tmp/ui.xml > /dev/null 2>&1; }
 at() { python3 "$DIR/ui.py" /tmp/ui.xml "$1" 2>/dev/null; } # where it is in the last look, or nothing
 # not on screen: every one is listed at the end; the first 80 with what was there instead, so it can be read without a re-run
 miss() {
-  local n; MISSED=$(( MISSED + 1 )); n=$(printf '%02d' "$MISSED"); mkdir -p "$OUT/missed"
+  local n; n=$(printf '%02d' $(( $(missed) + 1 ))); mkdir -p "$OUT/missed"
   echo "$n: $1 (after $STEP)" | tee -a "$OUT/missed/index.txt"
-  if [ "$MISSED" -le 80 ]; then adb exec-out screencap -p > "$OUT/missed/$n.png" 2>/dev/null; cp /tmp/ui.xml "$OUT/missed/$n.xml" 2>/dev/null; fi
+  if [ "$(missed)" -le 80 ]; then adb exec-out screencap -p > "$OUT/missed/$n.png" 2>/dev/null; cp /tmp/ui.xml "$OUT/missed/$n.xml" 2>/dev/null; fi
   return 1
 }
-STEP=start; BEGAN=$SECONDS
-misses() { [ -n "${TOLD:-}" ] && return 0; TOLD=1; echo "---- the tour took $(( (SECONDS - BEGAN) / 60 )) minutes; $MISSED steps missed:"; cat "$OUT/missed/index.txt" 2>/dev/null; [ "$MISSED" = 0 ] || echo "::warning::the tour missed $MISSED steps, see missed/index.txt"; return 0; }
-trap misses EXIT
+STEP=start; BEGAN=$SECONDS; TOLD=; CRASHED=0
+# This app closing by itself, or not answering, as Android's own log says it. The test app beside it (its name ends in .widgethost) and
+# Google's apps don't count. Read after every picture, so nothing is lost when the log fills up or is emptied
+FELL='Process: app\.roadlesstravelled(:[^,]*)?, PID|>>> app\.roadlesstravelled(:[^ ]*)? <<<' # after "FATAL EXCEPTION", or in Android's own report of a fault in built-in code
+STUCK='ANR in app\.roadlesstravelled([^.A-Za-z0-9_]|$)'
+adb logcat -G 16M > /dev/null 2>&1 || true
+read_log() {
+  local f; { cat "$OUT/crashes.txt"; timeout 60 adb logcat -d -e "$FELL|$STUCK" | grep -v "^-----"; for f in logcat-full auto-logcat-full; do grep -hE "$FELL|$STUCK" "$OUT/$f.txt"; done; } 2>/dev/null | tr -d '\r' | awk '!seen[$0]++' > /tmp/crashes.txt
+  if [ -s /tmp/crashes.txt ]; then cp /tmp/crashes.txt "$OUT/crashes.txt"; fi
+}
+# said once before the long part at the end and again when everything is over; a warning only for what is new
+tell() {
+  local n c a; n=$(missed); read_log; c=$(grep -cE "$FELL" /tmp/crashes.txt); a=$(grep -cE "$STUCK" /tmp/crashes.txt); CRASHED=$c
+  echo "---- the tour took $(( (SECONDS - BEGAN) / 60 )) minutes; $n steps missed:"; cat "$OUT/missed/index.txt" 2>/dev/null
+  echo "---- the app crashed $c times and stopped answering $a times"
+  [ "$TOLD" = "$n $c $a" ] && return 0; TOLD="$n $c $a"
+  [ "$n" = 0 ] || echo "::warning::the tour missed $n steps, see missed/index.txt"
+  [ "$c" = 0 ] || echo "::error::the app crashed $c times (FATAL EXCEPTION), see crashes.txt"
+  [ "$a" = 0 ] || echo "::warning::the app stopped answering $a times (ANR), see crashes.txt"
+  return 0
+}
+# however the script ends: a crash fails it
+trap 'code=$?; tell; [ "$CRASHED" = 0 ] || [ $code != 0 ] || code=1; exit $code' EXIT
 tap() { # the first element whose text, label or id matches; three looks, then it is a miss
   local k xy; for k in 1 2 3; do dump; if xy=$(at "$1"); then adb shell input tap $xy; return 0; fi; [ $k = 3 ] || sleep 1; done; miss "$1"
 }
@@ -89,9 +110,19 @@ geo_now() { for k in 1 2 3; do adb emu geo fix "${1:-138.80}" "${2:--35.02}" > /
 # close the keyboard if it is up: a scroll that starts on it types letters into the search box instead
 no_keys() { adb shell dumpsys input_method 2>/dev/null | grep -q "mInputShown=true" && { adb shell input keyevent KEYCODE_BACK; sleep 1; }; return 0; }
 back() { adb shell input keyevent KEYCODE_BACK; sleep 2; }
+# is the app what the phone shows? With the "/": its own pages and sheets, not the test app beside it, and not Android's
+# "app.roadlesstravelled keeps stopping"
+in_front() { FRONT=$(adb shell dumpsys window 2>/dev/null | grep -m1 mCurrentFocus | tr -d '\r'); case "$FRONT" in *" app.roadlesstravelled/"*) return 0;; esac; return 1; }
 # back out of stacked screens until the tab bar shows
-to_tabs() { for k in 1 2 3 4 5 6; do adb shell dumpsys window 2>/dev/null | grep -m1 mCurrentFocus | grep -q app.roadlesstravelled || { adb shell am start -W -n app.roadlesstravelled/.MainActivity > /dev/null; sleep 4; }; has "#tab-discover" && return 0; back; done; }
-appshot() { sleep "${2:-3}"; STEP="$1"; adb exec-out screencap -p > "$OUT/$1.png"; }
+to_tabs() { for k in 1 2 3 4 5 6; do in_front || { adb shell am start -W -n app.roadlesstravelled/.MainActivity > /dev/null; sleep 4; }; has "#tab-discover" && return 0; back; done; }
+# A picture of the app. If something else is in front (it crashed, and this is the phone's own home screen) that is a miss;
+# between two pages nothing is in front for a moment, so it looks again. "away": this picture is meant to show something else
+appshot() {
+  local ok=; sleep "${2:-3}"; [ "${3:-}" = away ] || in_front || ok=no
+  adb exec-out screencap -p > "$OUT/$1.png"; read_log
+  if [ "$ok" = no ]; then sleep 1; in_front || { sleep 1; in_front; } || { dump; miss "the app in front, for $1 (instead: ${FRONT#*mCurrentFocus=})"; STEP="$1"; return 1; }; fi
+  STEP="$1"
+}
 open_link() { adb shell am start -W -a android.intent.action.VIEW -d "roadlesstravelled://$1" app.roadlesstravelled > /dev/null; sleep "${2:-4}"; }
 type_in() { adb shell input text "$1"; }
 night() { adb shell cmd uimode night "$1"; sleep 3; }
@@ -117,6 +148,7 @@ plan_open() { open_link "plan?minutes=$1${2:-}" 5; unlock; }
 plan_it() {
   local k; for k in 1 2 3 4; do maybe "#plan-go" && break; adb shell input swipe 24 1600 24 800 400; sleep 1; [ $k = 4 ] && { to_top; seek "#plan-go" || return 1; }; done
   sleep 4; wait_for "Outings worth the trip|Stops on the way|Nothing worthwhile fits|Enough for a quick look|The drive alone is longer|Choose a start above" "${1:-150}" || { miss "the planner's answer"; return 1; }
+  if has "Choose a start above"; then miss "the planner's answer (it said it has no start)"; return 1; fi # an error, not an answer
 }
 
 # the emulator image starts with location switched off
@@ -145,7 +177,7 @@ says() { dump; python3 -c 'import sys, xml.etree.ElementTree as E; print(" / ".j
 rows() { local d=/tmp/rlt-rows; rm -rf $d; mkdir -p $d; for f in "" -wal; do adb pull "/data/data/app.roadlesstravelled/files/SQLite/roadlesstravelled.db$f" "$d/a.db$f" > /dev/null 2>&1; done
   python3 -c 'import sqlite3; print("|".join(map(str, sqlite3.connect("/tmp/rlt-rows/a.db").execute("select status, round(distance_m), (select count(*) from points where journey_id = journeys.id) from journeys order by started_at desc limit 1").fetchone() or ["no trip"])))' 2>&1 | tail -1; }
 adb shell am start -W -a android.intent.action.VIEW -d "roadlesstravelled://track?action=start" app.roadlesstravelled > /dev/null
-sleep 15; adb exec-out screencap -p > "$OUT/4-recording-app.png"
+appshot 4-recording-app 15
 adb shell input keyevent KEYCODE_HOME; sleep 6
 shot 4-recording-small "$SMALL"; echo "at first, the small widgets say: $(says)" > "$OUT/4-widgets-say.txt"; shot 4-recording-large "$LARGE"; echo "at first, the large ones say: $(says)" >> "$OUT/4-widgets-say.txt"
 echo "at first: $(rows)" > "$OUT/4-widgets.txt"
@@ -184,7 +216,7 @@ wander_on && appshot 6-wander 30
 tap "^Stop wandering" && sleep 3
 # Back on the map goes Home; back on Home leaves the app (never reopens first-time setup)
 back; appshot 8-back-home 1
-back; appshot 8-after-back 1
+back; appshot 8-after-back 1 away
 adb shell am start -W -n app.roadlesstravelled/.MainActivity > /dev/null; sleep 6
 night yes
 appshot 9-home-dark 8
@@ -406,13 +438,14 @@ plan_open 240; ends; seek "^Start: " && sleep 2 && tap "^Choose Your location" &
 # ---- Start-up responsiveness (Samsung freeze report, 24 Dec): with the sample journeys and explored
 # roads loaded, reopen the app from cold and from the background and tap straight into each tab.
 # Every tab must answer within a few seconds; the times go into the log and the help screen trace.
-tab_ms() { # tap a tab right away, report how long until its screen shows the given text
-  local t0=$(date +%s%N) ms=0; tap "$1" > /dev/null || true
+tab_ms() { # tap a tab right away, report how long until its screen shows the given text (and, third, words to put before it)
+  local t0=$(date +%s%N) ms=0 hit=; tap "$1" >&2 && hit=1
   while [ $ms -lt 15000 ]; do
-    has "$2" && { ms=$(( ($(date +%s%N) - t0) / 1000000 )); echo "$1 answered in $ms ms"; return 0; }
+    has "$2" && { ms=$(( ($(date +%s%N) - t0) / 1000000 )); echo "${3:-}$1 answered in $ms ms"; return 0; }
     ms=$(( ($(date +%s%N) - t0) / 1000000 ))
   done
-  echo "::warning::$1 did not answer within 15 s after start-up"; return 1
+  [ -z "$hit" ] || miss "$2, 15 s after pressing $1" >&2 # its own miss is listed already if it couldn't be pressed
+  echo "::warning::${3:-}$1 did not answer within 15 s after start-up"; return 1 # "::warning::" first, or GitHub doesn't see it
 }
 # Discover may be at its front or at the full list, wherever it was left
 adb shell am force-stop app.roadlesstravelled
@@ -434,8 +467,8 @@ adb exec-out uiautomator dump /dev/tty 2>/dev/null | grep -o 'text="Launch [^"]*
 map_search() { to_tabs; tap "#tab-home"; sleep 2; to_map; tap "Search a place or address" && sleep 2 && type_in "$1" && sleep 8 && no_keys; }
 if map_search Australia && tap "^Go to Australia"; then
   sleep 6; appshot 58-zoomed-out 1
-  tab_ms "#tab-discover" "Take the pretty way|Everything near you" | sed 's/^/zoomed out: /' | tee -a "$OUT/startup-check.txt"
-  tab_ms "#tab-home" "Open my map|What the map shows" | sed 's/^/zoomed out: /' | tee -a "$OUT/startup-check.txt"
+  tab_ms "#tab-discover" "Take the pretty way|Everything near you" "zoomed out: " | tee -a "$OUT/startup-check.txt"
+  tab_ms "#tab-home" "Open my map|What the map shows" "zoomed out: " | tee -a "$OUT/startup-check.txt"
 fi
 
 # ---- The Feed: the made-up posts, one place at a time, tips, reporting one, and the moderator who looks at it ----
@@ -515,7 +548,7 @@ no_keys; seek "Your note" && sleep 2 && type_in "Go%searly" && sleep 1 && appsho
 no_keys; seek "^Save Morialta" ; sleep 5; appshot 91-board-with-source 2
 boards; seek "Hills weekend" && sleep 3 && appshot 91-new-board 1
 # press one of its photos: what the pin holds, and the way back to the post it came from
-swipe_up; if seek "Morialta Conservation Park"; then sleep 2; appshot 91-pin-sheet 1; tap "^Open Instagram post" && sleep 5 && appshot 91-open-instagram 1; fi
+swipe_up; if seek "Morialta Conservation Park"; then sleep 2; appshot 91-pin-sheet 1; tap "^Open Instagram post" && sleep 5 && appshot 91-open-instagram 1 away; fi
 open_link add-link 5; tap "Link or place to add"; type_in "Mount%sBarker%sSummit"; no_keys; tap "^Continue" ; sleep 9; appshot 93-mount-barker-search 1; back
 open_link scenic-drives 5 && appshot 94-scenic-drives 1 && swipe_up && appshot 94-scenic-drives-2 1
 to_top; tap "^Coast$" ; sleep 1; seek "^Time: 45 min$" ; sleep 1; appshot 94-scenic-coast-45 1
@@ -581,7 +614,7 @@ kill $GEO 2>/dev/null || true
 
 adb logcat -d > "$OUT/logcat-full.txt"
 grep -iE "WidgetHost|widget|glance|ReactNativeJS|\[places\]|\[sample\]|AndroidRuntime|FATAL" "$OUT/logcat-full.txt" | tail -400 > "$OUT/logcat.txt" || true
-misses # before the long part that follows, so it is there even if that is cut off
+tell # before the long part that follows, so it is there even if that is cut off; the whole list again at the very end
 # automatic recording in the background, as on Kara's Samsung (report: auto-report.txt)
 . "$DIR/auto-drive.sh"
 ls -la "$OUT"
