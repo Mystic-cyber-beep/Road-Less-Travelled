@@ -24,7 +24,7 @@ export default function CheckReport() {
   if (!r) return <View style={{ padding: 24 }}><T>There’s nothing to share here now. Go back to choose another day.</T></View>;
   const s = sheetOf(r.report, at), pdf = canPdf(s);
   // everything typed by hand: said here, on this screen only
-  const typed: [string, string | null][] = [['Your note', r.report.note], ['The job’s name', r.report.job], ...(r.report.job ? [] : [...new Set(r.report.shifts.map((x) => x.job))].map((j): [string, string | null] => ['The job’s name', j])), ...r.report.trips.flatMap((x): [string, string | null][] => [[`Your note on trip ${x.n}`, x.note], [`The name of trip ${x.n}`, x.title]])];
+  const typed: [string, string | null][] = [['Your note', r.report.note], ['The job’s name', r.report.job], ...(r.report.job ? [] : [...new Set(r.report.shifts.map((x) => x.job))].map((j): [string, string | null] => ['The job’s name', j])), ...r.report.clients.map((x): [string, string | null] => ['A client’s name', x.who]), ...r.report.trips.flatMap((x): [string, string | null][] => [[`Your note on trip ${x.n}`, x.note], [`The name of trip ${x.n}`, x.title]])];
   const share = async (f: Format) => {
     setBusy(f);
     try {
@@ -33,8 +33,8 @@ export default function CheckReport() {
       if (done === 'unavailable') Alert.alert('Sharing isn’t available', 'This phone didn’t offer a way to share files.');
     } catch { Alert.alert('That didn’t work', 'The copy couldn’t be made. Your trips are safe. Please try again.'); } finally { setBusy(null); }
   };
-  const pairs = (f: [string, string][]) => f.map(([a, b]) => (
-    <View key={a} accessible accessibilityLabel={`${a}: ${b}`} style={{ flexDirection: 'row', gap: 12 }}><T style={{ flex: 1 }} color={t.muted}>{a}</T><T style={{ flex: 1, fontWeight: '700', textAlign: 'right' }}>{b}</T></View>
+  const pairs = (f: [string, string][]) => f.map(([a, b], i) => (
+    <View key={i} accessible accessibilityLabel={`${a}: ${b}`} style={{ flexDirection: 'row', gap: 12 }}><T style={{ flex: 1 }} color={t.muted}>{a}</T><T style={{ flex: 1, fontWeight: '700', textAlign: 'right' }}>{b}</T></View>
   ));
   return (
     <View style={{ flex: 1, backgroundColor: t.bg }}>
@@ -50,7 +50,7 @@ export default function CheckReport() {
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, padding: 12, borderRadius: 14, backgroundColor: t.cardAlt }}>
           {s.big.map((b) => <View key={b.label} accessible accessibilityLabel={`${b.value} ${b.label}`} style={{ flexGrow: 1, flexBasis: s.big.length > 3 ? '45%' : '28%' }}><T variant="h2" cap={1.2} center>{b.value}</T><T variant="small" cap={1.4} center>{b.label}</T></View>)}
         </View>
-        {(s.hoursFirst ? ['h', 't'] : ['t', 'h']).map((k) => { const f = k === 'h' ? s.hours : s.totals; return f?.length ? <View key={k} style={{ gap: 8 }}><T variant="h2">{k === 'h' ? 'Hours, entered by the worker' : 'Travel, recorded by the phone'}</T>{pairs(f)}</View> : null; })}
+        {s.parts.map((p) => <View key={p.title} style={{ gap: 8 }}><T variant="h2">{p.title}</T>{pairs(p.rows)}{p.notes.map((n) => <T key={n} variant="small">{n}</T>)}</View>)}
         {s.table ? (
           <View style={{ gap: 10 }}>
             <Divider />
@@ -71,9 +71,10 @@ export default function CheckReport() {
                 <T variant="small">{x.when}</T>
               </View>
             ))}
+            {d.clients.length ? <View style={{ gap: 6 }}><T style={{ fontWeight: '700' }}>Clients, entered by the worker</T>{pairs(d.clients)}{d.shared.map((n) => <T key={n} color={t.accentText}>{n}</T>)}</View> : null}
             {d.trips.map((x) => (
               <View key={x.head} style={{ gap: 4 }}>
-                <T style={{ fontWeight: '700' }}>{x.head}</T><T>{x.where}</T>
+                <T style={{ fontWeight: '700' }}>{x.head}</T><T>{x.where}</T>{x.sorted.map((n) => <T key={n}>{n}</T>)}
                 <View style={{ gap: 2 }}>{pairs(x.facts)}</View>
                 {x.notes.map((n) => <T key={n} color={t.accentText}>{n}</T>)}
                 {x.note ? <T>Note: {x.note}</T> : null}
@@ -93,7 +94,7 @@ export default function CheckReport() {
       {read ? null : <T variant="small" center cap={1.3}>Read it through, then switch on “I’ve read it” at the end.</T>}
       <Button title={pdf ? 'Email the PDF' : 'Email it'} icon="mail-outline" kind="cta" size="lg" disabled={!read} onPress={() => { approve(r.report, kind, period); router.push('/work-report/email'); }} />
       <Row gap={8}>
-        <Button title="Share another way" icon="share-outline" kind="ghost" style={{ flex: 1, paddingHorizontal: 4 }} disabled={!read} loading={busy === 'pdf' || busy === 'page'} onPress={() => share(pdf ? 'pdf' : 'page')} />
+        <Button title="Share it" icon="share-outline" kind="ghost" style={{ flex: 1, paddingHorizontal: 4 }} disabled={!read} loading={busy === 'pdf' || busy === 'page'} onPress={() => share(pdf ? 'pdf' : 'page')} />
         <Button title="Spreadsheet" icon="grid-outline" kind="ghost" style={{ flex: 1, paddingHorizontal: 4 }} disabled={!read} loading={busy === 'csv'} onPress={() => share('csv')} />
       </Row>
     </Foot>

@@ -264,7 +264,7 @@ function Player({ id, tl, name, demo, outing, work, onWork }: { id: string; tl: 
           <BigRow icon="list" title={outing ? 'Journeys and stops' : 'Days and stops'} onPress={then(() => setList(true))} />
           <BigRow icon="tv-outline" title="TV view" sub="Big words, nothing else on the screen" onPress={then(toTv)} />
           <BigRow icon={full ? 'contract' : 'expand'} title={full ? 'Leave full screen' : 'Full screen'} onPress={then(() => setFull((x) => !x))} />
-          {work ? <BigRow icon={workSay('briefcase-outline', 'lock-closed-outline')} title={work.shown ? workSay('Leave work out', 'Leave private journeys out') : `Include ${workSay('work', 'private journeys')} (${work.count})`} onPress={then(() => onWork(!work.shown))} /> : null}
+          {work ? <BigRow icon={workSay('briefcase-outline', 'lock-closed-outline')} title={work.shown ? workSay('Leave work out', 'Leave private journeys out') : workSay(`Include work (${work.count})`, `Include private journeys (${work.count})`)} onPress={then(() => onWork(!work.shown))} /> : null}
           {hereIs ? <BigRow icon="add" title="Add a stop here" onPress={then(() => edit({ at: String(Math.round(f!.t!)), lon: String(f!.p![0]), lat: String(f!.p![1]) }))} /> : null}
           {hereIs ? <BigRow icon="bus-outline" title="Bus, train or ferry here" onPress={then(() => edit({ journey: leg!.journeyId!, at: String(Math.round(f!.t!)) }, leg!.journeyId, '/trip/part'))} /> : null}
           {canMakeFilm() && !tv ? <BigRow icon="film-outline" title="Save as a video" onPress={then(() => { setPlaying(false); router.push({ pathname: '/trip/film', params: { id } }); })} /> : null}

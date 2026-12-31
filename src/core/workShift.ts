@@ -22,7 +22,7 @@ export const SHIFT_RULES = {
 };
 
 /** One shift as entered. `entered` and `changed`: when, so the report can say. Times are UTC. */
-export interface Shift { id: string; start: number; end: number; breakMs: number; job?: string; entered: number; changed?: number }
+export interface Shift { id: string; start: number; end: number; breakMs: number; job?: string; /** they said it was a public holiday: named, never priced */ holiday?: boolean; entered: number; changed?: number }
 
 export const spanOf = (s: Pick<Shift, 'start' | 'end'>) => s.end - s.start;
 export const hoursOf = (s: Pick<Shift, 'start' | 'end' | 'breakMs'>) => Math.max(0, spanOf(s) - s.breakMs);

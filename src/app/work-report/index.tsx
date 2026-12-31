@@ -6,8 +6,8 @@ import { KeyboardScroll } from '../../components/KeyboardScroll';
 import { Foot, NoteInput } from '../../components/WorkForms';
 import { BigRow, BigTitle, Button, Card, Chip, IconButton, IconName, Row, Section, T } from '../../components/ui';
 import { dayAt } from '../../core/tripTime';
-import { Places, ReportKind, ReportTrip, bigOf, travelWord, dur, noteKey, periodTitle, shortDay, timeAt, tripFacts, tripNotes, warnings, when, whereOf } from '../../core/workReport';
-import { Review, changePrefs, clearCopies, isReady, review } from '../../services/workReport';
+import { Places, ReportKind, ReportTrip, bigOf, clientRows, driveRows, sharedWords, travelWord, dur, noteKey, periodTitle, shortDay, timeAt, tripFacts, tripNotes, warnings, when, whereOf } from '../../core/workReport';
+import { Review, changePrefs, clearCopies, isReady, limitWords, review } from '../../services/workReport';
 import { drivesForWork } from '../../core/workWays';
 import { useApp } from '../../state/store';
 import { radius, useTheme } from '../../theme';
@@ -65,6 +65,7 @@ export default function WorkReport() {
   );
 
   const { report, all, period, periods, at, tz, jobs, job, noJob, noJobHours, suggest } = r;
+  const times = (r.prefs.clients ?? []).filter((x) => period.clients.includes(x.id)); // here even when they're kept off the report
   const warn = warnings(report), word = KINDS.find((x) => x.key === kind)!.label.toLowerCase();
   return (
     <View style={{ flex: 1, backgroundColor: t.bg }}>
@@ -115,7 +116,7 @@ export default function WorkReport() {
                   <Ionicons name="time" size={22} color={t.primary} />
                   <View style={{ flex: 1 }}>
                     <T style={{ fontWeight: '700' }}>{`${kind === 'day' ? '' : `${shortDay(dayAt(x.start, tz))}, `}${timeAt(x.start, tz)} to ${timeAt(x.end, tz)}${dayAt(x.end, tz) !== dayAt(x.start, tz) ? `, ${shortDay(dayAt(x.end, tz))}` : ''}`}</T>
-                    <T variant="small">{[dur(x.hoursMs), x.breakMs ? `${dur(x.breakMs)} unpaid taken off` : 'no unpaid break', x.job].filter(Boolean).join(' · ')}</T>
+                    <T variant="small">{[dur(x.hoursMs), x.breakMs ? `${dur(x.breakMs)} unpaid taken off` : 'no unpaid break', x.holiday ? 'public holiday' : null, x.job].filter(Boolean).join(' · ')}</T>
                   </View>
                   <Ionicons name="chevron-forward" size={18} color={t.muted} />
                 </Row>
@@ -125,13 +126,34 @@ export default function WorkReport() {
               <View key={x.start} style={{ padding: 16, gap: 10, borderRadius: radius.lg, borderWidth: 2, borderColor: t.primary }}>
                 <View>
                   <T style={{ fontWeight: '700' }}>{`${kind === 'day' ? '' : `${shortDay(dayAt(x.start, tz))}, `}${timeAt(x.start, tz)} to ${timeAt(x.end, tz)}?${x.job ? ` ${x.job}` : ''}`}</T>
-                  <T variant="small">Your first trip to your last. Not in the report until you check it.</T>
+                  <T variant="small">{times.length ? 'From your trips and clients.' : 'Your first trip to your last.'} Not in the report until you check it.</T>
                 </View>
                 <Button title="Check these hours" icon="time-outline" kind="secondary" onPress={() => router.push({ pathname: '/work-report/hours', params: { from: String(x.start), to: String(x.end), job: x.job ?? '' } })} />
                 {x.gap ? <Button title="It was two shifts" kind="ghost" onPress={() => router.push({ pathname: '/work-report/hours', params: { from: String(x.start), to: String(x.gap![0]), job: x.job ?? '' } })} /> : null}
               </View>
             ))}
             <BigRow icon="add-circle-outline" title="Add other hours" sub="Work with no trip, or another shift" onPress={() => router.push({ pathname: '/work-report/hours', params: { job: job ?? '' } })} />
+          </View>
+        </Section>
+
+        <Section title="Your clients">
+          <View style={{ gap: 10 }}>
+            {kind === 'day' || kind === 'shift' ? times.map((x) => (
+              <Card key={x.id} onPress={() => router.push({ pathname: '/work-report/client', params: { id: x.id } })} label={`${x.who}, ${dur(x.end - x.start)}, ${timeAt(x.start, tz)} to ${timeAt(x.end, tz)}. Change this`}>
+                <Row gap={12}>
+                  <Ionicons name="person" size={22} color={t.primary} />
+                  <View style={{ flex: 1 }}>
+                    <T style={{ fontWeight: '700' }}>{`${x.who}, ${timeAt(x.start, tz)} to ${timeAt(x.end, tz)}`}</T>
+                    <T variant="small">{[dur(x.end - x.start), limitWords(r.prefs, x.who, x.start, tz)].filter(Boolean).join(' · ')}</T>
+                  </View>
+                  <Ionicons name="chevron-forward" size={18} color={t.muted} />
+                </Row>
+              </Card>
+            )) : clientRows(report).map(([a, b]) => <View key={a} accessible style={{ flexDirection: 'row', gap: 12 }}><T style={{ flex: 1 }}>{a}</T><T style={{ flex: 1, fontWeight: '700', textAlign: 'right' }}>{b}</T></View>)}
+            {kind === 'day' || kind === 'shift' ? report.shared.map((x) => <T key={x.start}>{sharedWords(x, tz)}</T>) : null}
+            {kind === 'day' || kind === 'shift' ? <BigRow icon="person-add-outline" title={times.length ? 'Add another client' : 'Add client time'} sub={times.length ? 'Times can overlap' : 'If you need hours for each one. Initials will do'} onPress={() => router.push({ pathname: '/work-report/client', params: { from: String(period.from), to: String(period.to) } })} />
+              : <T variant="small">Open a day to add or change a client’s time.</T>}
+            {report.trips.some((x) => x.travel === 'driver') ? <BigRow icon="car-sport-outline" title="Sort my driving" sub={report.drives ? driveRows(report).slice(0, -1).map(([a, b]) => `${a}: ${b}`).join('\n') : 'With a client, between clients, to and from home'} onPress={() => router.push({ pathname: '/work-report/drives', params: { kind, period: period.key } })} /> : null}
           </View>
         </Section>
 

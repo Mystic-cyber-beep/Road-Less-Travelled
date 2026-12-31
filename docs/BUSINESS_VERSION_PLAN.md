@@ -5,8 +5,8 @@
 
 ## What exists now, at no extra cost to run
 
-One person marks their work trips and hands in a PDF or spreadsheet. It's made on their phone and they send it
-themselves. There's no server, no boss's login and no tracking. It's in test builds only.
+Work is off until somebody turns it on. Then they put in their hours, and their clients' times if they need them, beside
+the trips the phone recorded. It becomes a PDF or spreadsheet, made on their phone, which they email from their own email app. There's no server, no boss's login and no tracking. It's in test builds only.
 
 ## Three ways it could go
 
@@ -18,7 +18,8 @@ themselves. There's no server, no boss's login and no tracking. It's in test bui
 
 **Live tracking of staff is not in any of them.** It would change what this app is, and brings workplace surveillance law.
 
-**Suggested order:** prove A first. Only build B if real workers say their workplace wants it. C only after B is used.
+**Kara decided on 31 December 2026: no workplace inbox.** Reports go by email from the worker's own phone, free, and nothing
+passes through a server of ours. B and C stay here only as a record of what they would take.
 
 ## Before B or C
 
@@ -35,7 +36,20 @@ themselves. There's no server, no boss's login and no tracking. It's in test bui
 |---|---|---|
 | 1 | Is the worker's report free, or part of Premium? | Leave it free while it's being tested |
 | 2 | May two or three people you know try it on real shifts? | Yes, after you've tried it on your own drives |
-| 3 | Do you want a workplace side at all (B)? | Wait for what those people say |
+| 3 | Do you want a workplace side at all (B)? | **Decided: no.** Email from the worker's phone |
 | 4 | Is live staff tracking ruled out for good? | Yes |
 | 5 | Is there a budget for legal advice before B? | Get one quote first |
 | 6 | Should it stay inside this app, or be a separate app later? | Inside for now. An adventure app and a staff app may not suit one name |
+
+## Still to find out from people who do the work
+
+The app guesses none of these. What might change sits together in `SHIFT_RULES` (`src/core/workShift.ts`) and `CLIENT_RULES`
+(`src/core/workClients.ts`).
+
+1. **Paid from where to where?** From leaving home, from the first pick-up, or from the first client's door? And at the end?
+2. **Breaks.** Unpaid ones? Fixed or as taken? Does a long gap between clients count as paid?
+3. **Two clients at once.** Is that time paid once, or claimed for each client?
+4. **Driving.** Which is paid or claimed: with a client, between clients, to and from home? By the kilometre, by time, or both?
+5. **A limit for each client.** Is there one, over a day, a week or a month, and does driving use it up?
+6. **What the workplace wants.** Which form, how often, sent to whom, and are initials all right?
+7. **After midnight and public holidays.** Which day does the time go on?

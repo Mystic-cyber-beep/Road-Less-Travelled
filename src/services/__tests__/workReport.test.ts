@@ -354,7 +354,7 @@ test('notes and choices are in the person’s own backup, come back, never repla
 
 test('the words: a travel record, and no more than that', () => {
   expect(ABOUT[0]).toBe('This is a record of travel recorded by this phone. It is not payroll, tax or award advice, and it is not proof of hours worked.');
-  const src = ['index', 'trip', 'check', 'mark', 'private', 'setup', 'hours', 'email'].map((f) => fs.readFileSync(path.join(__dirname, `../../app/work-report/${f}.tsx`), 'utf8')).join();
-  expect(src).not.toMatch(/employer|boss|client|participant|timesheet/i);
+  const src = ['index', 'trip', 'check', 'mark', 'private', 'setup', 'hours', 'email', 'client', 'drives'].map((f) => fs.readFileSync(path.join(__dirname, `../../app/work-report/${f}.tsx`), 'utf8')).join();
+  expect(src).not.toMatch(/employer|boss|participant|timesheet|\bowed\b|overtime/i);
   expect(src).toContain('Not payroll, tax or award advice, and not proof of hours worked.');
 });

@@ -8,7 +8,13 @@ figures, and it hasn't been tried on a phone or a real drive.
 **Added 31 December 2026:** one page to switch trips to Work by day; part of a trip can be private; two jobs can have separate
 reports; pauses are on their own line; with towns on, where a day starts and ends is never named; a nudge when a note seems to
 name somebody (it can miss names). Samples: `design/work-report-sample-day.pdf` and `-month.pdf`. Tax: `WORK_REPORT_ATO.md`.
-A business version: `BUSINESS_VERSION_PLAN.md`. **Everything about employers and a pilot is still only a plan.**
+A business version: `BUSINESS_VERSION_PLAN.md`.
+**Also added 31 December 2026:** work is off until chosen, with how they work (driving first, or hours first with no driving
+boxes). Hours are typed by the worker and kept apart from what the phone recorded. Optional client times by initials can
+overlap, and a minute counts once in the total. Driving can be sorted into with a client, between clients, and to or from
+home. The report goes by the worker's own email. Initials or a nickname are printed if the worker types them (they can leave
+clients off), so rule 4 below needs agreeing again before any pilot. Samples: `design/work-report-sample-clients-day.pdf`,
+`design/work-report-sample-hours-week.pdf`. **Everything about employers and a pilot is still only a plan.**
 
 A plan for later (30 December 2026). No organisation has been contacted, and **we make no claim
 about accuracy** until it has been measured on real phones. Picture: `design/work-report-sample.html` (made-up data).

@@ -1,13 +1,13 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { KeyboardScroll } from '../../components/KeyboardScroll';
-import { When, WhenInput, readWhen, whenOf } from '../../components/TripForms';
 import { Foot } from '../../components/WorkForms';
-import { BigRow, BigTitle, Button, Card, Chip, IconButton, Input, Row, T } from '../../components/ui';
-import { clockAt, dayAt, isZone, phoneZone } from '../../core/tripTime';
+import { Time } from '../../components/WorkTime';
+import { BigRow, BigTitle, Button, Card, Chip, Input, Row, T, ToggleRow } from '../../components/ui';
+import { dayAt, isZone, phoneZone } from '../../core/tripTime';
 import { dur, shortDay, timeAt } from '../../core/workReport';
-import { SHIFT_RULES, Shift, hoursOf, shiftProblem, spanOf, stepTime } from '../../core/workShift';
+import { SHIFT_RULES, Shift, hoursOf, shiftProblem, spanOf } from '../../core/workShift';
 import { around, removeShift, reportPrefs, saveShift } from '../../services/workReport';
 import { toast } from '../../state/store';
 import { useTheme } from '../../theme';
@@ -17,12 +17,12 @@ export default function Hours() {
   const { id, from, to, job: asked } = useLocalSearchParams<{ id?: string; from?: string; to?: string; job?: string }>(), t = useTheme();
   const [tz, setTz] = useState<string | null>(null), [others, setOthers] = useState<Shift[]>([]), [jobs, setJobs] = useState<string[]>([]), [job, setJob] = useState<string | null>(asked || null);
   const [start, setStart] = useState<number | null | undefined>(from ? Number(from) : null), [end, setEnd] = useState<number | null | undefined>(to ? Number(to) : null);
-  const [breakMin, setBreak] = useState(''), [other, setOther] = useState(false), [near, setNear] = useState<Awaited<ReturnType<typeof around>> | null>(null), [busy, setBusy] = useState(false);
+  const [breakMin, setBreak] = useState(''), [other, setOther] = useState(false), [near, setNear] = useState<Awaited<ReturnType<typeof around>> | null>(null), [busy, setBusy] = useState(false), [holiday, setHoliday] = useState(false);
 
   useEffect(() => {
     reportPrefs().then((p) => {
       const mine = p.shifts?.find((x) => x.id === id);
-      if (mine) { const m = Math.round(mine.breakMs / 60_000); setStart(mine.start); setEnd(mine.end); setBreak(String(m)); setOther(!SHIFT_RULES.breaks.includes(m)); setJob(mine.job ?? null); }
+      if (mine) { const m = Math.round(mine.breakMs / 60_000); setStart(mine.start); setEnd(mine.end); setBreak(String(m)); setOther(!SHIFT_RULES.breaks.includes(m)); setJob(mine.job ?? null); setHoliday(!!mine.holiday); }
       setOthers((p.shifts ?? []).filter((x) => x.id !== id));
       setJobs([...new Set([...Object.values(p.trips ?? {}).map((x) => x.job), ...(p.shifts ?? []).map((x) => x.job)].filter((x): x is string => !!x))].sort());
       setTz(isZone(p.tz) ? p.tz : phoneZone());
@@ -44,7 +44,7 @@ export default function Hours() {
   const save = async () => {
     if (!now) return;
     setBusy(true);
-    try { await saveShift({ ...now, job: job ?? undefined }); toast('Hours saved.', 'checkmark-circle'); router.back(); } catch { toast('That didn’t save. Please try again.', 'alert-circle'); setBusy(false); }
+    try { await saveShift({ ...now, job: job ?? undefined, holiday }); toast('Hours saved.', 'checkmark-circle'); router.back(); } catch { toast('That didn’t save. Please try again.', 'alert-circle'); setBusy(false); }
   };
   const first = near?.trips.length ? Math.min(...near.trips.map((x) => x.start)) : null, last = near?.trips.length ? Math.max(...near.trips.map((x) => x.end)) : null;
   return (
@@ -64,6 +64,8 @@ export default function Hours() {
           </Row>
           {other ? <Input label="Minutes, all breaks together" value={breakMin} onChangeText={setBreak} keyboardType="number-pad" maxLength={4} style={{ minHeight: 48 }} /> : null}
         </Card>
+        <Card style={{ paddingVertical: 4 }}><ToggleRow icon="calendar-outline" title="It was a public holiday" subtitle="The report says so. It works out no pay." value={holiday} onChange={setHoliday} /></Card>
+        {good && dayAt(now.end - 1, tz) !== dayAt(now.start, tz) ? <T>This counts on {shortDay(dayAt(now.start, tz))}, the day it started. The report says so.</T> : null}
         {jobs.length ? (
           <Card style={{ gap: 10 }}>
             <T variant="h2">Which job?</T>
@@ -78,29 +80,5 @@ export default function Hours() {
       </KeyboardScroll>
       <Foot><Button title={good ? `Save ${dur(hoursOf(now))}` : 'Save my hours'} icon="checkmark" kind="cta" size="lg" disabled={!good} loading={busy} onPress={save} /></Foot>
     </View>
-  );
-}
-
-/** A time with a minus and a plus, and the date and clock to type for anything else. */
-function Time({ label, value, tz, onChange, hint, day }: { label: string; value: number | null | undefined; tz: string; onChange: (v: number | null | undefined) => void; hint: string | null; /** the day it's expected on: any other is said */ day: string | null }) {
-  const t = useTheme(), [open, setOpen] = useState(!value), [w, setW] = useState<When>(value ? whenOf(value, tz) : { day: dayAt(Date.now(), tz), clock: '' });
-  // steps change what is typed too, but typing never fights what somebody is halfway through
-  const set = useCallback((v: number) => { onChange(v); setW(whenOf(v, tz)); }, [onChange, tz]);
-  useEffect(() => { if (value) setW((had) => (readWhen(had, tz) === value ? had : whenOf(value, tz))); }, [value, tz]);
-  const type = (next: When) => { setW(next); onChange(!next.clock.trim() || !next.day.trim() ? null : readWhen(next, tz)); };
-  const minute = value ? Number(clockAt(value, tz).slice(3)) : 0;
-  return (
-    <Card style={{ gap: 10 }}>
-      <Row gap={10}>
-        <View style={{ flex: 1 }} accessible accessibilityLabel={`${label} ${value ? `${timeAt(value, tz)}, ${shortDay(dayAt(value, tz))}` : 'not set'}`}>
-          <T variant="small">{label}</T>
-          <T variant="displaySm">{value ? timeAt(value, tz) : 'Not set'}</T>
-          {value ? <T variant="small" color={day && dayAt(value, tz) !== day ? t.accentText : undefined}>{shortDay(dayAt(value, tz))}</T> : null}
-        </View>
-        {value ? <><IconButton icon="remove" label={`${label}: ${SHIFT_RULES.stepMin} minutes earlier`} bg={t.cardAlt} onPress={() => set(stepTime(value, -1, minute))} /><IconButton icon="add" label={`${label}: ${SHIFT_RULES.stepMin} minutes later`} bg={t.cardAlt} onPress={() => set(stepTime(value, 1, minute))} /></> : null}
-      </Row>
-      {hint ? <T variant="small">{hint}</T> : null}
-      {open ? <WhenInput label={`${label}: date and time`} value={w} onChange={type} bad={value === undefined} /> : <Button title="Type it" kind="ghost" icon="create-outline" onPress={() => setOpen(true)} style={{ alignSelf: 'flex-start', paddingHorizontal: 0 }} />}
-    </Card>
   );
 }

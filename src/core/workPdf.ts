@@ -33,7 +33,7 @@ export function pdfOf(s: Sheet): string {
   y += 2; say(when, 20, { bold: true });
   y += 3; for (const l of rest) say(l, 9.5, { ink: C.soft });
   y += 12;
-  const gap = 10, bw = (W - gap * (s.big.length - 1)) / s.big.length;
+  const gap = 10, bw = Math.min(W / 2, (W - gap * (s.big.length - 1)) / s.big.length);
   s.big.forEach((b, i) => {
     const x = M + i * (bw + gap);
     d.box(x, y, bw, 50, C.wash);
@@ -50,10 +50,7 @@ export function pdfOf(s: Sheet): string {
     for (const x of s.warnings) say(x, 10, { x: M + 14, w });
     y += 8;
   }
-  const hours = () => { if (s.hours) { heading('Hours, entered by the worker'); s.hours.forEach((p) => pair(p)); } };
-  if (s.hoursFirst) hours();
-  if (s.totals.length) { heading('Travel, recorded by the phone'); s.totals.forEach((p) => pair(p)); }
-  if (!s.hoursFirst) hours();
+  for (const p of s.parts) { heading(p.title); p.rows.forEach((x) => pair(x)); if (p.notes.length) y += 4; for (const n of p.notes) say(n, 9, { ink: C.soft }); }
 
   if (s.table) {
     heading('Day by day', 50);
@@ -70,7 +67,7 @@ export function pdfOf(s: Sheet): string {
   if (s.note) { heading('Note from the person who recorded it'); say(s.note, 10); }
 
   for (const day of s.days) {
-    heading(day.heading, 70);
+    heading(day.heading, day.shifts.length ? 180 : 70); // a day's name stays with its first shift
     if (day.sum) { say(day.sum, 9.5, { ink: C.soft }); y += 4; }
     for (const x of day.shifts) {
       // what was entered on the left, what was recorded on the right: side by side, never mixed
@@ -86,14 +83,20 @@ export function pdfOf(s: Sheet): string {
       }
       y += h + 3; say(x.when, 9, { ink: C.soft }); y += 6;
     }
+    if (day.clients.length) {
+      room(60); y += 4; say('Clients, entered by the worker', 10.5, { bold: true, ink: C.main }); day.clients.forEach((p) => pair(p));
+      for (const n of day.shared) { y += 3; say(n, 9.5, { ink: C.warn }); }
+      y += 6;
+    }
     for (const t of day.trips) {
-      const facts = t.facts.map(([a, b]) => `${a} ${b}`).join('  ·  '), notes = [...t.notes, ...(t.note ? [`Note: ${t.note}`] : [])];
+      const facts = t.facts.map(([a, b]) => `${a} ${b}`).join('  ·  '), notes = [...t.sorted, ...t.notes, ...(t.note ? [`Note: ${t.note}`] : [])];
       const beside = textWidth(t.head, 10.5, true) + textWidth(t.where, 10) + 16 <= W; // where it went shares the first line when there is room
       const h = height(t.head, 10.5, W, true) + (beside ? 0 : height(t.where, 10)) + height(facts, 9.5) + notes.reduce((a, x) => a + height(x, 9.5), 0) + 14;
       room(Math.min(h, 220)); // a trip stays on one page unless its notes are very long
       y += 6; say(t.head, 10.5, { bold: true });
       if (beside) d.text(t.where, M + W, y - 10.5 * 0.34, 10, { right: true }); else say(t.where, 10);
       say(facts, 9.5, { ink: C.soft });
+      for (const x of t.sorted) say(x, 9.5);
       for (const x of t.notes) say(x, 9.5, { ink: C.warn });
       if (t.note) say(`Note: ${t.note}`, 9.5);
       y += 6; d.line(M, y, M + W, C.line);

@@ -4,7 +4,7 @@ import { Pressable, View } from 'react-native';
 import { KeyboardScroll } from '../../components/KeyboardScroll';
 import { ZonePick } from '../../components/TripForms';
 import { WorkWays } from '../../components/WorkChoice';
-import { Input, Section, T } from '../../components/ui';
+import { Input, Section, T, ToggleRow } from '../../components/ui';
 import { isZone, phoneZone } from '../../core/tripTime';
 import { Places, ReportPrefs, placesOf } from '../../core/workReport';
 import { changePrefs, reportPrefs } from '../../services/workReport';
@@ -44,6 +44,9 @@ export default function ReportSetup() {
             );
           })}
         </View>
+      </Section>
+      <Section title="Clients">
+        <ToggleRow icon="person-outline" title="List my clients" subtitle="The initials or nicknames you typed, and each one’s time. Off leaves them out." value={!p.noClients} onChange={(v) => change({ noClients: !v })} />
       </Section>
       <Section title="The clock">
         <ZonePick big label="Days and times are in" tz={isZone(p.tz) ? p.tz : phoneZone()} onChange={(tz) => change({ tz })} />

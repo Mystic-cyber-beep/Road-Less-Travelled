@@ -69,6 +69,7 @@ async function seedDrive() {
       await db.runAsync(`INSERT INTO points (journey_id, seg, t, lat, lon, acc, speed) VALUES ${some.map(() => '(?, 0, ?, ?, ?, 8, ?)').join(', ')}`, ...some.flatMap((s) => [id, start + s * 1000, at(moving(s))[1], at(moving(s))[0], park && s > park[0] && s < park[1] ? 0 : mps]));
     }
   };
+  await (require('../services/journal') as typeof import('../services/journal')).savePurposePrefs({ work: true }); // the walkthrough checks that work is left out until asked for
   await add('sample-work', 'Sample work run', now - 75 * M, 840, 'driver', 'work', null, 'work');
   await add('sample-drive', 'Sample hills run', now - 60 * M, 2220, 'driver', null, [600, 1320], 'out');
   await add('sample-back', 'Sample way back', now - 20 * M, 900, 'passenger', null, null, 'back');

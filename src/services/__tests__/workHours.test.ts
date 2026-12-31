@@ -54,7 +54,7 @@ test('a day with hours between the trips: offered from first trip to last, and o
   expect(words.phone.slice(0, 2)).toEqual([['First trip started', '8:37 am'], ['Last trip finished', '3:30 pm']]); // still what the phone saw, not what was typed
   expect(sheet.about[0]).toMatch(/entered by the worker\. The phone didn’t measure them/);
   for (const text of all(q)) { expect(text).toContain('Entered by the worker'.slice(0, 7)); expect(text).toContain('not proof of hours worked'); }
-  expect(csvOf(q.report, NOW)).toMatch(/\r\n1,2027-01-14,08:00,2027-01-14,16:00,Adelaide time \(UTC\+10:30\),480,30,450,7\.50,2027-01-20,2027-01-14 08:37,2027-01-14 15:30,/);
+  expect(csvOf(q.report, NOW)).toMatch(/\r\n1,2027-01-14,08:00,2027-01-14,16:00,Adelaide time \(UTC\+10:30\),480,30,No,450,7\.50,2027-01-20,2027-01-14 08:37,2027-01-14 15:30,/);
 });
 
 test('hours with no trip at all are a day of their own', async () => {

@@ -90,3 +90,14 @@ export const overnightShift = () => [
   trip('ira-1', '2027-01-15T22:10:00+10:30', P.unley, [{ to: P.prospect, mins: 15 }]),
   trip('ira-2', '2027-01-16T05:30:00+10:30', P.prospect, [{ to: P.unley, mins: 15 }]),
 ];
+
+/** "Pat": two people at once on Wednesday 3 February 2027 (collect one, collect the other, back for the first, two hours later back for the second), a pick-up after midnight, and a day left recording. */
+export const overlappingClients = () => [
+  trip('pat-late', '2027-02-02T00:25:00+10:30', P.unley, [{ to: P.norwood, mins: 16 }]),
+  trip('pat-1', '2027-02-03T09:00:00+10:30', P.unley, [{ to: P.norwood, mins: 14 }]),
+  trip('pat-2', '2027-02-03T09:16:00+10:30', P.norwood, [{ to: P.burnside, mins: 11 }]),
+  trip('pat-3', '2027-02-03T10:05:00+10:30', P.burnside, [{ to: P.prospect, mins: 18 }]),
+  trip('pat-4', '2027-02-03T13:00:00+10:30', P.prospect, [{ to: P.norwood, mins: 15 }]),
+  trip('pat-5', '2027-02-03T15:35:00+10:30', P.norwood, [{ to: P.unley, mins: 14 }]),
+  trip('pat-all', '2027-02-05T09:00:00+10:30', P.unley, [{ to: P.norwood, mins: 14 }, { stop: 40 }, { to: P.prospect, mins: 16 }]),
+];
