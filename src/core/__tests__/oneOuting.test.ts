@@ -24,3 +24,10 @@ test('home by roads they know: the postcard offered is of the way out, once', ()
   // not while part of it is still waiting for its roads
   expect(offerFor({ ...o, trips: [back, walk, { ...there, status: 'pending' }] })).toBeNull();
 });
+test('the day says how far was driven and how far walked, never one figure for both', () => {
+  const { dayFacts, farWords, goneWords, kmWords: km } = require('../journeyDays');
+  const row = (j: object) => ({ role: 'driver', repeat_m: 0, title: null, error: null, route: null, places: null, note: null, steps: null, ...j, photos: '[]' });
+  const day = (items: object[]) => dayFacts({ key: 'd', start: t0, items: items.map(row) });
+  expect(farWords(day([back, walk, there]))).toBe(`${km(20_000)} driven, ${km(2100)} walked, ${km(6000)} of new road`);
+  expect(farWords(day([there]))).toBe(`${km(10_000)}, ${km(6000)} of it new`); expect(goneWords(day([walk]))).toBe(km(2100));
+});
