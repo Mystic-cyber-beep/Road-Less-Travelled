@@ -1,8 +1,10 @@
 import fs from 'fs';
 import path from 'path';
 import { LonLat, haversine } from '../geo';
-import { mapSpace, spotBounds, stillShown } from '../mapSpot';
+import { MapFocus, longAway, mapHold, mapSpace, movers, ownCard, spotBounds } from '../mapSpot';
+import { LEAVE_ALONE, follower } from '../../services/followMe';
 const went: string[] = ((globalThis as any).__went = []);
+jest.mock('@react-native-async-storage/async-storage', () => require('@react-native-async-storage/async-storage/jest/async-storage-mock'));
 jest.mock('expo-router', () => ({ router: { dismissTo: (x: string) => { (globalThis as any).__went.push(x); } } }));
 import { showOnMap, showPlaceOnMap } from '../../services/placeActions';
 import { chooseStart, openStart, putAwayStart, startState } from '../../services/startTrip';
@@ -24,7 +26,7 @@ describe('"Show it on the map" sends the place, not only where to look', () => {
   test('nothing to show: nobody is taken anywhere', () => { showOnMap({ spots: [] }); expect(store.get().focus).toBeNull(); expect(went).toEqual([]); });
   test('no page sends the map somewhere by itself, without saying what is there', () => {
     const root = path.join(__dirname, '../..'), wrong: string[] = [];
-    const look = (d: string) => { for (const f of fs.readdirSync(d, { withFileTypes: true })) { const p = path.join(d, f.name); if (f.isDirectory()) { if (f.name !== '__tests__') look(p); } else if (/\.tsx?$/.test(f.name) && /store\.set\(\{[^;]*\bfocus:/.test(fs.readFileSync(p, 'utf8'))) wrong.push(path.relative(root, p)); } };
+    const look = (d: string) => { for (const f of fs.readdirSync(d, { withFileTypes: true })) { const p = path.join(d, f.name); if (f.isDirectory()) { if (f.name !== '__tests__') look(p); } else if (/\.tsx?$/.test(f.name) && /store\.set\(\{[^;]*\bfocus: (?!null)/.test(fs.readFileSync(p, 'utf8'))) wrong.push(path.relative(root, p)); } };
     look(root); expect(wrong).toEqual(['services/placeActions.ts']);
   });
 });
@@ -54,14 +56,60 @@ describe('where it lands on the screen', () => {
   });
   test('a card as tall as the screen still leaves the map somewhere to put it', () => { const e = mapSpace({ width: W, height: 640, top: 210, bottom: 600 }); expect(640 - e.top - e.bottom).toBeGreaterThanOrEqual(100); expect(e.top).toBeGreaterThan(0); });
   test('it is only near its own place', () => { const b = spotBounds([valley.lonlat], 15, { w: 300, h: 300 }); expect(haversine([b[0], b[1]], [b[2], b[3]])).toBeLessThan(3000); });
+
+  test('a board on both sides of the date line takes the short way round', () => {
+    const b = spotBounds([[178.4, -18.1], [-178.2, -17.8], [179.9, -16.8]], 15, { w: 300, h: 400 });
+    expect(b[2] - b[0]).toBeLessThan(5); expect(b[0]).toBeCloseTo(178.4, 1); expect(b[2]).toBeCloseTo(181.8, 1);
+    const plain = spotBounds([[-70, 40], [100, 10]], 15, { w: 300, h: 400 }); expect([plain[0], plain[2]]).toEqual([-70, 100]);
+  });
 });
 
-describe('nothing else moves the map away from it', () => {
-  test('until somebody touches the map or asks for something else', () => { expect(stillShown({ at: 1 }, 0)).toBe(true); expect(stillShown({ at: 5 }, 9)).toBe(false); expect(stillShown(null, 0)).toBe(false); });
-  test('the screen asks before every movement it makes by itself', () => {
-    const src = fs.readFileSync(path.join(__dirname, '../../app/(tabs)/index.tsx'), 'utf8');
-    const own = ["mapState.zoom < 3) { setHere(p)", 'fittedFor.current = key;', 'setTimeout(() => { if (!shown()) seeRef.current(); }', "if (p && asked !== spotAt.current)"];
-    for (const x of own) expect(src).toContain(x);
-    expect(src).toMatch(/fittedFor\.current = key;\s*if \(shown\(\)\) return;/); expect(src).toMatch(/!following\.current && !shown\(\)/);
+const HOME = () => fs.readFileSync(path.join(__dirname, '../../app/(tabs)/index.tsx'), 'utf8');
+const f = (o: Partial<MapFocus> = {}): MapFocus => ({ lonlat: valley.lonlat, at: 1, spots: [{ id: 'p1', name: 'X', lonlat: valley.lonlat, place: valley }], place: null, title: 'Board', ...o });
+describe('who has the map: the place, until something else is asked for', () => {
+  const setUp = () => { const did: string[] = [], hold = mapHold(), m = movers(() => ({ flyTo: () => did.push('fly'), fitTo: () => did.push('fit') }), hold); return { did, hold, ...m }; };
+  test('what the app does by itself is dropped while the place is shown', () => {
+    const { did, hold, itself } = setUp(); hold.show(f()); itself.flyTo([0, 0], 3); itself.fitTo([[0, 0]]); expect(did).toEqual([]); expect(hold.shown()).toBe(true);
+    hold.letGo(); itself.flyTo([0, 0], 3); expect(did).toEqual(['fly']);
+  });
+  test('any movement somebody asked for (Surprise Me, a way there, everyone, a finished trip) takes the map, for good', () => {
+    for (const k of ['flyTo', 'fitTo'] as const) { const { did, hold, go } = setUp(); hold.show(f()); (go[k] as any)([[0, 0]], 3); expect(did).toHaveLength(1); expect(hold.shown()).toBe(false); }
+  });
+  test('following a trip takes the map too, whoever began it', () => {
+    jest.useFakeTimers(); const { hold } = setUp(), on: boolean[] = [], w = follower((x) => { if (x) hold.letGo(); on.push(x); });
+    hold.show(f()); w.set(false); expect(hold.shown()).toBe(true);
+    w.trip({ journeyId: 'a', state: 'recording', role: 'driver', activity: 'drive', phase: 'driving' } as any); jest.advanceTimersByTime(LEAVE_ALONE + 5);
+    expect(on.at(-1)).toBe(true); expect(hold.shown()).toBe(false); w.stop(); jest.useRealTimers();
+  });
+  test('the same place asked for again has it again', () => { const { hold } = setUp(); hold.show(f()); hold.letGo(); hold.show(f()); expect(hold.shown()).toBe(true); hold.show(null); expect(hold.shown()).toBe(false); });
+  test('a card that is not one of its own takes the map; its own pins do not', () => {
+    expect(ownCard(f(), valley)).toBe(true); expect(ownCard(f(), { ...valley, id: 'other' })).toBe(false); expect(ownCard(f({ spots: [] }), valley)).toBe(false);
+  });
+  test('Home has no other way to move the map, so nothing can forget the rule', () => {
+    const src = HOME(); expect(src.match(/mapRef\.current\??\.(flyTo|fitTo)/g)).toBeNull(); expect(src.match(/\.frame\(/g)).toHaveLength(1);
+    expect(src).toMatch(/follower\(\(on\) => \{ if \(on\) hold\.letGo\(\); setFollowing\(on\); \}\)/);
+    expect(src).toMatch(/const finish = async \(\) => \{\s*hold\.letGo\(\);/);
+  });
+  test('a day, week or month chosen after the place wins; a place pressed after that wins again', () => {
+    const src = HOME(), chosen = src.indexOf("if (rangeMap.range.kind === 'range') hold.letGo();"), fits = src.indexOf('fittedFor.current = key;');
+    expect(chosen).toBeGreaterThan(0); expect(chosen).toBeLessThan(fits); expect(src.slice(chosen, chosen + 120)).toMatch(/fittedFor\.current = '';\s*\}, \[rangeMap\.range\]\)/); // the same one chosen again counts too
+  });
+  test('and the place is put away with its card, wherever the day was chosen from', () => {
+    const { setMapRange } = require('../../services/mapRange'); store.set({ focus: f() }); setMapRange({ kind: 'all' }); expect(store.get().focus).not.toBeNull();
+    setMapRange({ kind: 'range', start: 1, end: 2, label: 'Then' }); expect(store.get().focus).toBeNull(); setMapRange({ kind: 'all' });
+    for (const p of ['components/TodayPage.tsx', 'components/JourneyDays.tsx', 'app/life.tsx', 'components/MapRangePicker.tsx']) expect(fs.readFileSync(path.join(__dirname, '../..', p), 'utf8')).not.toMatch(/store\.set\(\{ mapRange/);
+  });
+  test('it goes when the app has been away for hours, not for a phone call', () => { expect(longAway(0, 20 * 60_000)).toBe(false); expect(longAway(0, 4 * 3_600_000)).toBe(true); });
+});
+
+describe('whose it was', () => {
+  const src = (p: string) => fs.readFileSync(path.join(__dirname, '../..', p), 'utf8');
+  test('signing out forgets it at once, even if the server never answers', async () => {
+    store.set({ focus: f() }); const cloud = require('../../services/cloud'); const p = cloud.signOut().catch(() => {}); expect(store.get().focus).toBeNull(); await p;
+  });
+  test('so do another account and “Delete everything”, and the map drops what it was showing', () => {
+    const cloud = src('services/cloud.ts'), adopt = cloud.slice(cloud.indexOf('async function adoptUser')); expect(adopt.slice(0, adopt.indexOf('\n}'))).toMatch(/store\.set\(\{ me: next, focus: null \}\)/);
+    const del = src('services/dataExport.ts'); expect(del.slice(del.indexOf('async function deleteEverything'))).toMatch(/me: DEFAULT_ME[^}]*focus: null/);
+    expect(HOME()).toMatch(/if \(!focus\) \{ hold\.show\(null\); setSpot\(null\);/);
   });
 });

@@ -131,7 +131,7 @@ async function adoptUser(uid: string) {
   const ach = await kvGet<Record<string, number>>('achievements:local', {});
   if (Object.keys(ach).length) await kvSet(`achievements:${uid}`, { ...(await kvGet(`achievements:${uid}`, {})), ...ach });
   const next: Me = { ...me, id: uid };
-  store.set({ me: next });
+  store.set({ me: next, focus: null }); // what the one before was looking at on the map is theirs
   await kvSet('me', next);
 }
 
@@ -229,6 +229,7 @@ export async function signInFromEmailLink(p: Record<string, string>): Promise<'s
 }
 
 export async function signOut() {
+  store.set({ focus: null }); // a place still showing on the map, with its name
   // nobody is left able to see you after you sign out
   await (require('./live') as typeof import('./live')).stopAll().catch(() => {});
   const sb = await cloud();

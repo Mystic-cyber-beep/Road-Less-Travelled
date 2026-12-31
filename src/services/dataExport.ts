@@ -312,7 +312,7 @@ export async function deleteEverything() {
   await wipePersonalData();
   pins.forgetPins(); // nor is any still held in memory
   (require('./profilePicture') as typeof import('./profilePicture')).forgetPicture();
-  store.set({ entitlement: null, wandererPreview: false, me: DEFAULT_ME, members: [], onboarded: false, recording: null });
+  store.set({ entitlement: null, wandererPreview: false, me: DEFAULT_ME, members: [], onboarded: false, recording: null, focus: null });
   bumpData();
   pins.refreshPins().catch(() => {}); // not waited for
 }

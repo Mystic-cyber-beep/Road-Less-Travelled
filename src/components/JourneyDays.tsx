@@ -1,3 +1,4 @@
+import { setMapRange } from '../services/mapRange';
 import { newMetres, newRoadWords } from '../core/newRoad';
 import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
@@ -16,7 +17,6 @@ import { WALK_COLOR } from '../core/walk';
 import { tripLines, useRouteMap } from '../services/placeMaps';
 import { firstCard } from '../services/tripCard';
 import { showOnMap } from '../services/placeActions';
-import { store } from '../state/store';
 import { dateWords, deviceLocale, fmtDuration, fmtKm, useTheme } from '../theme';
 import { DayThumb } from './art';
 import { PurposePill } from './brand';
@@ -80,7 +80,7 @@ export const DayRow = memo(function DayRow({ day, onOpen }: { day: Day; onOpen: 
 });
 
 const playDay = (start: number) => router.push({ pathname: '/trip/play', params: { id: `day:${start}` } });
-const mapDay = (start: number, first: LonLat) => { store.set({ mapRange: dayRange(start) }); showOnMap({ at: first, zoom: 12.5 }); };
+const mapDay = (start: number, first: LonLat) => { setMapRange(dayRange(start)); showOnMap({ at: first, zoom: 12.5 }); };
 
 /** The one thing to do with a day: watch it again (where trips can be played), or see it on the map. */
 export function DayButtons({ day, before, mapBelow }: { day: Day; before?: () => void; /** the day's map already has its own row under these */ mapBelow?: boolean }) {

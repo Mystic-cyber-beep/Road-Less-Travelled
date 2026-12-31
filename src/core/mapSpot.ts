@@ -16,10 +16,32 @@ export function mapSpace(o: { width: number; height: number; top: number; bottom
 }
 /** What to fit in that space: all of them, and never closer than `zoom`, which is how close one alone is shown. */
 export function spotBounds(points: LonLat[], zoom: number, room: { w: number; h: number }): [number, number, number, number] {
-  let [w, s, e, n] = [180, 90, -180, -90];
-  for (const [x, y] of points) { w = Math.min(w, x); e = Math.max(e, x); s = Math.min(s, y); n = Math.max(n, y); }
+  let [s, n] = [90, -90];
+  for (const [, y] of points) { s = Math.min(s, y); n = Math.max(n, y); }
+  // the world is round: the widest empty stretch is left out, even when that means crossing the date line (its far side then counts on past 180)
+  const xs = points.map((p) => p[0]).sort((a, b) => a - b), last = xs.length - 1;
+  let w = xs[0], e = xs[last], gap = w + 360 - e;
+  for (let i = 0; i < last; i++) if (xs[i + 1] - xs[i] > gap) { gap = xs[i + 1] - xs[i]; w = xs[i + 1]; e = xs[i] + 360; }
   const lat = (s + n) / 2, lon = (w + e) / 2, deg = 360 / (512 * 2 ** zoom), dx = (Math.max(1, room.w) * deg) / 2, dy = (Math.max(1, room.h) * deg * Math.cos((lat * Math.PI) / 180)) / 2;
   return [Math.min(w, lon - dx), Math.max(-85, Math.min(s, lat - dy)), Math.max(e, lon + dx), Math.min(85, Math.max(n, lat + dy))];
 }
-/** Whether the map is still where somebody asked it to be: until they touch it or ask for something else (`letGo`), nothing moves it by itself. */
-export const stillShown = (spot: { at: number } | null, letGo: number): boolean => !!spot && letGo < spot.at;
+/**
+ * Who has the map. A place somebody asked to see has it until something else is asked for. There is one rule, kept by `movers`: a
+ * movement somebody asked for (`go`) takes the map from the place for good; one the app makes by itself (`itself`) is dropped meanwhile.
+ */
+export interface MapHold { /** null: nothing is shown any more */ show(f: MapFocus | null): void; letGo(): void; /** still held where it was put */ shown(): boolean; spot(): MapFocus | null }
+export function mapHold(): MapHold {
+  let spot: MapFocus | null = null, held = false;
+  return { show: (f) => { spot = f; held = !!f; }, letGo: () => { held = false; }, shown: () => held, spot: () => spot };
+}
+export interface Moves { flyTo(p: LonLat, zoom: number): void; fitTo(points: LonLat[], padding?: Edges): void }
+export function movers(map: () => Moves | null, hold: MapHold): { go: Moves; itself: Moves } {
+  return {
+    go: { flyTo: (p, z) => { hold.letGo(); map()?.flyTo(p, z); }, fitTo: (x, e) => { hold.letGo(); map()?.fitTo(x, e); } },
+    itself: { flyTo: (p, z) => { if (!hold.shown()) map()?.flyTo(p, z); }, fitTo: (x, e) => { if (!hold.shown()) map()?.fitTo(x, e); } },
+  };
+}
+/** Whether an open card is about something that is being shown (a board's own pin was pressed), not something else. */
+export const ownCard = (f: MapFocus, place: Place): boolean => f.spots.some((s) => s.id === place.id || s.place?.id === place.id);
+/** Nobody comes back after hours to a map still showing last night's board. */
+export const longAway = (left: number, back: number): boolean => back - left >= 3 * 3_600_000;

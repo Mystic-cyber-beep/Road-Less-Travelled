@@ -19,7 +19,7 @@ const ids = [...APP.matchAll(/(?:testID|tabBarButtonTestID)[=:]\s*(?:\{([^{}]*(?
   .flatMap((m) => [...(m[1] ?? m[2]).matchAll(/'([^']+)'|"([^"]+)"|`([^`]+)`/g)].map((x) => x[1] ?? x[2] ?? x[3]))
   .map((s) => s.split(/\$\{[^}]*\}/).map((p) => p.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('(.+)'));
 /** What fills a gap has to be in the app too, as a word or a number of its own: "start-${key}" doesn't make "start-anything" real. */
-const known = (id: string) => ids.some((i) => { const m = new RegExp(`^(?:${i})$`).exec(id); return !!m && m.slice(1).every((g) => new RegExp(`['"\`]${g}['"\`]|\\b${/^\d+$/.test(g) ? g : '(?!)'}\\b`).test(APP)); });
+const known = (id: string) => ids.some((i) => { const m = new RegExp(`^(?:${i})$`).exec(id); return !!m && m.slice(1).every((g) => /^\$\{\w+\}$/.test(g) /* handed in by whichever walkthrough uses it */ || new RegExp(`['"\`]${g}['"\`]|\\b${/^\d+$/.test(g) ? g : '(?!)'}\\b`).test(APP)); });
 
 /** a(b|c)d|e -> abd, acd, e */
 function options(re: string): string[] {
@@ -43,7 +43,7 @@ const words = (o: string) => o.split(/\.[*+]|\[[^\]]*\](?:\{[\d,]+\}|[+*])?|\$\{
 
 type Look = { file: string; id?: string; text?: string };
 const looks: Look[] = [];
-const KEYS = new Set(['tapOn', 'visible', 'notVisible', 'assertVisible', 'assertNotVisible', 'element', 'copyTextFrom', 'rightOf', 'text']);
+const KEYS = new Set(['tapOn', 'visible', 'notVisible', 'assertVisible', 'assertNotVisible', 'element', 'copyTextFrom', 'rightOf', 'above', 'below', 'text']);
 function read(file: string, x: any, key = '') {
   if (typeof x === 'string') { if (KEYS.has(key)) looks.push({ file, text: x }); else if (key === 'id') looks.push({ file, id: x }); }
   else if (Array.isArray(x)) x.forEach((y) => read(file, y));

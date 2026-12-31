@@ -201,7 +201,7 @@ export const ExploreMap = forwardRef<ExploreMapHandle, Props>(function ExploreMa
   const placeById = useMemo(() => new globalThis.Map((p.places ?? []).map((x) => [x.id, x])), [p.places]);
   const placesFC = useMemo((): GeoJSON.FeatureCollection => ({
     type: 'FeatureCollection',
-    features: (p.places ?? []).filter((x) => !p.spots?.some((s) => s.id === x.id)).map((x) => ({
+    features: (p.places ?? []).filter((x) => !p.spots?.some((s) => (s.place?.id ?? s.id) === x.id)).map((x) => ({
       type: 'Feature', id: x.id,
       properties: { id: x.id, color: PLACE_KINDS[x.kind].color, label: placeLabel(x), named: x.name ? 1 : 0 },
       geometry: { type: 'Point', coordinates: x.lonlat },
