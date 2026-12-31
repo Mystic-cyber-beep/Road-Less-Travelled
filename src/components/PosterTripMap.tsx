@@ -6,13 +6,15 @@ import React, { memo, useEffect, useMemo, useRef, useState } from 'react';
 import { Animated, Easing, View, useWindowDimensions } from 'react-native';
 import { CAR, CAR_SIZE, Turn, calmAt, glidePlace, nearWay, paceNow, turnTo } from '../core/calm';
 import { Cam, ChasePath, GLIDE, Moving, TICK, behind, calmCam, chaseCam, isSmall, metresPerPx, onScreen, pathOf, photosNear, runAt, soFar, placeAt, unsureAt, unsureBands, wholeCam } from '../core/chase';
-import { LonLat, haversine, simplify } from '../core/geo';
+import { LonLat, bearing, haversine, simplify } from '../core/geo';
+import { RoadLamp, lampBeside } from '../core/lampsAhead';
 import { FIRST_NAME, FIRST_PLACE, FIRST_ROAD, mix } from '../core/posterMap';
 import { Item, MODE_INFO, Mode, Play, Speed, Timeline, advance, followZoom, frameAt, splitAtDateLine, travelOf, viewOf } from '../core/tripStory';
 import { STEPS } from '../data/markerArt';
 import { useMapStyle } from '../services/mapStyle';
 import type { Poster } from '../services/posterMap';
 import { fmtKm, fmtShort } from '../theme';
+import { MapLamps } from './MapLamps';
 import { MapSource } from './MapSource';
 import { Mover, StopDot } from './TripMap';
 import { T } from './ui';
@@ -127,6 +129,11 @@ export const PosterTripMap = memo(function PosterTripMap(p: Props) {
     <Layer key="f" id={`${id}-flight`} type="line" beforeId={FIRST_PLACE} filter={['==', ['get', 'made'], 1] as any} layout={cap} paint={{ 'line-color': ['get', 'color'] as any, 'line-width': 4, 'line-dasharray': [1, 2.2] }} />,
   ];
 
+  // street lamps along the part being played: off ahead, on once passed. Given to the map again only when one comes on
+  const posts = useMemo((): (RoadLamp & { m: number })[] => (path ? lampsOn(path) : []), [path]);
+  const lit = p.still ? posts.length : posts.filter((l) => l.m <= runAt(path!, tip)).length;
+  const lamps = useMemo(() => posts.map((l, i) => (i < lit ? { ...l, lit: true } : l)), [posts, lit]);
+
   // ——— what stands on it
   const photos = useMemo(() => (chase ? photosNear(p.tl, p.play.pos) : []), [chase, p.tl, p.index, p.play.stop, p.play.next]);
   const near = (q: LonLat) => !here || !chase || haversine(here, q) < metresPerPx(at.current?.zoom ?? 14, here[1]) * 1600;
@@ -148,6 +155,7 @@ export const PosterTripMap = memo(function PosterTripMap(p: Props) {
             <Layer id="trip-all-flight" type="line" beforeId={FIRST_NAME} filter={['==', ['get', 'made'], 1] as any} layout={cap} paint={{ 'line-color': ['get', 'color'] as any, 'line-opacity': 0.5, 'line-width': 3.5, 'line-dasharray': [1, 2.2] }} /></MapSource>
           <MapSource id="trip-played" data={done}>{strong('trip-played', 'round')}</MapSource>
           <MapSource id="trip-now" data={live}>{strong('trip-now', 'butt')}</MapSource>
+          <MapLamps id="trip-lamps" lamps={small ? NO_LAMPS : lamps} night={look.night} bearing={at.current?.bearing ?? 0} under={FIRST_NAME} />
           {p.tl.stops.map((s, i) => (!s.stop.lonlat || !near(s.stop.lonlat) ? null : photos.includes(i)
             ? <Marker key={`photo-${i}`} id={`trip-photo-${i}`} lngLat={s.stop.lonlat} anchor="bottom"><Standing n={i + 1} uri={s.stop.media.find((m) => m.kind === 'photo' && m.uri != null && !m.missing)!.uri!} rim={look.night ? look.text : '#FFFFFF'} /></Marker>
             : <Marker key={`stop-${i}`} id={`trip-stop-${i}`} lngLat={s.stop.lonlat} anchor="center"><StopDot n={i + 1} on={p.play.stop === i} /></Marker>))}
@@ -172,6 +180,13 @@ export const PosterTripMap = memo(function PosterTripMap(p: Props) {
   );
 });
 
+const NO_LAMPS: RoadLamp[] = [];
+/** At most forty for each part of a trip, on alternate sides. */
+function lampsOn(path: ChasePath): (RoadLamp & { m: number })[] {
+  const all = path.run[path.run.length - 1], apart = Math.max(path.onFoot ? 70 : 220, all / 40), out: (RoadLamp & { m: number })[] = [];
+  for (let m = apart / 2; m < all; m += apart) { const id = out.length; out.push({ ...lampBeside(id, placeAt(path, m), bearing(placeAt(path, m - 8), placeAt(path, m + 8)), path.onFoot, false), m }); }
+  return out;
+}
 const STEP_PICS = { 'rlt-m-steps': STEPS };
 const startOf = (tl: Timeline): LonLat => { const i = tl.items.find((x) => x.kind !== 'gap'); return i?.kind === 'move' ? i.pts[0].p : i?.kind === 'flight' ? i.line[0] : tl.stops.find((s) => s.stop.lonlat)?.stop.lonlat ?? [138.6, -34.9]; };
 const pathOf2 = (i: Item): LonLat[] => (i.kind !== 'move' ? [] : i.pts.length > 1 ? pathOf(i).line : simplify(i.pts.map((x) => x.p), 5));
