@@ -115,3 +115,59 @@ test.each(CASES)('Finish answers and saves in time: %s', async (_, roads, from, 
   const first = await late(roads, from, secs, drawn);
   if (first.length) expect({ first, again: await late(roads, from, secs, drawn) }).toEqual({ first, again: [] });
 });
+
+/**
+ * As Kara's phone was: a drive by hand, seven minutes of it with the app behind another, hundreds of places near, and a long
+ * quick drive from before still to be matched to its roads. The app is opened, and Finish is pressed: at once, or a minute
+ * later. It must answer, save, and go on answering while both trips are worked through. Behind another app no timer runs.
+ */
+async function awayThenFinish(waited: number) {
+  jest.resetModules(); require('expo-sqlite').__resetAll(); g.__signal = true;
+  const { AppState } = require('react-native') as any, heard = new Set<(s: string) => void>(), wasAdd = AppState.addEventListener, before = g.setTimeout;
+  let front = true, held: [() => void, number][] = [];
+  AppState.addEventListener = (_: string, f: (s: string) => void) => { heard.add(f); return { remove: () => heard.delete(f) }; };
+  g.setTimeout = (f: () => void, ms = 0, ...a: any[]) => { if (!front) { held.push([() => (f as any)(...a), ms]); return { unref() {} }; } return before(() => (front ? (f as any)(...a) : held.push([() => (f as any)(...a), 0])), ms); };
+  const turn = (to: 'active' | 'background') => { AppState.currentState = to; front = to === 'active'; for (const f of [...heard]) f(to); if (front) { const h = held; held = []; for (const [f, ms] of h) g.setTimeout(f, ms); } };
+  g.fetch = jest.fn(async () => ({ ok: true, status: 200, text: async () => '{"elements":[]}', json: async () => ({ elements: [], address: { town: 'Sample' } }) }));
+  try {
+    const { store } = require('../../state/store') as typeof import('../../state/store'), T = require('../tracking') as typeof import('../tracking'), P = require('../processing') as typeof import('../processing'), db: any = await (require('../../data/db') as typeof import('../../data/db')).getDb();
+    const places = require('../places') as typeof import('../places'), { onDriveProgress } = require('../roadPrefetch') as typeof import('../roadPrefetch'), me = store.get().me.id;
+    require('../../services/geocode').pace.ms = 20;
+    await seedKeenWeek(db, me);
+    const { seedWaitingDrive, seedManyPlaces } = require('../../data/keenWeek') as typeof import('../../data/keenWeek'), drive = (id: string, n: number, at: number) => seedWaitingDrive(db, me, id, n, at);
+    await seedManyPlaces(db);
+    await drive('small', 30, Date.now() - 9 * 3600_000); await P.processJourney('small', { quiet: true }); // everything is loaded, as on a phone that has been open
+    for (const m of ['../widgets', '../autoTrack', '../live', '../challenges', '../placeReports', '../recommend', '../closures', '../steps', '../motion', '../placeGallery', '../../core/quality', '../diagnostics', '../incidents']) require(m);
+    await drive('before', 1600, Date.now() - 6 * 3600_000);
+    // the database works beside the app on a phone, not in its way as here: its time is taken off
+    const D = Object.getPrototypeOf(db); let inDb = 0; const was: Record<string, any> = {};
+    for (const k of ['runAsync', 'getAllAsync', 'getFirstAsync', 'execAsync']) { const f = was[k] = D[k]; D[k] = function (this: any, ...a: any[]) { const t = own(); try { return f.apply(this, a); } finally { inDb += own() - t; } }; }
+    try {
+      expect((await T.startJourney('driver')).ok).toBe(true);
+      const gathers = require('../../core/mapPins').gatherer((v: import('../../core/mapPins').MapView) => { places.cachedPlaces(v.bounds); places.loadInView(v.bounds, v.zoom, gathers.again); }) as import('../../core/mapPins').Gatherer<import('../../core/mapPins').MapView>;
+      T.onLiveFixes((f) => { if (!front) return; const p: [number, number] = [f[0].coords.longitude, f[0].coords.latitude], s = store.get().live; store.set({ live: { ...s, track: [...s.track, p], fixes: s.fixes + 1, lastFixAt: f[0].timestamp } }); onDriveProgress(p); for (let i = 0; i < 120; i++) gathers.settled({ bounds: [p[0] - 0.05, p[1] - 0.08, p[0] + 0.05, p[1] + 0.08], zoom: 12.5 }, true); }); // as above, and seen from further out
+      let n = 0, going = true;
+      const gps = (async () => { while (going) { await g.__tasks.get('rlt-location-recording')({ data: { locations: [{ timestamp: Date.now(), coords: { latitude: -34.872 + (n++ * 28) / 110_900, longitude: WEEK.from[0], accuracy: 6, speed: 14, heading: 0 } }] }, error: null }); await wait(2000 / PHONE); } })();
+      turn('background'); await wait((7 * 60_000) / PHONE); expect(n).toBeGreaterThan(150);
+      let last = own() - inDb, longest = 0, on = true;
+      const look = () => { const c = own() - inDb; longest = Math.max(longest, c - last); last = c; if (on) setImmediate(look); };
+      setImmediate(look); turn('active');
+      T.refreshLive().catch(() => {}); T.finishIfStopped().catch(() => {}); P.processPending().catch(() => {}); // services/bootstrap.ts, on opening
+      await wait((waited * 1000) / PHONE);
+      const t0 = Date.now(), id = await T.finishJourney(), saved = Date.now() - t0; going = false;
+      expect(id).toBeTruthy();
+      expect(await P.processJourney(id!, { quiet: true })).toBe('complete');
+      const waiting = async () => (await db.getFirstAsync("SELECT COUNT(*) AS n FROM journeys WHERE status <> 'complete'")).n as number;
+      for (const end = real() + 25_000; (await waiting()) && real() < end;) await wait(50);
+      expect(await waiting()).toBe(0); // the drive from before as well
+      on = false; gathers.stop(); await gps;
+      expect((await db.getFirstAsync('SELECT COUNT(*) AS n FROM points WHERE journey_id = ?', id)).n).toBeGreaterThanOrEqual(n - 1);
+      return { longest: Math.round(longest * PHONE), saved };
+    } finally { Object.assign(D, was); }
+  } finally { turn('active'); AppState.addEventListener = wasAdd; g.setTimeout = before; stop = true; await wait(300); stop = false; }
+}
+test.each([['at once', 0], ['a minute later', 60]])('minutes with the app away, a long drive still waiting, opened, and Finish pressed %s', async (_, waited) => {
+  const slow = async () => { const r = await awayThenFinish(waited); if (process.env.FINISH_BUSY_OUT) fs.appendFileSync(process.env.FINISH_BUSY_OUT, JSON.stringify({ away: waited, ...r }) + '\n'); return [r.longest > ANSWER && `no answer for ${r.longest} ms`, r.saved > SAVED && `${r.saved} ms to save`].filter(Boolean); };
+  const first = await slow();
+  if (first.length) expect({ first, again: await slow() }).toEqual({ first, again: [] });
+});

@@ -44,14 +44,16 @@ export function faultKind(e: unknown): string {
 }
 
 const KEY = 'diag:incidents:v1';
-const KEEP = 80;
+const KEEP = 80, STALLS = 40;
+/** The newest, but a bad day's freezes never push out when trips were started and saved. */
+const fewer = (l: Incident[]) => { let more = l.filter((i) => i.e === 'stall').length - STALLS; return l.filter((i) => i.e !== 'stall' || more-- <= 0).slice(-KEEP); };
 let waiting: Incident[] = [];
 let saving: Promise<void> | null = null;
 
 /** Never waits, never throws. If storage is the problem, the note is kept until storage works again. */
 export function note(e: IncidentKind, more: { ms?: number; d?: string } = {}) {
   waiting.push({ t: Date.now(), e, ...(more.ms != null ? { ms: Math.round(more.ms) } : {}), ...(more.d ? { d: more.d } : {}) });
-  if (waiting.length > KEEP) waiting = waiting.slice(-KEEP);
+  if (waiting.length > KEEP) waiting = fewer(waiting);
   saving ??= save().finally(() => { saving = null; });
 }
 
@@ -61,9 +63,9 @@ async function save() {
     const batch = waiting;
     waiting = [];
     try {
-      await kvSet(KEY, [...(await kvGet<Incident[]>(KEY, [])), ...batch].slice(-KEEP));
+      await kvSet(KEY, fewer([...(await kvGet<Incident[]>(KEY, [])), ...batch]));
     } catch {
-      waiting = [...batch, ...waiting].slice(-KEEP);
+      waiting = fewer([...batch, ...waiting]);
       return;
     }
   }

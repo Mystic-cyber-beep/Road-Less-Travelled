@@ -1,17 +1,16 @@
 import { fmtKm } from '../theme';
 import { LonLat, encodePolyline, haversine } from '../core/geo';
-import { recordedLines } from '../core/recordedLines';
-import { DEFAULT_MATCH, GpsPoint, drivenDistance, drivenPoints, matchTrack } from '../core/matcher';
+import { measureTrip } from '../core/recordedLines';
+import { DEFAULT_MATCH, GpsPoint, matchSteps } from '../core/matcher';
 import { OWN, getDb, inTransaction } from '../data/db';
 import { bumpData, store, toast } from '../state/store';
 import { PRIORITY, ensureTiles, loadNetwork, tilesAlongTrack } from './roadData';
 import { writeList } from '../core/bigJson';
 import { during } from './diagnostics';
 import { nearbyPlace } from './geocode';
-import { breather, untilLeft, yieldToUI } from './pauses';
+import { breather, inSteps, untilLeft, yieldToUI } from './pauses';
 import { checkAchievements } from './stats';
 import { requestBackup } from './sync';
-import { walkDistance, walkPoints } from '../core/walk';
 
 /**
  * Turns a recorded journey into explored road pieces. Works fully offline when the road
@@ -52,11 +51,8 @@ async function work(journeyId: string, opts: { quiet?: boolean }, held: () => bo
     if (!l) segs.set(r.seg, (l = []));
     l.push({ lon: r.lon, lat: r.lat, t: r.t, acc: r.acc, speed: r.speed, heading: r.heading });
   }
-  let distance = 0;
-  const routes = recordedLines(rows, false, 4).map((l) => encodePolyline(l));
-  for (const pts of segs.values()) {
-    distance += drivenDistance(pts);
-  }
+  const { lines, distance, clean } = (await inSteps('measuring a trip', measureTrip(rows, false, 4)))!;
+  const routes = lines.map((l) => encodePolyline(l));
 
   if (distance < 50) {
     await db.runAsync("UPDATE journeys SET status = 'complete', distance_m = ?, route = ?, title = COALESCE(title, 'Short trip'), updated_at = ?, synced = 0 WHERE id = ?", distance, JSON.stringify(routes), Date.now(), journeyId);
@@ -70,7 +66,7 @@ async function work(journeyId: string, opts: { quiet?: boolean }, held: () => bo
   bumpData();
   setMsg('Loading road map…');
   // the same cleaned fixes: an old first fix must not name the journey or fetch roads elsewhere
-  const all = [...segs.values()].flatMap((pts) => drivenPoints(pts)).filter((p) => p.acc == null || p.acc <= DEFAULT_MATCH.maxAccuracy).map((p) => [p.lon, p.lat] as LonLat);
+  const all = clean.filter((p) => p.acc == null || p.acc <= DEFAULT_MATCH.maxAccuracy).map((p) => [p.lon, p.lat] as LonLat);
   const keys = tilesAlongTrack(all).sort(); // in map order: asked for in the order driven, they would show where it began
   const failed = await ensureTiles(keys, (d, n) => setMsg(`Downloading roads ${d}/${n}…`), 2, false, PRIORITY.normal);
   if (failed.length) {
@@ -91,13 +87,12 @@ async function work(journeyId: string, opts: { quiet?: boolean }, held: () => bo
   const net = await loadNetwork(keys);
   const explored = new Map<string, number>();
   for (const pts of segs.values()) {
-    // chunk long segments so the UI stays responsive; chunks overlap by one fix
+    // 400 at a time, overlapping by one; within each, the UI is let in by the clock (positions far apart take far longer)
     for (let i = 0; i < pts.length; i += 400) {
       const chunk = pts.slice(Math.max(0, i - 1), i + 400);
-      const res = matchTrack(net, chunk);
+      const res = await inSteps('matching a trip', matchSteps(net, chunk), held);
+      if (!res || held()) return stop();
       for (const [id, len] of res.explored) explored.set(id, Math.max(len, explored.get(id) ?? 0));
-      await yieldToUI();
-      if (held()) return stop();
     }
   }
 
@@ -190,18 +185,8 @@ async function describePlaces(track: LonLat[], userId: string, at: number, recor
 async function processWalk(journeyId: string, j: { user_id: string; started_at: number }, opts: { quiet?: boolean }): Promise<'complete' | 'empty'> {
   const db = await getDb();
   const rows = await db.getAllAsync<PointRow>(`SELECT seg, t, lat, lon, acc, speed, heading FROM points WHERE journey_id = ? AND t <= COALESCE((SELECT ended_at FROM journeys WHERE id = journey_id), t) AND ${OWN} ORDER BY t`, journeyId);
-  const segs = new Map<number, PointRow[]>();
-  for (const r of rows) {
-    let l = segs.get(r.seg);
-    if (!l) segs.set(r.seg, (l = []));
-    l.push(r);
-  }
-  let distance = 0;
-  const routes = recordedLines(rows, true, 3).map((l) => encodePolyline(l));
-  for (const pts of segs.values()) {
-    distance += walkDistance(pts);
-  }
-  const good = [...segs.values()].flatMap((pts) => walkPoints(pts)).map((r) => [r.lon, r.lat] as LonLat);
+  const { lines, distance, clean } = (await inSteps('measuring a trip', measureTrip(rows, true, 3)))!;
+  const routes = lines.map((l) => encodePolyline(l)), good = clean.map((r) => [r.lon, r.lat] as LonLat);
   const places = distance >= 50 ? await describePlaces(good, j.user_id, j.started_at, false).catch(() => [] as string[]) : [];
   const h = new Date(j.started_at).getHours();
   const part = h < 5 ? 'Night' : h < 12 ? 'Morning' : h < 17 ? 'Afternoon' : h < 21 ? 'Evening' : 'Night';
