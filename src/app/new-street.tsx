@@ -96,7 +96,7 @@ export default function NewStreet() {
             <View style={{ paddingHorizontal: 16, gap: 10, width: '100%', maxWidth: 560, alignSelf: 'center' }}>
               {!answer.ok && answer.why !== 'none' ? <Button title="Try again" icon="refresh" kind="cta" size="lg" onPress={load} /> : null}
               <Button title="Find somewhere close" icon="compass" kind={!answer.ok && answer.why !== 'none' ? 'secondary' : 'cta'} size="lg" onPress={openSomewhereClose} />
-              <Pressable onPress={openLiveMap} accessibilityRole="button" accessibilityLabel="Open the map" style={{ minHeight: 48, alignItems: 'center', justifyContent: 'center' }}><T color={ink} style={{ fontWeight: '800', textDecorationLine: 'underline' }}>Open the map</T></Pressable>
+              <Pressable onPress={openLiveMap} accessibilityRole="button" accessibilityLabel="Open my map" style={{ minHeight: 48, alignItems: 'center', justifyContent: 'center' }}><T color={ink} style={{ fontWeight: '800', textDecorationLine: 'underline' }}>Open my map</T></Pressable>
             </View>
           ) : null}
         </ScrollView>
@@ -144,7 +144,7 @@ export default function NewStreet() {
             </View>
           ) : null}
           {good?.around && !locked ? <Patch a={good.around} /> : null}
-          {!locked ? <Plain icon="map-outline" title="Open the map" onPress={openLiveMap} /> : null}
+          {!locked ? <Plain icon="map-outline" title="Open my map" onPress={openLiveMap} /> : null}
         </View>
       </ScrollView>
       {bar()}

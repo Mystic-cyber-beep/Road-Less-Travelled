@@ -194,7 +194,7 @@ function ExploreScreen() {
   const seeRef = useRef(seeEveryone); seeRef.current = seeEveryone;
   const { ink, poster } = useMapStyle(), palette = useApp((s) => s.palette);
   const atHome = home && !recording && !driverLocked;
-  // under Home the map waits on their own roads, lying ready for "Open the map"
+  // under Home the map waits on their own roads, lying ready for "Open my map"
   const opening = atHome && !!poster && height >= 560;
   const left = useRef<{ center: LonLat; zoom: number } | null>(null), jobs = useRef(false); // where the working map was, when it has something on it to go back to
   const goHome = useCallback(() => { hold.letGo(); if (jobs.current) left.current = { center: mapState.center, zoom: mapState.zoom }; setLayersOpen(false); setHome(true); }, []);

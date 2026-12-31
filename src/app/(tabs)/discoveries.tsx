@@ -185,7 +185,7 @@ function Discoveries() {
             loadingNear || (origin && near == null) ? (
               <Row style={{ padding: 24, justifyContent: 'center' }}><ActivityIndicator color={t.primary} /><T variant="small" style={{ flex: 1 }}>Finding places near you… The first time in an area this can take up to a minute.</T></Row>
             ) : !origin ? (
-              <EmptyState icon="compass-outline" title="Where are you exploring?" text="Allow location, or open an area on the Explore map, and places worth a stop will appear here." action={<Button title="Open the map" icon="map" kind="secondary" onPress={() => openLiveMap()} />} />
+              <EmptyState icon="compass-outline" title="Where are you exploring?" text="Allow location, or open an area on the Explore map, and places worth a stop will appear here." action={<Button title="Open my map" icon="map" kind="secondary" onPress={() => openLiveMap()} />} />
             ) : (
               <EmptyState icon="leaf-outline" title={unverifiedCount ? 'No verified places of this kind nearby yet' : 'Nothing found here yet'}
                 text={unverifiedCount ? `Rather than suggest somewhere unchecked, nothing is listed. There ${unverifiedCount === 1 ? 'is 1 map-only place' : `are ${unverifiedCount} map-only places`} you can look at yourself (not verified), or try another kind of place.` : 'Our catalogue has no named places of this kind nearby. Try another kind, or look somewhere else on the map.'}
