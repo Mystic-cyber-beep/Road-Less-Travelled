@@ -45,7 +45,11 @@ const keyOf = (v: StampView, s: MapSize) => `stamp:v1:${v.z}:${v.x.toFixed(3)}:$
 
 /** The map round a place, kept on the phone afterwards. Null with no reception: the stamp is drawn instead. */
 export function stampMap(points: LonLat[], size: MapSize = STAMP): Promise<Stamp | null> {
-  const view = stampView(points, size), key = keyOf(view, size), had = kept.get(key);
+  return mapOf(stampView(points, size), size);
+}
+/** The same for a window somebody else has worked out (core/tripCard.ts). */
+export function mapOf(view: StampView, size: MapSize): Promise<Stamp | null> {
+  const key = keyOf(view, size), had = kept.get(key);
   if (had) return Promise.resolve(had);
   let p = asking.get(key);
   if (!p) { p = read(view, key, size).finally(() => asking.delete(key)); asking.set(key, p); }

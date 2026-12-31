@@ -40,6 +40,8 @@ export const SHOW = {
   workReport: testBuild('workReport'),
   /** the poster maps and the chase view (core/posterMap.ts, core/chase.ts): test builds until the phone checks pass */
   posterMaps: testBuild('posterMaps'),
+  /** a finished trip's postcard, with its new roads (src/app/postcard.tsx): test builds until Kara has chosen its look and it is proven on a phone */
+  postcards: testBuild('postcards'),
   /** features listed as "planned" */
   planned: !STORE,
 } as const;

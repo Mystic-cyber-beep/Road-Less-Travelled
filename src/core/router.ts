@@ -240,3 +240,6 @@ export function googleMapsUrl(dest: LonLat, opts: { origin?: LonLat; waypoints?:
   if (opts.navigate) q.push(['dir_action', 'navigate']);
   return `https://www.google.com/maps/dir/?${q.map(([k, v]) => `${k}=${encodeURIComponent(v)}`).join('&')}`;
 }
+
+/** The way to a public place, as words to send to somebody. It opens nothing here. */
+export const wayThere = (name: string, to: LonLat) => `${name}: ${googleMapsUrl(to)}`;

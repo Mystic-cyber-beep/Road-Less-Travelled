@@ -78,7 +78,7 @@ export default function PhotoAdd() {
       <Button title="Save on this phone" icon="checkmark" onPress={async () => {
         setTried(true);
         if (problems.length) return;
-        await submitPhotos(place, uris, { caption, creditName: name });
+        try { await submitPhotos(place, uris, { caption, creditName: name }); } catch (e: any) { return Alert.alert('Not saved', e.message); }
         Alert.alert('Saved on this phone', 'It’s now the picture you’ll see for this place when there is no other. Nothing was sent, and nobody else can see it.',
           [{ text: 'OK', onPress: () => router.back() }]);
       }} />

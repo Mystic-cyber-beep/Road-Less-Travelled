@@ -31,7 +31,7 @@ test('add a photo to a place: review, gallery, report, withdraw; nothing sent an
 
   const FS = require('expo-file-system/legacy');
   const picked = `${FS.cacheDirectory}IMG_1.jpg`;
-  await FS.writeAsStringAsync(picked, 'jpeg bytes');
+  require('fs').copyFileSync(require('path').join(__dirname, '../../../test/fixtures/photos/says-where.jpg'), (await FS.makeDirectoryAsync(FS.cacheDirectory), picked.replace('file://', '')));
   const [made] = await c.submitPhotos(place, [picked], { caption: ' Worth the climb ', creditName: 'Kara' });
   expect(made).toMatchObject({ status: 'pending', caption: 'Worth the climb', placeId: 'osm:n9' });
   expect(made.local).not.toBe(picked); // the app's own re-saved copy
