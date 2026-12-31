@@ -123,17 +123,17 @@ function Road({ l, width, height, k, day, feet, soft = 6 }: { l: Laid; width: nu
  * with it lit, 'now' lights it from end to end as they go down it, and then the sun comes up (with less movement: straight
  * to the end). Nothing in it moves otherwise.
  */
-export const UnlitScene = memo(function UnlitScene({ pick, width, height, horizon, base, lit, still, onLit, figure }: { pick: Scene; width: number; height: number; horizon: number; /** where they stand, down the picture */ base: number; lit: boolean | 'now'; still?: boolean; onLit?: () => void; /** how big they are at the front; none in a very small picture */ figure?: number }) {
+export const UnlitScene = memo(function UnlitScene({ pick, width, height, horizon, base, lit, still, onLit, onDawn, figure }: { pick: Scene; width: number; height: number; horizon: number; /** where they stand, down the picture */ base: number; lit: boolean | 'now'; still?: boolean; onLit?: () => void; /** the sky is half way to day: words over it want dark ink from here */ onDawn?: () => void; /** how big they are at the front; none in a very small picture */ figure?: number }) {
   const v = useMemo(() => lookAlong(pick, width, horizon, base), [pick, width, horizon, base]), l = useMemo(() => lay(pick, v, width, !figure), [pick, v, width, figure]);
-  const [k, setK] = useState(lit === true || (lit === 'now' && still) ? 1 : 0), sun = useRef(new Animated.Value(lit === true || (lit === 'now' && still) ? 1 : 0)).current, told = useRef(onLit);
+  const [k, setK] = useState(lit === true || (lit === 'now' && still) ? 1 : 0), sun = useRef(new Animated.Value(lit === true || (lit === 'now' && still) ? 1 : 0)).current, told = useRef(onLit), dawned = useRef(onDawn);
   const [up, setUp] = useState(lit === true || (lit === 'now' && !!still)), [going, setGoing] = useState(false);
-  told.current = onLit;
+  told.current = onLit; dawned.current = onDawn;
   useEffect(() => {
     if (lit !== 'now') { setK(lit ? 1 : 0); setUp(!!lit); setGoing(false); sun.setValue(lit ? 1 : 0); return; }
     if (still) { setK(1); setUp(true); sun.setValue(1); told.current?.(); return; }
     setK(0); setUp(false); setGoing(true); sun.setValue(0);
     const long = pick.runs ? 4200 : 2800;
-    let id = 0, t0 = 0, rise: Animated.CompositeAnimation | null = null;
+    let id = 0, t0 = 0, rise: Animated.CompositeAnimation | null = null, half: ReturnType<typeof setTimeout> | undefined;
     const road = frameGaps('light-up'), dawn = frameGaps('daybreak');
     const tick = (t: number) => { dawn.frame(t); id = requestAnimationFrame(tick); };
     const step = (t: number) => {
@@ -144,10 +144,11 @@ export const UnlitScene = memo(function UnlitScene({ pick, width, height, horizo
       setGoing(false); road.stop();
       if (TRACING) id = requestAnimationFrame(tick);
       rise = Animated.timing(sun, { toValue: 1, duration: 1800, delay: 800, easing: Easing.inOut(Easing.quad), useNativeDriver: true });
+      half = setTimeout(() => dawned.current?.(), 800 + 750);
       rise.start(({ finished }) => { if (finished) { cancelAnimationFrame(id); dawn.stop(); setUp(true); told.current?.(); } });
     };
     id = requestAnimationFrame(step);
-    return () => { cancelAnimationFrame(id); rise?.stop(); };
+    return () => { cancelAnimationFrame(id); clearTimeout(half); rise?.stop(); };
   }, [lit, still]);
   const walk = pick.mode === 'walk', trip = !!pick.runs, end = trip ? l.long : l.runs[0][l.runs[0].length - 1].m, at = trip ? k * end * 0.999 : (walk ? 0.12 : 0.14) * end + k * end * (walk ? 0.78 : 0.72), me = spotAt(l, at, trip), near = trip && k >= 1 ? at - 8 : at, a = near === at ? me : spotAt(l, near, trip), to = near === at ? spotAt(l, Math.min(end, at + (trip ? 8 : Math.max(6, end * 0.06))), trip) : me, size = (figure ?? 0) * Math.max(trip ? 0.6 : 0.36, me.d);
   const layer = { position: 'absolute', left: 0, top: 0 } as const, day = up || !!lit;
