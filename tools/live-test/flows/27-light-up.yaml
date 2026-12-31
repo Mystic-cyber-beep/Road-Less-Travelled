@@ -1,0 +1,112 @@
+# A trip lighting up once it is over (app/lit/[id].tsx). A drive round and back, saved while the car is still going: nothing opens
+# then, nor while it carries on. Standing still, it opens by itself on Home, plays through, and leads to the postcard. Then a walk
+# with the app dark: it opens on Save, one tap skips it, and left alone it ends on the lit road at night. Trips only light up by
+# themselves in a walkthrough once this part has asked (unlit=lights), and only until the app is next closed. The streets are the
+# made-up ones of 26-unlit-road.yaml. lit.js judges what the page showed and how evenly it moved.
+appId: app.roadlesstravelled
+---
+- runFlow: fresh.yaml
+- runFlow: clear.yaml
+- runScript: { file: step.js, env: { STEP: 'nav-new' } }
+- runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled://test-server?unlit=begin' } }
+- extendedWaitUntil: { visible: 'Unlit streets ready at .*', timeout: 60000 }
+- copyTextFrom: 'Unlit streets ready at .*'
+- runScript: { file: lit.js, env: { WHAT: stand, SAID: '${maestro.copiedText}' } }
+- runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled://test-server?unlit=here&at=${output.at}' } }
+- extendedWaitUntil: { visible: 'Standing there', timeout: 120000 }
+- stopApp
+- launchApp
+- extendedWaitUntil: { visible: { id: 'home-map|map-start' }, timeout: 90000 }
+- runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled://test-server?unlit=lights' } }
+- extendedWaitUntil: { visible: 'Trips light up by themselves now', timeout: 30000 }
+# the drive: round the block and back past where it began
+- runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled:///' } }
+- runFlow: to-map.yaml
+- tapOn: { id: 'map-start', retryTapIfNoChange: false }
+- extendedWaitUntil: { visible: { id: 'start-driver' }, timeout: 30000 }
+- tapOn: { id: 'start-driver', retryTapIfNoChange: false }
+- extendedWaitUntil: { visible: { id: 'rec-finish' }, timeout: 40000 }
+- runScript: { file: lit.js, env: { WHAT: drive } }
+- runScript: { file: step.js, env: { STEP: nav, WANT: 'driven>=5120', TRIES: '200' } }
+# slower along the last of it, but going, all through Finish and Save
+- runScript: { file: step.js, env: { STEP: 'nav-drive?speed=5' } }
+- tapOn: { id: 'rec-finish', retryTapIfNoChange: false }
+- extendedWaitUntil: { visible: { id: 'rec-save-drive' }, timeout: 20000 }
+- tapOn: { id: 'rec-save-drive', retryTapIfNoChange: false }
+- extendedWaitUntil: { notVisible: { id: 'rec-(finish|save-drive)' }, timeout: 60000 }
+- runScript: { file: step.js, env: { STEP: nav, WANT: 'driven<=5720', TRIES: '1' } } # still close to where it began, or it is a trip to somewhere else and waits half an hour
+- assertNotVisible: { id: 'lit-close' }
+- takeScreenshot: 27-saved-on-the-move
+- runScript: { file: step.js, env: { STEP: 'nav-drive?speed=10' } }
+- runScript: { file: step.js, env: { STEP: nav, WANT: 'driven>=6700', TRIES: '80' } }
+- assertNotVisible: { id: 'lit-close' }
+- takeScreenshot: 27-driving-on
+- runScript: { file: step.js, env: { STEP: 'nav-drive?speed=25' } }
+- runScript: { file: step.js, env: { STEP: nav, WANT: 'mode=there', TRIES: '80' } }
+- assertNotVisible: { id: 'lit-close' }
+- runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled://test-server?unlit=log&n=1' } }
+- extendedWaitUntil: { visible: 'Unlit log.*', timeout: 30000 }
+- copyTextFrom: 'Unlit log.*'
+- runScript: { file: lit.js, env: { WHAT: moving, SAID: '${maestro.copiedText}' } }
+# parked, and back on Home: it opens by itself, and is left alone to play
+- runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled:///' } }
+- extendedWaitUntil: { visible: { id: 'lit-close' }, timeout: 60000 }
+- runScript: { file: step.js, env: { STEP: at, WANT: 'lat=never', TRIES: '4', EITHER: '1' } } # ten seconds left alone
+- extendedWaitUntil: { visible: 'See your postcard', timeout: 90000 }
+- takeScreenshot: 27-drive-lit
+- tapOn: { text: 'See your postcard', retryTapIfNoChange: false }
+- extendedWaitUntil: { visible: '(Next|Send the postcard)', timeout: 60000 }
+- assertNotVisible: 'This one needs a photo'
+- takeScreenshot: 27-its-postcard
+- runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled://test-server?unlit=log&n=2' } }
+- extendedWaitUntil: { visible: 'Unlit log.*', timeout: 30000 }
+- copyTextFrom: 'Unlit log.*'
+- runScript: { file: lit.js, env: { WHAT: itself, SAID: '${maestro.copiedText}' } }
+# once only: home again, nothing opens
+- runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled:///' } }
+- extendedWaitUntil: { visible: { id: 'home-map|map-start' }, timeout: 60000 }
+- runScript: { file: step.js, env: { STEP: at, WANT: 'lat=never', TRIES: '4', EITHER: '1' } }
+- assertNotVisible: { id: 'lit-close' }
+# the walk, with the app dark
+- runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled://test-server?unlit=dark' } }
+- extendedWaitUntil: { visible: 'The app is dark now', timeout: 30000 }
+- runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled:///' } }
+- runFlow: to-map.yaml
+- tapOn: { id: 'map-start', retryTapIfNoChange: false }
+- extendedWaitUntil: { visible: { id: 'start-walk' }, timeout: 30000 }
+- tapOn: { id: 'start-walk', retryTapIfNoChange: false }
+- extendedWaitUntil: { visible: { id: 'rec-finish' }, timeout: 40000 }
+- runScript: { file: lit.js, env: { WHAT: walk } }
+- runScript: { file: step.js, env: { STEP: nav, WANT: 'mode=there', TRIES: '200' } }
+- assertNotVisible: { id: 'lit-close' }
+- tapOn: { id: 'rec-finish', retryTapIfNoChange: false }
+- extendedWaitUntil: { visible: { id: 'rec-save-walk' }, timeout: 20000 }
+- tapOn: { id: 'rec-save-walk', retryTapIfNoChange: false }
+# one tap anywhere and it is over. A slow phone may miss the first few seconds, so there is a second go at it
+- extendedWaitUntil: { visible: { id: 'lit-skip' }, timeout: 60000 }
+- tapOn: { id: 'lit-skip', retryTapIfNoChange: false, optional: true }
+- extendedWaitUntil: { visible: 'Light it again', timeout: 60000 }
+- takeScreenshot: 27-walk-skipped
+- tapOn: { text: 'Light it again', retryTapIfNoChange: false }
+- tapOn: { id: 'lit-skip', retryTapIfNoChange: false, optional: true }
+- extendedWaitUntil: { visible: 'Light it again', timeout: 60000 }
+# and once more, left alone, to see how evenly it moves
+- runScript: { file: step.js, env: { STEP: 'nav-do?what=frames' } }
+- runScript: { file: step.js, env: { STEP: at, WANT: 'lat=never', TRIES: '2', EITHER: '1' } }
+- tapOn: { text: 'Light it again', retryTapIfNoChange: false }
+- runScript: { file: step.js, env: { STEP: at, WANT: 'lat=never', TRIES: '4', EITHER: '1' } }
+- extendedWaitUntil: { visible: 'Light it again', timeout: 60000 }
+- runScript: { file: step.js, env: { STEP: 'nav-do?what=frames-done' } }
+- takeScreenshot: 27-walk-lit-at-night
+- tapOn: { id: 'lit-close' }
+- extendedWaitUntil: { notVisible: { id: 'lit-close' }, timeout: 15000 }
+- runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled://test-server?unlit=log&n=3' } }
+- extendedWaitUntil: { visible: 'Unlit log.*', timeout: 30000 }
+- copyTextFrom: 'Unlit log.*'
+- runScript: { file: lit.js, env: { WHAT: skipped, SAID: '${maestro.copiedText}' } }
+# as it was found
+- runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled://test-server?unlit=light' } }
+- extendedWaitUntil: { visible: 'The app is light now', timeout: 30000 }
+- runScript: { file: step.js, env: { STEP: 'nav-new' } }
+- runScript: { file: step.js, env: { STEP: 'me?from=-35.02,138.8&to=-35.02,138.8' } }
+- runFlow: clear.yaml

@@ -4,7 +4,7 @@ import { LonLat, haversine } from '../core/geo';
 import { PlaceKind, PLACE_KINDS } from '../core/places';
 import { effectivePurpose } from '../core/purpose';
 import { getDb, uuid } from '../data/db';
-import { bumpData, store, toast, useApp } from '../state/store';
+import { bumpData, news, store, useApp } from '../state/store';
 import { placesNear } from './places';
 
 export type ChallengeKind = 'starter' | 'custom' | 'family';
@@ -122,7 +122,7 @@ export async function checkChallenges(notify = true): Promise<string[]> {
   }
   if (done.length) {
     bumpData();
-    if (notify) toast(`Adventure complete: ${done[0]}! Stamp added to your Passport.`, 'ribbon');
+    if (notify) news(`Adventure complete: ${done[0]}! Stamp added to your Passport.`, 'ribbon');
   }
   return done;
 }

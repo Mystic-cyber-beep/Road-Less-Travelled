@@ -5,7 +5,7 @@ import { getDb, kvGet, kvSet } from '../data/db';
 import { sumDriveTime } from '../core/driveTime';
 import { daysOut } from '../core/lifeMapped';
 import { countOnce } from '../core/overlap';
-import { store, toast } from '../state/store';
+import { news, store } from '../state/store';
 import { Area } from './geocode';
 import { overpassRequest } from './roadData';
 import { overpassLengthQuery } from '../core/roads';
@@ -125,7 +125,7 @@ export async function checkAchievements(announce = true): Promise<Record<string,
   }
   if (fresh.length) {
     await kvSet(key, got);
-    if (announce) setTimeout(() => toast(`Achievement unlocked: ${fresh.join(', ')}`, 'trophy'), 3800);
+    if (announce) setTimeout(() => news(`Achievement unlocked: ${fresh.join(', ')}`, 'trophy'), 3800);
   }
   return got;
 }
