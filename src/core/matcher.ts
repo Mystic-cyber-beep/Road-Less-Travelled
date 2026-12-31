@@ -1,3 +1,4 @@
+import { Steps, straight } from './bySteps';
 import { LonLat, bearing, bearingDiff, haversine, projectToSegment } from './geo';
 import { MinHeap, Piece, RoadNetwork } from './roads';
 
@@ -189,8 +190,12 @@ interface Reach {
   prev: Map<string, { node: string; piece: number } | null>;
 }
 
-/** Bounded Dijkstra from a position on a piece. */
-function reachFrom(net: RoadNetwork, c: Candidate, limit: number): Reach {
+/**
+ * Bounded Dijkstra from a position on a piece: as far as `limit`, or until `enough` says that nothing further out can
+ * change the answer. It is told how far the search has come (every way still unknown is at least that long) and which
+ * places are known for good. With positions far apart the limit is wide, and nearly all of it was never needed.
+ */
+function* reachFrom(net: RoadNetwork, c: Candidate, limit: number, enough: (d: number, done: Set<string>, dist: Map<string, number>) => boolean): Steps<Reach> {
   const p = net.pieces[c.piece];
   const dist = new Map<string, number>();
   const prev = new Map<string, { node: string; piece: number } | null>();
@@ -205,11 +210,14 @@ function reachFrom(net: RoadNetwork, c: Candidate, limit: number): Reach {
   start(p.na, c.t * p.len);
   start(p.nb, (1 - c.t) * p.len);
   const done = new Set<string>();
+  let n = 0;
   while (heap.size) {
+    if (++n % 32 === 0) yield;
     const [d, node] = heap.pop()!;
     if (done.has(node)) continue;
     done.add(node);
     if (d > limit) break;
+    if (n % 4 === 0 && enough(d, done, dist)) break;
     for (const e of net.adj.get(node) ?? []) {
       if (e.piece === c.piece) continue;
       const nd = d + net.pieces[e.piece].len;
@@ -221,6 +229,12 @@ function reachFrom(net: RoadNetwork, c: Candidate, limit: number): Reach {
     }
   }
   return { dist, prev };
+}
+
+/** The shortest way to `t` along `q` is known: both its ends are reached, or one is and no way in by the other can be as short. */
+function settled(q: Piece, t: number, d: number, done: Set<string>, dist: Map<string, number>): boolean {
+  const a = done.has(q.na), b = done.has(q.nb);
+  return (a && b) || (a && dist.get(q.na)! + t * q.len < d) || (b && dist.get(q.nb)! + (1 - t) * q.len < d);
 }
 
 /** Network distance from candidate `from` (with its reach) to candidate `to`, and via which end. */
@@ -280,7 +294,10 @@ function markPath(net: RoadNetwork, reach: Reach, endNode: string, from: Candida
 /**
  * Match a sequence of GPS fixes to the network. Returns explored piece ids with covered length.
  */
-export function matchTrack(net: RoadNetwork, raw: GpsPoint[], opts: MatchOptions = DEFAULT_MATCH): MatchResult {
+export const matchTrack = (net: RoadNetwork, raw: GpsPoint[], opts: MatchOptions = DEFAULT_MATCH): MatchResult => straight(matchSteps(net, raw, opts));
+
+/** The same, a few milliseconds at a time, for `inSteps` (services/pauses.ts): matching a drive in one go stopped the app for seconds. */
+export function* matchSteps(net: RoadNetwork, raw: GpsPoint[], opts: MatchOptions = DEFAULT_MATCH): Steps<MatchResult> {
   const pts = cleanPoints(raw, opts);
   const course = courses(pts);
   const cover: Cover = new Map();
@@ -291,7 +308,7 @@ export function matchTrack(net: RoadNetwork, raw: GpsPoint[], opts: MatchOptions
   let layers: { cands: Candidate[]; score: number[]; back: number[] }[] = [];
   let lastPt: GpsPoint | null = null;
 
-  const flush = () => {
+  const flush = function* (): Steps<void> {
     if (!layers.length) return;
     // backtrack best path
     const last = layers[layers.length - 1];
@@ -305,6 +322,7 @@ export function matchTrack(net: RoadNetwork, raw: GpsPoint[], opts: MatchOptions
     seq.reverse();
     // (a single isolated fix proves nothing about which road was driven, so it marks nothing)
     for (let i = 1; i < seq.length; i++) {
+      yield;
       const a = seq[i - 1], b = seq[i];
       if (a.piece === b.piece) {
         addCover(cover, a.piece, a.t, b.t);
@@ -312,10 +330,10 @@ export function matchTrack(net: RoadNetwork, raw: GpsPoint[], opts: MatchOptions
         continue;
       }
       const gc = haversine(candPoint(net, a), candPoint(net, b));
-      const reach = reachFrom(net, a, Math.min(6000, gc * 3 + 400));
+      const q = net.pieces[b.piece];
+      const reach: Reach = yield* reachFrom(net, a, Math.min(6000, gc * 3 + 400), (d, done, dist) => settled(q, b.t, d, done, dist));
       const r = routeDist(net, a, reach, b);
       if (pathIdx[pathIdx.length - 1] !== a.piece) pathIdx.push(a.piece);
-      const q = net.pieces[b.piece];
       const endNode = r.via === 'a' ? q.na : q.nb;
       markPath(net, reach, endNode, a, cover, pathIdx);
       if (r.via === 'a') addCover(cover, b.piece, 0, b.t);
@@ -326,16 +344,17 @@ export function matchTrack(net: RoadNetwork, raw: GpsPoint[], opts: MatchOptions
   };
 
   for (let i = 0; i < pts.length; i++) {
+    yield;
     const p = pts[i];
     const cands = candidatesFor(net, p, course[i], opts);
     if (!cands.length) {
       unmatched++;
-      flush();
+      yield* flush();
       lastPt = null;
       continue;
     }
     if (lastPt && (p.t - lastPt.t > 3 * 60_000 || haversine([lastPt.lon, lastPt.lat], [p.lon, p.lat]) > 3000)) {
-      flush();
+      yield* flush();
     }
     if (!layers.length) {
       layers.push({ cands, score: cands.map((c) => c.emission), back: cands.map(() => -1) });
@@ -349,7 +368,15 @@ export function matchTrack(net: RoadNetwork, raw: GpsPoint[], opts: MatchOptions
     const back = cands.map(() => -1);
     for (let j = 0; j < prev.cands.length; j++) {
       if (prev.score[j] === -Infinity) continue;
-      const reach = reachFrom(net, prev.cands[j], limit);
+      const from = prev.score[j];
+      // for each candidate: the shortest way there is known, or (the longer the way, the worse) it can't beat what it already has
+      const reach = yield* reachFrom(net, prev.cands[j], limit, (d, done, dist) => {
+        for (let k = 0; k < cands.length; k++) {
+          if (d > gc && from - (d - gc) / opts.beta + cands[k].emission < score[k] - 1e-6) continue;
+          if (cands[k].piece !== prev.cands[j].piece && !settled(net.pieces[cands[k].piece], cands[k].t, d, done, dist)) return false;
+        }
+        return true;
+      });
       for (let k = 0; k < cands.length; k++) {
         const { d } = routeDist(net, prev.cands[j], reach, cands[k]);
         if (!isFinite(d)) continue;
@@ -363,7 +390,7 @@ export function matchTrack(net: RoadNetwork, raw: GpsPoint[], opts: MatchOptions
     }
     if (score.every((s) => s === -Infinity)) {
       // network discontinuity (e.g. unmapped road between fixes): close chain and restart here
-      flush();
+      yield* flush();
       layers.push({ cands, score: cands.map((c) => c.emission), back: cands.map(() => -1) });
     } else {
       // normalise to avoid drift
@@ -372,7 +399,7 @@ export function matchTrack(net: RoadNetwork, raw: GpsPoint[], opts: MatchOptions
     }
     lastPt = p;
   }
-  flush();
+  yield* flush();
 
   const explored = new Map<string, number>();
   for (const [pi, iv] of cover) {

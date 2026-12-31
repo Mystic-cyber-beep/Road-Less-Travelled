@@ -4,6 +4,7 @@ import { RoadNetwork, TILE_DEG, Way, overpassQuery, parseOverpass, tileBBox, til
 import { STORE } from '../config/release';
 import { getDb, inTransaction } from '../data/db';
 import { store } from '../state/store';
+import { busy } from './busy';
 import { breather, yieldToUI } from './pauses';
 import { getSquares, squaresDate, squaresOn } from './roadSquares';
 
@@ -478,7 +479,7 @@ export async function tilesWithoutCare(keys: string[]): Promise<string[]> {
 /** A town's square is tens of thousands of pieces of road: a part at a time, so taps are answered in between. */
 async function addSlowly(net: RoadNetwork, ways: Way[]) {
   const rest = breather();
-  for (let i = 0; i < ways.length; i += 20) { net.addWays(ways.slice(i, i + 20)); await rest(); }
+  for (let i = 0; i < ways.length; i += 20) { busy('building the road map', () => net.addWays(ways.slice(i, i + 20))); await rest(); }
   await yieldToUI();
 }
 
