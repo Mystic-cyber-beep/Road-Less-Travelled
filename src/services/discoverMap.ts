@@ -3,19 +3,24 @@ import { upToFive } from '../core/driveEstimate';
 import { needs4wd } from '../core/gemFit';
 import { LonLat, haversine } from '../core/geo';
 import { legEstimate } from '../core/outings';
-import { Place, PlaceKind, THEMED_KINDS, mergeSamePlaces, whyGo } from '../core/places';
+import { Place, PlaceKind, THEMED_KINDS, whyGo } from '../core/places';
 import { viewOf } from '../core/tripStory';
 import { fmtKm } from '../core/units';
-import { idsOf } from '../core/canonical';
+import { idsOf, mergeSteps } from '../core/canonical';
+import { Steps } from '../core/bySteps';
+import { dayOf } from '../core/deck';
+import { kvGet, kvSet } from '../data/db';
 import { store } from '../state/store';
-import { asPlace, catalogue, catalogueSameAs, regionLabel, visitNote, visitWalk } from './catalogue';
+import { asPlace, catalogue, catalogueIn, catalogueSameAs, regionLabel, visitNote, visitWalk } from './catalogue';
 import { Closer, beenNear } from './closer';
 import { ClosedInfo, closureFor } from './closures';
 import { arrivalFor, asCuratedPlace, curatedDestinations, curatedFor, driveTo, plannerNote } from './curation';
 import { Discover, awayWords, discoverPicks, goodPhoto, tellPick } from './discoverPicks';
 import { scenicPlaces } from './outings';
 import { GalleryPhoto, fileKey, goodPhotos } from './placeGallery';
+import { inSteps } from './pauses';
 import type { FoundPlace } from './placeSearch';
+import { boxAround } from './places';
 import { checkedVerdict, verdictFor } from './recommend';
 
 /**
@@ -54,8 +59,12 @@ export const areaOf = (p: FoundPlace): Area => ({ name: p.name, lonlat: p.lonlat
 
 let pool: Place[] | null = null;
 /** Every place somebody has checked, closed ones too, once. The same all session: reports and closures are asked each time. */
-function checked(): Place[] {
-  return (pool ??= [...mergeSamePlaces([...curatedDestinations().map(asCuratedPlace), ...catalogue().places.map(asPlace)].filter((p) => p.name && !p.route && !THEMED_KINDS.includes(p.kind)), haversine).filter((p) => checkedVerdict(p) === 'verified'), ...scenicPlaces()]);
+function* checked(): Steps<Place[]> {
+  if (pool) return pool;
+  const all = catalogue().places, out: Place[] = [];
+  yield;
+  for (const p of yield* mergeSteps([...curatedDestinations().map(asCuratedPlace), ...all.map(asPlace)].filter((p) => p.name && !p.route && !THEMED_KINDS.includes(p.kind)), haversine)) { yield; if (checkedVerdict(p) === 'verified') out.push(p); }
+  return (pool = [...out, ...scenicPlaces()]);
 }
 /** Not somewhere to send anyone without a boat, or without the four-wheel drive they haven't said they have. */
 function hard(p: Place): boolean {
@@ -90,46 +99,64 @@ function howFar(p: Place, me: LonLat | null, area: Area | null): string {
 }
 const curatedRegion = (p: Place) => { const near = catalogue().places.filter((e) => haversine(e.lonlat as LonLat, p.lonlat) < 40_000).sort((a, b) => haversine(a.lonlat as LonLat, p.lonlat) - haversine(b.lonlat as LonLat, p.lonlat))[0]; return near ? regionLabel(near) : ''; };
 
-export interface Ask { near: Around | null; me: LonLat | null; area: Area | null; /** where the map is, when neither is known */ at?: LonLat | null; /** only what is in view: they moved the map by hand */ view?: { box: [number, number, number, number]; zoom: number; /** the one that is open: it stays open while it is in view */ keep?: string }; kind: KindId | null; size: { width: number; height: number }; now?: number }
+export interface Ask { near: Around | null; me: LonLat | null; area: Area | null; /** where the map is, when neither is known */ at?: LonLat | null; /** only what is in view: they moved the map by hand */ view?: { box: [number, number, number, number]; zoom: number; /** the one that is open: it stays open while it is in view */ keep?: string }; /** what is on the page already: it stays, the first of them first, and the map stays where it is (`seen`) */ stay?: string[]; seen?: { center: LonLat; zoom: number } | null; kind: KindId | null; size: { width: number; height: number }; now?: number }
 /** The most that stand on the map at once: enough to choose from, few enough to see each photo. */
 export const MOST = 7;
 
 /** The places to show, the one to open with first. Empty only when they moved the map to where there are none. */
-export async function spotsFor({ near, me, area, at, view, kind, size, now = Date.now() }: Ask): Promise<Spot[]> {
-  const keep = view?.keep;
+export async function spotsFor(ask: Ask, stopped?: () => boolean): Promise<Spot[]> {
+  const { near, area, me, at } = ask, r = await inSteps('map places', ranking(ask), stopped);
+  if (!r) return [];
+  // somewhere on their own map is no discovery, unless they asked for it by name
+  const been = await beenNear(area?.lonlat ?? me ?? at ?? near?.me ?? [0, 0], r.ranked.map((x) => x.p));
+  return (await inSteps('map places', standing(ask, r, been), stopped)) ?? [];
+}
+type Row = { p: Place; pic: ReturnType<typeof photoFor>; shut: ClosedInfo | null; own?: { c: Closer; i: number }; key: number };
+function* ranking({ near, me, area, at, view, stay, kind, now = Date.now() }: Ask): Steps<{ ranked: Row[]; close: number; all: Place[] }> {
+  const keep = view?.keep, all = yield* checked(), cand: { p: Place; m: number }[] = [];
   const fits = KINDS.find((k) => k.id === kind)?.fits ?? (() => true), from = area?.lonlat ?? me ?? at ?? null;
   const mine = new Map((near?.list ?? []).map((c, i) => [c.place.id, { c, i }])), dealt = !area && !view;
-  const cand = checked().filter((p) => fits(p) && (!view || inside(p.lonlat, view.box)) && (!near || mine.has(p.id) || !!closureFor(p)?.hold || !handy(near.me, p)))
-    .map((p) => ({ p, m: from ? haversine(from, p.lonlat) : 0 })).sort((a, b) => a.m - b.m);
+  for (const p of all) {
+    yield;
+    if ((!view || inside(p.lonlat, view.box)) && fits(p) && (!near || mine.has(p.id) || !!closureFor(p)?.hold || !handy(near.me, p))) cand.push({ p, m: from ? haversine(from, p.lonlat) : 0 });
+  }
+  cand.sort((a, b) => a.m - b.m);
   // what is close, or inside the state or country they named; when that is next to nothing, the nearest there are, however far
   const box = area?.bbox, close = view || !from ? cand : cand.filter((x) => x.m < (area ? 80_000 : NEAR) || (box && inside(x.p.lonlat, box)));
   const wide = close.filter((x) => !closureFor(x.p)?.hold).length >= 3 || view ? close : [...close, ...cand.filter((x) => !close.includes(x)).slice(0, 25)];
-  const used = new Set<string>();
-  const ranked = wide.map(({ p, m }) => {
+  const rows: Row[] = [];
+  for (const { p, m } of wide) {
+    yield;
     const shut = closureFor(p), held = !!shut?.hold, own = mine.get(p.id), pic = photoFor(p, now), far = m > NEAR && !box;
-    if (!held && (verdictFor(p) !== 'verified' || (!own && hard(p)))) return null;
+    if (!held && (verdictFor(p) !== 'verified' || (!own && hard(p)))) continue;
+    const was = held ? -1 : stay?.indexOf(p.id) ?? -1;
     // closed ones come last; then the day's own order; then the best photos, a far one after a near one
-    return { p, pic, shut: held ? shut : null, own, key: p.id === keep ? -1 : (held ? 1e6 : 0) + (far ? 1e4 + (pic.photo ? 0 : 5000) + m / 1000 : dealt && !kind && own ? own.i : 100 + pic.rank * 100 + Math.min(99, m / 2000)) };
-  }).filter((x): x is NonNullable<typeof x> => !!x).sort((a, b) => a.key - b.key).slice(0, 80);
-  // somewhere on their own map is no discovery, unless they asked for it by name
-  const been = await beenNear(from ?? [0, 0], ranked.map((x) => x.p)), rows = ranked.filter((x) => !been(x.p) || area?.one?.id === x.p.id || x.p.id === keep).filter((x) => { const k = x.pic.photo && fileKey(x.pic.photo.key); return !k || (!used.has(k) && !!used.add(k)); });
-  const list = rows.map((x): Spot => {
+    rows.push({ p, pic, shut: held ? shut : null, own, key: was >= 0 ? was - 100 : p.id === keep ? -1 : (held ? 1e6 : 0) + (far ? 1e4 + (pic.photo ? 0 : 5000) + m / 1000 : dealt && !kind && own ? own.i : 100 + pic.rank * 100 + Math.min(99, m / 2000)) });
+  }
+  return { ranked: rows.sort((a, b) => a.key - b.key).slice(0, 80), close: close.length, all };
+}
+function* standing({ near, me, area, view, stay, seen, kind, size }: Ask, { ranked, close, all }: { ranked: Row[]; close: number; all: Place[] }, been: (p: Place) => boolean): Steps<Spot[]> {
+  const used = new Set<string>(), keep = view?.keep, list: Spot[] = [], rows = ranked.filter((x) => !been(x.p) || area?.one?.id === x.p.id || x.p.id === keep).filter((x) => { const k = x.pic.photo && fileKey(x.pic.photo.key); return !k || (!used.has(k) && !!used.add(k)); });
+  for (const x of rows) {
+    yield;
     const min = x.own?.c.foot, today = near?.night ? null : x.own?.c && 'today' in x.own.c ? (x.own.c as { today: string | null }).today : null;
-    return { id: x.p.id, name: x.p.name!, lonlat: x.p.lonlat, place: x.own?.c.place ?? x.p, photo: x.pic.photo, foot: !!min, shut: x.shut,
+    list.push({ id: x.p.id, name: x.p.name!, lonlat: x.p.lonlat, place: x.own?.c.place ?? x.p, photo: x.pic.photo, foot: !!min, shut: x.shut,
       how: `${min ? `${min} min walk` : howFar(x.p, me, area?.one?.id === x.p.id ? null : area)}${near?.night && x.own && !area ? `. Sun’s up at ${near.night.up}` : ''}`,
       // the sunset, or that it would be dark, matters more today than the reason to go
-      why: x.shut ? [x.shut.reason, x.shut.when].filter(Boolean).join(' ') : today && /^(Sunset|It’ll be dark)/.test(today) ? today : x.pic.why ?? firstLine(curatedFor(x.p)?.curation.why ?? x.p.info.description ?? whyGo(x.p), 85) };
-  });
-  const lead = view ? null : area?.one && !kind ? chosen(area.one, list, me) : area && !close.length && !kind ? itself(area, me) : null;
+      why: x.shut ? [x.shut.reason, x.shut.when].filter(Boolean).join(' ') : today && /^(Sunset|It’ll be dark)/.test(today) ? today : x.pic.why ?? firstLine(curatedFor(x.p)?.curation.why ?? x.p.info.description ?? whyGo(x.p), 85) });
+  }
+  const lead = view ? null : area?.one && !kind ? chosen(area.one, list, me, all) : area && !close && !kind ? itself(area, me) : null;
   if (lead) return lead.place ? spread([lead, ...list.filter((s) => s.id !== lead.id)], size, MOST) : spread([lead, ...list.filter((s) => haversine(s.lonlat, lead.lonlat) < NEAR)], size, MOST);
+  // the first of them is still there: the map doesn't move, they all stay, and others stand where there is room
+  if (seen && stay?.length && list[0]?.id === stay[0]) { const box = boxOf(seen, size), old = list.filter((s) => stay.includes(s.id)); return spread([...old, ...list.filter((s) => !old.includes(s) && inside(s.lonlat, box))], size, MOST, seen.zoom, old.length); }
   return spread(list, size, MOST, view?.zoom);
 }
 /** Close enough that `around` has already said yes or no to it: been there, shut by the time they'd arrive, across the water. */
 const handy = (me: LonLat, p: Place) => haversine(me, p.lonlat) < NEAR && legEstimate(me, driveTo(p)).min <= (p.route ? 75 : HOUR_AND_A_HALF);
 
 /** The place they searched for by name: ours, with its photo, or just where it is. */
-function chosen(f: FoundPlace, list: Spot[], me: LonLat | null): Spot {
-  const own = checked().find((p) => idsOf(p).includes(f.id) || (p.name === f.name && haversine(p.lonlat, f.lonlat) < 3000)) ?? (f.ours ? catalogue().places.map(asPlace).find((p) => p.id === f.id) : undefined);
+function chosen(f: FoundPlace, list: Spot[], me: LonLat | null, all: Place[]): Spot {
+  const own = all.find((p) => idsOf(p).includes(f.id) || (p.name === f.name && haversine(p.lonlat, f.lonlat) < 3000)) ?? (f.ours ? catalogue().places.map(asPlace).find((p) => p.id === f.id) : undefined);
   if (!own) return itself({ name: f.name, lonlat: f.lonlat }, me, f.detail);
   const had = list.find((s) => s.id === own.id);
   if (had) return { ...had, how: had.foot ? had.how : howFar(own, me, null) };
@@ -156,12 +183,13 @@ export const viewFor = (at: LonLat[], size: { width: number; height: number }) =
  * The best of them that can stand side by side: no photo on the map covers another, and the first always stays. Closer in
  * there is room between neighbours, further out there are more places, so it tries a few and keeps the fullest map.
  */
-export function spread(list: Spot[], size: { width: number; height: number }, most: number, /** how close the map is, when it won't move to fit them */ zoom?: number): Spot[] {
-  const photos = list.filter((s) => s.photo && !s.shut).length, from = list.filter((s, i) => !i || s.photo || photos < 3).slice(0, 60);
+export function spread(list: Spot[], size: { width: number; height: number }, most: number, /** how close the map is, when it won't move to fit them */ zoom?: number, /** this many are there already */ there = 0): Spot[] {
+  const photos = list.filter((s) => s.photo && !s.shut).length, from = list.filter((s, i) => i <= there - 1 || !i || s.photo || photos < 3).slice(0, 60);
   const fit = (l: Spot[]) => viewFor(l.map((s) => s.lonlat), size)?.zoom ?? 0;
   const at = (z: number) => {
     const on: Spot[] = [], put: [number, number][] = [];
     for (const s of from) {
+      if (on.length < there) { on.push(s); put.push(xy(s.lonlat, z)); continue; }
       if (on.length >= most) break;
       if (s.shut && on.some((x) => x.shut)) continue;
       const a = xy(s.lonlat, z);
@@ -175,4 +203,49 @@ export function spread(list: Spot[], size: { width: number; height: number }, mo
   for (let z = fit(from.slice(0, 1)), far = fit(from); z > far - 0.4 && best.length < most; z -= 0.4) { const on = at(Math.max(z, far)); if (on.length > best.length) best = on; }
   return best;
 }
+/** What that view shows, with room for the postcards. */
+function boxOf({ center, zoom }: { center: LonLat; zoom: number }, { width, height }: { width: number; height: number }): [number, number, number, number] {
+  const lon = ((width / 2 - 44) * 360) / (512 * 2 ** zoom), lat = ((Math.max(90, height - CARD.h) / 2) * 360 * Math.cos((center[1] * Math.PI) / 180)) / (512 * 2 ** zoom);
+  return [center[0] - lon, center[1] - lat, center[0] + lon, center[1] + lat];
+}
 const xy = ([lon, lat]: LonLat, zoom: number): [number, number] => { const world = 512 * 2 ** zoom; return [((lon + 180) / 360) * world, (0.5 - Math.log(Math.tan(Math.PI / 4 + (Math.max(-85, Math.min(85, lat)) * Math.PI) / 360)) / (2 * Math.PI)) * world]; };
+
+/**
+ * What is on the page before anything has been worked out or looked up: what it showed last, or, the first time, the nearest
+ * good photos among the places in the app. No waiting for the phone to find itself, for a signal, or for their own trips.
+ */
+interface Kept { from: LonLat; day: number; spots: Spot[] }
+const KEPT = 'discover:last', SAME = 20_000;
+export async function keepSpots(from: LonLat, spots: Spot[], now = Date.now()): Promise<void> {
+  // today's sunset and "sun's up at" are only true today, and a place carries its whole record with it
+  const list = spots.filter((s) => s.place && !s.shut).map((s) => { const { cat: _c, ...place } = s.place as Place & { cat?: unknown }; return { ...s, place, how: s.how.replace(/\. Sun’s up.*/, ''), why: /^(Sunset|It’ll be dark)/.test(s.why) ? firstLine(place.info.description ?? whyGo(place), 85) : s.why }; });
+  await kvSet(KEPT, list.length ? { from, day: dayOf(now), spots: list } satisfies Kept : null);
+}
+/** `stay`: which of them stay when the rest is known. A new day has new places, after the one it opened with. */
+export async function openWith(from: LonLat | null, size: { width: number; height: number }, now = Date.now()): Promise<{ spots: Spot[]; stay: string[] }> {
+  // the database can be busy with a trip: it isn't waited for either
+  const had = await Promise.race([kvGet<Kept | null>(KEPT, null).catch(() => null), new Promise<null>((r) => setTimeout(() => r(null), 250))]);
+  if (had?.spots?.length && (!from || haversine(from, had.from) < SAME)) {
+    if (had.day === dayOf(now)) return { spots: had.spots, stay: had.spots.map((s) => s.id) };
+    const spots = [...had.spots.slice(1), had.spots[0]];
+    return { spots, stay: [spots[0].id] };
+  }
+  const spots = (await inSteps('map places', firstOnes(from, size, now))) ?? [];
+  return { spots, stay: spots.map((s) => s.id) };
+}
+function* firstOnes(from: LonLat | null, size: { width: number; height: number }, now: number): Steps<Spot[]> {
+  const out: (Spot & { rank: number })[] = [], used = new Set<string>(), all = from ? catalogueIn(boxAround(from, 110)) : catalogue().places;
+  yield;
+  const list = [...curatedDestinations().map(asCuratedPlace), ...all.map(asPlace)].filter((p) => p.name && !THEMED_KINDS.includes(p.kind)).map((p) => ({ p, m: from ? haversine(from, p.lonlat) : 0 })).sort((a, b) => a.m - b.m);
+  for (const { p, m } of list) {
+    yield;
+    if (out.length >= 12 || (m > NEAR && out.length > 2)) break;
+    const pic = photoFor(p, now), k = pic.photo && pic.rank < (from ? 2 : 3) ? fileKey(pic.photo.key) : null;
+    if (!from && out.some((s) => haversine(s.lonlat, p.lonlat) < 1_500_000)) continue; // knowing nowhere: one here and there around the world
+    if (!k || used.has(k) || verdictFor(p) !== 'verified' || hard(p) || (from && m < 500)) continue;
+    used.add(k);
+    out.push({ id: p.id, name: p.name!, lonlat: p.lonlat, place: p, photo: pic.photo, how: howFar(p, from, null), why: pic.why ?? firstLine(curatedFor(p)?.curation.why ?? p.info.description ?? whyGo(p), 85), foot: false, shut: null, rank: pic.rank });
+  }
+  // the finest photo of the nearest ones leads
+  return spread(out.sort((a, b) => a.rank - b.rank).map(({ rank: _r, ...s }) => s), size, MOST);
+}

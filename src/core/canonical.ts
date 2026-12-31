@@ -1,5 +1,6 @@
 import type { LonLat } from './geo';
 import type { Place, PlaceKind, RelatedPoint } from './places';
+import { Steps, straight } from './bySteps';
 
 /**
  * One card per real destination, whichever source a record came from: the bundled catalogue,
@@ -138,7 +139,9 @@ const POS: Record<NonNullable<Place['feature']> | 'none', number> = { none: 0, p
  * The order of the input is kept (each card where its first record was), so the bundled catalogue,
  * which callers put first, leads when it has the place.
  */
-export function mergeSamePlaces<T extends Place>(list: T[], dist: (a: LonLat, b: LonLat) => number): T[] {
+export const mergeSamePlaces = <T extends Place>(list: T[], dist: (a: LonLat, b: LonLat) => number): T[] => straight(mergeSteps(list, dist));
+/** The same, in small steps for a long list. */
+export function* mergeSteps<T extends Place>(list: T[], dist: (a: LonLat, b: LonLat) => number): Steps<T[]> {
   if (list.length < 2) return list.slice();
   // what a record is (suburb, pier) when any copy of it says so: an older cached copy may not
   const feature = new Map<string, Place['feature']>();
@@ -153,7 +156,8 @@ export function mergeSamePlaces<T extends Place>(list: T[], dist: (a: LonLat, b:
   // two records can only be one place if they share an item, a name or a core name (samePlace), so only those are compared
   const alike = new Map<string, number[]>(), squares: [number, number][] = [];
   const byId = new Map<string, number>();
-  items.forEach((p, i) => {
+  for (const [i, p] of items.entries()) {
+    if (i % 20 === 19) yield;
     const [x, y] = [Math.floor(p.lonlat[0] / SQ), Math.floor(p.lonlat[1] / SQ)];
     squares.push([x, y]);
     const name = p.name ? normName(p.name) : '', core = p.name ? coreName(p.name) : '';
@@ -169,7 +173,8 @@ export function mergeSamePlaces<T extends Place>(list: T[], dist: (a: LonLat, b:
       const j = byId.get(id);
       if (j !== undefined) union(i, j); else byId.set(id, i);
     }
-  });
+  }
+  yield;
 
   const clusters = new Map<number, number[]>();
   items.forEach((_, i) => { const r = find(i); const c = clusters.get(r); if (c) c.push(i); else clusters.set(r, [i]); });
@@ -177,24 +182,27 @@ export function mergeSamePlaces<T extends Place>(list: T[], dist: (a: LonLat, b:
   for (const members of clusters.values()) cards.push({ first: members[0], p: mergeCluster(members.map((i) => items[i])) });
   cards.sort((a, b) => a.first - b.first);
 
+  yield;
+
   // rule 5: a jetty (with no beach of its own in its card) joins the beach of the same base name
   const out = cards.map((c) => c.p);
   const absorbed = new Set<number>();
-  out.forEach((pier, i) => {
-    if (!isPier(pier) || !pier.name) return;
+  for (const [i, pier] of out.entries()) {
+    if (!isPier(pier) || !pier.name) continue;
     const base = baseName(pier.name);
-    if (base.length < 3) return;
+    if (base.length < 3) continue;
+    yield;
     let best: { j: number; d: number } | null = null;
     out.forEach((b, j) => {
       if (j === i || absorbed.has(j) || isPier(b) || b.kind !== 'beach' || baseName(b.name) !== base) return;
       const d = dist(b.lonlat, pier.lonlat);
       if (d < 1500 && (!best || d < best.d)) best = { j, d };
     });
-    if (!best) return;
+    if (!best) continue;
     const j = (best as { j: number }).j;
     out[j] = withRelated(out[j], pier);
     absorbed.add(i);
-  });
+  }
   return out.filter((_, i) => !absorbed.has(i));
 }
 

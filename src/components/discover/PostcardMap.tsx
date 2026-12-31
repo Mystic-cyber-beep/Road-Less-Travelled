@@ -19,21 +19,21 @@ export type View4 = [number, number, number, number];
  * The map with a photo standing on each place, like postcards on a table map. Tap one to open it below. It goes to the
  * places when they change (`round`), and stays where it is put when somebody moves it by hand.
  */
-export function PostcardMap({ me, start, spots, on, round, held, size, foot, onPick, onMoved, onFailed }: { me: LonLat | null; /** where to look before there is anything to show */ start: { center: LonLat; zoom: number }; spots: Spot[]; on: string | null; /** changes when the map should go and show them all */ round: number; /** they moved it by hand, so it stays */ held: boolean; size: { width: number; height: number }; /** how much of its foot the panel covers */ foot: number; onPick: (id: string) => void; onMoved: (box: View4, zoom: number) => void; onFailed: (id: string) => void }) {
+export function PostcardMap({ me, start, spots, on, round, fit, held, size, foot, onPick, onMoved, onFailed }: { me: LonLat | null; /** where to look before there is anything to show */ start: { center: LonLat; zoom: number }; spots: Spot[]; on: string | null; /** changes when the map should go and show them all */ round: number; /** the places it was moved to show: more of them later don't move it */ fit: LonLat[]; /** they moved it by hand, so it stays */ held: boolean; size: { width: number; height: number }; /** how much of its foot the panel covers */ foot: number; onPick: (id: string) => void; onMoved: (box: View4, zoom: number) => void; onFailed: (id: string) => void }) {
   const c = usePage(), { mapStyle, onDidFailLoadingMap } = useMapStyle(), still = useReduceMotion(), cam = useRef<CameraRef>(null), first = useRef(start), [ready, setReady] = useState(false), shown = useRef({ round: -1, height: 0 });
   const room = { width: size.width, height: size.height - foot };
   // without a signal the map may never say it has loaded: the places are still put in view
   useEffect(() => { const w = setTimeout(() => setReady(true), 2500); return () => clearTimeout(w); }, []);
   useEffect(() => {
-    if (!ready || held || !spots.length || (shown.current.round === round && shown.current.height === size.height)) return;
-    const v = viewFor(spots.map((s) => s.lonlat), room);
+    if (!ready || held || !fit.length || (shown.current.round === round && shown.current.height === size.height)) return;
+    const v = viewFor(fit, room);
     if (!v) return;
     // the photos stand above their places, so the middle of the map is a little above the middle of the places
     const to = { center: centreFor(v.center, v.zoom, (foot - CARD.h) / 2), zoom: v.zoom }, move = shown.current.round >= 0 && shown.current.round !== round && !still;
     shown.current = { round, height: size.height };
     if (move) cam.current?.easeTo({ ...to, duration: 900, easing: 'ease' }); else cam.current?.jumpTo(to);
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ready, round, spots, size.height, held]);
+  }, [ready, round, fit, size.height, held]);
   return (
     <View style={{ width: size.width, height: size.height, backgroundColor: c.look.land }}>
       <Map style={{ flex: 1 }} mapStyle={mapStyle} onDidFailLoadingMap={onDidFailLoadingMap} logo={false} attribution={false} compass={false} scaleBar={false} touchRotate={false} touchPitch={false}
