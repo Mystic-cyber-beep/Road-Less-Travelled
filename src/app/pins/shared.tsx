@@ -11,6 +11,7 @@ import { boardPins, sortBoards, usePins } from '../../services/pins';
 import { act, copyToMyBoard, createSharedBoard, mergeShared, setActor, shareFromBoard, useShared } from '../../services/sharedBoards';
 import { toast } from '../../state/store';
 import { radius, useTheme } from '../../theme';
+import { useWords } from '../../components/CloseWithPage';
 
 const NAME: Record<AccountId, string> = { 'explorer-a': 'Explorer A', 'explorer-b': 'Explorer B' };
 const other = (a: AccountId): AccountId => (a === 'explorer-a' ? 'explorer-b' : 'explorer-a');
@@ -117,6 +118,7 @@ function Picker({ pick, actor, onClose, boards, mineBoards, mineState, run }: {
   const t = useTheme();
   const [from, setFrom] = useState<string | null>(null);
   const [sel, setSel] = useState<Set<string>>(new Set());
+  useWords(!!pick && sel.size > 0);
   const [target, setTarget] = useState<string | null>(null);
   if (!pick) return null;
   const close = () => { setFrom(null); setSel(new Set()); setTarget(null); onClose(); };

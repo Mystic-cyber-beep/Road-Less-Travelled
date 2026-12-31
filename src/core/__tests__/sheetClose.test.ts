@@ -1,7 +1,7 @@
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import * as ts from 'typescript';
-import { holdWords, sheetStep, sheetUp, typingInSheet, whenTyped } from '../sheetClose';
+import { afterSheets, holdWords, pageInFront, sheetStep, sheetUp, typingInSheet, whenTyped } from '../sheetClose';
 
 const mockWent: string[] = [];
 jest.mock('expo-router', () => ({ router: { push: (p: string) => { mockWent.push(`push ${p}`); }, dismissTo: (p: string) => { mockWent.push(`tab ${p}`); } } }));
@@ -62,6 +62,24 @@ test('with nothing typed, or no sheet, a link to a tab goes at once', () => {
   const s = sheet('{}'); whenTyped(() => mockWent.push('b')); s.down();
   const w = holdWords(); whenTyped(() => mockWent.push('c')); w();
   jest.runAllTimers(); expect(mockWent).toEqual(['a', 'b', 'c']);
+});
+
+/** Something typed in a sheet, and a link to Discover tapped over it. */
+const heldLink = () => { pageInFront('pins'); const s = sheet('{}'), w = holdWords(); whenTyped(() => mockWent.push('discover')); return () => { w(); s.down(); }; };
+
+test('a link that waited is let go once another page has been opened, or after a minute', () => {
+  let close = heldLink(); pageInFront('journey'); close(); jest.runAllTimers(); expect(mockWent).toEqual([]); // the journey tapped later stays
+  close = heldLink(); pageInFront('journey'); pageInFront('pins'); close(); jest.runAllTimers(); expect(mockWent).toEqual([]); // and back again
+  close = heldLink(); close(); pageInFront('board-new'); jest.runAllTimers(); expect(mockWent).toEqual([]); // the board just made
+  close = heldLink(); jest.advanceTimersByTime(61_000); close(); jest.runAllTimers(); expect(mockWent).toEqual([]);
+  close = heldLink(); jest.advanceTimersByTime(50_000); close(); jest.runAllTimers(); expect(mockWent).toEqual(['discover']);
+});
+
+test('a page that has to leave does, however late, and a link tapped since comes after it', () => {
+  pageInFront('track'); const s = sheet('{}'), w = holdWords();
+  afterSheets(() => mockWent.push('left')); const back = afterSheets(() => mockWent.push('never')); back();
+  jest.advanceTimersByTime(3 * 3_600_000); whenTyped(() => mockWent.push('discover'));
+  w(); s.down(); jest.runAllTimers(); expect(mockWent).toEqual(['left', 'discover']);
 });
 
 const files: string[] = [];

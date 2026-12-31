@@ -1,6 +1,6 @@
 import { useIsFocused, useLocalSearchParams, useRootNavigationState } from 'expo-router';
 import { useEffect, useRef } from 'react';
-import { holdWords, sheetStep, sheetUp, typingInSheet } from '../core/sheetClose';
+import { holdWords, pageInFront, sheetStep, sheetUp, typingInSheet } from '../core/sheetClose';
 
 type Leaf = { index?: number; routes: { key?: string; name: string; params?: object; state?: Leaf }[] };
 /** The page in front, by its own key: the same kind of page for another place is another page. */
@@ -23,5 +23,8 @@ function useCloses(where: string | null, onClose: () => void) {
   useEffect(() => { const s = sheetStep(at.current, where, typingInSheet()); at.current = s.at; if (s.close) shut.current(); }, [where]);
 }
 
-/** Said by whatever has a box to type in inside a sheet: `on` while there are words in it that would be lost. */
+/** Once, in the root layout: a link that waited for a sheet is let go when another page is opened. */
+export function PageInFront() { const p = front(useRootNavigationState() as Leaf); useEffect(() => pageInFront(p), [p]); return null; }
+
+/** Said by whatever has a box to type in, or things to tick, inside a sheet: `on` while there is something in it that would be lost. */
 export function useWords(on: boolean) { useEffect(() => (on ? holdWords() : undefined), [on]); }

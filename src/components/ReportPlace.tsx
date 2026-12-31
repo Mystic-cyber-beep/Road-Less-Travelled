@@ -19,7 +19,7 @@ export function ReportPlaceButton({ place, compact }: { place: Place; compact?: 
   const [open, setOpen] = useState(false);
   const [reason, setReason] = useState<ReportReason | null>(null);
   const [note, setNote] = useState('');
-  useWords(open && !!note.trim());
+  useWords(open && !!(reason || note.trim()));
   const send = async () => {
     if (!reason) return;
     await reportPlace(place, reason, note);

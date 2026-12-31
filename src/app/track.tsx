@@ -1,4 +1,4 @@
-import { router, useLocalSearchParams } from 'expo-router';
+import { router, useIsFocused, useLocalSearchParams } from 'expo-router';
 import React, { useEffect } from 'react';
 import { ActivityIndicator, Alert, View } from 'react-native';
 import { afterFinish } from '../services/afterFinish';
@@ -6,7 +6,7 @@ import { pauseAutoTrack, resumeAutoTrack } from '../services/autoTrack';
 import { finishJourney, startJourney } from '../services/tracking';
 import { store, toast } from '../state/store';
 import { useTheme } from '../theme';
-import { whenTyped } from '../core/sheetClose';
+import { afterSheets } from '../core/sheetClose';
 
 /**
  * Quick actions from the home-screen widgets and the "Are you driving?" notification:
@@ -16,13 +16,16 @@ import { whenTyped } from '../core/sheetClose';
 export default function TrackAction() {
   const t = useTheme();
   const { action } = useLocalSearchParams<{ action?: string }>();
+  const front = useIsFocused();
   useEffect(() => {
-    const s = store.get();
-    // straight to the app: the action runs behind it, so a slow phone service can't leave this
-    // empty screen up (the recording card shows what is happening)
-    whenTyped(() => router.dismissTo(s.onboarded ? '/' : '/onboarding')); // unless a sheet with something typed in it is still up: then once it is closed
-    if (s.onboarded) run(action).catch(() => Alert.alert('That didn’t work', action === 'stop' ? 'Your trip is still recording and nothing is lost. Press Finish on the map to try again.' : 'Please try again.'));
+    if (!action) return;
+    // taken: this screen can still be here when the same button is pressed again, and that is a new press
+    router.setParams({ action: undefined });
+    if (store.get().onboarded) run(action).catch(() => Alert.alert('That didn’t work', action === 'stop' ? 'Your trip is still recording and nothing is lost. Press Finish on the map to try again.' : 'Please try again.'));
   }, [action]);
+  // straight to the app: the action runs behind it, so a slow phone service can't leave this empty screen up (the
+  // recording card shows what is happening). With something unsaved in a sheet that is still up, once that is closed
+  useEffect(() => (front ? afterSheets(() => router.dismissTo(store.get().onboarded ? '/' : '/onboarding')) : undefined), [front]);
   return (
     <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: t.bg }}>
       <ActivityIndicator color={t.primary} />

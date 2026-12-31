@@ -38,7 +38,7 @@ export default function LiveSessionScreen() {
   const [next, setNext] = useState<{ lat: number; lon: number; name: string } | null>(null); // a chosen place, before its few words
   const [as, setAs] = useState<'driver' | 'passenger' | 'walk' | null>(null);
   const [note, setNote] = useState('');
-  useWords((spot || !!next) && !!note.trim());
+  useWords(!!next || (spot && note !== (s?.members.find((m) => m.me)?.access?.note ?? '')));
   const [busy, setBusy] = useState(false);
   if (locked) return <EyesOnRoad />;
   if (!s && live.readAt == null) return <View style={{ flex: 1, justifyContent: 'center', backgroundColor: t.bg }}><ActivityIndicator color={t.primary} /></View>;
