@@ -393,11 +393,13 @@ export async function pinToOne(src: PinSource, pick: (s: PinsState) => { id: str
 async function keep(src: PinSource, pick: (s: PinsState) => string[] | Board): Promise<{ pin: Pin; boards: Board[] }> {
   return save(async (stop) => {
     let done: { pin: Pin; boards: Board[] } | null = null;
+    // saved from a page still open on a post that has just gone (reported, blocked, taken down): its photo doesn't come back
+    const gone = src.kind === 'post' && !(await postResolver(src.postId).catch(() => true));
     await together(async (d) => {
       if (stop()) return;
       const s = await readAll(d), to = pick(s), made = Array.isArray(to) ? null : to, now = Date.now();
       const boards = made ? [made] : s.boards.filter((b) => (to as string[]).includes(b.id));
-      const found = findPin(s.pins, src), pin = found ? absorb(found, src) : newPin(src, uuid(), now);
+      const found = findPin(s.pins, src), pin = found ? absorb(found, gone && found.withdrawn && src.kind === 'post' ? { ...src, photo: null } : src) : newPin(src, uuid(), now);
       if (!boards.length && !(found && s.entries.some((e) => e.pinId === found.id))) throw new Error('No board to save it on'); // it was deleted meanwhile
       // looked at before each one: nothing more is written once everything is being deleted
       if (made && !stop()) await writeBoard(made, d);

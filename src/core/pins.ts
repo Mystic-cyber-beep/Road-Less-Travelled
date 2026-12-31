@@ -183,7 +183,7 @@ export function findPin(pins: Pin[], src: PinSource): Pin | null {
 
 /**
  * An existing pin, given another source for the same place: it learns the new id as an alias, and a
- * post's photo when it has none. Returns the same object when nothing changes.
+ * post's photo when it has none, also when the post it had before is gone. Returns the same object when nothing changes.
  */
 export function absorb(pin: Pin, src: PinSource): Pin {
   if (src.kind === 'route') return pin;
@@ -192,7 +192,7 @@ export function absorb(pin: Pin, src: PinSource): Pin {
   const known = idsOf(pin.place);
   const newIds = idsOf(pl).filter((x) => !known.includes(x));
   if (newIds.length) next = { ...next, place: { ...next.place, aliases: [...(next.place.aliases ?? []), ...newIds] } };
-  if (src.kind === 'post' && !next.photo && postPhoto(src).photo && !next.withdrawn) next = { ...next, postId: next.postId ?? src.postId, ...postPhoto(src) };
+  if (src.kind === 'post' && !next.photo && postPhoto(src).photo) next = { ...next, postId: next.postId ?? src.postId, ...postPhoto(src), withdrawn: false };
   if (!next.place.wikidata && pl.wikidata) next = { ...next, place: { ...next.place, wikidata: pl.wikidata } };
   return next;
 }

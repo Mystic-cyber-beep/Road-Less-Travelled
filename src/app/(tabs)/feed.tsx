@@ -32,6 +32,7 @@ import { act, addRegionalTestPosts, resetTestCommunity, useCommunity } from '../
 import { getHere, lastKnownPlace } from '../../services/exploreActions';
 import { FeedPlace, feedPlaces, nice, quickPin, shutWords, useBeen, useLikedPlaces, useMemoryToday } from '../../services/feedMix';
 import { explorerPosts } from '../../services/peoplePosts';
+import { actOnPost } from '../../services/postGone';
 import { useMyTrips, useToday } from '../../services/leads';
 import { feedLook, needsPlaces } from '../../config/feedLook';
 import { RoadFeed, Waiting } from '../../components/look/RoadFeed';
@@ -354,7 +355,7 @@ function MineCard({ p, width, who, starred, happy }: { p: C.FeedPost; width: num
       {p.decisionNote ? <T variant="small" color={t.muted}>Moderator: {p.decisionNote}</T> : null}
       <Button title="Withdraw" icon="trash-outline" kind="secondary" size="sm" onPress={() => Alert.alert('Withdraw this post?', 'It disappears from everyone’s feed straight away.', [
         { text: 'Cancel', style: 'cancel' },
-        { text: 'Withdraw', style: 'destructive', onPress: () => act((s) => C.withdraw(s, who, p.id)).then(() => toast('Post withdrawn')).catch((e) => Alert.alert('Not done', e.message)) },
+        { text: 'Withdraw', style: 'destructive', onPress: () => actOnPost((s) => C.withdraw(s, who, p.id)).then(() => toast('Post withdrawn')).catch((e) => Alert.alert('Not done', e.message)) },
       ])} />
     </Card>
   );

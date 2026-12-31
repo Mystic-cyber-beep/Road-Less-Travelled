@@ -37,7 +37,7 @@ async function phone() {
   const pins = require('../pins') as typeof import('../pins'), town = require('../communityTest') as typeof import('../communityTest');
   await pins.initPins(); const b = await pins.createBoard({ name: 'Bali' });
   for (const p of (await town.communityState()).posts) await pins.pinTo([b.id], { kind: 'post', postId: p.id, place: p.place as any, photo: p.photo!, credit: p.authorName });
-  return { town, actOnPost: (require('../postGone') as typeof import('../postGone')).actOnPost, photos: async () => Object.fromEntries((await pins.loadPins()).pins.map((p) => [p.place.name!.slice(6), p.photo])) };
+  return { town, pins, save: (id: string, photo: string) => pins.pinTo([b.id], { kind: 'post', postId: id, place: { id: 'p:post-tom', name: 'Place post-tom', kind: 'waterfall', lonlat: [115.1, -8.12] } as any, photo, credit: null }), actOnPost: (require('../postGone') as typeof import('../postGone')).actOnPost, photos: async () => Object.fromEntries((await pins.loadPins()).pins.map((p) => [p.place.name!.slice(6), p.photo])) };
 }
 
 test('blocking somebody: their photos leave My Pins at once too; the place stays, and so does everybody else’s', async () => {
@@ -55,13 +55,22 @@ test('reporting one post hides that one for whoever reported it, not that person
   expect(C.feedFor(await a.town.communityState(), 'explorer-b').map((p) => p.id)).toContain('post-tom');
 });
 
+test('one bad post doesn’t spoil the place for good: a later post by somebody else gives its pin a photo; the reported one never does', async () => {
+  const a = await phone(), pin = async () => (await a.pins.loadPins()).pins.filter((p) => p.place.name === 'Place post-tom');
+  await a.actOnPost((s) => C.report(s, 'explorer-a', 'post-tom', 'unsafe'));
+  await a.save('post-tom', 'file:///post-tom.jpg'); expect(await pin()).toMatchObject([{ photo: null, postId: null, withdrawn: true }]); // pressed from a page that was still open
+  await a.town.act((s) => ({ ...s, posts: [...s.posts, person('post-good', 'moderator' as any, 'someone') as any] }));
+  await a.save('post-good', 'file:///post-good.jpg'); expect(await pin()).toMatchObject([{ photo: 'file:///post-good.jpg', postId: 'post-good', withdrawn: false }]);
+});
+
 test('the pages: the first one opens the one sheet there is, and an opened post closes when it has gone', () => {
   const feed = readFileSync('src/app/(tabs)/feed.tsx', 'utf8'), road = feed.slice(feed.indexOf('return <><RoadFeed'), feed.indexOf('if (exploring)'));
   expect(road).toMatch(/\{menu\}/);
   expect(feed.match(/<PostSheet /g)).toHaveLength(1);
   expect(readFileSync('src/components/look/RoadFeed.tsx', 'utf8')).toMatch(/<Actions [^>]*\bmore\b/);
   expect(readFileSync('src/components/look/parts.tsx', 'utf8')).toMatch(/<Actions [^>]*\bmore\b/);
-  for (const f of ['src/components/FeedPost.tsx', 'src/app/post-tips.tsx']) expect(readFileSync(f, 'utf8')).toMatch(/actOnPost\(/);
+  for (const f of ['src/components/FeedPost.tsx', 'src/app/post-tips.tsx', 'src/app/(tabs)/feed.tsx']) expect(readFileSync(f, 'utf8')).toMatch(/actOnPost\(/);
+  expect(feed).not.toMatch(/\bact\(\(\w+\) => C\.withdraw/); // My posts too
 });
 
 test('the practice build has one made-up post by somebody else and one of its own on the first page; no other build does', async () => {
