@@ -335,9 +335,13 @@ export async function deleteEverything() {
     for (const f of await FileSystem.readDirectoryAsync(dir).catch(() => [] as string[])) if (!theirs.includes(f) && !theirs.includes(f.replace(/^on-/, ''))) await FileSystem.deleteAsync(dir + f, { idempotent: true }).catch(() => {});
   }
   await clearOldExports(0);
+  const pins = require('./pins') as typeof import('./pins');
+  pins.forgetPins(); // a save still waiting puts nothing back
   if (shared) await inTransaction(() => wipeOne(db, me)); else await wipePersonalData();
+  pins.forgetPins(); // nor is any still held in memory
   (require('./profilePicture') as typeof import('./profilePicture')).forgetPicture();
   store.set({ entitlement: null, wandererPreview: false, me: DEFAULT_ME, members: [], onboarded: false, recording: null });
   if (shared) await accountChanged(); // the next to sign in may be somebody else
   bumpData();
+  pins.refreshPins().catch(() => {}); // not waited for
 }

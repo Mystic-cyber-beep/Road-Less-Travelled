@@ -1,10 +1,10 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Linking, Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
 import { LonLat, haversine } from '../core/geo';
 import { Board, Pin, pinAsPlace, pinLabel } from '../core/pins';
 import { openLabel, openPinLink, usePinLinks } from '../services/linkImports';
 import { choosePinCover, removePinCover, usePinCovers } from '../services/pinCovers';
-import { copyPin, movePin, openPinPicker, setCover, sortBoards, summarise, unpin, updatePin, usePins } from '../services/pins';
+import { copyPin, movePin, openPinPicker, setCover, sortBoards, summarise, unpin, updatePin, usePins, useSaving } from '../services/pins';
 import { isShut } from '../services/closures';
 import { directionsTo, showPlaceOnMap } from '../services/placeActions';
 import { toast } from '../state/store';
@@ -29,6 +29,14 @@ export function PinSheet({ pin: given, board, here, onClose }: { pin: Pin | null
   useEffect(() => { setStep('pin'); }, [given?.id]);
   const links = usePinLinks(pin?.id ?? '');
   const covers = usePinCovers();
+  const saving = useSaving(), busy = useRef(false);
+  /** One at a time, and nothing is said to have worked unless it did. */
+  const doing = async (f: () => Promise<void>) => {
+    if (busy.current) return;
+    busy.current = true;
+    try { await f(); } catch { toast('That didn’t save. Try again.', 'alert-circle'); } finally { busy.current = false; }
+  };
+  const wait = saving ? <T variant="small" center>Saving…</T> : null;
   const photo = usePinPhoto(pin);
   if (!pin) return null;
   const on = s.entries.filter((e) => e.pinId === pin.id).map((e) => e.boardId);
@@ -45,12 +53,13 @@ export function PinSheet({ pin: given, board, here, onClose }: { pin: Pin | null
   };
   if (step !== 'pin' && from) return (
     <Sheet visible onClose={close} title={step === 'move' ? 'Move it to' : 'Also save it to'} subtitle={pinLabel(pin)}>
+      {wait}
       <ScrollView contentContainerStyle={{ paddingHorizontal: 20, paddingVertical: 6, gap: 4 }}>
         {others.map(({ board: b, count, cover, pins }) => (
-          <Pressable key={b.id} accessibilityRole="button" accessibilityLabel={`${b.name}, ${count} place${count === 1 ? '' : 's'}`} onPress={async () => {
+          <Pressable key={b.id} accessibilityRole="button" accessibilityLabel={`${b.name}, ${count} place${count === 1 ? '' : 's'}`} onPress={() => doing(async () => {
             if (step === 'move') await movePin(pin.id, from.id, b.id); else await copyPin(pin.id, b.id);
             close(); toast(step === 'move' ? `Moved to ${b.name}` : `Also on ${b.name}`, 'bookmark');
-          }} style={({ pressed }) => [{ flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 8 }, pressed && { opacity: 0.6 }]}>
+          })} style={({ pressed }) => [{ flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 8 }, pressed && { opacity: 0.6 }]}>
             <PrintStack flat pins={pins} cover={cover} width={88} height={68} />
             <View style={{ flex: 1 }}><T variant="displaySm">{b.name}</T><T variant="small">{count} place{count === 1 ? '' : 's'}</T></View>
           </Pressable>
@@ -61,6 +70,7 @@ export function PinSheet({ pin: given, board, here, onClose }: { pin: Pin | null
   const shut = isShut(place);
   return (
     <Sheet visible onClose={close} bare>
+      {wait}
       <ScrollView contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 12 }}>
         <Pressable onPress={() => { close(); openPinSource(pin); }} accessibilityRole="button" accessibilityLabel={`${pinLabel(pin)}. Opens ${pin.origin === 'route' ? 'the route' : pin.postId && !pin.withdrawn ? 'the post' : 'the map'}`}>
           <PinPicture pin={pin} width={w} height={Math.round(Math.min(w * 1.05, height * 0.42 / Math.max(1, Math.min(fontScale, 1.6) * 0.95)))} rounded={22} />
@@ -88,13 +98,13 @@ export function PinSheet({ pin: given, board, here, onClose }: { pin: Pin | null
           ))}
           {pin.origin === 'route' || (pin.postId && !pin.withdrawn) ? <BigRow icon="open-outline" title={pin.origin === 'route' ? 'Open the route' : 'Open the post'} onPress={() => { close(); openPinSource(pin); }} /> : null}
           <BigRow icon="map-outline" title="Show it on the map" onPress={() => { close(); showPlaceOnMap(place); }} />
-          <BigRow icon={pin.visitedAt ? 'checkmark-circle' : 'checkmark-circle-outline'} title={pin.visitedAt ? 'You’ve been here' : 'I’ve been here'} sub={pin.visitedAt ? 'Press to undo' : undefined} onPress={async () => { await updatePin(pin.id, { visitedAt: pin.visitedAt ? null : Date.now() }); }} />
+          <BigRow icon={pin.visitedAt ? 'checkmark-circle' : 'checkmark-circle-outline'} title={pin.visitedAt ? 'You’ve been here' : 'I’ve been here'} sub={pin.visitedAt ? 'Press to undo' : undefined} onPress={() => doing(() => updatePin(pin.id, { visitedAt: pin.visitedAt ? null : Date.now() }))} />
           {from && others.length ? <BigRow icon="arrow-forward-outline" title="Move to another board" sub={`Now on ${from.name}`} onPress={() => setStep('move')} /> : null}
           {from && others.length ? <BigRow icon="copy-outline" title="Also save to another board" onPress={() => setStep('copy')} /> : null}
-          <BigRow icon="camera-outline" title={covers[pin.id] ? 'Choose a different photo of mine' : 'Use my own photo'} sub={covers[pin.id] ? undefined : 'Only you see it'} onPress={async () => { close(); if (await choosePinCover(pin.id)) toast('Your photo is on this pin now. Only you see it.', 'image-outline'); }} />
-          {covers[pin.id] ? <BigRow icon="close-circle-outline" title="Stop using my photo" onPress={async () => { await removePinCover(pin.id); }} /> : null}
-          {from ? <BigRow icon="image-outline" title="Put it on the board’s cover" onPress={async () => { await setCover(from.id, pin.id); close(); toast('Cover changed', 'image-outline'); }} /> : null}
-          {from ? <BigRow icon="trash-outline" title={`Remove from ${from.name}`} right={null} onPress={async () => { await unpin(from.id, pin.id); close(); toast(`Removed from ${from.name}`, 'bookmark-outline'); }} /> : null}
+          <BigRow icon="camera-outline" title={covers[pin.id] ? 'Choose a different photo of mine' : 'Use my own photo'} sub={covers[pin.id] ? undefined : 'Only you see it'} onPress={() => doing(async () => { close(); if (await choosePinCover(pin.id)) toast('Your photo is on this pin now. Only you see it.', 'image-outline'); })} />
+          {covers[pin.id] ? <BigRow icon="close-circle-outline" title="Stop using my photo" onPress={() => doing(() => removePinCover(pin.id))} /> : null}
+          {from ? <BigRow icon="image-outline" title="Put it on the board’s cover" onPress={() => doing(async () => { await setCover(from.id, pin.id); close(); toast('Cover changed', 'image-outline'); })} /> : null}
+          {from ? <BigRow icon="trash-outline" title={`Remove from ${from.name}`} right={null} onPress={() => doing(async () => { await unpin(from.id, pin.id); close(); toast(`Removed from ${from.name}`, 'bookmark-outline'); })} /> : null}
         </View>
       </ScrollView>
     </Sheet>

@@ -1,0 +1,8 @@
+# What the storage holds of one saved place, against what it held the first time (pins.js)
+appId: app.roadlesstravelled
+---
+- evalScript: ${output.ask = (output.ask || 0) + 1}
+- runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled://test-server?pins=${PLACE}&n=${output.ask}' } }
+- extendedWaitUntil: { visible: 'Pins .*', timeout: 60000 }
+- copyTextFrom: 'Pins .*'
+- runScript: { file: pins.js, env: { SAID: '${maestro.copiedText}', PLACE: '${PLACE}', WHEN: '${WHEN}', WAY: '${WAY}', BOARDS: '${BOARDS}' } }

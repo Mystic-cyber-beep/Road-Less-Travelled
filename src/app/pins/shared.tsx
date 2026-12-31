@@ -8,7 +8,7 @@ import { AccountId, TEST_ACCOUNTS } from '../../core/communityPosts';
 import { newPin } from '../../core/pins';
 import * as S from '../../core/sharedBoards';
 import { boardPins, sortBoards, usePins } from '../../services/pins';
-import { act, copyToMyBoard, createSharedBoard, mergeShared, setActor, shareFromBoard, useShared } from '../../services/sharedBoards';
+import { act, copyToMyBoard, createSharedBoard, mergeShared, setActor, shareFromBoard, toShare, useShared } from '../../services/sharedBoards';
 import { toast } from '../../state/store';
 import { radius, useTheme } from '../../theme';
 import { useWords } from '../../components/CloseWithPage';
@@ -124,7 +124,7 @@ function Picker({ pick, actor, onClose, boards, mineBoards, mineState, run }: {
   const close = () => { setFrom(null); setSel(new Set()); setTarget(null); onClose(); };
   const toggle = (id: string) => { const n = new Set(sel); if (n.has(id)) n.delete(id); else n.add(id); setSel(n); };
   const items: { id: string; name: string; by?: string }[] = pick.mode === 'share'
-    ? (from ? boardPins(mineState, from).map((p) => ({ id: p.id, name: p.title ?? p.place.name })) : [])
+    ? (from ? boardPins(mineState, from).flatMap((p) => toShare(p) ?? []).map((p) => ({ id: p.id, name: p.title ?? p.place.name })) : [])
     : pick.board.pins.map((p) => ({ id: p.id, name: p.title ?? p.place.name, by: NAME[p.addedBy] }));
   const targets = pick.mode === 'copy' ? mineBoards.map((b) => ({ id: b.id, name: b.name })) : pick.mode === 'merge' ? boards.filter((b) => b.id !== pick.board.id && ['owner', 'editor'].includes(S.roleOf(b, actor) ?? '')).map((b) => ({ id: b.id, name: b.name })) : [];
   const go = () => run(async () => {
@@ -140,6 +140,7 @@ function Picker({ pick, actor, onClose, boards, mineBoards, mineState, run }: {
       subtitle={pick.mode === 'share' ? 'Only each place (or route) is shared: no notes, dates or photos from your phone' : 'Choose pins, then where they go'}>
       <ScrollView style={{ maxHeight: 440 }} contentContainerStyle={{ paddingHorizontal: 16, gap: 8, paddingVertical: 6 }}>
         {pick.mode === 'share' && !from ? mineBoards.map((b) => <Button key={b.id} title={b.name} kind="secondary" onPress={() => setFrom(b.id)} />) : null}
+        {pick.mode === 'share' && from && !items.length ? <T>Nothing here can be shared. Your own spots stay with you.</T> : null}
         {items.map((it) => (
           <Pressable key={it.id} onPress={() => toggle(it.id)} accessibilityRole="checkbox" accessibilityState={{ checked: sel.has(it.id) }}
             style={{ flexDirection: 'row', alignItems: 'center', gap: 10, padding: 10, borderRadius: radius.md, backgroundColor: t.card, borderWidth: 1.5, borderColor: sel.has(it.id) ? t.cta : t.border }}>

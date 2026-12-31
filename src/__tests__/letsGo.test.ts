@@ -2,7 +2,7 @@ import * as fs from 'fs';
 import * as path from 'path';
 import * as FS from 'expo-file-system/legacy';
 import { CREDIT, PHOTO, STAMP, cardCredit, cardHeight, cardName, dayChoices, dayWords, drawTile, fitHand, fitName, handLine, licencePage, looksBlank, onStamp, stampEdge, stampTiles, stampView, textWidth, wrapWords } from '../core/postcard';
-import { LITTLE, ideaFromSaved, ideaOf, makePicture, picturedIdeas, pictureFor, planIt, typed } from '../services/postcard';
+import { LITTLE, ideaFromSaved, ideaOf, keepBack, makePicture, picturedIdeas, pictureFor, planIt, typed } from '../services/postcard';
 import { stampMap } from '../services/stamp';
 import { DRIVE_PHOTOS } from '../data/drivePhotos.generated';
 import { loadPins } from '../services/pins';
@@ -116,8 +116,18 @@ describe('what the card gives away', () => {
     expect(ideaOf({ id: 'osm:n1', kind: 'beach', name: 'A beach', lonlat: [138.6, -34.9], source: 'osm', info: {} }).spot).toEqual([[138.6, -34.9]]);
     await (await getDb()).runAsync("INSERT INTO discoveries (id, user_id, title, note, category, lat, lon, visited_at, photos, shared, wish, created_at, updated_at, synced) VALUES ('d1', 'local', 'Our spot', NULL, 'gem', -34.9, 138.6, 1, '[{\"local\":\"file:///p.jpg\"}]', 0, 1, 1, 1, 1)");
     const mine = (await ideaFromSaved('d1'))!;
-    expect(mine).toMatchObject({ name: 'Our spot', spot: null, own: 'file:///p.jpg' });
+    expect(mine).toMatchObject({ name: 'A place I know', ownName: 'Our spot', spot: null, own: 'file:///p.jpg' });
     expect(await pictureFor(mine)).toEqual({ src: 'file:///p.jpg', credit: null });
+  });
+  it('their own name for a place is offered, never put on by itself', () => {
+    const at = { kind: 'waterfall' as const, lonlat: [138.70487, -34.93551] as [number, number], source: 'osm' as const, info: {} };
+    for (const id of ['wish:a', 'mine:a', 'geo:1,2', 'way55']) expect(ideaOf({ ...at, id, name: 'Where we met' })).toMatchObject({ name: 'A place I know', ownName: 'Where we met' });
+    for (const id of ['osm:n1', 'curated:x', 'test:granite-island']) { const i = ideaOf({ ...at, id, name: 'Granite Island' }); expect(i.name).toBe('Granite Island'); expect(i.ownName).toBeUndefined(); }
+    // a place everybody knows, saved under words of their own
+    const pin = (placeId: string, name: string) => ({ id: 'p', origin: 'wish', createdAt: 1, place: { id: placeId, name, kind: 'waterfall', lonlat: at.lonlat } }) as any;
+    expect(keepBack(ideaOf({ ...at, id: 'osm:w56255423', name: 'Where we met' }), [pin('osm:w56255423', 'Where we met')])).toMatchObject({ name: 'Horsnell Gully Conservation Park', ownName: 'Where we met' });
+    expect(keepBack(ideaOf({ ...at, id: 'osm:n0', name: 'Where we met' }), [pin('osm:n0', 'Where we met')]).name).toBe('A place I know');
+    expect(keepBack(ideaOf({ ...at, id: 'osm:n0', name: 'The Falls' }), [pin('osm:n0', 'Where we met')]).name).toBe('The Falls');
   });
   it('asks for no location or contacts, keeps no names and sends nothing anywhere itself', () => {
     const src = read('src/services/postcard.ts') + read('src/app/lets-go.tsx') + ['src/services/stamp.ts', 'src/components/Postcard.tsx', 'src/components/PostcardArt.tsx'].map(read).join('');
