@@ -6,6 +6,7 @@ import { AccessibilityInfo, AppState, BackHandler, PanResponder, Platform, Press
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { newClips, useScreenReader } from '../../components/TripClip';
 import { PosterTripMap } from '../../components/PosterTripMap';
+import { StoryWords, wordsHeight } from '../../components/StoryWords';
 import { TripMap, TripMapHandle, useReduceMotion } from '../../components/TripMap';
 import { stopLasted } from '../../components/TripStops';
 import { TripStopCard } from '../../components/TripStopCard';
@@ -19,7 +20,7 @@ import {
   Chapter, Item, MODE_INFO, Play, SPEEDS, START, Speed, Timeline, advance, buildTimeline, centreFor, chapterFrom, ended, firstSpeed, followZoom, frameAt, goTo, howWords, itemAt, openStop, resume, seek, viewOf,
 } from '../../core/tripStory';
 import { paceNow } from '../../core/calm';
-import { TICK, captionOf, walkedThrough } from '../../core/chase';
+import { TICK, captionOf, pathOf, soFar, unsureAt, walkedThrough } from '../../core/chase';
 import { clockAt, dayAt, dayLabel, zoneLabel } from '../../core/tripTime';
 import { mediaWords } from '../../core/tripVideo';
 import { holdAwake } from '../../services/keepAwake';
@@ -27,7 +28,7 @@ import { canMakeFilm } from '../../services/tripFilm';
 import { usePoster } from '../../services/posterMap';
 import { TripStop, addToStop, isPhotosCard, storyFor, useStory } from '../../services/tripStories';
 import { useApp } from '../../state/store';
-import { cardShadow, deviceLocale, fmtDuration, fmtKm, radius, useTheme } from '../../theme';
+import { cardShadow, deviceLocale, fmtDuration, fmtKm, fmtShort, radius, useTheme } from '../../theme';
 
 /** What is on screen when nothing was recorded, said plainly. */
 function gapWords(i: Extract<Item, { kind: 'gap' }>, workLeftOut: boolean): { title: string; text: string } {
@@ -182,6 +183,11 @@ function Player({ id, tl, name, demo, outing, work, onWork }: { id: string; tl: 
   const big = fontScale > 1.3;
   const sky = insets.top + (wide ? 62 : big ? 140 : 104); // never changes with the controls: giving the map another size is dear
   const words = poster ? (note && s.stop == null ? '' /* the panel says it, with what isn't known */ : captionOf(tl, s, item, speed, dayNow ?? null, days, '')) : '', inSky = poster ? poster.look.skyText : undefined;
+  // on the poster map the part's name and how far it has gone stand under the map, not on it
+  const moving = item?.kind === 'move' && item.pts.length > 1 ? item : null, into = moving ? s.pos - moving.at : 0, walked = moving ? soFar(tl, moving, into) : null, how = leg && info ? howWords(leg.mode, leg.role) : '';
+  const oneLine = wide || height < 700, title = (over ? '' : words) || leg?.title || how, strip = poster && !tv ? wordsHeight(oneLine, fontScale) : 0;
+  const low = strip + (wide && !tv && !bare ? 100 : 0); // sideways there is little height: the map ends at the buttons, or whoever is travelling is behind them
+  const told = poster && !note ? <StoryWords title={title === name && how ? how : title} under={how} walked={walked} whole={!!moving && into >= moving.len} unsure={moving ? unsureAt(pathOf(moving), into) : null} one={oneLine} fontScale={fontScale} color={t.headerText} /> : null;
   // something the person adds goes to the trip, or else to the journey it happened on
   const edit = (p: Record<string, string>, journeyId = leg?.journeyId, pathname: '/trip/stop' | '/trip/part' = '/trip/stop') => { const to = storyFor(id, outing, journeyId); if (!to) return; setPlaying(false); router.push({ pathname, params: { trip: to, ...p } }); };
   // photos for a stop, picked without leaving it: paused, and still at this very stop afterwards
@@ -218,13 +224,13 @@ function Player({ id, tl, name, demo, outing, work, onWork }: { id: string; tl: 
 
   return (
     <View style={{ flex: 1, backgroundColor: t.bg }} onTouchStart={() => setFinger(true)} onTouchEnd={lifted} onTouchCancel={lifted}>
-      {poster ? <PosterTripMap poster={poster} tl={tl} index={index} play={s} speed={speed} mode={leg?.mode ?? 'car'} on={on} still={still} follow={follow} caption={tv || (wide && !bare) || words === name || over ? '' : words} sky={sky} bottom={0} under={bare ? insets.bottom : tv ? tvH + 8 : panelH} inset={insets.left + 18}
+      {poster ? <PosterTripMap poster={poster} tl={tl} index={index} play={s} speed={speed} mode={leg?.mode ?? 'car'} on={on} still={still} follow={follow} sky={sky} bottom={low} under={Math.max(0, (bare && !told ? insets.bottom : tv ? tvH + 8 : panelH) - low)}
         onTouched={() => { if (follow) setFollow(false); }} onTap={() => setBare(false)} />
       : <TripMap ref={map} tl={tl} index={index} pos={s.pos} here={f?.p ? { p: f.p, heading: f.heading, moving: f.moving && on } : null} mode={leg?.mode ?? 'car'} still={still} stopNow={s.stop} bottom={tv ? (bare ? 0 : tvH + 8) : bare ? 0 : wide ? panelH + 8 : panelH}
         onTouched={() => { if (follow) setFollow(false); }} onTap={() => setBare(false)} />}
 
       {tv && !stop ? (
-        <TvTitle title={note ? note.title : leg?.title || info?.label || name} when={when.trim() || (note ? '' : 'Time not recorded')} note={note?.text} demo={demo} top={Math.max(16, insets.top + 8)} left={Math.max(TV_EDGE, insets.left + 8)} maxWidth={wide ? Math.round(width * 0.62) : width - 2 * TV_EDGE} />
+        <TvTitle title={note ? note.title : leg?.title || info?.label || name} when={[when.trim() || (note ? '' : 'Time not recorded'), poster && walked != null && walked >= 1 ? walked < 1000 ? fmtShort(walked) : fmtKm(walked) : ''].filter(Boolean).join(' · ')} note={note?.text} demo={demo} top={Math.max(16, insets.top + 8)} left={Math.max(TV_EDGE, insets.left + 8)} maxWidth={wide ? Math.round(width * 0.62) : width - 2 * TV_EDGE} />
       ) : null}
       {tv && !stop && !bare ? <TvControls playing={playing} over={over} fresh={fresh && !playing} bottom={Math.max(16, insets.bottom + 8)} onPlay={play} onBack={back} onNext={next} onLeave={() => setTv(false)} onHeight={setTvH} /> : null}
 
@@ -244,12 +250,12 @@ function Player({ id, tl, name, demo, outing, work, onWork }: { id: string; tl: 
         {!follow ? <Button title={outing ? 'Follow along' : 'Follow the trip'} icon="navigate" size="sm" kind="secondary" onPress={() => setFollow(true)} style={{ alignSelf: 'flex-start' }} /> : null}
       </View>}
       {/* bottom: one button, the line, the speed; everything else behind "more" */}
-      {bare || tv ? null : (
+      {(bare && !told) || tv ? null : (
         <OnHeader>
           <View onLayout={(e) => setPanelH(Math.round(e.nativeEvent.layout.height))}
             style={{ position: 'absolute', left: 0, right: 0, bottom: 0, backgroundColor: t.header, borderTopLeftRadius: 24, borderTopRightRadius: 24, paddingLeft: insets.left + 20, paddingRight: insets.right + 20, paddingTop: 12, paddingBottom: insets.bottom + 12, gap: 6 }}>
-            {(poster && !note) || (wide && note) ? null : caption}
-            {wide ? <Row gap={14}>{playButton}<View style={{ flex: 1 }}>{scrub}</View>{speedButton}{moreButton}</Row>
+            {told ?? (wide && note ? null : caption)}
+            {bare ? null : wide ? <Row gap={14}>{playButton}<View style={{ flex: 1 }}>{scrub}</View>{speedButton}{moreButton}</Row>
               : <>{scrub}<Row style={{ justifyContent: 'space-between' }}>{speedButton}{playButton}<View style={{ width: 72, alignItems: 'flex-end' }}>{moreButton}</View></Row></>}
           </View>
         </OnHeader>

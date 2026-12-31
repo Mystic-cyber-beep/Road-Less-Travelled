@@ -12,6 +12,7 @@ import { useTheme } from '../theme';
 import { MapFigure } from './MapFigure';
 import { MapSource } from './MapSource';
 import { T } from './ui';
+import { MapCredit } from './Sky';
 
 export { useReduceMotion } from '../services/reduceMotion';
 
@@ -63,7 +64,7 @@ export const TripMap = memo(forwardRef<TripMapHandle, Props>(function TripMap(p,
     <Layer key="f" id={`${id}-flight`} type="line" filter={['==', ['get', 'made'], 1] as any} layout={cap} paint={{ 'line-color': ['get', 'color'] as any, 'line-opacity': strong ? 1 : 0.45, 'line-width': 3.5, 'line-dasharray': [1, 2.2] }} />,
   ];
   return (
-    <Map style={{ flex: 1 }} mapStyle={mapStyle} logo={false} attribution attributionPosition={{ bottom: p.bottom + 6, left: 8 }} compass={false} scaleBar={false}
+    <><Map style={{ flex: 1 }} mapStyle={mapStyle} logo={false} attribution={false} compass={false} scaleBar={false}
       touchRotate={false} touchPitch={false} onDidFailLoadingMap={onDidFailLoadingMap} onPress={p.onTap} onRegionWillChange={(e) => { if (e.nativeEvent.userInteraction) p.onTouched(); }}>
       <Camera ref={cam} initialViewState={{ center: start, zoom: 11 }} />
       <MapSource id="trip-all" data={all}>{layers('trip-all', false)}</MapSource>
@@ -71,7 +72,7 @@ export const TripMap = memo(forwardRef<TripMapHandle, Props>(function TripMap(p,
       <MapSource id="trip-now" data={now}>{layers('trip-now', true)}</MapSource>
       {p.tl.stops.map((s, i) => (s.stop.lonlat ? <Marker key={`stop-${i}`} id={`trip-stop-${i}`} lngLat={s.stop.lonlat} anchor="center"><StopDot n={i + 1} on={p.stopNow === i} /></Marker> : null))}
       {p.here ? <Marker id="trip-me" lngLat={p.here.p} anchor="center"><Mover mode={p.mode} heading={p.here.heading} walking={p.here.moving && !p.still} /></Marker> : null}
-    </Map>
+    </Map><MapCredit left bottom={p.bottom + 6} /></>
   );
 }));
 

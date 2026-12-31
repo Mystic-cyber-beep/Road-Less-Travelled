@@ -19,6 +19,7 @@ import { MapSource } from './MapSource';
 import { PostmarkArt } from './PostcardArt';
 import { BIG, Go, Quiet, Sky, usePage } from './PosterPage';
 import { IconButton, T } from './ui';
+import { MapCredit } from './Sky';
 
 export { BIG };
 const cap = { 'line-cap': 'round', 'line-join': 'round' } as const;
@@ -61,7 +62,7 @@ export const WalkMap = memo(function WalkMap({ pts, area, k, walking, width, hei
   const ahead = path[Math.min(path.length - 1, at.i + 4)].p, back = path[Math.max(0, at.i - 3)].p;
   return (
     <View style={{ width, height }} pointerEvents="none" accessible accessibilityRole="image" accessibilityLabel={area ? 'A map close up. A soft circle shows about where you walked, with your little walker in it.' : 'A map close up of the way you walked, with your little walker on it.'}>
-      <Map style={{ flex: 1 }} mapStyle={poster.mapStyle} onDidFailLoadingMap={poster.onMapFail} logo={false} attribution attributionPosition={{ bottom: bottom + 8, left: 8 }} compass={false} scaleBar={false} touchRotate={false} touchPitch={false}>
+      <Map style={{ flex: 1 }} mapStyle={poster.mapStyle} onDidFailLoadingMap={poster.onMapFail} logo={false} attribution={false} compass={false} scaleBar={false} touchRotate={false} touchPitch={false}>
         <Camera ref={cam} initialViewState={{ center, zoom: view.zoom, pitch }} />
         <MapSource id="small-ground" data={ground}>
           {area ? <Layer key="area" id="small-area" type="fill" paint={{ 'fill-color': ink, 'fill-opacity': 0.065, 'fill-antialias': false }} />
@@ -71,7 +72,7 @@ export const WalkMap = memo(function WalkMap({ pts, area, k, walking, width, hei
           <Layer id="small-print" type="circle" paint={{ 'circle-radius': area ? 4 : 3, 'circle-color': c.look.text, 'circle-stroke-width': 1.5, 'circle-stroke-color': c.edge, 'circle-stroke-opacity': ['get', 'o'] as any, 'circle-opacity': ['get', 'o'] as any }} />
         </MapSource>
         <Marker id="small-me" lngLat={at.p} anchor="center"><Figure heading={walking || !area ? bearing(back, ahead) : null} walking={walking && !still} size={area ? 116 : 96} lean={pitch} /></Marker>
-      </Map>
+      </Map><MapCredit left bottom={bottom + 8} />
     </View>
   );
 });
