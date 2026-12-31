@@ -25,12 +25,20 @@ describe('roads', () => {
     expect(built(false, roads).OVERPASS_ENDPOINTS).toHaveLength(2);
   });
 
-  test('its one server, too busy, is given a moment before it is asked again, and isn’t asked a third time', async () => {
-    const r = built(true, roads), at: number[] = [];
-    g.fetch = async () => { at.push(Date.now()); return { ok: false, status: 429, headers: { get: () => null } }; };
-    await expect(r.overpassRequest('q')).rejects.toThrow(/busy/);
-    expect(at).toHaveLength(2);
-    expect(at[1] - at[0]).toBeGreaterThan(2900);
+  test.each([['90', 90], [null, 30], ['date', 90]])('its one server, too busy (retry-after %s), is never asked sooner than it said, by anybody', async (said, seconds) => {
+    const r = built(true, roads), clock = Date.now; let asked = 0, ahead = 0;
+    Date.now = () => clock() + ahead;
+    g.fetch = async () => { asked++; return { ok: false, status: 429, headers: { get: () => (said === 'date' ? new Date(Date.now() + 90_500).toUTCString() : said) } }; };
+    try {
+      for (const [at, want] of [[0, 1], [0, 1], [(seconds as number) - 20, 1], [(seconds as number) + 2, 2]]) {
+        ahead = at * 1000; await expect(r.overpassRequest('q', 50_000, 8000)).rejects.toThrow(/busy/); expect([at, asked]).toEqual([at, want]);
+      }
+    } finally { Date.now = clock; }
+  });
+
+  test('a longer wait than anybody would sit through isn’t sat through: it says busy, and the roads are asked for another time', async () => {
+    const r = built(true, roads); g.fetch = async () => ({ ok: false, status: 429, headers: { get: () => '3600' } });
+    const began = Date.now(); await expect(r.overpassRequest('q')).rejects.toThrow(/busy/); expect(Date.now() - began).toBeLessThan(6000);
   });
 });
 
@@ -40,7 +48,7 @@ describe('family: whether your roads are shared is asked, never assumed', () => 
     jest.resetModules(); require('expo-sqlite').__resetAll();
     calls = []; share = []; refuse = null; g.__alerts.length = 0; g.__answer = undefined;
     const answer = (name: string) => { calls.push(name); return refuse === name ? { data: null, error: { message: 'no', code: 'X' } } : { data: null, error: null }; };
-    const row = { select: () => row, eq: () => row, maybeSingle: async () => ({ data: null, error: null }), upsert: async (p: any) => { share.push(p.share_history); return answer('profile'); } } as any;
+    const row = { select: () => row, eq: () => row, maybeSingle: async () => ({ data: null, error: null }), insert: (p: any) => ({ select: async () => { share.push(p.share_history); return { ...answer('profile'), data: refuse === 'profile' ? null : [{ updated_at: p.updated_at }] }; } }) } as any;
     jest.doMock('@supabase/supabase-js', () => ({ createClient: () => ({ auth: { getSession: async () => ({ data: { session: { user: { id: 'u1' } } } }) }, from: () => row, rpc: async (n: string) => answer(n) }) }));
     const cloud = require('../cloud') as typeof import('../cloud'), { store } = require('../../state/store') as typeof import('../../state/store');
     jest.doMock('../sync', () => ({ fullSync: async () => { calls.push('sync'); }, requestBackup: () => {} }));
@@ -81,6 +89,11 @@ describe('family: whether your roads are shared is asked, never assumed', () => 
     expect(s).toMatch(/joinFamily\(inv\.code, await askToShare\(\)\)/);
     expect(s).toMatch(/createFamily\(familyName\.trim\(\), await askToShare\(\)\)/);
   });
+});
+
+test('nothing says that no GPS is used between trips: on Android it comes on when it seems you have set off', () => {
+  const app = ['src/app', 'src/components', 'src/core', 'src/services'].flatMap((d) => fs.readdirSync(path.join(root, d), { recursive: true }).map((f) => `${d}/${f}`)).filter((f) => /\.tsx$/.test(f));
+  expect(app.filter((f) => /no GPS (is used|runs)|GPS is only used while/i.test(read(f)))).toEqual([]);
 });
 
 test('what is collected is said beside the switch for automatic recording, also when the phone already allows it', () => {

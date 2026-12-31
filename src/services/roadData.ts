@@ -44,7 +44,7 @@ export const PRIORITY = { background: 0, normal: 1, now: 2 } as const;
 export type Priority = (typeof PRIORITY)[keyof typeof PRIORITY];
 
 let endpointIdx = 0;
-/** A server that has just said it's too busy is left alone this long, as its rules ask, or longer if it says so (up to a minute). */
+/** A server that has just said it's too busy is left alone this long, as its rules ask, or longer if it says so. */
 export const REST_MS = 30_000;
 const restUntil = new Map<string, number>();
 /** The road servers are there but slow or too busy, as opposed to a phone with no reception. */
@@ -65,16 +65,16 @@ async function overpass(query: string, timeoutMs = 50_000, totalMs = Infinity, m
   for (let attempt = 0; attempt < attempts && (more?.() ?? true); attempt++) {
     // the next server that isn't resting; with both resting, wait for the first of them
     const rest = (i: number) => (restUntil.get(OVERPASS_ENDPOINTS[i % OVERPASS_ENDPOINTS.length]) ?? 0) - Date.now();
-    if (more && rest(endpointIdx) > 0) {
+    if (rest(endpointIdx) > 0) {
       let best = endpointIdx;
       for (let i = 1; i < OVERPASS_ENDPOINTS.length; i++) if (rest(endpointIdx + i) < rest(best)) best = endpointIdx + i;
       endpointIdx = best;
       const wait = rest(best);
       if (wait > 0) {
         busy = true;
-        if (Date.now() + wait > until - 1000) break;
-        for (const end = Date.now() + wait; Date.now() < end && more();) await sleep(Math.min(1000, Math.max(1, end - Date.now())));
-        if (!more()) break;
+        if (wait > 60_000 || Date.now() + wait > until - 1000) break; // never sooner than it asked, and nobody waits for longer than that here
+        for (const end = Date.now() + wait; Date.now() < end && (more?.() ?? true);) await sleep(Math.min(1000, Math.max(1, end - Date.now())));
+        if (more && !more()) break;
       }
     }
     const url = OVERPASS_ENDPOINTS[endpointIdx % OVERPASS_ENDPOINTS.length], began = Date.now();
@@ -89,8 +89,8 @@ async function overpass(query: string, timeoutMs = 50_000, totalMs = Infinity, m
         signal: ctrl.signal,
       });
       if (res.status === 429 || res.status === 406 || res.status >= 500) {
-        const asks = Number(res.headers?.get?.('retry-after')) * 1000;
-        restUntil.set(url, Date.now() + Math.min(60_000, Math.max(REST_MS, asks || 0)));
+        const said = res.headers?.get?.('retry-after') ?? '', asks = Number(said) * 1000 || Date.parse(said) - Date.now(); // seconds, or a time of day
+        restUntil.set(url, Date.now() + Math.max(REST_MS, asks || 0));
         throw new RoadsBusy(`Overpass busy (${res.status})`);
       }
       if (!res.ok) throw new Error(`Overpass error ${res.status}`);

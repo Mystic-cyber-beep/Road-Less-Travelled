@@ -219,7 +219,7 @@ export async function startFakeSupabase(conn: { host: string; port: number; user
       if (q.get('limit')) sql += ` limit ${Number(q.get('limit'))}`;
       if (q.get('offset')) sql += ` offset ${Number(q.get('offset'))}`;
       const { rows, count } = await asRequester(authz, async (c) => ({
-        rows: (await c.query(sql, params)).rows,
+        rows: (await c.query(`select to_jsonb(t) as r from (${sql}) t`, params)).rows.map((x: any) => x.r), // as PostgREST does: times to the microsecond
         count: /count=exact/.test(prefer) ? (await c.query(countSql, params)).rows[0].n : null,
       }));
       const headers: Record<string, string> = {};
@@ -242,8 +242,19 @@ export async function startFakeSupabase(conn: { host: string; port: number; user
         const upd = keys.filter((k) => !conflict.includes(k));
         sql += ` on conflict (${conflict.map(ident).join(', ')}) do ${upd.length ? `update set ${upd.map((k) => `${ident(k)} = excluded.${ident(k)}`).join(', ')}` : 'nothing'}`;
       } else if (/resolution=ignore-duplicates/.test(prefer)) sql += ' on conflict do nothing';
-      await asRequester(authz, (c) => c.query(sql, [JSON.stringify(rows)]));
-      return send(res, 201, null);
+      const back = /return=representation/.test(prefer);
+      const made = await asRequester(authz, (c) => c.query(back ? `with t as (${sql} returning *) select to_jsonb(t) as r from t` : sql, [JSON.stringify(rows)]));
+      return send(res, 201, back ? made.rows.map((x: any) => x.r) : null);
+    }
+
+    if (req.method === 'PATCH') {
+      const params: unknown[] = [JSON.stringify(body)], keys = Object.keys(body);
+      for (const k of keys) if (!cols.has(k)) throw httpError(400, 'PGRST204', `Could not find the '${k}' column of '${table}' in the schema cache`);
+      const w = where(table, q, params);
+      if (!w) throw httpError(400, '21000', 'UPDATE requires a WHERE clause');
+      const set = keys.map((k) => `${ident(k)} = (json_populate_record(null::public.${ident(table)}, $1::json)).${ident(k)}`).join(', ');
+      const done = await asRequester(authz, (c) => c.query(`with t as (update public.${ident(table)} set ${set}${w} returning *) select to_jsonb(t) as r from t`, params));
+      return /return=representation/.test(prefer) ? send(res, 200, done.rows.map((x: any) => x.r)) : send(res, 204, null);
     }
 
     if (req.method === 'DELETE') {

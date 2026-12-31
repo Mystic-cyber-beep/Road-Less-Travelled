@@ -69,7 +69,7 @@ export default function TrackingHelp() {
       </Section>
       <Section>
         <Fold title="How it saves your battery">
-          <T>GPS is only used while a drive is recording, and stops when you pause or finish. With automatic recording on, no GPS runs between drives: the phone’s low-power location system just notices when you set off. Road matching happens once at the end of each drive, not continuously. Plugging into the car charger on long trips is still a good idea.</T>
+          <T>GPS is used while a trip is recording, and stops when you pause or finish. With automatic recording on, only your phone’s rough, low-power location is used between trips, and GPS comes on for a short look when it seems you’ve set off. Road matching happens once at the end of each drive, not continuously. Plugging into the car charger on long trips is still a good idea.</T>
         </Fold>
       </Section>
     </ScrollView>

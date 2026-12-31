@@ -259,7 +259,7 @@ d('two accounts on one phone', () => {
     const q = await phone(); await up(q, 'h2'); const p = await phone(), a = await up(p, 'h1'), t = await drive(p, roads('h')); await p.sync.fullSync(); offline = true; await p.trips.deleteJourney(t); await p.sync.fullSync(); offline = false;
     await run(p, 'INSERT INTO pending_deletes (kind, id, owners) VALUES (?, ?, ?), (?, ?, ?)', 'photo', `${a}/trip-x/y.jpg`, `|${a}|`, 'discovery', 'none', `|${a}|`); expect(await waiting(p)).toBe(6);
     const left: number[] = [];
-    for (const [at, how] of [[/\/profiles/, /POST/], [/\/journeys/, /DELETE/], [/\/discoveries/, /DELETE/], [/\/journeys\?select=id/, /GET/], [/explored_pieces/, /DELETE/]] as const) {
+    for (const [at, how] of [[/\/profiles/, /GET/], [/\/journeys/, /DELETE/], [/\/discoveries/, /DELETE/], [/\/journeys\?select=id/, /GET/], [/explored_pieces/, /DELETE/]] as const) {
       await changeAt(p, at, how, 'h2', () => p.sync.fullSync()); left.push(await waiting(p));
       await (await p.cloud.cloud())!.auth.signInWithPassword({ email: mail('h1'), password: pass });
     }
@@ -272,7 +272,7 @@ d('two accounts on one phone', () => {
     const p = await phone(), a = await up(p, 'i1'), back = async () => { await (await p.cloud.cloud())!.auth.signInWithPassword({ email: mail('i1'), password: pass }); };
     await drive(p, roads('i')); await run(p, "INSERT INTO place_visits (user_id, place, state, first_at) VALUES (?, 'Hahndorf|SA', 'SA', 1)", a);
     const unsent = () => count(p, `SELECT (SELECT COUNT(*) FROM explored WHERE user_id = '${a}' AND synced <> 1) + (SELECT COUNT(*) FROM journeys WHERE synced <> 1) + (SELECT COUNT(*) FROM place_visits WHERE synced <> 1) AS n`);
-    await changeAt(p, /\/profiles/, /POST/, 'i2', () => p.sync.fullSync()); expect([await unsent(), await sent(a), await sent(b)]).toEqual([5, [], ['i-b']]); expect(p.store.get().cloud.error ?? null).toBeNull(); // not an error to show the next one
+    await changeAt(p, /\/profiles/, /GET/, 'i2', () => p.sync.fullSync()); expect([await unsent(), await sent(a), await sent(b)]).toEqual([5, [], ['i-b']]); expect(p.store.get().cloud.error ?? null).toBeNull(); // not an error to show the next one
     await back(); await p.sync.fullSync(); expect([await unsent(), await sent(a)]).toEqual([0, roads('i')]);
     const r = await phone();
     await changeAt(r, /explored_pieces\?select=\*/, /GET/, 'i2', () => r.cloud.signIn(mail('i1'), pass)); expect(await r.db.kvGet(`restored:${a}`, false)).toBe(false);

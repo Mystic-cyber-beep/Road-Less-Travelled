@@ -58,15 +58,27 @@ export async function cloud(): Promise<SupabaseClient | null> {
 
 /** A stuck connection must not hold up every later backup: requests give up (photos get longer) and are tried again. */
 export const REQUEST_LIMIT = { ms: 30_000, photo: 180_000 };
+/** Said when somebody pressed Stop: nothing went wrong. */
+export const STOPPED = 'Stopped';
+let entering: AbortController | null = null;
+/** Give up on signing in now. Whatever is still on its way comes to nothing, and nobody is signed in. */
+export const stopSigningIn = () => entering?.abort();
+/** Everything asked meanwhile stops with it, tidying up included, so that takes no time either. */
+async function stoppable<T>(f: () => Promise<T>): Promise<T> {
+  const mine = entering = new AbortController();
+  try { return await f(); } catch (e) { throw mine.signal.aborted ? new Error(STOPPED) : e; } finally { if (entering === mine) entering = null; }
+}
 const timedFetch: typeof fetch = async (input, init) => {
-  const stop = new AbortController();
+  const stop = new AbortController(), enter = entering?.signal;
   const url = typeof input === 'string' ? input : (input as any).url ?? String(input);
   const timer = setTimeout(() => stop.abort(), url.includes('/storage/v1/') ? REQUEST_LIMIT.photo : REQUEST_LIMIT.ms);
   const theirs = init?.signal;
   const pass = () => stop.abort();
-  if (theirs?.aborted) stop.abort(); else theirs?.addEventListener('abort', pass);
-  try { return await fetch(input, { ...init, signal: stop.signal }); }
-  finally { clearTimeout(timer); theirs?.removeEventListener('abort', pass); }
+  // stopped is stopped, also where the phone's own fetch is slow to let go: a late answer is never listened to
+  const given = new Promise<never>((_, no) => stop.signal.addEventListener('abort', () => no(Object.assign(new Error('Aborted'), { name: 'AbortError' }))));
+  if (theirs?.aborted || enter?.aborted) stop.abort(); else { theirs?.addEventListener('abort', pass); enter?.addEventListener('abort', pass); }
+  try { return await Promise.race([given, fetch(input, { ...init, signal: stop.signal })]); }
+  finally { clearTimeout(timer); theirs?.removeEventListener('abort', pass); enter?.removeEventListener('abort', pass); }
 };
 
 /**
@@ -111,7 +123,7 @@ export async function initCloud() {
 async function adoptUser(uid: string, next: Me) {
   const me = store.get().me;
   if (me.id === uid) { store.set({ me: next }); await kvSet('me', next); return; }
-  if (me.id !== 'local') await kvSet(WAS(me.id), me.shareHistory);
+  if (me.id !== 'local') await kvSet(WAS(me.id), me);
   const db = await getDb();
   await inTransaction(async () => {
     if (me.id !== 'local') {
@@ -135,7 +147,8 @@ async function adoptUser(uid: string, next: Me) {
   await kvSet('me', next);
 }
 
-export async function signUp(email: string, password: string): Promise<{ needsConfirm: boolean }> {
+export const signUp = (email: string, password: string) => stoppable(() => signUpNow(email, password));
+async function signUpNow(email: string, password: string): Promise<{ needsConfirm: boolean }> {
   const sb = await cloud();
   if (!sb) throw new Error('Cloud backup is not set up yet.');
   // the confirmation email (if the server sends one) opens the app via the family web page
@@ -145,7 +158,8 @@ export async function signUp(email: string, password: string): Promise<{ needsCo
   return { needsConfirm: !data.session };
 }
 
-export async function signIn(email: string, password: string) {
+export const signIn = (email: string, password: string) => stoppable(() => signInNow(email, password));
+async function signInNow(email: string, password: string): Promise<void> {
   const sb = await cloud();
   if (!sb) throw new Error('Cloud backup is not set up yet.');
   const { data, error } = await sb.auth.signInWithPassword({ email: email.trim(), password });
@@ -154,7 +168,8 @@ export async function signIn(email: string, password: string) {
 }
 
 /** Email a 6-digit code to someone who forgot their password. Says the same whether or not the account exists. */
-export async function sendResetCode(email: string) {
+export const sendResetCode = (email: string) => stoppable(() => sendResetCodeNow(email));
+async function sendResetCodeNow(email: string): Promise<void> {
   const sb = await cloud();
   if (!sb) throw new Error('Cloud backup is not set up yet.');
   const { error } = await sb.auth.resetPasswordForEmail(email.trim());
@@ -162,7 +177,8 @@ export async function sendResetCode(email: string) {
 }
 
 /** The code and a new password: signs in. A wrong or old code changes nothing. */
-export async function resetPassword(email: string, code: string, password: string) {
+export const resetPassword = (email: string, code: string, password: string) => stoppable(() => resetPasswordNow(email, code, password));
+async function resetPasswordNow(email: string, code: string, password: string): Promise<void> {
   const sb = await cloud();
   if (!sb) throw new Error('Cloud backup is not set up yet.');
   const { data, error } = await sb.auth.verifyOtp({ email: email.trim(), token: code.replace(/\D/g, ''), type: 'recovery' });
@@ -174,7 +190,7 @@ export async function resetPassword(email: string, code: string, password: strin
 
 /** Between tries at reading who somebody is, as they sign in. */
 export const PROFILE_WAITS = [500, 1500, 4000];
-type Profile = { display_name: string; color: string; emoji: string | null; share_history: boolean };
+type Profile = { display_name: string; color: string; emoji: string | null; share_history: boolean; updated_at?: string };
 /** The profile on the server, or null for a new account. No answer is an error, never "a new account": its name and sharing would be written over. */
 async function readProfile(uid: string): Promise<Profile | null> {
   const { data, error } = await (await cloud())!.from('profiles').select('*').eq('id', uid).maybeSingle();
@@ -184,27 +200,57 @@ async function readProfile(uid: string): Promise<Profile | null> {
 }
 
 /**
- * Sharing never turns itself on. Off on the server or on this phone means off, unless it was turned on by hand here and not
- * sent yet: AGREED is what this phone and the server last had in common, so "on" here with false there is a choice made since.
+ * Which choice is the newest. AGREED is what this phone and the server last had in common, so whatever differs from it here
+ * was chosen since and not sent; CHOSEN says when. The profile's own `updated_at` says when somebody last chose something on
+ * the server, always later than what was there before it (`push`), so two phones' clocks needn't agree.
+ *  - changed only here: ours. Changed only there: theirs. Changed in both: the later one.
+ *  - sharing never turns itself on: off on either side means off, unless it was turned on by hand here since the server was last written to.
  */
-const AGREED = (uid: string) => `profile:agreed:${uid}`, WAS = (uid: string) => `profile:was:${uid}`;
-const sharing = async (uid: string, there: boolean, here: boolean) => here && (there || (await kvGet<boolean | null>(AGREED(uid), null)) === false);
-/** Turned on by hand, on this phone. */
-export const sharingTurnedOn = (uid: string) => kvSet(AGREED(uid), false);
+type Field = 'name' | 'color' | 'emoji' | 'shareHistory';
+type Agreed = Partial<Pick<Me, Field>> & { /** the server's `updated_at` then */ stamp?: string; /** sent, and no answer: it may still arrive */ open?: string };
+type Times = Partial<Record<Field, number>>;
+const AGREED = (uid: string) => `profile:agreed:${uid}`, WAS = (uid: string) => `profile:was:${uid}`, CHOSEN = (uid: string) => `profile:chosen:${uid}`;
+const agreedOf = async (uid: string): Promise<Agreed> => { const a = await kvGet<Agreed | boolean | null>(AGREED(uid), null); return typeof a === 'boolean' ? { shareHistory: a } : a ?? {}; };
+const newest = new Map<string, { times: Times; stamp: number }>(); // also here: a choice counts from the moment it is made, not once it is stored
+const heard = (uid: string, stamp?: string) => { const m = newest.get(uid) ?? { times: {}, stamp: 0 }; m.stamp = Math.max(m.stamp, Date.parse(stamp ?? '') || 0); newest.set(uid, m); return m; };
+/** Chosen by hand on this phone, just now. */
+export function chosen(uid: string, fields: Field[]): Promise<void> {
+  const m = heard(uid), at = Math.max(Date.now(), m.stamp + 1);
+  for (const f of fields) m.times[f] = at;
+  return (async () => { await kvSet(CHOSEN(uid), { ...(await kvGet<Times>(CHOSEN(uid), {})), ...m.times }); })();
+}
+const theirs = (p: Profile): Pick<Me, Field> => ({ name: p.display_name, color: p.color, emoji: p.emoji ?? '🚗', shareHistory: p.share_history });
+/** `unknown`: whose it is when this phone never agreed anything with the server ('here': it was being sent at every backup). */
+function newestOf<T extends Partial<Pick<Me, Field>>>(here: T, p: Profile, base: Agreed, times: Times, unknown: 'here' | 'there'): Pick<Me, Field> {
+  const there = theirs(p), t = Date.parse(p.updated_at ?? '') || 0, out = { ...there };
+  const byHand = (f: Field) => (times[f] ?? 0) > t, later = (f: Field) => (times[f] ?? 0) > t || (!!base.stamp && Date.parse(base.stamp) === t);
+  for (const f of ['name', 'color', 'emoji'] as const) {
+    const h = f === 'name' ? here.name || (base.name ?? 'Explorer') : here[f];
+    if (h === undefined || h === there[f]) continue;
+    if (base[f] === undefined ? unknown === 'here' && !(f === 'name' && !here.name) : h !== base[f] && (base[f] === there[f] || later(f))) out[f] = h;
+  }
+  out.shareHistory = here.shareHistory !== false && (there.shareHistory || (here.shareHistory === true && (byHand('shareHistory') || (base.shareHistory === false && later('shareHistory')))));
+  return out;
+}
+const timesOf = async (uid: string): Promise<Times> => ({ ...(await kvGet<Times>(CHOSEN(uid), {})), ...newest.get(uid)?.times });
 
 /** Makes this phone theirs. Everything is asked first, so when there is no answer nothing has changed. */
 async function settleIn(uid: string, email: string | null) {
   let prof: Profile | null = null;
   for (let i = 0, began = Date.now(); ; i++) {
     try { prof = await readProfile(uid); break; } catch {
+      if (entering?.signal.aborted) throw new Error(STOPPED);
       if (i >= PROFILE_WAITS.length || Date.now() - began > 40_000) throw new Error('Signing in couldn’t finish: the server didn’t answer. Nothing was changed. Try again in a little while.');
-      await new Promise((r) => setTimeout(r, PROFILE_WAITS[i]));
+      for (const end = Date.now() + PROFILE_WAITS[i]; Date.now() < end && !entering?.signal.aborted;) await new Promise((r) => setTimeout(r, Math.min(200, Math.max(1, end - Date.now()))));
     }
+    if (entering?.signal.aborted) throw new Error(STOPPED);
   }
+  if (entering?.signal.aborted) throw new Error(STOPPED);
   const me = store.get().me, same = me.id === uid || me.id === 'local';
-  const here = same ? me.shareHistory : await kvGet<boolean>(WAS(uid), true);
+  const was = same ? null : await kvGet<Me | boolean | null>(WAS(uid), null);
+  const here: Partial<Me> = me.id === uid ? me : same ? { shareHistory: me.shareHistory } : typeof was === 'boolean' ? { shareHistory: was } : was ?? {};
   const next: Me = prof
-    ? { id: uid, name: prof.display_name, color: prof.color, emoji: prof.emoji ?? '🚗', shareHistory: await sharing(uid, prof.share_history, here) }
+    ? { id: uid, ...newestOf(here, prof, await agreedOf(uid), await timesOf(uid), 'there') }
     // a new account on a phone somebody else's was used on: it doesn't start with their name
     : same ? { ...me, id: uid } : { ...DEFAULT_ME, id: uid, shareHistory: me.shareHistory && DEFAULT_ME.shareHistory };
   await adoptUser(uid, next);
@@ -221,6 +267,7 @@ async function afterSignIn(uid: string, email: string, unfinished?: string) {
   }
   const { fullSync } = require('./sync');
   await fullSync({ restore: true }); // sends the profile first
+  if (entering?.signal.aborted) return; // signed in, and they pressed Stop while their things were being fetched: the invitation keeps, and the next backup carries on
   await joinPendingInvite();
 }
 
@@ -284,22 +331,44 @@ export async function currentUserId(): Promise<string | null> {
   return data.session?.user.id ?? null;
 }
 
-export async function pushProfile() {
+let line: Promise<unknown> = Promise.resolve();
+/** One at a time, each with what is chosen when its turn comes: an answer that is slow can't land on a newer one. */
+export function pushProfile(): Promise<void> {
+  const mine = line.catch(() => {}).then(push);
+  line = mine;
+  return mine;
+}
+async function push() {
   const sb = await cloud();
   const uid = await currentUserId();
   if (!sb || !uid) return;
-  if (store.get().me.id !== uid) return; // just signed in, and the name here is still the one before's
-  const there = (await readProfile(uid))?.share_history;
-  const share = there === undefined ? store.get().me.shareHistory : await sharing(uid, there, store.get().me.shareHistory);
-  let me = store.get().me;
-  if (me.id !== uid) return;
-  if (me.shareHistory && !share) { me = { ...me, shareHistory: false }; store.set({ me }); await kvSet('me', me); } // turned off on another phone
-  const { error } = await sb.from('profiles').upsert({
-    id: uid, display_name: me.name || 'Explorer', color: me.color, emoji: me.emoji, updated_at: new Date().toISOString(),
-    ...(me.shareHistory === there ? {} : { share_history: me.shareHistory }),
-  });
-  if (error) throw error;
-  await kvSet(AGREED(uid), me.shareHistory);
+  for (let i = 0; i < 4; i++) {
+    if (store.get().me.id !== uid) return; // just signed in, and the name here is still the one before's
+    const there = await readProfile(uid), base = await agreedOf(uid), times = await timesOf(uid);
+    heard(uid, there?.updated_at);
+    let me = store.get().me;
+    if (me.id !== uid) return;
+    const next: Pick<Me, Field> = there ? newestOf(me, there, base, { ...times, ...newest.get(uid)?.times }, 'here') : { name: me.name || 'Explorer', color: me.color, emoji: me.emoji, shareHistory: me.shareHistory };
+    const mine = { ...me, ...next, name: me.name || next.name !== 'Explorer' ? next.name : '' };
+    if ((Object.keys(next) as Field[]).some((f) => mine[f] !== me[f])) { me = mine; store.set({ me }); await kvSet('me', me); } // chosen on another phone
+    const same = there && (Object.keys(next) as Field[]).every((f) => next[f] === theirs(there)[f]);
+    // one of ours may still be on its way: the server is written to all the same, so that it finds somebody else's time there and does nothing
+    const adrift = !!base.open && Date.parse(base.open) !== Date.parse(there?.updated_at ?? '');
+    if (same && !adrift) { await kvSet(AGREED(uid), { ...next, stamp: there.updated_at }); return; }
+    const stamp = new Date(Math.max(Date.now(), (Date.parse(there?.updated_at ?? '') || 0) + 1)).toISOString();
+    await kvSet(AGREED(uid), { ...base, open: stamp });
+    const row = { id: uid, display_name: next.name || 'Explorer', color: next.color, emoji: next.emoji, share_history: next.shareHistory, updated_at: stamp };
+    // only if nobody has written since it was read
+    const { data, error } = there
+      ? await sb.from('profiles').update(row).eq('id', uid).eq('updated_at', there.updated_at!).select('updated_at')
+      : await sb.from('profiles').insert(row).select('updated_at');
+    if (error && !(error.code === '23505' && !there)) throw error;
+    if (error || !data?.length) continue; // somebody has: looked at again
+    heard(uid, data[0].updated_at);
+    await kvSet(AGREED(uid), { ...next, stamp: data[0].updated_at });
+    return;
+  }
+  throw new Error('Your profile keeps being changed somewhere else. It will be tried again.');
 }
 
 // ───────────── family
@@ -332,9 +401,13 @@ export const askToShare = () => new Promise<boolean>((done) => Alert.alert('Shar
 async function answerSharing(share: boolean) {
   const me: Me = { ...store.get().me, shareHistory: share };
   if (me.id !== (await currentUserId())) throw new Error('You’re still being signed in. Try again in a moment.');
+  const plain = (e: any) => { throw new Error(e?.message ?? String(e)); }; // without the server's own code: it isn't the invitation that was refused, so it is kept (joinPendingInvite)
+  heard(me.id, (await readProfile(me.id).catch(plain))?.updated_at);
+  const noted = chosen(me.id, ['shareHistory']); // a yes given now beats an older "off" from another phone, whatever that phone's clock says
   store.set({ me });
-  await kvSet('me', me);
-  await pushProfile();
+  await noted;
+  await kvSet('me', store.get().me);
+  await pushProfile().catch(plain);
 }
 
 export async function createFamily(name: string, share: boolean) {
@@ -422,11 +495,11 @@ export async function deleteAccountRemote() {
   if (!sb) return;
   // from this phone, not asked of the server: if an earlier try worked and only its answer was lost, the account is gone
   const uid = await currentUserId();
-  if (!uid) throw new Error('Nothing was deleted. Sign in again first, so we know it’s your account.');
+  if (!uid || store.get().me.id !== uid) throw new Error('Nothing was deleted. Sign out and in again first, so we know it’s your account.');
   try {
     await removeAllPhotos(sb, uid);
   } catch {
-    throw new Error('Your account hasn’t been deleted. We couldn’t remove all your photos from our server, so we stopped there. Some may already be gone from your backup; nothing more was deleted, and everything on this phone is still here.\n\nCheck your connection and try again. It carries on where it stopped.');
+    throw new Error('Your account hasn’t been deleted. We couldn’t remove all your photos from our server, so we stopped there. Some may already be gone from your backup; nothing more was deleted, and everything on this phone is still here.\n\nCheck your connection and try again: it carries on where it stopped. If you keep your account, those photos are backed up again.');
   }
   const { error } = await sb.rpc('delete_my_account').then((r) => r, (e) => ({ error: e }));
   if (error) throw new Error('We couldn’t finish deleting your account. Your photos are gone from our server; everything on this phone is still here.\n\nCheck your connection and try again. It carries on where it stopped.');
@@ -452,7 +525,10 @@ async function removeAllPhotos(sb: NonNullable<Awaited<ReturnType<typeof cloud>>
     if (left.length >= before) throw new Error('photos left');
     before = left.length;
     for (let i = 0; i < left.length; i += 200) {
-      const { error } = await bucket.remove(left.slice(i, i + 200));
+      const some = left.slice(i, i + 200);
+      // noted first, so it also holds if the app is closed or the answer is lost: a person who keeps their account gets them sent again
+      await (require('./sync') as typeof import('./sync')).notBackedUp(uid, some);
+      const { error } = await bucket.remove(some);
       if (error) throw error;
     }
   }

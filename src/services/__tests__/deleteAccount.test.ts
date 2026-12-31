@@ -66,6 +66,23 @@ d('deleting an account', () => {
     await finishes();
   });
 
+  test('stopped half-way and the account kept: the photos already taken out are sent again, and nothing else changes', async () => {
+    const fs = require('expo-file-system/legacy'), db = await p.db.getDb(), id = (await db.getFirstAsync<{ id: string }>('SELECT id FROM discoveries'))!.id;
+    const list = [1, 2].map((i) => ({ local: `${fs.documentDirectory}photos/${i}.jpg`, remote: `${uid}/${id}/${i}.jpg` })), only = { remote: `${uid}/${id}/only-there.jpg` };
+    await db.runAsync('UPDATE discoveries SET photos = ?, synced = 1', JSON.stringify([...list, only]));
+    await fake.pool.query("insert into storage.objects (bucket_id, name) select 'photos', unnest($1::text[])", [[...list, only].map((x) => x.remote)]);
+    let removed = 0; fails = (u, m) => (m === 'DELETE' && /\/object\//.test(u) ? (removed++ ? true : 'lost') : false);
+    await stops(); expect(removed).toBe(1);
+    const row = (await db.getFirstAsync<{ photos: string; synced: number }>('SELECT photos, synced FROM discoveries'))!;
+    expect(JSON.parse(row.photos)).toEqual([...list.map(({ local }) => ({ local })), only]); expect(row.synced).toBe(0);
+    await finishes();
+  });
+
+  test('somebody else’s sign-in left on this phone: their account is never the one deleted', async () => {
+    p.store.store.set({ me: { ...p.store.store.get().me, id: 'another' } }); await put(1, 1);
+    await expect(p.data.deleteEverything()).rejects.toThrow(/Nothing was deleted/); expect([await accounts(), await photos(), await kept()]).toEqual([1, 1, 1]);
+  });
+
   test('more than one page of folders, and of photos in one', async () => {
     await put(1010, 1); await put(1, 1020, 'big');
     // counted as they are taken away one by one: the account's own deletion sweeps the list, but not the files themselves

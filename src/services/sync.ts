@@ -351,6 +351,19 @@ async function rememberUploaded(table: 'journeys' | 'discoveries', id: string, s
     JSON.stringify(now.map((p) => (!p.remote && p.local && at.has(p.local) ? { ...p, held: undefined, remote: at.get(p.local) } : p))), id, row.photos);
 }
 
+/** These are being taken out of the backup, though the account may stay after all: the ones still on this phone count as not sent. */
+export async function notBackedUp(uid: string, paths: string[]) {
+  const db = await getDb(), gone = new Set(paths);
+  await inTransaction(async () => {
+    for (const table of ['discoveries', 'journeys']) for (const r of await db.getAllAsync<{ id: string; photos: string }>(`SELECT id, photos FROM ${table} WHERE user_id = ? AND photos LIKE '%"remote"%'`, uid)) {
+      let l: Photo[] = [];
+      try { l = JSON.parse(r.photos); } catch { continue; }
+      if (!l.some((p) => p.local && p.remote && gone.has(p.remote))) continue;
+      await db.runAsync(`UPDATE ${table} SET photos = ?, synced = 0 WHERE id = ?`, JSON.stringify(l.map((p) => { if (!p.local || !p.remote || !gone.has(p.remote)) return p; const { remote: _, ...kept } = p; return kept; })), r.id);
+    }
+  });
+}
+
 /** Copies already in the backup that say where they were taken: put right only once Kara has said yes (photoMend.ts, off). */
 const mendPhotos = (uid: string) => mendOnline(uid, {
   url: photoUrl,
