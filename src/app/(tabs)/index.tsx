@@ -70,7 +70,7 @@ import { MapChips } from '../../components/PosterPicker';
 import { Stem } from '../../services/stems';
 import { store, toast, useApp } from '../../state/store';
 import { useTripShape } from '../../state/trip';
-import { followed, whenLeftAlone } from '../../services/followMe';
+import { followed, follower } from '../../services/followMe';
 import { WANDER_AMBER, fmtClock, fmtDate, fmtDuration, fmtKm, radius, useTheme } from '../../theme';
 import { usePanelBottom, useTabClearance } from '../../components/tabBar';
 import { readStopWatch } from '../../core/stopWatch';
@@ -106,7 +106,7 @@ export default function ExploreScreen() {
   // drive, the map and the tabs all keep working meanwhile.
   const [loading, setLoading] = useState<{ what: 'surprise' | 'route'; message: string } | null>(null);
   const opId = useRef(0);
-  const [follow, setFollow] = useState(false);
+  const [follow, setFollowing] = useState(false), [follows] = useState(() => follower(setFollowing)), setFollow = follows.set; // services/followMe.ts
   const [discoveries, setDiscoveries] = useState<Discovery[]>([]);
   const [famDisc, setFamDisc] = useState<any[]>([]);
   // Wander: no destination, unfamiliar roads stand out, places worth a stop appear nearby.
@@ -155,7 +155,7 @@ export default function ExploreScreen() {
   const sharing = useLive().sessions;
   const now = useNow(sharing.length ? 10_000 : 60_000);
   const [person, setPerson] = useState<{ s: string; m: string } | null>(null);
-  const people = useMemo(() => (sharing.length ? { sessions: sharing, now, onPress: (s: LiveSession, m: LiveMember) => { placeTapAt.current = Date.now(); if (!driverLocked) setPerson({ s: s.id, m: m.id }); } } : null), [sharing, now, driverLocked]);
+  const people = useMemo(() => (sharing.length ? { sessions: sharing, now, onPress: (s: LiveSession, m: LiveMember) => { placeTapAt.current = Date.now(); follows.touch(); if (!driverLocked) setPerson({ s: s.id, m: m.id }); } } : null), [sharing, now, driverLocked]);
   const group = useMemo((): LonLat[] => sharing.flatMap((s) => [...visible(s, now).filter((m) => !m.me).map((m): LonLat => [m.pos!.lon, m.pos!.lat]), ...(s.meeting ? [[s.meeting.lon, s.meeting.lat] as LonLat] : [])]), [sharing, now]);
   const personIn = person ? sharing.find((s) => s.id === person.s) ?? null : null;
 
@@ -216,7 +216,8 @@ export default function ExploreScreen() {
   const openingRef = useRef(false); openingRef.current = canOpen;
   useEffect(() => {
     // one that begins by itself: once it is certain, and never while somebody is moving the map themselves
-    if (followed(recording)) return whenLeftAlone(() => mapState.touchedAt, () => setFollow(true));
+    follows.trip(recording);
+    return follows.stop;
   }, [recording?.journeyId, followed(recording)]);
 
   useEffect(() => {
@@ -392,6 +393,7 @@ export default function ExploreScreen() {
     mapRef.current?.fitTo(plan.explore.coords.concat(plan.fastest.coords));
   };
 
+  const search = () => { follows.touch(); router.push('/search'); };
   const onPlacePress = (place: Place) => {
     if (driverLocked) return;
     placeTapAt.current = Date.now();
@@ -489,6 +491,7 @@ export default function ExploreScreen() {
         rangeLines={rangeMap.range.kind === 'range' ? rangeMap.map?.fc ?? null : null}
         follow={follow}
         onFollowChange={onFollowChange}
+        onTouched={follows.touch}
         onPress={onMapPress}
         onLongPress={onLongPress}
         wander={wander}
@@ -510,9 +513,9 @@ export default function ExploreScreen() {
             {opening ? (
               <>
                 <Pressable onPress={() => setHome(true)} accessibilityRole="button" accessibilityLabel="Home" style={{ width: 52, height: 52, borderRadius: 26, backgroundColor: t.card, alignItems: 'center', justifyContent: 'center', marginRight: 'auto' }}><BrandMark size={26} color={t.text} /></Pressable>
-                <Pressable onPress={() => router.push('/search')} accessibilityRole="search" accessibilityLabel="Search a place or address" style={{ width: 52, height: 52, borderRadius: 26, backgroundColor: t.card, alignItems: 'center', justifyContent: 'center' }}><Ionicons name="search" size={23} color={t.text} /></Pressable>
+                <Pressable onPress={search} accessibilityRole="search" accessibilityLabel="Search a place or address" style={{ width: 52, height: 52, borderRadius: 26, backgroundColor: t.card, alignItems: 'center', justifyContent: 'center' }}><Ionicons name="search" size={23} color={t.text} /></Pressable>
               </>
-            ) : <Pressable accessibilityRole="search" accessibilityLabel="Search a place or address" {...holdsButtons} onPress={() => router.push('/search')} style={{ flex: 1, minWidth: 0, height: 56, borderRadius: 18, backgroundColor: t.card, flexDirection: 'row', alignItems: 'center', paddingLeft: 6, paddingRight: 14, gap: 10 }}>
+            ) : <Pressable accessibilityRole="search" accessibilityLabel="Search a place or address" {...holdsButtons} onPress={search} style={{ flex: 1, minWidth: 0, height: 56, borderRadius: 18, backgroundColor: t.card, flexDirection: 'row', alignItems: 'center', paddingLeft: 6, paddingRight: 14, gap: 10 }}>
               <Pressable onPress={() => setHome(true)} disabled={!!recording} accessibilityRole="button" accessibilityLabel="Home" hitSlop={4} style={{ width: 44, height: 44, borderRadius: 14, backgroundColor: t.header, alignItems: 'center', justifyContent: 'center' }}><BrandMark size={24} color={t.headerText} /></Pressable>
               <T cap={1.4} color={destination ? t.text : t.muted} numberOfLines={1} style={{ flex: 1, fontSize: 17, fontWeight: destination ? '700' : undefined }} {...rowWords(destination ? `Search. Going to ${destination.name}` : 'Search a place or address')}>{destination ? destination.name : 'Where to?'}</T>
               {destination ? (

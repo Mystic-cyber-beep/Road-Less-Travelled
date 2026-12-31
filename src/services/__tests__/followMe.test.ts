@@ -1,5 +1,5 @@
 import { LonLat } from '../../core/geo';
-import { FOLLOW, LEAVE_ALONE, beginFollow, followed, whenLeftAlone } from '../followMe';
+import { FOLLOW, LEAVE_ALONE, beginFollow, followed, follower } from '../followMe';
 
 beforeEach(() => jest.useFakeTimers()); afterEach(() => jest.useRealTimers());
 const here: LonLat = [138.8, -34.9];
@@ -44,16 +44,35 @@ test('only a real trip is followed: not one the phone is still making up its min
   expect(followed(null)).toBe(false); expect(followed(r)).toBe(true); expect(followed({ ...r, state: 'paused' })).toBe(false);
   expect(followed({ ...r, phase: 'checking' })).toBe(false); expect(followed({ ...r, phase: 'driving' })).toBe(true); expect(followed({ ...r, phase: 'walking' })).toBe(true);
 });
-test('a map somebody has just moved is left alone for a minute after the last time they touch it', () => {
-  jest.setSystemTime(1_000_000_000); let touched = -Infinity, n = 0;
-  whenLeftAlone(() => touched, () => n++); expect(n).toBe(1); // untouched: at once
-  touched = Date.now() - 20_000; whenLeftAlone(() => touched, () => n++); jest.advanceTimersByTime(30_000); expect(n).toBe(1);
-  touched = Date.now(); jest.advanceTimersByTime(LEAVE_ALONE - 100); expect(n).toBe(1); jest.advanceTimersByTime(200); expect(n).toBe(2);
-  touched = Date.now(); whenLeftAlone(() => touched, () => n++)(); jest.advanceTimersByTime(LONG * 5); expect(n).toBe(2); expect(jest.getTimerCount()).toBe(0);
+describe('who decides whether it follows', () => {
+  const byHand = { journeyId: 'a', state: 'recording' as const, role: 'driver' as const, activity: undefined }, byItself = { ...byHand, phase: 'driving' };
+  const set = () => { const said: boolean[] = [], f = follower((on) => said.push(on)); return { said, f }; };
+  beforeEach(() => jest.setSystemTime(1_000_000_000));
+  test('a trip begun by hand is followed at once, and never pulled back after somebody drags the map away', () => {
+    const { said, f } = set(); f.touch(); f.set(true); f.trip(byHand); f.touch(); f.set(false); jest.advanceTimersByTime(LONG * 10);
+    expect(said[said.length - 1]).toBe(false); expect(jest.getTimerCount()).toBe(0);
+    const again = set(); again.f.trip(byHand); expect(again.said).toEqual([true]); // the app opened in the middle of one
+  });
+  test('one that began by itself: at once on a map nobody has touched, else a minute after they last did', () => {
+    const a = set(); a.f.trip(byItself); expect(a.said).toEqual([true]);
+    const b = set(); b.f.touch(); jest.advanceTimersByTime(20_000); b.f.trip(byItself); jest.advanceTimersByTime(LEAVE_ALONE - 20_100); expect(b.said).toEqual([]); jest.advanceTimersByTime(200); expect(b.said).toEqual([true]);
+  });
+  test('they touch the map again while it waits: it is theirs, and the follow button brings it back', () => {
+    const { said, f } = set(); f.touch(); f.trip(byItself); jest.advanceTimersByTime(10_000); f.touch(); jest.advanceTimersByTime(LONG * 10); expect(said).toEqual([]); expect(jest.getTimerCount()).toBe(0); f.set(true); expect(said).toEqual([true]);
+  });
+  test('anything that says whether to follow ends the waiting: a place opened, everyone seen, a destination, the trip over', () => {
+    for (const end of [(f: any) => f.set(false), (f: any) => f.set(true), (f: any) => f.trip(null), (f: any) => f.stop()]) { const { said, f } = set(); f.touch(); f.trip(byItself); end(f); const n = said.length; jest.advanceTimersByTime(LONG * 10); expect(said).toHaveLength(n); expect(jest.getTimerCount()).toBe(0); }
+  });
+  test('still checking, or paused: nothing', () => { const { said, f } = set(); f.trip({ ...byItself, phase: 'checking' }); f.trip({ ...byItself, state: 'paused' }); jest.advanceTimersByTime(LONG * 10); expect(said).toEqual([]); });
 });
 test('the screen keeps to those rules, and shows the right photos the moment a trip is finished', () => {
-  const s: string = require('fs').readFileSync(require('path').join(__dirname, '../../app/(tabs)/index.tsx'), 'utf8');
-  expect(s).toMatch(/if \(followed\(recording\)\) return whenLeftAlone\(\(\) => mapState\.touchedAt/);
+  const src = (p: string): string => require('fs').readFileSync(require('path').join(__dirname, '../..', p), 'utf8'), s = src('app/(tabs)/index.tsx'), m = src('components/ExploreMap.tsx');
+  expect(s.match(/setFollowing\(/g)).toBeNull(); expect(s).toMatch(/follower\(setFollowing\)/); expect(s).toMatch(/follows\.trip\(recording\)/); // nothing goes round it
+  expect(s.match(/router\.push\('\/search'\)/g)).toHaveLength(1); expect(s).toMatch(/onTouched=\{follows\.touch\}/);
   expect(s).toMatch(/if \(!recording && viewRef\.current\) setSeen\(/);
-  const m: string = require('fs').readFileSync(require('path').join(__dirname, '../../components/ExploreMap.tsx'), 'utf8'); expect(m).toMatch(/if \(e\.nativeEvent\.userInteraction\) mapState\.touchedAt = Date\.now\(\)/);
+  expect(m).toMatch(/if \(e\.nativeEvent\.userInteraction\) p\.onTouched\?\.\(\)/);
+});
+test('how close the map is, is asked of this map and no other', () => {
+  const m: string = require('fs').readFileSync(require('path').join(__dirname, '../../components/ExploreMap.tsx'), 'utf8'), follow = m.slice(m.indexOf('const [tracking'), m.indexOf('useImperativeHandle('));
+  expect(follow).not.toMatch(/mapState/); expect(follow).toMatch(/zoom: \(\) => own\.current\.zoom/); expect(m).toMatch(/own\.current = \{ center: [^}]*zoom: e\.nativeEvent\.zoom/);
 });
