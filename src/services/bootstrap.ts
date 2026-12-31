@@ -216,8 +216,9 @@ export async function savePrefs(patch: Partial<Pick<AppState, 'themePref' | 'pal
 }
 
 export async function saveMe(patch: Partial<Me>) {
-  const me = { ...store.get().me, ...patch };
+  const was = store.get().me, me = { ...was, ...patch };
   store.set({ me });
+  if (patch.shareHistory && !was.shareHistory && me.id !== 'local') await (require('./cloud') as typeof import('./cloud')).sharingTurnedOn(me.id);
   await kvSet('me', me);
   // the widget map is drawn in your road colour
   if (patch.color) updateWidgetsSoon(500, true);

@@ -90,15 +90,13 @@ export async function initCloud() {
     return;
   }
   // at once from the phone: renewing out of reception takes up to half a minute to give up
-  const kept = await keptSignIn(sb);
-  if (kept) {
-    setCloud({ configured: true, signedIn: true, email: kept.email });
-    await adoptUser(kept.id);
-  }
+  const kept = await keptSignIn(sb), here = (id: string) => store.get().me.id === id;
+  if (kept && here(kept.id)) setCloud({ configured: true, signedIn: true, email: kept.email });
   const { data } = await sb.auth.getSession().catch(() => ({ data: { session: null } }));
   const who = data.session ? { id: data.session.user.id, email: data.session.user.email ?? null } : await keptSignIn(sb);
-  setCloud({ configured: true, signedIn: !!who, email: who?.email ?? null, lastSync: await kvGet<number | null>('lastSync', null) });
-  if (who) await adoptUser(who.id);
+  setCloud({ configured: true, signedIn: !!who && here(who.id), email: who?.email ?? null, lastSync: await kvGet<number | null>('lastSync', null) });
+  // the app was closed halfway through signing in: finished now, or not at all. Never as whoever was here before
+  if (who && !here(who.id)) await settleIn(who.id, who.email).catch((e) => setCloud({ signedIn: false, email: null, error: e?.message ?? String(e) }));
   appStateSub?.remove();
   appStateSub = RNAppState.addEventListener('change', (s) => {
     if (s === 'active') sb.auth.startAutoRefresh();
@@ -110,9 +108,10 @@ export async function initCloud() {
  * Data recorded before signing in belongs to 'local'. When an account is first used on this
  * phone, that data is moved to the account so it is backed up.
  */
-async function adoptUser(uid: string) {
+async function adoptUser(uid: string, next: Me) {
   const me = store.get().me;
-  if (me.id === uid) return;
+  if (me.id === uid) { store.set({ me: next }); await kvSet('me', next); return; }
+  if (me.id !== 'local') await kvSet(WAS(me.id), me.shareHistory);
   const db = await getDb();
   await inTransaction(async () => {
     if (me.id !== 'local') {
@@ -131,8 +130,7 @@ async function adoptUser(uid: string) {
   });
   const ach = await kvGet<Record<string, number>>('achievements:local', {});
   if (Object.keys(ach).length) await kvSet(`achievements:${uid}`, { ...(await kvGet(`achievements:${uid}`, {})), ...ach });
-  const next: Me = { ...me, id: uid };
-  store.set({ me: next });
+  store.set({ me: next }); // all of it at once: closed in between, the one before's name would be sent as theirs
   if (me.id !== 'local') forgetWhere(); // a phone used without an account until now is still the same person's
   await kvSet('me', next);
 }
@@ -143,7 +141,7 @@ export async function signUp(email: string, password: string): Promise<{ needsCo
   // the confirmation email (if the server sends one) opens the app via the family web page
   const { data, error } = await sb.auth.signUp({ email: email.trim(), password, options: { emailRedirectTo: AUTH_URL } });
   if (error) throw error;
-  if (data.session) await afterSignIn(data.session.user.id, data.session.user.email ?? email);
+  if (data.session) await afterSignIn(data.session.user.id, data.session.user.email ?? email, 'Your account is made, but signing in couldn’t finish: the server didn’t answer. Sign in with your email and password in a little while.');
   return { needsConfirm: !data.session };
 }
 
@@ -170,30 +168,66 @@ export async function resetPassword(email: string, code: string, password: strin
   const { data, error } = await sb.auth.verifyOtp({ email: email.trim(), token: code.replace(/\D/g, ''), type: 'recovery' });
   if (error || !data.user) throw new Error('That code is wrong or too old. Ask for a new one.');
   const { error: refused } = await sb.auth.updateUser({ password });
-  if (refused) { await sb.auth.signOut().catch(() => {}); throw new Error(`The password wasn’t changed: ${refused.message}. Ask for a new code to try again.`); }
-  await afterSignIn(data.user.id, data.user.email ?? email);
+  if (refused) { await endSession(sb).catch(() => {}); throw new Error(`The password wasn’t changed: ${refused.message}. Ask for a new code to try again.`); }
+  await afterSignIn(data.user.id, data.user.email ?? email, 'Your new password is saved, but signing in couldn’t finish: the server didn’t answer. Sign in with it in a little while.');
 }
 
-async function afterSignIn(uid: string, email: string) {
-  setCloud({ signedIn: true, email });
-  // If this account already has a profile (e.g. new phone), restore it.
-  const sb = (await cloud())!;
-  const before = store.get().me.id;
-  const { data: prof } = await sb.from('profiles').select('*').eq('id', uid).maybeSingle();
-  await adoptUser(uid);
-  if (prof) {
-    const me: Me = { id: uid, name: prof.display_name, color: prof.color, emoji: prof.emoji ?? '🚗', shareHistory: prof.share_history };
-    store.set({ me, onboarded: true });
-    await kvSet('me', me);
-    await kvSet('onboarded', true);
-  } else {
+/** Between tries at reading who somebody is, as they sign in. */
+export const PROFILE_WAITS = [500, 1500, 4000];
+type Profile = { display_name: string; color: string; emoji: string | null; share_history: boolean };
+/** The profile on the server, or null for a new account. No answer is an error, never "a new account": its name and sharing would be written over. */
+async function readProfile(uid: string): Promise<Profile | null> {
+  const { data, error } = await (await cloud())!.from('profiles').select('*').eq('id', uid).maybeSingle();
+  if (error) throw error;
+  if (!data && (await currentUserId()) !== uid) throw new Error('Not signed in any more'); // asked as somebody else, there is nothing either
+  return data;
+}
+
+/**
+ * Sharing never turns itself on. Off on the server or on this phone means off, unless it was turned on by hand here and not
+ * sent yet: AGREED is what this phone and the server last had in common, so "on" here with false there is a choice made since.
+ */
+const AGREED = (uid: string) => `profile:agreed:${uid}`, WAS = (uid: string) => `profile:was:${uid}`;
+const sharing = async (uid: string, there: boolean, here: boolean) => here && (there || (await kvGet<boolean | null>(AGREED(uid), null)) === false);
+/** Turned on by hand, on this phone. */
+export const sharingTurnedOn = (uid: string) => kvSet(AGREED(uid), false);
+
+/** Makes this phone theirs. Everything is asked first, so when there is no answer nothing has changed. */
+async function settleIn(uid: string, email: string | null) {
+  let prof: Profile | null = null;
+  for (let i = 0, began = Date.now(); ; i++) {
+    try { prof = await readProfile(uid); break; } catch {
+      if (i >= PROFILE_WAITS.length || Date.now() - began > 40_000) throw new Error('Signing in couldn’t finish: the server didn’t answer. Nothing was changed. Try again in a little while.');
+      await new Promise((r) => setTimeout(r, PROFILE_WAITS[i]));
+    }
+  }
+  const me = store.get().me, same = me.id === uid || me.id === 'local';
+  const here = same ? me.shareHistory : await kvGet<boolean>(WAS(uid), true);
+  const next: Me = prof
+    ? { id: uid, name: prof.display_name, color: prof.color, emoji: prof.emoji ?? '🚗', shareHistory: await sharing(uid, prof.share_history, here) }
     // a new account on a phone somebody else's was used on: it doesn't start with their name
-    if (before !== 'local' && before !== uid) { const me: Me = { ...DEFAULT_ME, id: uid }; store.set({ me }); await kvSet('me', me); }
-    await pushProfile();
+    : same ? { ...me, id: uid } : { ...DEFAULT_ME, id: uid, shareHistory: me.shareHistory && DEFAULT_ME.shareHistory };
+  await adoptUser(uid, next);
+  if (prof) { store.set({ onboarded: true }); await kvSet('onboarded', true); }
+  setCloud({ signedIn: true, email, error: null });
+}
+
+async function afterSignIn(uid: string, email: string, unfinished?: string) {
+  try { await settleIn(uid, email); } catch (e) {
+    await endSession((await cloud())!).catch(() => {});
+    if (store.get().cloud.signedIn) forgetWhere(); // a link opened while somebody was signed in
+    setCloud({ signedIn: false, email: null });
+    throw unfinished ? new Error(unfinished) : e;
   }
   const { fullSync } = require('./sync');
-  await fullSync({ restore: true });
+  await fullSync({ restore: true }); // sends the profile first
   await joinPendingInvite();
+}
+
+/** Signed out on this phone, whether or not the server can be told. */
+async function endSession(sb: SupabaseClient) {
+  const { error } = await sb.auth.signOut();
+  if (error) await sb.auth.signOut({ scope: 'local' });
 }
 
 /**
@@ -238,8 +272,8 @@ export async function signOut() {
   // nobody is left able to see you after you sign out
   await (require('./live') as typeof import('./live')).stopAll().catch(() => {});
   const sb = await cloud();
-  await sb?.auth.signOut();
-  setCloud({ signedIn: false, email: null, familyId: null, familyName: null, inviteCode: null, isFamilyOwner: false });
+  if (sb) await endSession(sb);
+  setCloud({ signedIn: false, email: null, ...NO_FAMILY });
 }
 
 export async function currentUserId(): Promise<string | null> {
@@ -253,16 +287,22 @@ export async function pushProfile() {
   const sb = await cloud();
   const uid = await currentUserId();
   if (!sb || !uid) return;
-  const me = store.get().me;
-  if (me.id !== uid) return; // just signed in, and the name here is still the one before's
+  if (store.get().me.id !== uid) return; // just signed in, and the name here is still the one before's
+  const there = (await readProfile(uid))?.share_history;
+  const share = there === undefined ? store.get().me.shareHistory : await sharing(uid, there, store.get().me.shareHistory);
+  let me = store.get().me;
+  if (me.id !== uid) return;
+  if (me.shareHistory && !share) { me = { ...me, shareHistory: false }; store.set({ me }); await kvSet('me', me); } // turned off on another phone
   const { error } = await sb.from('profiles').upsert({
-    id: uid, display_name: me.name || 'Explorer', color: me.color, emoji: me.emoji, share_history: me.shareHistory, updated_at: new Date().toISOString(),
+    id: uid, display_name: me.name || 'Explorer', color: me.color, emoji: me.emoji, updated_at: new Date().toISOString(),
+    ...(me.shareHistory === there ? {} : { share_history: me.shareHistory }),
   });
   if (error) throw error;
+  await kvSet(AGREED(uid), me.shareHistory);
 }
 
 // ───────────── family
-const NO_FAMILY = { familyId: null, familyName: null, inviteCode: null, isFamilyOwner: false };
+export const NO_FAMILY = { familyId: null, familyName: null, inviteCode: null, isFamilyOwner: false };
 
 /** Which family, as the server says it. No answer is an error, never "none": that takes the family's roads off this phone. */
 export async function loadFamily() {
@@ -365,7 +405,7 @@ export async function deleteAccountRemote() {
   if (u.user) await removeAllPhotos(sb, u.user.id);
   const { error } = await sb.rpc('delete_my_account');
   if (error) throw error;
-  await sb.auth.signOut().catch(() => {});
+  await endSession(sb).catch(() => {});
 }
 
 /** Remove every photo under photos/<uid>/<discoveryId>/ via the Storage API. */
