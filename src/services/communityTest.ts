@@ -3,6 +3,7 @@ import * as C from '../core/communityPosts';
 import { addTestPosts } from '../core/communitySeed';
 import * as T from '../core/postComments';
 import { kvGet, kvSet } from '../data/db';
+import { onAccountChange } from '../state/accountChange';
 
 /**
  * The community feed's TEST backend: everything is stored on this phone, under two throwaway test
@@ -23,6 +24,7 @@ const listeners = new Set<() => void>();
 const emit = () => listeners.forEach((f) => f());
 
 let loading: Promise<C.CommunityState> | null = null;
+onAccountChange(async () => { await loading?.catch(() => {}); state = null; actor = 'explorer-a'; await load(); emit(); });
 /** Read once, however many screens ask at the same moment, so a late reader never puts back what was there before a change. */
 const load = (): Promise<C.CommunityState> => (state ? Promise.resolve(state) : (loading ??= read().finally(() => { loading = null; })));
 async function read(): Promise<C.CommunityState> {

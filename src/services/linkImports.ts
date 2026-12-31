@@ -7,6 +7,7 @@ import { Place, PlaceKind } from '../core/places';
 import { kvGet, kvSet, uuid } from '../data/db';
 import { Place as Found } from './geocode';
 import { pinTo, updatePin } from './pins';
+import { onAccountChange } from '../state/accountChange';
 
 /**
  * Places saved from other apps (Save to Road Less Travelled). Private to this phone, like every
@@ -23,6 +24,7 @@ const listeners = new Set<() => void>();
 const emit = () => listeners.forEach((f) => f());
 /** Tell open screens the saved links changed (after a restore). */
 export const notifyPinLinks = emit;
+onAccountChange(emit);
 
 /**
  * pinId → the links it was saved from, newest first. Several posts can inspire the same place:

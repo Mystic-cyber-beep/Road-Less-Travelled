@@ -74,6 +74,7 @@ import { followed, follower } from '../../services/followMe';
 import { WANDER_AMBER, fmtClock, fmtDate, fmtDuration, fmtKm, radius, useTheme } from '../../theme';
 import { usePanelBottom, useTabClearance } from '../../components/tabBar';
 import { readStopWatch } from '../../core/stopWatch';
+import { perAccount } from '../../components/perAccount';
 
 
 type Panel =
@@ -84,7 +85,8 @@ type Panel =
   | { kind: 'road'; info: RoadInfo }
   | { kind: 'place'; place: Place };
 
-export default function ExploreScreen() {
+export default perAccount(ExploreScreen);
+function ExploreScreen() {
   const t = useTheme();
   const clear = useTabClearance();
   const bottom = usePanelBottom();

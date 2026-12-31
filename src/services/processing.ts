@@ -40,10 +40,14 @@ export function processJourney(journeyId: string, opts: { quiet?: boolean; waits
   return mine.done;
 }
 
+/** Nobody signed in: everything here. */
+const isMine = (user: string) => { const me = store.get().me.id; return me === 'local' || user === me || user === 'local'; };
+
 async function work(journeyId: string, opts: { quiet?: boolean }, held: () => boolean): Promise<Outcome> {
   const db = await getDb();
   const j = await db.getFirstAsync<{ user_id: string; started_at: number; ended_at: number | null; activity: string | null }>('SELECT user_id, started_at, ended_at, activity FROM journeys WHERE id = ?', journeyId);
   if (!j) return 'gone';
+  if (!isMine(j.user_id)) return 'pending'; // somebody else's who uses this phone: worked through when they are back, with their own roads and places
   await require('./driveTimes').saveDriveTime(journeyId).catch(() => {});
   const over = (): Outcome => { store.set({ processing: null }); bumpData(); return 'gone'; };
   if (j.activity === 'walk') return processWalk(journeyId, j, opts);
@@ -264,9 +268,9 @@ export function processPending(except?: string): Promise<void> {
     let wait = false;
     try {
       const db = await getDb();
-      const list = await db.getAllAsync<{ id: string }>("SELECT id FROM journeys WHERE status IN ('pending', 'processing') ORDER BY started_at");
+      const list = await db.getAllAsync<{ id: string; user_id: string }>("SELECT id, user_id FROM journeys WHERE status IN ('pending', 'processing') ORDER BY started_at");
       for (const j of list) {
-        if (j.id === except) continue;
+        if (j.id === except || !isMine(j.user_id)) continue;
         if (store.get().recording) { wait = true; break; }
         try {
           if (await during('working through a trip', () => processJourney(j.id, { quiet: true, waits: true })) === 'waiting') { wait = true; break; }

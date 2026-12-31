@@ -14,6 +14,7 @@ import { note } from './incidents';
 import { preview } from './livePreview';
 import { liveClient, liveSignedIn, loadTester, testerName, testerSignIn, testerSignOut } from './liveServer';
 import { look } from './mapLook';
+import { onAccountChange } from '../state/accountChange';
 
 /**
  * Live sharing on the phone. Three promises shape this file:
@@ -65,7 +66,8 @@ export interface LiveState {
   /** in a private live-test build: the made-up name signed in to the test server */
   tester: string | null;
 }
-let state: LiveState = { mode: 'preview', adult: false, sessions: [], readAt: null, offline: false, codes: {}, hidden: false, sentAt: null, showTrail: false, tellBattery: false, travel: 'drive', stopping: false, tester: null };
+const EMPTY: LiveState = { mode: 'preview', adult: false, sessions: [], readAt: null, offline: false, codes: {}, hidden: false, sentAt: null, showTrail: false, tellBattery: false, travel: 'drive', stopping: false, tester: null };
+let state = EMPTY;
 const subs = new Set<() => void>();
 function set(p: Partial<LiveState>) { state = { ...state, ...p }; subs.forEach((f) => f()); }
 export const liveState = () => state;
@@ -78,8 +80,16 @@ interface Kept { /** which server this belongs to: a session on the test server 
 interface KeptPlace { id: string; kind: LiveKind; title: string | null; host: boolean; endsAt: number; meeting: LivePin; pickup: Pickup | null }
 type Stop = { do: 'off' | 'leave' | 'end' | 'finish'; id?: string; mode: Mode };
 const KEY = 'live:kept', HERE = LIVE_TEST?.url ?? null;
-let kept: Kept = { mode: 'preview', codes: {}, sharing: [], showTrail: false, stops: [] };
+const NOTHING: Kept = { mode: 'preview', codes: {}, sharing: [], showTrail: false, stops: [] };
+let kept = NOTHING;
 let loading: Promise<void> | null = null;
+/** Signing out has stopped all of it; what the server couldn't be told waits for the one it is about. */
+onAccountChange(async () => {
+  if (again) { clearTimeout(again); again = null; }
+  await flushing?.catch(() => {});
+  kept = NOTHING; state = EMPTY; loading = null; checkedAt = 0; last = null; recent = []; spots = null; motion = null; travel = null; travelOf = null;
+  await loadLive();
+});
 export function loadLive(): Promise<void> {
   loading ??= (async () => {
     const was = await kvGet<Partial<Kept>>(KEY, {});

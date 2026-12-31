@@ -24,12 +24,14 @@ import { useTry } from '../../services/tryouts';
 import { RoadsTop } from '../../components/PosterTops';
 import { useApp } from '../../state/store';
 import { dateWords, fmtDuration, fmtKm, useTheme, wordedFor } from '../../theme';
+import { perAccount } from '../../components/perAccount';
 
 type Filter = 'all' | Purpose;
 type Activity = 'all' | 'drive' | 'walk';
 
 /** Everywhere you've been, day by day. The last day out is a postcard at the top; press any day to open it. */
-export default function Journeys() {
+export default perAccount(Journeys);
+function Journeys() {
   const t = useTheme();
   const clear = useTabClearance();
   const [calOpen, setCalOpen] = useState(false);

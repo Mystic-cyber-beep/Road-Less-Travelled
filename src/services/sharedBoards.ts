@@ -4,6 +4,7 @@ import { Pin, PinSource } from '../core/pins';
 import * as S from '../core/sharedBoards';
 import { kvGet, kvSet, uuid } from '../data/db';
 import { loadPins, pinTo } from './pins';
+import { onAccountChange } from '../state/accountChange';
 
 /**
  * Shared boards, TEST MODE (see core/sharedBoards.ts): stored on this phone, used by the two
@@ -17,6 +18,8 @@ let state: S.SharedState | null = null;
 let actor: AccountId = 'explorer-a';
 const listeners = new Set<() => void>();
 const emit = () => listeners.forEach((f) => f());
+
+onAccountChange(async () => { state = null; actor = 'explorer-a'; await load(); emit(); });
 
 async function load() {
   if (!state) {

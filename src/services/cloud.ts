@@ -8,7 +8,11 @@ import { adoptWaiting } from '../data/waitingDeletes';
 import { BUILT_IN_SERVER } from '../config/server';
 import { AUTH_URL, INVITE_URL } from '../config/links';
 import { clearPendingInvite, getPendingInvite } from './invite';
-import { Me, setCloud, store, toast } from '../state/store';
+import { bumpData, DEFAULT_ME, Me, Member, setCloud, store, toast } from '../state/store';
+import { PurposePrefs, applyPurposePrefs } from '../core/purpose';
+import { changeHands } from '../data/accountThings';
+import { accountChanged } from '../state/accountChange';
+import { mapState } from '../state/mapState';
 
 /**
  * Cloud backup + private family sharing on Supabase (free tier). The server address and
@@ -112,8 +116,18 @@ export async function initCloud() {
 async function adoptUser(uid: string) {
   const me = store.get().me;
   if (me.id === uid) return;
-  const db = await getDb();
+  const db = await getDb(), other = me.id !== 'local'; // somebody else was signed in here before
+  const read = async <T>(k: string) => { const r = await db.getFirstAsync<{ v: string }>('SELECT v FROM kv WHERE k = ?', k); try { return r && (JSON.parse(r.v) as T); } catch { return null; } };
+  const write = (k: string, v: unknown) => db.runAsync('INSERT OR REPLACE INTO kv (k, v) VALUES (?, ?)', k, JSON.stringify(v));
+  let next: Me = { ...me, id: uid };
   await inTransaction(async () => {
+    if (other) {
+      await changeHands(db, me.id, uid);
+      next = { ...DEFAULT_ME, ...(await read<Me>('me')), id: uid };
+    }
+    await write('me', next);
+    const ach = other ? null : await read<Record<string, number>>('achievements:local'); // the first account's, never the next one's too
+    if (ach && Object.keys(ach).length) await write(`achievements:${uid}`, { ...(await read<Record<string, number>>(`achievements:${uid}`)), ...ach });
     for (const t of ['journeys', 'discoveries']) await db.runAsync(`UPDATE ${t} SET user_id = ?, synced = 0 WHERE user_id = 'local'`, uid);
     await db.runAsync(`UPDATE OR REPLACE explored SET user_id = ?, synced = 0 WHERE user_id = 'local'`, uid);
     await db.runAsync(`UPDATE OR REPLACE place_visits SET user_id = ?, synced = 0 WHERE user_id = 'local'`, uid);
@@ -121,11 +135,25 @@ async function adoptUser(uid: string) {
     await bringBack(db, uid);
     await setAside(db, uid); // whoever used the app here before: theirs, and not for this account to see
   });
-  const ach = await kvGet<Record<string, number>>('achievements:local', {});
-  if (Object.keys(ach).length) await kvSet(`achievements:${uid}`, { ...(await kvGet(`achievements:${uid}`, {})), ...ach });
-  const next: Me = { ...me, id: uid };
-  store.set({ me: next });
-  await kvSet('me', next);
+  if (!other) { store.set({ me: next }); return; }
+  const purposePrefs = { workPrivate: true, ...(await kvGet<PurposePrefs>('purpose:prefs', {})) };
+  applyPurposePrefs(purposePrefs);
+  const members = (await db.getAllAsync<any>('SELECT * FROM members')).map((m): Member => ({ userId: m.user_id, name: m.name, color: m.color, emoji: m.emoji, sharing: !!m.sharing }));
+  Object.assign(mapState, { center: [10, 25], zoom: 1.2, bounds: null });
+  await openingView(uid);
+  store.set({ me: next, members, purposePrefs, viewMode: { kind: 'me' }, mapRange: { kind: 'all' }, destination: null, focus: null });
+  setCloud({ familyId: null, familyName: null, inviteCode: null, isFamilyOwner: false, backup: null, error: null, lastSync: await kvGet<number | null>('lastSync', null) });
+  await accountChanged();
+  bumpData();
+}
+
+/** Where the map opens: where it was left, else near this account's latest explored road. */
+export async function openingView(user: string) {
+  const view = await kvGet<{ center: [number, number]; zoom: number } | null>('mapView', null);
+  if (view && view.zoom >= 5) { Object.assign(mapState, view); return; }
+  // No saved view, or one zoomed out to a continent (+: newest first, not every road sorted).
+  const last = await (await getDb()).getFirstAsync<{ lon1: number; lat1: number }>("SELECT lon1, lat1 FROM explored WHERE +user_id IN (?, 'local') ORDER BY last_at DESC LIMIT 1", user).catch(() => null);
+  if (last) Object.assign(mapState, { center: [last.lon1, last.lat1], zoom: 10.5 });
 }
 
 export async function signUp(email: string, password: string): Promise<{ needsConfirm: boolean }> {
@@ -166,6 +194,7 @@ export async function resetPassword(email: string, code: string, password: strin
 }
 
 async function afterSignIn(uid: string, email: string) {
+  const before = store.get().me.id, changed = before !== 'local' && before !== uid;
   setCloud({ signedIn: true, email });
   // If this account already has a profile (e.g. new phone), restore it.
   const sb = (await cloud())!;
@@ -182,6 +211,8 @@ async function afterSignIn(uid: string, email: string) {
   const { fullSync } = require('./sync');
   await fullSync({ restore: true });
   await joinPendingInvite();
+  // trips of theirs that were still to be worked through when somebody else signed in
+  if (changed) (require('./processing') as typeof import('./processing')).processPending().catch(() => {});
 }
 
 /**
@@ -241,6 +272,15 @@ export async function pushProfile() {
   if (!sb || !uid) return;
   const me = store.get().me;
   if (me.id !== uid) return; // just signed in, and the name here is still the one before's
+  if (!me.name) { // the app was closed while they were signing in on a phone somebody else used: their own name isn't written over
+    const { data: had } = await sb.from('profiles').select('*').eq('id', uid).maybeSingle();
+    if (had?.display_name && had.display_name !== 'Explorer' && store.get().me.id === uid) {
+      const mine: Me = { id: uid, name: had.display_name, color: had.color, emoji: had.emoji ?? me.emoji, shareHistory: had.share_history };
+      store.set({ me: mine });
+      await kvSet('me', mine);
+      return pushProfile();
+    }
+  }
   const { data, error } = await sb.from('profiles').upsert({
     id: uid, display_name: me.name || 'Explorer', color: me.color, emoji: me.emoji, share_history: me.shareHistory, updated_at: 'now',
   }).select('updated_at').single();

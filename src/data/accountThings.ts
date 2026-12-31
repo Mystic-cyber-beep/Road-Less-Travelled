@@ -1,0 +1,46 @@
+import type { SQLiteDatabase } from 'expo-sqlite';
+import { settingsOf, tablesOf } from './whose';
+
+/**
+ * A phone used by more than one account: what is one person's (whose.ts) is put aside in `kv` when somebody else signs in,
+ * under names nothing asks for, and is put back when they do. Nothing is deleted. All of it, and who the phone is used by,
+ * changes in one transaction: closed half-way, it hasn't happened, and happens when the app is next opened.
+ * What was made before anybody signed in is the first account's, as their trips are: then nothing moves at all.
+ */
+const AWAY = 'kept:', TABLE = 'table:';
+const awayOf = (user: string) => `${AWAY}${user}:`;
+const marks = (l: unknown[]) => l.map(() => '?').join(',');
+const has = async (db: SQLiteDatabase, table: string) => !!(await db.getFirstAsync("SELECT 1 AS yes FROM sqlite_master WHERE type = 'table' AND name = ?", table));
+
+async function aside(db: SQLiteDatabase, user: string) {
+  const to = awayOf(user), { one, many } = settingsOf('account');
+  await db.runAsync(`UPDATE OR REPLACE kv SET k = ? || k WHERE k IN (${marks(one)})${many.map(() => ' OR substr(k, 1, ?) = ?').join('')}`, to, ...one, ...many.flatMap((p) => [p.length, p]));
+  for (const t of tablesOf('account')) {
+    if (!(await has(db, t))) continue;
+    const rows = await db.getAllAsync<Record<string, unknown>>(`SELECT * FROM ${t}`);
+    if (!rows.length) continue;
+    await db.runAsync('INSERT OR REPLACE INTO kv (k, v) VALUES (?, ?)', to + TABLE + t, JSON.stringify(rows));
+    await db.runAsync(`DELETE FROM ${t}`);
+  }
+}
+
+async function back(db: SQLiteDatabase, user: string) {
+  const from = awayOf(user);
+  for (const t of tablesOf('account')) {
+    const k = from + TABLE + t, kept = await db.getFirstAsync<{ v: string }>('SELECT v FROM kv WHERE k = ?', k);
+    if (!kept || !(await has(db, t))) continue;
+    const rows = JSON.parse(kept.v) as Record<string, unknown>[], had = new Set(rows.flatMap((r) => Object.keys(r)));
+    const cols = (await db.getAllAsync<{ name: string }>(`PRAGMA table_info(${t})`)).map((c) => c.name).filter((c) => had.has(c)); // a column added since has its own beginning
+    await db.runAsync(`INSERT OR IGNORE INTO ${t} (${cols.join(', ')}) SELECT ${cols.map((c) => `json_extract(value, '$.${c}')`).join(', ')} FROM json_each(?)`, kept.v);
+    await db.runAsync('DELETE FROM kv WHERE k = ?', k);
+  }
+  await db.runAsync('UPDATE OR IGNORE kv SET k = substr(k, ?) WHERE substr(k, 1, ?) = ? AND substr(k, ?, ?) <> ?', from.length + 1, from.length, from, from.length + 1, TABLE.length, TABLE);
+}
+
+/** From one account to another. Inside a transaction. */
+export async function changeHands(db: SQLiteDatabase, from: string, to: string) {
+  await aside(db, from);
+  const drawn = settingsOf('drawn').one;
+  await db.runAsync(`DELETE FROM kv WHERE k IN (${marks(drawn)})`, ...drawn);
+  await back(db, to);
+}
