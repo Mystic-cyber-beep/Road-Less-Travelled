@@ -61,7 +61,7 @@ export async function seedKeenWeek(db: Pick<SQLiteDatabase, 'runAsync'>, me: str
     near.get(k)!.push({ id: `osm:sample${i}`, kind: kinds[i % kinds.length], name: `Sample ${kinds[i % kinds.length]} ${i}`, lonlat: [lon, lat], source: 'osm', info: {} });
   }
   for (const [k, places] of near) await kv(`places:v1:${k}`, { at: now, places, v: 5 });
-  await kv('explore:wander', true); await kv('map:poster', look); await kv('mapView', { center: WEEK.from, zoom: 14 });
+  await kv('explore:wander', true); await kv('map:lit', true); await kv('map:poster', look); await kv('mapView', { center: WEEK.from, zoom: 14 });
   // as on a phone whose widgets haven't been drawn for a while
   await db.runAsync("DELETE FROM kv WHERE k IN ('widgetMaps', 'widgetMapAt')");
 }

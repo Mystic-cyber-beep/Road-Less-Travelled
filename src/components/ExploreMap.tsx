@@ -213,6 +213,8 @@ export const ExploreMap = forwardRef<ExploreMapHandle, Props>(function ExploreMa
       geometry: { type: 'Point', coordinates: x.lonlat },
     })),
   }), [p.places, p.spots]);
+  /** a chosen day's own layers: none of them is shown, or paid for, until there is one */
+  const day = (on: boolean) => ({ 'line-cap': 'round', 'line-join': 'round', visibility: p.rangeLines && on ? 'visible' : 'none' }) as const;
   const showRoadsToExplore = (showUnexplored || !!p.wander) && p.showExplored !== false;
   const placeHalo = ink.halo;
   const roomFC = useMemo((): GeoJSON.FeatureCollection => (p.stems?.length ? { type: 'FeatureCollection', features: p.stems.filter((s) => !s.next).map((s) => ({ at: s.lonlat, size: 3.4 })).map(({ at: coordinates, size }) => ({ type: 'Feature', properties: { icon: 'rlt-m-nib', o: 0.01, size }, geometry: { type: 'Point', coordinates } })) } : emptyFC), [p.stems]);
@@ -326,12 +328,16 @@ export const ExploreMap = forwardRef<ExploreMapHandle, Props>(function ExploreMa
       </MapSource>
 
       <MapSource id="rlt-range" data={p.rangeLines ?? emptyFC} tolerance={0.4}>
-        <Layer id="rlt-range-casing" beforeId={UNDER_PLACES} type="line" layout={{ 'line-cap': 'round', 'line-join': 'round' }}
+        <Layer id="rlt-range-light" beforeId={UNDER_NAMES} type="line" layout={day(litMap)} paint={RANGE.light} />
+        <Layer id="rlt-range-casing" beforeId={UNDER_NAMES} type="line" layout={day(true)}
           paint={litMap ? RANGE.gold : { 'line-color': casing, 'line-opacity': 0.95, 'line-blur': 0, 'line-width': ['interpolate', ['linear'], ['zoom'], 6, 3, 10, 5, 14, 9, 18, 16] as any }} />
-        <Layer id="rlt-range-drive" beforeId={UNDER_PLACES} type="line" filter={['==', ['get', 'walk'], 0] as any} layout={{ 'line-cap': 'round', 'line-join': 'round' }}
+        <Layer id="rlt-range-middle" beforeId={UNDER_NAMES} type="line" layout={day(litMap)} paint={RANGE.middle} />
+        <Layer id="rlt-range-edge" beforeId={UNDER_NAMES} type="line" filter={['==', ['get', 'walk'], 0] as any} layout={day(litMap)} paint={RANGE.edge} />
+        <Layer id="rlt-range-drive" beforeId={UNDER_NAMES} type="line" filter={['==', ['get', 'walk'], 0] as any} layout={day(true)}
           paint={litMap ? { ...RANGE.drive, 'line-color': ink.road } : { 'line-color': ink.road, 'line-opacity': 1, 'line-width': ['interpolate', ['linear'], ['zoom'], 6, 2, 10, 3.2, 14, 6, 18, 11] as any, 'line-dasharray': SOLID }} />
-        <Layer id="rlt-range-walk" beforeId={UNDER_PLACES} type="line" filter={['==', ['get', 'walk'], 1] as any} layout={{ 'line-cap': 'round', 'line-join': 'round' }}
-          paint={litMap ? RANGE.walk : { 'line-color': ink.road, 'line-opacity': 1, 'line-width': ['interpolate', ['linear'], ['zoom'], 6, 1.8, 14, 4, 18, 6] as any, 'line-dasharray': [1.2, 1.4] }} />
+        <Layer id="rlt-range-walk" beforeId={UNDER_NAMES} type="line" filter={['==', ['get', 'walk'], 1] as any} layout={day(!litMap)}
+          paint={{ 'line-color': ink.road, 'line-width': ['interpolate', ['linear'], ['zoom'], 6, 1.8, 14, 4, 18, 6] as any, 'line-dasharray': [1.2, 1.4] }} />
+        <Layer id="rlt-range-steps" beforeId={UNDER_NAMES} type="symbol" minzoom={DASH.from} filter={['==', ['get', 'walk'], 1] as any} layout={{ ...PRINTS.layout, visibility: day(litMap).visibility }} paint={PRINTS.paint} />
       </MapSource>
 
       <MapSource id="rlt-alt-route" data={altFC}>
