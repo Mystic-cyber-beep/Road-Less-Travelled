@@ -16,8 +16,9 @@ import { Button, T } from './ui';
  * What stands in front of the glowing roads on Home: today's unlit road when there is one, the photo of the week (a small
  * button then, a card of its own otherwise), and the way into the map. Kept low, so the roads are the thing to look at.
  */
-export function HomeCards({ photo, here, onRoad, warn, onPhoto, onOpenMap, onStart }: {
+export function HomeCards({ photo, here, onRoad, short, warn, onPhoto, onOpenMap, onStart }: {
   photo: Spotlight | null; onPhoto: () => void;
+  /** a short phone: with a road to offer, the page keeps the photo at the top instead, so the map has room */ short?: boolean;
   /** where they are, if it is known: today's road is near it */ here: LonLat | null;
   /** there is a road to light up today, or not */ onRoad: (yes: boolean) => void;
   /** something that needs doing about recording by itself */ warn?: string | null;
@@ -34,7 +35,7 @@ export function HomeCards({ photo, here, onRoad, warn, onPhoto, onOpenMap, onSta
           <Ionicons name="alert-circle" size={22} color={t.danger} /><T cap={1.5} style={{ fontWeight: '700', flex: 1 }}>{warn}</T><Ionicons name="chevron-forward" size={18} color={t.muted} />
         </Pressable>
       ) : null}
-      {photo && road ? (
+      {photo && road && !short ? (
         <Pressable onPress={onPhoto} accessibilityRole="button" accessibilityLabel={`Photo of the week: ${whereLine(photo.place)}. Opens the photo`}
           style={({ pressed }) => [{ ...card, gap: 8, alignSelf: 'flex-start', minHeight: 48, borderRadius: 24, paddingLeft: 5, paddingRight: 16 }, pressed && { opacity: 0.8 }]}>
           <Image source={photo.asset ?? { uri: photo.uri! }} style={{ width: 38, height: 38, borderRadius: 19 }} contentFit="cover" cachePolicy="disk" onError={() => photoFailed(photo.postId)} />

@@ -25,7 +25,7 @@ const TITLE = 'Where haven’t you been?', LINE = 'Glowing roads are yours. Go l
 /** Where the sky ends and the words sit on it: always room for the words, even in large lettering. */
 function useSkyRoom() {
   const { width, height, fontScale } = useWindowDimensions(), top = useSafeAreaInsets().top + 74;
-  const wide = height < 500, max = wide ? 34 : 56, lines = wide ? 1 : 2, big = Math.min(fontScale, 1.25);
+  const wide = height < 500, max = wide ? 34 : 56, lines = height < 720 ? 1 : 2 /* on a short phone the map needs the second line's room */, big = Math.min(fontScale, 1.25);
   const words = bigSize(TITLE, width - 40, { max, lines, scale: big }) * big * 1.05 * lines + 34 * Math.min(fontScale, 1.6);
   // the haze below the sky hides the far edge of the map: nothing worth reading or pressing sits in it
   return { top, max, lines, sky: Math.round(Math.max(height * 0.29, top + words + 14)), haze: Math.round(height * 0.09) };
@@ -61,7 +61,7 @@ export function useOpening({ on, covered }: { on: boolean; /** what the button a
   }, [on, me, version]);
   return useMemo(() => {
     if (!on || !area) return null;
-    const free = { left: 8, right: width - 8, top: sky + haze, bottom: Math.max(sky + haze + 160, height - covered) };
+    const free = { left: 8, right: width - 8, top: sky + haze, bottom: Math.max(sky + haze + 90, height - covered) };
     return { cam: openingCam(area, { width, height }, free, still ? 0 : OPENING_LEAN), free, cells };
   }, [on, area, cells, width, height, sky, haze, covered, still]);
 }

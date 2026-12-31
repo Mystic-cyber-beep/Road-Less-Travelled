@@ -9,6 +9,7 @@ import { liveState, useLive } from '../../services/live';
 import { useNow } from '../../services/liveUi';
 import { LetsGoButton } from '../../components/LetsGoButton';
 import { usePhotoOfTheWeek } from '../../services/spotlight';
+import { Image as Picture } from 'expo-image';
 import { HomeCards } from '../../components/HomeCards';
 import { PinButton, Sheet } from '../../components/PinButton';
 import { MapRangeSheet, MapRangeSummary } from '../../components/MapRangePicker';
@@ -514,7 +515,12 @@ export default function ExploreScreen() {
         <View pointerEvents="box-none" style={{ position: 'absolute', top: insets.top + 10, left: 12, right: 12, gap: 8 }}>
           {opening ? (
             <Row style={{ justifyContent: 'space-between', paddingLeft: 8 }}>
-              <BrandLockup color={poster!.look.skyText} size={34} />
+              <View style={{ marginRight: 'auto' }}><BrandLockup color={poster!.look.skyText} size={34} /></View>
+              {roadToday && height < SHORT && featured ? (
+                <Pressable onPress={() => setBigPhoto(true)} accessibilityRole="button" accessibilityLabel={`Photo of the week: ${featured.place.name}. Opens the photo`} style={{ width: 52, height: 52, borderRadius: 26, borderWidth: 3, borderColor: t.card, overflow: 'hidden', marginRight: 8 }}>
+                  <Picture source={featured.asset ?? { uri: featured.uri! }} style={{ flex: 1 }} contentFit="cover" cachePolicy="disk" />
+                </Pressable>
+              ) : null}
               <Pressable onPress={() => router.push('/search')} accessibilityRole="search" accessibilityLabel="Search a place or address" style={{ width: 52, height: 52, borderRadius: 26, backgroundColor: t.card, alignItems: 'center', justifyContent: 'center' }}><Ionicons name="search" size={23} color={t.text} /></Pressable>
             </Row>
           ) : <Row gap={8}>
@@ -630,7 +636,7 @@ export default function ExploreScreen() {
             onKeep={() => startJourney(recording.role)} onNotDriving={() => discardJourney()} />
         ) : opening ? (
           <HomeCards photo={featured} onPhoto={() => setBigPhoto(true)} warn={isAutoActive(autoTrack) && autoReady === false ? 'Auto-recording needs attention' : null}
-            here={here} onRoad={setRoadToday}
+            here={here} onRoad={setRoadToday} short={height < SHORT}
             onOpenMap={() => toMap()} onStart={(e?: any) => openStart(touchWait(e))} />
         ) : panel.kind === 'none' ? (
           <MapPanel bare={!!poster && !wander} wander={wander} zoomedOut={zoomedOut} km={myKm} small={cardSmall} nearby={nearby} showDistance={!!here} onPlace={onPlacePress}
@@ -668,6 +674,7 @@ export default function ExploreScreen() {
 }
 
 const NO_PLACES: Place[] = [];
+const SHORT = 720; // a phone with no room for the map between two cards and the sky
 let copies = 0; // how many of this screen exist: always one (walkthrough builds check it)
 
 /** What a place is like: its photo, what to know before going, and the two things to do about it (keep it, go). */
