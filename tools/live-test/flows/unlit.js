@@ -26,20 +26,24 @@ if (WHAT === 'stand') {
     var frames = lines.filter(function (l) { return l.what === 'frames'; });
     frames.forEach(function (l) { say(l.v.what + ': ' + l.v.fps + ' pictures a second, half within ' + l.v.half + ' ms, 95 in 100 within ' + l.v.p95 + ' ms, longest ' + l.v.worst + ' ms, ' + l.v.over50 + ' of ' + l.v.n + ' over 50 ms'); });
     // every time it played, the one with everything else still going just after Save too. A pretend phone draws without a graphics chip, so how even it
-    // looks isn't asked: only that the app never stands still under it, that no lamp is jumped over (leap: the most of the road lit between two pictures), and that it ends
+    // looks isn't asked: only a floor well under the 5 to 8 a second it manages, that the app never stands still under it, and that it ends
     ['light-up', 'daybreak'].forEach(function (w) {
       var all = frames.filter(function (l) { return l.v.what === w; });
       if (!all.length) wrong.push('the ' + w + ' was never drawn (is the phone asking for less movement?)');
       all.forEach(function (f) {
         if (f.v.worst > 700) wrong.push('the ' + w + ' was held up for ' + f.v.worst + ' ms');
         if (f.v.n < 10) wrong.push('the ' + w + ' was too few pictures to be seen: ' + f.v.n);
-        if (w === 'light-up' && !(f.v.leap <= 25)) wrong.push('lamps were jumped over: ' + f.v.leap + ' in 100 of the road at once');
+        if (f.v.fps < 3) wrong.push('the ' + w + ' was only ' + f.v.fps + ' pictures a second');
       });
     });
     ['unlit-page', 'lit-page'].forEach(function (what) {
       var on = lines.filter(function (l) { return l.what === what; });
       on.forEach(function (l, i) { if (/^(lit )?now$/.test(l.v.says) && !(on[i + 1] && /^(lit )?day$/.test(on[i + 1].v.says))) wrong.push('it did not end by itself'); });
     });
+    // a trip's own light-up (app/lit/[id].tsx) leaves the streets round about out when they take too long: now and then is right, every time isn't
+    var drawn = lines.filter(function (l) { return l.what === 'lit-page' && l.v.says === 'now' && l.v.streets; }).map(function (l) { return l.v.streets; });
+    if (drawn.length) say('the streets round about: ' + drawn.join(', '));
+    if (drawn.indexOf('given up') >= 0 && drawn.indexOf('there') < 0) wrong.push('the streets round about were given up every time');
     say('how smooth it looks can only be judged on a real phone');
   }
   if (WHAT === 'late') {

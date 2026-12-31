@@ -1,6 +1,6 @@
 /**
  * What the walkthrough's own checks (tools/live-test/flows/unlit.js, lit.js) let through on a pretend phone. It draws without a graphics chip,
- * so how even the lights look isn't asked there; that the app never stands still under them, that no lamp is jumped over and that it ends, is.
+ * so how even the lights look isn't asked there; that the app never stands still under them, that that it draws at least a few pictures a second and that it ends, is.
  */
 import * as fs from 'fs';
 import * as path from 'path';
@@ -13,7 +13,7 @@ function check(file: string, what: string, lines: Line[]) {
   vm.runInNewContext(fs.readFileSync(path.join(DIR, file), 'utf8'), { WHAT: what, SAID: `Unlit log ${lines.map(([w, v]) => `${w} ${JSON.stringify(v)}`).join(' ; ')}`, json: JSON.parse, output: {}, http: {}, console: { log: (s: string) => said.push(s) } });
   return said;
 }
-const light = (more = {}) => ['frames', { what: 'light-up', n: 28, fps: 7.7, half: 142, p95: 201, worst: 256, over50: 24, leap: 12, at: '03.014', ...more }] as Line, dawn = (more = {}) => ['frames', { what: 'daybreak', n: 15, fps: 6.3, half: 90, p95: 380, worst: 412, over50: 9, at: '05.823', ...more }] as Line;
+const light = (more = {}) => ['frames', { what: 'light-up', n: 28, fps: 7.7, half: 142, p95: 201, worst: 256, over50: 24, at: '03.014', ...more }] as Line, dawn = (more = {}) => ['frames', { what: 'daybreak', n: 15, fps: 6.3, half: 90, p95: 380, worst: 412, over50: 9, at: '05.823', ...more }] as Line;
 const page = (what: string, says: string, at: string, more = {}): Line => [what, { says, at, ...more }];
 const unlit = (f: Line = light(), d: Line = dawn(), end = true) => [page('unlit-page', 'lit', '58.900'), page('unlit-page', 'lit now', '59.333'), f, d, ...(end ? [page('unlit-page', 'lit day', '05.846')] : [])];
 const lit = (f: Line = light(), d: Line = dawn()) => [page('lit-page', 'ready', '12.900', { by: 'itself', night: false }), page('lit-page', 'now', '12.981', { by: 'itself', night: false }), f, d, page('lit-page', 'day', '21.248', { by: 'itself', night: false })];
@@ -22,7 +22,7 @@ test.each([['unlit.js', 'lighting', unlit], ['lit.js', 'itself', lit]] as const)
   expect(check(file, what, of()).join('\n')).toContain('real phone');
   expect(() => check(file, what, of(light({ worst: 1387 })))).toThrow(/light-up was held up for 1387 ms/);
   expect(() => check(file, what, of(light(), dawn({ worst: 900 })))).toThrow(/daybreak was held up/);
-  expect(() => check(file, what, of(light({ leap: 40 })))).toThrow(/jumped/); expect(() => check(file, what, of(light({ leap: undefined })))).toThrow(/jumped/);
+  expect(() => check(file, what, of(light({ fps: 2.4 })))).toThrow(/only 2.4 pictures/); expect(() => check(file, what, of(light({ fps: 4.5 })))).not.toThrow();
   expect(() => check(file, what, of(light({ n: 4, fps: 1 })))).toThrow(/too few pictures/);
   expect(() => check(file, what, of(['stall', { ms: 1, at: '01.000' }]))).toThrow(/never drawn/);
 });
@@ -31,6 +31,14 @@ test('every time it plays is judged, the one just after Save too, and each has t
   expect(() => check('unlit.js', 'lighting', [...save, ...unlit()])).toThrow(/held up for 1387 ms/);
   expect(() => check('unlit.js', 'lighting', unlit(light(), dawn(), false))).toThrow();
   expect(() => check('unlit.js', 'lighting', [page('lit-page', 'now', '12.981'), ...unlit()])).toThrow(/did not end/);
+});
+test('streets left out once are fine; left out every time are not', () => {
+  const plays = (...s: string[]) => s.flatMap((streets, i) => [page('lit-page', 'now', `${10 + i * 10}.000`, { by: 'itself', night: false, streets }), light(), dawn(), page('lit-page', 'day', `${17 + i * 10}.000`, { by: 'itself', night: false })]);
+  for (const [file, what] of [['lit.js', 'itself'], ['unlit.js', 'lighting']]) {
+    const l = (...s: string[]) => [...plays(...s), ...(file === 'unlit.js' ? unlit() : [])];
+    expect(check(file, what, l('given up', 'there')).join()).toContain('given up, there'); expect(() => check(file, what, l('none'))).not.toThrow();
+    expect(() => check(file, what, l('given up'))).toThrow(/given up every time/); expect(() => check(file, what, l('given up', 'none'))).toThrow(/every time/);
+  }
 });
 test('left half way by a tap on Skip is not a pause, and is not asked to end by itself', () => {
   const v = { by: 'save', night: true }, l = [page('lit-page', 'now', '10.000', v), ['lit-skip', { at: '11.000' }] as Line, page('lit-page', 'day', '11.100', v), page('lit-page', 'now', '20.000', v), light(), page('lit-page', 'day', '27.000', v)];

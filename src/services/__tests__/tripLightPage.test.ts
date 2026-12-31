@@ -32,18 +32,22 @@ test('waiting is shown at once; the finished trip comes once, with its streets, 
   await status('complete');
   await Promise.all([w.look(), w.look()]); // saving a trip says so more than once
   await w.look();
-  expect(got).toHaveLength(2); expect(got[1]!.wait).toBeNull(); expect(got[1]!.scene.dim.length).toBeGreaterThan(3); expect(loads).toHaveBeenCalledTimes(1);
+  expect(got).toHaveLength(2); expect(got[1]).toMatchObject({ wait: null, streets: 'there' }); expect(got[0]!.streets).toBeUndefined(); expect(got[1]!.scene.dim.length).toBeGreaterThan(3); expect(loads).toHaveBeenCalledTimes(1);
 });
 test('streets that take too long are left out, and no longer worked on once the lamps have begun', async () => {
   await status('complete');
   let left = 0;
   loads.mockImplementation(async () => { await wait(200); return { get pieces() { left++; return []; } }; });
   const got: (TripLight | null)[] = [], w = watchTripLight('w', false, (t) => got.push(t), 40);
-  await w.look(); expect(got).toHaveLength(1); expect(got[0]!.scene.dim).toEqual([]);
+  await w.look(); expect(got).toHaveLength(1); expect(got[0]!.streets).toBe('given up'); expect(loads.mock.calls[0][1]()).toBe(true); expect(got[0]!.scene.dim).toEqual([]);
   await wait(300); expect(got).toHaveLength(1); expect(left).toBe(0);
 });
 test('gone, or closed: nothing more is said', async () => {
   const got: (TripLight | null)[] = [], w = watchTripLight('gone', false, (t) => got.push(t));
   await w.look(); expect(got).toEqual([null]);
   await status('complete'); const x = watchTripLight('w', false, (t) => got.push(t)), l = x.look(); x.stop(); await l; expect(got).toHaveLength(1);
+});
+test('a road map nobody wants any more is stopped part way', async () => {
+  const keys = roads.tilesAround(at, 1500), all = (await roads.loadNetwork(keys)).pieces.length; let n = 0;
+  roads.resetRoadMemory(); expect((await roads.loadNetwork(keys, () => ++n > 3)).pieces.length).toBeLessThan(all / 2);
 });

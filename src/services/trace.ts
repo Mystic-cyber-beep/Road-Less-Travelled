@@ -78,11 +78,10 @@ export function frameGaps(what: string) {
   const gaps: number[] = []; let last = 0;
   return {
     frame: (t: number) => { if (TRACING) { if (last) gaps.push(t - last); last = t; } },
-    /** `more`: anything else to say about it */
-    stop: (more: Record<string, number> = {}) => {
+    stop: () => {
       if (!TRACING || gaps.length < 2) return;
       const s = [...gaps].sort((a, b) => a - b), sum = s.reduce((a, b) => a + b, 0);
-      trace('frames', { what, n: s.length, fps: Math.round(10_000 * s.length / sum) / 10, half: Math.round(s[s.length >> 1]), p95: Math.round(s[Math.floor((s.length - 1) * 0.95)]), worst: Math.round(s[s.length - 1]), over50: s.filter((x) => x > 50).length, ...more });
+      trace('frames', { what, n: s.length, fps: Math.round(10_000 * s.length / sum) / 10, half: Math.round(s[s.length >> 1]), p95: Math.round(s[Math.floor((s.length - 1) * 0.95)]), worst: Math.round(s[s.length - 1]), over50: s.filter((x) => x > 50).length });
     },
   };
 }

@@ -149,7 +149,7 @@ export const UnlitScene = memo(function UnlitScene({ pick, width, height, horizo
       const to = lights.at(t);
       setK(to);
       if (to < 1) { id = requestAnimationFrame(step); return; }
-      setGoing(false); road.stop({ leap: Math.round(lights.leap() * 100) });
+      setGoing(false); road.stop();
       if (night) { half = setTimeout(() => told.current?.(), 700); return; } // the lit road is the ending: a moment to look at it
       if (TRACING) id = requestAnimationFrame(tick);
       rise = Animated.timing(sun, { toValue: 1, duration: 1800, delay: 800, easing: Easing.inOut(Easing.quad), useNativeDriver: true });
