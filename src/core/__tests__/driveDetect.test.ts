@@ -1,4 +1,4 @@
-import { DETECT, DetectFix, boarded, detectIdle, detectStep, newDetectState, nextLocalHour, zoneRadius } from '../driveDetect';
+import { DETECT, DetectFix, boarded, boardedAfterWalk, detectIdle, detectStep, newDetectState, nextLocalHour, zoneRadius } from '../driveDetect';
 
 const T0 = Date.UTC(2026, 11, 21, 8, 0, 0);
 const LAT = -34.9;
@@ -171,4 +171,13 @@ describe('where a drive began, after a walk to the car', () => {
     const r = rough(12, 1.4, false), sat = track(6, 0, { t0: r[11].t + 3000, x0: 155 });
     expect(boarded([...r, ...sat, ...good(sat[5], 155)])).toBeGreaterThanOrEqual(sat[5].t);
   });
+});
+
+describe('a walk first, then a car nobody knew they were walking to', () => {
+  const at = (s: number, m: number, acc = 8): DetectFix => ({ t: s * 1000, lat: -35 + m / 111_195, lon: 138.6, speed: null, acc });
+  const walk = Array.from({ length: 60 }, (_, i) => at(i * 3, i * 4)), ride = Array.from({ length: 12 }, (_, i) => at(180 + i * 3, 240 + i * 36));
+  const steps = (n: number) => [{ t: -60_000, n: 100 }, ...Array.from({ length: 36 }, (_, i) => ({ t: (i + 1) * 5000, n: 100 + Math.round((n * (i + 1)) / 36) }))];
+  test('cut where the ride begins when the steps reach that far', () => expect(Math.abs(boardedAfterWalk([...walk, ...ride], steps(310))! - 180_000)).toBeLessThanOrEqual(3000));
+  test('rough places that jump don’t hide it', () => expect(boardedAfterWalk([at(-20, -60, 30), at(-10, 50, 30), ...walk, ...ride], steps(310))).not.toBeNull());
+  test('left whole when they don’t, when there are none, or nobody counted', () => { for (const r of [steps(60), steps(0), []]) expect(boardedAfterWalk([...walk, ...ride], r)).toBeNull(); });
 });

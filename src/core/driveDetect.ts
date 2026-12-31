@@ -1,4 +1,5 @@
 import { haversine, LonLat } from './geo';
+import { FOOT, StepReading, stepsIn } from './onFoot';
 
 /**
  * Automatic drive detection, as a pure state machine so it can be tested without a phone.
@@ -82,13 +83,33 @@ export const newFootState = (now: number, door: LonLat, foot: NonNullable<Detect
  * or there was next to no walk.
  */
 export function boarded(fixes: DetectFix[]): number | null {
-  const ok = fixes.filter((f) => f.acc == null || f.acc <= 30);
+  const at = pulledAway(fixes, 30);
+  return at != null && !drivingBy(fixes, at) ? at : null;
+}
+
+/** The last place before two in a row at a car's speed, at least 20 seconds in. */
+function pulledAway(fixes: DetectFix[], acc: number): number | null {
+  const ok = fixes.filter((f) => f.acc == null || f.acc <= acc);
   // no speed given: how far apart the places are, less what they could be wrong by
   const v = (i: number) => (ok[i].speed != null && ok[i].speed! >= 0 ? ok[i].speed!
     : i ? (haversine([ok[i - 1].lon, ok[i - 1].lat], [ok[i].lon, ok[i].lat]) - ((ok[i].acc ?? 10) + (ok[i - 1].acc ?? 10)) / 2) / Math.max(1, (ok[i].t - ok[i - 1].t) / 1000) : 0);
   for (let i = 1; i < ok.length - 1; i++)
-    if (v(i) >= 4 && v(i + 1) >= 4) return ok[i - 1].t - fixes[0].t >= 20_000 && !drivingBy(fixes, ok[i - 1].t) ? ok[i - 1].t : null;
+    if (v(i) >= 4 && v(i + 1) >= 4) return ok[i - 1].t - fixes[0].t >= 20_000 ? ok[i - 1].t : null;
   return null;
+}
+
+/**
+ * The same when the places alone can't tell (rough ones seem to jump as fast as a car), or nobody knew the trip began on
+ * foot: a walk down the street to another car, a lift or a bus. Cut only when the phone counted steps enough for the way
+ * there. Without steps nothing is cut: a slow start, or a queue of cars, is driving too.
+ */
+export function boardedAfterWalk(fixes: DetectFix[], steps: StepReading[]): number | null {
+  const at = steps.length ? pulledAway(fixes, 15) : null;
+  if (at == null) return null;
+  const way = fixes.filter((f) => f.t <= at && (f.acc ?? 10) <= 60), a = way[0], b = way[way.length - 1];
+  // the furthest they got from the first place: round a block and back is a way too
+  const far = Math.max(...way.map((f) => haversine([a.lon, a.lat], [f.lon, f.lat]) - ((f.acc ?? 10) + (a.acc ?? 10)) / 2)), n = stepsIn(steps, a.t, b.t);
+  return n != null && n >= 30 && n >= far / FOOT.stride ? at : null;
 }
 
 /** Were they driving already by then, as far as the places too rough for `boarded` can say? Then its start would cut off real driving. */
