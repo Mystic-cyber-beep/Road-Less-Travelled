@@ -1,6 +1,7 @@
 import { newMetres } from './newRoad';
 import { sumDriveTime } from './driveTime';
-import { LonLat, decodePolyline } from './geo';
+import type { Steps } from './bySteps';
+import { LonLat, decodePolyline, simplifySteps } from './geo';
 import { DayGroup, countsInTotals } from './lifeMapped';
 import { countOnce } from './overlap';
 import { dateWords, fmtKm } from './units';
@@ -49,6 +50,19 @@ export const sameDays = (before: Map<string, Day>, now: Day[]): Day[] =>
 export function keptLine(j: Pick<JourneyRow, 'route'>): LonLat[][] {
   try { return ((j.route ? JSON.parse(j.route) : []) as string[]).map((e) => decodePolyline(e)).filter((s) => s.length > 1); } catch { return []; }
 }
+
+/** Every road so far, without what can't be seen in a picture of all of them. A trip that can't be read is left out, and only that one. */
+export function* roadsSteps(rows: Pick<JourneyRow, 'route' | 'status'>[]): Steps<LonLat[][]> {
+  const out: LonLat[][] = [];
+  for (const r of rows.filter((x) => x.status === 'complete').slice(0, 300)) {
+    yield;
+    try { for (const l of keptLine(r)) { const thin = yield* simplifySteps(l, 10); if (thin.length > 1) out.push(thin); } } catch { /* the rest are still theirs */ }
+  }
+  return out;
+}
+/** What the top of Journeys draws. Null: the same picture with no roads on it (yet), so nothing under it moves when they come, or if they never do. None at all: the road that is waiting. */
+export const roadsTop = (loaded: boolean, rows: Pick<JourneyRow, 'route' | 'status'>[], roads: LonLat[][] | null): LonLat[][] | null =>
+  (roads?.length ? roads : !loaded || rows.some((r) => r.status === 'complete' && r.route && r.route !== '[]') ? null : []);
 
 /** What a day has to show for itself. */
 export function dayFacts(day: Day) {

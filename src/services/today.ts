@@ -47,10 +47,10 @@ export interface LifeDay {
 }
 /** One day exactly as its replay will show it: same lines, stops and photos, Work left out unless asked. */
 export async function loadLifeDay(start: number, end: number, work: boolean): Promise<LifeDay> {
-  const { buildTimeline } = require('../core/tripStory') as typeof import('../core/tripStory');
+  const { timelineSteps } = require('../core/tripStory') as typeof import('../core/tripStory'), { inSteps } = require('./pauses') as typeof import('./pauses');
   const story = await loadOuting({ day: start }, work);
   if (!story) return { tracks: [], stops: [], photos: [] };
-  const tl = buildTimeline(story.legs, story.stops, { legs: true });
+  const tl = (await inSteps('measuring a trip', timelineSteps(story.legs, story.stops, { legs: true })))!;
   const tracks: LifeDay['tracks'] = story.legs.map((leg) => {
     const moves = tl.items.filter((i): i is Extract<typeof i, { kind: 'move' }> => i.kind === 'move' && i.leg.id === leg.id);
     return { walk: leg.mode === 'walk', journeyId: leg.journeyId!, lines: moves.map((m) => m.pts.map((x) => x.p)), pts: moves.flatMap((m) => m.pts.flatMap((x) => (x.t == null ? [] : [{ t: x.t, p: x.p }]))) };

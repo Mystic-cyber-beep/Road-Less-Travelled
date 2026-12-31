@@ -1,11 +1,15 @@
 import { useSyncExternalStore } from 'react';
-import { LonLat, haversine, lineLength, projectToSegment, decodePolyline, bboxOf, expandBBox } from '../core/geo';
-import { Call, Dir, Going, callWords, newGoing, step, turnsOf } from '../core/leftRight';
+import type { Steps } from '../core/bySteps';
+import { LonLat, haversine, lineLength, decodePolyline, bboxOf, expandBBox } from '../core/geo';
+import { Call, Dir, Going, callWords, newGoing, step, turnsSteps } from '../core/leftRight';
+import { clearSteps } from '../core/lampClear';
 import { THEMED_KINDS } from '../core/places';
 import type { RoadNetwork } from '../core/roads';
 import { OWN, getDb, kvGet, kvSet } from '../data/db';
 import { store } from '../state/store';
 import { areaNetwork, cachedTileKeys, missingTiles, tilesAlongTrack, tilesAround } from './roadData';
+import { leanTrip } from './longTrip';
+import { inSteps } from './pauses';
 import { onDriveProgress } from './roadPrefetch';
 import { exploredIdSet } from './stats';
 import { onLiveFixes } from './tracking';
@@ -65,8 +69,13 @@ export async function beginLeftRight(mayCall: boolean): Promise<void> {
     const line = pts.map((p): LonLat => [p.lon, p.lat]);
     const known = await areaNetwork([...await cachedTileKeys(tilesAlongTrack(line))]).catch(() => null);
     if (mine !== session) return;
-    let past = newGoing();
-    for (const p of pts) past = step(past, { t: p.t, p: [p.lon, p.lat], speed: p.speed, acc: p.acc }, known, explored, { walk: rec.activity === 'walk', dirt: false, calls: false }).g;
+    // hours of it already: a little at a time, while the trip goes on
+    const past = await inSteps('new positions', (function* (): Steps<Going> {
+      let past = newGoing();
+      for (const [i, p] of pts.entries()) { if (i % 20 === 0) yield; past = step(past, { t: p.t, p: [p.lon, p.lat], speed: p.speed, acc: p.acc }, known, mineSet, { walk: rec.activity === 'walk', dirt: false, calls: false }).g; }
+      return past;
+    })(), () => mine !== session);
+    if (!past) return;
     if (!g.last || g.last.t <= (past.last?.t ?? 0)) g = past;
     else { g = { ...g, newM: g.newM + past.newM }; past.counted.forEach((c) => g.counted.add(c)); }
     set({ newM: g.newM });
@@ -114,15 +123,19 @@ export async function setOffFrom(journeyId: string): Promise<LonLat | null> {
 }
 
 // ───────────────────────── the picture at the end
-export interface Shape { id: string; /** saved, and waiting for reception to know its roads */ waiting: boolean; walk: boolean; line: LonLat[]; meters: number; turns: { left: number; right: number }; /** null: not worked out yet (no reception) */ newRoads: { name: string | null; dirt: boolean; m: number }[] | null; finds: { name: string; what: 'saved' | 'passed'; lonlat: LonLat }[] }
-export async function shapeOf(id: string): Promise<Shape | null> {
+export interface Shape { id: string; /** saved, and waiting for reception to know its roads */ waiting: boolean; walk: boolean; /** without what can't be seen */ line: LonLat[]; meters: number; turns: { left: number; right: number }; /** null: not worked out yet (no reception) */ newRoads: { name: string | null; dirt: boolean; m: number }[] | null; finds: { name: string; what: 'saved' | 'passed'; lonlat: LonLat }[] }
+/** `stopped`: nobody waits for it any more (something newer has been saved, or the page is gone). */
+export async function shapeOf(id: string, stopped?: () => boolean): Promise<Shape | null> {
   const db = await getDb();
   const j = await db.getFirstAsync<{ route: string | null; activity: string; status: string; distance_m: number; started_at: number; ended_at: number | null }>('SELECT route, activity, status, distance_m, started_at, ended_at FROM journeys WHERE id = ? AND user_id = ?', id, store.get().me.id);
   if (!j || !j.ended_at) return null;
-  let line: LonLat[] = [];
-  try { line = (JSON.parse(j.route ?? '[]') as string[]).flatMap((e) => decodePolyline(e)); } catch {}
-  if (line.length < 2) line = (await db.getAllAsync<{ lon: number; lat: number }>(`SELECT lon, lat FROM points WHERE journey_id = ? AND (acc IS NULL OR acc <= 40) AND ${OWN} ORDER BY t`, id)).map((p) => [p.lon, p.lat]);
-  const walk = j.activity === 'walk';
+  let saved: LonLat[][] = [], raw: LonLat[] | null = null;
+  try { saved = (JSON.parse(j.route ?? '[]') as string[]).map((e) => decodePolyline(e)); } catch {}
+  if (saved.flat().length < 2) raw = (await db.getAllAsync<{ lon: number; lat: number }>(`SELECT lon, lat FROM points WHERE journey_id = ? AND (acc IS NULL OR acc <= 40) AND ${OWN} ORDER BY t`, id)).map((p) => [p.lon, p.lat]);
+  const walk = j.activity === 'walk', line = (await leanTrip({ id, walk, route: raw ? null : j.route, lines: raw ? [raw] : saved })).flatMap((l) => l.line);
+  // the corners of the saved line; until there is one, of what is drawn
+  const turns = await inSteps('measuring a trip', turnsSteps(raw ? line : saved.flat()), stopped);
+  if (!turns) return null;
   let newRoads: Shape['newRoads'] = walk ? [] : null;
   if (!walk && j.status === 'complete') {
     const rows = await db.getAllAsync<{ name: string | null; way_id: number; unsealed: number; m: number }>('SELECT name, way_id, MAX(unsealed) AS unsealed, SUM(len) AS m FROM explored WHERE first_journey = ? AND user_id = ? GROUP BY COALESCE(name, way_id) ORDER BY m DESC', id, store.get().me.id);
@@ -131,12 +144,14 @@ export async function shapeOf(id: string): Promise<Shape | null> {
   const finds: Shape['finds'] = (await db.getAllAsync<{ title: string; lat: number; lon: number }>('SELECT title, lat, lon FROM discoveries WHERE user_id = ? AND created_at BETWEEN ? AND ? ORDER BY created_at', store.get().me.id, j.started_at, j.ended_at).catch(() => []))
     .map((d) => ({ name: d.title, what: 'saved' as const, lonlat: [d.lon, d.lat] as LonLat }));
   if (line.length > 1) try {
-    const C = require('./catalogue') as typeof import('./catalogue'), b = expandBBox(bboxOf(line), 300), near = 300;
+    const C = require('./catalogue') as typeof import('./catalogue'), b = expandBBox(bboxOf(line), 300); let far: ((p: LonLat) => boolean) | null = null; // from every part of the line at once: a long one passes hundreds of places
     for (const p of C.catalogueIn([b.minLon, b.minLat, b.maxLon, b.maxLat]).filter((x) => C.verified(x) && !THEMED_KINDS.includes(x.kind))) {
       if (finds.length >= 6 || finds.some((f) => f.name === p.name)) continue;
-      if (line.some((q, i) => i > 0 && projectToSegment(p.lonlat, line[i - 1], q).dist <= near)) finds.push({ name: p.name ?? '', what: 'passed', lonlat: p.lonlat });
+      far ??= await inSteps('measuring a trip', clearSteps([line], 300), stopped);
+      if (!far) return null;
+      if (!far(p.lonlat)) finds.push({ name: p.name ?? '', what: 'passed', lonlat: p.lonlat });
     }
   } catch {}
-  return { id, waiting: j.status === 'pending', walk, line, meters: j.distance_m || lineLength(line), turns: turnsOf(line), newRoads, finds: finds.filter((f) => f.name) };
+  return { id, waiting: j.status === 'pending', walk, line, meters: j.distance_m || lineLength(line), turns, newRoads, finds: finds.filter((f) => f.name) };
 }
 export type { Call, Dir };

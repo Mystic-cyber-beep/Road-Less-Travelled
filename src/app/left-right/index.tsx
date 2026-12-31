@@ -11,10 +11,11 @@ import { BIG, Chips, Go, Quiet, Sky, usePage } from '../../components/PosterPage
 import { Figure, usualMarker } from '../../components/SmallSteps';
 import { useReduceMotion } from '../../components/TripMap';
 import { IconButton, T } from '../../components/ui';
-import { LonLat, bearing, bearingDiff, haversine, simplify } from '../../core/geo';
+import { LonLat, bearing, bearingDiff, haversine } from '../../core/geo';
 import { Call, Dir, callBig, callWords, listed } from '../../core/leftRight';
 import { useDriverLocked } from '../../hooks/useDriverLocked';
 import { Prefs, beginLeftRight, endLeftRight, hasVoice, leftRightPrefs, setLeftRightPrefs, setOffFrom, stopCalls, useLeftRight, wasLeftRight } from '../../services/leftRight';
+import { useLiveLine } from '../../services/liveLine';
 import { openDirections } from '../../services/navigation';
 import { processJourney } from '../../services/processing';
 import { useLook } from '../../services/mapLook';
@@ -92,14 +93,7 @@ function Start({ onGo }: { onGo: () => void }) {
   );
 }
 
-const fc = (lines: LonLat[][]): GeoJSON.FeatureCollection => ({ type: 'FeatureCollection', features: lines.filter((l) => l.length > 1).map((l) => ({ type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: l } })) });
 const cap = { 'line-cap': 'round', 'line-join': 'round' } as const;
-/** A gap in the recording is a gap in the line. */
-function unbroken(track: LonLat[]): LonLat[][] {
-  const out: LonLat[][] = [[]];
-  track.forEach((p, i) => { if (i && haversine(track[i - 1], p) > 1500) out.push([]); out[out.length - 1].push(p); });
-  return out;
-}
 
 const WAYS: { dir: Dir; title: string; icon: React.ComponentProps<typeof Ionicons>['name'] }[] = [{ dir: 'left', title: 'Left', icon: 'arrow-back' }, { dir: 'straight', title: 'Straight', icon: 'arrow-up' }, { dir: 'right', title: 'Right', icon: 'arrow-forward' }];
 
@@ -110,7 +104,7 @@ function Going({ walk, driver, paused, done }: { walk: boolean; driver: boolean;
   useFocusEffect(useCallback(() => { beginLeftRight(voice || !driver).catch(() => {}); return endLeftRight; }, [voice, driver]));
   const track = live.track as LonLat[], at = track[track.length - 1] ?? null;
   const heading = useMemo(() => { for (let i = track.length - 2; i >= 0 && i > track.length - 30; i--) if (haversine(track[i], track[track.length - 1]) > 14) return bearing(track[i], track[track.length - 1]); return null; }, [track]);
-  const line = useMemo(() => fc(unbroken(track).map((l) => (walk || l.length < 3 ? l : simplify(l, 5)))), [track, walk]);
+  const line = useLiveLine(track, walk);
   // the road ahead goes up the page, as it does through the windscreen; a small wobble doesn't turn the map
   const turned = useRef(0);
   if (heading != null && !still && bearingDiff(turned.current, heading) > 14) turned.current = heading;
@@ -148,9 +142,14 @@ function Going({ walk, driver, paused, done }: { walk: boolean; driver: boolean;
       <View style={{ flex: 1 }} pointerEvents="none" accessible accessibilityRole="image" accessibilityLabel="The road ahead, and the line you’re drawing">
         <Map style={{ flex: 1 }} mapStyle={poster.mapStyle} onDidFailLoadingMap={poster.onMapFail} logo={false} attribution={false} compass={false} scaleBar={false}>
           <Camera ref={cam} initialViewState={at ? { center: at, zoom, bearing: up, pitch: 55 * p.lean, padding } : { center: [134, -26], zoom: 3 }} />
-          <MapSource id="lr-line" data={line}>
-            <Layer id="lr-edge" type="line" layout={cap} paint={{ 'line-color': p.edge, 'line-width': 17 }} />
-            <Layer id="lr-core" type="line" layout={cap} paint={{ 'line-color': p.line, 'line-width': 11 }} />
+          {/* the older part stays as it is while the newest one grows. All of the edges lie under all of the line */}
+          <MapSource id="lr-older" data={line.older}>
+            <Layer id="lr-older-edge" type="line" layout={cap} paint={{ 'line-color': p.edge, 'line-width': 17 }} />
+            <Layer id="lr-older-core" type="line" layout={cap} paint={{ 'line-color': p.line, 'line-width': 11 }} />
+          </MapSource>
+          <MapSource id="lr-newest" data={line.newest}>
+            <Layer id="lr-newest-edge" type="line" beforeId="lr-older-core" layout={cap} paint={{ 'line-color': p.edge, 'line-width': 17 }} />
+            <Layer id="lr-newest-core" type="line" layout={cap} paint={{ 'line-color': p.line, 'line-width': 11 }} />
           </MapSource>
           {at ? <Marker id="lr-me" lngLat={at} anchor="center"><Figure walk={walk} heading={heading} map={up} walking={walk && !still && (live.speed ?? 0) > 0.4} size={112} /></Marker> : null}
         </Map><MapCredit left bottom={foot + 4} />

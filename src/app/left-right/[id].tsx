@@ -6,7 +6,7 @@ import Svg, { Circle, Path } from 'react-native-svg';
 import { BIG, Go, Quiet, Sky, usePage } from '../../components/PosterPage';
 import { FEET, Figure } from '../../components/SmallSteps';
 import { IconButton, T } from '../../components/ui';
-import { LonLat, bboxOf, simplify } from '../../core/geo';
+import { LonLat, bboxOf } from '../../core/geo';
 import { shapeShare, shapeWords } from '../../core/leftRight';
 import { Shape, shapeOf } from '../../services/leftRight';
 import { useApp } from '../../state/store';
@@ -17,7 +17,7 @@ function Drawing({ line, width, height, walk }: { line: LonLat[]; width: number;
   const c = usePage();
   const xy = useMemo(() => {
     if (line.length < 2) return null;
-    const l = simplify(line, 6), b = bboxOf(l), kx = Math.cos((((b.minLat + b.maxLat) / 2) * Math.PI) / 180), w = Math.max(1e-7, (b.maxLon - b.minLon) * kx), h = Math.max(1e-7, b.maxLat - b.minLat);
+    const l = line, b = bboxOf(l), kx = Math.cos((((b.minLat + b.maxLat) / 2) * Math.PI) / 180), w = Math.max(1e-7, (b.maxLon - b.minLon) * kx), h = Math.max(1e-7, b.maxLat - b.minLat);
     const pad = 56, s = Math.min((width - pad * 2) / w, (height - pad * 2) / h), ox = (width - w * s) / 2, oy = (height - h * s) / 2;
     return l.map((p) => [ox + (p[0] - b.minLon) * kx * s, oy + (b.maxLat - p[1]) * s] as const);
   }, [line, width, height]);
@@ -41,7 +41,7 @@ export default function LeftRightPicture() {
   const c = usePage(), insets = useSafeAreaInsets(), { width, height } = useWindowDimensions(), wide = width > height;
   const version = useApp((s) => s.dataVersion), working = useApp((s) => s.processing?.journeyId === id);
   const [s, setS] = useState<Shape | null | undefined>(undefined);
-  useEffect(() => { shapeOf(id).then(setS).catch(() => setS(null)); }, [id, version]);
+  useEffect(() => { let on = true; shapeOf(id, () => !on).then((x) => { if (on) setS(x); }).catch(() => { if (on) setS(null); }); return () => { on = false; }; }, [id, version]);
   if (s === undefined) return <View style={{ flex: 1, backgroundColor: c.look.land }} />;
   const roads = s?.newRoads?.length ?? 0, named = [...new Set((s?.newRoads ?? []).map((r) => r.name).filter(Boolean) as string[])], w = wide ? width * 0.5 : width;
   const share = () => {

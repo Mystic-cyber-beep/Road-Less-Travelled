@@ -6,11 +6,12 @@ import React, { memo, useEffect, useMemo, useRef, useState } from 'react';
 import { Animated, Easing, View, useWindowDimensions } from 'react-native';
 import { CAR, CAR_SIZE, Turn, calmAt, glidePlace, nearWay, paceNow, turnTo } from '../core/calm';
 import { Cam, ChasePath, GLIDE, Moving, TICK, behind, calmCam, chaseCam, chaseZoom, isSmall, metresPerPx, onScreen, pathOf, photosNear, runAt, placeAt, unsureAt, unsureBands, wholeCam } from '../core/chase';
-import { LonLat, haversine, simplify } from '../core/geo';
-import { FIRST_NAME, FIRST_PLACE, FIRST_ROAD, calmNames, mix, wayAround } from '../core/posterMap';
-import { LAMPS_FROM, lampsAlong, lampsNow, lampsWhole, linesOf, reached } from '../core/replayLamps';
+import { LonLat, haversine } from '../core/geo';
+import { FIRST_NAME, FIRST_PLACE, FIRST_ROAD, calmNames, mix } from '../core/posterMap';
+import { LAMPS_FROM, WayLamp, lampsNow, lampsSteps, lampsWholeSteps, linesOf, reached } from '../core/replayLamps';
 import { Item, MODE_INFO, Mode, Play, Speed, Timeline, advance, followZoom, frameAt, splitAtDateLine, travelOf, viewOf } from '../core/tripStory';
 import { STEPS } from '../data/markerArt';
+import { useSteps, wayOf } from '../services/longTrip';
 import type { Poster } from '../services/posterMap';
 import { MapLamps } from './MapLamps';
 import { MapSource } from './MapSource';
@@ -47,7 +48,7 @@ export const PosterTripMap = memo(function PosterTripMap(p: Props) {
   const cam = useRef<CameraRef>(null), at = useRef<Moving | null>(null), car = useRef<Turn | null>(null), was = useRef({ pos: -1, index: -1, speed: p.speed, still: p.still, follow: p.follow });
   const box = { width, height: Math.max(160, height - p.sky - p.bottom) };
   // from far out only a few names, so the road and its lamps are what is seen. The same text every time, so the map never starts again
-  const mapStyle = useMemo(() => calmNames(p.poster.mapStyle, wayAround(p.tl.items.flatMap((i) => (i.kind === 'move' ? [pathOf2(i)] : [])))), [p.poster, p.tl]);
+  const mapStyle = useMemo(() => calmNames(p.poster.mapStyle, wayOf(p.tl)), [p.poster, p.tl]);
   const item = p.tl.items[p.index] as Item | undefined, move = item?.kind === 'move' && item.pts.length > 1 ? item : null;
   const path = useMemo(() => (move ? pathOf(move) : null), [move]), raw = move ? p.play.pos - move.at : 0;
   const f = frameAt(p.tl, p.play.pos);
@@ -130,12 +131,10 @@ export const PosterTripMap = memo(function PosterTripMap(p: Props) {
 
   // street lamps along the way: off ahead, on once reached. Given to the map again only when one comes on
   const closeness = path ? metresPerPx(chase ? chaseZoom(path, p.speed, box.width) : followZoom(path.item, p.speed), path.mid[1]) : 0;
-  const posts = useMemo(() => (path ? lampsAlong(path, closeness, p.tl.stops.flatMap((s) => (s.stop.lonlat ? [s.stop.lonlat] : [])), { lines: linesOf(p.tl) }) : []), [path, closeness, p.tl]);
+  const posts = useSteps(() => path && lampsSteps(path, closeness, p.tl.stops.flatMap((s) => (s.stop.lonlat ? [s.stop.lonlat] : [])), { lines: linesOf(p.tl) }), [path, closeness, p.tl], path).is ?? NO_LAMPS;
   const lit = path ? (p.still ? posts.length : reached(posts, runAt(path, tip))) : 0, over = chase && !small && p.play.pos >= p.tl.total;
-  const lamps = useMemo(() => {
-    const w = over ? wholeCam(p.tl, { width: box.width, height: box.height - p.under }, at.current?.bearing ?? 0) : null;
-    return w ? lampsWhole(p.tl, metresPerPx(w.zoom, w.center[1])) : p.still ? posts.map((l) => ({ ...l, lit: true })) : lampsNow(posts, lit);
-  }, [posts, lit, over, p.still]);
+  const atEnd = useSteps(() => { const w = over ? wholeCam(p.tl, { width: box.width, height: box.height - p.under }, at.current?.bearing ?? 0) : null; return w && lampsWholeSteps(p.tl, metresPerPx(w.zoom, w.center[1])); }, [over, p.tl], over).is;
+  const lamps = useMemo(() => atEnd ?? (p.still ? posts.map((l) => ({ ...l, lit: true })) : lampsNow(posts, lit)), [posts, lit, atEnd, p.still]);
 
   // ——— what stands on it
   const photos = useMemo(() => (chase ? photosNear(p.tl, p.play.pos) : []), [chase, p.tl, p.index, p.play.stop, p.play.next]);
@@ -179,7 +178,8 @@ export const PosterTripMap = memo(function PosterTripMap(p: Props) {
 
 const STEP_PICS = { 'rlt-m-steps': STEPS };
 const startOf = (tl: Timeline): LonLat => { const i = tl.items.find((x) => x.kind !== 'gap'); return i?.kind === 'move' ? i.pts[0].p : i?.kind === 'flight' ? i.line[0] : tl.stops.find((s) => s.stop.lonlat)?.stop.lonlat ?? [138.6, -34.9]; };
-const pathOf2 = (i: Item): LonLat[] => (i.kind !== 'move' ? [] : i.pts.length > 1 ? pathOf(i).line : simplify(i.pts.map((x) => x.p), 5));
+const pathOf2 = (i: Item): LonLat[] => (i.kind !== 'move' ? [] : i.pts.length > 1 ? pathOf(i).line : i.pts.map((x) => x.p));
+const NO_LAMPS: WayLamp[] = [];
 
 /** Whoever is travelling, with the ground they might really be on when the phone wasn't sure. */
 function Rider({ mode, heading, walking, doubt, lean, tint, glide = false }: { glide?: boolean; mode: Mode; heading: number | null; walking: boolean; doubt: number; lean: number; tint: string }) {

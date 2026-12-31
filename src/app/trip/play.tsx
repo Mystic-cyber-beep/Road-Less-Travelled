@@ -17,7 +17,7 @@ import { Sheet } from '../../components/PinButton';
 import { BigRow, Button, IconButton, OnHeader, Row, SquareButton, T } from '../../components/ui';
 import { PAPER } from '../../core/bigType';
 import {
-  Chapter, Item, MODE_INFO, Play, SPEEDS, START, Speed, Timeline, advance, buildTimeline, centreFor, chapterFrom, ended, firstSpeed, followZoom, frameAt, goTo, howWords, itemAt, openStop, resume, seek, viewOf,
+  Chapter, Item, MODE_INFO, Play, SPEEDS, START, Speed, Timeline, advance, centreFor, chapterFrom, ended, firstSpeed, followZoom, frameAt, goTo, howWords, itemAt, openStop, resume, seek, viewOf,
 } from '../../core/tripStory';
 import { paceNow } from '../../core/calm';
 import { TICK, captionOf, pathOf, soFar, unsureAt, walkedThrough } from '../../core/chase';
@@ -25,7 +25,9 @@ import { clockAt, dayAt, dayLabel, zoneLabel } from '../../core/tripTime';
 import { mediaWords } from '../../core/tripVideo';
 import { holdAwake } from '../../services/keepAwake';
 import { canMakeFilm } from '../../services/tripFilm';
+import { useTimeline } from '../../services/longTrip';
 import { usePoster } from '../../services/posterMap';
+import { NOT_READY } from '../../components/NotReady';
 import { TripStop, addToStop, isPhotosCard, storyFor, useStory } from '../../services/tripStories';
 import { useApp } from '../../state/store';
 import { usePanelTheme } from '../../components/nightPanels';
@@ -50,13 +52,14 @@ const STARTS = 1000, UNTOUCHED = 4500, AFTER_TOUCH = 8000;
 export default function PlayTrip() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const [work, setWork] = useState(false);
-  const { story, ready } = useStory(id, work);
+  const { story, ready, failed, again } = useStory(id, work);
   const t = usePanelTheme();
   const fine = !!usePoster(); // the chase view plays a short walk step by step, and doesn't mistake laps of a garden for a stop
-  const tl = useMemo(() => (story ? buildTimeline(story.legs, fine ? story.stops.filter((s) => !walkedThrough(s, story.legs)) : story.stops, { legs: !!story.outing, fine, open: true }) : null), [story, fine]);
+  const line = useTimeline(story, () => ({ stops: fine ? story!.stops.filter((s) => !walkedThrough(s, story!.legs)) : story!.stops, legs: !!story!.outing, fine, open: true }), [fine]), { is: tl } = line;
   // Never beside a journey being recorded: no map, no photos, no movement
   const recording = useApp((s) => !!s.recording);
-  if (!ready) return <View style={{ flex: 1, backgroundColor: t.bg }} />;
+  if (failed || line.failed) return <Quiet icon="refresh" title={NOT_READY.title} text={NOT_READY.text} action={{ title: 'Try again', icon: 'refresh', on: failed ? again : line.again }} />;
+  if (!ready || (story && !tl)) return <View style={{ flex: 1, backgroundColor: t.bg }} />;
   if (recording) return <Quiet icon="radio-button-on" title="Your story will wait" text="A journey is being recorded. Watch the story after you finish it." />;
   if (!story || !tl) return <Quiet icon="film-outline" title={/^(journey|day):/.test(id) ? 'Nothing here to play' : 'This trip is no longer here'} text={/^(journey|day):/.test(id) ? 'It may have been deleted on this phone.' : 'It may have been deleted on this phone. Your journeys are still in Journeys.'} />;
   if (story.work && !story.legs.length) return <Quiet icon={workSay('briefcase-outline', 'lock-closed-outline')} title={workSay('Only work that day', 'Only private journeys')} text={workSay('Work is left out unless you ask for it.', 'They’re left out unless you ask for them.')} action={{ title: workSay('Include work', 'Include them'), icon: workSay('briefcase-outline', 'lock-closed-outline'), on: () => setWork(true) }} />;

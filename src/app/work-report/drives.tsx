@@ -1,5 +1,5 @@
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useRef, useState } from 'react';
 import { ScrollView, View } from 'react-native';
 import { Foot } from '../../components/WorkForms';
 import { BigTitle, Button, Card, Chip, Row, T } from '../../components/ui';
@@ -13,14 +13,19 @@ import { fmtKm, useTheme } from '../../theme';
 export default function Drives() {
   const { kind, period } = useLocalSearchParams<{ kind: ReportKind; period: string }>(), t = useTheme();
   const [r, setR] = useState<Review | null>(null), [all, setAll] = useState<Drive[] | null>(null);
-  const load = useCallback(async () => { const x = await review(kind, period).catch(() => null); setR(x); setAll(x ? await drivesIn(x) : []); }, [kind, period]);
+  const turn = useRef(0);
+  const load = useCallback(async () => {
+    const mine = ++turn.current, x = await review(kind, period).catch(() => null), drives = x ? await drivesIn(x).catch(() => []) : [];
+    if (mine === turn.current) { setR(x); setAll(drives); } // not over something chosen since
+  }, [kind, period]);
   useFocusEffect(useCallback(() => { load(); }, [load]));
   if (!all) return <View style={{ flex: 1, backgroundColor: t.bg }} />;
   if (!r || !all.length) return <View style={{ padding: 24 }}><T>No drives here. A walk, or a ride in somebody else’s car, isn’t sorted.</T></View>;
 
   const names = [...new Set([...r.report.clients.map((c) => c.who), ...(r.prefs.clients ?? []).filter((c) => r.period.clients.includes(c.id)).map((c) => c.who), ...all.flatMap((d) => d.mark?.who ?? [])])].sort(), left = all.filter((d) => !d.mark);
   const put = async (changes: { d: Drive; mark: Omit<DriveMark, 'span'> | null }[]) => {
-    setAll((had) => had!.map((x) => { const c = changes.find((y) => y.d === x); return c ? { ...x, mark: c.mark ? { span: x.span, ...c.mark } : null } : x; }));
+    turn.current++;
+    setAll((had) => had!.map((x) => { const c = changes.find((y) => y.d.id === x.id && y.d.span[0] === x.span[0]); return c ? { ...x, mark: c.mark ? { span: x.span, ...c.mark } : null } : x; }));
     await sortDrives(changes.map(({ d, mark }) => ({ id: d.id, span: d.span, mark })));
   };
   const sum = (k: DriveMark['sort'] | null) => all.filter((d) => (d.mark?.sort ?? null) === k), words = (d: Drive[]) => `${fmtKm(d.reduce((s, x) => s + x.meters, 0), 1)}, ${dur(d.reduce((s, x) => s + x.ms, 0))}`;

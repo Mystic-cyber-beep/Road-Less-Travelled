@@ -12,7 +12,7 @@ import { BigRow, Button, Chip, SquareButton, T } from '../../components/ui';
 import { useTabClearance } from '../../components/tabBar';
 import { SHOW } from '../../config/release';
 import { sumDriveTime } from '../../core/driveTime';
-import { Day, JourneyRow, MonthJump, earnedDays, keptLine, nextJump, sameDays, sameTrips } from '../../core/journeyDays';
+import { Day, JourneyRow, MonthJump, earnedDays, nextJump, roadsSteps, roadsTop, sameDays, sameTrips } from '../../core/journeyDays';
 import { countsInTotals, groupByDay, lifeHeadline, lifeSummary, periodRange, daysOut, daysWords } from '../../core/lifeMapped';
 import { countOnce } from '../../core/overlap';
 import { Purpose, PURPOSES, effectivePurpose, isPurpose, purposesShown, usesWork } from '../../core/purpose';
@@ -21,6 +21,8 @@ import { getDb } from '../../data/db';
 import { setPurpose } from '../../services/journal';
 import { processPending } from '../../services/processing';
 import { RoadsTop, SKY_GONE } from '../../components/PosterTops';
+import { LonLat } from '../../core/geo';
+import { useSteps } from '../../services/longTrip';
 import { useApp } from '../../state/store';
 import { newRoadM } from '../../services/stats';
 import { dateWords, fmtDuration, fmtKm, useTheme, wordedFor } from '../../theme';
@@ -97,7 +99,8 @@ export default function Journeys() {
   const away = (f: () => void) => { setMore(false); setTimeout(f, 350); };
   const go = (href: Parameters<typeof router.push>[0]) => { setMore(false); router.push(href); };
 
-  const roads = useMemo(() => rows.filter((r) => r.status === 'complete').slice(0, 300).flatMap(keptLine), [rows]), [past, setPast] = useState(false); // scrolled past the sky
+  // every road so far, without what can't be seen in a picture of all of them
+  const roads = useSteps<LonLat[][]>(() => (loaded ? roadsSteps(rows) : null), [rows, loaded]).is, tops = useMemo(() => roadsTop(loaded, rows, roads), [loaded, rows, roads]), [past, setPast] = useState(false); // scrolled past the sky
   const moreButton = <SquareButton icon="ellipsis-horizontal" label="More: your trips, memories, passport and calendar" testID="journeys-more" onPress={() => setMore(true)} />;
 
   return (
@@ -115,9 +118,10 @@ export default function Journeys() {
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={async () => { setRefreshing(true); await processPending(); await load(); setRefreshing(false); }} />}
         ListHeaderComponent={
           <View>
-            {loaded ? <RoadsTop past={past} lines={roads} title={rows.length ? 'You’ve been places.' : 'Your first road goes here.'} line={rows.length ? (total >= 500 ? `${fmtKm(total, 0)} driven on ${daysWords(daysOut(drives))}` : line) : 'Walk it, drive it, and it lights up.'} right={moreButton} onPress={() => go('/circle')}>
-              {rows.length ? null : <Button title="Start an adventure" icon="play" kind="cta" size="xl" onPress={() => router.dismissTo('/')} />}
-            </RoadsTop> : null}
+            {/* its place, its words and More are there from the start, and the roads come onto it: nothing under it moves */}
+            <RoadsTop past={past} lines={tops} title={!loaded ? '' : rows.length ? 'You’ve been places.' : 'Your first road goes here.'} line={!loaded ? '' : rows.length ? (total >= 500 ? `${fmtKm(total, 0)} driven on ${daysWords(daysOut(drives))}` : line) : 'Walk it, drive it, and it lights up.'} right={moreButton} onPress={() => go('/circle')}>
+              {!loaded || rows.length ? null : <Button title="Start an adventure" icon="play" kind="cta" size="xl" onPress={() => router.dismissTo('/')} />}
+            </RoadsTop>
             {rows.length ? <FirstTimeCard width={Math.min(width, 640)} /> : null}
             {only ? <View style={{ paddingHorizontal: 16, paddingTop: 10, alignItems: 'flex-start' }}><Button title={`Only ${only}. Show everything`} icon="close" kind="secondary" onPress={() => { setFilter('all'); setActivity('all'); }} /></View> : null}
           </View>

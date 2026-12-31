@@ -1,3 +1,4 @@
+import { Steps, straight } from './bySteps';
 import { LonLat, projectToSegment } from './geo';
 
 /**
@@ -16,10 +17,14 @@ export function offLines(x: number, y: number, lines: [number, number][][]): num
   return best;
 }
 /** Is a place further than `r` metres from all of these lines? Asked again and again of a long trip, so only the ground nearby is looked at. */
-export function clearOf(lines: LonLat[][], r: number): (p: LonLat) => boolean {
+export const clearOf = (lines: LonLat[][], r: number): ((p: LonLat) => boolean) => straight(clearSteps(lines, r));
+/** The same with places to stop while the ground is being gone over. */
+export function* clearSteps(lines: LonLat[][], r: number): Steps<(p: LonLat) => boolean> {
   const cell = Math.max(r, 60), lat0 = lines.find((l) => l.length)?.[0][1] ?? 0, ky = 110_900, kx = (lat: number) => 111_320 * Math.max(0.05, Math.cos((lat * Math.PI) / 180)), wide = cell / kx(lat0), tall = cell / ky;
   const near = new Map<string, [LonLat, LonLat][]>();
+  let done = 0;
   for (const l of lines) for (let i = 1; i < l.length; i++) {
+    if (++done % 50 === 0) yield;
     const a = l[i - 1], b = l[i], dx = b[0] - a[0], dy = b[1] - a[1]; if (Math.abs(dx) > 180) continue;
     const n = Math.min(4000, Math.max(1, Math.ceil(Math.hypot(dx / wide, dy / tall) * 2))); let was = '';
     for (let k = 0; k <= n; k++) { const key = `${Math.floor((a[0] + (dx * k) / n) / wide)},${Math.floor((a[1] + (dy * k) / n) / tall)}`; if (key === was) continue; was = key; const had = near.get(key); if (had) had.push([a, b]); else near.set(key, [[a, b]]); }

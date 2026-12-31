@@ -276,6 +276,7 @@ export async function shareJourneyGpx(id: string, title: string) {
 }
 
 /** Delete every journey and all exploration (keeps profile and discoveries). */
+const forgetTrips = () => (require('./longTrip') as typeof import('./longTrip')).forgetTrips();
 export async function deleteAllJourneys() {
   const db = await getDb();
   const me = store.get().me.id;
@@ -294,6 +295,7 @@ export async function deleteAllJourneys() {
     await db.runAsync('DELETE FROM place_visits WHERE user_id = ?', me);
     await db.runAsync('DELETE FROM place_stops WHERE user_id = ?', me);
   });
+  forgetTrips();
   bumpData();
 }
 
@@ -311,6 +313,7 @@ export async function deleteEverything() {
   pins.forgetPins(); // a save still waiting puts nothing back
   await wipePersonalData();
   pins.forgetPins(); // nor is any still held in memory
+  forgetTrips(); // or the line of any trip
   (require('./profilePicture') as typeof import('./profilePicture')).forgetPicture();
   store.set({ entitlement: null, wandererPreview: false, me: DEFAULT_ME, members: [], onboarded: false, recording: null });
   bumpData();

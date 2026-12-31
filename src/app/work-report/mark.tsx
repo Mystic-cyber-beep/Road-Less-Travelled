@@ -7,8 +7,7 @@ import { PURPOSES, Purpose, isPurpose } from '../../core/purpose';
 import { dayAt, phoneZone } from '../../core/tripTime';
 import { fmtKm } from '../../core/units';
 import { shortDay, timeAt } from '../../core/workReport';
-import { setPurpose } from '../../services/journal';
-import { Marked, changeTrip, recentTrips, reportPrefs } from '../../services/workReport';
+import { Marked, markWork, recentTrips, reportPrefs } from '../../services/workReport';
 import { useApp } from '../../state/store';
 import { useTheme } from '../../theme';
 
@@ -18,8 +17,10 @@ export default function MarkWork() {
   const [rows, setRows] = useState<Marked[] | null>(null), [jobs, setJobs] = useState<Record<string, string>>({}), [job, setJob] = useState<string | null>(null), [tz, setTz] = useState(phoneZone());
   const was = useRef<Record<string, Purpose | null>>({});
   const [said, say] = useSaid();
+  const turn = useRef(0), saving = useRef(0);
   const load = useCallback(async () => {
-    const [list, p] = await Promise.all([recentTrips(), reportPrefs()]);
+    const mine = ++turn.current, [list, p] = await Promise.all([recentTrips(), reportPrefs()]);
+    if (mine !== turn.current || saving.current) return; // it is read again when the last press is saved
     for (const x of list) if (!(x.id in was.current)) was.current[x.id] = isPurpose(x.purpose) && x.purpose !== 'work' ? x.purpose : null;
     setRows(list); setTz(p.tz ?? phoneZone());
     setJobs(Object.fromEntries(Object.entries(p.trips ?? {}).flatMap(([id, c]) => (c.job ? [[id, c.job]] : []))));
@@ -28,13 +29,10 @@ export default function MarkWork() {
   if (!rows) return <View style={{ flex: 1, backgroundColor: t.bg }} />;
 
   const set = async (list: Marked[], on: boolean) => {
-    try {
-      for (const x of list) {
-        if (on && job) await changeTrip(x.id, { job });
-        await setPurpose(x.id, on ? 'work' : was.current[x.id]);
-      }
-    } catch { say('That didn’t save. Please try again.'); }
-    load();
+    const to = new Map(list.map((x) => [x.id, on ? 'work' as const : was.current[x.id]]));
+    saving.current++; setRows((now) => now && now.map((x) => (to.has(x.id) ? { ...x, purpose: to.get(x.id)! } : x))); // shown at once
+    try { await markWork([...to].map(([id, p]) => ({ id, to: p })), on ? job : null); } catch { say('That didn’t save. Please try again.'); }
+    if (!--saving.current) load().catch(() => {});
   };
   const days: { day: string; trips: Marked[] }[] = [];
   for (const x of rows) { const day = dayAt(x.started_at, tz), d = days[days.length - 1]; if (d?.day === day) d.trips.push(x); else days.push({ day, trips: [x] }); }

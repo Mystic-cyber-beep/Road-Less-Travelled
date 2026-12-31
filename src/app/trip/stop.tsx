@@ -1,7 +1,8 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Alert, Pressable, View } from 'react-native';
 import { KeyboardScroll } from '../../components/KeyboardScroll';
+import { NotReady } from '../../components/NotReady';
 import { EndSheet } from '../../components/PlanEndsPicker';
 import { MediaThumb } from '../../components/TripClip';
 import { When, WhenInput, ZonePick, readWhen, whenOf } from '../../components/TripForms';
@@ -17,11 +18,11 @@ import { useTheme } from '../../theme';
 /** Name a stop, choose its photos, or put it right. */
 export default function StopScreen() {
   const { trip, stop: stopId, at, lon, lat } = useLocalSearchParams<{ trip: string; stop?: string; at?: string; lon?: string; lat?: string }>();
-  const { story } = useStory(trip), t = useTheme();
+  const { story, failed, again } = useStory(trip), t = useTheme();
   const [id, setId] = useState(stopId ?? null), [first, setFirst] = useState<{ stop: TripStop | null } | null>(null);
   const stop = story?.stops.find((s) => s.id === id) ?? null;
   useEffect(() => { if (story && !first && (!stopId || stop)) setFirst({ stop }); }, [story, stop]);
-  if (!first || !story) return <View style={{ flex: 1, backgroundColor: t.bg }} />;
+  if (!first || !story) return failed ? <NotReady again={again} /> : <View style={{ flex: 1, backgroundColor: t.bg }} />;
   // "Add a stop here" in the player: that moment and place of the recording, for the person to name
   const here: TripStop | null = !stopId && at && lon && lat ? { id: '', ord: 0, start: Number(at), end: Number(at), tz: story.info.tz, lonlat: [Number(lon), Number(lat)], name: null, source: 'manual', media: [], kept: false } : null;
   return <Form trip={trip} story={story} first={first.stop ?? here} stop={stop} onKept={setId} />;
@@ -36,7 +37,17 @@ function Form({ trip, story, first, stop, onKept }: { trip: string; story: TripS
   const found = first?.source === 'found';
   // a found stop keeps its exact recorded times unless they are really edited
   const time = (w: When, was: number | null | undefined, now: number | null | undefined) => (was != null && whenOf(was, tz).day === w.day && whenOf(was, tz).clock === w.clock ? was : now ?? null);
-  const keep = async () => { const id = await saveStop(trip, stop, { name, note, start: time(w1, first?.start, a), end: time(w2, first?.end, b), tz, lonlat: spot?.lonlat ?? null }); onKept(id); return id; };
+  // the stop it already became, also before this page has read it back: pressed again, it is changed and not made twice
+  const mine = useRef<string | null>(null), last = useRef<Promise<unknown>>(Promise.resolve());
+  const keep = (): Promise<string> => {
+    const run = last.current.then(async () => {
+      const had = stop ?? (mine.current ? { id: mine.current, kept: true as const } : first?.kept ? null : first);
+      const id = await saveStop(trip, had, { name, note, start: time(w1, first?.start, a), end: time(w2, first?.end, b), tz, lonlat: spot?.lonlat ?? null });
+      mine.current = id; onKept(id); return id;
+    });
+    last.current = run.catch(() => {});
+    return run;
+  };
   const next = stop ? story.stops.filter((s) => !s.hidden && s.id !== stop.id && !isPhotosCard(s) && s.start != null && stop.start != null && s.start >= stop.start)[0] : undefined;
   const [fits, setFits] = useState<string[]>([]), videos = canPlayVideos(); // `fits`: just added, so worth saying when its own time belongs to another stop
   const add = async <X,>(f: (id: string) => Promise<X>) => { setBusy(true); try { return await f(await keep()); } finally { setBusy(false); } };
