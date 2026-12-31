@@ -252,12 +252,14 @@ async function pushJourneys(uid: string) {
       return;
     }
     const pieces = await db.getAllAsync<{ piece_id: string }>('SELECT piece_id FROM journey_pieces WHERE journey_id = ?', r.id);
+    const photos = journal ? await uploadTripPhotos(uid, r) : null;
+    if (!(await db.getFirstAsync('SELECT 1 AS yes FROM journeys WHERE id = ?', r.id))) return; // deleted while its photos were being sent
     const { error } = await sb.from('journeys').upsert({
       id: r.id, user_id: uid, started_at: iso(r.started_at), ended_at: iso(r.ended_at), role: r.role,
       distance_m: r.distance_m, new_m: r.new_m, repeat_m: r.repeat_m, title: r.title,
       places: r.places ? JSON.parse(r.places) : null, route: r.route ? JSON.parse(r.route) : null,
       pieces: pieces.map((p) => p.piece_id).join(','),
-      ...(journal ? { purpose: r.purpose ?? null, note: r.note ?? null, activity: r.activity ?? 'drive', steps: r.steps ?? null, photos: await uploadTripPhotos(uid, r) } : {}),
+      ...(journal ? { purpose: r.purpose ?? null, note: r.note ?? null, activity: r.activity ?? 'drive', steps: r.steps ?? null, photos } : {}),
     });
     if (error) throw error;
     // pending journeys sync again once processed
@@ -272,6 +274,8 @@ async function rememberUploaded(table: 'journeys' | 'discoveries', id: string, s
   const db = await getDb();
   const at = new Map(sent.filter((p) => p.local && p.remote).map((p) => [p.local, p.remote]));
   const row = await db.getFirstAsync<{ photos: string | null }>(`SELECT photos FROM ${table} WHERE id = ?`, id);
+  // deleted while they were being sent: they go from the server too
+  if (!row) for (const remote of at.values()) if (remote) await db.runAsync("INSERT OR IGNORE INTO pending_deletes (kind, id) VALUES ('photo', ?)", remote);
   if (!row || !at.size) return;
   let now: Photo[] = [];
   try { now = JSON.parse(row.photos || '[]'); } catch { return; }
@@ -285,7 +289,7 @@ async function uploadTripPhotos(uid: string, r: any): Promise<string[]> {
   let photos: Photo[] = [];
   try { photos = JSON.parse(r.photos || '[]'); } catch {}
   let changed = false;
-  for (const ph of photos) {
+  try { for (const ph of photos) {
     if (ph.remote || !ph.local) continue;
     const info = await FileSystem.getInfoAsync(ph.local);
     if (!info.exists) continue;
@@ -295,8 +299,7 @@ async function uploadTripPhotos(uid: string, r: any): Promise<string[]> {
     if (error) throw error;
     ph.remote = path;
     changed = true;
-  }
-  if (changed) await rememberUploaded('journeys', r.id, photos);
+  } } finally { if (changed) await rememberUploaded('journeys', r.id, photos); } // those that were sent, also when a later one fails
   return photos.map((p) => p.remote).filter(Boolean) as string[];
 }
 
@@ -362,7 +365,9 @@ async function restoreOwn(uid: string) {
   await insertPieces(uid, pieces);
   const journeys = await fetchAll<any>((a, b) => sb.from('journeys').select('*').eq('user_id', uid).order('started_at').range(a, b));
   await inTransaction(async () => {
+    const gone = new Set((await db.getAllAsync<{ id: string }>("SELECT id FROM pending_deletes WHERE kind = 'journey'")).map((r) => r.id));
     for (const j of journeys) {
+      if (gone.has(j.id)) continue; // deleted here, and only not from the server yet
       await db.runAsync(
         `INSERT OR IGNORE INTO journeys (id, user_id, started_at, ended_at, status, role, distance_m, new_m, repeat_m, title, places, route, updated_at, synced, purpose, note, activity, steps, photos)
          VALUES (?, ?, ?, ?, 'complete', ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?, ?, ?, ?)`,
@@ -394,7 +399,9 @@ async function restoreOwn(uid: string) {
 async function insertPieces(uid: string, rows: any[]) {
   const db = await getDb();
   await inTransaction(async () => {
+    const gone = new Set((await db.getAllAsync<{ id: string }>("SELECT id FROM pending_deletes WHERE kind = 'piece'")).map((r) => r.id));
     for (const r of rows) {
+      if (gone.has(r.piece_id)) continue; // its trip was deleted here
       await db.runAsync(
         `INSERT INTO explored (user_id, piece_id, way_id, seq, lon1, lat1, lon2, lat2, len, name, highway, unsealed, first_at, last_at, times, synced)
          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)

@@ -127,6 +127,52 @@ describe('storage that refuses a write', () => {
   });
 });
 
+describe('a trip deleted before everything of it was stored', () => {
+  test('positions still held back for it are not written for nothing; the next trip gets all of its own', async () => {
+    await m.tracking.startJourney('driver');
+    const free = await full((sql) => /INTO points/.test(sql));
+    await send(move(10, 14, 0, Date.now() - 60_000)).catch(() => {});
+    const id = (await m.tracking.finishJourney())!;
+    free();
+    await (require('../processing') as typeof import('../processing')).deleteJourney(id);
+    await m.tracking.startJourney('driver');
+    await send(move(5, 14, 0, Date.now()));
+    expect((await one('SELECT COUNT(*) AS n FROM points')).n).toBe(5);
+    expect((await one('SELECT COUNT(*) AS n FROM points WHERE journey_id = ?', id)).n).toBe(0);
+  });
+});
+
+describe('the trip measured again while it goes on', () => {
+  test('a position that comes in the middle is kept on the screen, and asked twice it is read once', async () => {
+    await m.tracking.startJourney('driver');
+    await send(move(3000, 14, 0, Date.now() - 3000 * 3000));
+    const db = (await m.db.getDb()) as any, all = db.getAllAsync; let reads = 0;
+    db.getAllAsync = function (sql: string, ...a: any[]) { if (/SELECT lat, lon, t, acc, speed, seg FROM points/.test(sql)) reads++; return all.call(this, sql, ...a); };
+    await m.tracking.refreshLive(); const plain = m.store.get().live;
+    expect(plain.fixes).toBe(3000); expect(plain.distance).toBeGreaterThan(120_000);
+    // the screen counts one more at the first pause of the next measuring
+    const P = require('../pauses') as typeof import('../pauses'), real = P.yieldToUI; let pauses = 0;
+    const steps = jest.spyOn(P, 'inSteps').mockImplementation(async (_job, work) => { for (let i = 0; ; i++) { const r = work.next(); if (r.done) return r.value; if (i === 3) { pauses++; const l = m.store.get().live; m.store.set({ live: { ...l, distance: l.distance + 42, fixes: l.fixes + 1, lastFixAt: l.lastFixAt! + 3000, speed: 9, track: [...l.track, [1, 2]] } }); } if (i % 20 === 0) await real(); } });
+    reads = 0; const a = m.tracking.refreshLive(), b = m.tracking.refreshLive(); await Promise.all([a, b]); steps.mockRestore(); db.getAllAsync = all;
+    expect([reads, pauses]).toEqual([1, 1]);
+    const now = m.store.get().live;
+    expect(now).toMatchObject({ fixes: 3001, lastFixAt: plain.lastFixAt! + 3000, speed: 9 }); expect(now.distance).toBeCloseTo(plain.distance + 42, 6); expect(now.track).toHaveLength(plain.track.length + 1);
+    await m.tracking.refreshLive(); expect(m.store.get().live).toEqual(plain); // and measured from what is stored the next time
+  });
+  test('begun for one trip, it never shows on another that is being recorded by then', async () => {
+    await m.tracking.startJourney('driver');
+    await send(move(3000, 14, 0, Date.now() - 3000 * 3000));
+    const drive = m.store.get().recording!, id = 'walk-after', db = await m.db.getDb(), P = require('../pauses') as typeof import('../pauses'), real = P.yieldToUI, empty = { distance: 0, fixes: 0, lastFixAt: null, speed: null, fastAt: null, track: [] };
+    await db.runAsync("INSERT INTO journeys (id, user_id, started_at, status, activity, updated_at) VALUES (?, 'local', ?, 'recording', 'walk', 1)", id, Date.now() - 60_000);
+    for (const l of move(20, 1.4, 0, Date.now() - 60_000)) await db.runAsync('INSERT INTO points (journey_id, seg, t, lat, lon, acc) VALUES (?, 0, ?, ?, ?, 6)', id, l.timestamp, l.coords.latitude, l.coords.longitude);
+    let next: Promise<void> | null = null;
+    const steps = jest.spyOn(P, 'inSteps').mockImplementation(async (_job, work, stopped) => { for (let i = 0; ; i++) { const r = work.next(); if (r.done) return r.value; if (i === 3 && !next) { m.store.set({ recording: { ...drive, journeyId: id, activity: 'walk' }, live: empty }); next = m.tracking.refreshLive(); } if (i % 20 === 0) await real(); if (stopped?.()) return null; } });
+    await m.tracking.refreshLive(); await next; steps.mockRestore();
+    const l = m.store.get().live; expect(l.fixes).toBe(20); expect(l.distance).toBeLessThan(120); expect(l.track.length).toBeLessThanOrEqual(20);
+    m.store.set({ recording: drive });
+  });
+});
+
 describe('how long a trip took', () => {
   const MIN = 60_000;
   test.each([['12 minutes', 12 * MIN], ['20 years (wrong GPS date)', 20 * 365 * 24 * 60 * MIN]])('an old first fix from %s ago does not make the trip longer, now or when the app reopens', async (_n, old) => {

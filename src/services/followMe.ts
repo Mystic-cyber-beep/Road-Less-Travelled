@@ -2,7 +2,7 @@ import type { LonLat } from '../core/geo';
 import type { TripShape } from '../state/trip';
 
 /** Further out than this, following somebody shows them creeping over a map of half the country: go down to the street first. */
-export const FOLLOW = { wide: 14, to: 15.5, ms: 900, look: 500, goes: 3 };
+export const FOLLOW = { wide: 14, to: 15.5, ms: 900, look: 500, goes: 3, /** how long a tilt takes */ tilt: 600 };
 /** Nobody's map is moved for them this soon after they last moved it themselves. */
 export const LEAVE_ALONE = 60_000;
 
@@ -41,19 +41,21 @@ export function follower(apply: (on: boolean) => void) {
 export function beginFollow(o: {
   zoom(): number; /** the trip's newest position */ live(): LonLat | null; /** asked once, when there is none yet */ find(): Promise<LonLat | null>;
   /** is the app being looked at; and be told when it is next */ front(): boolean; whenFront(f: () => void): () => void;
-  go(p: LonLat): void; track(): void;
+  go(p: LonLat): void; track(): void; /** the map has to be tilted, about here, before it is followed */ tilt?(p: LonLat | null): void;
 }): () => void {
-  if (o.zoom() >= FOLLOW.wide) { o.track(); return () => {}; }
+  let tilt = o.tilt; // a movement of ours ends the map's own following, so it comes first, and is let finish
+  if (!tilt && o.zoom() >= FOLLOW.wide) { o.track(); return () => {}; }
   let found: LonLat | null = null, off = false, goes = 0, t: ReturnType<typeof setTimeout> | null = null, unhear: (() => void) | null = null;
   const later = (f: () => void, ms: number) => { t = setTimeout(f, ms); };
   const look = () => {
     t = null;
     if (off) return;
     if (!o.front()) { unhear ??= o.whenFront(() => { if (!o.front()) return; unhear?.(); unhear = null; look(); }); return; }
+    if (tilt && o.zoom() >= FOLLOW.wide) { tilt(o.live()); tilt = undefined; return later(look, FOLLOW.tilt + 150); }
     if (o.zoom() >= FOLLOW.wide || goes >= FOLLOW.goes) return o.track();
     const p = o.live() ?? found;
     if (!p) return later(look, FOLLOW.look);
-    o.go(p);
+    o.go(p); tilt = undefined; // it tilts on its way in
     later(() => { if (o.front()) goes++; look(); }, FOLLOW.ms + 150);
   };
   if (!o.live()) o.find().then((p) => { found = p; }).catch(() => {});
