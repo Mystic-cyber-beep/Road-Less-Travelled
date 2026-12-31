@@ -7,7 +7,7 @@ import { Ticks, TravelTicks } from '../../components/WorkTravel';
 import { Time } from '../../components/WorkTime';
 import { BigRow, BigTitle, Button, Card, Chip, Input, Row, T, ToggleRow } from '../../components/ui';
 import { dayAt, isZone, phoneZone } from '../../core/tripTime';
-import { ReportPrefs, dur, shortDay, timeAt } from '../../core/workReport';
+import { NOT_A, ReportPrefs, dur, shortDay, timeAt } from '../../core/workReport';
 import { ClientTime, wayFor } from '../../core/workClients';
 import { SHIFT_RULES, Shift, hoursOf, overlap, shiftProblem, spanOf } from '../../core/workShift';
 import { around, removeShift, reportPrefs, saveShift, tickTravel } from '../../services/workReport';
@@ -84,7 +84,7 @@ export default function Hours() {
         {wrong ? <T color={t.danger} style={{ fontWeight: '700' }}>{PROBLEM[wrong]}</T> : null}
         {good && spanOf(now) > SHIFT_RULES.looksLongMs ? <T color={t.accentText}>That’s a long shift. Check both dates.</T> : null}
         {good && near && near.privateMs >= 60_000 ? <T color={t.accentText}>You marked {dur(near.privateMs)} in this time as private. If you weren’t paid for it, add it to your unpaid breaks. Only you see this.</T> : null}
-        <T variant="small">The report says you entered these, next to what your phone recorded. It’s not proof of hours worked.</T>
+        <T variant="small">The report says you entered these, next to what your phone recorded. {NOT_A}</T>
         {id ? <BigRow icon="trash-outline" title="Take these hours out" sub="Your trips stay" right={null} onPress={async () => { await removeShift(id); router.back(); }} /> : null}
       </KeyboardScroll>
       <Foot said={said}><Button title={good ? `Save ${dur(hoursOf(now))}` : 'Save my hours'} icon="checkmark" kind="cta" size="lg" disabled={!good} loading={busy} onPress={save} /></Foot>

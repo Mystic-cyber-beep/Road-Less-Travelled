@@ -25,7 +25,7 @@ export const LINES: { key: LineKey; usual: string; what: string }[] = [
   { key: 'overlap', usual: 'Overlap, paid again', what: 'Time with two clients at once, once more, if their work pays for both' },
   { key: 'travel', usual: 'Travel time', what: 'Paid travel, however their work counts it' },
   { key: 'km', usual: 'Driven', what: 'Distance driven for work, recorded by the phone' },
-  { key: 'clients', usual: 'By client', what: 'The same figures for each client, by initials only' },
+  { key: 'clients', usual: 'By client', what: 'The same figures for each client, by initials or a number' },
   { key: 'notes', usual: 'Notes', what: 'A note the worker writes for this form, if they want to' },
   { key: 'sign', usual: 'Signature', what: 'A line to sign on paper' },
   { key: 'checked', usual: 'Checked by', what: 'A second line, for whoever checks it' },

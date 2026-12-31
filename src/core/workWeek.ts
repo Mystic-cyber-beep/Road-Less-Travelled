@@ -1,7 +1,7 @@
 import { clockAt, dayAt, zoneLabel } from './tripTime';
 import { unitsAreMiles } from './units';
 import { A4, Pdf, ink, pdfCanShow, textWidth, wrap } from './pdf';
-import { Report, both, dist, dur, esc, payBig, payCols, payOf, payRows, payWords, toSortWords, travelNotes, waitWords, periodTitle, ruleWords, shortDay, timeAt, totalsOf } from './workReport';
+import { Report, both, dist, dur, esc, payBig, payCols, payOf, payRows, payWords, toSortWords, travelNotes, waitWords, NOT_A, dayGap, gapNotes, jobLine, overlapWords, periodTitle, ruleWords, shortDay, timeAt, totalsOf } from './workReport';
 
 /**
  * The week on one page, for payroll: each day's start, finish, hours, travel time and kilometres, then the same by
@@ -46,6 +46,7 @@ export function weekOf(r: Report, madeAt: number): Week {
   const days = r.days.map((d): WeekDay => {
     const own = byClient(d.trips), sum = d.shifts.reduce((t, x) => t + x.hoursMs, 0), paid = payOf(d), brk = d.shifts.reduce((t, x) => t + x.breakMs, 0), notes: string[] = [];
     if (!d.shifts.length) notes.push('Start and finish not entered.');
+    if (dayGap(d)) notes.push(dayGap(d));
     if (brk) notes.push(`${dur(brk)} of unpaid break taken off.`);
     if (paid) notes.push(payWords(paid));
     if (d.waitMs) notes.push(waitWords(d.waitMs));
@@ -68,18 +69,19 @@ export function weekOf(r: Report, madeAt: number): Week {
   const kilometres = unitsAreMiles() ? 'Miles' : 'Kilometres';
   return {
     title: 'Work week', days, clients, note: r.note, missing,
-    lines: [periodTitle(r.kind, { from: r.from, key: r.key }, tz), ...(r.name ? [r.name] : []), ...(r.job ? [`Job: ${r.job}`] : [])],
+    lines: [periodTitle(r.kind, r, tz), ...(r.name ? [r.name] : []), ...jobLine(r)],
     big: [{ value: r.shifts.length ? dur(hoursMs) : 'Not entered', label: pay ? 'hours worked' : 'hours' }, ...(pay ? [payBig(pay)] : []), ...(r.travelMs ? [{ value: dur(r.travelMs), label: 'travel time' }] : []), { value: km(all.meters), label: 'driven' }],
     total: { hours: r.shifts.length ? dur(hoursMs) : 'Not entered', travel: long(r.travelMs), km: km(all.meters), pay: payRows(pay) },
     pay: pay && payWords(pay),
     notes: [
-      `Start, finish, breaks${r.travelUsed.some((x) => x.way === 'old' || x.way.by === 'set') || !r.travelUsed.length ? ', client times and travel time' : ' and client times'} were entered by the worker. Hours run from start to finish, less any unpaid break.`,
+      !r.shifts.length ? `${clients.length ? 'Client times were entered by the worker. ' : ''}No start and finish of work was entered, so there are no hours here.` : `Start, finish, breaks${r.travelUsed.some((x) => x.way === 'old' || x.way.by === 'set') || !r.travelUsed.length ? ', client times and travel time' : ' and client times'} were entered by the worker. Hours run from start to finish, less any unpaid break.`,
       ...travelNotes(r, true),
       ...(r.extraMs || clients.filter((c) => c.hours).length > 1 ? [ruleWords(r.sharedRule)] : []),
       ...(r.trips.some((x) => x.travel === 'driver') ? [`${kilometres} recorded by the phone, not checked against a trip meter.${all.two >= 50 ? ` ${dist(all.two)} was for more than one client, so it’s under each, and once in the total.` : ''}${clients.length && all.unsaid >= 50 ? ` The worker hasn’t said what ${dist(all.unsaid)} was for.` : ''} Rounding can put a column 0.1 or so out.`] : []),
       ...(r.trips.some((x) => x.m.missingMs >= 60_000 && !x.m.restored) ? ['The phone lost its location for part of a trip. Nothing was added for it.'] : []),
-      'A shift past midnight counts on the day it started.',
-      `Times are ${both([...new Set([zoneLabel(tz, r.from), zoneLabel(tz, r.to)])])}. Checked by the worker ${timeAt(madeAt, tz)}, ${shortDay(dayAt(madeAt, tz))} ${dayAt(madeAt, tz).slice(0, 4)}. Not payroll, tax or award advice, and not proof of hours worked.`,
+      ...[overlapWords(r)].filter((x): x is string => !!x),
+      ['A shift past midnight counts on the day it started.', ...gapNotes(r)].join(' '),
+      `Times are ${both([...new Set([zoneLabel(tz, r.from), zoneLabel(tz, r.to)])])}. Checked by the worker ${timeAt(madeAt, tz)}, ${shortDay(dayAt(madeAt, tz))} ${dayAt(madeAt, tz).slice(0, 4)}. ${NOT_A}`,
     ],
     sums: { unsaid: r.days.map((d) => byClient(d.trips).unsaid), hoursMs, payMs: pay?.ms ?? hoursMs, travelMs: r.travelMs, meters: all.meters, days: r.days.map((d) => ({ hoursMs: d.shifts.reduce((t, x) => t + x.hoursMs, 0), payMs: payOf(d)?.ms ?? d.shifts.reduce((t, x) => t + x.hoursMs, 0), travelMs: d.travelMs, meters: byClient(d.trips).meters })) },
   };

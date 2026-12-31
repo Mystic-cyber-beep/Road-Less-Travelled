@@ -5,7 +5,7 @@ import { FORM_RULES, LINES, STARTS, WorkForm, formFile, formText, low, newForm, 
 import { onWhite } from '../../core/pngWhite';
 import { FormPage, NOT_THIS, askedFor, boxKey, formCsv, formFits, formHtml, formPage, formPdf, initialsFor, noteBox, payTitle } from '../../core/workFormPage';
 import { sampleReport } from '../../core/workFormSample';
-import { Report } from '../../core/workReport';
+import { NOT_A, Report } from '../../core/workReport';
 import { weekOf } from '../../core/workWeek';
 import { PLACE, Trip, trip } from './workDays';
 
@@ -164,7 +164,14 @@ describe('what goes on the paper', () => {
     const { p } = made(); expect(p.blocks.filter((b) => b.key === 'sign' || b.key === 'checked').map((b) => b.heading)).toEqual(['Signature', 'Checked by']);
     // and nowhere else in the app is it called one
     const root = path.join(__dirname, '../..'), files = (fs.readdirSync(root, { recursive: true }) as string[]).filter((f) => /\.(tsx?|json)$/.test(f) && !f.includes('__tests__'));
-    expect(files.filter((f) => /time[ _-]?sheet/i.test(f) || /time[ _-]?sheet/i.test(fs.readFileSync(path.join(root, f), 'utf8').replace(NOT_THIS, '')))).toEqual([]);
+    expect(files.filter((f) => /time[ _-]?sheet/i.test(f) || /time[ _-]?sheet/i.test(fs.readFileSync(path.join(root, f), 'utf8').replace(NOT_A, '')))).toEqual([]);
+    expect(NOT_A).toBe('This is not a timesheet, payroll record, NDIS claim or proof of working hours.');
+  });
+
+  test('a worker whose own copy names nobody gets numbers on the form too, and the overlap is only said where distance is asked for', () => {
+    const r = made(form(), (x) => ({ ...x, places: 'stops', job: 'Job 1', totals: { ...x.totals, overlapMs: 90_000, overlapping: 2 }, clients: [{ ...x.clients[0], who: 'Client 1' }, { ...x.clients[1], who: 'Jordan Example' }] })).r, p = formPage(r, form(), {}, NOW), block = p.blocks.find((b) => b.key === 'clients') as { rows: { cells: string[] }[] };
+    expect(block.rows.map((x) => x.cells[0])).toEqual(expect.arrayContaining(['Client 1', 'JE'])); expect(JSON.stringify(p)).not.toContain('Jordan'); expect(p.lines).toContain('Job 1 only'); expect(p.about.join()).toMatch(/2 trips overlap\. Totals count that time once/);
+    expect(formPage(r, form({ lines: [{ key: 'hours' }] }), {}, NOW).about.join()).not.toMatch(/trips overlap/);
   });
 
   test('a note is written for the form, or there is none: the one on the worker’s report is never carried over', () => {

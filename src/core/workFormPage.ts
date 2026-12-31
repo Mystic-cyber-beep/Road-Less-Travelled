@@ -4,7 +4,7 @@ import { calendarName } from './workCalendar';
 import { A4, Pdf, ink, pdfCanShow, textWidth, wrap } from './pdf';
 import { clockAt } from './tripTime';
 import { unitsAreMiles } from './units';
-import { Report, cell, dur, esc, shortDay } from './workReport';
+import { NOT_A, Report, cell, dur, esc, jobLine, numbersOnly, shortDay } from './workReport';
 import { weekOf } from './workWeek';
 
 /**
@@ -26,7 +26,7 @@ export interface FormPage {
   numbers: string[][];
 }
 /** The one place the app uses these words: to say that a form isn't any of them. */
-export const NOT_THIS = 'Not a timesheet, payroll record, NDIS claim or proof of working hours.';
+export const NOT_THIS = NOT_A.replace('This is not', 'Not');
 /** The note written for one period of one form. The person's own notes on their report never come here. */
 export const noteBox = (period: string) => `note:${period}`;
 export type Answers = Record<string, string | boolean>;
@@ -54,13 +54,15 @@ function shorten<T>(v: T, init: (n: string) => string): T {
 
 /** The report with everything this form doesn't ask for taken out of it, and nobody's name longer than initials. */
 export function askedFor(was: Report, f: WorkForm, names: string[]): Report {
-  const on = (k: LineKey) => f.lines.some((l) => l.key === k), who = initialsFor([...names, ...was.clients.map((c) => c.who), ...was.days.flatMap((d) => d.clients.map((c) => c.who))]), init = (n: string) => who.get(n) ?? calendarName(n), r = shorten(was, init);
+  const on = (k: LineKey) => f.lines.some((l) => l.key === k), who = initialsFor([...names, ...was.clients.map((c) => c.who), ...was.days.flatMap((d) => d.clients.map((c) => c.who))]), 
+    // a copy that names nobody has numbers already; anything else in it is still made short
+    init = (n: string) => (numbersOnly(was.places) && /^(Client \d+|A client)$/.test(n) ? n : who.get(n) ?? calendarName(n)), r = shorten(was, init);
   const travel = on('travel'), clients = on('clients'), trips = (all: Report['trips']) => (on('km') ? all.map((x) => ({ ...x, from: '', to: '', title: null, note: null, drives: x.drives.map((d) => ({ ...d, who: clients ? d.who.filter((n) => r.clients.some((c) => c.who === n)) : [] })) })) : []);
   const time = <T extends { who: string; there?: number; home?: number }>(c: T): T => ({ ...c, ...(travel ? {} : { there: undefined, home: undefined }) });
   // breaks in a column of their own aren't said again under the day
   const shifts = (all: Report['shifts']) => (on('breaks') ? all.map((x) => ({ ...x, breakMs: 0 })) : all);
   return {
-    ...r, places: 'none', note: '', trips: trips(r.trips), shifts: shifts(r.shifts), travelMs: travel ? r.travelMs : 0,
+    ...r, places: 'none', note: '', totals: { ...r.totals, overlapMs: on('km') ? r.totals.overlapMs : 0 }, trips: trips(r.trips), shifts: shifts(r.shifts), travelMs: travel ? r.travelMs : 0,
     // travel that is part of the hours to pay keeps the words for how it's paid, whatever the form asks for
     travelUsed: travel || r.topMs ? r.travelUsed.map((x) => ({ ...x, who: clients ? x.who : [] })) : [], toSortM: travel || on('km') ? r.toSortM : 0,
     clients: clients ? r.clients.map((c) => ({ ...c, times: c.times.map(time), travelMs: travel ? c.travelMs : 0 })) : [],
@@ -103,10 +105,10 @@ export function formPage(r: Report, f: WorkForm, answers: Answers, madeAt: numbe
   const own = [...(f.words.client && client !== USUAL.client && on('clients') ? [`“${client}” is a client`] : []), ...f.lines.filter((l) => l.word && mean[l.key] && !sameWord(l)).map((l) => `“${l.word}” is ${mean[l.key]}`)];
   return {
     title: 'Work hours', not: NOT_THIS, business: f.business, ...(f.logo ? { logo: f.logo } : {}), missing, pay: w.pay,
-    lines: [payTitle(payDays(r.key)), ...(r.name ? [r.name] : []), ...(r.job ? [`Job: ${r.job}`] : [])],
+    lines: [payTitle(payDays(r.key)), ...(r.name ? [r.name] : []), ...jobLine(r)],
     boxes: f.boxes.map((b): [string, string] => { const a = answers[boxKey(b)]; return [b.label, b.kind === 'tick' ? (a === true ? 'Ticked' : 'Not ticked') : (typeof a === 'string' && a.trim().slice(0, FORM_RULES.answer)) || 'Left empty']; }),
     blocks,
-    about: [...(own.length ? [`In this form’s words, ${own.join(', ')}.`] : []), ...w.notes],
+    about: [...(own.length ? [`In this form’s words, ${own.join(', ')}.`] : []), ...w.notes.map((x) => x.replace(` ${NOT_A}`, ''))], // said at the top
     numbers: [['Day', 'Start', 'Finish', ...cols.flatMap((k) => [head(k), k === 'km' ? '' : `${word(k)} (${k === 'travel' || k === 'breaks' ? 'min' : 'number'})`].filter(Boolean)), 'Notes'],
       ...w.days.map((d, i) => { const s = lean.days[i].shifts, x = w.sums.days[i]; return [d.key, s.map((y) => clockAt(y.start, r.tz)).join(' and '), s.map((y) => clockAt(y.end, r.tz)).join(' and '), ...cols.flatMap((k) => nums(k, d, x, days[i].breaks, days[i].extra, days[i].entered)), d.notes.join(' ')]; }),
       ['Total', '', '', ...cols.flatMap((k) => nums(k, w.total, w.sums, breaks, r.extraMs, r.shifts.length > 0)), missing.join(' ')],

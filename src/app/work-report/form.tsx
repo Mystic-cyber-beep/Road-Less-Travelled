@@ -52,7 +52,9 @@ export default function WorkHoursForm() {
     } catch { say('That didn’t work. Your hours are safe. Please try again.'); } finally { setBusy(null); }
   };
   const remove = () => Alert.alert('Remove this form?', 'The form and what you typed in its boxes go from this phone. Your hours and trips stay.', [{ text: 'Keep it', style: 'cancel' }, { text: 'Remove', style: 'destructive', onPress: async () => { await removeForm(f.id); router.back(); } }]);
-  const initials = initialsFor(got.names), renamed = page?.blocks.some((b) => b.key === 'clients') ? [...new Set(got.report!.clients.map((c) => c.who))].filter((w) => initials.get(w) && initials.get(w) !== w) : [];
+  const numbered = r?.numbers ?? null, initials = initialsFor(got.names), listed = page?.blocks.some((b) => b.key === 'clients') ? [...new Set(got.report!.clients.map((c) => c.who))] : [];
+  // who each of them is, for the worker's own eyes: a number where their report names nobody, or initials where it does
+  const renamed = numbered ? [...numbered].filter(([, k]) => listed.includes(k)) : listed.map((w): [string, string] => [w, initials.get(w) ?? w]).filter(([w, k]) => w !== k);
   const hidden = !sample && r?.prefs.noClients && f.lines.some((l) => l.key === 'clients'), notes = f.lines.some((l) => l.key === 'notes');
   return (
     <View style={{ flex: 1, backgroundColor: t.bg }}>
@@ -77,11 +79,12 @@ export default function WorkHoursForm() {
             <T variant="small">Only put in what you’re happy to send. A box can stay empty.</T>
           </Card>
         ) : null}
-        {page && r && notes ? <NoteInput label="A note for this form" value={typeof a[noteBox(r.period.key)] === 'string' ? (a[noteBox(r.period.key)] as string) : ''} maxLength={FORM_RULES.note} placeholder="e.g. Swapped a shift" onChangeText={(v) => answer(noteBox(r.period.key), v)} /> : null}
+        {page && r && notes ? <NoteInput on="form" label="A note for this form" value={typeof a[noteBox(r.period.key)] === 'string' ? (a[noteBox(r.period.key)] as string) : ''} maxLength={FORM_RULES.note} placeholder="e.g. Swapped a shift" onChangeText={(v) => answer(noteBox(r.period.key), v)} /> : null}
         {page ? (
           <>
             {r && (r.noJob || r.noJobHours) ? <T color={t.accentText}>Some work here has no job chosen, so it isn’t on this form. See it under All work.</T> : null}
-            {renamed.map((w) => <T key={w} variant="small">{`${w} is printed as ${initials.get(w)}. Only you see this.`}</T>)}
+            {renamed.map(([w, k]) => <T key={w} variant="small">{`${w} is printed as ${k}. Only you see this.`}</T>)}
+            {numbered && renamed.length ? <T variant="small">To print initials, choose towns in “What it shows” on your report. The form never prints the towns.</T> : null}
             {hidden ? <T variant="small">This form has a part for each client. You keep clients off your reports, so it’s left out.</T> : null}
             {!sample && got.report?.askShared ? <BigRow icon="help-circle-outline" title="Two clients overlap" sub="It counts once for now. Say if your work pays you for both" onPress={() => router.push('/work-report/setup')} /> : null}
             {sample ? null : <T style={{ fontWeight: '700' }}>This is all of it. Nothing else goes in the copy.</T>}

@@ -8,10 +8,11 @@ import { Time } from '../../components/WorkTime';
 import { BigRow, BigTitle, Button, Card, Chip, Input, Row, T } from '../../components/ui';
 import { dayAt, isZone, phoneZone } from '../../core/tripTime';
 import { CLIENT_RULES, ClientTime, LimitPer, TravelWay, clientProblem, wayFor, wayWords } from '../../core/workClients';
-import { ReportPrefs, dur, limitsOn, timeAt } from '../../core/workReport';
+import { ReportPrefs, dur, limitsOn, numbersOnly, placesOf, timeAt } from '../../core/workReport';
 import { overlap } from '../../core/workShift';
 import { around, limitWords, removeClient, reportPrefs, saveClient, setTravelWay } from '../../services/workReport';
 import { calendarPrefs, checked } from '../../services/workCalendar';
+import { useApp } from '../../state/store';
 import { useTheme } from '../../theme';
 
 const PROBLEM = {
@@ -22,7 +23,7 @@ const PER: [LimitPer, string][] = [['day', 'A day'], ['week', 'A week'], ['month
 
 /** Time with one client. Several can be on at once: each has its own time, and the total counts a minute once. */
 export default function Client() {
-  const { id, from, to, check } = useLocalSearchParams<{ check?: string; id?: string; from?: string; to?: string }>(), t = useTheme();
+  const { id, from, to, check } = useLocalSearchParams<{ check?: string; id?: string; from?: string; to?: string }>(), t = useTheme(), ways = useApp((x) => x.purposePrefs.ways);
   const [p, setP] = useState<ReportPrefs | null>(null), [who, setWho] = useState(''), [start, setStart] = useState<number | null | undefined>(null), [end, setEnd] = useState<number | null | undefined>(null);
   const [picks, setPicks] = useState<{ start: number[]; end: number[] }>({ start: [], end: [] }), [limit, setLimit] = useState(''), [per, setPer] = useState<LimitPer>(CLIENT_RULES.limitPer), [open, setOpen] = useState(false), [busy, setBusy] = useState(false), [said, say] = useSaid();
   const [way, setWay] = useState<TravelWay | undefined>(), [old, setOld] = useState(0), [asking, setAsking] = useState(false), [ticks, setTicks] = useState<Ticks>({}), [planned, setPlanned] = useState<[number, number] | undefined>();
@@ -65,8 +66,7 @@ export default function Client() {
         <Card style={{ gap: 12 }}>
           {names.length ? <Row gap={8} style={{ flexWrap: 'wrap' }}>{names.map((n) => <Chip big key={n} label={n} selected={name === n} onPress={() => { setWho(n); known(p, n); if (!id) fresh(p, n); }} />)}</Row> : null}
           <Input label="Initials or a nickname" value={who} maxLength={CLIENT_RULES.nameMax} placeholder="e.g. AB" autoCorrect={false} autoCapitalize="characters" style={{ minHeight: 48 }} onChangeText={(v) => { setWho(v); if (p.limits?.[v.trim()]) known(p, v.trim()); if (!id) fresh(p, v.trim()); }} />
-          <NameNudge text={who} />
-          <T variant="small">It’s printed on your report, so not a full name. You can keep clients off it in “What it shows”.</T>
+          {numbersOnly(placesOf(p, ways)) ? <T variant="small">The name stays on this phone. Your report says “Client 1”. To print initials, choose towns in “What it shows”.</T> : <><NameNudge text={who} /><T variant="small">It’s printed on your report, so not a full name. You can keep clients off it in “What it shows”.</T></>}
         </Card>
         <Time label="Picked up or started" value={start} tz={tz} onChange={setStart} hint={null} day={null} picks={picks.start} from={from ? Number(from) : undefined} />
         <Time label="Dropped off or finished" value={end} tz={tz} onChange={setEnd} hint={null} day={start ? dayAt(start, tz) : null} picks={picks.end} from={to ? Number(to) : undefined} />

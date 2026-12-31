@@ -133,7 +133,7 @@ export const cutSpan = (all: Span[], [a, b]: Span): Span[] => all.flatMap(([x, y
 // ───────────────────────────── shift, day, week or month
 
 export interface Period { key: string; from: number; to: number; ids: string[]; /** hours entered that belong here */ shifts: string[]; /** client times that belong here */ clients: string[] }
-/** Work trips closer together than this are offered as one shift. */
+/** With no hours entered, work trips closer together than this are looked at together. That is not a shift: only a typed start and finish are. */
 export const SHIFT_BREAK = SHIFT_RULES.apartMs;
 
 const addDays = (day: string, n: number) => { const [y, m, d] = day.split('-').map(Number); return new Date(Date.UTC(y, m - 1, d + n)).toISOString().slice(0, 10); };
@@ -177,7 +177,19 @@ export interface TripChoice { out?: boolean; note?: string; startTz?: string; en
 /** `job`: only trips for that one; notes are kept apart for each (`noteKey`) */
 /** Somebody who doesn't drive for work gets no places at all until they choose some. */
 export const placesOf = (p: { places?: Places }, ways?: WorkWay[] | null): Places => p.places ?? (drivesForWork(ways) ? 'stops' : 'none');
-export interface ReportPrefs extends TravelPrefs { /** how they work (kept in the purpose settings, not here) */ ways?: WorkWay[]; clients?: ClientTime[]; limits?: Record<string, Limit>; /** keep clients out of the report */ noClients?: boolean; shared?: SharedRule; homePaid?: HomePaid; /** show limits on a client's hours. Not said: only if one was already set */ showLimits?: boolean; shifts?: Shift[]; job?: string; places?: Places; name?: string; tz?: string; trips?: Record<string, TripChoice>; notes?: Record<string, string> }
+/**
+ * A copy with only stop numbers, or no places, has nothing in it that somebody typed about anybody: no client's name, no
+ * note, no trip's name, and no job's. Clients and jobs get a number, so the times still add up. All of it stays on the phone.
+ */
+export const numbersOnly = (places: Places) => places === 'stops' || places === 'none';
+/** "Client 1" for each name, in the order they come up in this report. */
+export function clientNumbers(prefs: Pick<ReportPrefs, 'clients' | 'trips'>, period: Pick<Period, 'clients' | 'ids'>): Map<string, string> {
+  const here = (prefs.clients ?? []).filter((x) => period.clients.includes(x.id)).sort((a, b) => a.start - b.start || a.who.localeCompare(b.who));
+  const names = [...here.map((x) => x.who), ...period.ids.flatMap((id) => (prefs.trips?.[id]?.drives ?? []).flatMap((d) => d.who ?? [])), ...(prefs.clients ?? []).map((x) => x.who)];
+  return new Map([...new Set(names)].map((who, i) => [who, `Client ${i + 1}`]));
+}
+const jobNumbers = (prefs: ReportPrefs, shifts: Shift[], job: string | null) => new Map([...new Set([...Object.values(prefs.trips ?? {}).map((x) => x.job), ...(prefs.shifts ?? shifts).map((x) => x.job), job])].filter((x): x is string => !!x?.trim()).sort().map((x, i) => [x, `Job ${i + 1}`]));
+export interface ReportPrefs extends TravelPrefs { /** the worker's own pages: everything they typed is there, whatever goes in a copy */ own?: boolean; /** how they work (kept in the purpose settings, not here) */ ways?: WorkWay[]; clients?: ClientTime[]; limits?: Record<string, Limit>; /** keep clients out of the report */ noClients?: boolean; shared?: SharedRule; homePaid?: HomePaid; /** show limits on a client's hours. Not said: only if one was already set */ showLimits?: boolean; shifts?: Shift[]; job?: string; places?: Places; name?: string; tz?: string; trips?: Record<string, TripChoice>; notes?: Record<string, string> }
 export const limitsOn = (p: ReportPrefs) => p.showLimits ?? Object.keys(p.limits ?? {}).length > 0;
 export const noteKey = (period: string, job?: string | null) => (job ? `${period}|${job}` : period);
 
@@ -195,7 +207,7 @@ export interface Sum { meters: number; ms: number; drives: number }
 export interface ReportClient { who: string; /** with this client, each minute once */ ms: number; times: ClientTime[]; /** travel time, set or driven: never part of `ms` */ travelMs: number; drive: Sum }
 export interface Totals {
   meters: Record<Travel, number>; movingMs: Record<Travel, number>;
-  stoppedMs: number; pausedMs: number; missingMs: number; unknownMs: number; spanMs: number; stops: number; trips: number; overlapping: number;
+  stoppedMs: number; pausedMs: number; missingMs: number; unknownMs: number; spanMs: number; stops: number; trips: number; overlapping: number; /** recorded twice over: taken off `spanMs` already */ overlapMs: number;
 }
 /** Hours the person entered, and beside them what the phone recorded in that time. Never added to each other. */
 export interface ReportShift { id: string; n: number; start: number; end: number; breakMs: number; hoursMs: number; job: string | null; entered: number; changed: number | null; holiday: boolean; trips: number; first: number | null; last: number | null; totals: Totals; /** no trip in this report covers it */ noTripMs: number; /** overlap paid again inside it, when they are paid for each client */ extraMs: number; /** travel paid on top of it */ topMs: number }
@@ -226,11 +238,11 @@ export interface Report {
 
 const travelOf = (r: WorkRow): Travel => (r.activity === 'walk' ? 'walk' : r.role === 'passenger' ? 'passenger' : 'driver');
 
-/** Nobody is on two trips at once: where recordings overlap by more than a minute, only the one that went furthest counts for that stretch. */
+/** Nobody is on two trips at once: where recordings overlap, even by a second, that time counts once, for the one going furthest. Which it really was isn't known, and `overlapWords` says so. */
 type Timed = Pick<ReportTrip, 'start' | 'end' | 'travel' | 'm'>;
 export function totalsOf<X extends Timed>(trips: X[], each?: (x: X, part: number) => void): Totals {
   const z = () => ({ driver: 0, passenger: 0, walk: 0 });
-  const out: Totals = { meters: z(), movingMs: z(), stoppedMs: 0, pausedMs: 0, missingMs: 0, unknownMs: 0, spanMs: 0, stops: 0, trips: trips.length, overlapping: 0 };
+  const out: Totals = { meters: z(), movingMs: z(), stoppedMs: 0, pausedMs: 0, missingMs: 0, unknownMs: 0, spanMs: 0, stops: 0, trips: trips.length, overlapping: 0, overlapMs: 0 };
   const add = (x: X, part: number) => {
     each?.(x, part);
     out.meters[x.travel] += x.m.meters * part;
@@ -242,11 +254,11 @@ export function totalsOf<X extends Timed>(trips: X[], each?: (x: X, part: number
   const s = [...trips].sort((a, b) => a.start - b.start || a.end - b.end);
   for (let i = 0; i < s.length;) {
     let end = s[i].end, j = i + 1;
-    while (j < s.length && s[j].start < end - 60_000) end = Math.max(end, s[j++].end);
+    while (j < s.length && s[j].start < end) end = Math.max(end, s[j++].end);
     const group = s.slice(i, j);
     i = j;
     if (group.length === 1) { add(group[0], 1); continue; }
-    out.overlapping += group.length;
+    out.overlapping += group.length; out.overlapMs += group.reduce((t, x) => t + x.end - x.start, 0) - (end - group[0].start);
     const cuts = [...new Set(group.flatMap((x) => [x.start, x.end]))].sort((a, b) => a - b);
     for (let k = 1; k < cuts.length; k++) {
       const on = group.filter((x) => x.start <= cuts[k - 1] && x.end >= cuts[k]);
@@ -279,8 +291,12 @@ function usedIn(all: ClientTime[], noNames: boolean): TravelUsed[] {
   }
   return [...out.values()];
 }
-export function buildReport(kind: ReportKind, period: Period, inputs: TripInput[], prefs: ReportPrefs, tz: string, job: string | null = null, shifts: Shift[] = [], inside: Record<string, InsideInput[]> = {}): Report {
-  const ways = prefs.ways, hoursFirst = !drivesForWork(ways), places = placesOf(prefs, ways);
+export function buildReport(kind: ReportKind, period: Period, inputs: TripInput[], typed: ReportPrefs, tz: string, job: string | null = null, shifts: Shift[] = [], inside: Record<string, InsideInput[]> = {}): Report {
+  const ways = typed.ways, hoursFirst = !drivesForWork(ways), places = placesOf(typed, ways), bare = numbersOnly(places) && !typed.own;
+  // names become numbers before anything is worked out, so no page or file made from this can hold one
+  const number = bare ? clientNumbers(typed, period) : null, jobNumber = bare ? jobNumbers(typed, shifts, job) : null, called = (who: string) => number?.get(who) ?? who, jobCalled = (j?: string | null) => (j && jobNumber?.get(j)) || j || null;
+  const prefs: ReportPrefs = number ? { ...typed, clients: typed.clients?.map((x) => ({ ...x, who: called(x.who) })) } : typed;
+  if (number) inputs = inputs.map((x) => ({ ...x, legs: x.legs?.map((l) => (l.mark?.who?.length ? { ...l, mark: { ...l.mark, who: l.mark.who.map((w) => number.get(w) ?? 'A client') } } : l)) }));
   const known: LonLat[] = [];
   let made = 0; // stops with no position still get their own number
   const stop = (p: LonLat | null) => {
@@ -296,7 +312,7 @@ export function buildReport(kind: ReportKind, period: Period, inputs: TripInput[
     const name = (i: 0 | 1, p: LonLat | null) => (places === 'stops' ? stop(p) : towns?.[i] ?? UNKNOWN);
     trips.push({
       id: row.id, n: trips.length + 1, start: row.started_at, end: Math.max(row.started_at, row.ended_at), startTz, endTz: c.endTz ?? startTz, travel: travelOf(row), m,
-      from: name(0, m.first), to: name(1, m.last), title: places === 'names' ? title?.trim() || null : null, note: later ? null : c.note?.trim() || null, edited: c.edited ?? null,
+      from: name(0, m.first), to: name(1, m.last), title: places === 'names' ? title?.trim() || null : null, note: later || bare ? null : c.note?.trim() || null, edited: c.edited ?? null,
       drives: travelOf(row) === 'driver' ? shareOut(m, legs ?? [], !!prefs.noClients) : [],
     });
     saidFor.set(trips[trips.length - 1], (legs ?? []).map((x) => [...new Set(x.mark?.who ?? [])]));
@@ -306,11 +322,11 @@ export function buildReport(kind: ReportKind, period: Period, inputs: TripInput[
   const sharedRule = prefs.shared ?? CLIENT_RULES.shared;
   const hours: ReportShift[] = shifts.filter((x) => period.shifts.includes(x.id)).sort((a, b) => a.start - b.start).map((x, i) => {
     const own = (inside[x.id] ?? []).filter((y) => finished(y.row) && !prefs.trips?.[y.row.id]?.out), totals = totalsOf(own.map((y) => ({ start: y.row.started_at, end: y.row.ended_at!, travel: travelOf(y.row), m: y.m })));
-    return { id: x.id, n: i + 1, start: x.start, end: x.end, breakMs: x.breakMs, hoursMs: hoursOf(x), job: x.job ?? null, entered: x.entered, changed: x.changed ?? null, holiday: !!x.holiday, trips: own.length, totals, noTripMs: Math.max(0, spanOf(x) - totals.spanMs), extraMs: sharedRule === 'each' ? sharedExtra(everyone, [x]) : 0, topMs: 0,
+    return { id: x.id, n: i + 1, start: x.start, end: x.end, breakMs: x.breakMs, hoursMs: hoursOf(x), job: jobCalled(x.job), entered: x.entered, changed: x.changed ?? null, holiday: !!x.holiday, trips: own.length, totals, noTripMs: Math.max(0, spanOf(x) - totals.spanMs), extraMs: sharedRule === 'each' ? sharedExtra(everyone, [x]) : 0, topMs: 0,
       first: own.length ? Math.min(...own.map((y) => y.full[0])) : null, last: own.length ? Math.max(...own.map((y) => y.full[1])) : null };
   });
   const jobOf = (id: string) => prefs.trips?.[id]?.job ?? null, entered = shifts.filter((x) => period.shifts.includes(x.id));
-  const outsideMs = hours.length ? trips.reduce((t, x) => t + x.end - x.start - shiftsFor({ ...x, job: jobOf(x.id) }, entered).reduce((o, y) => o + overlap(x, y), 0), 0) : 0;
+  const outsideMs = hours.length ? onceMs(trips.flatMap((x) => shiftsFor({ ...x, job: jobOf(x.id) }, entered).reduce((left, y) => cutSpan(left, [y.start, y.end]), [[x.start, x.end]] as Span[])).map(([start, end]) => ({ start, end }))) : 0;
   const zero = (): Sum => ({ meters: 0, ms: 0, drives: 0 }), sorted = { with: zero(), between: zero(), home: zero(), none: zero() }, forWho = new Map<string, Sum>();
   const drives = new Map<string, { x: ReportTrip; at: number; ms: number; who: string[] }>();
   const totals = totalsOf(trips, (x, part) => {
@@ -345,7 +361,7 @@ export function buildReport(kind: ReportKind, period: Period, inputs: TripInput[
   const all = (f: (d: Report['days'][number]) => number) => days.reduce((t, d) => t + f(d), 0), extraMs = all((d) => d.extraMs), travelUsed = usedIn(everyone, !!prefs.noClients);
   for (const c of clients) c.travelMs = all((d) => d.travelBy[c.who] ?? 0);
   return {
-    hoursFirst, foot: ways?.includes('move') ? 'On foot or by bike' : TRAVEL.walk, kind, key: period.key, job, tz, shifts: hours, outsideMs, places, trips, days, totals, clients, clientMs: sharedRule === 'each' ? clients.reduce((t, x) => t + x.ms, 0) : onceMs(times), shared, sharedRule, extraMs, askShared: !prefs.shared && sharedTimes(everyone).length > 0, travelMs: all((d) => d.travelMs), topMs: all((d) => d.topMs), waitMs: all((d) => d.waitMs), travelUsed, toSortM: travelUsed.some((x) => x.way !== 'old' && x.way.by === 'drove') ? sorted.none.meters : 0, clientOutsideMs, drives: trips.some((x) => x.drives.some((d) => d.sort)) ? sorted : null, name: prefs.name?.trim() ?? '', note: prefs.notes?.[noteKey(period.key, job)]?.trim() ?? '',
+    hoursFirst, foot: ways?.includes('move') ? 'On foot or by bike' : TRAVEL.walk, kind, key: period.key, job: jobCalled(job), tz, shifts: hours, outsideMs, places, trips, days, totals, clients, clientMs: sharedRule === 'each' ? clients.reduce((t, x) => t + x.ms, 0) : onceMs(times), shared, sharedRule, extraMs, askShared: !prefs.shared && sharedTimes(everyone).length > 0, travelMs: all((d) => d.travelMs), topMs: all((d) => d.topMs), waitMs: all((d) => d.waitMs), travelUsed, toSortM: travelUsed.some((x) => x.way !== 'old' && x.way.by === 'drove') ? sorted.none.meters : 0, clientOutsideMs, drives: trips.some((x) => x.drives.some((d) => d.sort)) ? sorted : null, name: prefs.name?.trim() ?? '', note: bare ? '' : prefs.notes?.[noteKey(period.key, job)]?.trim() ?? '',
     from: Math.min(...[...trips, ...hours].map((x) => x.start), ...(trips.length || hours.length ? [] : [period.from])), to: Math.max(...[...trips, ...hours].map((x) => x.end), ...(trips.length || hours.length ? [] : [period.to])),
     day: kind === 'week' ? period.key.slice(5, 15) : kind === 'month' ? period.key.slice(6) : dayAt(period.from, period.shifts.length ? tz : prefs.trips?.[period.ids[0]]?.startTz ?? tz),
     unfinished: mine.filter((x) => !finished(x.row)).length,
@@ -354,17 +370,23 @@ export function buildReport(kind: ReportKind, period: Period, inputs: TripInput[
 
 // ───────────────────────────── in words: the screen, the page and the spreadsheet all say the same
 
+/** Said on every page and in every file. */
+export const NOT_A = 'This is not a timesheet, payroll record, NDIS claim or proof of working hours.';
 export const ABOUT = [
-  'This is a record of travel recorded by this phone. It is not payroll, tax or award advice, and it is not proof of hours worked.',
+  `This is a record of travel recorded by this phone. ${NOT_A} It is not tax or award advice.`,
   'Kilometres and times come from the phone’s GPS and haven’t been checked against a trip meter. Where the phone had no location, the gap is shown and nothing is added for it.',
   'Stops shorter than 3 minutes count as moving. Times are rounded to the minute, so a column may be a minute out.',
   'It covers only the trips listed here, which may not be all the travel that day. A shift or a trip that runs past midnight counts on the day it started.',
 ];
 export const ABOUT_HOURS = 'Start, finish and breaks were entered by the worker. The phone didn’t measure them.';
-const ABOUT_ONLY_HOURS = [ABOUT_HOURS, 'This is not payroll, tax or award advice, and it is not proof of hours worked.', 'It covers only the hours listed here. A shift that runs past midnight counts on the day it started.'];
+/** Nothing here says hours were entered when only clients' times were. */
+const enteredBy = (r: Pick<Report, 'shifts'>) => (r.shifts.length ? ABOUT_HOURS : 'Client times were entered by the worker. The phone didn’t measure them, and no start and finish of work was entered.');
+const ABOUT_ONLY_HOURS = [`${NOT_A} It is not tax or award advice.`, 'It covers only the hours listed here. A shift that runs past midnight counts on the day it started.'];
 const about = () => ABOUT.map((s) => (unitsAreMiles() ? s.replace('Kilometres', 'Miles') : s));
 
 export const dur = (ms: number) => { const m = Math.round(ms / 60_000), h = Math.floor(m / 60); return h ? (m % 60 ? `${h} h ${m % 60} min` : `${h} h`) : `${m} min`; };
+/** To the second, where rounding to the minute would hide what was taken off. */
+const exact = (ms: number) => { const s = Math.round(ms / 1000), h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60; return [h && `${h} h`, m && `${m} min`, s % 60 && `${s % 60} sec`].filter(Boolean).join(' ') || '0 min'; };
 export const dist = (m: number) => fmtKm(m, 1);
 export const timeAt = (t: number, tz: string, locale = deviceLocale()) => new Date(t).toLocaleTimeString(locale, { hour: 'numeric', minute: '2-digit', timeZone: tz }).replace(/\u202f/g, ' ');
 const longDay = (day: string, locale = deviceLocale()) => new Date(`${day}T12:00:00Z`).toLocaleDateString(locale, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
@@ -373,8 +395,9 @@ const monthName = (m: string, locale = deviceLocale()) => new Date(`${m}-15T12:0
 export const TRAVEL: Record<Travel, string> = { driver: 'Driving', passenger: 'As a passenger', walk: 'On foot' };
 const plural = (n: number, one: string, many = `${one}s`) => `${fmtCount(n)} ${n === 1 ? one : many}`;
 
-export const periodTitle = (kind: ReportKind, p: { from: number; key: string }, tz: string) =>
-  kind === 'month' ? monthName(p.key.slice(6)) : kind === 'week' ? `Week of ${longDay(p.key.slice(5, 15))}` : kind === 'day' ? longDay(p.key.slice(4)) : `Shift from ${timeAt(p.from, tz)}, ${longDay(dayAt(p.from, tz))}`;
+/** `shifts`: with no hours entered there is no shift, however close together the trips were. */
+export const periodTitle = (kind: ReportKind, p: { from: number; key: string; shifts: { length: number } }, tz: string) =>
+  kind === 'month' ? monthName(p.key.slice(6)) : kind === 'week' ? `Week of ${longDay(p.key.slice(5, 15))}` : kind === 'day' ? longDay(p.key.slice(4)) : `${p.shifts.length ? 'Shift from' : 'From'} ${timeAt(p.from, tz)}, ${longDay(dayAt(p.from, tz))}`;
 
 /** Daylight saving began or ended while the trip was going. */
 const clocksChanged = (x: { start: number; end: number; startTz: string; endTz: string }) => x.startTz === x.endTz && zoneLabel(x.startTz, x.start) !== zoneLabel(x.endTz, x.end);
@@ -425,6 +448,22 @@ const facts = (x: { meters: number; m: Pick<Measured, 'movingMs' | 'stoppedMs' |
 };
 export const tripFacts = (x: ReportTrip) => facts({ meters: x.m.meters, m: x.m, span: x.end - x.start });
 
+/** Two recordings of one time: it counts once, and what can't be known about it is said. */
+export function overlapWords(r: Pick<Report, 'trips' | 'totals' | 'foot'>): string | null {
+  const t = r.totals; if (t.overlapMs < 1000) return null;
+  const s = [...r.trips].sort((a, b) => a.start - b.start), kinds = TRAVELS.filter((k) => s.some((x, i) => x.travel === k && s.some((y, j) => i !== j && y.start < x.end && y.end > x.start)));
+  const how: Record<Travel, string> = { driver: 'driving', passenger: 'as a passenger', walk: r.foot.toLowerCase() };
+  return `${t.overlapping} trips overlap. Totals count that time once. For those ${exact(t.overlapMs)}, the phone can’t be sure which trip the distance belongs to${kinds.length > 1 ? `, or ${kinds.map((k) => `how much was ${how[k]}`).join(' and ')}` : ''}.`;
+}
+
+/** Time between the first trip and the last that no trip here covers. Only where no hours were entered: with hours, the shift has its own line for it. */
+const gapMs = (x: { shifts: unknown[]; trips: ReportTrip[]; totals: Totals }) => { if (x.shifts.length || x.trips.length < 2) return 0; const g = Math.max(...x.trips.map((y) => y.end)) - Math.min(...x.trips.map((y) => y.start)) - x.totals.spanMs; return g >= 60_000 ? g : 0; };
+const GAP = 'Between these trips: not recorded, not classified';
+/** Each day's gap in a report of several days. A gap from one day to the next is only the night. */
+export const dayGap = (d: { shifts: unknown[]; trips: ReportTrip[]; totals: Totals }) => (gapMs(d) ? `${dur(gapMs(d))} between trips: not recorded, not classified.` : '');
+const oneRun = (r: Report) => r.kind === 'shift' || r.kind === 'day';
+export const gapNotes = (r: Report): string[] => ((oneRun(r) ? gapMs(r) : r.days.some(gapMs)) ? ['Trips can’t say whether the time between them was work, or paid.'] : []);
+
 /** Things to look at before sharing: said on the screen and printed at the top. */
 export function warnings(r: Report): string[] {
   const out: string[] = [], t = r.totals;
@@ -437,7 +476,7 @@ export function warnings(r: Report): string[] {
   if (r.clientOutsideMs >= 60_000) out.push(`${dur(r.clientOutsideMs)} with clients is outside the hours entered.`);
   if (r.waitMs) out.push(waitWords(r.waitMs));
   if (r.toSortM >= 50) out.push(toSortWords(r.toSortM));
-  if (t.overlapping) out.push(`${t.overlapping} trips overlap. Totals count that time once.`);
+  const twice = overlapWords(r); if (twice) out.push(twice);
   const edited = r.trips.filter((x) => x.edited).length;
   if (edited) out.push(`${plural(edited, 'trip')} had ${edited === 1 ? 'its' : 'their'} purpose changed to Work afterwards.`);
   return out;
@@ -462,13 +501,14 @@ export interface Sheet {
 const TRAVELS: Travel[] = ['driver', 'passenger', 'walk'];
 export function totalRows(r: Report): [string, string][] {
   const t = r.totals, used = TRAVELS.filter((k) => r.trips.some((x) => x.travel === k));
-  const rows: [string, string][] = used.map((k) => [travelWord(r, k), `${dist(t.meters[k])}${r.trips.some((x) => x.travel === k && !x.m.restored) ? `, ${dur(t.movingMs[k])} moving` : ''}`]);
-  if (!r.hoursFirst || t.stoppedMs >= 30_000) rows.push(['Stopped', `${dur(t.stoppedMs)}${t.stops ? `, ${plural(t.stops, 'stop')} on the way of 3 minutes or longer` : ''}`]);
-  if (t.pausedMs >= 30_000) rows.push(['Recording paused', dur(t.pausedMs)]);
-  if (t.missingMs >= 30_000) rows.push(['No location', dur(t.missingMs)]);
-  if (t.unknownMs >= 30_000) rows.push(['From a backup, not known if moving or stopped', dur(t.unknownMs)]);
-  rows.push([r.trips.length > 1 ? `All ${r.trips.length} trips, start to finish` : 'Start to finish', dur(t.spanMs)]);
-  if ((r.kind === 'shift' || r.kind === 'day') && !r.shifts.length && r.trips.length > 1) { const between = r.to - r.from - t.spanMs; if (between >= 60_000) rows.push(['Between these trips, not in this report', dur(between)]); }
+  const time = t.overlapMs >= 1000 ? exact : dur; // so what was taken off can be seen, and the lines still add up
+  const rows: [string, string][] = used.map((k) => [travelWord(r, k), `${dist(t.meters[k])}${r.trips.some((x) => x.travel === k && !x.m.restored) ? `, ${time(t.movingMs[k])} moving` : ''}`]);
+  if (!r.hoursFirst || t.stoppedMs >= 30_000) rows.push(['Stopped', `${time(t.stoppedMs)}${t.stops ? `, ${plural(t.stops, 'stop')} on the way of 3 minutes or longer` : ''}`]);
+  if (t.pausedMs >= 30_000) rows.push(['Recording paused', time(t.pausedMs)]);
+  if (t.missingMs >= 30_000) rows.push(['No location', time(t.missingMs)]);
+  if (t.unknownMs >= 30_000) rows.push(['From a backup, not known if moving or stopped', time(t.unknownMs)]);
+  rows.push([r.trips.length > 1 ? `All ${r.trips.length} trips, start to finish` : 'Start to finish', time(t.spanMs)]);
+  if (oneRun(r) && gapMs(r)) rows.push([GAP, dur(gapMs(r))]);
   return rows;
 }
 
@@ -591,7 +631,7 @@ const sortedWords = (x: ReportTrip): string[] => { const say = (d: ReportTrip['d
 const payNotes = (r: Report): string[] => (r.topMs || (r.extraMs && !r.clients.length) ? [[r.extraMs && !r.clients.length ? ruleWords('each') : '', payWords(payOf(r)!)].filter(Boolean).join(' ')] : []);
 function partsShown(r: Report): Sheet['parts'] {
   const P = (title: string, rows: [string, string][], notes: string[] = []) => ({ title, rows, notes });
-  const travel = [P('Travel, recorded by the phone', r.trips.length ? totalRows(r) : []), P('Driving, sorted by the worker', driveRows(r), ['The phone recorded the kilometres and minutes. The worker said what each drive was for.'])];
+  const travel = [P('Travel, recorded by the phone', r.trips.length ? totalRows(r) : [], gapNotes(r)), P('Driving, sorted by the worker', driveRows(r), ['The phone recorded the kilometres and minutes. The worker said what each drive was for.'])];
   const hours = [P('Hours, entered by the worker', r.shifts.length > 1 || payOf(r) ? hoursRows(r) : [], payNotes(r)), P('Clients, entered by the worker', clientRows(r), clientNotes(r)), P(travelTitle(r), travelRows(r), travelNotes(r))];
   return (r.hoursFirst ? [...hours, ...travel] : [...travel, ...hours]).filter((x) => x.rows.length);
 }
@@ -601,12 +641,14 @@ export const spanWords = (x: { start: number; end: number }, tz: string) => `${t
 export const shiftLine = (x: ReportShift, tz: string) => ({ head: spanWords(x, tz), sub: [dur(x.hoursMs), x.breakMs ? `${dur(x.breakMs)} unpaid taken off` : 'no unpaid break', ((p) => p && `${[p.again && `${p.again} of overlap paid again`, p.travel && `${p.travel} of travel on top`].filter(Boolean).join(' and ')}, so ${p.total} to pay`)(payOf({ ...x, shifts: [x] })), x.holiday ? 'public holiday' : null, x.job].filter(Boolean).join(' · ') });
 export const clientLine = (x: ClientTime, tz: string) => ({ head: `${x.who}, ${spanWords(x, tz)}`, sub: dur(x.end - x.start) });
 
+export const jobLine = (r: Pick<Report, 'job' | 'places'>) => (!r.job ? [] : [numbersOnly(r.places) ? `${r.job} only` : `Job: ${r.job}`]);
+
 export function sheetOf(r: Report, madeAt: number): Sheet {
   const a = zoneLabel(r.tz, r.from), b = zoneLabel(r.tz, r.to);
   const zoneLine = `Times are ${a === b ? a : `${a}, then ${b}`}${r.trips.some((x) => x.startTz !== r.tz || x.endTz !== r.tz) ? ', unless a trip says another' : ''}.`;
     return {
-    title: r.shifts.length || r.clientMs ? r.hoursFirst && !r.trips.length ? 'Work hours' : 'Work hours and travel' : 'Work travel recorded by phone',
-    lines: [periodTitle(r.kind, { from: r.from, key: r.key }, r.shifts.length ? r.tz : r.trips[0]?.startTz ?? r.tz), ...(r.name ? [r.name] : []), ...(r.job ? [`Job: ${r.job}`] : []), zoneLine,
+    title: r.shifts.length ? r.hoursFirst && !r.trips.length ? 'Work hours' : 'Work hours and travel' : r.clientMs ? r.trips.length ? 'Client times and travel' : 'Client times' : 'Work travel recorded by phone',
+    lines: [periodTitle(r.kind, r, r.shifts.length ? r.tz : r.trips[0]?.startTz ?? r.tz), ...(r.name ? [r.name] : []), ...jobLine(r), zoneLine,
       `Checked on the phone by the person who recorded it, ${timeAt(madeAt, r.tz)}, ${shortDay(dayAt(madeAt, r.tz))} ${dayAt(madeAt, r.tz).slice(0, 4)} (${zoneLabel(r.tz, madeAt).split(' (')[0]}).`],
     parts: partsShown(r), hoursFirst: r.hoursFirst, big: bigOf(r),
     table: r.days.length > 1 ? tableOf(r) : null,
@@ -616,14 +658,14 @@ export function sheetOf(r: Report, madeAt: number): Sheet {
       shifts: d.shifts.map((x) => shiftWords(x, r, r.shifts.length > 1)),
       clients: d.clients.flatMap((x): [string, string][] => [[x.who, `${spanWords(x, r.tz)}, ${dur(x.end - x.start)}`], ...travelLines(r, x)]),
       shared: d.shared.map((x) => sharedWords(x, r.tz, r.sharedRule)),
-      sum: d.trips.length || !r.hoursFirst ? [plural(d.trips.length, 'trip'), ...TRAVELS.filter((k) => d.totals.meters[k] >= 50).map((k) => `${dist(d.totals.meters[k])} ${travelWord(r, k).toLowerCase()}`)].join(' · ') : '',
+      sum: d.trips.length || !r.hoursFirst ? [plural(d.trips.length, 'trip'), ...TRAVELS.filter((k) => d.totals.meters[k] >= 50).map((k) => `${dist(d.totals.meters[k])} ${travelWord(r, k).toLowerCase()}`), ...(oneRun(r) || !dayGap(d) ? [] : [dayGap(d)])].join(' · ') : '',
       trips: d.trips.map((x) => ({
         head: `Trip ${x.n}: ${when(x, r.tz)}`,
         where: [travelWord(r, x.travel), whereOf(x, r.places)].filter(Boolean).join('. '),
         sorted: sortedWords(x), facts: tripFacts(x), notes: tripNotes(x, r.tz), note: x.note,
       })),
     })),
-    note: r.note, about: !r.trips.length ? ABOUT_ONLY_HOURS : r.shifts.length || r.clientMs ? [ABOUT_HOURS, ...about()] : about(),
+    note: r.note, about: !r.trips.length ? [enteredBy(r), ...ABOUT_ONLY_HOURS] : r.shifts.length || r.clientMs ? [enteredBy(r), ...about()] : about(),
   };
 }
 
@@ -668,15 +710,15 @@ export function csvOf(r: Report, madeAt: number, week: string[][] = []): string 
   const u = unitLabel(), km = (m: number) => (m / (unitsAreMiles() ? 1609.344 : 1000)).toFixed(1), min = (ms: number) => String(Math.round(ms / 60_000));
   const s = sheetOf(r, madeAt), rows: (string | number | null)[][] = [];
   rows.push(['Trip', 'Start date', 'Start time', 'Start time zone', 'Finish date', 'Finish time', 'Finish time zone', 'Travel', ...(r.places === 'none' ? [] : ['From', 'To']), ...(r.places === 'names' ? ['Trip name'] : []), `Distance recorded (${u})`,
-    'Start to finish (min)', 'Moving (min)', 'Stopped (min)', 'Stops of 3 min or longer', 'Paused (min)', 'No location (min)', `Across gaps in a straight line, not counted (${u})`, 'What to know', 'Note']);
+    'Start to finish (min)', 'Moving (min)', 'Stopped (min)', 'Stops of 3 min or longer', 'Paused (min)', 'No location (min)', `Across gaps in a straight line, not counted (${u})`, 'What to know', ...(numbersOnly(r.places) ? [] : ['Note'])]);
   for (const x of r.trips) {
     const m = x.m, no = m.restored ? '' : null;
     rows.push([x.n, dayAt(x.start, x.startTz), clockAt(x.start, x.startTz), zoneLabel(x.startTz, x.start), dayAt(x.end, x.endTz), clockAt(x.end, x.endTz), zoneLabel(x.endTz, x.end), travelWord(r, x.travel), ...(r.places === 'none' ? [] : [x.from, x.to]),
       ...(r.places === 'names' ? [x.title] : []), km(m.meters), min(x.end - x.start), no ?? min(m.movingMs), no ?? min(m.stoppedMs), no ?? m.stops, no ?? min(m.pausedMs), no ?? min(m.missingMs),
-      no ?? km(m.gaps.reduce((a, g) => a + (g.straightM ?? 0), 0)), tripNotes(x, r.tz).join(' '), x.note]);
+      no ?? km(m.gaps.reduce((a, g) => a + (g.straightM ?? 0), 0)), tripNotes(x, r.tz).join(' '), ...(numbersOnly(r.places) ? [] : [x.note])]);
   }
   if (!r.trips.length) rows.length = 0;
-  else { rows.push([], ['Travel, recorded by the phone']); for (const t of s.totals) rows.push(t); }
+  else { rows.push([], ['Travel, recorded by the phone']); for (const t of s.totals) rows.push(t); if (!oneRun(r)) for (const d of r.days) if (gapMs(d)) rows.push([`${GAP}, ${shortDay(d.day)}`, dur(gapMs(d))]); rows.push(...gapNotes(r).map((n) => [n])); }
   const more = payCols(r), said = r.travelUsed.some((x) => x.way !== 'old'), one = r.clients.some((c) => c.times.some((x) => x.whole)), hours: typeof rows = [], phone = !r.hoursFirst || r.shifts.some((x) => x.trips);
   if (r.shifts.length) {
     const z = r.tz, first = (t: number | null) => (t == null ? '' : `${dayAt(t, z)} ${clockAt(t, z)}`);

@@ -13,7 +13,7 @@ beforeEach(async () => {
   jest.resetModules(); require('expo-sqlite').__resetAll(); n = 0;
   w = require('../workReport'); await require('../../data/db').getDb();
   require('../../state/store').store.set({ purposePrefs: { work: true, ways: ['drive', 'people'] } });
-  await w.changePrefs((p) => ({ ...p, tz: TZ }));
+  await w.changePrefs((p) => ({ ...p, tz: TZ, places: 'towns' }));
 });
 const shift = (a: string, b: string, brk = 0) => w.saveShift({ id: `s${++n}`, start: at(a), end: at(b), breakMs: brk * M }, NOW);
 const client = (who: string, a: string, b: string, id?: string) => w.saveClient({ id, who, start: at(a), end: at(b) }, undefined, NOW);
@@ -29,7 +29,7 @@ function everywhere(r: Awaited<ReturnType<typeof get>>, worked: string, again: s
   for (const text of [plain(htmlOf(s)), pdfWords(pdfOf(s)), ...(wk ? [plain(weekHtml(wk)), pdfWords(weekPdf(wk))] : [])]) { expect(text).toContain(words); expect(text).toContain(`Overlap, paid again ${again}`); expect(text).toContain(`Hours to pay ${total}`); }
   expect(csv).toContain(words); expect(csv).toContain(`"Overlap, paid again",${again}\r\n`); expect(csv).toContain(`Hours to pay,${total}\r\n`);
   if (wk) { expect(wk.pay).toBe(words); expect(wk.big.slice(0, 2)).toEqual([{ value: worked, label: 'hours worked' }, { value: total, label: 'to pay, with overlap' }]); expect(wk.total).toMatchObject({ hours: worked, pay: [['Overlap, paid again', again], ['Hours to pay', total]] }); }
-  for (const text of [htmlOf(s), csv]) expect(text).not.toMatch(/NDIS|\baward rate|\$\d/i);
+  for (const text of [htmlOf(s), csv]) expect(text).not.toMatch(/NDIS(?! claim or proof of working hours)|\baward rate|\$\d/i);
 }
 /** The made-up week of the pictures: 7 h, 7 h with two clients overlapping, and 4 h after a break. */
 const madeUp = async () => {
