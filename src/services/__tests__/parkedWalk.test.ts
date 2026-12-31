@@ -237,7 +237,7 @@ describe('storage busy with something else for a long time, as Finish is pressed
     await m.tracking.discardJourney(); expect(m.store.get().recording).toBeNull();
   });
   test('Pause just then: both are saved and nothing stays paused', async () => {
-    await givenUp(); await m.tracking.pauseJourney(); await landedAll(); await both(); expect(m.store.get().recording).toBeNull(); expect(await m.db.kvGet('recording', null)).toBeNull();
+    await givenUp(); expect(m.store.get().toast?.text).not.toBe('Sharing has stopped.'); await m.tracking.pauseJourney(); await landedAll(); await both(); expect(m.store.get().recording).toBeNull(); expect(await m.db.kvGet('recording', null)).toBeNull();
   });
   test('Discard just then, and Start: what was finished is kept, and the new trip keeps its places', async () => {
     await givenUp(); await m.tracking.discardJourney(); const a = await m.tracking.startJourney('driver'); expect(a.ok).toBe(true); await landedAll(); await both();
@@ -254,6 +254,7 @@ describe('storage busy with something else for a long time, as Finish is pressed
   });
   test('a share with a time limit really stops, and the walk has its steps', async () => {
     let L!: typeof import('../live'); await givenUp(SLOW, async () => { L = require('../live'); await L.createSession({ kind: 'share', minutes: 60 } as any); expect(L.liveState().sessions).toHaveLength(1); expect((await m.db.kvGet<any>('live:kept', null)).sharing).toHaveLength(1); });
+    expect(m.store.get().toast?.text).toBe('Sharing has stopped.');
     await landedAll(2500); const t = await both(); expect(L.liveState().sessions).toEqual([]); expect((await m.db.kvGet<any>('live:kept', null)).sharing).toEqual([]);
     expect(t[1].steps).toBeGreaterThan(200); expect(t[1].steps).toBeLessThan(360);
   });
@@ -272,7 +273,7 @@ describe('storage busy with something else for a long time, as Finish is pressed
     now += 60_000; L.onRecordedFixes([{ timestamp: now, coords: { latitude: -34.4, longitude: 138.9, accuracy: 5, speed: 14, heading: null } } as any]);
     await new Promise((r) => setTimeout(r, 600)); expect(told).toHaveBeenCalledTimes(1); expect(posts.mock.calls).toHaveLength(n); // told while the storage is still stuck
     const file = `${require('expo-file-system/legacy').documentDirectory}live-ended.json`, FS = require('expo-file-system/legacy');
-    expect(JSON.parse(await FS.readAsStringAsync(file))).toMatchObject({ ids: [id] }); expect(await FS.readAsStringAsync(file)).not.toMatch(/138|lat/);
+    expect(JSON.parse(await FS.readAsStringAsync(file))).toMatchObject({ ended: [{ ids: [id] }] }); expect(await FS.readAsStringAsync(file)).not.toMatch(/138|lat/);
     // the app closed just then: the database still says it is shared, the file knows better
     expect((await m.db.kvGet<any>('live:kept', null)).sharing).toEqual([id]);
     L.forgetLiveMemory(); const after = L.loadLive(); await after; L.onRecordedFixes([{ timestamp: now, coords: { latitude: -34.4, longitude: 138.9, accuracy: 5, speed: 14, heading: null } } as any]); await new Promise((r) => setTimeout(r, 200)); expect(posts.mock.calls).toHaveLength(n);
@@ -293,20 +294,28 @@ describe('storage busy with something else for a long time, as Finish is pressed
     await expect(m.tracking.finishJourney()).rejects.toThrow(/storage/); const id = await m.tracking.finishJourney(); await landedAll();
     expect(id).toBe(now2); expect(m.tracking.finishedWithDrive(id!)).toBe(false); expect(m.tracking.finishedWithDrive(walk)).toBe(false); expect(await trips()).toHaveLength(had);
   });
-  test.each(['finished', 'paused', 'discarded'] as const)('the change is saved after more than a whole turn (20 s), and the drive has been %s meanwhile: that stands', async (what) => {
+  test.each(['finished', 'paused', 'discarded', 'paused and resumed', 'followed by a walk'] as const)('the change is saved after more than a whole turn (20 s), and the drive has been %s meanwhile: that stands', async (what) => {
     await phone('android'); short(); await live(600, { v: 14 }); await live(25); await live(120, { v: 1.3, spm: 108, turn: () => 1 });
     const db = await m.db.getDb() as any, whole = db.withTransactionAsync.bind(db); let first = true;
     db.withTransactionAsync = (fn: () => Promise<void>) => whole(async () => { await fn(); if (first) { first = false; await new Promise((r) => setTimeout(r, OVER)); } });
     const rec = m.store.get().recording!, split = m.tracking.splitTrip(rec.journeyId, { ended: now - 118_000, from: now - 110_000 }, 'walk', { ...rec.auto!, phase: 'walking' }, null);
     await new Promise((r) => setTimeout(r, 500));
-    await (what === 'finished' ? m.tracking.finishJourney() : what === 'paused' ? m.tracking.pauseJourney() : m.tracking.discardJourney()).catch(() => {}); await split; await landedAll();
+    await (what === 'finished' ? m.tracking.finishJourney() : what === 'paused' ? m.tracking.pauseJourney() : what === 'discarded' ? m.tracking.discardJourney() : what === 'followed by a walk' ? m.tracking.startJourney('passenger', 'walk') : Promise.all([m.tracking.pauseJourney(), m.tracking.resumeJourney()]) as Promise<unknown>).catch(() => {}); await split; await landedAll();
     const t = await trips(), stored = await m.db.kvGet<any>('recording', null);
     // the drive they threw away is gone, with its places; the walk since is saved with its own
     if (what === 'discarded') {
       expect(t.map((j) => [j.activity, j.ended_at != null, j.status === 'recording' || j.status === 'paused'])).toEqual([['walk', true, false]]); expect(t[0].n).toBeGreaterThan(10); expect(t[0].id).not.toBe(rec.journeyId);
       expect(stored).toBeNull(); expect(m.store.get().recording).toBeNull(); expect(await rows('SELECT 1 FROM points WHERE journey_id = ?', rec.journeyId)).toEqual([]); return;
     }
-    expect(t.map((j) => j.activity)).toEqual(['drive', 'walk']); expect(t[0].ended_at).not.toBeNull();
+    expect(t[0].ended_at).toBe(now - 118_000); expect(['recording', 'paused']).not.toContain(t[0].status); // at the car, whatever was pressed
+    if (what === 'followed by a walk') {
+      expect(t.map((j) => [j.activity, j.status === 'recording', j.ended_at != null])).toEqual([['drive', false, true], ['walk', false, true], ['walk', true, false]]);
+      expect(m.store.get().recording?.journeyId).toBe(t[2].id); expect(stored).toMatchObject({ journeyId: t[2].id }); await m.tracking.finishJourney(); return;
+    }
+    expect(t.map((j) => j.activity)).toEqual(['drive', 'walk']);
+    if (what === 'paused and resumed') {
+      expect(m.store.get().recording).toMatchObject({ journeyId: t[1].id, state: 'recording' }); expect(stored).toMatchObject({ journeyId: t[1].id, state: 'recording' }); expect(t[1].status).toBe('recording'); expect(await m.tracking.finishJourney()).toBe(t[1].id); return;
+    }
     if (what === 'finished') { expect(m.store.get().recording).toBeNull(); expect(stored).toBeNull(); expect(t[1].ended_at).not.toBeNull(); }
     else { expect(m.store.get().recording).toMatchObject({ journeyId: t[1].id, state: 'paused' }); expect(stored).toMatchObject({ journeyId: t[1].id, state: 'paused' }); expect(t[1].status).toBe('paused'); await m.tracking.resumeJourney(); expect(await m.tracking.finishJourney()).toBe(t[1].id); }
     expect((await rows('SELECT COUNT(*) AS n FROM points'))[0].n).toBeGreaterThanOrEqual(sent);
@@ -319,6 +328,28 @@ describe('storage busy with something else for a long time, as Finish is pressed
     expect(await m.tracking.splitTrip(rec.journeyId, cut, 'walk', { ...rec.auto!, phase: 'walking' }, null)).toBeNull(); expect(performance.now() - t0).toBeLessThan(1500);
     free(); await other; await new Promise((r) => setTimeout(r, 300)); expect(m.store.get().recording?.journeyId).toBe(rec.journeyId); expect(await trips()).toHaveLength(1);
     await live(200, { v: 1.3, spm: 108 }); expect((await trips()).map((j) => j.activity)).toEqual(['drive', 'walk']);
+  });
+});
+
+describe('Finish can’t save, its save lands after all, and they drive on: all of the drive counts', () => {
+  test.each([['by itself', ''], ['by hand', ''], ['by itself', 'paused'], ['by hand', 'paused'], ['by itself', 'closed'], ['by hand', 'closed']] as const)('started %s, %s in between', async (how, then) => {
+    await phone('android');
+    if (how === 'by hand') expect((await m.tracking.startJourney('driver')).ok).toBe(true);
+    await live(539, { v: 14 }); const id = m.store.get().recording!.journeyId; expect(!!m.store.get().recording!.auto).toBe(how === 'by itself');
+    // the storage answers nobody until after Finish has given up
+    const db = await m.db.getDb() as any, run = db.runAsync; let free!: () => void; const until = new Promise<void>((r) => { free = r; });
+    db.runAsync = async (...a: any[]) => { await until; return run.apply(db, a); };
+    await expect(m.tracking.finishJourney()).rejects.toThrow(/storage/); expect(m.store.get().recording?.journeyId).toBe(id);
+    free(); db.runAsync = run; await new Promise((r) => setTimeout(r, 400));
+    const row = async () => (await rows('SELECT * FROM journeys WHERE id = ?', id))[0];
+    if (then === 'paused') {
+      await m.tracking.pauseJourney(); expect((await row()).status).toBe('paused'); now += 60_000; await m.tracking.resumeJourney(); expect((await row()).status).toBe('recording');
+    }
+    if (then === 'closed') { await live(9, { v: 14 }); open(); await m.auto.loadAutoTrack(); await m.tracking.restoreRecording(); expect(m.store.get().recording?.journeyId).toBe(id); }
+    await live(1200, { v: 14 }); const at = now; expect(m.store.get().recording?.journeyId).toBe(id);
+    expect(await m.tracking.finishJourney()).toBe(id); const j = await row(), n = (await rows(`SELECT COUNT(*) AS n FROM points WHERE journey_id = ?`, id))[0].n, own = (await rows(`SELECT COUNT(*) AS n FROM points WHERE journey_id = ? AND ${m.db.OWN}`, id))[0].n;
+    expect(Math.abs(j.ended_at - at)).toBeLessThan(32_000); expect(n).toBeGreaterThan(540); expect(own).toBeGreaterThan(n - 12); expect(j.ended_at - j.started_at).toBeGreaterThan(1_650_000);
+    expect(await trips()).toHaveLength(1); expect(m.store.get().recording).toBeNull(); expect(await m.db.kvGet('recording', null)).toBeNull();
   });
 });
 

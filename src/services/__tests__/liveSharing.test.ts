@@ -116,6 +116,27 @@ d('live sharing between accounts', () => {
     await ana.live.endSession(three);
   });
 
+  test('two shares stopped with no reception and the storage stuck: neither comes back after the app was closed', async () => {
+    const a = await ana.live.createSession({ kind: 'share', minutes: 60 }), b = await ana.live.createSession({ kind: 'share', minutes: 60 }); await see(ana, a);
+    const db = await ana.db.getDb() as any, run = db.runAsync; let free!: () => void; const until = new Promise<void>((r) => { free = r; });
+    db.runAsync = async (...x: any[]) => { await until; return run.apply(db, x); };
+    airplane = true; const done = [ana.live.endSession(a), ana.live.endSession(b)]; await new Promise((r) => setTimeout(r, 600));
+    ana.live.forgetLiveMemory(); await ana.live.loadLive(); airplane = false; // closed, and opened again
+    later(9); ana.live.onRecordedFixes([fix(-34.9, 138.6)]); await new Promise((r) => setTimeout(r, 400));
+    expect(await rows('select count(*) n from private.live_positions')).toBe(0); expect(await rows('select count(*) n from private.live_sessions where ended_at is null')).toBe(0);
+    free(); await Promise.all(done); db.runAsync = run; await new Promise((r) => setTimeout(r, 200));
+    const FS = require('expo-file-system/legacy'); expect((await FS.getInfoAsync(`${FS.documentDirectory}live-ended.json`)).exists).toBe(false);
+  });
+  test('Finish while the list just read is being saved: it isn’t shown as shared again', async () => {
+    const id = await ana.live.createSession({ kind: 'share', minutes: 60 }); await ana.live.loadLive();
+    await ana.db.kvSet('live:kept', { mode: 'server', codes: {}, sharing: [], stops: [], showTrail: false }); ana.live.forgetLiveMemory(); await ana.live.loadLive(); // so that there is something to save
+    const db = await ana.db.getDb() as any, run = db.runAsync; let free!: () => void; const until = new Promise<void>((r) => { free = r; });
+    db.runAsync = async (...x: any[]) => { await until; return run.apply(db, x); };
+    const read = ana.live.refreshLiveSessions(); await new Promise((r) => setTimeout(r, 300)); const end = ana.live.onRecordingFinished(true); await new Promise((r) => setTimeout(r, 100));
+    let again = false; const look = setInterval(() => { again ||= ana.live.liveState().sessions.some((x) => x.id === id && x.members.some((m) => m.me && m.sharing)); }, 1);
+    free(); await read; again ||= ana.live.liveState().sessions.some((x) => x.id === id && x.members.some((m) => m.me && m.sharing)); await end; clearInterval(look); db.runAsync = run; expect(again).toBe(false);
+  });
+
   test('no reception: nothing piles up, Stop works at once and reaches the server later', async () => {
     const id = await ana.live.createSession({ kind: 'share', minutes: 60 });
     await ben.live.joinInvite(ana.live.liveState().codes[id]);
