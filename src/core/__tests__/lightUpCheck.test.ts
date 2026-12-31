@@ -16,25 +16,29 @@ function check(file: string, what: string, lines: Line[]) {
 }
 const light = (more = {}) => ['frames', { what: 'light-up', n: 28, fps: 7.7, half: 142, p95: 201, worst: 256, over50: 24, at: '03.014', ...more }] as Line, dawn = (more = {}) => ['frames', { what: 'daybreak', n: 15, fps: 6.3, half: 90, p95: 380, worst: 412, over50: 9, at: '05.823', ...more }] as Line;
 const page = (what: string, says: string, at: string, more = {}): Line => [what, { says, at, ...more }];
-const unlit = (f: Line = light(), d: Line = dawn(), end = true) => [page('unlit-page', 'lit', '58.900'), page('unlit-page', 'lit now', '59.333'), f, d, ...(end ? [page('unlit-page', 'lit day', '05.846')] : [])];
-const lit = (f: Line = light(), d: Line = dawn()) => [page('lit-page', 'ready', '12.900', { by: 'itself', night: false }), page('lit-page', 'now', '12.981', { by: 'itself', night: false }), f, d, page('lit-page', 'day', '21.248', { by: 'itself', night: false })];
+const unlit = (f: Line = light(), end = true) => [page('unlit-page', 'lit', '58.900'), page('unlit-page', 'lit now', '59.333'), f, ...(end ? [page('unlit-page', 'lit day', '05.846')] : [])];
+const lit = (f: Line = light()) => [page('lit-page', 'ready', '12.900', { by: 'itself', dark: false }), page('lit-page', 'now', '12.981', { by: 'itself', dark: false }), f, page('lit-page', 'day', '21.248', { by: 'itself', dark: false })];
 
 test.each([['unlit.js', 'lighting', unlit], ['lit.js', 'itself', lit]] as const)('%s: slow all the way is the pretend phone; a pause is ours', (file, what, of) => {
   expect(check(file, what, of()).join('\n')).toContain('real phone');
   expect(() => check(file, what, of(light({ worst: 1387 })))).toThrow(/light-up was held up for 1387 ms/);
-  expect(() => check(file, what, of(light(), dawn({ worst: 900 })))).toThrow(/daybreak was held up/);
+  const l = of(); expect(() => check(file, what, [...l.slice(0, -1), dawn(), l[l.length - 1]])).toThrow(/the day broke/); // night to the end, in the light app too
   expect(() => check(file, what, of(light({ fps: 2.4 })))).toThrow(/only 2.4 pictures/); expect(() => check(file, what, of(light({ fps: 4.5 })))).not.toThrow();
   expect(() => check(file, what, of(light({ n: 4, fps: 1 })))).toThrow(/too few pictures/);
   expect(() => check(file, what, of(['stall', { ms: 1, at: '01.000' }]))).toThrow(/never drawn/);
 });
+test('opened with the wrong colours of the app, or the wrong way, is noticed', () => {
+  const l = (more: object) => lit().map(([w, v]) => [w, w === 'lit-page' ? { ...v, ...more } : v] as Line);
+  expect(() => check('lit.js', 'itself', l({ dark: true }))).toThrow(/wrong app colours/); expect(() => check('lit.js', 'itself', l({ by: 'save' }))).toThrow(/wrong way/);
+});
 test('every time it plays is judged, the one just after Save too, and each has to end', () => {
   const save = [page('lit-page', 'now', '12.981'), light({ worst: 1387, n: 26 }), page('lit-page', 'day', '21.248')];
   expect(() => check('unlit.js', 'lighting', [...save, ...unlit()])).toThrow(/held up for 1387 ms/);
-  expect(() => check('unlit.js', 'lighting', unlit(light(), dawn(), false))).toThrow();
+  expect(() => check('unlit.js', 'lighting', unlit(light(), false))).toThrow();
   expect(() => check('unlit.js', 'lighting', [page('lit-page', 'now', '12.981'), ...unlit()])).toThrow(/did not end/);
 });
 test('streets left out once are fine; left out every time are not', () => {
-  const plays = (...s: string[]) => s.flatMap((streets, i) => [page('lit-page', 'now', `${10 + i * 10}.000`, { by: 'itself', night: false, streets }), light(), dawn(), page('lit-page', 'day', `${17 + i * 10}.000`, { by: 'itself', night: false })]);
+  const plays = (...s: string[]) => s.flatMap((streets, i) => [page('lit-page', 'now', `${10 + i * 10}.000`, { by: 'itself', dark: false, streets }), light(), page('lit-page', 'day', `${17 + i * 10}.000`, { by: 'itself', dark: false })]);
   for (const [file, what] of [['lit.js', 'itself'], ['unlit.js', 'lighting']]) {
     const l = (...s: string[]) => [...plays(...s), ...(file === 'unlit.js' ? unlit() : [])];
     expect(check(file, what, l('given up', 'there')).join()).toMatch(/given up, there/); expect(() => check(file, what, l('none'))).not.toThrow();
@@ -42,7 +46,7 @@ test('streets left out once are fine; left out every time are not', () => {
   }
 });
 test('left half way by a tap on Skip is not a pause, and is not asked to end by itself', () => {
-  const v = { by: 'save', night: true, streets: 'there', drawn: 12 }, l = [page('lit-page', 'now', '10.000', v), ['lit-skip', { at: '11.000' }] as Line, page('lit-page', 'day', '11.100', v), page('lit-page', 'now', '20.000', v), light(), page('lit-page', 'day', '27.000', v)];
+  const v = { by: 'save', dark: true, streets: 'there', drawn: 12 }, l = [page('lit-page', 'now', '10.000', v), ['lit-skip', { at: '11.000' }] as Line, page('lit-page', 'day', '11.100', v), page('lit-page', 'now', '20.000', v), light(), page('lit-page', 'day', '27.000', v)];
   expect(() => check('lit.js', 'skipped', l)).not.toThrow();
   // the walk goes among the made-up streets: none found, or found with none drawn, is a fault
   const but = (more: object) => l.map(([w, x]) => [w, w === 'lit-page' ? { ...x, ...more } : x] as Line);

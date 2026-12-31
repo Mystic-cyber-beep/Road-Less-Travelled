@@ -92,11 +92,11 @@ export function Go({ title, icon, onPress, busy, disabled, hint, big }: { title:
   );
 }
 /** Quiet words that can be pressed. `ink` is what they sit on. */
-export function Quiet({ title, onPress, ink, label, disabled }: { title: string; onPress: () => void; ink?: string; label?: string; disabled?: boolean }) {
+export function Quiet({ title, onPress, ink, label, disabled, cap }: { title: string; onPress: () => void; ink?: string; label?: string; disabled?: boolean; /** the most big letters may grow it */ cap?: number }) {
   const c = usePage();
   return (
     <Pressable onPress={onPress} disabled={disabled} accessibilityRole="button" accessibilityLabel={label ?? title} accessibilityState={{ disabled: !!disabled }} style={({ pressed }) => ({ minHeight: 48, justifyContent: 'center', paddingHorizontal: 10, opacity: disabled ? 0.5 : pressed ? 0.6 : 1 })}>
-      <T style={{ fontWeight: '800', fontSize: 16, lineHeight: 22 }} color={ink ?? c.ink}>{title}</T>
+      <T cap={cap} style={{ fontWeight: '800', fontSize: 16, lineHeight: 22 }} color={ink ?? c.ink}>{title}</T>
     </Pressable>
   );
 }
