@@ -66,7 +66,7 @@ import { useMapStyle } from '../../services/mapStyle';
 import { DOTS_FROM } from '../../components/ExploreMap';
 import { FirstRoad, MapGround, MapHaze, MapSky, YouHere, useOpening, useStems } from '../../components/MapOpening';
 import { MapName, boldness, offRoads } from '../../core/opening';
-import { lookOf, printLook, roadColor } from '../../core/posterMap';
+import { lateSky, printLook, roadColor, skyLook } from '../../core/posterMap';
 import { MapChips } from '../../components/PosterPicker';
 import { Stem } from '../../services/stems';
 import { store, toast, useApp } from '../../state/store';
@@ -243,7 +243,7 @@ export default function ExploreScreen() {
   // one place to go at a time: today's unlit road, when Home has one, instead of the place that isn't lit yet
   const [roadToday, setRoadToday] = useState(false), one = opening && roadToday;
   const stems = useMemo(() => (one ? standingNow.filter((s) => !s.next) : standingNow), [one, standingNow]);
-  useStatusBar((showHome ? t.dark : opening ? (nowhere ? printLook(palette) : poster!.look.id) !== 'gulf' : ink.night) ? 'light' : 'dark');
+  useStatusBar((showHome ? t.dark : opening ? (nowhere ? printLook(palette, t.dark) : poster!.look.id) !== 'gulf' : ink.night) ? 'light' : 'dark');
 
   const openingRef = useRef(false); openingRef.current = opening;
   useEffect(() => {
@@ -538,10 +538,10 @@ export default function ExploreScreen() {
         standAt={opening && fresh ? view?.you : null}
       />
 
-      {poster && !showHome ? <MapHaze look={poster.look} show={!opening && !recording && !driverLocked} /> : null}
+      {poster && !showHome ? <MapHaze look={lateSky(poster.look, t.dark)} show={!opening && !recording && !driverLocked} /> : null}
       {poster && !showHome && !recording && !driverLocked && (opening || (panel.kind === 'none' && !wander && !layersOpen)) ? <MapGround look={poster.look} height={bottom + (opening ? panelH + 34 : 118)} /> : null}
       {nowhere && !showHome ? <FirstRoad bottom={bottom + panelH} /> : null}
-      {poster && !showHome ? <MapSky look={nowhere ? lookOf(printLook(palette)) : poster.look} bare={nowhere} show={opening} up={roadsUp} driven={myKm == null ? null : myKm > 0} dot={stems.find((s) => s.next?.dot)?.name} /> : null}
+      {poster && !showHome ? <MapSky look={nowhere ? skyLook(palette, t.dark) : lateSky(poster.look, t.dark)} bare={nowhere} show={opening} up={roadsUp} driven={myKm == null ? null : myKm > 0} dot={stems.find((s) => s.next?.dot)?.name} /> : null}
       {opening && fresh && view?.you && !showHome ? <YouHere cam={view.cam} at={view.you} look={poster!.look} covered={bottom + Math.max(panelH, 150)} /> : null}
 
       {/* Top: search, and one button for what the map shows (hidden for a driver on the move, and under Home) */}
@@ -549,7 +549,7 @@ export default function ExploreScreen() {
         <View pointerEvents="box-none" style={{ position: 'absolute', top: insets.top + 10, left: 12, right: 12, gap: 8 }}>
           {opening ? (
             <Row style={{ justifyContent: 'space-between', paddingLeft: 8 }}>
-              <View style={{ marginRight: 'auto' }}><BrandLockup color={(nowhere ? lookOf(printLook(palette)) : poster!.look).skyText} size={34} /></View>
+              <View style={{ marginRight: 'auto' }}><BrandLockup color={(nowhere ? skyLook(palette, t.dark) : poster!.look).skyText} size={34} /></View>
               {roadToday && height < SHORT && featured ? (
                 <Pressable onPress={() => setBigPhoto(true)} accessibilityRole="button" accessibilityLabel={`Photo of the week: ${featured.place.name}. Opens the photo`} style={{ width: 52, height: 52, borderRadius: 26, borderWidth: 3, borderColor: t.card, overflow: 'hidden', marginRight: 8 }}>
                   <Picture source={featured.asset ?? { uri: featured.uri! }} style={{ flex: 1 }} contentFit="cover" cachePolicy="disk" />

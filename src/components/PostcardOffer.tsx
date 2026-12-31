@@ -7,6 +7,7 @@ import { offerFor } from '../core/postcardOffer';
 import { useMoving } from '../hooks/useDriverLocked';
 import { kvGet, kvSet } from '../data/db';
 import { TripCard, lastTrips, tripCard } from '../services/tripCard';
+import { lightDue } from '../services/tripLight';
 import { store, useApp } from '../state/store';
 import { cardShadow, useTheme } from '../theme';
 import { Button, T } from './ui';
@@ -25,6 +26,7 @@ function Offer() {
     if (!home || recording || driving || got) return;
     let on = true;
     const timer = setTimeout(async () => {
+      if (await lightDue().catch(() => null)) return; // it lights up first, and that page leads to its postcard
       const o = offerFor({ trips: await lastTrips(), asked: await kvGet<number>(KEY, 0), now: Date.now(), recording: !!store.get().recording, driving: false });
       if (!o || !on) return;
       const card = await tripCard(o.trip);

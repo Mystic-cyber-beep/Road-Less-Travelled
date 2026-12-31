@@ -23,6 +23,7 @@ Leave out, as in 1.0.157, what isn't proven: `leave_out` "films come", direction
 | 9 | **Widget** during a trip (`widgetDuringTrip.test`) and the widget picture check | ✅ in tests, ⏳ pictures | Distance about once a minute, Recording or Paused, and Stop, with the app left or closed; no maps drawn during a trip. No test presses Stop on a real home screen in this version |
 | 10 | The finished file: certificate, app id, build number above 157, permissions, what is left out | ⏳ | It installs over 1.0.157. Compare with 1.0.157 (52811229725) line by line; physical activity permission is worded for steps |
 | 11 | The public privacy page that explains step readings is up | ⏳ Kara's go-ahead | It must be up before, or with, this version |
+| 12 | **Work report** (test builds only): make a day and a month report, share it, and open the real PDF from the share sheet, on both practice phones | ⏳ | The PDF opens in another app, every page is there, and nothing marked private is in it |
 
 ## Order that wastes the least time
 

@@ -14,6 +14,7 @@ import { softArea } from '../core/smallWalks';
 import { photoCount, worthACard } from '../core/tripCard';
 import { WALK_COLOR } from '../core/walk';
 import { tripLines, useRouteMap } from '../services/placeMaps';
+import { firstCard } from '../services/tripCard';
 import { store } from '../state/store';
 import { dateWords, deviceLocale, fmtDuration, fmtKm, useTheme } from '../theme';
 import { DayThumb } from './art';
@@ -97,13 +98,21 @@ export function DayButtons({ day, before, mapBelow }: { day: Day; before?: () =>
 export function DaySheet({ day, onClose, onTag }: { day: Day | null; onClose: () => void; onTag: (j: JourneyRow) => void }) {
   const f = useMemo(() => (day ? dayFacts(day) : null), [day]);
   const t = useTheme(), { width, height } = useWindowDimensions(), w = Math.min(width, 640) - 40;
+  // of the trips with something to put on one, the one with the most new road
+  const [cardId, setCardId] = useState<string | null>(null);
+  useEffect(() => {
+    setCardId(null);
+    if (!SHOW.postcards || !day) return;
+    let on = true;
+    firstCard([...day.items].filter((j) => worthACard(j, photoCount(j.photos))).sort((a, b) => newMetres(b) - newMetres(a)).map((j) => j.id)).then((x) => { if (on) setCardId(x); });
+    return () => { on = false; };
+  }, [day]);
   if (!day || !f) return null;
   const go = (id: string) => { onClose(); router.push(`/journey/${id}`); };
   const outs = outingsOf(day.items), one = outs.length === 1 && isMixed(outs[0]);
   const facts = [one ? 'One outing' : `${day.items.length} ${day.items.length === 1 ? 'trip' : 'trips'}`, farWords(f), f.driving >= 60_000 ? `${fmtDuration(f.driving)} driving` : ''].filter(Boolean).join(', ');
   const last = day.items.filter((j) => j.status === 'complete').pop();
-  // of the trips that can be one, the one with the most new road
-  const card = SHOW.postcards ? [...day.items].sort((a, b) => newMetres(b) - newMetres(a)).find((j) => worthACard(j, photoCount(j.photos))) : undefined;
+  const card = day.items.find((j) => j.id === cardId);
   return (
     <Sheet visible onClose={onClose} title={f.today ? 'Today' : f.when} subtitle={facts}>
       <ScrollView contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 12, gap: 14 }}>

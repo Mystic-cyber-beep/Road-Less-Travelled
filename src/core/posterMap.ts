@@ -70,7 +70,9 @@ export const lookOf = (id: LookId): Look => LOOKS.find((l) => l.id === id) ?? LO
 export const RED_LATE = ['#0B2A33', '#4C454A', '#A3523A'] as const;
 const redLate: Look = { ...lookOf('red'), sky: RED_LATE };
 /** The look of a page's drawn sky. */
-export const skyLook = (colours: string | undefined, atNight: boolean): Look => (atNight && printLook(colours) === 'red' ? redLate : lookOf(printLook(colours, atNight)));
+export const skyLook = (colours: string | undefined, atNight: boolean): Look => lateSky(lookOf(printLook(colours, atNight)), atNight);
+/** The same for the sky over a map, whose look has been chosen already. */
+export function lateSky(l: Look, atNight: boolean): Look { return atNight && l.id === 'red' ? redLate : l; }
 
 // ───────────────────────── colour sums (the same ones the tests use)
 const parts = (h: string) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
