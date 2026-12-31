@@ -32,12 +32,13 @@ for side in ('photo', 'map'):
     if side == 'photo':
         spread = ImageStat.Stat(im.crop((40, 40, 1460, 700))).stddev
         say(max(spread) > 12, 'photo first: the photo is on it')
-    if not facts.get('view'): say(False, f'{side} first: no map on it'); continue
-    v, w, h, z = facts['view'], facts['size']['w'], facts['size']['h'], 2 ** facts['view']['z']
+    if not facts.get('lie'): say(False, f'{side} first: no map on it'); continue
+    lie = facts['lie']; v, w, h, sw, sh, z = lie['view'], lie['w'], lie['h'], lie['size']['w'], lie['size']['h'], 2 ** lie['view']['z']
     def spot(lon, lat):
         q = math.sin(math.radians(lat))
         x, y = (lon + 180) / 360 * z, (0.5 - math.log((1 + q) / (1 - q)) / (4 * math.pi)) * z
-        return facts['x'] + (x - v['x']) / v['w'] * w, facts['y'] + (y - v['y']) / v['h'] * h
+        px, py, a = (x - v['x']) / v['w'] * sw - sw / 2, (y - v['y']) / v['h'] * sh - sh / 2, math.radians(lie['turn']) # the map may be turned in its window
+        return facts['x'] + w / 2 + px * math.cos(a) - py * math.sin(a), facts['y'] + h / 2 + px * math.sin(a) + py * math.cos(a)
     fresh, faint = rgb(facts['fresh']), tuple(round(a * .75 + b * .25) for a, b in zip(rgb(facts['faint']), rgb(facts['land'])))
     ink = lambda x, y: any(near(im.getpixel((x, y)), c, d) for c, d in ((fresh, 48), (faint, 26)))
     def inked(cx, cy, r): # any of the way's own ink on the map within r of a point
@@ -49,7 +50,7 @@ for side in ('photo', 'map'):
     on = [p for p in (spot(*q) for q in facts['on']) if inked(*p, 7)]
     say(facts['on'] and len(on) >= len(facts['on']) * .6, f'{side} first: the way is where the map says it is ({len(on)} of {len(facts["on"])} places looked at)')
     for name, lon, lat in ends:
-        a, km = spot(lon, lat), abs(spot(lon, lat)[1] - spot(lon, lat + 1 / 111.32)[1]) # a kilometre there, in dots
+        a, km = spot(lon, lat), math.dist(spot(lon, lat), spot(lon, lat + 1 / 111.32)) # a kilometre there, in dots
         r = km - 10 # the way may end a kilometre off, and the line itself is this thick
         if r < 6: say(False, f'{side} first: the map is too far out to tell, {name} (choose a shorter trip)'); continue
         hit = inked(*a, r)

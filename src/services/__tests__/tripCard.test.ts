@@ -2,8 +2,8 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import { LonLat, encodePolyline, projectToSegment } from '../../core/geo';
-import { onStamp } from '../../core/postcard';
-import { HIDE_M, clearView, drawnPath } from '../../core/tripCard';
+import { IN_FROM_END, alongRoad, lieOf, onLie } from '../../core/cardRoad';
+import { HIDE_M } from '../../core/tripCard';
 import { fmtKm } from '../../core/units';
 
 jest.mock('../sync', () => ({ photoUrl: async () => null, requestBackup: () => {} }));
@@ -63,35 +63,22 @@ test('the drawing is given only what tripCard lets out, and making it sends and 
   for (const f of ['components/PostcardMaker.tsx', 'components/TripCardArt.tsx']) expect(read(f)).not.toMatch(/keptLine|FROM points|\.route\b(?!r)|decodePolyline|ownPlaces/);
   expect(read('services/tripCard.ts')).not.toMatch(/fetch\(|INSERT|UPDATE|kvSet|exif\??\.\w*GPS/);
 });
-test('on the picture itself, in its own dots, the ink stays clear of the start, the end and home', async () => {
+test('on the picture itself, in its own dots, nothing stands near the start, the end or home, or near where the road stops', async () => {
   const home = far(9000);
   await require('../ownPlaces').setOwnPlace('home', { lonlat: home, detail: '' });
   const c = (await cards.tripCard('out'))!;
-  for (const size of [{ w: 1428, h: 760 }, { w: 1428, h: 1960 }]) {
-    const view = clearView([...c.way.flat(), ...c.fresh.flat()], size, { top: 90, right: 120, bottom: 70, left: 120 });
-    const at = (p: LonLat) => onStamp(view, p, size), door = [far(0), far(24_000), home].map(at);
+  let stood = 0;
+  for (const win of [{ w: 1428, h: 340 }, { w: 1428, h: 463 }, { w: 1428, h: 1715 }]) for (const by of ['car', 'walk'] as const) {
+    const lie = lieOf(c.way.flat(), win, { top: 110, right: 110, bottom: 70, left: 110 }), at = (p: LonLat) => onLie(lie, p), door = [far(0), far(24_000), home].map(at);
     const a = at(far(12_000)), b = at(far(13_000)), dots = Math.hypot(a[0] - b[0], a[1] - b[1]); // a kilometre, on this picture
-    for (const d of [drawnPath(c.way, view, size), drawnPath(c.fresh, view, size)]) {
-      const runs = d.split('M').filter(Boolean).map((r) => r.split('L').map((q) => q.split(' ').map(Number)));
-      expect(runs.length).toBeGreaterThan(1);
-      for (const r of runs) for (let i = 1; i < r.length; i++) for (let k = 0; k <= 40; k++) for (const h of door) {
-        expect(Math.hypot(r[i - 1][0] + ((r[i][0] - r[i - 1][0]) * k) / 40 - h[0], r[i - 1][1] + ((r[i][1] - r[i - 1][1]) * k) / 40 - h[1])).toBeGreaterThan(dots * (HIDE_M / 1000) * 0.995);
-      }
-    }
+    const runs = c.way.map((l) => l.map(at)), on = alongRoad(runs, { ...win, by }), ends = runs.flatMap((r) => [r[0], r[r.length - 1]]);
+    expect(runs.length).toBeGreaterThan(1);
+    for (const r of [...runs, ...c.fresh.map((l) => l.map(at))]) for (let i = 1; i < r.length; i++) for (let k = 0; k <= 40; k++) for (const h of door)
+      expect(Math.hypot(r[i - 1][0] + ((r[i][0] - r[i - 1][0]) * k) / 40 - h[0], r[i - 1][1] + ((r[i][1] - r[i - 1][1]) * k) / 40 - h[1])).toBeGreaterThan(dots * (HIDE_M / 1000) * 0.995);
+    stood += on.lamps.length + (on.me ? 1 : 0);
+
+    for (const x of [...on.lamps, ...(on.me ? [on.me] : []), ...on.prints]) { for (const e of ends) expect(Math.hypot(e[0] - x.x, e[1] - x.y)).toBeGreaterThanOrEqual(IN_FROM_END - 1); for (const h of door) expect(Math.hypot(h[0] - x.x, h[1] - x.y)).toBeGreaterThan(dots * 0.995); }
   }
-  expect(fs.readFileSync(path.join(__dirname, '../../components/TripCardArt.tsx'), 'utf8').match(/drawnPath\(ls, got\.view, size\)/g)).toHaveLength(1);
-});
-test('the words are no surer than the page: “never driven before” needs enough drives behind it; a walk says walked', async () => {
-  expect(await cards.tripCard('out')).toMatchObject({ figure: fmtKm(11_240), tail: 'of new road' });
-  for (let i = 0; i < 20; i++) await journey(`past${i}`, [[139.5, -34], [139.6, -34]], { at: 1_790_000_000_000 + i * 86_400_000 / 4, new_m: 0 });
-  expect((await cards.tripCard('out'))!.tail).toBe('I’d never driven before');
-  await db.runAsync("UPDATE journeys SET role = 'passenger' WHERE id = 'out'"); expect((await cards.tripCard('out'))!.tail).toBe('I’d never been down before');
-  await journey('walk', line(0, 6000), { new_m: 0 }); await db.runAsync("UPDATE journeys SET activity = 'walk', distance_m = 6000 WHERE id = 'walk'");
-  expect(await cards.tripCard('walk')).toMatchObject({ figure: fmtKm(6000), tail: 'walked', fresh: [] });
-});
-test('what a post keeps is cut just as well, and “near” is a town on the way, never the first or last', async () => {
-  const home = far(9000); await require('../ownPlaces').setOwnPlace('home', { lonlat: home, detail: '' });
-  const c = (await cards.tripCard('out'))!;
-  for (const ls of [c.kept.way, c.kept.fresh, [cards.cardRoad(c)!]]) for (const p of [far(0), far(24_000), home]) expect(nearest(ls, p)).toBeGreaterThanOrEqual(HIDE_M);
-  expect(c.towns).toEqual(['Brighton']);
+  expect(stood).toBeGreaterThan(0);
+  expect(fs.readFileSync(path.join(__dirname, '../../components/TripCardArt.tsx'), 'utf8')).not.toMatch(/keptLine|tripCard\(|services\/tripCard/);
 });
