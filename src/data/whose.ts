@@ -23,7 +23,7 @@ export const SETTINGS: Record<string, Whose> = {
   // what they looked at, liked, sent in, and are told
   'community:feed:scope': 'account', 'feed:places:recent': 'account', 'feed:liked': 'account', 'feed:at': 'account', 'feed:seen:v1': 'account', 'social:test:v1': 'account', 'gems:nearby:dismissed': 'account', 'places:reports:v1': 'account',
   'contrib:test': 'account', 'gems:test': 'account', 'community:test:v1': 'account', 'community:test:as': 'account', 'community:test:seeded': 'account', 'pins:shared:test:v1': 'account', 'pins:shared:as': 'account', 'spotlight:test:v1': 'account',
-  notices: 'account', headback: 'account', 'live:kept': 'account', 'live:preview': 'account', 'live:adult': 'account',
+  'ownerless:asked': 'account', notices: 'account', headback: 'account', 'live:kept': 'account', 'live:preview': 'account', 'live:adult': 'account',
   // the backup
   lastSync: 'account', 'roads:left': 'account', 'restored:': 'named', 'photos:tried:': 'named', 'photos:held': 'account', 'photos:online:v1': 'account', 'photos:left:v1': 'account', 'server:met:': 'named', 'wanderer:entitlement': 'named', 'billing:practice': 'named',
   // the widgets' maps, and the quick sketch of their roads

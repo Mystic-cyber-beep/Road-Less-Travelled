@@ -11,7 +11,7 @@ import { AUTH_URL, INVITE_URL } from '../config/links';
 import { clearPendingInvite, getPendingInvite } from './invite';
 import { bumpData, DEFAULT_ME, Me, Member, setCloud, store, toast } from '../state/store';
 import { PurposePrefs, applyPurposePrefs } from '../core/purpose';
-import { changeHands, comeBack, hasKept } from '../data/accountThings';
+import { changeHands, comeBack, hasKept, settleOwnerless, stopsToTrips } from '../data/accountThings';
 import { OWNED } from '../data/pinOwner';
 import { orderPins } from './comingBack';
 import { accountChanged } from '../state/accountChange';
@@ -128,6 +128,8 @@ async function adoptUser(uid: string) {
   const write = (k: string, v: unknown) => db.runAsync('INSERT OR REPLACE INTO kv (k, v) VALUES (?, ?)', k, JSON.stringify(v));
   let next: Me = { ...me, id: uid };
   await inTransaction(async () => {
+    // what an older version left without an owner: the one before's, or nobody's, never this one's because they came next
+    if (other) await settleOwnerless(db, me.id); else await stopsToTrips(db);
     if (other) {
       await changeHands(db, me.id, uid);
     } else if ((known = await hasKept(db, uid))) await comeBack(db, uid);

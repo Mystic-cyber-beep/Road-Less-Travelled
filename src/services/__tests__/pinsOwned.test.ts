@@ -18,7 +18,7 @@ const raw = () => g.__sqliteDbs.get(DB), rows = (sql: string, ...a: any[]) => ra
 const app = () => { jest.resetModules(); return {
   cloud: require('../cloud') as typeof import('../cloud'), pins: require('../pins') as typeof import('../pins'), exp: require('../dataExport') as typeof import('../dataExport'), imp: require('../dataImport') as typeof import('../dataImport'),
   links: require('../linkImports') as typeof import('../linkImports'), covers: require('../pinCovers') as typeof import('../pinCovers'), db: require('../../data/db') as typeof import('../../data/db'), store: (require('../../state/store') as typeof import('../../state/store')).store,
-  things: require('../../data/accountThings') as typeof import('../../data/accountThings'),
+  things: require('../../data/accountThings') as typeof import('../../data/accountThings'), boot: require('../bootstrap') as typeof import('../bootstrap'),
 }; };
 type P = ReturnType<typeof app>;
 const old = JSON.parse(nodeFs.readFileSync(path.resolve(__dirname, '../../../test/fixtures/upgrade/1.0.157.json'), 'utf8'));
@@ -72,6 +72,54 @@ test('closed at any write of bringing the Want to go places over: afterwards eac
     if (all) break; tried++;
   }
   expect(tried).toBeGreaterThan(6);
+});
+
+// ───────────── adventures and stops from before anybody signed in (accountThings.ts, settleOwnerless)
+const PLACES = /Pie shop|Old jetty/;
+/** What an older version left of the first person's: an adventure and two stops that never got their owner, one of its trip gone, one of hers. */
+const leftovers = (a: string | null) => {
+  if (a) raw().exec(`UPDATE journeys SET user_id = '${a}'`);
+  const trip = rows("SELECT id FROM journeys ORDER BY id")[0].id;
+  raw().prepare("INSERT INTO place_stops (user_id, place_id, kind, name, at, journey_id, lat, lon) VALUES ('local', 'osm:p1', 'cafe', 'Pie shop', 5, ?, -34.9, 138.6), ('local', 'osm:p2', 'beach', 'Old jetty', 6, 'gone', -35.5, 138.1)").run(trip);
+  return trip as string;
+};
+const whose = () => [rows("SELECT user_id FROM challenges WHERE id = 'c1'")[0]?.user_id, ...['p1', 'p2'].map((x) => rows('SELECT user_id FROM place_stops WHERE place_id = ?', `osm:${x}`)[0]?.user_id)];
+/** The storage opened with `me` signed in, and what starting the app does to it. */
+const opened = async (me: string) => { const p = app(), db = await p.db.getDb(); p.store.set({ me: { ...p.store.get().me, id: me }, onboarded: true, cloud: { ...p.store.get().cloud, signedIn: true } }); await p.boot.ownWaiting(db, me); return p; };
+const adventures = async () => (await (require('../challenges') as typeof import('../challenges')).listChallenges()).map((c) => c.id);
+const shared = async () => { await putBack('{"id":"two","name":"T"}'); leftovers('one'); };
+const askNow = async (press?: string) => { g.__alerts = []; g.__answer = press; await (require('../ownerless') as typeof import('../ownerless')).askOwnerless(); g.__answer = undefined; return g.__alerts as { title: string; text: string; buttons: string[] }[]; };
+
+test('the first one’s adventure and stops, left by an older version, with the second signed in at the update: a stop goes to its trip’s owner, the rest to nobody', async () => {
+  await shared(); const p = await opened('two');
+  expect(whose()).toEqual(['nobody', 'one', 'nobody']); expect(await adventures()).toEqual([]);
+  expect(JSON.stringify((await p.exp.exportData()).data)).not.toMatch(PLACES); await opened('two'); expect(whose()).toEqual(['nobody', 'one', 'nobody']);
+});
+test('the same on a phone where the first one had made only the adventure: that they signed in here is enough', async () => {
+  await putBack('{"id":"two","name":"T"}'); raw().exec("UPDATE journeys SET user_id = 'two'; UPDATE discoveries SET user_id = 'two'; INSERT INTO kv (k, v) VALUES ('restored:one', 'true')");
+  const p = await opened('two'); expect(await adventures()).toEqual([]); p.store.set({ cloud: { ...p.store.get().cloud, signedIn: false } }); await p.exp.deleteEverything(); expect(whose()[0]).toBe('nobody');
+});
+test('on a phone one person has used they are theirs, with nothing asked; and with nobody signed in they stay as they are', async () => {
+  await putBack('{"id":"one","name":"T"}'); raw().exec("UPDATE discoveries SET user_id = 'one'"); leftovers('one'); await opened('one'); expect([whose(), await adventures(), await askNow()]).toEqual([['one', 'one', 'one'], ['c1'], []]);
+  await putBack('{"id":"local","name":"T"}'); leftovers(null); await opened('local'); expect([whose(), await adventures(), await askNow()]).toEqual([['local', 'local', 'local'], ['c1'], []]);
+});
+test('they are asked once: “Not mine” leaves them for the others, “They’re mine” brings them back', async () => {
+  await shared(); let p = await opened('two'); const [q] = await askNow(); expect(q.buttons).toEqual(['Not mine', 'They’re mine']); expect(q.text).not.toMatch(PLACES); // dismissed: asked again
+  expect(await askNow('Not mine')).toHaveLength(1); expect([whose()[0], await askNow('They’re mine')]).toEqual(['nobody', []]);
+  p = await opened('two'); expect(await askNow('They’re mine')).toEqual([]); // nor after opening again
+  const db = await p.db.getDb(); await p.db.inTransaction(async () => { await p.things.changeHands(db, 'two', 'one'); await db.runAsync("INSERT OR REPLACE INTO kv (k, v) VALUES ('me', '{\"id\":\"one\"}')"); });
+  p = await opened('one'); expect(await adventures()).toEqual([]); expect(await askNow('They’re mine')).toHaveLength(1); expect([whose(), await adventures(), await askNow()]).toEqual([['one', 'one', 'one'], ['c1'], []]);
+});
+test('answered after somebody else signed in: nothing changes hands. While a trip is recorded, or signed out, nobody is asked', async () => {
+  await shared(); const p = await opened('two'); p.store.set({ recording: { state: 'recording' } as any }); expect(await askNow()).toEqual([]);
+  p.store.set({ recording: null, cloud: { ...p.store.get().cloud, signedIn: false } }); expect(await askNow()).toEqual([]); p.store.set({ cloud: { ...p.store.get().cloud, signedIn: true } });
+  const own = require('../ownerless') as typeof import('../ownerless'); raw().exec(`UPDATE kv SET v = '{"id":"one"}' WHERE k = 'me'`); await own.answerOwnerless('two', true); expect(whose()).toEqual(['nobody', 'one', 'nobody']);
+});
+test('“Delete everything”: on a phone somebody else used too, what has no owner stays; once theirs is all there is, it goes', async () => {
+  await shared(); const p = app(), db = await p.db.getDb(); raw().exec("UPDATE challenges SET user_id = 'local'; UPDATE place_stops SET user_id = 'local'"); // not opened to the end
+  p.store.set({ me: { ...p.store.get().me, id: 'two' } }); await p.exp.deleteEverything(); expect(whose()).toEqual(['nobody', 'one', 'nobody']);
+  await p.db.kvSet('me', { id: 'one' }); p.store.set({ me: { ...p.store.get().me, id: 'one' } }); expect(await p.things.somebodyElses(db, 'one')).toBe(false);
+  await p.exp.deleteEverything(); expect(whose()).toEqual([undefined, undefined, undefined]);
 });
 
 d('two people on one phone', () => {
@@ -176,6 +224,17 @@ d('two people on one phone', () => {
 
   test('adventures begun before signing in are theirs afterwards', async () => {
     const p = await updated(), C = require('../challenges') as typeof import('../challenges'), had = (await C.listChallenges()).length; expect(had).toBeGreaterThan(0); await p.cloud.signUp(mail('j1'), pass); expect(await C.listChallenges()).toHaveLength(had);
+  });
+
+  test('the first one’s adventure and stops still without an owner when the second signs in: none are the second’s; made since, they are', async () => {
+    const p = await updated(), a = await up(p, 'k1'); raw().exec("UPDATE challenges SET user_id = 'local'"); leftovers(null); const b = await up(p, 'k2');
+    expect([whose(), await adventures()]).toEqual([[a, a, a], []]); expect(JSON.stringify((await p.exp.exportData()).data)).not.toMatch(PLACES);
+    // both have used it now: what turns up can't be told apart
+    raw().exec("UPDATE challenges SET user_id = 'local'; UPDATE place_stops SET user_id = 'local'"); await into(p, 'k1'); expect([whose(), await adventures()]).toEqual([['nobody', a, 'nobody'], []]);
+    expect(await askNow('They’re mine')).toHaveLength(1); expect([whose(), await adventures()]).toEqual([[a, a, a], ['c1']]);
+    // the first deletes everything; an adventure is begun with nobody signed in; the second is back
+    await p.exp.deleteEverything(); const id = await (require('../challenges') as typeof import('../challenges')).startStarter(Object.keys((require('../../core/challenges') as any).STARTERS)[0]);
+    await p.cloud.setCloudConfig({ url: fake.url, anonKey: fake.anonKey }); await p.cloud.signIn(mail('k2'), pass); expect([p.store.get().me.id, await adventures()]).toEqual([b, [id]]);
   });
 
   test('pressed by one, and somebody else signs in before it is saved: not put among theirs, and not said to be saved', async () => {

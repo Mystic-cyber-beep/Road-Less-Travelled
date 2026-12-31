@@ -80,7 +80,9 @@ test('joining: nothing of either is lost, nothing is twice, their own comes firs
   expect(join('lists', { p: { url: 'u', app: 'web', at: 1 } }, { p: [{ url: 'u', app: 'web', at: 1 }, { url: 'w', app: 'web' }], q: [{ url: 'x' }] })).toEqual({ p: [{ url: 'u', app: 'web', at: 1 }, { url: 'w', app: 'web' }], q: [{ url: 'x' }] });
   const w = JOINS['work:report'];
   expect(join(w, { name: 'Ada', shifts: [{ id: 's', entered: 5, breakMs: 1 }], notes: { a: 'hers' }, trips: { t: { edited: 9, note: 'hers' } } }, { name: 'B', noClients: true, shifts: [{ id: 's', entered: 1, changed: 8, breakMs: 2 }, { id: 'z', entered: 2 }], notes: { a: 'now', b: 'now' }, trips: { t: { edited: 3, note: 'now' } } }))
-    .toEqual({ name: 'Ada', noClients: true, shifts: [{ id: 's', entered: 1, changed: 8, breakMs: 2 }, { id: 'z', entered: 2 }], notes: { a: 'hers', b: 'now' }, trips: { t: { edited: 9, note: 'hers' } } });
+    .toEqual({ name: 'Ada', noClients: true, shifts: [{ id: 's', entered: 1, changed: 8, breakMs: 2 }, { id: 'z', entered: 2 }], notes: { a: 'hers\nnow', b: 'now' }, trips: { t: { edited: 9, note: 'hers\nnow' } } });
+  // the same words once; the newer of a trip's other answers
+  expect(join(w, { notes: { a: 'Same ' }, trips: { t: { edited: 1, out: true, note: 'hers' }, u: { note: 'only hers' } } }, { notes: { a: 'Same' }, trips: { t: { edited: 2 }, u: { out: true } } })).toEqual({ notes: { a: 'Same' }, trips: { t: { edited: 2, note: 'hers' }, u: { note: 'only hers' } } });
   expect(join(JOINS['work:forms'], { forms: [{ form: { id: 'f' }, mine: true }], answers: { f: { mon: '7' } } }, { forms: [{ form: { id: 'g' } }], answers: { f: { mon: '8', tue: '6' }, g: { x: '1' } } })).toEqual({ forms: [{ form: { id: 'g' } }, { form: { id: 'f' }, mine: true }], answers: { f: { mon: '7', tue: '6' }, g: { x: '1' } } });
   expect(join(JOINS['live:kept'], { on: 'old', codes: { a: 'x' } }, { on: 'new', codes: { b: 'y' } })).toEqual({ on: 'new', codes: { b: 'y' } });
   expect([join('list', null, ['x']), join('map', { a: 1 }, null), join(undefined, 'hers', 'now'), join('map', 'odd', { a: 1 })]).toEqual([['x'], { a: 1 }, 'hers', 'odd']);
