@@ -166,6 +166,55 @@ test('somebody else’s things are on the phone too: closed at any moment, only 
   }
 });
 
+/** The phone refuses to take photos away: which of them, and for how long, the test says. */
+const refusing = (a: App, no: (f: string) => boolean) => { const del = a.fs.deleteAsync.getMockImplementation(); a.fs.deleteAsync.mockImplementation(async (f: string, o: any) => { if (no(f)) throw new Error('EACCES'); return del(f, o); }); };
+const D = () => require('../../data/deleting') as typeof import('../../data/deleting');
+
+test('the storage refuses at any one write: nobody is left with their trips and without their photos', async () => {
+  let refused = 0;
+  for (let at = 1; ; at++) {
+    fresh(); const a = await used(); photo('two.jpg'); let k = 0; a.life.fail = (q) => !/^ROLLBACK/.test(q) && ++k === at;
+    const said = await outcome(a.exp.deleteEverything()); a.life.fail = () => false;
+    if (said === 'deleted') { expect([at, photos(), n('journeys')]).toEqual([at, [], 0]); if (k < at) break; continue; }
+    refused++; expect([at, n('journeys'), photos()]).toEqual([at, 1, ['mine.jpg', 'two.jpg']]);
+    await open().db.getDb(); expect([at, n('journeys'), photos()]).toEqual([at, 1, ['mine.jpg', 'two.jpg']]);
+  }
+  expect(refused).toBeGreaterThan(15);
+});
+
+test('the phone won’t delete the photos: that is said, not “deleted”; each opening tries again, and what is made since stays', async () => {
+  const a = await used(); photo('two.jpg'); refusing(a, (f) => /photos/.test(f));
+  expect(await a.exp.deleteEverything()).toBe(2); expect([n('journeys'), n('pins'), photos(), asked()]).toEqual([0, 0, ['mine.jpg', 'two.jpg'], true]);
+  // somebody new uses it meanwhile: with a photo of their own, and one of the old ones brought back from the file they had kept
+  trip('new', 'somebody-new', Date.now() + 1000); photo('new.jpg'); raw().prepare("UPDATE journeys SET photos = ? WHERE id = 'new'").run(JSON.stringify([{ local: 'file:///x/photos/two.jpg' }]));
+  let b = open(); refusing(b, (f) => /photos/.test(f)); await b.db.getDb(); expect([n('journeys'), photos(), asked(), D().photosGone()]).toEqual([1, ['mine.jpg', 'new.jpg', 'two.jpg'], true, false]);
+  b = open(); await b.db.getDb(); expect([n('journeys'), photos(), asked(), D().photosGone(), D().photosGone()]).toEqual([1, ['new.jpg', 'two.jpg'], false, true, false]);
+  expect(n("kv WHERE k LIKE 'deleting:%'")).toBe(0);
+});
+
+test('only some of them, on a phone two people use: whose is whose is still known when the rows are gone, closed in between or not', async () => {
+  for (const closed of [false, true]) {
+    fresh(); const a = await used(); trip('o1', 'other', Date.now() - 2e6); photo('theirs.jpg'); photo('mine2.jpg'); raw().prepare("UPDATE journeys SET photos = ? WHERE id = 'o1'").run(JSON.stringify([{ local: 'file:///x/photos/theirs.jpg' }]));
+    if (closed) { const del = a.fs.deleteAsync.getMockImplementation(); a.fs.deleteAsync.mockImplementation(async (f: string, o: any) => { if (/photos/.test(f)) { a.close(); return new Promise(() => {}); } return del(f, o); }); void a.exp.deleteEverything(); await a.death; }
+    else { refusing(a, (f) => /mine2/.test(f)); expect(await a.exp.deleteEverything()).toBe(1); expect(photos()).toEqual(['mine2.jpg', 'theirs.jpg']); }
+    expect([closed, n('journeys')]).toEqual([closed, 1]); await open().db.getDb(); expect([closed, photos(), n('journeys'), asked()]).toEqual([closed, ['theirs.jpg'], 1, false]);
+  }
+});
+
+test('the photos can’t even be looked at: said, and once they can be, those that are nobody’s go', async () => {
+  const a = await used(); trip('o1', 'other', Date.now() - 2e6); photo('theirs.jpg'); raw().prepare("UPDATE journeys SET photos = ? WHERE id = 'o1'").run(JSON.stringify([{ local: 'file:///x/photos/theirs.jpg' }]));
+  jest.spyOn(a.fs, 'readDirectoryAsync').mockImplementation(async () => { throw new Error('EIO'); });
+  expect(await a.exp.deleteEverything()).toBeGreaterThan(0); expect([n('journeys'), photos(), asked()]).toEqual([1, ['mine.jpg', 'theirs.jpg'], true]);
+  await open().db.getDb(); expect([photos(), asked()]).toEqual([['theirs.jpg'], false]);
+});
+
+test('the phone never answers when asked for the file: the app opens all the same, trying again works, and nothing made since goes', async () => {
+  await cutOff(); const b = open(), info = b.fs.getInfoAsync; let stuck = true; jest.spyOn(b.fs, 'getInfoAsync').mockImplementation(async (f: any) => (stuck && /deleting\.json$/.test(f) ? new Promise(() => {}) : info(f)));
+  const first = await Promise.race([b.db.getDb().then(() => 'open'), wait(8000).then(() => 'stuck')]); stuck = false; b.db.retryOpening(); const again = await Promise.race([b.db.getDb().then(() => 'open'), wait(4000).then(() => 'stuck')]);
+  expect([first, again]).toEqual(['open', 'open']); await b.pins.initPins(); await b.pins.createBoard({ name: 'Since' });
+  await open().db.getDb(); expect([n('journeys'), n('pin_boards'), photos(), asked()]).toEqual([1, 2, ['mine.jpg'], false]);
+});
+
 test('the walkthrough’s own check (tools/live-test/flows/left.js): happy when it is so, and it notices each way it could not be', async () => {
   const code = nodeFs.readFileSync(require('path').resolve(__dirname, '../../../tools/live-test/flows/left.js'), 'utf8'), output: any = {}, look = () => (require('../testDeleting') as typeof import('../testDeleting')).whatIsLeft();
   const judge = (SAID: string, WANT: string, ONLY_IT = '1') => new Function('SAID', 'WHOSE', 'WANT', 'PIN', 'ONLY_IT', 'SERVER', 'output', 'json', 'console', code)(SAID, 'Sam', WANT, 'Made-up Falls', ONLY_IT, 'http://here', output, JSON.parse, { log() {} });
@@ -180,7 +229,6 @@ test('the walkthrough’s own check (tools/live-test/flows/left.js): happy when 
 });
 
 test('the opening screen says everything is safe only when that is so: not with a deletion still to be finished', async () => {
-  const D = () => require('../../data/deleting') as typeof import('../../data/deleting');
   await used(); expect(await D().deletionWaiting()).toBe(false); fresh(); await cutOff();
   let b = open({ fail: (q) => /DELETE FROM pins/.test(q) }); expect(await D().deletionWaiting()).toBe(true); await expect(b.db.getDb()).rejects.toThrow(/disk/); expect([await D().deletionWaiting(), n('journeys')]).toEqual([true, 1]);
   b = open(); await b.db.getDb(); expect([await D().deletionWaiting(), there()]).toEqual([false, NOTHING]);

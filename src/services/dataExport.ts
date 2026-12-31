@@ -320,12 +320,13 @@ export async function deleteAllJourneys(): Promise<{ reached: boolean }> {
 
 /**
  * Permanently delete the account (cloud + this phone). When this answers it is done, and nothing brings any of it back (data/deleting.ts).
+ * With one exception, which it answers: how many photos the phone wouldn't let go of yet. Everything else is gone, and each opening tries those again.
  * `waiting`: it is taking long, because something else has the phone's storage. True: it is finished even if the app is closed now.
  */
-export async function deleteEverything(waiting?: (kept: boolean) => void) {
+export async function deleteEverything(waiting?: (kept: boolean) => void): Promise<number> {
   if (isDeleting()) throw new Error(STILL_DELETING);
   setDeleting(true);
-  let kept = false;
+  let kept = false, photosLeft = 0;
   const t = setTimeout(() => { waiting?.(kept); }, 4000);
   try {
     const db = await getDb(), me = store.get().me.id, shared = await somebodyElses(db, me);
@@ -345,7 +346,7 @@ export async function deleteEverything(waiting?: (kept: boolean) => void) {
     await clearOldExports(0);
     const pins = require('./pins') as typeof import('./pins');
     pins.forgetPins(); // a save still waiting puts nothing back
-    await alone(async (d) => { await carryOut(d, asked.request); await finished(d); }, (d) => takeBack(d, asked.request), () => {
+    await alone(async (d) => { photosLeft = await carryOut(d, asked.request); if (!photosLeft) await finished(d); }, (d) => takeBack(d, asked.request), () => {
       pins.forgetPins(); // nor is any still held in memory
       (require('./profilePicture') as typeof import('./profilePicture')).forgetPicture();
       const purposePrefs: PurposePrefs = { workPrivate: true }; // as on a new phone: work is off until somebody turns it on
@@ -356,5 +357,6 @@ export async function deleteEverything(waiting?: (kept: boolean) => void) {
     if (shared) await accountChanged(); // the next to sign in may be somebody else
     bumpData();
     pins.refreshPins().catch(() => {}); // not waited for
+    return photosLeft;
   } finally { clearTimeout(t); setDeleting(false); }
 }
