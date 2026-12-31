@@ -41,11 +41,6 @@ function SpotArt({ spot, line, w, h, label }: { spot: Spot | null; line?: LonLat
     </View>
   );
 }
-/** One road, large: a drive worth taking for itself. */
-export function OneRoad({ line, name, w, h }: { line: LonLat[]; name: string; w: number; h: number }) {
-  const t = useTheme(), f = useMemo(() => frameOf(line, w, h, 48), [line, w, h]), map = useFrameMap(f, w, h), way = WAY[useSpotLook()];
-  return <View accessible accessibilityRole="image" accessibilityLabel={`Map of ${name}`} style={{ width: w, height: h, overflow: 'hidden', backgroundColor: t.header }}>{map ? <><Image source={{ uri: map }} style={{ width: w, height: h }} contentFit="cover" /><Ways lines={[line]} at={f.at} w={w} h={h} color={way.line} edge={way.edge} wide={6} /></> : null}</View>;
-}
 /** The big map on an opened place: the app's own detailed one, with the road on it bend for bend, or the pin. The small drawn one until it is there. */
 export function BigMap({ s, w, h }: { s: Lead; w: number; h: number }) {
   const place = placeOf(s)!, line = s.road?.line ?? null, f = useMemo(() => (line ? frameOf(line, w, h, 46) : null), [s.key, w, h]), way = WAY[useSpotLook()];
@@ -123,7 +118,7 @@ export function RoadsMap({ lines, w, h }: { lines: LonLat[][]; w: number; h: num
  */
 export function useFirstScreen(clear: number, guess: number, known = 0) {
   const [own, setBox] = useState(0), box = known || own, [parts, setParts] = useState<Record<string, number>>({}), rest = Object.values(parts).reduce((a, b) => a + b, 0), insets = useSafeAreaInsets();
-  const h = Math.round(Math.max(170, box && rest ? box - clear - rest : guess));
+  const h = Math.round(Math.max(140, box && rest ? box - clear - rest : guess));
   return {
     h, /** the same, once the title has gone up out of the way */ tall: Math.round(h + (parts.top ?? 0) - insets.top), onBox: (e: LayoutChangeEvent) => setBox(Math.round(e.nativeEvent.layout.height)),
     measure: (id: string, photo = 0) => (e: LayoutChangeEvent) => { const n = Math.ceil(e.nativeEvent.layout.height - photo); setParts((o) => (Math.abs((o[id] ?? 0) - n) < 2 ? o : { ...o, [id]: n })); },
