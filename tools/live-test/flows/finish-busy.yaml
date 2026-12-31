@@ -1,0 +1,47 @@
+# One drive for 25-finish-busy.yaml. NAME, LOOK (gulf or dark), MODE (the road server), FROM (where along the street), LEAST (seconds watched)
+appId: app.roadlesstravelled
+---
+- runScript: { file: step.js, env: { STEP: 'me?from=${FROM},138.8000&to=${FROM},138.8000' } }
+- runScript: { file: step.js, env: { STEP: 'roads-are?mode=quick' } }
+- runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled://test-server?week=${LOOK}' } }
+- extendedWaitUntil: { visible: 'Week ready', timeout: 180000 }
+# opened afresh, as in the morning
+- stopApp
+- launchApp
+- extendedWaitUntil: { visible: { id: 'home-map|map-start' }, timeout: 90000 }
+- runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled://test-server?roads=1' } }
+- extendedWaitUntil: { visible: 'Practice roads ready', timeout: 30000 }
+- runScript: { file: step.js, env: { STEP: 'roads-are?mode=${MODE}' } }
+- runFlow: { when: { true: '${MODE == "none"}' }, commands: [{ runScript: { file: step.js, env: { STEP: 'nav-do?what=signal-off' } } }, { runScript: { file: step.js, env: { STEP: nav, WANT: 'signal=off' } } }] }
+- runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled://test-server?answers=begin' } }
+- extendedWaitUntil: { visible: 'Watching the answers', timeout: 30000 }
+- runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled:///' } }
+- runFlow: to-map.yaml
+- assertVisible: 'Wandering'
+- tapOn: { id: 'map-start', retryTapIfNoChange: false }
+- extendedWaitUntil: { visible: { id: 'start-driver' }, timeout: 30000 }
+- tapOn: { id: 'start-driver', retryTapIfNoChange: false }
+- extendedWaitUntil: { visible: { id: 'rec-finish' }, timeout: 40000 }
+# 25 m/s up the street and out past the roads already on the phone, then parked; and then no positions at all
+- runScript: { file: step.js, env: { STEP: 'me?to=-34.7900,138.8000&speed=25' } }
+- runScript: { file: step.js, env: { STEP: at, WANT: 'lat>=-34.7901', TRIES: '260' } }
+- runScript: { file: step.js, env: { STEP: 'positions?on=0' } }
+- takeScreenshot: '25-${NAME}'
+- runScript: { file: step.js, env: { STEP: at, WANT: 'lat=never', TRIES: '10', EITHER: '1' } }
+# once each, never again if nothing happens: that is the fault being looked for
+- tapOn: { id: 'rec-finish', retryTapIfNoChange: false }
+- extendedWaitUntil: { visible: { id: 'rec-save-drive' }, timeout: 60000 }
+- tapOn: { id: 'rec-save-drive', retryTapIfNoChange: false }
+- extendedWaitUntil: { notVisible: { id: 'rec-(finish|save-drive)' }, timeout: 60000 }
+- extendedWaitUntil: { notVisible: 'Saving.*', timeout: 30000 }
+- assertNotVisible: { id: 'rec-(try-again|finish|save-drive)' }
+- runScript: { file: step.js, env: { STEP: 'positions?on=1' } }
+- runFlow: { when: { true: '${MODE == "none"}' }, commands: [{ runScript: { file: step.js, env: { STEP: 'nav-do?what=signal-on' } } }, { runScript: { file: step.js, env: { STEP: nav, WANT: 'signal=on' } } }] }
+- runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled://test-server?answers=read' } }
+- extendedWaitUntil: { visible: 'Answers .*', timeout: 60000 }
+- copyTextFrom: 'Answers .*'
+# the road server really was asked (with no reception, nothing can be)
+- runFlow: { when: { true: '${MODE != "none"}' }, commands: [{ runScript: { file: step.js, env: { STEP: roads-are, WANT: 'asked>=1' } } }] }
+- runFlow: { when: { true: '${MODE == "huge"}' }, commands: [{ runScript: { file: step.js, env: { STEP: roads-are, WANT: 'huge=1' } } }] }
+- runScript: { file: answers.js, env: { SAID: '${maestro.copiedText}', WHAT: '${NAME}', FOR: '${LEAST}' } }
+- runFlow: clear.yaml

@@ -1,5 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
-import { TRACING, touchWait, trace } from '../services/trace';
+import { TRACING, answers, touchWait, trace } from '../services/trace';
 import React, { ReactNode, createContext, useContext, useState } from 'react';
 import {
   ActivityIndicator, Platform, Pressable, StyleProp, StyleSheet, Switch, Text, TextInput, TextInputProps, TextStyle, View, ViewStyle, useWindowDimensions,
@@ -107,7 +107,7 @@ export function Button({ title, onPress, icon, kind = 'primary', size = 'md', di
       accessibilityRole="button"
       accessibilityLabel={title}
       disabled={disabled || loading}
-      onPressIn={TRACING ? (e) => trace('press-in', { title, waited: touchWait(e) }) : undefined}
+      onPressIn={TRACING ? (e) => { const waited = touchWait(e); trace('press-in', { title, waited }); if (testID) answers.press(testID, waited); } : undefined}
       onPressOut={TRACING ? () => trace('press-out', { title }) : undefined}
       onPress={TRACING && onPress ? (e) => { trace('press', { title }); onPress(e); } : onPress}
       style={({ pressed }) => [

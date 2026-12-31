@@ -13,5 +13,5 @@ if (typeof WANT !== 'undefined' && WANT) {
     if (!ok) { var t = new Date().getTime(); while (new Date().getTime() - t < 2500) {} last = json(http.get('http://localhost:8788/' + STEP).body); }
   }
   console.log('WANT ' + WANT + ': ' + JSON.stringify(last));
-  if (!ok) throw new Error('server check failed: wanted ' + WANT + ', got ' + JSON.stringify(last));
+  if (!ok && !(typeof EITHER !== 'undefined' && EITHER)) throw new Error('server check failed: wanted ' + WANT + ', got ' + JSON.stringify(last));
 }
