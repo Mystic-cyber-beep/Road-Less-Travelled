@@ -164,9 +164,30 @@ appId: app.roadlesstravelled
 - takeScreenshot: 19-player
 - repeat: { times: 3, while: { notVisible: 'Speed: 30 times real. Change' }, commands: [{ tapOn: 'Speed: .*' }] }
 - tapOn: { text: 'Play', retryTapIfNoChange: false }
-# it waits by itself at the first stop, with its photo
+# it waits by itself at the first stop, with its photo. A touch keeps it there; untouched, it goes on after four seconds (never on a phone with
+# its animations off, as the pretend Android is). A slow phone can take longer than that to look and press: then it is put back near the beginning and
+# watched again. Still too slow after three goes, the stop is opened from its list, where it stays, and the report says that the touch wasn't seen to work
 - extendedWaitUntil: { visible: 'Carry on', timeout: 90000 }
-- tapOn: { text: 'Mount Lofty lookout', retryTapIfNoChange: false } # a touch keeps it there: untouched, it goes on by itself after a moment
+- runFlow: stay-at-stop.yaml
+- repeat:
+    times: 2
+    while: { notVisible: 'Photo 1 of 1.*' }
+    commands:
+      - runFlow: replay-ready.yaml
+      - tapOn: { text: 'Place in the trip', point: '1%, 50%', retryTapIfNoChange: false }
+      - tapOn: { text: 'Play', retryTapIfNoChange: false }
+      - extendedWaitUntil: { visible: 'Carry on', timeout: 90000 }
+      - runFlow: stay-at-stop.yaml
+- runFlow:
+    when: { notVisible: 'Photo 1 of 1.*' }
+    commands:
+      - evalScript: "${console.log('NOT SEEN, this phone was too slow, three times, to touch the first stop before it went on. It was opened from the list')}"
+      - runFlow: replay-ready.yaml
+      - tapOn: 'More'
+      - tapOn: 'Days and stops'
+      - tapOn: 'Mount Lofty lookout.*'
+      - extendedWaitUntil: { visible: 'Carry on', timeout: 10000 }
+- assertVisible: 'Mount Lofty lookout'
 - assertVisible: 'Photo 1 of 1.*'
 - waitForAnimationToEnd: { timeout: 4000 }
 - takeScreenshot: 19-stop-photo

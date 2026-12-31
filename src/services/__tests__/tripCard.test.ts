@@ -82,3 +82,24 @@ test('on the picture itself, in its own dots, nothing stands near the start, the
   expect(stood).toBeGreaterThan(0);
   expect(fs.readFileSync(path.join(__dirname, '../../components/TripCardArt.tsx'), 'utf8')).not.toMatch(/keptLine|tripCard\(|services\/tripCard/);
 });
+test('a long straight road is a road when its positions are on this phone; a gap in them is still a gap', async () => {
+  const from = (m: number): LonLat => [139.5, -33 - m / 111_320], saved = [from(0), from(20_000)];
+  for (const [id, lost] of [['straight', [0, 0]], ['hole', [9000, 10_800]], ['unknown', [0, 20_000]]] as const) {
+    await journey(id, saved, { at: 1_710_000_000_000 });
+    for (let m = 0, t = 1_710_000_000_000; m <= 20_000; m += 50, t += 2000) if (id !== 'unknown' && !(m > lost[0] && m < lost[1])) await db.runAsync('INSERT INTO points (journey_id, seg, t, lat, lon, acc, speed) VALUES (?, 0, ?, ?, ?, 5, 25)', id, t, from(m)[1], from(m)[0]);
+  }
+  const straight = (await cards.tripCard('straight'))!.way, hole = (await cards.tripCard('hole'))!.way;
+  expect(straight).toHaveLength(1); expect(nearest(straight, from(9900))).toBeLessThan(5);
+  expect(hole).toHaveLength(2); expect(nearest(hole, from(9900))).toBeGreaterThan(800);
+  for (const ls of [straight, hole]) for (const p of saved) expect(nearest(ls, p)).toBeGreaterThan(HIDE_M);
+  expect((await cards.tripCard('unknown'))!.way).toEqual([]); // only the saved line is here: it can't be told, so it isn't drawn
+});
+test('walkthrough 27, as it was on the pretend Android: 5.2 km round a square block has a map on its postcard', async () => {
+  const c: LonLat[] = [[-143.13, -29.98], [-143.13, -29.966], [-143.118, -29.966], [-143.118, -29.98], [-143.127925, -29.98]];
+  await journey('block', c, { at: 1_720_000_000_000 });
+  let t = 1_720_000_000_000;
+  for (let i = 1; i < c.length; i++) for (let k = 0; k < 40; k++, t += 2000) await db.runAsync('INSERT INTO points (journey_id, seg, t, lat, lon, acc, speed) VALUES (?, 0, ?, ?, ?, 5, 20)', 'block', t, c[i - 1][1] + ((c[i][1] - c[i - 1][1]) * k) / 40, c[i - 1][0] + ((c[i][0] - c[i - 1][0]) * k) / 40);
+  const way = (await cards.tripCard('block'))!.way;
+  expect(way.length).toBeGreaterThan(0);
+  for (const p of [c[0], c[4]]) expect(nearest(way, p)).toBeGreaterThan(HIDE_M);
+});

@@ -2,8 +2,9 @@ import type { Steps } from '../core/bySteps';
 import type { LonLat } from '../core/geo';
 import { keptLine } from '../core/journeyDays';
 import { mergeToLines } from '../core/explore';
-import { TripRow, cutOutSteps, figureOf, holes, longest, mayShow, middleTowns, newRoad, thinSteps, tripName, worthACard } from '../core/tripCard';
-import { getDb } from '../data/db';
+import { TripRow, cutOutSteps, figureOf, holes, longStraight, longest, mayShow, middleTowns, newRoad, thinSteps, tripName, worthACard } from '../core/tripCard';
+import { measureTrip, splitAtGaps } from '../core/recordedLines';
+import { OWN, getDb } from '../data/db';
 import { store } from '../state/store';
 import { ownPlaces } from './ownPlaces';
 import { inSteps } from './pauses';
@@ -36,6 +37,18 @@ type Row = TripRow & { id: string; started_at: number; role: string | null; rout
 const COLS = 'id, started_at, ended_at, status, activity, purpose, distance_m, new_m, role, route, places, photos';
 const photosOf = (r: Row) => { try { return (JSON.parse(r.photos || '[]') as { local?: string }[]).flatMap((p) => (p.local ? [p.local] : [])); } catch { return []; } };
 
+/**
+ * The way as it was recorded, position by position: the saved line keeps only the bends, and there a long straight road looks just like a
+ * gap in the recording. Null when the positions aren't on this phone; the saved line is all there is then.
+ */
+async function everyStep(id: string, walk: boolean): Promise<LonLat[][] | null> {
+  const rows = await (await getDb()).getAllAsync<{ seg: number; t: number; lat: number; lon: number; acc: number | null; speed: number | null; heading: number | null }>(`SELECT seg, t, lat, lon, acc, speed, heading FROM points WHERE journey_id = ? AND t <= COALESCE((SELECT ended_at FROM journeys WHERE id = journey_id), t) AND ${OWN} ORDER BY t`, id);
+  const segs = new Map<number, typeof rows>(), out: LonLat[][] = [];
+  for (const r of rows) { const l = segs.get(r.seg); if (l) l.push(r); else segs.set(r.seg, [r]); }
+  for (const l of segs.values()) for (const part of splitAtGaps((await inSteps('measuring a trip', measureTrip(l, walk, 4)))!.clean)) out.push(part.map((p) => [p.lon, p.lat]));
+  return out.length ? out : null;
+}
+
 export async function tripCard(id: string): Promise<TripCard | null> {
   const db = await getDb(), me = store.get().me.id;
   const r = await db.getFirstAsync<Row>(`SELECT ${COLS} FROM journeys WHERE id = ? AND user_id = ?`, id, me);
@@ -45,6 +58,7 @@ export async function tripCard(id: string): Promise<TripCard | null> {
   const rest = await db.getAllAsync<{ route: string | null }>("SELECT route FROM journeys WHERE user_id = ? AND id != ? AND route IS NOT NULL ORDER BY started_at DESC LIMIT 300", me, id);
   const others = (await inSteps('measuring a trip', (function* (): Steps<LonLat[]> { const out: LonLat[] = []; for (const x of rest) { yield; const l = keptLine(x); if (l.length) out.push(l[0][0], l[l.length - 1][l[l.length - 1].length - 1]); } return out; })()))!;
   const hs = holes({ ends: line.length ? [line[0][0], line[line.length - 1][line[line.length - 1].length - 1]] : [], own: [...[own.home, own.work].flatMap((x) => (x ? [x.lonlat] : [])), ...(await (require('./gems') as typeof import('./gems')).myPrivateSpots())], others });
+  const steps = longStraight(line) ? (await everyStep(id, r.activity === 'walk')) ?? line : line;
   const pieces = newRoad(r) ? await db.getAllAsync<any>('SELECT * FROM explored WHERE user_id = ? AND first_journey = ?', me, id) : [];
   const seen = await db.getAllAsync<{ place_id: string; name: string | null; kind: string; lat: number | null; lon: number | null }>('SELECT place_id, name, kind, lat, lon FROM place_stops WHERE user_id = ? AND journey_id = ? ORDER BY at', me, id);
   const open = seen.flatMap((s) => (s.name && s.lat != null && s.lon != null && isPublic({ id: s.place_id }) ? [{ id: s.place_id, name: s.name, kind: s.kind, lonlat: [s.lon, s.lat] as LonLat }] : []))
@@ -55,7 +69,7 @@ export async function tripCard(id: string): Promise<TripCard | null> {
   const says = figureOf(r, r.role === 'passenger', { drives: first?.n ?? 0, days: first?.at ? (r.started_at - first.at) / 86_400_000 : 0 });
   // a long drive's line is cut and thinned a little at a time: this is also asked while its lamps are coming on
   const { way, fresh, kept } = (await inSteps('measuring a trip', (function* (): Steps<Pick<TripCard, 'way' | 'fresh' | 'kept'>> {
-    const way = yield* cutOutSteps(line, hs), fresh = yield* cutOutSteps(mergeToLines(pieces.map(rowToPiece)), hs, 60);
+    const way = yield* cutOutSteps(steps, hs), fresh = yield* cutOutSteps(mergeToLines(pieces.map(rowToPiece)), hs, 60);
     return { way, fresh, kept: { way: yield* thinSteps(way, hs, 400), fresh: yield* thinSteps(fresh, hs, 400) } };
   })()))!;
   return {
