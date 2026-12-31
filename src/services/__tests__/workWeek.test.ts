@@ -1,4 +1,3 @@
-import { CLIENT_RULES } from '../../core/workClients';
 import { ClientTime, sharedExtra } from '../../core/workClients';
 import { Measured, ReportPrefs, TripInput, WorkRow, buildReport, csvOf, periodsOf } from '../../core/workReport';
 import { Shift, shiftsFor } from '../../core/workShift';
@@ -113,7 +112,7 @@ const fresh = async () => {
     for (const p of x.fixes) await db.runAsync('INSERT INTO points (journey_id, seg, t, lat, lon, acc, speed) VALUES (?, ?, ?, ?, ?, ?, ?)', x.id, p.seg, p.t, p.lat, p.lon, p.acc, p.speed);
   }
   await w.saveShift({ start: at('03T09:00'), end: at('03T16:00'), breakMs: 0 }, NOW);
-  await w.setTravel('AB', 45);
+  await w.changePrefs((p) => ({ ...p, travel: { AB: 45 } })); // from before anybody was asked how it's paid
   await w.saveClient({ who: 'AB', start: at('03T09:30'), end: at('03T13:15'), there: 45, home: 45 }, undefined, NOW);
   await w.saveClient({ who: 'CD', start: at('03T10:05'), end: at('03T15:30'), there: 30 }, undefined, NOW);
   await w.sortDrives((await w.drivesIn((await w.review('day', 'day:2027-02-03'))!)).map((x) => ({ id: x.id, span: x.span, mark: x.guess })));
@@ -135,16 +134,6 @@ test('the week, with travel time on its own beside the drive the phone recorded'
   expect(day.totals.movingMs.driver / M).toBeCloseTo(72, 0);
 });
 
-test('travel time inside the hours is one setting: the words change and no figure does', async () => {
-  await fresh();
-  const before = (await week()).w;
-  CLIENT_RULES.travelHours = 'inside';
-  try {
-    const x = await week(); expect(x.w.notes.join(' ')).toMatch(/already inside the hours, and it isn’t recorded driving/);
-    expect({ ...x.w, notes: 0 }).toEqual({ ...before, notes: 0 }); everywhere(x.w, x.r);
-  } finally { CLIENT_RULES.travelHours = 'apart'; }
-});
-
 test('shared time counts once unless they say for each, and the page says which', async () => {
   await fresh(); await w.changePrefs((p) => ({ ...p, shared: 'each' }));
   const x = await week(), wed = x.w.days.find((d) => d.key === '2027-02-03')!;
@@ -155,7 +144,7 @@ test('shared time counts once unless they say for each, and the page says which'
 });
 
 test('a changed travel time leaves the days already ticked alone; ticks and settings come back from a backup', async () => {
-  await fresh(); await w.setTravel('AB', 60); expect((await week()).w.total.travel).toBe('2 h');
+  await fresh(); await w.changePrefs((p) => ({ ...p, travel: { AB: 60 } })); expect((await week()).w.total.travel).toBe('2 h');
   const p = await w.reportPrefs(), ab = p.clients!.find((c) => c.who === 'AB')!;
   await w.tickTravel({ [ab.id]: { there: 60 } }); expect((await week()).w.total.travel).toBe('1 h 30 min');
   await w.changePrefs((x) => ({ ...x, shared: 'each', showLimits: true })); const kept = await w.reportPrefs();

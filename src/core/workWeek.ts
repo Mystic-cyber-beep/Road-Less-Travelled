@@ -1,8 +1,7 @@
-import { CLIENT_RULES } from './workClients';
 import { clockAt, dayAt, zoneLabel } from './tripTime';
 import { unitsAreMiles } from './units';
 import { A4, Pdf, ink, pdfCanShow, textWidth, wrap } from './pdf';
-import { Report, PAY_BIG, both, dist, dur, esc, payOf, payRows, payWords, periodTitle, ruleWords, shortDay, timeAt, totalsOf } from './workReport';
+import { Report, both, dist, dur, esc, payBig, payCols, payOf, payRows, payWords, toSortWords, travelNotes, waitWords, periodTitle, ruleWords, shortDay, timeAt, totalsOf } from './workReport';
 
 /**
  * The week on one page, for payroll: each day's start, finish, hours, travel time and kilometres, then the same by
@@ -14,12 +13,12 @@ export interface WeekDay { key: string; day: string; /** one for each shift; emp
 export interface Week {
   title: string; lines: string[]; big: { value: string; label: string }[]; days: WeekDay[];
   /** the week's total under the days */
-  total: { hours: string; travel: string; km: string; /** under the hours when overlapping clients are each paid: the overlap again, and the hours to pay */ pay: [string, string][] };
+  total: { hours: string; travel: string; km: string; /** under the hours when something goes on top of them: the overlap again, travel, and the hours to pay */ pay: [string, string][] };
   /** how the hours to pay are made up, in words */
   pay: string | null;
   clients: WeekLine[]; note: string; notes: string[]; missing: string[];
   /** the same in plain numbers, for adding up */
-  sums: { /** driving nobody has said anything about, by day */ unsaid: number[]; hoursMs: number; /** hours to pay: the same as the hours when nothing is paid again */ payMs: number; travelMs: number; meters: number; days: { hoursMs: number; payMs: number; travelMs: number; meters: number }[] };
+  sums: { /** driving nobody has said anything about, by day */ unsaid: number[]; hoursMs: number; /** hours to pay: the same as the hours when nothing goes on top */ payMs: number; travelMs: number; meters: number; days: { hoursMs: number; payMs: number; travelMs: number; meters: number }[] };
 }
 /** The kilometres of each client's drives, and of the drives that were for nobody named. A drive for two is under both. */
 function byClient(trips: Report['trips']) {
@@ -49,13 +48,14 @@ export function weekOf(r: Report, madeAt: number): Week {
     if (!d.shifts.length) notes.push('Start and finish not entered.');
     if (brk) notes.push(`${dur(brk)} of unpaid break taken off.`);
     if (paid) notes.push(payWords(paid));
+    if (d.waitMs) notes.push(waitWords(d.waitMs));
     if (d.shifts.some((x) => x.holiday)) notes.push(d.shifts.every((x) => x.holiday) ? 'Public holiday.' : `Public holiday: ${dur(d.shifts.reduce((t, x) => t + (x.holiday ? x.hoursMs : 0), 0))} of it.`);
     if (d.shifts.some((x) => zoneLabel(tz, x.start) !== zoneLabel(tz, x.end))) notes.push('The clocks changed. These are the hours that really passed.');
     const names = [...new Set([...d.clients.map((c) => c.who), ...own.who.keys()])];
     return {
       key: d.day, day: shortDay(d.day), hours: d.shifts.length ? dur(sum) : 'Not entered', travel: long(d.travelMs), km: km(own.meters), notes,
       spans: d.shifts.map((x) => ({ start: timeAt(x.start, tz), finish: `${timeAt(x.end, tz)}${dayAt(x.end, tz) !== d.day ? `, ${shortDay(dayAt(x.end, tz)).split(' ')[0]}` : ''}`, hours: dur(x.hoursMs) })),
-      clients: names.map((who) => { const mine = d.clients.filter((c) => c.who === who), ms = mine.reduce((t, c) => t + c.end - c.start, 0); return { who, hours: long(ms), travel: long(mine.reduce((t, c) => t + ((c.there ?? 0) + (c.home ?? 0)) * 60_000, 0)), km: kmFor(own.who.get(who) ?? 0, own.unsaid) }; }),
+      clients: names.map((who) => { const mine = d.clients.filter((c) => c.who === who), ms = mine.reduce((t, c) => t + c.end - c.start, 0); return { who, hours: long(ms), travel: d.travelBy[who] ? dur(d.travelBy[who]) : own.unsaid >= 50 && mine.some((c) => c.travel?.by === 'drove') ? UNSORTED : NONE, km: kmFor(own.who.get(who) ?? 0, own.unsaid) }; }),
     };
   });
   const clients = r.clients.map((c): WeekLine => ({ who: c.who, hours: long(c.ms), travel: long(c.travelMs), km: kmFor(all.who.get(c.who) ?? 0, days.some((d) => d.clients.some((x) => x.who === c.who && x.km === UNSORTED)) ? all.unsaid : 0) }));
@@ -64,16 +64,17 @@ export function weekOf(r: Report, madeAt: number): Week {
   if (clients.length && all.unsaid >= 50) clients.push({ who: UNSORTED, hours: '', travel: '', km: km(all.unsaid) });
   const missing = ask.length ? [`${both(ask.map((d) => shortDay(d.day)))} ${ask.length === 1 ? 'has' : 'have'} work but no start and finish, so ${ask.length === 1 ? 'it adds' : 'they add'} no hours here.`] : [];
   if (r.unfinished) missing.push('A trip was still being recorded, so it isn’t here.');
+  if (r.toSortM >= 50) missing.push(toSortWords(r.toSortM));
   const kilometres = unitsAreMiles() ? 'Miles' : 'Kilometres';
   return {
     title: 'Work week', days, clients, note: r.note, missing,
     lines: [periodTitle(r.kind, { from: r.from, key: r.key }, tz), ...(r.name ? [r.name] : []), ...(r.job ? [`Job: ${r.job}`] : [])],
-    big: [{ value: r.shifts.length ? dur(hoursMs) : 'Not entered', label: pay ? 'hours worked' : 'hours' }, ...(pay ? [{ value: pay.total, label: PAY_BIG }] : []), ...(r.travelMs ? [{ value: dur(r.travelMs), label: 'travel time' }] : []), { value: km(all.meters), label: 'driven' }],
+    big: [{ value: r.shifts.length ? dur(hoursMs) : 'Not entered', label: pay ? 'hours worked' : 'hours' }, ...(pay ? [payBig(pay)] : []), ...(r.travelMs ? [{ value: dur(r.travelMs), label: 'travel time' }] : []), { value: km(all.meters), label: 'driven' }],
     total: { hours: r.shifts.length ? dur(hoursMs) : 'Not entered', travel: long(r.travelMs), km: km(all.meters), pay: payRows(pay) },
     pay: pay && payWords(pay),
     notes: [
-      'Start, finish, breaks, client times and travel time were entered by the worker. Hours run from start to finish, less any unpaid break.',
-      ...(r.travelMs ? [`Travel time is a set figure for each client. ${CLIENT_RULES.travelHours === 'inside' ? 'It’s already inside the hours' : 'It isn’t part of the hours'}, and it isn’t recorded driving.`] : []),
+      `Start, finish, breaks${r.travelUsed.some((x) => x.way === 'old' || x.way.by === 'set') || !r.travelUsed.length ? ', client times and travel time' : ' and client times'} were entered by the worker. Hours run from start to finish, less any unpaid break.`,
+      ...travelNotes(r, true),
       ...(r.extraMs || clients.filter((c) => c.hours).length > 1 ? [ruleWords(r.sharedRule)] : []),
       ...(r.trips.some((x) => x.travel === 'driver') ? [`${kilometres} recorded by the phone, not checked against a trip meter.${all.two >= 50 ? ` ${dist(all.two)} was for more than one client, so it’s under each, and once in the total.` : ''}${clients.length && all.unsaid >= 50 ? ` The worker hasn’t said what ${dist(all.unsaid)} was for.` : ''} Rounding can put a column 0.1 or so out.`] : []),
       ...(r.trips.some((x) => x.m.missingMs >= 60_000 && !x.m.restored) ? ['The phone lost its location for part of a trip. Nothing was added for it.'] : []),
@@ -158,8 +159,8 @@ ${w.notes.map((n) => `<p class="soft">${esc(n)}</p>`).join('')}</main></body></h
 
 /** The top of the week's spreadsheet: a row for each shift, then clients by day, then the week. Hours as a number too, for adding up. */
 export function weekRows(r: Report, w: Week): string[][] {
-  const h = (ms: number) => (ms / 3600_000).toFixed(2), n = (m: number) => (m / (unitsAreMiles() ? 1609.344 : 1000)).toFixed(1), z = r.tz, paid = (x: Parameters<typeof payOf>[0], ms: number) => { const p = payOf(x), any = !!x.shifts.length; return !r.extraMs ? [] : [p?.again ?? (any ? NONE : ''), p?.total ?? (any ? dur(ms) : ''), any ? h(ms) : '']; };
-  return [['The week, one row for each day'], ['Day', 'Start', 'Finish', 'Hours', 'Hours (number)', ...(r.extraMs ? ['Overlap, paid again', 'Hours to pay', 'Hours to pay (number)'] : []), 'Travel time', 'Travel time (min)', `Driven (${unit()})`, 'Notes'],
+  const h = (ms: number) => (ms / 3600_000).toFixed(2), n = (m: number) => (m / (unitsAreMiles() ? 1609.344 : 1000)).toFixed(1), z = r.tz, more = payCols(r), paid = (x: Parameters<typeof payOf>[0], ms: number) => { const p = payOf(x), any = !!x.shifts.length; return !more.length ? [] : [...more.map((c) => c.of(p) ?? (any ? NONE : '')), p?.total ?? (any ? dur(ms) : ''), any ? h(ms) : '']; };
+  return [['The week, one row for each day'], ['Day', 'Start', 'Finish', 'Hours', 'Hours (number)', ...(more.length ? [...more.map((c) => c.head), 'Hours to pay', 'Hours to pay (number)'] : []), 'Travel time', 'Travel time (min)', `Driven (${unit()})`, 'Notes'],
     ...w.days.map((d, i) => { const s = r.days[i].shifts, x = w.sums.days[i]; return [d.key, s.map((y) => clockAt(y.start, z)).join(' and '), s.map((y) => clockAt(y.end, z)).join(' and '), d.hours, s.length ? h(x.hoursMs) : '', ...paid(r.days[i], x.payMs), d.travel, String(Math.round(x.travelMs / 60_000)), n(x.meters), d.notes.join(' ')]; }),
     ['Week', '', '', w.total.hours, r.shifts.length ? h(w.sums.hoursMs) : '', ...paid(r, w.sums.payMs), w.total.travel, String(Math.round(w.sums.travelMs / 60_000)), n(w.sums.meters), w.missing.join(' ')],
     ...(w.clients.length ? [[], ['By client', 'Day', 'Hours', 'Travel time', `Driven (${unit()})`], ...w.days.flatMap((d) => d.clients.map((c) => [c.who, d.key, c.hours, c.travel, c.km])), ...w.clients.map((c) => [c.who, 'Week', c.hours, c.travel, c.km])] : []), [], ...w.notes.map((x) => [x])];

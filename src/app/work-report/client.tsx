@@ -3,14 +3,14 @@ import React, { useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { KeyboardScroll } from '../../components/KeyboardScroll';
 import { Foot, NameNudge, sayNext, useSaid } from '../../components/WorkForms';
-import { Ticks, TravelTime } from '../../components/WorkTravel';
+import { Scope, Ticks, TravelAsk, TravelTicks } from '../../components/WorkTravel';
 import { Time } from '../../components/WorkTime';
 import { BigRow, BigTitle, Button, Card, Chip, Input, Row, T } from '../../components/ui';
 import { dayAt, isZone, phoneZone } from '../../core/tripTime';
-import { CLIENT_RULES, ClientTime, LimitPer, clientProblem } from '../../core/workClients';
+import { CLIENT_RULES, ClientTime, LimitPer, TravelWay, clientProblem, wayFor, wayWords } from '../../core/workClients';
 import { ReportPrefs, dur, limitsOn, timeAt } from '../../core/workReport';
 import { overlap } from '../../core/workShift';
-import { around, limitWords, removeClient, reportPrefs, saveClient, setTravel } from '../../services/workReport';
+import { around, limitWords, removeClient, reportPrefs, saveClient, setTravelWay } from '../../services/workReport';
 import { calendarPrefs, checked } from '../../services/workCalendar';
 import { useTheme } from '../../theme';
 
@@ -25,37 +25,46 @@ export default function Client() {
   const { id, from, to, check } = useLocalSearchParams<{ check?: string; id?: string; from?: string; to?: string }>(), t = useTheme();
   const [p, setP] = useState<ReportPrefs | null>(null), [who, setWho] = useState(''), [start, setStart] = useState<number | null | undefined>(null), [end, setEnd] = useState<number | null | undefined>(null);
   const [picks, setPicks] = useState<{ start: number[]; end: number[] }>({ start: [], end: [] }), [limit, setLimit] = useState(''), [per, setPer] = useState<LimitPer>(CLIENT_RULES.limitPer), [open, setOpen] = useState(false), [busy, setBusy] = useState(false), [said, say] = useSaid();
-  const [travel, setTravelMin] = useState<number | null | undefined>(null), [ticks, setTicks] = useState<Ticks>({}), [planned, setPlanned] = useState<[number, number] | undefined>();
-  const known = (x: ReportPrefs, w: string) => { const l = x.limits?.[w]; setLimit(l ? String(l.hours) : ''); setPer(l?.per ?? CLIENT_RULES.limitPer); setOpen(!!l); setTravelMin(x.travel?.[w] ?? null); };
+  const [way, setWay] = useState<TravelWay | undefined>(), [old, setOld] = useState(0), [asking, setAsking] = useState(false), [ticks, setTicks] = useState<Ticks>({}), [planned, setPlanned] = useState<[number, number] | undefined>();
+  const known = (x: ReportPrefs, w: string) => { const l = x.limits?.[w]; setLimit(l ? String(l.hours) : ''); setPer(l?.per ?? CLIENT_RULES.limitPer); setOpen(!!l); };
+  // a new visit starts out the way they set up. One already saved keeps its own, and says nothing it didn't say then
+  const fresh = (x: ReportPrefs, w: string) => { const y = wayFor(x, w); setWay(y); setOld(y ? 0 : x.travel?.[w] ?? 0); setTicks({}); };
   useEffect(() => {
     reportPrefs().catch((): ReportPrefs => ({})).then((x) => {
       setP(x);
       const mine = x.clients?.find((c) => c.id === id);
-      if (mine) { setWho(mine.who); setStart(mine.start); setEnd(mine.end); known(x, mine.who); setTicks({ there: mine.there, home: mine.home }); if (!x.travel?.[mine.who] && (mine.there || mine.home)) setTravelMin(mine.there || mine.home); }
+      if (mine) { setWho(mine.who); setStart(mine.start); setEnd(mine.end); known(x, mine.who); setTicks({ there: mine.there, home: mine.home, whole: mine.whole }); setWay(mine.travel); setOld(mine.travel ? 0 : mine.there || mine.home || 0); } else fresh(x, '');
       const a = Number(from ?? mine?.start), b = Number(to ?? mine?.end);
       // a time from their calendar, to look over: it becomes theirs when they save it
-      if (check) calendarPrefs().then((q) => { const y = q.check.find((z) => z.id === check); if (y) { setWho(y.who); setStart(y.start); setEnd(y.end); setPlanned([y.start, y.end]); known(x, y.who); } }, () => {});
+      if (check) calendarPrefs().then((q) => { const y = q.check.find((z) => z.id === check); if (y) { setWho(y.who); setStart(y.start); setEnd(y.end); setPlanned([y.start, y.end]); known(x, y.who); fresh(x, y.who); } }, () => {});
       if (a && b) around(a, b, null).then(({ trips }) => { const s = trips.slice(0, 8); setPicks({ start: s.map((y) => y.start), end: s.map((y) => y.end) }); }, () => {});
     });
   }, [id, from, to, check]);
   if (!p) return <View style={{ flex: 1, backgroundColor: t.bg }} />;
 
   const tz = isZone(p.tz) ? p.tz : phoneZone(), all = p.clients ?? [], others = all.filter((x) => x.id !== id), names = [...new Set([...all].reverse().map((x) => x.who))].slice(0, 12), name = who.trim();
-  const limits = limitsOn(p), now = start && end ? { id, who: name, start, end, ...(travel ? ticks : {}), ...(planned ? { planned } : {}) } : null, wrong = now ? clientProblem(now, others) : null, hours = Number(limit.replace(',', '.')), badLimit = !!limit.trim() && !(hours > 0 && hours <= 744), good = now && !wrong && (!limits || !badLimit) && travel !== undefined;
+  const limits = limitsOn(p), now = start && end ? { id, who: name, start, end, ...(way?.by === 'set' || (!way && old) ? ticks : {}), travel: way, ...(planned ? { planned } : {}) } : null, wrong = now ? clientProblem(now, others) : null, hours = Number(limit.replace(',', '.')), badLimit = !!limit.trim() && !(hours > 0 && hours <= 744), good = now && !wrong && (!limits || !badLimit);
   const typed = limit.trim() && !badLimit ? { hours, per } : null, also = now && !wrong ? others.filter((x) => x.who !== name && overlap(x, now) >= 60_000) : [];
   const used = now && !wrong && typed ? limitWords({ ...p, limits: { ...p.limits, [name]: typed }, clients: [...others, { ...now, id: '', entered: 0 } as ClientTime] }, name, now.start, tz) : null;
+  const travelPaid = async (w: TravelWay, scope: Scope) => {
+    setAsking(false);
+    try { if (scope !== 'once') { await setTravelWay(w, scope === 'who' ? name : undefined); setP(await reportPrefs()); } } catch { return say('That didn’t save. Please try again.'); }
+    // what was ticked stays ticked, with the new minutes. Nothing is ticked for them
+    const any = !!(ticks.there || ticks.home || ticks.whole);
+    setWay(w); setOld(0); setTicks(w.by !== 'set' ? {} : w.per === 'visit' ? { whole: any ? w.min : undefined } : { there: ticks.there || ticks.whole ? w.min : undefined, home: ticks.home || ticks.whole ? w.min : undefined });
+  };
   const save = async () => {
     if (!now) return;
     setBusy(true);
-    try { await saveClient(now, limits ? typed : undefined); if (check) await checked(check); if ((p.travel?.[name] ?? null) !== travel) await setTravel(name, travel ?? null); sayNext('Saved.'); router.back(); } catch { say('That didn’t save. Please try again.'); setBusy(false); }
+    try { await saveClient(now, limits ? typed : undefined); if (check) await checked(check); sayNext('Saved.'); router.back(); } catch { say('That didn’t save. Please try again.'); setBusy(false); }
   };
   return (
     <View style={{ flex: 1, backgroundColor: t.bg }}>
       <KeyboardScroll style={{ flex: 1 }} contentContainerStyle={{ padding: 16, paddingBottom: 32, gap: 16 }} keyboardShouldPersistTaps="handled">
         <BigTitle max={40}>{good ? `${dur(now.end - now.start)} with ${name}` : 'Who was it?'}</BigTitle>
         <Card style={{ gap: 12 }}>
-          {names.length ? <Row gap={8} style={{ flexWrap: 'wrap' }}>{names.map((n) => <Chip big key={n} label={n} selected={name === n} onPress={() => { setWho(n); known(p, n); setTicks({}); }} />)}</Row> : null}
-          <Input label="Initials or a nickname" value={who} maxLength={CLIENT_RULES.nameMax} placeholder="e.g. AB" autoCorrect={false} autoCapitalize="characters" style={{ minHeight: 48 }} onChangeText={(v) => { setWho(v); if (p.limits?.[v.trim()] || p.travel?.[v.trim()]) known(p, v.trim()); }} />
+          {names.length ? <Row gap={8} style={{ flexWrap: 'wrap' }}>{names.map((n) => <Chip big key={n} label={n} selected={name === n} onPress={() => { setWho(n); known(p, n); if (!id) fresh(p, n); }} />)}</Row> : null}
+          <Input label="Initials or a nickname" value={who} maxLength={CLIENT_RULES.nameMax} placeholder="e.g. AB" autoCorrect={false} autoCapitalize="characters" style={{ minHeight: 48 }} onChangeText={(v) => { setWho(v); if (p.limits?.[v.trim()]) known(p, v.trim()); if (!id) fresh(p, v.trim()); }} />
           <NameNudge text={who} />
           <T variant="small">It’s printed on your report, so not a full name. You can keep clients off it in “What it shows”.</T>
         </Card>
@@ -63,7 +72,16 @@ export default function Client() {
         <Time label="Dropped off or finished" value={end} tz={tz} onChange={setEnd} hint={null} day={start ? dayAt(start, tz) : null} picks={picks.end} from={to ? Number(to) : undefined} />
         {wrong && wrong !== 'who' ? <T color={t.danger} style={{ fontWeight: '700' }}>{PROBLEM[wrong]}</T> : null}
         {also.map((x) => <T key={x.id}>{`You were with ${x.who} too, ${timeAt(Math.max(x.start, start!), tz)} to ${timeAt(Math.min(x.end, end!), tz)}. That’s fine: each keeps their time${p.shared === 'each' ? ', and it’s paid for each' : p.shared === 'once' ? ', and your total counts it once' : '. Your report asks if you’re paid for both'}.`}</T>)}
-        <TravelTime key={`${name}|${names.includes(name)}`} who={name} minutes={travel} onMinutes={setTravelMin} value={ticks} onChange={setTicks} />
+        {way || old ? (
+          <Card style={{ gap: 6 }}>
+            <T variant="h2">Travel</T>
+            <T>{way ? `${wayWords(way)}.` : `${dur(old * 60_000)} each way. It has its own line, and isn’t added to your hours.`}</T>
+            {!way || way.by === 'set' ? <TravelTicks minutes={way?.by === 'set' ? way.min : old} visit={way?.by === 'set' && way.per === 'visit'} value={ticks} onChange={setTicks} /> : null}
+            {!way || way.by === 'set' ? <T variant="small">Switch on what you did this time.</T> : way.by === 'drove' ? <T variant="small">{`It’s the drives you sort as ${name || 'this client'}’s, in “Sort my driving”.`}</T> : null}
+            <BigRow icon="car-outline" title={way ? 'Change how it’s paid' : 'How is your travel paid?'} sub={way ? 'For this visit, or from now on' : 'You haven’t said yet'} onPress={() => setAsking(true)} />
+          </Card>
+        ) : <BigRow icon="car-outline" title="Add travel" sub="If you’re paid for getting there and back" onPress={() => { const y = wayFor(p, name); if (y) setWay(y); else setAsking(true); }} />}
+        {asking ? <TravelAsk who={name} scopes={!p.travelPaid && !p.travelFor?.[name] ? ['all'] : name ? ['once', 'who', 'all'] : ['once', 'all']} value={way} old={old} onDone={travelPaid} onClose={() => setAsking(false)} /> : null}
         {!limits ? null : open ? (
           <Card style={{ gap: 12 }}>
             <T variant="h2">A limit on hours</T>

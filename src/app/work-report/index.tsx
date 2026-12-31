@@ -10,7 +10,7 @@ import { Places, ReportKind, ReportTrip, bigOf, clientLine, clientRows, shiftLin
 import { weekOf } from '../../core/workWeek';
 import { Figures, WeekPage } from '../../components/WorkWeek';
 import { OverlapAsk } from '../../components/WorkTrips';
-import { SharedRule } from '../../core/workClients';
+import { SharedRule, wayWords } from '../../core/workClients';
 import { Review, addresses, approve, changePrefs, clearCopies, emailReport, isReady, limitWords, review } from '../../services/workReport';
 import { SHOW } from '../../config/release';
 import { ToCheck, plannedBeside } from '../../core/workCalendar';
@@ -131,7 +131,7 @@ export default function WorkReport() {
         ) : null}
         {week && ready ? <WeekPage week={week} onDay={(d) => go({ kind: 'day', key: `day:${d}` })} onSort={(d) => router.push({ pathname: '/work-report/drives', params: d ? { kind: 'day', period: `day:${d}` } : { kind, period: period.key } })} /> : null}
         {ready && !week ? (
-          <View style={{ marginTop: 18, gap: 12 }}><Figures items={bigOf(report)} />{report.extraMs ? <T style={{ fontWeight: '700' }}>{whole(payWords(payOf(report)!))}</T> : null}</View>
+          <View style={{ marginTop: 18, gap: 12 }}><Figures items={bigOf(report)} />{payOf(report) ? <T style={{ fontWeight: '700' }}>{whole(payWords(payOf(report)!))}</T> : null}</View>
         ) : null}
         {warn.length || noJob || noJobHours ? (
           <View style={{ marginTop: 16, padding: 14, gap: 6, borderRadius: radius.md, backgroundColor: t.cardAlt }}>
@@ -178,7 +178,7 @@ export default function WorkReport() {
                   <Ionicons name="person" size={22} color={t.primary} />
                   <View style={{ flex: 1 }}>
                     <T style={{ fontWeight: '700' }}>{clientLine(x, tz).head}</T>
-                    <T variant="small">{[clientLine(x, tz).sub, limitWords(r.prefs, x.who, x.start, tz), x.there ? `${dur(x.there * 60_000)} travel there` : null, x.home ? `${dur(x.home * 60_000)} travel home` : null].filter(Boolean).join(' · ')}</T>
+                    <T variant="small">{[clientLine(x, tz).sub, limitWords(r.prefs, x.who, x.start, tz), x.there ? `${dur(x.there * 60_000)} travel there` : null, x.home ? `${dur(x.home * 60_000)} travel home` : null, x.whole ? `${dur(x.whole * 60_000)} travel` : null, x.travel && x.travel.by !== 'set' ? `travel: ${wayWords(x.travel)[0].toLowerCase()}${wayWords(x.travel).slice(1)}` : null].filter(Boolean).join(' · ')}</T>
                     {x.planned ? (() => { const b = plannedBeside({ start: x.planned[0], end: x.planned[1] }, report.trips, tz, x.who); return <T variant="small" color={b.look ? t.accentText : undefined}>{b.words}</T>; })() : null}
                   </View>
                   <Ionicons name="chevron-forward" size={18} color={t.muted} />

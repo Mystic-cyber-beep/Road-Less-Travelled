@@ -1,6 +1,6 @@
 import * as FileSystem from 'expo-file-system/legacy';
 import * as Sharing from 'expo-sharing';
-import { CLIENT_RULES, HomePaid, homeKnown, ClientTime, DriveMark, Limit, SORTS, clientProblem, guessSort, onceMs } from '../core/workClients';
+import { CLIENT_RULES, HomePaid, homeKnown, ClientTime, DriveMark, Limit, SORTS, TravelWay, cleanWay, clientProblem, guessSort, onceMs, restate, travelMs, wayFor } from '../core/workClients';
 import { Shift, Suggested, overlap, shiftProblem, shiftsFor, suggestShifts } from '../core/workShift';
 import { fileName, subjectOf, weekFile } from '../core/workEmail';
 import { LonLat, decodePolyline, haversine } from '../core/geo';
@@ -45,7 +45,7 @@ export async function forgetWorkTrip(id: string) {
   if (p.trips?.[id] || Object.keys(p.notes ?? {}).some((k) => ofShift(k, id))) await changePrefs((x) => { const trips = { ...x.trips }, notes = { ...x.notes }; delete trips[id]; for (const k of Object.keys(notes)) if (ofShift(k, id)) delete notes[k]; return { ...x, trips, notes }; });
 }
 /** Every journey is being deleted: so are the notes and choices about them. How the report is set up stays. */
-export const forgetWorkNotes = async () => { await forgetCalendar(); await changePrefs(({ places, name, tz, shared, homePaid, showLimits }) => ({ places, name, tz, shared, homePaid, showLimits })); };
+export const forgetWorkNotes = async () => { await forgetCalendar(); await changePrefs(({ places, name, tz, shared, homePaid, travelPaid, showLimits }) => ({ places, name, tz, shared, homePaid, travelPaid, showLimits })); };
 
 /** From a backup file: added where this phone has nothing of its own, and only if it is what it should be. */
 export async function restoreWorkReport(data: any) {
@@ -61,15 +61,16 @@ export async function restoreWorkReport(data: any) {
       hidden: Array.isArray(x.hidden) ? x.hidden.filter((h: any) => Array.isArray(h) && h.length === 2 && h.every(Number.isFinite)) : undefined }));
   }
   for (const [k, v] of Object.entries(obj(data.notes))) if (typeof v === 'string') notes[k] = v;
-  const rest = JSON.parse(JSON.stringify({ places: (['none', 'stops', 'towns', 'names'] as Places[]).find((x) => x === data.places), name: text(data.name), tz: zone(data.tz), noClients: data.noClients === true || undefined, shared: data.shared === 'each' || data.shared === 'once' ? data.shared : undefined, homePaid: (['yes', 'no', 'unsure'] as HomePaid[]).find((x) => x === data.homePaid), showLimits: typeof data.showLimits === 'boolean' ? data.showLimits : undefined }));
+  const rest = JSON.parse(JSON.stringify({ places: (['none', 'stops', 'towns', 'names'] as Places[]).find((x) => x === data.places), name: text(data.name), tz: zone(data.tz), noClients: data.noClients === true || undefined, shared: data.shared === 'each' || data.shared === 'once' ? data.shared : undefined, homePaid: (['yes', 'no', 'unsure'] as HomePaid[]).find((x) => x === data.homePaid), travelPaid: cleanWay(data.travelPaid), showLimits: typeof data.showLimits === 'boolean' ? data.showLimits : undefined }));
   const mins = (v: any) => (num(v) && v > 0 && v <= CLIENT_RULES.travelMax ? Math.round(v) : undefined), travel = Object.fromEntries(Object.entries(obj(data.travel)).filter(([w, m]) => w.trim() && mins(m)).map(([w, m]) => [w.slice(0, CLIENT_RULES.nameMax), mins(m)!]));
-  const clients = (Array.isArray(data.clients) ? data.clients : []).map(obj).filter((x: any) => text(x.id) && names([x.who])!.length && num(x.start) && num(x.end) && num(x.entered)).map((x: any): ClientTime => JSON.parse(JSON.stringify({ id: x.id, who: names([x.who])![0], start: x.start, end: x.end, entered: x.entered, changed: num(x.changed) ? x.changed : undefined, matched: x.matched === true || undefined, homeOpen: (['held', 'unsure'] as const).find((k) => k === x.homeOpen), there: mins(x.there), home: mins(x.home), planned: Array.isArray(x.planned) && x.planned.length === 2 && x.planned.every(num) ? x.planned : undefined })));
+  const clients = (Array.isArray(data.clients) ? data.clients : []).map(obj).filter((x: any) => text(x.id) && names([x.who])!.length && num(x.start) && num(x.end) && num(x.entered)).map((x: any): ClientTime => JSON.parse(JSON.stringify({ id: x.id, who: names([x.who])![0], start: x.start, end: x.end, entered: x.entered, changed: num(x.changed) ? x.changed : undefined, matched: x.matched === true || undefined, homeOpen: (['held', 'unsure'] as const).find((k) => k === x.homeOpen), there: mins(x.there), home: mins(x.home), whole: mins(x.whole), travel: cleanWay(x.travel), planned: Array.isArray(x.planned) && x.planned.length === 2 && x.planned.every(num) ? x.planned : undefined })));
+  const travelFor = Object.fromEntries(Object.entries(obj(data.travelFor)).filter(([w, v]) => w.trim() && cleanWay(v)).map(([w, v]) => [w.slice(0, CLIENT_RULES.nameMax), cleanWay(v)!]));
   const limits = Object.fromEntries(Object.entries(obj(data.limits)).filter(([, l]) => num(obj(l).hours) && l.hours > 0 && ['day', 'week', 'month'].includes(l.per)).map(([w, l]) => [w, { hours: l.hours, per: l.per }]));
   const shifts = (Array.isArray(data.shifts) ? data.shifts : []).map(obj).filter((x: any) => text(x.id) && num(x.start) && num(x.end) && x.end > x.start && num(x.breakMs) && x.breakMs >= 0 && num(x.entered))
     .map((x: any): Shift => JSON.parse(JSON.stringify({ id: x.id, start: x.start, end: x.end, breakMs: x.breakMs, job: text(x.job)?.slice(0, 40), holiday: x.holiday === true || undefined, entered: x.entered, changed: num(x.changed) ? x.changed : undefined })));
   if (shifts.length) await changePrefs((p) => { const had = p.shifts ?? [], add: Shift[] = []; for (const x of shifts) if (!shiftProblem(x, [...had, ...add]) && !had.some((y) => y.id === x.id)) add.push(x); return { ...p, shifts: [...had, ...add] }; });
   if (clients.length) await changePrefs((p) => { const had = p.clients ?? [], add: ClientTime[] = []; for (const x of clients) if (!clientProblem(x, [...had, ...add]) && !had.some((y) => y.id === x.id)) add.push(x); return { ...p, clients: [...had, ...add] }; });
-  await changePrefs((p) => ({ ...rest, ...p, ...(Object.keys(limits).length ? { limits: { ...limits, ...p.limits } } : {}), ...(Object.keys(travel).length ? { travel: { ...travel, ...p.travel } } : {}), trips: { ...trips, ...p.trips }, notes: { ...notes, ...p.notes } }));
+  await changePrefs((p) => ({ ...rest, ...p, ...(Object.keys(limits).length ? { limits: { ...limits, ...p.limits } } : {}), ...(Object.keys(travel).length ? { travel: { ...travel, ...p.travel } } : {}), ...(Object.keys(travelFor).length ? { travelFor: { ...travelFor, ...p.travelFor } } : {}), trips: { ...trips, ...p.trips }, notes: { ...notes, ...p.notes } }));
 }
 
 // ───────────────────────────── hours, entered by hand
@@ -96,15 +97,26 @@ export async function saveClient(c: Omit<ClientTime, 'id' | 'entered' | 'changed
     const had = p.clients ?? [], was = had.find((x) => x.id === id), limits = { ...p.limits };
     if (clientProblem({ ...c, id }, had)) throw new Error('client');
     if (limit) limits[who] = limit; else if (limit === null) delete limits[who];
-    const next: ClientTime = JSON.parse(JSON.stringify({ id, who, start: c.start, end: c.end, entered: was?.entered ?? now, changed: was ? now : undefined, there: c.there || undefined, home: c.home || undefined, planned: c.planned ?? was?.planned, ...(was?.matched && was.who === who && was.start === c.start && was.end === c.end ? { matched: true, homeOpen: was.homeOpen } : {}) }));
+    const next: ClientTime = JSON.parse(JSON.stringify({ id, who, start: c.start, end: c.end, entered: was?.entered ?? now, changed: was ? now : undefined, there: c.there || undefined, home: c.home || undefined, whole: c.whole || undefined, travel: c.travel ?? was?.travel ?? (was ? undefined : wayFor(p, who)), planned: c.planned ?? was?.planned, ...(was?.matched && was.who === who && was.start === c.start && was.end === c.end ? { matched: true, homeOpen: was.homeOpen } : {}) }));
     return { ...p, limits, clients: [...had.filter((x) => x.id !== id), next].sort((a, b) => a.start - b.start) };
   });
   return id;
 }
-/** What a client's travel time usually is, each way. Ticks already saved keep the figure they had. */
-export const setTravel = (who: string, minutes: number | null) => changePrefs((p) => { const travel = { ...p.travel }; if (minutes) travel[who] = Math.min(CLIENT_RULES.travelMax, Math.round(minutes)); else delete travel[who]; return { ...p, travel }; });
-/** Travel there and home, ticked at the start or the end of a shift. */
-export const tickTravel = (ticks: Record<string, { there?: number; home?: number }>) => changePrefs((p) => ({ ...p, clients: (p.clients ?? []).map((c): ClientTime => { const k = ticks[c.id]; return k ? JSON.parse(JSON.stringify({ ...c, there: k.there || undefined, home: k.home || undefined })) : c; }) }));
+/** How travel is paid: for everybody, or for one client (null: the same as everybody). Visits already saved keep what they had. */
+export const setTravelWay = (way: TravelWay | null, who?: string) => changePrefs((p) => {
+  if (!who) return { ...p, travelPaid: way ?? undefined };
+  const travelFor = { ...p.travelFor }, travel = { ...p.travel }; delete travel[who];
+  if (way) travelFor[who] = way; else delete travelFor[who];
+  return { ...p, travelFor, travel };
+});
+const restated = (p: ReportPrefs) => (p.clients ?? []).map((c) => restate(c, wayFor(p, c.who)));
+const same = (a: ClientTime, b: ClientTime) => travelMs(a) === travelMs(b) && a.there === b.there && a.home === b.home && JSON.stringify(cleanWay(a.travel)) === JSON.stringify(cleanWay(b.travel));
+/** How many saved visits have travel another way than they would now. */
+export const visitsBehind = (p: ReportPrefs) => { const now = restated(p); return (p.clients ?? []).filter((c, i) => !same(c, now[i])).length; };
+/** Only when they ask: every saved visit put onto the way travel is paid now. */
+export const restateSaved = () => changePrefs((p) => ({ ...p, clients: restated(p) }));
+/** Travel ticked at the start or the end of a shift. `way`: how it's paid, for a visit that hadn't said. */
+export const tickTravel = (ticks: Record<string, { there?: number; home?: number; whole?: number; way?: TravelWay }>) => changePrefs((p) => ({ ...p, clients: (p.clients ?? []).map((c): ClientTime => { const k = ticks[c.id]; return k ? JSON.parse(JSON.stringify({ ...c, there: k.there || undefined, home: k.home || undefined, whole: k.whole || undefined, travel: c.travel ?? k.way })) : c; }) }));
 export const removeClient = (id: string) => changePrefs((p) => ({ ...p, clients: (p.clients ?? []).filter((x) => x.id !== id) }));
 
 /** "5 h of 6 h used this week": for the person's own screen. The limit is a figure they typed; nothing is done about it. */
