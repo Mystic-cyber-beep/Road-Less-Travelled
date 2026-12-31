@@ -164,14 +164,14 @@ test('poor fixes in a tunnel are a gap, not a straight line', async () => {
   expect(adds(y)).toBe(true);
 });
 
-test('days and weeks: only those with work, Monday first; a five-hour break starts another shift', async () => {
+test('days and weeks: only those with work, Monday first; an eight-hour break starts another shift', async () => {
   await save([...supportWorker(), ...courier(), ...mixedDay(), trip('sunday', '2027-01-10T19:00:00+10:30', PLACE.unley, [{ to: PLACE.norwood, mins: 9 }]), trip('monday', '2027-01-11T00:10:00+10:30', PLACE.norwood, [{ to: PLACE.unley, mins: 9 }])]);
   expect((await m.w.review('day'))!.periods.map((p) => p.key)).toEqual(['day:2027-01-04', 'day:2027-01-05', 'day:2027-01-08', 'day:2027-01-10', 'day:2027-01-11']);
   const week = (await m.w.review('week', 'week:2027-01-04'))!;
   expect(week.periods).toHaveLength(2);
   expect(week.report.days.map((d) => [d.day, d.trips.length])).toEqual([['2027-01-04', 4], ['2027-01-05', 1], ['2027-01-08', 2], ['2027-01-10', 1]]);
   expect(totalsOf(week.report.trips).spanMs).toBe(week.report.days.reduce((s, d) => s + d.totals.spanMs, 0));
-  expect((await m.w.review('shift'))!.periods.map((p) => p.ids.length)).toEqual([4, 1, 2, 1, 1]);
+  expect((await m.w.review('shift'))!.periods.map((p) => p.ids.length)).toEqual([4, 1, 2, 2]);
   expect((await m.w.review('shift', null, { trip: 'robin-3' }))!.period.ids).toContain('robin-1');
 });
 
@@ -288,7 +288,7 @@ test('the PDF says everything the screen does, on numbered pages, and is a real 
   expect(pdfFits(s)).toBe(true);
   expect(['Nguyễn', '小林', '🙂'].map(pdfCanShow)).toEqual([false, false, false]);
   expect(await m.w.shareReport(r.report, 'week', r.period.key, 'pdf', NOW)).toBe('shared');
-  expect(shared[0].path).toMatch(/work-travel-week-2027-01-04\.pdf$/);
+  expect(shared[0].path).toMatch(/work-travel-week-of-2027-01-04-zoe-made-up\.pdf$/);
   expect(shared[0].text).toBe(f);
 });
 
@@ -308,12 +308,12 @@ test('sharing: exactly what was checked, one file at a time, and not if a trip h
   await save(supportWorker());
   const r = (await m.w.review('day'))!;
   expect(await m.w.shareReport(r.report, 'day', r.period.key, 'page', NOW)).toBe('shared');
-  expect(shared[0].path).toMatch(/work-report\/work-travel-day-2027-01-04\.html$/);
+  expect(shared[0].path).toMatch(/work-report\/work-travel-2027-01-04\.html$/);
   expect(shared[0].text).toBe(htmlOf(sheetOf(r.report, NOW)));
   expect(shared[0].text).not.toMatch(/https?:|<script|<img|src=/); // nothing is fetched when somebody opens it
   expect(await m.w.shareReport(r.report, 'day', r.period.key, 'csv', NOW)).toBe('shared');
   const dir = path.dirname(shared[1].path.replace('file://', ''));
-  expect(fs.readdirSync(dir)).toEqual(['work-travel-day-2027-01-04.csv']); // the earlier copy is gone
+  expect(fs.readdirSync(dir)).toEqual(['work-travel-2027-01-04.csv']); // the earlier copy is gone
   await m.j.setPurpose('robin-1', 'everyday');
   expect(await m.w.shareReport(r.report, 'day', r.period.key, 'csv', NOW)).toBe('changed');
   expect(shared).toHaveLength(2);
@@ -354,7 +354,7 @@ test('notes and choices are in the person’s own backup, come back, never repla
 
 test('the words: a travel record, and no more than that', () => {
   expect(ABOUT[0]).toBe('This is a record of travel recorded by this phone. It is not payroll, tax or award advice, and it is not proof of hours worked.');
-  const src = ['index', 'trip', 'check', 'mark', 'private', 'setup'].map((f) => fs.readFileSync(path.join(__dirname, `../../app/work-report/${f}.tsx`), 'utf8')).join();
+  const src = ['index', 'trip', 'check', 'mark', 'private', 'setup', 'hours', 'email'].map((f) => fs.readFileSync(path.join(__dirname, `../../app/work-report/${f}.tsx`), 'utf8')).join();
   expect(src).not.toMatch(/employer|boss|client|participant|timesheet/i);
   expect(src).toContain('Not payroll, tax or award advice, and not proof of hours worked.');
 });

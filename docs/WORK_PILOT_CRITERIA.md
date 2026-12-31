@@ -3,7 +3,7 @@
 **Built since, for test builds only (30 December 2026):** a report the worker makes on their own phone, from trips they marked
 Work, for a shift, a day, a week or a month. Journeys › More › Work report (`src/core/workReport.ts`, `src/app/work-report/`). They
 look it over, leave trips out, add a note and share it themselves as a PDF or a spreadsheet. Differences from the plan below:
-there is no Start shift button (trips less than 5 hours apart are offered as one shift), corrections are notes and never
+there is no Start shift button (trips less than 8 hours apart are offered as one shift), corrections are notes and never
 figures, and it hasn't been tried on a phone or a real drive.
 **Added 31 December 2026:** one page to switch trips to Work by day; part of a trip can be private; two jobs can have separate
 reports; pauses are on their own line; with towns on, where a day starts and ends is never named; a nudge when a note seems to

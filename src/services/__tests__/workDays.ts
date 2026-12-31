@@ -79,3 +79,14 @@ export const twoJobs = () => [
 export const partPrivate = () => [
   trip('ash-1', '2027-01-13T09:00:00+10:30', P.victoriaSquare, [{ to: P.prospect, mins: 12 }, { stop: 30 }, { to: P.semaphore, mins: 15 }, { stop: 40 }, { to: P.norwood, mins: 24 }, { stop: 20 }, { to: P.unley, mins: 10 }], { title: 'All day' }),
 ];
+
+/** Two short drives with hours between them: a pick-up and a drop-off, and somebody's whole day in the middle. */
+export const pickUpDropOff = () => [
+  trip('max-1', '2027-01-14T08:37:00+10:30', P.unley, [{ to: P.norwood, mins: 14 }]),
+  trip('max-2', '2027-01-14T14:40:00+10:30', P.norwood, [{ to: P.glenelg, mins: 20 }, { stop: 10 }, { to: P.unley, mins: 20 }]),
+];
+/** A night shift over midnight, with a trip each side of it. */
+export const overnightShift = () => [
+  trip('ira-1', '2027-01-15T22:10:00+10:30', P.unley, [{ to: P.prospect, mins: 15 }]),
+  trip('ira-2', '2027-01-16T05:30:00+10:30', P.prospect, [{ to: P.unley, mins: 15 }]),
+];
