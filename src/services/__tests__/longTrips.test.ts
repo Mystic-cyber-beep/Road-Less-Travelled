@@ -16,6 +16,7 @@ import { readyTimeline, totalsOf, wayOf } from '../longTrip';
 import { inSteps } from '../pauses';
 import { tripCard } from '../tripCard';
 import { loadOuting } from '../tripStories';
+import { cpu, longest, notOurs } from './ownTime';
 
 jest.setTimeout(170_000);
 jest.mock('@react-native-community/netinfo', () => ({ __esModule: true, default: { addEventListener: () => () => {}, fetch: async () => ({ isConnected: false }) } }), { virtual: true });
@@ -24,14 +25,11 @@ jest.mock('../sync', () => ({ photoUrl: async () => null, requestBackup: () => {
 /** `km` of bends with a position every 15 m, each a few metres out, as a phone records it. */
 const drive = (km: number): LonLat[] => { let a = 0.6, x = 0, y = 0, seed = 7; const r = () => (seed = (seed * 16807) % 2147483647) / 2147483647 - 0.5; return Array.from({ length: Math.round((km * 1000) / 15) }, (_, i) => { a += r() * 0.12 + Math.sin(i / 900) * 0.004; x += Math.cos(a) * 15; y += Math.sin(a) * 15; return [138 + (x + r() * 6) / 91_000, -30 + (y + r() * 6) / 111_000]; }); };
 const KM = 600, line = drive(KM), T = Date.UTC(2026, 5, 1), saved = JSON.stringify([encodePolyline(simplify(line, 4))]);
-/** The longest the app was held up while `job` ran, without what the database took: on a phone that is not the app's own time. */
-let last = 0;
 const NOTE = process.env.LONG_NOTE;
+/** The longest the app was held up while `job` ran, by its own work. */
 async function held(what: string, job: () => Promise<unknown>) {
-  let most = 0; const from = performance.now(); last = from;
-  const look = () => { const n = performance.now(); most = Math.max(most, n - last); last = n; }, t = setInterval(look, 1);
-  await job(); look(); clearInterval(t);
-  if (NOTE) fs.appendFileSync(NOTE, `${what}: longest ${most.toFixed(0)} ms, all ${(performance.now() - from).toFixed(0)} ms\n`);
+  const { most, all } = await longest(job);
+  if (NOTE) fs.appendFileSync(NOTE, `${what}: longest ${most.toFixed(0)} ms, all ${all.toFixed(0)} ms\n`);
   return most;
 }
 const HELD = 50;
@@ -45,7 +43,7 @@ function apart(a: LonLat[], b: LonLat[]): number {
 beforeAll(async () => {
   require('../catalogue').catalogueIn([138, -31, 139, -30]); // the list of places is read once, when the app opens
   const db = await getDb(), me = store.get().me.id;
-  for (const m of ['getAllAsync', 'getFirstAsync'] as const) { const was = (db as any)[m].bind(db); (db as any)[m] = async (...a: unknown[]) => { const r = await was(...a); last = performance.now(); return r; }; }
+  for (const m of ['getAllAsync', 'getFirstAsync'] as const) { const was = (db as any)[m].bind(db); (db as any)[m] = async (...a: unknown[]) => { const r = await was(...a); notOurs(); return r; }; }
   const add = (id: string, at: number, route: string | null, status: string, end: number | null) => db.runAsync("INSERT INTO journeys (id, user_id, started_at, ended_at, status, role, activity, distance_m, new_m, route, updated_at) VALUES (?, ?, ?, ?, ?, 'driver', 'drive', ?, 90000, ?, 1)", id, me, at, end, status, KM * 1000, route);
   const done = T + line.length * 1000;
   await add('saved', T, saved, 'complete', done); await add('raw', T - 3 * 86_400_000, null, 'processing', done - 3 * 86_400_000); await add('live', T + 86_400_000, null, 'recording', null);
@@ -53,6 +51,11 @@ beforeAll(async () => {
 });
 afterAll(() => endLeftRight());
 
+test('this file would notice: the same work done in one go is held up far too long', async () => {
+  await getDb();
+  expect(await held('thinned in one go', async () => { simplify(line, 4); })).toBeGreaterThan(HELD);
+  expect(await held('turns in one go', async () => { turnsOf(line); })).toBeGreaterThan(HELD);
+});
 test('left or right while driving: a position late in the day costs what an early one does', async () => {
   let got: LiveLine | null = null; const w = watchLiveLine(false, (l) => { got = l; });
   // the page opened again, hours into it
@@ -60,7 +63,7 @@ test('left or right while driving: a position late in the day costs what an earl
   expect(got).toBeTruthy();
   let worst = 0, same = 0, track = line.slice(0, -500), older = got!.older;
   const times: number[] = [];
-  for (const p of line.slice(-500)) { track = [...track, p]; const t = performance.now(); await w.look(track); times.push(performance.now() - t); if (got!.older === older) same++; older = got!.older; }
+  for (const p of line.slice(-500)) { track = [...track, p]; const t = cpu(); await w.look(track); times.push(cpu() - t); if (got!.older === older) same++; older = got!.older; }
   worst = times.sort((a, b) => a - b)[495];
   if (NOTE) fs.appendFileSync(NOTE, `live, one position: 99 in 100 within ${worst.toFixed(1)} ms, middle ${times[250].toFixed(2)} ms\n`);
   expect(worst).toBeLessThan(HELD); expect(same).toBeGreaterThan(490); // the long part goes to the map again only now and then
@@ -108,10 +111,10 @@ test('watching it again opens, and plays, without a pause; so does its video', a
   expect(await held('replay, made ready', async () => { tl = await readyTimeline(story!.legs, story!.stops, { legs: true, fine: true, open: true }); })).toBeLessThan(HELD);
   expect(await held('replay, totals', () => totalsOf(story!.legs))).toBeLessThan(HELD);
   expect(wayOf(tl!)).toBeTruthy();
-  const move = tl!.items.find((i) => i.kind === 'move') as any, t = performance.now(), p = pathOf(move); expect(performance.now() - t).toBeLessThan(2); // ready already
+  const move = tl!.items.find((i) => i.kind === 'move') as any, t = cpu(), p = pathOf(move); expect(cpu() - t).toBeLessThan(2); // ready already
   expect(apart(simplify(move.pts.map((x: any) => x.p), 5), p.line)).toBeLessThan(0.1);
   expect(await held('replay, lamps', async () => { await inSteps('measuring a trip', lampsSteps(p, 40, [], { lines: linesOf(tl!) })); await inSteps('measuring a trip', lampsWholeSteps(tl!, 900)); })).toBeLessThan(HELD);
-  const u = performance.now(); for (let i = 0; i < 20; i++) { frameAt(tl!, (tl!.total * i) / 20); followZoom(move, 50); } expect((performance.now() - u) / 20).toBeLessThan(5);
+  const u = cpu(); for (let i = 0; i < 20; i++) { frameAt(tl!, (tl!.total * i) / 20); followZoom(move, 50); } expect((cpu() - u) / 20).toBeLessThan(5);
   const o = { title: 'A long one', hide: 500 as const, spots: [], look: 'gulf' as const, tz: 'Australia/Adelaide', distance: (m: number) => `${Math.round(m / 1000)} km`, minutes: () => '' };
   let film: any; expect(await held('video', async () => { film = await inSteps('measuring a trip', filmSteps(tl!, o)); })).toBeLessThan(HELD);
   expect(film.maps.length).toBeGreaterThan(0); expect(film.scenes.length).toBeGreaterThan(1);
