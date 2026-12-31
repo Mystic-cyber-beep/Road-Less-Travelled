@@ -26,7 +26,7 @@ const mx = (p: LonLat) => (p[0] + 180) / 360, my = (p: LonLat) => { const s = Ma
  */
 export function lieOf(points: LonLat[], win: MapSize, clear: Clear): Lie {
   const up = (): Lie => ({ view: clearView(points, win, clear), size: win, turn: 0, ...win });
-  if (win.h > win.w * 0.42 || points.length < 3) return up();
+  if (win.h > win.w * 0.5 || points.length < 3) return up();
   const all = points.map((p): XY => [mx(p), my(p)]), cx = all.reduce((a, p) => a + p[0], 0) / all.length, cy = all.reduce((a, p) => a + p[1], 0) / all.length;
   let xx = 0, yy = 0, xy = 0; for (const [x, y] of all) { xx += (x - cx) ** 2; yy += (y - cy) ** 2; xy += (x - cx) * (y - cy); }
   let a = -Math.atan2(2 * xy, xx - yy) / 2;
