@@ -1,4 +1,5 @@
 import type { LocationObject } from 'expo-location';
+import * as FileSystem from 'expo-file-system/legacy';
 import { useEffect, useSyncExternalStore } from 'react';
 import { AppState } from 'react-native';
 import { bounded } from '../core/bounded';
@@ -85,6 +86,7 @@ export function loadLive(): Promise<void> {
     const was = await kvGet<Partial<Kept>>(KEY, {});
     if ((was.on ?? null) === HERE) kept = { ...kept, ...was };
     else await kvSet(KEY, (kept = { ...kept, on: HERE })); // the build changed servers: start clean. What was shared there ends there by itself
+    await endedBefore();
     set({ tester: await loadTester(), mode: kept.mode, codes: kept.codes, showTrail: kept.showTrail, tellBattery: !!kept.tellBattery, sessions: state.sessions.length ? state.sessions : fromKept(), adult: await kvGet('live:adult', false), stopping: kept.stops.length > 0 });
   })().catch(() => { loading = null; });
   return loading;
@@ -97,7 +99,23 @@ function fromKept(): LiveSession[] {
     members: [{ id: 'me', me: true, host: p.host, ...c, marker: markerFor(look(), store.get().recording?.activity), status: 'in', sharing: kept.sharing.includes(p.id), until: null, pos: null, statusAt: null, access: null }],
   }));
 }
-async function keep(p: Partial<Kept>) { kept = { ...kept, ...p, on: HERE }; await kvSet(KEY, kept); }
+let saving: Promise<void> = Promise.resolve();
+/** Counts at once here; on the phone one after the other, always the newest, so an older one can't land last. */
+function keep(p: Partial<Kept>): Promise<void> { kept = { ...kept, ...p, on: HERE }; saving = saving.catch(() => {}).then(() => kvSet(KEY, kept)); return saving; }
+/**
+ * Something else can hold up the database just as sharing is stopped. A small file then says which sessions have ended (never
+ * where anyone is), so they aren't picked up again if the phone closes the app meanwhile. If the phone's storage as a whole is
+ * what is stuck, this can't be saved either: then only the server, told at once, or the session's own time limit ends it.
+ */
+interface Ended { on: string | null; ids: string[]; stop: Stop }
+const ENDED = `${FileSystem.documentDirectory}live-ended.json`;
+const forgetEnded = () => FileSystem.deleteAsync(ENDED, { idempotent: true }).catch(() => {});
+async function endedBefore() {
+  const r = await bounded(async () => ((await FileSystem.getInfoAsync(ENDED)).exists ? (JSON.parse(await FileSystem.readAsStringAsync(ENDED)) as Ended) : null), 2000), e = r.state === 'done' ? r.value : null;
+  if (r.state === 'late' || !e) { if (r.state === 'failed') forgetEnded(); return; }
+  if (e.on === HERE && kept.sharing.some((id) => e.ids.includes(id))) keep({ sharing: kept.sharing.filter((id) => !e.ids.includes(id)), stops: [...kept.stops, e.stop] }).then(forgetEnded, () => {});
+  else forgetEnded();
+}
 
 // ───────────────────────── the server
 const LIMIT = 12_000;
@@ -205,10 +223,12 @@ let reading: Promise<void> | null = null;
 export function refreshLiveSessions(): Promise<void> {
   reading ??= (async () => {
     await loadLive();
-    const mode = state.mode;
+    const mode = state.mode; let was = changes;
     try {
-      const r = await via(mode).read();
-      if (mode !== state.mode) return;
+      let r = await via(mode).read();
+      // asked before something was stopped: that answer would bring it back
+      for (let i = 0; i < 3 && was !== changes && mode === state.mode; i++) { was = changes; r = await via(mode).read(); }
+      if (mode !== state.mode || was !== changes) return;
       const sent = Date.now();
       let sessions = readSessions(r.sessions, sent - Number(r.now));
       // a stop pressed here counts at once, whatever the server still says
@@ -254,6 +274,7 @@ export function onRecordedFixes(locations: LocationObject[]) {
 }
 async function take(locations: LocationObject[]) {
   await loadLive();
+  if (finishing) return; // Finish has been pressed
   if (kept.stops.length) flushStops().catch(() => {});
   if (!kept.sharing.length) { recent = []; travel = null; return; }
   for (const l of locations) {
@@ -283,7 +304,7 @@ async function take(locations: LocationObject[]) {
       ...((await batteryLow()) ? { low: true } : {}),
       ...(state.showTrail ? { trail: shareTrail(recent, list) } : {}),
     };
-    if (!kept.sharing.length) return; // stopped while we were checking
+    if (finishing || !kept.sharing.length) return; // stopped while we were checking
     const on = await via(mode).post(p);
     last = { at: now, lat: here.lat, lon: here.lon, moving: motion.moving };
     set({ offline: false, hidden: false, sentAt: Date.now() });
@@ -298,9 +319,11 @@ async function take(locations: LocationObject[]) {
   } finally { busy = false; }
 }
 
-/** The recording was saved. Pressing Finish ends sharing; a long stop only ends "until I finish". */
+let finishing = 0;
+/** Finish was pressed (`byPerson`: sharing ends, at once), or a recording has ended by itself: that only ends "until I finish". */
 export async function onRecordingFinished(byPerson: boolean) {
-  await loadLive();
+  if (byPerson) finishing++;
+  try { await loadLive(); } finally { if (byPerson) finishing--; }
   recent = [];
   if (!kept.sharing.length) return;
   if (byPerson) return stop({ do: 'finish', mode: state.mode });
@@ -309,15 +332,22 @@ export async function onRecordingFinished(byPerson: boolean) {
 }
 
 // ───────────────────────── stopping: at once here, and told to the server until it has heard
+let changes = 0;
 async function stop(s: Stop) {
+  changes++;
   const gone = (x: LiveSession) => s.do === 'finish' ? x.kind === 'share' : s.do !== 'off' && x.id === s.id;
   const quiet = (x: LiveSession) => (s.do === 'finish' ? x.kind !== 'meet' : x.id === s.id);
   const known = new Map(state.sessions.map((x) => [x.id, x]));
   const sharing = kept.sharing.filter((id) => { const x = known.get(id); return x ? !(gone(x) || quiet(x)) : s.do !== 'finish' && id !== s.id; });
   set({ stopping: true, sessions: state.sessions.filter((x) => !gone(x)).map((x) => (quiet(x) ? { ...x, members: x.members.map((m) => (m.me ? { ...m, sharing: false, pos: null, access: null, ...(s.do === 'finish' ? { status: 'finished' as const, statusAt: Date.now() } : {}) } : m)) } : x)) });
   if (!sharing.length) { last = null; set({ hidden: false, sentAt: null }); }
-  await keep({ sharing, stops: [...kept.stops, s] });
-  await flushStops();
+  const ids = kept.sharing.filter((id) => !sharing.includes(id)), saved = keep({ sharing, stops: [...kept.stops, s] }), told = flushStops(); // the server isn't kept waiting for this phone's storage
+  told.catch(() => {});
+  if (ids.length && (await bounded(saved, 300)).state !== 'done') {
+    const noted = bounded(FileSystem.writeAsStringAsync(ENDED, JSON.stringify({ on: HERE, ids, stop: s } satisfies Ended)), 5000);
+    saved.then(() => noted.then(forgetEnded), () => {});
+  }
+  await saved; await told; await saving;
 }
 let flushing: Promise<void> | null = null;
 let again: ReturnType<typeof setTimeout> | null = null;
@@ -338,7 +368,8 @@ function flushStops(): Promise<void> {
         }
         // already ended or signed out: nothing left to stop
       }
-      await keep({ stops: kept.stops.slice(1) });
+      changes++;
+      keep({ stops: kept.stops.slice(1) }).catch(() => {});
     }
     set({ stopping: false });
   })().finally(() => { flushing = null; });
@@ -360,6 +391,7 @@ export async function createSession({ onFoot, who, ...p }: NewSession & { showTr
   await checkLive();
   if (LIVE_TEST && state.mode !== 'server') throw new Error('live_signed_out'); // never made-up people in a real test
   if (LIVE_PILOT && state.mode !== 'server') throw new Error(liveSignedIn() ? 'live_off' : 'live_signed_out');
+  if (kept.stops.length) await bounded(flushStops(), LIMIT); // a Finish still to be told would end this new one too
   const r = await api().create({ ...p, ...card(), ...(onFoot ? { marker: markerFor(look(), 'walk') } : {}), ...(state.mode === 'preview' && who ? { who } : {}) });
   last = null;
   await keep({ codes: { ...kept.codes, [r.id]: r.code }, sharing: p.kind === 'share' || p.sharing ? [...kept.sharing, r.id] : kept.sharing, showTrail: !!p.showTrail });
@@ -408,7 +440,7 @@ export const declineSpot = (id: string) => then(api().place(id, 'decline', null)
 /** Parked, and walking the last bit: the drive is saved, the walk is its own journey, and the meet-up carries on. */
 export async function parkAndWalk(): Promise<{ ok: boolean; reason?: string }> {
   const T = require('./tracking') as typeof import('./tracking');
-  await T.finishJourney(); // throws if it couldn't be saved: then nothing changes
+  await T.finishJourney(); // throws if it couldn't be saved: then no walk begins
   return T.startJourney('passenger', 'walk');
 }
 /** "We've met" / "Picked up": it ends for both, and this phone stops sending at once. */

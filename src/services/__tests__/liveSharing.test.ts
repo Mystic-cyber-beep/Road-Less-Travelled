@@ -101,6 +101,21 @@ d('live sharing between accounts', () => {
     expect(await rows('select count(*) n from private.live_positions')).toBe(0);
   });
 
+  test('Finish with this phone’s storage stuck: gone from the other phone at once; shared again with no reception between, the new one stays', async () => {
+    const id = await ana.live.createSession({ kind: 'share', minutes: 60 });
+    await ben.live.joinInvite(ana.live.liveState().codes[id]); await drive(ana, fix(-34.9, 138.6)); expect(other(await see(ben, id), 'Ana').pos).not.toBeNull();
+    const db = await ana.db.getDb() as any, run = db.runAsync; let free!: () => void; const until = new Promise<void>((r) => { free = r; });
+    db.runAsync = async (...a: any[]) => { await until; return run.apply(db, a); };
+    const done = ana.live.onRecordingFinished(true); await new Promise((r) => setTimeout(r, 300));
+    expect(await see(ben, id)).toBeNull(); expect(await rows('select count(*) n from private.live_positions')).toBe(0); // told while nothing can be saved here
+    free(); await done; db.runAsync = run;
+    const two = await ana.live.createSession({ kind: 'share', minutes: 60 });
+    airplane = true; await ana.live.onRecordingFinished(true); airplane = false; // the server hasn't heard
+    const three = await ana.live.createSession({ kind: 'share', minutes: 60 }); await new Promise((r) => setTimeout(r, 200));
+    await ana.live.refreshLiveSessions(); expect(ana.live.liveState().sessions.map((x) => x.id)).toEqual([three]); expect(await see(ana, two)).toBeNull();
+    await ana.live.endSession(three);
+  });
+
   test('no reception: nothing piles up, Stop works at once and reaches the server later', async () => {
     const id = await ana.live.createSession({ kind: 'share', minutes: 60 });
     await ben.live.joinInvite(ana.live.liveState().codes[id]);
@@ -350,7 +365,7 @@ describe('recording comes first', () => {
       for (let k = 0; k < 4; k++) await batch({ data: { locations: Array.from({ length: 5 }, (_, i) => ({ ...fix(-34.9, 138.6 + (k * 5 + i) * 0.0004), timestamp: t0 + (k * 5 + i) * 3000 })) }, error: null });
       later(70);
       const id = await tracking.finishJourney();
-      expect(calls).toEqual({ fixes: 4, finish: 1 });
+      expect(calls).toEqual({ fixes: 4, finish: 2 /* pressed, and saved */ });
       const d1 = await db.getDb();
       expect(await d1.getFirstAsync<any>('SELECT COUNT(*) n FROM points WHERE journey_id = ?', id!)).toEqual({ n: 20 });
       expect((await d1.getFirstAsync<any>('SELECT status, ended_at FROM journeys WHERE id = ?', id!)).status).not.toBe('recording');
