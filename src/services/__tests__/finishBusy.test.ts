@@ -70,6 +70,9 @@ async function driveThenFinish(roads: 'quick' | 'slow' | 'huge' | 'wanted' | 'no
     const box: [number, number, number, number] = [p[0] - 0.02, p[1] - 0.03, p[0] + 0.02, p[1] + 0.03];
     places.cachedPlaces(box); places.loadPlacesFor(box, 14, () => {}).catch(() => {});
   });
+  // and the street lamps beside the road, as the map is given them (components/MapLamps.tsx): only when one of them changes
+  let lamps = 0, most = 0;
+  const { watchLamps } = require('../liveLamps') as typeof import('../liveLamps'), lampsOff = watchLamps((x) => { lamps++; most = Math.max(most, x.lamps.filter((l) => l.lit).length); JSON.stringify(x.lamps); });
   // opening the app has already loaded all of this; loading it isn't part of the drive
   for (const m of ['../widgets', '../autoTrack', '../live', '../challenges', '../placeReports', '../recommend', '../closures', '../steps', '../motion', '../placeGallery', '../../core/quality', '../diagnostics', '../incidents']) require(m);
   places.cachedPlaces([138.7, -35, 138.9, -34.8]); await wait(300);
@@ -86,9 +89,11 @@ async function driveThenFinish(roads: 'quick' | 'slow' | 'huge' | 'wanted' | 'no
   const t0 = process.cpuUsage(), id = await tracking.finishJourney(), c = process.cpuUsage(t0), saved = Math.round((c.user + c.system) / 1000);
   // fetched in case: read once the trip is over, and just as gently
   if (roads === 'huge') for (let i = 0; i < 400 && (await roadsKept()) === before; i++) await wait(25);
-  const r = { ...done(), saved, asked, widgets: g.__widgets };
+  const r = { ...done(), saved, asked, widgets: g.__widgets, lamps, litLamps: most };
   if (isHuge) { expect(sent).toBe(true); expect(midway > before).toBe(roads === 'wanted'); expect(await roadsKept()).toBeGreaterThan(before * 3); }
-  off(); stop = true; await wait(300); stop = false;
+  // they were there all along, and drawn far less often than positions came
+  expect(most).toBeGreaterThan(5); expect(lamps).toBeLessThan(secs / 4);
+  lampsOff(); off(); stop = true; await wait(300); stop = false;
   expect(id).toBeTruthy();
   expect(await db.getFirstAsync<any>('SELECT status FROM journeys WHERE id = ?', id)).toMatchObject({ status: 'processing' });
   if (process.env.FINISH_BUSY_OUT) fs.appendFileSync(process.env.FINISH_BUSY_OUT, JSON.stringify({ roads, secs, drawn, ...r }) + '\n');

@@ -62,9 +62,9 @@ import { directionsTo, savePlaceForLater } from '../../services/placeActions';
 import { openDirections } from '../../services/navigation';
 import { useMapStyle } from '../../services/mapStyle';
 import { DOTS_FROM } from '../../components/ExploreMap';
-import { MapGround, MapHaze, MapSky, useOpening, useStems } from '../../components/MapOpening';
-import { MapName, boldness } from '../../core/opening';
-import { roadColor } from '../../core/posterMap';
+import { FirstRoad, MapGround, MapHaze, MapSky, YouHere, useOpening, useStems } from '../../components/MapOpening';
+import { MapName, boldness, offRoads } from '../../core/opening';
+import { lookOf, printLook, roadColor } from '../../core/posterMap';
 import { MapChips } from '../../components/PosterPicker';
 import { Stem } from '../../services/stems';
 import { store, toast, useApp } from '../../state/store';
@@ -176,7 +176,7 @@ export default function ExploreScreen() {
   // while someone is on the map the card makes room; it goes back to how you keep it afterwards
   useEffect(() => { if (group.length) { setCardSmall(true); return () => { kvGet('explore:cardSmall', false).then(setCardSmall, () => {}); }; } }, [!group.length]);
   const seeRef = useRef(seeEveryone); seeRef.current = seeEveryone;
-  const { ink, poster } = useMapStyle();
+  const { ink, poster } = useMapStyle(), palette = useApp((s) => s.palette);
   const atHome = home && !recording && !driverLocked, hasSky = !!poster && height >= 560 /* sideways there is no room for one */;
   const opening = atHome && hasSky, showHome = atHome && (!hasSky || bigPhoto);
   const left = useRef<{ center: LonLat; zoom: number } | null>(null), jobs = useRef(false); // where the working map was, when it has something on it to go back to
@@ -206,7 +206,10 @@ export default function ExploreScreen() {
     });
     return () => sub.remove();
   }, [home, bigPhoto, hasSky, panel.kind, goHome]));
-  const view = useOpening({ on: opening, covered: bottom + Math.max(panelH, 150) + 26 });
+  const opened = useOpening({ on: opening, covered: bottom + Math.max(panelH, 150) + 20 });
+  // nobody knows where they are and they have no roads: a drawn road to stand on, instead of a map of nowhere
+  const view = opened === 'nowhere' ? null : opened, nowhere = opening && opened === 'nowhere', fresh = myKm === 0;
+  const [roadsUp, setRoadsUp] = useState(false);
   const [latest, setLatest] = useState<number | null>(null); // the start of the last day out there is to watch
   // photos stand on the map while it is zoomed out; closer in, places are dots
   const [seen, setSeen] = useState<{ center: LonLat; zoom: number } | null>(null);
@@ -233,11 +236,11 @@ export default function ExploreScreen() {
   useEffect(() => () => { asking.current++; }, []);
   useEffect(() => { if (openView || (wide && seen)) readNames(); }, [openView, wide, seen, readNames]);
   const cellsHeld = useRef(view?.cells); if (view) cellsHeld.current = view.cells;
-  const { stems: standingNow, onGone } = useStems(stemCam, stemFree, discoveries, cellsHeld.current, names, !opening);
+  const { stems: standingNow, onGone } = useStems(stemCam, stemFree, discoveries, cellsHeld.current, names, !opening, opening ? view?.you : null);
   // one place to go at a time: today's unlit road, when Home has one, instead of the place that isn't lit yet
   const [roadToday, setRoadToday] = useState(false), one = opening && roadToday;
   const stems = useMemo(() => (one ? standingNow.filter((s) => !s.next) : standingNow), [one, standingNow]);
-  useStatusBar(showHome || (opening ? poster!.look.id !== 'gulf' : ink.night) ? 'light' : 'dark');
+  useStatusBar((showHome ? t.dark : opening ? (nowhere ? printLook(palette) : poster!.look.id) !== 'gulf' : ink.night) ? 'light' : 'dark');
 
   const openingRef = useRef(false); openingRef.current = opening;
   useEffect(() => {
@@ -497,7 +500,7 @@ export default function ExploreScreen() {
         destination={opening ? null : destination?.lonlat ?? null}
         track={recording ? 'live' : null}
         showExplored={opening || rangeMap.range.kind === 'all'}
-        world={!zoomedOutFar || opening ? null : wide && worldData ? { ...worldData, features: worldData.features.filter((f) => f.properties?.kind === 'pins') } /* photos stand for places here; regions are for further out */ : worldData}
+        world={!zoomedOutFar || opening ? null : wide && worldData ? { ...worldData, features: offRoads(worldData.features.filter((f) => f.properties?.kind === 'pins'), cellsHeld.current ?? [], seen!.zoom) } /* photos stand for places here; regions are for further out */ : worldData}
         onWorldPress={(b) => { setFollow(false); mapRef.current?.fitTo([[b[0], b[1]], [b[2], b[3]]], { top: insets.top + 150, bottom: 220, left: 40, right: 40 }); }}
         rangeLines={!opening && rangeMap.range.kind === 'range' ? rangeMap.map?.fc ?? null : null}
         follow={follow}
@@ -510,18 +513,22 @@ export default function ExploreScreen() {
         onRegionIdle={onRegionIdle}
         people={people}
         bold={boldness(myKm)}
+        onRoads={setRoadsUp}
+        standAt={opening && fresh ? view?.you : null}
       />
 
       {poster && !showHome ? <MapHaze look={poster.look} show={!opening && !recording && !driverLocked} /> : null}
       {poster && !showHome && !recording && !driverLocked && (opening || (panel.kind === 'none' && !wander && !layersOpen)) ? <MapGround look={poster.look} height={bottom + (opening ? panelH + 34 : 118)} /> : null}
-      {poster && !showHome ? <MapSky look={poster.look} show={opening} driven={(myKm ?? 1) > 0} dot={stems.find((s) => s.next?.dot)?.name} /> : null}
+      {nowhere && !showHome ? <FirstRoad bottom={bottom + panelH} /> : null}
+      {poster && !showHome ? <MapSky look={nowhere ? lookOf(printLook(palette)) : poster.look} bare={nowhere} show={opening} up={roadsUp} driven={myKm == null ? null : myKm > 0} dot={stems.find((s) => s.next?.dot)?.name} /> : null}
+      {opening && fresh && view?.you && !showHome ? <YouHere cam={view.cam} at={view.you} look={poster!.look} covered={bottom + Math.max(panelH, 150)} /> : null}
 
       {/* Top: search, and one button for what the map shows (hidden for a driver on the move, and under Home) */}
       {!driverLocked && !showHome ? (
         <View pointerEvents="box-none" style={{ position: 'absolute', top: insets.top + 10, left: 12, right: 12, gap: 8 }}>
           {opening ? (
             <Row style={{ justifyContent: 'space-between', paddingLeft: 8 }}>
-              <View style={{ marginRight: 'auto' }}><BrandLockup color={poster!.look.skyText} size={34} /></View>
+              <View style={{ marginRight: 'auto' }}><BrandLockup color={(nowhere ? lookOf(printLook(palette)) : poster!.look).skyText} size={34} /></View>
               {roadToday && height < SHORT && featured ? (
                 <Pressable onPress={() => setBigPhoto(true)} accessibilityRole="button" accessibilityLabel={`Photo of the week: ${featured.place.name}. Opens the photo`} style={{ width: 52, height: 52, borderRadius: 26, borderWidth: 3, borderColor: t.card, overflow: 'hidden', marginRight: 8 }}>
                   <Picture source={featured.asset ?? { uri: featured.uri! }} style={{ flex: 1 }} contentFit="cover" cachePolicy="disk" />
@@ -642,8 +649,8 @@ export default function ExploreScreen() {
             onPause={() => pauseJourney()} onResume={() => resumeJourney()} onFinish={finish} onDiscard={() => discardJourney()} onKeepGoing={(k) => { keepRecording(k).catch(() => {}); }}
             onKeep={() => startJourney(recording.role)} onNotDriving={() => discardJourney()} />
         ) : opening ? (
-          <HomeCards photo={featured} onPhoto={() => setBigPhoto(true)} warn={isAutoActive(autoTrack) && autoReady === false ? 'Auto-recording needs attention' : null}
-            here={here} onRoad={setRoadToday} short={height < SHORT}
+          <HomeCards photo={featured} credit={nowhere ? null : poster!.look.text} onPhoto={() => setBigPhoto(true)} warn={isAutoActive(autoTrack) && autoReady === false ? 'Auto-recording needs attention' : null}
+            here={here} fresh={fresh} onRoad={setRoadToday} short={height < SHORT}
             onOpenMap={() => toMap()} onStart={(e?: any) => openStart(touchWait(e))} />
         ) : panel.kind === 'none' ? (
           <MapPanel bare={!!poster && !wander} wander={wander} zoomedOut={zoomedOut} km={myKm} small={cardSmall} nearby={nearby} showDistance={!!here} onPlace={onPlacePress}
