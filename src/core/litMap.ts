@@ -81,7 +81,7 @@ export const paintIn = (to: any = 1) => z(DASH.from, 0, DASH.full, to);
 export const DASHES = [DASH.on, DASH.off], DASHES_EDGE = DASHES.map((x) => x / DASH.edge), SOLID = [1, 0];
 /** Footprints along a line whose features say their picture and strength (`icon`, `o`): see components/MapPeople.tsx on why they do. */
 export const PRINTS = {
-  layout: { 'symbol-placement': 'line', 'symbol-spacing': 32, 'icon-image': ['get', 'icon'], 'icon-size': z(15, 0.6, 16, 1.05, 17, 1.6, 18, 2.4), 'icon-rotation-alignment': 'map', 'icon-pitch-alignment': 'map', 'icon-padding': 0, 'icon-ignore-placement': true },
+  layout: { 'symbol-placement': 'line', 'symbol-spacing': 32, 'icon-image': ['get', 'icon'], 'icon-size': z(15, 0.6, 16, 1.05, 17, 1.6, 18, 2.4), 'icon-rotation-alignment': 'map', 'icon-pitch-alignment': 'map', 'icon-padding': [0], 'icon-ignore-placement': true },
   paint: { 'icon-opacity': paintIn(['get', 'o']) },
 } as any;
 /** The trip being recorded, lit behind them as they go. */
