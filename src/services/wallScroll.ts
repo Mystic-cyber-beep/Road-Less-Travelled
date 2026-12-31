@@ -24,7 +24,7 @@ export function useWallScroll() {
   return (ref.current ??= makeWallScroll());
 }
 
-const PAGE = 24;
+const PAGE = 16;
 /** A long board is put up a screen or two at a time, as you get to it. `most` is how many are up so far. */
 export function usePutUp(scroll: ReturnType<typeof makeWallScroll>, count: number) {
   const [most, setMost] = useState(PAGE);

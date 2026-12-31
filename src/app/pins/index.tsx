@@ -3,7 +3,7 @@ import React, { useCallback, useMemo, useRef, useState } from 'react';
 import { ScrollView, TextInput, View, useWindowDimensions } from 'react-native';
 import { Sheet } from '../../components/PinButton';
 import { PinSheet } from '../../components/PinSheet';
-import { BlankPrint, BoardLabels, BoardNote, BoardPage, BoardTop, PaperButton, SeaBoard, useBoardInk } from '../../components/PinUp';
+import { BoardLabels, BoardNote, BoardPage, BoardTop, PaperButton, SIDES, SeaBoard, useBoardInk } from '../../components/PinUp';
 import { asWall } from '../../components/PinWall';
 import { PinsMap } from '../../components/PinsMap';
 import { useTabClearance } from '../../components/tabBar';
@@ -21,14 +21,13 @@ import { useTheme } from '../../theme';
 import { useWords } from '../../components/CloseWithPage';
 
 const IDEAS = 6;
-const find = () => router.dismissTo('/(tabs)/discoveries');
 
 /**
  * My Pins: a pin board. Everywhere you want to go is pinned up on it, the newest at the top, and pressing one takes it off to see how far
  * it is and go. Your other boards are the labels along the top. Private to you.
  */
 export default function PinsScreen({ asTab }: { asTab?: boolean } = {}) {
-  const clear = useTabClearance(), { width, height } = useWindowDimensions(), w = Math.min(width, 900) - 36, s = usePins(), pending = usePendingImports(), ink = useBoardInk();
+  const clear = useTabClearance(), { width, height } = useWindowDimensions(), w = Math.min(width, 900) - SIDES * 2, s = usePins(), pending = usePendingImports(), ink = useBoardInk();
   const [map, setMap] = useState(false), [sheet, setSheet] = useState<'add' | 'board' | 'find' | null>(null), [open, setOpen] = useState<Pin | null>(null), here = useHereOrLast();
   const scroll = useWallScroll(), n = s.pins.length, bare = s.ready && !n;
   useFocusEffect(useCallback(() => { refreshPins().catch(() => {}); }, []));
@@ -53,7 +52,7 @@ export default function PinsScreen({ asTab }: { asTab?: boolean } = {}) {
   return (
     <BoardPage scroll={scroll} onScroll={onScroll} foot={asTab ? clear + 12 : 48} over={<>
       <PinSheet pin={open} here={here} onClose={() => setOpen(null)} />
-      <Sheet visible={sheet === 'add'} onClose={() => setSheet(null)} title="Add to My Pins">
+      <Sheet visible={sheet === 'add'} onClose={() => setSheet(null)} title="Add a pin">
         <View style={{ paddingHorizontal: 20 }}>
           <BigRow icon="compass-outline" title="Find places" sub="Lookouts, walks, beaches and back roads" onPress={() => away(() => router.dismissTo('/(tabs)/discoveries'))} />
           <BigRow icon="link" title="Paste a link" sub="From Instagram, TikTok or Google Maps" onPress={() => away(() => router.push('/add-link'))} />
@@ -68,20 +67,16 @@ export default function PinsScreen({ asTab }: { asTab?: boolean } = {}) {
       </Sheet>
       <NewBoardSheet visible={sheet === 'board'} onClose={() => setSheet(null)} />
     </>}>
-      <BoardTop title="My Pins" back={!asTab} acts={[
-        ...(n ? [map ? { icon: 'images-outline' as const, label: 'Back to the photos', onPress: () => setMap(false) } : { icon: 'map-outline' as const, label: 'See them on the map', onPress: () => setMap(true) }] : []),
-        { icon: 'add', label: 'Add a place or a board', onPress: () => setSheet('add') },
-      ]} />
-      {boards.length ? <BoardLabels list={boards} onPress={(id) => router.push(`/pins/${id}`)} /> : null}
+      <BoardTop title="My Pins" back={!asTab} onAdd={() => setSheet('add')} />
+      {boards.length ? <BoardLabels list={boards} onPress={(id) => router.push(`/pins/${id}`)} first={!n ? undefined : map ? { icon: 'images-outline', label: 'Back to the photos', onPress: () => setMap(false) } : { icon: 'map-outline', label: 'See them on the map', onPress: () => setMap(true) }} /> : null}
       {pending.length ? <View style={{ paddingTop: 10 }}><PaperButton icon="location" title={pending.length === 1 ? 'One saved link needs its place' : `${pending.length} saved links need their place`} onPress={() => setSheet('find')} /></View> : null}
       {!s.ready ? null : bare ? (
         <View style={{ paddingTop: 6, gap: 18 }}>
-          <T cap={1.5} color={ink.top} style={{ fontSize: 18, lineHeight: 25, fontWeight: '700' }}>Nothing pinned yet. Where do you want to go?</T>
-          {ideas.size ? <SeaBoard loose pins={[...ideas.values()].map((x) => x.p)} width={w} onOpen={pinUp} hint="Pins it to your board" /> : <View style={{ alignItems: 'center' }}><BlankPrint width={Math.round(w * 0.7)} words="Where to first?" onPress={find} /></View>}
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 12, paddingTop: 8 }}><PaperButton title="Find more places" icon="compass-outline" onPress={find} /><PaperButton title="Paste a link" icon="link" onPress={() => router.push('/add-link')} /></View>
+          <T cap={1.5} color={ink.top} style={{ fontSize: 18, lineHeight: 25, fontWeight: '700' }}>Where do you want to go?</T>
+          <SeaBoard loose pins={[...ideas.values()].map((x) => x.p)} width={w} onOpen={pinUp} hint="Pins it to your board" />
         </View>
       ) : map ? <View style={{ paddingTop: 12 }}><PinsMap pins={s.pins} width={w} height={Math.max(320, height * 0.62)} onOpen={setOpen} /></View> : (
-        <View onLayout={scroll.onBox} style={{ paddingTop: 14 }}><SeaBoard pins={up.slice(0, most)} width={w} scroll={scroll} onOpen={setOpen} more={n < 4 ? (x) => <BlankPrint width={x} words="Where to next?" onPress={find} /> : undefined} /></View>
+        <View onLayout={scroll.onBox} style={{ paddingTop: 14 }}><SeaBoard pins={up.slice(0, most)} width={w} scroll={scroll} onOpen={setOpen} /></View>
       )}
       {s.ready ? <BoardNote /> : null}
     </BoardPage>

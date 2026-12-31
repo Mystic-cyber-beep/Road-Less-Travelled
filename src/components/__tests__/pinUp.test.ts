@@ -3,14 +3,14 @@ jest.mock('react-native', () => ({ ...jest.requireActual('../../../test/shims/re
   useWindowDimensions: () => ({ width: 411, height: 914, fontScale: 1 }), useColorScheme: () => 'light', Animated: { Value: class { interpolate() { return 0; } }, View: 'View' }, Easing: { out: () => 0, inOut: () => 0, ease: 0, bezier: () => 0 }, AccessibilityInfo: { addEventListener: () => ({ remove() {} }), isReduceMotionEnabled: async () => false }, Dimensions: { get: () => ({ width: 411, height: 914 }) } }));
 jest.mock('expo-image', () => ({ Image: 'Photo' })); jest.mock('expo-router', () => ({ router: {} })); jest.mock('expo-linear-gradient', () => ({ LinearGradient: 'View' })); jest.mock('@expo/vector-icons', () => ({ Ionicons: 'Icon' }));
 jest.mock('react-native-svg', () => new Proxy({ __esModule: true, default: 'Svg' }, { get: (o: any, k: string) => o[k] ?? k })); jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) }));
-jest.mock('../PinPicture', () => ({ PinPicture: 'PinPicture' })); jest.mock('../PostcardArt', () => ({ INK: '#000', PAPER_WHITE: '#fff' })); jest.mock('../brand', () => ({ useStatusBar() {} })); jest.mock('../ui', () => ({ T: 'T' }));
-jest.mock('../../theme', () => ({ BIG_FONT: '', useTheme: () => ({ dark: false }) }));
+jest.mock('../PinPicture', () => ({ PinPicture: 'PinPicture' })); jest.mock('../PostcardArt', () => ({ INK: '#000', PAPER_WHITE: '#fff', SUN: '#fc0' })); jest.mock('../brand', () => ({ useStatusBar() {} })); jest.mock('../ui', () => ({ T: 'T', BigTitle: 'BigTitle' }));
+jest.mock('../../theme', () => ({ useTheme: () => ({ dark: false }) }));
 jest.mock('../../services/pinShapes', () => ({ usePinShapes: () => true, pinShape: () => 1.3, learnPinShape: () => false })); jest.mock('../../services/pinCovers', () => ({ usePinCovers: () => ({}) })); jest.mock('../../services/beenDays', () => ({ useBeenDays: () => ({}) }));
 jest.mock('../../services/openAgain', () => ({ useOpenAgain: () => new Set() })); jest.mock('../../services/closures', () => ({ closureFor: (p: any) => (p.id === 'made-up:3' ? { label: 'Closed for now' } : null) }));
 import * as React from 'react';
 import { newPin } from '../../core/pins';
 import { makeWallScroll } from '../../services/wallScroll';
-import { ME, SeaBoard, lean } from '../PinUp';
+import { ME, SeaBoard, lean, nameSize } from '../PinUp';
 
 /** Runs a component once, the way React would for its first drawing. */
 const inside = (React as any).__CLIENT_INTERNALS_DO_NOT_USE_OR_WARN_USERS_THEY_CANNOT_UPGRADE;
@@ -34,6 +34,9 @@ test.each([1, 2, 12, 200])('%i pins: every one is up once, with its name and one
   expect(pinsIn(xs, ME.color)).toBe(n);
   // two hundred at once, and only the few at the top have a picture until it is known where the rest are
   expect(has(xs, 'PinPicture').length).toBeLessThanOrEqual(8); expect(has(xs, 'PinPicture').length).toBe(Math.min(n, 8));
+});
+test('a long word in a name is written smaller, not cut in two, and a short one never is', () => {
+  expect(nameSize('Hallett Cove Conservation Park', 126, 2, 20)).toBe(16); expect(nameSize('Henley Beach', 126, 2, 20)).toBe(20); expect(nameSize('Hallett Cove Conservation Park', 150, 1, 20)).toBe(20);
 });
 test('nothing is laid on a photo', () => { for (const x of has(board(5), 'PinPicture')) expect(x.props.children).toBeUndefined(); });
 test('a print hangs the same way whatever else is up, and never by much', () => { for (let i = 0; i < 300; i++) { const a = lean(`p${i}`); expect(a).toBe(lean(`p${i}`)); expect(Math.abs(a)).toBeGreaterThanOrEqual(1); expect(Math.abs(a)).toBeLessThanOrEqual(3.4); } });
