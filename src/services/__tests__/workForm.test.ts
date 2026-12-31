@@ -141,8 +141,8 @@ describe('what goes on the paper', () => {
   });
 
   test('no place, trip name, trip note or full name gets on it, whatever the worker’s own report shows', () => {
-    const { r } = made(form(), (x) => ({ ...x, places: 'names', trips: x.trips.map((y) => ({ ...y, from: 'SECRETFROM', to: 'SECRETTO', title: 'SECRETTITLE', note: 'SECRETNOTE' })), days: x.days.map((d) => ({ ...d, trips: d.trips.map((y) => ({ ...y, from: 'SECRETFROM', to: 'SECRETTO', title: 'SECRETTITLE', note: 'SECRETNOTE' })), clients: d.clients.map((c) => (c.who === 'AB' ? { ...c, who: 'Jordan Example' } : c)) })), clients: x.clients.map((c) => (c.who === 'AB' ? { ...c, who: 'Jordan Example', times: c.times.map((y) => ({ ...y, who: 'Jordan Example' })) } : c)) }));
-    const all = LINES.map((l) => ({ key: l.key })), p = formPage(r, form({ lines: all }), {}, NOW, ['Jack Edwards', 'Jordan Example', 'CD']);
+    const { r } = made(form(), (x) => ({ ...x, places: 'names', trips: x.trips.map((y) => ({ ...y, from: 'SECRETFROM', to: 'SECRETTO', title: 'SECRETTITLE', note: 'SECRETNOTE' })), days: x.days.map((d) => ({ ...d, trips: d.trips.map((y) => ({ ...y, from: 'SECRETFROM', to: 'SECRETTO', title: 'SECRETTITLE', note: 'SECRETNOTE' })), clients: d.clients.map((c) => (c.who === 'Client 1' ? { ...c, who: 'Jordan Example' } : c)) })), clients: x.clients.map((c) => (c.who === 'Client 1' ? { ...c, who: 'Jordan Example', times: c.times.map((y) => ({ ...y, who: 'Jordan Example' })) } : c)) }));
+    const all = LINES.map((l) => ({ key: l.key })), p = formPage(r, form({ lines: all }), {}, NOW, ['Jack Edwards', 'Jordan Example']);
     for (const x of [JSON.stringify(p), formPdf(p), formHtml(p), formCsv(p)]) { expect(x).not.toMatch(/SECRET|Jordan|Example Jordan|Jack/); expect(x).toContain('JE 2'); }
     // nor through how each client's travel is paid, or a part added to the report later
     const lean = askedFor({ ...r, travelUsed: [{ way: { by: 'none' }, who: ['Jordan Example'] }], later: { who: ['Jordan Example'] }, days: r.days.map((d) => ({ ...d, travelBy: { 'Jordan Example': 1 } })) } as Report, form({ lines: all }), []); expect(JSON.stringify(lean)).not.toMatch(/Jordan/);
@@ -166,6 +166,10 @@ describe('what goes on the paper', () => {
     const root = path.join(__dirname, '../..'), files = (fs.readdirSync(root, { recursive: true }) as string[]).filter((f) => /\.(tsx?|json)$/.test(f) && !f.includes('__tests__'));
     expect(files.filter((f) => /time[ _-]?sheet/i.test(f) || /time[ _-]?sheet/i.test(fs.readFileSync(path.join(root, f), 'utf8').replace(NOT_A, '')))).toEqual([]);
     expect(NOT_A).toBe('This is not a timesheet, payroll record, NDIS claim or proof of working hours.');
+  });
+
+  test('the sample a business looks at says what it will get: numbers, not initials', () => {
+    for (const s of STARTS) { const { p } = made({ ...newForm(s.key, ID, '2027-02-01'), business: 'Bluegum' }), all = JSON.stringify(p.blocks); expect(all).not.toMatch(/"(AB|CD)"/); if (p.blocks.some((b) => b.key === 'clients')) expect(all).toMatch(/"Client 1".*"Client 2"/); }
   });
 
   test('a worker whose own copy names nobody gets numbers on the form too, and the overlap is only said where distance is asked for', () => {
