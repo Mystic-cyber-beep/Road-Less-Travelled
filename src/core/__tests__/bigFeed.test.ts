@@ -1,4 +1,4 @@
-import { clock, leading, minutes, outwards, paced, shortCredit, signFor } from '../bigFeed';
+import { clock, leading, minutes, outwards, shortCredit, signFor } from '../bigFeed';
 import { driveBetween } from '../driveEstimate';
 import { haversine } from '../geo';
 
@@ -32,11 +32,6 @@ describe('the Feed’s road', () => {
     expect(shortCredit('© Ann · All rights reserved', 'full')).toEqual({ text: 'full', more: false });
     expect(shortCredit('Photo: Ann', 'full')).toEqual({ text: 'full', more: false });
   });
-});
-test('every fourth thing is of another kind, and nothing is lost', () => {
-  expect(paced(['a', 'b', 'c', 'd', 'e', 'f', 'g'], ['X', 'Y'])).toEqual(['a', 'b', 'c', 'X', 'd', 'e', 'f', 'Y', 'g']);
-  expect(paced(['a', 'b'], ['X', 'Y'])).toEqual(['a', 'b', 'X', 'Y']);
-  expect(paced(['a', 'b', 'c', 'd'], [])).toEqual(['a', 'b', 'c', 'd']);
 });
 test('the time there is the same guess as Discover makes, from the country too', () => {
   const victor: [number, number] = [138.6212, -35.5521], normanville: [number, number] = [138.318, -35.446], adelaide: [number, number] = [138.6007, -34.9285];

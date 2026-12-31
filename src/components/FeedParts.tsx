@@ -40,9 +40,9 @@ export function PostSheet({ post, who, onClose }: { post: C.FeedPost | null; who
 export type FeedView = 'feed' | 'saved' | 'mine';
 
 /** What to show: everyone's posts, from anywhere or one place; the ones you pinned; your own. The test tools are at the end. */
-export function ShowSheet({ visible, onClose, view, setView, scope, setScope, crumbs, count, nodes, countries, actor, names, waiting, onAgain, onReset }: {
+export function ShowSheet({ visible, onClose, view, setView, scope, setScope, crumbs, count, nodes, countries, actor, names, waiting, onPost, onSearch, onAgain, onReset }: {
   visible: boolean; onClose: () => void; view: FeedView; setView: (v: FeedView) => void; scope: FeedScope; setScope: (s: FeedScope) => void;
-  crumbs: string[]; count: number; nodes: Map<string, RegionNode>; countries: string[]; actor: C.Actor; names: Record<C.AccountId, string>; waiting: number; onAgain: () => void; onReset: () => void;
+  crumbs: string[]; count: number; nodes: Map<string, RegionNode>; countries: string[]; actor: C.Actor; names: Record<C.AccountId, string>; waiting: number; onPost: () => void; /** look through every place's photo */ onSearch: () => void; onAgain: () => void; onReset: () => void;
 }) {
   const t = useTheme();
   const { height } = useWindowDimensions();
@@ -50,10 +50,12 @@ export function ShowSheet({ visible, onClose, view, setView, scope, setScope, cr
   const [tools, setTools] = useState(false);
   const choose = (s: FeedScope) => { setView('feed'); setScope(s); onClose(); };
   return (
-    <Sheet visible={visible} onClose={onClose} title="What to show">
+    <Sheet visible={visible} onClose={onClose} title="Feed">
       <ScrollView keyboardShouldPersistTaps="handled" style={{ maxHeight: height * 0.68 }} contentContainerStyle={{ gap: 10, paddingTop: 6, paddingBottom: 10 }}>
+        <View style={{ paddingHorizontal: 20 }}><ListItem icon="camera-outline" title="Post a photo" chevron={false} onPress={onPost} /></View>
         <FeedSearch scope={scope} crumbs={crumbs} count={count} nodes={nodes} onChange={choose} onBrowse={() => setPicking(true)} />
         <View style={{ paddingHorizontal: 20 }}>
+          <ListItem icon="images-outline" title="Search every photo" chevron={false} onPress={onSearch} />
           <ListItem icon="bookmark-outline" title="Saved" right={view === 'saved' ? <Ionicons name="checkmark-circle" size={22} color={t.primary} /> : undefined} chevron={false} onPress={() => { setView('saved'); onClose(); }} />
           <ListItem icon="person-outline" title="My posts" right={view === 'mine' ? <Ionicons name="checkmark-circle" size={22} color={t.primary} /> : undefined} chevron={false} onPress={() => { setView('mine'); onClose(); }} />
           <ListItem icon="flask-outline" title="Test tools" subtitle="Everyone here is made up. Nothing leaves this phone." right={<Ionicons name={tools ? 'chevron-up' : 'chevron-down'} size={18} color={t.muted} />} chevron={false} onPress={() => setTools((x) => !x)} />

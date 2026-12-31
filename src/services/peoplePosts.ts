@@ -56,8 +56,11 @@ export function askFamily(): Promise<boolean> {
   })().catch(() => false).finally(() => { asking = null; }));
 }
 
+/** A sample post borrows the place's own photo: who really took it, in full, or null when it is the poster's own. */
+export const borrowed = (p: FeedPost, g?: GalleryPhoto): string | null => (g?.short && g.short !== `Photo: ${p.authorName}` && g.short !== p.photoCredit ? g.credit : null);
+
 /** Approved posts by real people, as the Feed already lets this person see them. */
 export const explorerPosts = (feed: FeedPost[], subjects: (id: string) => Subject | undefined): Lead[] => feed.filter((p) => p.photo && !madeUp(p) && !/^Test post/i.test(p.caption)).flatMap((p) => {
   const s = subjects(p.id); if (!s?.photos.length) return [];
-  return [{ ...s, why: fewWords(storyOf(p.caption), 110), lead: 0, big: true, spot: s.pin?.place.lonlat, who: { kind: p.mine ? 'you' : 'explorer', name: p.mine ? 'You' : p.authorName, color: store.get().me.color, emoji: null, when: p.month, seenBy: null } } as Lead];
+  return [{ ...s, why: fewWords(p.card?.line || storyOf(p.caption), 110), lead: 0, big: true, spot: s.pin?.place.lonlat, who: { kind: p.mine ? 'you' : 'explorer', name: p.mine ? 'You' : p.authorName, color: store.get().me.color, emoji: null, when: p.month, seenBy: borrowed(p, s.photos[0]) } } as Lead];
 });

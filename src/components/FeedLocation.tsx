@@ -170,16 +170,16 @@ export function FeedSearch({ scope, crumbs, count, nodes, onChange, onBrowse }: 
         </View>
       ) : (
         <>
-          <Row gap={6} style={{ marginHorizontal: 16 }}>
-            <Ionicons name={scope.kind === 'all' ? 'earth' : scope.kind === 'nearby' ? 'navigate' : 'location'} size={16} color={t.primary} />
-            <T variant="small" style={{ flex: 1, fontWeight: '700', color: t.text }} numberOfLines={2}>{scope.kind === 'all' ? 'Everywhere' : crumbs.join(' › ')} · {count === 1 ? '1 post' : `${count} posts`}</T>
-          </Row>
-          <FlatList horizontal data={['all', 'nearby', ...recent.map((r) => `r:${scopeKey(r)}`), 'browse']} keyExtractor={(k) => k} showsHorizontalScrollIndicator={false}
-            contentContainerStyle={{ gap: 8, paddingHorizontal: 16 }} keyboardShouldPersistTaps="handled"
-            renderItem={({ item }) => item === 'all' ? chip('Everywhere', scope.kind === 'all', () => onChange({ kind: 'all' }), 'earth')
-              : item === 'nearby' ? chip('Nearby', scope.kind === 'nearby', () => onChange({ kind: 'nearby', km: scope.kind === 'nearby' ? scope.km : 50 }), 'navigate')
-              : item === 'browse' ? chip('My state or a region', false, onBrowse, 'list')
-              : (() => { const r = recent.find((x) => `r:${scopeKey(x)}` === item)!; return chip(r.name, placeKey === scopeKey(r), () => choose(r), 'time-outline', `Recent: ${r.name}, ${r.sub}`); })()} />
+          {scope.kind === 'all' ? null : <Row gap={6} style={{ marginHorizontal: 16 }}>
+            <Ionicons name={scope.kind === 'nearby' ? 'navigate' : 'location'} size={16} color={t.primary} />
+            <T variant="small" style={{ flex: 1, fontWeight: '700', color: t.text }} numberOfLines={2}>{crumbs.join(' › ')} · {count === 1 ? '1 post' : `${count} posts`}</T>
+          </Row>}
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginHorizontal: 16 }}>
+            {chip('Everywhere', scope.kind === 'all', () => onChange({ kind: 'all' }), 'earth')}
+            {chip('Nearby', scope.kind === 'nearby', () => onChange({ kind: 'nearby', km: scope.kind === 'nearby' ? scope.km : 50 }), 'navigate')}
+            {recent.map((r) => chip(r.name, placeKey === scopeKey(r), () => choose(r), 'time-outline', `Recent: ${r.name}, ${r.sub}`))}
+            {chip('A state or region', false, onBrowse, 'list')}
+          </View>
         </>
       )}
     </View>
