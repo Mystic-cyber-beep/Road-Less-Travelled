@@ -163,6 +163,21 @@ d('two accounts on one phone', () => {
     };
     expect(await before(false, true)).toEqual([false, false, 'Own']); expect(await before(true, false)).toEqual([false, false, 'Own']); expect(await before(true, true)).toEqual([true, true, 'Own']);
   });
+  test('a server that stumbles isn’t taken for one that can’t keep work roads private', async () => {
+    const p = await phone(); await up(p, 'y7'); p.sync.resetCloudCaps(); const was = g.fetch;
+    g.fetch = async (u: any, o: any) => (/explored_pieces\?select=private/.test(String(u?.url ?? u)) ? new Response('{"message":"upstream"}', { status: 500, headers: { 'content-type': 'application/json' } }) : was(u, o));
+    try { await expect(p.sync.cloudCaps()).rejects.toBeTruthy(); } finally { g.fetch = was; } expect((await p.sync.cloudCaps()).journal).toBe(true);
+  });
+  test('a backup still running at “Sign out” doesn’t bring the family’s names back; and out of reception they are signed out all the same', async () => {
+    const p = await phone(); await up(p, 'y8'); await p.cloud.createFamily('Zzyzx family'); await p.sync.fullSync(); expect(p.store.get().members.length).toBe(1);
+    for (const at of [/family_members\?select=family_id/, /rest\/v1\/families/, /family_members\?select=user_id/, /profiles\?select=id/]) {
+      await p.cloud.signIn(mail('y8'), pass); const was = g.fetch; let go!: () => void, reached!: () => void; const hold = new Promise<void>((r) => { go = r; }), there = new Promise<void>((r) => { reached = r; });
+      g.fetch = async (u: any, o: any) => { const a = await was(u, o); if (at.test(decodeURIComponent(String(u?.url ?? u)))) { reached(); await hold; } return a; };
+      const back = p.sync.fullSync(); await there; const out = p.cloud.signOut(); await new Promise((r) => setTimeout(r, 30)); go(); await out; await back; g.fetch = was;
+      expect([p.store.get().members, p.store.get().cloud.familyName, p.store.get().cloud.signedIn]).toEqual([[], null, false]);
+    }
+    await p.cloud.signIn(mail('y8'), pass); offline = true; await p.cloud.signOut(); offline = false; expect(await p.cloud.currentUserId()).toBeNull();
+  });
   const into = async (p: P, k: string) => { await p.cloud.signOut(); await p.cloud.signIn(mail(k), pass); };
   /** somebody with a phone of their own, in a family of theirs; gives the code to join it */
   const relative = async (k: string, r: string[]) => { const p = await phone(), id = await up(p, k); await drive(p, r); await p.sync.fullSync(); await p.cloud.createFamily('Family'); return { id, code: p.store.get().cloud.inviteCode! }; };
