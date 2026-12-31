@@ -12,6 +12,9 @@
 - **Current phase:** Phase 1 (secure foundations and worldwide basics).
 
 ## Done (newest first)
+- **31 Dec, 1.0.169 for Kara's Samsung** ☑️ built from 742c3ef, checked against 1.0.157, on Kara's page; not proven on a real phone. What passed and what didn't: `NEXT_BUILD_CHECK.md`.
+- **31 Dec, new look joined** 🟡 (5b826cd, 2,808 tests pass). It closed itself at every opening on the practice phone: Home asked the map for town names before it had loaded. Map questions now go only through `readyMap()` in `ExploreMap.tsx` (`mapAsked.test`). Kara said yes to it after the Samsung fix; whole walkthrough still to come.
+- **31 Dec, waiting to join after the new look** ☑️ in tests only: `team/pins-owned` (pins per person, schema v11), `team/deleted`, `team/late-save`, `team/roadsagain`, `team/business`, `team/business-form` (off).
 - **31 Dec, team/opening, pauses on opening the app** ☑️ in code and tests, not on a practice or real phone.
   - Run 52922468534's 1,440 ms came 19 s after opening and before the trip was recording, not during the drive. The check now tells the two apart, 1 second at most for each. An opening pause still fails.
   - Test builds only: `roads-answer`, `roads-read`, `roads-made` and `roads-stored` give the size of a road answer and how long each step held the app. No places or road names. The cause of that pause isn't known until one of these names it.
