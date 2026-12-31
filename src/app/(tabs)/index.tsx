@@ -55,6 +55,7 @@ import { prefetchAround } from '../../services/roadPrefetch';
 import { StartPanel } from '../../components/StartPanel';
 import { StartChoice, chooseStart, openStart } from '../../services/startTrip';
 import { TRACING, answers, timed, touchWait, trace } from '../../services/trace';
+import { lightNow } from '../../services/tripLight';
 import { discardJourney, finishJourney, keepRecording, pauseJourney, resumeJourney, startJourney } from '../../services/tracking';
 import { familyDiscoveries } from '../../services/sync';
 import { mapState } from '../../state/mapState';
@@ -448,9 +449,13 @@ export default function ExploreScreen() {
   };
 
   const finish = async () => {
+    const line = store.get().live.track, walk = recording?.activity === 'walk';
     const id = await finishJourney(); // throws only if it couldn't be saved: the card says so
     setFollow(false);
-    if (id) processJourney(id).catch(() => toast('Saved. Your roads will light up shortly.', 'time'));
+    // saved: the way they went lights up as soon as it has been worked out, and behind it the map is on it too
+    const lights = !!id && lightNow(id, line, walk);
+    if (lights) { router.push(`/lit/${id}`); mapRef.current?.fitTo(line, { top: insets.top + 130, bottom: 320, left: 50, right: 50 }); }
+    if (id) processJourney(id, { told: lights }).catch(() => toast('Saved. Your roads will light up shortly.', 'time'));
   };
 
   const viewChips = [

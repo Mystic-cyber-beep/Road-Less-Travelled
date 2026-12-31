@@ -111,6 +111,7 @@ export default function JourneyDetail() {
       {SHOW.postcards && !close && worthACard(j, photoCount(j.photos)) ? <Button title="See your postcard" icon="mail-open" kind="cta" size="lg" onPress={() => router.push({ pathname: '/postcard', params: { journey: id } })} /> : null}
       {shape ? <Button title="The shape you made" icon="shuffle" kind="cta" onPress={() => router.push(`/left-right/${id}`)} /> : null}
       {close ? <Button title="Walk it again" icon="play" kind="cta" size="lg" onPress={() => router.push(`/walk/${id}`)} /> : SHOW.trips && j.ended_at && j.status !== 'recording' && j.status !== 'paused' ? <Button title="Play" icon="play" kind="secondary" onPress={() => router.push({ pathname: '/trip/play', params: { id: `journey:${id}` } })} /> : null}
+      {!close && j.ended_at && j.status !== 'recording' && j.status !== 'paused' ? <Button title="Watch it light up" icon="bulb-outline" kind="secondary" onPress={() => router.push(`/lit/${id}`)} /> : null}
       {j.status === 'pending' ? (
         <Card style={{ gap: 10 }}>
           <T>There was no reception for this one, so its roads aren’t lit yet. They light up by themselves once you have some.{SHOW.postcards && !walk && purpose.purpose !== 'work' ? ' If it took you down a new road, its postcard will be here then too.' : ''}</T>

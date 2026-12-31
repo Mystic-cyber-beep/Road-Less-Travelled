@@ -87,6 +87,9 @@ async function driveThenFinish(roads: 'quick' | 'slow' | 'huge' | 'wanted' | 'no
   if (isHuge) { await want; midway = await roadsKept(); }
   // Finish is pressed while whatever is still going is going
   const t0 = process.cpuUsage(), id = await tracking.finishJourney(), c = process.cpuUsage(t0), saved = Math.round((c.user + c.system) / 1000);
+  // and its light-up page opens at once (app/lit/[id].tsx): it draws the way from what the map had, and waits for the roads
+  const light = require('../tripLight') as typeof import('../tripLight'), line = store.get().live.track;
+  expect(light.canLight(line, false)).toBe(true); light.lightNow(id!, line, false); expect(await light.tripLight(id!)).toMatchObject({ wait: 'saving', says: '' }); await light.lightDue();
   // fetched in case: read once the trip is over, and just as gently
   if (roads === 'huge') for (let i = 0; i < 400 && (await roadsKept()) === before; i++) await wait(25);
   const r = { ...done(), saved, asked, widgets: g.__widgets, lamps, litLamps: most };

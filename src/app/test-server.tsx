@@ -1,3 +1,4 @@
+import { lightsByThemselves } from '../components/LightUp';
 import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import React, { useEffect, useState } from 'react';
 import { View } from 'react-native';
@@ -49,6 +50,7 @@ async function unlit(what: string, at?: string): Promise<string | void> {
   const u = require('../services/unlitPractice') as typeof import('../services/unlitPractice'), [lat, lon] = String(at).split(',').map(Number);
   if (what === 'begin') { const [x, y] = u.noonAt(Date.now()); await u.beginUnlit([x, y]); return `Unlit streets ready at ${y.toFixed(5)},${x.toFixed(5)}`; }
   if (what === 'here') { await u.standing([lon, lat]); return 'Standing there'; }
+  if (what === 'lights') { lightsByThemselves(true); return 'Trips light up by themselves now'; } // off in walkthroughs until asked (components/LightUp.tsx)
   if (what === 'way') return `Unlit way ${JSON.stringify(await u.unlitWay())}`;
   if (what === 'log') return `Unlit log ${takeTrace().filter((l) => /^(unlit|frames|stall)/.test(l)).slice(-60).join(' ; ')}`;
   await u.lateRoads([lon, lat], () => router.push('/unlit'));

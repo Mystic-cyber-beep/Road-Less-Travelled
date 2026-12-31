@@ -28,7 +28,7 @@ type Outcome = 'complete' | 'pending' | 'empty' | 'waiting';
 const working = new Map<string, { waits: boolean; done: Promise<Outcome> }>();
 
 /** `waits`: stop, with nothing half done, if another trip is being recorded; the answer is then 'waiting'. Asked for twice at once, it is done once. */
-export function processJourney(journeyId: string, opts: { quiet?: boolean; waits?: boolean } = {}): Promise<Outcome> {
+export function processJourney(journeyId: string, opts: { quiet?: boolean; waits?: boolean; /** its light-up page is open, and says all this itself */ told?: boolean } = {}): Promise<Outcome> {
   const now = working.get(journeyId);
   if (now) { if (!opts.waits) now.waits = false; return now.done; }
   const mine = { waits: !!opts.waits, done: null as unknown as Promise<Outcome> };
@@ -38,7 +38,7 @@ export function processJourney(journeyId: string, opts: { quiet?: boolean; waits
   return mine.done;
 }
 
-async function work(journeyId: string, opts: { quiet?: boolean }, held: () => boolean): Promise<Outcome> {
+async function work(journeyId: string, opts: { quiet?: boolean; told?: boolean }, held: () => boolean): Promise<Outcome> {
   const db = await getDb();
   const j = await db.getFirstAsync<{ user_id: string; started_at: number; ended_at: number | null; activity: string | null }>('SELECT user_id, started_at, ended_at, activity FROM journeys WHERE id = ?', journeyId);
   if (!j) return 'empty';
@@ -80,7 +80,7 @@ async function work(journeyId: string, opts: { quiet?: boolean }, held: () => bo
       distance, JSON.stringify(routes), 'Waiting for reception to download road data', Date.now(), journeyId,
     );
     store.set({ processing: null });
-    if (!opts.quiet) toast('Saved. No reception just now, so its roads light up once you have some.', 'cloud-offline');
+    if (!opts.quiet && !opts.told) toast('Saved. No reception just now, so its roads light up once you have some.', 'cloud-offline');
     bumpData();
     return 'pending';
   }
@@ -123,7 +123,7 @@ async function work(journeyId: string, opts: { quiet?: boolean }, held: () => bo
   );
   store.set({ processing: null });
   bumpData();
-  if (!opts.quiet) toast(newM > 0 ? `${fmtKm(newMetres({ new_m: newM, distance_m: distance }))} of new road` : 'Saved. All roads you know, this time.', 'sparkles');
+  if (!opts.quiet && !opts.told) toast(newM > 0 ? `${fmtKm(newMetres({ new_m: newM, distance_m: distance }))} of new road` : 'Saved. All roads you know, this time.', 'sparkles');
   await require('./challenges').afterTrip(journeyId, all.length ? [all[all.length - 1]] : [], !opts.quiet).catch(() => {});
   await checkAchievements(!opts.quiet);
   requestBackup();
@@ -188,7 +188,7 @@ async function describePlaces(track: LonLat[], userId: string, at: number, recor
  * A walk keeps its own route, distance and steps. It never colours roads or adds to your
  * driving totals, so walking a street doesn't make it "explored" for a drive.
  */
-async function processWalk(journeyId: string, j: { user_id: string; started_at: number }, opts: { quiet?: boolean }): Promise<'complete' | 'empty'> {
+async function processWalk(journeyId: string, j: { user_id: string; started_at: number }, opts: { quiet?: boolean; told?: boolean }): Promise<'complete' | 'empty'> {
   const db = await getDb();
   const rows = await db.getAllAsync<PointRow>(`SELECT seg, t, lat, lon, acc, speed, heading FROM points WHERE journey_id = ? AND t <= COALESCE((SELECT ended_at FROM journeys WHERE id = journey_id), t) AND ${OWN} ORDER BY t`, journeyId);
   const segs = new Map<number, PointRow[]>();
@@ -213,7 +213,7 @@ async function processWalk(journeyId: string, j: { user_id: string; started_at: 
   );
   store.set({ processing: null });
   bumpData();
-  if (!opts.quiet) toast(distance >= 50 ? `Walk saved: ${fmtKm(distance, 1)}` : 'Walk saved', 'walk');
+  if (!opts.quiet && !opts.told) toast(distance >= 50 ? `Walk saved: ${fmtKm(distance, 1)}` : 'Walk saved', 'walk');
   await require('./challenges').afterTrip(journeyId, good, !opts.quiet).catch(() => {});
   await checkAchievements(!opts.quiet);
   requestBackup();
