@@ -40,7 +40,7 @@ test('beside the way, never on it nor on a stop, and leaning over it', () => {
   for (const x of lampsAlong(p, 5, [stop])) { expect(haversine(x.p, placeAt(p, x.m))).toBeGreaterThan(5 * 14); expect(haversine(x.p, stop)).toBeGreaterThan(5 * 40); expect(x.over).toBeGreaterThanOrEqual(0); expect(x.over).toBeLessThan(360); }
 });
 test('asking for one stretch gives the same lamps as the whole way', () => {
-  const p = moveOf(town), all = lampsAlong(p, 5), some = lampsAlong(p, 5, [], APART, 6000, 12_000); expect(some.length).toBeGreaterThan(2); expect(some).toEqual(all.filter((x) => x.m >= 6000 && x.m < 12_000));
+  const p = moveOf(town), all = lampsAlong(p, 5), some = lampsAlong(p, 5, [], { from: 6000, to: 12_000 }); expect(some.length).toBeGreaterThan(2); expect(some).toEqual(all.filter((x) => x.m >= 6000 && x.m < 12_000));
 });
 test('none over water, on rails or in the air', () => { for (const m of ['train', 'ferry'] as Mode[]) expect(lampsAlong(moveOf(story(m, line(20, 50), 13)), 5)).toEqual([]); });
 test('the end: a few along everywhere they went, all lit', () => { const l = lampsWhole(motorway, 700); expect(l.length).toBeGreaterThan(2); expect(l.length).toBeLessThanOrEqual(24); expect(l.every((x) => x.lit)).toBe(true); });

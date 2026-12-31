@@ -119,8 +119,8 @@ function settle(cams: number[], step: number, which: number[], secs: number, end
   const n = cams.length / step;
   for (const j of which) { const v = Array.from({ length: n }, (_, i) => cams[i * step + j]); for (let i = 0; i < n; i++) { const wide = Math.round(FILM.fps * secs), w = ends ? Math.min(i, n - 1 - i, wide) : wide; let sum = 0, all = 0; for (let d = -w; d <= w; d++) { const k = w + 1 - Math.abs(d); sum += v[Math.max(0, Math.min(n - 1, i + d))] * k; all += k; } cams[i * step + j] = r4(sum / all); } }
 }
-/** How far apart the street lamps stand in the picture, at least. */
-const FILM_APART = 60;
+/** How far apart the street lamps stand in the picture. */
+const FILM_APART = 84;
 /** A choice for whoever watches: a small vehicle, or only a glowing dot; and whether the map may turn at all. */
 export interface Motion { dot?: boolean; still?: boolean }
 const spread = <X,>(all: X[], n: number): X[] => (all.length <= n ? all : Array.from({ length: n }, (_, i) => all[Math.round((i * (all.length - 1)) / Math.max(1, n - 1))]));
@@ -263,7 +263,7 @@ export function filmPlan(tl: Timeline, o: { title: string; hide: Hide; spots: Lo
         settle(cams, 4, [0, 1], 0.8, true); settle(cams, 4, [3], 0.8); settle(face, 1, [0], 0.4); settle(spot, 2, [0, 1], 0.15, true);
         cover(g, cams, pitch, add);
         // street lamps, each on as they reach it; and a walk leaves footprints. Only along the way as shown, and never one inside a hidden circle
-        const lit = lampsAlong(path, mppOf, [...r.passing.map((p) => p.stop), ...standing].flatMap((s) => (s.lonlat ? [s.lonlat] : [])), FILM_APART, Math.max(0, start - mppOf * 320), start + shown + mppOf * FILM_APART * AHEAD).filter((l) => !near(l.p)).flatMap((l) => [...onGround(g, l.p).map(r2), Math.round((l.m / r.m) * 1e6) / 1e6, r2(l.over)]);
+        const lit = lampsAlong(path, mppOf, [...r.passing.map((p) => p.stop), ...standing].flatMap((s) => (s.lonlat ? [s.lonlat] : [])), { step: mppOf * FILM_APART, from: start - mppOf * 320, to: start + shown + mppOf * FILM_APART * AHEAD }).filter((l) => !near(l.p)).flatMap((l) => [...onGround(g, l.p).map(r2), Math.round((l.m / r.m) * 1e6) / 1e6, r2(l.over)]);
         const feet: number[] = [];
         if (foot) for (let m = Math.max(0, start - mppOf * 320), step = mppOf * 15; m <= start + shown; m += step) feet.push(...onGround(g, placeAt(path, m)).map(r2), Math.round((m / r.m) * 1e6) / 1e6, r2(bearing(placeAt(path, m - step / 2), placeAt(path, m + step / 2))));
         const every = Math.max(1, Math.ceil(r.pts.length / 1500)), some = r.pts.filter((_, i) => i % every === 0 || i === r.pts.length - 1), d = day(r.start, r.leg.startTz);
