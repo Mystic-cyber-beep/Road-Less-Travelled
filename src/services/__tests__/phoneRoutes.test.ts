@@ -132,8 +132,9 @@ test('a long trip asks for main roads between its ends, not every street', async
 test('once there is a way, the streets beside it are added, so a wrong turn later knows them', async () => {
   await wipe(); mockWays.push(way(80, [[0, 1200], [0, 22_000]], { nodes: [3, 81], nm: 'Long Road' }));
   const to = m(0, 21_990), r = await getRoute({ from: m(0, 5), to }); expect(mockAsked).toHaveLength(1);
+  mockWays.push(way(77, [[0, 1200], [-400, 1200]], { nodes: [3, 91], nm: 'Side Street' }));
   await streetsBeside(r.line); expect(mockFetched).toHaveLength(1); expect(mockFetched[0].length).toBeLessThanOrEqual(12);
-  const n = mockAsked.length; mockFail = true; mockWays.push(way(77, [[0, 1200], [-400, 1200]], { nodes: [3, 91], nm: 'Side Street' }));
+  const n = mockAsked.length; mockFail = true;
   expect((await getRoute({ from: m(-390, 1200), to, again: true })).steps[0].road).toBe('Side Street'); mockWays.splice(-2); expect(mockAsked).toHaveLength(n); await wipe();
 });
 test('for the other screens: the next choice of road, and where a car can stop', async () => {

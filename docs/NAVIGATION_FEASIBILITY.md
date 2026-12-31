@@ -2,7 +2,7 @@
 
 Written 30 December 2026. All sources were read that day. Those marked † were read as search summaries, because the pages themselves couldn't be opened from the build machine. **Check † prices and terms on the live page before deciding anything.** No accounts, keys or sign-ups were made.
 
-> **Later the same day:** the owner wants people not to need Google Maps or Waze. The recommendation to put to her is in "One decision for launch" below. It replaces the one that follows, which was written first; the limits at the end still stand.
+> **Later the same day:** the owner wants people not to need Google Maps or Waze. The recommendation to put to her is in "One decision for launch" below. It was rewritten on 31 December with prices for 100, 1,000 and 10,000 people, and replaces the one that follows, which was written first; the limits at the end still stand.
 
 ## Recommendation
 
@@ -31,7 +31,7 @@ Keep handing directions to Waze, Google Maps or Apple Maps. After the beta, add 
 
 Ferrostar's guide covers React Native, MapLibre and Expo builds like ours,[4] but says the project isn't yet "stable". Nobody has tried it in this app. The public OSRM and Valhalla demo servers are not for a paid app: OSRM's can be withdrawn at any time and may not be put behind a paywall.[10]
 
-At 1,000 active people making 20 trips a month, 20,000 routes would fit B's $20 plan. Google's listed price for the same 20,000 would be about $475. Mapbox would be about $270.
+At 1,000 active people making 20 trips a month, 20,000 routes would fit B's $20 plan. Google's listed price for the same 20,000 would be about $475. Mapbox would be about $1,790 (worked out again on 31 December, below).
 
 ## Safe to do first
 
@@ -94,7 +94,46 @@ A trip up to 12 km uses the squares the explored-roads map keeps anyway, plus on
 
 ## One decision for launch
 
-**Recommended: one paid Stadia Maps plan for both routes and place search, US$20–80 a month, with the phone's own route finder kept for no reception.** Starter is $20 for 1,000,000 credits and Standard is $80 for 7,500,000.†[3] At the 20 credits listed for a route or a search in 2024, that is about 50,000 or 375,000 a month. Confirm first that Starter includes routing; if not, it is $80. It uses Valhalla, which the app already speaks, so moving to our own server later changes an address, not the app. The free road-data server still has to be replaced as well.
+Rewritten 31 December 2026. **Kara decides. Nothing has been opened, bought or signed up for.**
+
+**Recommended: our own road map, with the phone working out the route itself, as the test build does now.** A basic map comes inside the app, the rest is small files on ordinary file hosting. It costs about nothing at any of these sizes, no company is told where anybody is going, and it still works with no reception. What it can't do is live traffic. If people miss that, add Stadia Maps' traffic routes later: the app already speaks its language, so it means changing an address, not the app.
+
+### What each would cost a month (US$)
+
+Counted at 20 drives a person a month, plus one new route for every five drives. Real use will differ. All prices are †: the companies' own pages can't be opened from the build machine, so these came from search results showing those pages on 31 December. **Check the live page before deciding.**
+
+| | 100 people | 1,000 people | 10,000 people | Live traffic | Who is told the trip |
+|---|---|---|---|---|---|
+| **Our own road map, route worked out on the phone** (Cloudflare R2: 10 GB and 10 million reads free, then $0.015 a GB and $0.36 a million) [17] | 0 | 0 | 0 to 5 | No | Nobody. The host sees which 5 km squares were downloaded |
+| **Our own route server** for Australia (Valhalla on a 16 GB server, $96 each at DigitalOcean) [18] | 96, or 192 for two | 96 to 192 | 192 | No | Only us, so we'd have to look after it |
+| **Stadia Maps** (20 credits a route; $20, $80 and $250 plans) [3] | 20 | 20 | 80 | Extra, below | Stadia Maps |
+| **Stadia Maps with traffic** (80 credits a route) | 20 to 80 | 80 | 250 | Yes; Australia not checked | Stadia Maps |
+| **Google Navigation SDK** (1,000 trips free, then $25 a 1,000, $20 above 100,000) [8] | 25 | 475 | 4,475 | Yes, the best | Google. Must use Google's map, so our green roads and look would go |
+| **Mapbox Navigation SDK** (100 people and 1,000 trips free, then $0.30 a person and 8 cents a trip, falling to 4.8) [9] | 80 | 1,790 | 14,890 | Yes | Mapbox. Replaces our map |
+
+Sums: 24 routes a person is 480 Stadia credits (4.8 million at 10,000 people). Drives are 2,000, 20,000 and 200,000. An earlier version of this page said Mapbox would be about $270 at 1,000 people; it had missed the charge for each trip.
+
+- **A server is more than its price.** It needs updates, a new map each month, and somebody to fix it at night. Two are needed so that one failing doesn't stop everybody. Hetzner is cheaper (€16 to €30 for 16 to 32 GB, but its own pages disagree and prices rose in April and June) and mostly far from Adelaide.
+- **The 10,000-person figure for our own map** allows 400 small files a person a month, 4 million reads. It is a guess: nobody has used it for a month yet.
+- **What Kara would do** if she says yes: open a Cloudflare account in her own name, with a card and a spending alert. Then the app gets its address and the privacy policy gets a line about it (`ROAD_DATA_OPTIONS.md`).
+- **Still needed whichever is chosen:** a paid or self-run place search, because the free one is only for light use.
+
+### What it can't do yet
+
+Google Maps and Waze do all of these. Ours doesn't, and the app says so under "Good to know" before setting off.
+
+| | Now | What it would take |
+|---|---|---|
+| **Live traffic** | None. Arrival times are estimates and don't know about a jam | One of the paid services above |
+| **Closed roads, roadworks, floods, fires** | Unknown to the route. Parks closed on their own official page are said before leaving | South Australia's public roadworks feed, once its terms are confirmed. A few weeks |
+| **Speed limits** | Shown only where the map has one, marked "may be wrong". Many roads have none | Better map data; never a promise |
+| **Lanes** | Never says which lane | Lane data is patchy in Australia, so months, and partly |
+| **New roads** | Only as new as the map: the day is shown under "Good to know" | A new map each month |
+| **No-turn signs at some hours** | Treated as always banned, or missing where the map hasn't got it | Slow improvement |
+
+There are no speed camera, police or breath-testing features, and there won't be.
+
+### If we ran everything ourselves, for the whole world
 
 | Running our own instead | Licence | Size | Rough cost a month |
 |---|---|---|---|
@@ -125,6 +164,6 @@ Road-map speed limits come from OpenStreetMap. NSW also publishes speed zones (C
 
 ## Sources (read 30 December 2026)
 
-1. † wiki.openstreetmap.org/wiki/Overpass_API · 2. github.com/komoot/photon (README) · 3. † stadiamaps.com/pricing and stadiamaps.com/products/routing-navigation · 4. github.com/stadiamaps/ferrostar (LICENSE.txt; guide: React Native, platform support) · 5. github.com/valhalla/valhalla (README) · 6. github.com/Rallista/valhalla-mobile (LICENSE.md, README) · 7. † developers.google.com/maps/documentation/navigation (iOS and Android policies, FAQ) · 8. † developers.google.com/maps/billing-and-pricing/pricing · 9. † mapbox.com/pricing · 10. github.com/Project-OSRM/osrm-backend/wiki/Api-usage-policy (now an older policy; it points to routing.openstreetmap.de for current rules) · 11. † data.sa.gov.au, "Roadworks, Incidents, Road Closures and Detours Real-time Information" · 12. † dit.sa.gov.au/towardszerotogether and qld.gov.au (mobile phones) · 13. † hetzner.com and ovhcloud.com dedicated servers · 14. github.com/osm-search/Nominatim (installation guide) · 15. github.com/hyperknot/openfreemap (README) · 16. † openrouteservice.org (plans)
+1. † wiki.openstreetmap.org/wiki/Overpass_API · 2. github.com/komoot/photon (README) · 3. † stadiamaps.com/pricing and stadiamaps.com/products/routing-navigation · 4. github.com/stadiamaps/ferrostar (LICENSE.txt; guide: React Native, platform support) · 5. github.com/valhalla/valhalla (README) · 6. github.com/Rallista/valhalla-mobile (LICENSE.md, README) · 7. † developers.google.com/maps/documentation/navigation (iOS and Android policies, FAQ) · 8. † developers.google.com/maps/billing-and-pricing/pricing · 9. † mapbox.com/pricing · 10. github.com/Project-OSRM/osrm-backend/wiki/Api-usage-policy (now an older policy; it points to routing.openstreetmap.de for current rules) · 11. † data.sa.gov.au, "Roadworks, Incidents, Road Closures and Detours Real-time Information" · 12. † dit.sa.gov.au/towardszerotogether and qld.gov.au (mobile phones) · 13. † hetzner.com and ovhcloud.com dedicated servers · 14. github.com/osm-search/Nominatim (installation guide) · 15. github.com/hyperknot/openfreemap (README) · 16. † openrouteservice.org (plans) · 17. † developers.cloudflare.com/r2/pricing · 18. † digitalocean.com/pricing/droplets (16 GB Basic; not confirmed for Sydney) and hetzner.com/cloud. Numbers 3, 8, 9, 17 and 18 were looked up again on 31 December
 
 OpenStreetMap data itself allows commercial use with credit ("© OpenStreetMap contributors"), which the app already shows. Efforts are guesses by the development team, not quotes.

@@ -15,7 +15,8 @@ import { contrast } from '../../core/posterMap';
 import { Turn, awayWords, limitWords, noticeWords, turnWords } from '../../core/navigation';
 import { holdAwake } from '../../services/keepAwake';
 import { Guidance, Offer, askAgain, canAsk, clock, endGuidance, offerAt, onPhone, thereWords, useGuidance } from '../../services/guidance';
-import { openDirections } from '../../services/navigation';
+import { NAV_NAME } from '../../core/navApps';
+import { mapsAppsFor, openIn } from '../../services/navigation';
 import { heroOf, placeParam, usePlaceGallery } from '../../services/placeGallery';
 import { hasVoice, hush, say, setMuted, useMuted } from '../../services/voice';
 import { fmtDuration, fmtKm, useTheme } from '../../theme';
@@ -29,7 +30,8 @@ const LEAN: Partial<Record<Turn, string>> = { 'slight-left': '-35deg', 'slight-r
 /**
  * Your vehicle from behind on a leaning map, one huge instruction in the sky, and a small line with what's
  * left. It is spoken too. While the car moves there is nothing to press; the buttons come back when it
- * stops. (Test builds only.)
+ * stops. Only when somebody said before leaving that a passenger has the phone do they stay: another maps app is
+ * then one tap away the whole time. (Test builds only.)
  */
 export default function Guide() {
   const t = useTheme(), insets = useSafeAreaInsets(), { height, fontScale } = useWindowDimensions(), muted = useMuted();
@@ -86,14 +88,15 @@ export default function Guide() {
                 </View>
               ) : null}
             </Row>
-            {g.moving ? null : (
+            {g.moving && !g.trip.helper ? null : (
               <View style={{ gap: 10 }}>
                 {canAsk(g) ? <Button title="Find a new way from here" icon="refresh" onPress={() => askAgain()} /> : null}
                 {canAsk(g) && !onPhone() ? <View style={chip}><T variant="small" color={DARK}>This tells {g.plan.route.by} where you are now.</T></View> : null}
-                <Row gap={10}>
+                <Row gap={8}>
                   {hasVoice() ? <IconButton icon={muted ? 'volume-mute' : 'volume-high'} label={muted ? 'Voice is off. Turn it on' : 'Voice is on. Turn it off'} size={60} bg={CREAM} color={DARK} onPress={() => setMuted(!muted)} /> : null}
-                  <IconButton icon="map" label="Open in Waze, Google or Apple" size={60} bg={CREAM} color={DARK} onPress={() => { openDirections(g.trip.to, { told: true, ask: true, elsewhere: true, walk: g.trip.walk, names: [g.trip.name] }); }} />
-                  <View style={{ flex: 1 }}><Button title="End" icon="close" size="lg" kind="paper" onPress={() => { endGuidance(); router.back(); }} /></View>
+                  {/* one tap: the other app takes over with the place filled in, and this one stops talking. A trip being recorded carries on */}
+                  {mapsAppsFor(g.trip.to, g.trip.walk).map((a) => <View key={a} style={{ flex: 1 }}><Button title={NAV_NAME[a].replace(' Maps', '')} kind="paper" style={{ minHeight: 60, paddingHorizontal: 6 }} onPress={async () => { if (await openIn(a, g.trip.to, { walk: g.trip.walk, name: g.trip.name })) { endGuidance(); hush(); router.back(); } }} /></View>)}
+                  <IconButton icon="close" label="End" size={60} bg={CREAM} color={DARK} onPress={() => { endGuidance(); router.back(); }} />
                 </Row>
               </View>
             )}

@@ -1,6 +1,7 @@
 import { LonLat, bearing, bearingDiff, haversine, lerp } from './geo';
 import { RouteStep, SpeedLimit, Turn } from './navigation';
 import { Way } from './roads';
+import { Work, allOf } from './slices';
 import { Found, WayGraph, Wish, isPath, turnBy } from './wayGraph';
 
 /**
@@ -19,15 +20,18 @@ export const nameOf = (w: Way): string | undefined => w.nm?.split(';')[0].trim()
 const road = (w: Way): { road?: string } => { const n = nameOf(w); return n ? { road: n } : {}; };
 
 export interface WayWish { walk?: boolean; heading?: number | null; wish?: Wish; /** how much longer than the quickest way a wish may make it: 0.5 is half as long again */ most?: number }
-export function phoneWay(g: WayGraph, from: LonLat, to: LonLat, o: WayWish = {}): PhoneWay | null {
-  const { heading, wish } = o, plain = g.find(from, to, { heading, wish: wish?.dirt === 'avoid' ? { dirt: 'avoid' } : undefined });
+export const phoneWay = (g: WayGraph, from: LonLat, to: LonLat, o: WayWish = {}): PhoneWay | null => allOf(phoneWaySlowly(g, from, to, o));
+/** The same, in small pieces. */
+export function* phoneWaySlowly(g: WayGraph, from: LonLat, to: LonLat, o: WayWish = {}): Work<PhoneWay | null> {
+  const { heading, wish } = o, plain = yield* g.finding(from, to, { heading, wish: wish?.dirt === 'avoid' ? { dirt: 'avoid' } : undefined });
   if (!plain) return null;
   let f = plain;
   // as much of what they asked for as fits in the extra time they'd give it
   if (wish?.been || wish?.dirt === 'welcome') for (const pull of [1, 0.65, 0.35]) {
-    const x = g.find(from, to, { heading, wish: { ...wish, pull } });
+    const x = yield* g.finding(from, to, { heading, wish: { ...wish, pull } });
     if (x && x.duration <= plain.duration * (1 + (o.most ?? 0.5)) + 120) { f = x; break; }
   }
+  yield;
   const w = describe(g, f);
   // facing the other way, with no better choice: that has to be said
   if (heading != null && heading >= 0 && w.line.length > 1 && bearingDiff(heading, along(w.line, 18)) > 110) w.steps[0] = { ...w.steps[0], turn: 'u-turn' };

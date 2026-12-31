@@ -21,14 +21,14 @@ async function read(text: string, at: number, rest: Rest, into: any[]): Promise<
   }
 }
 
-/** The same as `JSON.parse` for a road server's answer: {…, "elements": […], …}. */
-export async function readAnswer(text: string, rest: Rest): Promise<any> {
-  const list = text.length > PIECE * 2 ? /"elements"\s*:\s*\[/.exec(text.slice(0, 4000)) : null;
+/** The same as `JSON.parse` for a road server's answer, {…, "elements": […], …}, or anything else with one long list of roads near its start. */
+export async function readAnswer(text: string, rest: Rest, name = 'elements'): Promise<any> {
+  const list = text.length > PIECE * 2 ? new RegExp(`"${name}"\\s*:\\s*\\[`).exec(text.slice(0, 4000)) : null;
   if (!list) return JSON.parse(text);
-  const from = list.index + list[0].length, elements: any[] = [], at = await read(text, from, rest, elements);
-  const end = JSON.parse(`{"elements":[${text.slice(at)}`);
-  for (const x of end.elements) elements.push(x);
-  return { ...JSON.parse(`${text.slice(0, from)}]}`), ...end, elements };
+  const from = list.index + list[0].length, all: any[] = [], at = await read(text, from, rest, all);
+  const end = JSON.parse(`{"${name}":[${text.slice(at)}`);
+  for (const x of end[name]) all.push(x);
+  return { ...JSON.parse(`${text.slice(0, from)}]}`), ...end, [name]: all };
 }
 
 /** The same as `JSON.parse` for a list of roads. */
