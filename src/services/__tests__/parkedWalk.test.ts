@@ -3,6 +3,7 @@
  * the car, the walk is a trip of its own from its first steps, and every position recorded is in one or the other.
  */
 import { gauss, m as metres, rng } from '../../core/__tests__/helpers';
+import { whenName } from '../../core/oneOuting';
 
 const mockP = { total: 5000, ring: [] as { t: number; n: number }[], on: false, cb: null as null | ((r: any) => void), first: 0, log: [] as { t: number; n: number }[], counts: true };
 const mockBy = (t: number) => { let n = 5000; for (const x of mockP.log) { if (x.t > t) break; n = x.n; } return n; };
@@ -392,8 +393,8 @@ describe('Finish after parking and walking off, as the map does it (services/aft
     reception(); await worked(); expect((await trips()).map((j) => j.status)).toEqual(['complete', 'complete']);
     // they may be on their way back to the car
     expect(await light.lightDue(now + 5 * MIN)).toBeNull(); expect(await light.lightDue(now + 31 * MIN)).toBe(w.id);
-    const t = (await light.tripLight(w.id, true))!; expect(t).toMatchObject({ ids: [d.id, w.id], name: 'One outing', wait: null, more: false }); expect(t.scene.foot).toEqual(expect.arrayContaining([false, true]));
-    expect(t.says).toMatch(/ driven, .+ walked\.$/);
+    const t = (await light.tripLight(w.id, true))!; expect(t).toMatchObject({ ids: [d.id, w.id], name: whenName(d.started_at), wait: null, more: false }); expect(t.scene.foot).toEqual(expect.arrayContaining([false, true]));
+    expect(t.says).toMatch(/ driven, .+ walked$/);
     await light.lightSeen(t); for (const later of [32, 60, 24 * 60]) expect(await light.lightDue(now + later * MIN)).toBeNull();
     expect(f.said).toEqual([TWO]);
   });

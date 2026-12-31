@@ -61,7 +61,7 @@ test('walks: finished ones, drives never', async () => {
   add('d', 'drive');
   expect(await walksLayer('local')).toBe(NO_ROADS);
   for (let i = 0; i < 60; i++) add(`w${i}`, 'walk');
-  expect(JSON.parse(await walksLayer('local')).features).toHaveLength(60);
+  expect(JSON.parse(await walksLayer('local')).features).toHaveLength(1); // the same way sixty times is one way to draw
 });
 test('roads that change while they are being made: the old ones stop there, and everybody gets the new ones', async () => {
   const db: any = await dbm.getDb(), was = db.getAllAsync, view = { ...me, color: '#0B0B0B' };

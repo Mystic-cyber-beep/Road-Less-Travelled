@@ -15,6 +15,7 @@ import { fmtDuration } from '../core/outings';
 import { Place } from '../core/places';
 import { COUNTRIES } from '../core/postRegions';
 import { fmtClock, sunTimes, zoneOf } from '../core/sun';
+import { dirtLine } from '../data/dirtRoads';
 import { SCENIC_DRIVES, ScenicDrive } from '../data/scenicDrives';
 import { getHere } from '../services/exploreActions';
 import { openDirections } from '../services/navigation';
@@ -101,8 +102,8 @@ function Drive({ d, section }: { d: ScenicDrive; section: boolean }) {
   const { width } = useWindowDimensions(), w = width - 40, leg = legOf(d, section), place = placeOf(d);
   const sun = sunTimes(leg.to[0], leg.to[1], new Date()), tz = zoneOf(d.country ?? 'AU', leg.to);
   return (
-    <PlainPage title={leg.name ?? d.name} subtitle={whereOf(d)} label="Back to the drives" home="/scenic-drives">
-      <PlanMap from={leg.from} to={leg.to} stops={NO_STOPS} through={leg.via} width={w} height={Math.round(w * 0.66)} />
+    <PlainPage title={leg.name ?? d.name} subtitle={whereOf(d)} label="Back" home="/scenic-drives">
+      <PlanMap from={leg.from} to={leg.to} stops={NO_STOPS} through={(!section && dirtLine(d.id)) || leg.via} width={w} height={Math.round(w * 0.66)} />
       <T variant="displaySm" style={{ marginTop: 14 }}>{factsOf(d, section)}</T>
       {section ? <T style={{ marginTop: 2 }}>{`The shorter part of ${d.name}`}</T> : null}
       <WarningLine texts={wordsOf(d)} />
@@ -117,6 +118,7 @@ function Drive({ d, section }: { d: ScenicDrive; section: boolean }) {
       </View>
       <Section title="Good to know">
         <View style={{ gap: 10 }}>
+          {d.unseen ? <T style={{ fontWeight: '800' }}>{d.unseen}</T> : null}
           {d.check ? <T>{d.check}</T> : null}
           {sun && tz ? <T variant="small">{`Today there, sunrise is ${fmtClock(sun.rise, tz)} and sunset ${fmtClock(sun.set, tz)}.`}</T> : null}
           {d.waypoints === 'towns' ? <T variant="small">The route goes through these towns in order. Your maps app chooses the roads between them, so follow the route signs.</T> : null}

@@ -7,7 +7,7 @@ import type { Way } from './roads';
  * time, further apart the faster the road (so they never flicker past), and worked out from the last one: a new position looks at
  * the four or so ahead and nothing else. Where the road ahead isn't known, one is simply lit beside them now and then.
  */
-export interface RoadLamp { id: number; p: LonLat; /** the spot on the road it stands beside, where that is known */ on?: LonLat; /** the way from the lamp to the middle of the road, in degrees: it leans over it */ over: number; lit: boolean; /** 0 is shown from far out, 1 a little closer, 2 only close up: so they are never thick on the map */ rank: number }
+export interface RoadLamp { id: number; p: LonLat; /** the spot on the road it stands beside, where that is known */ on?: LonLat; /** the way from the lamp to the middle of the road, in degrees: it leans over it */ over: number; lit: boolean; /** drawn a little smaller */ small?: boolean; /** 0 is shown from far out, 1 a little closer, 2 only close up: so they are never thick on the map */ rank: number }
 export interface LampRun { lamps: RoadLamp[]; /** the road ahead, and how far along it each waiting lamp is */ line: LonLat[] | null; waits: { id: number; m: number }[]; at: LonLat | null; gone: number; last: number; asked: number; n: number }
 export const newRun = (): LampRun => ({ lamps: [], line: null, waits: [], at: null, gone: 0, last: 0, asked: -Infinity, n: 0 });
 /** At most this many lit, the newest, and this many waiting. */

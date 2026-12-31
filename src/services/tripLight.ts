@@ -5,8 +5,8 @@ import { Place, movingUntil, standing } from '../core/moving';
 import { softArea } from '../core/smallWalks';
 import { Scene, aroundSteps, flat, plainSteps } from '../core/unlit';
 import { newMetres } from '../core/newRoad';
-import { SOON, farOf, onFoot, outingsOf } from '../core/oneOuting';
-import { TripRow, figureOf, mayShow, worthACard } from '../core/tripCard';
+import { SOON, farOf, onFoot, outingsOf, whenName } from '../core/oneOuting';
+import { TripRow, mayShow, worthACard } from '../core/tripCard';
 import { fmtKm } from '../core/units';
 import { getDb, kvGet, kvSet } from '../data/db';
 import { store } from '../state/store';
@@ -21,7 +21,7 @@ import { stillAt } from './whereNow';
  */
 export interface TripLight {
   ids: string[]; /** the longest of them */ main: string; end: number; name: string; scene: Scene;
-  /** the one line under it */ says: string;
+  /** how far, once that is known */ says: string;
   /** the trip that could be its postcard */ card: string | null;
   /** it was part of an outing with more to it */ more: boolean;
   /** its roads haven't been worked out yet, and why */ wait: 'saving' | 'reception' | null;
@@ -72,18 +72,9 @@ export async function tripLight(id: string, whole = false): Promise<TripLight | 
   const here = thin[0].line[0], runs = thin.map((l) => l.line.map((p) => flat(here, p))), walk = legs.every((l) => l.walk), scene: Scene = { mode: walk ? 'walk' : 'drive', here, road: [], dim: [], lit: [], runs, foot: thin.map((l) => l.walk) };
   const waiting = trips.filter((t) => t.status !== 'complete'), ready = !waiting.length;
   const cards = trips.filter((t) => worthACard(t, photosOf(t))).sort((a, b) => newMetres(b) - newMetres(a)), main = [...trips].sort((a, b) => b.distance_m - a.distance_m)[0];
-  let says = '';
-  if (ready && many) { // as the day's own page puts it
-    const far = farOf(trips);
-    says = `${[far.driven >= 50 ? `${fmtKm(far.driven)} driven` : '', far.walked >= 50 ? `${fmtKm(far.walked)} walked` : ''].filter(Boolean).join(', ')}.`;
-  } else if (ready) {
-    const first = !walk ? await db.getFirstAsync<{ n: number; at: number | null }>("SELECT COUNT(*) AS n, MIN(started_at) AS at FROM journeys WHERE user_id = ? AND status = 'complete' AND COALESCE(activity, 'drive') != 'walk' AND started_at < ?", me, j.started_at) : null;
-    // the number the trip's page and its postcard have, from the same place (core/tripCard.ts)
-    const f = figureOf(j, j.role === 'passenger', { drives: first?.n ?? 0, days: first?.at ? (j.started_at - first.at) / 86_400_000 : 0 });
-    says = f ? `${f.figure} ${f.tail.replace('I’d', 'you’d')}.` : `${fmtKm(j.distance_m)}. Good to be out there.`;
-  }
+  const far = farOf(trips), says = ready ? [far.driven >= 50 ? `${fmtKm(far.driven)} driven` : '', far.walked >= 50 ? `${fmtKm(far.walked)} walked` : ''].filter(Boolean).join(', ') : ''; // as the day's own page puts it
   return {
-    ids: trips.map((t) => t.id), main: main.id, end: Math.max(...trips.map((t) => t.ended_at!)), name: many ? 'One outing' : j.title?.trim() || (walk ? 'Your walk' : 'Your drive'), scene, says,
+    ids: trips.map((t) => t.id), main: main.id, end: Math.max(...trips.map((t) => t.ended_at!)), name: (!many && j.title?.trim()) || whenName(trips[0].started_at), scene, says,
     card: cards[0]?.id ?? null, more: !many && all.length > 1, wait: ready ? null : waiting.some((t) => t.error) ? 'reception' : 'saving',
   };
 }

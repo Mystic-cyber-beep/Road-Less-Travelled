@@ -66,6 +66,7 @@ appId: app.roadlesstravelled
 - extendedWaitUntil: { visible: { id: 'lit-close' }, timeout: 90000 }
 - runScript: { file: step.js, env: { STEP: at, WANT: 'lat=never', TRIES: '4', EITHER: '1' } } # ten seconds left alone
 - extendedWaitUntil: { visible: 'See your postcard', timeout: 90000 }
+- assertVisible: '.* driven'
 - takeScreenshot: 27-drive-lit
 - tapOn: { text: 'See your postcard', retryTapIfNoChange: false }
 - extendedWaitUntil: { visible: '(Next|Send the postcard)', timeout: 60000 }
@@ -114,6 +115,7 @@ appId: app.roadlesstravelled
 - runScript: { file: step.js, env: { STEP: at, WANT: 'lat=never', TRIES: '4', EITHER: '1' } }
 - extendedWaitUntil: { visible: 'Light it again', timeout: 60000 }
 - runScript: { file: step.js, env: { STEP: 'nav-do?what=frames-done' } }
+- assertVisible: '.* walked'
 - takeScreenshot: 27-walk-lit-at-night
 - tapOn: { id: 'lit-close' }
 - extendedWaitUntil: { notVisible: { id: 'lit-close' }, timeout: 15000 }
