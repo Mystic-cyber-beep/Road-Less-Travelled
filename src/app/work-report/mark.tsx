@@ -1,7 +1,7 @@
 import { router, useFocusEffect } from 'expo-router';
 import React, { useCallback, useRef, useState } from 'react';
 import { FlatList, View } from 'react-native';
-import { Foot } from '../../components/WorkForms';
+import { Foot, useSaid } from '../../components/WorkForms';
 import { BigRow, Button, Card, Chip, Divider, Row, T, ToggleRow } from '../../components/ui';
 import { PURPOSES, Purpose, isPurpose } from '../../core/purpose';
 import { dayAt, phoneZone } from '../../core/tripTime';
@@ -9,7 +9,7 @@ import { fmtKm } from '../../core/units';
 import { shortDay, timeAt } from '../../core/workReport';
 import { setPurpose } from '../../services/journal';
 import { Marked, changeTrip, recentTrips, reportPrefs } from '../../services/workReport';
-import { toast, useApp } from '../../state/store';
+import { useApp } from '../../state/store';
 import { useTheme } from '../../theme';
 
 /** Every recent trip by day, with one switch each: work or not. Only this screen shows trips that weren't work. */
@@ -17,6 +17,7 @@ export default function MarkWork() {
   const t = useTheme(), version = useApp((s) => s.dataVersion), auto = useApp((s) => s.purposePrefs.defaultPurpose === 'work');
   const [rows, setRows] = useState<Marked[] | null>(null), [jobs, setJobs] = useState<Record<string, string>>({}), [job, setJob] = useState<string | null>(null), [tz, setTz] = useState(phoneZone());
   const was = useRef<Record<string, Purpose | null>>({});
+  const [said, say] = useSaid();
   const load = useCallback(async () => {
     const [list, p] = await Promise.all([recentTrips(), reportPrefs()]);
     for (const x of list) if (!(x.id in was.current)) was.current[x.id] = isPurpose(x.purpose) && x.purpose !== 'work' ? x.purpose : null;
@@ -32,7 +33,7 @@ export default function MarkWork() {
         if (on && job) await changeTrip(x.id, { job });
         await setPurpose(x.id, on ? 'work' : was.current[x.id]);
       }
-    } catch { toast('That didn’t save. Please try again.', 'alert-circle'); }
+    } catch { say('That didn’t save. Please try again.'); }
     load();
   };
   const days: { day: string; trips: Marked[] }[] = [];
@@ -73,7 +74,7 @@ export default function MarkWork() {
             </View>
           );
         }} />
-      <Foot><Button title="Done" icon="checkmark" kind="cta" size="lg" onPress={() => router.back()} /></Foot>
+      <Foot said={said}><Button title="Done" icon="checkmark" kind="cta" size="lg" onPress={() => router.back()} /></Foot>
     </View>
   );
 }

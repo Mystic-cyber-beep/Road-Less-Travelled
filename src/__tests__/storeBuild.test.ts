@@ -14,8 +14,8 @@ describe('the version for the stores', () => {
       if (was === undefined) delete process.env.EXPO_PUBLIC_STORE; else process.env.EXPO_PUBLIC_STORE = was;
       return m!;
     };
-    expect(Object.values(load('1').SHOW)).toEqual(Array(10).fill(false));
-    expect(Object.values(load().SHOW)).toEqual(Array(10).fill(true));
+    expect(Object.values(load('1').SHOW)).toEqual(Array(11).fill(false));
+    expect(Object.values(load().SHOW)).toEqual(Array(11).fill(true));
   });
 
   it('every screen of an unfinished part is closed off by the router, not only its buttons', () => {
@@ -39,22 +39,25 @@ describe('the version for the stores', () => {
     const days = read('src/components/JourneyDays.tsx');
     expect(days).toContain('play = SHOW.trips && f.done');
     expect(days.split('\n').filter((l) => /playDay\(/.test(l)).every((l) => l.includes('{play ?'))).toBe(true);
+    // a trip's postcard: closed off, and no way in without the switch
+    expect(closed('postcards')).toEqual(['postcard']);
+    for (const f of files.filter((x) => read(x).includes("'/postcard'"))) expect(read(f)).toMatch(/SHOW\.postcards && [^\n]*'\/postcard'/);
     // the work report: one quiet way in, under More in Journeys
     expect(screens.filter((s) => /^work-report/.test(s)).sort()).toEqual(closed('workReport').sort());
     const ways = screens.filter((s) => !s.startsWith('work-report')).flatMap((s) => read(`src/app/${s}.tsx`).split("'/work-report'").slice(0, -1).map((before) => [s, before.slice(-200)]));
     expect(ways).toHaveLength(1);
     expect(ways[0][0]).toBe('(tabs)/journeys');
     expect(ways[0][1]).toContain('{SHOW.workReport ?');
-    expect(closed('testTools').sort()).toEqual(['brand', 'spotlight-admin', 'test-server']);
+    expect(closed('testTools').sort()).toEqual(['brand', 'social-admin', 'spotlight-admin', 'test-server']);
     // and each name is a real screen, so a renamed one can't slip out
-    for (const s of ['live', 'community', 'testTools', 'workReport'].flatMap(closed)) expect(screens).toContain(s);
+    for (const s of ['live', 'community', 'testTools', 'workReport', 'postcards'].flatMap(closed)) expect(screens).toContain(s);
   });
 
   it('no wording calls the catalogue a test, and the Feed is only mentioned where there is one', () => {
     const files = fs.readdirSync(path.join(root, 'src'), { recursive: true }).map(String).filter((f) => f.endsWith('.tsx'));
     const lines = files.flatMap((f) => read(`src/${f}`).split('\n').map((l) => `${f}: ${l.trim()}`)).filter((l) => !/: (\/\/|\*|\/\*|\{\/\*)/.test(l));
     expect(lines.filter((l) => /test catalogue/i.test(l))).toEqual([]);
-    expect(lines.filter((l) => /\b(the Feed|feed photo)\b/.test(l) && !/SHOW\.community/.test(l) && !l.startsWith('app/spotlight-admin'))).toEqual([]);
+    expect(lines.filter((l) => /\b(the Feed|feed photo)\b/.test(l) && !/SHOW\.community/.test(l) && !/^(app\/(spotlight|social)-admin|core\/socialShare)/.test(l))).toEqual([]);
   });
 
   it('can never put sample trips or boards on a phone', () => {

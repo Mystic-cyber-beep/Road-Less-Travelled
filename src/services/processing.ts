@@ -1,17 +1,17 @@
+import { newMetres } from '../core/newRoad';
 import { fmtKm } from '../theme';
 import { LonLat, encodePolyline, haversine } from '../core/geo';
-import { recordedLines } from '../core/recordedLines';
-import { DEFAULT_MATCH, GpsPoint, drivenDistance, drivenPoints, matchTrack } from '../core/matcher';
+import { measureTrip } from '../core/recordedLines';
+import { DEFAULT_MATCH, GpsPoint, matchSteps } from '../core/matcher';
 import { OWN, getDb, inTransaction } from '../data/db';
 import { bumpData, store, toast } from '../state/store';
 import { PRIORITY, ensureTiles, loadNetwork, tilesAlongTrack } from './roadData';
 import { writeList } from '../core/bigJson';
 import { during } from './diagnostics';
 import { nearbyPlace } from './geocode';
-import { breather, untilLeft, yieldToUI } from './pauses';
+import { breather, inSteps, untilLeft, yieldToUI } from './pauses';
 import { checkAchievements } from './stats';
 import { requestBackup } from './sync';
-import { walkDistance, walkPoints } from '../core/walk';
 
 /**
  * Turns a recorded journey into explored road pieces. Works fully offline when the road
@@ -27,7 +27,7 @@ type Outcome = 'complete' | 'pending' | 'empty' | 'waiting';
 const working = new Map<string, { waits: boolean; done: Promise<Outcome> }>();
 
 /** `waits`: stop, with nothing half done, if another trip is being recorded; the answer is then 'waiting'. Asked for twice at once, it is done once. */
-export function processJourney(journeyId: string, opts: { quiet?: boolean; waits?: boolean } = {}): Promise<Outcome> {
+export function processJourney(journeyId: string, opts: { quiet?: boolean; waits?: boolean; /** its light-up page is open, and says all this itself */ told?: boolean } = {}): Promise<Outcome> {
   const now = working.get(journeyId);
   if (now) { if (!opts.waits) now.waits = false; return now.done; }
   const mine = { waits: !!opts.waits, done: null as unknown as Promise<Outcome> };
@@ -37,7 +37,7 @@ export function processJourney(journeyId: string, opts: { quiet?: boolean; waits
   return mine.done;
 }
 
-async function work(journeyId: string, opts: { quiet?: boolean }, held: () => boolean): Promise<Outcome> {
+async function work(journeyId: string, opts: { quiet?: boolean; told?: boolean }, held: () => boolean): Promise<Outcome> {
   const db = await getDb();
   const j = await db.getFirstAsync<{ user_id: string; started_at: number; ended_at: number | null; activity: string | null }>('SELECT user_id, started_at, ended_at, activity FROM journeys WHERE id = ?', journeyId);
   if (!j) return 'empty';
@@ -52,11 +52,8 @@ async function work(journeyId: string, opts: { quiet?: boolean }, held: () => bo
     if (!l) segs.set(r.seg, (l = []));
     l.push({ lon: r.lon, lat: r.lat, t: r.t, acc: r.acc, speed: r.speed, heading: r.heading });
   }
-  let distance = 0;
-  const routes = recordedLines(rows, false, 4).map((l) => encodePolyline(l));
-  for (const pts of segs.values()) {
-    distance += drivenDistance(pts);
-  }
+  const { lines, distance, clean } = (await inSteps('measuring a trip', measureTrip(rows, false, 4)))!;
+  const routes = lines.map((l) => encodePolyline(l));
 
   if (distance < 50) {
     await db.runAsync("UPDATE journeys SET status = 'complete', distance_m = ?, route = ?, title = COALESCE(title, 'Short trip'), updated_at = ?, synced = 0 WHERE id = ?", distance, JSON.stringify(routes), Date.now(), journeyId);
@@ -70,7 +67,7 @@ async function work(journeyId: string, opts: { quiet?: boolean }, held: () => bo
   bumpData();
   setMsg('Loading road map…');
   // the same cleaned fixes: an old first fix must not name the journey or fetch roads elsewhere
-  const all = [...segs.values()].flatMap((pts) => drivenPoints(pts)).filter((p) => p.acc == null || p.acc <= DEFAULT_MATCH.maxAccuracy).map((p) => [p.lon, p.lat] as LonLat);
+  const all = clean.filter((p) => p.acc == null || p.acc <= DEFAULT_MATCH.maxAccuracy).map((p) => [p.lon, p.lat] as LonLat);
   const keys = tilesAlongTrack(all).sort(); // in map order: asked for in the order driven, they would show where it began
   const failed = await ensureTiles(keys, (d, n) => setMsg(`Downloading roads ${d}/${n}…`), 2, false, PRIORITY.normal);
   if (failed.length) {
@@ -79,7 +76,7 @@ async function work(journeyId: string, opts: { quiet?: boolean }, held: () => bo
       distance, JSON.stringify(routes), 'Waiting for reception to download road data', Date.now(), journeyId,
     );
     store.set({ processing: null });
-    if (!opts.quiet) toast('Journey saved. Roads will be coloured once you have reception.', 'cloud-offline');
+    if (!opts.quiet && !opts.told) toast('Saved. No reception just now, so its roads light up once you have some.', 'cloud-offline');
     bumpData();
     return 'pending';
   }
@@ -91,13 +88,12 @@ async function work(journeyId: string, opts: { quiet?: boolean }, held: () => bo
   const net = await loadNetwork(keys);
   const explored = new Map<string, number>();
   for (const pts of segs.values()) {
-    // chunk long segments so the UI stays responsive; chunks overlap by one fix
+    // 400 at a time, overlapping by one; within each, the UI is let in by the clock (positions far apart take far longer)
     for (let i = 0; i < pts.length; i += 400) {
       const chunk = pts.slice(Math.max(0, i - 1), i + 400);
-      const res = matchTrack(net, chunk);
+      const res = await inSteps('matching a trip', matchSteps(net, chunk), held);
+      if (!res || held()) return stop();
       for (const [id, len] of res.explored) explored.set(id, Math.max(len, explored.get(id) ?? 0));
-      await yieldToUI();
-      if (held()) return stop();
     }
   }
 
@@ -122,7 +118,7 @@ async function work(journeyId: string, opts: { quiet?: boolean }, held: () => bo
   );
   store.set({ processing: null });
   bumpData();
-  if (!opts.quiet) toast(newM > 0 ? `${fmtKm(newM, 1)} of new road explored!` : 'Journey saved — all familiar roads this time.', 'sparkles');
+  if (!opts.quiet && !opts.told) toast(newM > 0 ? `${fmtKm(newMetres({ new_m: newM, distance_m: distance }))} of new road` : 'Saved. All roads you know, this time.', 'sparkles');
   await require('./challenges').afterTrip(journeyId, all.length ? [all[all.length - 1]] : [], !opts.quiet).catch(() => {});
   await checkAchievements(!opts.quiet);
   requestBackup();
@@ -187,21 +183,11 @@ async function describePlaces(track: LonLat[], userId: string, at: number, recor
  * A walk keeps its own route, distance and steps. It never colours roads or adds to your
  * driving totals, so walking a street doesn't make it "explored" for a drive.
  */
-async function processWalk(journeyId: string, j: { user_id: string; started_at: number }, opts: { quiet?: boolean }): Promise<'complete' | 'empty'> {
+async function processWalk(journeyId: string, j: { user_id: string; started_at: number }, opts: { quiet?: boolean; told?: boolean }): Promise<'complete' | 'empty'> {
   const db = await getDb();
   const rows = await db.getAllAsync<PointRow>(`SELECT seg, t, lat, lon, acc, speed, heading FROM points WHERE journey_id = ? AND t <= COALESCE((SELECT ended_at FROM journeys WHERE id = journey_id), t) AND ${OWN} ORDER BY t`, journeyId);
-  const segs = new Map<number, PointRow[]>();
-  for (const r of rows) {
-    let l = segs.get(r.seg);
-    if (!l) segs.set(r.seg, (l = []));
-    l.push(r);
-  }
-  let distance = 0;
-  const routes = recordedLines(rows, true, 3).map((l) => encodePolyline(l));
-  for (const pts of segs.values()) {
-    distance += walkDistance(pts);
-  }
-  const good = [...segs.values()].flatMap((pts) => walkPoints(pts)).map((r) => [r.lon, r.lat] as LonLat);
+  const { lines, distance, clean } = (await inSteps('measuring a trip', measureTrip(rows, true, 3)))!;
+  const routes = lines.map((l) => encodePolyline(l)), good = clean.map((r) => [r.lon, r.lat] as LonLat);
   const places = distance >= 50 ? await describePlaces(good, j.user_id, j.started_at, false).catch(() => [] as string[]) : [];
   const h = new Date(j.started_at).getHours();
   const part = h < 5 ? 'Night' : h < 12 ? 'Morning' : h < 17 ? 'Afternoon' : h < 21 ? 'Evening' : 'Night';
@@ -212,7 +198,7 @@ async function processWalk(journeyId: string, j: { user_id: string; started_at: 
   );
   store.set({ processing: null });
   bumpData();
-  if (!opts.quiet) toast(distance >= 50 ? `Walk saved: ${fmtKm(distance, 1)}` : 'Walk saved', 'walk');
+  if (!opts.quiet && !opts.told) toast(distance >= 50 ? `Walk saved: ${fmtKm(distance, 1)}` : 'Walk saved', 'walk');
   await require('./challenges').afterTrip(journeyId, good, !opts.quiet).catch(() => {});
   await checkAchievements(!opts.quiet);
   requestBackup();

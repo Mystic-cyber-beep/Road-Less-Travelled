@@ -1,3 +1,4 @@
+import { newMetres } from './newRoad';
 import { sumDriveTime } from './driveTime';
 import { LonLat, decodePolyline } from './geo';
 import { DayGroup, countsInTotals } from './lifeMapped';
@@ -59,7 +60,8 @@ export function dayFacts(day: Day) {
     try { photo ??= ((JSON.parse(j.photos || '[]') as { local?: string }[]).find((x) => x.local)?.local) ?? null; } catch {}
   }
   const done = day.items.filter((j) => j.ended_at && j.status !== 'recording' && j.status !== 'paused');
-  const newM = day.items.reduce((s, j) => s + Math.min(j.new_m, j.distance_m), 0), m = countOnce(day.items, (j) => j.distance_m).total;
+  const newM = day.items.reduce((s, j) => s + newMetres(j), 0), m = countOnce(day.items, (j) => j.distance_m).total;
+  const parts = [day.items.filter((j) => j.activity !== 'walk'), day.items.filter((j) => j.activity === 'walk')].map((x) => countOnce(x, (j) => j.distance_m).total);
   const driving = sumDriveTime(day.items.filter((j) => j.activity !== 'walk' && countsInTotals(j))).movingMs;
   const walks = day.items.filter((j) => j.activity === 'walk').length;
   const date = new Date(day.start), today = date.toDateString() === new Date().toDateString();
@@ -69,7 +71,7 @@ export function dayFacts(day: Day) {
   const part = longest ? new Date(longest.started_at).getHours() : 12, onFoot = `${part < 5 || part >= 21 ? 'A night' : part < 12 ? 'A morning' : part < 17 ? 'An afternoon' : 'An evening'} walk`;
   const name = longest?.title || (places.length > 1 ? `${places[0]} to ${places[places.length - 1]}` : places[0] && walks === day.items.length ? `Around ${places[0]}` : places[0]) || (walks === day.items.length ? (walks > 1 ? 'A day of walks' : onFoot) : 'Out and about');
   return {
-    segs, places, photo, done: done.length > 0, live: done.length < day.items.length, newM, m, driving, walks, today, when, name,
+    segs, places, photo, done: done.length > 0, live: done.length < day.items.length, newM, m, driven: parts[0], walked: parts[1], driving, walks, today, when, name,
     note: day.items.map((j) => j.note).find((n) => n && n.trim()) ?? null,
     /** changes when the day's line does, so its picture is drawn again */
     pic: segs.length && done.length === day.items.length ? `${day.key}_${day.items.length}_${Math.round(m)}` : null,
@@ -79,7 +81,9 @@ export type DayFacts = ReturnType<typeof dayFacts>;
 /** 6.0 km is just 6 km. */
 export const kmWords = (m: number) => fmtKm(m).replace(/[.,]0(?=\D*$)/, '');
 export const newWords = (f: DayFacts) => (f.newM >= 50 ? `${kmWords(f.newM)} of new road` : '');
-export const farWords = (f: DayFacts) => [f.m >= 50 ? kmWords(f.m) : '', f.newM >= 50 ? `${kmWords(f.newM)} of it new` : ''].filter(Boolean).join(', ');
+/** "22 km", or on a day with both, "20 km driven, 1.4 km walked". */
+export const goneWords = (f: Pick<DayFacts, 'm' | 'driven' | 'walked'>) => (f.driven >= 50 && f.walked >= 50 ? `${kmWords(f.driven)} driven, ${kmWords(f.walked)} walked` : f.m >= 50 ? kmWords(f.m) : '');
+export const farWords = (f: DayFacts) => [goneWords(f), f.newM >= 50 ? (f.driven >= 50 && f.walked >= 50 ? newWords(f) : `${kmWords(f.newM)} of it new`) : ''].filter(Boolean).join(', ');
 
 /**
  * The days that are postcards: the ones with your photo, or with a good stretch of new road, and never close together.
@@ -91,7 +95,7 @@ export function earnedDays(days: Pick<Day, 'key' | 'items'>[]): Set<string> {
   days.forEach((d, i) => {
     if (!i) { out.add(d.key); return; }
     if (i - last < 4 || !d.items.every((j) => j.status === 'complete')) return;
-    if (d.items.some((j) => j.photos?.includes('"local"')) || d.items.reduce((s, j) => s + Math.min(j.new_m, j.distance_m), 0) >= 15_000) { out.add(d.key); last = i; }
+    if (d.items.some((j) => j.photos?.includes('"local"')) || d.items.reduce((s, j) => s + newMetres(j), 0) >= 15_000) { out.add(d.key); last = i; }
   });
   return out;
 }

@@ -3,10 +3,10 @@ import { router, useFocusEffect } from 'expo-router';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, View } from 'react-native';
 import { KeyboardScroll } from '../../components/KeyboardScroll';
-import { Foot, NoteInput } from '../../components/WorkForms';
+import { Foot, NoteInput, useSaid } from '../../components/WorkForms';
 import { BigRow, BigTitle, Button, Card, Chip, IconButton, IconName, Row, Section, T } from '../../components/ui';
 import { dayAt } from '../../core/tripTime';
-import { Places, ReportKind, ReportTrip, bigOf, clientRows, driveRows, sharedWords, travelWord, dur, noteKey, periodTitle, shortDay, timeAt, tripFacts, tripNotes, warnings, when, whereOf } from '../../core/workReport';
+import { Places, ReportKind, ReportTrip, bigOf, clientLine, clientRows, shiftLine, driveRows, sharedWords, travelWord, dur, noteKey, periodTitle, shortDay, timeAt, tripFacts, tripNotes, warnings, when, whereOf } from '../../core/workReport';
 import { Review, changePrefs, clearCopies, isReady, limitWords, review } from '../../services/workReport';
 import { drivesForWork } from '../../core/workWays';
 import { useApp } from '../../state/store';
@@ -25,6 +25,7 @@ export default function WorkReport() {
   const [failed, setFailed] = useState(false), [note, setNote] = useState('');
   const want = useRef<{ kind: ReportKind; key?: string | null; near?: number }>({ kind: 'day' });
   const hoursFirst = useApp((s) => !drivesForWork(s.purposePrefs.ways));
+  const [said] = useSaid();
   const turn = useRef(0), typed = useRef<string | null>(null);
 
   const load = useCallback(async () => {
@@ -115,8 +116,8 @@ export default function WorkReport() {
                 <Row gap={12}>
                   <Ionicons name="time" size={22} color={t.primary} />
                   <View style={{ flex: 1 }}>
-                    <T style={{ fontWeight: '700' }}>{`${kind === 'day' ? '' : `${shortDay(dayAt(x.start, tz))}, `}${timeAt(x.start, tz)} to ${timeAt(x.end, tz)}${dayAt(x.end, tz) !== dayAt(x.start, tz) ? `, ${shortDay(dayAt(x.end, tz))}` : ''}`}</T>
-                    <T variant="small">{[dur(x.hoursMs), x.breakMs ? `${dur(x.breakMs)} unpaid taken off` : 'no unpaid break', x.holiday ? 'public holiday' : null, x.job].filter(Boolean).join(' · ')}</T>
+                    <T style={{ fontWeight: '700' }}>{`${kind === 'day' ? '' : `${shortDay(dayAt(x.start, tz))}, `}${shiftLine(x, tz).head}`}</T>
+                    <T variant="small">{shiftLine(x, tz).sub}</T>
                   </View>
                   <Ionicons name="chevron-forward" size={18} color={t.muted} />
                 </Row>
@@ -143,8 +144,8 @@ export default function WorkReport() {
                 <Row gap={12}>
                   <Ionicons name="person" size={22} color={t.primary} />
                   <View style={{ flex: 1 }}>
-                    <T style={{ fontWeight: '700' }}>{`${x.who}, ${timeAt(x.start, tz)} to ${timeAt(x.end, tz)}`}</T>
-                    <T variant="small">{[dur(x.end - x.start), limitWords(r.prefs, x.who, x.start, tz)].filter(Boolean).join(' · ')}</T>
+                    <T style={{ fontWeight: '700' }}>{clientLine(x, tz).head}</T>
+                    <T variant="small">{[clientLine(x, tz).sub, limitWords(r.prefs, x.who, x.start, tz)].filter(Boolean).join(' · ')}</T>
                   </View>
                   <Ionicons name="chevron-forward" size={18} color={t.muted} />
                 </Row>
@@ -178,7 +179,7 @@ export default function WorkReport() {
         </Section>
         <T variant="small" style={{ marginTop: 12 }}>{all.trips.length ? 'A record of travel recorded by this phone. ' : 'Your own record. '}Not payroll, tax or award advice, and not proof of hours worked.</T>
       </KeyboardScroll>
-      <Foot>
+      <Foot said={said}>
         <Button title="See the finished report" icon="document-text-outline" kind="cta" size="lg" disabled={!isReady(report)} onPress={() => router.push({ pathname: '/work-report/check', params: { kind, period: period.key } })} />
       </Foot>
     </View>

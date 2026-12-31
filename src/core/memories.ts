@@ -1,3 +1,4 @@
+import { newMetres } from './newRoad';
 import { effectivePurpose, Purpose } from './purpose';
 import type { Motif, PaletteName } from '../components/art';
 
@@ -40,7 +41,7 @@ export function monthMemories(journeys: MemJourney[], places: MemPlace[], unlock
     const m = get(j.started_at);
     if (j.activity === 'walk') { m.walks.push(j); m.walkedM += j.distance_m; }
     else {
-      m.drives.push(j); m.drivenM += j.distance_m; m.newM += Math.min(j.new_m, j.distance_m);
+      m.drives.push(j); m.drivenM += j.distance_m; m.newM += newMetres(j);
       m.purposeM[effectivePurpose(j).purpose] += j.distance_m;
       if (!m.best || j.distance_m > m.best.distance_m) m.best = j;
     }

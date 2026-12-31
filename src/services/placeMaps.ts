@@ -6,6 +6,7 @@ import { printLook } from '../core/posterMap';
 import { recordedLines } from '../core/recordedLines';
 import { OWN, getDb } from '../data/db';
 import { useApp } from '../state/store';
+import { useTheme } from '../theme';
 
 /**
  * A picture of the map at a place, for pins with no photo, or of where a trip went. The map library already in the app draws it off the screen,
@@ -113,11 +114,15 @@ export function wayBounds(segs: LonLat[][]): [number, number, number, number] {
   return [lon - x, lat - y, lon + x, lat + y];
 }
 
+/** One drawn before night roads were lit isn't the same picture. */
+const routeKey = (id: string, look: SpotLook) => `way${look === 'dark' ? 3 : 2}_${id}_${look}`;
 /** Where you went, drawn on the same map. `id` names it: give a new one when the line changes. */
-export const routeMap = (id: string, lines: () => Promise<LonLat[][]>, look: SpotLook) => picture(`way2_${id}_${look}`, async () => {
+export const routeMap = (id: string, lines: () => Promise<LonLat[][]>, look: SpotLook) => picture(routeKey(id, look), async () => {
   const segs = await lines(), bounds = wayBounds(segs), thin = Math.min(12, (bounds[3] - bounds[1]) * 111_320 / 150);
   const style = JSON.parse(spotStyle(look));
   style.sources.way = { type: 'geojson', data: { type: 'Feature', properties: {}, geometry: { type: 'MultiLineString', coordinates: segs.map((s) => simplify(s, thin)) } } };
+  // a lit road, as on Home
+  if (look === 'dark') for (const [n, width, o] of [[1, 34, 0.1], [2, 22, 0.16], [3, 14, 0.26]]) style.layers.push({ id: `way-glow${n}`, type: 'line', source: 'way', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': WAY.dark.line, 'line-width': width, 'line-opacity': o } });
   for (const [k, width] of [['edge', 10], ['line', 5.5]] as const) style.layers.push({ id: `way-${k}`, type: 'line', source: 'way', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': WAY[look][k], 'line-width': width } });
   return { bounds, mapStyle: JSON.stringify(style), width: 600, height: 420 };
 });
@@ -136,7 +141,8 @@ export async function tripLines(trips: { id: string; activity: string; ended_at:
   return out;
 }
 
-export const useSpotLook = () => printLook(useApp((s) => s.palette));
+/** The look of a picture map: by night when the app is dark (Kara's choice). A postcard doesn't use this: it keeps the look of when the trip was. */
+export const useSpotLook = () => printLook(useApp((s) => s.palette), useTheme().dark);
 /** The picture under a key once it is there (null until then, and when there is no reception). */
 function usePicture(key: string, make: () => Promise<string | null>): string | null {
   const [got, setGot] = useState<{ key: string; uri: string } | null>(null);
@@ -154,7 +160,7 @@ export function usePlaceMap(p: LonLat | null): string | null {
 }
 export function useRouteMap(id: string | null, lines: () => Promise<LonLat[][]>): string | null {
   const look = useSpotLook();
-  return usePicture(id ? `way2_${id}_${look}` : '', () => routeMap(id as string, lines, look));
+  return usePicture(id ? routeKey(id, look) : '', () => routeMap(id as string, lines, look));
 }
 
 /** Where to put the middle of a map, and how close, so all these points are on it with `pad` around them; `at` says where a point lands. */

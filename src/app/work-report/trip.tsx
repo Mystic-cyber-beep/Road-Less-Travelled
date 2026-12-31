@@ -3,13 +3,12 @@ import React, { useCallback, useRef, useState } from 'react';
 import { View } from 'react-native';
 import { KeyboardScroll } from '../../components/KeyboardScroll';
 import { ZonePick } from '../../components/TripForms';
-import { NoteInput } from '../../components/WorkForms';
+import { NoteInput, sayNext } from '../../components/WorkForms';
 import { BigRow, BigTitle, Button, Chip, Input, Row, Section, T } from '../../components/ui';
 import { ReportTrip, tripFacts, tripNotes, travelWord, when } from '../../core/workReport';
 import { Purpose } from '../../core/purpose';
 import { setPurpose } from '../../services/journal';
 import { changeTrip, review } from '../../services/workReport';
-import { toast } from '../../state/store';
 import { useTheme } from '../../theme';
 
 /** Fixing one work trip: a private part, leave it out, say it wasn't work, add a note, which job, or the clocks it ran on. */
@@ -29,7 +28,7 @@ export default function WorkTrip() {
   if (x === undefined) return <View style={{ flex: 1, backgroundColor: t.bg }} />;
   if (!x) return <View style={{ padding: 24 }}><T>This trip isn’t one of your work trips now.</T></View>;
 
-  const notWork = async (p: Purpose) => { await setPurpose(id, p); toast('Taken out of your work reports. It’s still in Journeys.', 'checkmark-circle'); router.back(); };
+  const notWork = async (p: Purpose) => { await setPurpose(id, p); sayNext('Taken out of your work reports. It’s still in Journeys.'); router.back(); };
   const pickJob = async (j: string | null) => { await changeTrip(id, { job: j ?? undefined }); setNewJob(''); load(); };
   return (
     <KeyboardScroll style={{ flex: 1, backgroundColor: t.bg }} contentContainerStyle={{ padding: 20, paddingBottom: 48 }} keyboardShouldPersistTaps="handled">

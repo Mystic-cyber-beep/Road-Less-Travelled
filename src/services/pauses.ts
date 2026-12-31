@@ -1,5 +1,7 @@
 import * as FileSystem from 'expo-file-system/legacy';
 import { AppState } from 'react-native';
+import type { Steps } from '../core/bySteps';
+import { Job, busy } from './busy';
 
 /**
  * Pauses in long work. With the app behind another, Android may run no timer until the next position comes or the app is
@@ -34,4 +36,16 @@ export async function waitFully(ms: number, stopped?: () => boolean): Promise<vo
 export function breather(): () => Promise<void> {
   let t = Date.now();
   return async () => { if (Date.now() - t >= 12) { await yieldToUI(); t = Date.now(); } };
+}
+
+/** At most this much work before the UI is let in, by the clock: a count of things says nothing about how long they take. */
+const TURN_MS = 10;
+/** Runs long work written as small steps (a generator), letting the UI in about every 10 ms. `stopped`: asked at each pause; the answer is then null, with nothing kept. */
+export async function inSteps<R>(job: Job, work: Steps<R>, stopped?: () => boolean): Promise<R | null> {
+  for (;;) {
+    const r = busy(job, () => { const until = performance.now() + TURN_MS; let x = work.next(); while (!x.done && performance.now() < until) x = work.next(); return x; });
+    if (r.done) return r.value;
+    await yieldToUI();
+    if (stopped?.()) return null;
+  }
 }

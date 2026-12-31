@@ -1,3 +1,4 @@
+import { lightsByThemselves } from '../components/LightUp';
 import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import React, { useEffect, useState } from 'react';
 import { View } from 'react-native';
@@ -7,7 +8,7 @@ import { checkLive } from '../services/live';
 import { OWN, getDb } from '../data/db';
 import { answers, takeTrace } from '../services/trace';
 import { usePracticeRoads } from '../services/roadData';
-import { seedKeenWeek } from '../data/keenWeek';
+import { seedKeenWeek, seedManyPlaces, seedWaitingDrive } from '../data/keenWeek';
 import { encodePolyline, haversine } from '../core/geo';
 import { SampleRoad, roadLine } from '../data/sampleRoads';
 import { bumpData, store } from '../state/store';
@@ -15,7 +16,7 @@ import { bumpData, store } from '../state/store';
 /** Emulator walkthrough only (EXPO_PUBLIC_SAMPLE_DATA): use the throwaway test server and a made-up account. */
 const TEST_BUILD = process.env.EXPO_PUBLIC_SAMPLE_DATA === '1';
 export default function TestServer() {
-  const p = useLocalSearchParams<{ url?: string; key?: string; email?: string; history?: string; maps?: string; report?: string; trip?: string; last?: string; week?: string; roads?: string; answers?: string }>();
+  const p = useLocalSearchParams<{ url?: string; key?: string; email?: string; history?: string; maps?: string; report?: string; trip?: string; last?: string; week?: string; roads?: string; answers?: string; waiting?: string; unlit?: string; at?: string; n?: string }>();
   const [said, setSaid] = useState('Connecting…');
   useEffect(() => {
     if (!TEST_BUILD || !p.url || !p.key || !p.email) return;
@@ -28,10 +29,14 @@ export default function TestServer() {
   // years of heavy use, to time the buttons against (made up; the same size as largeHistory.test.ts)
   useEffect(() => { if (TEST_BUILD && p.history) seedHistory().then(() => setSaid('History ready'), (e) => setSaid(`History failed: ${String(e?.message ?? e)}`)); }, [p.history]);
   // somebody very keen, one week in (data/keenWeek.ts): the app is closed and opened again afterwards, as it would be
-  useEffect(() => { if (TEST_BUILD && p.week) getDb().then((db) => seedKeenWeek(db, store.get().me.id, p.week === 'dark' ? 'dark' : 'gulf')).then(() => setSaid('Week ready'), (e) => setSaid(`Week failed: ${String(e?.message ?? e)}`)); }, [p.week]);
+  useEffect(() => { if (TEST_BUILD && p.week) getDb().then((db) => seedKeenWeek(db, store.get().me.id, p.week === 'dark' ? 'dark' : 'gulf').then(async () => {
+    // and with many places near, and a long drive from this morning still to be matched to its roads
+    if (p.waiting) { await seedManyPlaces(db); await seedWaitingDrive(db, store.get().me.id, 'waiting', 3000, Date.now() - 6 * 3600_000); } })).then(() => setSaid('Week ready'), (e) => setSaid(`Week failed: ${String(e?.message ?? e)}`)); }, [p.week, p.waiting]);
   useEffect(() => { if (TEST_BUILD && p.roads) { usePracticeRoads(); setSaid('Practice roads ready'); } }, [p.roads]);
   // how the app answered since "begin" (services/trace.ts), judged by tools/live-test/flows/answers.js
   useEffect(() => { if (TEST_BUILD && p.answers) { if (p.answers === 'begin') { answers.begin(); setSaid('Watching the answers'); } else setSaid(`Answers ${JSON.stringify(answers.read())}`); } }, [p.answers]);
+  // a made-up suburb round here with a road to light up (services/unlitPractice.ts): begin, stand there, the way to walk, and one whose roads come late
+  useEffect(() => { if (TEST_BUILD && p.unlit) unlit(p.unlit, p.at).then((x) => { if (x) setSaid(x); }, (e) => setSaid(`Unlit failed: ${String(e?.message ?? e)}`)); }, [p.unlit, p.at, p.n]);
   // one finished drive with a stop in it, to put in a trip (My Trips)
   useEffect(() => { if (TEST_BUILD && p.trip) seedDrive().then(() => setSaid('Sample drive ready'), (e) => setSaid(`Sample drive failed: ${String(e?.message ?? e)}`)); }, [p.trip]);
   // the fault up to 1.0.119, on purpose: that many extra copies of the map on top of each other
@@ -41,6 +46,16 @@ export default function TestServer() {
   useEffect(() => { if (TEST_BUILD && p.last) lastTrip().then(setSaid, (e) => setSaid(`No last trip: ${String(e?.message ?? e)}`)); }, [p.last]);
   if (!TEST_BUILD) return <Redirect href="/" />;
   return <View style={{ flex: 1, justifyContent: 'center', padding: 24 }}><T center>{said}</T></View>;
+}
+
+async function unlit(what: string, at?: string): Promise<string | void> {
+  const u = require('../services/unlitPractice') as typeof import('../services/unlitPractice'), [lat, lon] = String(at).split(',').map(Number);
+  if (what === 'begin') { const [x, y] = u.noonAt(Date.now()); await u.beginUnlit([x, y]); return `Unlit streets ready at ${y.toFixed(5)},${x.toFixed(5)}`; }
+  if (what === 'here') { await u.standing([lon, lat]); return 'Standing there'; }
+  if (what === 'lights') { lightsByThemselves(true); return 'Trips light up by themselves now'; } // off in walkthroughs until asked (components/LightUp.tsx)
+  if (what === 'way') return `Unlit way ${JSON.stringify(await u.unlitWay())}`;
+  if (what === 'log') return `Unlit log ${takeTrace().filter((l) => /^(unlit|frames|stall)/.test(l)).slice(-60).join(' ; ')}`;
+  await u.lateRoads([lon, lat], () => router.push('/unlit'));
 }
 
 async function lastTrip() {

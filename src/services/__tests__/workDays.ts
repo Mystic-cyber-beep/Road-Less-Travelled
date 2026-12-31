@@ -101,3 +101,9 @@ export const overlappingClients = () => [
   trip('pat-5', '2027-02-03T15:35:00+10:30', P.norwood, [{ to: P.unley, mins: 14 }]),
   trip('pat-all', '2027-02-05T09:00:00+10:30', P.unley, [{ to: P.norwood, mins: 14 }, { stop: 40 }, { to: P.prospect, mins: 16 }]),
 ];
+
+/** "Kim": drives to somebody, parks, walks in with them (its own trip, from the car), and drives home later. The drive's recording ran on for some of the walk before the phone knew. */
+export const parkedAndWalked = () => {
+  const drive = trip('kim-drive', '2027-02-09T09:00:00+10:30', P.unley, [{ to: P.norwood, mins: 14 }]), walk = trip('kim-walk', '2027-02-09T09:14:30+10:30', P.norwood, [{ to: [P.norwood[0] + 0.006, P.norwood[1]], mins: 10 }], { activity: 'walk' });
+  return [{ ...drive, fixes: [...drive.fixes, ...walk.fixes.slice(0, 60)] }, walk, trip('kim-home', '2027-02-09T11:35:00+10:30', P.norwood, [{ to: P.unley, mins: 15 }])];
+};

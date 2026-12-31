@@ -94,7 +94,8 @@ export async function beenNear(here: LonLat, places: Place[]): Promise<(p: Place
 /** The photo that would lead: one we already hold the licence and author for. Nobody is asked for another. */
 export const photoOf = (p: Place): GalleryPhoto | null => curatedPhoto(p) ?? catalogueGallery(p)[0] ?? null;
 
-export async function closerPlaces(here: LonLat, now = Date.now()): Promise<CloserAnswer> {
+/** `all`: every one of them out to FAR_MIN, nearest first, for a page that picks its own. */
+export async function closerPlaces(here: LonLat, now = Date.now(), all = false): Promise<CloserAnswer> {
   await loadReports().catch(() => []);
   const km = 110, box = boxAround(here, km);
   const pool = mergeSamePlaces([...curatedNear(here, km), ...catalogueIn(box).map(asPlace)].filter((p) => p.name && !p.route && !THEMED_KINDS.includes(p.kind)), haversine);
@@ -124,6 +125,7 @@ export async function closerPlaces(here: LonLat, now = Date.now()): Promise<Clos
   }
   const been = await beenNear(here, good.map((g) => g.place));
   const fresh = good.filter((g) => !been(g.place)), close = fresh.filter((g) => g.min <= NEAR_MIN);
+  if (all) return { list: fresh.map(({ kind: _k, effort: _e, ...c }) => c).sort((a, b) => a.min - b.min), been: good.length - fresh.length, further: !close.length && fresh.length > 0 };
   const seen = new Set<string>(), list: Closer[] = [];
   const pick = close.length ? close : fresh;
   // the one that asks the least goes first, photo or not

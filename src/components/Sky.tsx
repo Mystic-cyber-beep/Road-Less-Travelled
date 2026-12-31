@@ -1,7 +1,7 @@
 import { LinearGradient } from 'expo-linear-gradient';
 import React, { ReactNode } from 'react';
 import { LayoutChangeEvent, View } from 'react-native';
-import { Look, lookOf } from '../core/posterMap';
+import { Look, lateSky, lookOf } from '../core/posterMap';
 import { useMapStyle } from '../services/mapStyle';
 import { usePoster } from '../services/posterMap';
 import { useMapsDark } from '../theme';
@@ -9,7 +9,7 @@ import { useStatusBar } from './brand';
 import { T } from './ui';
 
 /** The poster look for a page's sky: the map's own, or the nearest one when the everyday map was chosen. */
-export function useLook(): Look { const p = usePoster(), dark = useMapsDark(); return p?.look ?? lookOf(dark ? 'dark' : 'gulf'); }
+export function useLook(): Look { const p = usePoster(), dark = useMapsDark(); return lateSky(p?.look ?? lookOf(dark ? 'dark' : 'gulf'), dark); }
 
 /** The sky over a map: big words stand on it, and it melts into the map below. It takes no touches itself. */
 export function Sky({ look, height, children, onLayout }: { look: Look; /** how tall, when it is known; else as tall as its words */ height?: number; children: ReactNode; onLayout?: (e: LayoutChangeEvent) => void }) {

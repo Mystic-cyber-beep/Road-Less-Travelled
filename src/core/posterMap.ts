@@ -44,7 +44,7 @@ export const LOOKS: readonly Look[] = [
     land: '#14332B', urban: '#193C33', wood: '#0F2A24', park: '#103028', sand: '#1F4238', building: '#214A3F', sea: '#0E4F6E',
     minor: '#2F5B4E', major: '#4E7F6F', motorway: '#6A9C89', rail: '#0A211B', border: '#6F9384',
     text: '#EAF4E6', halo: '#0A1F19', waterText: '#8FC4CF', edge: '#04120F', toExplore: '#6FA18E',
-    sky: ['#03121A', '#0F2F2C', '#4B8A72'], sun: '#F6EBC8', skyText: '#F1F6EA',
+    sky: ['#03121A', '#0F2F2C', '#3D7762'], sun: '#F6EBC8', skyText: '#F1F6EA',
     travel: { driving: '#FFC24A', passenger: '#6FD3FF', walking: '#8DF5B4', cycling: '#D9B3FF', flying: '#F1F6EA' }, travelEdge: '#04120F',
   },
 ];
@@ -61,11 +61,18 @@ export function lookFor(picked: MapChoice | null, dayOrNight: 'auto' | 'day' | '
   return c === 'plain' ? null : c !== 'auto' ? c : FOR_COLOURS[colours] ?? (atNight ? 'dark' : 'gulf');
 }
 /**
- * The look a map is printed in: under a pin, on a postcard, on its stamp. Printed once, like a photo, so it keeps its daytime colours
- * when the app or the phone goes dark. Only the After dark colours print dark.
+ * The look of a drawn sky or a picture map: by night when the app is dark, and always with the After dark colours. A postcard and its
+ * stamp leave `atNight` out: a card is a thing in the hand, and keeps the look of when the trip was.
  */
-export const printLook = (colours: string | undefined): LookId => (colours === 'earth' ? 'red' : colours === 'afterdark' ? 'dark' : 'gulf');
+export const printLook = (colours: string | undefined, atNight = false): LookId => (colours === 'earth' ? 'red' : colours === 'afterdark' || atNight ? 'dark' : 'gulf');
 export const lookOf = (id: LookId): Look => LOOKS.find((l) => l.id === id) ?? LOOKS[0];
+/** Red Earth's dusk, later: with the app dark its sky stops short of peach, so pale words can be read all the way down it. */
+export const RED_LATE = ['#0B2A33', '#4C454A', '#A3523A'] as const;
+const redLate: Look = { ...lookOf('red'), sky: RED_LATE };
+/** The look of a page's drawn sky. */
+export const skyLook = (colours: string | undefined, atNight: boolean): Look => lateSky(lookOf(printLook(colours, atNight)), atNight);
+/** The same for the sky over a map, whose look has been chosen already. */
+export function lateSky(l: Look, atNight: boolean): Look { return atNight && l.id === 'red' ? redLate : l; }
 
 // ───────────────────────── colour sums (the same ones the tests use)
 const parts = (h: string) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
@@ -84,6 +91,10 @@ export const UNPICKED = '#FF5A5F';
 const isUnpicked = (hex: string) => hex.toUpperCase() === UNPICKED;
 /** The edge of a driven road: the look's own beside its own colour, a strong dark or light one beside a colour somebody picked. */
 export const roadEdge = (l: Look): any => ['match', ['get', 'color'], UNPICKED, l.travelEdge, l.edge];
+
+/** How driven roads shine on each look: the light they throw on the ground, a stronger one round newer roads (last month, last few days), and their bright middle. */
+export const glowOf = (l: Look): { light: string; halo: [number, number]; /** what colour that light is; none: their road's own */ tint?: string; core: string } =>
+  l.id === 'gulf' ? { light: '#FFF4C4', halo: [0.2, 0.42], tint: '#FFB01F', core: '#FFE7A8' } : l.id === 'red' ? { light: '#FFC98F', halo: [0.3, 0.5], tint: '#FFD27A', core: '#FFFFFF' } : { light: '#3D6B4F', halo: [0.32, 0.6], core: '#FFF6DA' };
 
 /** Somebody's own colour, made lighter only as far as it takes to be seen after dark. In daylight looks the edge does that. */
 export function roadColor(l: Look, hex: string): string {
@@ -187,4 +198,16 @@ export function posterStyle(id: LookId): string {
   let s = made.get(id);
   if (!s) { s = JSON.stringify(build(lookOf(id))); made.set(id, s); }
   return s;
+}
+
+/** The names of towns, and how big their letters are drawn: the same sizes as the style above. */
+export const TOWN_NAMES = [
+  { layer: 'poster-hamlet', of: ['hamlet', 'isolated_dwelling', 'neighbourhood', 'quarter', 'island'], at: [11, 12, 16, 15] }, { layer: 'poster-suburb', of: ['suburb'], at: [10.5, 12, 15, 17] },
+  { layer: 'poster-village', of: ['village'], at: [8.5, 12, 13, 17] }, { layer: 'poster-town', of: ['town'], at: [6.5, 12.5, 10, 16, 14, 21] }, { layer: 'poster-city', of: ['city'], at: [3.5, 12.5, 8, 21, 12, 27] },
+] as const;
+export function townSize(kind: string, zoom: number): number {
+  const at: readonly number[] = (TOWN_NAMES.find((n) => (n.of as readonly string[]).includes(kind)) ?? TOWN_NAMES[4]).at;
+  if (zoom <= at[0]) return at[1];
+  for (let i = 2; i < at.length; i += 2) if (zoom <= at[i]) return at[i - 1] + ((at[i + 1] - at[i - 1]) * (zoom - at[i - 2])) / (at[i] - at[i - 2]);
+  return at[at.length - 1];
 }

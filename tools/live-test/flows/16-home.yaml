@@ -7,7 +7,15 @@ appId: app.roadlesstravelled
 - runFlow: { when: { notVisible: { id: 'home-map' } }, commands: [{ tapOn: { id: 'tab-home' } }] }
 - extendedWaitUntil: { visible: { id: 'home-map' }, timeout: 30000 }
 - assertVisible: 'Photo of the week.*'
+# who made the map is said from the start, in its own line under the buttons
+- assertVisible: '.*OpenStreetMap.*'
 - takeScreenshot: 16-home
+# the photo's own page: the way there is on the screen without scrolling
+- tapOn: 'Photo of the week.*Opens the photo'
+- extendedWaitUntil: { visible: { id: 'photo-go' }, timeout: 30000 }
+- takeScreenshot: 16-photo
+- tapOn: 'Back to your roads'
+- extendedWaitUntil: { notVisible: { id: 'photo-go' }, timeout: 30000 }
 # the map, then another tab, then Home
 - tapOn: { id: 'home-map' }
 - extendedWaitUntil: { visible: { id: 'map-follow' }, timeout: 30000 }
@@ -31,12 +39,17 @@ appId: app.roadlesstravelled
 - scrollUntilVisible: { element: { id: 'discover/how-long' }, direction: UP, centerElement: true, timeout: 30000 }
 - waitForAnimationToEnd: { timeout: 6000 } # places are still arriving above it
 - tapOn: { id: 'discover/how-long' }
-- extendedWaitUntil: { visible: { id: 'time-60' }, timeout: 30000 }
-- tapOn: { id: 'time-60' }
+- extendedWaitUntil: { visible: { id: 'time-bar' }, timeout: 30000 } # it opens on an hour
 - extendedWaitUntil: { visible: '(?i).*(About|Needs about) .* in all.*', timeout: 60000 }
 # nothing longer is ever offered as if it fitted the hour
 - assertNotVisible: '(.*\. )?About (1 h [1-9]|[2-9] h).* in all.*'
 - takeScreenshot: 16-one-hour
+# every one of them, when asked for
+- scrollUntilVisible: { element: { id: 'time-all' }, direction: DOWN, centerElement: true, timeout: 30000 }
+- tapOn: { id: 'time-all' }
+- extendedWaitUntil: { visible: 'All .* that fit', timeout: 15000 }
+- assertNotVisible: '(.*\. )?About (1 h [1-9]|[2-9] h).* in all.*'
+- takeScreenshot: 16-all-that-fit
 - runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled:///discoveries' } }
 - scrollUntilVisible: { element: { id: 'discover/scenic-drives' }, direction: DOWN, centerElement: true, timeout: 30000 }
 - waitForAnimationToEnd: { timeout: 6000 } # places are still arriving above it

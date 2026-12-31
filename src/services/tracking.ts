@@ -10,6 +10,7 @@ import { walkDistanceOf, walkPoints } from '../core/walk';
 import { bounded, lane } from '../core/bounded';
 import { CLOSE_IN, STOP, askSteps, newStopWatch, readStopWatch, stepStopWatch } from '../core/stopWatch';
 import { RecordingState, bumpData, store, toast } from '../state/store';
+import { busy } from './busy';
 import { faultKind, note } from './incidents';
 
 /**
@@ -185,7 +186,7 @@ async function handleFixes(all: Location.LocationObject[]) {
   await writeFixes(rec.journeyId, rec.seg, locations);
   newestFix = locations[locations.length - 1].timestamp;
   try { require('./autoTrack').guardTrip(rec, locations[locations.length - 1]); } catch {}
-  liveListeners.forEach((fn) => fn(locations));
+  busy('new positions', () => liveListeners.forEach((fn) => fn(locations)), { things: locations.length });
   // live sharing, only if the person has it on. Not awaited: it can never hold up or fail a recording
   try { require('./live').onRecordedFixes(locations); } catch {}
   // automatic journeys: is it a drive, still a drive, or over?
@@ -487,7 +488,8 @@ export async function startJourney(role: 'driver' | 'passenger', activity: 'driv
       const no = await notAllowed(activity);
       if (no) return no;
     } catch (e: any) {
-      return { ok: false, reason: e?.message ?? 'Could not check location permission.' };
+      note('start-failed', { d: faultKind(e) }); // the technical part, for the problem report only
+      return { ok: false, reason: 'We couldn’t check whether we may use your location. Please try again. If it keeps happening, press Help with recording.' };
     }
   }
   // backed out while the phone was still answering: nothing starts
@@ -567,7 +569,7 @@ async function startJourneyNow(role: 'driver' | 'passenger', activity: 'drive' |
 }
 
 const startProblem = (e: any): string =>
-  /storage/.test(faultKind(e)) ? 'Your phone couldn’t save the trip. Check its free storage space, then try again. Don’t clear this app’s data.' : e?.message ?? 'Could not start location updates.';
+  /storage/.test(faultKind(e)) ? 'Your phone couldn’t save the trip. Check its free storage space, then try again. Don’t clear this app’s data.' : 'Recording didn’t start. Check that Location is on, then try again. If it keeps happening, press Help with recording.';
 
 export const pauseJourney = () => transition(pauseNow);
 async function pauseNow() {
@@ -803,7 +805,10 @@ export async function refreshLive() {
     'SELECT lat, lon, t, acc, speed, seg FROM points WHERE journey_id = ? ORDER BY t',
     rec.journeyId,
   );
-  // measured the way the saved journey will be, so the number doesn't change when it's finished
+  busy('reading the trip again', () => showLive(rec, rows), { things: rows.length });
+}
+/** Measured the way the saved journey will be, so the number doesn't change when it's finished. */
+function showLive(rec: RecordingState, rows: (Omit<GpsPoint, 'heading' | 'acc' | 'speed'> & { acc: number | null; speed: number | null; seg: number })[]) {
   const segs = new Map<number, GpsPoint[]>(), from = ownStart(rows, rec.startedAt, rec.activity === 'walk') ?? -Infinity;
   for (const r of rows) {
     if (r.t < from) continue;

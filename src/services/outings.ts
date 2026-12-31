@@ -1,11 +1,12 @@
+import { needsBoat, waterBetween } from '../core/closer';
 import { useEffect, useState } from 'react';
 import { LonLat, haversine } from '../core/geo';
 import { INTERESTS, Outing, OutingCandidate, OutingPrefs, OutingResult, OutingStop, THEMED_INTERESTS, VISIT_MIN, budgetMinutes, budgetShapeAt, buildOutings, legEstimate, recompute } from '../core/outings';
 import { PLACE_KINDS, Place, PlaceKind, THEMED_KINDS, isChain, isSuggestable, mergeSamePlaces, placeLabel, withContext } from '../core/places';
-import { asPlace, catalogueIn, visitStay, visitWalk } from './catalogue';
+import { accessRead, asPlace, catalogueIn, visitStay, visitWalk } from './catalogue';
 import { boxAround } from './places';
 import { SCENIC_DRIVES } from '../data/scenicDrives';
-import { hasKnownPhoto } from './placeGallery';
+import { hasKnownPhoto, goodPhotos } from './placeGallery';
 import { curatedFor, arrivalFor, curatedNear, plannerNote } from './curation';
 import { getDb, kvGet, kvSet } from '../data/db';
 import { mapState } from '../state/mapState';
@@ -116,10 +117,12 @@ export async function planOutings(prefs: OutingPrefs, onProgress: (m: string) =>
   const near = [...nearest(usable, 400), ...nearest(recommendOnly(mergeSamePlaces(themed.filter((p) => p.name && isSuggestable(p)), haversine), { themedAllowed: true }), 400)];
   const cands: OutingCandidate[] = [];
   for (const { p } of near) {
+    // nowhere a car can't get to: a plan is a drive, not a ferry timetable
+    if (!to && (waterBetween(from, p.lonlat) || needsBoat(`${accessRead(p) ?? ''} ${p.info.description ?? ''}`))) continue;
     const cur = curatedFor(p), park = cur ? null : mapArrival(p, prefs.sealedOnly), walk = cur ? undefined : visitWalk(p), stay = cur ? undefined : visitStay(p);
     cands.push({
       ...p, ...(cur && !p.info.description ? { info: { ...p.info, description: cur.curation.why } } : {}),
-      photo: hasKnownPhoto(p) || !!cur,
+      photo: hasKnownPhoto(p) || !!cur, pictured: goodPhotos(p).length > 0,
       // the reviewed walk counts in the time there; a checked car park is where the drive goes
       ...(cur ? { curated: { ...plannerNote(cur), ...(cur.curation.walk ? { walkMin: cur.curation.walk.min } : {}), ...(cur.curation.arrival && (!prefs.sealedOnly || cur.curation.arrival.vehicle === '2wd') ? { arrival: cur.curation.arrival.lonlat } : {}) } } : {}),
       // no curated record: a public car park found on the map near the confirmed place, and the walk its official page gives

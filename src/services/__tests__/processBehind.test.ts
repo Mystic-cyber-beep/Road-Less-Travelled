@@ -158,4 +158,40 @@ test('stopped anywhere in the colouring, none of it is left; done again it is ri
     expect(await db.getFirstAsync('SELECT COUNT(*) AS n FROM explored WHERE first_journey = ? AND name = ? AND unsealed = 0 AND first_at < last_at', id, 'Sample Road')).toEqual({ n: now.n - before.n });
   }
 });
+
+/** A long, quick drive on the made-up streets, positions far apart: the most work for its length. */
+async function quickTrip(n: number) {
+  const { squareWays, weekSquares, seedWaitingDrive } = require('../../data/keenWeek') as typeof import('../../data/keenWeek'), id = `quick${++count}`;
+  for (const [x, y] of weekSquares()) await db.runAsync('INSERT OR REPLACE INTO road_tiles (key, fetched_at, data) VALUES (?, ?, ?)', `${x}_${y}`, Date.now(), JSON.stringify(squareWays(x, y)));
+  await seedWaitingDrive(db, store.get().me.id, id, n, 1_800_000_000_000);
+  return id;
+}
+let count = 0;
+test('a long quick drive is worked through a moment at a time, earlier trip or just finished', async () => {
+  const { worked } = require('../../core/__tests__/helpers') as typeof import('../../core/__tests__/helpers'), work: [string, () => Promise<unknown>][] = [];
+  // on a phone the database works beside the app, not in its way as it does here: its time is taken off
+  const D = Object.getPrototypeOf(db), was: Record<string, any> = {}; let inDb = 0;
+  for (const k of ['runAsync', 'getAllAsync', 'getFirstAsync']) { const f = was[k] = D[k]; D[k] = function (this: any, ...a: any[]) { const t = worked(); try { return f.apply(this, a); } finally { inDb += worked() - t; } }; }
+  const own = () => worked() - inDb;
+  const longest = async (go: () => Promise<unknown>) => { let last = own(), most = 0, on = true; const look = () => { const n = own(); most = Math.max(most, n - last); last = n; if (on) setImmediate(look); }; setImmediate(look); await go(); on = false; look(); return most; };
+  const id = await quickTrip(1600), again = () => db.execAsync(`DELETE FROM explored; DELETE FROM journey_pieces; UPDATE journeys SET status = 'processing'`);
+  await P.processJourney(id, { quiet: true }); const want = await lit(); expect(want.n).toBeGreaterThan(1000); // everything is loaded now, as on a phone that has been open
+  work.push(['just finished', () => P.processJourney(id, { quiet: true })], ['earlier', () => P.processPending()]);
+  const took: Record<string, number> = {};
+  try { for (const [name, go] of work) for (let k = 0; k < 2 && !(took[name] < 50); k++) { await again(); took[name] = await longest(go); expect(await lit()).toEqual(want); } } finally { Object.assign(D, was); }
+  // here; a phone is about 20 times slower, so this is a second there. In one go it was 160 and more
+  expect(Object.entries(took).filter(([, ms]) => ms >= 50)).toEqual([]);
+}, 90_000);
+
+test('a drive that begins in the middle of the matching stops it at once, with the trip whole and still to be done', async () => {
+  const id = await quickTrip(800), M = require('../../core/matcher') as typeof import('../../core/matcher'), real = M.matchSteps; let steps = 0, after = 0;
+  const spy = jest.spyOn(M, 'matchSteps').mockImplementation(function* (...a: Parameters<typeof real>) { const it = real(...a); for (;;) { const r = it.next(); if (r.done) return r.value; if (++steps === 300) store.set({ recording: recording() }); if (steps > 300) after++; yield; } } as typeof real);
+  try { await within(P.processPending(), 'stopping'); } finally { spy.mockRestore(); }
+  expect(steps).toBeGreaterThanOrEqual(300); expect(after).toBeLessThan(2000);
+  expect([await state(id), (await lit()).n, await pieces(id), (await db.getFirstAsync('SELECT COUNT(*) AS n FROM points WHERE journey_id = ?', id)).n]).toEqual(['processing', 0, 0, 800]);
+  store.set({ recording: null }); await turn(5); leave(); // (in front it would wait a minute first)
+  for (const end = Date.now() + 20_000; (await state(id)) !== 'complete' && Date.now() < end;) await turn(50);
+  expect(await state(id)).toBe('complete');
+  expect(await pieces(id)).toBe((await lit()).n);
+}, 60_000);
 void T;

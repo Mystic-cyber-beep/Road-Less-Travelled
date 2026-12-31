@@ -493,6 +493,11 @@ function partsShown(r: Report): Sheet['parts'] {
   return (r.hoursFirst ? [...hours, ...travel] : [...travel, ...hours]).filter((x) => x.rows.length);
 }
 
+/** How the day page puts one shift and one client's time: tested to be the same figures as the PDF and the spreadsheet. */
+export const spanWords = (x: { start: number; end: number }, tz: string) => `${timeAt(x.start, tz)} to ${timeAt(x.end, tz)}${dayAt(x.end, tz) !== dayAt(x.start, tz) ? `, ${shortDay(dayAt(x.end, tz))}` : ''}`;
+export const shiftLine = (x: ReportShift, tz: string) => ({ head: spanWords(x, tz), sub: [dur(x.hoursMs), x.breakMs ? `${dur(x.breakMs)} unpaid taken off` : 'no unpaid break', x.holiday ? 'public holiday' : null, x.job].filter(Boolean).join(' · ') });
+export const clientLine = (x: ClientTime, tz: string) => ({ head: `${x.who}, ${spanWords(x, tz)}`, sub: dur(x.end - x.start) });
+
 export function sheetOf(r: Report, madeAt: number): Sheet {
   const a = zoneLabel(r.tz, r.from), b = zoneLabel(r.tz, r.to);
   const zoneLine = `Times are ${a === b ? a : `${a}, then ${b}`}${r.trips.some((x) => x.startTz !== r.tz || x.endTz !== r.tz) ? ', unless a trip says another' : ''}.`;
@@ -506,7 +511,7 @@ export function sheetOf(r: Report, madeAt: number): Sheet {
     days: r.days.map((d) => ({
       heading: longDay(d.day),
       shifts: d.shifts.map((x) => shiftWords(x, r, r.shifts.length > 1)),
-      clients: d.clients.map((x): [string, string] => [x.who, `${timeAt(x.start, r.tz)} to ${timeAt(x.end, r.tz)}${dayAt(x.end, r.tz) !== dayAt(x.start, r.tz) ? `, ${shortDay(dayAt(x.end, r.tz))}` : ''}, ${dur(x.end - x.start)}`]),
+      clients: d.clients.map((x): [string, string] => [x.who, `${spanWords(x, r.tz)}, ${dur(x.end - x.start)}`]),
       shared: d.shared.map((x) => sharedWords(x, r.tz)),
       sum: d.trips.length || !r.hoursFirst ? [plural(d.trips.length, 'trip'), ...TRAVELS.filter((k) => d.totals.meters[k] >= 50).map((k) => `${dist(d.totals.meters[k])} ${travelWord(r, k).toLowerCase()}`)].join(' · ') : '',
       trips: d.trips.map((x) => ({

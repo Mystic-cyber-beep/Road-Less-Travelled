@@ -2,7 +2,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import React, { useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { KeyboardScroll } from '../../components/KeyboardScroll';
-import { Foot, NameNudge } from '../../components/WorkForms';
+import { Foot, NameNudge, sayNext, useSaid } from '../../components/WorkForms';
 import { Time } from '../../components/WorkTime';
 import { BigRow, BigTitle, Button, Card, Chip, Input, Row, T } from '../../components/ui';
 import { dayAt, isZone, phoneZone } from '../../core/tripTime';
@@ -10,7 +10,6 @@ import { CLIENT_RULES, ClientTime, LimitPer, clientProblem } from '../../core/wo
 import { ReportPrefs, dur, timeAt } from '../../core/workReport';
 import { overlap } from '../../core/workShift';
 import { around, limitWords, removeClient, reportPrefs, saveClient } from '../../services/workReport';
-import { toast } from '../../state/store';
 import { useTheme } from '../../theme';
 
 const PROBLEM = {
@@ -23,7 +22,7 @@ const PER: [LimitPer, string][] = [['day', 'A day'], ['week', 'A week'], ['month
 export default function Client() {
   const { id, from, to } = useLocalSearchParams<{ id?: string; from?: string; to?: string }>(), t = useTheme();
   const [p, setP] = useState<ReportPrefs | null>(null), [who, setWho] = useState(''), [start, setStart] = useState<number | null | undefined>(null), [end, setEnd] = useState<number | null | undefined>(null);
-  const [picks, setPicks] = useState<{ start: number[]; end: number[] }>({ start: [], end: [] }), [limit, setLimit] = useState(''), [per, setPer] = useState<LimitPer>(CLIENT_RULES.limitPer), [open, setOpen] = useState(false), [busy, setBusy] = useState(false);
+  const [picks, setPicks] = useState<{ start: number[]; end: number[] }>({ start: [], end: [] }), [limit, setLimit] = useState(''), [per, setPer] = useState<LimitPer>(CLIENT_RULES.limitPer), [open, setOpen] = useState(false), [busy, setBusy] = useState(false), [said, say] = useSaid();
   const known = (x: ReportPrefs, w: string) => { const l = x.limits?.[w]; setLimit(l ? String(l.hours) : ''); setPer(l?.per ?? CLIENT_RULES.limitPer); setOpen(!!l); };
   useEffect(() => {
     reportPrefs().catch((): ReportPrefs => ({})).then((x) => {
@@ -43,7 +42,7 @@ export default function Client() {
   const save = async () => {
     if (!now) return;
     setBusy(true);
-    try { await saveClient(now, typed); toast('Saved.', 'checkmark-circle'); router.back(); } catch { toast('That didn’t save. Please try again.', 'alert-circle'); setBusy(false); }
+    try { await saveClient(now, typed); sayNext('Saved.'); router.back(); } catch { say('That didn’t save. Please try again.'); setBusy(false); }
   };
   return (
     <View style={{ flex: 1, backgroundColor: t.bg }}>
@@ -70,7 +69,7 @@ export default function Client() {
         ) : <BigRow icon="hourglass-outline" title="Add a limit on hours" sub="If there’s only so many each week" onPress={() => setOpen(true)} />}
         {id ? <BigRow icon="trash-outline" title="Take this out" sub="Your hours and trips stay" right={null} onPress={async () => { await removeClient(id); router.back(); }} /> : null}
       </KeyboardScroll>
-      <Foot><Button title={good ? `Save ${dur(now.end - now.start)} with ${name}` : 'Save'} icon="checkmark" kind="cta" size="lg" disabled={!good} loading={busy} onPress={save} /></Foot>
+      <Foot said={said}><Button title={good ? `Save ${dur(now.end - now.start)} with ${name}` : 'Save'} icon="checkmark" kind="cta" size="lg" disabled={!good} loading={busy} onPress={save} /></Foot>
     </View>
   );
 }

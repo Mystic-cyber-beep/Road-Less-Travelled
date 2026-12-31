@@ -23,6 +23,7 @@ import { Client, Pool } from 'pg';
 const ROOT = join(__dirname, '..');
 
 export interface FakeSupabase {
+  file(name: string): Buffer | undefined;
   url: string;
   anonKey: string;
   pool: Pool;
@@ -269,6 +270,12 @@ export async function startFakeSupabase(conn: { host: string; port: number; user
       if (!found.rowCount) throw httpError(400, 'not_found', 'Object not found');
       return send(res, 200, { signedURL: `/object/sign/${m[1]}/${m[2]}?token=fake` });
     }
+    if (req.method === 'GET' && (m = /^\/object\/sign\/([a-z]+)\/(.+)$/.exec(path))) { // a signed link: whoever holds it may read the file
+      const file = photos.get(`${m[1]}/${decodeURIComponent(m[2])}`);
+      if (!file) throw httpError(404, 'not_found', 'Object not found');
+      res.writeHead(200, { 'Content-Type': 'image/jpeg' });
+      return void res.end(file);
+    }
     if (req.method === 'POST' && (m = /^\/object\/([a-z]+)\/(.+)$/.exec(path))) {
       const name = decodeURIComponent(m[2]);
       await asRequester(authz, async (c) => {
@@ -313,7 +320,7 @@ export async function startFakeSupabase(conn: { host: string; port: number; user
     } catch {}
     const u = new URL(req.url!, 'http://x');
     try {
-      if (!req.headers.apikey) throw httpError(401, 'no_api_key', 'No API key found in request');
+      if (!req.headers.apikey && !(req.method === 'GET' && u.pathname.startsWith('/storage/v1/object/sign/'))) throw httpError(401, 'no_api_key', 'No API key found in request');
       if (u.pathname.startsWith('/auth/v1')) return send(res, 200, await auth(req, u.pathname.slice(8), u.searchParams, body));
       if (u.pathname.startsWith('/rest/v1')) return await rest(req, res, u.pathname.slice(8), u.searchParams, body);
       if (u.pathname.startsWith('/storage/v1')) return await storage(req, res, u.pathname.slice(11), raw, body);
@@ -331,6 +338,8 @@ export async function startFakeSupabase(conn: { host: string; port: number; user
     url: `http://127.0.0.1:${port}`,
     anonKey,
     pool,
+    /** a stored file's bytes, by its path in the photos bucket */
+    file: (name) => photos.get(`photos/${name}`),
     setConfirmEmail: (on) => (confirmEmail = on),
     async close() {
       await new Promise((r) => server.close(r));

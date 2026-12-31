@@ -2,14 +2,13 @@ import { router, useLocalSearchParams } from 'expo-router';
 import React, { useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { KeyboardScroll } from '../../components/KeyboardScroll';
-import { Foot } from '../../components/WorkForms';
+import { Foot, sayNext, useSaid } from '../../components/WorkForms';
 import { Time } from '../../components/WorkTime';
 import { BigRow, BigTitle, Button, Card, Chip, Input, Row, T, ToggleRow } from '../../components/ui';
 import { dayAt, isZone, phoneZone } from '../../core/tripTime';
 import { dur, shortDay, timeAt } from '../../core/workReport';
 import { SHIFT_RULES, Shift, hoursOf, shiftProblem, spanOf } from '../../core/workShift';
 import { around, removeShift, reportPrefs, saveShift } from '../../services/workReport';
-import { toast } from '../../state/store';
 import { useTheme } from '../../theme';
 
 /** When a shift started and finished, and its unpaid breaks. Offered from the first and last trip, settled by the person. */
@@ -17,7 +16,7 @@ export default function Hours() {
   const { id, from, to, job: asked } = useLocalSearchParams<{ id?: string; from?: string; to?: string; job?: string }>(), t = useTheme();
   const [tz, setTz] = useState<string | null>(null), [others, setOthers] = useState<Shift[]>([]), [jobs, setJobs] = useState<string[]>([]), [job, setJob] = useState<string | null>(asked || null);
   const [start, setStart] = useState<number | null | undefined>(from ? Number(from) : null), [end, setEnd] = useState<number | null | undefined>(to ? Number(to) : null);
-  const [breakMin, setBreak] = useState(''), [other, setOther] = useState(false), [near, setNear] = useState<Awaited<ReturnType<typeof around>> | null>(null), [busy, setBusy] = useState(false), [holiday, setHoliday] = useState(false);
+  const [breakMin, setBreak] = useState(''), [other, setOther] = useState(false), [near, setNear] = useState<Awaited<ReturnType<typeof around>> | null>(null), [busy, setBusy] = useState(false), [said, say] = useSaid(), [holiday, setHoliday] = useState(false);
 
   useEffect(() => {
     reportPrefs().then((p) => {
@@ -44,7 +43,7 @@ export default function Hours() {
   const save = async () => {
     if (!now) return;
     setBusy(true);
-    try { await saveShift({ ...now, job: job ?? undefined, holiday }); toast('Hours saved.', 'checkmark-circle'); router.back(); } catch { toast('That didn’t save. Please try again.', 'alert-circle'); setBusy(false); }
+    try { await saveShift({ ...now, job: job ?? undefined, holiday }); sayNext('Hours saved.'); router.back(); } catch { say('That didn’t save. Please try again.'); setBusy(false); }
   };
   const first = near?.trips.length ? Math.min(...near.trips.map((x) => x.start)) : null, last = near?.trips.length ? Math.max(...near.trips.map((x) => x.end)) : null;
   return (
@@ -78,7 +77,7 @@ export default function Hours() {
         <T variant="small">The report says you entered these, next to what your phone recorded. It’s not proof of hours worked.</T>
         {id ? <BigRow icon="trash-outline" title="Take these hours out" sub="Your trips stay" right={null} onPress={async () => { await removeShift(id); router.back(); }} /> : null}
       </KeyboardScroll>
-      <Foot><Button title={good ? `Save ${dur(hoursOf(now))}` : 'Save my hours'} icon="checkmark" kind="cta" size="lg" disabled={!good} loading={busy} onPress={save} /></Foot>
+      <Foot said={said}><Button title={good ? `Save ${dur(hoursOf(now))}` : 'Save my hours'} icon="checkmark" kind="cta" size="lg" disabled={!good} loading={busy} onPress={save} /></Foot>
     </View>
   );
 }

@@ -6,7 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BigFigure } from '../../components/LittleScene';
 import { DayNight, MapChips } from '../../components/PosterPicker';
 import { BrandLockup, ScreenHeader, StatusShield } from '../../components/brand';
-import { Avatar, BigRow, Button, Chip, IconName, Input, ListItem, Row, Section, SquareButton, T, ToggleRow } from '../../components/ui';
+import { Avatar, BigRow, Button, Card, Chip, IconName, Input, ListItem, Row, Section, SquareButton, T, ToggleRow } from '../../components/ui';
 import { LEGAL } from '../../config/legal';
 import { SHOW } from '../../config/release';
 import { WorkChoice } from '../../components/WorkChoice';
@@ -15,6 +15,8 @@ import { NAV_NAME, NavApp } from '../../core/navApps';
 import { WALKERS } from '../../core/vehicleMarkers';
 import { autoTrackLabel } from '../../services/autoTrack';
 import { saveMe, savePrefs } from '../../services/bootstrap';
+import { backupLine, backupWords } from '../../core/backupWords';
+import { countBackup } from '../../services/sync';
 import { appBuildLabel } from '../../services/buildInfo';
 import { setLook, useLook } from '../../services/mapLook';
 import { phone, setNavApp, useNavPref } from '../../services/navigation';
@@ -214,11 +216,13 @@ function Maps() {
 }
 
 function Privacy() {
-  const cloud = useApp((s) => s.cloud);
+  const cloud = useApp((s) => s.cloud), notes = cloud.signedIn && cloud.backup ? backupWords(cloud.backup).notes : [];
+  useFocusEffect(React.useCallback(() => { countBackup().catch(() => {}); }, []));
   return (
     <>
+      {notes.length ? <Card style={{ gap: 8 }}>{notes.map((n) => <T key={n}>{n}</T>)}</Card> : null}
       <ListItem icon="cloud-upload" title="Account and backup" onPress={() => router.push('/account')}
-        subtitle={cloud.signedIn ? `Backed up as ${cloud.email}` : cloud.configured ? 'Not signed in: your data is only on this phone' : 'Set up free cloud backup'} />
+        subtitle={cloud.signedIn ? backupLine(cloud.email, cloud.backup) : cloud.configured ? 'Not signed in: your data is only on this phone' : 'Set up free cloud backup'} />
       <ListItem icon="shield-checkmark" title="Privacy and your data" subtitle="Save a copy, bring one back, delete trips or your account" onPress={() => router.push('/privacy')} />
     </>
   );

@@ -1,6 +1,7 @@
 import { AppState } from 'react-native';
 import { kvGet, kvSet } from '../data/db';
 import { store } from '../state/store';
+import { busyReset, busyWords } from './busy';
 import { note } from './incidents';
 
 /**
@@ -38,8 +39,7 @@ export const sinceOpened = () => Date.now() - t0;
 export function startTrace() {
   if (current || process.env.JEST_WORKER_ID) return;
   current = { at: t0, build: build(), phases: [], longestStallMs: 0, stalls: 0, stallPhases: [] };
-  watchStalls(120_000);
-  store.subscribe(() => { if (store.get().recording && !watching) watchStalls(1000); });
+  watchStalls();
 }
 
 /** Note a phase: `ms` is how long it took, or (if left out) the time since the app started. */
@@ -60,30 +60,31 @@ export async function during<R>(name: string, job: () => Promise<R>): Promise<R>
 }
 const cause = () => doing ?? (Date.now() - t0 < 180_000 ? lastPhase : store.get().recording ? 'during a trip' : 'using the app');
 
-let until = 0, watching = false;
-/** Watch for JavaScript pauses for a while (after opening, and again after coming back), and for the whole of a trip. */
-export function watchStalls(forMs: number) {
-  if (!current) return;
-  until = Math.max(until, Date.now() + forMs);
-  if (watching) return;
+let watching = false;
+/**
+ * Watch for JavaScript pauses, all the time the app is open. (It stopped a minute after opening once, and then a freeze
+ * that went on longer couldn't be told from one that had ended.) What ran in each comes from busy.ts.
+ */
+export function watchStalls() {
+  if (!current || watching) return;
   watching = true;
-  let last = Date.now();
+  let last = Date.now(), front = last;
   // time spent in the background (the phone pauses the app) is not a freeze: restart the clock
-  const sub = AppState.addEventListener('change', () => { last = Date.now(); });
-  const id = setInterval(() => {
+  AppState.addEventListener('change', () => { front = last = Date.now(); busyReset(); });
+  setInterval(() => {
     const now = Date.now();
-    if (AppState.currentState !== 'active') { last = now; return; }
+    if (AppState.currentState !== 'active') { last = now; busyReset(); return; }
     const gap = now - last - 250;
     last = now;
     if (gap > 500 && current) {
       current.stalls++;
       if (gap > current.longestStallMs) current.longestStallMs = gap;
-      const why = cause();
-      if (gap > 2000) note('stall', { ms: gap, d: why });
+      const why = cause(), open = Math.round((now - front) / 1000);
+      if (gap > 2000) note('stall', { ms: gap, d: `${busyWords(gap, why)}; ${open < 600 ? `${open} s` : 'over 10 min'} after opening` });
       if (!current.stallPhases.includes(why) && current.stallPhases.length < 8) current.stallPhases.push(why);
       saveSoon();
     }
-    if (now > until && !store.get().recording) { clearInterval(id); sub.remove(); watching = false; }
+    busyReset();
   }, 250);
 }
 

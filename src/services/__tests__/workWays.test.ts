@@ -92,3 +92,19 @@ test('a driver gets kilometres and driving first, with the same hours in it', as
   expect(people.big.map((x) => x.label)).toEqual(['of work, entered', 'driven', 'driving', 'trips']); // driving that happened is never hidden
   expect(people.days[0].shifts[0].entered).toEqual(drive.days[0].shifts[0].entered);
 });
+
+test('after the update, one trip marked Work is enough for work to start on, and turning it off stays off', async () => {
+  const run = async (marked: string | null, prefs: object | null) => {
+    jest.resetModules(); require('expo-sqlite').__resetAll();
+    const d = require('../../data/db') as typeof import('../../data/db'), j = require('../journal') as typeof import('../journal'), db = await d.getDb();
+    if (prefs) await d.kvSet('purpose:prefs', prefs);
+    await db.runAsync("INSERT INTO journeys (id, user_id, started_at, ended_at, status, role, activity, distance_m, purpose, updated_at) VALUES ('a', 'local', 1, 2, 'complete', 'driver', 'drive', 99, ?, 0)", marked);
+    const next = await j.settleWork((prefs ?? {}) as any);
+    return [usesWork(next), usesWork(await d.kvGet('purpose:prefs', {}))];
+  };
+  expect(await run('work', null)).toEqual([true, true]);
+  expect(await run('work', { workPrivate: false, defaultPurpose: 'everyday' })).toEqual([true, true]);
+  expect(await run('work', { work: false })).toEqual([false, false]);
+  expect(await run('everyday', null)).toEqual([false, false]); expect(await run(null, {})).toEqual([false, false]);
+  expect(src('services/bootstrap.ts')).toMatch(/settleWork\(kept\)[\s\S]*applyPurposePrefs\(purposePrefs\)/); // before anything is drawn
+});

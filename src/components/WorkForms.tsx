@@ -1,14 +1,26 @@
 import { Ionicons } from '@expo/vector-icons';
-import React, { ReactNode } from 'react';
+import { useFocusEffect } from 'expo-router';
+import React, { ReactNode, useCallback, useEffect, useState } from 'react';
 import { TextInputProps, View } from 'react-native';
 import { nameWarning } from '../core/nameHints';
 import { useTheme } from '../theme';
 import { Input, T } from './ui';
 
+let next: string | null = null;
+/** Said on the page they go back to. */
+export const sayNext = (text: string) => { next = text; };
+/** What was just done, or didn't work, for a few seconds. It has its own line above the main button, so it covers nothing. */
+export function useSaid(): [string | null, (text: string) => void] {
+  const [said, say] = useState<string | null>(null);
+  useFocusEffect(useCallback(() => { if (next) { say(next); next = null; } }, []));
+  useEffect(() => { if (!said) return; const t = setTimeout(() => say(null), 6000); return () => clearTimeout(t); }, [said]);
+  return [said, say];
+}
+
 /** The one main button of a page, always in reach under what scrolls. The page's own padding already clears the phone's edge. */
-export function Foot({ children }: { children: ReactNode }) {
+export function Foot({ children, said }: { children: ReactNode; said?: string | null }) {
   const t = useTheme();
-  return <View style={{ paddingHorizontal: 16, paddingTop: 10, paddingBottom: 12, gap: 8, backgroundColor: t.bg, borderTopWidth: 1, borderColor: t.border }}>{children}</View>;
+  return <View style={{ paddingHorizontal: 16, paddingTop: 10, paddingBottom: 12, gap: 8, backgroundColor: t.bg, borderTopWidth: 1, borderColor: t.border }}>{said ? <View accessibilityLiveRegion="polite"><T center cap={1.4} style={{ fontWeight: '700' }}>{said}</T></View> : null}{children}</View>;
 }
 
 /** Said beside a note that seems to name somebody. It never stops anything, and it is never printed. */

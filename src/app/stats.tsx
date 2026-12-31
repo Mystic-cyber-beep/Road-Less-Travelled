@@ -14,7 +14,7 @@ import { ActivityIndicator, Modal, Pressable, ScrollView, View, useWindowDimensi
 import { router } from 'expo-router';
 import { Stamp, Topo } from '../components/art';
 import { BigStat, ScreenHeader, FooterShield, StatusShield, StatusTag } from '../components/brand';
-import { Avatar, Button, Card, Chip, Input, Progress, Row, Section, T } from '../components/ui';
+import { Avatar, Button, Card, Chip, Input, Progress, Row, Section, SquareButton, T } from '../components/ui';
 import { ACHIEVEMENTS, Achievement, StatsSnapshot } from '../core/achievements';
 import { daysSince, daysWords } from '../core/lifeMapped';
 import { MILESTONES, level, patchOf, progressText } from '../core/passport';
@@ -87,12 +87,9 @@ export default function Stats() {
   return (
     <View style={{ flex: 1, backgroundColor: t.bg }}>
     <ScrollView contentContainerStyle={{ paddingBottom: 40 }}>
-      <ScreenHeader eyebrow="Adventure Passport" title={me.name ? `${me.name}’s passport` : 'Your passport'} seed={5}
-        right={<Pressable onPress={() => (router.canGoBack() ? router.back() : router.dismissTo('/journeys'))} accessibilityRole="button" accessibilityLabel="Back" hitSlop={10}
-          style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: t.card, alignItems: 'center', justifyContent: 'center' }}>
-          <Ionicons name="close" size={22} color={t.text} />
-        </Pressable>}>
-        <View style={{ marginTop: 16, backgroundColor: 'rgba(245,240,230,0.08)', borderWidth: 1, borderColor: 'rgba(245,240,230,0.16)', borderRadius: 20, padding: 16, gap: 12, overflow: 'hidden' }}>
+      <ScreenHeader plain eyebrow="Adventure Passport" title={me.name ? `${me.name}’s passport` : 'Your passport'} seed={5}
+        right={<SquareButton icon="close" label="Back" onPress={() => (router.canGoBack() ? router.back() : router.dismissTo('/journeys'))} />}>
+        <View style={{ marginTop: 14, marginBottom: 14, backgroundColor: t.header, borderRadius: 20, padding: 16, gap: 12, overflow: 'hidden' }}>
           <Topo width={width - 40} height={170} seed={41} color="#ffffff" opacity={0.12} />
           <Row gap={12}>
             <Avatar mine color={me.color} size={52} />
@@ -263,7 +260,7 @@ export default function Stats() {
       ) : null}
       </View>
     </ScrollView>
-    <StatusShield />
+    <StatusShield plain />
     <FooterShield />
     <PatchDetail a={open} snap={snap} unlockedAt={open ? unlockedAt[open.id] : undefined} onClose={() => setOpen(null)} />
     </View>
