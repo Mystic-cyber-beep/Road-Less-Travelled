@@ -188,4 +188,34 @@ test('a map that no longer has them: found again from where the drive went; with
     const run = db.runAsync.bind(db); let k = 0; db.runAsync = async (...x: any[]) => { if (/INSERT INTO explored/.test(x[0]) && ++k > 700) throw new Error('closed'); return run(...x); };
     await p.cloud.signIn('again12@example.com', 'correct-horse-1').catch(() => {}); await p.sync.fullSync().catch(() => {}); db.runAsync = run; expect(k).toBeGreaterThan(700); await p.sync.fullSync(); expect(await all('SELECT COUNT(*) n FROM explored')).toEqual([{ n: 1500 + mine }]);
   });
+
+  const first = (l: any[]) => [...new Set(l.map((r) => `${r.times} ${+new Date(r.first_at)} ${+new Date(r.last_at)}`))], AT = (k: number) => 1_700_000_000_000 + k * 1e7;
+  test('a road lost from the phone and driven again before a restore: the earlier first date, the later last one and the larger count, on both, also when the answer is lost twice', async () => {
+    const { uid, n: roads } = await known('again14'), was = (await server(uid)).map((r) => r.piece_id); await db.runAsync('DELETE FROM explored'); await drive(0, 2000); const last = AT(n) + 200_000; // `restored` still stands: nothing tells the phone they were lost
+    const f0 = g.fetch; let cut = 0; g.fetch = async (u: any, o: any) => { const r = await f0(u, o); if (/explored_pieces/.test(String(u?.url ?? u)) && /POST|PATCH/.test(o?.method) && [1, 3].includes(++cut)) throw new Error('Network request failed'); return r; }; // done there, but the phone never hears
+    for (let i = 0; i < 4; i++) await p.sync.fullSync(); g.fetch = f0;
+    const now = await server(uid), old = now.filter((r) => was.includes(r.piece_id)), fresh = now.filter((r) => !was.includes(r.piece_id)); expect([old.length, first(old), first(fresh)]).toEqual([roads, [`40 1000000 ${last}`], [`1 ${AT(n)} ${last}`]]);
+    expect(cut).toBeGreaterThan(3); expect(first(await lit()).sort()).toEqual([`40 1000000 ${last}`, `1 ${AT(n)} ${last}`].sort()); expect(await all('SELECT 1 FROM explored WHERE synced <> 1 OR guess <> 0')).toEqual([]);
+    await drive(0, 1500); await p.sync.fullSync(); expect(first((await server(uid)).filter((r) => was.includes(r.piece_id)))).toEqual([`41 1000000 ${AT(n) + 150_000}`]); // known now: counted on from there
+  });
+
+  test('two phones at once on a road neither had back: whichever is first, nothing earlier, later or larger is lost', async () => {
+    const { uid, n: roads } = await known('again15');
+    for (const when of ['before it asks', 'between its question and its answer', 'after the answer']) {
+      await fake!.pool.query("update public.explored_pieces set times = 40, first_at = 'epoch'::timestamptz + interval '1000 s', last_at = 'epoch'::timestamptz + interval '2000 s' where user_id = $1", [uid]); await db.runAsync('DELETE FROM explored'); await drive(0, 1500); const last = AT(n) + 150_000;
+      const other = () => fake!.pool.query("update public.explored_pieces set times = 45, first_at = 'epoch'::timestamptz + interval '500 s', last_at = '2030-01-01Z' where user_id = $1", [uid]), f0 = g.fetch; let done = 0;
+      g.fetch = async (u: any, o: any) => { const url = String(u?.url ?? u), m = o?.method ?? 'GET', it = /explored_pieces/.test(url) && (when === 'before it asks' ? m === 'POST' : m === 'GET' && /in\./.test(decodeURIComponent(url))); if (!it || done++) return f0(u, o); if (when !== 'after the answer') await other(); const r = await f0(u, o); if (when === 'after the answer') await other(); return r; };
+      await p.sync.fullSync(); g.fetch = f0; await p.sync.fullSync(); expect([when, done > 0, (await server(uid)).length, first(await server(uid))]).toEqual([when, true, roads, [`45 500000 ${Date.UTC(2030, 0, 1)}`]]); expect(first(await lit())).toEqual([`45 500000 ${Date.UTC(2030, 0, 1)}`]); void last;
+    }
+    // new to the backup too, and the other phone's first drive arrives as this one's is on its way
+    await fake!.pool.query('delete from public.explored_pieces where user_id = $1', [uid]); await db.runAsync('DELETE FROM explored'); await drive(0, 1500); const mine = await lit(), f0 = g.fetch; let done = 0;
+    g.fetch = async (u: any, o: any) => { if (/explored_pieces/.test(String(u?.url ?? u)) && o?.method === 'POST' && !done++) await fake!.pool.query("insert into public.explored_pieces (user_id, piece_id, way_id, seq, lon1, lat1, lon2, lat2, len, first_at, last_at, times) select $1, x, 1, 0, 138.6, -34.9, 138.6, -34.9, 50, 'epoch'::timestamptz + interval '700 s', 'epoch'::timestamptz + interval '900 s', 3 from unnest($2::text[]) x", [uid, mine.map((r) => r.piece_id)]); return f0(u, o); };
+    await p.sync.fullSync(); g.fetch = f0; await p.sync.fullSync(); expect([first(await server(uid)), first(await lit())]).toEqual([[`3 700000 ${AT(n) + 150_000}`], [`3 700000 ${AT(n) + 150_000}`]]);
+  });
+
+  test('a file’s roads the phone never had from the backup: the same, never over what is there', async () => {
+    const { uid, n: roads } = await known('again16'), exp = require('../dataExport') as typeof import('../dataExport'), imp = require('../dataImport') as typeof import('../dataImport');
+    await db.runAsync('UPDATE explored SET times = 7, first_at = 900000'); const file = imp.parseBackup(JSON.stringify((await exp.exportData()).data)); await db.runAsync('DELETE FROM explored'); await imp.importBackup(file); await p.sync.fullSync(); await p.sync.fullSync();
+    expect((await server(uid)).map((r) => [r.times, +new Date(r.first_at)])).toEqual(Array(roads).fill([40, 900000]));
+  });
 });

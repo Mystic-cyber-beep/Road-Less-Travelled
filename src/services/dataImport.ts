@@ -209,8 +209,8 @@ export async function importBackup(data: BackupFile, came: Set<string> = new Set
         `INSERT INTO explored (user_id, piece_id, way_id, seq, lon1, lat1, lon2, lat2, len, name, highway, unsealed, first_at, last_at, times, first_journey, synced, guess)
          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?)
          ON CONFLICT(user_id, piece_id) DO UPDATE SET
-           guess = CASE WHEN explored.guess > 0 AND excluded.guess > 0 THEN explored.guess + MAX(0, excluded.times - explored.times) ELSE 0 END,
-           synced = CASE WHEN explored.guess > 0 AND excluded.guess = 0 THEN 0 ELSE explored.synced END,
+           guess = CASE WHEN explored.guess > 0 AND excluded.guess > 0 THEN explored.guess + MAX(0, excluded.times - explored.times) WHEN explored.guess > 0 THEN -1 ELSE explored.guess END,
+           synced = CASE WHEN explored.guess > 0 AND excluded.guess <= 0 THEN 0 ELSE explored.synced END,
            times = CASE WHEN (explored.guess > 0) = (excluded.guess > 0) THEN MAX(explored.times, excluded.times)
              WHEN excluded.guess > 0 THEN explored.times ELSE excluded.times + MAX(0, explored.times - explored.guess) END,
            last_at = CASE WHEN (explored.guess > 0) = (excluded.guess > 0) OR (explored.guess > 0 AND explored.times > explored.guess) THEN MAX(explored.last_at, excluded.last_at)
@@ -218,7 +218,7 @@ export async function importBackup(data: BackupFile, came: Set<string> = new Set
            first_at = CASE WHEN (explored.guess > 0) = (excluded.guess > 0) THEN MIN(explored.first_at, excluded.first_at)
              WHEN excluded.guess > 0 THEN explored.first_at ELSE excluded.first_at END`,
         me, String(p.piece_id), num(p.way_id), num(p.seq), num(p.lon1), num(p.lat1), num(p.lon2), num(p.lat2), num(p.len), str(p.name), str(p.highway),
-        p.unsealed ? 1 : 0, num(p.first_at, now), num(p.last_at, now), Math.max(1, num(p.times, 1)), str(p.first_journey), Math.max(0, num(p.guess, 0)),
+        p.unsealed ? 1 : 0, num(p.first_at, now), num(p.last_at, now), Math.max(1, num(p.times, 1)), str(p.first_journey), num(p.guess, 0) > 0 ? num(p.guess, 0) : -1,
       );
       if (had) s.alreadyHere++; else { s.roadPieces++; await wanted('piece', p.piece_id); }
     }

@@ -159,8 +159,8 @@ async function colour(journeyId: string, user: string, from: number, to: number,
       `UPDATE explored SET times = times + 1, last_at = MAX(last_at, ?), synced = 0 WHERE user_id = ? AND piece_id IN (SELECT value FROM json_each(?))
        AND first_journey IS NOT ? AND NOT EXISTS (SELECT 1 FROM journey_pieces jp WHERE jp.journey_id = ? AND jp.piece_id = explored.piece_id)`, to, user, ids, journeyId, journeyId);
     await db.runAsync(
-      `INSERT INTO explored (user_id, piece_id, way_id, seq, lon1, lat1, lon2, lat2, len, name, highway, unsealed, first_at, last_at, times, first_journey, synced)
-       SELECT ?, ${Array.from({ length: 11 }, (_, i) => col(i)).join(', ')}, ?, ?, 1, ?, 0 FROM json_each(?) r
+      `INSERT INTO explored (user_id, piece_id, way_id, seq, lon1, lat1, lon2, lat2, len, name, highway, unsealed, first_at, last_at, times, first_journey, synced, guess)
+       SELECT ?, ${Array.from({ length: 11 }, (_, i) => col(i)).join(', ')}, ?, ?, 1, ?, 0, -1 FROM json_each(?) r
        WHERE NOT EXISTS (SELECT 1 FROM explored e WHERE e.user_id = ? AND e.piece_id = ${col(0)})`, user, from, to, journeyId, roads, user);
     await db.runAsync('INSERT OR IGNORE INTO journey_pieces (journey_id, piece_id) SELECT ?, value FROM json_each(?)', journeyId, ids);
     });

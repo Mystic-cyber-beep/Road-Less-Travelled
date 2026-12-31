@@ -114,9 +114,11 @@ const MIGRATIONS: string[] = [
   UPDATE pending_deletes SET owners = (SELECT '|' || NULLIF(CASE WHEN json_valid(v) THEN json_extract(v, '$.id') END, 'local') || '|' FROM kv WHERE k = 'me') WHERE owners IS NULL AND kind <> 'photo';
   `,
   // v10 (additive): a road whose dates and count were only worked out from the trips here (services/roadsAgain.ts): the count it was
-  // given then. It never replaces what the backup knows of that road (services/sync.ts). 0: known, as for every road before this.
+  // given then. It never replaces what the backup knows of that road (services/sync.ts). 0: known, and the backup has met it.
+  // -1: driven here (or from a file), and not met in the backup yet: merged with what is there. So is all that was unsent before this.
   `
   ALTER TABLE explored ADD COLUMN guess INTEGER NOT NULL DEFAULT 0;
+  UPDATE explored SET guess = -1 WHERE synced <> 1 AND guess = 0;
   `,
 ];
 

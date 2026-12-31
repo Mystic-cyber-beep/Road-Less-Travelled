@@ -76,8 +76,8 @@ function seedOldPhone(): DatabaseSync {
   const p = d.prepare('INSERT INTO points (journey_id, seg, t, lat, lon, acc, speed, heading) VALUES (?, 0, ?, -34.9, 138.6, 5, 14, NULL)');
   for (let i = 0; i < 200; i++) p.run('j0', t + i * 2000);
   const e = d.prepare(`INSERT INTO explored (user_id, piece_id, way_id, seq, lon1, lat1, lon2, lat2, len, name, highway, unsealed, first_at, last_at, times, first_journey, synced)
-    VALUES (?, ?, ?, ?, 138.6, -34.9, 138.601, -34.9, 50, 'Main Road', 'residential', 0, ?, ?, 1, 'j0', 1)`);
-  for (let i = 0; i < 300; i++) e.run(ME.id, `p${i}`, 100 + i, i, t, t);
+    VALUES (?, ?, ?, ?, 138.6, -34.9, 138.601, -34.9, 50, 'Main Road', 'residential', 0, ?, ?, 1, 'j0', ?)`);
+  for (let i = 0; i < 300; i++) e.run(ME.id, `p${i}`, 100 + i, i, t, t, i % 10 ? 1 : 0);
   d.prepare('INSERT INTO journey_pieces (journey_id, piece_id) VALUES (?, ?)').run('j0', 'p0');
   const di = d.prepare(`INSERT INTO discoveries (id, user_id, title, note, category, lat, lon, visited_at, photos, shared, created_at, updated_at, synced)
     VALUES (?, ?, ?, 'lovely', 'lookout', -34.9, 138.6, ?, '[]', 1, ?, ?, 0)`);
@@ -137,6 +137,7 @@ describe('upgrading the oldest shipped database', () => {
     expect(j).toMatchObject({ title: 'Drive 3', role: 'passenger', distance_m: 12003, activity: 'drive', photos: '[]', purpose: null, note: null, steps: null, synced: 0 });
     expect((d.prepare("SELECT wish FROM discoveries WHERE id = 'd0'").get() as any).wish).toBe(0);
     expect((d.prepare('SELECT SUM(len) AS m FROM explored').get() as any).m).toBe(15000);
+    expect(count(d, 'explored WHERE guess <> CASE WHEN synced = 1 THEN 0 ELSE -1 END')).toBe(0); expect(count(d, 'explored WHERE guess = -1')).toBe(30); // unsent: merged with the backup's, never over them
     expect(d.prepare('SELECT * FROM pending_deletes').all()).toEqual([{ kind: 'journey', id: 'gone', owners: `|${ME.id}|` }]);
   });
 
