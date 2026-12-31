@@ -63,6 +63,10 @@ describe('one pin per real place', () => {
     // the next post saved for that place gives the pin its photo again, and the post is no longer said to be gone
     expect(absorb(kept, { ...post, postId: 'post-10', photo: 'file:///new.jpg', credit: 'Robin' })).toMatchObject({ id: 'w1', postId: 'post-10', photo: 'file:///new.jpg', credit: 'Robin', withdrawn: false });
     expect(absorb(kept, { ...post, postId: 'post-11', photo: null })).toBe(kept); // nothing to show, so nothing changes
+    // saved first from a post with words only: the photo that comes later keeps its own post's id, so it goes when that post does, and only then
+    const both = absorb(newPin({ ...post, postId: 'post-tom', photo: null }, 'w2', 1), { ...post, postId: 'post-amy', photo: 'file:///amy.jpg' });
+    expect(both).toMatchObject({ postId: 'post-amy', photo: 'file:///amy.jpg' });
+    expect(reconcilePosts([both], (id) => id !== 'post-tom')[0].photo).toBe('file:///amy.jpg'); expect(reconcilePosts([both], (id) => id !== 'post-amy')[0].photo).toBeNull();
   });
 
   test('an old Want to go entry becomes a pin that the same map place finds again', () => {

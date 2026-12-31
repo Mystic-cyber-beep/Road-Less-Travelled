@@ -108,9 +108,14 @@ scroll_for() { # pattern, from y, to y
 bring() {
   local k xy; for k in $(seq 24); do dump; if xy=$(at "$1") && [ "${xy#* }" -lt 1900 ]; then return 0; fi; adb shell input swipe 24 1800 24 700 400; sleep 1; done; miss "$1"
 }
-# not where the feed was left, nor from the top down: something still there is a miss
+# not where the feed was left, nor from the top down, as far as bring looks: something still there is a miss, and so is a
+# page that can't be read or isn't the feed (three looks each), as nothing was seen to be gone
 gone_from_feed() {
-  local k; for k in $(seq 10); do has "$1" && { miss "$1 to be gone from the feed"; return 1; }; if [ $k = 1 ]; then feed; else swipe_up; fi; done; return 0
+  local k n; for k in $(seq 25); do
+    for n in 1 2 3; do dump; at "#feed-list" > /dev/null && break; [ $n = 3 ] && { miss "the feed, to see that $1 is gone"; return 1; }; sleep 1; done
+    at "$1" > /dev/null && { miss "$1 to be gone from the feed"; return 1; }
+    if [ $k = 1 ]; then feed; else swipe_up; fi
+  done; return 0
 }
 seek() { scroll_for "$1" 1600 700; }    # further down the page
 seek_up() { scroll_for "$1" 700 1600; } # above what is on screen

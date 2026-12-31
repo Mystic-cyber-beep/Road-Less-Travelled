@@ -63,6 +63,15 @@ test('one bad post doesn’t spoil the place for good: a later post by somebody 
   await a.save('post-good', 'file:///post-good.jpg'); expect(await pin()).toMatchObject([{ photo: 'file:///post-good.jpg', postId: 'post-good', withdrawn: false }]);
 });
 
+test('saved from a page still open on a post whose author was just blocked: the place is kept and the photo never is, new or already saved', async () => {
+  const a = await phone(), at = (id: string, lon: number) => ({ id, name: id, kind: 'waterfall', lonlat: [lon, -8.5] }) as any, b = await a.pins.createBoard({ name: 'New' });
+  await a.pins.pinTo([b.id], { kind: 'place', place: at('p:plain', 115.4) }); await a.actOnPost((s) => C.block(s, 'explorer-a', 'tom'));
+  for (const place of [at('p:new', 115.9), at('p:plain', 115.4)]) {
+    const said = await a.pins.pinTo([b.id], { kind: 'post', postId: 'post-tom', place, photo: 'file:///post-tom.jpg', credit: 'tom' }), kept = (await a.pins.loadPins()).pins.filter((p) => p.place.id === place.id);
+    for (const p of [said, ...kept]) expect(p).toMatchObject({ photo: null, credit: null, postId: null, withdrawn: true }); expect(kept).toHaveLength(1);
+  }
+});
+
 test('the pages: the first one opens the one sheet there is, and an opened post closes when it has gone', () => {
   const feed = readFileSync('src/app/(tabs)/feed.tsx', 'utf8'), road = feed.slice(feed.indexOf('return <><RoadFeed'), feed.indexOf('if (exploring)'));
   expect(road).toMatch(/\{menu\}/);

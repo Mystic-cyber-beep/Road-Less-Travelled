@@ -69,10 +69,18 @@ test('the misses are listed again at the very end, with those of the last part, 
   expect(TOUR.indexOf('\ntell #')).toBeGreaterThan(0); expect(TOUR.indexOf('\ntell #')).toBeLessThan(TOUR.indexOf('. "$DIR/auto-drive.sh"'));
 });
 
-test('a post still on the feed after it was reported is a miss, from where it was or from the top; one under the tab bar is scrolled to first', () => {
-  const at = (front: string) => `feed() { cp $PHONE/top.xml $PHONE/page.xml; }; echo '${front}' > $PHONE/top.xml`, post = '<hierarchy><node text="More about X" bounds="[0,0][100,90]"/></hierarchy>', none = '<hierarchy/>';
-  expect(tour(`${at(none)}; gone_from_feed "^More about X$" && echo GONE`, { page: ['#tab-feed'] })).toMatchObject({ missed: [], said: expect.stringContaining('GONE') });
-  for (const r of [tour(`${at(none)}; gone_from_feed "^More about X$" && echo GONE`, { page: ['More about X'] }), tour(`${at(post)}; gone_from_feed "^More about X$" && echo GONE`, { page: ['#tab-feed'] })]) { expect(r.missed).toHaveLength(1); expect(r.missed[0]).toContain('to be gone from the feed'); expect(r.said).not.toContain('GONE\n'); }
+test('a post still on the feed after it was reported is a miss, from where it was or as far down as it was looked for; so is a page that can’t be read, or isn’t the feed', () => {
+  const xml = (...x: string[]) => `<hierarchy>${x.map((n) => (n.startsWith('#') ? `<node resource-id="${n.slice(1)}" bounds="[0,0][1000,2000]"/>` : `<node text="${n}" bounds="[0,0][100,90]"/>`)).join('')}</hierarchy>`;
+  // what the feed shows from its top, and after so many swipes
+  const gone = (top: string, page: string[], later = '', swipes = 0) => tour(`feed() { echo '${top}' > $PHONE/page.xml; }; swipe_up() { N=$(( \${N:-0} + 1 )); [ $N = ${swipes} ] && echo '${later}' > $PHONE/page.xml; return 0; }; gone_from_feed "^More about X$" && echo GONE`, { page });
+  const ok = gone(xml('#feed-list'), ['#feed-list']); expect(ok.missed).toEqual([]); expect(ok.said).toContain('GONE\n');
+  for (const [why, r] of [['to be gone', gone(xml('#feed-list'), ['#feed-list', 'More about X'])], ['to be gone', gone(xml('#feed-list', 'More about X'), ['#feed-list'])], ['to be gone', gone(xml('#feed-list'), ['#feed-list'], xml('#feed-list', 'More about X'), 22)],
+    ['the feed', gone(xml('#feed-list'), ['#tab-home'])], ['the feed', gone(xml('#feed-list'), ['#feed-list'], 'not a page', 3)], ['the feed', gone('', ['#feed-list'])]] as const) {
+    expect(r.missed).toHaveLength(1); expect(r.missed[0]).toContain(why); expect(r.said).not.toContain('GONE\n');
+  }
+});
+
+test('one under the tab bar is scrolled to before it is pressed', () => {
   const low = [...Array.from({ length: 20 }, (_, i) => `Row ${i}`), 'More about X'];
   expect(tour('bring "^More about X$" && echo THERE', { page: low }).missed).toHaveLength(1); expect(tour('bring "^More about X$" && echo THERE', { page: low.slice(-1) }).said).toContain('THERE');
 });
