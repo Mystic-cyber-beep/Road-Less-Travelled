@@ -182,6 +182,9 @@ function Player({ id, tl, name, demo, outing, work, onWork }: { id: string; tl: 
   const big = fontScale > 1.3;
   const sky = insets.top + (wide ? 62 : big ? 140 : 104); // never changes with the controls: giving the map another size is dear
   const words = poster ? (note && s.stop == null ? '' /* the panel says it, with what isn't known */ : captionOf(tl, s, item, speed, dayNow ?? null, days, '')) : '', inSky = poster ? poster.look.skyText : undefined;
+  // the name greets them, then leaves the road, its lamps and the towns to be seen. It is back whenever they pause
+  const [said, setSaid] = useState('');
+  useEffect(() => { setSaid(''); if (!on) return; const w = setTimeout(() => setSaid(words), 3500); return () => clearTimeout(w); }, [on, words]);
   // something the person adds goes to the trip, or else to the journey it happened on
   const edit = (p: Record<string, string>, journeyId = leg?.journeyId, pathname: '/trip/stop' | '/trip/part' = '/trip/stop') => { const to = storyFor(id, outing, journeyId); if (!to) return; setPlaying(false); router.push({ pathname, params: { trip: to, ...p } }); };
   // photos for a stop, picked without leaving it: paused, and still at this very stop afterwards
@@ -218,7 +221,7 @@ function Player({ id, tl, name, demo, outing, work, onWork }: { id: string; tl: 
 
   return (
     <View style={{ flex: 1, backgroundColor: t.bg }} onTouchStart={() => setFinger(true)} onTouchEnd={lifted} onTouchCancel={lifted}>
-      {poster ? <PosterTripMap poster={poster} tl={tl} index={index} play={s} speed={speed} mode={leg?.mode ?? 'car'} on={on} still={still} follow={follow} caption={tv || (wide && !bare) || words === name || over ? '' : words} sky={sky} bottom={0} under={bare ? insets.bottom : tv ? tvH + 8 : panelH} inset={insets.left + 18}
+      {poster ? <PosterTripMap poster={poster} tl={tl} index={index} play={s} speed={speed} mode={leg?.mode ?? 'car'} on={on} still={still} follow={follow} caption={tv || (wide && !bare) || words === name || over || said === words ? '' : words} sky={sky} bottom={0} under={bare ? insets.bottom : tv ? tvH + 8 : panelH} inset={insets.left + 18}
         onTouched={() => { if (follow) setFollow(false); }} onTap={() => setBare(false)} />
       : <TripMap ref={map} tl={tl} index={index} pos={s.pos} here={f?.p ? { p: f.p, heading: f.heading, moving: f.moving && on } : null} mode={leg?.mode ?? 'car'} still={still} stopNow={s.stop} bottom={tv ? (bare ? 0 : tvH + 8) : bare ? 0 : wide ? panelH + 8 : panelH}
         onTouched={() => { if (follow) setFollow(false); }} onTap={() => setBare(false)} />}
