@@ -42,7 +42,7 @@ function gapWords(i: Extract<Item, { kind: 'gap' }>, workLeftOut: boolean): { ti
 }
 
 /** How long the controls stay while a trip plays: a while longer for somebody who has just touched the screen. */
-const UNTOUCHED = 4500, AFTER_TOUCH = 8000;
+const STARTS = 1000, UNTOUCHED = 4500, AFTER_TOUCH = 8000;
 
 /** Watch a trip again: the miniature travels the recorded lines and waits at each stop for you. Made for a phone, or a phone's screen on a TV. */
 export default function PlayTrip() {
@@ -122,6 +122,16 @@ function Player({ id, tl, name, demo, outing, work, onWork }: { id: string; tl: 
     const id = setInterval(() => { const now = Date.now(), ms = Math.min(1500, now - last); last = now; setS((x) => advance(tl, x, poster && !still ? ms * paceNow(tl, x, speed) : ms, speed)); }, still ? 1000 : poster ? TICK : 50); // the poster map glides between by itself
     return () => clearInterval(id);
   }, [on, speed, tl, still, !poster]);
+  // it starts by itself once the map has had a moment to draw: they already pressed "Watch it again". Not where less movement is asked for
+  const begun = useRef(false);
+  useEffect(() => {
+    let live = true;
+    const id = setTimeout(() => AccessibilityInfo.isReduceMotionEnabled().then((less) => {
+      if (!live || less || begun.current || !nav.isFocused() || AppState.currentState !== 'active') return;
+      begun.current = true; setPlaying(true);
+    }, () => {}), STARTS);
+    return () => { live = false; clearTimeout(id); };
+  }, []);
   useEffect(() => { if (over) setPlaying(false); }, [over]);
   useEffect(() => { const sub = AppState.addEventListener('change', (x) => { if (x !== 'active') setPlaying(false); }); return () => sub.remove(); }, []);
 
@@ -162,7 +172,7 @@ function Player({ id, tl, name, demo, outing, work, onWork }: { id: string; tl: 
   useEffect(() => { if (on) setFresh(false); }, [on]);
 
   const lifted = () => { setFinger(false); setTouch(Date.now()); };
-  const play = () => { if (over) { jumpTo(START); setPlaying(true); } else setPlaying((x) => !x); };
+  const play = () => { begun.current = true; if (over) { jumpTo(START); setPlaying(true); } else setPlaying((x) => !x); };
   const go = (c: Chapter | null) => { if (c) { setWait(c.kind === 'stop'); jumpTo(goTo(tl, c)); } };
   const legOf = (c: Chapter) => tl.items.find((i) => i.leg.id === c.legId)?.leg;
   const carryOn = () => { setWait(false); setS(resume); setPlaying(true); };

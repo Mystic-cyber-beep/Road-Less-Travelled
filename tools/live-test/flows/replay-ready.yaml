@@ -1,0 +1,15 @@
+# A replay has just been opened. It starts by itself, except on a phone set to less movement, where it waits for Play. Either way
+# this leaves it paused with its controls showing, so the steps after it are the same on every phone.
+appId: app.roadlesstravelled
+---
+- extendedWaitUntil: { visible: 'Speed: .*|Carry on', timeout: 30000 }
+- extendedWaitUntil: { visible: 'Pause', timeout: 4000, optional: true } # it starts about a second after it opens
+- repeat:
+    times: 4
+    while: { notVisible: 'Play' }
+    commands:
+      - runFlow: { when: { visible: 'Carry on' }, commands: [{ tapOn: { text: 'Carry on', retryTapIfNoChange: false, optional: true } }] }
+      - runFlow: { when: { notVisible: 'Pause' }, commands: [{ tapOn: { point: '80%, 40%', retryTapIfNoChange: false } }] }
+      - tapOn: { text: 'Pause', retryTapIfNoChange: false, optional: true }
+      - waitForAnimationToEnd: { timeout: 2000 }
+- extendedWaitUntil: { visible: 'Play', timeout: 10000 }
