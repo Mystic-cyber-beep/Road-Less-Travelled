@@ -57,3 +57,32 @@ export function drive(path: [number, number][], opts: { speed?: number; dt?: num
   }
   return out;
 }
+
+/**
+ * Milliseconds this test's own thread has worked. Clock time also counts every other program on the computer
+ * (nine at once made quick code look slow); this doesn't.
+ */
+export function worked(): number {
+  const u = ((process as any).threadCpuUsage ?? process.cpuUsage).call(process);
+  return (u.user + u.system) / 1000;
+}
+
+/** The longest stretch of work a job does without letting anything else in: what a press on the screen waits for. */
+export async function longestStep<R>(job: () => Promise<R>): Promise<{ longest: number; total: number; steps: number; result: R }> {
+  let last = worked(), longest = 0, steps = 0, on = true;
+  const from = last;
+  const look = () => { const n = worked(), d = n - last; if (d > longest) longest = d; if (d > 1) steps++; last = n; };
+  const beat = () => { look(); if (on) setImmediate(beat); };
+  setImmediate(beat);
+  const result = await job();
+  on = false; look();
+  return { longest, total: worked() - from, steps, result };
+}
+
+/** How many times a job uses a built-in function: work that is the same on every computer, however busy. */
+export function countCalls<R>(owner: any, name: string, job: () => R): { calls: number; result: R } {
+  const real = owner[name];
+  let calls = 0;
+  owner[name] = function (this: any, ...a: any[]) { calls++; return real.apply(this, a); };
+  try { return { result: job(), calls }; } finally { owner[name] = real; }
+}

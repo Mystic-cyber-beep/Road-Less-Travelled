@@ -2,7 +2,7 @@ import { FIRST_WORDS, Moment, PastTrip, Said, firstText, momentNow, momentOf, sh
 import { areaWords, growCircle } from '../circle';
 import { along, footprints, isLap, softArea, steady, walkedAnyway } from '../smallWalks';
 import { LonLat, haversine } from '../geo';
-import { gauss, m, rng } from './helpers';
+import { countCalls, gauss, m, rng } from './helpers';
 
 const DAY = 86_400_000, T = 1_780_000_000_000;
 const r = rng(3), n = (s: number) => gauss(r) * s;
@@ -118,7 +118,11 @@ describe('your circle', () => {
   });
   test('ten years of drives are quick', () => {
     const many = Array.from({ length: 1500 }, (_, i) => drive(i * 2, 20 + (i % 30)));
-    const t0 = Date.now(); growCircle(many, 'all');
-    expect(Date.now() - t0).toBeLessThan(5000);
+    // counted, not timed, so a busy computer makes no difference: how often it looks at a square of ground
+    const looks = (n: number) => countCalls(Set.prototype, 'has', () => growCircle(many.slice(0, n), 'all')).calls;
+    const few = looks(150), all = looks(1500);
+    // about 870,000 now, growing in step with the drives; 7.8 million if it forgot where it had been
+    expect(all).toBeLessThan(2_000_000);
+    expect(all / few).toBeLessThan(15);
   });
 });

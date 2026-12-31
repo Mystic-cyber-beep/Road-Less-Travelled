@@ -23,13 +23,13 @@ export function timed<R>(what: string, f: () => R): R {
   return r;
 }
 /** How the app answered since `begin()`: the longest it was held up (`after`: once the trip was saved), and how long each marked press took to show its answer. */
-let held = { from: 0, longest: 0, over: 0, ticks: 0, after: 0 }, pressed: Record<string, number> = {}, took: Record<string, number> = {}, unsure = 0;
+let held = { from: 0, longest: 0, over: 0, ticks: 0, after: 0 }, pressAt: Record<string, number> = {}, took: Record<string, number> = {}, unsure = 0;
 export const answers = {
-  begin: () => { held = { from: Date.now(), longest: 0, over: 0, ticks: 0, after: 0 }; pressed = {}; took = {}; unsure = 0; },
+  begin: () => { held = { from: Date.now(), longest: 0, over: 0, ticks: 0, after: 0 }; pressAt = {}; took = {}; unsure = 0; },
   /** `waited`: how long the finger was down before the app heard of it. An app held up hears late: that counts too. */
-  press: (id: string, waited: number | null) => { if (TRACING && held.from && pressed[id] == null) { pressed[id] = Date.now() - (waited ?? 0); if (waited == null) unsure++; } },
+  press: (id: string, waited: number | null) => { if (TRACING && held.from && pressAt[id] == null) { pressAt[id] = Date.now() - (waited ?? 0); if (waited == null) unsure++; } },
   /** the answer has been drawn */
-  shown: (id: string) => { if (TRACING && pressed[id] != null && took[id] == null) took[id] = Date.now() - pressed[id]; },
+  shown: (id: string) => { if (TRACING && pressAt[id] != null && took[id] == null) took[id] = Date.now() - pressAt[id]; },
   read: () => ({ watched: held.from ? Math.round((Date.now() - held.from) / 1000) : 0, ticks: held.ticks, longest: Math.round(held.longest), over: held.over, after: Math.round(held.after), unsure, ...took }),
 };
 /** Says so whenever the app stops responding for more than a third of a second. */

@@ -34,6 +34,9 @@ export function updateWidgetsSoon(delayMs = 1500, redrawMap = false) {
   if (process.env.JEST_WORKER_ID) return; // automated tests call widgetProps directly
   wantMap = wantMap || redrawMap;
   if (redrawMap) startOver = true;
+  // the app has been left, which is when the widget is looked at: Android may not run this app's timers again for a
+  // while, or at all once a trip has ended. (Starting up, 4 s, does wait.)
+  if (AppState.currentState === 'background' && delayMs < 4000) return refreshNow(false);
   if (timer) return;
   timer = setTimeout(() => {
     timer = null;
@@ -54,9 +57,11 @@ export function updateWidgetsProgress() {
 
 export function refreshWidgetsOnLeave() {
   if (process.env.JEST_WORKER_ID) return;
+  refreshNow(Date.now() - lastMapAt > 15 * 60_000);
+}
+function refreshNow(redraw: boolean) {
   if (timer) { clearTimeout(timer); timer = null; }
-  // straight away: Android stops this app's timers once it is behind another
-  const map = wantMap || Date.now() - lastMapAt > 15 * 60_000;
+  const map = wantMap || redraw;
   wantMap = false;
   updateWidgets(map).catch((e) => noteStatus(`update failed: ${String(e?.message ?? e)}`));
 }
@@ -91,6 +96,7 @@ export async function updateWidgets(redrawMap = false, asked = false) {
   // remembered across launches, so opening the app doesn't redraw maps that are still fresh
   if (!lastMapAt) lastMapAt = await kvGet<number>('widgetMapAt', 0);
   const stale = Date.now() - lastMapAt > 6 * 3600_000;
+  if (AppState.currentState !== 'active') await require('./tracking').measureUnwatched().catch(() => {});
   let maps = await kvGet<WidgetMaps | null>('widgetMaps', null);
   if (maps && !maps.lightSquare) maps = null; // drawn by an older version
   if (!dir) {
