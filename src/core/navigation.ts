@@ -73,8 +73,10 @@ export const newNav = (asks: number[] = []): NavState => ({ phase: 'waiting', al
 const POOR = 50;            // m: a reading less sure than this says nothing about which road it is
 const OFF = 40;             // m from the line, or more when the reading is vague
 const STRAYS = 3, STRAY_MS = 6_000; // this many readings over this long, so one bad one never says "off route"
-/** A wrong turn is plain sooner: sure readings, at speed, facing another way, each further off than the last. */
-const GONE = { n: 3, ms: 1_900, acc: 20, speed: 5, from: 10, turned: 60 };
+/** A wrong turn is plain sooner: sure readings, at speed, facing another way, each further off than the last, and further than the reading may be out. */
+const GONE = { n: 3, ms: 1_900, acc: 20, speed: 5, from: 10, vague: 1.2, turned: 60 };
+/** Not where the route turns more than this (degrees) from `back` metres behind to `ahead` metres on: one corner is about 90, hairpins, roundabouts and back lanes more. */
+const WINDING = { back: 50, ahead: 70, most: 130 };
 export const THERE = 40;           // m from the place
 export const STALE_MS = 10_000;
 
@@ -92,12 +94,24 @@ function nearest(p: RoutePlan, at: LonLat, from: number, to: number): Near | nul
   return best;
 }
 
+/** A road that winds: a reading a little out there looks just like a wrong turn, so only the slower rule (STRAYS) counts. Another reading or two isn't enough (__tests__/offRoute.test.ts). */
+function winds(p: RoutePlan, at: number): boolean {
+  const { line } = p.route;
+  let turned = 0, was: number | null = null;
+  for (let i = 1; i < line.length && p.along[i - 1] < at + WINDING.ahead; i++) {
+    if (p.along[i] <= at - WINDING.back || p.along[i] - p.along[i - 1] < 1) continue;
+    const h = bearing(line[i - 1], line[i]);
+    if (was != null) turned += bearingDiff(was, h);
+    was = h;
+  }
+  return turned > WINDING.most;
+}
 /** Driving away from the route: past a missed corner, or the wrong way at one. A bad reading or a bend the map draws loosely doesn't keep growing. */
 function goneFrom(p: RoutePlan, s: NavState, f: NavFix, on: Near | null): NavState['leaving'] {
-  if ((s.phase !== 'following' && s.phase !== 'off') || !on || on.dist < GONE.from || f.acc! > GONE.acc || (f.speed ?? 0) < GONE.speed || f.heading == null || f.heading < 0) return null;
+  if ((s.phase !== 'following' && s.phase !== 'off') || !on || on.dist < Math.max(GONE.from, f.acc! * GONE.vague) || f.acc! > GONE.acc || (f.speed ?? 0) < GONE.speed || f.heading == null || f.heading < 0) return null;
   // which way the route goes from there: just past a corner, that is round it
   const i = Math.max(1, p.along.findIndex((d) => d > Math.min(on.along + 15, lengthOf(p) - 0.01)));
-  if (bearingDiff(f.heading, bearing(p.route.line[i - 1], p.route.line[i])) < GONE.turned) return null;
+  if (bearingDiff(f.heading, bearing(p.route.line[i - 1], p.route.line[i])) < GONE.turned || winds(p, on.along)) return null;
   const was = s.leaving;
   return was && on.dist > was.dist + 2 ? { n: was.n + 1, since: was.since, dist: on.dist } : { n: 1, since: f.t, dist: on.dist };
 }
