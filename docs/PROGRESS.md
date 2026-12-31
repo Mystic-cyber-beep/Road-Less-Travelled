@@ -12,6 +12,13 @@
 - **Current phase:** Phase 1 (secure foundations and worldwide basics).
 
 ## Done (newest first)
+- **31 Dec, team/tour, the picture tour for the new look** 🟡 rewritten and checked against the code, not yet run on a practice phone.
+  - It missed about 80 presses on 742c3ef because it looked for old words, and waited long for each. It now presses ids where there are any, gives up after three looks, and lists every miss by name at the end (`missed/index.txt`), with a picture of the first 80. Expected about two hours with the long recording part; that is an estimate.
+  - `liveTestFlows.test.ts` checks every id and word these scripts look for against the app: the old script fails it with 35.
+  - Left out, as a photo has to come from the phone's own picker: posting a photo of your own and approving it. Reporting one of the made-up posts, and the moderator keeping it, stands in. Gone from the app: the small card on the map, a trip's purpose from the list, the Pinned and Posts tabs, the regions' shortcuts, a scenic drive's photo in the list.
+  - 📋 Found: a post on the new Feed's first page has no way to report, block or take it down; only the posts of one chosen place have "More about". Needed before other people's posts are shown.
+  - One honest line about a place: "Last checked … on its official page" and "Map only · not verified" could both show, because one looked for the place by where and what it is and the other only by its id. Both now ask the same way (`recommend.ts`, `TierLine.tsx`), and the date alone is shown when there is one.
+  - `4-widgets.txt` also says what the widgets themselves read; the storage line says that metres stay 0 until the trip ends.
 - **31 Dec, team/opening, pauses on opening the app** ☑️ in code and tests, not on a practice or real phone.
   - Run 52922468534's 1,440 ms came 19 s after opening and before the trip was recording, not during the drive. The check now tells the two apart, 1 second at most for each. An opening pause still fails.
   - Test builds only: `roads-answer`, `roads-read`, `roads-made` and `roads-stored` give the size of a road answer and how long each step held the app. No places or road names. The cause of that pause isn't known until one of these names it.

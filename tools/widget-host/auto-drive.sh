@@ -30,7 +30,7 @@ open_link auto-recording 4
 tap "Record my drives automatically" ; sleep 6
 appshot auto-0-after-tap 1
 # any explanation or permission dialog: accept it
-for b in "^(OK|Allow|While using the app|Allow all the time|Continue|Turn on)$"; do tap "$b" > /dev/null 2>&1 && sleep 3; done
+for b in "^(OK|Allow|While using the app|Allow all the time|Continue|Turn on)$"; do maybe "$b" && sleep 3; done
 appshot auto-1-on 2
 grep -q "Automatic recording off" <(adb exec-out uiautomator dump /dev/tty 2>/dev/null) && note "WARNING: the switch did not turn on (the test below does not test automatic recording)"
 state "after turning on (app open)"
