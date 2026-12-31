@@ -136,7 +136,7 @@ export function PostcardMaker({ journey, feed, find, lead: first }: { journey?: 
       setStep('done');
     } catch (e: any) { Alert.alert('Not posted', e.message); } finally { setBusy(false); }
   };
-  const back = () => (step === 'post' ? setStep('card') : step === 'card' && !journey ? (setStep('start'), setCard(null), setPhotos([]), setPlace(null), setLine('')) : router.canGoBack() ? router.back() : router.dismissTo('/'));
+  const back = () => (step === 'post' ? setStep('card') : step === 'card' && !journey ? (setStep('start'), setCard(null), setPhotos([]), setPlace(null), setLine(''), /* the next one is asked for by itself */ setPromise(false), setFeature({ feature: false, rights: false }), setSocial(NO_CHOICE)) : router.canGoBack() ? router.back() : router.dismissTo('/'));
 
   const art = (w: number, live = true) => (
     <View style={{ width: w, height: (w * H) / CARD_W, borderRadius: 6, backgroundColor: '#FFFDF8', ...cardShadow(t), shadowOpacity: 0.3, elevation: 10 }}>

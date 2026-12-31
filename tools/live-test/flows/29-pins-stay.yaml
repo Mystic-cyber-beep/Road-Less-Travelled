@@ -1,0 +1,10 @@
+# Saved from the Feed, and still there after the app was closed: a sample postcard with a photo, and a place with a car park of its
+# own. Found again in My Pins, opened, shown on the map, and saved a second time: the same place, way in, photo credit and source,
+# and one pin. What is in the storage is read by test-server?pins= and judged by pins.js. The app closed in the very moment of
+# saving, slow storage and the update from 1.0.157 are in src/services/__tests__/pinsStay.test.ts.
+appId: app.roadlesstravelled
+---
+- runFlow: fresh.yaml
+- runFlow: clear.yaml
+- runFlow: { file: pin-stays.yaml, env: { POST: test-seed-second-valley, PLACE: 'curated:second-valley', NAME: Second Valley, WAY: '0', SHOT: 29-postcard } }
+- runFlow: { file: pin-stays.yaml, env: { POST: test-seed-left-or-right, PLACE: 'osm:w56255423', NAME: Horsnell Gully, WAY: '1', SHOT: 29-place } }

@@ -308,6 +308,7 @@ export async function deleteEverything() {
   await clearOldExports(0);
   await FileSystem.deleteAsync(BEFORE(), { idempotent: true }).catch(() => {});
   await wipePersonalData();
+  await (require('./pins') as typeof import('./pins')).refreshPins().catch(() => {}); // nor any still held in memory
   (require('./profilePicture') as typeof import('./profilePicture')).forgetPicture();
   store.set({ entitlement: null, wandererPreview: false, me: DEFAULT_ME, members: [], onboarded: false, recording: null });
   bumpData();

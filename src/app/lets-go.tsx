@@ -10,7 +10,7 @@ import { CardScene, PostcardArt, stampLook } from '../components/PostcardArt';
 import { useReduceMotion } from '../components/TripMap';
 import { BigRow, Button, Input, T } from '../components/ui';
 import { CARD_W, CREDIT, cardCredit, cardHeight, cardName, dayChoices, dayKey, handLine, moreDays, wrapWords } from '../core/postcard';
-import { pinAsPlace } from '../core/pins';
+import { isPublicPin, pinAsPlace } from '../core/pins';
 import { deviceLocale } from '../core/units';
 import { catalogue, matchCatalogue, asPlace, searchCatalogue } from '../services/catalogue';
 import { placeFromParam, usePlaceGallery } from '../services/placeGallery';
@@ -47,8 +47,9 @@ export default function LetsGo() {
 
   useEffect(() => { clearOld(); if (saved) ideaFromSaved(saved).then((x) => x && setCame(x)).catch(() => {}); }, [saved]);
 
+  // your own spots aren't put forward for a card: one is sent only from its own page, or by typing it
   const ideas = useMemo(() => {
-    const mine = pins.pins.slice().reverse().map((x) => ideaOf(pinAsPlace(x))), near = mapState.userPos, shown = picturedIdeas(near);
+    const mine = pins.pins.filter(isPublicPin).reverse().map((x) => ideaOf(pinAsPlace(x))), near = mapState.userPos, shown = picturedIdeas(near);
     const close = near ? searchCatalogue({ near, photo: true }, 6).filter((e) => (e.distance ?? 1e9) < 150_000).map((e) => ideaOf(asPlace(e))) : [];
     const seen = new Set<string>(), first = [...mine.filter(hasPicture), ...mine.filter((i) => !hasPicture(i))].slice(0, 6);
     const lead = !came && !(first[0] && hasPicture(first[0])) ? shown.slice(0, 1) : []; // open on a photo, not a drawing
