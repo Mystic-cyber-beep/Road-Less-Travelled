@@ -106,6 +106,8 @@ export interface PostCard {
   /** the line they wrote, or empty */
   line: string;
   way: LonLat[][]; fresh: LonLat[][];
+  /** how they went; older posts don't say */
+  by?: 'car' | 'walk';
   /** the tagged public place */
   at: LonLat;
   /** up to three more */
