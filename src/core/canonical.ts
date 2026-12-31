@@ -67,6 +67,9 @@ export const coreName = remember((name: string | null): string =>
     .replace(/[^a-z0-9]+/g, ' ')
     .trim());
 
+/** Works out these names ahead of time, for mergeSamePlaces. */
+export const warmNames = (list: Pick<Place, 'name'>[]) => { for (const p of list) if (p.name) { normName(p.name); coreName(p.name); } };
+
 /**
  * For grouping related points only, never to merge two places: the name without a trailing
  * "Jetty"/"Pier" and then a trailing "Beach"/"Foreshore"/"Wetlands": "Henley Beach Jetty" and
@@ -147,25 +150,29 @@ export function mergeSamePlaces<T extends Place>(list: T[], dist: (a: LonLat, b:
   const find = (i: number): number => (parent[i] === i ? i : (parent[i] = find(parent[i])));
   const union = (i: number, j: number) => { const a = find(i), b = find(j); if (a !== b) parent[Math.max(a, b)] = Math.min(a, b); };
   const SQ = 0.025;
-  const grid = new Map<string, number[]>();
+  // two records can only be one place if they share an item, a name or a core name (samePlace), so only those are compared
+  const alike = new Map<string, number[]>(), squares: [number, number][] = [];
   const byId = new Map<string, number>();
   items.forEach((p, i) => {
     const [x, y] = [Math.floor(p.lonlat[0] / SQ), Math.floor(p.lonlat[1] / SQ)];
-    for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) {
-      for (const j of grid.get(`${x + dx}:${y + dy}`) ?? []) if (samePlace(items[j], p, dist)) union(i, j);
+    squares.push([x, y]);
+    const name = p.name ? normName(p.name) : '', core = p.name ? coreName(p.name) : '';
+    for (const k of [p.wikidata && `w${p.wikidata}`, name && `n${name}`, core.length > 3 && `c${core}`]) {
+      if (!k) continue;
+      const others = alike.get(k);
+      if (!others) { alike.set(k, [i]); continue; }
+      for (const j of others) if (Math.abs(squares[j][0] - x) < 2 && Math.abs(squares[j][1] - y) < 2 && find(i) !== find(j) && samePlace(items[j], p, dist)) union(i, j);
+      others.push(i);
     }
     // the same id (or an alias of it) anywhere: one record, even if an old copy sits elsewhere
     for (const id of idsOf(p)) {
       const j = byId.get(id);
       if (j !== undefined) union(i, j); else byId.set(id, i);
     }
-    const k = `${x}:${y}`;
-    const cell = grid.get(k);
-    if (cell) cell.push(i); else grid.set(k, [i]);
   });
 
   const clusters = new Map<number, number[]>();
-  items.forEach((_, i) => { const r = find(i); clusters.set(r, [...(clusters.get(r) ?? []), i]); });
+  items.forEach((_, i) => { const r = find(i); const c = clusters.get(r); if (c) c.push(i); else clusters.set(r, [i]); });
   const cards: { first: number; p: T }[] = [];
   for (const members of clusters.values()) cards.push({ first: members[0], p: mergeCluster(members.map((i) => items[i])) });
   cards.sort((a, b) => a.first - b.first);

@@ -144,7 +144,7 @@ test('walked to the car, then drove: the drive begins at the car, and nothing is
   expect(await own()).toEqual({ own_from: j.own_from, started_at: j.own_from });
 });
 
-test('on their feet deep in a building away from the car: GPS is as ready as ever, but only for a glance', async () => {
+test('on their feet deep in a building away from the car: GPS that can’t answer is given its full time', async () => {
   await ready();
   const spells: number[] = []; let t = T0;
   mockPhone.acc = 900; // no idea where, all day
@@ -157,7 +157,7 @@ test('on their feet deep in a building away from the car: GPS is as ready as eve
     else if (mockPhone.now && t - mockPhone.now.since >= 120_000) end();
   }
   expect(mockPhone.gps).toBe(5); // 25 minutes: every five, as before
-  expect(spells).toEqual([120, 120, 40, 40, 40]);
+  expect(spells).toEqual([120, 120, 120, 120, 120]); // cut short, a GPS slow to wake never saw the walk that followed
   expect(m.store.get().recording).toBeNull();
   mockPhone.acc = 25;
 });

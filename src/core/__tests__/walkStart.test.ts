@@ -33,7 +33,7 @@ type World = ReturnType<typeof world>;
 
 interface Out { kept: 'walk' | 'drive' | null; noticed: number | null; from: number | null; missedM: number; missedS: number; missedSteps: number; checks: number; looks: number; gps: number; before: number; gap: number | null; boardedAt: number | null; points: (Look & { s: number })[]; endedAt: number | null }
 /** `old`: 1.0.135 and 1.0.157, one look a minute; `closer`: the work branch before this; `feet`: with the step counter. */
-function live(w: World, version: 'old' | 'closer' | 'feet', o: { phase?: number; seed?: number; misses?: number[]; hint?: boolean; /** GPS for the full two minutes, however often it found nobody leaving */ always?: boolean; /** seconds after leaving when the app is opened: the watch starts afresh */ opens?: number[]; /** the sensor's delay */ lag?: number; leftAt?: number } = {}): Out {
+function live(w: World, version: 'old' | 'closer' | 'feet', o: { /** seconds before GPS has a good position each time it is started */ wakes?: number; phase?: number; seed?: number; misses?: number[]; hint?: boolean; /** GPS for the full two minutes, however often it found nobody leaving */ always?: boolean; /** seconds after leaving when the app is opened: the watch starts afresh */ opens?: number[]; /** the sensor's delay */ lag?: number; leftAt?: number } = {}): Out {
   const r = rng(o.seed ?? 3), left = o.leftAt ?? START, place = (s: number, acc: number): Look => { const [x, y] = w.pos[s], [lon, lat] = metres(x + gauss(r) * acc * 0.4, y + gauss(r) * acc * 0.4); return { t: s * 1000, lat, lon, speed: null, acc }; };
   const at = (x: number, y: number) => { const [lon, lat] = metres(x, y); return { lon, lat }; };
   let door: Parked = { ...at(0, 0), at: 0 }, looks: Look[] = [], misses = [...(o.misses ?? [])], ring: StepReading[] = [{ t: 0, n: 5000 }];
@@ -77,7 +77,7 @@ function live(w: World, version: 'old' | 'closer' | 'feet', o: { phase?: number;
     }
     const quick = since != null;
     if (quick ? (s - since!) % 10 !== 2 : s < nextSlow) continue;
-    const l = place(s, gps && quick ? w.sky[s].gps : w.sky[s].wifi);
+    const l = place(s, gps && quick ? (s - since! < (o.wakes ?? 0) ? Math.max(150, w.sky[s].wifi) : w.sky[s].gps) : w.sky[s].wifi);
     if (!quick) { nextSlow = s + 60; if (lastSlow && haversine([lastSlow.lon, lastSlow.lat], [l.lon, l.lat]) < 75) continue; lastSlow = l; } // Android tells of a slow look only after 75 m
     out.looks++; if (gps && quick) out.gps += 10;
     if (runs.n && satDown(known(s), Math.max(0, runs.at), s * 1000)) runs = { at: -1e9, n: 0 };
@@ -174,7 +174,8 @@ describe('GPS for somebody on their feet all day, away from the car', () => {
   for (const [name, o, wide] of places) test(`eight hours: ${name}`, () => {
     const was = all(day(8 * 3600, o, wide), 'feet', { always: true }), now = all(day(8 * 3600, o, wide), 'feet');
     say(`eight hours: ${name}`, [['two minutes each time', was], ['now', now]]);
-    expect(mean(now.map((x) => x.gps))).toBeLessThan(75 * 60);
+    // deep inside, GPS that hasn't answered keeps its full two minutes in five: a walk missed is worse than the battery
+    expect(mean(now.map((x) => x.gps))).toBeLessThan((name.startsWith('deep') ? 135 : 75) * 60);
     expect(mean(now.map((x) => x.gps))).toBeLessThanOrEqual(mean(was.map((x) => x.gps)) * 1.05);
     now.forEach((x, i) => expect(x.kept).toBe(was[i].kept));
   });
@@ -187,6 +188,10 @@ describe('GPS for somebody on their feet all day, away from the car', () => {
     say(`a walk ${rest}, ${name}, ${inside}`, [['two minutes each time', was], [`now (late by ${late(now).join(' ')} s; was ${late(was).join(' ')})`, now]]);
     expect(Math.max(...late(now))).toBeLessThanOrEqual(Math.max(...late(was), 330));
     expect(mean(late(now))).toBeLessThanOrEqual(mean(late(was)) + 45);
+  });
+  // in a pocket, or after hours indoors: a run given up before GPS has answered would never see the walk
+  for (const wakes of [30, 45, 60, 90]) for (const still of [1, 3600]) test(`GPS that needs ${wakes} s to wake, no Wi-Fi outside, ${still > 1 ? 'an hour sat down first' : 'straight after'}: no walk is lost`, () => {
+    for (const x of Array.from({ length: 15 }, (_, i) => live(world([...day(4 * 3600, { wifi: 900, gps: 150 }), { s: still + i * 21, spm: i ? 60 : 0, wifi: 900, gps: 150 }, ...far(loop(1.35, 108)).map((l) => ({ ...l, wifi: 900, gps: 10 }))]), 'feet', { wakes, leftAt: START + 4 * 3600 + 40 + still + i * 21, seed: i + 1, phase: phases[i % 10] }))) expect(x.kept).toBe('walk');
   });
 });
 
