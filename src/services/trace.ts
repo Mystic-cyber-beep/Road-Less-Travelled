@@ -22,15 +22,40 @@ export function timed<R>(what: string, f: () => R): R {
   if (ms > 60) trace('work', { what, ms });
   return r;
 }
-/** How the app answered since `begin()`: the longest it was held up (`after`: once the trip was saved), and how long each marked press took to show its answer. */
-let held = { from: 0, seen: 0, longest: 0, over: 0, ticks: 0, after: 0, opening: 0 }, pressAt: Record<string, number> = {}, took: Record<string, number> = {}, unsure = 0;
+/**
+ * How long one kind of work held everything else up: `one` the longest single step between two rests, `all` of them together. For
+ * large road answers, whose parts are told apart by it. Only sizes and times are ever said. In a real build nothing is measured.
+ */
+export function pieces(rest: () => Promise<void>) {
+  if (!TRACING) return { rest, run: <R>(f: () => R): R => f(), said: (_end?: boolean): { one: number; all: number; n: number } => ({ one: 0, all: 0, n: 0 }) };
+  let t = Date.now(), one = 0, all = 0, n = 0;
+  const done = () => { const ms = Date.now() - t; one = Math.max(one, ms); all += ms; n++; };
+  return {
+    rest: async () => { done(); await rest(); t = Date.now(); },
+    /** one thing that can't be cut up */
+    run: <R>(f: () => R): R => { const from = Date.now(), r = f(), ms = Date.now() - from; one = Math.max(one, ms); all += ms; n++; return r; },
+    /** `end`: called right after the work, so what came after the last rest counts too */
+    said: (end?: boolean) => { if (end) done(); return { one, all, n }; },
+  };
+}
+/** While something is waited for: the longest the app was held up meanwhile. An answer handed over by the phone in one go shows here. */
+export function heldWhile(): () => number {
+  if (!TRACING) return () => 0;
+  let last = Date.now(), most = 0;
+  const look = () => { const now = Date.now(); most = Math.max(most, now - last - 50); last = now; }, t = setInterval(look, 50);
+  return () => { clearInterval(t); look(); return Math.max(0, most); };
+}
+/** How the app answered since `begin()`: the longest it was held up (`before`: opening the app, until the trip was recording; `after`: once it was saved), and how long each marked press took to show its answer. */
+let held = { from: 0, driving: 0, seen: 0, before: 0, beforeOver: 0, longest: 0, over: 0, ticks: 0, after: 0, opening: 0 }, pressAt: Record<string, number> = {}, took: Record<string, number> = {}, unsure = 0;
 export const answers = {
-  begin: () => { held = { from: Date.now(), seen: 0, longest: 0, over: 0, ticks: 0, after: 0, opening: 0 }; pressAt = {}; took = {}; unsure = 0; },
+  begin: () => { held = { from: Date.now(), driving: 0, seen: 0, before: 0, beforeOver: 0, longest: 0, over: 0, ticks: 0, after: 0, opening: 0 }; pressAt = {}; took = {}; unsure = 0; },
+  /** the trip is recording now: what holds the app up from here on is during the drive */
+  driving: () => { if (TRACING && held.from && !held.driving) held.driving = Date.now(); },
   /** `waited`: how long the finger was down before the app heard of it. An app held up hears late: that counts too. */
   press: (id: string, waited: number | null) => { if (TRACING && held.from && pressAt[id] == null) { pressAt[id] = Date.now() - (waited ?? 0); if (waited == null) unsure++; } },
   /** the answer has been drawn */
   shown: (id: string) => { if (TRACING && pressAt[id] != null && took[id] == null) took[id] = Date.now() - pressAt[id]; },
-  read: () => ({ watched: Math.round(held.seen / 1000), ticks: held.ticks, longest: Math.round(held.longest), over: held.over, after: Math.round(held.after), opening: Math.round(held.opening), unsure, ...took }),
+  read: () => ({ watched: Math.round(held.seen / 1000), ticks: held.ticks, driving: held.driving > 0, before: Math.round(held.before), beforeOver: held.beforeOver, longest: Math.round(held.longest), over: held.over, after: Math.round(held.after), opening: Math.round(held.opening), unsure, ...took }),
 };
 /** Says so whenever the app stops responding for more than a third of a second. */
 export function traceStalls() {
@@ -44,7 +69,7 @@ export function traceStalls() {
   setInterval(() => {
     const now = Date.now(), gap = now - last - 100, here = front && now - away > gap + 1000; last = now;
     if (held.from && front && !here) held.opening = Math.max(held.opening, gap);
-    if (held.from && here) { held.ticks++; held.seen += gap + 100; if (Object.keys(took).some((k) => k.startsWith('rec-save'))) held.after = Math.max(held.after, gap); else { held.longest = Math.max(held.longest, gap); if (gap > 300) held.over++; } }
+    if (held.from && here) { held.ticks++; held.seen += gap + 100; if (Object.keys(took).some((k) => k.startsWith('rec-save'))) held.after = Math.max(held.after, gap); else if (!held.driving) { held.before = Math.max(held.before, gap); if (gap > 300) held.beforeOver++; } else { held.longest = Math.max(held.longest, gap); if (gap > 300) held.over++; } }
     if (gap > 300 && here) trace('stall', { ms: gap });
   }, 100);
 }

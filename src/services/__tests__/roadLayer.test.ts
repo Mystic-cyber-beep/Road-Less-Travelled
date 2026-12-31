@@ -63,6 +63,32 @@ test('walks: finished ones, drives never', async () => {
   for (let i = 0; i < 60; i++) add(`w${i}`, 'walk');
   expect(JSON.parse(await walksLayer('local')).features).toHaveLength(60);
 });
+test('roads that change while they are being made: the old ones stop there, and everybody gets the new ones', async () => {
+  const db: any = await dbm.getDb(), was = db.getAllAsync, view = { ...me, color: '#0B0B0B' };
+  let pages = 0, made = 0, halfway!: () => void; const first = new Promise<void>((r) => { halfway = r; });
+  // counted: how many pages of roads are read. The first making is held at its first page until the roads have changed
+  let go!: () => void; const changed = new Promise<void>((r) => { go = r; });
+  db.getAllAsync = async (sql: string, ...a: any[]) => {
+    const r = await was.call(db, sql, ...a);
+    if (/^SELECT user_id, way_id/.test(sql)) { pages++; if (++made === 1) { halfway(); await changed; } }
+    return r;
+  };
+  try {
+    const old = exploredLayer(ME, view, [], 60); await first;
+    road('local', 902, 0);
+    const now = exploredLayer(ME, view, [], 61);
+    while (made < 2) await new Promise((r) => setTimeout(r, 1));
+    go();
+    const [a, b] = await Promise.all([old, now]);
+    expect(a === b).toBe(true); expect(JSON.stringify(lines(b)).includes('138.902')).toBe(true);
+    expect(pages).toBe(1 + 3); // one page of the old, all three of the new; it was all six
+    expect((await exploredLayer(ME, view, [], 62)) === b).toBe(true); expect(pages).toBe(4); // and kept
+    // somebody else's way of looking at them stops nothing: both are wanted
+    made = 1; road('local', 903, 0); pages = 0;
+    const [mine, theirs] = await Promise.all([exploredLayer(ME, view, [], 63), exploredLayer({ kind: 'family' }, view, [sam], 63)]);
+    expect(theirs).toContain('sam'); expect(mine).not.toContain('sam'); expect(pages).toBe(3 + 3 + 1);
+  } finally { db.getAllAsync = was; raw().prepare('DELETE FROM explored WHERE way_id IN (902, 903)').run(); }
+});
 test('last time’s roads are there at once, never somebody else’s and never after a trip was deleted', async () => {
   await exploredLayer(ME, { ...me, color: '#0A0A0A' }, [], 50);
   const d = await lightLayer(ME, me);
