@@ -64,7 +64,7 @@ export function walkedOut(p: Parked, looks: Look[], now: number): Look[] {
 function glanced(looks: Look[], quick: Quick, foot: Foot): boolean {
   if (!quick.gps || quick.vehicle || (foot.runs ?? 0) <= FOOT.glances) return false;
   const good = looks.filter((l) => l.t >= quick.since && accOf(l) <= 60), last = good[good.length - 1], on = foot.now - quick.since;
-  if (!last) return on >= FOOT.blind;
+  if (!last) return false; // no answer yet isn't an answer: GPS can need a minute or more, and a run given up before then would miss the walk
   // moving along, or not where they were: this may be the walk
   return on >= FOOT.glance && last.t - good[0].t >= FOOT.glance / 2 && !!foot.was && dist(foot.was, last) <= FOOT.sameSpot && dist(good[0], last) <= FOOT.sameStep;
 }

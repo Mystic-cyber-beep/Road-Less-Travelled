@@ -220,26 +220,25 @@ appId: app.roadlesstravelled
 - scrollUntilVisible: { element: 'Campuhan Ridge Walk, .*1 video', direction: DOWN, timeout: 20000 }
 - tapOn: 'Campuhan Ridge Walk, .*1 video'
 - extendedWaitUntil: { visible: 'Turn the sound on', timeout: 15000 } # silent until asked
+# (the stop's own photo was taken out: it showed somebody who hadn't said yes)
 # the pretend phone has animations off, and then the app waits to be asked
 - runFlow:
-    when: { visible: 'Play the video, 1 of 2.*' }
+    when: { visible: 'Play the video, 1 of 1.*' }
     commands:
-      - tapOn: { text: 'Play the video, 1 of 2.*', retryTapIfNoChange: false }
-- extendedWaitUntil: { visible: 'Play the video again, 1 of 2.*', timeout: 60000 } # it really ran, to its end (6 seconds long; the pretend phone is slow)
+      - tapOn: { text: 'Play the video, 1 of 1.*', retryTapIfNoChange: false }
+- extendedWaitUntil: { visible: 'Play the video again, 1 of 1.*', timeout: 60000 } # it really ran, to its end (6 seconds long; the pretend phone is slow)
 - takeScreenshot: 19-video-ended
 - tapOn: 'Turn the sound on'
 - extendedWaitUntil: { visible: 'Turn the sound off', timeout: 10000 }
 # (looks at once: left to settle, the six seconds are over before it does)
-- tapOn: { text: 'Play the video again, 1 of 2.*', retryTapIfNoChange: false, waitToSettleTimeoutMs: 300 }
-- extendedWaitUntil: { visible: 'Pause the video, 1 of 2.*', timeout: 10000 }
+- tapOn: { text: 'Play the video again, 1 of 1.*', retryTapIfNoChange: false, waitToSettleTimeoutMs: 300 }
+- extendedWaitUntil: { visible: 'Pause the video, 1 of 1.*', timeout: 10000 }
 - takeScreenshot: 19-video-playing
 - tapOn: { text: 'Open the video full screen', retryTapIfNoChange: false }
 - extendedWaitUntil: { visible: 'Close the video', timeout: 10000 }
 - takeScreenshot: 19-video-full
 - tapOn: 'Close the video'
 - extendedWaitUntil: { notVisible: 'Close the video', timeout: 10000 }
-- tapOn: { text: 'The next one', retryTapIfNoChange: false }
-- extendedWaitUntil: { visible: 'Photo 2 of 2.*', timeout: 10000 }
 - tapOn: 'Carry on'
 - runFlow: pause.yaml
 - extendedWaitUntil: { visible: 'Play', timeout: 10000 }
