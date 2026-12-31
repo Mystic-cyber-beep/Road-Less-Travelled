@@ -88,10 +88,11 @@ const ms = (s: string | null) => (s ? Date.parse(s) : null);
 export function fullSync(opts: { restore?: boolean } = {}): Promise<void> {
   // a change made while a sync is running may have missed its upload step: go round once more
   if (syncing) {
-    if (!again) again = syncing.then(() => { again = null; return fullSync(opts); });
+    const round = () => { again = null; return fullSync(opts); };
+    if (!again) again = syncing.then(round, round);
     return again;
   }
-  syncing = (async () => {
+  const job: Promise<void> = (async () => {
     const sb = await cloud();
     const uid = await currentUserId();
     if (!sb || !uid) { stopRetrying(); return; }
@@ -124,10 +125,10 @@ export function fullSync(opts: { restore?: boolean } = {}): Promise<void> {
       retryLater();
     } finally {
       setCloud({ syncing: false });
-      syncing = null;
     }
-  })();
-  return syncing;
+  })().finally(() => { syncing = null; }); // however it ended, nobody signed in too: left set, the next backup would wait for this one for ever, and the whole app with it
+  syncing = job;
+  return job;
 }
 
 /** Counts of your own data on this phone, and how much has not reached the server yet. */

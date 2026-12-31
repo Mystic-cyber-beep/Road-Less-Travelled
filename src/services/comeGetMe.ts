@@ -47,7 +47,7 @@ async function begin(now: number) {
   if (mine !== run) return;
   if (ok.state !== 'done' || !ok.value) { set({ problem: 'Your phone isn’t letting the app see where you are. Allow location in the phone’s settings, then try again.' }); return; }
   try {
-    const w = await L.watchPositionAsync({ accuracy: L.Accuracy.BestForNavigation, timeInterval: 1000, distanceInterval: 0 }, (l) => { if (mine === run) take({ t: l.timestamp, lat: l.coords.latitude, lon: l.coords.longitude, acc: l.coords.accuracy ?? 500, speed: l.coords.speed }); });
+    const w = await L.watchPositionAsync({ accuracy: L.Accuracy.BestForNavigation, timeInterval: 1000, distanceInterval: 0, mayShowUserSettingsDialog: false }, (l) => { if (mine === run) take({ t: l.timestamp, lat: l.coords.latitude, lon: l.coords.longitude, acc: l.coords.accuracy ?? 500, speed: l.coords.speed }); });
     if (mine === run) watch = w; else w.remove();
   } catch { if (mine === run) set({ problem: 'Your phone can’t find where you are. Check that location is switched on.' }); }
 }
