@@ -184,10 +184,12 @@ test('the storage refuses at any one write: nobody is left with their trips and 
 
 test('the phone won’t delete the photos: that is said, not “deleted”; each opening tries again, and what is made since stays', async () => {
   const a = await used(); photo('two.jpg'); refusing(a, (f) => /photos/.test(f));
-  expect(await a.exp.deleteEverything()).toBe(2); expect([n('journeys'), n('pins'), photos(), asked()]).toEqual([0, 0, ['mine.jpg', 'two.jpg'], true]);
+  expect(await a.exp.deleteEverything()).toBe(2); expect([n('journeys'), n('pins'), photos(), asked()]).toEqual([0, 0, ['mine.jpg', 'two.jpg'], false]);
+  // the rows are gone, so nobody who uses the phone next is told, on a slow opening, that they asked for everything to be deleted
+  open(); expect(await D().deletionWaiting()).toBe(false);
   // somebody new uses it meanwhile: with a photo of their own, and one of the old ones brought back from the file they had kept
   trip('new', 'somebody-new', Date.now() + 1000); photo('new.jpg'); raw().prepare("UPDATE journeys SET photos = ? WHERE id = 'new'").run(JSON.stringify([{ local: 'file:///x/photos/two.jpg' }]));
-  let b = open(); refusing(b, (f) => /photos/.test(f)); await b.db.getDb(); expect([n('journeys'), photos(), asked(), D().photosGone()]).toEqual([1, ['mine.jpg', 'new.jpg', 'two.jpg'], true, false]);
+  let b = open(); refusing(b, (f) => /photos/.test(f)); await b.db.getDb(); expect([n('journeys'), photos(), asked(), D().photosGone()]).toEqual([1, ['mine.jpg', 'new.jpg', 'two.jpg'], false, false]);
   b = open(); await b.db.getDb(); expect([n('journeys'), photos(), asked(), D().photosGone(), D().photosGone()]).toEqual([1, ['new.jpg', 'two.jpg'], false, true, false]);
   expect(n("kv WHERE k LIKE 'deleting:%'")).toBe(0);
 });
@@ -204,7 +206,7 @@ test('only some of them, on a phone two people use: whose is whose is still know
 test('the photos can’t even be looked at: said, and once they can be, those that are nobody’s go', async () => {
   const a = await used(); trip('o1', 'other', Date.now() - 2e6); photo('theirs.jpg'); raw().prepare("UPDATE journeys SET photos = ? WHERE id = 'o1'").run(JSON.stringify([{ local: 'file:///x/photos/theirs.jpg' }]));
   jest.spyOn(a.fs, 'readDirectoryAsync').mockImplementation(async () => { throw new Error('EIO'); });
-  expect(await a.exp.deleteEverything()).toBeGreaterThan(0); expect([n('journeys'), photos(), asked()]).toEqual([1, ['mine.jpg', 'theirs.jpg'], true]);
+  expect(await a.exp.deleteEverything()).toBeGreaterThan(0); expect([n('journeys'), photos(), asked()]).toEqual([1, ['mine.jpg', 'theirs.jpg'], false]);
   await open().db.getDb(); expect([photos(), asked()]).toEqual([['theirs.jpg'], false]);
 });
 

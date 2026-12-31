@@ -11,8 +11,9 @@ import { photosNamed, somebodyElses, wipeOne } from './accountThings';
  *   2. from then on what had begun before may write nothing, and nothing new begins (db.ts, `alone`);
  *   3. once the other work has ended, every row goes in one transaction of its own, with a mark that THIS request is done and
  *      a list of the photos that are to go: whose they were can't be asked afterwards. If this fails, the photos are all there;
- *   4. the photos on the list go. One the phone won't let go of stays on it, the person is told, and every opening tries again;
- *   5. the file is removed, and only then does the app say it is done.
+ *   4. the file is removed. The rows are gone, so whoever uses the phone next must not be told that they asked for a deletion;
+ *   5. the photos on the list go. One the phone won't let go of stays on it, the person is told, and every opening tries again.
+ *      Only when none is left does the app say it is done.
  *
  * Closed anywhere between, the next opening of the storage does the rest before anybody is given the storage. As nothing new
  * is written between, all there is then is from before the request. Where that isn't certain, nothing is deleted.
@@ -58,9 +59,11 @@ export async function ask(db: SQLiteDatabase, who: string, id: string): Promise<
   } catch { return { request, kept: false }; }
 }
 
-/** All rows, the mark and the list of photos together; then the photos. How many of those are still there: only with none is it done. An error: nothing at all has gone. */
+/** All rows, the mark and the list of photos together; then the file; then the photos. How many of those are still there: only with none is it done. An error: nothing at all has gone. */
 export async function carryOut(db: SQLiteDatabase, r: Request): Promise<number> {
-  return takePhotos(db, await takeRows(db, r), 20_000);
+  const mine = await takeRows(db, r);
+  await finished(db);
+  return takePhotos(db, mine, 20_000);
 }
 /** False: it was done before, by another opening, slower or quicker, and what is here now is new. */
 async function takeRows(db: SQLiteDatabase, r: Request): Promise<boolean> {
@@ -112,8 +115,8 @@ let lastGone = false;
 export const photosGone = () => { const l = lastGone; lastGone = false; return l; };
 
 const gone = async () => { const r = await bounded(async () => { await FileSystem.deleteAsync(file(), { idempotent: true }); return !(await FileSystem.getInfoAsync(file())).exists; }, LOOK_MS); return r.state === 'done' && r.value; };
-/** The file goes once it is done. If it can't, the mark stays, and it is never done twice. */
-export async function finished(db: SQLiteDatabase) {
+/** The file goes once the rows are gone. If it can't, the mark stays, and it is never done twice. */
+async function finished(db: SQLiteDatabase) {
   try { if (await gone()) await db.runAsync('DELETE FROM kv WHERE k = ?', DONE); } catch {}
 }
 /** It failed, and that is what the person is told: then it mustn't happen later by itself. False if that can't be made certain. */
@@ -141,11 +144,9 @@ async function finishNow(db: SQLiteDatabase, newId: () => string) {
     if (since) { left = true; await takeBack(db, r); } // the app has been used since: nothing goes that wasn't asked for
     else fresh = await takeRows(db, r);
   }
+  if (text !== null) { over = true; await finished(db); } // before the photos: they have a list of their own
   const waiting = !fresh && !!(await get(db, PHOTOS)), some = await takePhotos(db, fresh, 5000);
   if (waiting && !some) lastGone = true;
-  if (text === null) return;
-  over = true;
-  if (!some) await finished(db);
 }
 
 const has = async (db: SQLiteDatabase, table: string) => !!(await db.getFirstAsync("SELECT 1 AS yes FROM sqlite_master WHERE type = 'table' AND name = ?", table));

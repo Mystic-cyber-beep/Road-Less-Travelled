@@ -8,7 +8,7 @@ import { CHUNK, ZipWriter } from '../core/zipStore';
 import { decodePolyline } from '../core/geo';
 import { Picture } from '../core/profilePicture';
 import { OWN, getDb, alone, inTransaction, kvGet, uuid } from '../data/db';
-import { STILL_DELETING, ask, carryOut, finished, isDeleting, setDeleting, takeBack } from '../data/deleting';
+import { STILL_DELETING, ask, carryOut, isDeleting, setDeleting, takeBack } from '../data/deleting';
 import { waitToDelete } from '../data/waitingDeletes';
 import { DEFAULT_ME, bumpData, store } from '../state/store';
 import { deleteAccountRemote, signOut } from './cloud';
@@ -346,7 +346,7 @@ export async function deleteEverything(waiting?: (kept: boolean) => void): Promi
     await clearOldExports(0);
     const pins = require('./pins') as typeof import('./pins');
     pins.forgetPins(); // a save still waiting puts nothing back
-    await alone(async (d) => { photosLeft = await carryOut(d, asked.request); if (!photosLeft) await finished(d); }, (d) => takeBack(d, asked.request), () => {
+    await alone(async (d) => { photosLeft = await carryOut(d, asked.request); }, (d) => takeBack(d, asked.request), () => {
       pins.forgetPins(); // nor is any still held in memory
       (require('./profilePicture') as typeof import('./profilePicture')).forgetPicture();
       const purposePrefs: PurposePrefs = { workPrivate: true }; // as on a new phone: work is off until somebody turns it on
