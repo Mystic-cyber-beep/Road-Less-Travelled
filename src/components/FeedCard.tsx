@@ -1,13 +1,14 @@
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { router } from 'expo-router';
-import React, { ReactNode, memo, useEffect, useMemo, useRef, useState } from 'react';
+import React, { memo, useEffect, useMemo, useRef, useState } from 'react';
 import { Animated, FlatList, PanResponder, Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
 import Svg from 'react-native-svg';
 import { LETS_GO } from '../config/release';
 import type { FeedPost } from '../core/communityPosts';
 import { firstLine, personOf, splitEnding, splitName, storyOf, madeUp } from '../core/feedWords';
 import type { PinSource } from '../core/pins';
+import { PostAction, postActions, turnButton } from '../core/postActions';
 import { PLACE_KINDS, Place } from '../core/places';
 import { FeedRoad } from '../services/feedRoads';
 import { away, goWords, learnShape, shapeOf } from '../services/feedShape';
@@ -18,7 +19,8 @@ import { ClosedNote } from './ClosedNote';
 import { FeedPhoto } from './FeedPhoto';
 import { PostcardBack } from './Postcard';
 import { INK, PAPER_WHITE, PostmarkArt } from './PostcardArt';
-import { IconName, Row, T } from './ui';
+import { toast } from '../state/store';
+import { IconName, T } from './ui';
 
 /** Anything the Feed shows: someone's post, or a real place of its own. Always somewhere you could go. */
 export interface Subject {
@@ -31,10 +33,10 @@ export interface CardDo { like: (s: Subject, on: boolean) => void; save: (s: Sub
 /** Close by, the state goes without saying. */
 const area = (s: Subject) => (s.m != null && s.m < 400_000 ? s.where.split(', ')[0] : s.where);
 const HEART = '#FF4D5E';
-const placeOf = (s: Subject): Place | null => (s.pin.kind === 'route' ? null : (s.pin.place as Place));
+export const placeOf = (s: Subject): Place | null => (s.pin.kind === 'route' ? null : (s.pin.place as Place));
 
 /** An icon button that gives a little hop when it turns on. */
-function Hop({ icon, on, color, label, onPress, onLongPress, hint, still }: { icon: IconName; on: boolean; color: string; label: string; onPress: () => void; onLongPress?: () => void; hint?: string; still: boolean }) {
+function Hop({ icon, on, color, label, onPress, onLongPress, hint, still, faint }: { /** can't be used on this one */ faint?: boolean; icon: IconName; on: boolean; color: string; label: string; onPress: () => void; onLongPress?: () => void; hint?: string; still: boolean }) {
   const a = useRef(new Animated.Value(1)).current, was = useRef(on);
   useEffect(() => {
     if (on && !was.current && !still) { a.setValue(0.6); Animated.spring(a, { toValue: 1, speed: 22, bounciness: 18, useNativeDriver: true }).start(); }
@@ -44,36 +46,75 @@ function Hop({ icon, on, color, label, onPress, onLongPress, hint, still }: { ic
     <Pressable onPress={onPress} onLongPress={onLongPress} delayLongPress={320} accessibilityRole="button" accessibilityLabel={label} accessibilityHint={hint} accessibilityState={{ selected: on }}
       accessibilityActions={onLongPress ? [{ name: 'longpress', label: 'Choose a board' }] : undefined} onAccessibilityAction={onLongPress ? () => onLongPress() : undefined}
       style={({ pressed }) => [{ width: 48, height: 48, alignItems: 'center', justifyContent: 'center' }, pressed && { opacity: 0.6 }]}>
-      <Animated.View style={{ transform: [{ scale: a }] }}><Ionicons name={icon} size={28} color={color} /></Animated.View>
+      <Animated.View style={{ opacity: faint ? 0.38 : 1, transform: [{ scale: a }] }}><Ionicons name={icon} size={28} color={color} /></Animated.View>
     </Pressable>
   );
 }
 
-/** What makes this feed different: you can go. It comes first, right under the photo. */
-function Go({ s, small }: { s: Subject; small?: boolean }) {
-  const t = useTheme(), far = goWords(s.m), size = small ? 14 : 17;
+/** The paper a post is printed on, and its inks. White paper in every look, as in My Pins and on the postcards. */
+export interface Paper { bg: string; ink: string; soft: string; act: string; onAct: string; rule: string; red: string; star: string }
+const usePaper = (): Paper => {
+  const t = useTheme();
+  return { bg: PAPER_WHITE, ink: INK, soft: '#5F4A40', act: t.dark ? '#0A6A75' : t.primary, onAct: t.dark ? '#FFFFFF' : t.primaryText, rule: '#EADFCF', red: '#D92D3A', star: '#A32B16' };
+};
+
+/** The same inks for a post that lies straight on the page. */
+export const usePage = (): Paper => { const t = useTheme(); return { bg: t.bg, ink: t.text, soft: t.muted, act: t.primary, onAct: t.primaryText, rule: t.border, red: t.dark ? HEART : '#D92D3A', star: t.accentText }; };
+
+/** What makes this feed different: you can go. One solid button on the post itself; when it is closed, that is said there instead. */
+export function Go({ s, p, bare }: { s: Subject; p: Paper; /** the time is already said on the post */ bare?: boolean }) {
+  const said = goWords(s.m, s.pin.place.lonlat), far = bare ? null : said;
   if (s.shut) return (
-    <View style={{ flex: 1, minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: small ? 5 : 8 }}>
-      <Ionicons name="time-outline" size={small ? 15 : 20} color={t.accentText} />
-      <T cap={1.7} color={t.accentText} style={{ flexShrink: 1, fontSize: size, lineHeight: Math.round(size * 1.3), fontWeight: '800' }}>{s.shut}</T>
+    <View style={{ flexGrow: 1, flexBasis: 170, minHeight: 52, flexDirection: 'row', alignItems: 'center', gap: 8, paddingLeft: 4 }}>
+      <Ionicons name="time-outline" size={20} color={p.star} />
+      <T cap={1.7} color={p.star} style={{ flexShrink: 1, fontSize: 17, lineHeight: 22, fontWeight: '800' }}>{s.shut}</T>
     </View>
   );
   return (
-    <Pressable onPress={s.go} accessibilityRole="button" accessibilityLabel={`Take me there: ${s.name}${far ? `, ${far}` : ''}`} accessibilityHint="Directions in your maps app"
-      style={({ pressed }) => [{ flex: 1, minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: small ? 5 : 8 }, pressed && { opacity: 0.6 }]}>
-      <Ionicons name="navigate" size={small ? 15 : 20} color={t.primary} />
-      <T cap={1.7} color={t.primary} style={{ flexShrink: 1, fontSize: size, lineHeight: Math.round(size * 1.3), fontWeight: '800' }}>{small ? far || 'Go' : 'Take me there'}{!small && far ? <T cap={1.7} color={t.primary} style={{ fontSize: size, lineHeight: Math.round(size * 1.3), fontWeight: '400' }}>{`  ·  ${far}`}</T> : null}</T>
+    <Pressable onPress={s.go} accessibilityRole="button" accessibilityLabel={`Take me there: ${s.name}${said ? `, ${said}` : ''}`} accessibilityHint="Directions in your maps app"
+      style={({ pressed }) => [{ flexGrow: 1, flexBasis: 170, minHeight: 52, borderRadius: 14, backgroundColor: p.act, paddingHorizontal: 16, paddingVertical: 7, flexDirection: 'row', alignItems: 'center', gap: 11 }, pressed && { opacity: 0.8 }]}>
+      <Ionicons name="navigate" size={21} color={p.onAct} />
+      <View style={{ flexShrink: 1 }}>
+        <T cap={1.6} color={p.onAct} style={{ fontSize: 16.5, lineHeight: 20, fontWeight: '800' }}>Take me there</T>
+        {far ? <T cap={1.6} color={p.onAct} style={{ fontSize: 13.5, lineHeight: 17 }}>{far.charAt(0).toUpperCase() + far.slice(1)}</T> : null}
+      </View>
     </Pressable>
   );
 }
-const loveColour = (dark: boolean) => (dark ? HEART : '#D92D3A');
-function Love({ s, on, still }: { s: Subject; on: CardDo; still: boolean }) {
-  const t = useTheme();
-  return s.post?.mine ? null : <Hop still={still} icon={s.liked ? 'heart' : 'heart-outline'} on={s.liked} color={s.liked ? loveColour(t.dark) : t.text} label={s.liked ? `You love ${s.name}. Tap to take it back` : `Love ${s.name}`} onPress={() => { if (!s.liked) thump(); on.like(s, !s.liked); }} />;
+/** Turns the print over. It says what is on the other side, so nobody has to find that out by pressing the photo. */
+export function Turn({ turned, name, onPress, p, word }: { turned: boolean; name: string; onPress: () => void; p: Paper; /** instead of what is on the other side */ word?: string }) {
+  const other = turnButton(turned, name);
+  return (
+    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={other.label}
+      style={({ pressed }) => [{ minHeight: 52, borderRadius: 14, borderWidth: 1.5, borderColor: p.act, paddingHorizontal: 15, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 }, pressed && { opacity: 0.6 }]}>
+      <Ionicons name={other.icon} size={21} color={p.act} />
+      <T cap={1.6} color={p.act} style={{ fontSize: 16.5, lineHeight: 21, fontWeight: '800' }}>{word ?? other.word}</T>
+    </Pressable>
+  );
 }
-function Keep({ s, on, still }: { s: Subject; on: CardDo; still: boolean }) {
-  const t = useTheme();
-  return <Hop still={still} icon={s.pinned ? 'pin' : 'pin-outline'} on={s.pinned} color={s.pinned ? t.accentText : t.text} label={s.pinned ? `${s.name} is pinned. Change boards` : `Save ${s.name} to your pins`} hint="Hold to choose a board" onPress={() => (s.pinned ? on.choose(s) : on.save(s))} onLongPress={() => on.choose(s)} />;
+/** The same buttons in the same order under every post (core/postActions.ts). */
+export function Actions({ s, on, still, p }: { s: Subject; on: CardDo; still: boolean; p: Paper }) {
+  // somebody's own spot: it isn't sent on or commented on, and a family member's isn't copied either, so it goes when they stop sharing it
+  const own = /^(mine|family):/.exec(s.placeId)?.[1], place = placeOf(s), send = LETS_GO && !own ? place ?? s.post?.place ?? null : null;
+  const acts = postActions({ name: s.name, liked: s.liked, pinned: s.pinned, tips: s.post?.tips ?? 0, send: !!send || (LETS_GO && !!own) });
+  // the four stay where they always are; the ones that can't be used here are faint, and say why
+  const off = (id: PostAction['id']) => (!own || id === 'love' || (id === 'keep' && own === 'mine') ? null : own === 'mine' ? 'This one is just yours, so it stays on your phone' : 'Only your family sees this, so it stays with them');
+  const press: Record<PostAction['id'], () => void> = {
+    love: () => { if (!s.liked) thump(); on.like(s, !s.liked); },
+    comment: () => on.tips(s),
+    keep: () => (s.pinned ? on.choose(s) : on.save(s)),
+    send: () => {LETS_GO && send ? router.push({ pathname: '/lets-go', params: { p: placeParam(send as Place) } }) : null; },
+  };
+  return (
+    <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', marginLeft: -6 }}>
+      {acts.map((a) => (
+        <View key={a.id} style={{ flexDirection: 'row', alignItems: 'center', minWidth: 54 }}>
+          <Hop still={still} icon={a.icon} on={a.on} faint={!!off(a.id)} color={!a.on ? p.ink : a.id === 'love' ? p.red : p.star} label={a.label} onPress={() => { const why = off(a.id); if (why) toast(why, 'lock-closed-outline'); else press[a.id](); }} {...(a.id === 'keep' ? { onLongPress: () => on.choose(s), hint: 'Hold to choose a board' } : {})} />
+          {a.count ? <T cap={1.5} color={p.ink} style={{ marginLeft: -5, marginRight: 8, fontSize: 15, lineHeight: 20, fontWeight: '700' }}>{a.count}</T> : null}
+        </View>
+      ))}
+    </View>
+  );
 }
 const thump = () => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {}); };
 
@@ -105,38 +146,31 @@ function cardOf(s: Subject) {
   };
 }
 
-/** The card's thin paper edge, and the gap to the side of the screen: as little as still looks like a print. */
+/** The print's thin white edge, and the gap to the side of the screen: as little as still looks like a print. */
 const EDGE = 5, OUT = 4, noArt = () => {};
-/** A real print: a thin white edge, and on the strip below it the place's name and who took it. Nothing is ever put on the photo. */
-function Print({ s, g, art, small, tilt = 0, onMore, children }: { s: Subject; g?: GalleryPhoto; /** the credit of what is drawn there instead of a photo */ art: string | null; small?: boolean; tilt?: number; onMore?: () => void; children: ReactNode }) {
-  const t = useTheme(), /* their own photo: their name is right underneath */ own = !!s.post && !!g && g.short === `Photo: ${s.post.authorName}`, by = art ?? (own || !g ? null : credit(g));
+/** Who took it, or what is drawn there instead. Their own photo: their name is on the post already. */
+const byline = (s: Subject, g: GalleryPhoto | undefined, art: string | null) => art ?? (!g || (s.post && g.short === `Photo: ${s.post.authorName}`) ? null : credit(g));
+/** The place, the part of the world it is in, and the photo's credit: the first lines under the photo. */
+function Where({ s, by, p, small }: { s: Subject; by: string | null; p: Paper; small?: boolean }) {
+  const size = small ? 15 : 18, st = { fontSize: size, lineHeight: Math.round(size * 1.3) }, a = small ? '' : area(s).split(', ')[0];
   return (
-    <View style={{ marginHorizontal: small ? 0 : OUT, padding: EDGE, paddingBottom: 6, borderRadius: 3, backgroundColor: PAPER_WHITE, ...cardShadow(t), ...(tilt ? { transform: [{ rotate: `${tilt}deg` }] } : {}) }}>
-      {children}
-      <View style={{ flexDirection: 'row', paddingHorizontal: small ? 2 : 8, paddingTop: 6 }}>
-        <View style={{ flex: 1 }}>
-          <Where s={s} size={small ? 15 : 17} short={small} />
-          {by ? <T cap={1.8} color="#5F4A40" style={{ fontSize: 12, lineHeight: 16 }}>{by}</T> : null}
-        </View>
-        {onMore ? <Pressable onPress={onMore} accessibilityRole="button" accessibilityLabel={`More about ${s.name}`} style={({ pressed }) => [{ width: 48, height: 48, marginTop: -13, marginBottom: -13, marginRight: -10, alignItems: 'center', justifyContent: 'center' }, pressed && { opacity: 0.6 }]}><Ionicons name="ellipsis-horizontal" size={20} color="#5F4A40" /></Pressable> : null}
-      </View>
+    <View style={{ flex: small ? undefined : 1 }}>
+      <T cap={1.8} color={p.ink} style={st}><T cap={1.8} color={p.ink} style={{ ...st, fontWeight: '800' }}>{splitName(s.name)[0]}</T>{a ? `, ${a}` : ''}</T>
+      {by ? <T cap={1.8} color={p.soft} style={{ fontSize: 12, lineHeight: 16 }}>{by}</T> : null}
     </View>
   );
-}
-/** The place, and the part of the world it is in. */
-function Where({ s, size, short }: { s: Subject; size: number; short?: boolean }) {
-  const st = { fontSize: size, lineHeight: Math.round(size * 1.32) }, a = short ? '' : area(s).split(', ')[0];
-  return <T cap={1.8} color={INK} style={st}><T cap={1.8} color={INK} style={{ ...st, fontWeight: '800' }}>{splitName(s.name)[0]}</T>{a ? `, ${a}` : ''}</T>;
 }
 /** The photo and nothing else: no words, no marks, never cropped. */
 function Clean({ s, g, w, h, still, onArt, onShape }: { s: Subject; g?: GalleryPhoto; w: number; h: number; still: boolean; onArt: (credit: string | null) => void; onShape?: () => void }) {
   return <FeedPhoto photo={g ?? null} place={placeOf(s)} name={s.name} width={w} height={h} still={still} onArt={onArt} onShape={(r) => { if (g && learnShape(g, r)) onShape?.(); }} />;
 }
 
-/** A photo and, under it, where it is and how to get there. Turn it over for the map. `alone`: on its own page. */
+/**
+ * One post, one print: the photo, where it is, what they said, how to get there and what you can do are all on the same
+ * piece of paper. Turn it over for the map. `alone`: on its own page.
+ */
 export const FeedCard = memo(function FeedCard({ s, shape, w: full, still, on, alone }: { s: Subject; shape: 'photo' | 'drive' | 'words' | 'set'; w: number; still: boolean; on: CardDo; alone?: boolean }) {
-  const t = useTheme(), { height, fontScale } = useWindowDimensions();
-  const tilt = still || alone || fontScale > 1.3 ? 0 : s.name.length % 2 ? 0.35 : -0.35;
+  const t = useTheme(), p = usePaper(), { height } = useWindowDimensions();
   const w = full - (EDGE + OUT) * 2, c = cardOf(s), g = shape === 'words' ? undefined : s.photos[0], many = shape === 'set' && s.photos.length > 2, place = placeOf(s);
   const [, again] = useState(0), [at, setAt] = useState(0), [turned, setTurned] = useState(false), [stamped, setStamped] = useState(0), [art, setArt] = useState<string | null>(null);
   const flip = useRef(new Animated.Value(0)).current, busy = useRef(false), waiting = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -158,52 +192,50 @@ export const FeedCard = memo(function FeedCard({ s, shape, w: full, still, on, a
   const love = () => { thump(); setStamped((n) => n + 1); if (!s.liked) on.like(s, true); };
   // one tap opens it, two love it
   const tap = () => {
-    if (waiting.current) { clearTimeout(waiting.current); waiting.current = null; if (!s.post?.mine) love(); return; }
+    if (waiting.current) { clearTimeout(waiting.current); waiting.current = null; love(); return; }
     waiting.current = setTimeout(() => { waiting.current = null; if (alone) turn(); else on.open(s); }, 250);
   };
-  const road = s.road && s.road.what !== 'in' ? s.road : null, tips = s.post?.tips ?? 0, shown = many ? s.photos[at] : g;
+  const road = s.road && s.road.what !== 'in' ? s.road : null, shown = many ? s.photos[at] : g;
   const fake = !!s.post && madeUp(s.post), who = s.post ? (s.post.mine && !fake ? 'You' : personOf(s.post.authorName)) : null, words = s.post ? c.story : s.said ? c.story : '';
   const photo = (x: GalleryPhoto | undefined, i = 0) => (
     <Pressable key={x?.key ?? 'none'} onPress={tap} accessibilityRole="button" accessibilityLabel={`${x ? 'Photo of' : 'Map of'} ${s.name}${many ? `, ${i + 1} of ${s.photos.length}` : ''}`} accessibilityHint={alone ? 'Turns it over' : 'Opens this place'} style={{ width: w, height: ph, alignItems: 'center', justifyContent: 'center', backgroundColor: t.cardAlt }}>
       <Clean s={s} g={x} h={Math.min(ph, Math.round(w / (x ? shapeOf(x) : w / ph)))} w={Math.min(w, Math.round(ph * (x ? shapeOf(x) : w / ph)))} still={still} onArt={i ? noArt : setArt} onShape={() => again((n) => n + 1)} />
     </Pressable>
   );
+  const line = { fontSize: 15.5, lineHeight: 21 };
+  const said = who || words ? (
+    <T cap={1.8} color={p.ink} numberOfLines={alone ? undefined : 4} style={line}>{who ? <T cap={1.8} color={p.ink} style={{ ...line, fontWeight: '800' }}>{who}</T> : null}{fake ? <T cap={1.8} color={p.soft} style={{ fontSize: 13.5, lineHeight: 21 }}> (made-up)</T> : null}{`${who ? '  ' : ''}${words}`}</T>
+  ) : s.name.toLowerCase().includes(s.kind.toLowerCase()) ? null : <T cap={1.8} color={p.soft} style={line}>{s.kind}</T>;
   return (
-    <View style={{ paddingBottom: 10 }}>
-      <Animated.View {...(many ? null : pan.panHandlers)} style={{ transform: [{ perspective: 1100 }, { rotateY: flip.interpolate({ inputRange: [-1, 0, 1], outputRange: ['-90deg', '0deg', '90deg'] }) }] }}>
-        {turned ? (
-          <View style={{ paddingHorizontal: 8, paddingVertical: 8 }}>
-            <PostcardBack name={c.name} width={full - 16} ratio={0.96} photo={pic(shown)} spot={c.spot} day={c.day} town={c.town} mark={c.mark} onTurn={turn}
-              back={{ line: c.line, text: (c.line ? c.story.slice(c.first.length).trim() : c.story) || null, spot: road ? sharedLine(road.line) : c.spot,
-                facts: [s.m != null && s.m > 400 ? [away(s.m), s.m < 600_000 ? goWords(s.m) : ''].filter(Boolean).join(', ') : null, road && `The ${road.what} is ${fmtKm(road.km * 1000, road.km < 3 ? 1 : 0)}`],
-                children: tips ? <Pressable onPress={() => on.tips(s)} accessibilityRole="button" style={{ minHeight: 48, justifyContent: 'center' }}><T cap={1.6} color="#0A6A75" style={{ fontSize: 15, fontWeight: '800', textDecorationLine: 'underline' }}>{tips === 1 ? 'Read 1 tip' : `Read ${tips} tips`}</T></Pressable> : undefined }} />
+    <Animated.View {...(many ? null : pan.panHandlers)} style={{ marginHorizontal: OUT, marginBottom: alone ? 22 : 26, padding: EDGE, borderRadius: 4, backgroundColor: p.bg, ...cardShadow(t), transform: [{ perspective: 1100 }, { rotateY: flip.interpolate({ inputRange: [-1, 0, 1], outputRange: ['-90deg', '0deg', '90deg'] }) }] }}>
+      {turned ? (
+        <PostcardBack name={c.name} width={w} ratio={0.96} photo={pic(shown)} spot={c.spot} day={c.day} town={c.town} mark={c.mark} onTurn={turn} style={{ shadowOpacity: 0, elevation: 0 }}
+          back={{ line: c.line, text: (c.line ? c.story.slice(c.first.length).trim() : c.story) || null, spot: road ? sharedLine(road.line) : c.spot,
+            facts: [s.m != null && s.m > 400 ? [away(s.m), s.m < 600_000 ? goWords(s.m, s.pin.place.lonlat) : ''].filter(Boolean).join(', ') : null, road && `The ${road.what} is ${fmtKm(road.km * 1000, road.km < 3 ? 1 : 0)}`] }} />
+      ) : many ? (
+        <FlatList horizontal pagingEnabled data={s.photos} keyExtractor={(x) => x.key} showsHorizontalScrollIndicator={false} initialNumToRender={1} windowSize={3} maxToRenderPerBatch={1} getItemLayout={(_, i) => ({ length: w, offset: w * i, index: i })}
+          onScroll={(e) => { const i = Math.max(0, Math.min(s.photos.length - 1, Math.round(e.nativeEvent.contentOffset.x / w))); if (i !== at) setAt(i); }} scrollEventThrottle={32} renderItem={({ item, index }) => photo(item, index)} />
+      ) : photo(g)}
+      <View style={{ paddingHorizontal: 9, paddingTop: 9, gap: 10 }}>
+        {turned ? (fake ? <T cap={1.8} color={p.soft} style={{ fontSize: 14.5, lineHeight: 20 }}>{`By ${who} (made-up)`}</T> : null) : (
+          <View style={{ gap: 5 }}>
+            <View style={{ flexDirection: 'row' }}>
+              <Where s={s} by={byline(s, shown, at ? null : art)} p={p} />
+              {many ? <T cap={1.5} color={p.soft} style={{ fontSize: 13.5, lineHeight: 23, marginLeft: 8 }}>{`${at + 1} of ${s.photos.length}`}</T> : null}
+              <Pressable onPress={() => on.more(s)} accessibilityRole="button" accessibilityLabel={`More about ${s.name}`} style={({ pressed }) => [{ width: 48, height: 48, marginTop: -13, marginBottom: -13, marginRight: -10, alignItems: 'center', justifyContent: 'center' }, pressed && { opacity: 0.6 }]}><Ionicons name="ellipsis-horizontal" size={20} color={p.soft} /></Pressable>
+            </View>
+            {s.starred ? <StarMark style={{ marginVertical: 2 }} /> : null}
+            {said}
+            {s.been ? <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}><Ionicons name="checkmark-circle" size={16} color={p.act} /><T cap={1.8} color={p.act} style={{ fontSize: 14, lineHeight: 19, fontWeight: '800' }}>You’ve been here</T></View> : null}
           </View>
-        ) : <Print s={s} g={shown} art={at ? null : art} tilt={tilt} onMore={() => on.more(s)}>{many ? (
-          <FlatList horizontal pagingEnabled data={s.photos} keyExtractor={(x) => x.key} showsHorizontalScrollIndicator={false} initialNumToRender={1} windowSize={3} maxToRenderPerBatch={1} getItemLayout={(_, i) => ({ length: w, offset: w * i, index: i })}
-            onScroll={(e) => { const i = Math.max(0, Math.min(s.photos.length - 1, Math.round(e.nativeEvent.contentOffset.x / w))); if (i !== at) setAt(i); }} scrollEventThrottle={32} renderItem={({ item, index }) => photo(item, index)} />
-        ) : photo(g)}</Print>}
-        {stamped && !turned ? <Thump key={stamped} still={still} onDone={() => setStamped(0)} /> : null}
-      </Animated.View>
-      <View style={{ paddingHorizontal: 16 }}>
-        <Row gap={4}>
-          {s.shut && alone ? <View style={{ flex: 1 }} /> : <Go s={s} />}
-          {many ? <T variant="small" color={t.muted}>{`${at + 1} of ${s.photos.length}`}</T> : null}
-          <Pressable onPress={turn} accessibilityRole="button" accessibilityLabel={turned ? `Show the photo of ${s.name}` : `Turn ${s.name} over to see the map`} style={({ pressed }) => [{ width: 48, height: 48, marginRight: -12, alignItems: 'center', justifyContent: 'center' }, pressed && { opacity: 0.6 }]}><Ionicons name={turned ? 'image-outline' : 'map-outline'} size={24} color={t.text} /></Pressable>
-        </Row>
-        {s.starred ? <StarMark style={{ marginBottom: 6 }} /> : null}
-        {turned ? (fake ? <T cap={1.8} color={t.muted} style={{ fontSize: 14.5, lineHeight: 20 }}>{`By ${who} (made-up)`}</T> : null) : who || words ? <T cap={1.8} numberOfLines={alone ? undefined : 4} style={{ fontSize: 15.5, lineHeight: 21 }}>{who ? <T cap={1.8} style={{ fontSize: 15.5, lineHeight: 21, fontWeight: '800' }}>{who}</T> : null}{fake ? <T cap={1.8} color={t.muted} style={{ fontSize: 13.5, lineHeight: 21 }}> (made-up)</T> : null}{`${who ? '  ' : ''}${words}`}</T>
-          : s.name.toLowerCase().includes(s.kind.toLowerCase()) ? null : <T cap={1.8} color={t.muted} style={{ fontSize: 15.5, lineHeight: 21 }}>{s.kind}</T>}
-        {alone && place ? <View style={{ marginTop: 4, marginBottom: 6 }}><ClosedNote place={place} brief /></View> : null}
-        {s.shut && !alone ? (<Pressable onPress={() => on.open(s)} accessibilityRole="button" style={{ minHeight: 48, justifyContent: 'center' }}><T cap={1.8} color={t.primary} style={{ fontSize: 15.5, lineHeight: 21, fontWeight: '800' }}>See why, and what’s open close by</T></Pressable>) : null}
-        {s.been ? <Row gap={5}><Ionicons name="checkmark-circle" size={16} color={t.accentText} /><T cap={1.8} variant="small" color={t.accentText} style={{ fontWeight: '800' }}>You’ve been here</T></Row> : null}
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', marginLeft: -11, marginTop: -5, marginBottom: -5 }}>
-          <Love s={s} on={on} still={still} />
-          {s.post ? <Hop still={still} icon="chatbubble-outline" on={false} color={t.text} label={`Tips about ${s.name}`} onPress={() => on.tips(s)} /> : null}
-          <Keep s={s} on={on} still={still} />
-          {LETS_GO && place ? <Hop still={still} icon="paper-plane-outline" on={false} color={t.text} label={`Send a postcard of ${s.name}`} onPress={() => router.push({ pathname: '/lets-go', params: { p: placeParam(place) } })} /> : null}
-        </View>
+        )}
+        {alone && place && s.shut ? <ClosedNote place={place} brief /> : null}
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}><Go s={s} p={p} /><Turn turned={turned} name={s.name} onPress={turn} p={p} /></View>
+        {s.shut && !alone ? <Pressable onPress={() => on.open(s)} accessibilityRole="button" style={{ minHeight: 48, marginVertical: -6, justifyContent: 'center' }}><T cap={1.8} color={p.act} style={{ ...line, fontWeight: '800' }}>See why, and what’s open close by</T></Pressable> : null}
+        <View style={{ marginHorizontal: -9, borderTopWidth: 1, borderColor: p.rule, paddingHorizontal: 9, paddingTop: 2, marginBottom: -2 }}><Actions s={s} on={on} still={still} p={p} /></View>
       </View>
-    </View>
+      {stamped && !turned ? <View pointerEvents="none" style={{ position: 'absolute', left: EDGE, top: EDGE, width: w, height: ph }}><Thump key={stamped} still={still} onDone={() => setStamped(0)} /></View> : null}
+    </Animated.View>
   );
 });
 
@@ -222,16 +254,22 @@ function Thump({ still, onDone }: { still: boolean; onDone: () => void }) {
   );
 }
 
-/** A smaller photo in its own shape, for a row or two side by side. */
+/** A smaller print in its own shape, for a row or two side by side: how far it is, and its pin, on the same paper. */
 export const SmallCard = memo(function SmallCard({ s, w, h, still, on }: { s: Subject; w: number; h: number; still: boolean; on: CardDo }) {
-  const t = useTheme(), g = s.photos[0], pw = w - EDGE * 2, [art, setArt] = useState<string | null>(null);
+  const t = useTheme(), p = usePaper(), g = s.photos[0], pw = w - EDGE * 2, [art, setArt] = useState<string | null>(null), far = goWords(s.m, s.pin.place.lonlat), keep = postActions({ name: s.name, liked: false, pinned: s.pinned, tips: 0, send: false })[2];
   return (
-    <View style={{ width: w }}>
-      <Pressable onPress={() => on.open(s)} accessibilityRole="button" accessibilityLabel={`Photo of ${s.name}`} accessibilityHint="Opens this place" style={({ pressed }) => pressed && { opacity: 0.85 }}>
-        <Print s={s} g={g} art={art} small><FeedPhoto photo={g ?? null} place={placeOf(s)} name={s.name} width={pw} height={Math.round((h * pw) / w)} still={still} onArt={setArt} /></Print>
+    <View style={{ width: w, padding: EDGE, paddingBottom: 0, borderRadius: 3, backgroundColor: p.bg, ...cardShadow(t) }}>
+      <Pressable onPress={() => on.open(s)} accessibilityRole="button" accessibilityLabel={`Photo of ${s.name}`} accessibilityHint="Opens this place" style={({ pressed }) => [{ flexGrow: 1 }, pressed && { opacity: 0.85 }]}>
+        <FeedPhoto photo={g ?? null} place={placeOf(s)} name={s.name} width={pw} height={Math.round((h * pw) / w)} still={still} onArt={setArt} />
+        <View style={{ paddingHorizontal: 3, paddingTop: 6 }}><Where s={s} by={byline(s, g, art)} p={p} small /></View>
       </Pressable>
-      <View style={{ paddingHorizontal: 6 }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', marginRight: -10 }}><Go s={s} small /><Keep s={s} on={on} still={still} /></View>
+      <View style={{ flexDirection: 'row', alignItems: 'center', paddingLeft: 3, marginRight: -4 }}>
+        {s.shut ? <T cap={1.6} color={p.star} style={{ flex: 1, fontSize: 14, lineHeight: 18, fontWeight: '800' }}>{s.shut}</T> : (
+          <Pressable onPress={s.go} accessibilityRole="button" accessibilityLabel={`Take me there: ${s.name}${far ? `, ${far}` : ''}`} accessibilityHint="Directions in your maps app" style={({ pressed }) => [{ flex: 1, minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: 5 }, pressed && { opacity: 0.6 }]}>
+            <Ionicons name="navigate" size={15} color={p.act} /><T cap={1.6} color={p.act} style={{ flexShrink: 1, fontSize: 14, lineHeight: 18, fontWeight: '800' }}>{far || 'Go'}</T>
+          </Pressable>
+        )}
+        <Hop still={still} icon={keep.icon} on={keep.on} color={s.pinned ? p.star : p.ink} label={keep.label} hint="Hold to choose a board" onPress={() => (s.pinned ? on.choose(s) : on.save(s))} onLongPress={() => on.choose(s)} />
       </View>
     </View>
   );

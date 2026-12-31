@@ -3,6 +3,7 @@ import React, { ReactNode, useMemo, useState } from 'react';
 import { FlatList, Modal, Platform, Pressable, ScrollView, TextInput, View, useWindowDimensions } from 'react-native';
 import { gridRows } from '../core/feedMix';
 import { haversine } from '../core/geo';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '../theme';
 import { CardDo, FeedCard, SmallCard, Subject, Tile } from './FeedCard';
 import { shapeOf, sideBySide } from '../services/feedShape';
@@ -61,17 +62,18 @@ export function ExploreGrid({ all, find, on, still, note, onClose }: { all: Subj
 /** One place, opened from a small picture, with others close to it underneath. */
 export function OnePlace({ s, all, on, still, note, onClose }: { s: Subject; all: Subject[]; on: CardDo; still: boolean; note: ReactNode; onClose: () => void }) {
   const t = useTheme();
-  const w = Math.min(useWindowDimensions().width, 640), c = (w - 24) / 2;
+  const w = Math.min(useWindowDimensions().width, 640), insets = useSafeAreaInsets();
   const at = s.pin.kind === 'route' ? null : s.pin.place.lonlat;
-  const near = useMemo(() => (at ? all.filter((x) => x.key !== s.key && x.placeId !== s.placeId && x.photos.length && !x.shut && x.pin.kind !== 'route').map((x) => ({ x, d: haversine(at, (x.pin as any).place.lonlat) })).filter((y) => y.d < 120_000).sort((a, b) => a.d - b.d).slice(0, 6).map((y) => y.x) : []), [s.key, all]);
+  const near = useMemo(() => (at ? all.filter((x) => x.key !== s.key && x.placeId !== s.placeId && x.photos.length && !x.shut && x.pin.kind !== 'route').map((x) => ({ x, d: haversine(at, (x.pin as any).place.lonlat) })).filter((y) => y.d < 120_000).sort((a, b) => a.d - b.d).map((y) => y.x).filter((x, i, xs) => x.photos[0].key !== s.photos[0]?.key && xs.findIndex((y) => y.photos[0].key === x.photos[0].key) === i /* never the same photo twice */).slice(0, 6) : []), [s.key, all]);
   return (
     <Modal visible animationType={still ? 'none' : 'slide'} onRequestClose={onClose} statusBarTranslucent navigationBarTranslucent>
-      <View style={{ flex: 1, backgroundColor: t.bg }}>
+      {/* it ends above the phone's own buttons, so the last row is never half under them */}
+      <View style={{ flex: 1, backgroundColor: t.bg, paddingBottom: insets.bottom }}>
         <TopBar title={s.name}><BarIcon icon="close" label="Close" onPress={onClose} /></TopBar>
-        <ScrollView key={s.key} style={{ width: w, alignSelf: 'center' }} contentContainerStyle={{ paddingTop: 6, paddingBottom: 130 }}>
+        <ScrollView key={s.key} style={{ width: w, alignSelf: 'center' }} contentContainerStyle={{ paddingTop: 6, paddingBottom: note ? 130 : 24 }}>
           <FeedCard s={s} shape={s.photos.length > 2 ? 'set' : s.photos.length ? 'photo' : 'words'} w={w} still={still} on={on} alone />
           {near.length ? <T cap={1.4} variant="displaySm" style={{ paddingHorizontal: 16, paddingBottom: 10, paddingTop: 6 }}>{s.shut ? 'Open, and close to here' : 'Close to here'}</T> : null}
-          {pairs(near).map((two) => { const size = two.length > 1 ? sideBySide(two[0], two[1], w) : [{ w: Math.round(w / 2), h: Math.round(w / 2 / shapeOf(two[0].photos[0])) }]; return <View key={two[0].key} style={{ flexDirection: 'row', gap: 3, paddingBottom: 12 }}>{two.map((x, i) => <SmallCard key={x.key} s={x} {...size[i]} still={still} on={on} />)}</View>; })}
+          {pairs(near).map((two) => { const size = two.length > 1 ? sideBySide(two[0], two[1], w - 8) : [{ w: Math.round(w / 2), h: Math.round(w / 2 / shapeOf(two[0].photos[0])) }]; return <View key={two[0].key} style={{ flexDirection: 'row', gap: 3, paddingHorizontal: 4, paddingBottom: 12 }}>{two.map((x, i) => <SmallCard key={x.key} s={x} {...size[i]} still={still} on={on} />)}</View>; })}
         </ScrollView>
         {note}
       </View>
