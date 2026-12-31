@@ -45,9 +45,16 @@ export function carMovedAt(all: DetectFix[], steps: StepReading[] | null, now: n
   const before = (i: number, ms: number) => { let j = i - 1; while (j > 0 && f[i].t - f[j].t < ms) j--; return j; };
   /** more ground than that many steps can cover: a phone shaken about in a car counts steps nobody took */
   const carried = (meters: number, n: number) => meters > PARKED.stride * n;
+  /** walking all along, off to another place and back again within the minute: the GPS jumped, however right it says it was */
+  const jumped = (j: number, i: number) => {
+    const d = haversine(at(f[j]), at(f[i])), near = (k: number, to: number) => haversine(at(f[k]), at(f[to])) < d / 2;
+    for (let k = j - 1; k >= 0 && f[j].t - f[k].t <= 30_000; k--) if (near(k, i)) return true;
+    for (let k = i + 1; k < f.length && f[k].t - f[i].t <= 30_000; k++) if (near(k, j)) return true;
+    return false;
+  };
   const onFoot = (j: number, i: number) => {
     const n = steps ? stepsIn(steps, f[j].t, f[i].t) ?? 0 : 0;
-    return n / Math.max(1, (f[i].t - f[j].t) / 1000) >= 0.8 && !carried(haversine(at(f[j]), at(f[i])) - (acc(i) + acc(j)) / 2, n * 1.4);
+    return n / Math.max(1, (f[i].t - f[j].t) / 1000) >= 0.8 && (jumped(j, i) || !carried(haversine(at(f[j]), at(f[i])) - (acc(i) + acc(j)) / 2, n * 1.4));
   };
   const quick = (i: number) => {
     const j = before(i, 15_000); if (j < 0) return false;
@@ -83,7 +90,7 @@ export function carMovedAt(all: DetectFix[], steps: StepReading[] | null, now: n
       if (n >= 15 && !carried(sure, acc(i) <= 10 && acc(c) <= 10 ? n : 1.5 * n) && !(went > 20 && carried(went, then))) continue;
       if (net < 0.4 * way) continue;
       const b = before(i, 9000), d = haversine(at(f[b]), at(f[i])), m = stepsIn(steps, f[b].t, f[i].t + 5000) ?? 0;
-      if (d >= 4 + acc(i) / 2 && (m < 4 || carried(d, m))) return f[i].t;
+      if (d >= 4 + acc(i) / 2 && (m < 4 || carried(acc(i) <= 10 && acc(b) <= 10 ? d : d - (acc(i) + acc(b)) / 2, m)) && !(d > 20 && m >= 10 && jumped(b, i))) return f[i].t;
     }
   }
   return null;
@@ -110,6 +117,19 @@ export interface WalkedAway { /** the car stopped */ parkedAt: number; /** the f
  * `over`: the drive is ending anyway, so nothing has to be waited for. Null: no, or not yet known.
  */
 export function walkedAway(fixes: DetectFix[], steps: StepReading[] | null, now: number, over = false): WalkedAway | null {
+  const r = look(fixes, steps, now, over);
+  // behind a trolley or a pram, or deep in a bag, a phone counts only some of the steps, and the rest of the walk looks like
+  // a car. So where there were steps at all, what the places alone say counts too, as on a phone that can't count
+  if (!steps || (stepsIn(steps, Math.max(steps[0].t, now - 10 * 60_000), now) ?? 0) < PARKED.steps) return r;
+  const alone = carMovedAt(fixes, null, now);
+  if (alone == null || (r && r.parkedAt - alone < 60_000)) return r;
+  const b = look(fixes, null, now, false);
+  if (b) return b;
+  // they don't agree about when the car stopped, and steps were taken in between: it is soon known
+  const between = r ? (stepsIn(steps, alone, r.parkedAt) ?? 0) / ((r.parkedAt - alone) / 60_000) : 0;
+  return r && !over && between >= 15 && now - alone < 1.85 * PARKED.waitStraight ? null : r;
+}
+function look(fixes: DetectFix[], steps: StepReading[] | null, now: number, over: boolean): WalkedAway | null {
   let car = carMovedAt(fixes, steps, now);
   if (car == null) return null;
   const after = fixes.filter((f) => f.t >= car! && (f.acc ?? 10) <= 100);
