@@ -1,9 +1,10 @@
 import React, { memo, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { Animated, Easing, View } from 'react-native';
-import Svg, { Circle, Defs, Ellipse, G, LinearGradient, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
+import Svg, { Circle, Defs, G, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
 import { Look, lookOf } from '../core/posterMap';
 import { Pick, Spot, View as Over, flat, lookAlong, runsOf } from '../core/unlit';
 import { TRACING, frameGaps } from '../services/trace';
+import { Lamp } from './Lamp';
 import { Figure } from './SmallSteps';
 
 /** It is always night on an unlit road, whatever the app's colours; it is day once it has been lit. */
@@ -83,11 +84,10 @@ const spotAt = (l: Laid, to: number) => { const r = l.runs[0]; for (let i = 1; i
 
 /** The road itself: dark between pale kerbs, then gold from their feet to the far end, the lamps coming on as it passes. */
 function Road({ l, width, height, k, day }: { l: Laid; width: number; height: number; k: number; day: boolean }) {
-  const id = useId().replace(/\W/g, ''), all = useMemo(() => ({ kerb: strip(l, Infinity, 1, Math.max(1.4, l.wide * 0.05)), road: strip(l, Infinity, 1) }), [l]);
-  const to = l.long * k, middle = l.runs.map((r) => `M${r.map(xy).join('L')}`).join(''), pole = day ? '#0B2F34' : '#D6EADF', round = { strokeLinejoin: 'round' } as const;
+  const all = useMemo(() => ({ kerb: strip(l, Infinity, 1, Math.max(1.4, l.wide * 0.05)), road: strip(l, Infinity, 1) }), [l]);
+  const to = l.long * k, middle = l.runs.map((r) => `M${r.map(xy).join('L')}`).join(''), round = { strokeLinejoin: 'round' } as const;
   return (
     <Svg width={width} height={height} style={{ position: 'absolute', left: 0, top: 0 }}>
-      <Defs><RadialGradient id={`g${id}`} cx="0.5" cy="0.5" r="0.5"><Stop offset="0" stopColor="#FFE9A8" stopOpacity={0.95} /><Stop offset="0.35" stopColor={NIGHT.gold} stopOpacity={0.42} /><Stop offset="1" stopColor={NIGHT.gold} stopOpacity={0} /></RadialGradient></Defs>
       <Path d={all.kerb} fill={day ? '#FFFFFF' : '#CFE6DA'} {...round} />
       <Path d={all.road} fill="#030D0B" {...round} />
       {k < 1 ? <Path d={middle} stroke="#6E8F82" strokeWidth={Math.max(1, l.wide * 0.03)} strokeDasharray={`${l.wide * 0.16} ${l.wide * 0.2}`} {...LINE} strokeLinecap="butt" /> : null}
@@ -96,16 +96,7 @@ function Road({ l, width, height, k, day }: { l: Laid; width: number; height: nu
         <Path d={strip(l, to, 1)} fill={day ? DAY_ROAD : NIGHT.gold} />
         {day ? null : <Path d={strip(l, to, 0.4)} fill="#FFF3CC" fillOpacity={0.85} />}
       </G> : null}
-      {l.lamps.slice().reverse().map((p, i) => {
-        const H = l.wide * 1.55 * p.d, x = p.x + p.side * l.wide * p.d * 0.85, arm = -p.side * H * 0.2, on = k > 0 && to >= p.m;
-        return (
-          <G key={i}>
-            {on && !day ? <><Ellipse cx={x + arm} cy={p.y} rx={H * 0.8} ry={H * 0.2} fill="#FFE9A8" fillOpacity={0.35} /><Circle cx={x + arm} cy={p.y - H * 0.93} r={H * 0.95} fill={`url(#g${id})`} /></> : null}
-            <Path d={`M${x} ${p.y}V${p.y - H * 0.88}Q${x} ${p.y - H} ${x + arm} ${p.y - H}`} stroke={pole} strokeWidth={Math.max(1.2, H * 0.05)} {...LINE} />
-            <Circle cx={x + arm} cy={p.y - H * 0.95} r={H * 0.075} fill={on ? '#FFF3CC' : '#030D0B'} stroke={pole} strokeWidth={Math.max(0.8, H * 0.025)} />
-          </G>
-        );
-      })}
+      {l.lamps.slice().reverse().map((p, i) => <Lamp key={i} x={p.x + p.side * l.wide * p.d * 0.85} y={p.y} h={l.wide * 1.55 * p.d} lean={p.side > 0 ? -1 : 1} on={k > 0 ? (to - p.m) / (l.long * 0.05) + 0.25 : 0} day={day} />)}
     </Svg>
   );
 }
