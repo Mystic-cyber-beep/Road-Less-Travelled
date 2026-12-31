@@ -273,7 +273,8 @@ export async function signOut() {
   await (require('./live') as typeof import('./live')).stopAll().catch(() => {});
   const sb = await cloud();
   if (sb) await endSession(sb);
-  setCloud({ signedIn: false, email: null, ...NO_FAMILY });
+  setCloud({ signedIn: false, email: null });
+  forgetWhere(); // a backup still running can have put names back meanwhile; one that ends later puts its own away (sync.ts)
 }
 
 export async function currentUserId(): Promise<string | null> {
@@ -311,12 +312,14 @@ export async function loadFamily() {
   if (!sb || !uid) return;
   const { data: mine, error } = await sb.from('family_members').select('family_id, role').eq('user_id', uid).maybeSingle();
   if (error) throw error;
+  if ((await currentUserId()) !== uid) return; // signed out while it was asked
   if (!mine) {
     setCloud(NO_FAMILY);
     return;
   }
   const { data: fam, error: gone } = await sb.from('families').select('id, name, invite_code').eq('id', mine.family_id).single();
   if (gone) throw gone;
+  if ((await currentUserId()) !== uid) return;
   setCloud({ familyId: fam?.id ?? null, familyName: fam?.name ?? null, inviteCode: fam?.invite_code ?? null, isFamilyOwner: mine.role === 'owner' });
 }
 
