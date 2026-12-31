@@ -1,8 +1,7 @@
 # Google Play listing (for Kara's yes)
 
-Checked against the code of the shop version (`src/config/release.ts`) at 98d7544, 31 December 2026. **First release
-only:** no Feed, no live sharing, no postcards or trip replays, nothing for sale, so none of them is mentioned. The words
-hold whether or not the new glowing Home is switched on (`LAUNCH_CHECKLIST.md`, section 1). Anything not proven on a real
+Checked against the code of the shop version (`src/config/release.ts`) on 31 December 2026: the new look. **First release
+only:** no Feed, no live sharing, no trip replays, nothing for sale, so none of them is mentioned. Anything not proven on a real
 phone is worded to match ("most drives", never "always").
 
 Voice: like a friend with a full tank. No "best", no "#1", no prices, nothing about speed. No other company's name.
@@ -37,7 +36,9 @@ plain. Every drive fills in a bit more of it.
 **Your map, coloured in**
 - Every new road counts once. Drive it again and it adds to your kilometres, not your new roads.
 - Press Wander and the roads you've never driven stand out.
-- When a trip is over, watch the way you went light up.
+- Your roads glow on the first page you see.
+- When a trip is over, watch the way you went light up. Then make a postcard of it, with your photo and a line of your
+  own, and send it to someone. Where you started and finished is left off its map.
 - Walks are kept as walks. They never count as driving.
 
 **Pin it now, go later**
@@ -90,6 +91,8 @@ eight phone pictures (`SCREENSHOT_SHOTLIST.md`).
 | Planner from one hour | `src/app/plan.tsx`, `src/core/outings.ts` |
 | New roads once; walks never count | `src/services/processing.ts`, `src/app/stats.tsx` |
 | Lights up afterwards | `src/app/lit/[id].tsx`. Not short strolls, and not work trips by themselves |
+| Glowing Home | `src/app/(tabs)/index.tsx`, `src/components/HomeCards.tsx` |
+| Postcard, ends left off | `src/components/PostcardMaker.tsx`, `src/services/tripCard.ts`. Sent only by its owner, through the phone's own share page |
 | Boards, paste a link | `src/app/pins/`, `src/app/add-link.tsx` |
 | Start needs only "While using the app" | `src/services/tracking.ts`, `notAllowed` |
 | No account; backup optional | `src/app/account.tsx`. What backup leaves out is in the privacy policy |

@@ -60,7 +60,7 @@ export default function Account() {
       <T color={t.muted}>
         Sign in to back up your drives, explored roads and saved places, get them back on a new phone, and share with your family. Without an account everything stays on this phone only.
       </T>
-      {cloud.configured && !cloud.signedIn ? <Card style={{ gap: 6 }}><T style={{ fontWeight: '800' }}>What it doesn’t hold yet</T><T>{NOT_YET_BACKED_UP}</T></Card> : null}
+      {cloud.configured && !cloud.signedIn ? <Card style={{ gap: 6, marginTop: 16 }}><T style={{ fontWeight: '800' }}>What it doesn’t hold yet</T><T>{NOT_YET_BACKED_UP}</T></Card> : null}
 
       {cloud.configured ? (
         cloud.signedIn ? (

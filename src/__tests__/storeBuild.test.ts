@@ -14,7 +14,9 @@ describe('the version for the stores', () => {
       if (was === undefined) delete process.env.EXPO_PUBLIC_STORE; else process.env.EXPO_PUBLIC_STORE = was;
       return m!;
     };
-    expect(Object.values(load('1').SHOW)).toEqual(Array(11).fill(false));
+    // the new look goes to the shops: the glowing Home and maps, a trip's own postcard, and a day as one picture. Nothing else does yet
+    expect(Object.entries(load('1').SHOW).filter(([, on]) => on).map(([k]) => k).sort()).toEqual(['postcards', 'posterMaps', 'today']);
+    expect(Object.keys(load('1').SHOW)).toHaveLength(11);
     expect(Object.values(load().SHOW)).toEqual(Array(11).fill(true));
   });
 
@@ -42,6 +44,14 @@ describe('the version for the stores', () => {
     // a trip's postcard: closed off, and no way in without the switch
     expect(closed('postcards')).toEqual(['postcard']);
     for (const f of files.filter((x) => read(x).includes("'/postcard'"))) expect(read(f)).toMatch(/SHOW\.postcards && [^\n]*'\/postcard'/);
+    // and with no Feed, all a postcard can do is be sent by its owner: posting, and what goes with it, is behind that switch
+    const maker = read('src/components/PostcardMaker.tsx');
+    expect(maker).toContain('canPost = SHOW.community && photos.length > 0');
+    for (const l of maker.split('\n').filter((x) => /setStep\('post'\)/.test(x) && !/const back = /.test(x))) expect(l).toMatch(/canPost/);
+    expect(screens.filter((s) => /<PostcardMaker[^>]* feed/.test(read(`src/app/${s}.tsx`))).filter((s) => !closed('community').includes(s))).toEqual([]);
+    expect(read('src/components/PlacePicture.tsx')).toMatch(/if \(!SHOW\.community \|\|/);
+    // My Pins has the new look in the stores; the Feed page doesn't come with it
+    expect(read('src/app/pins/index.tsx')).toContain('feel = pinsLook()');
     // the work report: one quiet way in, under More in Journeys
     expect(screens.filter((s) => /^work-report/.test(s)).sort()).toEqual(closed('workReport').sort());
     const ways = screens.filter((s) => !s.startsWith('work-report')).flatMap((s) => read(`src/app/${s}.tsx`).split("'/work-report'").slice(0, -1).map((before) => [s, before.slice(-200)]));
@@ -86,7 +96,7 @@ describe('the version for the stores', () => {
     expect(Buffer.byteLength(under(apple, 'Keywords'))).toBeLessThanOrEqual(100);
     const captions = JSON.parse(read('tools/store/shots.json')).flatMap((x: { caption: string[] }) => x.caption).join(' ');
     // nor a word about what the shop version leaves out, or another company's app
-    for (const w of [full, under(google, 'Short description'), under(apple, 'Promotional text'), captions]) expect(w).not.toMatch(/#1|\bbest (app|map)\b|\bA?\$\d|Wanderer|\bthe Feed\b|live sharing|postcard|Google|Waze|Instagram|TikTok/i);
+    for (const w of [full, under(google, 'Short description'), under(apple, 'Promotional text'), captions]) expect(w).not.toMatch(/#1|\bbest (app|map)\b|\bA?\$\d|Wanderer|\bthe Feed\b|live sharing|Google|Waze|Instagram|TikTok/i);
   });
 
   it('every shop picture is one the picture run takes', () => {

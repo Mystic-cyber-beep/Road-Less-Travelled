@@ -17,7 +17,7 @@ import { APP_LABEL } from '../../core/linkImport';
 import { Pin, pinAsPlace } from '../../core/pins';
 import { closest, spreadMaps } from '../../core/pinWall';
 import { LookPins } from '../../components/look/LookPins';
-import { feedLook } from '../../config/feedLook';
+import { pinsLook } from '../../config/feedLook';
 import { useIdeas } from '../../services/leads';
 import { getHere, lastKnownPlace } from '../../services/exploreActions';
 import { usePendingImports } from '../../services/linkImports';
@@ -88,7 +88,7 @@ export default function PinsScreen({ asTab }: { asTab?: boolean } = {}) {
   const add = <SquareButton icon="add" label="Add a place or a board" onPress={() => setSheet('add')} />;
 
   const tabs = <Segmented<Look> value={look} onChange={setLook} options={[{ key: 'places', label: 'Photos' }, { key: 'boards', label: 'Boards' }, { key: 'map', label: 'Map' }]} />;
-  const feel = feedLook(), bold = feel !== 'print' && s.ready, at = here ?? last, best = useIdeas(bold, at, s);
+  const feel = pinsLook(), bold = feel !== 'print' && s.ready, at = here ?? last, best = useIdeas(bold, at, s);
   // the fullest board is the one a day is made from
   const full = boards.filter((b) => b.count).sort((a, b) => b.count - a.count), plan = full[0] ? { id: full[0].board.id, name: full.length > 1 ? full[0].board.name : null } : null;
   const sorts = n > FEW; // with only a few there is nothing to sort

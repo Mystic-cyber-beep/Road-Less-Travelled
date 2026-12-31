@@ -5,19 +5,20 @@ Last updated 31 December 2026, checked against the code at 98d7544.
 
 Kara's steps, in order: `docs/OWNER_DECISIONS.md` (A1, C3 and so on below).
 
-## 1. Decide first: which new look the shops get (🤖 lead, then 👤)
-The shop version already has the new colours, Journeys, Discover, My Pins, the planner and trips that light up. These
-parts are **still switched off in it** (`src/config/release.ts`):
+## 1. The shop version is the new look (decided 31 December 2026)
+☑️ Now **on** in it (`src/config/release.ts`), and looked at page by page in a browser, light and dark. ⬜ 👤 Final release still
+waits for Kara's phone.
 
-| Switch | What people would miss | Advice |
-|---|---|---|
-| `posterMaps` | Home as your own glowing roads, and the bold map. The shop version opens on the photo of the week, over the plain map | ⬜ Turn on once the practice phones pass it, **before** taking the pictures |
-| `postcards` | The postcard after a trip | ⬜ Same |
-| `today` | A day or a week as one picture (it has "Your week" instead) | Can wait |
-| `trips`, `films` | Planning a trip, replaying it, saving a video | Can wait |
-| Feed, live sharing, Come and get me, work report, in-app directions | — | Stay off. Each changes the forms |
+| Switch | What it is |
+|---|---|
+| `posterMaps` | Home as your own glowing roads, and the bold maps |
+| `postcards` | A trip's own postcard, made on the phone and sent by its owner. Posting it to a Feed isn't there |
+| `today` | A day, week, month or year as one picture, in place of the older "My life mapped" |
+| My Pins | The new My Pins (`src/config/feedLook.ts`) |
 
-The listing is true either way. If the first two go on, the Home and map pictures get better and no form changes.
+Any of the first three can be left out of a build by name: `EXPO_PUBLIC_LEAVE_OUT="postcards"`.
+**Still off:** the Feed, live sharing, Come and get me, planning and replaying trips, trip videos, the work report and in-app
+directions. No answer on any form changed.
 
 ## 2. Works on real phones
 - ⬜ 👤 Samsung: finish and save, distance, time, steps, an update that keeps everything (A5). iPhone: the same (B).

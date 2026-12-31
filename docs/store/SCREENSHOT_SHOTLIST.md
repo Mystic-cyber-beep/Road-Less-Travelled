@@ -6,7 +6,7 @@ and framed by `tools/store/build-pictures.js` in the app's new colours. Order an
 
 | # | Caption | What must be in it | File |
 |---|---|---|---|
-| 1 | Go where you haven't been | Home. With `posterMaps` on: glowing roads under the painted sky. Off: the photo of the week | `P1-home` |
+| 1 | Go where you haven't been | Home: glowing roads under the painted sky | `P1-home` |
 | 2 | Your way there, lit up | A trip part-way through lighting up. Three are taken: pick the prettiest and name it in `shots.json` | `P14-lit-1` to `3` |
 | 3 | Every road you drive, coloured in | The map, with plenty of coloured roads and town names | `P8-map` |
 | 4 | Somewhere good, not far away | Discover's photo postcards, with a photo we've checked | `P5-discover` |
@@ -15,11 +15,10 @@ and framed by `tools/store/build-pictures.js` in the app's new colours. Order an
 | 7 | Pin it now, go there later | My Pins, full of photos | `P13-pins-later` |
 | 8 | Find the roads you've missed | Wander, amber roads near home | `P9-wander` |
 
-Also taken, as spares: a trip's page, My life mapped, scenic drives, passport.
+Also taken, as spares: a trip's page, a week as one picture, scenic drives, passport.
 
 ## Order of work
-1. 🤖 Settle `posterMaps` and `postcards` first (`docs/LAUNCH_CHECKLIST.md`, section 1). Otherwise 1, 3 and 8 show the
-   plain map and have to be taken again.
+1. ✅ The shop version is the new look (`docs/LAUNCH_CHECKLIST.md`, section 1), so the pictures can be taken.
 2. 🤖 The lead pushes a commit with `[pictures]` in its message. That takes both phones' pictures and nothing else.
 3. 🤖 Look at every picture by eye (below), then frame them:
    `node tools/store/build-pictures.js android <folder>` and `… iphone <folder>`.

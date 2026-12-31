@@ -27,10 +27,14 @@ official pages, on 30 December 2026. Open the links before relying on them.
   ([Google](https://support.google.com/googleplay/android-developer/answer/13628312)).
 - **ASIC:** the business names register is public; ASIC has a page on
   [hiding personal details](https://www.asic.gov.au/for-business-and-companies/business-names/register-a-business-name/hide-personal-details-on-the-business-name-register).
-- So before step C3 of `OWNER_DECISIONS.md`, and before choosing "trader" in Play Console, ask Google whether a business address or PO box can be used. Don't create the profile
-  first: it may be hard to change.
-- An organisation account shows the organisation's details and skips the 12-tester rule, but needs a D-U-N-S number
-  (from the project's earlier notes; not re-confirmed).
+- So before step C3 of `OWNER_DECISIONS.md`, and before choosing "trader" in Play Console, read *First: keep your home address private* at the top of
+  that page. Google's help says a payments profile can't use a PO box; ask whether a rented street address will do. Don't
+  create the profile first: it may be hard to change.
+- **ABN Lookup:** legal name, state and postcode are public, the street isn't, and details can be hidden for safety
+  ([ABR](https://www.abr.gov.au/business-super-funds-charities/applying-abn/your-abn-details-abr), through search). **ASIC** can hide a home
+  address for safety, but never a company's registered office ([ASIC](https://www.asic.gov.au/for-business-and-companies/companies/register-a-company/hide-a-residential-address-on-the-companies-register), through search).
+- An organisation account shows the organisation's details and skips the 12-tester rule, but needs a D-U-N-S number.
+  Its address is public too.
 
 ## Likely order, if the answers are yes
 1. Release free. No ABN or GST needed for that by either store, as far as the pages say.
@@ -83,5 +87,5 @@ with no sales counts. Only ask what applies:
 **Also worth asking**
 - **ASIC, 1300 300 630** (Monday to Friday, 8.30 am to 5 pm; check its Christmas closing dates): my store account is in my own name, but the app is called Road Less
   Travelled. Is that a business name I must register?
-- **Google Play support:** can my public address be a PO box or business address?
+- **Google Play support:** can my public address be a rented business street address? (Its pages say no PO boxes.)
 - **An accountant or registered tax agent:** is GST registration worth it just for iPhone sales?

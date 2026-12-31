@@ -197,7 +197,7 @@ export default function Discoveries() {
                 action={unverifiedCount ? <Button title="Show unverified map places" icon="eye-outline" kind="secondary" onPress={() => setShowUnverified(true)} /> : undefined} />
             )
           ) : tab === 'wish' ? (
-            <EmptyState icon="flag-outline" title="Your list of places to go" text="Tap Save for later on any nearby place (or long-press the map) to build a list of places you want to see." action={<Button title="Browse nearby" icon="compass" kind="secondary" onPress={() => setTab('nearby')} />} />
+            <EmptyState icon="flag-outline" title="Your list of places to go" text="Press Keep it for later on a place, or press and hold the map, to build a list of places you want to see." action={<Button title="Browse nearby" icon="compass" kind="secondary" onPress={() => setTab('nearby')} />} />
           ) : tab === 'been' ? (
             <EmptyState icon="diamond-outline" title="Your treasure map is empty" text="Save the beaches, lookouts, cafés and hidden corners you find, with photos and notes. Long-press anywhere on the map to save that spot." />
           ) : (
