@@ -4,7 +4,7 @@ import { Camera, CameraRef, Layer, Map, MapRef, Marker, OfflineManager } from '@
 import { MapSource } from './MapSource';
 import { Image } from 'expo-image';
 import React, { forwardRef, memo, useState, useEffect, useImperativeHandle, useMemo, useRef } from 'react';
-import { View } from 'react-native';
+import { AppState, View } from 'react-native';
 import { LonLat } from '../core/geo';
 import { PLACE_KINDS, Place, placeLabel } from '../core/places';
 import { LiveMember, LiveSession } from '../core/live';
@@ -14,7 +14,9 @@ import { useExploredGeoJSON, useWalksGeoJSON } from '../hooks/useExplored';
 import { categoryOf } from '../services/discoveries';
 import { onMapIdle } from '../services/roadPrefetch';
 import { mapState, rememberView, setEye } from '../state/mapState';
-import { useApp } from '../state/store';
+import { FOLLOW, beginFollow } from '../services/followMe';
+import { getHere } from '../services/exploreActions';
+import { store, useApp } from '../state/store';
 import { Cam } from '../core/chase';
 import { roadEdge } from '../core/posterMap';
 import { STEM } from '../core/opening';
@@ -30,6 +32,8 @@ export interface ExploreMapHandle {
   flyTo(p: LonLat, zoom?: number): void;
   fitTo(points: LonLat[], padding?: { top: number; bottom: number; left: number; right: number }): void;
   zoom(): Promise<number>;
+  /** already following, but from far out: come down to the street */
+  comeCloser(): void;
 }
 
 interface Props {
@@ -120,7 +124,21 @@ export const ExploreMap = forwardRef<ExploreMapHandle, Props>(function ExploreMa
   held.current = opening;
   useEffect(() => { if (opening) { standUp.current = true; camRef.current?.jumpTo(opening); } }, [opening]);
 
+  // following: first close enough to see the street, then the map's own following takes over (services/followMe.ts)
+  const [tracking, setTracking] = useState(false), [nearer, setNearer] = useState(0), tracks = useRef(false); tracks.current = tracking;
+  useEffect(() => {
+    if (!p.follow) { setTracking(false); return; }
+    if (mapState.zoom < FOLLOW.wide) setTracking(false);
+    return beginFollow({
+      zoom: () => mapState.zoom, find: () => getHere({ ask: false }), track: () => setTracking(true),
+      live: () => { const s = store.get(), l = s.live.track; return s.recording && l.length ? l[l.length - 1] : null; },
+      front: () => AppState.currentState === 'active', whenFront: (f) => { const s = AppState.addEventListener('change', f); return () => s.remove(); },
+      go: (c) => { standUp.current = false; camRef.current?.easeTo({ center: c, zoom: FOLLOW.to, pitch: lean, duration: FOLLOW.ms }); },
+    });
+  }, [p.follow, nearer]);
+
   useImperativeHandle(ref, () => ({
+    comeCloser: () => setNearer((n) => n + 1),
     flyTo: (c, zoom) => { const up = standUp.current; standUp.current = false; camRef.current?.flyTo({ center: c, zoom: zoom ?? 14, duration: 1200, ...(up ? { pitch: lean } : {}) }); },
     fitTo: (pts, padding = { top: 160, bottom: 320, left: 50, right: 50 }) => {
       if (!pts.length) return;
@@ -173,6 +191,7 @@ export const ExploreMap = forwardRef<ExploreMapHandle, Props>(function ExploreMa
       onPress={(e) => p.onPress?.(e.nativeEvent.lngLat as LonLat)}
       onLongPress={(e) => p.onLongPress?.(e.nativeEvent.lngLat as LonLat)}
       onRegionWillChange={(e) => {
+        if (e.nativeEvent.userInteraction) mapState.touchedAt = Date.now();
         if (e.nativeEvent.userInteraction && p.follow) p.onFollowChange?.(false);
         if (e.nativeEvent.userInteraction && held.current) p.onSettle?.();
       }}
@@ -192,9 +211,9 @@ export const ExploreMap = forwardRef<ExploreMapHandle, Props>(function ExploreMa
       <Camera
         ref={camRef}
         initialViewState={{ center: p.initial?.center ?? mapState.center, zoom: p.initial?.zoom ?? mapState.zoom, ...(lean ? { pitch: lean } : {}) }}
-        trackUserLocation={p.follow ? 'course' : undefined}
+        trackUserLocation={tracking && p.follow ? 'course' : undefined}
         onTrackUserLocationChange={(e) => {
-          if (!e.nativeEvent.trackUserLocation && p.follow) p.onFollowChange?.(false);
+          if (!e.nativeEvent.trackUserLocation && p.follow && tracks.current) p.onFollowChange?.(false);
         }}
       />
 

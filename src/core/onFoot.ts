@@ -25,13 +25,11 @@ export const FOOT = {
   doubt: 35,
   /** GPS that found nobody leaving isn't tried again for this long */
   gpsRest: 5 * 60_000,
-  /** after this many that found nobody leaving, one is only a glance: over once it is plain they are where they were… */
+  /** after this many that found nobody leaving, one is only a glance: over once it is plain they are where they were. With no good position at all it runs its full time */
   glances: 2,
   glance: 30_000,
   sameSpot: 60,
   sameStep: 25,
-  /** …or when GPS can't say where they are, as deep in a building */
-  blind: 40_000,
   /** sat down this long, with next to no steps: what came to nothing before then says nothing about now */
   sat: 15 * 60_000,
   satSteps: 100,
