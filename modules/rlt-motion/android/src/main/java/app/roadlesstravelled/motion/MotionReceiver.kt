@@ -50,6 +50,7 @@ class MotionReceiver : BroadcastReceiver() {
         val result = ActivityTransitionResult.extractResult(intent) ?: return
         var moving = false
         var riding = false
+        var still = false
         for (ev in result.transitionEvents) {
           Motion.record(ctx, "transition", ev.activityType, ev.transitionType)
           if (ev.transitionType == ActivityTransition.ACTIVITY_TRANSITION_ENTER &&
@@ -58,7 +59,10 @@ class MotionReceiver : BroadcastReceiver() {
             moving = true
             if (ev.activityType == DetectedActivity.IN_VEHICLE || ev.activityType == DetectedActivity.ON_BICYCLE) riding = true
           }
+          if (ev.transitionType == ActivityTransition.ACTIVITY_TRANSITION_ENTER && ev.activityType == DetectedActivity.STILL) still = true
         }
+        // put down after a busy hour, when the sensor may have been left unasked (Motion.again): a phone lying still gives no look to ask it again
+        if (still && Motion.isOn(ctx)) Motion.arm(ctx)
         if (moving && Motion.isOn(ctx)) {
           val pending = goAsync()
           wake(ctx, "transition") { pending.finish() }

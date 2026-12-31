@@ -203,4 +203,12 @@ d('two accounts on one phone', () => {
     offline = true; await p.trips.deleteJourney(t); await p.sync.fullSync(); offline = false; await p.cloud.signOut(); await up(p, 'm2'); await p.cloud.joinFamily(code); await p.sync.fullSync(); expect((await of(p, a)).length).toBe(4); // still in the backup
     await into(p, 'm1'); expect([await mine(p), await sent(a), await count(p, 'SELECT COUNT(*) n FROM pending_deletes')]).toEqual([['m-stays'], ['m-stays'], 0]);
   });
+
+  test('an older version kept only the family’s copies of the owner’s roads: they are lit again, even if the first try is cut off', async () => {
+    const p = await phone(), a = await up(p, 'n1'); await drive(p, roads('n')); await p.sync.fullSync(); await p.cloud.signOut(); await up(p, 'n2'); await p.sync.fullSync();
+    await run(p, 'DELETE FROM explored'); for (const r of roads('n')) await run(p, "INSERT INTO explored (user_id, piece_id, way_id, seq, lon1, lat1, lon2, lat2, len, first_at, last_at, synced) VALUES (?, ?, 1, 0, 1, 1, 1, 1, 1, 0, 0, 1)", a, r);
+    const f0 = g.fetch; g.fetch = async (u: any, o: any) => { if (/explored_pieces/.test(String(u?.url ?? u))) throw new Error('Network request failed'); return f0(u, o); };
+    await into(p, 'n1').catch(() => {}); await p.sync.fullSync().catch(() => {}); g.fetch = f0;
+    await p.sync.fullSync(); expect([await mine(p), await sent(a)]).toEqual([roads('n'), roads('n')]);
+  });
 });
