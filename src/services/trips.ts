@@ -2,8 +2,9 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { SHOW } from '../config/release';
 import { NOTHING, Stay, TripExtras, freeDays, newFriend, tripPlan } from '../core/bigTrip';
 import { DaysPlan } from '../core/boardDays';
-import { LonLat, haversine, simplify } from '../core/geo';
+import { LonLat, haversine, simplifySteps } from '../core/geo';
 import type { Board } from '../core/pins';
+import { inSteps } from './pauses';
 import { foldName } from '../core/placeMatch';
 import type { StoryLeg } from '../core/tripStory';
 import { getDb, getDbBeside, inTransaction, kvGet, kvSet, uuid } from '../data/db';
@@ -176,7 +177,7 @@ export function useWay(legs: Leg[], /** only what is known already: nothing is a
         try {
           const { getRoute } = require('./routing') as typeof import('./routing'), { phoneProvider } = require('./phoneRoutes') as typeof import('./phoneRoutes');
           const r = await getRoute({ from: l[0], to: l[1] }, stop.signal, phoneProvider);
-          saved[k] = { line: simplify(r.line, 12), m: Math.round(r.distance), s: Math.round(r.duration) }; found = true;
+          saved[k] = { line: (await inSteps('measuring a trip', simplifySteps(r.line, 12)))!, m: Math.round(r.distance), s: Math.round(r.duration) }; found = true;
         } catch { if (!on) return; continue; }
         if (!on) return;
         setGot({ ...saved });

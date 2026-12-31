@@ -5,7 +5,7 @@ import { DAY_MS, Friend, MOST_DAYS } from '../core/bigTrip';
 import type { Pin } from '../core/pins';
 import { deviceLocale } from '../core/units';
 import { HAND_FONT, cardShadow, useTheme } from '../theme';
-import { PinPicture, usePinPhoto } from './PinPicture';
+import { PinCredit, PinPicture } from './PinPicture';
 import { ME, PinHead } from './PinUp';
 import { INK, PAPER_WHITE } from './PostcardArt';
 import { IconButton, T } from './ui';
@@ -30,17 +30,17 @@ export function WhoKey({ people, ink }: { people: Friend[]; ink?: string }) {
 
 /** The trip as a postcard: a place there, and under the photo its name and when. Nothing is written on the photo; who took it is below the card. */
 export function TripCard({ pin, title, sub, width }: { pin: Pin; title: string; sub: string | null; width: number }) {
-  const t = useTheme(), photo = usePinPhoto(pin), edge = 9, w = width - edge * 2;
+  const t = useTheme(), edge = 9, w = width - edge * 2;
   return (
     <View style={{ gap: 10, alignItems: 'center' }}>
       <View style={{ width, padding: edge, paddingBottom: 6, backgroundColor: PAPER_WHITE, borderRadius: 4, transform: [{ rotate: '-1.4deg' }], ...cardShadow(t) }}>
-        <PinPicture pin={pin} photo={photo} width={w} height={Math.round(w * 0.6)} rounded={2} />
+        <PinPicture pin={pin} width={w} height={Math.round(w * 0.6)} rounded={2} />
         <View style={{ paddingHorizontal: 6, paddingVertical: 6 }}>
           <T cap={1.4} color={INK} style={{ fontFamily: HAND_FONT, fontSize: 34, lineHeight: 37 }}>{title}</T>
           {sub ? <T cap={1.4} color="#5F4A40" style={{ fontFamily: HAND_FONT, fontSize: 22, lineHeight: 26 }}>{sub}</T> : null}
         </View>
       </View>
-      {photo ? <T cap={1.5} color={t.muted} style={{ fontSize: 12, lineHeight: 16, alignSelf: 'flex-end' }}>{photo.short || photo.credit}</T> : null}
+      <PinCredit pin={pin} />
     </View>
   );
 }
