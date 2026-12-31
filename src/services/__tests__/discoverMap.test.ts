@@ -4,7 +4,7 @@ import { getDb } from '../../data/db';
 import { sayBeen } from '../closer';
 import { closureFor } from '../closures';
 import { DIRT_ROADS, dirtLine } from '../../data/dirtRoads';
-import { Area, KINDS, MOST, Spot, areaOf, around, boardFor, listed, spotsFor, spread, viewFor } from '../discoverMap';
+import { Area, CREDIT_ROOM, KINDS, MOST, Spot, areaOf, around, boardFor, listed, spotsFor, spread, viewFor } from '../discoverMap';
 
 const ADELAIDE: LonLat = [138.6007, -34.9285], REMOTE: LonLat = [134.755, -29.013], SIZE = { width: 412, height: 330 };
 const NOW = Date.UTC(2026, 11, 15, 23); // half past nine on a December morning in Adelaide
@@ -79,8 +79,15 @@ test('knowing nowhere: the best around the world, each saying where it is', asyn
   const l = await spotsFor(none);
   expect(l.length).toBeGreaterThan(2); for (const s of l) { expect(s.photo).toBeTruthy(); expect(s.how).toBeTruthy(); }
 });
+test('on every size of map, nothing stands behind the names of its makers or over the top', async () => {
+  const near = await around(ADELAIDE, NOW), y = (lat: number, z: number) => (0.5 - Math.log(Math.tan(Math.PI / 4 + (lat * Math.PI) / 360)) / (2 * Math.PI)) * 512 * 2 ** z;
+  for (const height of [90, 110, 150, 204, 230, 330]) for (const kind of [null, ...KINDS.map((k) => k.id)]) {
+    const size = { width: 360, height }, l = await spotsFor({ ...none, near, me: ADELAIDE, kind, size }), v = viewFor(l, size)!; expect(l.length).toBeGreaterThan(0);
+    for (const s of l) { const down = v.y + y(s.lonlat[1], v.zoom) - y(v.center[1], v.zoom); expect([height, kind, s.name, down <= height - CREDIT_ROOM + 0.5]).toEqual([height, kind, s.name, true]); if (!s.photo) expect(down).toBeGreaterThan(36); }
+  }
+});
 test('no photo on the map covers another', () => {
   const s = (id: string, lonlat: LonLat) => ({ id, name: id, lonlat, photo: { key: id, uri: '', credit: '', short: '' }, place: null, how: '', why: '', foot: false, shut: null }) as Spot;
   const on = spread([s('a', [138.6, -34.9]), s('b', [138.6001, -34.9]), s('c', [138.5, -35.3])], SIZE, 7);
-  expect(on.map((x) => x.id)).toEqual(['a', 'c']); expect(viewFor(on.map((x) => x.lonlat), SIZE)!.zoom).toBeLessThan(12.5);
+  expect(on.map((x) => x.id)).toEqual(['a', 'c']); expect(viewFor(on, SIZE)!.zoom).toBeLessThan(12.5);
 });

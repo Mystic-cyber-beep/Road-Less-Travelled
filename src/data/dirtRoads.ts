@@ -14,6 +14,7 @@ interface Dirt {
   id: string; name: string; region: string; terrain: ScenicDrive['terrain']; km: number;
   /** percent of its length */ dirt: number; unsaid?: number;
   /** OpenStreetMap's own word for it, in the map's classes: "minor" is unclassified or residential. Never a track or a service road */ road: 'minor' | 'tertiary' | 'minor and tertiary';
+  /** the day one of us drove it: until then its page says nobody has */ driven?: string;
   from: LonLat; via: LonLat[]; to: LonLat; why: string;
   /** the road's real shape, for its picture and its map (core/geo.ts decodePolyline); within about 6 m */ line: string;
 }
@@ -93,10 +94,12 @@ export const DIRT_ROADS: readonly Dirt[] = [
 ];
 
 const surface = (d: Dirt) => `${d.dirt === 100 ? 'Unsealed all the way' : d.unsaid ? `Mostly unsealed; the map doesn’t say for about ${d.unsaid}% of it` : `About ${d.dirt}% of it is unsealed`}.`;
+/** Said first on the page of each one nobody has driven. */
+export const NOT_DRIVEN = 'We haven’t driven this one yet. The map we used doesn’t say how steep or rough it is, or whether an ordinary car is fine.';
 /** What to know first, the same for each: only what the map can and can't say. */
-export const dirtCheck = (d: Dirt) => `${surface(d)} Dirt roads change with the weather and with how lately they were graded, so check conditions, and check again after rain. The map has it as a public road with nobody kept out. It can’t show a new gate, a closure, or how rough the road is today, so follow the signs. Not yet driven with the app.`;
+export const dirtCheck = (d: Dirt) => `${surface(d)} Dirt roads change with the weather and with how lately they were graded, so check conditions, and check again after rain. The map has it as a public road with nobody kept out. It can’t show a new gate or a closure, so follow the signs.`;
 /** The real shape of one of these, start to finish; null for any other place. */
 export function dirtLine(id: string): LonLat[] | null { const d = DIRT_ROADS.find((x) => `scenic:${x.id}` === id); return d ? decodePolyline(d.line) : null; }
 /** As scenic drives, so they are found, pinned and driven like any other. */
 export const dirtDrives = (): ScenicDrive[] => DIRT_ROADS.map((d) => { const mid = d.via[2]; return { id: `scenic:${d.id}`, name: d.name, region: d.region, country: 'AU', terrain: d.terrain, km: d.km, waypoints: 'road' as const, unsealed: true as const, from: d.from, via: d.via, to: d.to, why: d.why,
-  source: { label: 'OpenStreetMap: this road on the map', url: `https://www.openstreetmap.org/#map=14/${mid[1].toFixed(4)}/${mid[0].toFixed(4)}` }, check: dirtCheck(d), checked: ROADS_READ }; });
+  source: { label: 'OpenStreetMap: this road on the map', url: `https://www.openstreetmap.org/#map=14/${mid[1].toFixed(4)}/${mid[0].toFixed(4)}` }, check: dirtCheck(d), ...(d.driven ? {} : { unseen: NOT_DRIVEN }), checked: ROADS_READ }; });

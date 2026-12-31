@@ -6,7 +6,7 @@ import type { LonLat } from '../../core/geo';
 import { dirtLine } from '../../data/dirtRoads';
 import { Spot, openedFrom } from '../../services/discoverMap';
 import { placeParam } from '../../services/placeGallery';
-import { usePlaceMap, useRouteMap } from '../../services/placeMaps';
+import { SpotLook, drawNext, placeMap, placeMapKey, routeKey, routeMap, usePlaceMap, useRouteMap } from '../../services/placeMaps';
 import { CREDIT, radius, useTheme } from '../../theme';
 import { usePage } from '../PosterPage';
 import { T } from '../ui';
@@ -38,11 +38,18 @@ export function SpotPicture({ s, open }: { s: Spot; open: boolean }) {
   if (line) return <View style={{ flex: 1 }}>{seen ? <RoadMap id={s.id} line={line} /> : null}</View>;
   return <View style={{ flex: 1 }}>{seen ? <SpotMap s={s} /> : null}<View style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 40 /* its point is on the spot, the middle of the picture */, alignItems: 'center', justifyContent: 'center' }}><PlacePin size={40} color={c.go} /></View></View>;
 }
+const roadId = (id: string) => id.replace(/\W/g, '-');
+/** Has the maps of these drawn next, in this order, whether they are on the page yet or not. */
+export function drawSoon(l: Spot[], look: SpotLook) {
+  const some = l.map((s) => ({ s, line: dirtLine(s.id) }));
+  for (const { s, line } of some) if (line) routeMap(roadId(s.id), async () => [line], look); else placeMap(s.lonlat, look);
+  drawNext(some.map(({ s, line }) => (line ? routeKey(roadId(s.id), look) : placeMapKey(s.lonlat, look))));
+}
 function SpotMap({ s }: { s: Spot }) {
   const map = usePlaceMap(s.lonlat);
   return map ? <Image source={{ uri: map }} style={{ flex: 1 }} contentFit="cover" accessible={false} /> : null;
 }
 function RoadMap({ id, line }: { id: string; line: LonLat[] }) {
-  const map = useRouteMap(id.replace(/\W/g, '-'), async () => [line]);
+  const map = useRouteMap(roadId(id), async () => [line]);
   return map ? <Image source={{ uri: map }} style={{ flex: 1 }} contentFit="cover" accessible={false} /> : null;
 }

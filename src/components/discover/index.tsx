@@ -5,7 +5,7 @@ import { BackHandler, FlatList, Keyboard, Platform, Pressable, ScrollView, TextI
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LonLat, haversine } from '../../core/geo';
 import { usePlaceSearch } from '../../hooks/usePlaceSearch';
-import { Area, Around, KINDS, KindId, Listing, Spot, areaOf, around, boardFor, keepSpots, listed, openWith, viewFor } from '../../services/discoverMap';
+import { Area, Around, CREDIT_ROOM, KINDS, KindId, Listing, Spot, areaOf, around, boardFor, keepSpots, listed, openWith, viewFor } from '../../services/discoverMap';
 import { getHere, lastKnownPlace, noLocationReason } from '../../services/exploreActions';
 import { feedLookUp } from '../../services/feedPlaces';
 import { useReports } from '../../services/placeReports';
@@ -15,10 +15,11 @@ import { toast, useApp } from '../../state/store';
 import { useTheme } from '../../theme';
 import { PinButton } from '../PinButton';
 import { Go, PAGE_TOP, PageSky, usePage, useSkyClock } from '../PosterPage';
+import { useSpotLook } from '../../services/placeMaps';
 import { useReduceMotion } from '../TripMap';
 import { useTabClearance } from '../tabBar';
 import { SquareButton, T } from '../ui';
-import { OnePlace } from './OnePlace';
+import { OnePlace, drawSoon } from './OnePlace';
 import { PlaceRow, goTo } from './PlaceRow';
 import { PostcardMap, View4 } from './PostcardMap';
 import { Results, SearchBox } from './SearchBox';
@@ -28,7 +29,7 @@ import { Words } from './parts';
 let last: { near: Around | null; spots: Spot[] } = { near: null, spots: [] };
 /** Emptied, not changed: what is still being worked out for the one before is written in theirs, never in the next one's. */
 onForget(() => { last = { near: null, spots: [] }; });
-const SIDE = 16, LIP = 24, /** how many of the list come at once */ FEW = 6;
+const SIDE = 16, LIP = 24, /** how many of the list come at once */ FEW = 6, /** and how many of their maps are drawn ahead */ SOON = 5;
 
 /**
  * Discover: one search box, one row of kinds, the map with photos standing on it, and one place to go. The words at its foot
@@ -40,7 +41,7 @@ export function DiscoverFront({ more }: { more: () => void }) {
   const version = useApp((s) => s.dataVersion), wheels = useApp((s) => s.settings.allow4wd), reports = useReports();
   const [me, setMe] = useState<LonLat | null>(() => mapState.userPos), [looked, setLooked] = useState(!!mapState.userPos), [finding, setFinding] = useState(false), [focused, setFocused] = useState(false);
   const [near, setNear] = useState<Around | null>(last.near), [noNear, setNoNear] = useState(false), [area, setArea] = useState<Area | null>(null), [kind, setKind] = useState<KindId | null>(null);
-  const [view, setView] = useState<{ box: View4; zoom: number } | null>(null), [spots, setSpots] = useState<Spot[]>(last.spots), [on, setOn] = useState<string | null>(last.spots[0]?.id ?? null), [round, setRound] = useState(0), [fit, setFit] = useState<LonLat[]>(() => last.spots.map((x) => x.lonlat)), [bad, setBad] = useState<string[]>([]);
+  const [view, setView] = useState<{ box: View4; zoom: number } | null>(null), [spots, setSpots] = useState<Spot[]>(last.spots), [on, setOn] = useState<string | null>(last.spots[0]?.id ?? null), [round, setRound] = useState(0), [fit, setFit] = useState<Spot[]>(last.spots), [bad, setBad] = useState<string[]>([]);
   const [opened, setOpened] = useState(!!last.spots.length), [trouble, setTrouble] = useState<'slow' | 'failed' | null>(null), [tries, setTries] = useState(0);
   const [all, setAll] = useState<{ l: Listing; rows: Spot[]; kind: KindId | null; area: string | null; view: boolean } | null>(null), page = useRef<ComponentRef<typeof FlatList<Spot>>>(null), rowsNow = useRef<Spot[]>([]), asking = useRef(false);
   const [q, setQ] = useState(''), [typing, setTyping] = useState(false), box = useRef<ComponentRef<typeof TextInput>>(null), pager = useRef<ComponentRef<typeof ScrollView>>(null), open = useRef(on), now = useRef(spots), stays = useRef<string[]>(spots.map((x) => x.id)), asked = useRef('|'), nearFor = useRef('');
@@ -85,7 +86,7 @@ export function DiscoverFront({ more }: { more: () => void }) {
     if (opened) return;
     let live = true;
     const soon = me ? null : Promise.race([lastKnownPlace().catch(() => null), new Promise<null>((r) => setTimeout(() => r(null), 150))]);
-    Promise.resolve(soon).then((p) => openWith(me ?? p ?? at, size)).then((o) => { if (!live || now.current.length || !o.spots.length) return; stays.current = o.stay; setSpots(o.spots); setOn(o.spots[0].id); setFit(o.spots.map((x) => x.lonlat)); setRound((r) => r + 1); }).catch(() => {}).finally(() => live && setOpened(true));
+    Promise.resolve(soon).then((p) => openWith(me ?? p ?? at, size)).then((o) => { if (!live || now.current.length || !o.spots.length) return; stays.current = o.stay; setSpots(o.spots); setOn(o.spots[0].id); setFit(o.spots); setRound((r) => r + 1); }).catch(() => {}).finally(() => live && setOpened(true));
     return () => { live = false; };
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -113,7 +114,7 @@ export function DiscoverFront({ more }: { more: () => void }) {
       if (fresh) top();
       const i = list.findIndex((x) => x.id === first);
       if (!kept || i !== was.findIndex((x) => x.id === first)) requestAnimationFrame(() => pager.current?.scrollTo({ x: i * width, animated: false }));
-      if (!view && !kept) { setFit(list.map((x) => x.lonlat)); setRound((r) => r + 1); }
+      if (!view && !kept) { setFit(list); setRound((r) => r + 1); }
     }).catch(() => { if (live && (fresh || !was.length)) { setSpots([]); setTrouble('failed'); } });
     return () => { live = false; };
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -126,6 +127,11 @@ export function DiscoverFront({ more }: { more: () => void }) {
   const s = shown.find((x) => x.id === on) ?? shown[0] ?? null;
 
   const rows = useMemo(() => (all?.rows ?? []).map((x) => (bad.includes(x.id) ? { ...x, photo: null } : x)), [all, bad]);
+  // the map of the place that is open is drawn next, then those in view, then the few after them, before anybody gets there. Other lists wait
+  const look = useSpotLook(), looking = useRef({ rows, look, s, at: 0 }); looking.current.rows = rows; looking.current.look = look; looking.current.s = s;
+  const drawFrom = (at: number) => { const { rows: r, look: l } = looking.current; looking.current.at = at; drawSoon([...(looking.current.s ? [looking.current.s] : []), ...r.slice(at, at + SOON)].filter((x) => !x.photo), l); };
+  const inView = useRef(({ viewableItems }: { viewableItems: { index?: number | null }[] }) => { const i = viewableItems[0]?.index; if (i != null) drawFrom(i); }).current;
+  useEffect(() => { drawFrom(all?.rows.length === FEW ? 0 : looking.current.at); }, [all, look, s?.id]);
   const nextFew = () => {
     if (!all || asking.current || all.rows.length >= all.l.rows.length) return;
     asking.current = true;
@@ -170,10 +176,10 @@ export function DiscoverFront({ more }: { more: () => void }) {
       </View>
       <View style={{ flex: 1 }} {...(ios ? { onTouchStart: () => { settle(touched.current); touched.current = false; }, onTouchEnd: () => settle(false), onTouchCancel: () => settle(false) } : {})}>
         <FlatList ref={page} testID="discover-page" scrollEnabled={!onMap} data={rows} keyExtractor={(x) => x.id} style={{ flex: 1 }} contentContainerStyle={{ paddingBottom: clear + 8 }} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled"
-          initialNumToRender={2} maxToRenderPerBatch={2} windowSize={5} removeClippedSubviews={false /* the map in its header is never taken down */} onEndReached={nextFew} onEndReachedThreshold={1.2}
+          initialNumToRender={2} maxToRenderPerBatch={2} windowSize={5} removeClippedSubviews={false /* the map in its header is never taken down */} onEndReached={nextFew} onEndReachedThreshold={1.2} onViewableItemsChanged={inView}
           ListHeaderComponent={<>
             <View onTouchStart={ios ? () => { touched.current = true; } : undefined}>
-              <PostcardMap me={me} start={me ? { center: me, zoom: 9 } : { center: mapState.center, zoom: Math.min(9, mapState.zoom) }} spots={shown} on={s?.id ?? null} round={round} fit={fit} held={!!view} size={{ width, height: mapH }} foot={LIP} onPick={pick} onMoved={(b, zoom) => setView({ box: b, zoom })} onFailed={failed} />
+              <PostcardMap me={me} start={me ? { center: me, zoom: 9 } : { center: mapState.center, zoom: Math.min(9, mapState.zoom) }} spots={shown} on={s?.id ?? null} round={round} fit={fit} held={!!view} size={{ width, height: mapH }} foot={LIP} onPick={pick} onMoved={(b, zoom) => setView({ box: [b[0], b[1] + ((b[3] - b[1]) * (LIP + CREDIT_ROOM)) / mapH /* none behind the makers' names, or under the place below */, b[2], b[3]], zoom })} onFailed={failed} />
             </View>
             <View onLayout={(e) => { const h = Math.round(e.nativeEvent.layout.height); setPanelH((was) => Math.max(was, h)); }} style={{ marginTop: -LIP, minHeight: panelH, backgroundColor: t.bg, borderTopLeftRadius: LIP, borderTopRightRadius: LIP, paddingTop: 16, gap: 12 }}>
               {s ? <>

@@ -32,6 +32,8 @@ export interface ScenicDrive {
   unsealed?: true;
   /** what to check first: surface, closures, seasons, ferries */
   check?: string;
+  /** nobody from the app has been: what we can't say about it, first under "Good to know" */
+  unseen?: string;
   /** the day its source was read, where that was written down */
   checked?: string;
 }

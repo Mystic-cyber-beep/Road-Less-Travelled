@@ -19,7 +19,10 @@ export const PlaceRow = memo(function PlaceRow({ s, width, onFailed }: { s: Spot
   return (
     <View style={{ paddingHorizontal: 16, paddingBottom: 30, gap: 10 }}>
       <Pressable testID="discover-row" disabled={!s.place} onPress={() => openSpot(s)} accessibilityRole="button" accessibilityLabel={[s.name, s.shut?.label, s.how, s.why, s.photo?.credit].filter(Boolean).join('. ')} accessibilityHint="Opens it" style={({ pressed }) => ({ gap: 4, opacity: pressed ? 0.92 : 1 })}>
-        <View style={{ height: h, borderRadius: radius.photo, overflow: 'hidden', backgroundColor: c.soft }}>{s.photo ? <Image source={srcOf(s.photo)} style={{ flex: 1 }} contentFit="cover" transition={150} onError={() => onFailed(s.id)} accessible={false} /> : <SpotPicture s={s} open />}</View>
+        <View style={{ height: h, borderRadius: radius.photo, overflow: 'hidden', backgroundColor: c.soft }}>
+          {/* until its picture is there, its name stands in for it; the picture covers it */}
+          <View style={{ position: 'absolute', left: 16, right: 16, top: 14 }}><T cap={1.3} color={t.muted} numberOfLines={2} style={{ fontSize: 17, lineHeight: 22, fontWeight: '800' }}>{s.name}</T></View>
+          {s.photo ? <Image source={srcOf(s.photo)} style={{ flex: 1 }} contentFit="cover" transition={150} onError={() => onFailed(s.id)} accessible={false} /> : <SpotPicture s={s} open />}</View>
         <T cap={1.3} color={t.muted} style={s.photo ? CREDIT.photo : CREDIT.map}>{keepSign(s.photo ? s.photo.short : '© OpenMapTiles © OpenStreetMap')}</T>
         <Words size={22} cap={1.4}>{s.name}</Words>
         <T cap={1.6} color={s.shut ? t.accentText : t.muted} style={{ fontSize: 16, lineHeight: 21, fontWeight: s.shut ? '800' : '400' }}>{s.shut ? `${s.shut.label}. ${s.how}` : s.how}</T>

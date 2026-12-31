@@ -30,7 +30,7 @@ test.each(DIRT_ROADS.map((d) => [d.name, d] as const))('%s', (_n, d) => {
   // the short warning the page makes of it says what we know, and no more
   expect(stopWarning(['Unsealed road.', drive.check])!.text).toBe('Unsealed road');
   // the words: check first, again after rain, and nobody is told to speed, or to stop on a road
-  expect(drive.check).toMatch(/check conditions/); expect(drive.check).toMatch(/after rain/); expect(drive.check).toMatch(/Not yet driven with the app\.$/);
+  expect(drive.check).toMatch(/check conditions/); expect(drive.check).toMatch(/after rain/); if (!d.driven) expect(drive.unseen).toMatch(/^We haven’t driven this one yet\. .*steep or rough.*ordinary car is fine\.$/); else expect(drive.unseen).toBeUndefined();
   expect(`${d.why} ${drive.check}`).not.toMatch(/\b(fast|speed|flat out|race|drift|slide|pull over|park on|stop on)\b/i); expect(d.why).toMatch(/\.$/); expect(d.why.length).toBeLessThanOrEqual(85);
 });
 test('the copy of the map that was read is written down', () => { expect(ROADS_MAP).toMatch(/^2026-12-\d\d$/); expect(ROADS_TILES).toContain(ROADS_MAP.replace(/-/g, '')); expect(dirtLine('scenic:not-one')).toBeNull(); });

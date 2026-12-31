@@ -118,6 +118,7 @@ function Drive({ d, section }: { d: ScenicDrive; section: boolean }) {
       </View>
       <Section title="Good to know">
         <View style={{ gap: 10 }}>
+          {d.unseen ? <T style={{ fontWeight: '800' }}>{d.unseen}</T> : null}
           {d.check ? <T>{d.check}</T> : null}
           {sun && tz ? <T variant="small">{`Today there, sunrise is ${fmtClock(sun.rise, tz)} and sunset ${fmtClock(sun.set, tz)}.`}</T> : null}
           {d.waypoints === 'towns' ? <T variant="small">The route goes through these towns in order. Your maps app chooses the roads between them, so follow the route signs.</T> : null}

@@ -101,7 +101,7 @@ function howFar(p: Place, me: LonLat | null, area: Area | null): string {
 }
 const curatedRegion = (p: Place) => { const near = catalogue().places.filter((e) => haversine(e.lonlat as LonLat, p.lonlat) < 40_000).sort((a, b) => haversine(a.lonlat as LonLat, p.lonlat) - haversine(b.lonlat as LonLat, p.lonlat))[0]; return near ? regionLabel(near) : ''; };
 
-export interface Ask { near: Around | null; me: LonLat | null; area: Area | null; /** where the map is, when neither is known */ at?: LonLat | null; /** only what is in view: they moved the map by hand */ view?: { box: [number, number, number, number]; zoom: number; /** the one that is open: it stays open while it is in view */ keep?: string }; /** what is on the page already: it stays, the first of them first, and the map stays where it is (`seen`) */ stay?: string[]; seen?: { center: LonLat; zoom: number } | null; kind: KindId | null; size: { width: number; height: number }; now?: number }
+export interface Ask { near: Around | null; me: LonLat | null; area: Area | null; /** where the map is, when neither is known */ at?: LonLat | null; /** only what is in view: they moved the map by hand */ view?: { box: [number, number, number, number]; zoom: number; /** the one that is open: it stays open while it is in view */ keep?: string }; /** what is on the page already: it stays, the first of them first, and the map stays where it is (`seen`) */ stay?: string[]; seen?: ReturnType<typeof viewFor>; kind: KindId | null; size: { width: number; height: number }; now?: number }
 /** The most that stand on the map at once: enough to choose from, few enough to see each photo. */
 export const MOST = 7;
 
@@ -171,7 +171,7 @@ function* standing(ask: Ask, { ranked, close, all }: { ranked: Row[]; close: num
   const lead = view ? null : area?.one && !kind ? chosen(area.one, list, me, all) : area && !close && !kind ? itself(area, me) : null;
   if (lead) return lead.place ? spread([lead, ...list.filter((s) => s.id !== lead.id)], size, MOST, undefined, 0, me) : spread([lead, ...list.filter((s) => haversine(s.lonlat, lead.lonlat) < NEAR)], size, MOST, undefined, 0, me);
   // the first of them is still there: the map doesn't move, they all stay, and others stand where there is room
-  if (seen && stay?.length && list[0]?.id === stay[0]) { const box = boxOf(seen, size), old = list.filter((s) => stay.includes(s.id)); return spread([...old, ...list.filter((s) => !old.includes(s) && inside(s.lonlat, box))], size, MOST, seen.zoom, old.length); }
+  if (seen && stay?.length && list[0]?.id === stay[0]) { const clear = clearIn(seen, size), old = list.filter((s) => stay.includes(s.id)); return spread([...old, ...list.filter((s) => !old.includes(s) && clear(s))], size, MOST, seen.zoom, old.length); }
   return spread(list, size, MOST, view?.zoom, 0, me);
 }
 /** Close enough that `around` has already said yes or no to it: been there, shut by the time they'd arrive, across the water. */
@@ -201,17 +201,27 @@ const itself = (a: Pick<Area, 'name' | 'lonlat'>, me: LonLat | null, detail = ''
 export const CARD = { w: 78, h: 90 } as const;
 const PIN = { w: 46, h: 48 };
 /** The strip along the foot of the map where the map's makers are named: no place stands in it. */
-export const CREDIT_ROOM = 22;
+export const CREDIT_ROOM = 26;
 const PAD = 54;
-/** The view that shows all of them, and so where each postcard lands. */
-export const viewFor = (at: LonLat[], size: { width: number; height: number }) => viewOf(at, { width: size.width, height: Math.max(30, size.height - CARD.h - CREDIT_ROOM) + 2 * (PAD - 10) /* a postcard's height is already left above, and the open one is a little taller */ }, PAD, 12.5);
+type Standing = Pick<Spot, 'lonlat' | 'photo'>;
+/** How tall what stands on its point is, at most, on a map `height` high (PostcardMap draws them so): on a low map the photos are small. */
+export const standWidth = (height: number, open: boolean) => (height < 100 ? 48 : open && height > 180 ? 94 : 66);
+const tallOf = (s: Standing[], height: number) => (s.some((x) => x.photo) ? standWidth(height, true) + 12 : PIN.h);
+/** The view that shows all of them, and so where each lands: under the map's top, above where its makers are named. `y`: how far down the map the middle of the places is. */
+export function viewFor(at: Standing[], size: { width: number; height: number }): { center: LonLat; zoom: number; y: number } | null {
+  const foot = size.height - CREDIT_ROOM, room = Math.max(4, foot - tallOf(at, size.height)), pts = at.map((s) => s.lonlat);
+  const v = viewOf(pts, { width: size.width, height: room + 2 * PAD }, PAD, 12.5);
+  // it won't fit things into less than 40 points by itself
+  const low = v && room < 40 ? (viewOf(pts, { width: 1e6, height: 40 + 2 * PAD }, PAD, 99)?.zoom ?? 99) + Math.log2(room / 40) : 99;
+  return v && { center: v.center, zoom: Math.min(v.zoom, low), y: foot - room / 2 };
+}
 /**
  * The best of them that can stand side by side: no photo on the map covers another, and the first always stays. Closer in
  * there is room between neighbours, further out there are more places, so it tries a few and keeps the fullest map.
  */
 export function spread(list: Spot[], size: { width: number; height: number }, most: number, /** how close the map is, when it won't move to fit them */ zoom?: number, /** this many are there already */ there = 0, /** where they are: no photo stands in front of it, but for the first */ me?: LonLat | null): Spot[] {
   const photos = list.filter((s) => s.photo && !s.shut).length, from = list.filter((s, i) => i <= there - 1 || !i || s.photo || photos < 3).slice(0, 60);
-  const fit = (l: Spot[]) => viewFor(l.map((s) => s.lonlat), size)?.zoom ?? 0;
+  const fit = (l: Spot[]) => viewFor(l, size)?.zoom ?? 0;
   const at = (z: number) => {
     const on: Spot[] = [], put: [number, number][] = [];
     for (const s of from) {
@@ -235,10 +245,10 @@ function over(s: Spot, a: [number, number], o: Spot, b: [number, number]): boole
   const x = s.photo ? CARD : PIN, y = o.photo ? CARD : PIN;
   return Math.abs(a[0] - b[0]) < (x.w + y.w) / 2 && a[1] - x.h < b[1] && b[1] - y.h < a[1];
 }
-/** What that view shows, with room for the postcards. */
-function boxOf({ center, zoom }: { center: LonLat; zoom: number }, { width, height }: { width: number; height: number }): [number, number, number, number] {
-  const lon = ((width / 2 - 44) * 360) / (512 * 2 ** zoom), lat = ((Math.max(90, height - CARD.h) / 2) * 360 * Math.cos((center[1] * Math.PI) / 180)) / (512 * 2 ** zoom);
-  return [center[0] - lon, center[1] - lat, center[0] + lon, center[1] + lat];
+/** It would stand clear of the edges and of the makers' names, on the map as it is. */
+function clearIn({ center, zoom, y }: { center: LonLat; zoom: number; y: number }, { width, height }: { width: number; height: number }): (s: Spot) => boolean {
+  const c = xy(center, zoom);
+  return (s) => { const a = xy(s.lonlat, zoom), down = y + a[1] - c[1]; return Math.abs(a[0] - c[0]) < width / 2 - 44 && down <= height - CREDIT_ROOM && down >= tallOf([s], height); };
 }
 const xy = ([lon, lat]: LonLat, zoom: number): [number, number] => { const world = 512 * 2 ** zoom; return [((lon + 180) / 360) * world, (0.5 - Math.log(Math.tan(Math.PI / 4 + (Math.max(-85, Math.min(85, lat)) * Math.PI) / 360)) / (2 * Math.PI)) * world]; };
 
