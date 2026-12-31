@@ -22,9 +22,9 @@ export const lampMode = (m: Mode) => m !== 'train' && m !== 'ferry' && m !== 'fl
 
 /** Doubling, so another speed keeps every second one where it was instead of moving them all. */
 const spacing = (foot: boolean, mpp: number, apart: number) => { const least = foot ? 30 : 110; return least * 2 ** Math.max(0, Math.ceil(Math.log2((mpp * apart) / least))); };
-/** `mpp`: metres a point, at the height it is seen from. `from`, `to`: only this stretch of the way, in metres; each stands where it would have anyway. `step`: just this far apart, in metres. */
-export function lampsAlong(path: ChasePath, mpp: number, stops: LonLat[] = [], { apart = APART, step: exact, from = 0, to = Infinity }: { apart?: number; step?: number; from?: number; to?: number } = {}): WayLamp[] {
-  const { onFoot } = path, all = path.run[path.run.length - 1], step = exact ?? spacing(onFoot, mpp, apart), off = Math.max(onFoot ? 5 : 9, mpp * OFF), reach = Math.max(6, mpp * 20), out: WayLamp[] = [];
+/** `mpp`: metres a point, at the height it is seen from. `from`, `to`: only this stretch of the way, in metres; each stands where it would have anyway. `step`: just this far apart, in metres. `clear`: how far from the middle of the way, in points. */
+export function lampsAlong(path: ChasePath, mpp: number, stops: LonLat[] = [], { apart = APART, clear = OFF, step: exact, from = 0, to = Infinity }: { apart?: number; clear?: number; step?: number; from?: number; to?: number } = {}): WayLamp[] {
+  const { onFoot } = path, all = path.run[path.run.length - 1], step = exact ?? spacing(onFoot, mpp, apart), off = Math.max(onFoot ? 5 : 9, mpp * clear), reach = Math.max(6, mpp * 20), out: WayLamp[] = [];
   if (!lampMode(path.item.leg.mode)) return out;
   // the last one well before the end: that is where the footprints or the car come to rest
   for (let m = step * 0.75, side = 1; m < Math.min(to, all - mpp * OFF); m += step) {
@@ -45,6 +45,6 @@ export const lampsNow = (l: WayLamp[], lit: number): RoadLamp[] => l.slice(Math.
 /** The end, with everywhere they went in view: a few along all of it, all lit. */
 export function lampsWhole(tl: Timeline, mpp: number): RoadLamp[] {
   const stops = tl.stops.flatMap((s) => (s.stop.lonlat ? [s.stop.lonlat] : [])), out: RoadLamp[] = [];
-  for (const i of tl.items as Item[]) if (i.kind === 'move' && i.pts.length > 1) for (const l of lampsAlong(pathOf(i), mpp, stops, { apart: 60 })) if (out.every((o) => haversine(o.p, l.p) > mpp * 44)) out.push({ id: out.length, p: l.p, over: l.over, lit: true, rank: 0 });
+  for (const i of tl.items as Item[]) if (i.kind === 'move' && i.pts.length > 1) for (const l of lampsAlong(pathOf(i), mpp, stops, { apart: 60, clear: 27 /* the line is wider there */ })) if (out.every((o) => haversine(o.p, l.p) > mpp * 44)) out.push({ id: out.length, p: l.p, over: l.over, lit: true, rank: 0 });
   return out.length <= AT_END ? out : Array.from({ length: AT_END }, (_, k) => out[Math.round((k * (out.length - 1)) / (AT_END - 1))]);
 }

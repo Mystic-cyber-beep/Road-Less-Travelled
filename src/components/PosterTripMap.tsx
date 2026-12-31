@@ -120,12 +120,12 @@ export const PosterTripMap = memo(function PosterTripMap(p: Props) {
   // the moving part's edge ends square, so no seam shows where it meets the finished part
   const strong = (id: string, ends: 'round' | 'butt') => [
     <Layer key="c" id={`${id}-casing`} type="line" beforeId={FIRST_PLACE} filter={['all', ['==', ['get', 'made'], 0], ['==', ['get', 'foot'], 0]] as any} layout={{ ...cap, 'line-cap': ends }} paint={{ 'line-color': look.travelEdge, 'line-width': ['interpolate', ['linear'], ['zoom'], 4, 4, 10, 7, 13, 10, 17, 13.5] as any }} />,
-    // on foot: a narrower ribbon with footsteps along it
-    <Layer key="wc" id={`${id}-foot-casing`} type="line" beforeId={FIRST_PLACE} filter={['==', ['get', 'foot'], 1] as any} layout={{ ...cap, 'line-cap': ends }} paint={{ 'line-color': look.travelEdge, 'line-width': ['interpolate', ['linear'], ['zoom'], 4, 4, 14, 8, 17, 15, 20, 19] as any }} />,
+    // on foot: a narrower ribbon with footsteps along it. At the end, seen from further up, both are bigger: what is left of a walk is its footprints
+    <Layer key="wc" id={`${id}-foot-casing`} type="line" beforeId={FIRST_PLACE} filter={['==', ['get', 'foot'], 1] as any} layout={{ ...cap, 'line-cap': ends }} paint={{ 'line-color': look.travelEdge, 'line-width': over ? 15 : ['interpolate', ['linear'], ['zoom'], 4, 4, 14, 8, 17, 15, 20, 19] as any }} />,
     <Layer key="l" id={`${id}-line`} type="line" beforeId={FIRST_PLACE} filter={['all', ['==', ['get', 'made'], 0], ['==', ['get', 'foot'], 0]] as any} layout={cap} paint={{ 'line-color': ['get', 'color'] as any, 'line-width': ['interpolate', ['linear'], ['zoom'], 4, 2.2, 10, 4.2, 13, 6.4, 17, 9] as any }} />,
-    <Layer key="w" id={`${id}-foot-line`} type="line" beforeId={FIRST_PLACE} filter={['==', ['get', 'foot'], 1] as any} layout={cap} paint={{ 'line-color': ['get', 'color'] as any, 'line-width': ['interpolate', ['linear'], ['zoom'], 4, 2.5, 14, 5, 17, 10.5, 20, 14] as any }} />,
+    <Layer key="w" id={`${id}-foot-line`} type="line" beforeId={FIRST_PLACE} filter={['==', ['get', 'foot'], 1] as any} layout={cap} paint={{ 'line-color': ['get', 'color'] as any, 'line-width': over ? 11 : ['interpolate', ['linear'], ['zoom'], 4, 2.5, 14, 5, 17, 10.5, 20, 14] as any }} />,
     <Layer key="s" id={`${id}-steps`} type="symbol" beforeId={FIRST_PLACE} filter={['==', ['get', 'foot'], 1] as any}
-      layout={{ 'symbol-placement': 'line', 'symbol-spacing': 26, 'icon-image': ['get', 'icon'] as any, 'icon-size': ['interpolate', ['linear'], ['zoom'], 13, 0.45, 15, 0.55, 18, 0.95] as any, 'icon-allow-overlap': true, 'icon-ignore-placement': true }} />,
+      layout={{ 'symbol-placement': 'line', 'symbol-spacing': 26, 'icon-image': ['get', 'icon'] as any, 'icon-size': over ? 0.85 : ['interpolate', ['linear'], ['zoom'], 13, 0.45, 15, 0.55, 18, 0.95] as any, 'icon-allow-overlap': true, 'icon-ignore-placement': true }} />,
     <Layer key="f" id={`${id}-flight`} type="line" beforeId={FIRST_PLACE} filter={['==', ['get', 'made'], 1] as any} layout={cap} paint={{ 'line-color': ['get', 'color'] as any, 'line-width': 4, 'line-dasharray': [1, 2.2] }} />,
   ];
 
