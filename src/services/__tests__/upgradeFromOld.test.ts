@@ -146,9 +146,9 @@ test('from the very first version, switched off at any step of the upgrade itsel
     const { m } = await open();
     expect({ at: `${k}: ${first1.life.last}`, missing: missing(o) }).toEqual({ at: `${k}: ${first1.life.last}`, missing: [] });
     expect(m.store.get()).toMatchObject({ ready: true, onboarded: true, me: { name: 'Test Person' } });
-    expect((raw().prepare('PRAGMA user_version').get() as any).user_version).toBeGreaterThanOrEqual(7);
+    expect((raw().prepare('PRAGMA user_version').get() as any).user_version).toBeGreaterThanOrEqual(8);
   }
-  expect(new Set(steps)).toEqual(new Set([1, 2, 3, 4, 5, 6, 7])); // it really was stopped between, and inside, every step
+  expect(new Set(steps)).toEqual(new Set([1, 2, 3, 4, 5, 6, 7, 8])); // it really was stopped between, and inside, every step
 });
 
 // 1.0.157 three times: in the middle of a drive; parked, with a Finish that was never answered (Kara, 31 Dec); and just after

@@ -6,7 +6,7 @@ import { kvGet, kvSet } from '../data/db';
  * raw error text (those can contain any of them). Shared only if the person chooses to, after seeing it.
  */
 export type Incident = { t: number; e: IncidentKind; ms?: number; d?: string };
-export type IncidentKind = 'opened' | 'open-failed' | 'stall' | 'start' | 'start-failed' | 'live-stop-waiting' | 'finish-saved' | 'finish-failed'
+export type IncidentKind = 'opened' | 'open-failed' | 'stall' | 'start' | 'start-failed' | 'live-stop-waiting' | 'finish-saved' | 'parked-walk-began' | 'walk-drive-began' | 'finish-failed'
   | 'start-slow' | 'trip-stopped-saved' | 'trip-left-saved' | 'location-slow' | 'location-failed' | 'screen-failed' | 'storage-low' | 'fixes-waiting';
 
 export const INCIDENT_TEXT: Record<IncidentKind, string> = {
@@ -18,6 +18,8 @@ export const INCIDENT_TEXT: Record<IncidentKind, string> = {
   'start-slow': 'Starting a trip was slow',
   'live-stop-waiting': 'Stopped sharing; telling the server as soon as there’s reception',
   'finish-saved': 'Trip saved',
+  'walk-drive-began': 'Drove off from a walk: the walk was saved, and the drive recorded from there',
+  'parked-walk-began': 'Parked and walked away: the drive was saved, and the walk recorded from there',
   'finish-failed': 'Trip couldn’t be saved (it kept recording)',
   'trip-stopped-saved': 'Trip saved by itself after stopping',
   'trip-left-saved': 'Unfinished trip from earlier saved up to its last point',

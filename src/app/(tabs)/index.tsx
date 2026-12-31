@@ -998,7 +998,7 @@ function RecordingBar(p: BarProps) {
 function RecordingCard({ recording, distance, locked, lastFixAt, onPause, onResume, onFinish, onDiscard, onKeepGoing, onKeep, onNotDriving }: {
   recording: NonNullable<ReturnType<typeof store.get>['recording']>; distance: number; lastFixAt: number | null;
 } & BarProps) {
-  const t = useTheme();
+  const t = useTheme(), autoWalks = useApp((s) => !!s.autoTrack.walks);
   // the clock ticks here only, so the map and lists around it aren't redrawn every second
   const [now, setNow] = useState(Date.now());
   useEffect(() => {
@@ -1022,6 +1022,8 @@ function RecordingCard({ recording, distance, locked, lastFixAt, onPause, onResu
   const gpsOk = lastFixAt && now - lastFixAt < 60_000;
   const walk = recording.activity === 'walk';
   const still = !paused && !recording.auto && recording.stop ? readStopWatch(recording.stop, now, walk) : null;
+  // the car has been standing and somebody is on foot: one recording, and which it is isn't known yet
+  const unsure = !paused && !walk && !!recording.auto?.parkedAt;
   const elapsed = (paused && recording.pausedAt ? recording.pausedAt : now) - recording.startedAt - (recording.breaks ?? []).reduce((n, b) => n + b.to - b.from, 0);
   if (recording.auto?.phase === 'checking') {
     // woken automatically: not yet known to be a drive
@@ -1047,14 +1049,15 @@ function RecordingCard({ recording, distance, locked, lastFixAt, onPause, onResu
         <Row gap={10}>
           <View style={{ width: 14, height: 14, borderRadius: 7, backgroundColor: paused ? t.muted : t.record }} />
           <View>
-            <T variant="h2">{paused ? 'Paused' : 'Recording'} · {fmtClock(Math.max(0, elapsed))}</T>
+            <T variant="h2">{unsure ? 'Parked? Still checking' : `${paused ? 'Paused' : 'Recording'} · ${fmtClock(Math.max(0, elapsed))}`}</T>
             <T variant="small">
               {[recording.auto ? 'Started by itself' : '', recording.activity === 'walk' ? 'Walking' : recording.role === 'driver' ? 'Driving' : 'Passenger', paused ? 'not recording' : gpsOk ? '' : lastFixAt ? 'can’t find you just now, still trying' : 'finding where you are…'].filter(Boolean).join(', ')}
             </T>
           </View>
         </Row>
-        <T variant="stat">{fmtKm(distance)}</T>
+        {unsure ? null : <T variant="stat">{fmtKm(distance)}</T>}
       </Row>
+      {unsure ? <T variant="small">If you’ve walked off, your drive ends where you parked{autoWalks ? ' and your walk is saved from there' : ''}. If you drive on, it carries on.</T> : null}
       {locked ? <T variant="small" center>Eyes on the road. The rest is here once you’ve parked.</T> : (
         // passengers and parked: boards and the planner open over the map; recording carries on
         <Row gap={8}>
@@ -1077,6 +1080,7 @@ function RecordingCard({ recording, distance, locked, lastFixAt, onPause, onResu
           {/* above the others: it comes and goes as the car stops, and Save must not move under a finger */}
           {!locked ? <Button title={walk ? 'Discard this walk' : 'Discard this drive'} kind="ghost" size="sm" onPress={() => setAsk('discard')} /> : null}
           <T variant="h2" center>{walk ? 'Finish this walk?' : 'Finish this drive?'}</T>
+          {unsure ? <T variant="small" center>It ends where you parked.{autoWalks ? ' The walk since then is saved as its own trip.' : ''}</T> : null}
           <Row>
             <Button testID="rec-not-yet" title="Not yet" size="xl" kind="secondary" style={{ flex: 1 }} onPress={() => setAsk('no')} />
             <Button testID={walk ? 'rec-save-walk' : 'rec-save-drive'} title={walk ? 'Save walk' : 'Save drive'} icon="checkmark" size="xl" style={{ flex: 1 }} kind="cta" onPress={save} />

@@ -62,6 +62,7 @@ still works while its background notification is running.
 
 If you also turn on automatic walks, the phone's own step counter tells the app when you walk away from where you were, so
 the walk begins near the door. Those readings stay in the phone's memory for half an hour. The steps that belong to a walk are saved with it, like the rest of the walk; the others are thrown away.
+It is also read during an automatic drive, so the app can tell that you parked and walked away and end the drive at the car. On iPhone that happens only if you turned on step counting.
 
 ## Services that receive data to make the app work
 
