@@ -103,7 +103,7 @@ export function TripStopCard({ stop, n, of, wide, width, height, onCarryOn, onEd
       </Animated.View>
       {full != null ? (
         <View style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: '#000' }}>
-          <Gallery media={m} width={width} height={height} index={full} onIndex={turn} clips={clips} black edge={{ top: insets.top + 12, left: insets.left + 16 }} />
+          <Gallery media={m} width={width} height={height - (m.length > 1 ? BELOW + insets.bottom : 0)} index={full} onIndex={turn} clips={clips} black edge={{ top: insets.top + 12, left: insets.left + 16 }} />
           <IconButton icon="close" label={`Close the ${mediaNoun(m[full])}`} size={56} onPress={() => setFull(null)} style={{ position: 'absolute', top: insets.top + 12, right: insets.right + 16 }} />
         </View>
       ) : null}
@@ -158,8 +158,8 @@ function Going({ ms, last, more }: { ms: number; last: boolean; more: boolean })
   );
 }
 
-/** The row under a card's picture: its arrows and "1 of 2". */
-const STEPS = 54;
+/** The row under a picture, with its arrows and "1 of 2": on the card, and full screen. */
+const STEPS = 54, BELOW = 64;
 /** `resting`: another gallery is open over this one, so its videos have no player. `arrows`: false when somebody else has them. */
 function Gallery({ media, width, height, index, onIndex, onOpen, black, clips, resting, arrows = true, edge = { top: 8, left: 8 } }: { media: Media[]; width: number; height: number; index: number; onIndex: (i: number) => void; onOpen?: (i: number) => void; black?: boolean; clips: ClipSession; resting?: boolean; arrows?: boolean; edge?: { top: number; left: number } }) {
   const t = useTheme();
@@ -167,11 +167,11 @@ function Gallery({ media, width, height, index, onIndex, onOpen, black, clips, r
   const was = useRef(width), go = onIndex, only = media.every((x) => x.kind === 'photo');
   useEffect(() => { list.current?.scrollTo({ x: index * width, animated: was.current === width }); was.current = width; }, [width, index]);
   const m = media[index], quiet = black ? undefined : t.cardAlt;
-  // which one this is, and the way to the others: under the picture on the card, over the black edge when it fills the screen
+  // which one this is, and the way to the others: always under the picture, never on it
   const steps = media.length > 1 && arrows ? (
-    <View pointerEvents="box-none" style={[{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }, black ? { position: 'absolute', left: 8, right: 8, bottom: 8 } : { height: STEPS, paddingTop: 6 }]}>
+    <View style={[{ flexDirection: 'row', alignItems: 'center', justifyContent: black ? 'center' : 'space-between' }, black ? { height: BELOW, gap: 20 } : { height: STEPS, paddingTop: 6 }]}>
       <IconButton icon="chevron-back" label={only ? 'Photo before' : 'The one before'} size={black ? 52 : 48} bg={quiet} onPress={() => go(Math.max(0, index - 1))} style={index ? undefined : { opacity: 0.4 }} />
-      <View style={black ? { backgroundColor: '#000000B3', borderRadius: 14, paddingHorizontal: 12, paddingVertical: 5 } : undefined}><T cap={1.4} color={black ? '#fff' : t.text} style={{ fontWeight: '700', fontSize: 14 }}>{`${index + 1} of ${media.length}`}</T></View>
+      <T cap={1.4} color={black ? '#fff' : t.text} style={{ fontWeight: '700', fontSize: black ? 16 : 14 }}>{`${index + 1} of ${media.length}`}</T>
       <IconButton icon="chevron-forward" label={only ? 'Next photo' : 'The next one'} size={black ? 52 : 48} bg={quiet} onPress={() => go(Math.min(media.length - 1, index + 1))} style={index < media.length - 1 ? undefined : { opacity: 0.4 }} />
     </View>
   ) : null;
@@ -190,9 +190,8 @@ function Gallery({ media, width, height, index, onIndex, onOpen, black, clips, r
             </Pressable>
           ))}
         </ScrollView>
-        {black ? steps : null}
       </View>
-      {black ? null : steps}
+      {steps}
       {!black && m && (m.caption || m.credit) ? (
         <Pressable disabled={!m.creditUrl} onPress={() => m.creditUrl && Linking.openURL(m.creditUrl).catch(() => {})} accessibilityRole={m.creditUrl ? 'link' : undefined} style={{ paddingTop: 6 }}>
           {m.caption ? <T variant="small" cap={1.5} color={t.text} numberOfLines={3}>{m.caption}</T> : null}

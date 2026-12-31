@@ -69,7 +69,7 @@ export const TripMap = memo(forwardRef<TripMapHandle, Props>(function TripMap(p,
       <MapSource id="trip-all" data={all}>{layers('trip-all', false)}</MapSource>
       <MapSource id="trip-played" data={played}>{layers('trip-played', true)}</MapSource>
       <MapSource id="trip-now" data={now}>{layers('trip-now', true)}</MapSource>
-      {p.tl.stops.map((s, i) => (s.stop.lonlat ? <Marker key={s.stop.id} id={`trip-stop-${i}`} lngLat={s.stop.lonlat} anchor="center"><StopDot n={i + 1} on={p.stopNow === i} /></Marker> : null))}
+      {p.tl.stops.map((s, i) => (s.stop.lonlat ? <Marker key={`stop-${i}`} id={`trip-stop-${i}`} lngLat={s.stop.lonlat} anchor="center"><StopDot n={i + 1} on={p.stopNow === i} /></Marker> : null))}
       {p.here ? <Marker id="trip-me" lngLat={p.here.p} anchor="center"><Mover mode={p.mode} heading={p.here.heading} walking={p.here.moving && !p.still} /></Marker> : null}
     </Map>
   );

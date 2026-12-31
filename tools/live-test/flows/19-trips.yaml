@@ -2,7 +2,7 @@
 # app, with the drive itself untouched. Then the made-up demo is played: stops, pausing, scrubbing, sideways.
 appId: app.roadlesstravelled
 ---
-- runFlow: warm-up.yaml
+- runFlow: fresh.yaml
 - runScript: { file: step.js, env: { STEP: 'me' } }
 - runFlow: clear.yaml
 - runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled://test-server?trip=1' } }

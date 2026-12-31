@@ -2,7 +2,7 @@
 # (a stretch no other part ends at: where trips often end counts as private, and nothing is sent there)
 appId: app.roadlesstravelled
 ---
-- runFlow: warm-up.yaml
+- runFlow: fresh.yaml
 - runFlow: clear.yaml
 - runScript: { file: step.js, env: { STEP: 'me?from=-35.0600,138.7600&to=-35.0560,138.7640&speed=12' } }
 - runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled://live/new?kind=meet' } }
