@@ -486,7 +486,8 @@ export async function startJourney(role: 'driver' | 'passenger', activity: 'driv
       const no = await notAllowed(activity);
       if (no) return no;
     } catch (e: any) {
-      return { ok: false, reason: e?.message ?? 'Could not check location permission.' };
+      note('start-failed', { d: faultKind(e) }); // the technical part, for the problem report only
+      return { ok: false, reason: 'We couldn’t check whether we may use your location. Please try again. If it keeps happening, press Help with recording.' };
     }
   }
   // backed out while the phone was still answering: nothing starts
@@ -566,7 +567,7 @@ async function startJourneyNow(role: 'driver' | 'passenger', activity: 'drive' |
 }
 
 const startProblem = (e: any): string =>
-  /storage/.test(faultKind(e)) ? 'Your phone couldn’t save the trip. Check its free storage space, then try again. Don’t clear this app’s data.' : e?.message ?? 'Could not start location updates.';
+  /storage/.test(faultKind(e)) ? 'Your phone couldn’t save the trip. Check its free storage space, then try again. Don’t clear this app’s data.' : 'Recording didn’t start. Check that Location is on, then try again. If it keeps happening, press Help with recording.';
 
 export const pauseJourney = () => transition(pauseNow);
 async function pauseNow() {

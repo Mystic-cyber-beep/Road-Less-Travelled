@@ -36,7 +36,7 @@ appId: app.roadlesstravelled
       - pressKey: Lock
       - waitForAnimationToEnd: { timeout: 4000 }
       - extendedWaitUntil: { visible: '.*Recording.*', timeout: 30000 }
-      - assertNotVisible: '.*waiting for GPS.*'
+      - assertNotVisible: '.*finding where you are.*'
       - takeScreenshot: 12-after-lock
 - runScript: { file: step.js, env: { STEP: 'me' } }
 - runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled:///' } }

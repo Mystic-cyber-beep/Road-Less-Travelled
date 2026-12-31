@@ -1,4 +1,5 @@
 import { SHOW } from '../../config/release';
+import { PostcardOffer } from '../../components/PostcardOffer';
 import { LiveMember, LiveSession, visible } from '../../core/live';
 import { Gathered, gatherNow } from '../../core/mapPins';
 import { ClosedNote } from '../../components/ClosedNote';
@@ -440,13 +441,13 @@ export default function ExploreScreen() {
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
     setHome(false); // when it is finished, the map with the new road on it
     setFollow(true);
-    toast(choice === 'walk' ? 'Recording your walk. You can lock your phone.' : choice === 'driver' ? 'Recording. You can lock your phone or open Google Maps.' : 'Recording started — enjoy the ride!', choice === 'walk' ? 'walk' : 'radio-button-on');
+    toast(choice === 'walk' ? 'Recording your walk. You can lock your phone.' : choice === 'driver' ? 'Recording. You can lock your phone or open Google Maps.' : 'Recording. Enjoy the ride!', choice === 'walk' ? 'walk' : 'radio-button-on');
   };
 
   const finish = async () => {
     const id = await finishJourney(); // throws only if it couldn't be saved: the card says so
     setFollow(false);
-    if (id) processJourney(id).catch(() => toast('Journey saved — roads will be coloured shortly.', 'time'));
+    if (id) processJourney(id).catch(() => toast('Saved. Your roads will light up shortly.', 'time'));
   };
 
   const viewChips = [
@@ -635,6 +636,7 @@ export default function ExploreScreen() {
 
         {!driverLocked && !opening ? <PanelView panel={panel} setPanel={setPanel} destination={destination} wander={wander} onSurprise={doSurprise} onExploreRoute={doExploreRoute} routeLoading={loading?.what === 'route'} here={here} onSavePlace={savePlace} /> : null}
 
+        {!recording && !opening && !driverLocked && panel.kind === 'none' ? <PostcardOffer /> : null}
         {recording ? (
           <RecordingBar locked={driverLocked}
             onPause={() => pauseJourney()} onResume={() => resumeJourney()} onFinish={finish} onDiscard={() => discardJourney()} onKeepGoing={(k) => { keepRecording(k).catch(() => {}); }}
@@ -1016,13 +1018,13 @@ function RecordingCard({ recording, distance, locked, lastFixAt, onPause, onResu
           <View>
             <T variant="h2">{paused ? 'Paused' : 'Recording'} · {fmtClock(Math.max(0, elapsed))}</T>
             <T variant="small">
-              {recording.auto ? 'Automatic · ' : ''}{recording.activity === 'walk' ? 'Walking' : recording.role === 'driver' ? 'Driver' : 'Passenger'} · {paused ? 'not recording' : gpsOk ? 'GPS good' : lastFixAt ? 'no GPS signal just now' : 'waiting for GPS…'}
+              {[recording.auto ? 'Started by itself' : '', recording.activity === 'walk' ? 'Walking' : recording.role === 'driver' ? 'Driving' : 'Passenger', paused ? 'not recording' : gpsOk ? '' : lastFixAt ? 'can’t find you just now, still trying' : 'finding where you are…'].filter(Boolean).join(', ')}
             </T>
           </View>
         </Row>
         <T variant="stat">{fmtKm(distance)}</T>
       </Row>
-      {locked ? <T variant="small" center>Eyes on the road — exploring controls are for passengers or when parked.</T> : (
+      {locked ? <T variant="small" center>Eyes on the road. The rest is here once you’ve parked.</T> : (
         // passengers and parked: boards and the planner open over the map; recording carries on
         <Row gap={8}>
           <Button title="My Pins" icon="bookmarks-outline" kind="secondary" size="sm" style={{ flex: 1 }} onPress={() => router.dismissTo('/boards')} />
@@ -1046,7 +1048,7 @@ function RecordingCard({ recording, distance, locked, lastFixAt, onPause, onResu
           <T variant="h2" center>{walk ? 'Finish this walk?' : 'Finish this drive?'}</T>
           <Row>
             <Button testID="rec-not-yet" title="Not yet" size="xl" kind="secondary" style={{ flex: 1 }} onPress={() => setAsk('no')} />
-            <Button testID={walk ? 'rec-save-walk' : 'rec-save-drive'} title={walk ? 'Save walk' : 'Save drive'} icon="checkmark" size="xl" style={{ flex: 1 }} color={t.record} onPress={save} />
+            <Button testID={walk ? 'rec-save-walk' : 'rec-save-drive'} title={walk ? 'Save walk' : 'Save drive'} icon="checkmark" size="xl" style={{ flex: 1 }} kind="cta" onPress={save} />
           </Row>
         </View>
       ) : ask === 'discard' ? (
@@ -1068,7 +1070,7 @@ function RecordingCard({ recording, distance, locked, lastFixAt, onPause, onResu
           <T variant="small" center>That didn’t save, so it’s still recording and nothing is lost. If your phone’s storage is full, free some space, then try again.</T>
           <Row>
             <Button title="Keep recording" kind="secondary" size="lg" style={{ flex: 1 }} onPress={() => setAsk('no')} />
-            <Button testID="rec-try-again" title="Try again" size="lg" style={{ flex: 1 }} color={t.record} onPress={save} />
+            <Button testID="rec-try-again" title="Try again" size="lg" style={{ flex: 1 }} kind="cta" onPress={save} />
           </Row>
         </View>
       ) : (
@@ -1078,7 +1080,7 @@ function RecordingCard({ recording, distance, locked, lastFixAt, onPause, onResu
           ) : (
             <Button title="Pause" icon="pause" size="xl" kind="secondary" style={{ flex: 1 }} onPress={onPause} />
           )}
-          <Button testID="rec-finish" title="Finish" icon="flag" size="xl" style={{ flex: 1 }} color={t.record} onPress={() => setAsk('finish')} />
+          <Button testID="rec-finish" title="Finish" icon="flag" size="xl" style={{ flex: 1 }} kind="cta" onPress={() => setAsk('finish')} />
         </Row>
       )}
     </View>

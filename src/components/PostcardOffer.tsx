@@ -2,7 +2,6 @@ import { Ionicons } from '@expo/vector-icons';
 import { router, usePathname } from 'expo-router';
 import React, { useEffect, useState } from 'react';
 import { AppState, Pressable, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { SHOW } from '../config/release';
 import { offerFor } from '../core/postcardOffer';
 import { useMoving } from '../hooks/useDriverLocked';
@@ -10,17 +9,16 @@ import { kvGet, kvSet } from '../data/db';
 import { TripCard, lastTrips, tripCard } from '../services/tripCard';
 import { store, useApp } from '../state/store';
 import { cardShadow, useTheme } from '../theme';
-import { TAB_BAR } from './tabBar';
 import { Button, T } from './ui';
 
 const KEY = 'postcard:asked';
 /**
- * After a trip is saved: "Make a postcard of it?", once, on Home. Asked counts as soon as it has been on the screen, so walking away
+ * After a trip is saved: "Make a postcard of it?", once, on the map: in line with what else is there, so it never covers a button. Asked counts as soon as it has been on the screen, so walking away
  * from it is as good as "Not now". Nothing is made or sent by it.
  */
 export function PostcardOffer() { return SHOW.postcards ? <Offer /> : null; }
 function Offer() {
-  const t = useTheme(), insets = useSafeAreaInsets(), home = usePathname() === '/', recording = useApp((s) => !!s.recording), version = useApp((s) => s.dataVersion), driving = useMoving();
+  const t = useTheme(), home = usePathname() === '/', recording = useApp((s) => !!s.recording), version = useApp((s) => s.dataVersion), driving = useMoving();
   const [got, setGot] = useState<{ card: TripCard } | null>(null), [front, setFront] = useState(0);
   useEffect(() => { const a = AppState.addEventListener('change', (x) => { if (x === 'active') setFront((n) => n + 1); }); return () => a.remove(); }, []);
   useEffect(() => {
@@ -39,7 +37,7 @@ function Offer() {
   if (!got || !home || recording || driving) return null;
   const { card } = got, close = () => setGot(null);
   return (
-    <View style={{ position: 'absolute', left: 14, right: 14, bottom: insets.bottom + TAB_BAR.gap + TAB_BAR.height + 12, borderRadius: 20, padding: 16, gap: 12, backgroundColor: t.card, ...cardShadow(t), elevation: 14 }}>
+    <View style={{ marginHorizontal: 12, borderRadius: 20, padding: 16, gap: 12, backgroundColor: t.card, ...cardShadow(t) }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
         <Ionicons name="mail-open" size={30} color={t.primary} />
         <View style={{ flex: 1 }}>
