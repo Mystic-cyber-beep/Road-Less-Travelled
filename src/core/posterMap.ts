@@ -44,7 +44,7 @@ export const LOOKS: readonly Look[] = [
     land: '#14332B', urban: '#193C33', wood: '#0F2A24', park: '#103028', sand: '#1F4238', building: '#214A3F', sea: '#0E4F6E',
     minor: '#2F5B4E', major: '#4E7F6F', motorway: '#6A9C89', rail: '#0A211B', border: '#6F9384',
     text: '#EAF4E6', halo: '#0A1F19', waterText: '#8FC4CF', edge: '#04120F', toExplore: '#6FA18E',
-    sky: ['#03121A', '#0F2F2C', '#4B8A72'], sun: '#F6EBC8', skyText: '#F1F6EA',
+    sky: ['#03121A', '#0F2F2C', '#3D7762'], sun: '#F6EBC8', skyText: '#F1F6EA',
     travel: { driving: '#FFC24A', passenger: '#6FD3FF', walking: '#8DF5B4', cycling: '#D9B3FF', flying: '#F1F6EA' }, travelEdge: '#04120F',
   },
 ];
@@ -61,11 +61,16 @@ export function lookFor(picked: MapChoice | null, dayOrNight: 'auto' | 'day' | '
   return c === 'plain' ? null : c !== 'auto' ? c : FOR_COLOURS[colours] ?? (atNight ? 'dark' : 'gulf');
 }
 /**
- * The look a map is printed in: under a pin, on a postcard, on its stamp. Printed once, like a photo, so it keeps its daytime colours
- * when the app or the phone goes dark. Only the After dark colours print dark.
+ * The look of a drawn sky or a picture map: by night when the app is dark, and always with the After dark colours. A postcard and its
+ * stamp leave `atNight` out: a card is a thing in the hand, and keeps the look of when the trip was.
  */
-export const printLook = (colours: string | undefined): LookId => (colours === 'earth' ? 'red' : colours === 'afterdark' ? 'dark' : 'gulf');
+export const printLook = (colours: string | undefined, atNight = false): LookId => (colours === 'earth' ? 'red' : colours === 'afterdark' || atNight ? 'dark' : 'gulf');
 export const lookOf = (id: LookId): Look => LOOKS.find((l) => l.id === id) ?? LOOKS[0];
+/** Red Earth's dusk, later: with the app dark its sky stops short of peach, so pale words can be read all the way down it. */
+export const RED_LATE = ['#0B2A33', '#4C454A', '#A3523A'] as const;
+const redLate: Look = { ...lookOf('red'), sky: RED_LATE };
+/** The look of a page's drawn sky. */
+export const skyLook = (colours: string | undefined, atNight: boolean): Look => (atNight && printLook(colours) === 'red' ? redLate : lookOf(printLook(colours, atNight)));
 
 // ───────────────────────── colour sums (the same ones the tests use)
 const parts = (h: string) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));

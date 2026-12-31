@@ -16,6 +16,8 @@ export const OPENING_LEAN = 50;
 const REACH = 60_000, LEAST = 44_000, MOST = 80_000;
 /** Somebody with a few days of roads: close enough that those roads fill the picture. */
 const OWN_LEAST = 13_000, OWN_ENOUGH = 3000;
+/** Somebody with no roads yet: the streets and suburbs around them, close enough to picture a first walk. */
+const NEW_LEAST = 24_000;
 const M = 111_320, east = (lat: number) => M * Math.max(0.05, Math.cos((lat * Math.PI) / 180));
 
 /** The stretch holding all but the last scraps of the road at either end. */
@@ -44,9 +46,14 @@ export function drivingArea(cells: RoadCell[], near: LonLat | null): Area | null
   if (!at) return null;
   // measured from the same side of the date line as they are
   const round = cells.map((c) => ({ ...c, lon: at[0] + ((((c.lon - at[0] + 180) % 360) + 360) % 360) - 180 })).filter((c) => haversine([c.lon, c.lat], at) <= REACH);
-  const least = round.reduce((s, c) => s + c.m, 0) >= OWN_ENOUGH ? OWN_LEAST : LEAST;
+  const least = round.reduce((s, c) => s + c.m, 0) >= OWN_ENOUGH ? OWN_LEAST : cells.length ? LEAST : NEW_LEAST;
   const [w, e] = sized(round.length ? middle(round, (c) => c.lon) : [at[0], at[0]], east(at[1]), least), [s, n] = sized(round.length ? middle(round, (c) => c.lat) : [at[1], at[1]], M, least);
   return { w, s: Math.max(-80, s), e, n: Math.min(80, n) };
+}
+
+/** Pins counted together ("5 pins"), less any that would sit on their roads at this zoom: the roads are what there is to see. */
+export function offRoads<F extends { geometry: any }>(pins: readonly F[], cells: readonly RoadCell[], zoom: number): F[] {
+  return pins.filter((f) => { const at = f.geometry.coordinates as LonLat, near = 34 * metresPerPx(zoom, at[1]) + 1500; return !cells.some((c) => haversine([c.lon, c.lat], at) < near); });
 }
 
 /** Near enough the same view that moving the map from one to the other would only be a jolt. */
@@ -103,7 +110,7 @@ export const boldness = (metres: number | null): number => (metres == null ? 1.2
 /** A box on the screen, in points from its top left. */
 export interface Box { x0: number; y0: number; x1: number; y1: number; /** a name may have stepped aside to here: no card or photo goes on it, but a place's own small dot may */ maybe?: true }
 const meets = (a: Box, b: Box) => a.x0 < b.x1 && a.x1 > b.x0 && a.y0 < b.y1 && a.y1 > b.y0;
-const onTo = (cam: Cam, size: { width: number; height: number }, p: LonLat): [number, number] => { const q = onScreen(cam, size.height, p); return [size.width / 2 + q.x, size.height / 2 + q.y]; };
+export const onTo = (cam: Cam, size: { width: number; height: number }, p: LonLat): [number, number] => { const q = onScreen(cam, size.height, p); return [size.width / 2 + q.x, size.height / 2 + q.y]; };
 
 /** A name the map has drawn: where its middle is and how big its letters are. */
 export interface MapName { at: LonLat; text: string; size: number }

@@ -156,7 +156,7 @@ function straight(l: number[]): number[] {
 }
 
 /** What a picture of a road needs to know. */
-export type Scene = { mode: Pick['mode']; here: LonLat; road: [LonLat, LonLat][]; dim: number[][]; lit: number[][]; runs?: [number, number][][] };
+export type Scene = { mode: Pick['mode']; here: LonLat; road: [LonLat, LonLat][]; dim: number[][]; lit: number[][]; runs?: [number, number][][]; /** which of them were on foot */ foot?: boolean[] };
 export interface Spot { x: number; y: number; /** 1 at their feet, smaller further off */ d: number }
 export interface View { /** a spot on the ground to a spot on the picture; null behind whoever is looking */ at: (x: number, y: number) => Spot | null; /** metres on the ground from their feet to the far end */ deep: number }
 /** Standing at the near end of the unlit road and looking along it: the road is the picture, and little else is in it. */

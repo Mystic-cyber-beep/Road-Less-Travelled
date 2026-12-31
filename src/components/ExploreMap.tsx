@@ -81,6 +81,8 @@ interface Props {
   /** People sharing with you right now (live sharing). */
   people?: { sessions: LiveSession[]; now: number; onPress?: (s: LiveSession, m: LiveMember) => void } | null;
   /** Called when the map settles after moving: [west, south, east, north] and zoom. */
+  /** where their own big figure stands over the map: names step aside for it as they do for photos */ standAt?: LonLat | null;
+  /** their own roads are on the map (or not, or not yet) */ onRoads?: (up: boolean) => void;
   onRegionIdle?: (bounds: [number, number, number, number], zoom: number) => void;
 }
 
@@ -116,6 +118,9 @@ export const ExploreMap = forwardRef<ExploreMapHandle, Props>(function ExploreMa
   const showUnexplored = useApp((s) => s.showUnexplored);
   const explored = useExploredGeoJSON();
   const walks = useWalksGeoJSON();
+  const has = explored !== NO_ROADS && p.showExplored !== false, onRoads = p.onRoads;
+  // the map takes a moment to draw what it has been given
+  useEffect(() => { if (!has) { onRoads?.(false); return; } const id = setTimeout(() => onRoads?.(true), 500); return () => clearTimeout(id); }, [has, onRoads]);
   const { mapStyle, onDidFailLoadingMap, ink, poster } = useMapStyle(), still = useReduceMotion();
   // the main map leans back a little on a poster map; flat for anyone who asked for less movement
   const lean = poster && !still && p.prefetchRoads !== false && p.interactive !== false ? POSTER_LEAN : 0, leant = useRef(lean);
@@ -167,7 +172,7 @@ export const ExploreMap = forwardRef<ExploreMapHandle, Props>(function ExploreMa
   }), [p.places]);
   const showRoadsToExplore = (showUnexplored || !!p.wander) && p.showExplored !== false;
   const placeHalo = ink.halo;
-  const roomFC = useMemo((): GeoJSON.FeatureCollection => (p.stems?.length ? { type: 'FeatureCollection', features: p.stems.filter((s) => !s.next).map((s) => ({ type: 'Feature', properties: { icon: 'rlt-m-nib', o: 0.01 }, geometry: { type: 'Point', coordinates: s.lonlat } })) } : emptyFC), [p.stems]);
+  const roomFC = useMemo((): GeoJSON.FeatureCollection => (p.stems?.length || p.standAt ? { type: 'FeatureCollection', features: [...(p.stems ?? []).filter((s) => !s.next).map((s) => ({ at: s.lonlat, size: 3.4 })), ...(p.standAt ? [{ at: p.standAt, size: 6.6 }] : [])].map(({ at: coordinates, size }) => ({ type: 'Feature', properties: { icon: 'rlt-m-nib', o: 0.01, size }, geometry: { type: 'Point', coordinates } })) } : emptyFC), [p.stems, p.standAt]);
   // photos stand on a poster map while it is zoomed out; the dots come in as you get closer
   const dotsFrom = poster && !p.wander ? DOTS_FROM : 0;
 
@@ -177,7 +182,7 @@ export const ExploreMap = forwardRef<ExploreMapHandle, Props>(function ExploreMa
       style={{ flex: 1 }}
       mapStyle={mapStyle}
       logo={false}
-      attribution
+      attribution={!opening /* Home writes the credit itself, in one line under its buttons (HomeCards.tsx) */}
       attributionPosition={{ bottom: (p.bottomInset ?? 0) + 8, left: 8 }}
       compass
       compassPosition={{ top: 130, right: 14 }}
@@ -363,7 +368,7 @@ export const ExploreMap = forwardRef<ExploreMapHandle, Props>(function ExploreMa
 
       {/* room for the photos: the names of places step aside for them (a mark too faint to see, taking the space) */}
       <MapSource id="rlt-stem-room" data={roomFC}>
-        <Layer id="rlt-stem-room-mark" type="symbol" layout={{ 'icon-image': ['get', 'icon'] as any, 'icon-size': 3.4, 'icon-anchor': 'bottom', 'icon-allow-overlap': true, 'icon-ignore-placement': false }} paint={{ 'icon-opacity': ['get', 'o'] as any }} />
+        <Layer id="rlt-stem-room-mark" type="symbol" layout={{ 'icon-image': ['get', 'icon'] as any, 'icon-size': ['get', 'size'] as any, 'icon-anchor': 'bottom', 'icon-allow-overlap': true, 'icon-ignore-placement': false }} paint={{ 'icon-opacity': ['get', 'o'] as any }} />
       </MapSource>
       {(p.stems ?? []).map((s) => (
         <Marker key={s.id} id={`rlt-stem-${s.id}`} lngLat={s.lonlat} anchor={s.next?.dot ? 'center' : s.next ? `${s.next.dy < 0 ? 'bottom' : 'top'}-${s.next.dx > 0 ? 'left' : 'right'}` : 'bottom'} offset={s.next && !s.next.dot ? [s.next.dx > 0 ? -7 : 7, s.next.dy < 0 ? 7 : -7] : undefined} onPress={() => p.onStem?.(s)}>{s.next ? <NextPlace s={s} gone={p.onStemGone} /> : <StandingPhoto s={s} gone={p.onStemGone} rim={poster?.look.night ? poster.look.text : '#FFFFFF'} />}</Marker>

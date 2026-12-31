@@ -176,6 +176,8 @@ export function PostcardMaker({ journey, feed, find, lead: first }: { journey?: 
 
   if (step === 'post') {
     const some = card?.stops ?? [], ok = !!place && promise;
+    // why it can't be pressed yet, said right above it
+    const missing = !place || finding ? 'First, choose the place it shows.' : !promise ? 'Turn on “It’s mine, and it’s fine to show” to post it.' : '';
     return (
       <View style={{ flex: 1, backgroundColor: t.bg }}>
         {top()}
@@ -205,7 +207,7 @@ export function PostcardMaker({ journey, feed, find, lead: first }: { journey?: 
             </View>
           )}
         </KeyboardScroll>
-        {foot(<Button title={!place ? 'Pick the place' : 'Post it'} icon="paper-plane" kind="cta" size="lg" disabled={!ok || finding} loading={busy} onPress={post} />)}
+        {foot(<><View accessibilityLiveRegion="polite">{missing ? <T variant="small" style={{ fontWeight: '700' }}>{missing}</T> : null}</View><Button title={!place || finding ? 'Pick the place' : 'Post it'} icon="paper-plane" kind="cta" size="lg" disabled={!ok || finding} loading={busy} hint={missing || undefined} onPress={post} /></>)}
       </View>
     );
   }

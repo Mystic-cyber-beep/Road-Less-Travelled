@@ -12,11 +12,11 @@ appId: app.roadlesstravelled
 - runFlow: warm-up.yaml
 - waitForAnimationToEnd: { timeout: 8000 }
 - takeScreenshot: 20-opening
-- assertVisible: 'Where haven.t you been\?'
+- assertVisible: '(Where haven.t you been|Where to first)\?'
 - assertVisible: { id: 'home-map' }
 # the first touch: the sky and its words leave, the map stays
 - swipe: { start: '50%, 60%', end: '40%, 50%', duration: 600 }
-- extendedWaitUntil: { notVisible: 'Where haven.t you been\?', timeout: 10000 }
+- extendedWaitUntil: { notVisible: '(Where haven.t you been|Where to first)\?', timeout: 10000 }
 - waitForAnimationToEnd: { timeout: 6000 }
 - takeScreenshot: 20-working
 - tapOn: { id: 'map-follow' }

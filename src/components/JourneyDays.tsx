@@ -6,7 +6,8 @@ import React, { memo, useEffect, useMemo, useState } from 'react';
 import { Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
 import { SHOW } from '../config/release';
 import { LonLat } from '../core/geo';
-import { Day, DayFacts, JourneyRow, dayFacts, farWords, keptLine, kmWords, newWords } from '../core/journeyDays';
+import { Day, DayFacts, JourneyRow, dayFacts, farWords, goneWords, keptLine, kmWords, newWords } from '../core/journeyDays';
+import { farOf, isMixed, outingsOf } from '../core/oneOuting';
 import { dayRange } from '../core/mapRange';
 import { PURPOSES, effectivePurpose } from '../core/purpose';
 import { softArea } from '../core/smallWalks';
@@ -47,7 +48,7 @@ const useDayMap = (f: DayFacts, day: Day) => useRouteMap(f.photo || closeIn(f, d
 export const DayPostcard = memo(function DayPostcard({ day, width, onOpen }: { day: Day; width: number; onOpen: (day: Day) => void }) {
   const f = useMemo(() => dayFacts(day), [day]), map = useDayMap(f, day), src = f.photo ?? map;
   const when = f.today ? 'Today' : dateWords(day.start, { day: 'numeric', month: 'long' });
-  const words = [[when, f.m >= 50 ? kmWords(f.m) : ''].filter(Boolean).join(', '), newWords(f)].filter(Boolean);
+  const words = [[when, goneWords(f)].filter(Boolean).join(', '), newWords(f)].filter(Boolean);
   return (
     <Pressable testID="day-open" onPress={() => onOpen(day)} accessibilityRole="button" accessibilityLabel={[f.name, ...words, f.note].filter(Boolean).join('. ')} style={({ pressed }) => pressed && { opacity: 0.9, transform: [{ scale: 0.99 }] }}>
       <Postcard inButton name={f.name} width={width} ratio={0.7} photo={src ? { src: { uri: src }, credit: f.photo ? null : '© OpenMapTiles © OpenStreetMap' } : null}
@@ -95,10 +96,11 @@ export function DayButtons({ day, before, mapBelow }: { day: Day; before?: () =>
 /** A day opened up: its picture, every trip in it, and the words you wrote. */
 export function DaySheet({ day, onClose, onTag }: { day: Day | null; onClose: () => void; onTag: (j: JourneyRow) => void }) {
   const f = useMemo(() => (day ? dayFacts(day) : null), [day]);
-  const { width, height } = useWindowDimensions(), w = Math.min(width, 640) - 40;
+  const t = useTheme(), { width, height } = useWindowDimensions(), w = Math.min(width, 640) - 40;
   if (!day || !f) return null;
   const go = (id: string) => { onClose(); router.push(`/journey/${id}`); };
-  const facts = [`${day.items.length} ${day.items.length === 1 ? 'trip' : 'trips'}`, farWords(f), f.driving >= 60_000 ? `${fmtDuration(f.driving)} driving` : ''].filter(Boolean).join(', ');
+  const outs = outingsOf(day.items), one = outs.length === 1 && isMixed(outs[0]);
+  const facts = [one ? 'One outing' : `${day.items.length} ${day.items.length === 1 ? 'trip' : 'trips'}`, farWords(f), f.driving >= 60_000 ? `${fmtDuration(f.driving)} driving` : ''].filter(Boolean).join(', ');
   const last = day.items.filter((j) => j.status === 'complete').pop();
   // of the trips that can be one, the one with the most new road
   const card = SHOW.postcards ? [...day.items].sort((a, b) => newMetres(b) - newMetres(a)).find((j) => worthACard(j, photoCount(j.photos))) : undefined;
@@ -110,13 +112,24 @@ export function DaySheet({ day, onClose, onTag }: { day: Day | null; onClose: ()
         {card ? <BigRow testID="day-postcard" icon="mail-open-outline" title="See your postcard" sub={day.items.length > 1 ? card.title ?? undefined : undefined} onPress={() => { onClose(); SHOW.postcards && router.push({ pathname: '/postcard', params: { journey: card.id } }); }} /> : null}
         {SHOW.today ? <BigRow icon="map-outline" title="See the whole day" onPress={() => { onClose(); router.push({ pathname: '/life', params: { period: 'day', at: String(day.start) } }); }} /> : null}
         {f.note ? <T style={{ fontStyle: 'italic', fontSize: 18, lineHeight: 25 }}>{f.note}</T> : null}
-        <View>{day.items.map((j) => <TripRow key={j.id} j={j} onTag={() => { onClose(); setTimeout(() => onTag(j), 350); }} onOpen={() => go(j.id)} />)}</View>
+        {/* in the order it happened; a drive with a walk in it is one outing */}
+        <View style={{ gap: 6 }}>{outs.map((o) => {
+          const rows = o.map((j) => <TripRow key={j.id} j={j} onTag={() => { onClose(); setTimeout(() => onTag(j), 350); }} onOpen={() => go(j.id)} />);
+          return isMixed(o) && !one ? <View key={o[0].id} style={{ borderRadius: 18, borderWidth: 1.5, borderColor: t.border, paddingHorizontal: 12, paddingTop: 12, paddingBottom: 4 }}><OutingHead trips={o} />{rows}</View> : rows;
+        })}</View>
         <OutingStops id={`day:${day.start}`} before={onClose} />
         {f.places.length ? <T variant="small">You passed {f.places.slice(0, 8).join(', ')}{f.places.length > 8 ? ` and ${f.places.length - 8} more` : ''}.</T> : null}
         {last && !f.note ? <BigRow icon="create-outline" title="Add a note or a photo" onPress={() => go(last.id)} /> : null}
       </ScrollView>
     </Sheet>
   );
+}
+
+/** "One outing": when it was, how far on wheels and how far on foot. */
+function OutingHead({ trips }: { trips: JourneyRow[] }) {
+  const at = (x: number) => new Date(x).toLocaleTimeString(deviceLocale(), { hour: 'numeric', minute: '2-digit' }), far = farOf(trips), end = trips[trips.length - 1].ended_at;
+  const words = [end ? `${at(trips[0].started_at)} to ${at(end)}` : `From ${at(trips[0].started_at)}`, far.driven >= 50 ? `${kmWords(far.driven)} driven` : '', far.walked >= 50 ? `${kmWords(far.walked)} walked` : ''].filter(Boolean).join(', ');
+  return <View accessible accessibilityLabel={`One outing. ${words}`} style={{ marginBottom: 4 }}><T variant="displaySm">One outing</T><T variant="small">{words}</T></View>;
 }
 
 export function TripRow({ j, onTag, onOpen }: { j: JourneyRow; onTag: () => void; onOpen: () => void }) {
@@ -141,7 +154,7 @@ export function TripRow({ j, onTag, onOpen }: { j: JourneyRow; onTag: () => void
         {status ? (
           <Row gap={6}><Ionicons name={status.icon as any} size={13} color={status.color} /><T variant="small" color={status.color} numberOfLines={1} style={{ flex: 1 }}>{status.label}</T></Row>
         ) : (
-          <T variant="small" numberOfLines={2}>
+          <T variant="small" numberOfLines={3}>
             {time}{j.moving_ms != null ? `, ${fmtDuration(j.moving_ms)}${walk ? '' : ' driving'}` : j.ended_at ? `, ${fmtDuration(j.ended_at - j.started_at)}` : ''}{far ? `, ${far}` : ''}{steps ? `, ${steps}` : ''}
             {!walk && j.new_m >= 50 ? <T variant="small" color={t.primary} style={{ fontWeight: '700' }}>{`, ${fmtKm(newMetres(j))} new`}</T> : null}
           </T>

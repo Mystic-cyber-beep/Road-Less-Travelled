@@ -16,12 +16,14 @@ import { Button, T } from './ui';
  * What stands in front of the glowing roads on Home: today's unlit road when there is one, the photo of the week (a small
  * button then, a card of its own otherwise), and the way into the map. Kept low, so the roads are the thing to look at.
  */
-export function HomeCards({ photo, here, onRoad, short, warn, onPhoto, onOpenMap, onStart }: {
+export function HomeCards({ photo, credit, here, fresh, onRoad, short, warn, onPhoto, onOpenMap, onStart }: {
   photo: Spotlight | null; onPhoto: () => void;
   /** a short phone: with a road to offer, the page keeps the photo at the top instead, so the map has room */ short?: boolean;
   /** where they are, if it is known: today's road is near it */ here: LonLat | null;
   /** there is a road to light up today, or not */ onRoad: (yes: boolean) => void;
   /** something that needs doing about recording by itself */ warn?: string | null;
+  /** no roads yet: beginning is the thing to do, and the map can wait */ fresh?: boolean;
+  /** the colour to say who made the map in; null: there is no map to credit */ credit: string | null;
   onOpenMap: () => void; onStart: (e: GestureResponderEvent) => void;
 }) {
   const t = useTheme(), { width } = useWindowDimensions(), { today } = useUnlit(here), road = today?.state === 'dark' || today?.state === 'lit';
@@ -29,7 +31,7 @@ export function HomeCards({ photo, here, onRoad, short, warn, onPhoto, onOpenMap
   useEffect(() => { onRoad(road); }, [road, onRoad]);
   const card = { flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: 18, backgroundColor: t.card } as const;
   return (
-    <View style={{ paddingHorizontal: 16, paddingBottom: 14, gap: 10 }}>
+    <View style={{ paddingHorizontal: 16, paddingBottom: credit ? 8 : 14, gap: 10 }}>
       {warn ? (
         <Pressable onPress={() => router.push('/auto-recording')} accessibilityRole="button" style={{ ...card, minHeight: 48, paddingHorizontal: 14, paddingVertical: 6 }}>
           <Ionicons name="alert-circle" size={22} color={t.danger} /><T cap={1.5} style={{ fontWeight: '700', flex: 1 }}>{warn}</T><Ionicons name="chevron-forward" size={18} color={t.muted} />
@@ -49,19 +51,22 @@ export function HomeCards({ photo, here, onRoad, short, warn, onPhoto, onOpenMap
           <Image source={photo.asset ?? { uri: photo.uri! }} style={{ width: 76, height: 64, borderRadius: 13 }} contentFit="cover" cachePolicy="disk" onError={() => photoFailed(photo.postId)} />
           <View style={{ flex: 1 }}>
             <T cap={1.4} color={t.muted} style={{ fontWeight: '700', fontSize: 14, lineHeight: 18 }}>Photo of the week</T>
-            <T cap={1.3} variant="displaySm" numberOfLines={2} style={{ fontSize: 19, lineHeight: 23 }}>{photo.place.name}</T>
+            <T cap={1.3} variant="displaySm" numberOfLines={3} style={{ fontSize: 19, lineHeight: 23 }}>{photo.place.name}</T>
           </View>
           <Ionicons name="chevron-forward" size={20} color={t.muted} />
         </Pressable>
       ) : null}
       <View style={{ flexDirection: 'row', gap: 10 }}>
-        <Button testID="home-map" title="Open my map" kind="cta" size="xl" icon="map" onPress={onOpenMap} style={{ flex: 1 }} />
-        {/* one press to begin, without going into the map first */}
-        <Pressable testID="home-start" onPress={onStart} accessibilityRole="button" accessibilityLabel="Start an adventure"
+        {fresh ? <Button testID="home-start" title="Start an adventure" kind="cta" size="xl" icon="play" onPress={onStart} style={{ flex: 1 }} />
+          : <Button testID="home-map" title="Open my map" kind="cta" size="xl" icon="map" onPress={onOpenMap} style={{ flex: 1 }} />}
+        {/* the other one, smaller: to begin without going into the map first, or to look round it before beginning */}
+        <Pressable testID={fresh ? 'home-map' : 'home-start'} onPress={fresh ? onOpenMap : onStart} accessibilityRole="button" accessibilityLabel={fresh ? 'Open my map' : 'Start an adventure'}
           style={({ pressed }) => [{ minWidth: 76, borderRadius: 18, backgroundColor: t.card, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 10 }, pressed && { opacity: 0.8 }]}>
-          <Ionicons name="play" size={24} color={t.accentText} /><T cap={1.3} style={{ fontWeight: '800', fontSize: 14, lineHeight: 18 }}>Start</T>
+          <Ionicons name={fresh ? 'map' : 'play'} size={24} color={t.accentText} /><T cap={1.3} style={{ fontWeight: '800', fontSize: 14, lineHeight: 18 }}>{fresh ? 'Map' : 'Start'}</T>
         </Pressable>
       </View>
+      {/* on the plain ground under the buttons: no name, road or figure is ever behind it, and it is one line on any phone */}
+      {credit ? <T cap={1.1} color={credit} center numberOfLines={1} style={{ fontSize: 11, lineHeight: 14, marginTop: -3 }}>© OpenStreetMap, OpenMapTiles, OpenFreeMap</T> : null}
     </View>
   );
 }

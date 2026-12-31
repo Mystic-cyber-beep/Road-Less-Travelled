@@ -6,6 +6,7 @@ import { Animated, FlatList, PanResponder, Pressable, StyleSheet, View, useWindo
 import Svg from 'react-native-svg';
 import { LETS_GO } from '../config/release';
 import type { FeedPost } from '../core/communityPosts';
+import type { LonLat } from '../core/geo';
 import { firstLine, personOf, splitEnding, splitName, storyOf, madeUp } from '../core/feedWords';
 import type { PinSource } from '../core/pins';
 import { PostAction, postActions, turnButton } from '../core/postActions';
@@ -24,7 +25,7 @@ import { IconName, T } from './ui';
 /** Anything the Feed shows: someone's post, or a real place of its own. Always somewhere you could go. */
 export interface Subject {
   key: string; placeId: string; name: string; where: string; kind: string; icon: IconName; words: string; photos: GalleryPhoto[];
-  /** metres from this phone, when it knows */ m: number | null;
+  /** metres from this phone, when it knows */ m: number | null; /** where the phone is, for the time there */ from?: LonLat | null;
   road: FeedRoad | null; post: FeedPost | null; pin: PinSource; liked: boolean; pinned: boolean; /** a person picked it as Photo of the week */ starred?: boolean; /** `words` were written about this very place, not its kind */ said?: boolean; /** when this phone last knew you there */ been?: number | null; /** "Closed for now", when an official page says so */ shut?: string | null; go: () => void;
 }
 export interface CardDo { like: (s: Subject, on: boolean) => void; save: (s: Subject) => void; choose: (s: Subject) => void; tips: (s: Subject) => void; more: (s: Subject) => void; open: (s: Subject) => void }
@@ -62,7 +63,7 @@ export const usePage = (): Paper => { const t = useTheme(); return { bg: t.bg, i
 
 /** What makes this feed different: you can go. One solid button on the post itself; when it is closed, that is said there instead. */
 export function Go({ s, p }: { s: Subject; p: Paper }) {
-  const far = goWords(s.m, s.pin.place.lonlat);
+  const far = goWords(s.m, s.pin.place.lonlat, s.from);
   if (s.shut) return (
     <View style={{ flexGrow: 1, flexBasis: 170, minHeight: 52, flexDirection: 'row', alignItems: 'center', gap: 8, paddingLeft: 4 }}>
       <Ionicons name="time-outline" size={20} color={p.star} />
@@ -210,7 +211,7 @@ export const FeedCard = memo(function FeedCard({ s, shape, w: full, still, on, a
       {turned ? (
         <PostcardBack name={c.name} width={w} ratio={0.96} photo={pic(shown)} spot={c.spot} day={c.day} town={c.town} mark={c.mark} onTurn={turn} style={{ shadowOpacity: 0, elevation: 0 }}
           back={{ line: c.line, text: (c.line ? c.story.slice(c.first.length).trim() : c.story) || null, spot: road ? sharedLine(road.line) : c.spot,
-            facts: [s.m != null && s.m > 400 ? [away(s.m), s.m < 600_000 ? goWords(s.m, s.pin.place.lonlat) : ''].filter(Boolean).join(', ') : null, road && `The ${road.what} is ${fmtKm(road.km * 1000, road.km < 3 ? 1 : 0)}`] }} />
+            facts: [s.m != null && s.m > 400 ? [away(s.m), s.m < 600_000 ? goWords(s.m, s.pin.place.lonlat, s.from) : ''].filter(Boolean).join(', ') : null, road && `The ${road.what} is ${fmtKm(road.km * 1000, road.km < 3 ? 1 : 0)}`] }} />
       ) : many ? (
         <FlatList horizontal pagingEnabled data={s.photos} keyExtractor={(x) => x.key} showsHorizontalScrollIndicator={false} initialNumToRender={1} windowSize={3} maxToRenderPerBatch={1} getItemLayout={(_, i) => ({ length: w, offset: w * i, index: i })}
           onScroll={(e) => { const i = Math.max(0, Math.min(s.photos.length - 1, Math.round(e.nativeEvent.contentOffset.x / w))); if (i !== at) setAt(i); }} scrollEventThrottle={32} renderItem={({ item, index }) => photo(item, index)} />
@@ -255,7 +256,7 @@ function Thump({ still, onDone }: { still: boolean; onDone: () => void }) {
 
 /** A smaller print in its own shape, for a row or two side by side: how far it is, and its pin, on the same paper. */
 export const SmallCard = memo(function SmallCard({ s, w, h, still, on }: { s: Subject; w: number; h: number; still: boolean; on: CardDo }) {
-  const t = useTheme(), p = usePaper(), g = s.photos[0], pw = w - EDGE * 2, [art, setArt] = useState<string | null>(null), far = goWords(s.m, s.pin.place.lonlat), keep = postActions({ name: s.name, liked: false, pinned: s.pinned, tips: 0, send: false })[2];
+  const t = useTheme(), p = usePaper(), g = s.photos[0], pw = w - EDGE * 2, [art, setArt] = useState<string | null>(null), far = goWords(s.m, s.pin.place.lonlat, s.from), keep = postActions({ name: s.name, liked: false, pinned: s.pinned, tips: 0, send: false })[2];
   return (
     <View style={{ width: w, padding: EDGE, paddingBottom: 0, borderRadius: 3, backgroundColor: p.bg, ...cardShadow(t) }}>
       <Pressable onPress={() => on.open(s)} accessibilityRole="button" accessibilityLabel={`Photo of ${s.name}`} accessibilityHint="Opens this place" style={({ pressed }) => [{ flexGrow: 1 }, pressed && { opacity: 0.85 }]}>

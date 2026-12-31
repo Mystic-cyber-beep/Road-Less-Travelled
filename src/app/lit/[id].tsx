@@ -16,15 +16,16 @@ import { useApp } from '../../state/store';
 
 /** A trip lighting up: the way they went, lamp by lamp, then their footprints or their car at the end of its line, and morning.
  * Until its roads have been worked out it waits and says so. Drawn on this phone for its owner alone: nothing here can be shared. */
-export default function Lit() {
-  const { id } = useLocalSearchParams<{ id: string }>(), insets = useSafeAreaInsets(), { width, height } = useWindowDimensions(), still = useReduceMotion(), locked = useDriverLocked(), recording = useApp((s) => !!s.recording), version = useApp((s) => s.dataVersion);
+export default function Lit() { const { id, outing } = useLocalSearchParams<{ id: string; outing?: string }>(); return <Page key={`${id} ${outing ?? ''}`} id={id} outing={outing === '1'} />; }
+function Page({ id, outing }: { id: string; outing: boolean }) {
+  const insets = useSafeAreaInsets(), { width, height } = useWindowDimensions(), still = useReduceMotion(), locked = useDriverLocked(), recording = useApp((s) => !!s.recording), version = useApp((s) => s.dataVersion);
   const [trip, setTrip] = useState<TripLight | null | undefined>(), [scene, setScene] = useState<Scene | null>(null), [show, setShow] = useState<'now' | 'day' | null>(null), [words, setWords] = useState(0), [tall, setTall] = useState(0);
   const front = useIsFocused(), [awake, setAwake] = useState(AppState.currentState !== 'background');
   useEffect(() => { const s = AppState.addEventListener('change', (x) => setAwake(x === 'active')); return () => s.remove(); }, []);
   useEffect(() => {
     let on = true;
     (async () => {
-      const t = await tripLight(id);
+      const t = await tripLight(id, outing);
       if (!on) return;
       setTrip(t);
       if (!t || t.wait) { setScene(t?.scene ?? null); return; }
@@ -46,7 +47,7 @@ export default function Lit() {
   const seen = front && awake && !locked && !recording, ready = !!trip && !trip.wait && !!scene, come = useRef(new Animated.Value(1)).current;
   const light = () => { setDawn(false); setShow('now'); if (still) return; come.setValue(0); Animated.timing(come, { toValue: 1, duration: 1100, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start(); };
   useEffect(() => { if (ready && seen && !show && trip) { lightSeen(trip).catch(() => {}); light(); } }, [ready, seen, show]);
-  const done = () => { setShow('day'); AccessibilityInfo.announceForAccessibility(`${walk ? 'Your walk' : 'Your drive'} is lit. ${trip?.says ?? ''}`); };
+  const done = () => { setShow('day'); AccessibilityInfo.announceForAccessibility(`${outing ? 'Your outing' : walk ? 'Your walk' : 'Your drive'} is lit. ${trip?.says ?? ''}`); };
   const [dawn, setDawn] = useState(false), day = show === 'day', ink = day || (show === 'now' && dawn) ? '#0B2F34' : NIGHT.ink;
   useStatusBar(day ? 'dark' : 'light');
   const close = <IconButton icon="close" label="Close" testID="lit-close" size={52} bg={NIGHT.panel} color={NIGHT.ink} onPress={() => (router.canGoBack() ? router.back() : router.dismissTo('/'))} style={{ position: 'absolute', left: insets.left + 14, top: insets.top + 10 }} />;
@@ -73,8 +74,9 @@ export default function Lit() {
         </View>
         {trip === undefined ? <ActivityIndicator color={NIGHT.gold} /> : null}
         <View style={{ paddingHorizontal: 16, gap: 8, width: '100%', maxWidth: 560, alignSelf: 'center' }}>
-          {trip?.wait === 'reception' || (trip?.wait && slow) ? <T cap={1.4} center color={ink} style={{ fontSize: 17, lineHeight: 24 }}>You can close this. It’ll light up next time you open the app.</T> : null}
-          {day && next ? <><Gold red title={next === 'card' ? 'See your postcard' : 'See the trip'} onPress={() => (next === 'card' ? router.replace({ pathname: '/postcard', params: { journey: id } }) : router.replace(`/journey/${id}`))} />{still ? null : <View style={{ alignSelf: 'center' }}><Quiet title="Light it again" ink="#0B2F34" onPress={light} /></View>}</> : null}
+          {trip?.wait === 'reception' || (trip?.wait && slow) ? <T cap={1.4} center color={ink} style={{ fontSize: 17, lineHeight: 24 }}>You can close this. It’ll light up another time you’re here.</T> : null}
+          {day && next ? <><Gold red title={next === 'card' ? 'See your postcard' : 'See the trip'} onPress={() => (next === 'card' ? router.replace({ pathname: '/postcard', params: { journey: trip!.card! } }) : router.replace(`/journey/${trip!.main}`))} />{still ? null : <View style={{ alignSelf: 'center' }}><Quiet title="Light it again" ink="#0B2F34" onPress={light} /></View>}
+            {trip?.more ? <View style={{ alignSelf: 'center' }}><Quiet title="See the whole outing" ink="#0B2F34" onPress={() => router.replace({ pathname: '/lit/[id]', params: { id, outing: '1' } })} /></View> : null}</> : null}
           <T cap={1.2} center color={ink} style={{ fontSize: 12, lineHeight: 16 }}>{scene?.dim.length || scene?.lit.length ? 'Roads © OpenStreetMap contributors' : ' '}</T>
         </View>
       </ScrollView>

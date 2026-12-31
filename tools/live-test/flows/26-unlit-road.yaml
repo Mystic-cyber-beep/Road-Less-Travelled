@@ -5,6 +5,9 @@
 appId: app.roadlesstravelled
 ---
 - runFlow: fresh.yaml
+- stopApp
+- launchApp
+- runFlow: warm-up.yaml
 - runFlow: clear.yaml
 - runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled://test-server?unlit=begin' } }
 - extendedWaitUntil: { visible: 'Unlit streets ready at .*', timeout: 60000 }

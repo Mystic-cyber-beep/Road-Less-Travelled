@@ -1,5 +1,7 @@
 /** The app keeps its look when the phone goes dark; nobody's own choice changes; the new look is offered once, with a way back. */
-import { printLook } from '../../core/posterMap';
+import { readFileSync } from 'fs';
+import { join } from 'path';
+import { lookOf, printLook, skyLook } from '../../core/posterMap';
 import { ALWAYS_DARK, PALETTES, appIsDark, mapsAreDark, themeFor } from '../../theme';
 import { offerFor } from '../newLook';
 
@@ -37,7 +39,7 @@ test('Always light chosen now keeps the night map, also after the app is opened 
   expect(await boot.startingTheme()).toEqual({ themePref: 'light', nightMap: true });
 });
 
-test('dark is the same app: the same band and main button in every colour set, and a print never changes', () => {
+test('dark is the same app: the same band and main button in every colour set, and a print never changes unless it is asked for by night', () => {
   for (const { id } of PALETTES.filter((p) => !ALWAYS_DARK.includes(p.id))) {
     const [a, b] = [themeFor(id, false), themeFor(id, true)];
     expect([id, b.header, b.headerText, b.cta, b.ctaText]).toEqual([id, a.header, a.headerText, a.cta, a.ctaText]);
@@ -63,4 +65,20 @@ test('the new look is offered once: a tap changes it, a tap changes it back, and
 test('nobody who already has the new look is asked, and nothing shows before the answer is read', () => {
   for (const id of ['gulf', 'earth', 'afterdark'] as const) expect(offerFor(null, id)).toBeNull();
   expect([offerFor(undefined, 'sunset'), offerFor('done', 'sunset')]).toEqual([null, null]);
+});
+
+const light = (h: string) => { const [r, g, b] = [1, 3, 5].map((i) => { const v = parseInt(h.slice(i, i + 2), 16) / 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+const contrast = (a: string, b: string) => { const [x, y] = [light(a), light(b)].sort((m, n) => n - m); return (x + 0.05) / (y + 0.05); };
+test('night skies on a dark phone, the same as ever on a light one, and small words can be read all the way down', () => {
+  for (const { id } of PALETTES) {
+    const night = skyLook(id, true);
+    expect([id, night.night]).toEqual([id, true]);
+    for (const c of night.sky) expect([id, c, contrast(night.skyText, c) >= 4.5]).toEqual([id, c, true]);
+    if (id !== 'afterdark') expect(skyLook(id, false)).toBe(lookOf(id === 'earth' ? 'red' : 'gulf'));
+  }
+});
+test('a postcard and its stamp keep the look of the trip: they never ask whether the app is dark', () => {
+  const read = (f: string) => readFileSync(join(__dirname, '../..', f), 'utf8');
+  expect(read('components/PostcardArt.tsx')).toMatch(/stampLook = \(palette: string \| undefined\): StampLook => printLook\(palette\);/);
+  for (const f of ['components/TripCardArt.tsx', 'components/PostcardArt.tsx']) expect(read(f)).not.toMatch(/useSpotLook|\.dark\b/);
 });

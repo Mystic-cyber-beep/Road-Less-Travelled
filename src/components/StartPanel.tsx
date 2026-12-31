@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import React, { useEffect, useState } from 'react';
-import { ActivityIndicator, BackHandler, GestureResponderEvent, Platform, Pressable, View } from 'react-native';
+import { ActivityIndicator, BackHandler, GestureResponderEvent, Platform, Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
 import { router } from 'expo-router';
 import { willAsk } from '../core/firstRun';
 import { StartChoice, closeStart, startSaved, startShown, useStart } from '../services/startTrip';
@@ -21,7 +21,7 @@ const CHOICES: { key: StartChoice; icon: any; title: string; text: string }[] = 
  * second window to wait for, and it answers a press straight away whatever the phone is still doing.
  */
 export function StartPanel({ bottom, onStart }: { bottom: number; onStart: (c: StartChoice, wait: number | null) => void }) {
-  const t = useTheme();
+  const t = useTheme(), { height } = useWindowDimensions(), short = height < 640;
   const s = useStart();
   const saved = useApp((x) => !!x.recording && !x.recording.auto);
   useEffect(() => { if (saved) startSaved(); }, [saved]);
@@ -45,15 +45,18 @@ export function StartPanel({ bottom, onStart }: { bottom: number; onStart: (c: S
   return (
     <View onLayout={startShown} accessibilityViewIsModal style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, zIndex: 50, elevation: 24 }}>
       <Pressable accessibilityRole="button" accessibilityLabel="Close" style={{ flex: 1, backgroundColor: '#0006' }} onPress={closeStart} />
-      <View style={{ backgroundColor: t.card, borderTopLeftRadius: 28, borderTopRightRadius: 28, padding: 20, paddingBottom: bottom + 14, gap: 16 }}>
+      {/* always some of the page left to press to go back, and with large words it scrolls */}
+      <ScrollView alwaysBounceVertical={false} keyboardShouldPersistTaps="always" showsVerticalScrollIndicator={false}
+        style={{ flexGrow: 0, flexShrink: 1, maxHeight: height - 72, backgroundColor: t.card, borderTopLeftRadius: 28, borderTopRightRadius: 28 }}
+        contentContainerStyle={{ padding: 20, paddingTop: short ? 16 : 20, paddingBottom: bottom + 14, gap: short ? 10 : 16 }}>
         <T variant="title" center>{busy ? 'Starting…' : 'Who’s exploring?'}</T>
         <Row gap={12} style={{ alignItems: 'stretch' }}>
           {CHOICES.filter((c) => c.key !== 'passenger').map((c) => (
             <Pressable key={c.key} testID={`start-${c.key}`} disabled={!!busy} onPress={(e) => pick(c.key, e)} accessibilityRole="button" accessibilityLabel={c.title} accessibilityHint={c.text} accessibilityState={{ busy: busy === c, disabled: !!busy }}
-              style={({ pressed }) => [{ flex: 1, minHeight: 148, backgroundColor: t.cta, borderRadius: 22, paddingVertical: 18, paddingHorizontal: 10, gap: 6, alignItems: 'center', justifyContent: 'center', opacity: busy && busy !== c ? 0.45 : 1 }, pressed && { opacity: 0.85 }]}>
-              {busy === c ? <ActivityIndicator color={t.ctaText} style={{ height: 44 }} /> : <Ionicons name={c.icon} size={44} color={t.ctaText} />}
+              style={({ pressed }) => [{ flex: 1, minHeight: short ? 96 : 148, backgroundColor: t.cta, borderRadius: 22, paddingVertical: short ? 12 : 18, paddingHorizontal: 10, gap: 6, alignItems: 'center', justifyContent: 'center', opacity: busy && busy !== c ? 0.45 : 1 }, pressed && { opacity: 0.85 }]}>
+              {busy === c ? <ActivityIndicator color={t.ctaText} style={{ height: 44 }} /> : <Ionicons name={c.icon} size={short ? 34 : 44} color={t.ctaText} />}
               <T center color={t.ctaText} style={{ fontFamily: BIG_FONT, fontSize: 22, lineHeight: 27 }}>{c.title}</T>
-              <T variant="small" center color={t.ctaText}>{c.text}</T>
+              {short ? null : <T variant="small" center color={t.ctaText}>{c.text}</T>}
             </Pressable>
           ))}
         </Row>
@@ -77,7 +80,7 @@ export function StartPanel({ bottom, onStart }: { bottom: number; onStart: (c: S
             <T variant="small" style={{ flex: 1 }}>{asks ?? 'Recording keeps going with your screen locked and while Google Maps is navigating.'}</T>
           </Row>
         )}
-      </View>
+      </ScrollView>
     </View>
   );
 }
