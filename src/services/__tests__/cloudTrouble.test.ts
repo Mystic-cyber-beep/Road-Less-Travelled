@@ -120,7 +120,25 @@ d('backup in trouble', () => {
     for (const [n, is] of [['n1', WHERE], ['n2', HEIC], ['o1', WHERE], ['o2', HEIC]] as const) expect(Buffer.from(await FS.readAsStringAsync(at(n), { encoding: 'base64' }), 'base64')).toEqual(is);
     expect(await row(old)).toEqual(was); expect((await here("SELECT COUNT(*) n FROM pending_deletes WHERE kind = 'photo'")).n).toBe(0);
     expect((await FS.getInfoAsync(`${FS.documentDirectory}photos-before/`)).exists).toBe(false);
-    expect(store.store.get().cloud.backup?.waiting).toBe(0); // a held photo isn't one still to go
+    // the one that couldn't go is said, never counted as backed up
+    const { allBackedUp, backupLine, backupWords } = require('../../core/backupWords'), sum = () => store.store.get().cloud.backup!;
+    expect(sum()).toMatchObject({ waiting: 0, stuck: 1 }); expect(allBackedUp(sum())).toBe(false);
+    expect(backupWords(sum()).notes[0]).toMatch(/^1 photo isn’t backed up\. .*safe on this phone.*again after each app update/); expect(backupWords(sum()).line).not.toMatch(/^All/); expect(backupLine('a@b.c', sum())).toContain('1 photo or video is only on this phone');
+    // not tried over and over; tried again with the next version, or when asked. This time the phone can draw it
+    const before = { n2: await FS.readAsStringAsync(at('n2'), { encoding: 'base64' }) };
+    const M = require('expo-image-manipulator').ImageManipulator, was2 = M.manipulate; let drew = 0;
+    M.manipulate = () => ({ renderAsync: async () => ({ width: 4, height: 3, saveAsync: async () => { drew++; const uri = `${FS.cacheDirectory}drawn-${drew}.jpg`; await FS.writeAsStringAsync(uri, WHERE.toString('base64'), { encoding: 'base64' }); return { uri }; } }) });
+    try {
+      await sync.fullSync(); expect(drew).toBe(0);
+      await require('../../data/db').kvSet(`photos:tried:${me}`, 'an older version'); await sync.fullSync();
+    } finally { M.manipulate = was2; }
+    expect(drew).toBe(1); const n2 = (await row(fresh))[1];
+    expect(says(fake.file(n2.remote))).toBe(false); expect(n2.held).toBeUndefined(); expect(await FS.readAsStringAsync(at('n2'), { encoding: 'base64' })).toBe(before.n2);
+    expect(sum()).toMatchObject({ waiting: 0, stuck: 0 }); expect(await row(old)).toEqual(was); expect(fake.file(o2)).toEqual(HEIC);
+    // a pin's own cover never goes to the backup, so it is said too
+    await require('../../data/db').kvSet('pins:covers', { p: { local: at('n1').replace('n1', 'cover') } }); await put('cover', WHERE); await sync.countBackup();
+    expect(sum().onlyHere).toBe(1); expect(allBackedUp(sum())).toBe(false); expect(backupWords(sum()).notes[0]).toMatch(/^1 photo or video on your pins.*only on this phone/);
+    await require('../../data/db').kvSet('pins:covers', {}); await sync.countBackup();
   });
 
   test('a photo added while its place is being sent is kept, and sent next', async () => {

@@ -1,6 +1,6 @@
 import { File, FileMode } from 'expo-file-system';
 import * as FileSystem from 'expo-file-system/legacy';
-import { saysNothing, startsPlain, withoutDetails } from '../core/photoMeta';
+import { samePicture, saysNothing, startsPlain, withoutDetails } from '../core/photoMeta';
 import { kvGet, kvSet, uuid } from '../data/db';
 
 /**
@@ -13,7 +13,7 @@ import { kvGet, kvSet, uuid } from '../data/db';
  */
 const HELD = 'photos:held';
 export const fileName = (uri: string) => uri.split('/').pop()!;
-export const HELD_WORDS = 'We couldn’t take the place it was taken out of this photo, so it stays on this phone: not shared, and not backed up.';
+export const HELD_WORDS = 'We couldn’t take out where this photo was taken, so it won’t be shared. It’s safe on this phone. Privacy and backup shows if it isn’t backed up.';
 export class PhotoSaysWhere extends Error { constructor() { super('That photo still says where it was taken, and we couldn’t take that out. Please choose another one.'); } }
 
 export async function readPhoto(uri: string, part?: 'ends'): Promise<Uint8Array> {
@@ -47,6 +47,16 @@ export const isHeld = async (uri: string) => (await heldPhotos()).has(fileName(u
 let line: Promise<unknown> = Promise.resolve();
 export const holdPhoto = (f: string) => (line = line.catch(() => {}).then(async () => kvSet(HELD, [...(await heldPhotos()).add(f)])));
 
+export const letGo = (f: string) => (line = line.catch(() => {}).then(async () => { const s = await heldPhotos(); if (s.delete(f)) await kvSet(HELD, [...s]); }));
+/** For the backup: its own bytes with nothing said about it, or the phone's fresh drawing of it. The photo itself isn't touched. Null: it can't go yet. */
+export async function readyForBackup(uri: string): Promise<Uint8Array | null> {
+  const b = await readyToSend(uri);
+  if (b) return b;
+  const drawn = await redraw(uri, 2048, 0.8).catch(() => null);
+  if (!drawn) return null;
+  try { return await readyToSend(drawn.uri); } finally { await FileSystem.deleteAsync(drawn.uri, { idempotent: true }).catch(() => {}); }
+}
+
 /** A photo about to be shown to others: itself if it says nothing, or a cleaned copy (the original is left alone), or a kind refusal. Pictures that came with the app are fine. */
 export async function asShared(uri: string): Promise<string> {
   if (!uri.startsWith('file:') || !(await FileSystem.getInfoAsync(uri)).exists || (await fineToSend(uri))) return uri;
@@ -56,13 +66,16 @@ export async function asShared(uri: string): Promise<string> {
   return to;
 }
 /**
- * How one of the app's own photos may go in a file for somebody: as it is, as a cleaned copy this many bytes long, or
- * not at all. The photo itself isn't touched. One that can't be read just now is tried again, as a copy, when it goes.
+ * How one of the person's own photos goes in the file they make for themselves. Always in: without where it was taken
+ * if that takes nothing else away, or else exactly as it is, and `says`. The photo itself isn't touched.
  */
-export async function mayLeave(uri: string, size: number): Promise<'as it is' | number | null> {
-  try { if (startsPlain(await readPhoto(uri, 'ends'))) return 'as it is'; } catch { return size; }
-  const b = await readyToSend(uri);
-  return b ? b.length : null;
+export async function forOwnFile(uri: string, size: number): Promise<{ size: number; clean?: true; says?: true }> {
+  try {
+    if (startsPlain(await readPhoto(uri, 'ends'))) return { size };
+    const old = await readPhoto(uri), c = withoutDetails(old);
+    if (c && saysNothing(old)) return { size };
+    return c && samePicture(old, c) ? { size: c.length, clean: true } : { size, says: true };
+  } catch { return { size, says: true }; }
 }
 
 // ───────────────────────── coming in

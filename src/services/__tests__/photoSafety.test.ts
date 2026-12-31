@@ -76,16 +76,18 @@ describe('when the phone can’t redraw a photo (as in these tests)', () => {
   });
 });
 
-test('“Export all my data” takes a cleaned copy of a photo they already have, leaves out one it can’t clean, and changes neither', async () => {
-  const mine = put('photos/mine.jpg', JPG), odd = put('photos/odd.jpg', HEIC);
-  await db.runAsync("INSERT INTO discoveries (id, user_id, title, category, lat, lon, visited_at, photos, shared, created_at, updated_at) VALUES ('ex', 'u1', 'Creek', 'other', -34.9, 138.6, 1, ?, 0, 1, 1)", JSON.stringify([{ local: mine }, { local: odd }]));
-  const { planExport, makeFullExport, exportWarning } = require('../dataExport'), p = await planExport();
-  expect(exportWarning(p)).toMatch(/still say.? where (it was|they were) taken, so (it isn|they aren)’t in the file: keep your own copy/);
-  expect(p.files.map((f: any) => f.name)).toContain('mine.jpg'); expect(p.files.map((f: any) => f.name)).not.toContain('odd.jpg');
+test('“Export all my data” always takes every photo: cleaned where nothing else is lost, or just as it is, and says so', async () => {
+  const still = JPG.subarray(0, JPG.lastIndexOf(Buffer.from([0xff, 0xd9])) + 2); // without the short clip after it
+  const clean = put('photos/still.jpg', still), clip = put('photos/mine.jpg', JPG), odd = put('photos/odd.jpg', HEIC);
+  await db.runAsync("INSERT INTO discoveries (id, user_id, title, category, lat, lon, visited_at, photos, shared, created_at, updated_at) VALUES ('ex', 'u1', 'Creek', 'other', -34.9, 138.6, 1, ?, 0, 1, 1)", JSON.stringify([clean, clip, odd].map((local) => ({ local }))));
+  const { planExport, makeFullExport, exportWarning } = require('../dataExport'), p = await planExport(), names = p.files.map((f: any) => f.name);
+  expect(names).toEqual(expect.arrayContaining(['still.jpg', 'mine.jpg', 'odd.jpg'])); expect(p.missing).toBe(0);
+  expect(exportWarning(p)).toMatch(new RegExp(`${p.says} of the photos show where they were taken\\.`)); expect(exportWarning(p)).not.toMatch(/keep your own copy/);
   const { uri, unread } = await makeFullExport(p), zip = require('fflate').unzipSync(new Uint8Array(bytes(uri)));
-  expect(unread).toBe(0); expect(Buffer.from(zip['photos/mine.jpg'])).toEqual(Buffer.from(withoutDetails(JPG)!));
-  for (const [n, b] of Object.entries(zip)) if (n.startsWith('photos/')) expect(says(b as Uint8Array)).toBe(false);
-  expect(bytes(mine)).toEqual(JPG); expect(bytes(odd)).toEqual(HEIC);
+  expect(unread).toBe(0);
+  expect(Buffer.from(zip['photos/still.jpg'])).toEqual(Buffer.from(withoutDetails(still)!));
+  expect(Buffer.from(zip['photos/mine.jpg'])).toEqual(JPG); expect(Buffer.from(zip['photos/odd.jpg'])).toEqual(HEIC); // the clip and the odd one whole
+  expect(bytes(clip)).toEqual(JPG); expect(bytes(odd)).toEqual(HEIC); expect(bytes(clean)).toEqual(still);
 });
 
 test('no photo file is read for sending except through photoSafety', () => {
