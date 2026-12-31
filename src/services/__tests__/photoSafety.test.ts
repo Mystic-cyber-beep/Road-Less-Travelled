@@ -62,27 +62,32 @@ describe('when the phone can’t redraw a photo (as in these tests)', () => {
     await expect(submitPhotos(place, [put('c2.jpg', JPG), put('c.heic', HEIC)], { caption: '', creditName: 'T' })).rejects.toThrow('still says where it was taken');
     expect(await myContributions()).toHaveLength(1); expect(fs.readdirSync(at(`${FS.documentDirectory}photos/`))).toHaveLength(files);
     expect(says(bytes((await S.copyToShare(put('s.jpg', JPG))).uri))).toBe(false);
-    await expect(require('../gems').submitGem('d', { title: 'x', description: '', category: 'beach', lonlat: [98, -12] }, [put('g.jpg', JPG)])).rejects.toThrow('still says where');
-    const post = { place: { id: 'curated:x', name: 'Jetty', kind: 'beach', lonlat: [98, -12], verified: true }, caption: 'A lovely old jetty', photo: put('n.jpg', JPG), consentPublic: true, consentRoute: false };
-    await expect(require('../communityTest').submit(post)).rejects.toThrow('still says where');
+    // one they already have: a cleaned copy goes, and theirs is left exactly as it was
+    const gem = { title: 'x', description: '', category: 'beach', lonlat: [98, -12] }, mine = put('photos/mine.jpg', JPG), odd = put('photos/odd.jpg', HEIC);
+    const g = await require('../gems').submitGem('d', gem, [mine]);
+    expect(g.photos).toHaveLength(1); expect(g.photos[0]).not.toBe(mine); expect(says(bytes(g.photos[0]))).toBe(false); expect(bytes(mine)).toEqual(JPG);
+    await expect(require('../gems').submitGem('d', gem, [odd])).rejects.toThrow('still says where');
+    const card = { figure: null, tail: null, line: '', way: [], fresh: [], at: [98, -12], photos: [{ uri: mine, ratio: 1.5 }] };
+    const post = { place: { id: 'curated:x', name: 'Jetty', kind: 'beach', lonlat: [98, -12], verified: true }, caption: 'A lovely old jetty', photo: mine, card, consentPublic: true, consentRoute: false };
+    const p = await require('../communityTest').submit(post);
+    for (const u of [p.photo, p.card.photos[0].uri]) { expect(u).not.toBe(mine); expect(says(bytes(u))).toBe(false); }
+    await expect(require('../communityTest').submit({ ...post, photo: odd })).rejects.toThrow('still says where');
+    expect(bytes(mine)).toEqual(JPG); expect(bytes(odd)).toEqual(HEIC);
   });
 });
 
-describe('photos already on the phone', () => {
-  test('are cleaned where they are, or held; none is lost, and one stopped halfway is put back', async () => {
-    const dirty = put('photos/old-1.jpg', JPG), odd = put('photos/old-2.jpg', HEIC), fine = put('photos/old-3.jpg', Buffer.from(withoutDetails(JPG)!)), half = put('photos/old-4.jpg.tidy', Buffer.from(withoutDetails(JPG)!));
-    const clip = put('photos/clip.mp4', Buffer.from('a video')), before = bytes(fine);
-    await S.tidyPhotos();
-    expect(says(bytes(dirty))).toBe(false); expect(bytes(odd)).toEqual(HEIC); expect(await S.isHeld(odd)).toBe(true); expect(bytes(fine)).toEqual(before);
-    expect(saysNothing(bytes(half.replace('.tidy', '')))).toBe(true); expect(bytes(clip).toString()).toBe('a video');
-    expect([...(await S.toSendAgain())].sort()).toEqual(expect.arrayContaining(['old-1.jpg', 'old-2.jpg'])); expect((await S.toSendAgain()).has('old-3.jpg')).toBe(false);
-    expect(fs.readdirSync(at(`${FS.documentDirectory}photos/`)).filter((f) => f.endsWith('.tidy'))).toEqual([]);
-  });
-  test('“Export all my data” leaves out the held ones and says so', async () => {
-    const { planExport, exportWarning } = require('../dataExport'), p = await planExport();
-    expect(p.held).toBe(1); expect(p.missing).toBe(0); expect(exportWarning(p)).toContain('1 photo still says where it was taken, so it isn’t in the file: keep your own copy.');
-    for (const f of p.files) expect(says(bytes(`${FS.documentDirectory}photos/${f.name}`))).toBe(false);
-  });
+test('“Export all my data” always takes every photo: cleaned where nothing else is lost, or just as it is, and says so', async () => {
+  const still = JPG.subarray(0, JPG.lastIndexOf(Buffer.from([0xff, 0xd9])) + 2); // without the short clip after it
+  const clean = put('photos/still.jpg', still), clip = put('photos/mine.jpg', JPG), odd = put('photos/odd.jpg', HEIC);
+  await db.runAsync("INSERT INTO discoveries (id, user_id, title, category, lat, lon, visited_at, photos, shared, created_at, updated_at) VALUES ('ex', 'u1', 'Creek', 'other', -34.9, 138.6, 1, ?, 0, 1, 1)", JSON.stringify([clean, clip, odd].map((local) => ({ local }))));
+  const { planExport, makeFullExport, exportWarning } = require('../dataExport'), p = await planExport(), names = p.files.map((f: any) => f.name);
+  expect(names).toEqual(expect.arrayContaining(['still.jpg', 'mine.jpg', 'odd.jpg'])); expect(p.missing).toBe(0);
+  expect(exportWarning(p)).toMatch(new RegExp(`${p.says} of the photos show where they were taken\\.`)); expect(exportWarning(p)).not.toMatch(/keep your own copy/);
+  const { uri, unread } = await makeFullExport(p), zip = require('fflate').unzipSync(new Uint8Array(bytes(uri)));
+  expect(unread).toBe(0);
+  expect(Buffer.from(zip['photos/still.jpg'])).toEqual(Buffer.from(withoutDetails(still)!));
+  expect(Buffer.from(zip['photos/mine.jpg'])).toEqual(JPG); expect(Buffer.from(zip['photos/odd.jpg'])).toEqual(HEIC); // the clip and the odd one whole
+  expect(bytes(clip)).toEqual(JPG); expect(bytes(odd)).toEqual(HEIC); expect(bytes(clean)).toEqual(still);
 });
 
 test('no photo file is read for sending except through photoSafety', () => {

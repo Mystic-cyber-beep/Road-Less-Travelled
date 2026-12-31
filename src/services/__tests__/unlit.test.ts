@@ -33,6 +33,8 @@ beforeEach(async () => {
   resetRoadMemory();
 });
 const dark = (u: Unlit): Pick => { if (u.state !== 'dark') throw new Error(JSON.stringify(u).slice(0, 200)); return u.pick; };
+const lit = (u: Unlit) => { if (u.state !== 'lit') throw new Error(JSON.stringify(u).slice(0, 200)); return u; };
+const becomes = async (id: string, status: string, route?: LonLat[]) => (await getDb()).runAsync('UPDATE journeys SET status = ?, route = ? WHERE id = ?', status, route ? JSON.stringify([encodePolyline(route)]) : null, id);
 let n = 0;
 const go = async (line: LonLat[], at: number, o: { activity?: string; status?: string; user?: string } = {}) => (await getDb()).runAsync(
   "INSERT INTO journeys (id, user_id, started_at, ended_at, status, role, activity, route, distance_m, updated_at) VALUES (?, ?, ?, ?, ?, 'driver', ?, ?, 900, 1)", `j${++n}`, o.user ?? store.get().me.id, at - 1800_000, at, o.status ?? 'complete', o.activity ?? 'walk', JSON.stringify([encodePolyline(line)]));
@@ -72,12 +74,42 @@ test('going down it lights it, once to watch and lit all day; crossing it, an ol
   await go([[mid[0] - 0.0004, mid[1] - 0.0004], [mid[0] + 0.0004, mid[1] + 0.0004]], NOON + 60_000);
   expect((await unlitToday(here, { now: NOON + 120_000 })).state).toBe('dark');
   await notToday(NOON); // changed their mind, and went after all
-  await go(way, NOON + 180_000, { status: 'pending' }); // home, with no reception to match its roads yet
+  await go(way, NOON + 180_000);
   const id = `j${n}`;
   expect(await unlitToday(null, { now: NOON + 200_000 })).toMatchObject({ state: 'lit', journeyId: id, fresh: true, pick: { name: p.name } });
-  await watched();
+  await watched(lit(await unlitToday(null, { now: NOON + 200_000 })));
   expect(await unlitToday(here, { now: NOON + 3600_000 })).toMatchObject({ state: 'lit', fresh: false });
   expect((await unlitToday(here, { now: NOON + DAY })).state).toBe('dark');
+});
+test('while a trip is being saved it waits, and claims nothing; one that went elsewhere leaves it dark', async () => {
+  const p = dark(await unlitToday(here, { now: NOON })), at = NOON + 1200_000, now = at + 2000, u = () => unlitToday(here, { now });
+  await go(along(p), at); const id = `j${n}`; await becomes(id, 'processing');
+  expect(await u()).toMatchObject({ state: 'dark', wait: 'saving' });
+  await becomes(id, 'processing', along(p)); expect(await u()).toMatchObject({ state: 'dark', wait: 'saving' }); // where it went is known, its roads aren't
+  await becomes(id, 'complete', [m(-300, -300), m(-300, -500)]); expect(((await u()) as any).wait).toBeUndefined(); expect((await u()).state).toBe('dark');
+  await becomes(id, 'processing'); expect(((await unlitToday(here, { now: at + 3600_000 })) as any).wait).toBeUndefined(); // stuck: the road is simply still to do
+  await notToday(NOON); expect((await u()).state).toBe('no'); await showAgain(); // and it isn't brought back by just any trip
+  await becomes(id, 'complete', along(p)); expect(await u()).toMatchObject({ state: 'lit', fresh: true });
+});
+test('gone down with no reception: it waits for the roads, over midnight too, and is theirs to watch before the next', async () => {
+  const p = dark(await unlitToday(here, { now: NOON })), at = NOON + 1200_000;
+  await go([along(p)[0], along(p)[1]], at - 60_000, { status: 'pending' }); expect(((await unlitToday(here, { now: at })) as any).wait).toBeUndefined(); // only the start of it
+  await go(along(p), at, { status: 'pending' }); const id = `j${n}`;
+  expect(await unlitToday(null, { now: at + 1000 })).toMatchObject({ state: 'dark', wait: 'roads', pick: { name: p.name } });
+  const next = dark(await unlitToday(here, { now: NOON + DAY })); expect(next.name).not.toBe(p.name);
+  await becomes(id, 'complete', along(p));
+  const l = lit(await unlitToday(here, { now: NOON + DAY + 1000 })); expect(l).toMatchObject({ fresh: true, journeyId: id, pick: { name: p.name } });
+  await watched(l); expect(dark(await unlitToday(here, { now: NOON + DAY + 2000 })).name).toBe(next.name);
+});
+test('two days away with no reception: yesterday’s missed road doesn’t push out the one they went down', async () => {
+  const p = dark(await unlitToday(here, { now: NOON })); await go(along(p), NOON + 1200_000, { status: 'pending' }); const id = `j${n}`;
+  dark(await unlitToday(here, { now: NOON + DAY })); dark(await unlitToday(here, { now: NOON + 2 * DAY }));
+  await becomes(id, 'complete', along(p)); expect(lit(await unlitToday(here, { now: NOON + 2 * DAY + 1000 })).pick.name).toBe(p.name);
+  expect(dark(await unlitToday(here, { now: NOON + 3 * DAY + 1000 })).name).not.toBe(p.name); // after three days it is let go
+});
+test('its trip deleted: the road is dark again', async () => {
+  const p = dark(await unlitToday(here, { now: NOON })); await go(along(p), NOON + 1200_000); lit(await unlitToday(here, { now: NOON + 1300_000 }));
+  await (await getDb()).runAsync('DELETE FROM journeys'); expect(dark(await unlitToday(here, { now: NOON + 1400_000 })).name).toBe(p.name);
 });
 test('no reception and no roads: says so, asks once a day only, and once more when they press Try again', async () => {
   online = false;

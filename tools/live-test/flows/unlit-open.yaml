@@ -1,0 +1,21 @@
+# To today's unlit road: by its row on Home (ROW: this version of Home has one, so it must be there), else by its link.
+appId: app.roadlesstravelled
+---
+- runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled:///' } }
+- runFlow: { when: { notVisible: { id: 'home-map' } }, commands: [{ tapOn: { id: 'tab-home' } }] }
+- extendedWaitUntil: { visible: { id: 'home-map' }, timeout: 60000 }
+- runFlow:
+    when: { true: '${typeof ROW !== "undefined" && ROW == "1"}' }
+    commands:
+      - extendedWaitUntil: { visible: { id: 'unlit-card' }, timeout: 60000 }
+      - assertVisible: '${ROAD}'
+      - takeScreenshot: '26-home-${NAME}'
+- runScript: { file: step.js, env: { STEP: 'nav-do?what=film-26-film-${NAME}' } }
+- waitForAnimationToEnd: { timeout: 4000 } # the film starts within a second or two
+- runScript: { file: step.js, env: { STEP: at, WANT: 'lat=never', TRIES: '1', EITHER: '1' } }
+- runFlow: { when: { visible: { id: 'unlit-card' } }, commands: [{ tapOn: { id: 'unlit-card', retryTapIfNoChange: false } }] }
+- runFlow:
+    when: { true: '${typeof ROW === "undefined" || ROW != "1"}' }
+    commands:
+      - evalScript: "${console.log('Unlit: Home has no row for it in this version, so its page was opened by link')}"
+      - runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled:///unlit' } }
