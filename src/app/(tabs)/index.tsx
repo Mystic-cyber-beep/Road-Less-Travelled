@@ -248,7 +248,7 @@ export default function ExploreScreen() {
       if (!store.get().recording) setSeen({ center: mapState.center, zoom: v.zoom }); // only photos on the map use it, and there are none during a trip
       const t0 = Date.now();
       busy('map places', refreshPlaces, { waiting, zoom: Math.round(v.zoom) });
-      trace('map-gather', { waiting, after: t0 - gatheredAt.current, ms: Date.now() - t0, zoom: Math.round(v.zoom), following: following.current }); gatheredAt.current = t0;
+      trace('map-gather', { waiting, after: t0 - gatheredAt.current, ms: Date.now() - t0, zoom: Math.round(v.zoom), following: following.current, off: (() => { const l = store.get().live.track; return l.length ? Math.round(haversine(l[l.length - 1], mapState.center)) : null; })() }); gatheredAt.current = t0;
       if (store.get().onboarded && !openingRef.current) loadInView(v.bounds, v.zoom, g.again);
     });
     if (viewRef.current) g.settled(viewRef.current, false);
@@ -594,7 +594,7 @@ export default function ExploreScreen() {
               if (here) setSettled(true);
               if (!here) return Alert.alert('Location', await noLocationReason());
               setFollow(true);
-              mapRef.current?.flyTo(here, 15);
+              mapRef.current?.comeCloser();
             }}
           />}
         </View>
