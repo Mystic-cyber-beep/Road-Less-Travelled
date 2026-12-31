@@ -198,17 +198,25 @@ describe('storage busy with something else for a long time, as Finish is pressed
     expect(m.store.get().recording).toBeNull(); expect(await m.db.kvGet('recording', null)).toBeNull();
     const t = await trips(); expect(t.filter((j) => j.ended_at == null || j.status === 'recording')).toEqual([]); expect((await rows('SELECT COUNT(*) AS n FROM points'))[0].n).toBeGreaterThanOrEqual(sent);
   });
-  test.each([[1600, 0], [3000, 0], [3000, 1600], [4500, 0], [8000, 0]] as const)('the change takes %s ms to be saved (steps after %s ms): nothing is left recording', async (slow, wait) => {
+  test.each([[1600, 0], [3000, 0], [3000, 1600], [4500, 0], [8000, 0], [12000, 0], [12000, -1]] as const)('the change takes %s ms to be saved (steps after %s ms; -1: and then fails): nothing is left recording', async (slow, wait) => {
     await phone('android'); await live(600, { v: 14 }); await live(20, { v: 2 }); const car = now; await live(15); await live(170, { v: 1.3, spm: 108, turn: () => 1 });
     const db = await m.db.getDb() as any, whole = db.withTransactionAsync.bind(db); let first = true;
-    db.withTransactionAsync = (fn: () => Promise<void>) => whole(async () => { await fn(); if (first) { first = false; await new Promise((r) => setTimeout(r, slow)); } });
+    db.withTransactionAsync = (fn: () => Promise<void>) => whole(async () => { await fn(); if (first) { first = false; await new Promise((r) => setTimeout(r, slow)); if (wait < 0) throw new Error('disk I/O error'); } });
     if (wait > 0) jest.spyOn(require('../steps'), 'driveSteps').mockImplementation(async () => { await new Promise((r) => setTimeout(r, wait)); return [...mockP.ring]; });
-    const t0 = performance.now(), id = await m.tracking.finishJourney(), took = performance.now() - t0;
-    expect(id).toBeTruthy(); expect(took).toBeLessThan(slow + wait + 2500); expect(m.store.get().recording).toBeNull();
+    const press = () => m.tracking.finishJourney().catch(() => null), t0 = performance.now(); let id = await press(); const took = performance.now() - t0;
+    if (slow <= 8000) { expect(id).toBeTruthy(); expect(took).toBeLessThan(slow + wait + 2500); expect(m.store.get().recording).toBeNull(); }
+    else { expect(id).toBeNull(); expect(took).toBeLessThan(12_000); id = await press(); expect(id).toBeTruthy(); } // it says that it isn't saved; “Try again” does it
     await new Promise((r) => setTimeout(r, 1500)); await settle(); expect(m.store.get().recording).toBeNull(); expect(await m.db.kvGet('recording', null)).toBeNull();
-    const t = await trips(); expect(t.map((j) => j.activity)).toEqual(['drive', 'walk']); expect(t.filter((j) => j.ended_at == null || j.status === 'recording')).toEqual([]);
+    const t = await trips(); expect(t.map((j) => j.activity)).toEqual(wait < 0 ? ['drive'] : ['drive', 'walk']); expect(t.filter((j) => j.ended_at == null || j.status === 'recording')).toEqual([]);
     expect(Math.abs(t[0].ended_at - car)).toBeLessThan(15_000); expect((await rows('SELECT COUNT(*) AS n FROM points'))[0].n).toBeGreaterThanOrEqual(sent);
     expect((await m.tracking.startJourney('driver')).ok).toBe(true); await m.tracking.discardJourney();
+  });
+  test('nobody presses Try again: it is saved all the same', async () => {
+    await phone('android'); await live(600, { v: 14 }); await live(20, { v: 2 }); await live(15); await live(170, { v: 1.3, spm: 108, turn: () => 1 });
+    const db = await m.db.getDb() as any, whole = db.withTransactionAsync.bind(db); let first = true;
+    db.withTransactionAsync = (fn: () => Promise<void>) => whole(async () => { await fn(); if (first) { first = false; await new Promise((r) => setTimeout(r, 12_000)); } });
+    await m.tracking.finishJourney().catch(() => null); await new Promise((r) => setTimeout(r, 4000)); await settle();
+    expect(m.store.get().recording).toBeNull(); expect((await trips()).map((j) => [j.activity, j.ended_at != null, j.status === 'recording'])).toEqual([['drive', true, false], ['walk', true, false]]);
   });
   test('the change by itself waits a second at most, does nothing late, and is made once there is room', async () => {
     await phone('android'); await live(600, { v: 14 }); await live(25); await live(120, { v: 1.3, spm: 108, turn: () => 1 });
