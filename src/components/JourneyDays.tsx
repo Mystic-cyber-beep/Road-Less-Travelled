@@ -7,6 +7,7 @@ import { Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
 import { SHOW } from '../config/release';
 import { LonLat } from '../core/geo';
 import { Day, DayFacts, JourneyRow, dayFacts, farWords, keptLine, kmWords, newWords } from '../core/journeyDays';
+import { farOf, isMixed, outingsOf } from '../core/oneOuting';
 import { dayRange } from '../core/mapRange';
 import { PURPOSES, effectivePurpose } from '../core/purpose';
 import { softArea } from '../core/smallWalks';
@@ -95,7 +96,7 @@ export function DayButtons({ day, before, mapBelow }: { day: Day; before?: () =>
 /** A day opened up: its picture, every trip in it, and the words you wrote. */
 export function DaySheet({ day, onClose, onTag }: { day: Day | null; onClose: () => void; onTag: (j: JourneyRow) => void }) {
   const f = useMemo(() => (day ? dayFacts(day) : null), [day]);
-  const { width, height } = useWindowDimensions(), w = Math.min(width, 640) - 40;
+  const t = useTheme(), { width, height } = useWindowDimensions(), w = Math.min(width, 640) - 40;
   if (!day || !f) return null;
   const go = (id: string) => { onClose(); router.push(`/journey/${id}`); };
   const facts = [`${day.items.length} ${day.items.length === 1 ? 'trip' : 'trips'}`, farWords(f), f.driving >= 60_000 ? `${fmtDuration(f.driving)} driving` : ''].filter(Boolean).join(', ');
@@ -110,13 +111,24 @@ export function DaySheet({ day, onClose, onTag }: { day: Day | null; onClose: ()
         {card ? <BigRow testID="day-postcard" icon="mail-open-outline" title="See your postcard" sub={day.items.length > 1 ? card.title ?? undefined : undefined} onPress={() => { onClose(); SHOW.postcards && router.push({ pathname: '/postcard', params: { journey: card.id } }); }} /> : null}
         {SHOW.today ? <BigRow icon="map-outline" title="See the whole day" onPress={() => { onClose(); router.push({ pathname: '/life', params: { period: 'day', at: String(day.start) } }); }} /> : null}
         {f.note ? <T style={{ fontStyle: 'italic', fontSize: 18, lineHeight: 25 }}>{f.note}</T> : null}
-        <View>{day.items.map((j) => <TripRow key={j.id} j={j} onTag={() => { onClose(); setTimeout(() => onTag(j), 350); }} onOpen={() => go(j.id)} />)}</View>
+        {/* in the order it happened; a drive with a walk in it is one outing */}
+        <View style={{ gap: 6 }}>{outingsOf(day.items).map((o) => {
+          const rows = o.map((j) => <TripRow key={j.id} j={j} onTag={() => { onClose(); setTimeout(() => onTag(j), 350); }} onOpen={() => go(j.id)} />);
+          return isMixed(o) ? <View key={o[0].id} style={{ borderRadius: 18, borderWidth: 1.5, borderColor: t.border, paddingHorizontal: 12, paddingTop: 12, paddingBottom: 4 }}><OutingHead trips={o} />{rows}</View> : rows;
+        })}</View>
         <OutingStops id={`day:${day.start}`} before={onClose} />
         {f.places.length ? <T variant="small">You passed {f.places.slice(0, 8).join(', ')}{f.places.length > 8 ? ` and ${f.places.length - 8} more` : ''}.</T> : null}
         {last && !f.note ? <BigRow icon="create-outline" title="Add a note or a photo" onPress={() => go(last.id)} /> : null}
       </ScrollView>
     </Sheet>
   );
+}
+
+/** "One outing": when it was, how far on wheels and how far on foot. */
+function OutingHead({ trips }: { trips: JourneyRow[] }) {
+  const at = (x: number) => new Date(x).toLocaleTimeString(deviceLocale(), { hour: 'numeric', minute: '2-digit' }), far = farOf(trips), end = trips[trips.length - 1].ended_at;
+  const words = [end ? `${at(trips[0].started_at)} to ${at(end)}` : `From ${at(trips[0].started_at)}`, far.driven >= 50 ? `${kmWords(far.driven)} driven` : '', far.walked >= 50 ? `${kmWords(far.walked)} walked` : ''].filter(Boolean).join(', ');
+  return <View accessible accessibilityLabel={`One outing. ${words}`} style={{ marginBottom: 4 }}><T variant="displaySm">One outing</T><T variant="small">{words}</T></View>;
 }
 
 export function TripRow({ j, onTag, onOpen }: { j: JourneyRow; onTag: () => void; onOpen: () => void }) {
