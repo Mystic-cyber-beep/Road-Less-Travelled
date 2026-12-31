@@ -3,9 +3,11 @@ import { RoadRow, RoadStyle, hotness, roadText } from '../core/roadText';
 import { decodePolyline } from '../core/geo';
 import { ring, softArea } from '../core/smallWalks';
 import { LightRoads, sketch, sketchText } from '../core/lightRoads';
+import { Walked, walked } from '../core/mapLamps';
 import { getDb, kvSet } from '../data/db';
 import { Me, Member, ViewMode } from '../state/store';
 import { piecePurposeRows } from './journal';
+import { breather } from './pauses';
 import { trace } from './trace';
 
 export const NO_ROADS = '{"type":"FeatureCollection","features":[]}';
@@ -105,7 +107,9 @@ async function build(mode: ViewMode, me: Pick<Me, 'id' | 'color'>, ids: string[]
   return data;
 }
 
-let keptWalks: { key: string; data: string } | null = null;
+let keptWalks: { key: string; me: string; data: string; ways: Walked[] } | null = null;
+/** The same walks, for the lamps beside them. Laps of a garden have none. */
+export async function walkedLines(meId: string): Promise<Walked[]> { await walksLayer(meId); return keptWalks?.me === meId ? keptWalks.ways : []; }
 /** Your recorded walks (only you see them; never shared with family). */
 export async function walksLayer(meId: string): Promise<string> {
   const db = await getDb();
@@ -113,7 +117,7 @@ export async function walksLayer(meId: string): Promise<string> {
   const sum = await db.getFirstAsync(`SELECT COUNT(*) AS n, TOTAL(LENGTH(route)) AS l, TOTAL(started_at) AS s ${where}`, meId);
   const key = JSON.stringify([meId, sum]);
   if (keptWalks?.key === key) return keptWalks.data;
-  const parts: string[] = [];
+  const parts: string[] = [], ways: Walked[] = [], rest = breather();
   let last = '';
   for (;;) {
     const rows: { id: string; route: string | null }[] = await db.getAllAsync(`SELECT id, route ${where} AND id > ? ORDER BY id LIMIT 25`, meId, last);
@@ -121,15 +125,17 @@ export async function walksLayer(meId: string): Promise<string> {
      const all = ((r.route ? JSON.parse(r.route) : []) as string[]).map((enc) => decodePolyline(enc));
      // laps of a garden: a ring about where they were, not a scribble that looks exact
      const small = softArea(all.flat());
+     if (!small) for (const l of all) if (l.length > 1) ways.push(walked(l));
      for (const coordinates of small ? [ring(small)] : all) {
       if (coordinates.length >= 2) parts.push(JSON.stringify({ type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates } }));
      }
+     await rest();
     }
     if (rows.length < 25) break;
     last = rows[rows.length - 1].id;
     await breathe();
   }
   const data = `{"type":"FeatureCollection","features":[${parts.join(',')}]}`;
-  keptWalks = { key, data };
+  keptWalks = { key, me: meId, data, ways };
   return data;
 }
