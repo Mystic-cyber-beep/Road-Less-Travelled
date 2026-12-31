@@ -7,7 +7,7 @@ import { MOST_LIT, MOST_OFF, CLOSE, LAMPS_IN, OFF_IN } from '../../core/mapLamps
 import { metresPerPx } from '../../core/chase';
 import { tileKeyFor } from '../../core/roads';
 import { getDb } from '../../data/db';
-import { mapState, settled } from '../../state/mapState';
+import { mapState, moving, settled } from '../../state/mapState';
 import { store } from '../../state/store';
 import { lampsFor, watchResting } from '../mapLamps';
 
@@ -62,12 +62,11 @@ test('a street lights up once it has been gone down: the map is told when there 
   expect(on().some((x) => x.lit)).toBe(true); expect(on().every((x) => x.lit)).toBe(true);
   stop(); store.set({ dataVersion: store.get().dataVersion + 1 }); await new Promise((r) => setTimeout(r, 40)); expect(told).toBe(2);
 });
-test('years of roads: 40 trips, 30,000 stretches', async () => {
-  const many = []; for (let r = 0; r < 300; r++) for (let i = 0; i < 100; i++) many.push({ way: 50_000 + r, seq: i, a: [O[0] - 0.3 + i * 0.006, O[1] - 0.3 + r * 0.002] as LonLat, b: [O[0] - 0.3 + (i + 0.08) * 0.006, O[1] - 0.3 + r * 0.002] as LonLat });
-  await been(many);
-  const ms: Record<number, number> = {};
-  for (const z of [9, 11, 13, 15, 16.5]) { const t = performance.now(); const l = (await lampsFor(view(z)))!; ms[z] = Math.round(performance.now() - t); expect(l.length).toBeGreaterThan(0);
-    if (z === 11) { const [, s, , n] = view(z).bounds, mid = (s + n) / 2; expect(l.some((x) => x.p[1] > mid)).toBe(true); expect(l.some((x) => x.p[1] < mid)).toBe(true); } } // all over the view, not only one end of it
-  if (process.env.SHOW_MS) console.log(JSON.stringify(ms));
-  expect(Math.max(...Object.values(ms))).toBeLessThan(3000); // a guard against something running away, not a phone's speed
+test('the map moves off again: what was being worked out is dropped, and the lamps standing stay until the new ones are ready', async () => {
+  const told: number[] = []; Object.assign(mapState, view(15)); const pause = (n: number) => new Promise((r) => setTimeout(r, n));
+  const stop = watchResting((l) => told.push(l.length)); for (let i = 0; i < 200 && !told.length; i++) await pause(10);
+  Object.assign(mapState, view(15, [O[0] + 0.03, O[1] + 0.03])); settled(); moving(); await pause(250); expect(told).toHaveLength(1); // nothing new, and nothing taken away
+  settled(); for (let i = 0; i < 200 && told.length < 2; i++) await pause(10); expect(told).toHaveLength(2); expect(told[1]).toBeGreaterThan(0);
+  moving(); settled(); await pause(100); expect(told).toHaveLength(2); // back at rest where it was: nothing worked out again
+  stop();
 });

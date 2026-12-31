@@ -464,7 +464,7 @@ export async function roadSize(key: string): Promise<number> {
 }
 
 /** The saved roads of these squares, without building anything from them. Squares not on the phone are left out. */
-export const savedWays = (keys: string[]): Promise<Map<string, Way[]>> => tileWays(keys);
+export const savedWays = (keys: string[], stopped?: () => boolean): Promise<Map<string, Way[]>> => tileWays(keys, stopped);
 
 async function tileWays(keys: string[], stopped?: () => boolean): Promise<Map<string, Way[]>> {
   const out = new Map<string, Way[]>();

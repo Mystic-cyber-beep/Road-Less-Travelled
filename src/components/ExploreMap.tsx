@@ -16,7 +16,7 @@ import { MarkerImages, MeMarker, PeopleLayers, TrackLine } from './MapPeople';
 import { useExploredGeoJSON, useWalksGeoJSON } from '../hooks/useExplored';
 import { categoryOf } from '../services/discoveries';
 import { onMapIdle } from '../services/roadPrefetch';
-import { mapState, rememberView, setEye, settled } from '../state/mapState';
+import { mapState, moving, rememberView, setEye, settled } from '../state/mapState';
 import { FOLLOW, beginFollow } from '../services/followMe';
 import { getHere } from '../services/exploreActions';
 import { store, useApp } from '../state/store';
@@ -232,6 +232,7 @@ export const ExploreMap = forwardRef<ExploreMapHandle, Props>(function ExploreMa
       onPress={(e) => { p.onTouched?.(); p.onPress?.(e.nativeEvent.lngLat as LonLat); }}
       onLongPress={(e) => { p.onTouched?.(); p.onLongPress?.(e.nativeEvent.lngLat as LonLat); }}
       onRegionWillChange={(e) => {
+        if (ownMap) moving();
         if (e.nativeEvent.userInteraction) p.onTouched?.();
         if (e.nativeEvent.userInteraction && p.follow) p.onFollowChange?.(false);
         if (e.nativeEvent.userInteraction && held.current) p.onSettle?.();

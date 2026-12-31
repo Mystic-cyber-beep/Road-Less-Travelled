@@ -26,6 +26,10 @@ export const rememberView = afterQuiet(2000, () => { kvSet('mapView', { center: 
 const rests = new Set<() => void>();
 export const onSettled = (f: () => void) => { rests.add(f); return () => { rests.delete(f); }; };
 export const settled = () => rests.forEach((f) => f());
+/** It has begun to move again: what was being worked out for where it stood is out of date. */
+const moves = new Set<() => void>();
+export const onMoving = (f: () => void) => { moves.add(f); return () => { moves.delete(f); }; };
+export const moving = () => moves.forEach((f) => f());
 
 /** How the map is being looked at, in coarse steps, for the markers standing on it. */
 let eye = { zoom: 15, bearing: 0 };

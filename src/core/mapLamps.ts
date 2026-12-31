@@ -42,12 +42,13 @@ export function groundFor(v: LampView): { key: string; box: [number, number, num
 /** Streets somebody could go down: not motorways, driveways, farm tracks or roads kept to those who live there. */
 const STREET = new Set(['primary', 'secondary', 'tertiary', 'unclassified', 'residential', 'living_street']);
 /** Spots along the streets on this phone's road map, each with its number: one about every 45 m. */
-export function* streetSteps(ways: Way[], box: [number, number, number, number]): Steps<Stretch[]> {
+export function* streetSteps(squares: Iterable<Way[]>, box: [number, number, number, number]): Steps<Stretch[]> {
   const out: Stretch[] = []; let n = 0;
-  for (const w of ways) {
-    if (++n % 200 === 0) yield;
+  for (const ways of squares) for (const w of ways) {
+    if (++n % 100 === 0) yield;
     if (!w.nm || !STREET.has(w.h) || w.rb) continue;
     for (let i = 1; i < w.c.length; i++) {
+      if (++n % 100 === 0) yield;
       const a = w.c[i - 1] as LonLat, b = w.c[i] as LonLat;
       if (Math.max(a[0], b[0]) < box[0] || Math.min(a[0], b[0]) > box[2] || Math.max(a[1], b[1]) < box[1] || Math.min(a[1], b[1]) > box[3]) continue;
       const parts = Math.max(1, Math.round(haversine(a, b) / 45));
@@ -56,24 +57,41 @@ export function* streetSteps(ways: Way[], box: [number, number, number, number])
   }
   return out;
 }
-/** A walk's own line, a stretch to each bend of it. */
-export function walkStretches(lines: LonLat[][]): Stretch[] {
-  const out: Stretch[] = [];
-  for (const l of lines) for (let i = 1; i < l.length; i++) out.push({ a: l[i - 1], b: l[i], h: numberOf(Math.round(l[i][0] * 1e5), Math.round(l[i][1] * 1e5)) });
-  return out;
+/** A walk's own line, and the ground it covers: west, south, east, north. */
+export interface Walked { line: LonLat[]; box: [number, number, number, number] }
+export function walked(line: LonLat[]): Walked {
+  const box: Walked['box'] = [180, 90, -180, -90];
+  for (const [x, y] of line) { if (x < box[0]) box[0] = x; if (y < box[1]) box[1] = y; if (x > box[2]) box[2] = x; if (y > box[3]) box[3] = y; }
+  return { line, box };
+}
+/** The walks in a view, a stretch to each bend, thinned as the roads are: one to each small square of ground. */
+export function* walkSteps(walks: Walked[], box: Walked['box'], small: { lon: number; lat: number }): Steps<Stretch[]> {
+  const top = new Map<string, Stretch>(); let n = 0;
+  for (const { line, box: b } of walks) {
+    if (++n % 100 === 0) yield;
+    if (b[2] < box[0] || b[0] > box[2] || b[3] < box[1] || b[1] > box[3]) continue;
+    for (let i = 1; i < line.length; i++) {
+      if (++n % 100 === 0) yield;
+      const a = line[i - 1], e = line[i]; if (a[0] < box[0] || a[0] > box[2] || a[1] < box[1] || a[1] > box[3]) continue;
+      const h = numberOf(Math.round(e[0] * 1e5), Math.round(e[1] * 1e5)), key = `${Math.floor(a[0] / small.lon)},${Math.floor(a[1] / small.lat)}`, had = top.get(key);
+      if (!had || h < had.h) top.set(key, { a, b: e, h });
+    }
+  }
+  return [...top.values()];
 }
 
 export const restingLamps = (...a: Parameters<typeof restingSteps>): RoadLamp[] => straight(restingSteps(...a));
 /** `been`: where they have been (roads and walks). `streets`: the ones around, been down or not; empty from further out. */
 export function* restingSteps(been: Stretch[], streets: Stretch[], v: LampView, s: Squares): Steps<RoadLamp[]> {
   const lat = (v.bounds[1] + v.bounds[3]) / 2, mpp = metresPerPx(Math.round(v.zoom * 2) / 2, lat), gap = SPACE * metresPerPx(v.zoom, lat), off = Math.max(7, mpp * OUT);
-  const mine = been.map((x) => [x.a, x.b]), free = yield* clearSteps(mine, off * CLEAR_OF);
+  const mine: LonLat[][] = []; for (const x of been) { mine.push([x.a, x.b]); if (mine.length % 500 === 0) yield; }
+  const free = yield* clearSteps(mine, off * CLEAR_OF);
   const taken: LonLat[] = [], cos = Math.max(0.05, Math.cos((lat * Math.PI) / 180));
   const alone = (p: LonLat, far: number) => taken.every((q) => Math.hypot((q[0] - p[0]) * 111_320 * cos, (q[1] - p[1]) * 110_900) >= far);
   const near = v.zoom >= CLOSE.from, best = function* (list: Stretch[], k = 1): Steps<Stretch[]> {
     const top = new Map<string, Stretch>(); let n = 0;
     for (const x of list) {
-      if (++n % 400 === 0) yield;
+      if (++n % 100 === 0) yield;
       const key = `${Math.floor((x.a[0] + x.b[0]) / 2 / (s.lon * k))},${Math.floor((x.a[1] + x.b[1]) / 2 / (s.lat * k))}`, had = top.get(key);
       if (!had || x.h < had.h) top.set(key, x);
     }
@@ -91,6 +109,7 @@ export function* restingSteps(been: Stretch[], streets: Stretch[], v: LampView, 
   const out: RoadLamp[] = [];
   for (const x of yield* best(been, near ? CLOSE.share : 1)) {
     if (out.length >= (near ? CLOSE.most : MOST_LIT)) break;
+    yield;
     const l = alone(lerp(x.a, x.b, 0.5), gap * (near ? 0.5 : 0.62)) ? stand(x, true) : null;
     if (l) { out.push(l); taken.push(l.p); }
   }
@@ -98,10 +117,11 @@ export function* restingSteps(been: Stretch[], streets: Stretch[], v: LampView, 
   yield;
   // been down: beside one of their own roads, however the road map has changed since
   const fresh = yield* clearSteps(mine, 22), dark: Stretch[] = []; let n = 0;
-  for (const x of streets) { if (++n % 60 === 0) yield; if (fresh(lerp(x.a, x.b, 0.5))) dark.push(x); }
+  for (const x of streets) { if (++n % 20 === 0) yield; if (fresh(lerp(x.a, x.b, 0.5))) dark.push(x); }
   let k = 0;
   for (const x of yield* best(dark)) {
     if (k >= MOST_OFF) break;
+    yield;
     const l = alone(lerp(x.a, x.b, 0.5), gap * 0.8) ? stand(x, false) : null;
     if (l) { out.push(l); taken.push(l.p); k++; }
   }
