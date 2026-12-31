@@ -26,6 +26,7 @@ appId: app.roadlesstravelled
 - extendedWaitUntil: { visible: { id: 'home-map' }, timeout: 60000 }
 - assertNotVisible: 'Feed'
 - assertNotVisible: 'Share live'
+- assertNotVisible: 'My people'
 - assertNotVisible: 'Community'
 - runFlow: { file: clean.yaml, env: { SHOT: 18-home } }
 - runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled:///journeys', SHOT: 18-journeys } }

@@ -27,12 +27,12 @@ const bigger = (uri: string) => uri.replace(/(\/thumb\/.+\/)960px-/, '$11920px-'
 
 /**
  * Home, as agreed in docs/PAGE_PLAN.md: the photo of the week as one big postcard with nothing on it, where it is and who took
- * it, one main button to the map, and three quiet ones. Nothing else belongs here. The photo has all the room the rest
+ * it, one main button to the map, and up to three quiet ones (a version without trips or live sharing leaves theirs out). Nothing else belongs here. The photo has all the room the rest
  * leaves; where big letters leave it too little, the page scrolls.
  */
 export function Home({ photo, looking, onOpenMap, onPlace }: { /** null: none yet, or none that would load */ photo: Spotlight | null; /** still finding this week's */ looking: boolean; onOpenMap: () => void; onPlace: (p: Place) => void }) {
   const t = useTheme(), { scene } = usePage(), insets = useSafeAreaInsets(), clear = useTabClearance(), { width, height, fontScale } = useWindowDimensions();
-  const aside = width > height, listed = fontScale > 1.25 && !aside; // big letters: the three go one under another, each on one line
+  const aside = width > height, listed = (fontScale > 1.25 && !aside) || (!SHOW.trips && !SHOW.live); // big letters: they go one under another, each on one line. So does one by itself
   useEffect(() => { trace('home-shown'); }, []);
   const card = <Postcard photo={photo} looking={looking} onPlace={onPlace} least={aside ? 90 : Math.min(width * 0.72, height * 0.27)} />;
   const doors = (
@@ -43,7 +43,7 @@ export function Home({ photo, looking, onOpenMap, onPlace }: { /** null: none ye
       </Pressable>
       <View style={{ flexDirection: listed ? 'column' : 'row', gap: listed ? 8 : 10 }}>
         <Quiet testID="home-how-long" icon="time-outline" title="How long have you got?" listed={listed} onPress={() => router.push('/how-long')} />
-        <Quiet testID="home-plan" icon="calendar-outline" title={SHOW.trips ? 'Plan a trip' : 'Plan a day out'} listed={listed} onPress={() => router.push(SHOW.trips ? '/trip' : '/plan')} />
+        {SHOW.trips ? <Quiet testID="home-plan" icon="calendar-outline" title="Plan a trip" listed={listed} onPress={() => router.push('/trip')} /> : null}
         {SHOW.live ? <Quiet testID="home-people" icon="people-outline" title="My people" listed={listed} onPress={() => router.push('/live')} /> : null}
       </View>
     </View>

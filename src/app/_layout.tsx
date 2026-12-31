@@ -197,7 +197,7 @@ function AppStack() {
         <Stack.Screen name="pins/shared" options={{ title: 'Shared boards (test)' }} />
       </Stack.Protected>
       <Stack.Protected guard={SHOW.live}>
-        <Stack.Screen name="live/index" options={{ title: 'Share live' }} />
+        <Stack.Screen name="live/index" options={{ title: 'My people' }} />
         <Stack.Screen name="live/new" options={{ title: 'Share live' }} />
         <Stack.Screen name="live/join" options={{ title: 'Invitation' }} />
         <Stack.Screen name="live/come" options={{ ...noPad, headerShown: false }} />
