@@ -2,6 +2,7 @@ import { FeedPlace, placeRadiusKm, adminOf } from '../core/postRegions';
 import { kvGet, kvSet } from '../data/db';
 import { Place as Found, SearchOptions } from './geocode';
 import { LookedUp, lookUp } from './placeSearch';
+import { onForget } from '../state/forget';
 
 /**
  * Searching the feed by any real place in the world (a town, landmark, state or country), with or
@@ -14,6 +15,7 @@ const CACHE = 'feed:places:v1:';
 const DAY = 86_400_000;
 const memo = new Map<string, LookedUp>();
 export const forgetFeedSearches = () => memo.clear();
+onForget(forgetFeedSearches);
 
 const ADMIN_TYPES = ['state', 'region', 'province', 'county', 'state_district'];
 // streets, houses and shops aren't destinations for the feed

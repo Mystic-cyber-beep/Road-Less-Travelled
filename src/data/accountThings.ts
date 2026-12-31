@@ -50,7 +50,12 @@ async function putAway(db: SQLiteDatabase, user: string) {
 const LEFT = 'signedOut';
 const hasLeft = async (db: SQLiteDatabase, user: string) => read((await db.getFirstAsync<{ v: string }>('SELECT v FROM kv WHERE k = ?', LEFT))?.v ?? 'null') === user;
 export async function leave(db: SQLiteDatabase, user: string): Promise<boolean> {
-  if (user === 'local' || (await hasLeft(db, user))) return false;
+  if (user === 'local') return false;
+  if (await hasLeft(db, user)) { // but the family, if a backup still running wrote it down again
+    if (!(await db.getFirstAsync('SELECT 1 AS yes FROM members LIMIT 1'))) return false;
+    await asideTables(db, user, LEAVES.tables);
+    return true;
+  }
   await putAway(db, user);
   await db.runAsync('INSERT OR REPLACE INTO kv (k, v) VALUES (?, ?)', LEFT, JSON.stringify(user));
   return true;
@@ -131,7 +136,7 @@ const theirs = (user: string) => [awayOf(user).length, awayOf(user)];
 /** The owner of what nobody can be told to own: a name nobody signs in with, so 'local' is always what is made now, with nobody signed in. */
 const NOBODY = 'nobody', OWNERLESS = ['challenges', 'place_stops'];
 /** Settings named after an account, written once it has been used here. */
-const MARKS = ['achievements:', 'restored:', 'server:met:'];
+const MARKS = ['achievements:', 'restored:', 'server:met:', 'profile:agreed:'];
 
 /** Is anything on this phone somebody else's, who signed in on it too, or did they once? A family's roads are only copies, and don't count; nor does what has no owner. */
 export async function somebodyElses(db: SQLiteDatabase, user: string): Promise<boolean> {

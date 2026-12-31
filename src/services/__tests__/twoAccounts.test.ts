@@ -3,6 +3,9 @@
  * never sees, counts, exports or sends them; a family's roads still go when somebody leaves or stops sharing.
  * The app's real sync code against a local PostgreSQL with the real rules; made-up people and roads.
  */
+import * as fs from 'fs';
+import * as path from 'path';
+import type { AppState } from '../../state/store';
 import { FakeSupabase, startFakeSupabase } from '../../../test/fake-supabase';
 
 jest.setTimeout(120_000);
@@ -54,6 +57,127 @@ d('two accounts on one phone', () => {
   const of = (p: P, uid: string) => ids(p, 'SELECT piece_id AS id FROM explored WHERE user_id = ? ORDER BY piece_id', uid);
   const sent = async (uid: string) => (await fake.pool.query('select piece_id from public.explored_pieces where user_id = $1 order by 1', [uid])).rows.map((r) => r.piece_id);
   const up = async (p: P, k: string) => { await p.cloud.signUp(mail(k), pass); return p.store.get().me.id; };
+  /**
+   * Everything the app holds while it is open, each piece naming a made-up place or person. The type asks for every field there is, so one
+   * added later doesn't get past here: say what it could name, and put it away in state/forget.ts or among KEPT, with the reason.
+   */
+  const M = 'Zzyzx', AT: [number, number] = [12.34567, -45.67891], named = { id: M, name: M, detail: M, lonlat: AT };
+  const full = (now: AppState, tripOn: boolean): AppState => ({
+    ready: now.ready, boot: { phase: 'ready', error: null } /* the app's own words */, onboarded: true, me: { ...now.me, name: M }, dataVersion: now.dataVersion,
+    members: [{ userId: M, name: M, color: '#000', emoji: null, sharing: true }], recording: tripOn ? { journeyId: 'trip', state: 'recording', seg: 0, startedAt: 1, role: 'driver' } : null,
+    live: { distance: 5, fixes: 1, lastFixAt: 1, speed: 3, fastAt: 1, track: [AT] }, processing: { journeyId: M, message: M },
+    themePref: 'light', nightMap: true, palette: 'gulf', mapPref: 'auto', viewMode: { kind: 'member', userId: M }, mapRange: { kind: 'range', start: 1, end: 2, period: 'custom', label: M }, showUnexplored: true, showWalks: true,
+    wandererPreview: false, entitlement: null /* services/wanderer.ts asks again for each account */, purposePrefs: now.purposePrefs, settings: now.settings, autoTrack: now.autoTrack,
+    cloud: { ...now.cloud, error: M, familyName: M, inviteCode: M }, toast: { id: -1, text: M }, news: [{ text: M }],
+    destination: { name: M, detail: M, lonlat: AT }, focus: { lonlat: AT, at: 1, spots: [named], place: null, title: M }, mapRequest: 1, mapEveryone: 1,
+  });
+  /** where a made-up name or spot is still found */
+  const left = (x: unknown, at = ''): string[] => (x && typeof x === 'object' ? Object.entries(x).flatMap(([k, v]) => left(v, at ? `${at}.${k}` : k)) : (typeof x === 'string' && x.includes(M)) || AT.includes(x as number) ? [at] : []);
+  const elsewhere = () => {
+    const outings = require('../outings') as typeof import('../outings'), nav = require('../navigation') as typeof import('../navigation'), closed = require('../closedAsk') as typeof import('../closedAsk'), guide = require('../guidance') as typeof import('../guidance'), way = { to: AT, name: M };
+    const look = require('../placeSearch') as typeof import('../placeSearch'), geo = require('../geocode') as typeof import('../geocode'), pins = require('../pins') as typeof import('../pins');
+    return {
+      fill() { require('expo-location').watchPositionAsync ??= async () => ({ remove() {} }); outings.rememberPlans(AT, [{ id: M } as any]); closed.askClosed({ place: named as any, info: {} as any }); pins.openPinPicker({ kind: 'place', place: named as any }); guide.startGuidance(way, { line: [AT, [12.35, -45.68]], distance: 1500, duration: 100, steps: [], notices: [] } as any, { by: null }); void nav; void look; void geo; },
+      still: () => ({ plan: outings.plannedOuting(M), shut: closed.closedAsk(), way: guide.guidance(), sheet: pins.pickerNow() }),
+    };
+  };
+  const NOTHING = { plan: null, shut: null, way: null, sheet: null };
+  for (const tripOn of [false, true]) test(`nothing held in memory names a place or a person after signing out, another account, or “Delete everything”${tripOn ? '; a trip goes on being recorded' : ''}`, async () => {
+    const p = await phone(), mem = elsewhere(), fill = () => { p.store.set(full(p.store.get(), tripOn)); mem.fill(); }, found = () => left({ ...p.store.get(), recording: null }).sort();
+    const trip = () => expect(p.store.get().recording?.journeyId ?? null).toBe(tripOn ? 'trip' : null);
+    await up(p, 'z1' + tripOn); fill(); expect(found().length).toBeGreaterThan(15); expect(mem.still().plan).not.toBeNull();
+    // KEPT: this phone's own name, as its trips stay on it after signing out; and the line of a trip still being recorded
+    const line = tripOn ? ['live.track.0.0', 'live.track.0.1'] : [];
+    await p.cloud.signOut(); expect(found()).toEqual([...line, 'me.name']); expect(mem.still()).toEqual(NOTHING); trip();
+    fill(); await up(p, 'z2' + tripOn); expect(found()).toEqual(line); expect(mem.still()).toEqual(NOTHING); trip();
+    fill(); p.store.set({ recording: null }); await p.exp.deleteEverything(); expect(found()).toEqual([]); expect(mem.still()).toEqual(NOTHING); expect(p.store.get().cloud).toMatchObject({ signedIn: false, email: null });
+  });
+  test('adding a backup to a phone used without one is the same person: what they were doing stays', async () => {
+    const p = await phone(); p.store.set({ destination: { name: M, detail: '', lonlat: AT } }); await up(p, 'z3'); expect(p.store.get().destination?.name).toBe(M); expect(p.store.get().me.name).toBe('Test');
+  });
+  test('searches kept while the app is open are put away with the rest', () => {
+    const src = (x: string) => fs.readFileSync(path.join(__dirname, '../..', x), 'utf8');
+    for (const x of ['outings', 'guidance', 'navigation', 'closedAsk', 'geocode', 'placeSearch', 'feedPlaces', 'feedScope', 'pins'].map((n) => `services/${n}.ts`)) expect([x, /^onForget\(/m.test(src(x))]).toEqual([x, true]);
+    expect(src('app/(tabs)/index.tsx')).toMatch(/onForget\(/); // a planned route, Surprise Me and an open card are held by the map's own screen
+  });
+  // ——— whose settings are whose: an answer that never came isn't "there is nothing there" ———
+  type Row = { display_name: string; color: string; share_history: boolean };
+  const profile = async (uid: string): Promise<Row | undefined> => (await fake.pool.query('select display_name, color, share_history from public.profiles where id = $1', [uid])).rows[0];
+  /** the server can't answer when the profile is read, `times` times */
+  const deaf = async <T>(times: number, f: () => Promise<T>): Promise<{ got?: T; err?: string; asked: number; sent: number }> => {
+    const was = g.fetch; let asked = 0, sent = 0;
+    g.fetch = async (u: any, o: any) => {
+      const url = String(u?.url ?? u), how = o?.method ?? 'GET';
+      if (/\/rest\/v1\/profiles/.test(url) && how === 'GET' && /[?&]id=eq\./.test(url) && asked++ < times) return new Response('{"message":"upstream"}', { status: 500, headers: { 'content-type': 'application/json' } });
+      if (/\/rest\/v1\//.test(url) && how !== 'GET') sent++;
+      return was(u, o);
+    };
+    try { return { got: await f(), asked, sent }; } catch (e: any) { return { err: String(e?.message ?? e), asked, sent }; } finally { g.fetch = was; }
+  };
+  /** Bea, with a name, a colour and sharing off; then Ann uses the phone, and signs out */
+  const beaThenAnn = async (k: string) => {
+    const p = await phone(); p.cloud.PROFILE_WAITS.fill(5); const bea = await up(p, k + 'b');
+    p.store.set({ me: { ...p.store.get().me, name: 'Bea', color: '#123456', shareHistory: false } }); await p.cloud.pushProfile(); await p.cloud.signOut();
+    await up(p, k + 'a'); p.store.set({ me: { ...p.store.get().me, name: 'Ann' } }); await p.cloud.signOut();
+    return { p, bea };
+  };
+  const BEA: Row = { display_name: 'Bea', color: '#123456', share_history: false };
+  test('one answer that fails as somebody signs in: it is asked again, and their name and sharing are as they left them', async () => {
+    const { p, bea } = await beaThenAnn('y1'); expect(await profile(bea)).toEqual(BEA);
+    const r = await deaf(1, () => p.cloud.signIn(mail('y1b'), pass)); expect(r.err).toBeUndefined();
+    expect(await profile(bea)).toEqual(BEA); expect(p.store.get().me).toMatchObject({ id: bea, name: 'Bea', color: '#123456', shareHistory: false });
+  });
+  test('no answer at all: nothing is changed and nothing is sent, it says so, and signing in later works', async () => {
+    const { p, bea } = await beaThenAnn('y2'), me = p.store.get().me;
+    const r = await deaf(99, () => p.cloud.signIn(mail('y2b'), pass)); expect(r.err).toMatch(/couldn’t finish.*[Nn]othing.*changed/s); expect(r.asked).toBeGreaterThan(2); expect(r.sent).toBe(0);
+    expect(await profile(bea)).toEqual(BEA); expect(p.store.get().me).toEqual(me); expect(p.store.get().cloud.signedIn).toBe(false); expect(await p.cloud.currentUserId()).toBeNull();
+    await p.cloud.signIn(mail('y2b'), pass); expect(p.store.get().me).toMatchObject({ id: bea, name: 'Bea', shareHistory: false }); expect(await profile(bea)).toEqual(BEA);
+  });
+  test('a new account that couldn’t be signed in to says the account is made, and signing in with it works', async () => {
+    const p = await phone(); p.cloud.PROFILE_WAITS.fill(5); const r = await deaf(99, () => p.cloud.signUp(mail('y9'), pass)); expect(r.err).toMatch(/account is made/); expect(p.store.get().cloud.signedIn).toBe(false);
+    await p.cloud.signIn(mail('y9'), pass); expect((await profile(p.store.get().me.id))!.display_name).toBe('Test');
+  });
+  test('the app closed halfway through signing in, and no answer at the next start: nobody else’s settings are sent over theirs', async () => {
+    const { p, bea } = await beaThenAnn('y3'), ann = p.store.get().me; await p.cloud.signIn(mail('y3b'), pass);
+    p.store.set({ me: ann, cloud: { ...p.store.get().cloud, signedIn: false } }); await p.db.kvSet('me', ann); // the sign-in is kept, the person not yet
+    const again = () => p.cloud.setCloudConfig({ url: fake.url, anonKey: fake.anonKey });
+    const r = await deaf(99, async () => { await again(); await p.sync.fullSync(); }); expect(r.sent).toBe(0); expect(p.store.get().me).toEqual(ann); expect(p.store.get().cloud.signedIn).toBe(false); expect(await profile(bea)).toEqual(BEA);
+    await again(); expect(p.store.get().me).toMatchObject({ id: bea, name: 'Bea', shareHistory: false }); await p.sync.fullSync(); expect(await profile(bea)).toEqual(BEA);
+  });
+  test('sharing never turns itself on: not by another phone’s backup, nor by signing in again, nor on a second account', async () => {
+    const p = await phone(), id = await up(p, 'y4'); await p.sync.fullSync(); expect((await profile(id))!.share_history).toBe(true);
+    // turned off on another phone: this one, still on, follows
+    await fake.pool.query('update public.profiles set share_history = false where id = $1', [id]); await p.sync.fullSync();
+    expect((await profile(id))!.share_history).toBe(false); expect(p.store.get().me.shareHistory).toBe(false); expect((await p.db.kvGet<any>('me', null)).shareHistory).toBe(false);
+    // turned on by hand here: that counts
+    p.store.set({ me: { ...p.store.get().me, shareHistory: true } }); await p.sync.fullSync(); expect((await profile(id))!.share_history).toBe(true);
+    // turned off with no reception, signed out and in again before it was sent
+    p.store.set({ me: { ...p.store.get().me, shareHistory: false } }); await p.cloud.signOut(); await p.cloud.signIn(mail('y4'), pass);
+    expect(p.store.get().me.shareHistory).toBe(false); expect((await profile(id))!.share_history).toBe(false);
+    await p.cloud.signOut(); const two = await up(p, 'y5'); expect((await profile(two))!.share_history).toBe(false); expect(p.store.get().me.shareHistory).toBe(false);
+  });
+  test('a phone from before this was kept: off on either side means off, and its own name is still sent', async () => {
+    const p = await phone(), id = await up(p, 'y6'), before = async (server: boolean, here: boolean) => {
+      await run(p, 'DELETE FROM kv WHERE k = ?', `profile:agreed:${id}`); await fake.pool.query('update public.profiles set share_history = $2 where id = $1', [id, server]);
+      p.store.set({ me: { ...p.store.get().me, name: 'Own', shareHistory: here } }); await p.sync.fullSync(); return [(await profile(id))!.share_history, p.store.get().me.shareHistory, (await profile(id))!.display_name];
+    };
+    expect(await before(false, true)).toEqual([false, false, 'Own']); expect(await before(true, false)).toEqual([false, false, 'Own']); expect(await before(true, true)).toEqual([true, true, 'Own']);
+  });
+  test('a server that stumbles isn’t taken for one that can’t keep work roads private', async () => {
+    const p = await phone(); await up(p, 'y7'); p.sync.resetCloudCaps(); const was = g.fetch;
+    g.fetch = async (u: any, o: any) => (/explored_pieces\?select=private/.test(String(u?.url ?? u)) ? new Response('{"message":"upstream"}', { status: 500, headers: { 'content-type': 'application/json' } }) : was(u, o));
+    try { await expect(p.sync.cloudCaps()).rejects.toBeTruthy(); } finally { g.fetch = was; } expect((await p.sync.cloudCaps()).journal).toBe(true);
+  });
+  test('a backup still running at “Sign out” doesn’t bring the family’s names back; and out of reception they are signed out all the same', async () => {
+    const p = await phone(); await up(p, 'y8'); await p.cloud.createFamily('Zzyzx family'); await p.sync.fullSync(); expect(p.store.get().members.length).toBe(1);
+    for (const at of [/family_members\?select=family_id/, /rest\/v1\/families/, /family_members\?select=user_id/, /profiles\?select=id/]) {
+      await p.cloud.signIn(mail('y8'), pass); const was = g.fetch; let go!: () => void, reached!: () => void; const hold = new Promise<void>((r) => { go = r; }), there = new Promise<void>((r) => { reached = r; });
+      g.fetch = async (u: any, o: any) => { const a = await was(u, o); if (at.test(decodeURIComponent(String(u?.url ?? u)))) { reached(); await hold; } return a; };
+      const back = p.sync.fullSync(); await there; const out = p.cloud.signOut(); await new Promise((r) => setTimeout(r, 30)); go(); await out; await back; g.fetch = was;
+      expect([p.store.get().members, p.store.get().cloud.familyName, p.store.get().cloud.signedIn]).toEqual([[], null, false]);
+    }
+    await p.cloud.signIn(mail('y8'), pass); offline = true; await p.cloud.signOut(); offline = false; expect(await p.cloud.currentUserId()).toBeNull();
+  });
   const into = async (p: P, k: string) => { await p.cloud.signOut(); await p.cloud.signIn(mail(k), pass); };
   /** somebody with a phone of their own, in a family of theirs; gives the code to join it */
   const relative = async (k: string, r: string[]) => { const p = await phone(), id = await up(p, k); await drive(p, r); await p.sync.fullSync(); await p.cloud.createFamily('Family'); return { id, code: p.store.get().cloud.inviteCode! }; };

@@ -1,7 +1,7 @@
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { haversine } from '../../core/geo';
-import { ABOUT, Measured, csvOf, htmlOf, sheetOf, totalsOf } from '../../core/workReport';
+import { ABOUT, Measured, csvOf, htmlOf, partsNow, privateNow, sheetOf, totalsOf, turnSpan } from '../../core/workReport';
 import type { Review } from '../workReport';
 import { nameHints } from '../../core/nameHints';
 import { pdfCanShow } from '../../core/pdf';
@@ -357,4 +357,68 @@ test('the words: a travel record, and no more than that', () => {
   const src = ['index', 'trip', 'check', 'mark', 'private', 'setup', 'hours', 'email', 'client', 'drives'].map((f) => fs.readFileSync(path.join(__dirname, `../../app/work-report/${f}.tsx`), 'utf8')).join();
   expect(src).not.toMatch(/employer|boss|participant|timesheet|\bowed\b|overtime/i);
   expect(src).toContain('{NOT_A}');
+});
+
+/** What each part of the page shows, straight away and once it has been measured. */
+const shown = (parts: { span: [number, number]; hidden: boolean }[]) => parts.map((p) => p.hidden);
+
+test('two quick switches while the trip is still being measured: both parts stay out of the report', async () => {
+  await save(partPrivate());
+  const { row, parts } = (await m.w.tripParts('ash-1'))!, [a, b, c] = parts.map((p) => p.span);
+  let still = true;
+  const measuring = m.w.tripParts('ash-1').then(() => { still = false; }), report = m.w.review('day');
+  const one = m.w.hidePart(row, a, true), two = m.w.hidePart(row, c, true), atOnce = turnSpan(turnSpan([], a, true, row), c, true, row);
+  expect(still).toBe(true);
+  expect(shown(partsNow(parts, atOnce))).toEqual([true, false, true, false]); // on the page before anything is saved or measured
+  await Promise.all([one, two, measuring]);
+  expect((await m.w.reportPrefs()).trips?.['ash-1']?.hidden).toEqual([a, c]);
+  expect(shown((await m.w.tripParts('ash-1'))!.parts)).toEqual([true, false, true, false]);
+  // a report that was being added up meanwhile has neither of them
+  for (const r of [(await report)!.report, (await m.w.review('day'))!.report]) expect(r.trips.map((x) => [x.start, x.end])).toEqual([b, parts[3].span]);
+
+  // on and off again, and times somebody chose themselves, one straight after another
+  const mid: [number, number] = [b[0] + 60_000, b[0] + 120_000];
+  await Promise.all([m.w.hidePart(row, a, false), m.w.hidePart(row, mid, true), m.w.hidePart(row, parts[3].span, true), m.w.hidePart(row, parts[3].span, false)]);
+  expect((await m.w.reportPrefs()).trips?.['ash-1']?.hidden).toEqual([mid, c]);
+  const now = partsNow(parts, [mid, c]);
+  expect(shown(now)).toEqual([false, false, true, false, true, false]); // the middle one is cut where the private part begins and ends
+  expect(now.map((p) => p.meters == null)).toEqual([false, true, true, true, false, false]); // and not measured yet
+  expect(now.map((p) => p.span)).toEqual((await m.w.tripParts('ash-1'))!.parts.map((p) => p.span));
+});
+
+test('a report being made while a part is switched to private is not shared with that part in it', async () => {
+  await save(partPrivate());
+  const r = (await m.w.review('day'))!, { row, parts } = (await m.w.tripParts('ash-1'))!;
+  const sharing = m.w.shareReport(r.report, 'day', r.period.key, 'page');
+  await m.w.hidePart(row, parts[1].span, true);
+  expect(await sharing).toBe('changed'); expect(shared).toHaveLength(0);
+});
+
+test('work on, then off again at once: it ends as not work, whatever each one waits for', async () => {
+  await save([{ ...partPrivate()[0], purpose: null as any }]);
+  await Promise.all([m.w.markWork([{ id: 'ash-1', to: 'work' }], 'Morning job'), m.w.markWork([{ id: 'ash-1', to: null }], null)]);
+  const of = async () => (await (await m.db.getDb()).getFirstAsync<any>("SELECT purpose FROM journeys WHERE id = 'ash-1'"))!.purpose;
+  expect(await of()).toBeNull();
+  // and wherever else it is chosen: the last one chosen is the one kept
+  await m.j.setPurpose('ash-1', 'everyday');
+  await Promise.all([m.j.setPurpose('ash-1', 'work'), m.j.setPurpose('ash-1', 'adventure')]);
+  expect(await of()).toBe('adventure');
+});
+
+test('the clock at each end, changed one straight after the other: both stay', async () => {
+  await save(partPrivate());
+  const was = 'Australia/Adelaide';
+  await Promise.all([m.w.tripClock('ash-1', { endTz: 'Australia/Perth' }, was), m.w.tripClock('ash-1', { startTz: 'Australia/Darwin' }, was)]);
+  expect((await m.w.reportPrefs()).trips?.['ash-1']).toMatchObject({ startTz: 'Australia/Darwin', endTz: 'Australia/Perth' });
+});
+
+test('a switch that couldn’t be saved goes back, and what was private before it stays private', () => {
+  const t = { started_at: 0, ended_at: 100 }, l = privateNow(t, [[10, 30]]);
+  const over = l.press([20, 50], true), other = l.press([70, 80], true);
+  expect(l.now()).toEqual([[10, 50], [70, 80]]);
+  over(false); expect(l.now()).toEqual([[10, 30], [70, 80]]); // the other press is still on its way
+  other(true); expect(l.now()).toEqual([[10, 30], [70, 80]]);
+  const again = l.press([10, 30], true); again(false); expect(l.now()).toEqual([[10, 30], [70, 80]]);
+  const off = l.press([10, 30], false); expect(l.now()).toEqual([[70, 80]]); off(false); expect(l.now()).toEqual([[10, 30], [70, 80]]);
+  l.read([[5, 6]]); expect(l.now()).toEqual([[5, 6]]);
 });

@@ -34,7 +34,7 @@ import { ThemedDays } from '../../components/ThemedDays';
 import { scenicPlaces } from '../../services/outings';
 import { Discovery, categoryOf, listDiscoveries } from '../../services/discoveries';
 import { getHere } from '../../services/exploreActions';
-import { directionsTo, showPlaceOnMap, openLiveMap } from '../../services/placeActions';
+import { directionsTo, showOnMap, showPlaceOnMap, openLiveMap } from '../../services/placeActions';
 import { LetsGoButton } from '../../components/LetsGoButton';
 import { PinButton, Sheet } from '../../components/PinButton';
 import { placesNear } from '../../services/places';
@@ -248,7 +248,7 @@ function PlaceCard({ p, exact, avoid }: { p: Near; exact: boolean; avoid?: strin
         <Print pin={asWall(p)} photo={photo} name={placeLabel(p)} width={w} ratio={0.7} words={`${kindsLabel(p)}, ${fmtKm(p.distance)} ${exact ? 'away' : 'from the middle of the map'}`} />
       </Pressable>
       {gem ? <Row gap={6}><Ionicons name="diamond" size={16} color={t.primary} /><T style={{ fontWeight: '800' }}>Hidden gem, checked by a person</T><StatusTag kind="test" /></Row> : null}
-      <TierLine p={p} />
+      <TierLine p={p} dated />
       {p.info.description ? <T>{p.info.description}</T> : null}
       {p.related?.length ? <T variant="small">{`Also here: ${p.related.map((r) => r.name).join(', ')}`}</T> : null}
       <ClosedNote place={p} brief />
@@ -298,7 +298,7 @@ function DiscoveryCard({ d }: { d: Discovery }) {
         </View>
       </Pressable>
       <Pressable accessibilityRole="button" accessibilityLabel={`Show ${d.title} on the map`}
-        onPress={() => { store.set({ focus: { lonlat: [d.lon, d.lat], zoom: 15, at: Date.now() } }); router.dismissTo('/'); }}
+        onPress={() => showOnMap({ title: d.title, spots: [{ id: d.id, name: d.title, lonlat: [d.lon, d.lat] }] })}
         style={{ width: 48, height: 48, alignItems: 'center', justifyContent: 'center' }}>
         <Ionicons name="map-outline" size={24} color={t.primary} />
       </Pressable>

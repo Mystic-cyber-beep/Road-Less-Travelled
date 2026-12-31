@@ -61,7 +61,7 @@ describe('the version for the stores', () => {
   });
 
   it('can never put sample trips or boards on a phone', () => {
-    expect(read('src/services/sampleData.ts').match(/SAMPLE_DATA !== '1' \|\| STORE\) return;/g)).toHaveLength(2);
+    expect(read('src/services/sampleData.ts').match(/SAMPLE_DATA !== '1' \|\| STORE\) return;/g)).toHaveLength(3);
     expect(read('src/services/bootstrap.ts')).toMatch(/SAMPLE_DATA === '1' && process\.env\.EXPO_PUBLIC_STORE !== '1'\) require\('\.\/sampleData'\)/);
   });
 

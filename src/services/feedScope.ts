@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { ALL, FeedScope } from '../core/postRegions';
 import { kvGet, kvSet } from '../data/db';
 import { onAccountChange } from '../state/accountChange';
+import { onForget } from '../state/forget';
 
 /** The community feed's place filter (All world, Nearby, or a country → region → destination), kept between visits. */
 const KEY = 'community:feed:scope';
@@ -16,11 +17,15 @@ function valid(x: any): x is FeedScope {
   return x.kind === 'region' && typeof x.country === 'string' && /^[A-Z]{2}$/.test(x.country);
 }
 
-onAccountChange(async () => { const x = await kvGet<FeedScope | null>(KEY, null); scope = valid(x) ? x : ALL; listeners.forEach((f) => f()); });
+const tell = () => listeners.forEach((f) => f());
+/** The one stored now: somebody else's, or theirs again. */
+export const feedScopeAgain = async () => { const x = await kvGet<FeedScope | null>(KEY, null).catch(() => null); scope = valid(x) ? x : ALL; tell(); };
+onAccountChange(feedScopeAgain);
+onForget(() => { scope = null; tell(); }); // a place somebody chose. Only here in memory: what is stored is put away with its owner (data/whose.ts)
 
 export async function setFeedScope(next: FeedScope): Promise<void> {
   scope = next;
-  listeners.forEach((f) => f());
+  tell();
   await kvSet(KEY, next).catch(() => {});
 }
 

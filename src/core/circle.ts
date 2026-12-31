@@ -1,4 +1,5 @@
-import { LonLat, haversine, lerp, makeProjector } from './geo';
+import { Steps, straight } from './bySteps';
+import { LonLat, haversine, lerp, makeProjector, simplifySteps } from './geo';
 import { Area, softArea } from './smallWalks';
 import { fmtCount } from './units';
 
@@ -8,7 +9,7 @@ import { fmtCount } from './units';
  */
 export interface Outing { id: string; walk: boolean; start: number; line: LonLat[] }
 export interface Stage { from: number; /** square metres covered so far */ area: number }
-export interface Patch { stage: number; line?: LonLat[]; area?: Area }
+export interface Patch { stage: number; /** without what can't be seen */ line?: LonLat[]; area?: Area }
 export interface Circle { by: 'week' | 'month'; stages: Stage[]; patches: Patch[] }
 
 /** Ground counted either side of the way walked or driven. */
@@ -19,7 +20,9 @@ const DAY = 86_400_000;
 export function weekStart(t: number): number { const d = new Date(t); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return d.getTime(); }
 export function monthStart(t: number): number { const d = new Date(t); d.setHours(0, 0, 0, 0); d.setDate(1); return d.getTime(); }
 
-export function growCircle(outings: Outing[], what: 'walk' | 'all'): Circle {
+export const growCircle = (outings: Outing[], what: 'walk' | 'all'): Circle => straight(circleSteps(outings, what));
+/** The same with places to stop: every road of every year is gone along. */
+export function* circleSteps(outings: Outing[], what: 'walk' | 'all'): Steps<Circle> {
   const list = outings.filter((o) => o.line.length && (what === 'all' || o.walk)).sort((a, b) => a.start - b.start);
   if (!list.length) return { by: 'week', stages: [], patches: [] };
   const by = list[list.length - 1].start - list[0].start > 70 * DAY ? 'month' : 'week', periodOf = by === 'week' ? weekStart : monthStart;
@@ -47,12 +50,13 @@ export function growCircle(outings: Outing[], what: 'walk' | 'all'): Circle {
     const soft = o.walk ? softArea(o.line) : null;
     if (soft) cover(soft.center, Math.max(soft.radius, reach));
     else for (let i = 0; i < o.line.length; i++) {
+      if (i % 20 === 0) yield;
       const a = o.line[Math.max(0, i - 1)], b = o.line[i], n = Math.max(1, Math.ceil(haversine(a, b) / cell));
       for (let k = 1; k <= n; k++) cover(lerp(a, b, k / n), reach);
     }
     if (seen.size > was && stages[stages.length - 1]?.from !== from) stages.push({ from, area });
     else if (stages.length) stages[stages.length - 1].area = area;
-    patches.push({ stage: Math.max(0, stages.length - 1), ...(soft ? { area: soft } : { line: o.line }) });
+    patches.push({ stage: Math.max(0, stages.length - 1), ...(soft ? { area: soft } : { line: yield* simplifySteps(o.line, what === 'walk' ? 6 : 15) }) });
   }
   return { by, stages, patches };
 }

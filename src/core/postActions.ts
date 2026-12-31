@@ -2,9 +2,10 @@
  * What is under every photo in the Feed. The same four, in the same order, whoever posted it and whatever it is, so
  * nobody has to look for them: a heart, comments, a pin, and (test builds) sending it as a postcard. None is ever left
  * out: a place nobody has posted about yet has a comment button too, and pressing it says so (commentsFor below).
+ * A post by a person has one more, last: the sheet to report it, block them, or take your own down.
  */
-export interface PostState { name: string; liked: boolean; pinned: boolean; tips: number; send: boolean }
-export interface PostAction { id: 'love' | 'comment' | 'keep' | 'send'; icon: 'heart' | 'heart-outline' | 'chatbubble-outline' | 'pin' | 'pin-outline' | 'paper-plane-outline'; on: boolean; label: string; count?: number }
+export interface PostState { name: string; liked: boolean; pinned: boolean; tips: number; send: boolean; /** a post by a person, which can be reported, or taken down when it is your own */ more?: boolean }
+export interface PostAction { id: 'love' | 'comment' | 'keep' | 'send' | 'more'; icon: 'heart' | 'heart-outline' | 'chatbubble-outline' | 'pin' | 'pin-outline' | 'paper-plane-outline' | 'ellipsis-horizontal'; on: boolean; label: string; count?: number }
 
 export function postActions(p: PostState): PostAction[] {
   return [
@@ -12,6 +13,7 @@ export function postActions(p: PostState): PostAction[] {
     { id: 'comment', icon: 'chatbubble-outline', on: false, label: p.tips ? `${p.tips} ${p.tips === 1 ? 'comment' : 'comments'} about ${p.name}` : `Comment on ${p.name}`, ...(p.tips ? { count: p.tips } : {}) },
     { id: 'keep', icon: p.pinned ? 'pin' : 'pin-outline', on: p.pinned, label: p.pinned ? `${p.name} is pinned. Change boards` : `Save ${p.name} to your pins` },
     ...(p.send ? [{ id: 'send' as const, icon: 'paper-plane-outline' as const, on: false, label: `Send a postcard of ${p.name}` }] : []),
+    ...(p.more ? [{ id: 'more' as const, icon: 'ellipsis-horizontal' as const, on: false, label: `More about ${p.name}` }] : []),
   ];
 }
 

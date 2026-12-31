@@ -2,13 +2,15 @@ import { useEffect, useState } from 'react';
 import { LonLat, haversine } from '../core/geo';
 import { OutingCandidate, OutingPrefs, normalizePrefs, withBudget } from '../core/outings';
 import {
-  Board, BoardDay, BoardEntry, BoardPlan, Pin, PinSource, WishEntry, absorb, assignDay as assignDayPure, chooseStart, findPin, samePinPlace,
+  Board, BoardDay, BoardEntry, BoardPlan, Pin, PinSource, WishEntry, absorb, pinGone, assignDay as assignDayPure, chooseStart, findPin, samePinPlace,
   moveEntry as moveEntryPure, newPin, pinAsPlace, pinLabel, planFromBoard, postPhoto, reconcilePosts, wishPin,
 } from '../core/pins';
 import { getDb, getDbBeside, inTransaction, kvGet, kvSet, uuid } from '../data/db';
 import { ME, mine } from '../data/pinOwner';
+import { AccountId, CommunityState, hiddenFrom } from '../core/communityPosts';
 import { store, toast } from '../state/store';
 import { onAccountChange } from '../state/accountChange';
+import { onForget } from '../state/forget';
 
 /**
  * My Pins storage (on this phone, private): boards, pins and the many-to-many link between them,
@@ -115,10 +117,12 @@ type PostResolver = (postId: string) => Promise<boolean>;
 /** Default: the editorial sample posts, and the on-phone test community (approved posts only). */
 let postResolver: PostResolver = async (postId) => {
   if (postId.startsWith('sample:')) return (require('../core/community') as typeof import('../core/community')).SAMPLE_POSTS.some((p) => p.id === postId);
-  // the on-phone test community ("post-…" ids): withdrawn posts are removed, others wait or are hidden
-  if (postId.startsWith('post-')) {
-    const s = await kvGet<{ posts?: { id: string; status: string }[] } | null>('community:test:v1', null);
-    return !!s?.posts?.some((p) => p.id === postId && p.status === 'approved');
+  // the on-phone test community: withdrawn posts are removed, others wait or are hidden; one this person reported, or by
+  // somebody they blocked, is gone for them ("test-seed-…" are the ones it comes with)
+  if (/^(post|test-seed)-/.test(postId)) {
+    const s = await kvGet<CommunityState | null>('community:test:v1', null), p = s?.posts?.find((x) => x.id === postId);
+    if (s && p && hiddenFrom(s, await kvGet<AccountId>('community:test:as', 'explorer-a'), p)) return false;
+    return postId.startsWith('test-seed-') || p?.status === 'approved';
   }
   return true; // a source this build can't check: keep it as it is
 };
@@ -294,7 +298,7 @@ export async function initPins() { await loadPins(true); emit(); }
 /** Reload from storage (and bring over any Want to go places saved the old way since): on opening My Pins. */
 export async function refreshPins() { await loadPins(true); emit(); }
 
-onAccountChange(async () => { forgetPins(); picker = null; instead = null; await initPins(); });
+onAccountChange(async () => { forgetPins(); await initPins(); });
 
 async function refresh() { const was = era, s = await readAll(); if (was === era) { cache = s; emit(); } return s; }
 
@@ -418,11 +422,13 @@ export async function pinToOne(src: PinSource, pick: (s: PinsState) => { id: str
 async function keep(src: PinSource, pick: (s: PinsState) => string[] | Board): Promise<{ pin: Pin; boards: Board[] }> {
   return save(async (stop) => {
     let done: { pin: Pin; boards: Board[] } | null = null;
+    // is the post still up, for this person?
+    const gone = src.kind === 'post' && !(await postResolver(src.postId).catch(() => true));
     await together(async (d) => {
       if (stop()) return;
       const s = await readAll(d), to = pick(s), made = Array.isArray(to) ? null : to, now = Date.now();
       const boards = made ? [made] : s.boards.filter((b) => (to as string[]).includes(b.id));
-      const found = findPin(s.pins, src), pin = found ? absorb(found, src) : newPin(src, uuid(), now);
+      const found = findPin(s.pins, src), pin = gone && src.kind === 'post' ? pinGone(found, src, uuid(), now) : found ? absorb(found, src) : newPin(src, uuid(), now);
       if (!boards.length && !(found && s.entries.some((e) => e.pinId === found.id))) throw new Error('No board to save it on'); // it was deleted meanwhile
       // looked at before each one: nothing more is written once everything is being deleted
       if (made && !stop()) await writeBoard(made, d);
@@ -576,6 +582,9 @@ const LAST = 'pins:lastBoard';
 export const lastBoard = () => kvGet<string | null>(LAST, null);
 export const usedBoard = (id: string) => kvSet(LAST, id).catch(() => {});
 export function closePinPicker() { picker = null; instead = null; pickerListeners.forEach((f) => f()); }
+onForget(closePinPicker);
+/** what it is open for */
+export const pickerNow = (): PinSource | null => picker;
 export function usePinPicker(): PinSource | null {
   const [, setV] = useState(0);
   useEffect(() => { const f = () => setV((v) => v + 1); pickerListeners.add(f); return () => { pickerListeners.delete(f); }; }, []);

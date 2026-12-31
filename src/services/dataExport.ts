@@ -10,7 +10,8 @@ import { Picture } from '../core/profilePicture';
 import { OWN, getDb, alone, inTransaction, kvGet, uuid } from '../data/db';
 import { STILL_DELETING, ask, carryOut, isDeleting, setDeleting, takeBack } from '../data/deleting';
 import { waitToDelete } from '../data/waitingDeletes';
-import { DEFAULT_ME, bumpData, store } from '../state/store';
+import { forgetWhere } from '../state/forget';
+import { DEFAULT_ME, bumpData, setCloud, store } from '../state/store';
 import { deleteAccountRemote, signOut } from './cloud';
 import { discardJourney, finishJourney } from './tracking';
 import { forgetView } from '../state/mapState';
@@ -279,6 +280,7 @@ export async function shareJourneyGpx(id: string, title: string) {
   await Sharing.shareAsync(path, { mimeType: 'application/gpx+xml' });
 }
 
+const forgetTrips = () => (require('./longTrip') as typeof import('./longTrip')).forgetTrips();
 /** The trip being recorded goes with the rest. One that somebody else began on this phone is theirs: that is saved. */
 async function dropRecording(me: string) {
   const id = store.get().recording?.journeyId, j = id ? await (await getDb()).getFirstAsync<{ user_id: string }>('SELECT user_id FROM journeys WHERE id = ?', id) : null;
@@ -315,6 +317,7 @@ export async function deleteAllJourneys(): Promise<{ reached: boolean }> {
     await db.runAsync('DELETE FROM place_visits WHERE user_id = ?', me);
     await db.runAsync('DELETE FROM place_stops WHERE user_id = ?', me);
   });
+  forgetTrips();
   bumpData();
   return { reached };
 }
@@ -353,10 +356,13 @@ export async function deleteEverything(waiting?: (kept: boolean) => void): Promi
       (require('./profilePicture') as typeof import('./profilePicture')).forgetPicture();
       const purposePrefs: PurposePrefs = { workPrivate: true }; // as on a new phone: work is off until somebody turns it on
       applyPurposePrefs(purposePrefs);
-      store.set({ entitlement: null, wandererPreview: false, me: DEFAULT_ME, members: [], onboarded: false, recording: null, purposePrefs });
+      store.set({ entitlement: null, wandererPreview: false, me: DEFAULT_ME, onboarded: false, recording: null, purposePrefs });
+      setCloud({ signedIn: false, email: null });
+      forgetWhere();
       forgetView(); // where the map was: it is written down again a moment after it last moved
     }, me);
     setDeleting(false); // what is made from here on is new
+    require('./howLong'); // a "Head back" reminder set when the app was last open would still come, and name the place
     await bounded(accountChanged, 2000); // whatever still has theirs in memory forgets it, or would write it down again
     bumpData();
     pins.refreshPins().catch(() => {}); // not waited for

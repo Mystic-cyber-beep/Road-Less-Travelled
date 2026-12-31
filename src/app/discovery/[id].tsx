@@ -17,6 +17,7 @@ import { CATEGORIES, categoryOf, deleteDiscovery, getDiscovery, keepPhoto, saveD
 import { nearbyPlace } from '../../services/geocode';
 import { cloud } from '../../services/cloud';
 import { Photo, photoUrl } from '../../services/sync';
+import { showOnMap } from '../../services/placeActions';
 import { store, useApp } from '../../state/store';
 import { fmtDate, radius, useTheme } from '../../theme';
 
@@ -171,7 +172,7 @@ export default function DiscoveryScreen() {
 
         {!isNew && !readOnly ? <LetsGoButton saved={params.id} size="lg" /> : null}
         <Row>
-          <Button title="Show on map" icon="map" kind="secondary" style={{ flex: 1 }} onPress={() => { store.set({ focus: { lonlat: [lon, lat], zoom: 15, at: Date.now() } }); router.dismissTo('/'); }} />
+          <Button title="Show on map" icon="map" kind="secondary" style={{ flex: 1 }} onPress={() => { const name = title.trim() || 'Your place'; showOnMap({ title: name, spots: [{ id: params.id ?? 'new', name, lonlat: [lon, lat] }] }); }} />
           <Button title="Navigate" icon="navigate" kind="secondary" style={{ flex: 1 }} onPress={() => { openDirections([lon, lat], { names: [title.trim() || 'Your place'] }); }} />
         </Row>
         {!isNew && !readOnly ? (

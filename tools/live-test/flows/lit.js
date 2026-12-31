@@ -4,7 +4,7 @@ var go = function (line, speed) { var r = http.post(here + 'walk-along?speed=' +
 if (WHAT === 'stand') { // on the corner of two of the made-up streets: one every 0.002 degrees
   var p = /ready at (\S+),(\S+)/.exec(SAID), lat = Math.round(Number(p[1]) * 500) / 500, lon = Math.round(Number(p[2]) * 500) / 500;
   output.at = lat.toFixed(5) + ',' + lon.toFixed(5); output.lat = lat; output.lon = lon;
-  if (!http.get(here + 'me?from=' + output.at + '&to=' + output.at).ok) throw new Error('could not stand there');
+  if (!http.get(here + 'me?from=' + output.at + '&to=' + output.at + '&hop=1').ok) throw new Error('could not stand there');
 } else if (WHAT === 'drive') { // 5.4 km round a block, back to the same corner, and 2.9 km on
   var a = output.lat, o = output.lon;
   go([[o, a], [o, a + 0.014], [o + 0.012, a + 0.014], [o + 0.012, a], [o - 0.03, a]], 20);
@@ -24,12 +24,25 @@ if (WHAT === 'stand') { // on the corner of two of the made-up streets: one ever
     if (last && (last.v.by !== (dark ? 'save' : 'itself') || !!last.v.night !== dark)) wrong.push('it opened the wrong way, or in the wrong light');
     var frames = lines.filter(function (l) { return l.what === 'frames'; });
     frames.forEach(function (l) { say(WHAT + ', ' + l.v.what + ': ' + l.v.fps + ' pictures a second, half within ' + l.v.half + ' ms, 95 in 100 within ' + l.v.p95 + ' ms, longest ' + l.v.worst + ' ms, ' + l.v.over50 + ' of ' + l.v.n + ' over 50 ms'); });
-    // the last time is one left alone. A pretend phone draws without a graphics chip, so this only catches something badly wrong
+    // every time it played, the one with everything else still going just after Save too. A pretend phone draws without a graphics chip, so how even it
+    // looks isn't asked: only a floor well under the 5 to 8 a second it manages, that the app never stands still under it, and that it ends
     (dark ? ['light-up'] : ['light-up', 'daybreak']).forEach(function (w) {
-      var f = frames.filter(function (l) { return l.v.what === w; }).pop();
-      if (!f) wrong.push('the ' + w + ' was never drawn (is the phone asking for less movement?)');
-      else if (f.v.fps < 12 || f.v.worst > 700) wrong.push('the ' + w + ' was not smooth');
+      var all = frames.filter(function (l) { return l.v.what === w; });
+      if (!all.length) wrong.push('the ' + w + ' was never drawn (is the phone asking for less movement?)');
+      all.forEach(function (f) {
+        if (f.v.worst > 700) wrong.push('the ' + w + ' was held up for ' + f.v.worst + ' ms');
+        if (f.v.n < 10) wrong.push('the ' + w + ' was too few pictures to be seen: ' + f.v.n);
+        if (f.v.fps < 3) wrong.push('the ' + w + ' was only ' + f.v.fps + ' pictures a second');
+      });
     });
+    page.forEach(function (l, i) { if (l.v.says === 'now' && !(page[i + 1] && page[i + 1].v.says === 'day')) wrong.push('it did not end'); });
+    // a trip's own light-up (app/lit/[id].tsx) leaves the streets round about out when they take too long: now and then is right, every time isn't
+    var plays = lines.filter(function (l) { return l.what === 'lit-page' && l.v.says === 'now' && l.v.streets; }), drawn = plays.map(function (l) { return l.v.streets; });
+    if (drawn.length) say('the streets round about: ' + plays.map(function (l) { return l.v.streets + (l.v.streets === 'there' ? ' (' + l.v.drawn + ')' : ''); }).join(', '));
+    if (drawn.indexOf('given up') >= 0 && drawn.indexOf('there') < 0) wrong.push('the streets round about were given up every time');
+    // the walk is among the made-up streets, and this phone has them: they are found, and really drawn
+    if (dark && !plays.some(function (l) { return l.v.streets === 'there' && l.v.drawn > 0; })) wrong.push('the walk never had its streets round it');
+    say('how smooth it looks can only be judged on a real phone');
     if (dark && frames.some(function (l) { return l.v.what === 'daybreak'; })) wrong.push('the day broke with the app dark');
     if (dark) {
       var skips = lines.map(function (l, i) { return l.what === 'lit-skip' ? { from: l, to: lines.slice(i).filter(function (x) { return x.what === 'lit-page'; })[0] } : null; }).filter(Boolean);

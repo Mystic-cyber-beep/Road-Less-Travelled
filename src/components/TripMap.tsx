@@ -2,8 +2,9 @@ import { Ionicons } from '@expo/vector-icons';
 import { Camera, CameraRef, Layer, Map, Marker } from '@maplibre/maplibre-react-native';
 import React, { forwardRef, memo, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react';
 import { View } from 'react-native';
-import { LonLat, simplify } from '../core/geo';
-import { Item, MODE_INFO, Mode, Timeline, playedOf, splitAtDateLine, travelOf } from '../core/tripStory';
+import { cornersAt, pathOf } from '../core/chase';
+import type { LonLat } from '../core/geo';
+import { Item, MODE_INFO, Mode, Timeline, splitAtDateLine, travelOf } from '../core/tripStory';
 import { walkerOf } from '../core/vehicleMarkers';
 import { WALK_COLOR } from '../core/walk';
 import { useLook } from '../services/mapLook';
@@ -24,7 +25,9 @@ const none: FC = { type: 'FeatureCollection', features: [] };
 const feature = (item: Item, line: LonLat[]): GeoJSON.Feature[] => splitAtDateLine(line).map((coordinates) => ({
   type: 'Feature', properties: { color: lineColor(item.leg.mode, item.leg.role), made: item.kind === 'flight' ? 1 : 0 }, geometry: { type: 'LineString', coordinates },
 }));
-const lineOf = (i: Item): LonLat[] => (i.kind === 'flight' ? i.line : i.kind === 'move' ? simplify(i.pts.map((p) => p.p), 6) : []);
+const lineOf = (i: Item): LonLat[] => (i.kind === 'flight' ? i.line : i.kind === 'move' ? lineNow(i) : []);
+/** The line as it was got ready with the story (services/longTrip.ts), up to `o` when that is given: never the whole recording again. */
+const lineNow = (i: Extract<Item, { kind: 'move' }>, o = Infinity): LonLat[] => { if (i.pts.length < 2) return i.pts.map((x) => x.p); const p = pathOf(i); return o === Infinity ? p.line : p.line.slice(0, cornersAt(p, o)); };
 
 export interface TripMapHandle { look(center: LonLat, zoom: number, ms: number, jump?: boolean): void }
 interface Props {
@@ -52,7 +55,7 @@ export const TripMap = memo(forwardRef<TripMapHandle, Props>(function TripMap(p,
   const item = p.tl.items[p.index], tick = Math.floor(Date.now() / 500);
   const now = useMemo((): FC => {
     if (!item || !p.here) return none;
-    const line = item.kind === 'move' ? simplify(playedOf(item, p.pos, p.here.p), 4) : item.kind === 'flight' ? [...item.line.slice(0, Math.floor(((p.pos - item.at) / item.len) * (item.line.length - 1)) + 1), p.here.p] : [];
+    const line = item.kind === 'move' ? [...lineNow(item, p.pos - item.at), p.here.p] : item.kind === 'flight' ? [...item.line.slice(0, Math.floor(((p.pos - item.at) / item.len) * (item.line.length - 1)) + 1), p.here.p] : [];
     return { type: 'FeatureCollection', features: line.length > 1 ? feature(item, line) : [] };
   }, [item, tick, p.stopNow]);
   const played = useMemo((): FC => ({ type: 'FeatureCollection', features: done }), [done]);

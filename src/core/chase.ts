@@ -1,5 +1,6 @@
 import { CAMERA, GUIDE, Limits, calmPlace, longWay, turnTo } from './calm';
-import { LonLat, bearing, haversine, simplify } from './geo';
+import { A_FEW, Steps, straight } from './bySteps';
+import { LonLat, bearing, haversine, simplifySteps } from './geo';
 import { Item, Play, Speed, StoryLeg, StoryStop, Timeline, between, footNear, stepping } from './tripStory';
 
 /**
@@ -23,18 +24,21 @@ export interface ChasePath {
   mid: LonLat; span: number;
 }
 const paths = new WeakMap<MoveItem, ChasePath>();
-export function pathOf(item: MoveItem): ChasePath {
+export const pathOf = (item: MoveItem): ChasePath => paths.get(item) ?? straight(pathSteps(item));
+/** The same with places to stop. Run once over a story before it is shown (services/longTrip.ts), so `pathOf` finds every part of it ready. */
+export function* pathSteps(item: MoveItem): Steps<ChasePath> {
   const known = paths.get(item);
   if (known) return known;
   const pts = item.pts.map((x) => x.p), run = [0], onFoot = item.leg.mode === 'walk';
   let w = 0, e = 0, s = pts[0][1], n = s;
   for (let i = 0; i < pts.length; i++) {
+    if (i % A_FEW === 0) yield;
     if (i) run.push(run[i - 1] + haversine(pts[i - 1], pts[i]));
     const x = ((((pts[i][0] - pts[0][0] + 180) % 360) + 360) % 360) - 180;
     w = Math.min(w, x); e = Math.max(e, x); s = Math.min(s, pts[i][1]); n = Math.max(n, pts[i][1]);
   }
   // a walk keeps every turn; a drive keeps what can be seen
-  const at = new Map(pts.map((p, i) => [p, i])), line = simplify(pts, onFoot ? 1 : 5);
+  const at = new Map(pts.map((p, i) => [p, i])), line = yield* simplifySteps(pts, onFoot ? 1 : 5);
   const mid = between([pts[0][0] + w, (s + n) / 2], [pts[0][0] + e, (s + n) / 2], 0.5);
   const out: ChasePath = { item, onFoot, run, line, idx: line.map((p) => at.get(p)!), mid, span: Math.max(haversine([pts[0][0] + w, mid[1]], [pts[0][0] + e, mid[1]]), haversine([mid[0], s], [mid[0], n])) };
   paths.set(item, out);

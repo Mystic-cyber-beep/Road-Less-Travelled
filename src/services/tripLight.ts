@@ -1,18 +1,19 @@
-import { onAccountChange } from '../state/accountChange';
+import { onForget } from '../state/forget';
 import * as Location from 'expo-location';
 import { AppState } from 'react-native';
-import { LonLat, decodePolyline, haversine, simplify } from '../core/geo';
+import { LonLat, decodePolyline, haversine } from '../core/geo';
 import { FAST, movingUntil } from '../core/moving';
 import { softArea } from '../core/smallWalks';
-import { Scene, around, flat } from '../core/unlit';
+import { Scene, aroundSteps, flat, plainSteps } from '../core/unlit';
 import { newMetres } from '../core/newRoad';
 import { SOON, farOf, onFoot, outingsOf } from '../core/oneOuting';
 import { TripRow, figureOf, mayShow, worthACard } from '../core/tripCard';
 import { fmtKm } from '../core/units';
 import { getDb, kvGet, kvSet } from '../data/db';
 import { store } from '../state/store';
+import { leanTrip } from './longTrip';
+import { inSteps } from './pauses';
 import { cachedTileKeys, loadNetwork, tilesAround, yieldToUI } from './roadData';
-import { exploredIdSet } from './stats';
 
 /**
  * A trip's own light-up, once it is over: the way they went, drawn from what is on this phone and shown only to them. It says
@@ -24,26 +25,21 @@ export interface TripLight {
   /** the trip that could be its postcard */ card: string | null;
   /** it was part of an outing with more to it */ more: boolean;
   /** its roads haven't been worked out yet, and why */ wait: 'saving' | 'reception' | null;
+  /** the streets round about: in the picture, given up because they took too long (or went wrong), or none on this phone to draw. Not known while it waits */ streets?: 'there' | 'given up' | 'none';
 }
 
 /** What the map was showing when Finish was pressed, so the first showing needs nothing read again while the trip is being worked through. */
 let just: { id: string; line: LonLat[]; walk: boolean } | null = null;
-onAccountChange(() => { just = null; });
+onForget(() => { just = null; });
 
-/** Where the recording has a hole it stays a hole: no line is drawn across it. */
-function parts(line: LonLat[], walk: boolean): LonLat[][] {
-  const out: LonLat[][] = [[]];
-  line.forEach((p, i) => { if (i && haversine(line[i - 1], p) > (walk ? 150 : 600)) out.push([]); out[out.length - 1].push(p); });
-  return out.filter((l) => l.length > 1);
-}
-const long = (l: LonLat[]) => l.reduce((m, p, i) => (i ? m + haversine(l[i - 1], p) : 0), 0);
-/** Long enough to be a road on a picture. A few steps round a garden have a page of their own, which draws no exact path. */
-export const canLight = (line: LonLat[], walk: boolean) => line.length > 3 && long(line) >= (walk ? 120 : 300) && !(walk && softArea(line));
+const atLeast = (l: LonLat[], m: number) => { for (let i = 1; i < l.length && m > 0; i++) m -= haversine(l[i - 1], l[i]); return m <= 0; };
+/** Long enough to be a road on a picture. A saved straight road is only its two ends. A few steps round a garden have a page of their own, which draws no exact path. */
+export const canLight = (line: LonLat[], walk: boolean) => line.length > 1 && atLeast(line, walk ? 120 : 300) && !(walk && softArea(line));
 
 /** Finish was pressed: should its light-up open? Only for somebody looking at the app, and never while the car is moving. */
 export function lightNow(id: string, line: LonLat[], walk: boolean): boolean {
   const l = store.get().live;
-  if (AppState.currentState !== 'active' || (!walk && Date.now() < movingUntil(l.fastAt, l.lastFixAt)) || !canLight(line, walk)) return false;
+  if (AppState.currentState !== 'active' || (!walk && Date.now() < movingUntil(l.fastAt, l.lastFixAt)) || line.length < 4 || !canLight(line, walk)) return false;
   just = { id, line, walk };
   return true;
 }
@@ -80,11 +76,11 @@ export async function tripLight(id: string, whole = false): Promise<TripLight | 
   if (!j?.ended_at) return null;
   const near = await db.getAllAsync<Row>(`SELECT ${COLS} FROM journeys WHERE user_id = ? AND ended_at IS NOT NULL AND started_at BETWEEN ? AND ?`, me, j.started_at - day, j.started_at + day);
   const all = outingWith(near, id).filter(mayShow), trips = whole && all.length > 1 ? all : [j], many = trips.length > 1;
-  const legs = trips.map((t) => ({ t, walk: onFoot(t), lines: linesOf(t.id, t.route, onFoot(t)) })).filter((l) => l.lines.length);
+  const legs = trips.map((t) => ({ t, walk: onFoot(t), lines: linesOf(t.id, t.route) })).filter((l) => l.lines.length);
   if (!legs.some((l) => canLight(l.lines.flat(), l.walk))) return null;
-  const flatly = (k: number) => legs.flatMap((l) => l.lines.map((x) => ({ walk: l.walk, line: simplify(x, (l.walk ? 3 : 6) * k) })));
-  let k = 1, thin = flatly(k);
-  while (thin.reduce((n, l) => n + l.line.length, 0) > 80 && k < 800) { k *= 1.6; thin = flatly(k); }
+  const lean = (await Promise.all(legs.map((l) => leanTrip({ id: l.t.id, walk: l.walk, route: l.lines[0] === just?.line ? null : l.t.route, lines: l.lines })))).flat();
+  if (!lean.length) return null;
+  const thin = (await inSteps('measuring a trip', plainSteps(lean, 80)))!;
   const here = thin[0].line[0], runs = thin.map((l) => l.line.map((p) => flat(here, p))), walk = legs.every((l) => l.walk), scene: Scene = { mode: walk ? 'walk' : 'drive', here, road: [], dim: [], lit: [], runs, foot: thin.map((l) => l.walk) };
   const waiting = trips.filter((t) => t.status !== 'complete'), ready = !waiting.length;
   const cards = trips.filter((t) => worthACard(t, photosOf(t))).sort((a, b) => newMetres(b) - newMetres(a)), main = [...trips].sort((a, b) => b.distance_m - a.distance_m)[0];
@@ -103,10 +99,11 @@ export async function tripLight(id: string, whole = false): Promise<TripLight | 
     card: cards[0]?.id ?? null, more: !many && all.length > 1, wait: ready ? null : waiting.some((t) => t.error) ? 'reception' : 'saving',
   };
 }
-function linesOf(id: string, route: string | null, walk: boolean): LonLat[][] {
+/** The saved route; before there is one, the line as the map had it, all in one. */
+function linesOf(id: string, route: string | null): LonLat[][] {
   let lines: LonLat[][] = [];
   try { lines = route ? (JSON.parse(route) as string[]).map((e) => decodePolyline(e)).filter((l) => l.length > 1) : []; } catch { /* as if there were none */ }
-  return !lines.length && just?.id === id ? parts(just.line, walk) : lines;
+  return !lines.length && just?.id === id && just.line.length > 1 ? [just.line] : lines;
 }
 
 // ───────────────────────────────────────────── once each
@@ -128,9 +125,9 @@ export async function lightDue(now = Date.now()): Promise<string | null> {
   if (!o || !last || last.ended_at! > now + 60_000 || o.some((t) => t.status !== 'complete')) return null;
   const own = o.filter(mayShow), seen = (await kvGet<{ seen?: string[] }>(KEY, {})).seen ?? [];
   if (!own.length || o.some((t) => seen.includes(t.id))) return null;
-  const legs = own.map((t) => linesOf(t.id, t.route, onFoot(t)));
+  const legs = own.map((t) => linesOf(t.id, t.route));
   if (!own.some((t, i) => canLight(legs[i].flat(), onFoot(t)))) return null;
-  const a = linesOf(o[0].id, o[0].route, onFoot(o[0]))[0]?.[0], z = linesOf(last.id, last.route, onFoot(last)).pop()?.pop();
+  const a = linesOf(o[0].id, o[0].route)[0]?.[0], z = linesOf(last.id, last.route).flat().pop(); // never pop the line itself: it may be the map's own
   const home = !!a && !!z && haversine(a, z) < 300 && !(o.length === 1 && onFoot(last)); // round and back on foot may be from the car
   return home || now - last.ended_at! > SOON ? own[own.length - 1].id : null;
 }
@@ -146,13 +143,43 @@ export async function hasPostcard(t: TripLight): Promise<boolean> {
   const c = await (require('./tripCard') as typeof import('./tripCard')).tripCard(t.card);
   return !!c && (c.way.length > 0 || c.photos.length > 0);
 }
-/** The streets round about, faintly, if it was a small enough trip and this phone has them. Afterwards: the picture doesn't wait. */
-export async function streetsRound(x: TripLight): Promise<Scene | null> {
+/** The streets round about, faintly, if it was a small enough trip and this phone has them. `over`: nobody is waiting for them any more. */
+async function streetsRound(x: TripLight, over: () => boolean): Promise<Scene | null> {
   const pts = x.scene.runs!.flat(), xs = pts.map((p) => p[0]), ys = pts.map((p) => p[1]), w = Math.max(...xs) - Math.min(...xs), h = Math.max(...ys) - Math.min(...ys);
   if (Math.max(w, h) > 6000) return null;
-  const mid: LonLat = [x.scene.here[0] + ((Math.max(...xs) + Math.min(...xs)) / 2) / (111_320 * Math.cos((x.scene.here[1] * Math.PI) / 180)), x.scene.here[1] + (Math.max(...ys) + Math.min(...ys)) / 2 / 110_900];
+  const east = 111_320 * Math.cos((x.scene.here[1] * Math.PI) / 180), mid: LonLat = [x.scene.here[0] + (Math.max(...xs) + Math.min(...xs)) / 2 / east, x.scene.here[1] + (Math.max(...ys) + Math.min(...ys)) / 2 / 110_900];
   const keys = tilesAround(mid, Math.max(w, h) / 2 + 300), have = [...(await cachedTileKeys(keys))];
-  if (!have.length || have.length > 6) return null;
-  const net = await loadNetwork(have); await yieldToUI();
-  return { ...x.scene, ...around(net, x.scene, await exploredIdSet([store.get().me.id])) };
+  if (!have.length || have.length > 6 || over()) return null;
+  const net = await loadNetwork(have, over); await yieldToUI();
+  if (over()) return null;
+  // only the roads that can be in the picture: somebody who has been everywhere has tens of thousands
+  const far = Math.max(150, Math.hypot(w, h)) * 3.5 + 500, y = far / 110_900, z = far / east;
+  const done = await (await getDb()).getAllAsync<{ piece_id: string }>('SELECT piece_id FROM explored WHERE user_id = ? AND lat1 BETWEEN ? AND ? AND lon1 BETWEEN ? AND ?', store.get().me.id, mid[1] - y, mid[1] + y, mid[0] - z, mid[0] + z);
+  await yieldToUI();
+  const streets = over() ? null : await inSteps('building the road map', aroundSteps(net, x.scene, new Set(done.map((r) => r.piece_id))), over);
+  return streets && { ...x.scene, ...streets };
+}
+
+/**
+ * A trip's light-up as its page shows it (app/lit/[id].tsx). `look` whenever something has been saved: while the trip is being worked
+ * out it is shown waiting, as often as that changes. Finished, it is shown once, with its streets if they come within `soon`, and that is
+ * the end of it: the lamps begin then, and the picture doesn't change while they do. Streets that didn't come in time are let go: at most a square
+ * already being read is read to its end, a little at a time.
+ */
+export function watchTripLight(id: string, whole: boolean, show: (t: TripLight | null) => void, soon = 2500) {
+  let on = true, found = false, asked = 0;
+  return {
+    look: async (): Promise<void> => {
+      if (found) return;
+      const mine = ++asked, t = await tripLight(id, whole).catch(() => null);
+      if (!on || found || mine !== asked) return;
+      if (!t || t.wait) return show(t);
+      found = true;
+      let late = false, clock: ReturnType<typeof setTimeout> | undefined;
+      const scene = await Promise.race([streetsRound(t, () => late || !on).catch(() => { late = true; return null; }), new Promise<null>((r) => { clock = setTimeout(() => { late = true; r(null); }, soon); })]);
+      clearTimeout(clock);
+      if (on) show({ ...t, scene: scene ?? t.scene, streets: scene ? 'there' : late ? 'given up' : 'none' });
+    },
+    stop: () => { on = false; },
+  };
 }

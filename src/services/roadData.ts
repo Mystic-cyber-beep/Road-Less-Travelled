@@ -459,7 +459,7 @@ export async function ensureTiles(
 /** The saved roads of these squares, without building anything from them. Squares not on the phone are left out. */
 export const savedWays = (keys: string[]): Promise<Map<string, Way[]>> => tileWays(keys);
 
-async function tileWays(keys: string[]): Promise<Map<string, Way[]>> {
+async function tileWays(keys: string[], stopped?: () => boolean): Promise<Map<string, Way[]>> {
   const out = new Map<string, Way[]>();
   const need: string[] = [];
   for (const k of keys) {
@@ -473,6 +473,7 @@ async function tileWays(keys: string[]): Promise<Map<string, Way[]>> {
   const db = await getDb();
   // one at a time: a town's square is a megabyte or more, and a long drive has dozens
   for (const key of need) {
+    if (stopped?.()) break;
     const r = await db.getFirstAsync<{ data: string }>('SELECT data FROM road_tiles WHERE key = ?', key);
     if (!r) continue;
     const ways = await waysIn(r.data);
@@ -491,20 +492,21 @@ export async function tilesWithoutCare(keys: string[]): Promise<string[]> {
 }
 
 /** A town's square is tens of thousands of pieces of road: a part at a time, so taps are answered in between. */
-async function addSlowly(net: RoadNetwork, ways: Way[]) {
+async function addSlowly(net: RoadNetwork, ways: Way[], stopped?: () => boolean) {
   const rest = breather();
-  for (let i = 0; i < ways.length; i += 20) { busy('building the road map', () => net.addWays(ways.slice(i, i + 20))); await rest(); }
+  for (let i = 0; i < ways.length && !stopped?.(); i += 20) { busy('building the road map', () => net.addWays(ways.slice(i, i + 20))); await rest(); }
   await yieldToUI();
 }
 
 /** A fresh road network for exactly these tiles (built a tile at a time, yielding to the UI). */
-export async function loadNetwork(keys: string[]): Promise<RoadNetwork> {
+export async function loadNetwork(keys: string[], /** nobody wants it any more: it stops at the next pause, and what comes back is only a part */ stopped?: () => boolean): Promise<RoadNetwork> {
   const net = new RoadNetwork();
-  const ways = await tileWays(keys);
+  const ways = await tileWays(keys, stopped);
   for (const k of keys) {
+    if (stopped?.()) break;
     const w = ways.get(k);
     if (!w) continue;
-    await addSlowly(net, w);
+    await addSlowly(net, w, stopped);
   }
   return net;
 }

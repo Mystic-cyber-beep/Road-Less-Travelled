@@ -2,12 +2,13 @@ import * as FileSystem from 'expo-file-system/legacy';
 import { countOnlyHere } from './onlyHere';
 import { forget, mendOnline } from './photoMend';
 import { fileName, heldPhotos, holdPhoto, letGo, readyForBackup } from './photoSafety';
+import { bounded } from '../core/bounded';
 import { getDb, kvGet, kvSet, inTransaction } from '../data/db';
 import { SHARED } from '../data/whose';
 import { bringBack, removeFamilyRoads, setAside } from '../data/otherAccounts';
 import { keepNeededRoads, photosInUse, stopWaiting, waitToDelete, waitingFor } from '../data/waitingDeletes';
 import { BackupSummary, Member, bumpData, setCloud, store } from '../state/store';
-import { cloud, currentUserId, loadFamily, metServer, pushProfile, signInKept } from './cloud';
+import { NO_FAMILY, cloud, currentUserId, hasLeft, loadFamily, metServer, pushProfile, signInKept } from './cloud';
 import { isWorkOnly, piecePurposes } from '../core/purpose';
 
 /**
@@ -109,6 +110,7 @@ export function fullSync(opts: { restore?: boolean; /** somebody asked: photos t
       if (sb && (await signInKept())) retryLater(); else stopRetrying();
       return;
     }
+    if (store.get().me.id !== uid) { stopRetrying(); return; } // signing in isn't finished: this phone isn't theirs yet
     setCloud({ syncing: true, error: null });
     caps = null; // the server may have been upgraded since the last sync
     try {
@@ -142,6 +144,8 @@ export function fullSync(opts: { restore?: boolean; /** somebody asked: photos t
       retryLater();
     } finally {
       setCloud({ syncing: false });
+      // signed out meanwhile: what it still fetched of the family goes again
+      if (!store.get().cloud.signedIn) { store.set((s) => ({ members: [], cloud: { ...s.cloud, ...NO_FAMILY } })); await bounded(hasLeft, 2000); }
     }
   })().finally(() => { syncing = null; }); // however it ended, nobody signed in too: left set, the next backup would wait for this one for ever, and the whole app with it
   syncing = job;
@@ -760,6 +764,7 @@ async function pullFamily(uid: string) {
     }
     await db.runAsync('UPDATE members SET synced_at = ?, piece_count = ? WHERE user_id = ?', started, count ?? localCount, m.userId);
   }
+  await stillThem(uid);
   store.set({ members });
 }
 

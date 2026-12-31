@@ -95,10 +95,10 @@ export function Turn({ turned, name, onPress, p, word }: { turned: boolean; name
   );
 }
 /** The same buttons in the same order under every post (core/postActions.ts). */
-export function Actions({ s, on, still, p }: { s: Subject; on: CardDo; still: boolean; p: Paper }) {
+export function Actions({ s, on, still, p, more }: { s: Subject; on: CardDo; still: boolean; p: Paper; /** where nothing else opens the post's own sheet (on a print, its three dots do) */ more?: boolean }) {
   // somebody's own spot: it isn't sent on or commented on, and a family member's isn't copied either, so it goes when they stop sharing it
   const own = /^(mine|family):/.exec(s.placeId)?.[1], place = placeOf(s), send = LETS_GO && !own ? place ?? s.post?.place ?? null : null;
-  const acts = postActions({ name: s.name, liked: s.liked, pinned: s.pinned, tips: s.post?.tips ?? 0, send: !!send || (LETS_GO && !!own) });
+  const acts = postActions({ name: s.name, liked: s.liked, pinned: s.pinned, tips: s.post?.tips ?? 0, send: !!send || (LETS_GO && !!own), more: more && !!s.post });
   // on somebody's own spot only what works is there, each still in its own place
   const off = (id: PostAction['id']) => !!own && id !== 'love' && !(id === 'keep' && own === 'mine');
   const press: Record<PostAction['id'], () => void> = {
@@ -106,12 +106,13 @@ export function Actions({ s, on, still, p }: { s: Subject; on: CardDo; still: bo
     comment: () => on.tips(s),
     keep: () => (s.pinned ? on.choose(s) : on.save(s)),
     send: () => {LETS_GO && send ? router.push({ pathname: '/lets-go', params: { p: placeParam(send as Place) } }) : null; },
+    more: () => on.more(s),
   };
   return (
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', marginLeft: -6 }}>
       {acts.map((a) => (off(a.id) ? <View key={a.id} style={{ width: 54, height: 48 }} /> :
         <View key={a.id} style={{ flexDirection: 'row', alignItems: 'center', minWidth: 54 }}>
-          <Hop still={still} icon={a.icon} on={a.on} color={!a.on ? p.ink : a.id === 'love' ? p.red : p.star} label={a.label} onPress={press[a.id]} {...(a.id === 'keep' ? { onLongPress: () => on.choose(s), hint: 'Hold to choose a board' } : {})} />
+          <Hop still={still} icon={a.icon} on={a.on} color={a.id === 'more' ? p.soft : !a.on ? p.ink : a.id === 'love' ? p.red : p.star} label={a.label} onPress={press[a.id]} {...(a.id === 'keep' ? { onLongPress: () => on.choose(s), hint: 'Hold to choose a board' } : {})} />
           {a.count ? <T cap={1.5} color={p.ink} style={{ marginLeft: -5, marginRight: 8, fontSize: 15, lineHeight: 20, fontWeight: '700' }}>{a.count}</T> : null}
         </View>
       ))}

@@ -1,6 +1,7 @@
 import { newMetres, newRoadWords } from './newRoad';
-import { LonLat, haversine, simplify } from './geo';
-import { clearParts, homeZones } from './homeArea';
+import { A_FEW, Steps, straight } from './bySteps';
+import { LonLat, haversine, lengthSteps, simplifySteps } from './geo';
+import { clearPartsSteps, homeZones } from './homeArea';
 import { MapSize, StampView } from './postcard';
 import { effectivePurpose } from './purpose';
 import { fmtKm } from './units';
@@ -29,14 +30,28 @@ const inside = (p: LonLat, hs: Hole[]) => hs.some((h) => haversine(p, h.c) < h.r
 const lengthOf = (l: LonLat[]) => { let m = 0; for (let i = 1; i < l.length; i++) m += haversine(l[i - 1], l[i]); return m; };
 
 /** The lines with the holes cut out of them, each piece by itself. A jump where nothing was recorded is a gap, not a straight road. */
-export function cutOut(lines: LonLat[][], hs: Hole[], shortest = SHORTEST_M): LonLat[][] {
-  const runs: LonLat[][] = [];
-  for (const l of lines) { let run: LonLat[] = []; for (const p of l) { if (run.length && haversine(run[run.length - 1], p) > JUMP_M) { runs.push(run); run = []; } run.push(p); } runs.push(run); }
-  return runs.flatMap((r) => clearParts(r, hs)).filter((r) => lengthOf(r) >= shortest).map((r) => simplify(r, 15));
+export const cutOut = (lines: LonLat[][], hs: Hole[], shortest = SHORTEST_M): LonLat[][] => straight(cutOutSteps(lines, hs, shortest));
+/** The same with places to stop: hours of driving are long to go through. */
+export function* cutOutSteps(lines: LonLat[][], hs: Hole[], shortest = SHORTEST_M): Steps<LonLat[][]> {
+  const runs: LonLat[][] = [], out: LonLat[][] = [];
+  let n = 0;
+  for (const l of lines) { let run: LonLat[] = []; for (const p of l) { if (++n % A_FEW === 0) yield; if (run.length && haversine(run[run.length - 1], p) > JUMP_M) { runs.push(run); run = []; } run.push(p); } runs.push(run); }
+  for (const r of runs) for (const part of yield* clearPartsSteps(r, hs)) if ((yield* lengthSteps(part)) >= shortest) out.push(yield* simplifySteps(part, 15));
+  return out;
 }
-/** The same lines with no more than `most` points in all, for keeping with a post. A plainer line can cut a corner through a hole, so the holes are cut again. */
-export function thin(lines: LonLat[][], hs: Hole[], most: number): LonLat[][] {
-  for (let t = 25; ; t *= 1.6) { const out = lines.map((l) => simplify(l, t)).flatMap((l) => clearParts(l, hs)); if (out.reduce((n, l) => n + l.length, 0) <= most || t > 5000) return out; }
+/**
+ * The same lines with no more than `most` points in all, for keeping with a post. Each plainer line is made from the last, so a long one is
+ * not gone through whole every time. A plainer line can cut a corner through a hole, so the holes are cut again every time.
+ */
+export const thin = (lines: LonLat[][], hs: Hole[], most: number): LonLat[][] => straight(thinSteps(lines, hs, most));
+export function* thinSteps(lines: LonLat[][], hs: Hole[], most: number): Steps<LonLat[][]> {
+  let out = lines;
+  for (let t = 25; ; t *= 1.6) {
+    const next: LonLat[][] = [];
+    for (const l of out) next.push(...yield* clearPartsSteps(yield* simplifySteps(l, t), hs));
+    out = next;
+    if (out.reduce((n, l) => n + l.length, 0) <= most || t > 5000) return out;
+  }
 }
 
 export interface TripRow { status: string; activity: string | null; purpose: string | null; distance_m: number; new_m: number; ended_at: number | null }

@@ -62,7 +62,7 @@ d('what is a person’s stays with their account', () => {
   const theirs = (x: Record<string, unknown>) => Object.fromEntries(Object.entries(x).filter(([k]) => settingsOf('account').one.includes(k) || k.startsWith('adventures:leg:') || tablesOf('account').includes(k.slice(6))));
   /** somebody who has used all of it */
   const fill = async (p: P) => {
-    await p.boot.saveMe({ name: 'Ada', color: '#123456', emoji: '🐨' }); await p.own.setOwnPlace('home', { lonlat: [138.5123456789012, -34.9], detail: '1 Example Street' });
+    await p.boot.saveMe({ name: 'Ada', color: '#123456', emoji: '🐨' }); await p.cloud.pushProfile(); await p.own.setOwnPlace('home', { lonlat: [138.5123456789012, -34.9], detail: '1 Example Street' });
     const b = await p.pins.createBoard({ name: 'Winter' }); await p.pins.pinTo([b.id], { kind: 'place', place: PLACE }); await p.look.setLook({ drive: '4wd' } as any);
     const t = await drive(p, ['x-1']); await run(p, 'INSERT INTO points (journey_id, seg, t, lat, lon) SELECT id, 0, ended_at, -34.91, 138.51 FROM journeys WHERE id = ?', t);
     await p.work.changePrefs((x) => ({ ...x, name: 'Ada at work', notes: { a: 'private' } })); await p.journal.savePurposePrefs({ workPrivate: false } as any);
@@ -100,7 +100,7 @@ d('what is a person’s stays with their account', () => {
   test('closed at any moment of changing over: everything is still one person’s or the other’s, and it is finished when the app opens', async () => {
     const p = await phone(), a = await up(p, 'b1'); await fill(p); await p.cloud.signOut(); await up(p, 'b2'); await p.own.setOwnPlace('home', { lonlat: [1, 1], detail: 'Another Road' }); await p.cloud.signOut();
     const db = await p.db.getDb(), real = db.runAsync.bind(db); let tried = 0;
-    (db as any).runAsync = async () => { throw new Error('closed'); }; await expect(p.cloud.signIn(mail('b1'), pass)).rejects.toThrow('closed'); (db as any).runAsync = real; await p.cloud.initCloud(); // signed in, but nothing moved yet: the next opening does it
+    (db as any).runAsync = async () => { throw new Error('closed'); }; await expect(p.cloud.signIn(mail('b1'), pass)).rejects.toThrow('closed'); (db as any).runAsync = real; await p.cloud.initCloud(); expect(p.store.get().cloud.signedIn).toBe(false); await p.cloud.signIn(mail('b1'), pass); // nothing moved, so nobody is signed in: once more does it
     expect([p.store.get().me.id, p.store.get().me.name, (await p.own.ownPlaces()).home?.detail, (await p.pins.loadPins()).boards.map((x) => x.name)]).toEqual([a, 'Ada', '1 Example Street', expect.arrayContaining(['Winter'])]);
     await p.cloud.signOut(); await p.cloud.signIn(mail('b2'), pass); await p.cloud.signOut(); const before = await all(p);
     for (let at = 0; ; at++) {
@@ -210,7 +210,7 @@ d('what is a person’s stays with their account', () => {
   test('only the question for the second person’s name fails as they sign in: the name in their backup isn’t written over', async () => {
     const o = await phone(), b = await up(o, 'l2'); await o.boot.saveMe({ name: 'Bea', color: '#111111' }); await o.cloud.pushProfile(); const p = await phone(); await up(p, 'l1'); await p.cloud.signOut();
     const f0 = g.fetch; g.fetch = async (u: any, x: any) => { if (/profiles\?select/.test(String(u?.url ?? u)) && (x?.method ?? 'GET') === 'GET') throw new Error('Network request failed'); return f0(u, x); };
-    await p.cloud.signIn(mail('l2'), pass).catch(() => {}); g.fetch = f0; await p.sync.fullSync(); expect((await fake.pool.query('select display_name, color from public.profiles where id = $1', [b])).rows[0]).toEqual({ display_name: 'Bea', color: '#111111' }); expect(p.store.get().me.name).toBe('Bea');
+    p.cloud.PROFILE_WAITS.fill(5); await expect(p.cloud.signIn(mail('l2'), pass)).rejects.toThrow('Nothing was changed'); g.fetch = f0; await p.sync.fullSync(); expect(p.store.get().me.name).toBe('Test'); await p.cloud.signIn(mail('l2'), pass); expect((await fake.pool.query('select display_name, color from public.profiles where id = $1', [b])).rows[0]).toEqual({ display_name: 'Bea', color: '#111111' }); expect(p.store.get().me.name).toBe('Bea');
   });
 
   test('signing in with another account than the one before says so once; a first sign-in, or the same again, says nothing', async () => {

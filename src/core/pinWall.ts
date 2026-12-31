@@ -44,3 +44,7 @@ export function spreadMaps<P>(pins: P[], hasPhoto: (p: P) => boolean, reach: num
 /** Whether a print is on the screen or within two screens of it. Further away than that its picture is put down, so a long wall doesn't keep every photo in memory. */
 export const nearScreen = (print: { y: number; h: number }, screen: { y: number; h: number }): boolean =>
   !screen.h || (print.y + print.h > screen.y - screen.h * 2 && print.y < screen.y + screen.h * 3);
+
+/** The same for one tall picture under the other, where a whole page of them is put up at once: before it is known where each of them is, only the first few have a picture. */
+export const FIRST_UP = 3;
+export const pictureUp = (i: number, at: { y: number; h: number } | null, screen: { y: number; h: number }): boolean => (at && screen.h ? nearScreen(at, screen) : i < FIRST_UP);

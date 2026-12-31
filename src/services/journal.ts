@@ -10,7 +10,14 @@ export const myJourney = async (id: string) =>
  * Journey purpose and journal notes. Saved on this phone; they go to the cloud backup once the
  * backup has the columns for them (see supabase/migrations), and are never shown to family.
  */
-export async function setPurpose(journeyId: string, purpose: Purpose | null) {
+let choosing: Promise<unknown> = Promise.resolve();
+/** One at a time, so the last one chosen is the one kept. */
+export function setPurpose(journeyId: string, purpose: Purpose | null): Promise<void> {
+  const run = choosing.then(() => writePurpose(journeyId, purpose));
+  choosing = run.catch(() => {});
+  return run;
+}
+async function writePurpose(journeyId: string, purpose: Purpose | null) {
   const db = await getDbBeside();
   const was = await db.getFirstAsync<{ purpose: string | null }>('SELECT purpose FROM journeys WHERE id = ?', journeyId);
   // a trip somebody first called something else: its work report says so

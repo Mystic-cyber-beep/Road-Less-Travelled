@@ -10,7 +10,7 @@ import { areaShape, metresWide } from '../components/SmallSteps';
 import { useReduceMotion } from '../components/TripMap';
 import { IconButton, T } from '../components/ui';
 import { REACH, areaWords, extentOf } from '../core/circle';
-import { LonLat, simplify } from '../core/geo';
+import type { LonLat } from '../core/geo';
 import { ring } from '../core/smallWalks';
 import { viewOf } from '../core/tripStory';
 import { Circles, circles } from '../services/smallSteps';
@@ -26,7 +26,7 @@ export default function YourCircle() {
   const [data, setData] = useState<Circles | null>(null), [what, setWhat] = useState<'walk' | 'all'>('walk');
   const [at, setAt] = useState<number | null>(null), [playing, setPlaying] = useState(false), [head, setHead] = useState(230), [foot, setFoot] = useState(180);
   const cam = useRef<CameraRef>(null);
-  useFocusEffect(useCallback(() => { circles().then((c) => { setData(c); setWhat((w) => (w === 'walk' && !c.walk.stages.length && c.all ? 'all' : w)); }).catch(() => {}); return () => setPlaying(false); }, [version]));
+  useFocusEffect(useCallback(() => { let on = true; circles().then((c) => { if (!on) return; setData(c); setWhat((w) => (w === 'walk' && !c.walk.stages.length && c.all ? 'all' : w)); }).catch(() => {}); return () => { on = false; setPlaying(false); }; }, [version]));
   const c = data ? (what === 'all' && data.all ? data.all : data.walk) : null, last = Math.max(0, (c?.stages.length ?? 1) - 1), s = Math.min(at ?? last, last);
   useEffect(() => { if (!playing) return; const id = setTimeout(() => { if (s >= last) { setPlaying(false); setAt(null); } else setAt(s + 1); }, 1300); return () => clearTimeout(id); }, [playing, s, last]);
 
@@ -41,7 +41,7 @@ export default function YourCircle() {
   }, [c, s, room.width, room.height, under, top]);
   useEffect(() => { if (view) { if (still) cam.current?.jumpTo(view); else cam.current?.easeTo({ ...view, duration: 900, easing: 'ease' }); } }, [view, still]);
   const shapes = useMemo((): GeoJSON.FeatureCollection => ({ type: 'FeatureCollection', features: (c?.patches ?? []).flatMap((p): GeoJSON.Feature[] => p.area ? areaShape(p.area, { s: p.stage })
-    : p.line!.length > 1 ? [{ type: 'Feature', properties: { s: p.stage }, geometry: { type: 'LineString', coordinates: simplify(p.line!, what === 'walk' ? 6 : 15) } }] : []) }), [c, what]);
+    : p.line!.length > 1 ? [{ type: 'Feature', properties: { s: p.stage }, geometry: { type: 'LineString', coordinates: p.line! } }] : []) }), [c]);
 
   const back = <IconButton icon="arrow-back" label="Back" size={52} bg={c0.panel} color={c0.ink} onPress={() => router.back()} style={{ position: 'absolute', left: insets.left + 14, top: insets.top + 10 }} />;
   const pad = { paddingHorizontal: 20, paddingTop: insets.top + 76 }, sky = c0.look.skyText;

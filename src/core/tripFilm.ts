@@ -1,8 +1,9 @@
 import { CAMERA, CAR, Turn, calmPlace, glidePlace, longWay, nearWay, turnTo } from './calm';
-import { PITCH, PITCH_SMALL, chaseZoom, isSmall, metresPerPx, pathOf, placeAt } from './chase';
-import { LonLat, bearing, haversine, simplify } from './geo';
+import { ChasePath, PITCH, PITCH_SMALL, chaseZoom, isSmall, metresPerPx, pathSteps, placeAt } from './chase';
+import { A_FEW, Steps, straight } from './bySteps';
+import { LonLat, bearing, haversine, simplifySteps } from './geo';
 import { CREDIT, LookId, lookOf } from './posterMap';
-import { AHEAD, lampsAlong, linesOf } from './replayLamps';
+import { AHEAD, lampsSteps } from './replayLamps';
 import { Item, MODE_INFO, Media, Mode, MovePoint, StoryLeg, StoryStop, StorySprite, TRAVEL_LABEL, Timeline, howWords, travelOf, viewOf } from './tripStory';
 import { dayAt, dayLabel } from './tripTime';
 
@@ -90,10 +91,11 @@ function cover(g: Ground, cams: number[], pitch: number, add: (m: FilmMap) => nu
   }
 }
 /** A leaning look that holds all of these places between two heights on the screen. */
-function wholeView(pts: LonLat[], top: number, bottom: number): { g: Ground; at: [number, number] } {
+function* wholeView(pts: LonLat[], top: number, bottom: number): Steps<{ g: Ground; at: [number, number] }> {
   const v = viewOf(pts, { width: FILM.dp, height: FILM.tall - FILM.sky }, 20, 18)!;
   let zoom = Math.max(1, v.zoom - 0.8), at = v.center;
   for (let n = 0; n < 30; n++) {
+    yield;
     const g = groundAt(zoom, at), cam = [...onGround(g, at), 1, 0], on = pts.map((p) => onFilm(cam, PITCH, ...onGround(g, p)));
     if (on.some((q) => !q)) { zoom -= 0.4; continue; }
     const xs = on.map((q) => q![0]), ys = on.map((q) => q![1]), l = Math.min(...xs), r = Math.max(...xs), t = Math.min(...ys), b = Math.max(...ys);
@@ -135,7 +137,9 @@ type Flown = Extract<Item, { kind: 'flight' }>;
 export const FILM_TITLE = 'Took the long way';
 /** Is there anything in it they named or wrote themselves? */
 export const hasOwnWords = (legs: StoryLeg[], stops: StoryStop[]) => legs.some((l) => l.mode === 'flight' && !!l.to?.name) || stops.some((s) => !s.hidden && ((!!s.name && !s.id.startsWith('photos:')) || s.media.some((m) => !!m.caption)));
-export function filmPlan(tl: Timeline, o: { /** what they called the stops and wrote on photos goes in too: only if they said so */ ownWords?: boolean; title: string; hide: Hide; spots: LonLat[]; look: LookId; tz: string; locale?: string; distance: (m: number) => string; minutes: (ms: number) => string; demo?: boolean; motion?: Motion }): Film | null {
+export const filmPlan = (...a: Parameters<typeof filmSteps>): Film | null => straight(filmSteps(...a));
+/** The same with places to stop: for hours of driving, planning it is long (services/longTrip.ts). */
+export function* filmSteps(tl: Timeline, o: { /** what they called the stops and wrote on photos goes in too: only if they said so */ ownWords?: boolean; title: string; hide: Hide; spots: LonLat[]; look: LookId; tz: string; locale?: string; distance: (m: number) => string; minutes: (ms: number) => string; demo?: boolean; motion?: Motion }): Steps<Film | null> {
   const look = lookOf(o.look), color = (l: StoryLeg) => look.travel[travelOf(l.mode, l.role)];
   const all = tl.items.flatMap((i) => (i.kind === 'move' ? i.pts.map((p) => p.p) : i.kind === 'flight' ? i.line : []));
   const zones: Zone[] = o.hide && all.length ? [all[0], all[all.length - 1], ...o.spots].map((s) => hideZone(s, o.hide)) : [];
@@ -158,6 +162,7 @@ export function filmPlan(tl: Timeline, o: { /** what they called the stops and w
     const card = stop.id.startsWith('photos:'); // the photos of a whole journey: nowhere in particular
     if (!card) count++;
     leftOut.videos += pics.filter((m) => m.kind === 'video').length; photos += pics.filter((m) => m.kind === 'photo').length;
+    yield;
     // nothing is fetched for a video, so a picture kept on the web isn't in it. A real photo before a still.
     const x = pics.map((m) => ({ m, uri: m.kind === 'video' ? m.poster : m.uri })).filter((q): q is { m: Media; uri: string | number } => q.uri != null && (typeof q.uri === 'number' || !/^https?:/.test(q.uri))).sort((a, b) => Number(a.m.kind === 'video') - Number(b.m.kind === 'video'))[0];
     stops.push({ at, name: o.ownWords ? words(stop.name, 40) : '', lonlat: card ? null : p, day: day(stop.start, stop.tz), pic: x ? { uri: x.uri, still: x.m.kind === 'video', credit: [x.m.kind === 'video' ? 'A still from a video' : '', x.m.credit ?? ''].filter(Boolean).join(' · '), caption: o.ownWords ? words(x.m.caption, 80) : '' } : null });
@@ -172,7 +177,8 @@ export function filmPlan(tl: Timeline, o: { /** what they called the stops and w
     if (it.kind === 'move') {
       let run: MovePoint[] = [];
       const end = () => { if (run.length > 1) bits.push({ at: it.at + run[0].o, run: { leg: it.leg, pts: run, m: 0, start: run[0].t ?? it.start, passing: [], to: null, note: '' } }); run = []; };
-      for (const p of it.pts) { if (near(p.p)) { hidden.line = true; end(); } else run.push(p); }
+      let n = 0;
+      for (const p of it.pts) { if (++n % 50 === 0) yield; if (near(p.p)) { hidden.line = true; end(); } else run.push(p); }
       end();
     } else if (it.kind === 'flight') {
       // a trip often starts or ends at an airport, which is nobody's home: only one beside a usual place is left out
@@ -199,13 +205,17 @@ export function filmPlan(tl: Timeline, o: { /** what they called the stops and w
     } else if (b.run) {
       const r = b.run, tip: LonLat | undefined = last?.pts[last.pts.length - 1].p;
       const into: Run = last && tip && last.leg.mode === r.leg.mode && last.leg.role === r.leg.role && haversine(tip, r.pts[0].p) < 150 ? last : { ...r, pts: [] };
-      for (const p of r.pts) { const q = into.pts[into.pts.length - 1]; if (q) into.m += haversine(q.p, p.p); into.pts.push({ ...p, o: into.m }); }
+      let n = 0;
+      for (const p of r.pts) { if (++n % A_FEW === 0) yield; const q = into.pts[into.pts.length - 1]; if (q) into.m += haversine(q.p, p.p); into.pts.push({ ...p, o: into.m }); }
       if (into !== last) { beats.push({ run: into, notes: take() }); last = into; }
     }
   }
   tail.push(...notes);
   const runs = beats.flatMap((b) => (b.run && b.run.m > 0 ? [b.run] : [])), flights = beats.flatMap((b) => (b.flight ? [b.flight] : [])), meters = runs.reduce((s, r) => s + r.m, 0);
-  const whole = [...runs.flatMap((r) => r.pts.map((p) => p.p)), ...flights.flatMap((f) => f.line), ...standing.map((s) => s.lonlat!)];
+  // each way as it is drawn: nothing in the picture is smaller than this. Once, however many views of it there are
+  const plain = new Map<Run, LonLat[]>();
+  for (const r of runs) plain.set(r, yield* simplifySteps(r.pts.map((p) => p.p), Math.max(1, meters / 6_000)));
+  const whole = [...runs.flatMap((r) => plain.get(r)!), ...flights.flatMap((f) => f.line), ...standing.map((s) => s.lonlat!)];
   if (!runs.length && !flights.length && !chosen.size) return null;
 
   // ——— which of them get their moment: the way to each photo first, then the longest
@@ -224,15 +234,17 @@ export function filmPlan(tl: Timeline, o: { /** what they called the stops and w
 
   const still = !!o.motion?.still;
   // ——— the scenes; further out if it would take too many pictures of the ground
-  const make = (closer: number): { maps: FilmMap[]; scenes: Scene[] } => {
+  const paths = new Map<Run, ChasePath>(), drawn: LonLat[][] = [];
+  for (const i of tl.items) if (i.kind === 'move' && i.pts.length > 1) drawn.push((yield* pathSteps(i)).line);
+  const make = function* (closer: number): Steps<{ maps: FilmMap[]; scenes: Scene[] }> {
     const maps: FilmMap[] = [], add = (m: FilmMap) => maps.push(m) - 1, scenes: Scene[] = [];
-    const draw = (g: Ground, l: LonLat[]) => l.flatMap((p) => onGround(g, p).map(round)), thin = (r: Run) => simplify(r.pts.map((p) => p.p), Math.max(1, meters / 6_000));
+    const draw = (g: Ground, l: LonLat[]) => l.flatMap((p) => onGround(g, p).map(round));
     const pin = (g: Ground, s: StopView, photo = true): Pin => { const [x, y] = onGround(g, s.lonlat!); return { x: round(x), y: round(y), name: s.name, uri: photo ? s.pic?.uri ?? null : null }; };
-    const way = (r: Run, g: Ground): Line => ({ pts: draw(g, thin(r)), color: color(r.leg), dashed: false });
+    const way = (r: Run, g: Ground): Line => ({ pts: draw(g, plain.get(r)!), color: color(r.leg), dashed: false });
     const lines = (g: Ground): Line[] => [...runs.map((r) => way(r, g)), ...flights.map((f): Line => ({ pts: draw(g, f.line), color: look.travel.flying, dashed: true }))];
 
     // the opening: the whole way draws itself while the camera comes in. The end lies on the same view
-    const w = whole.length ? wholeView(whole, 285, 560) : null;
+    const w = whole.length ? yield* wholeView(whole, 285, 560) : null;
     let endCams: number[] = [];
     if (w) {
       const cams = Array.from({ length: 77 }, (_, i) => { const k = glide(i / 76); return [round(w.at[0]), round(w.at[1]), r4(0.9 + 0.1 * k), still ? 0 : r4(-5 * (1 - k))]; }).flat();
@@ -245,7 +257,8 @@ export function filmPlan(tl: Timeline, o: { /** what they called the stops and w
     for (const b of beats) {
       const note = saying.get(b) ?? '';
       if (b.run && long.has(b.run)) {
-        const r = b.run, whole = long.get(r)!, foot = r.leg.mode === 'walk', path = pathOf({ kind: 'move', at: 0, len: r.m, leg: r.leg, start: r.start, end: null, pts: r.pts }), small = isSmall(path);
+        const r = b.run, whole = long.get(r)!, foot = r.leg.mode === 'walk', path = paths.get(r) ?? (yield* pathSteps({ kind: 'move', at: 0, len: r.m, leg: r.leg, start: r.start, end: null, pts: r.pts })), small = isSmall(path);
+        paths.set(r, path);
         // unhurried: a long way is not raced through. It has one to three moments along it, one fading into the next, and the last is always where it ends
         const hold = 350, lat = r.pts[0].p[1], most = (ms: number) => (FILM.pace * ((ms - hold) / 1000) * (1 - EASE)) / closer * (foot ? 12 : FILM.wide), parts = r.m > most(whole) * 1.3 ? Math.max(1, Math.min(3, Math.floor(whole / 6_500))) : 1;
         for (let part = 0; part < parts; part++) {
@@ -256,6 +269,7 @@ export function filmPlan(tl: Timeline, o: { /** what they called the stops and w
         const g = groundAt(zoom, r.pts[0].p), n = Math.max(2, Math.round((ms / 1000) * FILM.fps)), dt = 1000 / FILM.fps, cams: number[] = [], go: number[] = [], face: number[] = [], spot: number[] = [];
         let cam: Turn = { deg: still || small ? 0 : longWay(path, start, zoom) ?? 0, rate: 0 }, look: Turn | null = null;
         for (let i = 0; i <= n; i++) {
+          if (i % 10 === 0) yield;
           const m = start + glide((i * dt) / (secs * 1000)) * shown;
           if (i && !still && !small) cam = turnTo(cam, (n - i) * dt < 2_200 ? null : longWay(path, m, zoom), dt, CAMERA); // it has stopped turning by the time they stop
           const facing = nearWay(path, m, zoom);
@@ -267,7 +281,7 @@ export function filmPlan(tl: Timeline, o: { /** what they called the stops and w
         settle(cams, 4, [0, 1], 0.8, true); settle(cams, 4, [3], 0.8); settle(face, 1, [0], 0.4); settle(spot, 2, [0, 1], 0.15, true);
         cover(g, cams, pitch, add);
         // street lamps, each on as they reach it; and a walk leaves footprints. Only along the way as shown, and never one inside a hidden circle
-        const lit = lampsAlong(path, mppOf, [...r.passing.map((p) => p.stop), ...standing].flatMap((s) => (s.lonlat ? [s.lonlat] : [])), { step: mppOf * FILM_APART, from: start - mppOf * 320, to: start + shown + mppOf * FILM_APART * AHEAD, lines: linesOf(tl) }).filter((l) => !near(l.p)).flatMap((l) => [...onGround(g, l.p).map(r2), Math.round((l.m / r.m) * 1e6) / 1e6, r2(l.over)]);
+        const lit = (yield* lampsSteps(path, mppOf, [...r.passing.map((p) => p.stop), ...standing].flatMap((s) => (s.lonlat ? [s.lonlat] : [])), { step: mppOf * FILM_APART, from: start - mppOf * 320, to: start + shown + mppOf * FILM_APART * AHEAD, lines: drawn })).filter((l) => !near(l.p)).flatMap((l) => [...onGround(g, l.p).map(r2), Math.round((l.m / r.m) * 1e6) / 1e6, r2(l.over)]);
         const feet: number[] = [];
         if (foot) for (let m = Math.max(0, start - mppOf * 320), step = mppOf * 15; m <= start + shown; m += step) feet.push(...onGround(g, placeAt(path, m)).map(r2), Math.round((m / r.m) * 1e6) / 1e6, r2(bearing(placeAt(path, m - step / 2), placeAt(path, m + step / 2))));
         const every = Math.max(1, Math.ceil(r.pts.length / 1500)), some = r.pts.filter((_, i) => i % every === 0 || i === r.pts.length - 1), d = day(r.start, r.leg.startTz);
@@ -283,7 +297,7 @@ export function filmPlan(tl: Timeline, o: { /** what they called the stops and w
           run: { pts: some.flatMap((p) => [...onGround(g, p.p).map(r2), Math.round((p.o / r.m) * 1e6) / 1e6]), color: color(r.leg), dashed: false, sprite: o.motion?.dot ? null : MODE_INFO[r.leg.mode].sprite, dot: !!o.motion?.dot, foot, go, face, spot, lamps: lit, glow: still ? 0 : (mppOf * 14) / r.m, ...(foot ? { feet } : {}) }, pins: [...r.passing.map((p) => pin(g, p.stop, false)), ...[...been, ...(r.to?.lonlat ? [r.to] : [])].map((s) => pin(g, s))] });
         }
       } else if (b.flight && fly.has(b.flight)) {
-        const f = b.flight, { g, at } = wholeView(f.line, 235, 470), cams = [...at.map(round), 0.96, still ? 0 : -2, ...at.map(round), 1, still ? 0 : 2], n = f.line.length - 1, steps = Math.round((T.flight / 1000) * FILM.fps);
+        const f = b.flight, { g, at } = yield* wholeView(f.line, 235, 470), cams = [...at.map(round), 0.96, still ? 0 : -2, ...at.map(round), 1, still ? 0 : 2], n = f.line.length - 1, steps = Math.round((T.flight / 1000) * FILM.fps);
         cover(g, cams, PITCH, add);
         scenes.push({ kind: 'map', ms: T.flight, ground: g, cams, pitch: PITCH, lines: [], title: false, pins: [], run: { pts: f.line.flatMap((p, i) => [...onGround(g, p).map(round), r4(i / n)]), color: look.travel.flying, dashed: true, sprite: null, dot: false, foot: false, go: Array.from({ length: steps + 1 }, (_, i) => r4(glide((i / steps) / 0.9))), face: [] },
           says: [{ from: 0, head: words(o.ownWords && f.leg.to?.name ? `Flying to ${f.leg.to.name}` : 'Flying', 34), sub: ['An illustration of the flight, not a track', note].filter(Boolean).join('. ') }] });
@@ -304,7 +318,7 @@ export function filmPlan(tl: Timeline, o: { /** what they called the stops and w
       small: [left, credits.length ? `Photos (cropped, words added): ${credits.map((c) => c.replace(/^Photos?: /, '')).join('; ')}` : '', MAP_CREDIT].filter(Boolean) });
     return { maps, scenes };
   };
-  let closer = 1, made = make(closer);
-  while (made.maps.length > FILM.pictures && closer > 0.3) made = make((closer *= 0.8));
+  let closer = 1, made = yield* make(closer);
+  while (made.maps.length > FILM.pictures && closer > 0.3) made = yield* make((closer *= 0.8));
   return { look: o.look, ...made, ms: made.scenes.reduce((s, x) => s + x.ms, 0), note: o.demo ? 'Made up for testing. Not a real trip.' : '', hidden, leftOut };
 }

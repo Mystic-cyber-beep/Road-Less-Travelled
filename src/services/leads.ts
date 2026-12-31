@@ -22,6 +22,7 @@ export interface Lead extends Subject { /** where the drive there ends */ spot: 
 interface Pick { name: string; why: string; short?: string; id?: string; kind?: string; lonlat?: LonLat }
 const PICKS = require('../data/feedLead.json') as Pick[];
 
+const NONE = new Set<string>();
 /** Only places whose photo was picked by eye and that have something of their own to say: a plain street never gets in. */
 export function leads(here: LonLat | null, liked: Set<string>, pins: PinsState | null): Lead[] {
   const all = feedPlaces(here, 1);
@@ -34,6 +35,25 @@ export function leads(here: LonLat | null, liked: Set<string>, pins: PinsState |
     return [{ key: place.id, placeId: place.id, name: k.short ?? k.name, where: f?.area ?? '', kind: PLACE_KINDS[place.kind]?.label ?? '', icon: 'location', words: k.why, said: true, why: k.why, photos, m: here ? haversine(here, place.lonlat) : null, from: here,
       road: feedRoad({ place: place as any }), post: null, pin, shut, liked: liked.has(place.id), pinned: !!pins && boardsWith(pin, pins).length > 0, go: () => directionsTo(place), lead, big: !shut, spot: driveTo(place) }];
   }));
+}
+
+/** The same places with your heart and pin on them as they are now. One that hasn't changed is the very same object, so its card isn't drawn again. */
+const withMarks = new WeakMap<Lead, Lead>();
+export function marked(found: Lead[], liked: Set<string>, pins: PinsState | null): Lead[] {
+  return found.map((x) => {
+    const l = liked.has(x.key), p = !!pins && boardsWith(x.pin, pins).length > 0, was = withMarks.get(x);
+    if (x.liked === l && x.pinned === p) return x;
+    if (was?.liked === l && was.pinned === p) return was;
+    const now = { ...x, liked: l, pinned: p }; withMarks.set(x, now); return now;
+  });
+}
+/** Where to look for places from: it only moves when you have gone a kilometre, because looking again finds the photos of every one of them. */
+export const lookFrom = (was: LonLat | null, now: LonLat | null): LonLat | null => (was && now && haversine(was, now) < 1000 ? was : now ?? was);
+/** Ideas for My Pins: found once for about where you are, and only marked again when a pin changes. */
+export function useIdeas(on: boolean, here: LonLat | null, pins: PinsState): Lead[] {
+  const from = useRef<LonLat | null>(null); from.current = lookFrom(from.current, here); const at = from.current;
+  const found = useMemo(() => (on ? leads(at, NONE, null) : []), [on, at]);
+  return useMemo(() => marked(found, NONE, pins), [found, pins]);
 }
 
 // ——— what is new to you: worked out on this phone, from this phone ———
@@ -62,11 +82,10 @@ async function taste(xs: Lead[]): Promise<Taste> {
 }
 
 /** Finding every place's photos takes a while, so that is done once for where you are, and never again because a heart or a pin changed half way down. */
-const NONE = new Set<string>();
 /** Today's Feed: places and people's posts, in an order that stays put until tomorrow or a pull to refresh. Null for the moment it takes to read this phone. */
 export function useToday({ on, here, turn, liked, pins, real, moved }: { on: boolean; here: LonLat | null | undefined; /** goes up with each pull to refresh */ turn: number; liked: Set<string>; pins: PinsState; /** approved posts by real people */ real: Lead[]; /** has the person started scrolling? then nothing more is slipped in */ moved: { current: boolean } }): Lead[] | null {
   const day = dayNumber(), v = useApp((s) => s.dataVersion), members = useApp((s) => s.members.map((m) => m.userId).join()), [order, setOrder] = useState<Lead[] | null>(null), shown = useRef(order), ready = on && here !== undefined;
-  const found = useMemo(() => (ready ? leads(here!, NONE, null) : []), [ready, here]), all = useMemo(() => found.map((x) => { const l = liked.has(x.key), p = boardsWith(x.pin, pins).length > 0; return l || p ? { ...x, liked: l, pinned: p } : x; }), [found, liked, pins]), now = useRef({ all, real }), kept = useRef<{ key: string; t: Taste } | null>(null); now.current = { all, real };
+  const found = useMemo(() => (ready ? leads(here!, NONE, null) : []), [ready, here]), all = useMemo(() => marked(found, liked, pins), [found, liked, pins]), now = useRef({ all, real }), kept = useRef<{ key: string; t: Taste } | null>(null); now.current = { all, real };
   shown.current = order;
   const realKey = real.map((x) => x.key).join();
   useEffect(() => {
@@ -92,9 +111,15 @@ export function useToday({ on, here, turn, liked, pins, real, moved }: { on: boo
   // a new photo of your own shows at once; saving or liking moves nothing
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ready, here, turn, day, v, realKey, members]);
-  return useMemo(() => (order ? order.map((o) => { const x = all.find((y) => y.key === o.key) ?? real.find((y) => y.key === o.key); const l = x?.liked ?? liked.has(o.key), p = x?.pinned ?? boardsWith(o.pin, pins).length > 0; return o.liked === l && o.pinned === p ? o : { ...o, liked: l, pinned: p }; }) : null), [order, all, real, liked, pins]);
+  return useMemo(() => (order ? stillThere(order, real).map((o) => { const x = all.find((y) => y.key === o.key) ?? real.find((y) => y.key === o.key); const l = x?.liked ?? liked.has(o.key), p = x?.pinned ?? boardsWith(o.pin, pins).length > 0; return o.liked === l && o.pinned === p ? o : { ...o, liked: l, pinned: p }; }) : null), [order, all, real, liked, pins]);
 }
 const where = (x: Lead): LonLat => x.pin.place.lonlat as LonLat;
+
+/** What is on the page, without the posts this person's feed no longer has: taken down, reported, or by somebody they blocked. The same list when none has gone. */
+export function stillThere(order: Lead[], real: Lead[]): Lead[] {
+  const up = new Set(real.map((x) => x.key));
+  return order.some((x) => x.post && !up.has(x.key)) ? order.filter((x) => !x.post || up.has(x.key)) : order;
+}
 
 /** Every finished trip of your own, as lines. Read on this phone and shown to nobody else; null until they have been read. */
 export function useMyTrips(on: boolean): LonLat[][] | null {

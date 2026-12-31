@@ -1,12 +1,13 @@
 import { StaticMapBoundsOptions, StaticMapCenterOptions, StaticMapImageManager } from '@maplibre/maplibre-react-native';
 import * as FileSystem from 'expo-file-system/legacy';
 import { useEffect, useState } from 'react';
-import { LonLat, bboxOf, simplify } from '../core/geo';
+import { LonLat, bboxOf, simplifySteps } from '../core/geo';
 import { printLook } from '../core/posterMap';
-import { recordedLines } from '../core/recordedLines';
+import { measureTrip } from '../core/recordedLines';
 import { OWN, getDb } from '../data/db';
 import { useApp } from '../state/store';
 import { useTheme } from '../theme';
+import { inSteps } from './pauses';
 
 /**
  * A picture of the map at a place, for pins with no photo, or of where a trip went. The map library already in the app draws it off the screen,
@@ -120,8 +121,9 @@ const routeKey = (id: string, look: SpotLook) => `way${look === 'dark' ? 3 : 2}_
 /** Where you went, drawn on the same map. `id` names it: give a new one when the line changes. */
 export const routeMap = (id: string, lines: () => Promise<LonLat[][]>, look: SpotLook) => picture(routeKey(id, look), async () => {
   const segs = await lines(), bounds = wayBounds(segs), thin = Math.min(12, (bounds[3] - bounds[1]) * 111_320 / 150);
-  const style = JSON.parse(spotStyle(look));
-  style.sources.way = { type: 'geojson', data: { type: 'Feature', properties: {}, geometry: { type: 'MultiLineString', coordinates: segs.map((s) => simplify(s, thin)) } } };
+  const style = JSON.parse(spotStyle(look)), seen: LonLat[][] = [];
+  for (const s of segs) seen.push((await inSteps('measuring a trip', simplifySteps(s, thin)))!);
+  style.sources.way = { type: 'geojson', data: { type: 'Feature', properties: {}, geometry: { type: 'MultiLineString', coordinates: seen } } };
   // a lit road, as on Home
   if (look === 'dark' || look === 'redNight') for (const [n, width, o] of [[1, 34, 0.1], [2, 22, 0.16], [3, 14, 0.26]]) style.layers.push({ id: `way-glow${n}`, type: 'line', source: 'way', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': WAY.dark.line, 'line-width': width, 'line-opacity': o } });
   for (const [k, width] of [['edge', 10], ['line', 5.5]] as const) style.layers.push({ id: `way-${k}`, type: 'line', source: 'way', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': WAY[look][k], 'line-width': width } });
@@ -136,7 +138,7 @@ export async function tripLines(trips: { id: string; activity: string; ended_at:
   const db = await getDb(), out: LonLat[][] = [];
   for (const j of trips) {
     const rows = await db.getAllAsync<any>(`SELECT seg, t, lat, lon, acc, speed, heading FROM points WHERE journey_id = ? AND t <= ? AND ${OWN} ORDER BY t`, j.id, j.ended_at ?? Number.MAX_SAFE_INTEGER);
-    const lines = rows.length > 1 ? recordedLines(rows, j.activity === 'walk', 3) : [];
+    const lines = rows.length > 1 ? (await inSteps('measuring a trip', measureTrip(rows, j.activity === 'walk', 3)))!.lines : [];
     out.push(...(lines.length ? lines : kept(j.id)));
   }
   return out;
@@ -177,7 +179,7 @@ type Frame = { center: LonLat; zoom: number };
 const frameKey = (f: Frame, width: number, height: number, look: SpotLook) => `plan_${f.center[0].toFixed(4)}_${f.center[1].toFixed(4)}_${f.zoom}_${width}x${height}_${look}`;
 export const frameMap = (f: Frame, width: number, height: number, look: SpotLook) => picture(frameKey(f, width, height, look), () => ({ center: f.center, zoom: f.zoom, mapStyle: spotStyle(look), width, height }), true);
 /** The map under a plan: only the ground. What is drawn on it stays in the app, so it is there without reception too. `as`: this look, whatever the app's colours. */
-export function useFrameMap(f: Frame, width: number, height: number, as?: SpotLook): string | null {
+export function useFrameMap(f: Frame | null, width: number, height: number, as?: SpotLook): string | null {
   const own = useSpotLook(), look = as ?? own;
-  return usePicture(frameKey(f, width, height, look), () => frameMap(f, width, height, look));
+  return usePicture(f ? frameKey(f, width, height, look) : '', () => frameMap(f as Frame, width, height, look));
 }

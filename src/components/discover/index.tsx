@@ -1,4 +1,4 @@
-import { onAccountChange } from '../../state/accountChange';
+import { onForget } from '../../state/forget';
 import React, { ReactNode, useEffect, useState } from 'react';
 import { View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -15,7 +15,7 @@ import { Words } from './parts';
 const spotOf = (p: LonLat) => `${p[0].toFixed(3)},${p[1].toFixed(3)}`;
 /** what it showed last, so coming back here never starts from nothing */
 let last: { at: string; got: Discover } | null = null;
-onAccountChange(() => { last = null; });
+onForget(() => { last = null; });
 
 /** The sky the first postcard will stand against, for the moment before it comes. */
 function Moment() {

@@ -147,7 +147,9 @@ const log: string[] = [];
     /** no more positions at all, as under a roof (run.sh turns the phone's own location off), or back again */
     positions: async (q) => { silent = q.get('on') === '0'; nav.todo.push(silent ? 'gps-off' : 'gps-on'); return { silent }; },
     info: async () => ({ key: fake.anonKey, code, session }),
-    me: async (q) => { mine = { at: q.get('from') ? pt(q.get('from')) : mine.at, to: q.get('to') ? pt(q.get('to')) : mine.at, speed: Number(q.get('speed') ?? 0) }; return mine; },
+    /** `hop`: to another part of the world at once. A phone that has lain still for a while (a pretend one has nothing in it that feels movement) isn't asked again
+     * where it is: Google's own location service goes on giving the last place. Turned off and on, it forgets that one and looks afresh. */
+    me: async (q) => { if (q.get('hop')) nav.todo.push('gps-off', 'gps-on'); mine = { at: q.get('from') ? pt(q.get('from')) : mine.at, to: q.get('to') ? pt(q.get('to')) : mine.at, speed: Number(q.get('speed') ?? 0) }; return mine; },
     where: async () => { const d = nav.todo.shift(), going = nav.speed > 0 && ['route', 'wrong'].includes(nav.mode); return { ...(silent ? {} : { lat: mine.at[1], lon: mine.at[0] }), ...(going ? { knots: Math.round(nav.speed * 1.94) } : {}), ...(d ? { do: d } : {}) }; },
     /** a companion starts something and gives back its invitation code */
     host: async (q) => {

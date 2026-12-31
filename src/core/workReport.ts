@@ -1,12 +1,13 @@
 import { CLIENT_RULES, HomePaid, ClientTime, DriveMark, DriveSort, Limit, Shared, SharedRule, TravelPrefs, TravelWay, onceMs, sharedExtra, sharedTimes, travelMs } from './workClients';
 import { asOne } from './workNames';
 import { WorkWay, drivesForWork } from './workWays';
-import { DRIVE_TIME, legs, parkedRuns, stretches } from './driveTime';
+import { A_FEW, Steps, straight } from './bySteps';
+import { DRIVE_TIME, legsSteps, parkedSteps, stretches } from './driveTime';
 import { LonLat, haversine } from './geo';
-import { DEFAULT_MATCH, GpsPoint, cleanPoints, drivenDistance } from './matcher';
+import { DEFAULT_MATCH, GpsPoint, cleanSteps, drivenDistanceSteps, drivenPointsSteps } from './matcher';
 import { clockAt, dayAt, zoneLabel } from './tripTime';
 import { deviceLocale, fmtCount, fmtKm, unitLabel, unitsAreMiles } from './units';
-import { walkDistance } from './walk';
+import { walkDistanceSteps, walkPointsSteps } from './walk';
 import { SHIFT_RULES, Shift, hoursOf, overlap, shiftsFor, spanOf } from './workShift';
 
 /**
@@ -45,7 +46,9 @@ export interface Measured {
 const QUIET = 10 * 60_000;
 const finished = (r: WorkRow): r is WorkRow & { ended_at: number } => r.ended_at != null && r.status !== 'recording' && r.status !== 'paused';
 
-export function measure(row: { started_at: number; ended_at: number; activity: string; distance_m: number }, fixes: (GpsPoint & { seg: number })[], ends?: [LonLat, LonLat] | null, walkAcc = 30): Measured {
+export const measure = (...a: Parameters<typeof measureSteps>): Measured => straight(measureSteps(...a));
+/** The same with places to stop: a long day's fixes are many. */
+export function* measureSteps(row: { started_at: number; ended_at: number; activity: string; distance_m: number }, fixes: (GpsPoint & { seg: number })[], ends?: [LonLat, LonLat] | null, walkAcc = 30): Steps<Measured> {
   const span = Math.max(0, row.ended_at - row.started_at), walk = row.activity === 'walk';
   const out: Measured = { meters: 0, movingMs: 0, stoppedMs: 0, pausedMs: 0, missingMs: 0, stops: 0, gaps: [], pauses: [], quietMs: 0, restored: false, first: null, last: null };
   if (!fixes.length) {
@@ -62,22 +65,24 @@ export function measure(row: { started_at: number; ended_at: number; activity: s
   let before: LonLat | null = null;
   const ll = (p: { lon: number; lat: number }): LonLat => [p.lon, p.lat];
   const segs = stretches(own) as (GpsPoint & { seg: number })[][];
-  segs.forEach((raw, i) => {
+  for (const [i, raw] of segs.entries()) {
+    yield;
     const r0 = raw[0].t, r1 = raw[raw.length - 1].t;
     if (i) { out.pausedMs += r0 - end; if (r0 - end >= 60_000) out.pauses.push({ from: end, to: r0 }); } else gap(end, r0, null, 'start');
     end = r1;
     // the same quality rule as the distance, but keeping the fixes of a parked phone: they show the stop
-    const p = cleanPoints(raw, { ...DEFAULT_MATCH, minSpacing: 0, maxAccuracy: walk ? walkAcc : 50 }, walk ? 7 : undefined) as typeof raw;
-    if (!p.length) { gap(r0, r1, null, 'middle'); return; }
+    const p = (yield* cleanSteps(raw, { ...DEFAULT_MATCH, minSpacing: 0, maxAccuracy: walk ? walkAcc : 50 }, walk ? 7 : undefined)) as typeof raw;
+    if (!p.length) { gap(r0, r1, null, 'middle'); continue; }
     out.first ??= ll(p[0]);
     if (before) since += haversine(before, ll(p[0]));
     before = out.last = ll(p[p.length - 1]);
     const tail = p[p.length - 1].t;
     gap(r0, p[0].t, null, i ? 'middle' : 'start');
-    const runs = parkedRuns(p);
-    const metres = (x: typeof raw) => (walk ? walkDistance(x.map((q) => ({ ...q, acc: q.acc ?? null }))) : drivenDistance(x));
+    const runs = yield* parkedSteps(p);
+    const metres = function* (x: typeof raw): Steps<number> { return walk ? yield* walkDistanceSteps(yield* walkPointsSteps(x.map((q) => ({ ...q, acc: q.acc ?? null })))) : yield* drivenDistanceSteps(yield* drivenPointsSteps(x)); };
     let from = 0, run = 0;
     for (let k = 1; k < p.length; k++) {
+      if (k % A_FEW === 0) yield;
       while (run < runs.length && runs[run][1] < k) run++;
       const parked = run < runs.length && runs[run][0] < k, dt = p[k].t - p[k - 1].t, d = haversine(ll(p[k - 1]), ll(p[k]));
       if (parked) {
@@ -89,13 +94,13 @@ export function measure(row: { started_at: number; ended_at: number; activity: s
       since += d;
       if (dt > DRIVE_TIME.gap && d > DRIVE_TIME.stopRadius) {
         gap(p[k - 1].t, p[k].t, d, 'middle');
-        out.meters += metres(p.slice(from, k));
+        out.meters += yield* metres(p.slice(from, k));
         from = k;
       } else out.movingMs += dt;
     }
-    out.meters += metres(p.slice(from));
+    out.meters += yield* metres(p.slice(from));
     gap(tail, r1, null, i === segs.length - 1 ? 'end' : 'middle');
-  });
+  }
   if (out.stops && since < 200) out.stops--; // the last one is where the trip ended
   gap(end, row.ended_at, null, segs.length ? 'end' : 'middle');
   return out;
@@ -116,8 +121,8 @@ export function workParts(from: number, to: number, hidden: Span[] = []): Span[]
   return out;
 }
 /** The parts of one trip somebody can take out: each is a drive and the stop at the end of it. */
-export function partsOf(row: { started_at: number; ended_at: number }, fixes: (GpsPoint & { seg: number })[]): Span[] {
-  const own = legs(fixes.filter((p) => p.t >= row.started_at && p.t <= row.ended_at)), starts = own.slice(1).map((l) => l.from);
+export function* partsSteps(row: { started_at: number; ended_at: number }, fixes: (GpsPoint & { seg: number })[]): Steps<Span[]> {
+  const own = yield* legsSteps(fixes.filter((p) => p.t >= row.started_at && p.t <= row.ended_at)), starts = own.slice(1).map((l) => l.from);
   return [row.started_at, ...starts].map((a, i): Span => [a, starts[i] ?? row.ended_at]);
 }
 /** Hidden parts, tidied: in order, joined where they touch, never outside the trip. */
@@ -129,6 +134,26 @@ export function joinSpans(all: Span[], from: number, to: number): Span[] {
   }
   return out;
 }
+/** One part switched to private, or back again, from what was private before. */
+export const turnSpan = (all: Span[], x: Span, hide: boolean, t: { started_at: number; ended_at: number | null }): Span[] => joinSpans(hide ? [...all, x] : cutSpan(all, x), t.started_at, t.ended_at ?? t.started_at);
+/**
+ * What a page shows as private while its switches are still being saved: what is saved, and then every press on its way.
+ * One that couldn't be saved is taken out again, and what was private before it stays private.
+ */
+export function privateNow(t: { started_at: number; ended_at: number | null }, saved: Span[] = []) {
+  let waiting: { span: Span; hide: boolean }[] = [];
+  return {
+    read: (now: Span[]) => { saved = now; },
+    press: (span: Span, hide: boolean) => { const one = { span, hide }; waiting.push(one); return (ok: boolean) => { waiting = waiting.filter((x) => x !== one); if (ok) saved = turnSpan(saved, span, hide, t); }; },
+    now: () => waiting.reduce((all, x) => turnSpan(all, x.span, x.hide, t), saved),
+  };
+}
+export interface PartNow { span: Span; hidden: boolean; /** null: cut just now, and not measured yet */ meters: number | null; stoppedMs: number; pausedMs: number }
+/** A trip's parts as they are the moment something is switched, before they have been measured again. */
+export const partsNow = (parts: { span: Span; meters: number; stoppedMs: number; pausedMs: number }[], hidden: Span[]): PartNow[] => parts.flatMap((p) => {
+  const cuts = [...new Set([...p.span, ...hidden.flat().filter((x) => x > p.span[0] && x < p.span[1])])].sort((a, b) => a - b), whole = cuts.length === 2;
+  return cuts.slice(1).map((b, i): PartNow => ({ span: [cuts[i], b], hidden: hidden.some(([x, y]) => x <= cuts[i] && y >= b), meters: whole ? p.meters : null, stoppedMs: whole ? p.stoppedMs : 0, pausedMs: whole ? p.pausedMs : 0 }));
+});
 export const cutSpan = (all: Span[], [a, b]: Span): Span[] => all.flatMap(([x, y]): Span[] => [[x, Math.min(y, a)], [Math.max(x, b), y]]).filter(([x, y]) => y > x);
 
 // ───────────────────────────── shift, day, week or month

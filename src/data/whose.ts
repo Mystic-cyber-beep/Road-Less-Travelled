@@ -25,7 +25,7 @@ export const SETTINGS: Record<string, Whose> = {
   'contrib:test': 'account', 'gems:test': 'account', 'community:test:v1': 'account', 'community:test:as': 'account', 'community:test:seeded': 'account', 'pins:shared:test:v1': 'account', 'pins:shared:as': 'account', 'spotlight:test:v1': 'account',
   'ownerless:asked': 'account', notices: 'account', headback: 'account', 'live:kept': 'account', 'live:preview': 'account', 'live:adult': 'account',
   // the backup
-  lastSync: 'account', 'roads:left': 'account', 'restored:': 'named', 'photos:tried:': 'named', 'photos:held': 'account', 'photos:online:v1': 'account', 'photos:left:v1': 'account', 'server:met:': 'named', 'wanderer:entitlement': 'named', 'billing:practice': 'named',
+  lastSync: 'account', 'roads:left': 'account', 'restored:': 'named', 'photos:tried:': 'named', 'photos:held': 'account', 'photos:online:v1': 'account', 'photos:left:v1': 'account', 'server:met:': 'named', 'profile:agreed:': 'named', 'wanderer:entitlement': 'named', 'billing:practice': 'named',
   // the widgets' maps, and the quick sketch of their roads
   'roads:light': 'drawn',
   widgetMaps: 'drawn', widgetMapAt: 'drawn', signedOut: 'drawn',
@@ -46,7 +46,7 @@ export const SETTINGS: Record<string, Whose> = {
   // repairs, faults and test builds
   'repair:journeyTimes': 'phone', 'repair:journeyTimes:v1': 'phone', 'repair:pausedTimes:v1': 'phone', 'diag:launches:v1': 'phone', 'diag:incidents:v1': 'phone', 'diag:starts:v1': 'phone', 'preflight:probe': 'phone',
   'deleting:done': 'phone', 'deleting:photos': 'phone', 'deleting:unsure': 'phone',
-  'sample:seeded': 'phone', 'sample:boards': 'phone', 'try:': 'phone', 'wanderer:preview': 'phone',
+  'sample:seeded': 'phone', 'sample:boards': 'phone', 'sample:posts': 'phone', 'try:': 'phone', 'wanderer:preview': 'phone',
 };
 
 /**
@@ -58,7 +58,7 @@ export const STAYS: string[] = ['theme', 'theme:nightMap', 'palette', 'look:offe
   'cloudConfig', 'asked:notifications', 'repair:journeyTimes', 'repair:journeyTimes:v1', 'repair:pausedTimes:v1', 'offline:places:'];
 
 /** Of a person's, what names their places and people: put away as soon as they sign out, not only when somebody else signs in. The rest stays to be seen (services/cloud.ts, signOut). */
-export const LEAVES = { one: ['own:places', 'outings:ends', 'feed:places:recent'], many: ['feed:places:v1:'], tables: ['members'] };
+export const LEAVES = { one: ['own:places', 'outings:ends', 'feed:places:recent', 'community:feed:scope'], many: ['feed:places:v1:'], tables: ['members'] };
 
 /** In statements that name somebody and yet aren't a late save of theirs (db.ts): a road a family member shares, and roads already on the phone going from one name to another. */
 export const SHARED = '/* shared by a member */', MOVED = '/* already here */';

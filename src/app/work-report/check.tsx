@@ -1,5 +1,5 @@
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useRef, useState } from 'react';
 import { Alert, ScrollView, View } from 'react-native';
 import { Foot, NameNudge } from '../../components/WorkForms';
 import { ClashAsk } from '../../components/WorkTrips';
@@ -15,8 +15,10 @@ export default function CheckReport() {
   const { kind, period } = useLocalSearchParams<{ kind: ReportKind; period: string }>(), t = useTheme();
   const version = useApp((s) => s.dataVersion);
   const [r, setR] = useState<Review | null | undefined>(undefined), [read, setRead] = useState(false), [busy, setBusy] = useState<Format | null>(null), [at, setAt] = useState(Date.now());
+  const turn = useRef(0);
   const load = useCallback(async () => {
-    const next = await review(kind, period).catch(() => null);
+    const mine = ++turn.current, next = await review(kind, period).catch(() => null);
+    if (mine !== turn.current) return;
     setAt(Date.now());
     setR((had) => { if (had && JSON.stringify(had.report) !== JSON.stringify(next?.report)) setRead(false); return next && next.period.key === period && isReady(next.report) ? next : null; });
   }, [kind, period]);

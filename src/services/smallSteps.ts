@@ -1,4 +1,4 @@
-import { Circle, growCircle } from '../core/circle';
+import { Circle, circleSteps } from '../core/circle';
 import { FirstKind, Moment, PastTrip, Said, FIRSTS, momentNow } from '../core/firsts';
 import { LonLat, bearing, bearingDiff, decodePolyline, haversine, lerp, projectToSegment } from '../core/geo';
 import type { RoadNetwork } from '../core/roads';
@@ -6,6 +6,7 @@ import { Area, WalkSpot, softArea } from '../core/smallWalks';
 import { WalkFix, walkPoints } from '../core/walk';
 import { OWN, getDb, kvGet, kvSet } from '../data/db';
 import { bumpData, store } from '../state/store';
+import { inSteps } from './pauses';
 
 /**
  * Small steps: tiny walks close up, first times, and "your circle". All of it is worked out on this phone
@@ -114,6 +115,6 @@ export const isSmall = (w: CloseUp) => !!w.pts.length && (!!w.area || w.end - w.
 export interface Circles { walk: Circle; all: Circle | null; drives: boolean }
 export async function circles(): Promise<Circles> {
   const trips = await finished(), drives = trips.some((t) => !t.walk && t.line.length > 1);
-  return { walk: growCircle(trips, 'walk'), all: drives ? growCircle(trips, 'all') : null, drives };
+  return { walk: (await inSteps('measuring a trip', circleSteps(trips, 'walk')))!, all: drives ? await inSteps('measuring a trip', circleSteps(trips, 'all')) : null, drives };
 }
 export type { FirstKind };

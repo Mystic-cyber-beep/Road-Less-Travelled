@@ -1,6 +1,7 @@
 import { newMetres, newRoadWords } from '../../core/newRoad';
 import { SHOW } from '../../config/release';
-import { driveTime, Leg, legs } from '../../core/driveTime';
+import { Leg, driveTimeSteps, legsSteps } from '../../core/driveTime';
+import { inSteps } from '../../services/pauses';
 import { Stack, router, useLocalSearchParams } from 'expo-router';
 import React, { useEffect, useRef, useState } from 'react';
 import { Alert, Image, Modal, Pressable, ScrollView, TextInput, View, useWindowDimensions } from 'react-native';
@@ -28,7 +29,7 @@ import { shareJourneyGpx } from '../../services/dataExport';
 import { START_GAP, START_STEPS } from '../../services/autoTrack';
 import { deleteJourney, processJourney } from '../../services/processing';
 import { rowToPiece } from '../../services/stats';
-import { bumpData, useApp } from '../../state/store';
+import { bumpData, toast, useApp } from '../../state/store';
 import { BIG_FONT, deviceLocale, fmtDate, fmtDuration, fmtKm, radius, useTheme } from '../../theme';
 import { fmtCount } from '../../core/units';
 import { CloseWithPage } from '../../components/CloseWithPage';
@@ -56,25 +57,34 @@ export default function JourneyDetail() {
   const [tagging, setTagging] = useState(false), [naming, setNaming] = useState(false);
 
   useEffect(() => {
+    let on = true;
     (async () => {
       const db = await getDb();
       const row = await myJourney(id);
+      if (!on) return; // it has been read again since, here and after every wait
       setJ(row ?? undefined);
       if (!row) return;
-      setGap(await kvGet<number>(`${START_GAP}${id}`, 0).catch(() => 0));
-      setBefore(row.activity === 'walk' && row.steps != null ? await kvGet<number>(`${START_STEPS}${id}`, 0).catch(() => 0) : 0);
+      const late = await kvGet<number>(`${START_GAP}${id}`, 0).catch(() => 0), early = row.activity === 'walk' && row.steps != null ? await kvGet<number>(`${START_STEPS}${id}`, 0).catch(() => 0) : 0;
+      if (!on) return;
+      setGap(late); setBefore(early);
       setTitle(row.title ?? '');
       setNote(row.note ?? '');
       const segs: LonLat[][] = row.route ? (JSON.parse(row.route) as string[]).map((e) => decodePolyline(e)) : [];
       setRoute(segs);
       const pieces = await db.getAllAsync<any>('SELECT * FROM explored WHERE user_id = ? AND first_journey = ?', row.user_id, id);
+      if (!on) return;
       setNewLines(mergeToLines(pieces.map(rowToPiece)));
       const fixes = await db.getAllAsync<any>(`SELECT t, lat, lon, seg FROM points WHERE journey_id = ? AND t <= ? AND ${OWN} ORDER BY t`, id, row.ended_at ?? Date.now());
-      setClose(row.activity === 'walk' ? await closeUp(id).then((w) => (w && isSmall(w) ? w : null)).catch(() => null) : null);
-      setParts(row.activity === 'walk' ? [] : legs(fixes));
-      setPausedMs(driveTime(fixes).pausedMs);
+      const small = row.activity === 'walk' ? await closeUp(id).then((w) => (w && isSmall(w) ? w : null)).catch(() => null) : null;
+      if (on) setClose(small);
+      const legs = row.activity === 'walk' ? [] : await inSteps('measuring a trip', legsSteps(fixes), () => !on);
+      if (on && legs) setParts(legs);
+      const time = await inSteps('measuring a trip', driveTimeSteps(fixes), () => !on);
+      if (!on || !time) return;
+      setPausedMs(time.pausedMs);
       setTimeout(() => mapRef.current?.fitTo(segs.flat(), { top: 40, bottom: 40, left: 40, right: 40 }), 600);
     })();
+    return () => { on = false; };
   }, [id, version, me.id]);
 
   if (j === undefined) return <View style={{ flex: 1, backgroundColor: t.bg, padding: 24 }}><T>This journey isn’t here.</T></View>;
@@ -211,7 +221,11 @@ export default function JourneyDetail() {
         />
       </Row>
       <PurposeSheet visible={tagging} current={isPurpose(j.purpose) ? j.purpose : null} onClose={() => setTagging(false)}
-        onPick={async (p) => { await setPurpose(id, p); setJ({ ...j, purpose: p }); setTagging(false); }} />
+        onPick={async (p) => {
+          // shown once it is saved, never before
+          try { await setPurpose(id, p); setJ((now: any) => now && { ...now, purpose: p }); } catch { toast('That didn’t save. Please try again.', 'alert-circle'); }
+          setTagging(false);
+        }} />
     </ScrollView>
   );
 }

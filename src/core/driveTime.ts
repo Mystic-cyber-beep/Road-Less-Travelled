@@ -45,7 +45,7 @@ export function stretches(points: Fix[]): Fix[][] {
 
 /** Parked stops as [first, last] positions in `p`: from an anchor fix, the run that stays within stopRadius of it. */
 export const parkedRuns = (p: Fix[], cfg = DRIVE_TIME): [number, number][] => straight(parkedSteps(p, cfg));
-function* parkedSteps(p: Fix[], cfg: typeof DRIVE_TIME): Steps<[number, number][]> {
+export function* parkedSteps(p: Fix[], cfg = DRIVE_TIME): Steps<[number, number][]> {
   const ll = (x: Fix): [number, number] => [x.lon, x.lat];
   const parked: [number, number][] = [];
   let i = 0, done = 0;
@@ -116,26 +116,28 @@ export function sumDriveTime(rows: { moving_ms?: number | null; est_ms?: number 
 export interface Leg { from: number; to: number; meters: number; stopMs: number | null; pausedMs?: number }
 
 /** The drives between an outing's stops, from its own fixes. One leg means there was no real stop. */
-export function legs(points: Fix[], cfg = DRIVE_TIME): Leg[] {
+export const legs = (points: Fix[], cfg = DRIVE_TIME): Leg[] => straight(legsSteps(points, cfg));
+/** The same with places to stop. */
+export function* legsSteps(points: Fix[], cfg = DRIVE_TIME): Steps<Leg[]> {
   const out: Leg[] = [];
   let last: Fix | null = null;
   for (const p of stretches(points)) {
     if (last && out.length) out[out.length - 1].pausedMs = (out[out.length - 1].pausedMs ?? 0) + p[0].t - last.t;
     last = p[p.length - 1];
-    addLegs(out, p, cfg);
+    yield* addLegs(out, p, cfg);
   }
   return out;
 }
 
-function addLegs(out: Leg[], p: Fix[], cfg: typeof DRIVE_TIME) {
-  const add = (a: number, b: number, stopMs: number | null) => {
+function* addLegs(out: Leg[], p: Fix[], cfg: typeof DRIVE_TIME): Steps<void> {
+  const add = function* (a: number, b: number, stopMs: number | null): Steps<void> {
     let meters = 0;
-    for (let k = a + 1; k <= b; k++) meters += haversine([p[k - 1].lon, p[k - 1].lat], [p[k].lon, p[k].lat]);
+    for (let k = a + 1; k <= b; k++) { if (k % A_FEW === 0) yield; meters += haversine([p[k - 1].lon, p[k - 1].lat], [p[k].lon, p[k].lat]); }
     // shuffling about where the phone was parked isn't a leg: its time belongs to the stop
     if (meters < 200) { if (out.length && stopMs != null) out[out.length - 1].stopMs = (out[out.length - 1].stopMs ?? 0) + stopMs + (p[b].t - p[a].t); return; }
     out.push({ from: p[a].t, to: p[b].t, meters, stopMs });
   };
   let at = 0;
-  for (const [a, b] of parkedRuns(p, cfg)) { add(at, a, p[b].t - p[a].t); at = b; }
-  add(at, p.length - 1, null);
+  for (const [a, b] of yield* parkedSteps(p, cfg)) { yield* add(at, a, p[b].t - p[a].t); at = b; }
+  yield* add(at, p.length - 1, null);
 }

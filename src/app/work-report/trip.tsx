@@ -8,7 +8,7 @@ import { BigRow, BigTitle, Button, Chip, Input, Row, Section, T } from '../../co
 import { ReportTrip, numbersOnly, tripFacts, tripNotes, travelWord, when } from '../../core/workReport';
 import { Purpose } from '../../core/purpose';
 import { setPurpose } from '../../services/journal';
-import { changeTrip, review } from '../../services/workReport';
+import { changeTrip, review, tripClock } from '../../services/workReport';
 import { useTheme } from '../../theme';
 
 /** Fixing one work trip: a private part, leave it out, say it wasn't work, add a note, which job, or the clocks it ran on. */
@@ -17,8 +17,10 @@ export default function WorkTrip() {
   const [x, setX] = useState<ReportTrip | null | undefined>(undefined), [out, setOut] = useState(false), [note, setNote] = useState(''), [kept, setKept] = useState(false), [zones, setZones] = useState(false), [tz, setTz] = useState('UTC');
   const [how, setHow] = useState(''), [jobs, setJobs] = useState<string[]>([]), [job, setJob] = useState<string | null>(null), [newJob, setNewJob] = useState(''), [more, setMore] = useState<'job' | 'not' | null>(null), [cut, setCut] = useState(false);
   const first = useRef(true);
+  const turn = useRef(0);
   const load = useCallback(async () => {
-    const r = await review('shift', null, { trip: id, whole: true }).catch(() => null), trip = r?.all.trips.find((y) => y.id === id) ?? null, c = r?.prefs.trips?.[id];
+    const mine = ++turn.current, r = await review('shift', null, { trip: id, whole: true }).catch(() => null), trip = r?.all.trips.find((y) => y.id === id) ?? null, c = r?.prefs.trips?.[id];
+    if (mine !== turn.current) return;
     if (r) { setTz(r.tz); setJobs(r.jobs); }
     if (r && trip) setHow(travelWord(r.report, trip.travel));
     if (r) setKept(numbersOnly(r.report.places));
@@ -30,7 +32,7 @@ export default function WorkTrip() {
   if (!x) return <View style={{ padding: 24 }}><T>This trip isn’t one of your work trips now.</T></View>;
 
   const notWork = async (p: Purpose) => { await setPurpose(id, p); sayNext('Taken out of your work reports. It’s still in Journeys.'); router.back(); };
-  const pickJob = async (j: string | null) => { await changeTrip(id, { job: j ?? undefined }); setNewJob(''); load(); };
+  const pickJob = async (j: string | null) => { setJob(j); await changeTrip(id, { job: j ?? undefined }); setNewJob(''); load(); };
   return (
     <KeyboardScroll style={{ flex: 1, backgroundColor: t.bg }} contentContainerStyle={{ padding: 20, paddingBottom: 48 }} keyboardShouldPersistTaps="handled">
       <BigTitle max={30}>{when(x, tz)}</BigTitle>
@@ -61,8 +63,8 @@ export default function WorkTrip() {
         <BigRow icon="time-outline" title="It crossed a time zone" sub="Set the clock at each end" right={null} onPress={() => setZones(!zones)} />
         {zones ? (
           <View style={{ gap: 14, paddingBottom: 14 }}>
-            <ZonePick big label="It started on" tz={x.startTz} onChange={async (z) => { await changeTrip(id, { startTz: z, endTz: x.endTz }); load(); }} />
-            <ZonePick big label="It finished on" tz={x.endTz} onChange={async (z) => { await changeTrip(id, { endTz: z }); load(); }} />
+            <ZonePick big label="It started on" tz={x.startTz} onChange={async (z) => { await tripClock(id, { startTz: z }, x.endTz); load(); }} />
+            <ZonePick big label="It finished on" tz={x.endTz} onChange={async (z) => { await tripClock(id, { endTz: z }, x.endTz); load(); }} />
           </View>
         ) : null}
         <BigRow icon="map-outline" title="See it on the map" sub="Only you see this" onPress={() => router.push(`/journey/${id}`)} />

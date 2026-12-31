@@ -1,5 +1,6 @@
-import { clearParts } from './homeArea';
-import { LonLat, haversine, simplify } from './geo';
+import { Steps, straight } from './bySteps';
+import { clearPartsSteps } from './homeArea';
+import { LonLat, haversine, lengthSteps, simplifySteps } from './geo';
 import { PlaceKind } from './places';
 import { Region, regionOf } from './community';
 
@@ -168,7 +169,9 @@ function cut(track: LonLat[], m: number, fromEnd: boolean): number {
  * A route that comes back past its own start or finish is hidden there too: the longest stretch clear of both is kept.
  * Null when the trims leave too little route to be worth sharing.
  */
-export function draftLine({ track, trimStartM, trimEndM, startPublic, endPublic }: DraftInput): LonLat[] | null {
+export const draftLine = (d: DraftInput): LonLat[] | null => straight(draftSteps(d));
+/** The same with places to stop. */
+export function* draftSteps({ track, trimStartM, trimEndM, startPublic, endPublic }: DraftInput): Steps<LonLat[] | null> {
   if (track.length < 2) return null;
   const a = cut(track, trimStartM, false);
   const b = cut(track, trimEndM, true);
@@ -178,9 +181,11 @@ export function draftLine({ track, trimStartM, trimEndM, startPublic, endPublic 
     { c: first, r: startPublic ? haversine(first, track[a]) - 1 : trimStartM * 0.98 },
     { c: last, r: endPublic ? haversine(last, track[b]) - 1 : trimEndM * 0.98 },
   ].filter((z) => z.r > 0);
-  const parts = clearParts(track.slice(a, b + 1), zones);
+  const parts = yield* clearPartsSteps(track.slice(a, b + 1), zones);
   if (!parts.length) return null;
-  const line = simplify(parts.reduce((x, y) => (trackLength(y) > trackLength(x) ? y : x)), 25);
+  let best = parts[0], far = yield* lengthSteps(best);
+  for (const p of parts.slice(1)) { const m = yield* lengthSteps(p); if (m > far) { best = p; far = m; } }
+  const line = yield* simplifySteps(best, 25);
   let m = 0;
   for (let i = 1; i < line.length; i++) m += haversine(line[i - 1], line[i]);
   return m >= 1000 ? line : null;

@@ -8,10 +8,9 @@ import { Gold } from '../../components/Gold';
 import { Quiet } from '../../components/PosterPage';
 import { NIGHT, UnlitScene, useNightEnding } from '../../components/UnlitScene';
 import { BigTitle, IconButton, T } from '../../components/ui';
-import type { Scene } from '../../core/unlit';
 import { useDriverLocked } from '../../hooks/useDriverLocked';
 import { useReduceMotion } from '../../services/reduceMotion';
-import { TripLight, hasPostcard, lightSeen, streetsRound, tripLight } from '../../services/tripLight';
+import { TripLight, hasPostcard, lightSeen, watchTripLight } from '../../services/tripLight';
 import { SHOW } from '../../config/release';
 import { trace } from '../../services/trace';
 import { holdNews, useApp } from '../../state/store';
@@ -21,24 +20,13 @@ import { holdNews, useApp } from '../../state/store';
 export default function Lit() { const { id, outing } = useLocalSearchParams<{ id: string; outing?: string }>(); return <Page key={`${id} ${outing ?? ''}`} id={id} outing={outing === '1'} />; }
 function Page({ id, outing }: { id: string; outing: boolean }) {
   const insets = useSafeAreaInsets(), { width, height } = useWindowDimensions(), still = useReduceMotion(), night = useNightEnding(), locked = useDriverLocked(), recording = useApp((s) => !!s.recording), version = useApp((s) => s.dataVersion);
-  const [trip, setTrip] = useState<TripLight | null | undefined>(), [scene, setScene] = useState<Scene | null>(null), [show, setShow] = useState<'now' | 'day' | null>(null), [words, setWords] = useState(0), [tall, setTall] = useState(0);
+  const [trip, setTrip] = useState<TripLight | null | undefined>(), scene = trip?.scene ?? null, [show, setShow] = useState<'now' | 'day' | null>(null), [words, setWords] = useState(0), [tall, setTall] = useState(0);
   const front = useIsFocused(), [awake, setAwake] = useState(AppState.currentState !== 'background');
   useEffect(() => { const s = AppState.addEventListener('change', (x) => setAwake(x === 'active')); return () => s.remove(); }, []);
-  useEffect(() => {
-    let on = true;
-    (async () => {
-      const t = await tripLight(id, outing);
-      if (!on) return;
-      setTrip(t);
-      if (!t || t.wait) { setScene(t?.scene ?? null); return; }
-      // the streets round about, if they come quickly; it never waits long for them
-      const near = await Promise.race([streetsRound(t).catch(() => null), new Promise<null>((r) => setTimeout(() => r(null), 1200))]);
-      if (on) setScene(near ?? t.scene);
-    })().catch(() => { if (on) setTrip(null); });
-    return () => { on = false; };
-  // until it has been worked out, look again whenever something has been saved; after that it stays as it is
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [id, trip && !trip.wait ? 0 : version]);
+  // looked at again whenever something has been saved, until it has been worked out; then it stays as it is
+  const watch = useRef<ReturnType<typeof watchTripLight> | null>(null);
+  useEffect(() => { const w = (watch.current = watchTripLight(id, outing, setTrip)); return () => w.stop(); }, [id, outing]);
+  useEffect(() => { watch.current?.look(); }, [id, outing, version]);
   // the one next thing: its postcard, if there is one
   const [next, setNext] = useState<'card' | 'trip' | null>(null);
   useEffect(() => { if (show !== 'day' || !trip || next) return; (SHOW.postcards ? hasPostcard(trip) : Promise.resolve(false)).catch(() => false).then((x) => setNext(x ? 'card' : 'trip')); }, [show, trip, next]);
@@ -52,7 +40,7 @@ function Page({ id, outing }: { id: string; outing: boolean }) {
   const [slow, setSlow] = useState(false);
   useEffect(() => { const x = setTimeout(() => setSlow(true), 5000); return () => clearTimeout(x); }, []);
   // played by itself once, and only while they are looking and not on another trip
-  const seen = front && awake && !locked && !recording, ready = !!trip && !trip.wait && !!scene, come = useRef(new Animated.Value(1)).current;
+  const seen = front && awake && !locked && !recording, ready = !!trip && !trip.wait, come = useRef(new Animated.Value(1)).current;
   const light = () => { setDawn(false); setShow('now'); if (still) return; come.setValue(0); Animated.timing(come, { toValue: 1, duration: 1100, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start(); };
   useEffect(() => { if (ready && seen && !show && trip) { lightSeen(trip).catch(() => {}); light(); } }, [ready, seen, show]);
   const done = () => { setShow('day'); AccessibilityInfo.announceForAccessibility([`${outing ? 'Your outing' : walk ? 'Your walk' : 'Your drive'} is lit. ${trip?.says ?? ''}`, ...(good ?? []).slice(told.current).map((n) => n.text)].join(' ')); told.current = fresh; };
@@ -62,7 +50,7 @@ function Page({ id, outing }: { id: string; outing: boolean }) {
   const top = insets.top + Math.max(116, day && fresh ? newsTall + 24 : 0); // room for a new achievement above the words, beside Close
   // walkthroughs only: what the page had to show at each moment
   const says = locked ? 'locked' : trip === undefined ? 'opening' : !trip ? 'nothing' : show ?? (trip.wait ? `wait ${trip.wait}` : 'ready');
-  useEffect(() => { trace('lit-page', { says, by: outing ? 'itself' : 'save', night, news: fresh }); }, [says, fresh]);
+  useEffect(() => { trace('lit-page', { says, by: outing ? 'itself' : 'save', night, news: fresh, streets: trip?.streets, drawn: scene ? scene.dim.length + scene.lit.length : 0 }); }, [says, fresh]);
   if (locked || trip === null) return (
     <View style={{ flex: 1, backgroundColor: NIGHT.land }}>
       <ScrollView contentContainerStyle={{ flexGrow: 1, justifyContent: 'center', padding: 24, paddingTop: top, gap: 14 }}>
