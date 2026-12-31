@@ -21,6 +21,7 @@ import { setJourneyNote, setPurpose } from '../../services/journal';
 import { mergeToLines } from '../../core/explore';
 import { LonLat, decodePolyline } from '../../core/geo';
 import { OWN, getDb, kvGet } from '../../data/db';
+import { worthACard } from '../../core/tripCard';
 import { shareJourneyGpx } from '../../services/dataExport';
 import { START_GAP, START_STEPS } from '../../services/autoTrack';
 import { deleteJourney, processJourney } from '../../services/processing';
@@ -107,6 +108,7 @@ export default function JourneyDetail() {
           <T variant="small">{purpose.guessed ? 'Suggested. Tap to tag this trip.' : 'Tap to change'}</T>
         </Row>
       ) : null}
+      {SHOW.postcards && !close && worthACard(j, photoCount(j.photos)) ? <Button title="See your postcard" icon="mail-open" kind="cta" size="lg" onPress={() => router.push({ pathname: '/postcard', params: { journey: id } })} /> : null}
       {shape ? <Button title="The shape you made" icon="shuffle" kind="cta" onPress={() => router.push(`/left-right/${id}`)} /> : null}
       {close ? <Button title="Walk it again" icon="play" kind="cta" size="lg" onPress={() => router.push(`/walk/${id}`)} /> : SHOW.trips && j.ended_at && j.status !== 'recording' && j.status !== 'paused' ? <Button title="Play" icon="play" kind="secondary" onPress={() => router.push({ pathname: '/trip/play', params: { id: `journey:${id}` } })} /> : null}
       {!close && j.ended_at && j.status !== 'recording' && j.status !== 'paused' ? <Button title="Watch it light up" icon="bulb-outline" kind="secondary" onPress={() => router.push(`/lit/${id}`)} /> : null}
@@ -207,6 +209,8 @@ export default function JourneyDetail() {
     </ScrollView>
   );
 }
+
+const photoCount = (x: string | null) => { try { return JSON.parse(x || '[]').length as number; } catch { return 0; } };
 
 function TripPhotosCard({ journeyId }: { journeyId: string }) {
   const t = useTheme();

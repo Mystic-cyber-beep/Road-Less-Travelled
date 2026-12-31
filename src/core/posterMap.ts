@@ -85,6 +85,10 @@ const isUnpicked = (hex: string) => hex.toUpperCase() === UNPICKED;
 /** The edge of a driven road: the look's own beside its own colour, a strong dark or light one beside a colour somebody picked. */
 export const roadEdge = (l: Look): any => ['match', ['get', 'color'], UNPICKED, l.travelEdge, l.edge];
 
+/** How driven roads shine on each look: the light they throw on the ground, a stronger one round newer roads (last month, last few days), and their bright middle. */
+export const glowOf = (l: Look): { light: string; halo: [number, number]; /** what colour that light is; none: their road's own */ tint?: string; core: string } =>
+  l.id === 'gulf' ? { light: '#FFF4C4', halo: [0.2, 0.42], tint: '#FFB01F', core: '#FFE7A8' } : l.id === 'red' ? { light: '#FFC98F', halo: [0.3, 0.5], tint: '#FFD27A', core: '#FFFFFF' } : { light: '#3D6B4F', halo: [0.32, 0.6], core: '#FFF6DA' };
+
 /** Somebody's own colour, made lighter only as far as it takes to be seen after dark. In daylight looks the edge does that. */
 export function roadColor(l: Look, hex: string): string {
   if (isUnpicked(hex)) return l.travel.driving; // nobody chose this one: each look has a better one
@@ -187,4 +191,16 @@ export function posterStyle(id: LookId): string {
   let s = made.get(id);
   if (!s) { s = JSON.stringify(build(lookOf(id))); made.set(id, s); }
   return s;
+}
+
+/** The names of towns, and how big their letters are drawn: the same sizes as the style above. */
+export const TOWN_NAMES = [
+  { layer: 'poster-hamlet', of: ['hamlet', 'isolated_dwelling', 'neighbourhood', 'quarter', 'island'], at: [11, 12, 16, 15] }, { layer: 'poster-suburb', of: ['suburb'], at: [10.5, 12, 15, 17] },
+  { layer: 'poster-village', of: ['village'], at: [8.5, 12, 13, 17] }, { layer: 'poster-town', of: ['town'], at: [6.5, 12.5, 10, 16, 14, 21] }, { layer: 'poster-city', of: ['city'], at: [3.5, 12.5, 8, 21, 12, 27] },
+] as const;
+export function townSize(kind: string, zoom: number): number {
+  const at: readonly number[] = (TOWN_NAMES.find((n) => (n.of as readonly string[]).includes(kind)) ?? TOWN_NAMES[4]).at;
+  if (zoom <= at[0]) return at[1];
+  for (let i = 2; i < at.length; i += 2) if (zoom <= at[i]) return at[i - 1] + ((at[i + 1] - at[i - 1]) * (zoom - at[i - 2])) / (at[i] - at[i - 2]);
+  return at[at.length - 1];
 }

@@ -1,8 +1,7 @@
 import { router, useFocusEffect } from 'expo-router';
 import React, { useCallback, useMemo, useRef, useState } from 'react';
 import { RefreshControl, ScrollView, SectionList, View, useWindowDimensions } from 'react-native';
-import { ScreenHeader, StatusShield } from '../../components/brand';
-import { EmptyCard } from '../../components/EmptyCard';
+import { StatusShield } from '../../components/brand';
 import { DayButtons, DayPostcard, DayRow, DaySheet } from '../../components/JourneyDays';
 import { MapRangeSheet } from '../../components/MapRangePicker';
 import { Sheet } from '../../components/PinButton';
@@ -20,8 +19,7 @@ import { WALK_COLOR } from '../../core/walk';
 import { getDb } from '../../data/db';
 import { setPurpose } from '../../services/journal';
 import { processPending } from '../../services/processing';
-import { useTry } from '../../services/tryouts';
-import { RoadsTop } from '../../components/PosterTops';
+import { RoadsTop, SKY_GONE } from '../../components/PosterTops';
 import { useApp } from '../../state/store';
 import { dateWords, fmtDuration, fmtKm, useTheme, wordedFor } from '../../theme';
 
@@ -96,36 +94,34 @@ export default function Journeys() {
   const away = (f: () => void) => { setMore(false); setTimeout(f, 350); };
   const go = (href: Parameters<typeof router.push>[0]) => { setMore(false); router.push(href); };
 
-  const tryTop = useTry('journeys') === 'roads', roads = useMemo(() => (tryTop ? rows.filter((r) => r.status === 'complete').slice(0, 300).flatMap(keptLine) : []), [tryTop, rows]);
+  const roads = useMemo(() => rows.filter((r) => r.status === 'complete').slice(0, 300).flatMap(keptLine), [rows]), [past, setPast] = useState(false); // scrolled past the sky
   const moreButton = <SquareButton icon="ellipsis-horizontal" label="More: your trips, memories, passport and calendar" testID="journeys-more" onPress={() => setMore(true)} />;
 
   return (
     <View style={{ flex: 1, backgroundColor: t.bg }}>
       <SectionList
-        contentContainerStyle={{ paddingBottom: tryTop && !rows.length ? 0 : clear + 12 }}
+        contentContainerStyle={{ paddingBottom: !rows.length ? 0 : clear + 12 }}
         sections={sections}
         ref={listRef}
         keyExtractor={(g) => g.key}
         onScrollToIndexFailed={notYet}
+        onScroll={(e) => setPast(e.nativeEvent.contentOffset.y > SKY_GONE)} scrollEventThrottle={100}
         onScrollBeginDrag={() => { month.current = null; }}
         windowSize={7} // three screens each way: left to itself it keeps ten, with every day's map
         stickySectionHeadersEnabled={false}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={async () => { setRefreshing(true); await processPending(); await load(); setRefreshing(false); }} />}
         ListHeaderComponent={
           <View>
-            {tryTop && loaded ? <RoadsTop lines={roads} title={rows.length ? 'You’ve been places.' : 'Your first road goes here.'} line={rows.length ? (total >= 500 ? `${fmtKm(total, 0)} driven on ${daysWords(daysOut(drives))}` : line) : 'Walk it, drive it, and it lights up.'} right={moreButton} onPress={() => go('/circle')}>
+            {loaded ? <RoadsTop past={past} lines={roads} title={rows.length ? 'You’ve been places.' : 'Your first road goes here.'} line={rows.length ? (total >= 500 ? `${fmtKm(total, 0)} driven on ${daysWords(daysOut(drives))}` : line) : 'Walk it, drive it, and it lights up.'} right={moreButton} onPress={() => go('/circle')}>
               {rows.length ? null : <Button title="Start an adventure" icon="play" kind="cta" size="xl" onPress={() => router.dismissTo('/')} />}
-            </RoadsTop> : <ScreenHeader plain title="Journeys" subtitle={line} right={moreButton} />}
-            {tryTop ? null : <FirstTimeCard width={Math.min(width, 640)} />}
+            </RoadsTop> : null}
+            {rows.length ? <FirstTimeCard width={Math.min(width, 640)} /> : null}
             {only ? <View style={{ paddingHorizontal: 16, paddingTop: 10, alignItems: 'flex-start' }}><Button title={`Only ${only}. Show everything`} icon="close" kind="secondary" onPress={() => { setFilter('all'); setActivity('all'); }} /></View> : null}
           </View>
         }
         ListEmptyComponent={rows.length ? (
           <View style={{ padding: 32, alignItems: 'center' }}><T center>No {only || 'trips'} yet.</T></View>
-        ) : tryTop ? <View /> : (
-          <EmptyCard icon="footsteps" title="Your first one is waiting" text="A walk round the block, or a long drive to somewhere new. Record it and it lands here as a postcard, with its map and your photos."
-            action={<Button title="Start an adventure" icon="play" kind="cta" size="lg" onPress={() => router.dismissTo('/')} style={{ alignSelf: 'stretch' }} />} />
-        )}
+        ) : undefined}
         renderSectionHeader={({ section }) => (section.data[0] === latest ? null : <T variant="display" style={{ marginTop: 30, marginBottom: 8, marginHorizontal: 20 }}>{section.title}</T>)}
         ItemSeparatorComponent={() => <View style={{ height: 12 }} />}
         renderItem={({ item }) => (
@@ -175,7 +171,7 @@ export default function Journeys() {
       </Sheet>
       <PurposeSheet visible={!!tagging} current={tagging && isPurpose(tagging.purpose) ? tagging.purpose : null} onClose={() => setTagging(null)}
         onPick={async (p) => { if (tagging) await setPurpose(tagging.id, p); setTagging(null); }} />
-      {tryTop ? null : <StatusShield plain />}
+      {past ? <StatusShield plain /> : null}
       <MapRangeSheet visible={calOpen} onClose={() => setCalOpen(false)} value={mapRange} onPicked={() => router.dismissTo('/')} />
     </View>
   );

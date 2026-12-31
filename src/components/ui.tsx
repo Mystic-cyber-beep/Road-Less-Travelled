@@ -91,8 +91,8 @@ export function Card({ children, style, onPress, label }: { children: ReactNode;
 
 const inkOn = (hex: string) => { const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)); return r * 0.299 + g * 0.587 + b * 0.114 > 140 ? '#1B1206' : '#FFFFFF'; };
 
-export function Button({ title, onPress, icon, kind = 'primary', size = 'md', disabled, loading, style, color, testID }: {
-  title: string; onPress?: (e?: any) => void; icon?: IconName; kind?: 'primary' | 'secondary' | 'ghost' | 'danger' | 'accent' | 'cta' | /** solid and light: the main button on a photo or a coloured band */ 'paper';
+export function Button({ title, onPress, icon, kind = 'primary', size = 'md', disabled, loading, style, color, testID, label, hint }: {
+  title: string; /** said instead of the title, where the page has many of the same button */ label?: string; hint?: string; onPress?: (e?: any) => void; icon?: IconName; kind?: 'primary' | 'secondary' | 'ghost' | 'danger' | 'accent' | 'cta' | /** solid and light: the main button on a photo or a coloured band */ 'paper';
   size?: 'md' | 'lg' | 'xl' | 'sm'; disabled?: boolean; loading?: boolean; style?: StyleProp<ViewStyle>; color?: string; /** the phone walkthroughs press it by this, whatever its words say (tools/live-test) */ testID?: string;
 }) {
   const t = useTheme();
@@ -105,7 +105,8 @@ export function Button({ title, onPress, icon, kind = 'primary', size = 'md', di
       testID={testID}
       hitSlop={size === 'sm' ? { top: 4, bottom: 4 } : undefined}
       accessibilityRole="button"
-      accessibilityLabel={title}
+      accessibilityLabel={label ?? title}
+      accessibilityHint={hint}
       disabled={disabled || loading}
       onPressIn={TRACING ? (e) => { const waited = touchWait(e); trace('press-in', { title, waited }); if (testID) answers.press(testID, waited); } : undefined}
       onPressOut={TRACING ? () => trace('press-out', { title }) : undefined}

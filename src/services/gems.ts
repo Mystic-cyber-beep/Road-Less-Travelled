@@ -5,6 +5,7 @@ import { Place } from '../core/places';
 import { effectivePurpose } from '../core/purpose';
 import { getDb, kvGet, kvSet, uuid } from '../data/db';
 import { bumpData, store, useApp } from '../state/store';
+import { asShared } from './photoSafety';
 
 /**
  * Hidden Gems in TEST MODE: the whole flow (suggest, check, review, publish, report, withdraw)
@@ -45,8 +46,9 @@ export async function myPrivateSpots(): Promise<LonLat[]> {
 }
 
 export async function submitGem(discoveryId: string, d: GemDraft, photos: string[]): Promise<Gem> {
+  const fine: string[] = []; for (const p of photos.slice(0, 3)) fine.push(await asShared(p)); // a copy, if the place's own photo says where it was
   const g: Gem = { id: uuid(), discoveryId, title: d.title.trim(), description: d.description.trim(), category: d.category, lonlat: d.lonlat,
-    photos: photos.slice(0, 3), status: 'pending', submittedAt: Date.now(), reports: [] };
+    photos: fine, status: 'pending', submittedAt: Date.now(), reports: [] };
   await save([...(await all()), g]);
   return g;
 }

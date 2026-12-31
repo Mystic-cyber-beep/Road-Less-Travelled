@@ -1,4 +1,6 @@
 import * as FileSystem from 'expo-file-system/legacy';
+import { forget, mendOnline } from './photoMend';
+import { fileName, heldPhotos, holdPhoto, letGo, readyForBackup } from './photoSafety';
 import { getDb, kvGet, kvSet, inTransaction } from '../data/db';
 import { BackupSummary, Member, bumpData, setCloud, store } from '../state/store';
 import { cloud, currentUserId, loadFamily, pushProfile } from './cloud';
@@ -75,7 +77,7 @@ function stopRetrying() {
 const iso = (ms: number | null | undefined) => (ms == null ? null : new Date(ms).toISOString());
 const ms = (s: string | null) => (s ? Date.parse(s) : null);
 
-export function fullSync(opts: { restore?: boolean } = {}): Promise<void> {
+export function fullSync(opts: { restore?: boolean; /** somebody asked: photos that couldn't be sent are tried again too */ asked?: boolean } = {}): Promise<void> {
   // a change made while a sync is running may have missed its upload step: go round once more
   if (syncing) {
     if (!again) again = syncing.then(() => { again = null; return fullSync(opts); });
@@ -95,7 +97,8 @@ export function fullSync(opts: { restore?: boolean } = {}): Promise<void> {
         await kvSet(`restored:${uid}`, true);
       }
       await releaseUnsent(uid);
-      await eachOne([pushDeletes, pushExplored, pushJourneys, pushDiscoveries, pushPlaces], (step) => step(uid));
+      await tryPhotosAgain(uid, !!opts.asked);
+      await eachOne([mendPhotos, pushDeletes, pushExplored, pushJourneys, pushDiscoveries, pushPlaces], (step) => step(uid));
       await loadFamily();
       await pullFamily(uid);
       setCloud({ backup: await backupSummary(uid) });
@@ -123,15 +126,33 @@ export async function backupSummary(uid: string): Promise<BackupSummary> {
   const journeys = await one("SELECT COUNT(*) n FROM journeys WHERE user_id IN (?, ?) AND status = 'complete'", ...mine);
   const roads = await one('SELECT COUNT(*) n FROM explored WHERE user_id IN (?, ?)', ...mine);
   const discoveries = await one('SELECT COUNT(*) n FROM discoveries WHERE user_id IN (?, ?)', ...mine);
-  const photoRows = await db.getAllAsync<{ photos: string | null }>('SELECT photos FROM discoveries WHERE user_id IN (?, ?)', ...mine);
-  let photos = 0, photosWaiting = 0;
-  for (const r of photoRows) for (const ph of JSON.parse(r.photos || '[]') as Photo[]) { photos++; if (!ph.remote) photosWaiting++; }
+  const held = await heldPhotos(), counted = new Set<string>();
+  let photos = 0, photosWaiting = 0, stuck = 0, onlyHere = 0;
+  for (const table of ['discoveries', 'journeys'] as const) for (const r of await db.getAllAsync<{ photos: string | null }>(`SELECT photos FROM ${table} WHERE user_id IN (?, ?) AND photos IS NOT NULL`, ...mine)) {
+    let l: Photo[] = [];
+    try { l = JSON.parse(r.photos || '[]'); } catch { /* none it can read */ }
+    for (const ph of l) {
+      photos++;
+      if (ph.local) counted.add(fileName(ph.local));
+      if (ph.remote) continue;
+      if (ph.local && held.has(fileName(ph.local))) stuck++; else if (table === 'journeys' && caps?.journal === false) onlyHere++; else photosWaiting++;
+    }
+  }
+  // nothing sends these: pin covers, trip stories' own photos and videos, a profile photo
+  const others = [...Object.values(await kvGet<Record<string, { local?: string }>>('pins:covers', {})).map((c) => c?.local), (await kvGet<{ photo?: string } | null>('me:picture', null))?.photo,
+    ...(await db.getAllAsync<{ file: string }>('SELECT file FROM trip_media').catch(() => [])).map((m) => m.file)];
+  for (const f of new Set(others.flatMap((u) => (typeof u === 'string' && u ? [fileName(u)] : [])))) if (!counted.has(f) && (await FileSystem.getInfoAsync(`${FileSystem.documentDirectory}photos/${f}`)).exists) { photos++; onlyHere++; }
   const waiting =
     (await one("SELECT COUNT(*) n FROM journeys WHERE (user_id = 'local' OR (user_id = ? AND synced IN (0, 3))) AND status = 'complete'", uid)) +
     (await one("SELECT COUNT(*) n FROM explored WHERE user_id = 'local' OR (user_id = ? AND synced IN (0, 3))", uid)) +
     (await one("SELECT COUNT(*) n FROM discoveries WHERE user_id = 'local' OR (user_id = ? AND synced IN (0, 3))", uid)) +
     photosWaiting;
-  return { journeys, roads, discoveries, photos, waiting };
+  return { journeys, roads, discoveries, photos, waiting, stuck, onlyHere };
+}
+/** Counted afresh, for the pages that show it: a photo may have been added since the last backup. */
+export async function countBackup(): Promise<void> {
+  if (!store.get().cloud.signedIn) return;
+  setCloud({ backup: await backupSummary(store.get().me.id) });
 }
 
 let backupTimer: ReturnType<typeof setTimeout> | null = null;
@@ -171,6 +192,7 @@ async function pushDeletes(uid: string) {
       const chunk = photos.slice(i, i + 200);
       const { error } = await sb.storage.from('photos').remove(chunk);
       if (error) throw error;
+      await forget(chunk);
       await db.runAsync(`DELETE FROM pending_deletes WHERE kind = 'photo' AND id IN (${chunk.map(() => '?').join(',')})`, ...chunk);
     }
   }
@@ -265,7 +287,7 @@ async function pushJourneys(uid: string) {
   });
 }
 
-export interface Photo { local?: string; remote?: string }
+export interface Photo { local?: string; remote?: string; /** stays on this phone: where it was taken couldn't be taken out (photoSafety.ts) */ held?: boolean }
 
 /** Notes which photos are on the server without undoing photos added or removed meanwhile. */
 async function rememberUploaded(table: 'journeys' | 'discoveries', id: string, sent: Photo[]) {
@@ -276,7 +298,26 @@ async function rememberUploaded(table: 'journeys' | 'discoveries', id: string, s
   let now: Photo[] = [];
   try { now = JSON.parse(row.photos || '[]'); } catch { return; }
   await db.runAsync(`UPDATE ${table} SET photos = ? WHERE id = ? AND photos IS ?`,
-    JSON.stringify(now.map((p) => (!p.remote && p.local && at.has(p.local) ? { ...p, remote: at.get(p.local) } : p))), id, row.photos);
+    JSON.stringify(now.map((p) => (!p.remote && p.local && at.has(p.local) ? { ...p, held: undefined, remote: at.get(p.local) } : p))), id, row.photos);
+}
+
+/** Copies already in the backup that say where they were taken: put right only once Kara has said yes (photoMend.ts, off). */
+const mendPhotos = (uid: string) => mendOnline(uid, {
+  url: photoUrl,
+  send: async (path, bytes) => { const { error } = await (await cloud())!.storage.from('photos').upload(path, bytes, { contentType: 'image/jpeg', upsert: true }); if (error) throw error; },
+}).catch(() => {}); // the backup itself never waits for it
+
+const version = () => { try { return String(require('./buildInfo').appBuildLabel()); } catch { return '?'; } };
+/** Photos that never reached the backup get another try with each version of the app, or when somebody taps Back up now. */
+async function tryPhotosAgain(uid: string, asked: boolean) {
+  const db = await getDb(), now = version(), key = `photos:tried:${uid}`;
+  if (!asked && (await kvGet<string | null>(key, null)) === now) return;
+  for (const table of ['discoveries', ...((await cloudCaps()).journal ? ['journeys'] : [])]) for (const r of await db.getAllAsync<{ id: string; photos: string }>(`SELECT id, photos FROM ${table} WHERE user_id = ? AND synced = 1 AND photos LIKE '%"local"%'`, uid)) {
+    let l: Photo[] = [];
+    try { l = JSON.parse(r.photos); } catch { continue; }
+    for (const p of l) if (p.local && !p.remote && (await FileSystem.getInfoAsync(p.local)).exists) { await db.runAsync(`UPDATE ${table} SET synced = 0 WHERE id = ? AND synced = 1`, r.id); break; }
+  }
+  await kvSet(key, now);
 }
 
 /** Trip photos go to your own private folder (<you>/trip-<journey>/): family can't read them. */
@@ -289,11 +330,13 @@ async function uploadTripPhotos(uid: string, r: any): Promise<string[]> {
     if (ph.remote || !ph.local) continue;
     const info = await FileSystem.getInfoAsync(ph.local);
     if (!info.exists) continue;
-    const b64 = await FileSystem.readAsStringAsync(ph.local, { encoding: FileSystem.EncodingType.Base64 });
+    const bytes = await readyForBackup(ph.local); // never with where it was taken; null stays on the phone, and Privacy and backup says so
+    if (!bytes) { await holdPhoto(fileName(ph.local)); continue; }
     const path = `${uid}/trip-${r.id}/${ph.local.split('/').pop()}`;
-    const { error } = await sb.storage.from('photos').upload(path, base64ToBytes(b64), { contentType: 'image/jpeg', upsert: true });
+    const { error } = await sb.storage.from('photos').upload(path, bytes, { contentType: 'image/jpeg', upsert: true });
     if (error) throw error;
-    ph.remote = path;
+    ph.remote = path; delete ph.held;
+    await letGo(fileName(ph.local));
     changed = true;
   }
   if (changed) await rememberUploaded('journeys', r.id, photos);
@@ -313,12 +356,13 @@ async function pushDiscoveries(uid: string) {
       if (ph.remote || !ph.local) continue;
       const info = await FileSystem.getInfoAsync(ph.local);
       if (!info.exists) continue;
-      const b64 = await FileSystem.readAsStringAsync(ph.local, { encoding: FileSystem.EncodingType.Base64 });
-      const bytes = base64ToBytes(b64);
+      const bytes = await readyForBackup(ph.local);
+      if (!bytes) { await holdPhoto(fileName(ph.local)); continue; }
       const path = `${uid}/${r.id}/${ph.local.split('/').pop()}`;
       const { error } = await sb.storage.from('photos').upload(path, bytes, { contentType: 'image/jpeg', upsert: true });
       if (error) throw error;
-      ph.remote = path;
+      ph.remote = path; delete ph.held;
+      await letGo(fileName(ph.local));
     }
     const { error } = await sb.from('discoveries').upsert({
       id: r.id, user_id: uid, title: r.title, note: r.note, category: r.category, lat: r.lat, lon: r.lon,
@@ -497,20 +541,3 @@ export async function familyDiscoveries(): Promise<any[]> {
   return data ?? [];
 }
 
-function base64ToBytes(b64: string): Uint8Array {
-  const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
-  const lookup = new Uint8Array(256);
-  for (let i = 0; i < chars.length; i++) lookup[chars.charCodeAt(i)] = i;
-  const clean = b64.replace(/[^A-Za-z0-9+/]/g, '');
-  const len = Math.floor((clean.length * 3) / 4);
-  const out = new Uint8Array(len);
-  let p = 0;
-  for (let i = 0; i < clean.length; i += 4) {
-    const a = lookup[clean.charCodeAt(i)], b = lookup[clean.charCodeAt(i + 1)];
-    const c = lookup[clean.charCodeAt(i + 2)], d = lookup[clean.charCodeAt(i + 3)];
-    if (p < len) out[p++] = (a << 2) | (b >> 4);
-    if (p < len) out[p++] = ((b & 15) << 4) | (c >> 2);
-    if (p < len) out[p++] = ((c & 3) << 6) | d;
-  }
-  return out;
-}

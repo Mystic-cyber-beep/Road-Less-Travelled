@@ -25,7 +25,9 @@ type M = ReturnType<typeof load>;
 let m: M;
 const root = () => g.__fsRoot as string, photos = () => `${root()}/photos`;
 const has = (n: string) => fs.existsSync(`${photos()}/${n}`);
-const picture = (n: string, bytes = 5000) => { fs.mkdirSync(photos(), { recursive: true }); fs.writeFileSync(`${photos()}/${n}`, Buffer.alloc(bytes, n)); };
+/** A JPEG as the app's own copies are, of exactly this many bytes, each unlike the others. */
+const jpeg = (n: string, bytes: number) => Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xda, 0, 2]), Buffer.alloc(bytes - 8, n), Buffer.from([0xff, 0xd9])]);
+const picture = (n: string, bytes = 5000) => { fs.mkdirSync(photos(), { recursive: true }); fs.writeFileSync(`${photos()}/${n}`, jpeg(n, bytes)); };
 const row = async (sql: string, ...a: any[]) => (await m.db.getDb()).getFirstAsync<any>(sql, ...a);
 const T = 1766300000000;
 
@@ -119,7 +121,7 @@ test('on a new phone every photo is back where it was, with the profile’s name
   const s = await m.imp.importBackupFile(file, (p) => parts.push(p));
   expect(s).toMatchObject({ journeys: 1, discoveries: 1, pins: 1, photosBack: 6, photosMissing: 1, profile: true });
   expect(await everything()).toEqual(ALL);
-  expect(fs.readFileSync(`${photos()}/falls.jpg`)).toEqual(Buffer.alloc(5000, 'falls.jpg'));
+  expect(fs.readFileSync(`${photos()}/falls.jpg`)).toEqual(jpeg('falls.jpg', 5000));
   // they point at this phone's own folder, not the old one's
   for (const p of JSON.parse((await row("SELECT photos FROM journeys WHERE id = 'j1'")).photos)) if (p.local) expect((await m.FS.getInfoAsync(p.local)).exists).toBe(true);
   expect(m.store.get().me).toMatchObject({ name: 'Test Person', color: '#2F6B4F', emoji: '🚙' });

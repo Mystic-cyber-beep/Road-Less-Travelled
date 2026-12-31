@@ -20,3 +20,5 @@ export function feedRoad(p: Pick<FeedPost, 'place' | 'route'>): FeedRoad | null 
   if (p.route && p.route.line.length > 1) return { line: p.route.line, km: p.route.km, what: 'drive', pin };
   return known ? { line: known.line, km: known.km, what: known.walk ? 'walk' : 'in', pin } : null;
 }
+/** A scenic drive's own line, where the real road is on the phone. */
+export const driveLine = (id: string): LonLat[] | null => ROADS[id]?.line ?? null;

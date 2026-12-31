@@ -3,6 +3,7 @@ import * as C from '../core/communityPosts';
 import { addTestPosts } from '../core/communitySeed';
 import * as T from '../core/postComments';
 import { kvGet, kvSet } from '../data/db';
+import { asShared } from './photoSafety';
 
 /**
  * The community feed's TEST backend: everything is stored on this phone, under two throwaway test
@@ -93,6 +94,8 @@ export async function act(fn: (s: C.CommunityState) => C.CommunityState): Promis
 export async function submit(draft: C.PostDraft): Promise<C.StoredPost> {
   const s = await load();
   if (actor === 'moderator') throw new C.PostError('Switch to a test explorer to post');
+  const more = []; for (const p of draft.card?.photos ?? []) more.push({ ...p, uri: await asShared(p.uri) });
+  draft = { ...draft, ...(draft.photo ? { photo: await asShared(draft.photo) } : {}), ...(draft.card ? { card: { ...draft.card, ...(more.length ? { photos: more } : {}) } } : {}) };
   let cur = s;
   if (!cur.profiles[actor]) cur = C.setProfile(cur, actor, C.TEST_ACCOUNTS[actor].defaultName);
   const { state: next, post } = C.submitPost(cur, actor, draft);

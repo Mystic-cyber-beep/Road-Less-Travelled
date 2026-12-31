@@ -24,13 +24,12 @@ const regionOf = (s: Spotlight) => whereLine(s.place).slice(s.place.name.length)
 export const spotlightPlace = (s: Spotlight): Place => ({ id: s.place.id, name: s.place.name, kind: s.place.kind as PlaceKind, lonlat: s.place.lonlat, source: 'osm', info: {} });
 
 /**
- * Home: the photo of the week, filling the screen, with where it is and who took it, and one big button to the map,
- * where recording, wandering and your numbers are. Press the photo to read about the place.
+ * The photo of the week, filling the screen, with where it is and who took it, and one big button to the map. It opens from its
+ * card on Home, and is Home itself where the map can't be: no poster map, or a phone held sideways. Press the photo to read about the place.
  */
-export function AdventureHome({ photo, bold, today, autoLine, onOpenMap, onPlace }: {
+export function AdventureHome({ photo, onBack, autoLine, onOpenMap, onPlace }: {
   photo: Spotlight | null;
-  /** Kara's choice pending (services/tryouts.ts): the place's name big, one bright button */ bold?: boolean;
-  /** room above the button for a card about today (the steps team's unlit road) */ today?: React.ReactNode;
+  /** opened from its card on Home: back to the roads */ onBack?: () => void;
   autoLine: { label: string; warn: boolean };
   onOpenMap: () => void;
   onPlace: (p: Place) => void;
@@ -64,9 +63,9 @@ export function AdventureHome({ photo, bold, today, autoLine, onOpenMap, onPlace
 
         <View pointerEvents="box-none" style={{ position: 'absolute', left: 20, right: 12, top: insets.top + 12, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
           <BrandLockup color={WHITE} size={36} />
-          <Pressable onPress={() => router.dismissTo('/profile')} accessibilityRole="button" accessibilityLabel="Menu and settings"
+          <Pressable onPress={onBack ?? (() => router.dismissTo('/profile'))} accessibilityRole="button" accessibilityLabel={onBack ? 'Back to your roads' : 'Menu and settings'}
             style={{ width: 48, height: 48, alignItems: 'center', justifyContent: 'center' }}>
-            <Ionicons name="menu" size={30} color={WHITE} />
+            <Ionicons name={onBack ? 'close' : 'menu'} size={30} color={WHITE} />
           </Pressable>
         </View>
         {/* only when something needs doing: how it is going otherwise is under More on the map, and in Profile */}
@@ -83,8 +82,8 @@ export function AdventureHome({ photo, bold, today, autoLine, onOpenMap, onPlace
             <>
               <Pressable onPress={() => onPlace(place)} accessible={false}>
                 <T cap={1.5} style={{ color: '#FFD98A', fontSize: 15, lineHeight: 20, fontWeight: '800' }}>Photo of the week</T>
-                <T cap={1.5} style={bold ? { ...BIG, color: WHITE, fontSize: big, lineHeight: big * 1.02, letterSpacing: -1.6, marginTop: 4, marginBottom: 6 } : { color: WHITE, fontSize: 19, lineHeight: 25, fontWeight: '800', marginTop: 1 }}>{(bold ? photo.place.name : whereLine(photo.place)).replace(/, (\S{2,3})$/, ',\u00A0$1')}</T>
-                {bold && regionOf(photo) ? <T cap={1.5} style={{ color: WHITE, fontSize: 18, lineHeight: 24, fontWeight: '700' }}>{regionOf(photo)}</T> : null}
+                <T cap={1.5} style={{ ...BIG, color: WHITE, fontSize: big, lineHeight: big * 1.02, letterSpacing: -1.6, marginTop: 4, marginBottom: 6 }}>{photo.place.name.replace(/, (\S{2,3})$/, ',\u00A0$1')}</T>
+                {regionOf(photo) ? <T cap={1.5} style={{ color: WHITE, fontSize: 18, lineHeight: 24, fontWeight: '700' }}>{regionOf(photo)}</T> : null}
               </Pressable>
               <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', justifyContent: 'space-between', columnGap: 12, marginBottom: 12 }}>
                 <Pressable disabled={!photo.link} onPress={() => photo.link && Linking.openURL(photo.link)} accessibilityRole={photo.link ? 'link' : undefined}
@@ -106,8 +105,7 @@ export function AdventureHome({ photo, bold, today, autoLine, onOpenMap, onPlace
               </View>
             </>
           ) : null}
-          {today}
-          <Button testID="home-map" title="Open my map" kind={bold ? 'cta' : 'paper'} size="xl" icon="map" onPress={onOpenMap} />
+          <Button testID="home-map" title="Open my map" kind="cta" size="xl" icon="map" onPress={onOpenMap} />
         </View>
       </View>
     </View>

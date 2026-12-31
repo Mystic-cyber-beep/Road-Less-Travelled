@@ -38,3 +38,8 @@ test('people only show when they said yes: the ridge walk whose only photo faces
   const trip = require('../../data/tripDemo');
   expect(JSON.stringify(Object.values(trip).map((x: any) => (typeof x === 'function' && !x.length ? x() : x)))).not.toMatch(/Campuhan_Ridge_Walk/);
 });
+test('every dull or best photo is one the app has, and none is both', () => {
+  const l = looks as unknown as { dull: Record<string, string>; best: string[] }, have = new Set([...all, ...(require('../../data/drivePhotos.json').photos ?? require('../../data/drivePhotos.json')).map((x: any) => x.file.replace(/^File:/, ''))]);
+  expect([...Object.keys(l.dull), ...l.best].filter((f) => !have.has(f))).toEqual([]);
+  expect(l.best.filter((f) => f in l.dull)).toEqual([]);
+});

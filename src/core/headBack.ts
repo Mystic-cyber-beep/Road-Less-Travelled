@@ -10,12 +10,10 @@ export function headBackAt(deadline: number, homeMin: number, marginMin: number)
   return Math.floor((deadline - Math.ceil(homeMin * UNROUTED_PAD) * MIN - Math.max(5, marginMin) * MIN) / FIVE) * FIVE;
 }
 /** Times someone can ask to be back by: every quarter of an hour, from half an hour away to twelve hours. */
-const QUARTER = 15 * MIN;
+export const QUARTER = 15 * MIN;
 export const firstBackBy = (now: number) => Math.ceil((now + 30 * MIN) / QUARTER) * QUARTER;
-export function stepBackBy(at: number, dir: 1 | -1, now: number): number {
-  const lo = firstBackBy(now), hi = Math.floor((now + 12 * 60 * MIN) / QUARTER) * QUARTER;
-  return Math.max(lo, Math.min(hi, Math.round(at / QUARTER) * QUARTER + dir * QUARTER));
-}
+/** How many of those there are to choose from. */
+export const backByCount = (now: number) => Math.floor((now + 12 * 60 * MIN - firstBackBy(now)) / QUARTER) + 1;
 /** Whole minutes left, rounded down: time is never stretched. */
 export const minutesLeft = (deadline: number, now: number) => Math.max(0, Math.floor((deadline - now) / MIN));
 

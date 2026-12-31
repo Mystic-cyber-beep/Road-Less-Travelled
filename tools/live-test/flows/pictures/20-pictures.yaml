@@ -40,7 +40,6 @@ appId: app.roadlesstravelled
 - runFlow: { file: ../store/clean.yaml, env: { SHOT: P9-wander } }
 # a day out, planned (looks places up, so last)
 - runFlow: { file: ../store/go.yaml, env: { LINK: 'roadlesstravelled:///plan', SHOT: P10-plan } }
-- tapOn: { text: 'Half a day', optional: true }
 - scrollUntilVisible: { element: 'Plan my adventure', direction: DOWN, centerElement: true, timeout: 60000 }
 - tapOn: 'Plan my adventure'
 - extendedWaitUntil: { visible: 'Outings worth the trip.*|Nothing worthwhile.*', timeout: 240000 }

@@ -7,7 +7,7 @@ import { Patch, RouteThumb, SceneArt } from '../components/art';
 import { BigStat, ScreenHeader, FooterShield, StatusShield } from '../components/brand';
 import { EmptyState } from '../components/EmptyState';
 import { SHOW } from '../config/release';
-import { Card, Chip, Row, T } from '../components/ui';
+import { Card, Chip, Row, SquareButton, T } from '../components/ui';
 import { LonLat, decodePolyline } from '../core/geo';
 import { MonthMemory, monthArt } from '../core/memories';
 import { patchOf } from '../core/passport';
@@ -30,11 +30,8 @@ export default function Memories() {
   return (
     <View style={{ flex: 1, backgroundColor: t.bg }}>
     <ScrollView style={{ flex: 1, backgroundColor: t.bg }} contentContainerStyle={{ paddingBottom: insets.bottom + 32 }}>
-      <ScreenHeader eyebrow="Your story so far" title="Memories" seed={41}
-        right={<Pressable onPress={() => router.back()} accessibilityRole="button" accessibilityLabel="Back" hitSlop={10}
-          style={{ width: 48, height: 48, borderRadius: 24, backgroundColor: t.card, alignItems: 'center', justifyContent: 'center' }}>
-          <Ionicons name="close" size={22} color={t.text} />
-        </Pressable>}>
+      <ScreenHeader plain eyebrow="Your story so far" title="Memories" seed={41}
+        right={<SquareButton icon="close" label="Back" onPress={() => (router.canGoBack() ? router.back() : router.dismissTo('/'))} />}>
         {years.length > 1 ? (
           <Row gap={8} style={{ marginTop: 12, flexWrap: 'wrap' }}>
             {years.map((yy) => <Chip key={yy} label={String(yy)} selected={yy === y} onPress={() => setYear(yy)} />)}
@@ -63,7 +60,7 @@ export default function Memories() {
 
       {shown.map((m) => <MonthCard key={m.key} m={m} />)}
     </ScrollView>
-    <StatusShield />
+    <StatusShield plain />
     <FooterShield />
     </View>
   );

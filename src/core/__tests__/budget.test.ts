@@ -26,15 +26,17 @@ const all = [nearLookout, falls, picnic, lookoutByFalls, beach, heritage, herita
 const plan = (minutes: number, extra: Partial<OutingPrefs> = {}, cands = all) => buildOutings(home, cands, { ...DEFAULT_PREFS, minutes, ...extra }, 3, 7);
 const ids = (os: Outing[]) => os.flatMap((o) => o.stops.map((s) => s.place.id));
 
-test('the time scale: 15-minute steps to 4 h, half hours to 8 h, then hours to 12 h', () => {
+test('the time scale: 5 minutes to an hour, quarter hours to 4 h, half hours to 8 h, then hours to 12 h', () => {
+  const gaps = BUDGET_STEPS.slice(1).map((m, i) => [BUDGET_STEPS[i], m - BUDGET_STEPS[i]]);
+  for (const [m, gap] of gaps) expect([m, gap]).toEqual([m, m < 60 ? 5 : m < 240 ? 15 : m < 480 ? 30 : 60]);
   expect(BUDGET_STEPS[0]).toBe(15);
   expect(BUDGET_STEPS[BUDGET_STEPS.length - 1]).toBe(720);
-  expect(BUDGET_STEPS).toEqual(expect.arrayContaining([45, 90, 180, 240, 270, 480, 540]));
+  expect(BUDGET_STEPS).toEqual(expect.arrayContaining([15, 20, 30, 45, 90, 180, 240, 270, 480, 540]));
   expect(BUDGET_STEPS).not.toContain(255);
   expect(BUDGET_STEPS).not.toContain(510);
   expect(stepBudget(240, 1)).toBe(270);
   expect(stepBudget(480, 1)).toBe(540);
-  expect(stepBudget(45, -1)).toBe(30);
+  expect(stepBudget(45, -1)).toBe(40);
   expect(stepBudget(15, -1)).toBe(15);
   expect(stepBudget(720, 1)).toBe(720);
   expect(snapBudget(250)).toBe(240);
@@ -114,12 +116,21 @@ test('4 h 30 and a full day: the long trip appears only when there is time for i
   expect(o.totalMin).toBeGreaterThan(240);
 });
 
-test('30 minutes with nothing in reach: empty, says so, and offers the shortest outing that works', () => {
-  const r = plan(30, {}, [nearLookout, falls]);
+test('half an hour is enough for one place close by, with a short look around', () => {
+  const o = plan(30, {}, [nearLookout, falls]).outings[0];
+  expect(o.title).toBe('Ridge Lookout'); expect(o.stops).toHaveLength(1); expect(o.stops[0].visitMin).toBe(15);
+  expect(o.totalMin).toBeLessThanOrEqual(30);
+  // a walk somebody has timed is never cut short, and a longer outing keeps its usual time there
+  expect(plan(30, {}, [{ ...nearLookout, curated: { access: '', walkMin: 30 } } as OutingCandidate]).outings).toEqual([]);
+  const long = plan(120, {}, [beach]).outings[0]; expect(long.stops[0].visitMin).toBe(60);
+});
+
+test('a short time with nothing in reach: empty, says so, and offers the shortest outing that works', () => {
+  const r = plan(20, {}, [nearLookout, falls]);
   expect(r.outings).toEqual([]);
-  expect(r.alternative).toMatchObject({ title: 'Ridge Lookout', minutes: 45, longer: true });
-  expect(r.alternative!.totalMin).toBeLessThanOrEqual(45);
-  expect(r.widen[0]).toMatch(/Nothing worthwhile fits in 30 min\. The nearest good outing, Ridge Lookout, needs about 45 min there and back \(an estimate\)/);
+  expect(r.alternative).toMatchObject({ title: 'Ridge Lookout', minutes: 30, longer: true });
+  expect(r.alternative!.totalMin).toBeLessThanOrEqual(30);
+  expect(r.widen[0]).toMatch(/Nothing worthwhile fits in 20 min\. The nearest good outing, Ridge Lookout, needs about 30 min there and back \(an estimate\)/);
   // and that suggestion really does plan
   expect(plan(r.alternative!.minutes, {}, [nearLookout, falls]).outings[0].title).toBe('Ridge Lookout');
 });
