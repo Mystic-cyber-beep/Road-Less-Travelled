@@ -56,3 +56,32 @@ export function offAgain(places: Place[]): boolean {
     return ms > 0 && ms <= 60_000 && d > Math.max(12, (p.acc ?? 99) + (last.acc ?? 99)) && d / (ms / 1000) > CRAWL * 1.15;
   });
 }
+
+const median = (a: number[]) => [...a].sort((x, y) => x - y)[a.length >> 1];
+/** The middle of three readings one after another, so that a single wild one says nothing. */
+const middle = (p: Place[]): Place => ({ t: median(p.map((x) => x.t)), lat: median(p.map((x) => x.lat)), lon: median(p.map((x) => x.lon)), speed: null, acc: median(p.map((x) => x.acc ?? 99)) });
+const between = (a: Place, b: Place) => haversine([a.lon, a.lat], [b.lon, b.lat]);
+/**
+ * Have they plainly driven off? For a page already open, which must not be hidden from somebody on a sofa whose place wobbles indoors. The
+ * phone's own speed says so at once. Without one: the middle of the last three readings, against the middle of three earlier ones in the last
+ * minute. offAgain, which is quicker to say so, is for what hasn't opened yet.
+ */
+export function droveOff(places: Place[]): boolean {
+  const last = places[places.length - 1];
+  if (!last) return false;
+  if ((last.speed ?? 0) > STROLL) return true;
+  if (places.length < 6) return false;
+  const now = middle(places.slice(-3));
+  for (let i = 0; i + 6 <= places.length; i++) {
+    const then = middle(places.slice(i, i + 3)), ms = now.t - then.t, d = between(now, then);
+    if (ms > 0 && ms <= 60_000 && d > Math.max(15, 2 * (now.acc! + then.acc!)) && d / (ms / 1000) > CRAWL * 1.15) return true;
+  }
+  return false;
+}
+/** They had driven off when at `then`: are they still on their way? Far enough from there to be more than a wobble. */
+export const goingOn = (then: Place[], places: Place[]) => {
+  if ((places[places.length - 1]?.speed ?? 0) > STROLL) return true;
+  if (then.length < 3 || places.length < 3) return false;
+  const a = middle(then.slice(-3)), b = middle(places.slice(-3));
+  return between(a, b) > Math.max(15, a.acc! + b.acc!);
+};

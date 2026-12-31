@@ -1,5 +1,5 @@
 import * as Location from 'expo-location';
-import { Place, offAgain, standing } from '../core/moving';
+import { Place, droveOff, goingOn, offAgain, standing } from '../core/moving';
 
 /**
  * The phone's own positions for as long as somebody needs them, new ones only: a phone may first answer with one it had kept. It never
@@ -33,10 +33,23 @@ export function stillAt(most = 40_000): { at: Promise<Place | null>; stop: () =>
   return { at, stop: () => end(null) };
 }
 
-/** Tells when the phone moves off faster than a stroll (true), and when it is known to be standing again (false). Listens until it is stopped. */
+export const BACK = 20_000, SILENT = 60_000;
+/**
+ * Tells when they drive off (true), and when there has been no new sign of it for twenty seconds (false). A phone that has gone quiet, in a
+ * tunnel say, hasn't said that they stopped: then it takes a minute. Listens until it is stopped.
+ */
 export function watchGoing(tell: (going: boolean) => void): () => void {
-  let going = false;
-  return listen((heard) => {
-    if (offAgain(heard)) { if (!going) { going = true; tell(true); } } else if (going && standing(heard, Date.now())) { going = false; tell(false); }
+  let clock: ReturnType<typeof setInterval> | undefined, sign: { at: number; places: Place[] } | null = null, since = 0, heardLast = 0;
+  const back = () => {
+    const quiet = Date.now() - sign!.at;
+    if (quiet < BACK || (Date.now() - heardLast > 10_000 && quiet < SILENT)) return;
+    clearInterval(clock); clock = undefined; since = sign!.places[sign!.places.length - 1].t; sign = null; tell(false); // what was before that sign has been told
+  };
+  const off = listen((heard) => {
+    heardLast = Date.now();
+    if (sign ? !goingOn(sign.places, heard) : !droveOff(heard.filter((p) => p.t > since))) return;
+    const first = !sign; sign = { at: Date.now(), places: heard };
+    if (first) { clock = setInterval(back, 1000); tell(true); }
   });
+  return () => { clearInterval(clock); off(); };
 }
