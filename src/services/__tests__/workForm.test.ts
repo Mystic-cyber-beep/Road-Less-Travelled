@@ -78,9 +78,12 @@ describe('what may come in', () => {
   });
 
   test('a box to tick holds no words, so only official or claim words are refused', () => {
-    const ok = ['Home visit done', 'House keys returned', 'Parcels dropped off', 'Phone charged', 'Health and safety check done', 'Route number', 'Client signed', 'Proof of delivery taken', 'Medication given'];
+    const ok = ['Home visit done', 'House keys returned', 'Parcels dropped off', 'Phone charged', 'Health and safety check done', 'Route number', 'Client signed', 'Proof of delivery taken', 'Van condition checked'];
     for (const x of ok) { expect([x, wrongWords(x, 60, 'tick')]).toEqual([x, null]); expect(openForm(formFile(form({ boxes: [{ label: x, kind: 'tick' }] }))).ok).toBe(true); }
     for (const x of ['Timesheet done', 'Kms claimed', 'NDIS claim sent', 'Payroll record checked', 'Certified hours', 'Proof of hours', 'www.a.com']) expect([x, wrongWords(x, 60, 'tick')]).toEqual([x, expect.any(String)]);
+    // a tick still says yes or no about somebody's health
+    for (const x of ['Seizure today', 'Any seizures', 'Symptoms', 'Disability', 'Diagnosis known', 'Behaviour incident', 'Behavior', 'Was violent', 'Violence', 'Medication given', 'Medicine taken', 'Meds given']) for (const part of ['tick', 'box'] as const) expect([x, part, wrongWords(x, 60, part)]).toEqual([x, part, expect.stringMatching(/can’t ask for this/)]);
+    expect(why(formText(form({ boxes: [{ label: 'Medication given', kind: 'tick' }] })))).toMatch(/can’t ask/);
     expect(why(formText(form({ boxes: [{ label: 'Home address', kind: 'text' }] })))).toMatch(/can’t ask/);
     for (const x of ['Home visit', 'House call', 'Home visits']) expect([x, wrongWords(x, 24)]).toEqual([x, null]); expect(wrongWords('Home address', 24)).toMatch(/can’t ask/);
   });
