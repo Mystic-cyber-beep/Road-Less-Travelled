@@ -5,6 +5,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { AccessibilityInfo, ActivityIndicator, Alert, AppState, Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useStatusBar } from '../components/brand';
+import { Gold } from '../components/Gold';
 import { Quiet } from '../components/PosterPage';
 import { NIGHT, UnlitScene } from '../components/UnlitScene';
 import { BigTitle, IconButton, T } from '../components/ui';
@@ -18,7 +19,6 @@ import { askToShowRecording, startJourney, willAskToShow } from '../services/tra
 import { keepForTomorrow, keptForTomorrow, notToday, showAgain, Unlit, useUnlit, watched } from '../services/unlit';
 import { trace } from '../services/trace';
 import { useApp } from '../state/store';
-import { BIG_FONT } from '../theme';
 
 /** Today's unlit road: one road near here still dark on their map, the way there and back, and the moment it lights up. */
 export default function UnlitRoad() {
@@ -114,11 +114,3 @@ export default function UnlitRoad() {
     </View>
   );
 }
-
-const Gold = ({ title, under, onPress, busy, red }: { title: string; under?: string; onPress: () => void; busy?: boolean; red?: boolean }) => (
-  <Pressable onPress={onPress} disabled={busy} accessibilityRole="button" accessibilityLabel={title} accessibilityHint={under} accessibilityState={{ busy: !!busy, disabled: !!busy }}
-    style={({ pressed }) => ({ minHeight: 68, borderRadius: 20, padding: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: red ? '#D43516' : NIGHT.gold, opacity: pressed ? 0.88 : 1 })}>
-    <T cap={1.35} center color={red ? '#FFFFFF' : NIGHT.goldInk} style={{ fontFamily: BIG_FONT, fontSize: 24, lineHeight: 30 }}>{title}</T>
-    {under ? <T cap={1.35} center color={NIGHT.goldInk} style={{ fontSize: 14, lineHeight: 19, fontWeight: '700' }}>{under}</T> : null}
-  </Pressable>
-);
