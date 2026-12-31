@@ -22,6 +22,7 @@ import { getDb } from '../../data/db';
 import { useLook } from '../../services/mapLook';
 import { useApp } from '../../state/store';
 import { BIG_FONT, CREDIT, fmtKm, themeFor } from '../../theme';
+import { perAccount } from '../../components/perAccount';
 
 /** Always night here: the lit map, melting into the ocean under it. Somebody who chose other colours has their own by night. */
 const OCEAN = { bg: '#0B2F3C', text: '#FFF3DE', muted: '#A9D9CE', border: '#1F5160' };
@@ -35,7 +36,8 @@ const ROWS: [string, IconName, string][] = [
 ];
 
 /** You, and your settings. Nothing else (docs/PAGE_PLAN.md). */
-export default function Profile() {
+export default perAccount(Profile);
+function Profile() {
   const clear = useTabClearance(), top = useSafeAreaInsets().top, { width, height, fontScale } = useWindowDimensions(), name = useApp((s) => s.me.name), palette = useApp((s) => s.palette), work = useApp((s) => usesWork(s.purposePrefs)), m = useMine();
   const [past, setPast] = useState(false), n: Night = palette === 'gulf' ? OCEAN : themeFor(palette, true), none = m.routes?.length === 0; // nothing to light yet
   const w = Math.min(width, 640), h = Math.round(Math.max(230, height * 0.37)), walker = walkerOf(useLook()), tight = width < 350 || fontScale > 1.3, size = tight ? 140 : 190;

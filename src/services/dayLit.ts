@@ -3,6 +3,7 @@ import { A_FEW } from '../core/bySteps';
 import { LonLat, simplifySteps } from '../core/geo';
 import { Day, keptLine } from '../core/journeyDays';
 import { lampSpots } from '../core/lamp';
+import { onForget } from '../state/forget';
 import { inSteps } from './pauses';
 import { frameOf, tripLines } from './placeMaps';
 
@@ -43,6 +44,7 @@ export function* litSteps(drives: LonLat[][], walks: LonLat[][], w: number, h: n
 
 /** The last few, kept as they were drawn: worked out again only when the day itself, or the size of its picture, has changed. */
 const kept = new Map<string, Promise<LitDay | null>>();
+onForget(() => kept.clear());
 export function litDay(day: Day, w: number, h: number, big: boolean): Promise<LitDay | null> {
   const key = [w, h, big, ...day.items.map((j) => `${j.id},${j.status},${j.ended_at},${j.distance_m},${j.route?.length}`)].join(';'), had = kept.get(key);
   if (had) return had;

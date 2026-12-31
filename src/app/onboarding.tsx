@@ -15,7 +15,7 @@ import { T } from '../components/ui';
 import { FIRST_STEPS, FirstStep, NO_WHEELS, Wheels, stepAfter, stepBefore, wheelsLook, wheelsOf } from '../core/firstRun';
 import { Figure, personId } from '../core/figure';
 import { MARKERS, MARKER_LABEL, Marker, WALKERS, onFoot } from '../core/vehicleMarkers';
-import { kvSet } from '../data/db';
+import { kvSet, newStart } from '../data/db';
 import { DRIVE_PHOTOS } from '../data/drivePhotos.generated';
 import { saveMe } from '../services/bootstrap';
 import { findStart, openMapToStart, openSomewhereClose } from '../services/firstRun';
@@ -57,6 +57,7 @@ export default function Onboarding() {
     if (leaving.current) return;
     leaving.current = true;
     const invite = await getPendingInvite().catch(() => null);
+    newStart();
     await kvSet('onboarded', true);
     store.set({ onboarded: true });
     router.dismissTo('/');
@@ -76,7 +77,7 @@ export default function Onboarding() {
   if (step === 'welcome') {
     return (
       <PhotoPage photo={HELLO} line title={'Where haven’t you been?'} text="A lap of the block, or a road by the sea. Every one you take lights up on a map that’s only yours." top={<BrandLockup color="#FFF6E6" size={34} />}>
-        <BigButton testID="welcome-go" light title="Let’s go" onPress={() => setStep(stepAfter(step))} />
+        <BigButton testID="welcome-go" light title="Let’s go" onPress={() => { newStart(); setStep(stepAfter(step)); }} />
         {signIn ? <Quiet title="I already have an account" onPress={() => router.push('/account')} /> : null}
       </PhotoPage>
     );

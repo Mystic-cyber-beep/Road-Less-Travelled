@@ -14,6 +14,7 @@ import { ensureTiles, loadNetwork, tilesAround } from './roadData';
  */
 export async function seedSampleData() {
   if (process.env.EXPO_PUBLIC_SAMPLE_DATA !== '1' || STORE) return; // never in a version for the stores
+  if (await (require('./testDeleting') as typeof import('./testDeleting')).noSamples()) return;
   await seedSamplePosts().catch((e) => console.warn('[sample] posts', String(e)));
   if (await kvGet('sample:seeded', false)) { await seedSampleBoards().catch((e) => console.warn('[sample] boards', String(e))); return; }
   const db = await getDb();

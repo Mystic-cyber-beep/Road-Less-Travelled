@@ -98,6 +98,10 @@ d('two accounts on one phone', () => {
   test('searches kept while the app is open are put away with the rest', () => {
     const src = (x: string) => fs.readFileSync(path.join(__dirname, '../..', x), 'utf8');
     for (const x of ['outings', 'guidance', 'navigation', 'closedAsk', 'geocode', 'placeSearch', 'feedPlaces', 'feedScope', 'pins'].map((n) => `services/${n}.ts`)) expect([x, /^onForget\(/m.test(src(x))]).toEqual([x, true]);
+    for (const x of ['services/dayLit.ts', 'services/discoverPicks.ts', 'services/tripLight.ts', 'services/longTrip.ts', 'services/peoplePosts.ts', 'components/discover/index.tsx', 'components/ScrollFeed.tsx', 'components/MapPeople.tsx']) expect([x, /^onForget\(/m.test(src(x))]).toEqual([x, true]);
+    // every tab begins again for somebody else: it stays open underneath while they sign in
+    const tabs = fs.readdirSync(path.join(__dirname, '../../app/(tabs)')).filter((x) => x !== '_layout.tsx').sort(); expect(tabs).toEqual(['boards.tsx', 'discoveries.tsx', 'feed.tsx', 'index.tsx', 'journeys.tsx', 'profile.tsx']);
+    for (const x of tabs) expect([x, /^export default perAccount\(\w+\);$/m.test(src(`app/(tabs)/${x}`))]).toEqual([x, true]);
     expect(src('app/(tabs)/index.tsx')).toMatch(/onForget\(/); // a planned route, Surprise Me and an open card are held by the map's own screen
   });
   // ——— whose settings are whose: an answer that never came isn't "there is nothing there" ———
@@ -322,6 +326,12 @@ d('two accounts on one phone', () => {
     await run(p, 'UPDATE members SET synced_at = ?', Date.now() + 120_000); await p.sync.fullSync(); g.fetch = f0; expect([whole, await of(p, a), await of(p, `kept:${a}`)]).toEqual([0, roads('l'), roads('l')]);
   });
 
+  test('an older version left only copies of their own roads: they are fetched again, even if the signal goes as they sign in', async () => {
+    const p = await phone(), a = await up(p, 'n1'); await drive(p, roads('n')); await p.sync.fullSync(); await p.cloud.signOut(); await up(p, 'n2');
+    await run(p, 'DELETE FROM explored WHERE user_id IN (?, ?)', a, `kept:${a}`); for (const r of roads('n')) await run(p, 'INSERT INTO explored (user_id, piece_id, way_id, seq, lon1, lat1, lon2, lat2, len, first_at, last_at, synced) VALUES (?, ?, 7, 0, 138.6, -34.9, 138.61, -34.9, 50, 0, 0, 1)', a, r);
+    await p.cloud.signOut(); await breaking((u, m) => /explored_pieces/.test(u) && m === 'GET', () => p.cloud.signIn(mail('n1'), pass)); await p.sync.fullSync(); expect(await mine(p)).toEqual(roads('n'));
+  });
+
   test('deleted with no reception, then somebody of the same family uses the phone: it is still deleted when its owner is back', async () => {
     const p = await phone(), a = await up(p, 'm1'), t = await drive(p, roads('m')); await drive(p, ['m-stays']); await p.sync.fullSync(); await p.cloud.createFamily('Family'); const code = p.store.get().cloud.inviteCode!;
     offline = true; await p.trips.deleteJourney(t); await p.sync.fullSync(); offline = false; await p.cloud.signOut(); await up(p, 'm2'); await p.cloud.joinFamily(code); await p.sync.fullSync(); expect((await of(p, a)).length).toBe(4); // still in the backup
@@ -329,10 +339,10 @@ d('two accounts on one phone', () => {
   });
 
   test('an older version kept only the family’s copies of the owner’s roads: they are lit again, even if the first try is cut off', async () => {
-    const p = await phone(), a = await up(p, 'n1'); await drive(p, roads('n')); await p.sync.fullSync(); await p.cloud.signOut(); await up(p, 'n2'); await p.sync.fullSync();
+    const p = await phone(), a = await up(p, 'q1'); await drive(p, roads('n')); await p.sync.fullSync(); await p.cloud.signOut(); await up(p, 'q2'); await p.sync.fullSync();
     await run(p, 'DELETE FROM explored'); for (const r of roads('n')) await run(p, "INSERT INTO explored (user_id, piece_id, way_id, seq, lon1, lat1, lon2, lat2, len, first_at, last_at, synced) VALUES (?, ?, 1, 0, 1, 1, 1, 1, 1, 0, 0, 1)", a, r);
     const f0 = g.fetch; g.fetch = async (u: any, o: any) => { if (/explored_pieces/.test(String(u?.url ?? u))) throw new Error('Network request failed'); return f0(u, o); };
-    await into(p, 'n1').catch(() => {}); await p.sync.fullSync().catch(() => {}); g.fetch = f0;
+    await into(p, 'q1').catch(() => {}); await p.sync.fullSync().catch(() => {}); g.fetch = f0;
     await p.sync.fullSync(); expect([await mine(p), await sent(a)]).toEqual([roads('n'), roads('n')]);
   });
 

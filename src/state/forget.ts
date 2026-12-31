@@ -7,7 +7,7 @@ export function onForget(f: () => void): () => void { also.add(f); return () => 
 /**
  * Somebody signs out, another account signs in, or everything is deleted: whoever has the phone next isn't told where the one before
  * was going, what they looked for or who they know. Everything held in memory goes, in one place; what is saved on the phone has its own
- * rules (data/otherAccounts.ts). A trip being recorded goes on, with its line. `me` stays: the trips on this phone are still that
+ * rules (data/whose.ts, `LEAVES`), and what has to be read again for the next person says so in accountChange.ts. A trip being recorded goes on, with its line. `me` stays: the trips on this phone are still that
  * person's after signing out. twoAccounts.test.ts looks through the whole store afterwards, so a new field has to be thought of here.
  */
 export function forgetWhere(): void {

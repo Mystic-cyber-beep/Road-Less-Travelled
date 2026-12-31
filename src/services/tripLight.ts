@@ -1,3 +1,4 @@
+import { onForget } from '../state/forget';
 import * as Location from 'expo-location';
 import { AppState } from 'react-native';
 import { LonLat, decodePolyline, haversine } from '../core/geo';
@@ -10,7 +11,7 @@ import { TripRow, figureOf, mayShow, worthACard } from '../core/tripCard';
 import { fmtKm } from '../core/units';
 import { getDb, kvGet, kvSet } from '../data/db';
 import { store } from '../state/store';
-import { leanTrip, onForget } from './longTrip';
+import { leanTrip } from './longTrip';
 import { inSteps } from './pauses';
 import { cachedTileKeys, loadNetwork, tilesAround, yieldToUI } from './roadData';
 
@@ -29,7 +30,6 @@ export interface TripLight {
 
 /** What the map was showing when Finish was pressed, so the first showing needs nothing read again while the trip is being worked through. */
 let just: { id: string; line: LonLat[]; walk: boolean } | null = null;
-onForget(() => { just = null; });
 
 const atLeast = (l: LonLat[], m: number) => { for (let i = 1; i < l.length && m > 0; i++) m -= haversine(l[i - 1], l[i]); return m <= 0; };
 /** Long enough to be a road on a picture. A saved straight road is only its two ends. A few steps round a garden have a page of their own, which draws no exact path. */
@@ -38,6 +38,7 @@ export const canLight = (line: LonLat[], walk: boolean) => line.length > 1 && at
 /** The last good positions of the trip being recorded (hooks/useLiveTracking.ts), so that Finish needn't wait to know. */
 let lately: Place[] = [];
 export const heardAt = (p: Place[]) => { lately = p; };
+onForget(() => { just = null; if (!store.get().recording) lately = []; });
 /** Finish was pressed: should its light-up open? Only for somebody looking at the app, and only when they are known to be standing still: also a walk, which may have been left on in the car. Otherwise it waits for Home (components/LightUp.tsx). */
 export function lightNow(id: string, line: LonLat[], walk: boolean): boolean {
   const l = store.get().live, now = Date.now();

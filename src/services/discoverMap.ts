@@ -9,7 +9,8 @@ import { fmtKm } from '../core/units';
 import { idsOf, mergeSteps } from '../core/canonical';
 import { Steps } from '../core/bySteps';
 import { dayOf } from '../core/deck';
-import { kvGet, kvSet } from '../data/db';
+import { kvGet } from '../data/db';
+import { changeHeld, holder } from './heldSetting';
 import { store } from '../state/store';
 import { asPlace, catalogue, catalogueIn, catalogueSameAs, regionLabel, visitNote, visitWalk } from './catalogue';
 import { Closer, beenNear } from './closer';
@@ -223,7 +224,7 @@ const KEPT = 'discover:last', SAME = 20_000;
 export async function keepSpots(from: LonLat, spots: Spot[], now = Date.now()): Promise<void> {
   // today's sunset and "sun's up at" are only true today, and a place carries its whole record with it
   const list = spots.filter((s) => s.place && !s.shut).map((s) => { const { cat: _c, ...place } = s.place as Place & { cat?: unknown }; return { ...s, place, how: s.how.replace(/\. Sun’s up.*/, ''), why: /^(Sunset|It’ll be dark)/.test(s.why) ? firstLine(place.info.description ?? whyGo(place), 85) : s.why }; });
-  await kvSet(KEPT, list.length ? { from, day: dayOf(now), spots: list } satisfies Kept : null);
+  await changeHeld<Kept | null>(holder(), KEPT, () => (list.length ? { from, day: dayOf(now), spots: list } : null));
 }
 /** `stay`: which of them stay when the rest is known. A new day has new places, after the one it opened with. */
 export async function openWith(from: LonLat | null, size: { width: number; height: number }, now = Date.now()): Promise<{ spots: Spot[]; stay: string[] }> {

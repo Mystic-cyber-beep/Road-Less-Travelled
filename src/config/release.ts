@@ -38,6 +38,8 @@ export const SHOW = {
   come: testBuild('come') && !LIVE_PILOT && LIVE_TEST == null,
   /** the work travel report (src/app/work-report): test builds only until it is proven on real drives and Kara approves it */
   workReport: testBuild('workReport'),
+  /** the phone's calendar beside the work report (src/app/work-report/calendar.tsx): test builds only. plugins/withWorkCalendar.js leaves the permission, and on iPhone the library, out of a store build */
+  workCalendar: testBuild('workCalendar'),
   /** the poster maps and the chase view (core/posterMap.ts, core/chase.ts): test builds until the phone checks pass */
   posterMaps: testBuild('posterMaps'),
   /** a finished trip's postcard, with its new roads (src/app/postcard.tsx): test builds until Kara has chosen its look and it is proven on a phone */
@@ -59,6 +61,13 @@ export const NAVIGATION = !STORE && process.env.EXPO_PUBLIC_NAVIGATION === '1';
  * test build made with EXPO_PUBLIC_LETS_GO=1, never in one for the stores.
  */
 export const LETS_GO = !STORE && process.env.EXPO_PUBLIC_LETS_GO === '1';
+
+/**
+ * A business's own work hours form (src/app/work-report/forms.tsx): set up once, shared as a small file, filled in from
+ * the worker's own report. A preview that no business has tried. Only in a test build made with
+ * EXPO_PUBLIC_WORK_FORMS=1, never in one for the stores.
+ */
+export const WORK_FORMS = !STORE && process.env.EXPO_PUBLIC_WORK_FORMS === '1';
 
 
 /**

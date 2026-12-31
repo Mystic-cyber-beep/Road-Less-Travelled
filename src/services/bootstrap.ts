@@ -3,11 +3,14 @@ import { PurposePrefs, applyPurposePrefs } from '../core/purpose';
 import NetInfo from '@react-native-community/netinfo';
 import { AppState as RNAppState } from 'react-native';
 import { bounded } from '../core/bounded';
-import { getDb, kvGet, kvSet, retryOpening } from '../data/db';
-import { AppState, bumpData, DEFAULT_ME, Me, Member, store } from '../state/store';
+import { settleOwnerless } from '../data/accountThings';
+import { getDb, inTransaction, kvGet, kvSet, onlyNew, retryOpening } from '../data/db';
+import { deletionLeft, deletionWaiting, photosGone } from '../data/deleting';
+import { AppState, bumpData, DEFAULT_ME, Me, Member, store, toast } from '../state/store';
 import { NEW_PALETTE, setUnits } from '../theme';
-import { mapState } from '../state/mapState';
+import { openingView } from '../state/mapState';
 import { initCloud } from './cloud';
+import { askOwnerlessSoon } from './ownerless';
 import { processPending } from './processing';
 import { fullSync } from './sync';
 import { hydrateRecording, repairStrandedJourneys, reviveRecording, refreshLive } from './tracking';
@@ -26,6 +29,8 @@ const phase = (name: string) => {
   if (!store.get().ready) store.set({ boot: { ...store.get().boot, phase: name } });
 };
 
+/** Everything asked over the network goes through `onlyNew` (data/db.ts). */
+let asking = false;
 /**
  * Open the app. Only what is stored on the phone is needed to show it; the location service, the
  * network, maps and repairs all follow afterwards and can't hold it up. If the storage itself fails
@@ -34,18 +39,27 @@ const phase = (name: string) => {
  */
 export function bootstrap(): Promise<void> {
   if (store.get().ready) return Promise.resolve();
+  if (!asking && typeof globalThis.fetch === 'function') { asking = true; globalThis.fetch = onlyNew(globalThis.fetch.bind(globalThis)) as typeof fetch; }
   opening ??= (async () => {
     startTrace();
     store.set({ boot: { phase: 'opening', error: null } });
+    sayDeleting();
     const r = await bounded(hydrate, 12_000);
     if (r.state === 'done') return;
     const why = r.state === 'late' ? 'took too long' : String((r.error as any)?.message ?? r.error).slice(0, 160);
     notePhase(`opening failed: ${r.state === 'late' ? 'late' : 'error'}`);
     note('open-failed', { d: r.state === 'late' ? 'took too long' : faultKind(r.error) });
+    await sayDeleting();
     // it may still finish by itself (hydrate then opens the app); meanwhile, say so
     if (!store.get().ready) store.set({ boot: { ...store.get().boot, error: why } });
   })().finally(() => { opening = null; });
   return opening;
+}
+
+/** The opening screen says "your journeys are safe", which isn't so while "Delete everything" is still to be finished. */
+async function sayDeleting() {
+  const r = await bounded(deletionWaiting, 1000);
+  if (!store.get().ready) store.set({ boot: { ...store.get().boot, deleting: r.state === 'done' && r.value } });
 }
 
 export function retryBootstrap(): Promise<void> {
@@ -96,13 +110,7 @@ async function hydrate() {
     (m): Member => ({ userId: m.user_id, name: m.name, color: m.color, emoji: m.emoji, sharing: !!m.sharing }),
   );
   setUnits(settings.units ?? 'auto');
-  const view = await kvGet<{ center: [number, number]; zoom: number } | null>('mapView', null);
-  if (view && view.zoom >= 5) Object.assign(mapState, view);
-  else {
-    // No saved view, or one zoomed out to a continent: start near this account's latest explored road (+: newest first, not every road sorted).
-    const last = await (await getDb()).getFirstAsync<{ lon1: number; lat1: number }>("SELECT lon1, lat1 FROM explored WHERE +user_id IN (?, 'local') ORDER BY last_at DESC LIMIT 1", me.id).catch(() => null);
-    if (last) Object.assign(mapState, { center: [last.lon1, last.lat1], zoom: 10.5 });
-  }
+  await openingView(me.id);
   if (store.get().ready) return; // an earlier, slower attempt got there first
   store.set({ me, onboarded, themePref, nightMap, palette, mapPref, settings, members, showUnexplored, wandererPreview, purposePrefs });
   await loadAutoTrack();
@@ -112,6 +120,8 @@ async function hydrate() {
   store.set({ ready: true, boot: { phase: 'ready', error: null } });
   notePhase('ready (tabs shown)');
   note('opened');
+  if (deletionLeft()) toast('Your things weren’t deleted, because the app has been used since. If you still want to, press Delete again in Privacy.', 'alert-circle');
+  else if (photosGone()) toast('The photos that were still to be deleted are gone now.', 'trash');
   if (served) return;
   served = true;
   startServices(me, db).catch((e) => console.warn('[start]', String(e)));
@@ -143,9 +153,8 @@ async function startServices(me: Me, db: Awaited<ReturnType<typeof getDb>>) {
     for (const work of [times.backfillDriveTimes, times.recountPausedTimes]) work().then((n) => { if (n) require('../state/store').bumpData(); }).catch(() => {});
   }, 10_000);
   // journeys recorded in the background before the account had loaded belong to this phone's account
-  if (me.id !== 'local') {
-    for (const t of ['journeys', 'discoveries']) await db.runAsync(`UPDATE ${t} SET user_id = ?, synced = 0 WHERE user_id = 'local'`, me.id).catch(() => {});
-  }
+  await ownWaiting(db, me.id);
+  askOwnerlessSoon();
   // My Pins: its tables, and the Want to go list brought into the "Want to go" board (once per entry)
   require('./pins').initPins().catch((e: unknown) => console.warn('[pins] init', String(e)));
   ensureAutoTrack().catch(() => {});
@@ -163,10 +172,19 @@ async function startServices(me: Me, db: Awaited<ReturnType<typeof getDb>>) {
     if (s.isConnected && s.isInternetReachable !== false) afterConnect();
   });
   require('./dataExport').clearOldExports(86400_000).catch(() => {}); // export files hold private places and photos
+  require('./workReport').clearCopies(); // and a work report can name clients. Also after "Delete everything" was cut short
   resumeRegionProgress().catch(() => {});
   setTimeout(() => mendStored().catch(() => {}), 15_000); // off until Kara agrees: then it does nothing (photoMend.ts)
   // emulator screenshot builds only (no-op everywhere else; see sampleData.ts)
   if (process.env.EXPO_PUBLIC_SAMPLE_DATA === '1' && process.env.EXPO_PUBLIC_STORE !== '1') require('./sampleData').seedSampleData().catch(() => {});
+}
+
+/** What was made before the account was known, once it is. */
+export async function ownWaiting(db: Awaited<ReturnType<typeof getDb>>, me: string) {
+  if (me === 'local') return;
+  for (const t of ['journeys', 'discoveries']) await db.runAsync(`UPDATE ${t} SET user_id = ?, synced = 0 WHERE user_id = 'local'`, me).catch(() => {});
+  // an older version left adventures and stops made before signing in without an owner, and so unseen
+  await inTransaction(() => settleOwnerless(db, me)).catch(() => {});
 }
 
 function listen() {

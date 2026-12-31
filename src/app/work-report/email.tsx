@@ -4,9 +4,10 @@ import { Alert, View } from 'react-native';
 import { KeyboardScroll } from '../../components/KeyboardScroll';
 import { Foot } from '../../components/WorkForms';
 import { BigRow, Button, Card, Chip, Input, Row, T, ToggleRow } from '../../components/ui';
-import { fileName, isAddress, subjectOf } from '../../core/workEmail';
+import { fileName, isAddress, subjectOf, weekFile } from '../../core/workEmail';
 import { sheetOf } from '../../core/workReport';
-import { addresses, approvedReport, canPdf, emailReport, forgetAddress, keepAddress } from '../../services/workReport';
+import { weekFits, weekOf } from '../../core/workWeek';
+import { Format, addresses, approvedReport, canPdf, emailReport, forgetAddress, keepAddress, shareReport } from '../../services/workReport';
 import { useTheme } from '../../theme';
 
 /** Who the report goes to. It opens the person's own email app, where they press Send: nothing goes through us. */
@@ -15,12 +16,19 @@ export default function EmailReport() {
   const [to, setTo] = useState(''), [keep, setKeep] = useState(false), [known, setKnown] = useState<string[]>([]), [busy, setBusy] = useState(false);
   useEffect(() => { addresses().then(setKnown, () => {}); }, []);
   if (!a) return <View style={{ padding: 24 }}><T>Read your report first, then email it from there.</T></View>;
-  const r = a.seen, pdf = canPdf(sheetOf(r, 0)), who = to.trim(), good = isAddress(who), saved = known.includes(who);
+  const r = a.seen, pdf = a.week ? weekFits(weekOf(r, 0)) : canPdf(sheetOf(r, 0)), format: Format = a.week ? 'week' : pdf ? 'pdf' : 'page', who = to.trim(), good = isAddress(who), saved = known.includes(who);
+  const share = async () => {
+    try {
+      const done = await shareReport(r, a.kind, a.key, format);
+      if (done === 'changed') { Alert.alert('Your report changed', 'Please read it again before you send it.'); router.back(); }
+      if (done === 'unavailable') Alert.alert('Sharing isn’t available', 'This phone didn’t offer a way to share files.');
+    } catch { Alert.alert('That didn’t work', 'The copy couldn’t be made. Your report is safe. Please try again.'); }
+  };
   const open = async () => {
     setBusy(true);
     try {
       if (keep && !saved) { await keepAddress(who); setKnown(await addresses()); }
-      const done = await emailReport(who, pdf ? 'pdf' : 'page');
+      const done = await emailReport(who, format);
       if (done === 'changed') { Alert.alert('Your report changed', 'Please read it again before you send it.'); router.back(); }
       if (done === 'unavailable') Alert.alert('No email app', 'This phone didn’t offer a way to send the file.');
     } catch { Alert.alert('That didn’t work', 'The email couldn’t be made. Your report is safe. Please try again.'); } finally { setBusy(false); }
@@ -39,11 +47,11 @@ export default function EmailReport() {
           : <Card style={{ paddingVertical: 4 }}><ToggleRow icon="bookmark-outline" title="Remember this address" subtitle="On this phone only" value={keep} onChange={setKeep} /></Card>}
         <Card style={{ gap: 4 }}>
           <T variant="small">Subject</T><T style={{ fontWeight: '700' }}>{subjectOf(r)}</T>
-          <T variant="small" style={{ marginTop: 8 }}>Attached</T><T style={{ fontWeight: '700' }}>{`${fileName(r)}.${pdf ? 'pdf' : 'html'}`}</T>
+          <T variant="small" style={{ marginTop: 8 }}>Attached</T><T style={{ fontWeight: '700' }}>{`${a.week ? weekFile(r) : fileName(r)}.${pdf ? 'pdf' : 'html'}`}</T>
         </Card>
         <T variant="small">It opens your own email app with everything filled in. You press Send there. If it asks which app, or opens a list to share to, choose your email. Once somebody has a copy, it can’t be taken back.</T>
       </KeyboardScroll>
-      <Foot><Button title="Open my email" icon="mail-outline" kind="cta" size="lg" disabled={!good} loading={busy} onPress={open} /></Foot>
+      <Foot><Button title="Open my email" icon="mail-outline" kind="cta" size="lg" disabled={!good} loading={busy} onPress={open} />{a.week ? <Button title="Share it another way" icon="share-outline" kind="ghost" onPress={share} /> : null}</Foot>
     </View>
   );
 }

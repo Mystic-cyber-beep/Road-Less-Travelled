@@ -48,6 +48,7 @@ import { directionsTo } from '../../services/placeActions';
 import { toast, useApp } from '../../state/store';
 import { useTheme } from '../../theme';
 import { useTabClearance } from '../../components/tabBar';
+import { perAccount } from '../../components/perAccount';
 
 const pinOf = (p: C.FeedPost): PinSource => ({ kind: 'post', postId: p.id, place: p.place as any, photo: p.photo ?? null, credit: p.photoCredit ?? p.authorName });
 /** Only what the round pictures choose: one person's posts, or one area. */
@@ -58,7 +59,8 @@ type Pick = { kind: 'person' | 'area'; id: string; name: string } | null;
  * Test builds only. It runs on the phone with two throwaway made-up accounts and a test moderator
  * (services/communityTest.ts); nothing is published, nothing is counted, and nobody's likes are invented.
  */
-export default function FeedTab() { return SHOW.community ? <Feed /> : <Redirect href="/" />; }
+export default perAccount(FeedTab);
+function FeedTab() { return SHOW.community ? <Feed /> : <Redirect href="/" />; }
 
 function Feed() {
   const t = useTheme();

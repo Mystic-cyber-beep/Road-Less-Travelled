@@ -43,12 +43,14 @@ import { mapState } from '../../state/mapState';
 import { store, useApp } from '../../state/store';
 import { cardShadow, fmtDate, fmtKm, useTheme } from '../../theme';
 import { useTabClearance } from '../../components/tabBar';
+import { perAccount } from '../../components/perAccount';
 
 type Tab = 'nearby' | 'community' | 'wish' | 'been' | 'family';
 type Near = Place & { distance: number };
 const NEAR_KM = 25;
 
-export default function Discoveries() {
+export default perAccount(Discoveries);
+function Discoveries() {
   const t = useTheme();
   const clear = useTabClearance();
   const version = useApp((s) => s.dataVersion);

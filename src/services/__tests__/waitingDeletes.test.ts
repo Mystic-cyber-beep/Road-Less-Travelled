@@ -16,7 +16,7 @@ d('deletions waiting for the backup', () => {
   const app = () => { jest.resetModules(); return {
     cloud: require('../cloud') as typeof import('../cloud'), sync: require('../sync') as typeof import('../sync'), trips: require('../processing') as typeof import('../processing'),
     exp: require('../dataExport') as typeof import('../dataExport'), imp: require('../dataImport') as typeof import('../dataImport'), photos: require('../tripPhotos') as typeof import('../tripPhotos'),
-    disc: require('../discoveries') as typeof import('../discoveries'), store: (require('../../state/store') as typeof import('../../state/store')).store, db: require('../../data/db') as typeof import('../../data/db') }; };
+    journal: require('../journal') as typeof import('../journal'), disc: require('../discoveries') as typeof import('../discoveries'), store: (require('../../state/store') as typeof import('../../state/store')).store, db: require('../../data/db') as typeof import('../../data/db') }; };
   type P = ReturnType<typeof app>;
   /** a new phone, or the app installed again */
   const phone = async (): Promise<P> => {
@@ -108,7 +108,7 @@ d('deletions waiting for the backup', () => {
   });
 
   test('a trip’s photos go to the backup at an ordinary sync, without where they were taken; a file that isn’t a picture stays here, and that is said', async () => {
-    const fs = require('fs'), { withoutDetails } = require('../../core/photoMeta') as typeof import('../../core/photoMeta'), F = require('expo-file-system/legacy'), p = await phone(); await p.cloud.signUp(mail('p1'), pass);
+    const fs = require('fs'), { withoutDetails } = require('../../core/photoMeta') as typeof import('../../core/photoMeta'), F = require('expo-file-system/legacy'), p = await phone(); await p.cloud.signUp(mail('p1w'), pass);
     const camera: Buffer = fs.readFileSync(require('path').join(__dirname, '../../../test/fixtures/photos/says-where.jpg')), own = Buffer.from(withoutDetails(camera)!), uid = p.store.get().me.id, t = await drive(p, roads('p'));
     const put = async (name: string, b: Buffer) => { const at = `${F.documentDirectory}photos/${name}`; await F.writeAsStringAsync(at, b.toString('base64'), { encoding: 'base64' }); return at; };
     // straight from a camera; as the app keeps them; and three empty bytes
@@ -132,5 +132,72 @@ d('deletions waiting for the backup', () => {
     await run(p, "INSERT INTO place_visits (user_id, place, state, first_at) VALUES (?, 'Hahndorf|SA', 'SA', 1)", uid); await p.db.kvSet(`achievements:${uid}`, { first_drive: 1 }); await p.sync.fullSync();
     await p.trips.deleteJourney(t); await p.sync.fullSync();
     expect([await count(p, 'SELECT COUNT(*) n FROM place_visits'), await server('select count(*) n from public.place_visits where user_id = $1', uid)]).toEqual([1, 1]); expect(await p.db.kvGet(`achievements:${uid}`, null)).toEqual({ first_drive: 1 });
+  });
+
+  describe('Delete all journeys', () => {
+    const inBackup = async (uid: string) => (await fake.pool.query('select title from public.journeys where user_id = $1 order by title', [uid])).rows.map((r) => r.title);
+    const named = async (p: P, title: string, ids: string[]) => { const t = await drive(p, ids); await run(p, 'UPDATE journeys SET title = ? WHERE id = ?', title, t); return t; };
+
+    test('takes the trips their other phones have sent too, with their roads and photos; places and other people’s stay', async () => {
+      const other = await phone(); await other.cloud.signUp(mail('p0'), pass); await named(other, 'theirs', roads('p')); await other.sync.fullSync(); const them = other.store.get().me.id;
+      const a = await phone(); await a.cloud.signUp(mail('p1'), pass); const uid = a.store.get().me.id; await named(a, 'one', roads('p')); await a.sync.fullSync(); const back = await pocket();
+      const b = await phone(); await b.cloud.signIn(mail('p1'), pass); const two = await named(b, 'two', ['p-two']); await b.disc.saveDiscovery({ title: 'Falls', note: null as any, category: 'waterfall', lat: 0, lon: 0, visited_at: 1, photos: [], shared: true, wish: false } as any); await b.sync.fullSync();
+      const F = require('expo-file-system/legacy'), at = `${F.documentDirectory}photos/p.jpg`; await F.makeDirectoryAsync(`${F.documentDirectory}photos/`, { intermediates: true }); await F.writeAsStringAsync(at, require('fs').readFileSync(require('path').join(__dirname, '../../../test/fixtures/photos/says-where.jpg')).toString('base64'), { encoding: 'base64' }); await b.photos.addTripPhotos(two, [at]); await b.sync.fullSync();
+      expect([await inBackup(uid), await server('select count(*) n from storage.objects where name like $1', `${uid}/%`)]).toEqual([['one', 'two'], 1]);
+      await back(); expect(await a.exp.deleteAllJourneys()).toEqual({ reached: true }); await a.sync.fullSync();
+      expect([await inBackup(uid), await kept('p', uid), await waiting(a), await server('select count(*) n from storage.objects where name like $1', `${uid}/%`)]).toEqual([[], 0, 0, 0]);
+      expect([await server('select count(*) n from public.discoveries where user_id = $1', uid), await inBackup(them), await kept('p', them)]).toEqual([1, ['theirs'], 3]);
+    });
+
+    test('waiting for days with a wrong clock: nothing recorded, changed or put back since is taken, from any phone', async () => {
+      const a = await phone(); await a.cloud.signUp(mail('q1'), pass); const uid = a.store.get().me.id; await named(a, 'old here', roads('q')); await a.sync.fullSync(); const phoneA = await pocket();
+      const b = await phone(); await b.cloud.signIn(mail('q1'), pass); await named(b, 'old there', ['q-1', 'q-there']); const changed = await named(b, 'changed later', ['q-changed']); await b.sync.fullSync(); const phoneB = await pocket();
+      await phoneA(); await a.sync.fullSync(); const real = Date.now; Date.now = () => real() + 400 * 86400_000; // this phone's clock is a year ahead
+      offline = true; const cloud = a.store.get().cloud; a.store.set({ cloud: { ...cloud, signedIn: false } }); expect(await a.exp.deleteAllJourneys()).toEqual({ reached: false }); Date.now = real; a.store.set({ cloud }); await named(a, 'new here', ['q-2']); await a.sync.fullSync(); const later = await pocket();
+      offline = false; await phoneB(); await named(b, 'new there', ['q-there', 'q-new']); await b.journal.setJourneyNote(changed, 'lovely'); await b.sync.fullSync();
+      await later(); await a.sync.fullSync(); await a.sync.fullSync();
+      expect(await inBackup(uid)).toEqual(['changed later', 'new here', 'new there']); expect((await fake.pool.query('select piece_id from public.explored_pieces where user_id = $1 order by 1', [uid])).rows.map((r) => r.piece_id)).toEqual(['q-2', 'q-changed', 'q-new', 'q-there']);
+      expect([await waiting(a), await lit(a, 'q')]).toEqual([0, 1]);
+    });
+
+    test('signed in on another phone before this one is online again: what the backup had goes all the same, what comes after stays', async () => {
+      const a = await phone(); await a.cloud.signUp(mail('r1'), pass); const uid = a.store.get().me.id; await named(a, 'one', roads('r')); await a.sync.fullSync();
+      offline = true; await a.exp.deleteAllJourneys(); await a.sync.fullSync(); offline = false; const phoneA = await pocket();
+      const c = await phone(); await c.cloud.signIn(mail('r1'), pass); expect(await lit(c, 'r')).toBe(3); await named(c, 'after', ['r-1', 'r-after']); await c.sync.fullSync(); const phoneC = await pocket();
+      await phoneA(); await a.sync.fullSync(); expect([await inBackup(uid), await kept('r', uid), await waiting(a)]).toEqual([['after'], 2, 0]);
+      await phoneC(); await c.sync.fullSync(); expect([await inBackup(uid), await count(c, 'SELECT COUNT(*) n FROM journeys')]).toEqual([['after'], 2]); // the copy on that phone stays there, as it says
+    });
+
+    test('pressed with no reception just after signing in: all of it goes, on a new phone and on the same one', async () => {
+      for (const same of [true, false]) {
+        const me = mail(same ? 'r2' : 'r5'); let p = await phone(); await p.cloud.signUp(me, pass); const uid = p.store.get().me.id; await named(p, 'mine', ['r-x']); await named(p, 'more', ['r-y']); await p.sync.fullSync();
+        if (same) await p.cloud.signOut(); else p = await phone();
+        await p.cloud.signIn(me, pass); expect(await inBackup(uid)).toHaveLength(2);
+        offline = true; await p.exp.deleteAllJourneys(); await p.sync.fullSync(); offline = false; await p.sync.fullSync(); expect([same, await inBackup(uid), await kept('r', uid), await waiting(p)]).toEqual([same, [], 0, 0]);
+        await p.cloud.signOut(); await p.cloud.signIn(me, pass); expect([await count(p, 'SELECT COUNT(*) n FROM journeys'), await inBackup(uid)]).toEqual([0, []]);
+      }
+    });
+
+    test('a trip being sent just as it is pressed goes too', async () => {
+      const a = await phone(); await a.cloud.signUp(mail('r3'), pass); const uid = a.store.get().me.id; await named(a, 'old', roads('r')); await a.sync.fullSync(); await named(a, 'being sent', ['r-new']);
+      const pt = require('../tripPhotos'), real = pt.forgetTripPhotos; let done = false; pt.forgetTripPhotos = async (id: string) => { if (!done) { done = true; await a.sync.fullSync(); } return real(id); };
+      try { await a.exp.deleteAllJourneys(); } finally { pt.forgetTripPhotos = real; } expect(done).toBe(true);
+      await a.sync.fullSync(); await a.sync.fullSync(); expect([await inBackup(uid), await kept('r', uid), await waiting(a)]).toEqual([[], 0, 0]);
+    });
+
+    test('closed just as the backup has deleted them: their photos go too; those of a trip that stayed are kept', async () => {
+      const F = require('expo-file-system/legacy'), a = await phone(); await a.cloud.signUp(mail('r4'), pass); const uid = a.store.get().me.id; await named(a, 'here', ['r-1']); await a.sync.fullSync(); const phoneA = await pocket();
+      const b = await phone(); await b.cloud.signIn(mail('r4'), pass); const photos = () => server('select count(*) n from storage.objects where name like $1', `${uid}/%`), stays = await named(b, 'changed', ['r-2']), goes = await named(b, 'goes', ['r-3']);
+      for (const [t, x] of [[stays, 's'], [goes, 'g']]) { const at = `${F.documentDirectory}photos/${x}.jpg`; await F.writeAsStringAsync(at, require('fs').readFileSync(require('path').join(__dirname, '../../../test/fixtures/photos/says-where.jpg')).toString('base64'), { encoding: 'base64' }); await b.photos.addTripPhotos(t, [at]); } await b.sync.fullSync(); const phoneB = await pocket(); expect(await photos()).toBe(2);
+      await phoneA(); await a.sync.fullSync(); offline = true; await a.exp.deleteAllJourneys(); await a.sync.fullSync(); offline = false; const f0 = g.fetch; let cut = 0;
+      g.fetch = async (u: any, o: any) => { const it = /\/journeys\?/.test(String(u?.url ?? u)) && o?.method === 'DELETE'; if (it && !cut) { await fake.pool.query("update public.journeys set note = 'x', updated_at = now() where id = $1", [stays]); } const r = await f0(u, o); if (it && !cut++) throw new Error('Network request failed'); return r; }; // changed on another phone at that very moment, and the answer is lost
+      await a.sync.fullSync(); g.fetch = f0; expect(cut).toBeGreaterThan(0); await a.sync.fullSync(); await a.sync.fullSync();
+      expect([await inBackup(uid), await photos(), await waiting(a)]).toEqual([['changed'], 1, 0]); void phoneB;
+    });
+
+    test('how much waits is known before signing out', async () => {
+      const p = await phone(); await p.cloud.signUp(mail('s1'), pass); const t = await drive(p, roads('s')); await p.sync.fullSync(); expect(await p.sync.deletionsWaiting()).toBe(0);
+      offline = true; await p.trips.deleteJourney(t); await p.sync.fullSync(); expect(await p.sync.deletionsWaiting()).toBe(4); offline = false; await p.sync.fullSync(); expect(await p.sync.deletionsWaiting()).toBe(0);
+    });
   });
 });

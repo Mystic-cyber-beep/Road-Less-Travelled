@@ -54,7 +54,7 @@ export async function listDiscoveries(): Promise<Discovery[]> {
 
 export async function getDiscovery(id: string): Promise<Discovery | null> {
   const db = await getDbBeside();
-  const r = await db.getFirstAsync<any>('SELECT * FROM discoveries WHERE id = ?', id);
+  const r = await db.getFirstAsync<any>("SELECT * FROM discoveries WHERE id = ? AND user_id IN (?, 'local')", id, store.get().me.id);
   return r ? { ...r, photos: JSON.parse(r.photos || '[]'), shared: !!r.shared, wish: !!r.wish, mine: r.user_id === store.get().me.id } : null;
 }
 

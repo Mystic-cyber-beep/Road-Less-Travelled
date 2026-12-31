@@ -3,7 +3,7 @@
  * at once, but was still taken for running. The next one waited for it, for ever, without a pause: the app never answered again.
  */
 let who: () => Promise<string | null>, asked = 0;
-jest.mock('../cloud', () => ({ cloud: async () => ({}), currentUserId: () => { asked++; return who(); }, loadFamily: async () => {}, pushProfile: async () => {} }));
+jest.mock('../cloud', () => ({ cloud: async () => ({}), currentUserId: () => { asked++; return who(); }, loadFamily: async () => {}, pushProfile: async () => {}, signInKept: async () => false }));
 
 const real = Promise.prototype.then;
 /** An endless wait can't be timed out: no timer gets its turn. So the waits are counted, and too many is a failure. */

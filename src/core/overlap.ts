@@ -3,7 +3,7 @@
  *
  * The same trip can have been recorded twice (an automatic and a hand-started journey, or a trip
  * left running while another was recorded). Nobody was on two trips at once, so where recordings
- * overlap by more than a minute the busier one counts for that stretch, spread evenly over its own
+ * overlap (for distance, by more than a minute; for time, at all) the busier one counts for that stretch, spread evenly over its own
  * length. The journeys themselves are never merged, changed or hidden.
  */
 export interface Timed { started_at: number; ended_at: number | null }
@@ -12,7 +12,7 @@ export interface Timed { started_at: number; ended_at: number | null }
 const DAY = 24 * 3600_000;
 const TOUCHING = 60_000; // trips that merely touch (one ends as the next starts) are separate
 
-export function countOnce<T extends Timed>(rows: T[], value: (r: T) => number): { total: number; overlapping: number } {
+export function countOnce<T extends Timed>(rows: T[], value: (r: T) => number, touching = TOUCHING): { total: number; overlapping: number } {
   let total = 0, overlapping = 0;
   const spans: T[] = [];
   for (const r of rows) {
@@ -22,7 +22,7 @@ export function countOnce<T extends Timed>(rows: T[], value: (r: T) => number): 
   spans.sort((a, b) => a.started_at - b.started_at || a.ended_at! - b.ended_at!);
   for (let i = 0; i < spans.length;) {
     let end = spans[i].ended_at!, j = i + 1;
-    while (j < spans.length && spans[j].started_at < end - TOUCHING) end = Math.max(end, spans[j++].ended_at!);
+    while (j < spans.length && spans[j].started_at < end - touching) end = Math.max(end, spans[j++].ended_at!);
     const group = spans.slice(i, j);
     i = j;
     if (group.length === 1) { total += value(group[0]); continue; }

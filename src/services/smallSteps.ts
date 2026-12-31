@@ -98,7 +98,7 @@ async function newStreet(trip: PastTrip, trips: PastTrip[]): Promise<string | nu
 
 export interface CloseUp { id: string; start: number; end: number; steps: number | null; meters: number; pts: WalkSpot[]; area: Area | null }
 export async function closeUp(id: string): Promise<CloseUp | null> {
-  const db = await getDb(), j = await db.getFirstAsync<Row>("SELECT id, started_at, ended_at, distance_m, steps, activity, route, purpose FROM journeys WHERE id = ? AND activity = 'walk'", id);
+  const db = await getDb(), j = await db.getFirstAsync<Row>("SELECT id, started_at, ended_at, distance_m, steps, activity, route, purpose FROM journeys WHERE id = ? AND activity = 'walk' AND user_id IN (?, 'local')", id, store.get().me.id);
   if (!j) return null;
   const end = j.ended_at ?? j.started_at;
   const fixes = await db.getAllAsync<WalkFix>(`SELECT t, lat, lon, acc FROM points WHERE journey_id = ? AND t <= ? AND ${OWN} ORDER BY t`, id, end);

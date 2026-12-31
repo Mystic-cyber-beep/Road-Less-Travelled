@@ -64,7 +64,7 @@ test('hours with no trips: no kilometres, no driving, no empty boxes', async () 
   expect(s.table!.head).toEqual(['Day', 'Hours entered', 'Unpaid breaks']);
   expect(s.days.every((d) => !d.sum && !d.shifts[0].phone.length)).toBe(true);
   for (const x of [html, csv]) expect(x).not.toMatch(/\bkm\b|driv|recorded by the phone|GPS|\btrips?\b|Stop \d/i);
-  expect(html).toContain('not proof of hours worked');
+  expect(html).toContain('not a timesheet, payroll record, NDIS claim or proof of working hours');
   expect(csv.replace(/^\uFEFF/, '')).toMatch(/^"Hours, entered by the worker"/);
   expect(csv).toContain(',7.50,');
 });

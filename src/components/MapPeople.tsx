@@ -16,6 +16,7 @@ import { UNDER_PLACES, useMapStyle } from '../services/mapStyle';
 import { useApp } from '../state/store';
 import { useTripShape } from '../state/trip';
 import { useTheme } from '../theme';
+import { onForget } from '../state/forget';
 
 type Drawn = Exclude<Marker, 'dot'>;
 /** The picture for lists and choices: a three-quarter view. */
@@ -98,6 +99,7 @@ const Pad = ({ id }: { id: string }) => (
 // kept between maps, so opening another one doesn't forget that you'd parked and walked
 let seen: Seen | null = null;
 let last: { trip: LastTrip | null } | null = null;
+onForget(() => { seen = null; last = null; });
 
 /** Is the app being looked at? */
 function useFront(): boolean {

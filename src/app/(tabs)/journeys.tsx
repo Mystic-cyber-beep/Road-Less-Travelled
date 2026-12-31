@@ -23,6 +23,7 @@ import { START_GAP } from '../../services/autoTrack';
 import { useApp } from '../../state/store';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { dateWords, fmtDuration, fmtKm, useSky, useTheme, wordedFor } from '../../theme';
+import { perAccount } from '../../components/perAccount';
 import { fmtCount } from '../../core/units';
 
 type Filter = 'all' | Purpose;
@@ -35,7 +36,8 @@ const EDGE = 16;
  * Journeys (docs/PAGE_PLAN.md): how far and over how many days, My trips, the newest day big with its map lit up, the day
  * before it smaller, then every older day the same. Everything else is in one place, under the three dots.
  */
-export default function Journeys() {
+export default perAccount(Journeys);
+function Journeys() {
   const t = useTheme();
   const clear = useTabClearance();
   const [calOpen, setCalOpen] = useState(false);

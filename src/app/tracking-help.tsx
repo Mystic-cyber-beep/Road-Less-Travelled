@@ -3,6 +3,7 @@ import React, { useCallback, useState } from 'react';
 import { Platform, ScrollView } from 'react-native';
 import { Button, Card, Fold, Row, Section, T } from '../components/ui';
 import { Preflight, ProblemReport } from '../components/Preflight';
+import { RoadsAgain } from '../components/RoadsAgain';
 import { openBatterySettings } from '../services/tracking';
 import { fmtDate, useTheme } from '../theme';
 import { updateWidgets, widgetStatus, WidgetStatus } from '../services/widgets';
@@ -64,6 +65,7 @@ export default function TrackingHelp() {
           <Button title="Refresh widgets" icon="refresh" kind="secondary" size="sm" loading={redrawing} onPress={redraw} />
         </Card>
       </Section>
+      <RoadsAgain />
       <Section title="Problem report">
         <ProblemReport />
       </Section>

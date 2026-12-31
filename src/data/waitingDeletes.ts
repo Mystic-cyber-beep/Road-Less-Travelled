@@ -7,7 +7,8 @@ import type { SQLiteDatabase } from 'expo-sqlite';
  * before this was kept, with nobody signed in): it is held, never sent. 'local' is somebody who hasn't signed in yet,
  * and becomes their account with the rest of what they have (cloud.ts, adoptUser).
  */
-export type Kind = 'piece' | 'journey' | 'discovery' | 'photo';
+/** 'all': every trip the backup had by a moment of the server's own clock, which is its id. By no phone's clock: one that is wrong could take a later trip. */
+export type Kind = 'piece' | 'journey' | 'discovery' | 'photo' | 'all';
 const A_FEW = 200;
 const marks = (l: unknown[]) => l.map(() => '?').join(',');
 const chunks = <T>(l: T[]) => Array.from({ length: Math.ceil(l.length / A_FEW) }, (_, i) => l.slice(i * A_FEW, (i + 1) * A_FEW));

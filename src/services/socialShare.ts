@@ -1,3 +1,4 @@
+import { onAccountChange } from '../state/accountChange';
 import { useEffect, useState } from 'react';
 import * as S from '../core/socialShare';
 import { kvGet, kvSet } from '../data/db';
@@ -15,6 +16,7 @@ async function load(): Promise<S.SocialState> {
   if (!state) { const had = await kvGet<S.SocialState | null>(KEY, null); state ??= { ...S.NO_SOCIAL, ...had }; }
   return state;
 }
+onAccountChange(async () => { state = null; await load(); listeners.forEach((f) => f()); });
 async function commit(changed: S.SocialState) { const next = S.tidy(changed, await communityState()); state = next; await kvSet(KEY, next); listeners.forEach((f) => f()); }
 
 export async function sayYes(postId: string, o: { name: S.ShownName; adult: boolean }): Promise<void> { const c = await communityState(); await commit(S.sayYes(await load(), c, currentActor(), postId, o)); }

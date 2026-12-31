@@ -34,7 +34,7 @@ export const shiftsFor = (trip: { start: number; end: number; job?: string | nul
   shifts.filter((s) => sameJob(trip.job, s.job) && overlap(trip, s) > 0).sort((a, b) => overlap(trip, b) - overlap(trip, a) || a.start - b.start);
 
 /** `gap`: its longest time between trips, when that is long enough to have been two shifts */
-export interface Suggested { start: number; end: number; job: string | null; gap: [number, number] | null }
+export interface Suggested { start: number; end: number; job: string | null; gap: [number, number] | null; /** the part before `gap` has another long one in it */ early?: true }
 /** Shifts to offer for work trips that aren't in one yet. Two jobs are never put together. */
 export function suggestShifts(trips: { start: number; end: number; job: string | null }[], shifts: Shift[]): Suggested[] {
   const out: Suggested[] = [];
@@ -44,7 +44,7 @@ export function suggestShifts(trips: { start: number; end: number; job: string |
     // a shift already entered in between keeps the two sides apart
     if (last && x.start - last.end < SHIFT_RULES.apartMs && !shifts.some((s) => overlap(s, { start: last.end, end: x.start }) > 0)) {
       const gap = x.start - last.end;
-      if (gap >= SHIFT_RULES.splitMs && gap > (last.gap ? last.gap[1] - last.gap[0] : 0)) last.gap = [last.end, x.start];
+      if (gap >= SHIFT_RULES.splitMs && gap > (last.gap ? last.gap[1] - last.gap[0] : 0)) { if (last.gap) last.early = true; last.gap = [last.end, x.start]; }
       last.end = Math.max(last.end, x.end);
     }
     else out.push({ start: x.start, end: x.end, job: x.job, gap: null });

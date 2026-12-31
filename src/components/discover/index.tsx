@@ -10,6 +10,7 @@ import { feedLookUp } from '../../services/feedPlaces';
 import { openDirections } from '../../services/navigation';
 import { directionsTo } from '../../services/placeActions';
 import { useReports } from '../../services/placeReports';
+import { onForget } from '../../state/forget';
 import { mapState } from '../../state/mapState';
 import { toast, useApp } from '../../state/store';
 import { useTheme } from '../../theme';
@@ -24,6 +25,8 @@ import { Words } from './parts';
 
 /** what it showed last, so coming back here never starts from nothing */
 let last: { near: Around | null; spots: Spot[] } = { near: null, spots: [] };
+/** Emptied, not changed: what is still being worked out for the one before is written in theirs, never in the next one's. */
+onForget(() => { last = { near: null, spots: [] }; });
 const SIDE = 16, LIP = 24;
 
 /**
@@ -60,7 +63,8 @@ export function DiscoverFront({ more }: { more: () => void }) {
     const what = [me, version, reports.length, wheels, tries].join();
     if (!me || !focused || nearFor.current === what) return;
     let live = true;
-    around(me).then((n) => { last.near = n; if (live) { nearFor.current = what; setNear(n); setNoNear(false); } }).catch(() => live && setNoNear(true));
+    const mine = last;
+    around(me).then((n) => { mine.near = n; if (live) { nearFor.current = what; setNear(n); setNoNear(false); } }).catch(() => live && setNoNear(true));
     return () => { live = false; };
   }, [me, version, reports.length, wheels, focused, tries]);
 
@@ -78,6 +82,7 @@ export function DiscoverFront({ more }: { more: () => void }) {
     const what = `${area ? `${area.name}${area.lonlat}` : ''}|${kind ?? ''}`, fresh = asked.current !== what || !now.current.length;
     if (!opened || (!fresh && !view && (me ? !noNear && near?.me !== me : !looked))) return; // nothing more is known yet
     let live = true;
+    const mine = last;
     // what they are looking at stays, and so does the map, when it is only that more is known
     const was = now.current, stay = !fresh && !view && !area && open.current ? [open.current, ...stays.current.filter((x) => x !== open.current)] : undefined;
     spotsFor({ near: noNear ? null : near, me, area, at, kind, size, stay, ...(stay ? { seen: viewFor(fit, size) } : {}), ...(view ? { view: { ...view, keep: open.current ?? undefined } } : {}) }, () => !live).then((l) => {
@@ -86,7 +91,7 @@ export function DiscoverFront({ more }: { more: () => void }) {
       const held = !fresh || !!view, old = held ? was.map((x) => l.find((y) => y.id === x.id)).filter((x): x is Spot => !!x) : [], list = [...old, ...l.filter((x) => !old.includes(x))];
       const kept = held && list.some((x) => x.id === open.current), first = kept ? open.current! : list[0].id;
       asked.current = what; stays.current = list.map((x) => x.id); setTrouble(null);
-      if (!area && !kind && !view) { last.spots = list; const from = me ?? at; if (from) keepSpots(from, [...list].sort((a, b) => Number(b.id === first) - Number(a.id === first))).catch(() => {}); }
+      if (!area && !kind && !view) { mine.spots = list; const from = me ?? at; if (from) keepSpots(from, [...list].sort((a, b) => Number(b.id === first) - Number(a.id === first))).catch(() => {}); }
       setSpots(list); setOn(first);
       const i = list.findIndex((x) => x.id === first);
       if (!kept || i !== was.findIndex((x) => x.id === first)) requestAnimationFrame(() => pager.current?.scrollTo({ x: i * width, animated: false }));

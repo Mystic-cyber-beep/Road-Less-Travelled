@@ -200,6 +200,7 @@ describe('from start to finish on one phone', () => {
 
   test('reading the posts starts no timer and goes nowhere', async () => {
     const { community } = fresh();
+    await (require('../../data/db') as typeof import('../../data/db')).getDb(); // opening the storage has its own time limit, and isn't what is looked at here
     const t = jest.spyOn(globalThis, 'setTimeout');
     await community.communityState();
     expect(t).not.toHaveBeenCalled();

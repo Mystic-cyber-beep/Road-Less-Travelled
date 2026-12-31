@@ -79,7 +79,8 @@ async function live(secs: number, o: { v?: number | ((s: number) => number); tur
 }
 const wander = (s: number) => Math.floor(s / 40) * 1.9 + Math.floor(s / 300);
 const shop = (secs: number, off = 30, acc = 35) => live(secs, { v: (s) => (s % 120 < 70 ? 1.2 : 0.1), turn: wander, spm: 65, off, acc });
-const settle = async () => { for (let i = 0; i < 40; i++) await new Promise((res) => setImmediate(res)); for (let i = 0; i < 100 && (await rows("SELECT 1 FROM journeys WHERE status = 'processing'")).length; i++) await new Promise((res) => setTimeout(res, 60)); };
+/** (`looks`: fewer where a trip is finished but nobody works it through) */
+const settle = async (looks = 100) => { for (let i = 0; i < 40; i++) await new Promise((res) => setImmediate(res)); for (let i = 0; i < looks && (await rows("SELECT 1 FROM journeys WHERE status = 'processing'")).length; i++) await new Promise((res) => setTimeout(res, 60)); };
 
 describe.each(['ios', 'android'] as const)('%s', (which) => {
   test('drove to a big shop, walked about in it, and drove home: a drive, a walk and a drive', async () => {
@@ -172,13 +173,15 @@ describe.each(['ios', 'android'] as const)('%s: nothing is counted twice', (whic
 });
 
 describe('storage busy with something else for a long time, as Finish is pressed', () => {
+  /** The same waits, shorter, so that nobody has to sit them out: a save of `SLOW` is longer than Finish waits, `ENDLESS` than one press may wait after it, `OVER` than one turn. One test below keeps the real ones. */
+  const short = () => Object.assign(m.tracking.WAITS, { turn: 6000, steps: 1200, saving: 1500 }), SLOW = 3500, ENDLESS = 5700, OVER = 7000;
   /** (real time goes by here: that is what is measured) */
   const timed = async (walk: boolean) => {
     await phone('android'); await live(600, { v: 14 }); await live(20, { v: 2 }); const car = now; await live(15); if (walk) await live(170, { v: 1.3, spm: 108, turn: () => 1 });
     let free!: () => void, open!: () => void; const opened = new Promise<void>((r) => { open = r; }), until = new Promise<void>((r) => { free = r; });
     const other = m.db.inTransaction(async () => { open(); await until; }); await opened;
     const t0 = performance.now(), id = await m.tracking.finishJourney(), took = performance.now() - t0;
-    return { car, id, took, free: async () => { free(); await other; await new Promise((r) => setTimeout(r, 400)); await settle(); } };
+    return { car, id, took, free: async () => { free(); await other; await new Promise((r) => setTimeout(r, 400)); await settle(8); } };
   };
   test('after parking and walking off: no slower than a plain drive, one trip that ends at the car, and nothing begins later', async () => {
     const plain = await timed(false); await plain.free();
@@ -194,21 +197,128 @@ describe('storage busy with something else for a long time, as Finish is pressed
     // not kept in the app's own list: the phone itself is asked
     jest.spyOn(require('../steps'), 'driveSteps').mockImplementation(async () => { await new Promise((r) => setTimeout(r, slow)); return [...mockP.ring]; });
     const id = await m.tracking.finishJourney(); expect(id).toBeTruthy(); expect(m.store.get().recording).toBeNull();
-    await other; await new Promise((r) => setTimeout(r, 1800)); await settle();
+    await other; await new Promise((r) => setTimeout(r, 1800)); await settle(8);
     expect(m.store.get().recording).toBeNull(); expect(await m.db.kvGet('recording', null)).toBeNull();
     const t = await trips(); expect(t.filter((j) => j.ended_at == null || j.status === 'recording')).toEqual([]); expect((await rows('SELECT COUNT(*) AS n FROM points'))[0].n).toBeGreaterThanOrEqual(sent);
   });
-  test.each([[1600, 0], [3000, 0], [3000, 1600], [4500, 0], [8000, 0]] as const)('the change takes %s ms to be saved (steps after %s ms): nothing is left recording', async (slow, wait) => {
-    await phone('android'); await live(600, { v: 14 }); await live(20, { v: 2 }); const car = now; await live(15); await live(170, { v: 1.3, spm: 108, turn: () => 1 });
+  test.each([[1600, 0], [3000, 0], [3000, 1600], [4500, 0], [8000, 0], [12000, 0], [SLOW, -1]] as const)('the change takes %s ms to be saved (steps after %s ms; -1: and then fails): nothing is left recording', async (slow, wait) => {
+    await phone('android'); if (wait < 0) short(); await live(600, { v: 14 }); await live(20, { v: 2 }); const car = now; await live(15); await live(170, { v: 1.3, spm: 108, turn: () => 1 });
     const db = await m.db.getDb() as any, whole = db.withTransactionAsync.bind(db); let first = true;
-    db.withTransactionAsync = (fn: () => Promise<void>) => whole(async () => { await fn(); if (first) { first = false; await new Promise((r) => setTimeout(r, slow)); } });
+    db.withTransactionAsync = (fn: () => Promise<void>) => whole(async () => { await fn(); if (first) { first = false; await new Promise((r) => setTimeout(r, slow)); if (wait < 0) throw new Error('disk I/O error'); } });
     if (wait > 0) jest.spyOn(require('../steps'), 'driveSteps').mockImplementation(async () => { await new Promise((r) => setTimeout(r, wait)); return [...mockP.ring]; });
-    const t0 = performance.now(), id = await m.tracking.finishJourney(), took = performance.now() - t0;
-    expect(id).toBeTruthy(); expect(took).toBeLessThan(slow + wait + 2500); expect(m.store.get().recording).toBeNull();
-    await new Promise((r) => setTimeout(r, 1500)); await settle(); expect(m.store.get().recording).toBeNull(); expect(await m.db.kvGet('recording', null)).toBeNull();
-    const t = await trips(); expect(t.map((j) => j.activity)).toEqual(['drive', 'walk']); expect(t.filter((j) => j.ended_at == null || j.status === 'recording')).toEqual([]);
+    const press = () => m.tracking.finishJourney().catch(() => null), t0 = performance.now(); let id = await press(); const took = performance.now() - t0;
+    if (slow <= 8000 && wait >= 0) { expect(id).toBeTruthy(); expect(took).toBeLessThan(slow + wait + 2500); expect(m.store.get().recording).toBeNull(); }
+    else { expect(id).toBeNull(); expect(took).toBeLessThan(12_000); id = await press(); expect(id).toBeTruthy(); } // it says that it isn't saved; “Try again” does it
+    await new Promise((r) => setTimeout(r, 1500)); await settle(8); expect(m.store.get().recording).toBeNull(); expect(await m.db.kvGet('recording', null)).toBeNull();
+    const t = await trips(); expect(t.map((j) => j.activity)).toEqual(wait < 0 ? ['drive'] : ['drive', 'walk']); expect(t.filter((j) => j.ended_at == null || j.status === 'recording')).toEqual([]);
     expect(Math.abs(t[0].ended_at - car)).toBeLessThan(15_000); expect((await rows('SELECT COUNT(*) AS n FROM points'))[0].n).toBeGreaterThanOrEqual(sent);
     expect((await m.tracking.startJourney('driver')).ok).toBe(true); await m.tracking.discardJourney();
+  });
+  test('nobody presses Try again: it is saved all the same', async () => {
+    await phone('android'); short(); await live(600, { v: 14 }); await live(20, { v: 2 }); await live(15); await live(170, { v: 1.3, spm: 108, turn: () => 1 });
+    const db = await m.db.getDb() as any, whole = db.withTransactionAsync.bind(db); let first = true;
+    db.withTransactionAsync = (fn: () => Promise<void>) => whole(async () => { await fn(); if (first) { first = false; await new Promise((r) => setTimeout(r, SLOW)); } });
+    await m.tracking.finishJourney().catch(() => null); await new Promise((r) => setTimeout(r, 2500)); await settle(8);
+    expect(m.store.get().recording).toBeNull(); expect((await trips()).map((j) => [j.activity, j.ended_at != null, j.status === 'recording'])).toEqual([['drive', true, false], ['walk', true, false]]);
+  });
+  /** Finish has given up on a change whose saving takes `ms`, and it is still being saved. */
+  const givenUp = async (ms = SLOW, before = async () => {}) => {
+    await phone('android'); short(); await live(600, { v: 14 }); await live(20, { v: 2 }); await live(15); await live(170, { v: 1.3, spm: 108, turn: () => 1 }); await before();
+    const db = await m.db.getDb() as any, whole = db.withTransactionAsync.bind(db); let first = true;
+    db.withTransactionAsync = (fn: () => Promise<void>) => whole(async () => { await fn(); if (first) { first = false; await new Promise((r) => setTimeout(r, ms)); } });
+    await expect(m.tracking.finishJourney()).rejects.toThrow(/storage/); expect(await m.db.kvGet('recording', null)).not.toBeNull();
+  };
+  const landedAll = async (ms = 1500) => { await new Promise((r) => setTimeout(r, ms)); await settle(8); };
+  const both = async () => { const t = await trips(); expect(t.slice(0, 2).map((j) => [j.activity, j.status === 'recording' || j.status === 'paused', j.ended_at != null])).toEqual([['drive', false, true], ['walk', false, true]]); return t; };
+  test.each(['walk', 'drive'] as const)('a %s is started just then: the two before it are saved, and it alone is recorded', async (kind) => {
+    await givenUp(); expect((await m.tracking.startJourney('driver', kind)).ok).toBe(true); await landedAll();
+    const t = await both(), rec = m.store.get().recording!; expect(t).toHaveLength(3); expect(rec.journeyId).toBe(t[2].id); expect(await m.db.kvGet<any>('recording', null)).toMatchObject({ journeyId: rec.journeyId });
+    const had = t[2].n; await live(60, { v: kind === 'walk' ? 1.3 : 14 }); expect((await trips())[2].n).toBeGreaterThan(had + 5); expect((await trips()).slice(0, 2).map((j) => j.n)).toEqual(t.slice(0, 2).map((j) => j.n));
+    await m.tracking.discardJourney(); expect(m.store.get().recording).toBeNull();
+  });
+  test('Pause just then: both are saved and nothing stays paused', async () => {
+    await givenUp(); expect(m.store.get().toast?.text).not.toBe('Sharing has stopped.'); await m.tracking.pauseJourney(); await landedAll(); await both(); expect(m.store.get().recording).toBeNull(); expect(await m.db.kvGet('recording', null)).toBeNull();
+  });
+  test('Discard just then, and Start: what was finished is kept, and the new trip keeps its places', async () => {
+    await givenUp(); await m.tracking.discardJourney(); const a = await m.tracking.startJourney('driver'); expect(a.ok).toBe(true); await landedAll(); await both();
+    await live(60, { v: 14 }); const t = await trips(); expect(t).toHaveLength(3); expect(t[2].n).toBeGreaterThan(5); await m.tracking.discardJourney();
+  });
+  test('storage takes far longer: Start and Discard say so, nothing is changed, and it is saved in the end', async () => {
+    await givenUp(ENDLESS); const [a, b] = await Promise.all([m.tracking.startJourney('driver'), m.tracking.discardJourney().then(() => 'done', (e) => e.message)]);
+    expect(a).toEqual({ ok: false, reason: m.tracking.STILL_SAVING }); expect(b).toBe(m.tracking.STILL_SAVING); await landedAll(3500); await both(); expect(await trips()).toHaveLength(2); expect(m.store.get().recording).toBeNull();
+  });
+  test('Pause and Finish pressed again before Finish has given up: the same', async () => {
+    let more: Promise<unknown>[] = [];
+    await givenUp(SLOW, async () => { const T = m.tracking, f = T.finishJourney; setTimeout(() => { more = [T.pauseJourney(), f()]; more.forEach((p) => p.catch(() => {})); }, 700); });
+    await landedAll(2500); await Promise.all(more); await both(); expect(m.store.get().recording).toBeNull();
+  });
+  test('a share with a time limit really stops, and the walk has its steps', async () => {
+    let L!: typeof import('../live'); await givenUp(SLOW, async () => { L = require('../live'); await L.createSession({ kind: 'share', minutes: 60 } as any); expect(L.liveState().sessions).toHaveLength(1); expect((await m.db.kvGet<any>('live:kept', null)).sharing).toHaveLength(1); });
+    expect(m.store.get().toast?.text).toBe('Sharing has stopped.');
+    await landedAll(2500); const t = await both(); expect(L.liveState().sessions).toEqual([]); expect((await m.db.kvGet<any>('live:kept', null)).sharing).toEqual([]);
+    expect(t[1].steps).toBeGreaterThan(200); expect(t[1].steps).toBeLessThan(360);
+  });
+  test.each([true, false])('Finish pressed with storage stuck: the next place isn’t sent, now or after the app was closed (saved in the end: %s)', async (ok) => {
+    let L!: typeof import('../live'), id = ''; let posts!: jest.SpyInstance, told!: jest.SpyInstance;
+    await phone('android'); short(); await live(600, { v: 14 });
+    L = require('../live'); const P = (require('../livePreview') as typeof import('../livePreview')).preview; posts = jest.spyOn(P, 'post'); told = jest.spyOn(P, 'finish');
+    id = await L.createSession({ kind: 'share', minutes: 600 } as any); await live(30, { v: 14 }); await new Promise((r) => setTimeout(r, 100)); expect(posts).toHaveBeenCalled();
+    await live(20, { v: 2 }); await live(15); await live(170, { v: 1.3, spm: 108, turn: () => 1 }); await new Promise((r) => setTimeout(r, 100));
+    let free!: () => void, open!: () => void; const opened = new Promise<void>((r) => { open = r; }), until = new Promise<void>((r) => { free = r; });
+    const other = m.db.inTransaction(async () => { open(); await until; if (!ok) throw new Error('disk I/O error'); }).catch(() => {}); await opened;
+    // as it is when the database is held: nothing written to it comes back
+    const db = await m.db.getDb() as any, run = db.runAsync.bind(db); db.runAsync = async (...a: any[]) => { await until; if (!ok) throw new Error('disk I/O error'); return run(...a); };
+    const n = posts.mock.calls.length, done = m.tracking.finishJourney().catch(() => null); await Promise.resolve(); await Promise.resolve();
+    expect(L.liveState().sessions).toEqual([]); L.onRecordedFixes([{ timestamp: now, coords: { latitude: -34.5, longitude: 138.9, accuracy: 5, speed: 14, heading: null } } as any]);
+    now += 60_000; L.onRecordedFixes([{ timestamp: now, coords: { latitude: -34.4, longitude: 138.9, accuracy: 5, speed: 14, heading: null } } as any]);
+    await new Promise((r) => setTimeout(r, 600)); expect(told).toHaveBeenCalledTimes(1); expect(posts.mock.calls).toHaveLength(n); // told while the storage is still stuck
+    const file = `${require('expo-file-system/legacy').documentDirectory}live-ended.json`, FS = require('expo-file-system/legacy');
+    expect(JSON.parse(await FS.readAsStringAsync(file))).toMatchObject({ ended: [{ ids: [id] }] }); expect(await FS.readAsStringAsync(file)).not.toMatch(/138|lat/);
+    // the app closed just then: the database still says it is shared, the file knows better
+    expect((await m.db.kvGet<any>('live:kept', null)).sharing).toEqual([id]);
+    L.forgetLiveMemory(); const after = L.loadLive(); await after; L.onRecordedFixes([{ timestamp: now, coords: { latitude: -34.4, longitude: 138.9, accuracy: 5, speed: 14, heading: null } } as any]); await new Promise((r) => setTimeout(r, 200)); expect(posts.mock.calls).toHaveLength(n);
+    free(); await other; await done; db.runAsync = run; await new Promise((r) => setTimeout(r, 1500)); await settle(8);
+    L.onRecordedFixes([{ timestamp: (now += 60_000), coords: { latitude: -34.3, longitude: 138.9, accuracy: 5, speed: 14, heading: null } } as any]); await new Promise((r) => setTimeout(r, 200)); expect(posts.mock.calls).toHaveLength(n);
+    if (ok) expect((await FS.getInfoAsync(file)).exists).toBe(false);
+    if (m.store.get().recording) { expect(ok).toBe(false); await m.tracking.finishJourney(); } // and Finish works then
+    // shared again: only by them
+    const again = await L.createSession({ kind: 'share', minutes: 60 } as any); expect(L.liveState().sessions.map((s) => s.id)).toEqual([again]); await FS.deleteAsync(file, { idempotent: true });
+  });
+  test('“Two trips” is only said of the walk that was saved with its drive', async () => {
+    // an earlier outing saved two; this one's change fails in the end, and ends as one
+    await phone('android'); short(); await live(600, { v: 14 }); await live(20, { v: 2 }); await live(15); await live(170, { v: 1.3, spm: 108, turn: () => 1 });
+    const walk = (await m.tracking.finishJourney())!; expect(m.tracking.finishedWithDrive(walk)).toBe(true); await settle(8); await anchor(); await m.auto.ensureWatcher();
+    dir = 0; await live(700, { v: 14 }); await live(20, { v: 2 }); await live(15); await live(170, { v: 1.3, spm: 108, turn: () => 1 }); const had = (await trips()).length, now2 = m.store.get().recording!.journeyId;
+    const db = await m.db.getDb() as any, whole = db.withTransactionAsync.bind(db); let first = true;
+    db.withTransactionAsync = (fn: () => Promise<void>) => whole(async () => { await fn(); if (first) { first = false; await new Promise((r) => setTimeout(r, SLOW)); throw new Error('disk I/O error'); } });
+    await expect(m.tracking.finishJourney()).rejects.toThrow(/storage/); const id = await m.tracking.finishJourney(); await landedAll();
+    expect(id).toBe(now2); expect(m.tracking.finishedWithDrive(id!)).toBe(false); expect(m.tracking.finishedWithDrive(walk)).toBe(false); expect(await trips()).toHaveLength(had);
+  });
+  test.each(['finished', 'paused', 'discarded', 'paused and resumed', 'followed by a walk'] as const)('the change is saved after more than a whole turn (20 s), and the drive has been %s meanwhile: that stands', async (what) => {
+    await phone('android'); short(); await live(600, { v: 14 }); await live(25); await live(120, { v: 1.3, spm: 108, turn: () => 1 });
+    const db = await m.db.getDb() as any, whole = db.withTransactionAsync.bind(db); let first = true;
+    db.withTransactionAsync = (fn: () => Promise<void>) => whole(async () => { await fn(); if (first) { first = false; await new Promise((r) => setTimeout(r, OVER)); } });
+    const rec = m.store.get().recording!, split = m.tracking.splitTrip(rec.journeyId, { ended: now - 118_000, from: now - 110_000 }, 'walk', { ...rec.auto!, phase: 'walking' }, null);
+    await new Promise((r) => setTimeout(r, 500));
+    await (what === 'finished' ? m.tracking.finishJourney() : what === 'paused' ? m.tracking.pauseJourney() : what === 'discarded' ? m.tracking.discardJourney() : what === 'followed by a walk' ? m.tracking.startJourney('passenger', 'walk') : Promise.all([m.tracking.pauseJourney(), m.tracking.resumeJourney()]) as Promise<unknown>).catch(() => {}); await split; await landedAll();
+    const t = await trips(), stored = await m.db.kvGet<any>('recording', null);
+    // the drive they threw away is gone, with its places; the walk since is saved with its own
+    if (what === 'discarded') {
+      expect(t.map((j) => [j.activity, j.ended_at != null, j.status === 'recording' || j.status === 'paused'])).toEqual([['walk', true, false]]); expect(t[0].n).toBeGreaterThan(10); expect(t[0].id).not.toBe(rec.journeyId);
+      expect(stored).toBeNull(); expect(m.store.get().recording).toBeNull(); expect(await rows('SELECT 1 FROM points WHERE journey_id = ?', rec.journeyId)).toEqual([]); return;
+    }
+    expect(t[0].ended_at).toBe(now - 118_000); expect(['recording', 'paused']).not.toContain(t[0].status); // at the car, whatever was pressed
+    if (what === 'followed by a walk') {
+      expect(t.map((j) => [j.activity, j.status === 'recording', j.ended_at != null])).toEqual([['drive', false, true], ['walk', false, true], ['walk', true, false]]);
+      expect(m.store.get().recording?.journeyId).toBe(t[2].id); expect(stored).toMatchObject({ journeyId: t[2].id }); await m.tracking.finishJourney(); return;
+    }
+    expect(t.map((j) => j.activity)).toEqual(['drive', 'walk']);
+    if (what === 'paused and resumed') {
+      expect(m.store.get().recording).toMatchObject({ journeyId: t[1].id, state: 'recording' }); expect(stored).toMatchObject({ journeyId: t[1].id, state: 'recording' }); expect(t[1].status).toBe('recording'); expect(await m.tracking.finishJourney()).toBe(t[1].id); return;
+    }
+    if (what === 'finished') { expect(m.store.get().recording).toBeNull(); expect(stored).toBeNull(); expect(t[1].ended_at).not.toBeNull(); }
+    else { expect(m.store.get().recording).toMatchObject({ journeyId: t[1].id, state: 'paused' }); expect(stored).toMatchObject({ journeyId: t[1].id, state: 'paused' }); expect(t[1].status).toBe('paused'); await m.tracking.resumeJourney(); expect(await m.tracking.finishJourney()).toBe(t[1].id); }
+    expect((await rows('SELECT COUNT(*) AS n FROM points'))[0].n).toBeGreaterThanOrEqual(sent);
   });
   test('the change by itself waits a second at most, does nothing late, and is made once there is room', async () => {
     await phone('android'); await live(600, { v: 14 }); await live(25); await live(120, { v: 1.3, spm: 108, turn: () => 1 });
@@ -221,6 +331,28 @@ describe('storage busy with something else for a long time, as Finish is pressed
   });
 });
 
+describe('Finish can’t save, its save lands after all, and they drive on: all of the drive counts', () => {
+  test.each([['by itself', ''], ['by hand', ''], ['by itself', 'paused'], ['by hand', 'paused'], ['by itself', 'closed'], ['by hand', 'closed']] as const)('started %s, %s in between', async (how, then) => {
+    await phone('android');
+    if (how === 'by hand') expect((await m.tracking.startJourney('driver')).ok).toBe(true);
+    await live(539, { v: 14 }); const id = m.store.get().recording!.journeyId; expect(!!m.store.get().recording!.auto).toBe(how === 'by itself');
+    // the storage answers nobody until after Finish has given up
+    const db = await m.db.getDb() as any, run = db.runAsync; let free!: () => void; const until = new Promise<void>((r) => { free = r; });
+    db.runAsync = async (...a: any[]) => { await until; return run.apply(db, a); };
+    await expect(m.tracking.finishJourney()).rejects.toThrow(/storage/); expect(m.store.get().recording?.journeyId).toBe(id);
+    free(); db.runAsync = run; await new Promise((r) => setTimeout(r, 400));
+    const row = async () => (await rows('SELECT * FROM journeys WHERE id = ?', id))[0];
+    if (then === 'paused') {
+      await m.tracking.pauseJourney(); expect((await row()).status).toBe('paused'); now += 60_000; await m.tracking.resumeJourney(); expect((await row()).status).toBe('recording');
+    }
+    if (then === 'closed') { await live(9, { v: 14 }); open(); await m.auto.loadAutoTrack(); await m.tracking.restoreRecording(); expect(m.store.get().recording?.journeyId).toBe(id); }
+    await live(1200, { v: 14 }); const at = now; expect(m.store.get().recording?.journeyId).toBe(id);
+    expect(await m.tracking.finishJourney()).toBe(id); const j = await row(), n = (await rows(`SELECT COUNT(*) AS n FROM points WHERE journey_id = ?`, id))[0].n, own = (await rows(`SELECT COUNT(*) AS n FROM points WHERE journey_id = ? AND ${m.db.OWN}`, id))[0].n;
+    expect(Math.abs(j.ended_at - at)).toBeLessThan(32_000); expect(n).toBeGreaterThan(540); expect(own).toBeGreaterThan(n - 12); expect(j.ended_at - j.started_at).toBeGreaterThan(1_650_000);
+    expect(await trips()).toHaveLength(1); expect(m.store.get().recording).toBeNull(); expect(await m.db.kvGet('recording', null)).toBeNull();
+  });
+});
+
 test('the app was asleep since they walked off, and is opened: the drive still ends at the car', async () => {
   await phone('ios'); await live(600, { v: 14 }); await live(20, { v: 2 }); const car = now; await live(15); await live(150, { v: 1.3, spm: 108, turn: () => 1 });
   now += 40 * 60_000; await m.auto.checkAutoIdle(); const t = await trips(); expect(Math.abs(t[0].ended_at - car)).toBeLessThan(15_000); expect(t[1]?.activity).toBe('walk');
@@ -229,7 +361,7 @@ test('the app was asleep since they walked off, and is opened: the drive still e
 test.each([[30, 1], [170, 2]] as const)('Finish %s s after walking off says how many trips it saved, and sharing until then has stopped', async (secs, n) => {
   await phone('android'); await live(600, { v: 14 }); await live(20, { v: 2 }); await live(15); await live(secs, { v: 1.3, spm: 108, turn: () => 1 });
   const over = jest.spyOn(require('../live'), 'onRecordingFinished'), id = await m.tracking.finishJourney(); expect(await trips()).toHaveLength(n);
-  expect(m.tracking.finishedWithDrive(id!)).toBe(n === 2); expect(over.mock.calls.map((c) => c[0])).toEqual(n === 2 ? [false, true] : [true]);
+  expect(m.tracking.finishedWithDrive(id!)).toBe(n === 2); expect(over.mock.calls.map((c) => c[0])).toEqual(n === 2 ? [true, false, false] : [true, false]); // all of it as Finish is pressed
 });
 
 describe('Finish after parking and walking off, as the map does it (services/afterFinish.ts)', () => {

@@ -113,7 +113,7 @@ test('two presses at once, and two places at once: one pin each, on one board', 
 
 test('slow storage: a list being read when Save is pressed can’t put the old list back over it', async () => {
   let slow = 0;
-  const a = open({ slow: (q) => (/SELECT \* FROM pins$/.test(q) ? slow : 0) }); await a.pins.initPins();
+  const a = open({ slow: (q) => (/SELECT \* FROM pins WHERE/.test(q) ? slow : 0) }); await a.pins.initPins();
   slow = 60; const page = a.pins.refreshPins(); // My Pins being opened
   await new Promise((r) => setTimeout(r, 10)); slow = 0;
   await a.mix.quickPin(sample()); expect(a.pins.pinFor(sample())).not.toBeNull();
@@ -255,7 +255,7 @@ test('Remove, then Move, Also save to, been here or Cover pressed quickly: it is
 test('“Delete everything” answers with the storage stuck and a save waiting, and that save puts nothing back', async () => {
   const a = open(); await a.pins.initPins(); await a.mix.quickPin(sample());
   let free!: () => void; const stuck = new Promise<void>((r) => { free = r; }); let held = 0;
-  a.life.stuck = (q) => { if (/SELECT .*FROM pin_boards ORDER/.test(q)) { held++; return stuck; } };
+  a.life.stuck = (q) => { if (/SELECT .*FROM pin_boards .*ORDER/.test(q)) { held++; return stuck; } };
   const again = a.pins.refreshPins().catch(() => {}); while (!held) await new Promise((r) => setTimeout(r, 5));
   const late = a.pins.createBoard({ name: 'Too late' }).then(() => 'saved', () => 'refused'), late2 = a.mix.quickPin({ kind: 'place', place: X }).then(() => 'saved', () => 'refused');
   const said = await Promise.race([(require('../dataExport') as typeof import('../dataExport')).deleteEverything().then(() => 'deleted'), new Promise((r) => setTimeout(() => r('still waiting'), 3000))]);

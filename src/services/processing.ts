@@ -41,10 +41,14 @@ export function processJourney(journeyId: string, opts: { quiet?: boolean; waits
   return mine.done;
 }
 
+/** Nobody signed in: everything here. */
+const isMine = (user: string) => { const me = store.get().me.id; return me === 'local' || user === me || user === 'local'; };
+
 async function work(journeyId: string, opts: { quiet?: boolean; told?: boolean }, held: () => boolean): Promise<Outcome> {
   const db = await getDb();
   const j = await db.getFirstAsync<{ user_id: string; started_at: number; ended_at: number | null; activity: string | null }>('SELECT user_id, started_at, ended_at, activity FROM journeys WHERE id = ?', journeyId);
   if (!j) return 'gone';
+  if (!isMine(j.user_id)) return 'pending'; // somebody else's who uses this phone: worked through when they are back, with their own roads and places
   await require('./driveTimes').saveDriveTime(journeyId).catch(() => {});
   const over = (): Outcome => { store.set({ processing: null }); bumpData(); return 'gone'; };
   if (j.activity === 'walk') return processWalk(journeyId, j, opts);
@@ -156,8 +160,8 @@ async function colour(journeyId: string, user: string, from: number, to: number,
       `UPDATE explored SET times = times + 1, last_at = MAX(last_at, ?), synced = 0 WHERE user_id = ? AND piece_id IN (SELECT value FROM json_each(?))
        AND first_journey IS NOT ? AND NOT EXISTS (SELECT 1 FROM journey_pieces jp WHERE jp.journey_id = ? AND jp.piece_id = explored.piece_id)`, to, user, ids, journeyId, journeyId);
     await db.runAsync(
-      `INSERT INTO explored (user_id, piece_id, way_id, seq, lon1, lat1, lon2, lat2, len, name, highway, unsealed, first_at, last_at, times, first_journey, synced)
-       SELECT ?, ${Array.from({ length: 11 }, (_, i) => col(i)).join(', ')}, ?, ?, 1, ?, 0 FROM json_each(?) r
+      `INSERT INTO explored (user_id, piece_id, way_id, seq, lon1, lat1, lon2, lat2, len, name, highway, unsealed, first_at, last_at, times, first_journey, synced, guess)
+       SELECT ?, ${Array.from({ length: 11 }, (_, i) => col(i)).join(', ')}, ?, ?, 1, ?, 0, -1 FROM json_each(?) r
        WHERE NOT EXISTS (SELECT 1 FROM explored e WHERE e.user_id = ? AND e.piece_id = ${col(0)})`, user, from, to, journeyId, roads, user);
     await db.runAsync('INSERT OR IGNORE INTO journey_pieces (journey_id, piece_id) SELECT ?, value FROM json_each(?)', journeyId, ids);
     });
@@ -265,9 +269,9 @@ export function processPending(except?: string): Promise<void> {
     let wait = false;
     try {
       const db = await getDb();
-      const list = await db.getAllAsync<{ id: string }>("SELECT id FROM journeys WHERE status IN ('pending', 'processing') ORDER BY started_at");
+      const list = await db.getAllAsync<{ id: string; user_id: string }>("SELECT id, user_id FROM journeys WHERE status IN ('pending', 'processing') ORDER BY started_at");
       for (const j of list) {
-        if (j.id === except) continue;
+        if (j.id === except || !isMine(j.user_id)) continue;
         if (store.get().recording) { wait = true; break; }
         try {
           if (await during('working through a trip', () => processJourney(j.id, { quiet: true, waits: true })) === 'waiting') { wait = true; break; }

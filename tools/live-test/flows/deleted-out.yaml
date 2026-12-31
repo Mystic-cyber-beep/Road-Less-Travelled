@@ -1,0 +1,9 @@
+# Signs out, as a person does
+appId: app.roadlesstravelled
+---
+- runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled:///account' } }
+- scrollUntilVisible: { element: 'Sign out', direction: DOWN, centerElement: true, timeout: 60000 }
+- tapOn: { text: 'Sign out', retryTapIfNoChange: false }
+- extendedWaitUntil: { visible: 'Sign out\?', timeout: 60000 }
+- runFlow: { file: confirm.yaml, env: { WORD: Sign out } }
+- extendedWaitUntil: { visible: 'Sign in or create an account', timeout: 60000 }
