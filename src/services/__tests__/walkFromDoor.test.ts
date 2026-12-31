@@ -144,6 +144,15 @@ test('walked to the car, then drove: the drive begins at the car, and nothing is
   expect(await own()).toEqual({ own_from: j.own_from, started_at: j.own_from });
 });
 
+test('only drives wanted: crawling out of a car park has no steps, so all of it stays in the drive', async () => {
+  await ready({ walks: false });
+  const out = await live(T0, 330, (s) => s * 1.35, 0);
+  await live(out, 120, (s) => 445 + s * 12, 0, null);
+  const id = m.store.get().recording!.journeyId;
+  expect((await one('SELECT own_from FROM journeys WHERE id = ?', id)).own_from).toBeNull();
+  await m.tracking.discardJourney();
+});
+
 test('on their feet deep in a building away from the car: GPS that can’t answer is given its full time', async () => {
   await ready();
   const spells: number[] = []; let t = T0;
