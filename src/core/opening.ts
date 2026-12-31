@@ -133,7 +133,7 @@ export function dotFits(at: LonLat, cam: Cam, size: { width: number; height: num
 
 /** Where the card about a place goes: across and up (or down) from it, on a thin line. */
 export interface Aside { dx: number; dy: number }
-const STEPS = [16, 36, 60, 90, 125, 165, 205];
+const STEPS = [16, 36, 60, 90, 125], FAR = 140;
 /**
  * A clear spot for a card of this size near a place: on none of their roads, on no town's name, wholly in the free part of the screen, with
  * its line as short as it can be and crossing as little as it can. Null: there is none, and nothing is shown there.
@@ -144,13 +144,13 @@ export function aside(at: LonLat, card: { width: number; height: number }, cam: 
   let best: Aside | null = null, least = Infinity;
   for (const sx of [1, -1]) for (const sy of [-1, 1]) for (const a of STEPS) for (const b of STEPS) {
     const long = Math.hypot(a, b);
-    if (long > 230 || long >= least) continue;
+    if (long > FAR || long >= least) continue;
     const x0 = sx > 0 ? x + a : x - a - card.width, y0 = sy > 0 ? y + b : y - b - card.height, box = { x0, y0, x1: x0 + card.width, y1: y0 + card.height };
     if (box.x0 < free.left || box.x1 > free.right || box.y0 < free.top || box.y1 > free.bottom || blocks.some((k) => meets(box, k))) continue;
-    let crossed = 0;
-    for (let i = 1; i < 12; i++) { const px = x + (sx * a * i) / 12, py = y + (sy * b * i) / 12; if (blocks.some((k) => px > k.x0 && px < k.x1 && py > k.y0 && py < k.y1)) crossed++; }
-    const cost = long + crossed * 45;
-    if (cost < least) { least = cost; best = { dx: sx * a, dy: sy * b }; }
+    // the line doesn't cross their roads or a name either
+    let clear = true;
+    for (let i = 1; i < 12 && clear; i++) { const px = x + (sx * a * i) / 12, py = y + (sy * b * i) / 12; if (blocks.some((k) => px > k.x0 && px < k.x1 && py > k.y0 && py < k.y1)) clear = false; }
+    if (clear) { least = long; best = { dx: sx * a, dy: sy * b }; }
   }
   return best;
 }
