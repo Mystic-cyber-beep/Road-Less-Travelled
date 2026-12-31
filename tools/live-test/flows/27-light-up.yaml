@@ -98,12 +98,14 @@ appId: app.roadlesstravelled
 - extendedWaitUntil: { visible: { id: 'rec-save-walk' }, timeout: 20000 }
 - tapOn: { id: 'rec-save-walk', retryTapIfNoChange: false }
 # one tap anywhere and it is over. A slow phone may miss the first few seconds, so there is a second go at it
-- extendedWaitUntil: { visible: { id: 'lit-skip' }, timeout: 60000 }
+# (the first five seconds may be over before it looks: the page itself is what has to have opened)
+- extendedWaitUntil: { visible: { id: 'lit-(skip|close)' }, timeout: 60000 }
 - tapOn: { id: 'lit-skip', retryTapIfNoChange: false, optional: true }
 - extendedWaitUntil: { visible: 'Light it again', timeout: 60000 }
 - takeScreenshot: 27-walk-skipped
-- tapOn: { text: 'Light it again', retryTapIfNoChange: false }
-- tapOn: { id: 'lit-skip', retryTapIfNoChange: false, optional: true }
+# (the whole page is the button while it plays: pressed by place, as looking for it first can take a slow phone longer than it plays)
+- tapOn: { text: 'Light it again', retryTapIfNoChange: false, waitToSettleTimeoutMs: 300 }
+- tapOn: { point: '50%,20%', retryTapIfNoChange: false, waitToSettleTimeoutMs: 300 }
 - extendedWaitUntil: { visible: 'Light it again', timeout: 60000 }
 # and once more, left alone, to see how evenly it moves
 - runScript: { file: step.js, env: { STEP: 'nav-do?what=frames' } }

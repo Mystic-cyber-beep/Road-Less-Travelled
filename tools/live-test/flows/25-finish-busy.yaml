@@ -16,4 +16,4 @@ appId: app.roadlesstravelled
 # As in the owner's own log: many places near, a long drive still to be matched to its roads, the app behind another for seven
 # minutes at driving speed (three the second time), opened again, and Finish: a minute later, then at once.
 - runFlow: { file: finish-busy.yaml, env: { NAME: opened again, LOOK: gulf, MODE: quick, FROM: '-34.8720', LEAST: '60', TO: '-34.7400', MORE: '&waiting=1', AWAY: '-34.8190', STAY: '-34.8110' } }
-- runFlow: { file: finish-busy.yaml, env: { NAME: opened and finished, LOOK: gulf, MODE: quick, FROM: '-34.8720', LEAST: '30', TO: '-34.7400', MORE: '&waiting=1', AWAY: '-34.8490', STAY: 'no' } }
+- runFlow: { file: finish-busy.yaml, env: { NAME: opened and finished, LOOK: gulf, MODE: quick, FROM: '-34.8720', LEAST: '25', TO: '-34.7400', MORE: '&waiting=1', AWAY: '-34.8490', STAY: 'no' } }
