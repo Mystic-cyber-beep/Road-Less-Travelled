@@ -17,8 +17,9 @@ Google allows **one feature** to be declared, shown working from the background 
   colour in the roads they have explored. It stops by itself after they park or finish."
 - **Why it needs the background:** "Trips start and end while the phone is locked, in a pocket, or showing a navigation
   app. The user is driving and can't open the app. Without background access the feature can't work."
-- **Not used for:** advertising, analytics or selling. Between trips Android compares rough network positions with the
-  last stopping place and doesn't store them. iPhone sets a zone around it and runs no GPS.
+- **Not used for:** advertising, analytics or selling. Between trips it uses rough network positions (Android) or
+  a zone set around the last stopping place (iPhone). When the phone reports movement it checks more closely for a short
+  while, with GPS if needed. If no trip begins, those positions are not kept.
 - **Off by default.** Privacy pause for an hour or until tomorrow.
 
 **Words shown before the phone asks** (when automatic recording is turned on; the first screens don't ask for this):
@@ -44,7 +45,9 @@ part of the trip would be lost."
 the lock screen › open › Finish › Save.
 
 **The question Google is most likely to ask.** With automatic recording on, Android keeps a quiet service running between
-trips, using rough network positions, so it can notice someone setting off. Google's rule is that this kind of service
+trips, using rough network positions, and GPS for a short while when the phone reports movement, so it can notice someone
+setting off. (If the shop version stops using this service, on `team/store-watch`, this paragraph goes and "Between trips"
+above is read again; the closer check with GPS is likely to stay.) Google's rule is that this kind of service
 continues something the user started, and from 27 January 2027 it no longer accepts *geofencing* as a reason for one
 ([Google](https://support.google.com/googleplay/android-developer/answer/16965181), through search). Our answer: it is part
 of automatic recording, the one background feature declared above; the user turns it on, sees its notice and can pause or
@@ -80,7 +83,7 @@ photo storage (older Androids only), network and Wi-Fi state, start after restar
 | Drives: simplified route, times, distance, towns | Yes | Yes | Never |
 | Walks, steps, trip notes, purposes and trip photos | Yes | **Not yet.** Needs a server update | Never |
 | My Pins and boards | Yes | **Not yet** | Never |
-| Want to go places | Yes | Yes, but not that they're only wanted: they come back as been there | Only if marked shared |
+| Want to go places | Yes | Yes, as places wanted | Only if marked shared |
 | Explored roads | Yes | Yes | If in a group and "Share my exploration" is on. It starts **on** |
 | Places you've been and saved, with notes and photos | Yes | Yes | Only ones marked shared. New places start **marked shared** |
 | Work-only roads | Yes | No, until the server update | No |

@@ -74,7 +74,7 @@ export default function AutoRecording() {
 
       <Section>
         <Fold title="How it works">
-          <T>• While you’re not driving, no GPS is used. The phone’s own low-power location system notices when you leave the place you stopped.</T>
+          <T>• Between trips it uses rough positions from Wi-Fi and the mobile network. When your phone notices movement, it checks more closely for a short while, with GPS if needed. If no trip begins, those positions aren’t kept.</T>
           <T>• Then the app checks for a few minutes. Driving speeds become a journey. A walk is deleted straight away and never saved, unless you’ve turned on automatic walks: then a steady walk that gets about 250 m away is kept as a walk (pottering around the garden or the shops isn’t). Bike rides aren’t recorded.</T>
           {Platform.OS === 'android' && auto.walks ? <T>• With “Physical activity” allowed, your phone’s step counter tells the app when you walk away from home, so a walk begins near the door. During an automatic drive it also shows when you’ve parked and walked away, so the drive ends at the car. The steps of a walk are saved with it; the other readings are thrown away.</T> : null}
           <T>• Walks never colour roads or count as driving, and getting into a car ends a walk so nothing is counted twice.</T>

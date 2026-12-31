@@ -27,7 +27,7 @@
 
 | Data | When | Why | Where it's kept |
 |---|---|---|---|
-| **Precise location (GPS)** | Only while recording a journey (started by you, or automatic if you turn it on) | To work out which roads you drove, and the distance and duration | Your phone; your backup if you're signed in |
+| **Precise location (GPS)** | While recording a journey (started by you, or automatic if you turn it on). With automatic recording on, also for a short while between trips when your phone reports movement | To work out which roads you drove, and the distance and duration; and to notice a trip beginning | The exact points of a trip stay on your phone. Only a simplified route goes in the backup. Positions checked between trips aren't kept |
 | **Drives**: route, times, distance, towns passed through | After each recording | Your journey history, statistics and achievements | Your phone; your backup, with a simplified route |
 | **Walks, trip notes, what a trip was for, photos on trips** | After each walk, or when you add them | Your journal | Your phone |
 | **My Pins and boards** | When you save one | Your lists and boards | Your phone |
@@ -42,13 +42,16 @@
 The app doesn't send us crash reports or usage statistics. Google and Apple may give us anonymous crash
 figures if you've allowed that in your phone's own settings.
 
-We don't collect contacts, phone numbers or advertising IDs. We don't record your location when you aren't recording.
-The app may still use it on your phone, for example to show you on the map or find places nearby.
+We don't collect contacts, phone numbers or advertising IDs. We keep a record of where you
+went only while a trip is being recorded. At other times the app may use your location on your phone, for example to show
+you on the map, find places nearby or, with automatic recording on, notice a trip beginning.
 
 ## Automatic recording
 
 If you turn on automatic recording, the app uses your phone's motion and location services in
-the background to notice when you start driving, then records that drive. You can:
+the background to notice when you start driving, then records that drive. Between trips it uses rough network positions.
+When the phone reports movement it checks more closely for a short while, with GPS if needed. If no trip begins, those
+positions are not kept. You can:
 - pause it for an hour or until tomorrow;
 - delete any trip it recorded;
 - turn it off completely.
@@ -69,7 +72,9 @@ It is also read during an automatic drive, so the app can tell that you parked a
 
 ## What the backup doesn't hold yet
 
-Walks and steps, trip notes, what a trip was for, photos on trips, My Pins and boards, and the exact GPS points of any trip stay on your phone. "Export all my data" gives you these in a file you keep yourself. Want to go places are backed up, but not that you hadn't been yet: on a new phone they come back as places you've been.
+Walks and steps, trip notes, what a trip was for, photos on trips, My Pins and boards, and the exact GPS points of any trip stay on your phone. "Export all my data" gives you these in a file you keep yourself.
+
+Your phone's own backup (Google's or Apple's), if you use one, may keep a copy of what's in the app.
 
 ## Services that receive data to make the app work
 
@@ -86,7 +91,7 @@ with the public map services, and they have their own privacy rules.
 | Supabase (our backup server, in {{SERVER_REGION}}) | Your account and backed-up data, encrypted in transit | Backup, restore, groups |
 | Wikimedia and Wikidata (some place photos) | Which place or photo is shown | Place photos |
 | Apple or Google, and RevenueCat | Purchase records, if you subscribe once Wanderer is on sale | Subscription billing |
-| Google Maps, or another app you open from ours | The destination and stops, only when you tap to open directions | Directions |
+| Google Maps, or another app you open from ours | The destination and stops, and for some trips where it starts or ends, only when you tap to open directions | Directions |
 
 ## Sharing with family
 

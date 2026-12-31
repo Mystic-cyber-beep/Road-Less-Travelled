@@ -1,6 +1,7 @@
 import { router } from 'expo-router';
 import React, { useEffect, useState } from 'react';
 import { Alert, Linking, Platform, ScrollView } from 'react-native';
+import { NOT_YET_BACKED_UP } from '../core/backupWords';
 import { Card, Divider, ListItem, Section, T } from '../components/ui';
 import { LEGAL } from '../config/legal';
 import { SHOW } from '../config/release';
@@ -59,10 +60,13 @@ export default function Privacy() {
     <ScrollView style={{ backgroundColor: t.bg }} contentContainerStyle={{ padding: 16, paddingBottom: 40 }}>
       <Card style={{ gap: 8 }}>
         <T style={{ fontWeight: '700' }}>How your location is handled</T>
-        <T variant="small">• GPS is recorded only while you’re recording a drive or a walk, and your phone shows whenever it is.</T>
-        <T variant="small">• Raw GPS points stay on this phone. The backup holds your journeys’ simplified routes, explored road sections and discoveries.</T>
+        <T variant="small">• A trip’s GPS points are kept only while a drive or walk is being recorded, and your phone shows whenever it is. If automatic recording is on, the app also checks where you are between trips, to notice one starting. It doesn’t keep those positions.</T>
+        <T variant="small">• Raw GPS points stay on this phone. The backup only gets a simplified route.</T>
+        <T variant="small">• {NOT_YET_BACKED_UP}</T>
         <T variant="small">• Nothing is ever public. Only family members you invite can see your explored roads, and only if “Share my exploration” is on. Journeys (dates and routes) are never shared.</T>
         <T variant="small">• Nobody can follow you, and family can’t see where you are now.{SHOW.live ? ' Live sharing is off until you start it yourself, only for people you invite, and it always ends.' : ''}</T>
+        <T variant="small">• Take me there gives the maps app you choose the place, any stops, and sometimes where to start from.</T>
+        <T variant="small">• Your phone’s own backup, if you use one, may keep a copy of what’s in the app.</T>
         <T variant="small">• Map, search and road data come from OpenStreetMap services; they see map areas you view or search for, not who you are.</T>
       </Card>
       <Section title="Policies">

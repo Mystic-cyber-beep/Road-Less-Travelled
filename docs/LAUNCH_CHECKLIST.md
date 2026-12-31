@@ -48,7 +48,7 @@ The listing is true either way. If the first two go on, the Home and map picture
   The forms and policy say how it is today.
 - ⬜ 🤖 **"Steps stay on your phone"** (iPhone's permission words and the switch) stops being true once the server update
   for walks is applied. Change the words first.
-- ⬜ 🤖 A Want to go place restored from the backup comes back as *been there*, until the server update for walks is applied.
+- ☑️ A Want to go place restored from the backup came back as *been there*. Mended, without a server change: tested with a pretend server, not yet on a phone.
 - ⬜ 🤖 1 km squares are finer than Google's line between "precise" and "approximate" (3 square km), so the form says
   precise location is shared. Rounding to about 2 km would let that become No.
 

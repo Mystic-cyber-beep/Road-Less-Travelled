@@ -16,7 +16,7 @@ import { openDirections } from '../../services/navigation';
 import { CATEGORIES, categoryOf, deleteDiscovery, getDiscovery, keepPhoto, saveDiscovery } from '../../services/discoveries';
 import { nearbyPlace } from '../../services/geocode';
 import { cloud } from '../../services/cloud';
-import { Photo, photoUrl } from '../../services/sync';
+import { Photo, photoUrl, wanted } from '../../services/sync';
 import { showOnMap } from '../../services/placeActions';
 import { store, useApp } from '../../state/store';
 import { fmtDate, radius, useTheme } from '../../theme';
@@ -56,7 +56,7 @@ export default function DiscoveryScreen() {
         const { data } = (await sb?.from('discoveries').select('*').eq('id', params.id).maybeSingle()) ?? { data: null };
         if (data) {
           setTitle(data.title); setNote(data.note ?? ''); setCategory(data.category); setLat(data.lat); setLon(data.lon);
-          setVisitedAt(Date.parse(data.visited_at)); setPhotos((data.photos ?? []).map((p: string) => ({ remote: p })));
+          setVisitedAt(Date.parse(data.visited_at)); setWish(wanted(data)); setPhotos((data.photos ?? []).map((p: string) => ({ remote: p })));
           setOwner(members.find((m) => m.userId === data.user_id)?.name ?? 'Family member');
         }
       } else {
@@ -141,7 +141,7 @@ export default function DiscoveryScreen() {
         {readOnly ? (
           <View style={{ gap: 6 }}>
             <T variant="title">{title}</T>
-            <T variant="small" color={c.color}>{c.label} · {fmtDate(visitedAt)}</T>
+            <T variant="small" color={c.color}>{c.label} · {wish ? 'Wants to go' : fmtDate(visitedAt)}</T>
             {note ? <T>{note}</T> : null}
           </View>
         ) : (

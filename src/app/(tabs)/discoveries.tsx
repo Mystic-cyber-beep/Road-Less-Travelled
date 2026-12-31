@@ -275,7 +275,7 @@ function DiscoveryCard({ d }: { d: Discovery }) {
   const c = categoryOf(d.category);
   const art = categoryArt(d.category);
   const photo = d.photos.find((p) => p.local)?.local;
-  const when = d.wish ? `On your list since ${fmtDate(d.created_at)}` : fmtDate(d.visited_at);
+  const when = d.wish ? (d.mine ? `On your list since ${fmtDate(d.created_at)}` : 'Wants to go') : fmtDate(d.visited_at);
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', marginHorizontal: 16 }}>
       <Pressable onPress={() => router.push({ pathname: '/discovery/[id]', params: { id: d.id, ...(d.mine ? {} : { family: '1' }) } })} accessibilityRole="button" accessibilityLabel={[d.title, c.label, d.ownerName, when, d.note].filter(Boolean).join(', ')}

@@ -19,7 +19,7 @@ careful answer is Yes. It isn't selling or advertising.
 | Search words exactly as typed (a street address, if someone types one), with a position rounded to about 11 km | Photon (komoot); Nominatim if Search is pressed and Photon has nothing |
 | The map area being looked at, in map squares down to about 2 km. The map library fetches these itself | OpenFreeMap |
 | A public place's id or photo. No position | Wikidata, Wikimedia Commons |
-| Where someone asks to be taken, only when they press the button | The maps app they choose |
+| Where someone asks to be taken, any stops, and where the trip starts or ends, only when they press the button | The maps app they choose |
 
 With each goes the internet (IP) address and the time. No name, email, account or trip id goes. The phone's own location
 service (Google's or Apple's) also works out positions; that is the phone's, not ours.

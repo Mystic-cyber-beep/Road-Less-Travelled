@@ -130,7 +130,7 @@ for (const migrated of [false, true]) {
       expect(await local(sav, 'SELECT COUNT(*) n FROM explored WHERE user_id = ?', karaId)).toBe(3);
     });
 
-    test(migrated ? 'purpose, notes and the wishlist are backed up and restored' : 'purpose, notes and the wishlist stay on the phone', async () => {
+    test(migrated ? 'purpose, notes and the wishlist are backed up and restored' : 'purpose and notes stay on the phone; the wishlist comes back as places to go', async () => {
       await kara.disc.saveDiscovery({ title: 'Upper falls', note: null as any, category: 'waterfall', lat: -34.9, lon: 138.7, visited_at: Date.now(), photos: [], shared: true, wish: true } as any);
       await kara.sync.fullSync();
       expect(kara.store.store.get().cloud.error ?? null).toBeNull();
@@ -148,11 +148,52 @@ for (const migrated of [false, true]) {
         expect(await local(fresh, 'SELECT COUNT(*) n FROM explored WHERE user_id = ?', karaId)).toBe(5);
       } else {
         expect(j.purpose).toBeNull();
-        expect(w.wish).toBe(0);
+        expect(w.wish).toBe(1); // never "been there"
         // work-only roads were held back: they are still on the original phone, not lost
         expect(await local(fresh, 'SELECT COUNT(*) n FROM explored WHERE user_id = ?', karaId)).toBe(3);
         expect(await local(kara, 'SELECT COUNT(*) n FROM explored WHERE user_id = ?', karaId)).toBe(5);
       }
+    });
+
+    test('a place wanted before its mark was sent is put right once; one another phone has since marked been stays been', async () => {
+      const P = (title: string) => ({ title, note: '', category: 'waterfall', lat: -34.9, lon: 138.7, visited_at: Date.UTC(2026, 11, 1), photos: [], shared: true, wish: true }) as any;
+      const a = await kara.disc.saveDiscovery(P('Old wish')), b = await kara.disc.saveDiscovery(P('Since been')), been = await kara.disc.saveDiscovery({ ...P('Been'), wish: false });
+      await kara.sync.fullSync();
+      const id = (x: any) => (typeof x === 'string' ? x : x.id), visited = Date.UTC(2026, 11, 25);
+      // as an older version of the app left them: a day, and no mark
+      await fake.pool.query(`update public.discoveries set visited_at = '2026-12-01T00:00:00Z'${migrated ? ', wish = false' : ''} where id = any($1)`, [[id(a), id(b)]]);
+      await fake.pool.query('update public.discoveries set visited_at = $2, updated_at = now() where id = $1', [id(b), new Date(visited).toISOString()]);
+      await kara.db.kvSet(`wishMended:${karaId}`, false);
+      await kara.sync.fullSync();
+      expect(kara.store.store.get().cloud.error ?? null).toBeNull();
+      const fresh = await newPhone(fake, '', '#FF5A5F');
+      await fresh.cloud.signIn(`kara-${tag}@example.com`, 'correct-horse-1');
+      const got = async (t: string) => (await (await fresh.db.getDb()).getFirstAsync<any>('SELECT wish, visited_at, created_at FROM discoveries WHERE title = ?', t))!;
+      const old = await got('Old wish');
+      expect([old.wish, new Date(old.visited_at).getFullYear() >= 2026]).toEqual([1, true]);
+      expect(await got('Since been')).toMatchObject({ wish: 0, visited_at: visited });
+      expect(await got('Been')).toMatchObject({ wish: 0, visited_at: Date.UTC(2026, 11, 1) });
+      // gone there at last, on the new phone: that is what is kept
+      const d = (await fresh.disc.listDiscoveries()).find((x) => x.title === 'Old wish')!;
+      await fresh.disc.saveDiscovery({ ...d, wish: false, visited_at: visited });
+      await fresh.sync.fullSync();
+      expect(await server(fake, `select count(*) n from public.discoveries where id = $1 and visited_at = $2${migrated ? ' and not wish' : ''}`, [id(a), new Date(visited).toISOString()])).toBe(1);
+      // family are told it is somewhere to go, not somewhere they went
+      await sav.sync.fullSync();
+      const theirs = await sav.sync.familyDiscoveries();
+      expect(theirs.find((x) => x.title === 'Upper falls')?.wish).toBe(true);
+      expect(theirs.find((x) => x.title === 'Been')?.wish).toBe(false);
+      void been;
+    });
+
+    test(migrated ? 'trips sent before the server had room for their notes are sent once more, with them' : 'the notes only this phone has are counted, not called backed up', async () => {
+      if (migrated) {
+        await fake.pool.query('update public.journeys set note = null, purpose = null where id = $1', [work]);
+        await kara.db.kvSet(`journalSent:${karaId}`, false);
+        await kara.sync.fullSync();
+        expect(await server(fake, "select count(*) n from public.journeys where id = $1 and purpose = 'work' and note is not null", [work])).toBe(1);
+      } else await kara.sync.fullSync();
+      expect(kara.store.store.get().cloud.backup?.kept).toEqual({ walks: 0, notes: migrated ? 0 : 1, pins: 0 });
     });
 
     if (migrated) test('a trip deleted while its photos are being sent: neither it nor they stay on the server', async () => {
