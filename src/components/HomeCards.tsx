@@ -8,6 +8,7 @@ import { Spotlight, whereLine } from '../core/spotlight';
 import { photoFailed } from '../services/spotlight';
 import { useUnlit } from '../services/unlit';
 import { trace } from '../services/trace';
+import { useApp } from '../state/store';
 import { useTheme } from '../theme';
 import { UnlitCard } from './UnlitCard';
 import { Button, T } from './ui';
@@ -29,6 +30,8 @@ export function HomeCards({ photo, credit, here, fresh, onRoad, short, warn, onP
   const t = useTheme(), { width } = useWindowDimensions(), { today } = useUnlit(here), road = today?.state === 'dark' || today?.state === 'lit';
   useEffect(() => { trace('home-shown'); }, []);
   useEffect(() => { onRoad(road); }, [road, onRoad]);
+  // Red Earth's button is the red of its own ground: a pale edge makes it a button again
+  const edge = useApp((s) => s.palette) === 'earth' ? { borderWidth: 3, borderColor: '#FFF3DE' } : null;
   const card = { flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: 18, backgroundColor: t.card } as const;
   return (
     <View style={{ paddingHorizontal: 16, paddingBottom: credit ? 8 : 14, gap: 10 }}>
@@ -57,8 +60,8 @@ export function HomeCards({ photo, credit, here, fresh, onRoad, short, warn, onP
         </Pressable>
       ) : null}
       <View style={{ flexDirection: 'row', gap: 10 }}>
-        {fresh ? <Button testID="home-start" title="Start an adventure" kind="cta" size="xl" icon="play" onPress={onStart} style={{ flex: 1 }} />
-          : <Button testID="home-map" title="Open my map" kind="cta" size="xl" icon="map" onPress={onOpenMap} style={{ flex: 1 }} />}
+        {fresh ? <Button testID="home-start" title="Start an adventure" kind="cta" size="xl" icon="play" onPress={onStart} style={[{ flex: 1 }, edge]} />
+          : <Button testID="home-map" title="Open my map" kind="cta" size="xl" icon="map" onPress={onOpenMap} style={[{ flex: 1 }, edge]} />}
         {/* the other one, smaller: to begin without going into the map first, or to look round it before beginning */}
         <Pressable testID={fresh ? 'home-map' : 'home-start'} onPress={fresh ? onOpenMap : onStart} accessibilityRole="button" accessibilityLabel={fresh ? 'Open my map' : 'Start an adventure'}
           style={({ pressed }) => [{ minWidth: 76, borderRadius: 18, backgroundColor: t.card, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 10 }, pressed && { opacity: 0.8 }]}>

@@ -1,6 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import React from 'react';
 import { Pressable, View } from 'react-native';
+import { driveSaid } from '../core/driveEstimate';
 import { Outing, OutingStop, fmtDuration } from '../core/outings';
 import { accessSentence, kindsLabel, placeLabel } from '../core/places';
 import { stopWarning } from '../core/stopWarnings';
@@ -28,7 +29,7 @@ export function PlanStops({ o, start, been, open }: { o: Outing; start: string; 
     <View>
       <End icon="home-outline" text={start} />
       {o.stops.map((st, i) => <StopRow key={st.place.id} st={st} n={i + 1} been={!!been?.[st.place.id]} onPress={open && (() => open(st))} />)}
-      <End icon={o.finish ? 'flag-outline' : 'home-outline'} text={`${o.finish ? `Finish at ${o.finish.name}` : o.startName ? `Back to ${whereName(o.startName)}` : 'Home'}, ${fmtDuration(o.homeMin)} drive`} />
+      <End icon={o.finish ? 'flag-outline' : 'home-outline'} text={`${o.finish ? `Finish at ${o.finish.name}` : o.startName ? `Back to ${whereName(o.startName)}` : 'Home'}, ${driveSaid(o.homeMin)} drive`} />
     </View>
   );
 }
@@ -41,7 +42,7 @@ function End({ icon, text }: { icon: IconName; text: string }) {
 /** One stop: its number, its name, what it is, and what to know before going. */
 function StopRow({ st, n, been, onPress }: { st: OutingStop; n: number; been: boolean; onPress?: () => void }) {
   const t = useTheme(), shut = !!closureFor(st.place), warn = stopWarning(stopWords(st));
-  const line = `${kindsLabel(st.place)}, ${fmtDuration(st.legMin)} drive${onPress || !st.visitMin ? '' : `, ${fmtDuration(st.visitMin)} there`}${st.extra ? '. An extra close by, not on your board' : ''}`;
+  const line = `${kindsLabel(st.place)}, ${driveSaid(st.legMin)} drive${onPress || !st.visitMin ? '' : `, ${fmtDuration(st.visitMin)} there`}${st.extra ? '. An extra close by, not on your board' : ''}`;
   const row = (
     <>
       {been ? <Ionicons name="checkmark-circle" size={34} color={t.primary} /> : <Num n={n} />}

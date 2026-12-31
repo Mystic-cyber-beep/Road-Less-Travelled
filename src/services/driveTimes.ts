@@ -1,5 +1,5 @@
-import { driveTime } from '../core/driveTime';
-import { busy } from './busy';
+import { driveTimeSteps } from '../core/driveTime';
+import { inSteps } from './pauses';
 import { OWN, getDb, kvGet, kvSet } from '../data/db';
 
 /**
@@ -20,7 +20,7 @@ export async function saveDriveTime(journeyId: string): Promise<void> {
     await db.runAsync('UPDATE journeys SET moving_ms = ?, stopped_ms = 0, est_ms = ?, est_m = ? WHERE id = ?', span, span, j.distance_m, journeyId);
     return;
   }
-  const r = busy('measuring a trip', () => driveTime(pts));
+  const r = (await inSteps('measuring a trip', driveTimeSteps(pts)))!;
   await db.runAsync('UPDATE journeys SET moving_ms = ?, stopped_ms = ?, est_ms = ?, est_m = ? WHERE id = ?', Math.round(r.movingMs), Math.round(r.stoppedMs), Math.round(r.estMs), r.estM, journeyId);
 }
 

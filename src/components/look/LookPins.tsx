@@ -19,13 +19,14 @@ import { PinPicture, usePinPhoto } from '../PinPicture';
 import { BIG, usePage } from '../PosterPage';
 import { useStatusBar } from '../brand';
 import { Button, T } from '../ui';
+import { driveTo } from '../../services/curation';
 import { MapBy, SpotPrint, TakeMe, firstName, useFirstScreen } from './parts';
 import { PlaceRow, RoadStop, picW } from './RoadPost';
 
 /** My Pins, laid out as calmly as the Feed: one place at a time, the closest first. Ideas are always said to be ideas, and are never mixed in. */
 export function LookPins({ pins, most, here, width: w, all, onOpen, add, box, clear, plan }: { /** the board a day can be made from, named when there is more than one */ plan: { id: string; name: string | null } | null; pins: Pin[]; /** how many are put up so far */ most: number; /** the button that adds one */ add: ReactNode; /** how tall the space for the page is, and how much of its foot the floating bar covers */ box: number; clear: number; here: LonLat | null; width: number; all: Lead[]; onOpen: (p: Pin) => void }) {
   const t = useTheme(), pw = picW(w), first = useFirstScreen(clear + 46, pw * 0.9, box), h = Math.min(first.h, Math.round(pw * 1.2));
-  const m = (p: { lonlat: LonLat }) => (here ? haversine(here, p.lonlat) : null), mins = (p: Pin) => minutes(m(p.place), p.place.lonlat, here) ?? 9e9;
+  const m = (p: { lonlat: LonLat }) => (here ? haversine(here, p.lonlat) : null), mins = (p: Pin) => minutes(m(p.place), driveTo(pinAsPlace(p)), here) ?? 9e9;
   const list = useMemo(() => [...pins].sort((a, b) => mins(a) - mins(b) || (m(a.place) ?? 0) - (m(b.place) ?? 0)), [pins, here]);
   const ideas = useMemo(() => {
     const saved = new Set(pins.map((p) => p.place.id)), names = new Set(pins.map((p) => pinLabel(p).split(',')[0])), from = list[0]?.place.lonlat ?? here;
@@ -51,10 +52,10 @@ export function LookPins({ pins, most, here, width: w, all, onOpen, add, box, cl
           <View style={{ gap: 2 }}>
             <T variant="display" cap={1.4} style={{ fontSize: 25, lineHeight: 29 }}>{pinLabel(p)}</T>
             {why(p) ? <T cap={1.7} style={{ fontSize: 17.5, lineHeight: 24 }}>{why(p)}</T> : null}
-            {here ? <T cap={1.6} color={t.muted} style={{ fontSize: 16, lineHeight: 22 }}>{signFor(m(p.place), false, p.place.lonlat, here)}</T> : null}
+            {here ? <T cap={1.6} color={t.muted} style={{ fontSize: 16, lineHeight: 22 }}>{signFor(m(p.place), false, driveTo(pinAsPlace(p)), here)}</T> : null}
             <Taken pin={p} />
           </View>
-          <TakeMe name={pinLabel(p)} m={m(p.place)} at={p.place.lonlat} from={here} go={() => directionsTo(pinAsPlace(p))} />
+          <TakeMe name={pinLabel(p)} m={m(p.place)} at={driveTo(pinAsPlace(p))} from={here} quiet={i > 0} go={() => directionsTo(pinAsPlace(p))} />
         </RoadStop>
       ))}
       {up.length === list.length ? <>

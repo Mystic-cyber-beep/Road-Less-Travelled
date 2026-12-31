@@ -16,13 +16,14 @@ import { directionsTo } from '../services/placeActions';
 import { placeFromParam, usePlaceGallery } from '../services/placeGallery';
 import { isShut } from '../services/closures';
 import { useTheme } from '../theme';
+import { mapState } from '../state/mapState';
 import { bumpData } from '../state/store';
 
 /** One place, opened from Discover: enough to decide, and one button to go. Where it is comes first, then its photos. */
 export default function Somewhere() {
   const { p: param } = useLocalSearchParams<{ p: string }>(), given = useMemo(() => placeFromParam(param), [param]);
   const c = usePage(), t = useTheme(), insets = useSafeAreaInsets(), { width, height } = useWindowDimensions();
-  const [here, setHere] = useState<LonLat | null>(null), [found, setFound] = useState<Known | null>(() => knownPick(given?.id));
+  const [here, setHere] = useState<LonLat | null>(() => mapState.userPos), [found, setFound] = useState<Known | null>(() => knownPick(given?.id));
   useEffect(() => { let live = true; getHere({ ask: false }).then(async (h) => { if (!live || !h || !given) return; setHere(h); await discoverPicks(h); const x = knownPick(given.id); if (live && x) setFound(x); }).catch(() => {}); return () => { live = false; }; }, [given]);
   const place = found?.place ?? given, gallery = usePlaceGallery(place).filter((g) => !g.unseen), lead = found?.photo ?? (place ? goodPhoto(place)?.photo : null) ?? null;
   if (!place) return null;

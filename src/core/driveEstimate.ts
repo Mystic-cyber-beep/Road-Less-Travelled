@@ -51,6 +51,13 @@ export function driveEstimate(straight: number, at?: LonLat, open = false): { km
 /** From one place to another: use this wherever both ends are known, so everywhere says the same. */
 export const driveBetween = (a: LonLat, b: LonLat): { km: number; min: number } => driveEstimate(haversine(a, b), [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], isCountry(a) && isCountry(b));
 export const driveMinutes = (straight: number, at?: LonLat): number => Math.max(1, Math.round(driveEstimate(straight, at).min));
+/** How every page says it: up to the next five minutes, never down, and never less than five. */
+export const upToFive = (min: number): number => Math.max(5, Math.ceil(Math.round(min) / 5) * 5);
+/** "40 min", "1 h 15 min": one drive, said the same on every page. */
+export function driveSaid(min: number): string {
+  const n = upToFive(min), h = Math.floor(n / 60), r = n % 60;
+  return h ? `${h} h${r ? ` ${r} min` : ''}` : `${r} min`;
+}
 /** The other way round: the straight-line distance (km) a drive of `min` minutes covers. `at`: where it starts. */
 export function driveReachKm(min: number, at?: LonLat): number {
   if (min <= 0) return 0;

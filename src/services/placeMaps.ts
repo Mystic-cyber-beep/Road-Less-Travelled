@@ -175,8 +175,8 @@ export function frameOf(pts: LonLat[], width: number, height: number, pad: numbe
 type Frame = { center: LonLat; zoom: number };
 const frameKey = (f: Frame, width: number, height: number, look: SpotLook) => `plan_${f.center[0].toFixed(4)}_${f.center[1].toFixed(4)}_${f.zoom}_${width}x${height}_${look}`;
 export const frameMap = (f: Frame, width: number, height: number, look: SpotLook) => picture(frameKey(f, width, height, look), () => ({ center: f.center, zoom: f.zoom, mapStyle: spotStyle(look), width, height }), true);
-/** The map under a plan: only the ground. What is drawn on it stays in the app, so it is there without reception too. */
-export function useFrameMap(f: Frame, width: number, height: number): string | null {
-  const look = useSpotLook();
+/** The map under a plan: only the ground. What is drawn on it stays in the app, so it is there without reception too. `as`: this look, whatever the app's colours. */
+export function useFrameMap(f: Frame, width: number, height: number, as?: SpotLook): string | null {
+  const own = useSpotLook(), look = as ?? own;
   return usePicture(frameKey(f, width, height, look), () => frameMap(f, width, height, look));
 }

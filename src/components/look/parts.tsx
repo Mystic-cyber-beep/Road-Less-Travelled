@@ -43,15 +43,18 @@ function SpotArt({ spot, line, w, h, label }: { spot: Spot | null; line?: LonLat
 }
 /** The big map on an opened place: the app's own detailed one, with the road on it bend for bend, or the pin. The small drawn one until it is there. */
 export function BigMap({ s, w, h }: { s: Lead; w: number; h: number }) {
-  const place = placeOf(s)!, line = s.road?.line ?? null, f = useMemo(() => (line ? frameOf(line, w, h, 46) : null), [s.key, w, h]), way = WAY[useSpotLook()];
-  const map = useFrameMap(f ?? { center: place.lonlat, zoom: 12.6 }, w, h);
+  const place = placeOf(s)!, line = s.road?.line ?? null, f = useMemo(() => (line ? frameOf(line, w, h, 46) : null), [s.key, w, h]), look = useNightLook(), way = WAY[look];
+  const map = useFrameMap(f ?? { center: place.lonlat, zoom: 12.6 }, w, h, look);
   if (!line) return <View accessible accessibilityRole="image" accessibilityLabel={`Map of ${s.name}`}><SpotMap pin={asWall(place)} width={w} height={h} /></View>;
   if (!map || !f) return <MapStrip s={s} w={w} h={h} />;
-  return <View accessible accessibilityRole="image" accessibilityLabel={`The road to ${s.name}`} style={{ width: w, height: h, overflow: 'hidden' }}><Image source={{ uri: map }} style={{ width: w, height: h }} contentFit="cover" /><Ways lines={[line]} at={f.at} w={w} h={h} color={way.line} edge={way.edge} wide={5.5} /></View>;
+  return <View accessible accessibilityRole="image" accessibilityLabel={`The road to ${s.name}`} style={{ width: w, height: h, overflow: 'hidden' }}><Image source={{ uri: map }} style={{ width: w, height: h }} contentFit="cover" /><Ways lines={[line]} at={f.at} w={w} h={h} color={way.line} edge={way.edge} glow={look === 'dark'} wide={5.5} /></View>;
 }
-function Ways({ lines, at, w, h, color, edge, wide }: { lines: LonLat[][]; at: (p: LonLat) => [number, number]; w: number; h: number; color: string; edge: string; wide: number }) {
+/** By night a map is dark, whatever the app's colours, and the roads on it glow. */
+function useNightLook() { const own = useSpotLook(); return useTheme().dark ? 'dark' as const : own; }
+function Ways({ lines, at, w, h, color, edge, wide, glow }: { lines: LonLat[][]; at: (p: LonLat) => [number, number]; w: number; h: number; color: string; edge: string; wide: number; glow?: boolean }) {
+  const drawn: [string, number, number][] = glow ? [[color, wide + 13, 0.14], [color, wide + 6, 0.26], [color, wide, 1], ['#FFF3CF', wide * 0.38, 1]] : [[edge, wide + 4, 1], [color, wide, 1]];
   const d = useMemo(() => lines.map((l) => l.map((p, i) => { const [x, y] = at(p); return `${i ? 'L' : 'M'}${x.toFixed(1)} ${y.toFixed(1)}`; }).join('')).join(''), [lines, at]);
-  return <View style={{ position: 'absolute' }}><Svg width={w} height={h}>{[[edge, wide + 4], [color, wide]].map(([c, n]) => <Path key={String(c)} d={d} stroke={c as string} strokeWidth={n} fill="none" strokeLinecap="round" strokeLinejoin="round" />)}</Svg></View>;
+  return <View style={{ position: 'absolute' }}><Svg width={w} height={h}>{drawn.map(([c, n, o]) => <Path key={n} d={d} stroke={c} strokeWidth={n} strokeOpacity={o} fill="none" strokeLinecap="round" strokeLinejoin="round" />)}</Svg></View>;
 }
 /** A pin with no photo of its own: the map of the very spot, as detailed as the app has, and a stamp showing which part of the country it is in. */
 export function SpotPrint({ pin, w, h }: { pin: Pin; w: number; h: number }) {
@@ -64,10 +67,10 @@ export function SpotPrint({ pin, w, h }: { pin: Pin; w: number; h: number }) {
   );
 }
 /** The app's one main button. When a place is closed, that is said there instead. */
-export function TakeMe({ name, m, at, from, shut, go, tight }: { /** a little lower, to leave the room to the photo */ tight?: boolean; name: string; m: number | null; at?: LonLat; from?: LonLat | null; shut?: string | null; go: () => void }) {
+export function TakeMe({ name, m, at, from, shut, go, tight, quiet }: { /** one of a list: only the first of them is red */ quiet?: boolean; /** a little lower, to leave the room to the photo */ tight?: boolean; name: string; m: number | null; at?: LonLat; from?: LonLat | null; shut?: string | null; go: () => void }) {
   const t = useTheme(), far = goWords(m, at, from);
   if (shut) return <T cap={1.7} color={t.accentText} style={{ ...lead(17, 22), fontWeight: '800', paddingVertical: 14 }}>{shut}</T>;
-  return <Button title="Take me there" icon="navigate" kind="cta" size="lg" style={tight ? { minHeight: 50 } : undefined} onPress={go} label={`Take me there: ${name}${far ? `, ${far}` : ''}`} hint="Directions in your maps app" />;
+  return <Button title="Take me there" icon="navigate" kind={quiet ? 'secondary' : 'cta'} size="lg" style={tight ? { minHeight: 50 } : undefined} onPress={go} label={`Take me there: ${name}${far ? `, ${far}` : ''}`} hint="Directions in your maps app" />;
 }
 export const MapBy = ({ p, short }: { p: Paper; /** a line at the right, under the photo's */ short?: boolean }) => <T cap={1.5} color={p.soft} style={{ ...lead(12, 16), textAlign: short ? 'right' : 'left' }}>{short ? 'Map © OpenStreetMap' : 'Map © OpenMapTiles, OpenStreetMap'}</T>;
 
@@ -105,10 +108,10 @@ export function Why({ s, p, size = 27 }: { s: Lead; p: Paper; size?: number }) {
 }
 /** Everywhere your own trips have been, on the real map and seen by nobody else. */
 export function RoadsMap({ lines, w, h }: { lines: LonLat[][]; w: number; h: number }) {
-  const t = useTheme(), f = useMemo(() => frameOf(lines.flat(), w, h, 34), [lines, w, h]), map = useFrameMap(f, w, h), way = WAY[useSpotLook()];
+  const t = useTheme(), f = useMemo(() => frameOf(lines.flat(), w, h, 34), [lines, w, h]), look = useNightLook(), map = useFrameMap(f, w, h, look), way = WAY[look];
   return (
     <View accessible accessibilityRole="image" accessibilityLabel="A map of every road you have been on" style={{ width: w, height: h, overflow: 'hidden', backgroundColor: t.header }}>
-      {map ? <><Image source={{ uri: map }} style={{ width: w, height: h }} contentFit="cover" /><Ways lines={lines} at={f.at} w={w} h={h} color={way.line} edge={way.edge} wide={4.5} /></> : null}
+      {map ? <><Image source={{ uri: map }} style={{ width: w, height: h }} contentFit="cover" /><Ways lines={lines} at={f.at} w={w} h={h} color={way.line} edge={way.edge} glow={look === 'dark'} wide={look === 'dark' ? 3.5 : 4.5} /></> : null}
     </View>
   );
 }
@@ -118,7 +121,7 @@ export function RoadsMap({ lines, w, h }: { lines: LonLat[][]; w: number; h: num
  */
 export function useFirstScreen(clear: number, guess: number, known = 0) {
   const [own, setBox] = useState(0), box = known || own, [parts, setParts] = useState<Record<string, number>>({}), rest = Object.values(parts).reduce((a, b) => a + b, 0), insets = useSafeAreaInsets();
-  const h = Math.round(Math.max(140, box && rest ? box - clear - rest : guess));
+  const h = Math.round(Math.max(box && box < 700 ? 112 : 140, box && rest ? box - clear - rest : guess));
   return {
     h, /** the same, once the title has gone up out of the way */ tall: Math.round(h + (parts.top ?? 0) - insets.top), onBox: (e: LayoutChangeEvent) => setBox(Math.round(e.nativeEvent.layout.height)),
     measure: (id: string, photo = 0) => (e: LayoutChangeEvent) => { const n = Math.ceil(e.nativeEvent.layout.height - photo); setParts((o) => (Math.abs((o[id] ?? 0) - n) < 2 ? o : { ...o, [id]: n })); },

@@ -54,6 +54,8 @@ export type PinSource =
 export type PinOrigin = 'place' | 'post' | 'route' | 'wish';
 
 export interface Pin {
+  /** where the drive to it ends (its car park): worked out while planning a day, never saved */
+  arrival?: LonLat;
   id: string;
   place: PinPlace;
   origin: PinOrigin;
@@ -331,7 +333,7 @@ export interface BoardPlan {
 }
 
 const MAX_DAY_KM = 200;
-const asCandidate = (p: Pin): OutingCandidate => ({ ...pinAsPlace(p), exploredKmNear: 0 });
+const asCandidate = (p: Pin): OutingCandidate => ({ ...pinAsPlace(p), exploredKmNear: 0, ...(p.arrival ? { curated: { access: '', arrival: p.arrival } } : {}) });
 
 /**
  * A real outing from the board's pins that fits the time you have, there and back: as many pins as
@@ -372,7 +374,7 @@ export function planFromBoard(input: BoardPlanInput): BoardPlan {
     const km = haversine(input.from, p.place.lonlat) / 1000;
     const solo = recompute(input.from, [stopFor(asCandidate(p), true)], input.finish?.lonlat);
     if (solo.totalMin <= budget) { fits.push(p); continue; }
-    const each = legEstimate(input.from, p.place.lonlat).min;
+    const each = legEstimate(input.from, p.arrival ?? p.place.lonlat).min;
     omitted.push({
       pinId: p.id, name: pinLabel(p),
       reason: km > MAX_DAY_KM ? `About ${Math.round(km)} km away in a straight line: too far for an outing from ${input.startName}`

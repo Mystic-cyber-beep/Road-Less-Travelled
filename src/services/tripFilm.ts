@@ -7,6 +7,7 @@ import { CAR_SIZE } from '../core/calm';
 import { FILM, Film, MAP_CREDIT, Scene } from '../core/tripFilm';
 import { LookId, lookOf, posterStyle } from '../core/posterMap';
 import { walkerOf } from '../core/vehicleMarkers';
+import { LAMP_PICS } from '../data/lampArt';
 import { artOf, makePerson } from './figures';
 import { loadLook, look } from './mapLook';
 
@@ -32,6 +33,7 @@ export function handOver(film: Film, maps: string[]): string {
   return JSON.stringify({
     w: FILM.w, h: FILM.h, fps: FILM.fps, dp: FILM.dp, sky: FILM.sky, eye: FILM.eye, side, bleed: FILM.bleed, note: film.note, mapCredit: MAP_CREDIT, car: CAR_SIZE, maps,
     look: { land: l.land, sea: l.sea, sky: l.sky, sun: l.sun, skyText: l.skyText, text: l.text, halo: l.halo, edge: l.travelEdge, night: l.night },
+    lamps: Object.fromEntries((['off', 'lit'] as const).flatMap((on) => (['l', 'r'] as const).map((side) => [`${on}-${side}`, source(LAMP_PICS[`rlt-lamp-${l.night ? 'night' : 'day'}-${on}-${side}`])]))),
     fonts: { big: source(require('../../assets/fonts/Overpass_900Black.ttf')), hand: source(require('../../assets/fonts/Caveat_700Bold.ttf')) },
     scenes: film.scenes.map((s) => ({ ...s, ...(s.kind === 'map' ? { art: pictures(s), pins: s.pins.map((p) => ({ ...p, uri: p.uri == null ? null : source(p.uri) })) } : { uri: s.uri == null ? null : source(s.uri) }) })),
   });

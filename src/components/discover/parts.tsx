@@ -4,6 +4,7 @@ import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import React, { ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, StyleProp, View, ViewStyle, useWindowDimensions } from 'react-native';
+import { upToFive } from '../../core/driveEstimate';
 import { LonLat, haversine } from '../../core/geo';
 import { centreFor, viewOf } from '../../core/tripStory';
 import type { Closer } from '../../services/closer';
@@ -19,7 +20,7 @@ import { T } from '../ui';
 
 export const srcOf = (g: GalleryPhoto) => g.asset ?? { uri: g.uri };
 /** "25 min drive", "12 min walk": short enough to be big, and to the nearest five because it is worked out from the distance. */
-export const minWords = (p: Closer) => (p.foot ? `${p.foot} min walk` : `${Math.max(5, Math.ceil(p.min / 5) * 5)} min drive`);
+export const minWords = (p: Closer) => (p.foot ? `${p.foot} min walk` : `${upToFive(p.min)} min drive`);
 export const openPlace = (p: Closer) => router.push({ pathname: '/somewhere', params: { p: placeParam(p.place) } });
 
 /** A person's photo, alone. Nothing is ever written on it: who took it is said underneath. */

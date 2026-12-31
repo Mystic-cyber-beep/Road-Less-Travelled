@@ -143,10 +143,12 @@ export async function warnIfFull(): Promise<void> {
 
 /** The report someone can read and then choose to share. Fixed words, times and counts only. */
 export async function problemReport(checks?: Check[]): Promise<string> {
-  const [list, launches, log, counts] = await Promise.all([
+  const [list, launches, log, counts, left] = await Promise.all([
     incidents(), recentLaunches().catch(() => []), autoLog().catch(() => []),
     ask(async () => (await getDb()).getFirstAsync<{ trips: number; points: number; waiting: number }>(
       "SELECT (SELECT COUNT(*) FROM journeys) AS trips, (SELECT COUNT(*) FROM points) AS points, (SELECT COUNT(*) FROM journeys WHERE status IN ('processing', 'pending')) AS waiting")),
+    // only counted: roads of trips deleted while they were still being worked through (before that was mended, services/processing.ts)
+    ask(async () => (await getDb()).getFirstAsync<{ n: number }>('SELECT COUNT(*) AS n FROM journey_pieces WHERE journey_id NOT IN (SELECT id FROM journeys)')),
   ]);
   const c = checks ?? await preflight();
   return redact([
@@ -156,6 +158,7 @@ export async function problemReport(checks?: Check[]): Promise<string> {
     `Check: ${verdict(c).title}`,
     ...c.filter((x) => x.state !== 'ok').map((x) => `- ${x.title}: ${x.state === 'fix' ? 'needs fixing' : x.state === 'warn' ? 'at risk' : 'unknown'}`),
     ...(counts ? [`Stored: ${counts.trips} trips, ${counts.points} points, ${counts.waiting} waiting for road matching`] : []),
+    ...(left ? [`Road records left from deleted trips: ${left.n}`] : []),
     '',
     'Recording and opening:',
     ...(list.length ? describeIncidents(list.slice(-40)) : ['Nothing noted yet']),

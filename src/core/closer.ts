@@ -1,11 +1,12 @@
 import { bigSize } from './bigType';
+import { upToFive } from './driveEstimate';
 import { LonLat } from './geo';
 
 /** "Closer than you think": the words and small rules (services/closer.ts finds the places). */
 
 /** An estimate said as one: rounded up to five minutes, never down. */
 export function driveWords(min: number): string {
-  const m = Math.max(5, Math.ceil(min / 5) * 5);
+  const m = upToFive(min);
   if (m < 60) return `About ${m} minutes’ drive`;
   const h = Math.floor(m / 60), r = m % 60;
   return `About ${h} hour${h > 1 ? 's' : ''}${r ? ` ${r} minutes` : ''}’${h > 1 || r ? '' : 's'} drive`;

@@ -2,6 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { router, useLocalSearchParams } from 'expo-router';
 import React, { useEffect, useState } from 'react';
 import { Alert, Pressable, View, useWindowDimensions } from 'react-native';
+import { driveSaid } from '../core/driveEstimate';
 import { ClosedNote } from '../components/ClosedNote';
 import { EmptyState } from '../components/EmptyState';
 import { PhotoOver, PlaceCard } from '../components/PlaceCard';
@@ -115,7 +116,7 @@ function DayAhead({ o, open, go, saved, save }: { o: Outing; open: (st: OutingSt
   const stops = o.stops.map((st) => { now += st.legMin * 60_000; const there = now; now += (st.visitMin + 5) * 60_000; return { st, there }; }), home = leave + o.totalMin * 60_000;
   const main = o.stops.find((x) => x.main) ?? o.stops[0], rest = o.stops.length - 1;
   const [lost, setLost] = useState(false), [lead, second] = goodPhotos(main.place), danger = o.stops.map((st) => ({ name: placeLabel(st.place), texts: stopWords(st) }));
-  const drive = (min: number) => <Row gap={14} style={{ minHeight: 56, paddingLeft: 12 }}><View style={{ width: 0, height: 56, borderLeftWidth: 4, borderStyle: 'dotted', borderColor: t.primary }} /><Ionicons name="car-outline" size={20} color={t.muted} /><T style={{ color: t.muted }}>{`${fmtDuration(min)} on the road`}</T></Row>;
+  const drive = (min: number) => <Row gap={14} style={{ minHeight: 56, paddingLeft: 12 }}><View style={{ width: 0, height: 56, borderLeftWidth: 4, borderStyle: 'dotted', borderColor: t.primary }} /><Ionicons name="car-outline" size={20} color={t.muted} /><T style={{ color: t.muted }}>{`${driveSaid(min)} on the road`}</T></Row>;
   const time = (x: number, word: string) => <Row gap={10} style={{ alignItems: 'baseline' }}><T cap={1.4} style={{ fontFamily: 'Barlow_700Bold', fontSize: 24, lineHeight: 30, color: t.primary }}>{round(x)}</T><T style={{ fontSize: 16, fontWeight: '700', flex: 1 }}>{word}</T></Row>;
   return (
     <View style={{ gap: 16 }}>

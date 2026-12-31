@@ -39,9 +39,9 @@ export async function readList<T>(text: string, rest: Rest): Promise<T[]> {
   return out;
 }
 
-/** The same as `JSON.stringify` for a list. */
-export async function writeList(list: unknown[], rest: Rest): Promise<string> {
+/** The same as `JSON.stringify` for a list. `as` runs the one part that can't be cut up, the joining, under a name (services/busy.ts). */
+export async function writeList(list: unknown[], rest: Rest, as: (join: () => string) => string = (join) => join()): Promise<string> {
   const parts: string[] = [];
   for (let i = 0; i < list.length; i += 100) { parts.push(JSON.stringify(list.slice(i, i + 100)).slice(1, -1)); await rest(); }
-  return `[${parts.join(',')}]`;
+  return as(() => `[${parts.join(',')}]`);
 }

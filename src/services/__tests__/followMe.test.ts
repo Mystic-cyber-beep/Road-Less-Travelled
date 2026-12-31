@@ -76,3 +76,26 @@ test('how close the map is, is asked of this map and no other', () => {
   const m: string = require('fs').readFileSync(require('path').join(__dirname, '../../components/ExploreMap.tsx'), 'utf8'), follow = m.slice(m.indexOf('const [tracking'), m.indexOf('useImperativeHandle('));
   expect(follow).not.toMatch(/mapState/); expect(follow).toMatch(/zoom: \(\) => own\.current\.zoom/); expect(m).toMatch(/own\.current = \{ center: [^}]*zoom: e\.nativeEvent\.zoom/);
 });
+describe('the map tilts while it follows (a poster map or the plain one, "Remove animations" on or off)', () => {
+  /** like the real one: any movement the app asks for ends the map's own following, and says so */
+  const tilting = (zoom: number, front = true) => {
+    const m = { zoom, front, following: true, lean: 0, lost: 0, did: [] as string[], open: null as (() => void) | null }; let t: any;
+    const moved = (what: string, end: () => void, ms: number) => { if (m.following) m.lost++; m.did.push(what); clearTimeout(t); t = setTimeout(end, ms); };
+    m.following = false; // ExploreMap puts it aside first
+    const off = beginFollow({ zoom: () => m.zoom, live: () => here, find: async () => null, front: () => m.front, whenFront: (f) => { m.open = f; return () => { m.open = null; }; },
+      tilt: () => moved('tilt', () => { m.lean = 38; }, FOLLOW.tilt), go: () => moved('closer', () => { m.zoom = FOLLOW.to; m.lean = 38; }, FOLLOW.ms), track: () => { clearTimeout(t); m.following = true; m.did.push('follow'); } });
+    return { m, off };
+  };
+  test('it tilts, all the way, and then follows again at the same height', () => { const { m } = tilting(16.2); expect(m.following).toBe(false); jest.advanceTimersByTime(FOLLOW.tilt + 200); expect(m).toMatchObject({ zoom: 16.2, lean: 38, following: true, lost: 0, did: ['tilt', 'follow'] }); expect(jest.getTimerCount()).toBe(0); });
+  test('from far out, coming closer tilts it too: one movement, not two', () => { const { m } = tilting(9); jest.advanceTimersByTime(3000); expect(m).toMatchObject({ lean: 38, following: true, did: ['closer', 'follow'] }); });
+  test('a hand on it, or the trip over, in the middle: it doesn’t start again', () => { const { m, off } = tilting(16.2); jest.advanceTimersByTime(200); off(); jest.advanceTimersByTime(LONG); expect(m.did).toEqual(['tilt']); });
+  test('with the app away it waits until it is open', () => { const { m } = tilting(16.2, false); jest.advanceTimersByTime(LONG); expect(m.did).toEqual([]); m.front = true; m.open!(); jest.advanceTimersByTime(FOLLOW.tilt + 200); expect(m).toMatchObject({ lean: 38, following: true }); });
+});
+test('no movement of the app’s own ends the following by accident: each one either puts it aside first, or says so', () => {
+  const src = (p: string): string => require('fs').readFileSync(require('path').join(__dirname, '../..', p), 'utf8'), m = src('components/ExploreMap.tsx'), s = src('app/(tabs)/index.tsx');
+  expect(m).toMatch(/\}, \[p\.follow, nearer, lean\]\);/); // a tilt goes through following
+  expect(m).toMatch(/tracks\.current = false; setTracking\(false\);/); // put aside before the movement, so its "stopped" isn't taken for a hand
+  expect(m).toMatch(/if \(standUp\.current && !p\.follow\)/);
+  expect(m).toMatch(/if \(props\.cluster\) \{\s*p\.onFollowChange\?\.\(false\);/);
+  expect(s).toMatch(/setFollow\(false\);\s*mapRef\.current\?\.fitTo\(plan\.explore/); expect(s).toMatch(/if \(c\) \{ setFollow\(false\); mapRef/); expect(s).toMatch(/if \(!openingRef\.current && !following\.current\) mapRef/);
+});

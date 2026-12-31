@@ -5,12 +5,13 @@ import * as TaskManager from 'expo-task-manager';
 import { Alert, Linking, PermissionsAndroid, Platform } from 'react-native';
 import { OWN, getDb, getDbBeside, kvGet, kvSet, uuid, inTransaction } from '../data/db';
 import { ownFrom } from '../core/firstFix';
-import { GpsPoint, drivenDistanceOf, drivenPoints } from '../core/matcher';
-import { walkDistanceOf, walkPoints } from '../core/walk';
+import type { GpsPoint } from '../core/matcher';
+import { measureSoFar } from '../core/recordedLines';
 import { bounded, lane } from '../core/bounded';
 import { CLOSE_IN, STOP, askSteps, newStopWatch, readStopWatch, stepStopWatch } from '../core/stopWatch';
 import { RecordingState, bumpData, store, toast } from '../state/store';
-import { busy } from './busy';
+import { busy, busyAbout } from './busy';
+import { inSteps } from './pauses';
 import { faultKind, note } from './incidents';
 
 /**
@@ -141,7 +142,11 @@ async function writeFixes(journeyId: string, seg: number, locations: Location.Lo
   try {
     const db = await getDb();
     await inTransaction(async () => {
+      // kept from an earlier trip, or come late for it: not for one deleted since. The trip being recorded is never asked about
+      const gone = new Set<string>(), now = store.get().recording?.journeyId;
+      for (const id of new Set(rows.map((r) => r.id))) if (id !== now && !(await db.getFirstAsync('SELECT 1 AS yes FROM journeys WHERE id = ?', id))) gone.add(id);
       for (const { id, seg: s, l } of rows) {
+        if (gone.has(id)) continue;
         await db.runAsync(
           'INSERT INTO points (journey_id, seg, t, lat, lon, acc, speed, heading) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
           id, s, l.timestamp, l.coords.latitude, l.coords.longitude,
@@ -352,9 +357,9 @@ export async function openBatterySettings() {
  */
 export async function startUpdates(role: 'driver' | 'passenger', mode: 'manual' | 'checking' | 'auto' | 'walk' | 'watch' = 'manual') {
   if (mode !== 'watch') require('./motion').quickLooks(false);
-  // the step counter is listened to only while a walk could begin, or a check asks whether this is one
+  // the step counter is listened to only while a walk could begin (also by parking and walking away), or a check asks whether this is one
   const auto = require('./autoTrack') as typeof import('./autoTrack');
-  require('./motion').stepWatch((mode === 'watch' || mode === 'checking') && !!store.get().autoTrack.walks && auto.isAutoActive());
+  require('./motion').stepWatch((mode === 'watch' || mode === 'checking' || mode === 'auto') && !!store.get().autoTrack.walks && auto.isAutoActive());
   if (mode === 'watch') {
     // Android, automatic recording on and nothing recording: low-power location (Wi-Fi and mobile
     // network, not GPS), only when the phone has moved. Keeping this one service running is what
@@ -609,7 +614,11 @@ async function resumeNow() {
  * network) can delay or undo that. Throws only if the save itself failed: the trip is then still
  * recording, with everything it has, and Finish can be pressed again.
  */
-export const finishJourney = (opts: { only?: string; endedAt?: number; by?: 'auto' } = {}): Promise<string | null> => transition(() => finishNow(opts));
+export async function finishJourney(opts: { only?: string; endedAt?: number; by?: 'auto' } = {}): Promise<string | null> {
+  // by hand, some minutes after parking: the drive still ends at the car, and the walk since is its own trip. Never waited for longer than this
+  if (!opts.by && !opts.only && (await currentRec())?.auto) await bounded(() => require('./autoTrack').cutAtCar(), 2000).catch(() => {});
+  return transition(() => finishNow(opts));
+}
 async function finishNow(opts: { only?: string; endedAt?: number; by?: 'auto' }): Promise<string | null> {
   const rec = await currentRec();
   if (!rec || (opts.only && (rec.journeyId !== opts.only || rec.state !== 'recording'))) return null;
@@ -618,12 +627,12 @@ async function finishNow(opts: { only?: string; endedAt?: number; by?: 'auto' })
   const settled = rec.auto?.phase === 'driving' || rec.auto?.phase === 'walking';
   // finished while paused (perhaps much later): it ended when it was paused
   const ended = opts.endedAt != null ? Math.max(rec.startedAt, opts.endedAt)
-    : settled ? Math.max(rec.startedAt, rec.auto!.lastMovingAt + 30_000) : rec.state === 'paused' && rec.pausedAt ? Math.max(rec.startedAt, rec.pausedAt)
+    : settled ? Math.max(rec.startedAt, Math.min(rec.auto!.lastMovingAt + 30_000, Math.max(t0, rec.auto!.lastFixAt))) : rec.state === 'paused' && rec.pausedAt ? Math.max(rec.startedAt, rec.pausedAt)
     // no location at all for a long time (the app was closed, say): it ended at the last one
     : rec.stop && rec.stop.lastFixAt > rec.startedAt && t0 - rec.stop.lastFixAt >= STOP.silence ? rec.stop.lastFixAt : Math.max(rec.startedAt, t0); // the clock can have been set back
   ending = rec.journeyId;
   try {
-    await saveEnd(rec.journeyId, ended);
+    await saveEnd(rec.journeyId, ended, settled);
     cachedRec = null;
   } catch (e) {
     note('finish-failed', { ms: Date.now() - t0, d: faultKind(e) });
@@ -641,10 +650,8 @@ async function finishNow(opts: { only?: string; endedAt?: number; by?: 'auto' })
   // the trip is safe from here on: the rest is tidying up, each with its own time limit
   try {
     await bounded(() => writeFixes(rec.journeyId, rec.seg, []), 1500); // any that couldn't be stored earlier
-    const db = await getDb();
-    if (settled) await db.runAsync('DELETE FROM points WHERE journey_id = ? AND t > ?', rec.journeyId, ended);
     await noteOwnStart(rec.journeyId, rec.startedAt, rec.activity === 'walk');
-    await fitToFixes(rec.journeyId, opts.endedAt != null);
+    await fitToFixes(rec.journeyId, opts.endedAt != null || settled);
   } catch {}
   const steps = rec.activity === 'walk' ? bounded(saveSteps(rec, ended), 1500) : null;
   await bounded(syncUpdates(), 1500);
@@ -653,11 +660,50 @@ async function finishNow(opts: { only?: string; endedAt?: number; by?: 'auto' })
   return rec.journeyId;
 }
 
+/**
+ * One trip turns into the next: they parked and walked away, or walked back and drove off (core/parked.ts). The first ends
+ * at `ended`, the second begins at `from`, never before that, and carries on being recorded. All of it is one step in the
+ * database: either both trips are there, with every position in one of them, or nothing has changed. Returns the first, to
+ * be worked through.
+ */
+export const splitTrip = (only: string, cut: { ended: number; from: number }, activity: 'walk' | 'drive', auto: NonNullable<RecordingState['auto']>, steps: import('../core/onFoot').StepReading[] | null): Promise<string | null> => transition(async () => {
+  const rec = await currentRec();
+  if (!rec || rec.journeyId !== only || rec.state !== 'recording' || !rec.auto || (rec.activity === 'walk') === (activity === 'walk')) return null;
+  const from = cut.from, ended = Math.min(cut.ended, from);
+  if (ended <= rec.startedAt) return null;
+  await writeFixes(rec.journeyId, rec.seg, []); // any that couldn't be stored earlier
+  if (unsaved.length) return null; // the phone can't store anything just now: later
+  const now = Date.now(), id = uuid(), db = await getDb();
+  const next: RecordingState = { journeyId: id, state: 'recording', seg: rec.seg, startedAt: from, role: rec.role, auto, ...(activity === 'walk' ? { activity } : {}) };
+  ending = rec.journeyId;
+  try {
+    await inTransaction(async () => {
+      // sitting in the car before the first steps: stored with the walk, but no part of it (own_from)
+      await db.runAsync("INSERT INTO journeys (id, user_id, started_at, status, role, updated_at, purpose, activity, own_from) SELECT ?, user_id, ?, 'recording', role, ?, purpose, ?, ? FROM journeys WHERE id = ?", id, from, now, activity, from, rec.journeyId);
+      await db.runAsync('UPDATE points SET journey_id = ? WHERE journey_id = ? AND t > ?', id, rec.journeyId, ended);
+      await db.runAsync("UPDATE journeys SET status = 'processing', ended_at = ?, own_to = ?, updated_at = ? WHERE id = ?", ended, ended, now, rec.journeyId);
+      await db.runAsync('INSERT OR REPLACE INTO kv (k, v) VALUES (?, ?)', REC_KEY, JSON.stringify(next));
+    });
+  } finally { ending = null; }
+  cachedRec = next;
+  store.set({ recording: next, live: { distance: 0, fixes: 0, lastFixAt: null, speed: null, fastAt: null, track: [] } });
+  justFinished = { id: rec.journeyId, seg: rec.seg, from: rec.startedAt, to: ended, at: now };
+  note(activity === 'walk' ? 'parked-walk-began' : 'walk-drive-began');
+  require('./widgets').updateWidgetsSoon();
+  await noteOwnStart(rec.journeyId, rec.startedAt, rec.activity === 'walk').catch(() => {});
+  if (rec.activity === 'walk') await bounded(saveSteps(rec, ended), 1500);
+  if (activity === 'walk') await bounded(() => require('./steps').beginStepCount(id, steps?.length ? { from, readings: steps } : null), 1500);
+  await bounded(syncUpdates(), 1500);
+  refreshLive().catch(() => {});
+  return rec.journeyId;
+});
+
 /** Write the end of the trip and forget "recording", together. */
-async function saveEnd(journeyId: string, ended: number) {
+/** `settled`: it was over before the recording was. What was recorded after that stays stored, and isn't counted (own_to). */
+async function saveEnd(journeyId: string, ended: number, settled: boolean) {
   const write = async (alone = false) => {
     const db = await (alone ? getDbBeside() : getDb());
-    await db.runAsync("UPDATE journeys SET status = 'processing', ended_at = ?, updated_at = ? WHERE id = ?", ended, Date.now(), journeyId);
+    await db.runAsync("UPDATE journeys SET status = 'processing', ended_at = ?, own_to = ?, updated_at = ? WHERE id = ?", ended, settled ? ended : null, Date.now(), journeyId);
     await db.runAsync('DELETE FROM kv WHERE k = ? AND v LIKE ?', REC_KEY, `%${journeyId}%`);
   };
   let direct = false;
@@ -796,40 +842,37 @@ export async function measureUnwatched() {
   measureAgain = Date.now() + 50 * (Date.now() - t0); // a very long trip: less often
 }
 
-/** Recompute the live stats panel from the DB (cheap; called on fixes / app focus). */
-export async function refreshLive() {
+let reading: { id: string; done: Promise<void> } | null = null;
+/** Recompute the live stats panel from the DB (called on app focus, and now and then). Asked for again while it is at it, it is done once. */
+export function refreshLive(): Promise<void> {
   const rec = store.get().recording;
-  if (!rec) return;
+  if (!rec) return Promise.resolve();
+  if (reading?.id === rec.journeyId) return reading.done;
+  const mine = { id: rec.journeyId, done: readAgain(rec).finally(() => { if (reading === mine) reading = null; }) };
+  reading = mine;
+  return mine.done;
+}
+/** Measured the way the saved journey will be, so the number doesn't change when it's finished; a moment at a time (services/pauses.ts). */
+async function readAgain(rec: RecordingState): Promise<void> {
   const db = await getDb();
   const rows = await db.getAllAsync<{ lat: number; lon: number; t: number; acc: number | null; speed: number | null; seg: number }>(
     'SELECT lat, lon, t, acc, speed, seg FROM points WHERE journey_id = ? ORDER BY t',
     rec.journeyId,
   );
-  busy('reading the trip again', () => showLive(rec, rows), { things: rows.length });
-}
-/** Measured the way the saved journey will be, so the number doesn't change when it's finished. */
-function showLive(rec: RecordingState, rows: (Omit<GpsPoint, 'heading' | 'acc' | 'speed'> & { acc: number | null; speed: number | null; seg: number })[]) {
-  const segs = new Map<number, GpsPoint[]>(), from = ownStart(rows, rec.startedAt, rec.activity === 'walk') ?? -Infinity;
-  for (const r of rows) {
-    if (r.t < from) continue;
-    const l = segs.get(r.seg) ?? [];
-    if (!l.length) segs.set(r.seg, l);
-    l.push({ lon: r.lon, lat: r.lat, t: r.t, acc: r.acc, speed: r.speed, heading: null });
-  }
-  if (store.get().recording?.journeyId !== rec.journeyId) return; // it ended while its points were read: not the next trip's distance
-  let d = 0;
-  const track: [number, number][] = [];
-  for (const pts of segs.values()) {
-    // cleaned once, then measured and drawn from the same fixes
-    const walk = rec.activity === 'walk' ? walkPoints(pts as (GpsPoint & { acc: number | null })[]) : null;
-    const drive = walk ? null : drivenPoints(pts);
-    d += walk ? walkDistanceOf(walk) : drivenDistanceOf(drive!);
-    for (const p of (walk ?? drive)!) track.push([p.lon, p.lat]);
-  }
-  const last = rows[rows.length - 1];
+  const over = () => store.get().recording?.journeyId !== rec.journeyId; // it ended meanwhile: not the next trip's distance
+  if (over()) return;
+  const before = store.get().live, walk = rec.activity === 'walk';
+  busyAbout('reading the trip again', { things: rows.length });
+  const r = await inSteps('reading the trip again', measureSoFar(rows, ownStart(rows, rec.startedAt, walk) ?? -Infinity, walk), over);
+  if (!r || over()) return;
+  const last = rows[rows.length - 1], now = store.get().live;
   // the last half minute is enough to know whether the car is moving, for an app opened in the middle of a drive
-  const fastAt = last ? rows.filter((r) => last.t - r.t < 30_000).reduce(stepWatch, newWatch(store.get().live.fastAt)).fastAt : null;
-  store.set({ live: { distance: d, fixes: rows.length, lastFixAt: last?.t ?? null, speed: last?.speed ?? null, fastAt, track } });
+  const fastAt = last ? rows.filter((x) => last.t - x.t < 30_000).reduce(stepWatch, newWatch(now.fastAt)).fastAt : null;
+  const live = { distance: r.distance, fixes: rows.length, lastFixAt: last?.t ?? null, speed: last?.speed ?? null, fastAt, track: r.track };
+  // positions that came between its pauses, already counted on the screen: added to what was measured, never lost until the next time
+  const more = now.fixes - before.fixes;
+  store.set({ live: more > 0 && now.lastFixAt !== before.lastFixAt
+    ? { ...live, distance: live.distance + (now.distance - before.distance), fixes: live.fixes + more, lastFixAt: now.lastFixAt, speed: now.speed, track: [...live.track, ...now.track.slice(before.track.length)] } : live });
 }
 
 /**
@@ -887,7 +930,7 @@ async function fitToFixes(journeyId: string, startOnly = false) {
 export async function repairJourneyTimes(): Promise<{ fixed: number; overlapping: number }> {
   const db = await getDb();
   const rows = await db.getAllAsync<{ id: string; started_at: number; ended_at: number; first: number; last: number }>(
-    `SELECT j.id, j.started_at, j.ended_at, MIN(p.t) AS first, MAX(p.t) AS last FROM journeys j JOIN points p ON p.journey_id = j.id
+    `SELECT j.id, j.started_at, j.ended_at, MIN(p.t) AS first, MAX(p.t) AS last FROM journeys j JOIN points p ON p.journey_id = j.id AND p.t <= COALESCE(j.own_to, p.t)
      WHERE j.ended_at IS NOT NULL AND j.status NOT IN ('recording', 'paused') GROUP BY j.id
      HAVING MIN(p.t) < j.started_at - 60000 OR MAX(p.t) > j.ended_at + 60000`,
   );

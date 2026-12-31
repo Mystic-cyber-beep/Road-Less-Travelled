@@ -1,6 +1,6 @@
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
-import React, { ReactElement, useMemo } from 'react';
+import React, { ReactElement, memo, useMemo } from 'react';
 import { FlatList, View, useWindowDimensions } from 'react-native';
 import { outwards, paced, signFor } from '../../core/bigFeed';
 import { fewWords } from '../../core/freshFeed';
@@ -52,22 +52,23 @@ export function RoadFeed({ all, trips, here, on, still, bar, onMove }: { onMove:
     <View style={{ flex: 1, backgroundColor: t.bg }}>
       <FlatList testID="feed-list" onLayout={first.onBox} onScrollBeginDrag={onMove} viewabilityConfig={SEEN} onViewableItemsChanged={saw}
         ListHeaderComponent={<View onLayout={first.measure('top')}>{bar}</View>} ListFooterComponent={<View style={{ height: clear }} />}
-        data={items} keyExtractor={(x) => x.key} renderItem={row} style={{ flex: 1, width: w, alignSelf: 'center' }} showsVerticalScrollIndicator={false} initialNumToRender={2} maxToRenderPerBatch={2} windowSize={5} />
+        data={items} keyExtractor={(x) => x.key} renderItem={row} style={{ flex: 1, width: w, alignSelf: 'center' }} showsVerticalScrollIndicator={false} initialNumToRender={2} maxToRenderPerBatch={1} windowSize={5} />
       <StatusShield plain />
     </View>
   );
 }
 
-function Post({ s, foot, been, w, h, on, still, onLayout }: { s: Lead; foot: number; /** has whoever is looking been down its road; null while that isn't known */ been: boolean | null; w: number; h: number; on: CardDo; still: boolean; onLayout?: React.ComponentProps<typeof View>['onLayout'] }) {
-  const p = usePage(), v = usePictures(s), g = v.photos[v.at], card = useMemo(() => footOf(s), [s.key, !!s.road]);
+/** Drawn again only when something about it has changed: the list draws all it holds each time one more comes in, and that was the longest wait while scrolling. */
+const Post = memo(function Post({ s, foot, been, w, h, on, still, onLayout }: { s: Lead; foot: number; /** has whoever is looking been down its road; null while that isn't known */ been: boolean | null; w: number; h: number; on: CardDo; still: boolean; onLayout?: React.ComponentProps<typeof View>['onLayout'] }) {
+  const p = usePage(), v = usePictures(s), g = v.photos[v.at], card = useMemo(() => footOf(s), [s.key, !!s.road]), road = !!linesOf(card).length, tall = h + (road || onLayout ? 0 : foot); // with no road to show there is no strip, and the photo has its room
   return (
-    <CardStop w={w} onLayout={onLayout} name={s.name} far={signFor(s.m, false, s.spot, s.from)} line={s.post?.card?.line || s.why} from={s.who ? <Whose s={s} p={p} /> : null} strip={card ? <Foot s={s} v={v} card={card} lit={!!been} w={picW(w)} h={foot} /> : null} note={footWords(card, been)} dots={<Dots v={v} />}
-      picture={<Pictures s={s} v={v} w={picW(w)} h={h} still={still} onOpen={() => on.open(s)} />}>
+    <CardStop w={w} onLayout={onLayout} name={s.name} far={signFor(s.m, false, s.spot, s.from)} line={s.post?.card?.line || s.why} from={s.who ? <Whose s={s} p={p} /> : null} strip={card && road ? <Foot s={s} v={v} card={card} lit={!!been} w={picW(w)} h={foot} /> : null} note={footWords(card, been)} dots={<Dots v={v} />}
+      picture={<Pictures s={s} v={v} w={picW(w)} h={tall} still={still} onOpen={() => on.open(s)} />}>
       <TakeMe name={s.name} m={s.m} at={s.spot} from={s.from} shut={s.shut} go={s.go} tight />
-      <View style={{ flexDirection: 'row', alignItems: 'center' }}><Actions s={s} on={on} still={still} p={p} /><View style={{ flex: 1, alignItems: 'flex-end' }}>{v.map ? null : <By s={s} g={g} p={p} right />}<MapBy p={p} short /></View></View>
+      <View style={{ flexDirection: 'row', alignItems: 'center' }}><Actions s={s} on={on} still={still} p={p} /><View style={{ flex: 1, alignItems: 'flex-end' }}>{v.map ? null : <By s={s} g={g} p={p} right />}{road || v.map ? <MapBy p={p} short /> : null}</View></View>
     </CardStop>
   );
-}
+});
 const SEEN = { itemVisiblePercentThreshold: 45, minimumViewTime: 700 };
 const saw = ({ viewableItems: v }: { viewableItems: { item: Item }[] }) => sawToday(v.flatMap(({ item: x }) => ('s' in x ? [x.s.key] : [])));
 /** Somebody has just posted and wonders where it went: their photo, and that it is being looked at. Gone once it is decided. */

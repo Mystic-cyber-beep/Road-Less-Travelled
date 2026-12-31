@@ -56,6 +56,8 @@ export function arrivalFor(p: Place): { lonlat: [number, number]; label: string;
   const { catalogueSameAs } = require('./catalogue') as typeof import('./catalogue');
   return catalogueSameAs(p)?.arrival ?? null;
 }
+/** Where the drive ends: that car park, or the place itself. Every page's minutes are to here. */
+export const driveTo = (p: Place): LonLat => arrivalFor(p)?.lonlat ?? p.lonlat;
 /** A car park from the map rather than one a person checked on the ground. */
 export const arrivalFromMap = (a: { source: string } | null | undefined) => !!a && /^OpenStreetMap/.test(a.source);
 
