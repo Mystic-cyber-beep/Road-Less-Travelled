@@ -25,8 +25,7 @@ else
   [ "$HAD" = 0 ] && pcq "insert into kv (k,v) values ('own:places','{\\\"home\\\":{\\\"lonlat\\\":[$PH],\\\"detail\\\":\\\"\\\"}}')"
   printf 'first|138.611165|-34.928146\nlast|138.672577|-35.072467\n' > "$PCD/ends.txt"
   [ "$HAD" = 0 ] && echo "home|$(echo "$PH" | tr ',' '|')" >> "$PCD/ends.txt"
-  adb shell am start -W -n app.roadlesstravelled/.MainActivity > /dev/null; sleep 30 # photos kept earlier are looked at 15 s after opening
-  adb pull $RLT_FILES/files/photos/walkthrough-1.jpg "$PCD/kept-photo.jpg" > /dev/null 2>&1
+  adb shell am start -W -n app.roadlesstravelled/.MainActivity > /dev/null; sleep 30 # long enough that anything that goes over kept photos (off, src/services/photoMend.ts) would have
   adb shell rm -rf $RLT_FILES/cache/postcards
   for lead in photo map; do
     open_link "postcard?journey=$PJ\\&lead=$lead" 14; appshot "99-postcard-$lead" 1
@@ -38,6 +37,7 @@ else
   done
   # the same screen in large letters
   adb shell settings put system font_scale 1.3; sleep 2; open_link "postcard?journey=$PJ" 12; appshot 99-postcard-large-text 1; adb shell settings put system font_scale 1.0; sleep 2
+  adb pull $RLT_FILES/files/photos/walkthrough-1.jpg "$PCD/kept-photo.jpg" > /dev/null 2>&1
   python3 "$DIR/postcard-check.py" "$PCD" >> "$PC" 2>&1
   [ "$HAD" = 0 ] && pcq "delete from kv where k='own:places'"
   adb shell am force-stop app.roadlesstravelled; sleep 1
