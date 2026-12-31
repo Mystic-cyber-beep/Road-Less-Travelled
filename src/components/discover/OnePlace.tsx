@@ -1,0 +1,36 @@
+import { Ionicons } from '@expo/vector-icons';
+import { Image } from 'expo-image';
+import { router } from 'expo-router';
+import React from 'react';
+import { Pressable, View } from 'react-native';
+import { Spot, openedFrom } from '../../services/discoverMap';
+import { placeParam } from '../../services/placeGallery';
+import { usePlaceMap } from '../../services/placeMaps';
+import { useTheme } from '../../theme';
+import { usePage } from '../PosterPage';
+import { T } from '../ui';
+import { Words, keepSign, srcOf } from './parts';
+
+export const openSpot = (s: Spot) => { if (!s.place) return; openedFrom(s); router.push({ pathname: '/somewhere', params: { p: placeParam(s.place) } }); };
+
+/** One place: its photo, and beside it its name, how far, and the one reason to go. The map above stays the big thing on the page. */
+export function OnePlace({ s, width, small, onFailed }: { s: Spot; width: number; /** little room: the photo is smaller and the reason to go is left out */ small: boolean; onFailed: () => void }) {
+  const c = usePage(), t = useTheme(), w = small ? 92 : Math.round(Math.min(168, width * 0.4));
+  return (
+    <Pressable testID="discover-place" disabled={!s.place} onPress={() => openSpot(s)} accessibilityRole={s.place ? 'button' : 'text'} accessibilityLabel={[s.name, s.shut?.label, s.how, s.why, s.photo?.credit].filter(Boolean).join('. ')} accessibilityHint={s.place ? 'Opens it' : undefined}
+      style={({ pressed }) => ({ width, flexDirection: 'row', gap: 14, opacity: pressed ? 0.92 : 1 })}>
+      <View style={{ width: w, height: w, borderRadius: 18, overflow: 'hidden', backgroundColor: c.soft }}>{s.photo ? <Image source={srcOf(s.photo)} style={{ flex: 1 }} contentFit="cover" transition={150} onError={onFailed} accessible={false} /> : <SpotPicture s={s} />}</View>
+      <View style={{ flex: 1, gap: 3 }}>
+        <Words size={small ? 20 : 22} cap={1.3}>{s.name}</Words>
+        <T cap={1.4} color={t.accentText} style={{ fontSize: 16, lineHeight: 21, fontWeight: '800' }}>{s.shut ? s.shut.label : s.how}</T>
+        {small ? null : <T cap={1.4} numberOfLines={4} style={{ fontSize: 16, lineHeight: 21 }}>{s.why}</T>}
+        <T cap={small ? 1 : 1.3} color={t.muted} style={{ fontSize: 11, lineHeight: 14 }}>{keepSign(s.photo ? s.photo.short : '© OpenMapTiles © OpenStreetMap')}</T>
+      </View>
+    </Pressable>
+  );
+}
+/** Nobody has a photo of it we can show: the map of the spot, which is plainly a map. */
+function SpotPicture({ s }: { s: Spot }) {
+  const c = usePage(), map = usePlaceMap(s.lonlat);
+  return <View style={{ flex: 1 }}>{map ? <Image source={{ uri: map }} style={{ flex: 1 }} contentFit="cover" accessible={false} /> : null}<View style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 34, alignItems: 'center', justifyContent: 'center' }}><Ionicons name="location" size={40} color={c.go} /></View></View>;
+}

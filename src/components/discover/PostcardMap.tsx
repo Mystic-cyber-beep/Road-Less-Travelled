@@ -1,0 +1,70 @@
+import { Camera, CameraRef, Map, Marker } from '@maplibre/maplibre-react-native';
+import { Ionicons } from '@expo/vector-icons';
+import { Image } from 'expo-image';
+import React, { useEffect, useRef, useState } from 'react';
+import { Pressable, View } from 'react-native';
+import { LonLat } from '../../core/geo';
+import { centreFor } from '../../core/tripStory';
+import { CARD, Spot, viewFor } from '../../services/discoverMap';
+import { useMapStyle } from '../../services/mapStyle';
+import { INK, PAPER_WHITE } from '../PostcardArt';
+import { usePage } from '../PosterPage';
+import { MapCredit } from '../Sky';
+import { useReduceMotion } from '../TripMap';
+import { T } from '../ui';
+import { srcOf } from './parts';
+
+export type View4 = [number, number, number, number];
+/**
+ * The map with a photo standing on each place, like postcards on a table map. Tap one to open it below. It goes to the
+ * places when they change (`round`), and stays where it is put when somebody moves it by hand.
+ */
+export function PostcardMap({ me, start, spots, on, round, held, size, foot, onPick, onMoved, onFailed }: { me: LonLat | null; /** where to look before there is anything to show */ start: { center: LonLat; zoom: number }; spots: Spot[]; on: string | null; /** changes when the map should go and show them all */ round: number; /** they moved it by hand, so it stays */ held: boolean; size: { width: number; height: number }; /** how much of its foot the panel covers */ foot: number; onPick: (id: string) => void; onMoved: (box: View4, zoom: number) => void; onFailed: (id: string) => void }) {
+  const c = usePage(), { mapStyle, onDidFailLoadingMap } = useMapStyle(), still = useReduceMotion(), cam = useRef<CameraRef>(null), first = useRef(start), [ready, setReady] = useState(false), shown = useRef({ round: -1, height: 0 });
+  const room = { width: size.width, height: size.height - foot };
+  // without a signal the map may never say it has loaded: the places are still put in view
+  useEffect(() => { const w = setTimeout(() => setReady(true), 2500); return () => clearTimeout(w); }, []);
+  useEffect(() => {
+    if (!ready || held || !spots.length || (shown.current.round === round && shown.current.height === size.height)) return;
+    const v = viewFor(spots.map((s) => s.lonlat), room);
+    if (!v) return;
+    // the photos stand above their places, so the middle of the map is a little above the middle of the places
+    const to = { center: centreFor(v.center, v.zoom, (foot - CARD.h) / 2), zoom: v.zoom }, move = shown.current.round >= 0 && shown.current.round !== round && !still;
+    shown.current = { round, height: size.height };
+    if (move) cam.current?.easeTo({ ...to, duration: 900, easing: 'ease' }); else cam.current?.jumpTo(to);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ready, round, spots, size.height, held]);
+  return (
+    <View style={{ width: size.width, height: size.height, backgroundColor: c.look.land }}>
+      <Map style={{ flex: 1 }} mapStyle={mapStyle} onDidFailLoadingMap={onDidFailLoadingMap} logo={false} attribution={false} compass={false} scaleBar={false} touchRotate={false} touchPitch={false}
+        onDidFinishLoadingMap={() => setReady(true)}
+        onRegionDidChange={(e) => { if (e.nativeEvent.userInteraction) onMoved(e.nativeEvent.bounds as View4, e.nativeEvent.zoom); }}>
+        <Camera ref={cam} initialViewState={first.current} />
+        {me ? <Marker id="discover-you" lngLat={me} anchor="center"><View accessible accessibilityLabel="You are here" style={{ width: 22, height: 22, borderRadius: 11, backgroundColor: c.look.sea, borderWidth: 4, borderColor: '#FFFFFF' }} /></Marker> : null}
+        {spots.map((s, i) => (
+          <Marker key={s.id} id={`discover-${s.id}`} lngLat={s.lonlat} anchor="bottom">
+            <Pressable onPress={() => onPick(s.id)} accessibilityRole="button" accessibilityState={{ selected: s.id === on }} accessibilityLabel={[s.name, s.shut?.label, s.how].filter(Boolean).join('. ')}>
+              <Stand s={s} on={s.id === on} big={room.height > 180} lean={still ? 0 : [-3, 2, -1.5, 3, -2.5, 1.5, -1][i % 7]} go={c.go} onFailed={() => onFailed(s.id)} />
+            </Pressable>
+          </Marker>
+        ))}
+      </Map>
+      <MapCredit bottom={foot + 6} />
+    </View>
+  );
+}
+
+/** One photo on white paper, on its point. The open one is bigger. With no photo, a plain pin. */
+function Stand({ s, on, big, lean, go, onFailed }: { s: Spot; on: boolean; /** there is height enough for the open one to be bigger */ big: boolean; lean: number; go: string; onFailed: () => void }) {
+  if (!s.photo) return <View style={{ width: 48, height: 48, alignItems: 'center', justifyContent: 'flex-end' }}><Ionicons name="location" size={on ? 48 : 36} color={go} /></View>;
+  const w = on && big ? 94 : 66, edge = on ? 4 : 3, tip = on ? 9 : 7;
+  return (
+    <View style={{ alignItems: 'center', paddingHorizontal: 4, paddingTop: 4 }}>
+      <View style={{ width: w, backgroundColor: PAPER_WHITE, borderRadius: 5, padding: edge, borderWidth: 1, borderColor: '#0000002E', transform: [{ rotate: `${on ? 0 : lean}deg` }] }}>
+        <Image source={srcOf(s.photo)} style={{ width: w - edge * 2 - 2, height: w - edge * 2 - 8, borderRadius: 2, backgroundColor: '#123B45' }} contentFit="cover" cachePolicy="disk" onError={onFailed} accessible={false} />
+        {s.shut ? <T cap={1.1} center color={INK} style={{ fontSize: 11, lineHeight: 14, fontWeight: '800', marginTop: 1 }}>Closed</T> : null}
+      </View>
+      <View style={{ width: 0, height: 0, marginTop: -1, borderLeftWidth: tip, borderRightWidth: tip, borderTopWidth: tip + 1, borderLeftColor: 'transparent', borderRightColor: 'transparent', borderTopColor: on ? go : PAPER_WHITE }} />
+    </View>
+  );
+}
