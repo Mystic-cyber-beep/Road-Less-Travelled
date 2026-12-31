@@ -18,7 +18,7 @@ import { usePage } from '../PosterPage';
 import { useTabClearance } from '../tabBar';
 import { IconName, T } from '../ui';
 
-/** The yellow of a lit street lamp, and the ink that reads on it. */
+/** The yellow of a lit street lamp, for the drawing. */
 const YELLOW = '#FFC24A', WATER = '#0B7F8C', SOFT = '#5F4A40';
 const GAP = 12, SIDE = 16;
 const placeIn = (s: Spotlight): Place => ({ id: s.place.id, name: s.place.name, kind: s.place.kind as PlaceKind, lonlat: s.place.lonlat, source: 'osm', info: {} });
@@ -27,19 +27,19 @@ const bigger = (uri: string) => uri.replace(/(\/thumb\/.+\/)960px-/, '$11920px-'
 
 /**
  * Home, as agreed in docs/PAGE_PLAN.md: the photo of the week as one big postcard with nothing on it, where it is and who took
- * it, one yellow button to the map, and three quiet ones. Nothing else belongs here. The photo has all the room the rest
+ * it, one main button to the map, and three quiet ones. Nothing else belongs here. The photo has all the room the rest
  * leaves; where big letters leave it too little, the page scrolls.
  */
-export function Home({ photo, onOpenMap, onPlace }: { /** null: none yet, or none that would load */ photo: Spotlight | null; onOpenMap: () => void; onPlace: (p: Place) => void }) {
-  const { scene } = usePage(), insets = useSafeAreaInsets(), clear = useTabClearance(), { width, height, fontScale } = useWindowDimensions();
+export function Home({ photo, looking, onOpenMap, onPlace }: { /** null: none yet, or none that would load */ photo: Spotlight | null; /** still finding this week's */ looking: boolean; onOpenMap: () => void; onPlace: (p: Place) => void }) {
+  const t = useTheme(), { scene } = usePage(), insets = useSafeAreaInsets(), clear = useTabClearance(), { width, height, fontScale } = useWindowDimensions();
   const aside = width > height, listed = fontScale > 1.25 && !aside; // big letters: the three go one under another, each on one line
   useEffect(() => { trace('home-shown'); }, []);
-  const card = <Postcard photo={photo} onPlace={onPlace} least={aside ? 120 : Math.min(width * 0.72, height * 0.28)} />;
+  const card = <Postcard photo={photo} looking={looking} onPlace={onPlace} least={aside ? 90 : Math.min(width * 0.72, height * 0.27)} />;
   const doors = (
     <View style={{ gap: GAP, ...(aside ? { flex: 1, justifyContent: 'center' } : null) }}>
       <Pressable testID="home-map" onPress={onOpenMap} accessibilityRole="button" accessibilityLabel="Open the map"
-        style={({ pressed }) => [{ minHeight: 64, borderRadius: 18, backgroundColor: YELLOW, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, paddingHorizontal: 16, paddingVertical: 8 }, pressed && { opacity: 0.88 }]}>
-        <Ionicons name="map" size={25} color={INK} /><T cap={1.4} color={INK} style={{ fontFamily: BIG_FONT, fontSize: 21, lineHeight: 26, letterSpacing: -0.2, flexShrink: 1 }}>Open the map</T>
+        style={({ pressed }) => [{ minHeight: 64, borderRadius: 18, backgroundColor: t.cta, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, paddingHorizontal: 16, paddingVertical: 8 }, pressed && { opacity: 0.88 }]}>
+        <Ionicons name="map" size={25} color={t.ctaText} /><T cap={1.4} color={t.ctaText} style={{ fontFamily: BIG_FONT, fontSize: 21, lineHeight: 26, letterSpacing: -0.2, flexShrink: 1 }}>Open the map</T>
       </Pressable>
       <View style={{ flexDirection: listed ? 'column' : 'row', gap: listed ? 8 : 10 }}>
         <Quiet testID="home-how-long" icon="time-outline" title="How long have you got?" listed={listed} onPress={() => router.push('/how-long')} />
@@ -72,14 +72,12 @@ function Quiet({ title, icon, onPress, listed, testID }: { title: string; icon: 
 }
 
 /** The photo whole and alone; on the paper under it, the place and who took it. */
-function Postcard({ photo, onPlace, least }: { photo: Spotlight | null; onPlace: (p: Place) => void; least: number }) {
+function Postcard({ photo, looking, onPlace, least }: { photo: Spotlight | null; looking: boolean; onPlace: (p: Place) => void; least: number }) {
   const t = useTheme(), paper = [{ flex: 1, backgroundColor: PAPER_WHITE, borderRadius: 6, padding: 9 }, cardShadow(t)];
   const small = photo?.uri ?? '', [big, setBig] = useState(true), uri = big ? bigger(small) : small;
   useEffect(() => { setBig(true); }, [small]);
-  // a moment to find the photo first, so the drawing never flashes by on the way to it
-  const [waited, setWaited] = useState(false);
-  useEffect(() => { if (photo) return; const id = setTimeout(() => setWaited(true), 2500); return () => clearTimeout(id); }, [!photo]);
-  if (!photo) return !waited ? <View style={paper}><View style={{ flex: 1, minHeight: least, borderRadius: 2, backgroundColor: WATER, marginBottom: 78 }} /></View> : (
+  // still looking for it: the bare card, so the drawing never flashes by on the way to the photo
+  if (!photo) return looking ? <View style={paper}><View style={{ flex: 1, minHeight: least, borderRadius: 2, backgroundColor: WATER, marginBottom: 78 }} /></View> : (
     <View style={paper}>
       <NightRoad least={least} />
       <View style={{ paddingHorizontal: 5, paddingTop: 10, paddingBottom: 3 }}><T header variant="display" color={INK}>Where to first?</T></View>
@@ -90,8 +88,10 @@ function Postcard({ photo, onPlace, least }: { photo: Spotlight | null; onPlace:
   return (
     <View style={paper}>
       <Pressable testID="home-photo" onPress={() => onPlace(placeIn(photo))} accessibilityRole="button" accessibilityLabel={`Photo of the week: ${whereLine(photo.place)}. Opens the place`} style={{ flex: 1 }}>
-        <Image source={photo.asset ?? { uri }} placeholder={photo.asset ? undefined : { uri: small }} placeholderContentFit="cover" style={{ flex: 1, minHeight: least, borderRadius: 2, backgroundColor: WATER }} contentFit="cover" cachePolicy="disk" transition={200}
-          onError={() => { if (big && uri !== small) setBig(false); else photoFailed(photo.postId); }} />
+        <View style={{ flex: 1, minHeight: least, borderRadius: 2, overflow: 'hidden', backgroundColor: WATER }}>
+          <Image source={photo.asset ?? { uri }} placeholder={photo.asset ? undefined : { uri: small }} placeholderContentFit="cover" style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 }} contentFit="cover" cachePolicy="disk" transition={200}
+            onError={() => { if (big && uri !== small) setBig(false); else photoFailed(photo.postId); }} />
+        </View>
         <View style={{ paddingHorizontal: 5, paddingTop: 10 }}>
           <T header variant="display" cap={1.3} color={INK}>{photo.place.name}</T>
           {region ? <T cap={1.4} color={INK} style={{ fontWeight: '700' }}>{region}</T> : null}

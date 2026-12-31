@@ -11,7 +11,7 @@ import { useDriverLocked } from '../../hooks/useDriverLocked';
 import { liveState, useLive } from '../../services/live';
 import { useNow } from '../../services/liveUi';
 import { LetsGoButton } from '../../components/LetsGoButton';
-import { usePhotoOfTheWeek } from '../../services/spotlight';
+import { useSpotlight } from '../../services/spotlight';
 import { Home } from '../../components/home/Home';
 import { PinButton, Sheet } from '../../components/PinButton';
 import { MapRangeSheet, MapRangeSummary } from '../../components/MapRangePicker';
@@ -154,10 +154,10 @@ export default function ExploreScreen() {
   const autoReady = useAutoReady();
   const viewRef = useRef<{ bounds: [number, number, number, number]; zoom: number } | null>(null);
   const placeTapAt = useRef(0);
-  // Home (components/home/Home.tsx) lies over the whole map. A parked cold launch opens to it, and its yellow button goes on into the map.
+  // Home (components/home/Home.tsx) lies over the whole map. A parked cold launch opens to it, and its main button goes on into the map.
   const [home, setHome] = useState(true);
   const navigation = useNavigation();
-  const featured = usePhotoOfTheWeek();
+  const { spotlight: featured, loading: photoLooking } = useSpotlight(null); // the photo of the week
 
   // Driving safety: when the driver is moving, only the essential controls are shown.
   const driverLocked = useDriverLocked();
@@ -734,7 +734,7 @@ export default function ExploreScreen() {
         {recording || panel.kind !== 'none' || !poster || wander ? <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: '100%', height: bottom, backgroundColor: recording || panel.kind !== 'none' ? t.card : t.header }} /> : null}
       </View> : null}
 
-      {atHome ? <Home photo={featured} onOpenMap={() => toMap()} onPlace={setAbout} /> : null}
+      {atHome ? <Home photo={featured} looking={photoLooking} onOpenMap={() => toMap()} onPlace={setAbout} /> : null}
       {/* the place in Home's photo, read without leaving Home */}
       <Sheet visible={!!about} onClose={() => setAbout(null)} title={about ? placeLabel(about) : ''} subtitle={about ? `${kindsLabel(about)}${here ? `, ${fmtKm(haversine(here, about.lonlat))} away` : ''}` : undefined}>
         {about ? <View style={{ paddingHorizontal: 20, gap: 14, flexShrink: 1 }}><PlaceAbout p={about} style={{ flexShrink: 1 }} onLeave={() => setAbout(null)}
