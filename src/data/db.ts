@@ -159,7 +159,25 @@ async function withoutExistingColumns(db: SQLite.SQLiteDatabase, sql: string): P
 /** The positions of a trip that are its own (all of them stay stored). For queries on `points`. */
 export const OWN = 't >= COALESCE((SELECT own_from FROM journeys WHERE id = journey_id), t) AND t <= COALESCE((SELECT own_to FROM journeys WHERE id = journey_id), t)';
 
-let dbPromise: Promise<SQLite.SQLiteDatabase> | null = null;
+/**
+ * The database as everybody is given it. Its writes, or everything, can be refused from one moment on: then work that began
+ * before a deletion can put nothing back after it (`alone`). The beginning and end of a transaction always go through.
+ */
+type Handle = SQLite.SQLiteDatabase & { refuse(what: 'nothing' | 'writes' | 'all'): void };
+function handle(raw: SQLite.SQLiteDatabase): Handle {
+  let no: 'nothing' | 'writes' | 'all' = 'nothing';
+  const through = (how: 'runAsync' | 'execAsync' | 'getFirstAsync' | 'getAllAsync', writes: boolean) => async (sql: string, ...args: any[]) => {
+    if ((no === 'all' || (writes && no === 'writes')) && !/^\s*(BEGIN|COMMIT|ROLLBACK)\b[^;]*;?\s*$/i.test(sql)) throw new Error('Everything was deleted meanwhile');
+    return (raw as any)[how](sql, ...args);
+  };
+  return Object.assign(Object.create(raw) as Handle, {
+    runAsync: through('runAsync', true), execAsync: through('execAsync', true), getFirstAsync: through('getFirstAsync', false), getAllAsync: through('getAllAsync', false),
+    refuse: (what: typeof no) => { no = what; },
+  });
+}
+let raw: SQLite.SQLiteDatabase | null = null;
+
+let dbPromise: Promise<Handle> | null = null;
 let dbOpen = false;
 
 /** Opening the same file is stuck: let the next getDb() try again. Never touches the file or an open database. */
@@ -185,8 +203,10 @@ export function getDb(): Promise<SQLite.SQLiteDatabase> {
         });
         v = next;
       }
+      // "Delete everything", cut off by the app being closed: finished before anybody is given the storage
+      await (require('./deleting') as typeof import('./deleting')).finishAsked(db, uuid);
       dbOpen = true;
-      return db;
+      return handle(raw = db);
     })().catch((e) => {
       dbPromise = null;
       throw e;
@@ -214,6 +234,32 @@ export async function inTransaction(fn: () => Promise<void>): Promise<void> {
   });
   txQueue = run.catch(() => {});
   return run;
+}
+
+/**
+ * One thing done with nothing else going on: "Delete everything" (deleting.ts). From this moment what began before is refused, so it
+ * ends; whoever asks for the storage waits; and once the work that had it is over, `work` has it alone. Then the storage is given out anew.
+ * If it fails and `failed` has made sure it won't happen later either, everything goes on as it was; if not, the storage stays shut.
+ */
+export async function alone(work: (db: SQLite.SQLiteDatabase) => Promise<void>, failed: (db: SQLite.SQLiteDatabase) => Promise<boolean>, after: () => void): Promise<void> {
+  const old = (await getDb()) as Handle, mine = raw!;
+  old.refuse('all');
+  let shut = false;
+  const run = txQueue.then(async () => {
+    try { await work(mine); } catch (e) {
+      shut = !(await failed(mine));
+      if (shut) throw new Error('Your phone’s storage isn’t answering. Close the app and open it again.');
+      old.refuse('nothing');
+      throw e;
+    }
+    old.refuse('writes'); // it may still look, and finds nothing of what there was
+  });
+  txQueue = run.catch(() => {});
+  // whoever asks meanwhile may be going on with something from before: it can look afterwards, not write
+  dbPromise = run.then(() => old, (e) => { if (shut) throw e; return old; });
+  dbPromise.catch(() => {});
+  await run;
+  try { after(); } finally { dbPromise = Promise.resolve(handle(mine)); } // nobody has the new one while the old is still in memory
 }
 
 interface Write { how: 'runAsync' | 'execAsync'; sql: string; args: any[] }
@@ -264,19 +310,9 @@ export async function latestPoint(userId: string): Promise<{ lon: number; lat: n
      WHERE j.user_id = ? ORDER BY j.started_at DESC LIMIT 1`, userId);
 }
 
-/** Wipe all personal data (used for account deletion / reset). Map tile caches are kept. */
+/** Wipe all personal data at once. "Delete everything" goes through `alone` (deleting.ts), so that nothing can undo it. */
 export async function wipePersonalData(): Promise<void> {
-  const db = await getDb();
-  await db.execAsync(`
-    DELETE FROM journeys; DELETE FROM points; DELETE FROM journey_pieces; DELETE FROM explored;
-    DELETE FROM members; DELETE FROM discoveries; DELETE FROM place_visits; DELETE FROM pending_deletes;
-    DELETE FROM challenges; DELETE FROM place_stops;
-    DELETE FROM kv WHERE k NOT IN ('theme');
-  `);
-  // My Pins (created on startup by services/pins.ts; absent on a phone that never opened it)
-  await db.execAsync('DELETE FROM board_pins; DELETE FROM board_days; DELETE FROM pins; DELETE FROM pin_boards;').catch(() => {});
-  // trip stories (services/tripStories.ts, made on first use)
-  await db.execAsync('DELETE FROM trip_media; DELETE FROM trip_events; DELETE FROM trip_stories;').catch(() => {});
+  await (require('./deleting') as typeof import('./deleting')).wipeAll(await getDb());
 }
 
 export function uuid(): string {

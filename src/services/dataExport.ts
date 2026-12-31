@@ -7,14 +7,14 @@ import { bounded } from '../core/bounded';
 import { CHUNK, ZipWriter } from '../core/zipStore';
 import { decodePolyline } from '../core/geo';
 import { Picture } from '../core/profilePicture';
-import { OWN, getDb, inTransaction, kvGet, wipePersonalData } from '../data/db';
+import { OWN, getDb, alone, inTransaction, kvGet, uuid } from '../data/db';
+import { STILL_DELETING, ask, carryOut, finished, isDeleting, setDeleting, takeBack } from '../data/deleting';
 import { waitToDelete } from '../data/waitingDeletes';
 import { DEFAULT_ME, bumpData, store } from '../state/store';
 import { deleteAccountRemote, signOut } from './cloud';
 import { discardJourney, finishJourney } from './tracking';
-import { somebodyElses, theirPhotos, wipeOne } from '../data/accountThings';
+import { somebodyElses } from '../data/accountThings';
 import { accountChanged } from '../state/accountChange';
-import { BEFORE } from './photoMend';
 import { forOwnFile, readyToSend } from './photoSafety';
 
 /**
@@ -318,33 +318,43 @@ export async function deleteAllJourneys(): Promise<{ reached: boolean }> {
   return { reached };
 }
 
-/** Permanently delete the account (cloud + this phone). */
-export async function deleteEverything() {
-  const db = await getDb(), me = store.get().me.id, shared = await somebodyElses(db, me);
-  await dropRecording(me);
-  if (store.get().cloud.signedIn) await deleteAccountRemote();
-  else await signOut().catch(() => {});
-  // now, not only when the app is next opened: what it recorded would be the next person's
-  const auto = require('./autoTrack') as typeof import('./autoTrack');
-  await bounded(async () => { await auto.disableAutoTrack('walks'); await auto.disableAutoTrack('drives'); }, 8000);
-  await bounded(() => (require('./sync') as typeof import('./sync')).backupDone(), 8000); // one still running would write down, after this, that everything is here
-  await FileSystem.deleteAsync(`${FileSystem.cacheDirectory}films`, { idempotent: true }).catch(() => {}); // a story's video still being looked at
-  // the photos, and the originals kept beside them (photoMend.ts): only their own, if somebody else's are here too
-  const theirs = shared ? await theirPhotos(db, me) : '';
-  for (const dir of [`${FileSystem.documentDirectory}photos/`, BEFORE()]) {
-    if (!shared) { await FileSystem.deleteAsync(dir, { idempotent: true }).catch(() => {}); continue; }
-    for (const f of await FileSystem.readDirectoryAsync(dir).catch(() => [] as string[])) if (!theirs.includes(f) && !theirs.includes(f.replace(/^on-/, ''))) await FileSystem.deleteAsync(dir + f, { idempotent: true }).catch(() => {});
-  }
-  await clearOldExports(0);
-  const pins = require('./pins') as typeof import('./pins');
-  pins.forgetPins(); // a save still waiting puts nothing back
-  if (shared) await inTransaction(() => wipeOne(db, me)); else await wipePersonalData();
-  pins.forgetPins(); // nor is any still held in memory
-  (require('./profilePicture') as typeof import('./profilePicture')).forgetPicture();
-  const purposePrefs: PurposePrefs = { workPrivate: true }; // as on a new phone: work is off until somebody turns it on
-  applyPurposePrefs(purposePrefs);
-  store.set({ entitlement: null, wandererPreview: false, me: DEFAULT_ME, members: [], onboarded: false, recording: null, purposePrefs });
-  if (shared) await accountChanged(); // the next to sign in may be somebody else
-  bumpData();
-  pins.refreshPins().catch(() => {}); // not waited for
+/**
+ * Permanently delete the account (cloud + this phone). When this answers it is done, and nothing brings any of it back (data/deleting.ts).
+ * `waiting`: it is taking long, because something else has the phone's storage. True: it is finished even if the app is closed now.
+ */
+export async function deleteEverything(waiting?: (kept: boolean) => void) {
+  if (isDeleting()) throw new Error(STILL_DELETING);
+  setDeleting(true);
+  let kept = false;
+  const t = setTimeout(() => { waiting?.(kept); }, 4000);
+  try {
+    const db = await getDb(), me = store.get().me.id, shared = await somebodyElses(db, me);
+    const dropped = await bounded(() => dropRecording(me), 5000); // storage that is stuck mustn't keep somebody from deleting what is theirs
+    if (dropped.state === 'failed') throw dropped.error;
+    if (store.get().cloud.signedIn) await deleteAccountRemote();
+    else await signOut().catch(() => {});
+    const asked = await ask(db, me, uuid());
+    kept = asked.kept;
+    // now, not only when the app is next opened: what it recorded would be the next person's
+    const auto = require('./autoTrack') as typeof import('./autoTrack');
+    await Promise.all([
+      bounded(async () => { await auto.disableAutoTrack('walks'); await auto.disableAutoTrack('drives'); }, 8000),
+      bounded(() => (require('./sync') as typeof import('./sync')).backupDone(), 8000), // one still running would write down, after this, that everything is here
+    ]);
+    await FileSystem.deleteAsync(`${FileSystem.cacheDirectory}films`, { idempotent: true }).catch(() => {}); // a story's video still being looked at
+    await clearOldExports(0);
+    const pins = require('./pins') as typeof import('./pins');
+    pins.forgetPins(); // a save still waiting puts nothing back
+    await alone(async (d) => { await carryOut(d, asked.request); await finished(d); }, (d) => takeBack(d, asked.request), () => {
+      pins.forgetPins(); // nor is any still held in memory
+      (require('./profilePicture') as typeof import('./profilePicture')).forgetPicture();
+      const purposePrefs: PurposePrefs = { workPrivate: true }; // as on a new phone: work is off until somebody turns it on
+      applyPurposePrefs(purposePrefs);
+      store.set({ entitlement: null, wandererPreview: false, me: DEFAULT_ME, members: [], onboarded: false, recording: null, purposePrefs });
+    });
+    setDeleting(false); // what is made from here on is new
+    if (shared) await accountChanged(); // the next to sign in may be somebody else
+    bumpData();
+    pins.refreshPins().catch(() => {}); // not waited for
+  } finally { clearTimeout(t); setDeleting(false); }
 }

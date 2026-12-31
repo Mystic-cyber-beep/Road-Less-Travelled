@@ -4,7 +4,7 @@ import NetInfo from '@react-native-community/netinfo';
 import { AppState as RNAppState } from 'react-native';
 import { bounded } from '../core/bounded';
 import { getDb, kvGet, kvSet, retryOpening } from '../data/db';
-import { AppState, bumpData, DEFAULT_ME, Me, Member, store } from '../state/store';
+import { AppState, bumpData, DEFAULT_ME, Me, Member, store, toast } from '../state/store';
 import { NEW_PALETTE, setUnits } from '../theme';
 import { openingView } from '../state/mapState';
 import { initCloud } from './cloud';
@@ -106,6 +106,7 @@ async function hydrate() {
   store.set({ ready: true, boot: { phase: 'ready', error: null } });
   notePhase('ready (tabs shown)');
   note('opened');
+  if ((require('../data/deleting') as typeof import('../data/deleting')).deletionLeft()) toast('Your things weren’t deleted, because the app has been used since. If you still want to, press Delete again in Privacy.', 'alert-circle');
   if (served) return;
   served = true;
   startServices(me, db).catch((e) => console.warn('[start]', String(e)));

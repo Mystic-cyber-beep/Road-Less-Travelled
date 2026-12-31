@@ -3,6 +3,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createClient, SupabaseClient } from '@supabase/supabase-js';
 import { AppState as RNAppState } from 'react-native';
 import { getDb, kvGet, kvSet, inTransaction } from '../data/db';
+import { STILL_DELETING, isDeleting } from '../data/deleting';
 import { bringBack, removeFamilyRoads, setAside } from '../data/otherAccounts';
 import { adoptWaiting } from '../data/waitingDeletes';
 import { BUILT_IN_SERVER } from '../config/server';
@@ -163,6 +164,7 @@ async function adoptUser(uid: string) {
 }
 
 export async function signUp(email: string, password: string): Promise<{ needsConfirm: boolean }> {
+  if (isDeleting()) throw new Error(STILL_DELETING);
   const sb = await cloud();
   if (!sb) throw new Error('Cloud backup is not set up yet.');
   // the confirmation email (if the server sends one) opens the app via the family web page
@@ -173,6 +175,7 @@ export async function signUp(email: string, password: string): Promise<{ needsCo
 }
 
 export async function signIn(email: string, password: string) {
+  if (isDeleting()) throw new Error(STILL_DELETING);
   const sb = await cloud();
   if (!sb) throw new Error('Cloud backup is not set up yet.');
   const { data, error } = await sb.auth.signInWithPassword({ email: email.trim(), password });
@@ -190,6 +193,7 @@ export async function sendResetCode(email: string) {
 
 /** The code and a new password: signs in. A wrong or old code changes nothing. */
 export async function resetPassword(email: string, code: string, password: string) {
+  if (isDeleting()) throw new Error(STILL_DELETING);
   const sb = await cloud();
   if (!sb) throw new Error('Cloud backup is not set up yet.');
   const { data, error } = await sb.auth.verifyOtp({ email: email.trim(), token: code.replace(/\D/g, ''), type: 'recovery' });
@@ -250,6 +254,7 @@ export async function joinPendingInvite(): Promise<string | null> {
 
 /** Sign-in from the link in a confirmation or password email (tokens arrive in the link's #fragment). */
 export async function signInFromEmailLink(p: Record<string, string>): Promise<'signed-in' | 'error'> {
+  if (isDeleting()) return 'error';
   const sb = await cloud();
   if (!sb || !p.access_token || !p.refresh_token) return 'error';
   const { data, error } = await sb.auth.setSession({ access_token: p.access_token, refresh_token: p.refresh_token });

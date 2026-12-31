@@ -4,6 +4,7 @@ import * as Location from 'expo-location';
 import * as TaskManager from 'expo-task-manager';
 import { Alert, Linking, PermissionsAndroid, Platform } from 'react-native';
 import { OWN, getDb, getDbBeside, kvGet, kvSet, uuid, inTransaction } from '../data/db';
+import { STILL_DELETING, isDeleting } from '../data/deleting';
 import { ownFrom } from '../core/firstFix';
 import type { GpsPoint } from '../core/matcher';
 import { measureSoFar } from '../core/recordedLines';
@@ -495,6 +496,7 @@ async function forgetStart(id: string) {
 }
 
 export async function startJourney(role: 'driver' | 'passenger', activity: 'drive' | 'walk' = 'drive', wanted: () => boolean = () => true): Promise<{ ok: boolean; reason?: string }> {
+  if (isDeleting()) return { ok: false, reason: STILL_DELETING };
   // permission questions can stay on screen for as long as someone likes: asked first, so they
   // never hold up Finish or anything else that is waiting its turn
   if (!(await currentRec())) {

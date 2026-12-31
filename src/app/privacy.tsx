@@ -114,7 +114,7 @@ export default function Privacy() {
             onPress={() => Alert.alert('Delete everything of yours?', 'This permanently deletes your profile, journeys, explored roads, discoveries and photos' + (cloud.signedIn ? ', including your cloud backup and family membership' : '') + '. This can’t be undone.' + (shared ? '\n\nSomebody else has used the app on this phone too. What’s theirs isn’t touched.' : '') + stillPaying, [
               { text: 'Cancel', style: 'cancel' },
               { text: 'Delete forever', style: 'destructive', onPress: () => guard(async () => {
-                await deleteEverything();
+                await deleteEverything((kept) => Alert.alert('Still deleting', `Something else is still using your phone’s storage. ${kept ? 'The rest is deleted as soon as that has finished, or when you next open the app, before anything is shown.' : 'Please keep the app open until this is done.'}`));
                 await initCloud();
                 router.replace('/onboarding');
               }) },

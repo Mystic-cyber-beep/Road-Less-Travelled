@@ -12,6 +12,11 @@
 - **Current phase:** Phase 1 (secure foundations and worldwide basics).
 
 ## Done (newest first)
+- **31 Dec, team/deleted, "Delete everything" is true when it says so (next version)** ☑️ in code and tests, not on a phone. Before: with something else half-way through saving, it said done, and if that failed or the app was closed, trips and all were back; a note being saved a moment before brought its place back.
+  - A small file (`deleting.json`: which account, when) says it was asked for. What had begun before may write nothing more (`alone` in `data/db.ts`), everything goes in one transaction of its own, and only then does it say done. Closed in between, the next opening finishes it before anybody is given the storage (`data/deleting.ts`; `deletedIsDeleted.test` closes the app at every write).
+  - Never by itself where it isn't certain: a trip since, an opening that couldn't look for the file, or a file that isn't whole deletes nothing. Each request once only. Another person's things on a shared phone stay (`wipeOne`).
+  - Over 4 seconds it says "Still deleting"; until it is done no trip starts by hand and nobody signs in. If it fails the person is told and it won't happen later by itself; photos may be gone by then, trips are not.
+  - 📋 If the storage refuses at the next opening too, the app says it can't open and offers to try again, rather than show what was meant to be deleted. That screen says "Your journeys are safe", which isn't the right sentence there.
 - **31 Dec, team/opening, pauses on opening the app** ☑️ in code and tests, not on a practice or real phone.
   - Run 52922468534's 1,440 ms came 19 s after opening and before the trip was recording, not during the drive. The check now tells the two apart, 1 second at most for each. An opening pause still fails.
   - Test builds only: `roads-answer`, `roads-read`, `roads-made` and `roads-stored` give the size of a road answer and how long each step held the app. No places or road names. The cause of that pause isn't known until one of these names it.

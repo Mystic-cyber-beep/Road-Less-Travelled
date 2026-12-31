@@ -177,7 +177,8 @@ d('what is a person’s stays with their account', () => {
 
   test('closed at any moment of deleting: nothing of the other’s is gone, and doing it again finishes it', async () => {
     const p = await phone(), a = await first(p, 'h1'); await up(p, 'h2'); await fill(p); await p.cloud.signOut();
-    const db = await p.db.getDb(), real = db.runAsync.bind(db), others = await rowsOf(p, a.uid), rest = (x: string) => !x.startsWith('auto'), before = await all(p, rest); let tried = 0;
+    // the storage itself, beneath what db.ts gives out: a deletion has it alone (data/deleting.ts)
+    const db = Object.getPrototypeOf(await p.db.getDb()), real = db.runAsync.bind(db), others = await rowsOf(p, a.uid), rest = (x: string) => !x.startsWith('auto'), before = await all(p, rest); let tried = 0;
     for (let at = 0; ; at++) {
       let k = 0; (db as any).runAsync = async (...x: any[]) => { if (k++ >= at) throw new Error('closed'); return (real as any)(...x); };
       const failed = await p.exp.deleteEverything().then(() => false, (e) => /closed/.test(String(e))); (db as any).runAsync = real; if (!failed) break;
