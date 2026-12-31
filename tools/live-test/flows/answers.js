@@ -3,6 +3,9 @@ var a = json(SAID.replace(/^Answers /, '')), wrong = [], ANSWER = 1000, SAVED = 
 console.log('Answers (' + WHAT + ') ' + JSON.stringify(a) + (typeof HEARD !== 'undefined' ? '; road server ' + HEARD : ''));
 var finish = a['rec-finish'], save = a['rec-save-drive'];
 if (a.watched < Number(FOR) || a.ticks < a.watched * 2) wrong.push('it wasn’t watched for long enough to say (' + a.watched + ' s, ' + a.ticks + ' looks)');
+// opening the app, up to the moment the trip is recording, and the drive itself: told apart, and the same limit for both
+if (!a.driving) wrong.push('the app never said the trip was recording, so opening and driving can’t be told apart');
+if (a.before > ANSWER) wrong.push('it didn’t answer for ' + a.before + ' ms on opening the app, before the trip was recording');
 if (a.longest > ANSWER) wrong.push('it didn’t answer for ' + a.longest + ' ms during the drive');
 // coming back after minutes behind another app: up to 4 s of the wait is the phone sleeping between positions. The same limit for a drive that
 // was never away: the long wait once seen there was Google's own box over the app, which it no longer opens by itself (googleBox.test)
