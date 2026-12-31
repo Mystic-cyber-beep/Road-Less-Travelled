@@ -21,7 +21,6 @@ import { setPurpose } from '../../services/journal';
 import { processPending } from '../../services/processing';
 import { RoadsTop, SKY_GONE } from '../../components/PosterTops';
 import { usePage } from '../../components/PosterPage';
-import { LAMP } from '../../core/lamp';
 import { START_GAP } from '../../services/autoTrack';
 import { useApp } from '../../state/store';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -120,7 +119,7 @@ export default function Journeys() {
   useStatusBar((past ? t.dark : c.scene.id !== 'gulf') ? 'light' : 'dark');
   const moreButton = <SquareButton icon="ellipsis-horizontal" label="More: memories, passport, calendar and what to show" testID="journeys-more" onPress={() => setMore(true)} />;
   // the one yellow button. A new person's is the way out of the door, and My trips is then under the three dots
-  const trips = SHOW.trips ? <Button testID="journeys-trips" title="My trips" icon="trail-sign" size="lg" kind="paper" color={LAMP.glow} onPress={() => go('/trip')} /> : null;
+  const trips = SHOW.trips ? <Button testID="journeys-trips" title="My trips" icon="trail-sign" size="lg" kind="cta" onPress={() => go('/trip')} /> : null;
 
   return (
     <View style={{ flex: 1, backgroundColor: t.bg }}>
@@ -138,7 +137,7 @@ export default function Journeys() {
         ListHeaderComponent={
           none ? (
             <RoadsTop past={past} lines={[]} title="Your first road goes here." line="Walk it, drive it, and it lights up." right={moreButton}>
-              <View style={{ paddingHorizontal: EDGE - 16 }}><Button title="Start an adventure" icon="play" size="lg" kind="paper" color={LAMP.glow} onPress={() => router.dismissTo('/')} /></View>
+              <View style={{ paddingHorizontal: EDGE - 16 }}><Button title="Start an adventure" icon="play" size="lg" kind="cta" onPress={() => router.dismissTo('/')} /></View>
             </RoadsTop>
           ) : (
             <View style={{ marginBottom: 20 }}>

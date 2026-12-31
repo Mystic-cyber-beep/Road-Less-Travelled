@@ -12,7 +12,6 @@ import { farOf, isMixed, outingsOf } from '../core/oneOuting';
 import { dayRange } from '../core/mapRange';
 import { PURPOSES, effectivePurpose } from '../core/purpose';
 import { softArea } from '../core/smallWalks';
-import { LAMP } from '../core/lamp';
 import { photoCount, worthACard } from '../core/tripCard';
 import { WALK_COLOR } from '../core/walk';
 import { tripLines, useRouteMap } from '../services/placeMaps';
@@ -99,8 +98,8 @@ export function DayButtons({ day, before }: { day: Day; before?: () => void }) {
   if (!play && !first) return null;
   return (
     <Row gap={10}>
-      {play ? <Button testID="day-play" title="Watch it again" icon="play" kind="paper" color={LAMP.glow} size="lg" style={{ flex: 1 }} onPress={() => { before?.(); playDay(day.start); }} />
-        : <Button title="See it on the map" icon="map" kind="paper" color={LAMP.glow} size="lg" style={{ flex: 1 }} onPress={map} />}
+      {play ? <Button testID="day-play" title="Watch it again" icon="play" kind="cta" size="lg" style={{ flex: 1 }} onPress={() => { before?.(); playDay(day.start); }} />
+        : <Button title="See it on the map" icon="map" kind="cta" size="lg" style={{ flex: 1 }} onPress={map} />}
       {play && first ? <SquareButton icon="map-outline" label="See this day on the map" onPress={map} /> : null}
     </Row>
   );

@@ -1,41 +1,18 @@
 import { Image } from 'expo-image';
-import React, { memo, useEffect, useMemo, useState } from 'react';
+import React, { memo, useEffect, useState } from 'react';
 import { View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
-import { LonLat, bboxOf, simplifySteps } from '../core/geo';
-import { Day, keptLine } from '../core/journeyDays';
-import { LAMP, lampSpots } from '../core/lamp';
+import type { Day } from '../core/journeyDays';
+import { LAMP } from '../core/lamp';
 import { glowOf, lookOf, roadColor } from '../core/posterMap';
 import { walkerOf } from '../core/vehicleMarkers';
+import { LitDay, litDay } from '../services/dayLit';
 import { useLook } from '../services/mapLook';
-import { inSteps } from '../services/pauses';
-import { frameOf, tripLines, useFrameMap } from '../services/placeMaps';
+import { useFrameMap } from '../services/placeMaps';
 import { useApp } from '../state/store';
 import { Lamp } from './Lamp';
 import { LittleScene } from './LittleScene';
 import { T } from './ui';
-
-interface Lines { drives: LonLat[][]; walks: LonLat[][] }
-/** The last few days read: coming back to the page draws them at once. Never more than two are on it. */
-const read = new Map<string, Promise<Lines>>();
-const keyOf = (day: Day, w: number) => [w, ...day.items.map((j) => `${j.id},${j.status},${Math.round(j.distance_m)}`)].join(';');
-function linesOfDay(day: Day, w: number): Promise<Lines> {
-  const key = keyOf(day, w), had = read.get(key);
-  if (had) return had;
-  const job = (async () => {
-    const of = (walk: boolean) => { const own = day.items.filter((j) => j.ended_at && (j.activity === 'walk') === walk); return tripLines(own, (id) => keptLine(own.find((j) => j.id === id)!)); };
-    const drives = await of(false), walks = await of(true), pts = [...drives, ...walks].flat();
-    if (!pts.length) return { drives: [], walks: [] };
-    // as fine as the picture can show, and no finer
-    const b = bboxOf(pts), lat = ((b.minLat + b.maxLat) / 2) * (Math.PI / 180), across = Math.max(b.maxLat - b.minLat, (b.maxLon - b.minLon) * Math.cos(lat)) * 111_320, thin = Math.max(3, (across / w) * 0.6);
-    const thinned = async (ls: LonLat[][]) => { const out: LonLat[][] = []; for (const l of ls) { const x = await inSteps('measuring a trip', simplifySteps(l, thin)); if (x && x.length > 1) out.push(x); } return out; };
-    return { drives: await thinned(drives), walks: await thinned(walks) };
-  })();
-  read.set(key, job);
-  job.catch(() => read.delete(key));
-  if (read.size > 4) read.delete(read.keys().next().value!);
-  return job;
-}
 
 /**
  * Where a day went, at night, with its street lights on: drives as one bright line, walks as a dotted one. Only what was
@@ -43,26 +20,16 @@ function linesOfDay(day: Day, w: number): Promise<Lines> {
  */
 export const DayLit = memo(function DayLit({ day, width, height, big }: { day: Day; width: number; height: number; big?: boolean }) {
   const mine = useApp((s) => s.me.color), me = walkerOf(useLook()), look = lookOf('dark'), road = roadColor(look, mine), glow = glowOf(look);
-  const [lines, setLines] = useState<Lines | null>(null);
+  // worked out a little at a time, away from the drawing: until it is ready, the night ground alone
+  const [lit, setLit] = useState<LitDay | null | 'waiting'>('waiting');
   useEffect(() => {
     let live = true;
-    linesOfDay(day, width).then((x) => { if (live) setLines(x); }, () => { if (live) setLines({ drives: [], walks: [] }); });
+    litDay(day, width, height, !!big).then((x) => { if (live) setLit(x); }, () => { if (live) setLit(null); });
     return () => { live = false; };
-  }, [day, width]);
-  const f = useMemo(() => { const p = lines ? [...lines.drives, ...lines.walks].flat() : []; return p.length ? frameOf(p, width, height, big ? 46 : 34) : null; }, [lines, width, height, big]);
-  const map = useFrameMap(f, width, height, 'dark');
-  const art = useMemo(() => {
-    if (!f || !lines) return null;
-    const px = (ls: LonLat[][]) => ls.map((l) => l.map(f.at)), all = [...px(lines.drives), ...px(lines.walks)];
-    const path = (ls: [number, number][][]) => ls.map((l) => l.map(([x, y], i) => `${i ? 'L' : 'M'}${x.toFixed(1)},${y.toFixed(1)}`).join('')).join('');
-    const long = (l: [number, number][]) => l.reduce((a, p, i) => (i ? a + Math.hypot(p[0] - l[i - 1][0], p[1] - l[i - 1][1]) : 0), 0);
-    const lamps: { x: number; y: number; lean: 1 | -1 }[] = [], most = big ? 16 : 8, apart = big ? 40 : 34;
-    for (const [l] of all.map((l) => [l, long(l)] as const).sort((a, b) => b[1] - a[1]).slice(0, 10))
-      for (const s of lampSpots(l, { most: 10, apart, off: 9, lines: all })) if (lamps.length < most && s.y > 34 && s.x > 12 && s.x < width - 12 && !lamps.some((o) => Math.hypot(o.x - s.x, o.y - s.y) < apart)) lamps.push(s);
-    return { drives: path(px(lines.drives)), walks: path(px(lines.walks)), lamps: lamps.sort((a, b) => a.y - b.y) };
-  }, [f, lines, big, width]);
+  }, [day, width, height, big]);
+  const art = lit === 'waiting' ? null : lit, map = useFrameMap(art?.frame ?? null, width, height, 'dark');
   // read, and there is no line to show (still recording, or none was kept): the road that is waiting, never a made-up one
-  if (lines && !f) return <LittleScene width={width} height={height} marker={me === 'dot' ? 'walk' : me} color={road} horizon={0.42} feet={0.9} lit={false} size={height * 0.5} />;
+  if (!lit) return <LittleScene width={width} height={height} marker={me === 'dot' ? 'walk' : me} color={road} horizon={0.42} feet={0.9} lit={false} size={height * 0.5} />;
   const round = { fill: 'none', strokeLinecap: 'round', strokeLinejoin: 'round' } as const;
   return (
     <View style={{ width, height, backgroundColor: look.land }}>
