@@ -1,3 +1,4 @@
+import { workSay } from '../core/purpose';
 import { Ionicons } from '@expo/vector-icons';
 import { router, useLocalSearchParams } from 'expo-router';
 import React, { useEffect, useMemo, useState } from 'react';
@@ -44,7 +45,7 @@ export default function RouteDraftScreen() {
       const db = await getDb();
       const j = await db.getFirstAsync<{ purpose: string | null; activity: string | null; status: string }>('SELECT purpose, activity, status FROM journeys WHERE id = ?', journey);
       if (!j) return setBlocked('This journey is no longer here.');
-      if (j.purpose === 'work') return setBlocked('Work trips can’t be made into shareable adventures, to keep where you work private.');
+      if (j.purpose === 'work') return setBlocked(workSay('Work trips can’t be made into shareable adventures, to keep where you work private.', 'This trip is private, so it can’t be made into a shareable adventure.'));
       if (j.status !== 'complete') return setBlocked('Wait until this journey has finished processing.');
       const pts = await db.getAllAsync<{ lat: number; lon: number }>(`SELECT lat, lon FROM points WHERE journey_id = ? AND t <= COALESCE((SELECT ended_at FROM journeys WHERE id = journey_id), t) AND ${OWN} ORDER BY t`, journey);
       setTrack(pts.map((p) => [p.lon, p.lat] as LonLat));
@@ -113,7 +114,7 @@ export default function RouteDraftScreen() {
       </Card>
 
       <T variant="label">1. Hide where you started and finished</T>
-      <T variant="small">Remove the ends of the trip so it doesn’t show your home, work or anyone’s address. Better still, start and finish at a public place.</T>
+      <T variant="small">Remove the ends of the trip so it doesn’t show your home or anyone’s address. Better still, start and finish at a public place.</T>
       <Trim label="Removed from the start" value={trimStart} set={(n) => { setTrimStart(n); setPicked((x) => ({ ...x, start: false })); }} />
       <Suggest list={startSuggestions} end={false} />
       <Trim label="Removed from the end" value={trimEnd} set={(n) => { setTrimEnd(n); setPicked((x) => ({ ...x, end: false })); }} />
@@ -129,7 +130,7 @@ export default function RouteDraftScreen() {
 
       <T variant="label">3. Check it’s safe to share</T>
       <Card style={{ padding: 0 }}>
-        <ToggleRow title="Start and finish are public places" subtitle="Not my home, work or anyone’s private address" value={publicEnds} onChange={setPublicEnds} icon="location-outline" />
+        <ToggleRow title="Start and finish are public places" subtitle="Not my home or anyone’s private address" value={publicEnds} onChange={setPublicEnds} icon="location-outline" />
         <ToggleRow title="Only public roads and tracks" subtitle="No private property, closed or unsafe roads" value={publicRoads} onChange={setPublicRoads} icon="car-outline" />
       </Card>
 

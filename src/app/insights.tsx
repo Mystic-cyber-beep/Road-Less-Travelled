@@ -6,7 +6,7 @@ import { EmptyState } from '../components/EmptyState';
 import { WandererGate } from '../components/WandererGate';
 import { Card, Row, Section, T } from '../components/ui';
 import { InsightJourney, adventureCount, favouriteDay, monthlyBars, newShare, purposeKm, topPlaces } from '../core/insights';
-import { PURPOSES, PURPOSE_ORDER } from '../core/purpose';
+import { PURPOSES, purposesShown } from '../core/purpose';
 import { getDb } from '../data/db';
 import { openLiveMap } from '../services/placeActions';
 import { useApp } from '../state/store';
@@ -14,7 +14,7 @@ import { deviceLocale, fmtKm, useTheme } from '../theme';
 
 export default function InsightsScreen() {
   return (
-    <WandererGate title="How far do you really go?" text="Month-by-month adventure, everyday and work driving, how much is new road, your favourite day to explore, the adventures you’ve recorded and the towns you explore most.">
+    <WandererGate title="How far do you really go?" text="Your driving month by month and what it was for, how much is new road, your favourite day to explore, the adventures you’ve recorded and the towns you explore most.">
       <Insights />
     </WandererGate>
   );
@@ -73,7 +73,7 @@ function Insights() {
             })}
           </Row>
           <Row gap={14} style={{ flexWrap: 'wrap' }}>
-            {PURPOSE_ORDER.map((k) => (
+            {purposesShown((k) => pk[k] > 0).map((k) => (
               <Row key={k} gap={6}><View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: PURPOSES[k].color }} /><T variant="small">{PURPOSES[k].label} · {fmtKm(pk[k] * 1000, 0)}</T></Row>
             ))}
           </Row>

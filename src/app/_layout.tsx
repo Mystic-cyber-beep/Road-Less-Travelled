@@ -21,6 +21,7 @@ import { TRACING, touchWait, trace, traceStalls } from '../services/trace';
 import { keepPainted, useWantedFooter, useWantedStatusBar } from '../state/statusBar';
 import { setSystemButtons } from '../../modules/rlt-bars';
 import { useApp } from '../state/store';
+import { usesWork } from '../core/purpose';
 import { BIG_FONT, HAND_FONT, cardShadow, useTheme } from '../theme';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
@@ -115,7 +116,7 @@ export function ErrorBoundary({ error, retry }: { error: Error; retry: () => Pro
 
 /** Screens are drawn edge-to-edge: pad the bottom so nothing sits under the system buttons. */
 function AppStack() {
-  const t = useTheme();
+  const t = useTheme(), work = useApp((s) => usesWork(s.purposePrefs));
   const insets = useSafeAreaInsets();
   const bar = useWantedStatusBar() ?? (t.dark ? 'light' : 'dark');
   const noPad = { contentStyle: { backgroundColor: t.bg } };
@@ -216,14 +217,18 @@ function AppStack() {
       <Stack.Protected guard={SHOW.postcards}>
         <Stack.Screen name="postcard" options={{ headerShown: false, ...noPad }} />
       </Stack.Protected>
-      <Stack.Protected guard={SHOW.workReport}>
+      <Stack.Protected guard={SHOW.workReport}><Stack.Protected guard={work}>
         <Stack.Screen name="work-report/index" options={{ title: 'Work report' }} />
         <Stack.Screen name="work-report/mark" options={{ title: 'Which were work?' }} />
         <Stack.Screen name="work-report/trip" options={{ title: 'This trip' }} />
         <Stack.Screen name="work-report/private" options={{ title: 'What was private?' }} />
+        <Stack.Screen name="work-report/hours" options={{ title: 'My hours' }} />
+        <Stack.Screen name="work-report/client" options={{ title: 'Client time' }} />
+        <Stack.Screen name="work-report/drives" options={{ title: 'My driving' }} />
+        <Stack.Screen name="work-report/email" options={{ title: 'Email it' }} />
         <Stack.Screen name="work-report/setup" options={{ title: 'What it shows' }} />
         <Stack.Screen name="work-report/check" options={{ title: 'Check and share' }} />
-      </Stack.Protected>
+      </Stack.Protected></Stack.Protected>
       <Stack.Protected guard={NAVIGATION}>
         <Stack.Screen name="nav/preview" options={{ headerShown: false }} />
         <Stack.Screen name="nav/guide" options={{ headerShown: false, gestureEnabled: false }} />

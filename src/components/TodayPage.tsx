@@ -7,7 +7,7 @@ import { SHOW } from '../config/release';
 import { LonLat } from '../core/geo';
 import { PERIODS, Period, countsInTotals, periodRange } from '../core/lifeMapped';
 import { ALL_TIME, periodMapRange } from '../core/mapRange';
-import { PURPOSE_KEYS } from '../core/purpose';
+import { PURPOSE_KEYS, workSay } from '../core/purpose';
 import { LifeLine, LifeRow, dayBefore, factsOf, howFar, inTheOrder, lifeLines, lifeTitle, offsetOf, photoPins, quietWords, recordedIn, seen, within } from '../core/today';
 import { centreFor, viewOf } from '../core/tripStory';
 import { WALK_COLOR } from '../core/walk';
@@ -196,7 +196,7 @@ export function TodayPage() {
           ) : null}
           {before != null ? <Link icon="arrow-back" title={`See ${new Date(before).toLocaleDateString(deviceLocale(), { weekday: 'long', day: 'numeric', month: 'long' })}`} onPress={() => go('day', offsetOf('day', before, now), -1)} /> : null}
           {empty && !recording && offset === 0 ? <Link icon="play" title="Start recording" onPress={() => router.dismissTo('/')} /> : null}
-          {hidden && !(quiet && work) ? <Link icon="briefcase-outline" title={work ? 'Leave work out' : hidden === 1 ? '1 work journey is left out. Show it' : `${hidden} work journeys are left out. Show them`} onPress={() => setWork(!work)} /> : null}
+          {hidden && !(quiet && work) ? <Link icon={workSay('briefcase-outline', 'lock-closed-outline')} title={work ? workSay('Leave work out', 'Leave private journeys out') : hidden === 1 ? `1 ${workSay('work', 'private')} journey is left out. Show it` : `${hidden} ${workSay('work', 'private')} journeys are left out. Show them`} onPress={() => setWork(!work)} /> : null}
 
           {order.length > 1 ? (
             <View style={{ marginTop: 8 }}>

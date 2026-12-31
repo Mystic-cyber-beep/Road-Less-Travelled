@@ -23,7 +23,7 @@ import { usePins } from '../../services/pins';
 import { ReportPlaceButton } from '../../components/ReportPlace';
 import { TierLine, VisitNote } from '../../components/TierLine';
 import { WALK_COLOR } from '../../core/walk';
-import { PURPOSE_KEYS, purposeColor, purposeLabel } from '../../core/purpose';
+import { PURPOSE_KEYS, purposesShown, purposeColor, purposeLabel } from '../../core/purpose';
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { curatedPhoto, placeParam } from '../../services/placeGallery';
@@ -601,7 +601,7 @@ export default function ExploreScreen() {
               </View>
               <T variant="label" style={{ marginTop: 4 }}>Colour by trip purpose</T>
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-                {PURPOSE_KEYS.map((k) => {
+                {PURPOSE_KEYS.filter((k) => k !== 'work' || purposesShown().includes(k)).map((k) => {
                   const on = viewMode.kind === 'purpose' && viewMode.show.includes(k);
                   return (
                     <Chip key={k} label={purposeLabel(k)} dot={purposeColor(k)} selected={on} onPress={() => {

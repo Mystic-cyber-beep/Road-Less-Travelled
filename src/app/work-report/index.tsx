@@ -3,17 +3,18 @@ import { router, useFocusEffect } from 'expo-router';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, View } from 'react-native';
 import { KeyboardScroll } from '../../components/KeyboardScroll';
-import { Foot, NoteInput } from '../../components/WorkForms';
+import { Foot, NoteInput, useSaid } from '../../components/WorkForms';
 import { BigRow, BigTitle, Button, Card, Chip, IconButton, IconName, Row, Section, T } from '../../components/ui';
 import { dayAt } from '../../core/tripTime';
-import { Places, ReportKind, ReportTrip, TRAVEL, bigOf, noteKey, periodTitle, shortDay, tripFacts, tripNotes, warnings, when, whereOf } from '../../core/workReport';
-import { Review, changePrefs, clearCopies, review } from '../../services/workReport';
+import { Places, ReportKind, ReportTrip, bigOf, clientLine, clientRows, shiftLine, driveRows, sharedWords, travelWord, dur, noteKey, periodTitle, shortDay, timeAt, tripFacts, tripNotes, warnings, when, whereOf } from '../../core/workReport';
+import { Review, changePrefs, clearCopies, isReady, limitWords, review } from '../../services/workReport';
+import { drivesForWork } from '../../core/workWays';
 import { useApp } from '../../state/store';
 import { radius, useTheme } from '../../theme';
 
 const KINDS: { key: ReportKind; label: string }[] = [{ key: 'shift', label: 'Shift' }, { key: 'day', label: 'Day' }, { key: 'week', label: 'Week' }, { key: 'month', label: 'Month' }];
 const TRAVEL_ICON: Record<ReportTrip['travel'], IconName> = { driver: 'car-sport', passenger: 'people', walk: 'walk' };
-const SHOWS = { stops: 'Stop numbers, no place names', towns: 'Towns and suburbs', names: 'Towns, and your trips’ names' };
+const SHOWS = { none: 'No places', stops: 'Stop numbers, no place names', towns: 'Towns and suburbs', names: 'Towns, and your trips’ names' };
 
 /** A shift, day, week or month of the trips marked Work: look them over, fix what's wrong, then see the finished report. */
 export default function WorkReport() {
@@ -23,6 +24,8 @@ export default function WorkReport() {
   const [r, setR] = useState<Review | null | undefined>(undefined);
   const [failed, setFailed] = useState(false), [note, setNote] = useState('');
   const want = useRef<{ kind: ReportKind; key?: string | null; near?: number }>({ kind: 'day' });
+  const hoursFirst = useApp((s) => !drivesForWork(s.purposePrefs.ways));
+  const [said] = useSaid();
   const turn = useRef(0), typed = useRef<string | null>(null);
 
   const load = useCallback(async () => {
@@ -45,15 +48,25 @@ export default function WorkReport() {
 
   if (failed) return <View style={{ padding: 24, gap: 14 }}><T>Your work trips couldn’t be read just now. They’re safe on this phone.</T><Button title="Try again" icon="refresh" onPress={load} /></View>;
   if (r === undefined) return <View style={{ padding: 40 }}><ActivityIndicator color={t.primary} accessibilityLabel="Adding up your work trips" /></View>;
-  if (!r) return (
+  if (!r) return hoursFirst ? (
+    <View style={{ padding: 24, gap: 16 }}>
+      <BigTitle max={40}>When did you work?</BigTitle>
+      <T>Put in when you started, when you finished and any unpaid break. It becomes a report you can hand in. You check it all before anyone sees it.</T>
+      <Button title="Add my hours" icon="time-outline" kind="cta" size="lg" onPress={() => router.push('/work-report/hours')} />
+      <BigRow icon="footsteps-outline" title="Add a trip I recorded" sub="Only if some of it was travel" onPress={mark} />
+      <BigRow icon="options-outline" title="What it shows" sub="Your name, places and how you work" onPress={() => router.push('/work-report/setup')} />
+    </View>
+  ) : (
     <View style={{ padding: 24, gap: 16 }}>
       <BigTitle max={40}>Which trips were work?</BigTitle>
-      <T>Say which of your trips were for work, and they become a report you can hand in: kilometres, driving time and stops. You check it all before anyone sees it.</T>
+      <T>Say which of your trips were for work, and they become a report you can hand in: your hours, kilometres, driving time and stops. You check it all before anyone sees it.</T>
       <Button title="Choose my work trips" icon="briefcase-outline" kind="cta" size="lg" onPress={mark} />
+      <BigRow icon="time-outline" title="Add hours without a trip" sub="For work with no driving" onPress={() => router.push('/work-report/hours')} />
     </View>
   );
 
-  const { report, all, period, periods, at, tz, jobs, job, noJob } = r;
+  const { report, all, period, periods, at, tz, jobs, job, noJob, noJobHours, suggest } = r;
+  const times = (r.prefs.clients ?? []).filter((x) => period.clients.includes(x.id)); // here even when they're kept off the report
   const warn = warnings(report), word = KINDS.find((x) => x.key === kind)!.label.toLowerCase();
   return (
     <View style={{ flex: 1, backgroundColor: t.bg }}>
@@ -82,30 +95,80 @@ export default function WorkReport() {
           <View style={{ opacity: at < periods.length - 1 ? 1 : 0.35 }}><IconButton icon="chevron-forward" label={`Later ${word} with work trips`} bg={t.cardAlt} onPress={at < periods.length - 1 ? () => go({ kind, key: periods[at + 1].key }) : undefined} /></View>
         </Row>
 
-        {report.trips.length ? (
-          <Row gap={12} style={{ marginTop: 18, alignItems: 'flex-start' }}>
-            {bigOf(report).map((b) => <View key={b.label} accessible accessibilityLabel={`${b.value} ${b.label}`} style={{ flex: 1 }}><T variant="displaySm" cap={1.2} center>{b.value}</T><T variant="small" center cap={1.4}>{b.label}</T></View>)}
+        {isReady(report) ? (
+          <Row gap={12} style={{ marginTop: 18, alignItems: 'flex-start', flexWrap: 'wrap' }}>
+            {bigOf(report).map((b) => <View key={b.label} accessible accessibilityLabel={`${b.value} ${b.label}`} style={{ flexGrow: 1, flexBasis: report.shifts.length && all.trips.length ? '42%' : '26%' }}><T variant="displaySm" cap={1.2} center>{b.value}</T><T variant="small" center cap={1.4}>{b.label}</T></View>)}
           </Row>
         ) : null}
-        {warn.length || noJob ? (
+        {warn.length || noJob || noJobHours ? (
           <View style={{ marginTop: 16, padding: 14, gap: 6, borderRadius: radius.md, backgroundColor: t.cardAlt }}>
             <Row gap={8}><Ionicons name="alert-circle-outline" size={20} color={t.accentText} /><T style={{ fontWeight: '700' }}>Worth a look</T></Row>
             {warn.map((w) => <T key={w}>{w}</T>)}
             {noJob ? <T>{noJob === 1 ? 'One work trip here has no job chosen, so it isn’t in this report. See it under All work.' : `${noJob} work trips here have no job chosen, so they aren’t in this report. See them under All work.`}</T> : null}
+            {noJobHours ? <T>Some hours here have no job chosen, so they aren’t in this report. See them under All work.</T> : null}
           </View>
         ) : null}
 
-        <Section title="Your trips">
+        <Section title="Your hours">
           <View style={{ gap: 10 }}>
-            {all.trips.length ? <T variant="small">{kind === 'shift' ? 'Work trips less than 5 hours apart are one shift. ' : ''}Something wrong? Tap the trip to fix it.</T> : <T>It’s still being recorded. Finish the trip first.</T>}
-            {all.trips.flatMap((x) => {
-              const parts = report.trips.filter((y) => y.id === x.id), day = kind === 'day' ? null : shortDay(dayAt(x.start, x.startTz)), cut = !!r.prefs.trips?.[x.id]?.hidden?.length;
-              return parts.length ? parts.map((y) => <TripCard key={`${y.id}${y.start}`} trip={y} places={report.places} tz={tz} day={day} cut={cut} />) : [<TripCard key={x.id} trip={x} out={cut && !r.prefs.trips?.[x.id]?.out ? 'All private' : 'Left out'} places={report.places} tz={tz} day={day} />];
-            })}
-            <BigRow icon="add-circle-outline" title="A trip is missing" sub="Choose which of your trips were work" onPress={mark} />
+            {report.shifts.map((x) => (
+              <Card key={x.id} onPress={() => router.push({ pathname: '/work-report/hours', params: { id: x.id } })} label={`${dur(x.hoursMs)}, ${timeAt(x.start, tz)} to ${timeAt(x.end, tz)}. Change these hours`}>
+                <Row gap={12}>
+                  <Ionicons name="time" size={22} color={t.primary} />
+                  <View style={{ flex: 1 }}>
+                    <T style={{ fontWeight: '700' }}>{`${kind === 'day' ? '' : `${shortDay(dayAt(x.start, tz))}, `}${shiftLine(x, tz).head}`}</T>
+                    <T variant="small">{shiftLine(x, tz).sub}</T>
+                  </View>
+                  <Ionicons name="chevron-forward" size={18} color={t.muted} />
+                </Row>
+              </Card>
+            ))}
+            {suggest.map((x) => (
+              <View key={x.start} style={{ padding: 16, gap: 10, borderRadius: radius.lg, borderWidth: 2, borderColor: t.primary }}>
+                <View>
+                  <T style={{ fontWeight: '700' }}>{`${kind === 'day' ? '' : `${shortDay(dayAt(x.start, tz))}, `}${timeAt(x.start, tz)} to ${timeAt(x.end, tz)}?${x.job ? ` ${x.job}` : ''}`}</T>
+                  <T variant="small">{times.length ? 'From your trips and clients.' : 'Your first trip to your last.'} Not in the report until you check it.</T>
+                </View>
+                <Button title="Check these hours" icon="time-outline" kind="secondary" onPress={() => router.push({ pathname: '/work-report/hours', params: { from: String(x.start), to: String(x.end), job: x.job ?? '' } })} />
+                {x.gap ? <Button title="It was two shifts" kind="ghost" onPress={() => router.push({ pathname: '/work-report/hours', params: { from: String(x.start), to: String(x.gap![0]), job: x.job ?? '' } })} /> : null}
+              </View>
+            ))}
+            <BigRow icon="add-circle-outline" title="Add other hours" sub="Work with no trip, or another shift" onPress={() => router.push({ pathname: '/work-report/hours', params: { job: job ?? '' } })} />
           </View>
         </Section>
-        {all.trips.length && !report.trips.length ? <T style={{ marginTop: 14 }}>Every trip is left out, so there’s nothing to share.</T> : null}
+
+        <Section title="Your clients">
+          <View style={{ gap: 10 }}>
+            {kind === 'day' || kind === 'shift' ? times.map((x) => (
+              <Card key={x.id} onPress={() => router.push({ pathname: '/work-report/client', params: { id: x.id } })} label={`${x.who}, ${dur(x.end - x.start)}, ${timeAt(x.start, tz)} to ${timeAt(x.end, tz)}. Change this`}>
+                <Row gap={12}>
+                  <Ionicons name="person" size={22} color={t.primary} />
+                  <View style={{ flex: 1 }}>
+                    <T style={{ fontWeight: '700' }}>{clientLine(x, tz).head}</T>
+                    <T variant="small">{[clientLine(x, tz).sub, limitWords(r.prefs, x.who, x.start, tz)].filter(Boolean).join(' · ')}</T>
+                  </View>
+                  <Ionicons name="chevron-forward" size={18} color={t.muted} />
+                </Row>
+              </Card>
+            )) : clientRows(report).map(([a, b]) => <View key={a} accessible style={{ flexDirection: 'row', gap: 12 }}><T style={{ flex: 1 }}>{a}</T><T style={{ flex: 1, fontWeight: '700', textAlign: 'right' }}>{b}</T></View>)}
+            {kind === 'day' || kind === 'shift' ? report.shared.map((x) => <T key={x.start}>{sharedWords(x, tz)}</T>) : null}
+            {kind === 'day' || kind === 'shift' ? <BigRow icon="person-add-outline" title={times.length ? 'Add another client' : 'Add client time'} sub={times.length ? 'Times can overlap' : 'If you need hours for each one. Initials will do'} onPress={() => router.push({ pathname: '/work-report/client', params: { from: String(period.from), to: String(period.to) } })} />
+              : <T variant="small">Open a day to add or change a client’s time.</T>}
+            {report.trips.some((x) => x.travel === 'driver') ? <BigRow icon="car-sport-outline" title="Sort my driving" sub={report.drives ? driveRows(report).slice(0, -1).map(([a, b]) => `${a}: ${b}`).join('\n') : 'With a client, between clients, to and from home'} onPress={() => router.push({ pathname: '/work-report/drives', params: { kind, period: period.key } })} /> : null}
+          </View>
+        </Section>
+
+        <Section title="Your trips">
+          <View style={{ gap: 10 }}>
+            {all.trips.length ? <T variant="small">{kind === 'shift' ? 'Work trips less than 8 hours apart are one shift until you enter hours. ' : ''}Something wrong? Tap the trip to fix it.</T> : report.unfinished || !hoursFirst ? <T>{report.unfinished ? 'It’s still being recorded. Finish the trip first.' : 'No work trips in this time.'}</T> : null}
+            {all.trips.flatMap((x) => {
+              const parts = report.trips.filter((y) => y.id === x.id), day = kind === 'day' ? null : shortDay(dayAt(x.start, x.startTz)), cut = !!r.prefs.trips?.[x.id]?.hidden?.length;
+              return parts.length ? parts.map((y) => <TripCard key={`${y.id}${y.start}`} trip={y} how={travelWord(report, y.travel)} places={report.places} tz={tz} day={day} cut={cut} />) : [<TripCard key={x.id} trip={x} how={travelWord(report, x.travel)} out={cut && !r.prefs.trips?.[x.id]?.out ? 'All private' : 'Left out'} places={report.places} tz={tz} day={day} />];
+            })}
+            <BigRow icon="add-circle-outline" title={hoursFirst && !all.trips.length ? 'Add a trip I recorded' : 'A trip is missing'} sub={hoursFirst && !all.trips.length ? 'Only if some of it was travel' : 'Choose which of your trips were work'} onPress={mark} />
+          </View>
+        </Section>
+        {all.trips.length && !isReady(report) ? <T style={{ marginTop: 14 }}>Every trip is left out, so there’s nothing to share.</T> : null}
 
         <Section title="Anything to add?">
           <View style={{ gap: 14 }}>
@@ -114,21 +177,21 @@ export default function WorkReport() {
             <BigRow icon="options-outline" title="What it shows" sub={[SHOWS[report.places], report.name || 'No name on it'].join('. ')} onPress={() => router.push('/work-report/setup')} />
           </View>
         </Section>
-        <T variant="small" style={{ marginTop: 12 }}>A record of travel recorded by this phone. Not payroll, tax or award advice, and not proof of hours worked.</T>
+        <T variant="small" style={{ marginTop: 12 }}>{all.trips.length ? 'A record of travel recorded by this phone. ' : 'Your own record. '}Not payroll, tax or award advice, and not proof of hours worked.</T>
       </KeyboardScroll>
-      <Foot>
-        <Button title="See the finished report" icon="document-text-outline" kind="cta" size="lg" disabled={!report.trips.length} onPress={() => router.push({ pathname: '/work-report/check', params: { kind, period: period.key } })} />
+      <Foot said={said}>
+        <Button title="See the finished report" icon="document-text-outline" kind="cta" size="lg" disabled={!isReady(report)} onPress={() => router.push({ pathname: '/work-report/check', params: { kind, period: period.key } })} />
       </Foot>
     </View>
   );
 }
 
-function TripCard({ trip: x, out, day, places, tz, cut }: { places: Places; tz: string; trip: ReportTrip; out?: string; day: string | null; cut?: boolean }) {
+function TripCard({ trip: x, out, day, places, tz, cut, how }: { how: string; places: Places; tz: string; trip: ReportTrip; out?: string; day: string | null; cut?: boolean }) {
   const t = useTheme(), notes = tripNotes(x, tz), head = `${day ? `${day}, ` : ''}${when(x, tz)}`, where = out ? '' : whereOf(x, places);
   const facts = tripFacts(x).filter(([a]) => a !== 'Start to finish').map(([a, b]) => (a === 'Distance recorded' ? b : `${a} ${b}`)).join(' · ');
   return (
     <Card onPress={() => router.push({ pathname: '/work-report/trip', params: { id: x.id } })} style={out ? { backgroundColor: t.cardAlt } : undefined}
-      label={[out, head, TRAVEL[x.travel], where, facts, cut ? 'A private part is taken out' : null, ...(out ? [] : notes), x.note ? `Your note: ${x.note}` : null].filter(Boolean).join('. ')}>
+      label={[out, head, how, where, facts, cut ? 'A private part is taken out' : null, ...(out ? [] : notes), x.note ? `Your note: ${x.note}` : null].filter(Boolean).join('. ')}>
       <Row gap={12} style={{ alignItems: 'flex-start' }}>
         <Ionicons name={out ? 'remove-circle-outline' : TRAVEL_ICON[x.travel]} size={22} color={out ? t.muted : t.primary} />
         <View style={{ flex: 1, gap: 3 }}>

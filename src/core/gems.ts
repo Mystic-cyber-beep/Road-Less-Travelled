@@ -53,7 +53,7 @@ export function gemProblems(d: GemDraft, ctx: { adult: boolean | null; spots: Lo
   if (desc.length < 10 || desc.length > 400) p.push('Describe it in 10 to 400 letters: what makes it worth the detour?');
   if (CONTACT.some((r) => r.test(title) || r.test(desc))) p.push('Leave out phone numbers, emails, links, social handles and street addresses.');
   if (ctx.spots.some((s) => haversine(s, d.lonlat) < 400))
-    p.push('This is close to somewhere you often start or finish trips (like home, work or school), or a work stop. To protect you, it can’t be shared.');
+    p.push('This is close to somewhere you often start or finish trips (like home or school), or a stop you keep private. To protect you, it can’t be shared.');
   if (!d.consentAccess) p.push('Confirm it’s open to the public (not private land or someone’s home).');
   if (!d.consentPublic) p.push('Confirm you understand it will be public (without your name), and that you can withdraw it.');
   if (d.photos > 0 && !d.consentPhotos) p.push('Confirm that anyone who can be recognised in the photos is an adult who has said yes, and there are no children, number plates or homes.');

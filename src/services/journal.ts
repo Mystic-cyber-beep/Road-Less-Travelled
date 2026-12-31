@@ -1,5 +1,5 @@
 import { Purpose, PurposePrefs, applyPurposePrefs } from '../core/purpose';
-import { getDbBeside, kvSet } from '../data/db';
+import { getDb, getDbBeside, kvSet } from '../data/db';
 import { bumpData, store } from '../state/store';
 
 /**
@@ -23,6 +23,19 @@ export async function setJourneyNote(journeyId: string, note: string) {
   const db = await getDbBeside();
   await db.runAsync('UPDATE journeys SET note = ?, synced = 0 WHERE id = ?', note.trim() || null, journeyId);
   bumpData();
+}
+
+/**
+ * The switch for work came after the Work tag. Somebody who has marked even one trip Work has already said they use it, so
+ * it starts on for them, once: turned off by hand, it stays off.
+ */
+export async function settleWork(p: PurposePrefs): Promise<PurposePrefs> {
+  if (p.work !== undefined) return p;
+  const one = await (await getDb()).getFirstAsync("SELECT 1 FROM journeys WHERE purpose = 'work' LIMIT 1");
+  if (!one) return p;
+  const next = { ...p, work: true };
+  await kvSet('purpose:prefs', next);
+  return next;
 }
 
 export async function savePurposePrefs(p: PurposePrefs) {

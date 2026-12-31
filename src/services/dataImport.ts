@@ -281,6 +281,11 @@ export async function importBackup(data: BackupFile, came: Set<string> = new Set
   if (data.purposePrefs && typeof data.purposePrefs === 'object' && (await kvGet('purpose:prefs', null)) == null) {
     await kvSet('purpose:prefs', data.purposePrefs);
     store.set({ purposePrefs: { ...store.get().purposePrefs, ...(data.purposePrefs as any) } });
+    (require('../core/purpose') as typeof import('../core/purpose')).applyPurposePrefs(store.get().purposePrefs);
+  }
+  { // trips marked Work came back: so does the rest of it
+    const { settleWork } = require('./journal') as typeof import('./journal'), next = await settleWork(store.get().purposePrefs);
+    if (next !== store.get().purposePrefs) { store.set({ purposePrefs: next }); (require('../core/purpose') as typeof import('../core/purpose')).applyPurposePrefs(next); }
   }
   if (data.workReport) await (require('./workReport') as typeof import('./workReport')).restoreWorkReport(data.workReport);
   if (await restoreProfile(data.profile).catch(() => false)) s.profile = true;

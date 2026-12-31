@@ -1,3 +1,4 @@
+import { workSay } from './purpose';
 import { LonLat, haversine } from './geo';
 import { LifeJourney, LifeSummary, Period, countsInTotals, lifeSummary, periodRange } from './lifeMapped';
 import { fmtKm, fmtShort, unitsAreMiles } from './units';
@@ -101,7 +102,7 @@ export function lifeTitle(period: Period, offset: number, now = Date.now(), loc?
 /** Said when a stretch has no recording. It is about the phone, never about the person. */
 export function quietWords(period: Period, offset: number, any: boolean, workOnly: boolean): { title: string; text: string } {
   if (!any) return { title: 'Your map starts here', text: 'Record a walk or a drive and it’s drawn here. Round the backyard counts.' };
-  if (workOnly) return { title: 'Only work was recorded', text: 'Work is left out unless you ask for it.' };
+  if (workOnly) return workSay({ title: 'Only work was recorded', text: 'Work is left out unless you ask for it.' }, { title: 'Only private journeys', text: 'They’re left out unless you ask for them.' });
   const when = period === 'day' ? (offset === 0 ? 'yet today' : 'this day') : `${offset === 0 ? 'yet ' : ''}this ${period}`;
   return { title: `Nothing recorded ${when}`, text: 'The phone only knows what it records. The faint lines are your map up to here.' };
 }

@@ -12,7 +12,7 @@ import { ACHIEVEMENTS } from '../core/achievements';
 import { decodePolyline, LonLat } from '../core/geo';
 import { MonthMemory, monthArt, yearRecap } from '../core/memories';
 import { patchOf } from '../core/passport';
-import { PURPOSE_ORDER, PURPOSES } from '../core/purpose';
+import { PURPOSE_ORDER, PURPOSES, purposesShown } from '../core/purpose';
 import { usePhotoUri, useMemories } from '../services/memories';
 import { openLiveMap } from '../services/placeActions';
 import { useApp } from '../state/store';
@@ -82,7 +82,7 @@ function Story({ year, month }: { year?: number; month?: string }) {
       <View style={{ flexDirection: 'row', height: 18, borderRadius: 9, overflow: 'hidden', marginVertical: 18 }}>
         {PURPOSE_ORDER.map((k) => <View key={k} style={{ flex: r.purposeM[k] || 0.0001, backgroundColor: PURPOSES[k].color }} />)}
       </View>
-      {PURPOSE_ORDER.map((k) => (
+      {purposesShown((k) => r.purposeM[k] > 0).map((k) => (
         <T key={k} style={{ color: INK + 'dd', fontSize: 16 }}>● {PURPOSES[k].label}: {fmtKm(r.purposeM[k], 0)}</T>
       ))}
       {r.walks ? <T style={{ color: '#9FE0C8', fontSize: 16, marginTop: 14 }}>Plus {r.walks} walk{r.walks === 1 ? '' : 's'}: {fmtKm(r.walkedM, 1)} on foot.</T> : null}
