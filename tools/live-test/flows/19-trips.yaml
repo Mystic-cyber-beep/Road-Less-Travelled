@@ -86,7 +86,8 @@ appId: app.roadlesstravelled
 - tapOn: 'Add journeys you recorded'
 - extendedWaitUntil: { visible: 'Choose some first', timeout: 30000 }
 # below the short journeys earlier parts recorded today
-- scrollUntilVisible: { element: 'Sample hills run, .*', direction: DOWN, centerElement: true, timeout: 60000 }
+# slowly: 120 made-up drives can follow, and a quick swipe went straight past it once
+- scrollUntilVisible: { element: 'Sample hills run, .*', direction: DOWN, speed: 15, timeout: 90000 }
 - tapOn: 'Sample hills run, .*'
 - takeScreenshot: 19-choose-journey
 - tapOn: 'Add 1 journey'
