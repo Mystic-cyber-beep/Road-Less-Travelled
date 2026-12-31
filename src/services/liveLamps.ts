@@ -2,9 +2,8 @@ import { AppState } from 'react-native';
 import { LonLat, bearing, haversine } from '../core/geo';
 import { LampRun, addAhead, apartAt, lampsBehind, newRun, roadAhead, stepLamps } from '../core/lampsAhead';
 import { tileKeyFor } from '../core/roads';
-import { getDb } from '../data/db';
 import { store } from '../state/store';
-import { savedWays } from './roadData';
+import { roadSize, savedWays } from './roadData';
 
 /**
  * The street lamps beside the trip being recorded, for the map while somebody can see it. Nothing here runs without the map open
@@ -13,11 +12,9 @@ import { savedWays } from './roadData';
  */
 /** A square bigger than this is a great deal to read for a decoration: there, lamps are simply lit as they go. */
 const MOST = 4_000_000;
-const size = new Map<string, number>();
 export async function lookAhead(p: LonLat, heading: number, walk: boolean, speed: number | null): Promise<LonLat[] | null> {
   const key = tileKeyFor(p[0], p[1]);
-  if (!size.get(key)) size.set(key, (await (await getDb()).getFirstAsync<{ n: number }>('SELECT LENGTH(data) AS n FROM road_tiles WHERE key = ?', key))?.n ?? 0);
-  const n = size.get(key)!;
+  const n = await roadSize(key);
   if (!n || n > MOST) return null;
   const ways = (await savedWays([key])).get(key);
   return ways ? roadAhead(ways, p, heading, apartAt(walk, speed) * 5, walk) : null;

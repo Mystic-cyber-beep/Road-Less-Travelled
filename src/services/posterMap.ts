@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from 'react';
 import { SHOW } from '../config/release';
-import { LOOKS, Look, RED_NIGHT, LookId, MapChoice, lookFor, lookOf, posterStyle, roadExpression } from '../core/posterMap';
+import { LOOKS, Look, RED_NIGHT, LookId, MapChoice, lookFor, lookOf, posterStyle, roadExpression, namesBeside } from '../core/posterMap';
+import { duskOf } from '../core/litMap';
 import { kvGet, kvSet } from '../data/db';
 import { useApp } from '../state/store';
 import { ROAD_COLORS, useMapsDark } from '../theme';
@@ -30,20 +31,28 @@ export function useMapChoice(): MapChoice {
 }
 
 export interface Poster { look: Look; mapStyle: string; ink: MapInk }
+const inkFor = (l: Look): MapInk => ({ night: l.night, casing: l.edge, land: l.land, halo: l.halo, edge: l.night ? '#000000' : '#3B3326', label: l.text, quiet: l.text, road: roadExpression(l, ROAD_COLORS), toExplore: l.toExplore });
 const made = new Map<Look, Poster>();
 /** `night`: Red Earth has a night of its own. */
 export function posterFor(id: LookId, night = false): Poster {
   const l = night && id === 'red' ? RED_NIGHT : lookOf(id);
   let p = made.get(l);
   if (!p) {
-    p = { look: l, mapStyle: posterStyle(id, l === RED_NIGHT), ink: { night: l.night, casing: l.edge, land: l.land, halo: l.halo, edge: l.night ? '#000000' : '#3B3326', label: l.text, quiet: l.text, road: roadExpression(l, ROAD_COLORS), toExplore: l.toExplore } };
+    p = { look: l, mapStyle: posterStyle(id, l === RED_NIGHT), ink: inkFor(l) };
     made.set(l, p);
   }
   return p;
 }
-/** The poster map to draw, or null for the everyday one. */
-export function usePoster(): Poster | null {
+const litOnes = new Map<Look, Poster>();
+/** The same map at dusk, for the main map, where their own roads are lit (core/litMap.ts). */
+export function litPoster(day: Poster): Poster {
+  let p = litOnes.get(day.look);
+  if (!p) { const l = duskOf(day.look); litOnes.set(day.look, (p = { look: l, mapStyle: namesBeside(l), /* a road's colour is the paint down its golden middle: always just as it was picked */ ink: { ...inkFor(l), road: ['get', 'color'] } })); }
+  return p;
+}
+/** The poster map to draw, or null for the everyday one. `lit`: the map with their roads lit is the last light after sunset by day and by night, so a dark app has the same one; colours and maps somebody picked stay theirs. */
+export function usePoster(lit = false): Poster | null {
   const picked = usePicked(), pref = useApp((s) => s.mapPref), colours = useApp((s) => s.palette), dark = useMapsDark();
-  const id = SHOW.posterMaps ? lookFor(picked, pref, colours, dark) : null;
-  return id && posterFor(id, dark && (picked ?? 'auto') === 'auto');
+  const id = SHOW.posterMaps ? lookFor(picked, pref, colours, dark && !lit) : null, p = id && posterFor(id, dark && (picked ?? 'auto') === 'auto');
+  return p && lit ? litPoster(p) : p;
 }
