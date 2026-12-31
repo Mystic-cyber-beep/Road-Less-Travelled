@@ -4,83 +4,89 @@ import { router, useFocusEffect } from 'expo-router';
 import React, { useCallback, useMemo, useState } from 'react';
 import { Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { DayPostcard, DaySheet } from '../../components/JourneyDays';
 import { BigFigure, FEET } from '../../components/LittleScene';
 import { FirstStreet, MyLitMap } from '../../components/MyLitMap';
-import { NewLookOffer } from '../../components/NewLookOffer';
-import { PurposeSheet } from '../../components/PurposeSheet';
+import { BIG } from '../../components/PosterPage';
 import { useStatusBar } from '../../components/brand';
 import { useTabClearance } from '../../components/tabBar';
-import { Avatar, Button, T } from '../../components/ui';
+import { Button, IconName, T } from '../../components/ui';
+import { SHOW } from '../../config/release';
 import { LonLat } from '../../core/geo';
-import { Day, JourneyRow, roadsSteps, roadsTop, sameTrips } from '../../core/journeyDays';
-import { countsInTotals, daysOut, daysWords } from '../../core/lifeMapped';
+import { JourneyRow, roadsSteps, roadsTop, sameTrips } from '../../core/journeyDays';
+import { countsInTotals, daysOut, lifeSummary, periodRange } from '../../core/lifeMapped';
+import { fmtCount } from '../../core/units';
 import { countOnce } from '../../core/overlap';
-import { profileCard } from '../../core/profileCard';
-import { isPurpose } from '../../core/purpose';
+import { usesWork } from '../../core/purpose';
 import { walkerOf } from '../../core/vehicleMarkers';
 import { getDb } from '../../data/db';
-import { setPurpose } from '../../services/journal';
 import { useSteps } from '../../services/longTrip';
 import { useLook } from '../../services/mapLook';
-import { openLiveMap } from '../../services/placeActions';
 import { useApp } from '../../state/store';
-import { BIG_FONT, fmtKm } from '../../theme';
+import { BIG_FONT, fmtKm, themeFor } from '../../theme';
 
-/** This page is always night: the lit map, melting into the ocean under it. */
-const SEA = '#0B2F3C', CREAM = '#FFF3DE', SOFT = '#A9D9CE', LINE = '#1F5160';
+/** Always night here: the lit map, melting into the ocean under it. Somebody who chose other colours has their own by night. */
+const OCEAN = { bg: '#0B2F3C', text: '#FFF3DE', muted: '#A9D9CE', border: '#1F5160' };
+type Night = typeof OCEAN;
 const open = (page: string) => router.push({ pathname: '/settings/[page]', params: { page } });
-const look = () => open('look');
+const ROWS: [string, IconName, string][] = [
+  ['look', 'person-outline', 'How it looks'],
+  ['family', 'people-outline', 'Family'],
+  ['recording', 'radio-button-on-outline', 'Recording'],
+  ['privacy', 'shield-checkmark-outline', 'Account and privacy'],
+];
 
-/** Yours: everywhere you have been, you, your latest day out, and one quiet way to the settings. */
+/** You, and your settings. Nothing else (docs/PAGE_PLAN.md). */
 export default function Profile() {
-  const clear = useTabClearance(), top = useSafeAreaInsets().top, { width, height, fontScale } = useWindowDimensions(), me = useApp((s) => s.me), m = useMine();
-  const [day, setDay] = useState<Day | null>(null), [tagging, setTagging] = useState<JourneyRow | null>(null), [past, setPast] = useState(false);
-  const w = Math.min(width, 640), h = Math.round(Math.max(320, height * (m.fresh ? 0.46 : 0.54))), walker = walkerOf(useLook()), size = width < 350 || fontScale > 1.3 ? 132 : 172;
-  const none = m.roads?.length === 0; // nothing to light yet
+  const clear = useTabClearance(), top = useSafeAreaInsets().top, { width, height, fontScale } = useWindowDimensions(), name = useApp((s) => s.me.name), palette = useApp((s) => s.palette), work = useApp((s) => usesWork(s.purposePrefs)), m = useMine();
+  const [past, setPast] = useState(false), n: Night = palette === 'gulf' ? OCEAN : themeFor(palette, true), none = m.roads?.length === 0; // nothing to light yet
+  const w = Math.min(width, 640), h = Math.round(Math.max(230, height * 0.37)), walker = walkerOf(useLook()), tight = width < 350 || fontScale > 1.3, size = tight ? 140 : 190;
   useStatusBar('light');
+  const facts = m.facts ? <View testID="profile-facts" style={{ flexDirection: 'row', gap: 10 }}>{m.facts.map(([v, what]) => <Fact key={what} v={v} what={what} n={n} />)}</View> : null;
   return (
-    <View style={{ flex: 1, backgroundColor: SEA }}>
+    <View style={{ flex: 1, backgroundColor: n.bg }}>
       <ScrollView contentContainerStyle={{ paddingBottom: clear }} onScroll={(e) => setPast(e.nativeEvent.contentOffset.y > h - top)} scrollEventThrottle={100}>
         <View>
-          {none ? <FirstStreet width={width} height={h} /> : <MyLitMap lines={m.roads} width={width} height={h} pad={{ top: top + 56, bottom: 104 }} onPress={openLiveMap} />}
-          <LinearGradient pointerEvents="none" colors={[`${SEA}00`, SEA]} style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: 90 }} />
-          {none ? null : <T cap={1.1} color={SOFT} style={{ position: 'absolute', right: 14, bottom: 50, fontSize: 10.5, lineHeight: 14 }}>© OpenStreetMap</T>}
+          {none ? <FirstStreet width={width} height={h} /> : <MyLitMap lines={m.roads} width={width} height={h} pad={{ top: top + 26, bottom: 74 }} />}
+          <LinearGradient pointerEvents="none" colors={[`${n.bg}00`, n.bg]} style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: 70 }} />
+          {none ? null : <T cap={1.1} color={n.muted} style={{ position: 'absolute', right: 20, bottom: 40, fontSize: 10.5, lineHeight: 14 }}>© OpenStreetMap</T>}
         </View>
         <View style={{ width: w, alignSelf: 'center', paddingHorizontal: 20 }}>
-          {/* them, standing on the shore of their own map, beside the roads and never on them */}
-          <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 6, marginTop: -44 }}>
-            <Pressable testID="profile-figure" onPress={look} accessibilityRole="button" accessibilityLabel="You. Change how you look" style={({ pressed }) => [{ width: size * 0.5, height: size * FEET, alignItems: 'center' }, pressed && { opacity: 0.8 }]}>
+          {/* them, standing on the shore of their own map: beside the roads, never on them */}
+          <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 14, marginTop: -36 }}>
+            <View style={{ width: size * 0.4, height: size * FEET, alignItems: 'center' }} accessible={false} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
               <BigFigure marker={walker === 'dot' ? 'walk' : walker} size={size} steps={6} />
-            </Pressable>
-            <View style={{ flex: 1 }}>
-              <T cap={1.15} header color={CREAM} numberOfLines={2} adjustsFontSizeToFit style={{ fontFamily: BIG_FONT, fontSize: 40, lineHeight: 43, letterSpacing: -1.2 }}>{me.name || 'You'}</T>
-              <T cap={1.4} color={SOFT} style={{ fontSize: 17, lineHeight: 23, fontWeight: '700' }}>{m.line}</T>
-              <Pressable testID="profile-look" onPress={look} accessibilityRole="button" accessibilityLabel="Change how I look"
-                style={({ pressed }) => [{ flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', gap: 9, minHeight: 48, marginTop: 8, paddingLeft: 6, paddingRight: 16, paddingVertical: 5, borderRadius: 24, borderWidth: 1.5, borderColor: LINE }, pressed && { opacity: 0.6 }]}>
-                <Avatar mine color={me.color} size={34} /><T cap={1.4} color={CREAM} style={{ flexShrink: 1, fontSize: 16, lineHeight: 21, fontWeight: '700' }}>Change how I look</T>
-              </Pressable>
+            </View>
+            <View style={{ flex: 1, gap: 8, paddingBottom: 4 }}>
+              <T cap={1.15} header color={n.text} numberOfLines={2} adjustsFontSizeToFit style={{ ...BIG, fontSize: tight ? 34 : 42, lineHeight: tight ? 37 : 44 }}>{name || 'You'}</T>
+              {m.fresh ? <T color={n.muted} style={{ fontSize: 17, lineHeight: 23, fontWeight: '700' }}>Your lights come on as you go.</T> : tight ? null : facts}
             </View>
           </View>
-          {m.fresh ? (
-            <View style={{ paddingTop: 30, gap: 16 }}>
-              <T cap={1.3} color={CREAM} style={{ fontFamily: BIG_FONT, fontSize: 25, lineHeight: 30 }}>Go somewhere, and its lights come on.</T>
-              <Button testID="profile-start" title="Start an adventure" icon="play" kind="cta" size="xl" onPress={() => router.dismissTo('/')} />
-            </View>
-          ) : null}
-          {m.card ? <View style={{ alignItems: 'center', paddingTop: 34 }}><DayPostcard day={m.card} width={w - 48} onOpen={setDay} /></View> : null}
-          <NewLookOffer />
-          <Pressable testID="profile-settings" onPress={() => open('all')} accessibilityRole="button" accessibilityLabel="Settings"
-            style={({ pressed }) => [{ flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 62, borderTopWidth: 1, borderColor: LINE, marginTop: 34 }, pressed && { opacity: 0.6 }]}>
-            <Ionicons name="settings-outline" size={22} color={SOFT} /><T color={SOFT} style={{ flex: 1, fontSize: 18, lineHeight: 24, fontWeight: '700' }}>Settings</T><Ionicons name="chevron-forward" size={20} color={SOFT} />
-          </Pressable>
+          {tight && facts ? <View style={{ paddingTop: 16 }}>{facts}</View> : null}
+          {m.fresh ? <Button testID="profile-start" title="Start an adventure" icon="play" kind="cta" size="lg" onPress={() => router.dismissTo('/')} style={{ marginTop: 20 }} /> : null}
+          <View style={{ marginTop: 20 }}>
+            {ROWS.map(([page, icon, title]) => <Way key={page} id={page} icon={icon} title={title} n={n} onPress={() => open(page)} />)}
+            {/* only for somebody who said they use it for work (settings/recording) */}
+            {SHOW.workReport ? work && <Way id="work" icon="briefcase-outline" title="Work" n={n} onPress={() => router.push('/work-report')} /> : null}
+          </View>
         </View>
       </ScrollView>
-      {past ? <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: 0, height: top, backgroundColor: SEA }} /> : null}
-      <DaySheet day={day} onClose={() => setDay(null)} onTag={setTagging} />
-      <PurposeSheet visible={!!tagging} current={tagging && isPurpose(tagging.purpose) ? tagging.purpose : null} onClose={() => setTagging(null)}
-        onPick={async (p) => { if (tagging) await setPurpose(tagging.id, p); setTagging(null); }} />
+      {past ? <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: 0, height: top, backgroundColor: n.bg }} /> : null}
     </View>
+  );
+}
+function Fact({ v, what, n }: { v: string; what: string; n: Night }) {
+  return (
+    <View accessible accessibilityLabel={`${v} ${what}`} style={{ flex: 1 }}>
+      <T cap={1.3} color={n.text} numberOfLines={1} adjustsFontSizeToFit style={{ fontFamily: BIG_FONT, fontSize: 26, lineHeight: 30, letterSpacing: -0.6 }}>{v}</T>
+      <T cap={1.6} color={n.muted} numberOfLines={1} adjustsFontSizeToFit style={{ fontSize: 15, lineHeight: 20, fontWeight: '600' }}>{what}</T>
+    </View>
+  );
+}
+function Way({ id, icon, title, n, onPress }: { id: string; icon: IconName; title: string; n: Night; onPress: () => void }) {
+  return (
+    <Pressable testID={`profile-${id}`} onPress={onPress} accessibilityRole="button" accessibilityLabel={title} style={({ pressed }) => [{ flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 60, paddingVertical: 9, borderTopWidth: 1, borderColor: n.border }, pressed && { opacity: 0.6 }]}>
+      <Ionicons name={icon} size={25} color={n.muted} /><T variant="displaySm" color={n.text} style={{ flex: 1 }}>{title}</T><Ionicons name="chevron-forward" size={20} color={n.muted} />
+    </Pressable>
   );
 }
 
@@ -95,10 +101,9 @@ function useMine() {
   }, [me, version]));
   const rows = got?.me === me ? got.rows : null, all = useSteps<LonLat[][]>(() => (rows ? roadsSteps(rows) : null), [rows]).is;
   return useMemo(() => {
-    const mine = (rows ?? []).filter(countsInTotals), days = daysOut(mine), roads = roadsTop(!!rows, rows ?? [], all);
-    return {
-      roads, fresh: !!rows && !rows.length, card: rows ? profileCard(rows) : null,
-      line: !rows ? ' ' : days ? `${daysWords(days)} out, ${fmtKm(countOnce(mine, (r) => r.distance_m).total, 0)}` : 'The road’s all yours',
-    };
+    const roads = roadsTop(!!rows, rows ?? [], all);
+    if (!rows?.length) return { roads, fresh: !!rows, facts: null };
+    const mine = rows.filter(countsInTotals), days = daysOut(mine), places = lifeSummary(rows, periodRange('all')).places.length, [km, unit] = fmtKm(countOnce(mine, (r) => r.distance_m).total, 0).split(/\s/);
+    return { roads, fresh: false, facts: [[km, unit], [fmtCount(days), days === 1 ? 'day' : 'days'], [fmtCount(places), places === 1 ? 'place' : 'places']] as [string, string][] };
   }, [rows, all]);
 }

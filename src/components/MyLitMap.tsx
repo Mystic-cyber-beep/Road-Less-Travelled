@@ -1,6 +1,6 @@
 import { Image } from 'expo-image';
 import React, { memo, useMemo } from 'react';
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import { LonLat, simplify } from '../core/geo';
 import { lampSpots } from '../core/lamp';
@@ -9,8 +9,8 @@ import { frameOf, useFrameMap } from '../services/placeMaps';
 import { useApp } from '../state/store';
 import { Lamp } from './Lamp';
 
-/** Everywhere they have been, at night, with its street lights on. A still picture: pressing it opens the real map. `pad`: how much round the roads is kept clear. */
-export const MyLitMap = memo(function MyLitMap({ lines, width, height, pad = { top: 60, bottom: 40 }, onPress }: { lines: LonLat[][] | null; width: number; height: number; pad?: { top: number; bottom: number }; onPress: () => void }) {
+/** Everywhere they have been, at night, with its street lights on. A still picture. `pad`: how much round the roads is kept clear. */
+export const MyLitMap = memo(function MyLitMap({ lines, width, height, pad = { top: 60, bottom: 40 } }: { lines: LonLat[][] | null; width: number; height: number; pad?: { top: number; bottom: number } }) {
   const mine = useApp((s) => s.me.color), look = lookOf('dark'), road = roadColor(look, mine), glow = glowOf(look);
   const land = height + Math.abs(pad.top - pad.bottom), up = Math.max(0, pad.bottom - pad.top); // drawn a little taller, so its middle is the middle of what stays clear
   const f = useMemo(() => (lines?.length ? frameOf(lines.flatMap((l) => simplify(l, 200)), width, land, Math.max(pad.top, pad.bottom, 40)) : null), [lines, width, land, pad.top, pad.bottom]);
@@ -23,7 +23,7 @@ export const MyLitMap = memo(function MyLitMap({ lines, width, height, pad = { t
     return { d: px.map((l) => l.map(([x, y], i) => `${i ? 'L' : 'M'}${x.toFixed(1)},${y.toFixed(1)}`).join('')).join(''), lamps: lamps.sort((a, b) => a.y - b.y) };
   }, [f, lines]);
   return (
-    <Pressable testID="profile-map" onPress={onPress} accessibilityRole="button" accessibilityLabel="Everywhere you’ve been, lit up. Opens your map" style={({ pressed }) => [{ width, height, overflow: 'hidden', backgroundColor: look.land }, pressed && { opacity: 0.92 }]}>
+    <View testID="profile-map" accessible accessibilityRole="image" accessibilityLabel="Everywhere you’ve been, lit up" style={{ width, height, overflow: 'hidden', backgroundColor: look.land }}>
       <View style={{ position: 'absolute', left: 0, top: up ? 0 : height - land, width, height: land }}>
         {map ? <Image source={{ uri: map }} style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 }} contentFit="cover" transition={250} /> : null}
         {art ? <View style={{ position: 'absolute', left: 0, top: 0 }}><Svg width={width} height={land}>
@@ -32,7 +32,7 @@ export const MyLitMap = memo(function MyLitMap({ lines, width, height, pad = { t
           {art.lamps.map((l, i) => <Lamp key={i} x={l.x} y={l.y} lean={l.lean} h={26} on={1} />)}
         </Svg></View> : null}
       </View>
-    </Pressable>
+    </View>
   );
 });
 

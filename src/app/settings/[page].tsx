@@ -4,6 +4,7 @@ import React, { ReactNode, useEffect, useState } from 'react';
 import { Alert, Linking, Platform, Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BigFigure } from '../../components/LittleScene';
+import { NewLookOffer } from '../../components/NewLookOffer';
 import { DayNight, MapChips } from '../../components/PosterPicker';
 import { BrandLockup, ScreenHeader, StatusShield } from '../../components/brand';
 import { Avatar, BigRow, Button, Card, Chip, IconName, Input, ListItem, Row, Section, SquareButton, T, ToggleRow } from '../../components/ui';
@@ -26,7 +27,7 @@ import { disableSteps, enableSteps, stepsEnabled } from '../../services/steps';
 import { useApp } from '../../state/store';
 import { ALWAYS_DARK, BIG_FONT, PALETTES, PaletteId, ROAD_COLORS, ThemePref, colorName, themeFor, useTheme } from '../../theme';
 
-/** Everything behind Profile, one clean page for each of its rows (profilePages.test.ts lists what lives where). */
+/** Everything behind Profile: a page for each of its rows, and two more (maps, help) one row further in (profilePages.test.ts lists what lives where). */
 export default function SettingsPage() {
   const t = useTheme(), insets = useSafeAreaInsets(), { page } = useLocalSearchParams<{ page: string }>();
   const [title, Body] = PAGES[page as keyof typeof PAGES] ?? PAGES.help;
@@ -41,26 +42,12 @@ export default function SettingsPage() {
   );
 }
 
-const ROWS: [string, IconName, string][] = [
-  ['look', 'person-outline', 'My look'],
-  ['recording', 'radio-button-on-outline', 'Recording'],
-  ['family', 'people-outline', 'Family and sharing'],
-  ['map', 'map-outline', 'Maps and distances'],
-  ['privacy', 'shield-checkmark-outline', 'Privacy and backup'],
-  ['help', 'help-buoy-outline', 'Help'],
-];
-/** One quiet way in from Profile, to one clean page for each of these. */
-function All() {
-  return <>{ROWS.map(([page, icon, title]) => <BigRow key={page} testID={`settings-${page}`} icon={icon} title={title} onPress={() => router.push({ pathname: '/settings/[page]', params: { page } })} />)}</>;
-}
-
 const PAGES = {
-  all: ['Settings', All],
-  look: ['My look', Look],
+  look: ['How it looks', Look],
   recording: ['Recording', Recording],
-  family: ['Family and sharing', Family],
+  family: ['Family', Family],
   map: ['Maps and distances', Maps],
-  privacy: ['Privacy and backup', Privacy],
+  privacy: ['Account and privacy', Privacy],
   help: ['Help', Help],
 } as const satisfies Record<string, readonly [string, () => ReactNode]>;
 
@@ -109,6 +96,7 @@ function Look() {
   const carry = WALKERS.find((m) => m === look.walk) ?? 'walk';
   return (
     <>
+      <NewLookOffer />
       <View accessibilityRole="radiogroup" style={{ flexDirection: 'row', gap: 12 }}>
         {WHO.map((who) => {
           const f: Figure = { skin: null, hair: null, ...look.figure, who }, on = look.figure?.who === who;
@@ -145,6 +133,7 @@ function Look() {
           ))}
         </View>
       </Section>
+      <BigRow testID="look-maps" icon="map-outline" title="Maps and distances" onPress={() => router.push({ pathname: '/settings/[page]', params: { page: 'map' } })} />
     </>
   );
 }
@@ -157,10 +146,9 @@ function Recording() {
   return (
     <>
       <ListItem icon="car-sport" title="Automatic recording" subtitle={autoTrackLabel(autoTrack)} onPress={() => router.push('/auto-recording')} />
-      <ListItem icon="battery-charging" title="Reliable recording" subtitle={Platform.OS === 'ios' ? 'Location permission and tips' : 'Permissions and Samsung battery settings'} onPress={() => router.push('/tracking-help')} />
+      <ListItem icon="battery-charging" title="Reliable recording" subtitle={Platform.OS === 'ios' ? 'Location, tips and home screen widgets' : 'Permissions, Samsung battery and home screen widgets'} onPress={() => router.push('/tracking-help')} />
       <ListItem icon="color-palette" title="Trip purposes" subtitle="What each trip was for, and its colour" onPress={() => router.push('/purposes')} />
       <WorkChoice />
-      <ListItem icon="apps" title="Home screen widgets" subtitle="Start and stop from your home screen" onPress={() => router.push('/tracking-help')} />
           <ToggleRow icon="walk" title="Count steps on walks" value={steps}
             subtitle="Uses your phone’s step counter while you record a walk. Steps stay on this phone."
             onChange={async (v) => {
@@ -238,6 +226,7 @@ function Privacy() {
       <ListItem icon="cloud-upload" title="Account and backup" onPress={() => router.push('/account')}
         subtitle={cloud.signedIn ? backupLine(cloud.email, cloud.backup) : cloud.configured ? 'Not signed in: your data is only on this phone' : 'Set up free cloud backup'} />
       <ListItem icon="shield-checkmark" title="Privacy and your data" subtitle="Save a copy, bring one back, delete trips or your account" onPress={() => router.push('/privacy')} />
+      <ListItem icon="help-buoy" title="Help" subtitle="Questions, a trip that didn’t record, and which version this is" onPress={() => router.push({ pathname: '/settings/[page]', params: { page: 'help' } })} />
     </>
   );
 }

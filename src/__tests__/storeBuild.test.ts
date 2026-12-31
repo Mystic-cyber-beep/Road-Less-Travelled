@@ -42,12 +42,11 @@ describe('the version for the stores', () => {
     // a trip's postcard: closed off, and no way in without the switch
     expect(closed('postcards')).toEqual(['postcard']);
     for (const f of files.filter((x) => read(x).includes("'/postcard'"))) expect(read(f)).toMatch(/SHOW\.postcards && [^\n]*'\/postcard'/);
-    // the work report: one quiet way in, under More in Journeys
+    // the work report: on Profile, for somebody who uses the app for work; and under More in Journeys until that page is done (docs/PAGE_PLAN.md)
     expect(screens.filter((s) => /^work-report/.test(s)).sort()).toEqual(closed('workReport').sort());
     const ways = screens.filter((s) => !s.startsWith('work-report')).flatMap((s) => read(`src/app/${s}.tsx`).split("'/work-report'").slice(0, -1).map((before) => [s, before.slice(-200)]));
-    expect(ways).toHaveLength(1);
-    expect(ways[0][0]).toBe('(tabs)/journeys');
-    expect(ways[0][1]).toContain('{SHOW.workReport ?');
+    expect(ways.map((x) => x[0]).filter((x) => x !== '(tabs)/journeys')).toEqual(['(tabs)/profile']);
+    for (const x of ways) expect(x[1]).toContain('{SHOW.workReport ?');
     expect(closed('testTools').sort()).toEqual(['brand', 'social-admin', 'spotlight-admin', 'test-server']);
     // and each name is a real screen, so a renamed one can't slip out
     for (const s of ['live', 'community', 'testTools', 'workReport', 'postcards'].flatMap(closed)) expect(screens).toContain(s);
