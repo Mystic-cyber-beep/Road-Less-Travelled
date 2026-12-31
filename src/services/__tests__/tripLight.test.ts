@@ -49,10 +49,10 @@ test('it waits for its roads, then says the one number its page and postcard say
   await save('n', false, [block], now - 60_000); expect(await tripLight('n')).toMatchObject({ wait: 'saving', says: '' }); expect(await lightDue(now)).toBeNull();
   await db.runAsync("UPDATE journeys SET error = 'Waiting for reception to download road data' WHERE id = 'n'"); expect((await tripLight('n'))!.wait).toBe('reception');
   await db.runAsync("UPDATE journeys SET status = 'complete', distance_m = 7300, new_m = 7900, error = NULL WHERE id = 'n'");
-  expect(await tripLight('n')).toMatchObject({ wait: null, says: `${fmtKm(7300)} of new road.`, card: true });
+  expect(await tripLight('n')).toMatchObject({ wait: null, says: `${fmtKm(7300)} of new road.`, card: 'n' });
   expect(await hasPostcard((await tripLight('n'))!)).toBe(false); // all of it is close to where it began: its map stays theirs
   const far = [...Array(200)].map((_, i) => m(i * 40, 0)); await db.runAsync("UPDATE journeys SET route = ? WHERE id = 'n'", JSON.stringify([encodePolyline(far)])); expect(await hasPostcard((await tripLight('n'))!)).toBe(true);
-  await db.runAsync("UPDATE journeys SET new_m = 0 WHERE id = 'n'"); expect(await tripLight('n')).toMatchObject({ says: `${fmtKm(7300)}. Good to be out there.`, card: false });
+  await db.runAsync("UPDATE journeys SET new_m = 0 WHERE id = 'n'"); expect(await tripLight('n')).toMatchObject({ says: `${fmtKm(7300)}. Good to be out there.`, card: null });
 });
 test('owed once: the last trip only, watched or two days old it isn’t, never a work trip or during another; the postcard isn’t asked about again', async () => {
   const db = await getDb(), now = Date.now(); await db.runAsync("DELETE FROM kv WHERE k IN ('tripLight', 'postcard:asked')");
@@ -62,4 +62,22 @@ test('owed once: the last trip only, watched or two days old it isn’t, never a
   await db.runAsync("UPDATE journeys SET purpose = 'work'"); expect(await lightDue(now)).toBeNull(); await db.runAsync('UPDATE journeys SET purpose = NULL'); expect(await lightDue(now)).toBe('o');
   await lightSeen((await tripLight('o'))!); expect(await lightDue(now)).toBeNull(); expect(await kvGet('postcard:asked', 0)).toBe(now - 3600_000);
   await save('p', false, [block], now - 60_000); expect(await lightDue(now)).toBeNull(); // the newer one isn't ready, and the older one is not brought up again
+});
+
+test('there, a walk and home again plays once, when it is over; one part finished by hand means the rest is there to open, not played', async () => {
+  const db = await getDb(), now = Date.now(), min = 60_000; await db.runAsync("DELETE FROM kv WHERE k IN ('tripLight', 'postcard:asked')");
+  const leg = async (id: string, walk: boolean, line: LonLat[], from: number, to: number, status = 'complete') => { await save(id, walk, [line], now - to * min); await db.runAsync('UPDATE journeys SET started_at = ?, status = ?, distance_m = ? WHERE id = ?', now - from * min, status, walk ? 1200 : 5000, id); };
+  const out = [...Array(100)].map((_, i) => m(i * 50, 0)), back = [...out].reverse(), stroll = block.map((p) => [p[0] + 0.05, p[1]] as LonLat);
+  await leg('there', false, out, 120, 100); expect(await lightDue(now - 95 * min)).toBeNull(); // perhaps not over yet
+  expect(await lightDue(now)).toBe('there');
+  await leg('walk', true, stroll, 90, 45); expect(await lightDue(now - 40 * min)).toBeNull();
+  await leg('home', false, back, 40, 2, 'processing'); expect(await lightDue(now)).toBeNull();
+  await db.runAsync("UPDATE journeys SET status = 'complete'"); expect(await lightDue(now)).toBe('home'); // back where it began: over at once
+  const t = (await tripLight('home', true))!;
+  expect(t).toMatchObject({ ids: ['there', 'walk', 'home'], name: 'One outing', says: `${fmtKm(10_000)} driven, ${fmtKm(1200)} walked.`, more: false }); expect(t.scene.foot).toEqual([false, true, false]); expect(t.scene.runs!.flat().length).toBeLessThanOrEqual(80);
+  expect(await tripLight('walk')).toMatchObject({ ids: ['walk'], more: true });
+  await lightSeen((await tripLight('there'))!); expect(await lightDue(now)).toBeNull(); // that part was watched by hand
+  await db.runAsync("DELETE FROM kv WHERE k = 'tripLight'"); await lightSeen(t); expect(await lightDue(now)).toBeNull(); expect(await lightDue(now + 60 * min)).toBeNull();
+  // a work trip in the middle is never drawn in
+  await db.runAsync("UPDATE journeys SET purpose = 'work' WHERE id = 'walk'"); expect((await tripLight('home', true))!.ids).toEqual(['there', 'home']);
 });
