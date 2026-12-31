@@ -2,23 +2,24 @@ import React, { useEffect, useId, useMemo, useState } from 'react';
 import { AccessibilityInfo, AppState, View } from 'react-native';
 import { Image } from 'expo-image';
 import Svg, { Circle, Defs, G, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
+import { RED_LATE } from '../core/posterMap';
 import { Marker, onFoot } from '../core/vehicleMarkers';
 import { bigOf, useBigFigure } from '../services/figures';
 import { useApp } from '../state/store';
 import { useTheme } from '../theme';
 
-/** The approved poster looks, for the drawing: Gulf, and Red Earth or After dark for people who picked those colours. A picture is the same by day and by night. */
+/** The approved poster looks, for the drawing: Gulf, and Red Earth or After dark for people who picked those colours. When the app is dark it is night in them too. */
 export const POSTER = {
   gulf: { sky: ['#5FBDBE', '#A9D9CE', '#FFEFC9'], sun: '#FFFFFF', land: '#F3E2BD', block: '#A3CCA6', sea: '#0B7F8C', street: '#E0AC58', edge: '#0B2F34', ink: '#0E3438', panel: '#FFF8E8', soft: '#F1E6CB', go: '#C93012', goInk: '#FFFFFF', onSky: '#0B2F34', glow: '#FFF8E8B3' },
   red: { sky: ['#0F3B47', '#6E5F5B', '#F5B183'], sun: '#FFEBC4', land: '#BF4128', block: '#A3351F', sea: '#0F3B47', street: '#E08A66', edge: '#FFF3D9', ink: '#33120A', panel: '#FFF1DC', soft: '#F3D9B8', go: '#A8321A', goInk: '#FFF6E6', onSky: '#FFF3DE', glow: '#0A1C2299' },
-  night: { sky: ['#03121A', '#0F2F2C', '#4B8A72'], sun: '#F6EBC8', land: '#14332B', block: '#0F2A24', sea: '#0E4F6E', street: '#4E7F6F', edge: '#04120F', ink: '#F1F6EA', panel: '#0E2922', soft: '#1D4438', go: '#FFC24A', goInk: '#2A1A00', onSky: '#F1F6EA', glow: '#0A1C2299' },
+  night: { sky: ['#03121A', '#0F2F2C', '#3D7762'], sun: '#F6EBC8', land: '#14332B', block: '#0F2A24', sea: '#0E4F6E', street: '#4E7F6F', edge: '#04120F', ink: '#F1F6EA', panel: '#0E2922', soft: '#1D4438', go: '#FFC24A', goInk: '#2A1A00', onSky: '#F1F6EA', glow: '#0A1C2299' },
 } as const;
 type Drawing = (typeof POSTER)[keyof typeof POSTER];
 /** The drawing's colours, with the page around it (paper, words, buttons) in the app's own, so a page never mixes two sets. */
-export type Poster = Omit<Drawing, 'panel' | 'ink' | 'soft' | 'go' | 'goInk'> & Record<'panel' | 'ink' | 'soft' | 'go' | 'goInk', string>;
+export type Poster = Omit<Drawing, 'sky' | 'panel' | 'ink' | 'soft' | 'go' | 'goInk'> & { sky: readonly [string, string, string] } & Record<'panel' | 'ink' | 'soft' | 'go' | 'goInk', string>;
 export function usePoster(): Poster {
   const t = useTheme(), palette = useApp((s) => s.palette);
-  return useMemo(() => ({ ...(palette === 'afterdark' ? POSTER.night : palette === 'earth' ? POSTER.red : POSTER.gulf), panel: t.bg, ink: t.text, soft: t.cardAlt, go: t.cta, goInk: t.ctaText }), [t, palette]);
+  return useMemo(() => ({ ...(palette === 'earth' ? (t.dark ? { ...POSTER.red, sky: RED_LATE } : POSTER.red) : palette === 'afterdark' || t.dark ? POSTER.night : POSTER.gulf), panel: t.bg, ink: t.text, soft: t.cardAlt, go: t.cta, goInk: t.ctaText }), [t, palette]);
 }
 
 /** The phone's "reduce motion" setting. */
