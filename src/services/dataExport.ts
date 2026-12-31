@@ -1,3 +1,4 @@
+import { PurposePrefs, applyPurposePrefs } from '../core/purpose';
 import { File, FileMode } from 'expo-file-system';
 import * as FileSystem from 'expo-file-system/legacy';
 import * as Sharing from 'expo-sharing';
@@ -340,7 +341,9 @@ export async function deleteEverything() {
   if (shared) await inTransaction(() => wipeOne(db, me)); else await wipePersonalData();
   pins.forgetPins(); // nor is any still held in memory
   (require('./profilePicture') as typeof import('./profilePicture')).forgetPicture();
-  store.set({ entitlement: null, wandererPreview: false, me: DEFAULT_ME, members: [], onboarded: false, recording: null });
+  const purposePrefs: PurposePrefs = { workPrivate: true }; // as on a new phone: work is off until somebody turns it on
+  applyPurposePrefs(purposePrefs);
+  store.set({ entitlement: null, wandererPreview: false, me: DEFAULT_ME, members: [], onboarded: false, recording: null, purposePrefs });
   if (shared) await accountChanged(); // the next to sign in may be somebody else
   bumpData();
   pins.refreshPins().catch(() => {}); // not waited for

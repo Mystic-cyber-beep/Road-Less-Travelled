@@ -63,6 +63,16 @@ d('backup in trouble', () => {
     trouble = async (url, init) => { if (!done && init?.method === 'POST' && match.test(url)) { done = true; await change(); } };
   };
 
+  test('trying the photos again: the server doesn’t answer what it can keep, and the rest of the backup goes all the same', async () => {
+    const kv = `photos:tried:${me}`, tried = async () => (await here('SELECT v FROM kv WHERE k = ?', kv))?.v ?? null;
+    await db.runAsync('DELETE FROM kv WHERE k = ?', kv);
+    const j = await drive('Retry'); await roads('retry', 2); let asked = 0;
+    trouble = (url) => (/explored_pieces\?select=private&/.test(url) && !asked++ ? new Response('{"message":"busy"}', { status: 400 }) : undefined);
+    await sync.fullSync(); expect(asked).toBeGreaterThan(1); expect(problem()).toBeNull(); expect(await tried()).toBeNull(); // asked again next time
+    expect([(await server('select id from public.journeys where id = $1', j)).length, (await server("select piece_id from public.explored_pieces where piece_id like 'retry%'")).length]).toEqual([1, 2]);
+    trouble = null; await sync.fullSync(); expect(await tried()).not.toBeNull();
+  });
+
   test('a change made while the old copy is being sent is sent too', async () => {
     const j = await drive('Before');
     during(/\/journeys/, () => db.runAsync(`UPDATE journeys SET title = 'After', synced = 0 WHERE id = ?`, j));
