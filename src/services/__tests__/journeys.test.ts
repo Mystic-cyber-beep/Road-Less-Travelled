@@ -279,6 +279,9 @@ describe('accounts are kept separate', () => {
     expect(fam.uniqueKm).toBeCloseTo(4.2); // piece b counted once
     expect(fam.sharedRoads).toBe(1); // Main Road explored by Kara and Savannah
     expect(await m.stats.exploredIdSet(['dakota'])).toEqual(new Set(['d']));
+    // Passport: never more new road than was driven, once the trips are here to say how far that was
+    await db.runAsync("INSERT INTO journeys (id, user_id, started_at, ended_at, status, role, distance_m, activity, updated_at) VALUES ('t', 'kara', 1000, 200000, 'complete', 'driver', 1420, 'drive', 1)");
+    expect(await m.stats.personStats('kara')).toMatchObject({ uniqueKm: 1.42, drivenKm: 1.42 });
   });
 
   test('settings and profile persist across app restarts', async () => {

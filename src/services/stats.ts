@@ -1,3 +1,4 @@
+import { newMetres } from '../core/newRoad';
 import { ACHIEVEMENTS, OUTBACK_LAT, StatsSnapshot } from '../core/achievements';
 import { ExploredPiece, roadKey, totals } from '../core/explore';
 import { LonLat, pointInGeometry } from '../core/geo';
@@ -64,11 +65,15 @@ export async function personStats(userId: string): Promise<PersonStats> {
   const rows = await exploredFor([userId]);
   const t = totals(rows.map(rowToPiece));
   // a trip recorded twice counts once
-  const js = await db.getAllAsync<{ started_at: number; ended_at: number | null; distance_m: number; moving_ms: number | null; est_ms: number | null }>("SELECT started_at, ended_at, distance_m, moving_ms, est_ms FROM journeys WHERE user_id = ? AND status <> 'recording' AND activity = 'drive'", userId);
+  const js = await db.getAllAsync<{ started_at: number; ended_at: number | null; distance_m: number; new_m: number; moving_ms: number | null; est_ms: number | null }>("SELECT started_at, ended_at, distance_m, new_m, moving_ms, est_ms FROM journeys WHERE user_id = ? AND status <> 'recording' AND activity = 'drive'", userId);
   const pl = await db.getFirstAsync<{ n: number }>('SELECT COUNT(*) AS n FROM place_visits WHERE user_id = ?', userId);
   const went = js.filter((j) => j.distance_m > 0);
   const first = await db.getFirstAsync<{ t: number | null }>("SELECT MIN(started_at) AS t FROM journeys WHERE user_id = ? AND status <> 'recording' AND distance_m > 0", userId);
-  return { driveDays: daysOut(went), driveMs: sumDriveTime(went).movingMs, since: first?.t ?? null, userId, uniqueKm: t.uniqueKm, uniqueRoads: t.uniqueRoads, unsealedKm: t.unsealedKm, drivenKm: countOnce(js, (r) => r.distance_m).total / 1000, journeys: js.length, places: pl?.n ?? 0 };
+  // the same rule as for one trip (core/newRoad.ts): what colouring credited beyond the drive itself is taken off, so it never comes to
+  // more than was driven, and going the same way again adds nothing. Family's trips never come to this phone: theirs is left as it is
+  const drivenKm = countOnce(js, (r) => r.distance_m).total / 1000, over = js.reduce((m, j) => m + Math.max(0, j.new_m - newMetres(j)), 0) / 1000;
+  const uniqueKm = drivenKm > 0 ? Math.min(Math.max(0, t.uniqueKm - over), drivenKm) : t.uniqueKm;
+  return { driveDays: daysOut(went), driveMs: sumDriveTime(went).movingMs, since: first?.t ?? null, userId, uniqueKm, uniqueRoads: t.uniqueRoads, unsealedKm: t.unsealedKm, drivenKm, journeys: js.length, places: pl?.n ?? 0 };
 }
 
 /** Combined family exploration: a road counts once however many of you have driven it. */
