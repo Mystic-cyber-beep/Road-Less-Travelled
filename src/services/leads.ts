@@ -8,6 +8,7 @@ import type { PinSource } from '../core/pins';
 import { PLACE_KINDS, Place } from '../core/places';
 import { getDb, kvGet, kvSet } from '../data/db';
 import { store, useApp } from '../state/store';
+import { driveTo } from './curation';
 import { feedPlaces, shutWords } from './feedMix';
 import { feedRoad } from './feedRoads';
 import { Who, askFamily, familyPosts, yourPosts } from './peoplePosts';
@@ -16,7 +17,7 @@ import { directionsTo } from './placeActions';
 import { catalogueGallery, fileKey, leadPhoto } from './placeGallery';
 
 /** A real place with a photo that makes you want to go, and why, in a few words.  */
-export interface Lead extends Subject { /** where it is */ spot: LonLat; lead: number; big: boolean; why: string; /** a real person's post, and who may see it */ who?: Who; /** when, for the order only: never shown closer than the month */ at?: number }
+export interface Lead extends Subject { /** where the drive there ends */ spot: LonLat; lead: number; big: boolean; why: string; /** a real person's post, and who may see it */ who?: Who; /** when, for the order only: never shown closer than the month */ at?: number }
 interface Pick { name: string; why: string; short?: string; id?: string; kind?: string; lonlat?: LonLat }
 const PICKS = require('../data/feedLead.json') as Pick[];
 
@@ -30,7 +31,7 @@ export function leads(here: LonLat | null, liked: Set<string>, pins: PinsState |
     const seen = new Set<string>(), photos = [first, ...(f?.photos ?? []), ...catalogueGallery(place)].filter((g) => { const x = fileKey(g.key); return seen.has(x) ? false : !!seen.add(x); });
     const pin: PinSource = { kind: 'place', place }, shut = shutWords(place);
     return [{ key: place.id, placeId: place.id, name: k.short ?? k.name, where: f?.area ?? '', kind: PLACE_KINDS[place.kind]?.label ?? '', icon: 'location', words: k.why, said: true, why: k.why, photos, m: here ? haversine(here, place.lonlat) : null, from: here,
-      road: feedRoad({ place: place as any }), post: null, pin, shut, liked: liked.has(place.id), pinned: !!pins && boardsWith(pin, pins).length > 0, go: () => directionsTo(place), lead, big: !shut, spot: place.lonlat }];
+      road: feedRoad({ place: place as any }), post: null, pin, shut, liked: liked.has(place.id), pinned: !!pins && boardsWith(pin, pins).length > 0, go: () => directionsTo(place), lead, big: !shut, spot: driveTo(place) }];
   }));
 }
 

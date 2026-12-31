@@ -67,10 +67,10 @@ export function SpotPrint({ pin, w, h }: { pin: Pin; w: number; h: number }) {
   );
 }
 /** The app's one main button. When a place is closed, that is said there instead. */
-export function TakeMe({ name, m, at, from, shut, go, tight }: { /** a little lower, to leave the room to the photo */ tight?: boolean; name: string; m: number | null; at?: LonLat; from?: LonLat | null; shut?: string | null; go: () => void }) {
+export function TakeMe({ name, m, at, from, shut, go, tight, quiet }: { /** one of a list: only the first of them is red */ quiet?: boolean; /** a little lower, to leave the room to the photo */ tight?: boolean; name: string; m: number | null; at?: LonLat; from?: LonLat | null; shut?: string | null; go: () => void }) {
   const t = useTheme(), far = goWords(m, at, from);
   if (shut) return <T cap={1.7} color={t.accentText} style={{ ...lead(17, 22), fontWeight: '800', paddingVertical: 14 }}>{shut}</T>;
-  return <Button title="Take me there" icon="navigate" kind="cta" size="lg" style={tight ? { minHeight: 50 } : undefined} onPress={go} label={`Take me there: ${name}${far ? `, ${far}` : ''}`} hint="Directions in your maps app" />;
+  return <Button title="Take me there" icon="navigate" kind={quiet ? 'secondary' : 'cta'} size="lg" style={tight ? { minHeight: 50 } : undefined} onPress={go} label={`Take me there: ${name}${far ? `, ${far}` : ''}`} hint="Directions in your maps app" />;
 }
 export const MapBy = ({ p, short }: { p: Paper; /** a line at the right, under the photo's */ short?: boolean }) => <T cap={1.5} color={p.soft} style={{ ...lead(12, 16), textAlign: short ? 'right' : 'left' }}>{short ? 'Map © OpenStreetMap' : 'Map © OpenMapTiles, OpenStreetMap'}</T>;
 

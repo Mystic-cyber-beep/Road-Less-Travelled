@@ -1,5 +1,5 @@
 import { fmtKm, unitsAreMiles } from '../core/units';
-import { driveBetween, slowMinutes } from '../core/driveEstimate';
+import { driveBetween, slowMinutes, upToFive } from '../core/driveEstimate';
 import { Dealt, Group, dayOf, deal, groupOf, remember } from '../core/deck';
 import { LonLat, haversine } from '../core/geo';
 import { sunsetAfter } from '../core/headBack';
@@ -38,7 +38,7 @@ const clockAt = (p: LonLat, t: number) => fmtClock(new Date(t), p[0] > 112 && p[
  * so both allow for a slow one (slowMinutes), to the next ten minutes, from the minutes as they are shown. Over an hour away it is too loose to say.
  */
 export function todayLine(p: Place, min: number, sunset: boolean, now: number): string | null {
-  const there = now + min * MIN, set = sunsetAfter(p.lonlat, there), by = Math.ceil((now + slowMinutes(Math.ceil(min / 5) * 5) * MIN) / TEN) * TEN;
+  const there = now + min * MIN, set = sunsetAfter(p.lonlat, there), by = Math.ceil((now + slowMinutes(upToFive(min)) * MIN) / TEN) * TEN;
   if (sunset && set && set - now < 5 * 60 * MIN) return `Sunset’s at ${clockAt(p.lonlat, set)}. Leave by ${clockAt(p.lonlat, Math.floor((set - (slowMinutes(min) + 10) * MIN) / FIVE) * FIVE)} to catch it.`;
   if (set === undefined) return min <= 60 ? `You could be there by about ${clockAt(p.lonlat, by)}.` : null; // the sun doesn’t set there just now
   if (!set || set - by < 20 * MIN) return 'It’ll be dark by the time you’re there.';
@@ -64,7 +64,7 @@ export function picksFrom(list: Closer[], now: number): Pick[] {
 /** Good drives that start near here. The minutes are to where it starts. */
 async function drives(here: LonLat): Promise<Closer[]> {
   const near = scenicPlaces().map((place) => ({ place, min: driveBetween(here, place.lonlat).min })).filter((x) => x.min <= 75), been = await beenNear(here, near.map((x) => ({ ...x.place, lonlat: x.place.route!.via[0] ?? x.place.route!.to })));
-  return near.filter((x) => !been(x.place)).map(({ place, min }) => ({ place, min: Math.max(1, Math.round(min)), when: `A drive that starts about ${Math.max(5, Math.ceil(min / 5) * 5)} minutes away`, line: `${place.info.description}.`, photo: null, notes: ['The minutes are to where the drive starts.', ...(place.route!.sealed ? [] : ['Some of it is unsealed.'])], arrival: null, foot: null, easy: [] }));
+  return near.filter((x) => !been(x.place)).map(({ place, min }) => ({ place, min: Math.max(1, Math.round(min)), when: `A drive that starts about ${upToFive(min)} minutes away`, line: `${place.info.description}.`, photo: null, notes: ['The minutes are to where the drive starts.', ...(place.route!.sealed ? [] : ['Some of it is unsealed.'])], arrival: null, foot: null, easy: [] }));
 }
 
 /** What the page last showed, so an opened place has its words at once. */

@@ -1,11 +1,11 @@
 import { LonLat } from './geo';
-import { driveBetween, driveEstimate } from './driveEstimate';
+import { driveBetween, driveEstimate, upToFive } from './driveEstimate';
 
 /** What the Feed's road is made of. No screens in here, so it can all be tested. */
 export interface Going { /** where it is: some countries' roads are slower */ spot?: LonLat; /** where whoever is looking is */ from?: LonLat | null; name: string; m: number | null; lead: number; /** a photo somebody has looked at and that makes you want to go */ big: boolean }
 
 /** Minutes there, up to the next five, or null when nobody knows. Always said as a guess, and the same guess as everywhere else in the app: with both ends known, core/driveEstimate's driveBetween. */
-export const minutes = (m: number | null, at?: LonLat, from?: LonLat | null) => (m == null || m > 600_000 ? null : Math.max(5, Math.ceil(Math.round((at && from ? driveBetween(from, at) : driveEstimate(m, at)).min) / 5) * 5));
+export const minutes = (m: number | null, at?: LonLat, from?: LonLat | null) => (m == null || m > 600_000 ? null : upToFive((at && from ? driveBetween(from, at) : driveEstimate(m, at)).min));
 /** "20 min", "1 h 15". */
 export const clock = (n: number) => (n < 60 ? `${n} min` : `${Math.floor(n / 60)} h${n % 60 ? ` ${n % 60}` : ''}`);
 
