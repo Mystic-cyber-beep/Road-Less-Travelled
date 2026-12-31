@@ -282,6 +282,12 @@ describe('accounts are kept separate', () => {
     // Passport: never more new road than was driven, once the trips are here to say how far that was
     await db.runAsync("INSERT INTO journeys (id, user_id, started_at, ended_at, status, role, distance_m, activity, updated_at) VALUES ('t', 'kara', 1000, 200000, 'complete', 'driver', 1420, 'drive', 1)");
     expect(await m.stats.personStats('kara')).toMatchObject({ uniqueKm: 1.42, drivenKm: 1.42 });
+    expect((await m.stats.familyStats(['kara', 'savannah', 'dakota'])).uniqueKm).toBeCloseTo(4.12); // the family's says the same of her
+    expect((await m.stats.familyStats(['kara'])).uniqueKm).toBeCloseTo(1.42);
+    // two trips at the same moments are driven once, but the roads each of them lit all count
+    await db.runAsync("UPDATE journeys SET distance_m = 1000, new_m = 1000 WHERE id = 't'"); await db.runAsync("INSERT INTO journeys (id, user_id, started_at, ended_at, status, role, distance_m, new_m, activity, updated_at) VALUES ('u', 'kara', 2000, 200000, 'complete', 'driver', 500, 500, 'drive', 1)");
+    const both = await m.stats.personStats('kara'); expect(both.uniqueKm).toBeCloseTo(1.5); expect(both.drivenKm).toBeLessThan(1.1);
+    expect((await m.stats.familyStats(['kara', 'savannah'])).uniqueKm).toBeCloseTo(3.5);
   });
 
   test('settings and profile persist across app restarts', async () => {
