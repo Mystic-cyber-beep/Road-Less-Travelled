@@ -97,3 +97,31 @@ test.each([15, 30, 50])('indoors, places %s m out: the distance is close to what
     expect(Math.abs(r.meters / t.path - 1)).toBeLessThan(off > 15 ? 0.15 : 0.4);
   }
 });
+
+/** `TABLE=20` replays each of them that many times as each phone, and prints how it went. */
+(process.env.TABLE ? test : test.skip)('the table', () => {
+  const N = Number(process.env.TABLE), rows: string[] = [], line = (w: string, x: (string | number)[]) => rows.push(`${w.padEnd(58)}${x.map((v) => String(v).padStart(9)).join('')}`);
+  // an Android phone: a place every 3 s and its step counter; an iPhone: every 6 s, steps asked for by the quarter minute; and either without steps
+  const as = (t: ReturnType<typeof trip>, how: string) => how === 'iPhone' ? { ...t, fixes: t.fixes.filter((_, i) => i % 2 === 0), steps: t.steps.filter((x, i) => !i || x.t % 15_000 === 0) } : t;
+  const med = (a: number[]) => (a.length ? [...a].sort((p, q) => p - q)[a.length >> 1] : NaN);
+  for (const how of ['Android', 'iPhone', 'no steps', 'before']) {
+    line(how.toUpperCase(), ['right', 'late', 'wrong', 'never', 'walk', 's out', 'most', 'm out', 'most', 'min to']);
+    const all = { right: 0, late: 0, wrong: 0, never: 0, walk: 0, real: 0 };
+    for (const [name, parts, real] of [...REAL.map((r) => [...r, true] as const), ...DRIVES.map((r) => [...r, false] as const)]) {
+      const n = { right: 0, late: 0, wrong: 0, never: 0, walk: 0 }, secs: number[] = [], mets: number[] = [], wait: number[] = [];
+      for (let seed = 101; seed < 101 + N; seed++) {
+        const t = as(trip(parts, seed), how), r = drive(t, how === 'before' ? 'before' : how === 'no steps' ? 'blind' : 'steps');
+        if (!real) { if (r) n.wrong++; else n.right++; continue; }
+        const car = t.marks[1]; if (!r) { n.never++; continue; }
+        const s = Math.abs(r.ended - car) / 1000, at = (x: number) => t.fixes.filter((f) => f.t <= x).pop()!, p = at(r.ended), q = at(car);
+        secs.push(s); mets.push(Math.hypot((p.lat - q.lat) * 111_320, (p.lon - q.lon) * 91_300)); wait.push((r.at - car) / 60_000);
+        if (s <= 60) n.right++; else if (r.ended > car) n.late++; else n.wrong++;
+        if (r.walk) n.walk++;
+      }
+      line(`  ${name}`, [n.right, n.late, n.wrong, n.never, real ? n.walk : '-', ...(secs.length ? [Math.round(med(secs)), Math.round(Math.max(...secs)), Math.round(med(mets)), Math.round(Math.max(...mets)), med(wait).toFixed(1)] : ['-', '-', '-', '-', '-'])]);
+      for (const k of ['right', 'late', 'wrong', 'never', 'walk'] as const) all[k] += n[k]; if (real) all.real += N;
+    }
+    line(`  all; walks there were: ${all.real}`, [all.right, all.late, all.wrong, all.never, all.walk]);
+  }
+  console.log(rows.join('\n'));
+});

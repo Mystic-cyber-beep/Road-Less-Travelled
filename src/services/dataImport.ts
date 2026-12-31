@@ -188,7 +188,7 @@ export async function importBackup(data: BackupFile, came: Set<string> = new Set
       const own = fixes.get(String(j.id));
       const r = await db.runAsync(
         `INSERT OR IGNORE INTO journeys (id, user_id, started_at, ended_at, status, role, distance_m, new_m, repeat_m, title, places, route, error, updated_at, synced, purpose, note, activity, steps, photos, moving_ms, stopped_ms, est_ms, est_m, own_from, own_to)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, ?, 0, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, ?, 0, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         String(j.id), me, num(j.started_at), real(j.ended_at) ? j.ended_at : own ? own[own.length - 1][1] : null, own ? 'pending' : 'complete', j.role === 'passenger' ? 'passenger' : 'driver',
         num(j.distance_m), num(j.new_m), num(j.repeat_m), str(j.title), json(j.places, []), json(j.route, []), now,
         str(j.purpose), str(j.note), j.activity === 'walk' ? 'walk' : 'drive', j.steps == null ? null : num(j.steps), JSON.stringify(j.photos),

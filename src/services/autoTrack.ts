@@ -408,7 +408,11 @@ export async function onAutoFixes(locations: Location.LocationObject[]) {
   }
   const next = { ...rec, auto: state };
   const now = Math.max(state.lastFixAt, fixes[fixes.length - 1].t); // (after a long silence the state still says when that began)
-  if (state.phase === 'driving' && decision !== 'confirm' && await parkedAndWalked(next, now, decision === 'end').catch(() => false)) return;
+  if (state.phase === 'driving' && decision !== 'confirm') {
+    const r = await parkedAndWalked(next, now, decision === 'end').catch(() => false);
+    if (r === true) return;
+    if (r === 'wait') decision = 'none';
+  }
   if (state.phase === 'walking' && decision === 'end' && (state.fastInWalk ?? 0) >= DETECT.fastFixesNeeded) {
     const r = await backInCar(next, now).catch(() => 'unknown');
     if (r === 'drove') return;
@@ -419,8 +423,9 @@ export async function onAutoFixes(locations: Location.LocationObject[]) {
 
 /** when it was last looked at, and where they were then */
 let parkedLook: { id: string; at: number; p: [number, number] } | null = null;
+let setting: { id: string; at: number } | null = null;
 /** They parked and walked away: the drive ends at the car, and the walk is a trip of its own if walks are wanted. `over`: the drive is ending anyway. */
-async function parkedAndWalked(rec: RecordingState, now: number, over: boolean): Promise<boolean> {
+async function parkedAndWalked(rec: RecordingState, now: number, over: boolean): Promise<boolean | 'wait'> {
   const a = rec.auto!, p = a.lastPos;
   if (!p) return false;
   if (!over) {
@@ -429,10 +434,16 @@ async function parkedAndWalked(rec: RecordingState, now: number, over: boolean):
     parkedLook = { id: rec.journeyId, at: now, p };
     if (moved > 6 && moved < Infinity) { delete a.parkedAt; return false; } // driving along: nothing to look into
   }
+  if (over && setting?.id === rec.journeyId && now >= setting.at && now - setting.at < 15_000) return 'wait';
   const { cut, fixes, steps } = await parked(rec, now, over);
+  // sat in the car first, and only now walking off: ending it here would lose the walk's first minutes, so see where they go
+  if (over && cut && !cut.walk && steps && store.get().autoTrack.walks && now - cut.parkedAt < 15 * 60_000 && (stepsIn(steps, now - 30_000, now) ?? 0) >= 8) {
+    setting = { id: rec.journeyId, at: now }; a.parkedAt = cut.parkedAt;
+    return 'wait';
+  }
   if (!cut) { const since = over ? undefined : maybeParked(fixes, steps, now); if (since) a.parkedAt = since; else delete a.parkedAt; return false; }
   if (await walkOn(rec, now, cut, fixes, steps)) return true;
-  if (cut.walk && store.get().autoTrack.walks) return !over; // it couldn't be saved just now: again in half a minute
+  if (cut.walk && store.get().autoTrack.walks) return over ? 'wait' : true; // it couldn't be saved just now: again in a moment
   await act('end', { ...rec, auto: at(a, cut) }); // no walk, or walks aren't wanted: only the drive is over, where the car stopped
   return true;
 }

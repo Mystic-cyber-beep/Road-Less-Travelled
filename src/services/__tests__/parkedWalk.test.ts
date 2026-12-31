@@ -155,6 +155,14 @@ describe.each(['ios', 'android'] as const)('%s: nothing is counted twice', (whic
     expect((await trips()).map((j) => j.activity)).toEqual(['drive', 'walk']);
   });
 
+  test.each([200, 240, 270, 285, 295, 420])('sat in the car %s s first: then walked off', async (sat) => {
+    await phone(which); await live(600, { v: 14 }); await live(20, { v: 2 }); const car = now; await live(sat);
+    const first = now; await live(90, { v: 1.3, spm: 105, turn: () => 1 }); await live(900, { v: 1.2, spm: 100, turn: (s) => Math.floor(s / 200) });
+    const t = await trips(); expect(t.map((j) => j.activity)).toEqual(['drive', 'walk']); expect(Math.abs(t[0].ended_at - car)).toBeLessThan(35_000);
+    // the drive was saved before the first steps, so the walk is noticed afresh: a minute late, or on an iPhone once 200 m away
+    expect(Math.abs(t[1].started_at - first)).toBeLessThan(sat < 270 ? 30_000 : which === 'ios' ? 300_000 : 75_000);
+  });
+
   test('no signal at all inside, for twenty minutes', async () => {
     await phone(which); await parkAndGo(60); const upTo = now;
     for (let i = 0; i < 1200; i++) { now += 1000; mockP.total += 1; if (i % 5 === 0) { const n = Math.round(mockP.total); mockP.log.push({ t: now, n }); if (mockP.on) mockP.ring.push({ t: now, n }); mockP.cb?.({ steps: n - mockP.first, t: now, total: n }); } }
@@ -172,7 +180,7 @@ test('a working day of drop-offs and pick-ups, 5 to 20 minutes each, across midn
   }
   await live(420, { v: 13 }); await live(420); await settle();
   const t = await trips(), drives = t.filter((j) => j.activity === 'drive'), walks = t.filter((j) => j.activity === 'walk');
-  if (process.env.SAY) console.log(stops.map((s, i) => `${i} ${s.walk ? 'walk' : 'sat'} ${Math.round((s.at - start) / 1000)}`).join('; '), t.map((j) => `${j.activity} ${Math.round((j.started_at - start) / 1000)}-${Math.round((j.ended_at - start) / 1000)} ${Math.round(j.distance_m)}m ${j.steps}`).join('\n'));
+  if (process.env.SAY) console.log(stops.map((s, i) => `${i} ${s.walk ? 'walk' : 'sat'} ${Math.round((s.at - start) / 1000)}`).join('; '), t.map((j) => `${j.activity} ${Math.round((j.started_at - start) / 1000)}-${Math.round((j.ended_at - start) / 1000)} ${Math.round(j.distance_m)}m ${j.steps} ${j.status}`).join('\n'));
   expect(drives).toHaveLength(7); expect(walks).toHaveLength(4);
   stops.forEach((s, i) => expect(Math.abs(drives[i].ended_at - s.at)).toBeLessThan(45_000));
 });

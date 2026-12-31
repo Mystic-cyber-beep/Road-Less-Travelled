@@ -620,12 +620,12 @@ async function finishNow(opts: { only?: string; endedAt?: number; by?: 'auto' })
   const settled = rec.auto?.phase === 'driving' || rec.auto?.phase === 'walking';
   // finished while paused (perhaps much later): it ended when it was paused
   const ended = opts.endedAt != null ? Math.max(rec.startedAt, opts.endedAt)
-    : settled ? Math.max(rec.startedAt, Math.min(rec.auto!.lastMovingAt + 30_000, t0)) : rec.state === 'paused' && rec.pausedAt ? Math.max(rec.startedAt, rec.pausedAt)
+    : settled ? Math.max(rec.startedAt, Math.min(rec.auto!.lastMovingAt + 30_000, Math.max(t0, rec.auto!.lastFixAt))) : rec.state === 'paused' && rec.pausedAt ? Math.max(rec.startedAt, rec.pausedAt)
     // no location at all for a long time (the app was closed, say): it ended at the last one
     : rec.stop && rec.stop.lastFixAt > rec.startedAt && t0 - rec.stop.lastFixAt >= STOP.silence ? rec.stop.lastFixAt : Math.max(rec.startedAt, t0); // the clock can have been set back
   ending = rec.journeyId;
   try {
-    await saveEnd(rec.journeyId, ended);
+    await saveEnd(rec.journeyId, ended, settled);
     cachedRec = null;
   } catch (e) {
     note('finish-failed', { ms: Date.now() - t0, d: faultKind(e) });
@@ -643,9 +643,6 @@ async function finishNow(opts: { only?: string; endedAt?: number; by?: 'auto' })
   // the trip is safe from here on: the rest is tidying up, each with its own time limit
   try {
     await bounded(() => writeFixes(rec.journeyId, rec.seg, []), 1500); // any that couldn't be stored earlier
-    const db = await getDb();
-    // what was recorded after it was over stays stored, and isn't counted
-    if (settled) await db.runAsync('UPDATE journeys SET own_to = ? WHERE id = ?', ended, rec.journeyId);
     await noteOwnStart(rec.journeyId, rec.startedAt, rec.activity === 'walk');
     await fitToFixes(rec.journeyId, opts.endedAt != null || settled);
   } catch {}
@@ -695,10 +692,11 @@ export const splitTrip = (only: string, cut: { ended: number; from: number }, ac
 });
 
 /** Write the end of the trip and forget "recording", together. */
-async function saveEnd(journeyId: string, ended: number) {
+/** `settled`: it was over before the recording was. What was recorded after that stays stored, and isn't counted (own_to). */
+async function saveEnd(journeyId: string, ended: number, settled: boolean) {
   const write = async (alone = false) => {
     const db = await (alone ? getDbBeside() : getDb());
-    await db.runAsync("UPDATE journeys SET status = 'processing', ended_at = ?, updated_at = ? WHERE id = ?", ended, Date.now(), journeyId);
+    await db.runAsync("UPDATE journeys SET status = 'processing', ended_at = ?, own_to = ?, updated_at = ? WHERE id = ?", ended, settled ? ended : null, Date.now(), journeyId);
     await db.runAsync('DELETE FROM kv WHERE k = ? AND v LIKE ?', REC_KEY, `%${journeyId}%`);
   };
   let direct = false;
