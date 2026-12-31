@@ -5,8 +5,9 @@ import { fmtKm } from '../../core/units';
 import { getDb } from '../../data/db';
 import { holdNews, news, store, toast } from '../../state/store';
 import { watchLamps } from '../liveLamps';
-import { canLight, hasPostcard, heardAt, lightDue, lightNow, lightSeen, standingStill, tripLight } from '../tripLight';
+import { canLight, hasPostcard, heardAt, lightDue, lightHere, lightNow, lightSeen, tripLight } from '../tripLight';
 import { kvGet } from '../../data/db';
+import { stillAt, watchGoing } from '../whereNow';
 import { m } from '../../core/__tests__/helpers';
 
 (globalThis as any).fetch = jest.fn(async () => { throw new Error('nothing is asked for'); });
@@ -16,8 +17,8 @@ beforeEach(async () => { front('active'); await (await getDb()).runAsync('DELETE
 const block = [...Array(60)].map((_, i) => m(Math.min(i, 30) * 12, Math.max(0, i - 30) * 12));
 const save = async (id: string, walk: boolean, route: LonLat[][] | null, ended: number | null = 900_000) => (await getDb()).runAsync("INSERT INTO journeys (id, user_id, started_at, ended_at, status, role, distance_m, route, activity, title, updated_at) VALUES (?, ?, 1, ?, 'pending', 'driver', 700, ?, ?, NULL, 1)", id, store.get().me.id, ended, route && JSON.stringify(route.map((l) => encodePolyline(l))), walk ? 'walk' : 'drive');
 
-/** The phone's last positions, up to `ago` seconds back, going at `v`. */
-const parked = (v = 0, speed: number | null = 0, ago = 0, acc = 5) => heardAt([10, 8, 6, 4, 2, 0].map((s) => ({ t: Date.now() - (s + ago) * 1000, lon: m(-s * v, 0)[0], lat: m(0, 0)[1], speed, acc })));
+/** What the recording heard, up to `ago` seconds back: going at `v` until it stopped `still` seconds before that. */
+const parked = (still = 70, v = 0, speed: number | null = 0, ago = 0, acc = 5) => { heardAt({ t: 1, lon: 0, lat: 0, speed: 0, acc: 5 }); for (let s = 88; s >= 0; s -= 2) heardAt({ t: Date.now() - (s + ago) * 1000, lon: m(-Math.max(0, s - still) * v, 0)[0], lat: m(0, 0)[1], speed: s > still ? speed : speed && 0, acc }); };
 beforeEach(() => parked());
 test('Finish: it opens only for somebody looking, known to be standing still, and not for a few steps', () => {
   expect(lightNow('a', block, true)).toBe(true); expect(lightNow('a', block, false)).toBe(true);
@@ -25,10 +26,12 @@ test('Finish: it opens only for somebody looking, known to be standing still, an
   front('background'); expect(lightNow('a', block, true)).toBe(false); front('active');
   // fast a moment ago, also when it was a walk: it may have been left on in the car
   store.set({ live: { ...live, fastAt: Date.now(), lastFixAt: Date.now() } }); expect(lightNow('a', block, false)).toBe(false); expect(lightNow('a', block, true)).toBe(false); store.set({ live });
-  parked(1.4, 1.4); expect(lightNow('a', block, false)).toBe(false); expect(lightNow('a', block, true)).toBe(true); // strolling on
-  for (const speed of [null, 0]) { parked(8, speed); expect(lightNow('a', block, false)).toBe(false); expect(lightNow('a', block, true)).toBe(false); }
-  // not known: nothing lately, a poor signal, no position at all. The way is still kept for its page
-  parked(0, 0, 25); expect(lightNow('a', block, false)).toBe(false); parked(0, 0, 0, 60); expect(lightNow('a', block, false)).toBe(false); heardAt([]); expect(lightNow('a', block, false)).toBe(false);
+  // a red light: five seconds, half a minute. A minute and a half is long enough, and the page then gives way as soon as they go
+  for (const speed of [12, null, 0]) for (const [still, opens] of [[5, false], [30, false], [55, false], [80, true]] as const) { parked(still, 12, speed); expect([still, lightNow('a', block, false), lightNow('a', block, true)]).toEqual([still, opens, opens]); }
+  // a crawl, or a walk left on in the car: with a speed or none, however good the signal
+  for (const v of [1.4, 2.5, 5]) for (const speed of [v, null, 0]) for (const acc of [5, 20, 30, 60]) { parked(0, v, speed, 0, acc); expect([v, speed, acc, lightNow('a', block, false), lightNow('a', block, true)]).toEqual([v, speed, acc, false, false]); }
+  // not known: nothing lately, a weak signal, no position at all
+  parked(70, 0, 0, 25); expect(lightNow('a', block, false)).toBe(false); parked(70, 0, 0, 0, 40); expect(lightNow('a', block, false)).toBe(false); heardAt({ t: 1, lon: 0, lat: 0, speed: 0, acc: 5 }); expect(lightNow('a', block, false)).toBe(false);
 });
 test('from the saved route, or from what the map showed when it hasn’t been worked through yet; a recording that isn’t over has none', async () => {
   await save('a', true, [block]); const a = (await tripLight('a'))!;
@@ -100,30 +103,56 @@ test('good news about a trip is kept for its page, dropped in as ever anywhere e
   next(false); expect(store.get()).toMatchObject({ news: null, toast: { text: 'Achievement unlocked: Early bird\nAdventure complete' } }); // left before it could say them
   const seen = holdNews(); store.set({ toast: null }); seen(true); expect(store.get()).toMatchObject({ news: null, toast: null });
 });
-describe('about to open by itself: only when it is known that they are standing still', () => {
-  const L = require('expo-location'), real = { ...L };
-  /** What the phone gives after it is asked: [seconds after, metres along, speed, accuracy]. */
-  const ask = async (...p: [number, number, number | null, number?][]) => {
-    jest.useFakeTimers(); const removed = jest.fn(), t0 = Date.now(); let tell: (l: any) => void = () => {}, said: boolean | undefined;
-    L.getForegroundPermissionsAsync = jest.fn(async () => ({ granted: true })); L.watchPositionAsync = jest.fn(async (_o: any, cb: any) => { tell = cb; return { remove: removed }; });
-    standingStill().then((x) => { said = x; }); await jest.advanceTimersByTimeAsync(0);
-    for (const [secs, x, speed, accuracy = 5] of p) { const wait = t0 + secs * 1000 - Date.now(); if (wait > 0) await jest.advanceTimersByTimeAsync(wait); tell({ timestamp: t0 + secs * 1000, coords: { longitude: m(x, 0)[0], latitude: m(x, 0)[1], accuracy, speed } }); }
-    await jest.advanceTimersByTimeAsync(20_000); expect(removed).toHaveBeenCalledTimes(1); return said;
-  };
+describe('by itself on Home, and once it is open', () => {
+  const L = require('expo-location'), real = { ...L }, removed = jest.fn(), min = 60_000; let tell: (l: any) => void, t0 = 0;
+  type P = [secs: number, metres: number, speed: number | null, acc?: number, north?: number];
+  const give = async (...p: P[]) => { for (const [secs, x, speed, accuracy = 5, y = 0] of p) { const wait = t0 + secs * 1000 - Date.now(); if (wait > 0) await jest.advanceTimersByTimeAsync(wait); tell({ timestamp: t0 + secs * 1000, coords: { longitude: m(x, y)[0], latitude: m(x, y)[1], accuracy, speed } }); } };
+  /** Every two seconds from `a` to `b`, `at` metres along, with this speed and accuracy. */
+  const run = (a: number, b: number, at: (s: number) => number, speed: number | null = null, acc = 5): P[] => Array.from({ length: Math.floor((b - a) / 2) + 1 }, (_, i) => [a + i * 2, at(a + i * 2), speed, acc]);
+  beforeEach(() => { jest.useFakeTimers({ doNotFake: ['setImmediate', 'nextTick', 'queueMicrotask', 'performance'] }); t0 = Date.now(); removed.mockClear(); L.getForegroundPermissionsAsync = jest.fn(async () => ({ granted: true })); L.watchPositionAsync = jest.fn(async (_o: any, cb: any) => { tell = cb; return { remove: removed }; }); });
   afterEach(() => { jest.useRealTimers(); Object.assign(L, real); });
-  test('parked, with or without a speed', async () => { expect(await ask([0, 0, 0], [2, 1, 0], [4, 2, 0.2], [6, 1, 0])).toBe(true); expect(await ask([1, 0, null], [3, 1, null], [5, 0, null])).toBe(true); });
-  test('the phone answers with a position it had kept, once or again and again: the drive of 31 Dec', async () => { expect(await ask([-20, 0, null], [-20, 0, null])).toBe(false); expect(await ask([0, 0, 0], [0, 0, 0], [0, 0, 0])).toBe(false); expect(await ask([-30, 0, 0], [-25, 0, 0], [-20, 0, 0])).toBe(false); });
-  test('nothing comes, or only one', async () => { expect(await ask()).toBe(false); expect(await ask([1, 0, 0])).toBe(false); });
-  test('fast; slow in traffic; no speed, or none to speak of, while the place moves on', async () => {
-    expect(await ask([0, 0, 12], [2, 24, 12], [4, 48, 12])).toBe(false); expect(await ask([0, 0, 2], [2, 4, 2], [4, 8, 2], [6, 12, 2])).toBe(false);
-    for (const speed of [null, 0, 0.3]) for (const v of [3, 5, 10, 25]) expect(await ask(...[0, 2, 4, 6, 8, 10].map((s): [number, number, null | number] => [s, s * v, speed]))).toBe(false);
+  const ask = async (...p: P[]) => { let said: unknown; stillAt().at.then((x) => { said = !!x; }); await jest.advanceTimersByTimeAsync(0); await give(...p); await jest.advanceTimersByTimeAsync(45_000); expect(removed).toHaveBeenCalledTimes(1); removed.mockClear(); t0 = Date.now(); return said; };
+
+  test('parked is known in a quarter of a minute, with or without a speed; a red light of five seconds is not', async () => {
+    for (const speed of [0, null, -1]) { expect(await ask(...run(0, 14, (s) => s % 3, speed))).toBe(true); expect(await ask(...run(0, 4, () => 0, speed))).toBe(false); }
+    expect(await ask(...run(0, 6, () => 0, 0), [8, 12, 6], [10, 30, 9])).toBe(false);
   });
-  test('far apart on a slow phone: too few to know, or plainly moving', async () => { expect(await ask([0, 0, null], [8, 80, null])).toBe(false); expect(await ask([0, 0, 0], [8, 0, 0])).toBe(false); expect(await ask([0, 0, 0], [5, 50, 0], [10, 100, 0])).toBe(false); });
-  test('a poor signal', async () => { expect(await ask([0, 0, 0, 60], [2, 0, 0, 60], [4, 0, 0, 60], [6, 0, 0, 60])).toBe(false); });
-  test('it moves off while being asked, and it stops', async () => { expect(await ask([0, 0, 0], [2, 0, 0], [3, 8, 4], [5, 20, 0])).toBe(false); });
-  test('not allowed to know, or it can’t be asked', async () => {
-    L.watchPositionAsync = jest.fn(async () => { throw new Error('off'); }); L.getForegroundPermissionsAsync = jest.fn(async () => ({ granted: false })); expect(await standingStill()).toBe(false); expect(L.watchPositionAsync).not.toHaveBeenCalled();
-    L.getForegroundPermissionsAsync = jest.fn(async () => ({ granted: true })); expect(await standingStill()).toBe(false);
+  test('kept positions, none, only one, too far apart in time', async () => {
+    expect(await ask(...run(-60, -30, () => 0, 0))).toBe(false); expect(await ask([0, 0, 0], [0, 0, 0], [0, 0, 0])).toBe(false); expect(await ask()).toBe(false); expect(await ask([1, 0, 0])).toBe(false); expect(await ask([0, 0, 0], [14, 0, 0], [28, 0, 0])).toBe(false);
+  });
+  test('5 to 18 km/h, no speed or a wrong one, every signal, each reading as wrong as it says: never still', async () => {
+    for (const kmh of [5, 8, 12, 18]) for (const speed of [null, 0]) for (const acc of [5, 10, 16, 25, 60]) for (const wrong of [0, 1, -1]) // the readings lag further behind all the time, or jump about
+      expect([kmh, speed, acc, wrong, await ask(...run(0, 38, (s) => (s * kmh) / 3.6 + (wrong > 0 ? acc - (2 * acc * s) / 38 : wrong < 0 ? (s % 4 ? acc : -acc) : 0), speed, acc))]).toEqual([kmh, speed, acc, wrong, false]);
+  });
+  test('stop and go', async () => { for (const speed of [null, 0]) expect(await ask(...run(0, 38, (s) => Math.floor(s / 8) * 12 + Math.max(0, (s % 8) - 6) * 6, speed))).toBe(false); });
+  test('not allowed to know, or it can’t be asked: no, and nothing is asked for', async () => {
+    L.getForegroundPermissionsAsync = jest.fn(async () => ({ granted: false })); expect(await stillAt().at).toBeNull(); expect(L.watchPositionAsync).not.toHaveBeenCalled();
+    L.getForegroundPermissionsAsync = jest.fn(async () => ({ granted: true })); L.watchPositionAsync = jest.fn(async () => { throw new Error('off'); }); expect(await stillAt().at).toBeNull();
+  });
+
+  const loop = [...block, ...[...block].reverse()];
+  const home = async (ended: number, ...p: P[]) => { // the trip ends where it began, at 0
+    await (await getDb()).runAsync("DELETE FROM kv WHERE k = 'tripLight'"); await (await getDb()).runAsync('DELETE FROM journeys'); await save('r', false, [loop], Date.now() - ended); await (await getDb()).runAsync("UPDATE journeys SET status = 'complete'");
+    t0 = Date.now(); L.watchPositionAsync.mockClear(); let said: string | null | undefined; lightHere().id.then((x) => { said = x; });
+    for (let i = 0; i < 40 && !L.watchPositionAsync.mock.calls.length && said === undefined; i++) await new Promise((r) => setImmediate(r));
+    if (L.watchPositionAsync.mock.calls.length) await give(...p); await jest.advanceTimersByTimeAsync(45_000); return said;
+  };
+  test('parked where the trip ended, two minutes after: it opens', async () => { expect(await home(2 * min, ...run(0, 16, () => 0))).toBe('r'); expect(await home(20 * min, ...run(0, 16, () => 50, 0))).toBe('r'); expect(await home(5 * min, ...run(0, 30, () => 70, null, 12))).toBe('r'); });
+  test('a red light, 5, 30 or 90 seconds after Save, right there: not yet, and the phone isn’t even asked', async () => { for (const s of [5, 30, 90, 119]) { expect(await home(s * 1000, ...run(0, 30, () => 0, 0))).toBeNull(); expect(L.watchPositionAsync).not.toHaveBeenCalled(); } });
+  test('a red light further on, however long they stand there', async () => { for (const far of [80, 300, 3000]) expect(await home(10 * min, ...run(0, 38, () => far, 0))).toBeNull(); });
+  test('nobody waits for the answer: it stops listening', async () => { const a = stillAt(); await jest.advanceTimersByTimeAsync(0); a.stop(); expect(await a.at).toBeNull(); expect(removed).toHaveBeenCalledTimes(1); await jest.advanceTimersByTimeAsync(60_000); });
+
+  const open = async (...p: P[]) => { const said: boolean[] = [], stop = watchGoing((x) => said.push(x)); await jest.advanceTimersByTimeAsync(0); await give(...p); stop(); expect(removed).toHaveBeenCalledTimes(1); removed.mockClear(); await give([200, 9999, 30]); t0 = Date.now(); return said; };
+  test('once open, it gives way when they drive off, and not before; back only when they are known to stand still', async () => {
+    expect(await open(...run(0, 90, (s) => s % 5, 0))).toEqual([]); expect(await open(...run(0, 60, (s) => s * 1.2, 1.2))).toEqual([]);
+    expect(await open(...run(0, 90, () => 0, 0), [92, 6, 3])).toEqual([true]);
+    for (const speed of [null, 0]) { expect(await open(...run(0, 30, () => 0, speed), ...run(32, 40, (s) => (s - 30) * 5, speed))).toEqual([true]); expect(await open(...run(0, 10, () => 0, speed, 25), ...run(12, 60, (s) => (s - 10) * 2.5, speed, 25))).toEqual([true]); }
+    expect(await open([0, 0, 8], [2, 16, 8], ...run(4, 10, () => 20, 0))).toEqual([true]); expect(await open([0, 0, 8], [2, 16, 8], ...run(4, 24, () => 20, 0))).toEqual([true, false]);
+  });
+  test('stopped before the phone had begun: nothing is left listening', async () => { const stop = watchGoing(() => {}); stop(); await jest.advanceTimersByTimeAsync(0); expect(L.watchPositionAsync.mock.calls.length).toBe(removed.mock.calls.length); });
+  test('both pages give way, and only listen while they are open', () => {
+    const read = (f: string) => require('fs').readFileSync(require('path').join(__dirname, '../../', f), 'utf8') as string;
+    expect(read('app/lit/[id].tsx')).toContain('locked = driving || going'); expect(read('app/postcard.tsx')).toContain('going = useGoing()'); expect(read('hooks/useGoing.ts')).toContain('if (!front || !awake) return; setGoing(false); return watchGoing(setGoing);');
   });
 });
 test('the drive the walkthrough makes (tools/live-test/flows/27-light-up.yaml) is due as soon as it is saved, and has a postcard', async () => {

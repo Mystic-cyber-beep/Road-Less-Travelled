@@ -8,6 +8,9 @@ if (WHAT === 'stand') { // on the corner of two of the made-up streets: one ever
 } else if (WHAT === 'drive') { // 5.4 km round a block, back to the same corner, and 2.9 km on
   var a = output.lat, o = output.lon;
   go([[o, a], [o, a + 0.014], [o + 0.012, a + 0.014], [o + 0.012, a], [o - 0.03, a]], 20);
+} else if (WHAT === 'back') { // to where the saved trip ended, and stand there
+  var e = json(SAID.replace(/^Last trip /, '')).end.map(function (x) { return x.toFixed(6); }).join(',');
+  if (!http.get(here + 'me?from=' + e + '&to=' + e + '&hop=1').ok) throw new Error('could not go back');
 } else if (WHAT === 'walk') { // 415 m from where the car was left
   go([[output.lon - 0.03, output.lat], [output.lon - 0.03, output.lat + 0.002], [output.lon - 0.028, output.lat + 0.002]], 2.2);
 } else {

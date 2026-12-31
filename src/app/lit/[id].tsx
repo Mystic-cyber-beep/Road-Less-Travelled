@@ -9,6 +9,7 @@ import { Quiet } from '../../components/PosterPage';
 import { NIGHT, UnlitScene, useNightEnding } from '../../components/UnlitScene';
 import { BigTitle, IconButton, T } from '../../components/ui';
 import { useDriverLocked } from '../../hooks/useDriverLocked';
+import { useGoing } from '../../hooks/useGoing';
 import { useReduceMotion } from '../../services/reduceMotion';
 import { TripLight, hasPostcard, lightSeen, watchTripLight } from '../../services/tripLight';
 import { SHOW } from '../../config/release';
@@ -19,7 +20,7 @@ import { holdNews, useApp } from '../../state/store';
  * Until its roads have been worked out it waits and says so. Drawn on this phone for its owner alone: nothing here can be shared. */
 export default function Lit() { const { id, outing } = useLocalSearchParams<{ id: string; outing?: string }>(); return <Page key={`${id} ${outing ?? ''}`} id={id} outing={outing === '1'} />; }
 function Page({ id, outing }: { id: string; outing: boolean }) {
-  const insets = useSafeAreaInsets(), { width, height } = useWindowDimensions(), still = useReduceMotion(), night = useNightEnding(), locked = useDriverLocked(), recording = useApp((s) => !!s.recording), version = useApp((s) => s.dataVersion);
+  const insets = useSafeAreaInsets(), { width, height } = useWindowDimensions(), still = useReduceMotion(), night = useNightEnding(), driving = useDriverLocked(), going = useGoing(), locked = driving || going, recording = useApp((s) => !!s.recording), version = useApp((s) => s.dataVersion);
   const [trip, setTrip] = useState<TripLight | null | undefined>(), scene = trip?.scene ?? null, [show, setShow] = useState<'now' | 'day' | null>(null), [words, setWords] = useState(0), [tall, setTall] = useState(0);
   const front = useIsFocused(), [awake, setAwake] = useState(AppState.currentState !== 'background');
   useEffect(() => { const s = AppState.addEventListener('change', (x) => setAwake(x === 'active')); return () => s.remove(); }, []);
