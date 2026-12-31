@@ -1,4 +1,3 @@
-import { AppState } from 'react-native';
 import { fmtKm } from '../theme';
 import { LonLat, encodePolyline, haversine } from '../core/geo';
 import { recordedLines } from '../core/recordedLines';
@@ -6,8 +5,10 @@ import { DEFAULT_MATCH, GpsPoint, drivenDistance, drivenPoints, matchTrack } fro
 import { OWN, getDb, inTransaction } from '../data/db';
 import { bumpData, store, toast } from '../state/store';
 import { PRIORITY, ensureTiles, loadNetwork, tilesAlongTrack } from './roadData';
+import { writeList } from '../core/bigJson';
 import { during } from './diagnostics';
 import { nearbyPlace } from './geocode';
+import { breather, untilLeft, yieldToUI } from './pauses';
 import { checkAchievements } from './stats';
 import { requestBackup } from './sync';
 import { walkDistance, walkPoints } from '../core/walk';
@@ -19,11 +20,24 @@ import { walkDistance, walkPoints } from '../core/walk';
  */
 let running: Promise<void> | null = null;
 
-const yieldUI = () => new Promise((r) => setTimeout(r, 0));
-
 interface PointRow { seg: number; t: number; lat: number; lon: number; acc: number | null; speed: number | null; heading: number | null }
 
-export async function processJourney(journeyId: string, opts: { quiet?: boolean } = {}): Promise<'complete' | 'pending' | 'empty'> {
+type Outcome = 'complete' | 'pending' | 'empty' | 'waiting';
+/** Being worked through now. `waits`: it is an earlier trip, which stops for a trip being recorded. */
+const working = new Map<string, { waits: boolean; done: Promise<Outcome> }>();
+
+/** `waits`: stop, with nothing half done, if another trip is being recorded; the answer is then 'waiting'. Asked for twice at once, it is done once. */
+export function processJourney(journeyId: string, opts: { quiet?: boolean; waits?: boolean } = {}): Promise<Outcome> {
+  const now = working.get(journeyId);
+  if (now) { if (!opts.waits) now.waits = false; return now.done; }
+  const mine = { waits: !!opts.waits, done: null as unknown as Promise<Outcome> };
+  const held = () => { const rec = store.get().recording; return mine.waits && !!rec && rec.journeyId !== journeyId; };
+  working.set(journeyId, mine);
+  mine.done = work(journeyId, opts, held).finally(() => { working.delete(journeyId); });
+  return mine.done;
+}
+
+async function work(journeyId: string, opts: { quiet?: boolean }, held: () => boolean): Promise<Outcome> {
   const db = await getDb();
   const j = await db.getFirstAsync<{ user_id: string; started_at: number; ended_at: number | null; activity: string | null }>('SELECT user_id, started_at, ended_at, activity FROM journeys WHERE id = ?', journeyId);
   if (!j) return 'empty';
@@ -70,8 +84,10 @@ export async function processJourney(journeyId: string, opts: { quiet?: boolean 
     return 'pending';
   }
 
+  const stop = (): Outcome => { store.set({ processing: null }); return 'waiting'; };
+  if (held()) return stop();
   setMsg('Matching your drive to roads…');
-  await yieldUI();
+  await yieldToUI();
   const net = await loadNetwork(keys);
   const explored = new Map<string, number>();
   for (const pts of segs.values()) {
@@ -80,35 +96,21 @@ export async function processJourney(journeyId: string, opts: { quiet?: boolean 
       const chunk = pts.slice(Math.max(0, i - 1), i + 400);
       const res = matchTrack(net, chunk);
       for (const [id, len] of res.explored) explored.set(id, Math.max(len, explored.get(id) ?? 0));
-      await yieldUI();
+      await yieldToUI();
+      if (held()) return stop();
     }
   }
 
   setMsg('Colouring explored roads…');
-  const now = Date.now();
-  const at = j.ended_at ?? now;
-  let newM = 0, repeatM = 0;
-  await inTransaction(async () => {
-    for (const id of explored.keys()) {
-      const p = net.pieces[net.byId.get(id)!];
-      const existing = await db.getFirstAsync<{ first_journey: string | null }>('SELECT first_journey FROM explored WHERE user_id = ? AND piece_id = ?', j.user_id, id);
-      const already = await db.getFirstAsync<{ x: number }>('SELECT 1 AS x FROM journey_pieces WHERE journey_id = ? AND piece_id = ?', journeyId, id);
-      if (!existing) {
-        await db.runAsync(
-          `INSERT INTO explored (user_id, piece_id, way_id, seq, lon1, lat1, lon2, lat2, len, name, highway, unsealed, first_at, last_at, times, first_journey, synced)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, 0)`,
-          j.user_id, id, p.wayId, p.seq, p.a[0], p.a[1], p.b[0], p.b[1], p.len, p.name ?? null, p.highway, p.unsealed ? 1 : 0, j.started_at, at, journeyId,
-        );
-        newM += p.len;
-      } else if (existing.first_journey === journeyId) {
-        newM += p.len; // re-processing the same journey
-      } else {
-        if (!already) await db.runAsync('UPDATE explored SET times = times + 1, last_at = MAX(last_at, ?), synced = 0 WHERE user_id = ? AND piece_id = ?', at, j.user_id, id);
-        repeatM += p.len;
-      }
-      await db.runAsync('INSERT OR IGNORE INTO journey_pieces (journey_id, piece_id) VALUES (?, ?)', journeyId, id);
-    }
-  });
+  const rest = breather(), found: unknown[][] = [];
+  for (const id of explored.keys()) {
+    const p = net.pieces[net.byId.get(id)!];
+    found.push([id, p.wayId, p.seq, p.a[0], p.a[1], p.b[0], p.b[1], p.len, p.name ?? null, p.highway, p.unsealed ? 1 : 0]);
+    await rest();
+  }
+  const roads = await writeList(found, rest), ids = await writeList([...explored.keys()], rest);
+  if (held()) return stop();
+  const { newM, repeatM } = await colour(journeyId, j.user_id, j.started_at, j.ended_at ?? Date.now(), roads, ids);
 
   // Name the journey after where it went (best effort, needs reception)
   setMsg('Naming your journey…');
@@ -126,6 +128,31 @@ export async function processJourney(journeyId: string, opts: { quiet?: boolean 
   requestBackup();
   require('./widgets').updateWidgetsSoon(2000, true);
   return 'complete';
+}
+
+/**
+ * Lights the roads of one trip, all of them or none. They are handed over in one go, so that however long the trip was the
+ * database is taken for four questions, not several for every 50 m: a position arriving meanwhile is stored straight after.
+ */
+async function colour(journeyId: string, user: string, from: number, to: number, roads: string, ids: string): Promise<{ newM: number; repeatM: number }> {
+  const db = await getDb(), col = (i: number) => `json_extract(r.value, '$[${i}]')`;
+  let sums: { new_m: number; repeat_m: number } | null = null;
+  await inTransaction(async () => {
+    // lit first by this very trip: it is being worked through again, and they are still new
+    sums = await db.getFirstAsync<{ new_m: number; repeat_m: number }>(
+      `SELECT TOTAL(CASE WHEN e.piece_id IS NULL OR e.first_journey IS ? THEN ${col(7)} END) AS new_m, TOTAL(CASE WHEN e.piece_id IS NOT NULL AND e.first_journey IS NOT ? THEN ${col(7)} END) AS repeat_m
+       FROM json_each(?) r LEFT JOIN explored e ON e.user_id = ? AND e.piece_id = ${col(0)}`, journeyId, journeyId, roads, user);
+    await db.runAsync(
+      `UPDATE explored SET times = times + 1, last_at = MAX(last_at, ?), synced = 0 WHERE user_id = ? AND piece_id IN (SELECT value FROM json_each(?))
+       AND first_journey IS NOT ? AND NOT EXISTS (SELECT 1 FROM journey_pieces jp WHERE jp.journey_id = ? AND jp.piece_id = explored.piece_id)`, to, user, ids, journeyId, journeyId);
+    await db.runAsync(
+      `INSERT INTO explored (user_id, piece_id, way_id, seq, lon1, lat1, lon2, lat2, len, name, highway, unsealed, first_at, last_at, times, first_journey, synced)
+       SELECT ?, ${Array.from({ length: 11 }, (_, i) => col(i)).join(', ')}, ?, ?, 1, ?, 0 FROM json_each(?) r
+       WHERE NOT EXISTS (SELECT 1 FROM explored e WHERE e.user_id = ? AND e.piece_id = ${col(0)})`, user, from, to, journeyId, roads, user);
+    await db.runAsync('INSERT OR IGNORE INTO journey_pieces (journey_id, piece_id) SELECT ?, value FROM json_each(?)', journeyId, ids);
+  });
+  const s = sums as { new_m: number; repeat_m: number } | null;
+  return { newM: s?.new_m ?? 0, repeatM: s?.repeat_m ?? 0 };
 }
 
 async function describePlaces(track: LonLat[], userId: string, at: number, record = true): Promise<string[]> {
@@ -200,32 +227,40 @@ function makeTitle(startedAt: number, places: string[]): string {
   return `${part} drive`;
 }
 
-/** Somebody is recording with the app open: Finish and Save come before working through earlier trips. */
-const tripOnScreen = () => !!store.get().recording && AppState.currentState === 'active';
 let later: (() => void) | null = null;
-/** Once this trip is over (and has had time to be worked through itself). */
+/**
+ * Earlier trips, once this one is over. In front, the trip just saved has a minute to be worked through itself; left before
+ * that, or already behind another app, they start at once (no timer would), without the trip just saved, which has its own turn.
+ */
 function laterInstead() {
-  later ??= store.subscribe(() => {
-    if (store.get().recording || !later) return;
+  if (later) return;
+  let last: string | undefined;
+  const look = () => {
+    const rec = store.get().recording;
+    if (rec) { last = rec.journeyId; return; }
+    if (!later) return;
     later(); later = null;
-    (setTimeout(() => { processPending().catch(() => {}); }, 60_000) as any).unref?.();
-  });
+    const from = Date.now();
+    untilLeft(60_000).then(() => processPending(Date.now() - from < 60_000 ? last : undefined)).catch(() => {});
+  };
+  later = store.subscribe(look);
+  look();
 }
 
-/** Retry journeys that were saved without reception. */
-export function processPending(): Promise<void> {
+/** Retry journeys that were saved without reception. A trip being recorded comes first, wherever the app is: they wait until it is over. */
+export function processPending(except?: string): Promise<void> {
   if (running) return running;
-  if (tripOnScreen()) { laterInstead(); return Promise.resolve(); }
+  if (store.get().recording) { laterInstead(); return Promise.resolve(); }
   running = (async () => {
+    let wait = false;
     try {
       const db = await getDb();
       const list = await db.getAllAsync<{ id: string }>("SELECT id FROM journeys WHERE status IN ('pending', 'processing') ORDER BY started_at");
-      const rec = store.get().recording;
       for (const j of list) {
-        if (rec?.journeyId === j.id) continue;
-        if (tripOnScreen()) { laterInstead(); break; }
+        if (j.id === except) continue;
+        if (store.get().recording) { wait = true; break; }
         try {
-          await during('working through a trip', () => processJourney(j.id, { quiet: true }));
+          if (await during('working through a trip', () => processJourney(j.id, { quiet: true, waits: true })) === 'waiting') { wait = true; break; }
         } catch (e) {
           await db.runAsync("UPDATE journeys SET status = 'pending', error = ? WHERE id = ?", String((e as Error)?.message ?? e), j.id);
         }
@@ -234,6 +269,7 @@ export function processPending(): Promise<void> {
       store.set({ processing: null });
       running = null;
     }
+    if (wait) laterInstead();
   })();
   return running;
 }
