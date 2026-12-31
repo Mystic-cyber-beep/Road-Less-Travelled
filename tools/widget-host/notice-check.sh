@@ -79,6 +79,26 @@ logged() { db log "$1" | tr ' ' '\n' | grep -qx "$2"; }
 began() { db trips "$1" 2>&1 > /dev/null | grep -oE 'began -?[0-9]+' | grep -oE '[0-9]+' | head -1; }
 # a phone's own "it is moving", which a pretend phone can't feel (test build only; the app then takes closer looks)
 moving() { adb shell am broadcast -a app.roadlesstravelled.motion.TEST -n $APPID/app.roadlesstravelled.motion.MotionReceiver --ei activity 0 > /dev/null 2>&1; }
+# the movement sensor, which a pretend phone hasn't got either: 0 gives it one, 1 has it feel movement (heard only if the app has asked)
+sensor() { adb shell am broadcast -a app.roadlesstravelled.motion.TEST -n $APPID/app.roadlesstravelled.motion.MotionReceiver --ei sensor "$1" > /dev/null 2>&1; }
+sensor_log() { sleep 2; adb shell cat /data/data/$APPID/shared_prefs/rlt_motion.xml | tr -d '\r' | sed 's/&quot;/"/g' | grep -o 'name="sensor">[^<]*' | grep -oE '"e":"[a-z-]+"' | cut -d'"' -f4 | tr '\n' ' '; }
+# At home, up and about again and again for nothing, then the phone asleep, then a drive. Android's deep idle is forced, but
+# a pretend phone's own clock never stops, so this can't show a timer that sleeps with a real phone: it shows that the app is
+# never without a request to the sensor, and that closer looks still begin in deep idle.
+asleep() {
+  local t b l i; home; park 30; sensor 0; sleep 2
+  for i in 1 2 3 4 5; do sensor 1; park 20; done
+  sensor 1; sleep 3; l=$(sensor_log); note "sensor after six hints for nothing: $l"
+  check "asleep: six hints for nothing were felt" [ "$(echo "$l" | grep -oE 'fired|resting' | wc -l)" -ge 2 ]
+  check "asleep: there was never a moment when nobody listened" not grep -q not-asked <<< "$l"
+  adb shell dumpsys battery unplug > /dev/null; adb shell input keyevent KEYCODE_SLEEP; sleep 3
+  note "deep idle: $(adb shell dumpsys deviceidle force-idle | tr -d '\r' | tail -1)"; park 60
+  note "still: $(adb shell dumpsys deviceidle get deep | tr -d '\r')"
+  t=$(since); drive 10; sensor 1; drive 110; note "sensor: $(sensor_log)"
+  adb shell dumpsys deviceidle unforce > /dev/null; adb shell dumpsys battery reset > /dev/null; adb shell input keyevent KEYCODE_WAKEUP; adb shell wm dismiss-keyguard
+  check "asleep: the drive started by itself" logged "$t" drive
+  b=$(began "$t"); note "asleep: began ${b:-?} s after setting off"; check "asleep: the beginning was kept" [ "${b:-99}" -le 30 ]
+  park 360; check "asleep: the drive was saved, once" saved "$t"; home; }
 # the phone's step counter, which a pretend phone hasn't got: its total so far (test build only)
 steps() { adb shell am broadcast -a app.roadlesstravelled.motion.TEST -n $APPID/app.roadlesstravelled.motion.MotionReceiver --ei steps "$1" > /dev/null 2>&1; }
 says_walking() { adb shell am broadcast -a app.roadlesstravelled.motion.TEST -n $APPID/app.roadlesstravelled.motion.MotionReceiver --ei activity 7 > /dev/null 2>&1; }
@@ -246,6 +266,8 @@ check "swiped: the notice is gone" not up "$QUIET"
 check "swiped: still watching in front" in_front
 round swiped
 check "after a trip, the notice may show again" up "$QUIET"
+
+asleep
 
 walk_by_itself
 
