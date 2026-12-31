@@ -42,6 +42,31 @@ test('a shared board gets the public place and nothing else; somebody’s own sp
   expect(() => (require('../../core/sharedBoards') as typeof import('../../core/sharedBoards')).publicPin(own, 'explorer-a', 'x', 1)).toThrow(/own spot/);
 });
 
+test('a spot of their own beside a public place: the place’s own name and position go, never theirs, and never without one we know', async () => {
+  const a = app(), P = require('../../core/pins') as typeof import('../../core/pins'), b = await a.pins.createBoard({ name: 'Secretboard' });
+  const e = (require('../catalogue') as typeof import('../catalogue')).catalogueEntryFor({ id: 'osm:w56255423' })!, near: [number, number] = [e.lonlat[0] + 0.002, e.lonlat[1]];
+  // it learned the public place's Wikidata item and id when that was saved too
+  const learned = await a.pins.pinTo([b.id], { kind: 'place', place: spot('mine:1', 'Where we met', { lonlat: near, wikidata: 'Q1', aliases: [e.id] }) });
+  const alone = await a.pins.pinTo([b.id], { kind: 'place', place: spot('mine:2', 'Our own cove', { lonlat: [137, -34], wikidata: 'Q2' }) });
+  expect([P.isPublicPin(learned), P.isPublicPin(alone), a.shared.toShare(alone)]).toEqual([false, false, null]);
+  await a.shared.createSharedBoard('Together'); const id = (await a.db.kvGet<any>('pins:shared:test:v1', null)).boards[0].id;
+  expect(await a.shared.shareFromBoard(id, [learned, alone])).toBe(1);
+  const out = await a.db.kvGet<any>('pins:shared:test:v1', null); expect(out.boards[0].pins[0].place).toMatchObject({ id: e.id, name: e.name, lonlat: e.lonlat });
+  expect(JSON.stringify(out)).not.toMatch(SECRET); expect(JSON.stringify(out)).not.toContain(String(near[0]));
+});
+
+test('a place found among their own pins is given by its real name and position: it can be a meeting place or on a postcard', () => {
+  const { searchSaved } = require('../placeSearch') as typeof import('../placeSearch'), e = (require('../catalogue') as typeof import('../catalogue')).catalogueEntryFor({ id: 'osm:w56255423' })!;
+  const pin = { id: 'p', origin: 'wish', createdAt: 1, place: { id: e.id, name: 'Where we met', kind: 'waterfall', lonlat: [e.lonlat[0] + 0.002, e.lonlat[1]] } } as Pin;
+  expect(searchSaved('Where we met', [pin])[0].place).toMatchObject({ saved: true, id: e.id, name: e.name, lonlat: e.lonlat });
+});
+
+test('another photo on the same card: every yes is asked for again', () => {
+  const maker = read('components/PostcardMaker.tsx'), again = /const askAgain = .*/.exec(maker)![0];
+  for (const x of ['setPromise(false)', 'setFeature({ feature: false, rights: false })', 'setSocial(NO_CHOICE)']) expect(again).toContain(x);
+  expect(maker).toMatch(/setPhotos\(got\.photos\);.*askAgain\(\)/);
+});
+
 test('posting about a place you have pinned: nothing of the pin is in the post, the feed, the social pages’ list or their words', async () => {
   const a = app(); const b = await a.pins.createBoard({ name: 'Secretboard' });
   const p = await a.pins.pinTo([b.id], { kind: 'place', place: spot('curated:second-valley', 'Second Valley') }); await a.pins.updatePin(p.id, { note: 'secretnote' });
@@ -86,7 +111,7 @@ test('a yes is for one postcard: the next one, even the same place and picture, 
   const c = await a.town.communityState(); expect(a.S.yesFor(await yeses(a), c.posts.find((p) => p.id === two.id)!)).toBeNull();
   // on the screen too: off when the page opens, off again for another trip or photo, and never carried from one post of yours to the next
   const maker = read('components/PostcardMaker.tsx'); expect(maker).toContain('useState<SocialChoice>(NO_CHOICE)');
-  const back = /const back = .*/.exec(maker)![0]; expect(back.split("setStep('start')")[1].split('router')[0]).toContain('setSocial(NO_CHOICE)');
+  const back = /const back = .*/.exec(maker)![0]; expect(back.split("setStep('start')")[1].split('router')[0]).toContain('askAgain()');
   expect(read('app/(tabs)/feed.tsx')).toContain('<SocialForPost key={p.id} post={p} />');
   expect(read('components/SocialConsent.tsx')).toContain("NO_CHOICE: SocialChoice = { on: false, adult: false, kind: 'none', typed: '' }");
 });

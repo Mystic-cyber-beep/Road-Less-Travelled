@@ -9,7 +9,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { PAPER } from '../core/bigType';
 import { Pin, PinSource, pinAsPlace, sourcePlace } from '../core/pins';
 import { heroOf, usePlaceGallery } from '../services/placeGallery';
-import { FIRST_BOARD, boardsWith, closePinPicker, pinFor, createBoard, openPinPicker, pinTo, pinToOne, sortBoards, summarise, unpin, usePinPicker, usePins, movePin, pickerInstead, usedBoard } from '../services/pins';
+import { FIRST_BOARD, boardsWith, closePinPicker, pinFor, createBoard, openPinPicker, pinTo, pinToOne, sortBoards, summarise, unpin, usePinPicker, usePins, movePin, pickerInstead, usedBoard, useSaving } from '../services/pins';
 import { useReduceMotion } from '../services/reduceMotion';
 import { toast } from '../state/store';
 import { radius, useTheme } from '../theme';
@@ -131,7 +131,7 @@ export function PinPickerHost() {
   const t = useTheme();
   const [naming, setNaming] = useState<string | null>(null);
   useWords(!!source && !!naming?.trim());
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useState(false), saving = useSaving();
   const close = () => { setNaming(null); closePinPicker(); };
   if (!source) return null;
   const on = new Set(boardsWith(source, s));
@@ -170,6 +170,7 @@ export function PinPickerHost() {
   };
   return (
     <Sheet everyPage visible onClose={close} title="Save to a board" subtitle={`${name}. Only you see your boards`}>
+      {saving ? <T variant="small" center>Saving…</T> : null}
       <ScrollView style={{ maxHeight: 460 }} contentContainerStyle={{ paddingHorizontal: 20, paddingVertical: 6, gap: 2 }} keyboardShouldPersistTaps="handled">
         {boards.map(({ board, count, cover, pins }) => {
           const sel = on.has(board.id);

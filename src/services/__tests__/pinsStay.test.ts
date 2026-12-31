@@ -9,12 +9,13 @@ import * as path from 'path';
 import type { Place } from '../../core/places';
 import type { PinSource } from '../../core/pins';
 
+jest.mock('@react-native-async-storage/async-storage', () => ({ __esModule: true, default: { getItem: async () => null, setItem: async () => {}, removeItem: async () => {} } }));
 const g = globalThis as any, DB = 'roadlesstravelled.db', realFetch = g.fetch;
 const raw = () => g.__sqliteDbs.get(DB);
 beforeEach(() => { g.fetch = jest.fn(async () => { throw new Error('Network request failed'); }); require('expo-sqlite').__resetAll(); });
 afterAll(() => { g.fetch = realFetch; });
 
-interface Life { writes: number; dieAt: number; dead: boolean; last: string; slow: (sql: string, how: string) => number; fail: (sql: string) => boolean }
+interface Life { writes: number; dieAt: number; dead: boolean; last: string; slow: (sql: string, how: string) => number; fail: (sql: string) => boolean; stuck?: (sql: string) => Promise<void> | void }
 /** The app opened on whatever the storage holds. It can be closed at one write, be slow, or have one refused. */
 function open(o: Partial<Life> = {}) {
   jest.resetModules();
@@ -38,6 +39,7 @@ function open(o: Partial<Life> = {}) {
         if (write && life.fail(q)) throw new Error('disk I/O error');
         const got = await d[k](...a); // what was there when it was asked for, however long the answer takes
         if (ms) await new Promise((r) => setTimeout(r, ms));
+        await life.stuck?.(q);
         return got;
       };
     },
@@ -195,8 +197,12 @@ test('signing in on this phone keeps every pin; on a second phone they come with
   const a = open(); await a.mix.quickPin(sample()); const first = await seen(open(), 'Second Valley');
   const b = open(); b.store.set({ me: { ...b.store.get().me, id: 'signed-in' } }); await b.db.kvSet('me', b.store.get().me); // what signing in changes (cloud.ts adoptUser)
   expect(await seen(b, 'Second Valley')).toEqual(first);
-  const file = JSON.parse(JSON.stringify(await (require('../dataExport') as typeof import('../dataExport')).exportData()));
+  const file = JSON.parse(JSON.stringify((await (require('../dataExport') as typeof import('../dataExport')).exportData()).data));
+  expect(file.pins.pins).toHaveLength(1);
   // the second phone: signed in to the same account, and it has saved the same place already
+  require('expo-sqlite').__resetAll();
+  const fresh = open(); fresh.store.set({ me: { ...fresh.store.get().me, id: 'signed-in' } }); await (require('../dataImport') as typeof import('../dataImport')).importBackup(file);
+  expect(await seen(open(), 'Second Valley')).toEqual(first);
   require('expo-sqlite').__resetAll();
   const c = open(); c.store.set({ me: { ...c.store.get().me, id: 'signed-in' } }); await c.mix.quickPin(sample());
   for (let i = 0; i < 2; i++) await (require('../dataImport') as typeof import('../dataImport')).importBackup(file);
@@ -213,4 +219,56 @@ test('the walkthrough’s own check: happy when the pin stayed, and it notices e
   await b.pins.pinTo([(await b.pins.createBoard({ name: 'Another' })).id], src); judge(await (require('../testPins') as typeof import('../testPins')).onePin('osm:w56255423'), 'saved again', '2');
   const p = JSON.parse(said.slice(5)), bad = (o: object) => () => judge(`Pins ${JSON.stringify({ ...p, ...o })}`, 'opened again');
   for (const o of [{ n: 0 }, { n: 2 }, { place: 'osm:w1' }, { entrance: null }, { entrance: [1, 2] }, { credit: null }, { credit: 'Photo: somebody else' }, { source: null }, { boards: 0 }]) expect(bad(o)).toThrow(/did not stay/);
+});
+
+const row = (id: string, place: object, more = '') => raw().exec(`INSERT INTO pins (id, place_id, place, origin, lon, lat, created_at${more ? ', note, visited_at' : ''}) VALUES ('${id}', '${(place as any).id}', '${JSON.stringify(place)}', 'place', 138.1, -35.1, 5${more})`);
+const all = (q: string) => raw().prepare(q).all() as any[];
+const LOST = { id: 'osm:w9', name: 'Lost Beach', kind: 'beach', lonlat: [138.1, -35.1] };
+
+test('the tidy-up on opening never makes a second pin of a place: one on a board already, two caught of one place, what was written on them kept', async () => {
+  const a = open(), b = await a.pins.createBoard({ name: 'Mine' }), p = await a.pins.pinTo([b.id], { kind: 'place', place: X });
+  row('extra', { id: 'curated:morialta', name: X.name, kind: 'waterfall', lonlat: X.lonlat, aliases: [X.id] }, ", 'take water', 7");
+  await a.db.kvSet('pins:links', { extra: [{ url: 'https://example.com/a', app: 'web', at: 1 }] }); await a.db.kvSet('pins:covers', { extra: { local: 'file:///c.jpg', at: 1 } });
+  row('one', LOST); row('two', { ...LOST, id: 'osm:n8' });
+  const now = open(); expect(await seen(now, X.name!)).toMatchObject({ n: 1, place: X.id, boards: ['Mine'] }); expect(await seen(now, 'Lost Beach')).toMatchObject({ n: 1, boards: ['Places to go'] });
+  const s = await now.pins.loadPins(); expect(s.pins).toHaveLength(2); expect(s.pins.find((x) => x.id === p.id)).toMatchObject({ note: 'take water', visitedAt: 7 });
+  expect([Object.keys(await now.db.kvGet<any>('pins:links', {})), Object.keys(await now.db.kvGet<any>('pins:covers', {}))]).toEqual([[p.id], [p.id]]);
+});
+
+test('a pin whose board is gone goes to “Places to go”; rows of pins and boards that are gone are cleared', async () => {
+  const a = open(), b = await a.pins.createBoard({ name: 'Mine' }); await a.pins.pinTo([b.id], { kind: 'place', place: X });
+  raw().exec(`DELETE FROM pin_boards; INSERT INTO board_pins (board_id, pin_id, added_at, ord) VALUES ('${b.id}', 'nobody', 1, 0)`);
+  expect(await seen(open(), X.name!)).toMatchObject({ n: 1, boards: ['Places to go'] });
+  expect(all('SELECT * FROM board_pins e WHERE pin_id NOT IN (SELECT id FROM pins) OR board_id NOT IN (SELECT id FROM pin_boards)')).toEqual([]);
+});
+
+test('Remove, then Move, Also save to, been here or Cover pressed quickly: it is refused, not said to have worked, and leaves no row behind', async () => {
+  const a = open(), b = await a.pins.createBoard({ name: 'Mine' }), c = await a.pins.createBoard({ name: 'Other' });
+  for (const then of [(id: string) => a.pins.movePin(id, b.id, c.id), (id: string) => a.pins.copyPin(id, c.id), (id: string) => a.pins.updatePin(id, { visitedAt: 1 }), (id: string) => a.pins.setCover(b.id, id)]) {
+    const p = await a.pins.pinTo([b.id], { kind: 'place', place: X }), r = await Promise.allSettled([a.pins.unpin(b.id, p.id), then(p.id)]);
+    expect(r.map((x) => x.status)).toEqual(['fulfilled', 'rejected']); expect(all('SELECT * FROM board_pins')).toEqual([]);
+  }
+  const sheet = nodeFs.readFileSync(path.resolve(__dirname, '../../components/PinSheet.tsx'), 'utf8');
+  expect(sheet).toMatch(/catch \{ toast\('That didn’t save/); for (const w of ['movePin(', 'copyPin(', 'unpin(', 'updatePin(', 'setCover(', 'choosePinCover(', 'removePinCover(']) for (const l of sheet.split('\n').filter((x) => x.includes(w))) expect(l.includes('doing(') || l.includes("step === 'move'")).toBe(true);
+});
+
+test('“Delete everything” answers with the storage stuck and a save waiting, and that save puts nothing back', async () => {
+  const a = open(); await a.pins.initPins(); await a.mix.quickPin(sample());
+  let free!: () => void; const stuck = new Promise<void>((r) => { free = r; }); let held = 0;
+  a.life.stuck = (q) => { if (/SELECT .*FROM pin_boards ORDER/.test(q)) { held++; return stuck; } };
+  const again = a.pins.refreshPins().catch(() => {}); while (!held) await new Promise((r) => setTimeout(r, 5));
+  const late = a.pins.createBoard({ name: 'Too late' }).then(() => 'saved', () => 'refused'), late2 = a.mix.quickPin({ kind: 'place', place: X }).then(() => 'saved', () => 'refused');
+  const said = await Promise.race([(require('../dataExport') as typeof import('../dataExport')).deleteEverything().then(() => 'deleted'), new Promise((r) => setTimeout(() => r('still waiting'), 3000))]);
+  expect(said).toBe('deleted'); expect(a.pins.pinFor(sample())).toBeNull();
+  free(); expect([await late, await late2]).toEqual(['refused', 'refused']); await again;
+  expect([all('SELECT * FROM pins'), all('SELECT * FROM pin_boards'), (await a.pins.loadPins()).pins]).toEqual([[], [], []]);
+});
+
+test('a save that has to wait says “Saving…” after a second, and stops saying it; a quick one never does', async () => {
+  const a = open(); await a.pins.initPins(); const says: (string | undefined)[] = [], off = a.store.subscribe(() => { says.push(a.store.get().toast?.text); });
+  await a.pins.createBoard({ name: 'Quick' }); expect(says).not.toContain('Saving…');
+  let free!: () => void; const hold = a.db.inTransaction(() => new Promise<void>((r) => { free = r; })); const saved = a.mix.quickPin(sample());
+  await new Promise((r) => setTimeout(r, 700)); expect(says).not.toContain('Saving…');
+  await new Promise((r) => setTimeout(r, 500)); expect(a.store.get().toast?.text).toBe('Saving…');
+  free(); await hold; await saved; expect(a.store.get().toast).toBeNull(); expect(await seen(open(), 'Second Valley')).toMatchObject({ n: 1 }); off();
 });

@@ -97,7 +97,7 @@ export function searchSaved(typed: string, pins: readonly Pin[]): Scored[] {
   return matchPlaces(indexPlaces(pins, (p) => [p.place.name, p.title]), typed, 8).map(({ item: p, score, close }) => {
     const e = catalogueEntryFor(p.place as Parameters<typeof catalogueEntryFor>[0]);
     const osm = /^osm:([nwr])(\d+)$/.exec(p.place.id);
-    return { score, close, place: { saved: true, ...(e ? { ours: true } : {}), id: e?.id ?? p.place.id, name: p.place.name, detail: e ? regionLabel(e) : '', lonlat: p.place.lonlat, kind: p.place.kind, ...(osm ? { osm: { type: osm[1].toUpperCase(), id: Number(osm[2]) } } : {}) } };
+    return { score, close, place: { saved: true, ...(e ? { ours: true } : {}), id: e?.id ?? p.place.id, /* what is found here can be sent to somebody (a meeting place, a postcard): never their own words for it */ name: e?.name ?? p.place.name, detail: e ? regionLabel(e) : '', lonlat: (e?.lonlat as LonLat | undefined) ?? p.place.lonlat, kind: p.place.kind, ...(osm ? { osm: { type: osm[1].toUpperCase(), id: Number(osm[2]) } } : {}) } };
   });
 }
 

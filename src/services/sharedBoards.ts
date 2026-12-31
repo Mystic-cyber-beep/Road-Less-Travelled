@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { AccountId } from '../core/communityPosts';
-import { Pin, PinSource, isPublic, isPublicPin } from '../core/pins';
+import { idsOf } from '../core/canonical';
+import { Pin, PinSource, isPublicPin } from '../core/pins';
 import * as S from '../core/sharedBoards';
 import { kvGet, kvSet, uuid } from '../data/db';
 import { loadPins, pinTo } from './pins';
@@ -34,10 +35,10 @@ export async function createSharedBoard(name: string) { await act((s, who) => S.
 
 /** The pin as others may see it, or null for somebody's own spot. */
 export function toShare(p: Pin): Pin | null {
-  if (p.origin !== 'wish' || !isPublic(p.place)) return isPublicPin(p) ? p : null;
-  // saved in their own words ("Where we met"): only the place's real name goes, where the app knows it
-  const name = (require('./catalogue') as typeof import('./catalogue')).catalogueEntryFor(p.place)?.name;
-  return name ? { ...p, origin: 'place', place: { ...p.place, name } } : null;
+  // where the app knows the place, its own name and position go: theirs can be their words ("Where we met") and their spot
+  const e = (require('./catalogue') as typeof import('./catalogue')).catalogueEntryFor(p.place);
+  if (e?.name) return { ...p, origin: p.origin === 'wish' ? 'place' : p.origin, place: { id: e.id, name: e.name, kind: e.kind, lonlat: [e.lonlat[0], e.lonlat[1]], aliases: idsOf(p.place).filter((id) => id !== e.id), ...(e.wikidata ? { wikidata: e.wikidata } : {}) } };
+  return isPublicPin(p) ? p : null;
 }
 
 /** Share chosen pins from one of your private boards: only their public place (or route) goes. */

@@ -2,11 +2,11 @@ import { useEffect, useState } from 'react';
 import { LonLat, haversine } from '../core/geo';
 import { OutingCandidate, OutingPrefs, normalizePrefs, withBudget } from '../core/outings';
 import {
-  Board, BoardDay, BoardEntry, BoardPlan, Pin, PinSource, WishEntry, absorb, assignDay as assignDayPure, chooseStart, findPin,
+  Board, BoardDay, BoardEntry, BoardPlan, Pin, PinSource, WishEntry, absorb, assignDay as assignDayPure, chooseStart, findPin, samePinPlace,
   moveEntry as moveEntryPure, newPin, pinAsPlace, pinLabel, planFromBoard, postPhoto, reconcilePosts, wishPin,
 } from '../core/pins';
 import { getDb, getDbBeside, inTransaction, kvGet, kvSet, uuid } from '../data/db';
-import { store } from '../state/store';
+import { store, toast } from '../state/store';
 
 /**
  * My Pins storage (on this phone, private): boards, pins and the many-to-many link between them,
@@ -48,6 +48,24 @@ let line: Promise<unknown> = Promise.resolve();
  * over the new one, and two presses at once would each find the place not saved yet. Never call one from inside another.
  */
 function turn<R>(f: () => Promise<R>): Promise<R> { const run = line.then(f); line = run.catch(() => {}); return run; }
+/** Goes up when everything is deleted: a save that was waiting then must not put anything back. */
+let era = 0;
+class Forgotten extends Error { constructor() { super('Everything was deleted meanwhile'); } }
+const SAVING = 'Saving…';
+let slow = 0;
+/** A change somebody asked for, in its turn. When it has to wait (the storage can be busy), it says so after a second. */
+async function save<R>(f: (stop: () => boolean) => Promise<R>): Promise<R> {
+  const was = era, stop = () => era !== was;
+  let late = false;
+  const t = setTimeout(() => { late = true; slow++; toast(SAVING, 'time-outline'); emit(); }, 1000);
+  try {
+    await loadPins();
+    return await turn(async () => { if (stop()) throw new Forgotten(); const r = await f(stop); if (stop()) throw new Forgotten(); return r; });
+  } finally {
+    clearTimeout(t);
+    if (late) { slow--; if (store.get().toast?.text === SAVING) store.set({ toast: null }); emit(); }
+  }
+}
 type Db = Awaited<ReturnType<typeof getDb>>;
 /** Several writes that are all there or not there at all, wherever the app is closed. */
 async function together(f: (d: Db) => Promise<void>) { await db(); const d = await getDb(); await inTransaction(() => f(d)); }
@@ -184,16 +202,52 @@ export const FIRST_BOARD = 'Places to go';
  * two steps), and then it went for good with the next one taken off. It goes on a board now.
  */
 async function bringBack(s: PinsState): Promise<PinsState> {
-  const lost = (x: PinsState) => { const on = new Set(x.entries.map((e) => e.pinId)); return x.pins.filter((p) => !on.has(p.id)); };
-  if (!lost(s).length) return s;
+  const real = (x: PinsState) => { const b = new Set(x.boards.map((y) => y.id)), p = new Set(x.pins.map((y) => y.id)); return (e: BoardEntry) => b.has(e.boardId) && p.has(e.pinId); };
+  const lost = (x: PinsState) => { const on = new Set(x.entries.filter(real(x)).map((e) => e.pinId)); return x.pins.filter((p) => !on.has(p.id)); };
+  if (s.entries.every(real(s)) && !lost(s).length) return s;
+  let links = false, covers = false;
   await together(async (d) => {
     const now = await readAll(d), pins = lost(now); // looked at again: a restore can have been half-way
+    // rows of a pin or a board that is gone (a pin moved just after it was removed): nobody sees them
+    await d.runAsync('DELETE FROM board_pins WHERE pin_id NOT IN (SELECT id FROM pins) OR board_id NOT IN (SELECT id FROM pin_boards)');
     if (!pins.length) return;
-    const b = now.boards.find((x) => x.name === FIRST_BOARD) ?? newBoard({ name: FIRST_BOARD });
-    await writeBoard({ ...b, updatedAt: Date.now() }, d);
-    for (const p of pins) await putOn(d, b.id, p.id, p.createdAt);
+    const kept = now.pins.filter((p) => !pins.includes(p));
+    let b: Board | null = null;
+    for (const p of pins) {
+      const i = kept.findIndex((x) => (p.origin === 'route' ? x.origin === 'route' && !!p.routeId && x.routeId === p.routeId : x.origin !== 'route' && samePinPlace(x.place, p.place)));
+      if (i >= 0) { // the place is saved already: one pin of it, with what they had written on either
+        const r = await joinPins(d, kept[i], p); kept[i] = r.pin; links ||= r.links; covers ||= r.covers;
+        continue;
+      }
+      if (!b) { b = now.boards.find((x) => x.name === FIRST_BOARD) ?? newBoard({ name: FIRST_BOARD }); await writeBoard({ ...b, updatedAt: Date.now() }, d); }
+      await putOn(d, b.id, p.id, p.createdAt);
+      kept.push(p);
+    }
   });
+  if (links) (require('./linkImports') as typeof import('./linkImports')).notifyPinLinks();
+  if (covers) (require('./pinCovers') as typeof import('./pinCovers')).notifyPinCovers();
   return readAll();
+}
+/** `extra`, on no board, is the same place as `pin`: what only it knew goes over (its ids, note, visit, links, own photo), then it goes. */
+async function joinPins(d: Db, pin: Pin, extra: Pin): Promise<{ pin: Pin; links: boolean; covers: boolean }> {
+  const next = absorb(pin, extra.postId ? { kind: 'post', postId: extra.postId, place: extra.place, photo: extra.photo, credit: extra.credit } : { kind: 'place', place: pinAsPlace(extra) });
+  const note = [...new Set([pin.note, extra.note].map((x) => x?.trim()).filter((x): x is string => !!x))].join('\n');
+  const out: Pin = { ...next, note: note || null, visitedAt: pin.visitedAt ?? extra.visitedAt ?? null, discoveryId: pin.discoveryId ?? extra.discoveryId ?? null };
+  await writePin(out, d);
+  const move = async (k: string, both: (a: any, b: any) => any) => {
+    const r = await d.getFirstAsync<{ v: string }>('SELECT v FROM kv WHERE k = ?', k);
+    let all: any = null; try { all = JSON.parse(r?.v ?? 'null'); } catch {}
+    if (!all?.[extra.id]) return false;
+    all[pin.id] = both(all[pin.id], all[extra.id]); delete all[extra.id];
+    await d.runAsync('INSERT OR REPLACE INTO kv (k, v) VALUES (?, ?)', k, JSON.stringify(all));
+    return true;
+  };
+  const list = (x: any) => (Array.isArray(x) ? x : x ? [x] : []);
+  const links = await move('pins:links', (a, b) => [...list(a), ...list(b).filter((l) => !list(a).some((m) => m?.url === l?.url && m?.app === l?.app))]);
+  const covers = await move('pins:covers', (a, b) => a ?? b);
+  await d.runAsync('UPDATE pin_boards SET cover_pin = ? WHERE cover_pin = ?', pin.id, extra.id);
+  await d.runAsync('DELETE FROM pins WHERE id = ?', extra.id);
+  return { pin: out, links, covers };
 }
 
 /** Everything, loaded once and kept in memory (small); read again after each change. */
@@ -202,8 +256,11 @@ export async function loadPins(force = false): Promise<PinsState> {
   // one that hasn't begun yet will see everything saved up to now
   return (waiting ??= turn(async () => {
     waiting = null;
+    const was = era;
     await migrateWishlist().catch((e) => console.warn('[pins] wishlist', String(e)));
-    return (cache = await bringBack(await reconcile(await readAll())));
+    const s = await bringBack(await reconcile(await readAll()));
+    if (was !== era) return EMPTY; // read before everything was deleted
+    return (cache = s);
   }));
 }
 
@@ -213,8 +270,18 @@ export async function initPins() { await loadPins(true); emit(); }
 /** Reload from storage (and bring over any Want to go places saved the old way since): on opening My Pins. */
 export async function refreshPins() { await loadPins(true); emit(); }
 
-async function refresh() { cache = await readAll(); emit(); return cache; }
+async function refresh() { const was = era, s = await readAll(); if (was === era) { cache = s; emit(); } return s; }
 
+/**
+ * Everything is being deleted: called before and after. Nothing stays in memory and no save that is waiting goes ahead.
+ * It waits for nothing: storage that never answers must not keep somebody from deleting what is theirs.
+ */
+export function forgetPins() {
+  era++; cache = null; waiting = null; emit();
+}
+
+/** A change has been waiting for more than a second. */
+export const useSaving = () => { usePins(); return slow > 0; };
 /** The pins state, kept current. */
 export function usePins(): PinsState & { ready: boolean } {
   const [, setV] = useState(0);
@@ -260,13 +327,11 @@ function newBoard(init: NewBoard): Board {
     someday: init.someday ?? !(init.startsAt || init.endsAt), start: init.start ?? null, createdAt: now, updatedAt: now };
 }
 export async function createBoard(init: NewBoard): Promise<Board> {
-  await loadPins();
-  return turn(async () => { const b = newBoard(init); await writeBoard(b); await refresh(); return b; });
+  return save(async () => { const b = newBoard(init); await writeBoard(b); await refresh(); return b; });
 }
 
 export async function updateBoard(id: string, patch: Partial<Omit<Board, 'id' | 'createdAt'>>): Promise<void> {
-  await loadPins();
-  await turn(async () => {
+  await save(async () => {
     const b = (await readAll()).boards.find((x) => x.id === id);
     if (!b) return;
     const next = { ...b, ...patch, updatedAt: Date.now() };
@@ -276,13 +341,18 @@ export async function updateBoard(id: string, patch: Partial<Omit<Board, 'id' | 
   });
 }
 export const renameBoard = (id: string, name: string) => updateBoard(id, { name });
-export const setCover = (boardId: string, pinId: string) => updateBoard(boardId, { coverPinId: pinId });
+export async function setCover(boardId: string, pinId: string): Promise<void> {
+  await save(async () => {
+    await together(async (d) => { await stillOn(d, boardId, pinId); await d.runAsync('UPDATE pin_boards SET cover_pin = ?, updated_at = ? WHERE id = ?', pinId, Date.now(), boardId); });
+    await refresh();
+  });
+}
 
 /** Delete a board (screens ask first). Its pins stay on any other board they're on; pins on no other board go. */
 export async function deleteBoard(id: string): Promise<void> {
   // its trip story goes with it (never the journeys in it)
   await (require('./tripStories') as typeof import('./tripStories')).deleteTrip(id);
-  await turn(async () => {
+  await save(async () => {
     await together(async (d) => {
       const on = (await d.getAllAsync<{ pin_id: string }>('SELECT pin_id FROM board_pins WHERE board_id = ?', id)).map((r) => r.pin_id);
       await d.runAsync('DELETE FROM board_pins WHERE board_id = ?', id);
@@ -318,17 +388,18 @@ export async function pinToOne(src: PinSource, pick: (s: PinsState) => { id: str
 
 /** It is on the phone, on its board, when this answers; until then nothing of it is, so "Saved" is never said too soon. */
 async function keep(src: PinSource, pick: (s: PinsState) => string[] | Board): Promise<{ pin: Pin; boards: Board[] }> {
-  await loadPins();
-  return turn(async () => {
+  return save(async (stop) => {
     let done: { pin: Pin; boards: Board[] } | null = null;
     await together(async (d) => {
+      if (stop()) return;
       const s = await readAll(d), to = pick(s), made = Array.isArray(to) ? null : to, now = Date.now();
       const boards = made ? [made] : s.boards.filter((b) => (to as string[]).includes(b.id));
       const found = findPin(s.pins, src), pin = found ? absorb(found, src) : newPin(src, uuid(), now);
       if (!boards.length && !(found && s.entries.some((e) => e.pinId === found.id))) throw new Error('No board to save it on'); // it was deleted meanwhile
-      if (made) await writeBoard(made, d);
-      if (pin !== found) await writePin(pin, d);
-      for (const b of boards) await putOn(d, b.id, pin.id, now);
+      // looked at before each one: nothing more is written once everything is being deleted
+      if (made && !stop()) await writeBoard(made, d);
+      if (pin !== found && !stop()) await writePin(pin, d);
+      for (const b of boards) if (!stop()) await putOn(d, b.id, pin.id, now);
       done = { pin, boards };
     });
     await refresh();
@@ -338,28 +409,32 @@ async function keep(src: PinSource, pick: (s: PinsState) => string[] | Board): P
 
 /** Take a pin off a board (it's deleted when it's on no board at all). */
 export async function unpin(boardId: string, pinId: string): Promise<void> {
-  await turn(async () => { await together(async (d) => { await takeOff(d, boardId, pinId); await dropIfNowhere(d, pinId); }); await refresh(); });
+  await save(async () => { await together(async (d) => { await takeOff(d, boardId, pinId); await dropIfNowhere(d, pinId); }); await refresh(); });
 }
 async function takeOff(d: Db, boardId: string, pinId: string) {
   await d.runAsync('DELETE FROM board_pins WHERE board_id = ? AND pin_id = ?', boardId, pinId);
   await d.runAsync('UPDATE pin_boards SET cover_pin = NULL WHERE id = ? AND cover_pin = ?', boardId, pinId);
 }
+/** It can have been removed a moment ago, by a press just before this one: then nothing is said to have worked. */
+const stillOn = async (d: Db, boardId: string | null, pinId: string) => {
+  const r = await d.getFirstAsync(`SELECT 1 AS yes FROM pins p WHERE p.id = ? AND EXISTS (SELECT 1 FROM board_pins e WHERE e.pin_id = p.id${boardId ? ' AND e.board_id = ?' : ''})`, ...(boardId ? [pinId, boardId] : [pinId]));
+  if (!r) throw new Error('That place was removed meanwhile');
+};
 const onBoard = async (d: Db, boardId: string) => { if (!(await d.getFirstAsync('SELECT id FROM pin_boards WHERE id = ?', boardId))) throw new Error('No board to save it on'); };
 
 export async function copyPin(pinId: string, toBoardId: string): Promise<void> {
-  await turn(async () => { await together(async (d) => { await onBoard(d, toBoardId); await putOn(d, toBoardId, pinId, Date.now()); }); await refresh(); });
+  await save(async () => { await together(async (d) => { await onBoard(d, toBoardId); await stillOn(d, null, pinId); await putOn(d, toBoardId, pinId, Date.now()); }); await refresh(); });
 }
 
 export async function movePin(pinId: string, fromBoardId: string, toBoardId: string): Promise<void> {
   if (fromBoardId === toBoardId) return;
-  await turn(async () => { await together(async (d) => { await onBoard(d, toBoardId); await putOn(d, toBoardId, pinId, Date.now()); await takeOff(d, fromBoardId, pinId); }); await refresh(); });
+  await save(async () => { await together(async (d) => { await onBoard(d, toBoardId); await stillOn(d, fromBoardId, pinId); await putOn(d, toBoardId, pinId, Date.now()); await takeOff(d, fromBoardId, pinId); }); await refresh(); });
 }
 
 export async function updatePin(pinId: string, patch: Partial<Pick<Pin, 'note' | 'visitedAt'>>): Promise<void> {
-  await loadPins();
-  await turn(async () => {
+  await save(async () => {
     const p = (await readAll()).pins.find((x) => x.id === pinId);
-    if (!p) return;
+    if (!p) throw new Error('That place was removed meanwhile');
     await writePin({ ...p, ...patch });
     await refresh();
   });
@@ -377,8 +452,7 @@ export async function isPinned(src: PinSource): Promise<boolean> { return boards
 // ——— Itinerary (optional) ———
 
 export async function addDay(boardId: string, label?: string): Promise<BoardDay> {
-  await loadPins();
-  return turn(async () => {
+  return save(async () => {
     const mine = (await readAll()).days.filter((d) => d.boardId === boardId);
     const day: BoardDay = { id: uuid(), boardId, label: label?.trim() || `Day ${mine.length + 1}`, ord: mine.reduce((m, d) => Math.max(m, d.ord), -1) + 1 };
     await (await db()).runAsync('INSERT INTO board_days (id, board_id, label, ord) VALUES (?, ?, ?, ?)', day.id, boardId, day.label, day.ord);
@@ -387,18 +461,17 @@ export async function addDay(boardId: string, label?: string): Promise<BoardDay>
   });
 }
 export async function renameDay(dayId: string, label: string) {
-  await turn(async () => { await (await db()).runAsync('UPDATE board_days SET label = ? WHERE id = ?', label.trim().slice(0, 40) || 'Day', dayId); await refresh(); });
+  await save(async () => { await (await db()).runAsync('UPDATE board_days SET label = ? WHERE id = ?', label.trim().slice(0, 40) || 'Day', dayId); await refresh(); });
 }
 /** Remove a day: its pins go back to unassigned (never off the board). */
 export async function deleteDay(dayId: string) {
-  await turn(async () => {
+  await save(async () => {
     await together(async (d) => { await d.runAsync('UPDATE board_pins SET day_id = NULL WHERE day_id = ?', dayId); await d.runAsync('DELETE FROM board_days WHERE id = ?', dayId); });
     await refresh();
   });
 }
 async function saveEntries(boardId: string, change: (entries: BoardEntry[], days: BoardDay[]) => BoardEntry[]) {
-  await loadPins();
-  await turn(async () => {
+  await save(async () => {
     await together(async (d) => {
       const s = await readAll(d), next = change(s.entries.filter((e) => e.boardId === boardId), s.days.filter((x) => x.boardId === boardId));
       for (const e of next) await d.runAsync('UPDATE board_pins SET day_id = ?, ord = ? WHERE board_id = ? AND pin_id = ?', e.dayId, e.ord, boardId, e.pinId);

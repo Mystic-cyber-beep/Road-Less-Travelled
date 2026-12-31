@@ -101,8 +101,11 @@ export interface BoardDay { id: string; boardId: string; label: string; ord: num
 
 export const pinLabel = (p: Pick<Pin, 'place' | 'title' | 'origin'>) => (p.origin === 'route' && p.title ? p.title : p.place.name);
 
-/** A place everybody can find, by its id: never somebody's own spot, a link's, or one from a search (it can be a house). */
-export const isPublic = (p: { id: string; wikidata?: string }) => /^(osm|scenic|curated|card|pick):/.test(p.id) || !!p.wikidata;
+/**
+ * A place everybody can find, by its own id: never somebody's own spot, a link's, or one from a search (it can be a house).
+ * Not by a Wikidata item: an own spot learns that from a public place beside it, and still has the person's own coordinates.
+ */
+export const isPublic = (p: { id: string }) => /^(osm|scenic|curated|card|pick):/.test(p.id);
 /**
  * May this pin be offered to anybody else? A Want to go entry never as it is, even at a public place: its name is the
  * person's own words (services/sharedBoards.ts gives it the place's real name first).
