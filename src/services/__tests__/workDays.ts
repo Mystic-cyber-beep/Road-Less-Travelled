@@ -61,3 +61,21 @@ export const mixedDay = () => [
   trip('jo-adventure', '2027-01-08T12:30:00+10:30', P.semaphore, [{ to: P.prospect, mins: 20 }], { purpose: 'adventure', title: 'SECRET lookout' }),
   trip('jo-work-2', '2027-01-08T13:15:00+10:30', P.prospect, [{ to: P.victoriaSquare, mins: 13 }]),
 ];
+
+/** "Kit", night courier, on the night the clocks go back (3 am becomes 2 am, Sunday 4 April 2027): 5 and a half real hours, with a break and a gap in the hour that comes twice. */
+export const clocksBack = () => [
+  trip('kit-1', '2027-04-03T23:00:00+10:30', P.prospect, [{ to: P.portAdelaide, mins: 200 }, { pause: 30 }, { lost: P.semaphore, mins: 10 }, { to: P.prospect, mins: 90 }]),
+];
+/** The night they go forward (2 am becomes 3 am, Sunday 3 October 2027): the clock says 4 hours, 3 pass. */
+export const clocksForward = () => [trip('kit-2', '2027-10-03T00:30:00+09:30', P.prospect, [{ to: P.semaphore, mins: 60 }, { stop: 30 }, { to: P.prospect, mins: 90 }])];
+/** "Lee": a morning job and an evening job on one day, 90 minutes apart, so they look like one shift. */
+export const twoJobs = () => [
+  trip('lee-am-1', '2027-01-12T07:00:00+10:30', P.unley, [{ to: P.norwood, mins: 15 }]),
+  trip('lee-am-2', '2027-01-12T11:00:00+10:30', P.norwood, [{ to: P.unley, mins: 15 }]),
+  trip('lee-pm-1', '2027-01-12T12:45:00+10:30', P.unley, [{ to: P.glenelg, mins: 25 }]),
+  trip('lee-pm-2', '2027-01-12T16:00:00+10:30', P.glenelg, [{ to: P.unley, mins: 25 }]),
+];
+/** "Ash": one recording left running. A job, then a private drive to the beach for 40 minutes, then another job. */
+export const partPrivate = () => [
+  trip('ash-1', '2027-01-13T09:00:00+10:30', P.victoriaSquare, [{ to: P.prospect, mins: 12 }, { stop: 30 }, { to: P.semaphore, mins: 15 }, { stop: 40 }, { to: P.norwood, mins: 24 }, { stop: 20 }, { to: P.unley, mins: 10 }], { title: 'All day' }),
+];
