@@ -1,4 +1,4 @@
-import { clock, leading, minutes, outwards, shortCredit, signFor } from '../bigFeed';
+import { clock, leading, minutes, outwards, paced, shortCredit, signFor } from '../bigFeed';
 
 const x = (name: string, km: number | null, lead: number, big = true) => ({ name, m: km == null ? null : km * 1000, lead, big });
 
@@ -30,4 +30,9 @@ describe('the Feed’s road', () => {
     expect(shortCredit('© Ann · All rights reserved', 'full')).toEqual({ text: 'full', more: false });
     expect(shortCredit('Photo: Ann', 'full')).toEqual({ text: 'full', more: false });
   });
+});
+test('every fourth thing is of another kind, and nothing is lost', () => {
+  expect(paced(['a', 'b', 'c', 'd', 'e', 'f', 'g'], ['X', 'Y'])).toEqual(['a', 'b', 'c', 'X', 'd', 'e', 'f', 'Y', 'g']);
+  expect(paced(['a', 'b'], ['X', 'Y'])).toEqual(['a', 'b', 'X', 'Y']);
+  expect(paced(['a', 'b', 'c', 'd'], [])).toEqual(['a', 'b', 'c', 'd']);
 });

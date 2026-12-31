@@ -32,3 +32,13 @@ export function shortCredit(short: string, full: string): { text: string; more: 
   const [who, licence] = short.replace(/^(©|Photo:)\s*/, '').split(' · ');
   return who && /^(CC[ -]|CC0|Public domain)/i.test(licence ?? '') ? { text: `© ${who}`, more: true } : { text: full, more: false };
 }
+
+/**
+ * One thing at a time, and after every third place something of another kind, the whole width of the screen: a postcard from your
+ * family, your own roads, a drive worth taking for itself. Nothing is left out and two of them never touch while there are places to put between.
+ */
+export function paced<T>(places: T[], moments: T[]): T[] {
+  const rest = [...moments], out: T[] = [];
+  places.forEach((x, i) => { out.push(x); if (i % 3 === 2 && rest.length) out.push(rest.shift()!); });
+  return [...out, ...rest];
+}
