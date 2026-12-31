@@ -39,7 +39,7 @@ async function same(key: string) {
   const onPage = (r.prefs.clients ?? []).filter((c) => r.period.clients.includes(c.id));
   expect(x.clients.flatMap((c) => c.times)).toHaveLength(onPage.length);
   for (const c of onPage) { const l = clientLine(c, r.tz); has(`${l.head.replace(', ', ' ')}, ${l.sub}`); row((q) => q.startsWith(`${c.who},`) && q.includes(`,${time(c.start)},`) && q.includes(`,${time(c.end)},${min(c.end - c.start)},`), l.head); }
-  for (const s of x.shared) has(sharedWords(s, r.tz));
+  for (const s of x.shared) has(sharedWords(s, r.tz, x.sharedRule));
   for (const [a, b] of driveRows(x)) { has(`${a} ${b}`); row((q) => q === `${a},"${b}"`, a); }
   for (const y of x.trips) { has(when(y, r.tz)); for (const [a, b] of tripFacts(y)) { expect(pdf).toContain(`${a} ${b}`); expect(html).toContain(b); } row((q) => q.startsWith(`${y.n},`) && q.includes(`,${time(y.start)},`) && q.includes(`,${(y.m.meters / 1000).toFixed(1)},${min(y.end - y.start)},`), when(y, r.tz)); }
   return x;

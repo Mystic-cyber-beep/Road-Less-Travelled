@@ -3,12 +3,14 @@ import React, { useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { KeyboardScroll } from '../../components/KeyboardScroll';
 import { Foot, sayNext, useSaid } from '../../components/WorkForms';
+import { Ticks, TravelTicks } from '../../components/WorkTravel';
 import { Time } from '../../components/WorkTime';
 import { BigRow, BigTitle, Button, Card, Chip, Input, Row, T, ToggleRow } from '../../components/ui';
 import { dayAt, isZone, phoneZone } from '../../core/tripTime';
 import { dur, shortDay, timeAt } from '../../core/workReport';
-import { SHIFT_RULES, Shift, hoursOf, shiftProblem, spanOf } from '../../core/workShift';
-import { around, removeShift, reportPrefs, saveShift } from '../../services/workReport';
+import { ClientTime } from '../../core/workClients';
+import { SHIFT_RULES, Shift, hoursOf, overlap, shiftProblem, spanOf } from '../../core/workShift';
+import { around, removeShift, reportPrefs, saveShift, tickTravel } from '../../services/workReport';
 import { useTheme } from '../../theme';
 
 /** When a shift started and finished, and its unpaid breaks. Offered from the first and last trip, settled by the person. */
@@ -17,11 +19,13 @@ export default function Hours() {
   const [tz, setTz] = useState<string | null>(null), [others, setOthers] = useState<Shift[]>([]), [jobs, setJobs] = useState<string[]>([]), [job, setJob] = useState<string | null>(asked || null);
   const [start, setStart] = useState<number | null | undefined>(from ? Number(from) : null), [end, setEnd] = useState<number | null | undefined>(to ? Number(to) : null);
   const [breakMin, setBreak] = useState(''), [other, setOther] = useState(false), [near, setNear] = useState<Awaited<ReturnType<typeof around>> | null>(null), [busy, setBusy] = useState(false), [said, say] = useSaid(), [holiday, setHoliday] = useState(false);
+  const [clients, setClients] = useState<ClientTime[]>([]), [usual, setUsual] = useState<Record<string, number>>({}), [ticks, setTicks] = useState<Record<string, Ticks>>({});
 
   useEffect(() => {
     reportPrefs().then((p) => {
       const mine = p.shifts?.find((x) => x.id === id);
       if (mine) { const m = Math.round(mine.breakMs / 60_000); setStart(mine.start); setEnd(mine.end); setBreak(String(m)); setOther(!SHIFT_RULES.breaks.includes(m)); setJob(mine.job ?? null); setHoliday(!!mine.holiday); }
+      setClients(p.clients ?? []); setUsual(p.travel ?? {});
       setOthers((p.shifts ?? []).filter((x) => x.id !== id));
       setJobs([...new Set([...Object.values(p.trips ?? {}).map((x) => x.job), ...(p.shifts ?? []).map((x) => x.job)].filter((x): x is string => !!x))].sort());
       setTz(isZone(p.tz) ? p.tz : phoneZone());
@@ -43,8 +47,10 @@ export default function Hours() {
   const save = async () => {
     if (!now) return;
     setBusy(true);
-    try { await saveShift({ ...now, job: job ?? undefined, holiday }); sayNext('Hours saved.'); router.back(); } catch { say('That didn’t save. Please try again.'); setBusy(false); }
+    try { await saveShift({ ...now, job: job ?? undefined, holiday }); if (Object.keys(ticks).length) await tickTravel(ticks); sayNext('Hours saved.'); router.back(); } catch { say('That didn’t save. Please try again.'); setBusy(false); }
   };
+  // each client in these hours who has a travel time: ticked before the shift, or after it
+  const trips = good ? clients.filter((c) => overlap(c, now) > 0 && (usual[c.who] || c.there || c.home)) : [];
   const first = near?.trips.length ? Math.min(...near.trips.map((x) => x.start)) : null, last = near?.trips.length ? Math.max(...near.trips.map((x) => x.end)) : null;
   return (
     <View style={{ flex: 1, backgroundColor: t.bg }}>
@@ -61,8 +67,10 @@ export default function Hours() {
             {SHIFT_RULES.breaks.map((m) => <Chip big key={m} label={m ? dur(m * 60_000) : 'None'} spoken={m ? `${m} minutes unpaid` : 'No unpaid break'} selected={!other && mins === m} onPress={() => { setOther(false); setBreak(String(m)); }} />)}
             <Chip big label="Other" selected={other} onPress={() => setOther(true)} />
           </Row>
+          <T variant="small">Time between clients is part of your hours. Only what you put here comes off.</T>
           {other ? <Input label="Minutes, all breaks together" value={breakMin} onChangeText={setBreak} keyboardType="number-pad" maxLength={4} style={{ minHeight: 48 }} /> : null}
         </Card>
+        {trips.length ? <Card style={{ gap: 4 }}><T variant="h2">Travel time</T>{trips.map((c) => <TravelTicks key={c.id} who={c.who} minutes={usual[c.who] || c.there || c.home || 0} value={ticks[c.id] ?? { there: c.there, home: c.home }} onChange={(v) => setTicks((x) => ({ ...x, [c.id]: v }))} />)}</Card> : null}
         <Card style={{ paddingVertical: 4 }}><ToggleRow icon="calendar-outline" title="It was a public holiday" subtitle="The report says so. It works out no pay." value={holiday} onChange={setHoliday} /></Card>
         {good && dayAt(now.end - 1, tz) !== dayAt(now.start, tz) ? <T>This counts on {shortDay(dayAt(now.start, tz))}, the day it started. The report says so.</T> : null}
         {jobs.length ? (

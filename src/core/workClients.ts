@@ -12,12 +12,27 @@ export const CLIENT_RULES = {
   limitPer: 'week' as LimitPer,
   /** a drive is offered as "with" a client when at least this much of it was in that client's time */
   mostly: 0.5,
+  /** the buttons for a client's travel time, in minutes each way. How it is set differs from job to job, so any figure can be typed */
+  travel: [30, 45, 60],
+  travelMax: 600,
+  /** time with two clients at once: counted `once`, or for `each` of them. Nobody has confirmed which is paid, so the person can change it */
+  shared: 'once' as SharedRule,
+  /** a drive that ended this long before a client's time (or began this long after it) is shown beside the travel time */
+  driveNearMs: 2 * 3600_000, driveSlackMs: 20 * 60_000,
   longest: 24 * 3600_000,
 };
+export type SharedRule = 'once' | 'each';
 export type LimitPer = 'day' | 'week' | 'month';
 export interface Limit { hours: number; per: LimitPer }
 /** `who`: initials or a nickname, as typed */
-export interface ClientTime { id: string; who: string; start: number; end: number; entered: number; changed?: number }
+export interface ClientTime {
+  id: string; who: string; start: number; end: number; entered: number; changed?: number;
+  /** travel time ticked for before and after, in minutes: the figure as it was that day, so changing a client's later rewrites nothing */
+  there?: number; home?: number;
+  /** when their calendar said it would be. Only for their own screen */
+  planned?: [number, number];
+}
+export const travelMs = (x: Pick<ClientTime, 'there' | 'home'>) => ((x.there ?? 0) + (x.home ?? 0)) * 60_000;
 
 export type DriveSort = 'with' | 'between' | 'home';
 export const SORTS: { key: DriveSort; label: string }[] = [{ key: 'with', label: 'With a client' }, { key: 'between', label: 'Between clients' }, { key: 'home', label: 'To or from home' }];
@@ -30,6 +45,11 @@ export function onceMs(all: Time[]): number {
   let sum = 0, at = -Infinity;
   for (const x of [...all].sort((a, b) => a.start - b.start)) { if (x.end > at) sum += x.end - Math.max(at, x.start); at = Math.max(at, x.end); }
   return sum;
+}
+/** What counting shared time for each client adds to counting it once, inside these hours. */
+export function sharedExtra(all: Pick<ClientTime, 'who' | 'start' | 'end'>[], hours: Time[]): number {
+  const cut = all.flatMap((c) => hours.map((h) => ({ who: c.who, start: Math.max(c.start, h.start), end: Math.min(c.end, h.end) })).filter((x) => x.end > x.start));
+  return [...new Set(cut.map((x) => x.who))].reduce((t, who) => t + onceMs(cut.filter((x) => x.who === who)), 0) - onceMs(cut);
 }
 export interface Shared extends Time { who: string[] }
 /** Every stretch when two or more different clients were on at once. */

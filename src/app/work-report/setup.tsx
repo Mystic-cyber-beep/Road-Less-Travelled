@@ -4,9 +4,10 @@ import { Pressable, View } from 'react-native';
 import { KeyboardScroll } from '../../components/KeyboardScroll';
 import { ZonePick } from '../../components/TripForms';
 import { WorkWays } from '../../components/WorkChoice';
-import { Input, Section, T, ToggleRow } from '../../components/ui';
+import { Chip, Input, Row, Section, T, ToggleRow } from '../../components/ui';
 import { isZone, phoneZone } from '../../core/tripTime';
-import { Places, ReportPrefs, placesOf } from '../../core/workReport';
+import { CLIENT_RULES } from '../../core/workClients';
+import { Places, ReportPrefs, limitsOn, placesOf } from '../../core/workReport';
 import { changePrefs, reportPrefs } from '../../services/workReport';
 import { useApp } from '../../state/store';
 import { radius, useTheme } from '../../theme';
@@ -47,6 +48,12 @@ export default function ReportSetup() {
       </Section>
       <Section title="Clients">
         <ToggleRow icon="person-outline" title="List my clients" subtitle="The initials or nicknames you typed, and each one’s time. Off leaves them out." value={!p.noClients} onChange={(v) => change({ noClients: !v })} />
+        <View style={{ gap: 8, marginTop: 12 }}>
+          <T style={{ fontWeight: '700' }}>When you’re with two clients at once</T>
+          <Row gap={8} style={{ flexWrap: 'wrap' }}>{([['once', 'Count the time once'], ['each', 'Count it for each']] as const).map(([k, l]) => <Chip big key={k} label={l} selected={(p.shared ?? CLIENT_RULES.shared) === k} onPress={() => change({ shared: k })} />)}</Row>
+          <T variant="small">Ask your work which they use. Your report says which one you chose.</T>
+        </View>
+        <ToggleRow icon="hourglass-outline" title="Limits on hours" subtitle="Keep an eye on a client’s hours each week. Only you see it." value={limitsOn(p)} onChange={(v) => change({ showLimits: v })} />
       </Section>
       <Section title="The clock">
         <ZonePick big label="Days and times are in" tz={isZone(p.tz) ? p.tz : phoneZone()} onChange={(tz) => change({ tz })} />

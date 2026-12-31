@@ -2,7 +2,7 @@ import * as FileSystem from 'expo-file-system/legacy';
 import * as Sharing from 'expo-sharing';
 import { CLIENT_RULES, ClientTime, DriveMark, Limit, SORTS, clientProblem, guessSort, onceMs } from '../core/workClients';
 import { Shift, Suggested, overlap, shiftProblem, shiftsFor, suggestShifts } from '../core/workShift';
-import { fileName, subjectOf } from '../core/workEmail';
+import { fileName, subjectOf, weekFile } from '../core/workEmail';
 import { LonLat, decodePolyline, haversine } from '../core/geo';
 import { GpsPoint } from '../core/matcher';
 import { hideZone } from '../core/tripFilm';
@@ -10,7 +10,8 @@ import { privateSpots } from '../core/gems';
 import { isPurpose } from '../core/purpose';
 import { isZone, phoneZone } from '../core/tripTime';
 import { pdfFits, pdfOf } from '../core/workPdf';
-import { HIDDEN, InsideInput, Measured, Period, Places, Report, ReportKind, ReportPrefs, SHIFT_BREAK, Span, TripChoice, TripInput, WorkRow, buildReport, csvOf, dur, htmlOf, joinSpans, measure, partsOf, periodsOf, sheetOf, workParts } from '../core/workReport';
+import { weekFits, weekHtml, weekOf, weekPdf, weekRows } from '../core/workWeek';
+import { HIDDEN, InsideInput, Measured, Period, Places, Report, ReportKind, ReportPrefs, SHIFT_BREAK, Span, TripChoice, TripInput, WorkRow, buildReport, csvOf, dur, htmlOf, joinSpans, limitsOn, measure, partsOf, periodsOf, sheetOf, workParts } from '../core/workReport';
 import { OWN, getDb, kvGet, kvSet, uuid } from '../data/db';
 import { store } from '../state/store';
 import { knownPlaces } from './geocode';
@@ -43,7 +44,7 @@ export async function forgetWorkTrip(id: string) {
   if (p.trips?.[id] || Object.keys(p.notes ?? {}).some((k) => ofShift(k, id))) await changePrefs((x) => { const trips = { ...x.trips }, notes = { ...x.notes }; delete trips[id]; for (const k of Object.keys(notes)) if (ofShift(k, id)) delete notes[k]; return { ...x, trips, notes }; });
 }
 /** Every journey is being deleted: so are the notes and choices about them. How the report is set up stays. */
-export const forgetWorkNotes = () => changePrefs(({ places, name, tz }) => ({ places, name, tz }));
+export const forgetWorkNotes = () => changePrefs(({ places, name, tz, shared, showLimits }) => ({ places, name, tz, shared, showLimits }));
 
 /** From a backup file: added where this phone has nothing of its own, and only if it is what it should be. */
 export async function restoreWorkReport(data: any) {
@@ -59,14 +60,15 @@ export async function restoreWorkReport(data: any) {
       hidden: Array.isArray(x.hidden) ? x.hidden.filter((h: any) => Array.isArray(h) && h.length === 2 && h.every(Number.isFinite)) : undefined }));
   }
   for (const [k, v] of Object.entries(obj(data.notes))) if (typeof v === 'string') notes[k] = v;
-  const rest = JSON.parse(JSON.stringify({ places: (['none', 'stops', 'towns', 'names'] as Places[]).find((x) => x === data.places), name: text(data.name), tz: zone(data.tz), noClients: data.noClients === true || undefined }));
-  const clients = (Array.isArray(data.clients) ? data.clients : []).map(obj).filter((x: any) => text(x.id) && names([x.who])!.length && num(x.start) && num(x.end) && num(x.entered)).map((x: any): ClientTime => JSON.parse(JSON.stringify({ id: x.id, who: names([x.who])![0], start: x.start, end: x.end, entered: x.entered, changed: num(x.changed) ? x.changed : undefined })));
+  const rest = JSON.parse(JSON.stringify({ places: (['none', 'stops', 'towns', 'names'] as Places[]).find((x) => x === data.places), name: text(data.name), tz: zone(data.tz), noClients: data.noClients === true || undefined, shared: data.shared === 'each' || data.shared === 'once' ? data.shared : undefined, showLimits: typeof data.showLimits === 'boolean' ? data.showLimits : undefined }));
+  const mins = (v: any) => (num(v) && v > 0 && v <= CLIENT_RULES.travelMax ? Math.round(v) : undefined), travel = Object.fromEntries(Object.entries(obj(data.travel)).filter(([w, m]) => w.trim() && mins(m)).map(([w, m]) => [w.slice(0, CLIENT_RULES.nameMax), mins(m)!]));
+  const clients = (Array.isArray(data.clients) ? data.clients : []).map(obj).filter((x: any) => text(x.id) && names([x.who])!.length && num(x.start) && num(x.end) && num(x.entered)).map((x: any): ClientTime => JSON.parse(JSON.stringify({ id: x.id, who: names([x.who])![0], start: x.start, end: x.end, entered: x.entered, changed: num(x.changed) ? x.changed : undefined, there: mins(x.there), home: mins(x.home), planned: Array.isArray(x.planned) && x.planned.length === 2 && x.planned.every(num) ? x.planned : undefined })));
   const limits = Object.fromEntries(Object.entries(obj(data.limits)).filter(([, l]) => num(obj(l).hours) && l.hours > 0 && ['day', 'week', 'month'].includes(l.per)).map(([w, l]) => [w, { hours: l.hours, per: l.per }]));
   const shifts = (Array.isArray(data.shifts) ? data.shifts : []).map(obj).filter((x: any) => text(x.id) && num(x.start) && num(x.end) && x.end > x.start && num(x.breakMs) && x.breakMs >= 0 && num(x.entered))
     .map((x: any): Shift => JSON.parse(JSON.stringify({ id: x.id, start: x.start, end: x.end, breakMs: x.breakMs, job: text(x.job)?.slice(0, 40), holiday: x.holiday === true || undefined, entered: x.entered, changed: num(x.changed) ? x.changed : undefined })));
   if (shifts.length) await changePrefs((p) => { const had = p.shifts ?? [], add: Shift[] = []; for (const x of shifts) if (!shiftProblem(x, [...had, ...add]) && !had.some((y) => y.id === x.id)) add.push(x); return { ...p, shifts: [...had, ...add] }; });
   if (clients.length) await changePrefs((p) => { const had = p.clients ?? [], add: ClientTime[] = []; for (const x of clients) if (!clientProblem(x, [...had, ...add]) && !had.some((y) => y.id === x.id)) add.push(x); return { ...p, clients: [...had, ...add] }; });
-  await changePrefs((p) => ({ ...rest, ...p, ...(Object.keys(limits).length ? { limits: { ...limits, ...p.limits } } : {}), trips: { ...trips, ...p.trips }, notes: { ...notes, ...p.notes } }));
+  await changePrefs((p) => ({ ...rest, ...p, ...(Object.keys(limits).length ? { limits: { ...limits, ...p.limits } } : {}), ...(Object.keys(travel).length ? { travel: { ...travel, ...p.travel } } : {}), trips: { ...trips, ...p.trips }, notes: { ...notes, ...p.notes } }));
 }
 
 // ───────────────────────────── hours, entered by hand
@@ -93,16 +95,20 @@ export async function saveClient(c: Omit<ClientTime, 'id' | 'entered' | 'changed
     const had = p.clients ?? [], was = had.find((x) => x.id === id), limits = { ...p.limits };
     if (clientProblem({ ...c, id }, had)) throw new Error('client');
     if (limit) limits[who] = limit; else if (limit === null) delete limits[who];
-    const next: ClientTime = JSON.parse(JSON.stringify({ id, who, start: c.start, end: c.end, entered: was?.entered ?? now, changed: was ? now : undefined }));
+    const next: ClientTime = JSON.parse(JSON.stringify({ id, who, start: c.start, end: c.end, entered: was?.entered ?? now, changed: was ? now : undefined, there: c.there || undefined, home: c.home || undefined, planned: c.planned ?? was?.planned }));
     return { ...p, limits, clients: [...had.filter((x) => x.id !== id), next].sort((a, b) => a.start - b.start) };
   });
   return id;
 }
+/** What a client's travel time usually is, each way. Ticks already saved keep the figure they had. */
+export const setTravel = (who: string, minutes: number | null) => changePrefs((p) => { const travel = { ...p.travel }; if (minutes) travel[who] = Math.min(CLIENT_RULES.travelMax, Math.round(minutes)); else delete travel[who]; return { ...p, travel }; });
+/** Travel there and home, ticked at the start or the end of a shift. */
+export const tickTravel = (ticks: Record<string, { there?: number; home?: number }>) => changePrefs((p) => ({ ...p, clients: (p.clients ?? []).map((c): ClientTime => { const k = ticks[c.id]; return k ? JSON.parse(JSON.stringify({ ...c, there: k.there || undefined, home: k.home || undefined })) : c; }) }));
 export const removeClient = (id: string) => changePrefs((p) => ({ ...p, clients: (p.clients ?? []).filter((x) => x.id !== id) }));
 
 /** "5 h of 6 h used this week": for the person's own screen. The limit is a figure they typed; nothing is done about it. */
 export function limitWords(p: ReportPrefs, who: string, at: number, tz: string): string | null {
-  const l = p.limits?.[who], all = p.clients ?? [];
+  const l = limitsOn(p) ? p.limits?.[who] : undefined, all = p.clients ?? [];
   if (!l) return null;
   const key = (s: number) => periodsOf(l.per, [], () => tz, [], tz, undefined, [{ id: '', who, start: s, end: s, entered: 0 }])[0].key;
   // counted on the day its shift started, like everywhere else
@@ -306,7 +312,8 @@ const DIR = `${FileSystem.cacheDirectory}work-report/`;
 export const clearCopies = () => FileSystem.deleteAsync(DIR, { idempotent: true }).catch(() => {});
 
 /** `page` is for words the PDF's letters can't show: it opens in any browser, in any language. */
-export type Format = 'pdf' | 'page' | 'csv';
+/** `week`: the one page for payroll, as a PDF, or as a page when its letters need it. */
+export type Format = 'pdf' | 'page' | 'csv' | 'week';
 const KIND_OF = { pdf: ['pdf', 'application/pdf', 'com.adobe.pdf'], page: ['html', 'text/html', 'public.html'], csv: ['csv', 'text/csv', 'public.comma-separated-values-text'] } as const;
 export const canPdf = pdfFits;
 /**
@@ -316,7 +323,7 @@ export const canPdf = pdfFits;
 export async function shareReport(seen: Report, kind: ReportKind, key: string, format: Format, now = Date.now()): Promise<'shared' | 'changed' | 'unavailable'> {
   if (!(await unchanged(seen, kind, key))) return 'changed';
   if (!(await Sharing.isAvailableAsync())) return 'unavailable';
-  const [, mimeType, UTI] = KIND_OF[format];
+  const [, mimeType, UTI] = KIND_OF[format === 'week' ? (weekFits(weekOf(seen, now)) ? 'pdf' : 'page') : format];
   await Sharing.shareAsync(await makeFile(seen, format, now), { mimeType, UTI, dialogTitle: 'Your work report' });
   return 'shared';
 }
@@ -328,16 +335,21 @@ async function unchanged(seen: Report, kind: ReportKind, key: string) {
 async function makeFile(r: Report, format: Format, now: number): Promise<string> {
   await clearCopies();
   await FileSystem.makeDirectoryAsync(DIR, { intermediates: true });
+  if (format === 'week') {
+    const w = weekOf(r, now), pdf = weekFits(w), path = `${DIR}${weekFile(r)}.${pdf ? 'pdf' : 'html'}`;
+    await FileSystem.writeAsStringAsync(path, pdf ? weekPdf(w) : weekHtml(w));
+    return path;
+  }
   const path = `${DIR}${fileName(r)}.${KIND_OF[format][0]}`, s = sheetOf(r, now);
-  await FileSystem.writeAsStringAsync(path, format === 'pdf' ? pdfOf(s) : format === 'page' ? htmlOf(s) : csvOf(r, now));
+  await FileSystem.writeAsStringAsync(path, format === 'pdf' ? pdfOf(s) : format === 'page' ? htmlOf(s) : csvOf(r, now, r.kind === 'week' ? weekRows(r, weekOf(r, now)) : []));
   return path;
 }
 
 // ───────────────────────────── by email, from the person's own email app
 
 /** The report somebody has just read and approved, on its way to the email page. Not kept anywhere. */
-let approved: { seen: Report; kind: ReportKind; key: string } | null = null;
-export const approve = (seen: Report, kind: ReportKind, key: string) => { approved = { seen, kind, key }; };
+let approved: { seen: Report; kind: ReportKind; key: string; week: boolean } | null = null;
+export const approve = (seen: Report, kind: ReportKind, key: string, week = false) => { approved = { seen, kind, key, week }; };
 export const approvedReport = () => approved;
 
 /** A build made before this was added hasn't got it: the share sheet, which lists email apps, is used instead. */

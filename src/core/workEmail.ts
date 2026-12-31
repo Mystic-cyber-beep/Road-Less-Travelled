@@ -12,4 +12,5 @@ export function fileName(r: Report): string {
   const who = r.name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 30);
   return [r.shifts.length ? 'work-hours' : 'work-travel', r.kind === 'week' ? 'week-of' : r.kind === 'shift' ? 'shift' : '', r.day, who].filter(Boolean).join('-');
 }
+export const weekFile = (r: Report) => fileName(r).replace(/^work-(hours|travel)-week-of/, 'work-week');
 export const isAddress = (s: string) => /^[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>.]{2,}$/.test(s.trim());

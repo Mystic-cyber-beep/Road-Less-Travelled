@@ -7,7 +7,9 @@ import { Foot, NoteInput, useSaid } from '../../components/WorkForms';
 import { BigRow, BigTitle, Button, Card, Chip, IconButton, IconName, Row, Section, T } from '../../components/ui';
 import { dayAt } from '../../core/tripTime';
 import { Places, ReportKind, ReportTrip, bigOf, clientLine, clientRows, shiftLine, driveRows, sharedWords, travelWord, dur, noteKey, periodTitle, shortDay, timeAt, tripFacts, tripNotes, warnings, when, whereOf } from '../../core/workReport';
-import { Review, changePrefs, clearCopies, isReady, limitWords, review } from '../../services/workReport';
+import { weekOf } from '../../core/workWeek';
+import { WeekPage } from '../../components/WorkWeek';
+import { Review, addresses, approve, changePrefs, clearCopies, emailReport, isReady, limitWords, review } from '../../services/workReport';
 import { drivesForWork } from '../../core/workWays';
 import { useApp } from '../../state/store';
 import { radius, useTheme } from '../../theme';
@@ -20,12 +22,12 @@ const SHOWS = { none: 'No places', stops: 'Stop numbers, no place names', towns:
 export default function WorkReport() {
   const t = useTheme();
   const version = useApp((s) => s.dataVersion);
-  const [kind, setKind] = useState<ReportKind>('day');
+  const [kind, setKind] = useState<ReportKind>('week'), [known, setKnown] = useState<string[]>([]), [busy, setBusy] = useState(false);
   const [r, setR] = useState<Review | null | undefined>(undefined);
   const [failed, setFailed] = useState(false), [note, setNote] = useState('');
-  const want = useRef<{ kind: ReportKind; key?: string | null; near?: number }>({ kind: 'day' });
+  const want = useRef<{ kind: ReportKind; key?: string | null; near?: number }>({ kind: 'week' });
   const hoursFirst = useApp((s) => !drivesForWork(s.purposePrefs.ways));
-  const [said] = useSaid();
+  const [said, say] = useSaid();
   const turn = useRef(0), typed = useRef<string | null>(null);
 
   const load = useCallback(async () => {
@@ -40,7 +42,7 @@ export default function WorkReport() {
       if (typed.current !== k) { typed.current = k; setNote(next.prefs.notes?.[k] ?? ''); }
     } catch { if (mine === turn.current) setFailed(true); }
   }, []);
-  useFocusEffect(useCallback(() => { load(); }, [load, version]));
+  useFocusEffect(useCallback(() => { load(); addresses().then(setKnown, () => {}); }, [load, version]));
   useEffect(() => { clearCopies(); }, []);
 
   const go = (w: { kind: ReportKind; key?: string; near?: number }) => { want.current = w; setKind(w.kind); load(); };
@@ -68,6 +70,21 @@ export default function WorkReport() {
   const { report, all, period, periods, at, tz, jobs, job, noJob, noJobHours, suggest } = r;
   const times = (r.prefs.clients ?? []).filter((x) => period.clients.includes(x.id)); // here even when they're kept off the report
   const warn = warnings(report), word = KINDS.find((x) => x.key === kind)!.label.toLowerCase();
+  const week = kind === 'week' ? weekOf(report, Date.now()) : null, ready = isReady(report);
+  // one address kept: their email opens at once, with the page attached. The page they are looking at is all that goes.
+  const send = async (to?: string) => {
+    setBusy(true);
+    try {
+      // a note they have just typed is theirs to send; anything else that changed has to be looked at first
+      const now = await review('week', period.key), same = (x: typeof report) => JSON.stringify({ ...x, note: '' });
+      if (!now || now.period.key !== period.key || same(now.report) !== same(report)) { await load(); return say('Something changed. Look again, then send it.'); }
+      approve(now.report, 'week', period.key, true);
+      if (!to) return router.push('/work-report/email');
+      const done = await emailReport(to, 'week');
+      if (done === 'changed') { await load(); say('Something changed. Look again, then send it.'); }
+      if (done === 'unavailable') say('This phone didn’t offer a way to send it.');
+    } catch { say('That didn’t work. Your week is safe. Please try again.'); } finally { setBusy(false); }
+  };
   return (
     <View style={{ flex: 1, backgroundColor: t.bg }}>
       <KeyboardScroll style={{ flex: 1 }} contentContainerStyle={{ padding: 16, paddingBottom: 32 }} keyboardShouldPersistTaps="handled">
@@ -95,7 +112,8 @@ export default function WorkReport() {
           <View style={{ opacity: at < periods.length - 1 ? 1 : 0.35 }}><IconButton icon="chevron-forward" label={`Later ${word} with work trips`} bg={t.cardAlt} onPress={at < periods.length - 1 ? () => go({ kind, key: periods[at + 1].key }) : undefined} /></View>
         </Row>
 
-        {isReady(report) ? (
+        {week && ready ? <WeekPage week={week} onDay={(d) => go({ kind: 'day', key: `day:${d}` })} /> : null}
+        {ready && !week ? (
           <Row gap={12} style={{ marginTop: 18, alignItems: 'flex-start', flexWrap: 'wrap' }}>
             {bigOf(report).map((b) => <View key={b.label} accessible accessibilityLabel={`${b.value} ${b.label}`} style={{ flexGrow: 1, flexBasis: report.shifts.length && all.trips.length ? '42%' : '26%' }}><T variant="displaySm" cap={1.2} center>{b.value}</T><T variant="small" center cap={1.4}>{b.label}</T></View>)}
           </Row>
@@ -111,7 +129,7 @@ export default function WorkReport() {
 
         <Section title="Your hours">
           <View style={{ gap: 10 }}>
-            {report.shifts.map((x) => (
+            {week ? null : report.shifts.map((x) => (
               <Card key={x.id} onPress={() => router.push({ pathname: '/work-report/hours', params: { id: x.id } })} label={`${dur(x.hoursMs)}, ${timeAt(x.start, tz)} to ${timeAt(x.end, tz)}. Change these hours`}>
                 <Row gap={12}>
                   <Ionicons name="time" size={22} color={t.primary} />
@@ -150,15 +168,15 @@ export default function WorkReport() {
                   <Ionicons name="chevron-forward" size={18} color={t.muted} />
                 </Row>
               </Card>
-            )) : clientRows(report).map(([a, b]) => <View key={a} accessible style={{ flexDirection: 'row', gap: 12 }}><T style={{ flex: 1 }}>{a}</T><T style={{ flex: 1, fontWeight: '700', textAlign: 'right' }}>{b}</T></View>)}
-            {kind === 'day' || kind === 'shift' ? report.shared.map((x) => <T key={x.start}>{sharedWords(x, tz)}</T>) : null}
+            )) : week ? null : clientRows(report).map(([a, b]) => <View key={a} accessible style={{ flexDirection: 'row', gap: 12 }}><T style={{ flex: 1 }}>{a}</T><T style={{ flex: 1, fontWeight: '700', textAlign: 'right' }}>{b}</T></View>)}
+            {kind === 'day' || kind === 'shift' ? report.shared.map((x) => <T key={x.start}>{sharedWords(x, tz, report.sharedRule)}</T>) : null}
             {kind === 'day' || kind === 'shift' ? <BigRow icon="person-add-outline" title={times.length ? 'Add another client' : 'Add client time'} sub={times.length ? 'Times can overlap' : 'If you need hours for each one. Initials will do'} onPress={() => router.push({ pathname: '/work-report/client', params: { from: String(period.from), to: String(period.to) } })} />
               : <T variant="small">Open a day to add or change a client’s time.</T>}
             {report.trips.some((x) => x.travel === 'driver') ? <BigRow icon="car-sport-outline" title="Sort my driving" sub={report.drives ? driveRows(report).slice(0, -1).map(([a, b]) => `${a}: ${b}`).join('\n') : 'With a client, between clients, to and from home'} onPress={() => router.push({ pathname: '/work-report/drives', params: { kind, period: period.key } })} /> : null}
           </View>
         </Section>
 
-        <Section title="Your trips">
+        {week ? null : <Section title="Your trips">
           <View style={{ gap: 10 }}>
             {all.trips.length ? <T variant="small">{kind === 'shift' ? 'Work trips less than 8 hours apart are one shift until you enter hours. ' : ''}Something wrong? Tap the trip to fix it.</T> : report.unfinished || !hoursFirst ? <T>{report.unfinished ? 'It’s still being recorded. Finish the trip first.' : 'No work trips in this time.'}</T> : null}
             {all.trips.flatMap((x) => {
@@ -167,7 +185,7 @@ export default function WorkReport() {
             })}
             <BigRow icon="add-circle-outline" title={hoursFirst && !all.trips.length ? 'Add a trip I recorded' : 'A trip is missing'} sub={hoursFirst && !all.trips.length ? 'Only if some of it was travel' : 'Choose which of your trips were work'} onPress={mark} />
           </View>
-        </Section>
+        </Section>}
         {all.trips.length && !isReady(report) ? <T style={{ marginTop: 14 }}>Every trip is left out, so there’s nothing to share.</T> : null}
 
         <Section title="Anything to add?">
@@ -180,7 +198,16 @@ export default function WorkReport() {
         <T variant="small" style={{ marginTop: 12 }}>{all.trips.length ? 'A record of travel recorded by this phone. ' : 'Your own record. '}Not payroll, tax or award advice, and not proof of hours worked.</T>
       </KeyboardScroll>
       <Foot said={said}>
-        <Button title="See the finished report" icon="document-text-outline" kind="cta" size="lg" disabled={!isReady(report)} onPress={() => router.push({ pathname: '/work-report/check', params: { kind, period: period.key } })} />
+        {week ? (
+          <>
+            {known.length === 1 && ready ? <T variant="small" center cap={1.3}>{`To ${known[0]}. You press Send in your own email.`}</T> : null}
+            <Button title="Email my week" icon="mail-outline" kind="cta" size="lg" disabled={!ready} loading={busy} onPress={() => send(known.length === 1 ? known[0] : undefined)} />
+            <Row gap={8}>
+              {known.length === 1 ? <Button title="Someone else" kind="ghost" style={{ flex: 1, paddingHorizontal: 4 }} disabled={!ready} onPress={() => send()} /> : null}
+              <Button title="Every trip" kind="ghost" style={{ flex: 1, paddingHorizontal: 4 }} disabled={!ready} onPress={() => router.push({ pathname: '/work-report/check', params: { kind, period: period.key } })} />
+            </Row>
+          </>
+        ) : <Button title="See the finished report" icon="document-text-outline" kind="cta" size="lg" disabled={!ready} onPress={() => router.push({ pathname: '/work-report/check', params: { kind, period: period.key } })} />}
       </Foot>
     </View>
   );
