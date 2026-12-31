@@ -109,9 +109,15 @@ export function useToday({ on, here, turn, liked, pins, real, moved }: { on: boo
   // a new photo of your own shows at once; saving or liking moves nothing
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ready, here, turn, day, v, realKey, members]);
-  return useMemo(() => (order ? order.map((o) => { const x = all.find((y) => y.key === o.key) ?? real.find((y) => y.key === o.key); const l = x?.liked ?? liked.has(o.key), p = x?.pinned ?? boardsWith(o.pin, pins).length > 0; return o.liked === l && o.pinned === p ? o : { ...o, liked: l, pinned: p }; }) : null), [order, all, real, liked, pins]);
+  return useMemo(() => (order ? stillThere(order, real).map((o) => { const x = all.find((y) => y.key === o.key) ?? real.find((y) => y.key === o.key); const l = x?.liked ?? liked.has(o.key), p = x?.pinned ?? boardsWith(o.pin, pins).length > 0; return o.liked === l && o.pinned === p ? o : { ...o, liked: l, pinned: p }; }) : null), [order, all, real, liked, pins]);
 }
 const where = (x: Lead): LonLat => x.pin.place.lonlat as LonLat;
+
+/** What is on the page, without the posts this person's feed no longer has: taken down, reported, or by somebody they blocked. The same list when none has gone. */
+export function stillThere(order: Lead[], real: Lead[]): Lead[] {
+  const up = new Set(real.map((x) => x.key));
+  return order.some((x) => x.post && !up.has(x.key)) ? order.filter((x) => !x.post || up.has(x.key)) : order;
+}
 
 /** Every finished trip of your own, as lines. Read on this phone and shown to nobody else; null until they have been read. */
 export function useMyTrips(on: boolean): LonLat[][] | null {

@@ -60,12 +60,13 @@ export function RoadFeed({ all, trips, here, on, still, bar, onMove }: { onMove:
 
 /** Drawn again only when something about it has changed: the list draws all it holds each time one more comes in, and that was the longest wait while scrolling. */
 const Post = memo(function Post({ s, foot, been, w, h, on, still, words, under }: { s: Lead; foot: number; /** has whoever is looking been down its road; null while that isn't known */ been: boolean | null; w: number; h: number; on: CardDo; still: boolean; /** only for the first: they measure what isn't the photo */ words?: ViewProps['onLayout']; under?: ViewProps['onLayout'] }) {
+  const { fontScale } = useWindowDimensions();
   const p = usePage(), v = usePictures(s), g = v.photos[v.at], card = useMemo(() => footOf(s), [s.key, !!s.road]), road = !!linesOf(card).length, tall = h + (road || words ? 0 : foot); // with no road to show there is no strip, and the photo has its room
   return (
     <CardStop w={w} onWords={words} onUnder={under} name={s.name} far={signFor(s.m, false, s.spot, s.from)} line={s.post?.card?.line || s.why} from={s.who ? <Whose s={s} p={p} /> : null} strip={card && road ? <Foot s={s} v={v} card={card} lit={!!been} w={picW(w)} h={foot} /> : null} note={footWords(card, been)} dots={<Dots v={v} />}
       picture={<Pictures s={s} v={v} w={picW(w)} h={tall} still={still} onOpen={() => on.open(s)} />}>
       <TakeMe name={s.name} m={s.m} at={s.spot} from={s.from} shut={s.shut} go={s.go} tight />
-      <View style={{ flexDirection: 'row', alignItems: 'center' }}><Actions s={s} on={on} still={still} p={p} /><View style={{ flex: 1, alignItems: 'flex-end' }}>{v.map ? null : <By s={s} g={g} p={p} right />}{road || v.map ? <MapBy p={p} short /> : null}</View></View>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center' }}><Actions s={s} on={on} still={still} p={p} more /><View style={{ flexGrow: 1, flexShrink: 1, flexBasis: 82 * Math.min(1.5, fontScale) /* "OpenStreetMap" on one line: with no room for it beside the buttons it goes under them */, alignItems: 'flex-end' }}>{v.map ? null : <By s={s} g={g} p={p} right />}{road || v.map ? <MapBy p={p} short /> : null}</View></View>
     </CardStop>
   );
 });

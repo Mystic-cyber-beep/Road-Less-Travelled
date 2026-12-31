@@ -285,6 +285,9 @@ export function feedFor(s: CommunityState, who: AccountId): FeedPost[] {
     .sort((a, b) => b.createdAt - a.createdAt)
     .map((p) => view(s, who, p, tips, reported));
 }
+/** Has this person reported it, or blocked whoever wrote it? */
+export const hiddenFrom = (s: Pick<CommunityState, 'reports' | 'blocks'>, who: AccountId, p: { id: string; authorPublicId?: string }) =>
+  !!s.reports?.some((r) => r.by === who && r.post === p.id) || !!(p.authorPublicId && s.blocks?.[who]?.includes(p.authorPublicId));
 export const savedFor = (s: CommunityState, who: AccountId) => feedFor(s, who).filter((p) => p.saved);
 /** Your own posts in every state, so you can see what's waiting, approved, hidden or turned down. */
 export const myPosts = (s: CommunityState, who: AccountId) => {

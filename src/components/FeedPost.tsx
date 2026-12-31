@@ -10,7 +10,7 @@ import { LonLat } from '../core/geo';
 import { Place } from '../core/places';
 import { openDirections } from '../services/navigation';
 import { directionsTo } from '../services/placeActions';
-import { act } from '../services/communityTest';
+import { actOnPost } from '../services/postGone';
 import { toast } from '../state/store';
 import { fmtKm, radius, useTheme } from '../theme';
 import { PlacePhoto } from './PlacePhoto';
@@ -98,7 +98,7 @@ export function takeMeThere(post: Pick<C.PostDraft, 'place' | 'route'>) {
 
 /** The three dots: withdraw your own post; report or block someone else's. */
 export function postMenu(post: C.FeedPost, who: C.AccountId) {
-  const run = (fn: (s: C.CommunityState) => C.CommunityState, done: string) => act(fn).then(() => toast(done)).catch((e) => Alert.alert('Not done', e.message));
+  const run = (fn: (s: C.CommunityState) => C.CommunityState, done: string) => actOnPost(fn).then(() => toast(done)).catch((e) => Alert.alert('Not done', e.message));
   if (post.mine) {
     Alert.alert('Your post', 'Withdraw it? It disappears from everyone’s feed straight away.', [
       { text: 'Cancel', style: 'cancel' },

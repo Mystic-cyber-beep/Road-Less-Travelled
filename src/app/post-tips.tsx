@@ -8,7 +8,8 @@ import { Avatar, Button, Card, Empty, Row, T } from '../components/ui';
 import * as C from '../core/communityPosts';
 import { COMMENT_MAX, CommentView, Thread, commentProblems, deleteComment, reportComment, threadsFor } from '../core/postComments';
 import { regionLine } from '../core/postRegions';
-import { act, addTip, useCommunity } from '../services/communityTest';
+import { addTip, useCommunity } from '../services/communityTest';
+import { actOnPost } from '../services/postGone';
 import { toast } from '../state/store';
 import { radius, useTheme } from '../theme';
 
@@ -29,7 +30,7 @@ export default function PostTips() {
   const [replyTo, setReplyTo] = useState<CommentView | null>(null);
   const [busy, setBusy] = useState(false);
 
-  const run = (fn: (st: C.CommunityState) => C.CommunityState, done: string) => act(fn).then(() => toast(done)).catch((e) => Alert.alert('Not done', e.message));
+  const run = (fn: (st: C.CommunityState) => C.CommunityState, done: string) => actOnPost(fn).then(() => toast(done)).catch((e) => Alert.alert('Not done', e.message));
   const menu = (c: CommentView) => {
     if (c.mine) {
       Alert.alert('Your tip', 'Delete it? It disappears for everyone straight away.', [

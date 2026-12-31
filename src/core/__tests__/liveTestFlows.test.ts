@@ -83,12 +83,12 @@ test('every word a walkthrough looks for, or must not find, is still in the app'
 /** The picture tour and its two checks (tools/widget-host), without their notes. */
 const SHELL = ['run-preview.sh', 'postcard-check.sh', 'auto-drive.sh', 'notice-check.sh'].map((file) => ({ file, text: fs.readFileSync(path.join(ROOT, 'tools/widget-host', file), 'utf8').replace(/(^|\s)#\s.*$/gm, '$1') }));
 /** What a script presses, waits for or reads on the app's screen: `tap "…"`, `has "…"` and the rest. */
-const pressed = (sh: string) => [...sh.matchAll(/(?<![\w-])(?:tap|maybe|seek|seek_up|where|has|wait_for|choose|tab_ms) "((?:[^"\\]|\\.)*)"(?: "((?:[^"\\$]|\\.)*)")?/g)]
+const pressed = (sh: string) => [...sh.matchAll(/(?<![\w-])(?:tap|maybe|seek|seek_up|bring|gone_from_feed|where|has|wait_for|choose|tab_ms) "((?:[^"\\]|\\.)*)"(?: "((?:[^"\\$]|\\.)*)")?/g)]
   .flatMap((m) => [m[1], ...(/^(choose|tab_ms)/.test(m[0]) && m[2] ? [m[2]] : [])]).filter((x) => !x.startsWith('$')).map((x) => x.replace(/\\([\\$"`])/g, '$1'));
 /** On Android's own pages, not in the app. */
 const ANDROIDS = ['switch_widget', '^Turn on$', '^While using the app$', '^Show notifications'];
 /** What the tour itself types or has made for it (services/sampleData.ts), as it comes back after the app's own words: "Go to Australia". */
-const TYPED = /^(Morialta|Goolwa|Adelaide|Ubud|Seminyak|Lorne|Australia|Munduk|Victor Harbo|Florence|Tuscany|Kyoto|Peru|Hahndorf|Second Valley|Tegenungan|Bali)\b/;
+const TYPED = /^(Morialta|Goolwa|Adelaide|Ubud|Seminyak|Lorne|Australia|Munduk|Victor Harbo|Florence|Tuscany|Kyoto|Peru|Hahndorf|Second Valley|Semaphore|Granite Island|Tegenungan|Bali)\b/;
 /** Where the app puts a name into its own words: `Go to ${name}` gives "Go to ". */
 const BEFORE_A_NAME = [...new Set([...APP.matchAll(/`([A-Z][A-Za-z ]* )\$\{/g)].map((m) => m[1]))].sort((a, b) => b.length - a.length);
 /**

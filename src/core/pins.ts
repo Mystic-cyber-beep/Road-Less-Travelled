@@ -183,7 +183,7 @@ export function findPin(pins: Pin[], src: PinSource): Pin | null {
 
 /**
  * An existing pin, given another source for the same place: it learns the new id as an alias, and a
- * post's photo when it has none. Returns the same object when nothing changes.
+ * post's photo when it has none, also when the post it had before is gone. Returns the same object when nothing changes.
  */
 export function absorb(pin: Pin, src: PinSource): Pin {
   if (src.kind === 'route') return pin;
@@ -192,7 +192,7 @@ export function absorb(pin: Pin, src: PinSource): Pin {
   const known = idsOf(pin.place);
   const newIds = idsOf(pl).filter((x) => !known.includes(x));
   if (newIds.length) next = { ...next, place: { ...next.place, aliases: [...(next.place.aliases ?? []), ...newIds] } };
-  if (src.kind === 'post' && !next.photo && postPhoto(src).photo && !next.withdrawn) next = { ...next, postId: next.postId ?? src.postId, ...postPhoto(src) };
+  if (src.kind === 'post' && !next.photo && postPhoto(src).photo) next = { ...next, postId: src.postId, ...postPhoto(src), withdrawn: false }; // a photo always goes with its own post
   if (!next.place.wikidata && pl.wikidata) next = { ...next, place: { ...next.place, wikidata: pl.wikidata } };
   return next;
 }
@@ -203,7 +203,14 @@ export function absorb(pin: Pin, src: PinSource): Pin {
  */
 export function scrubWithdrawn(pin: Pin): Pin {
   if (!pin.postId && !pin.photo) return pin;
-  return { ...pin, photo: null, credit: null, postId: null, withdrawn: true };
+  return withoutPost(pin);
+}
+const withoutPost = (pin: Pin): Pin => ({ ...pin, photo: null, credit: null, postId: null, withdrawn: true });
+
+/** The pin for a post that has just gone (reported, blocked, taken down), saved from a page still open on it: the place only. What another post gave it stays. */
+export function pinGone(found: Pin | null, src: PinSource & { kind: 'post' }, id: string, now: number): Pin {
+  const p = found ? absorb(found, { ...src, photo: null }) : newPin(src, id, now);
+  return p.postId === src.postId || (!p.postId && !p.photo) ? withoutPost(p) : p;
 }
 
 /** Every pin from a post that is no longer available, scrubbed (others unchanged). */

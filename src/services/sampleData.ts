@@ -14,6 +14,7 @@ import { ensureTiles, loadNetwork, tilesAround } from './roadData';
  */
 export async function seedSampleData() {
   if (process.env.EXPO_PUBLIC_SAMPLE_DATA !== '1' || STORE) return; // never in a version for the stores
+  await seedSamplePosts().catch((e) => console.warn('[sample] posts', String(e)));
   if (await kvGet('sample:seeded', false)) { await seedSampleBoards().catch((e) => console.warn('[sample] boards', String(e))); return; }
   const db = await getDb();
   const n = await db.getFirstAsync<{ n: number }>('SELECT COUNT(*) AS n FROM journeys');
@@ -166,6 +167,28 @@ function densify(line: LonLat[], stepM: number): LonLat[] {
     for (let k = 1; k <= n; k++) out.push([a[0] + ((b[0] - a[0]) * k) / n, a[1] + ((b[1] - a[1]) * k) / n]);
   }
   return out;
+}
+
+/**
+ * Two made-up posts for the Feed's first page, once (EXPO_PUBLIC_SAMPLE_DATA builds only): the test posts everybody's build has
+ * are left out there, so the walkthrough would have nobody's post to report and none of its own to take down. Both use the
+ * app's own licensed photo of the place; the other person is still called "(test)".
+ */
+export async function seedSamplePosts() {
+  if (process.env.EXPO_PUBLIC_SAMPLE_DATA !== '1' || STORE) return; // never in a version for the stores
+  if (await kvGet('sample:posts', false)) return;
+  const { act } = require('./communityTest') as typeof import('./communityTest');
+  await act((s) => {
+    const like = (from: string, id: string, account: 'explorer-a' | 'explorer-b', caption: string, createdAt: number) => {
+      const p = s.posts.find((x) => x.id === `test-seed-${from}`), who = s.profiles[account];
+      if (!p || !who || s.posts.some((x) => x.id === id)) return [];
+      const { test: _, ...rest } = p;
+      return [{ ...rest, id, account, authorPublicId: who.publicId, authorName: who.name, caption, createdAt }];
+    };
+    return { ...s, posts: [...like('semaphore-jetty', 'post-sample-theirs', 'explorer-b', 'Made up for the pictures: flat and easy, with the sea beside you all the way.', Date.now() - 60_000),
+      ...like('granite-island', 'post-sample-mine', 'explorer-a', 'Made up for the pictures: windy, so bring a jacket.', Date.now() - 120_000), ...s.posts] };
+  });
+  await kvSet('sample:posts', true);
 }
 
 /**

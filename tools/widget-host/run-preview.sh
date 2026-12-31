@@ -104,6 +104,19 @@ swipe_up() { adb shell input swipe 24 1900 24 700 400; sleep 2; }
 scroll_for() { # pattern, from y, to y
   local k xy; for k in 1 2 3 4 5 6; do dump; if xy=$(at "$1"); then adb shell input tap $xy; return 0; fi; [ $k = 6 ] || { adb shell input swipe 24 "$2" 24 "$3" 400; sleep 1; }; done; miss "$1"
 }
+# scroll down until it is there and clear of the floating tab bar, without pressing it
+bring() {
+  local k xy; for k in $(seq 24); do dump; if xy=$(at "$1") && [ "${xy#* }" -lt 1900 ]; then return 0; fi; adb shell input swipe 24 1800 24 700 400; sleep 1; done; miss "$1"
+}
+# not where the feed was left, nor from the top down, as far as bring looks: something still there is a miss, and so is a
+# page that can't be read or isn't the feed (three looks each), as nothing was seen to be gone
+gone_from_feed() {
+  local k n; for k in $(seq 25); do
+    for n in 1 2 3; do dump; at "#feed-list" > /dev/null && break; [ $n = 3 ] && { miss "the feed, to see that $1 is gone"; return 1; }; sleep 1; done
+    at "$1" > /dev/null && { miss "$1 to be gone from the feed"; return 1; }
+    if [ $k = 1 ]; then feed; else swipe_up; fi
+  done; return 0
+}
 seek() { scroll_for "$1" 1600 700; }    # further down the page
 seek_up() { scroll_for "$1" 700 1600; } # above what is on screen
 geo_now() { for k in 1 2 3; do adb emu geo fix "${1:-138.80}" "${2:--35.02}" > /dev/null 2>&1; sleep 2; done; }
@@ -477,6 +490,14 @@ show() { feed; tap "^What to show" && sleep 2; } # the sheet: where from, saved,
 feed; appshot 50-feed 3; swipe_up; appshot 50-feed-2 2
 feed; tap "^Explore places" && sleep 3 && appshot 50-feed-explore 2 && tap "^Close Explore"
 show && appshot 59-feed-what-to-show 1; back
+# The first page: report the made-up post by somebody else, with the phone's own box, and take down the one of your own (the two
+# posts only the practice build has: services/sampleData.ts). Each must be gone where it was, and from the top down
+adb shell settings put system font_scale 2.0; sleep 5; feed; bring "^More about Semaphore Jetty$" && appshot 54-first-page-largest-text 1
+adb shell settings put system font_scale 1.0; sleep 5
+feed; bring "^More about Semaphore Jetty$" && appshot 54-first-page-post 1 && tap "^More about Semaphore Jetty$" && sleep 2 && appshot 54-first-page-sheet 1
+if tap "^Report or block"; then sleep 2; appshot 54-report-or-block 1; tap "^Report this post" && sleep 1 && appshot 54-report-why 1 && tap "^Not this place" && sleep 2 && appshot 54-reported-gone 1 && gone_from_feed "^More about Semaphore Jetty$"; fi
+feed; bring "^More about Granite Island$" && tap "^More about Granite Island$" && sleep 2 && appshot 54-own-sheet 1
+if tap "^Take this post down"; then sleep 2; appshot 54-take-down 1; tap "^Withdraw$" && sleep 2 && appshot 54-own-gone 1 && gone_from_feed "^More about Granite Island$"; fi
 feed; tap "^Post a place you went" && appshot 51-post-start 4 && back
 show && tap "^Test tools" && sleep 1 && appshot 51-test-tools 1 && seek "^Maya$" && sleep 2
 feed; seek "^Save .* to your pins$" && sleep 2 && appshot 53-saved-note 1
@@ -496,7 +517,7 @@ show; for k in 1 2 3 4 5; do maybe "^My state or a region" && break; xy=$(at "^N
 sleep 1; appshot 59-feed-picker 1; tap "^Close place picker"; sleep 1; back
 fsearch "Second %sValley" && choose "^Show posts from Second Valley" "Clear search"; seek "^[0-9]+ comments? |^Comment on " && sleep 3 && appshot 60-tips-thread 1
 tap "Add a useful tip" && type_in "Test%stip:%sthe%sbest%slight%sis%searly%smorning." && sleep 1 && tap "^Send" && sleep 2 && appshot 60-tips-added 1
-# report that post, then look at it as the moderator and put it back. (The feed's first page has no "More about": only one place's posts do)
+# report that post, then look at it as the moderator and put it back.
 no_keys; back; seek "^More about " && sleep 2 && appshot 53-post-menu 1
 if tap "^Report or block"; then sleep 2; tap "^Report this post" && sleep 1 && tap "^Not this place" && sleep 2 && appshot 53-reported 2; fi
 show && tap "^Test tools" && sleep 1 && seek "^Moderator" && appshot 52-review-reported 4 && swipe_up && appshot 52-review-reported-2 2; seek "^Keep$" && appshot 52-kept 2
