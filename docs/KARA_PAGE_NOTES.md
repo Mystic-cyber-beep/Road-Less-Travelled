@@ -10,11 +10,16 @@
 | Discover | Likes it better like this. Also wants to scroll through places, not only see them pop up on the map. Six dirt roads, none near Adelaide, isn't good enough |
 | My Pins | Likes it a lot, and each person's own pin colour. No change |
 | Profile | Likes it. The same dark map is too dark, and doesn't say where you are |
+| **The main map (the main point of the app)** | Where you haven't been is that bit darker, though not fully. Where you have been is lit up, with the street lights on. It lights up as you go. "Lighting up your life" |
 | Street lights on the map | Likes this map: the streets show, even the darker ones |
 | A whole trip | Likes the days one after another |
 | The light-up after a trip | Loves it: footprints, street lights, the little person. **This is the app's signature**, for walks, drives, days out and holidays. Not sure about the words "You walked this" |
 
 Order: these first, then the rest (directions, dirt roads near Adelaide).
+
+## To think and talk about, not to build yet
+
+Challenges with friends or family in Wanderer (how many different streets walked or driven in a week). Another app makes walks into territory people take from each other; ours shows where you've been and where you could go.
 
 ## Why people would want it (Kara, 1 January 2027)
 
