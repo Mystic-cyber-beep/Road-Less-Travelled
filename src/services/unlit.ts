@@ -170,6 +170,9 @@ const keyNow = () => `${dayKey(Date.now())} ${store.get().me.id}`;
 export const look = async (here: LonLat | null, o?: { again: boolean }) => { const key = keyNow(), u = await unlitToday(here, o); last = { key, u }; return u; };
 export const shownNow = (): Unlit | null => (last?.key === keyNow() && (last.u.state === 'dark' || last.u.state === 'lit') ? last.u : null);
 
+/** Nothing to say yet: it isn't known where they are, or it is and the road for there is still being picked. Never "nothing" in between. */
+export const stillFinding = (u: Unlit | null, looked: boolean, here: LonLat | null) => !u || (u.state === 'nothing' && u.why === 'where' && (!looked || !!here));
+
 /** Today's road for a card or a page: looked at again after each trip, when the app comes back, and on a new day. */
 export function useUnlit(here: LonLat | null): { today: Unlit | null; again: () => void } {
   const version = useApp((s) => s.dataVersion), busy = useApp((s) => !!s.recording), at = here ? `${here[0].toFixed(2)},${here[1].toFixed(2)}` : '';

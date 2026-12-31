@@ -9,10 +9,12 @@ if (WHAT === 'stand') { // on the corner of two of the made-up streets: one ever
   var a = output.lat, o = output.lon;
   go([[o, a], [o, a + 0.014], [o + 0.012, a + 0.014], [o + 0.012, a], [o - 0.03, a]], 20);
 } else if (WHAT === 'back') { // to where the saved trip ended, and stand there
-  var e = json(SAID.replace(/^Last trip /, '')).end.map(function (x) { return x.toFixed(6); }).join(',');
+  output.end = json(SAID.replace(/^Last trip /, '')).end;
+  var e = output.end.map(function (x) { return x.toFixed(6); }).join(',');
   if (!http.get(here + 'me?from=' + e + '&to=' + e + '&hop=1').ok) throw new Error('could not go back');
-} else if (WHAT === 'walk') { // 415 m from where the car was left
-  go([[output.lon - 0.03, output.lat], [output.lon - 0.03, output.lat + 0.002], [output.lon - 0.028, output.lat + 0.002]], 2.2);
+} else if (WHAT === 'walk') { // about 450 m, from where the drive ended and the phone was last put: to the nearest corner, a street north, a street east
+  var x = Math.round(output.end[1] * 500) / 500, y = Math.round(output.end[0] * 500) / 500;
+  go([[output.end[1], output.end[0]], [x, y], [x, y + 0.002], [x + 0.002, y + 0.002]], 2.2);
 } else {
   var wrong = [], lines = SAID.replace(/^Unlit log /, '').split(' ; ').map(function (l) { var m = /^(\S+) (\{.*\})$/.exec(l); return m ? { what: m[1], v: json(m[2]) } : null; }).filter(Boolean);
   var secs = function (l) { return Number(l.v.at.slice(0, 2)) + Number(l.v.at.slice(3)) / 1000; }, after = function (a, b) { return Math.round(((secs(b) - secs(a) + 60) % 60) * 1000); };

@@ -17,7 +17,10 @@ if (WHAT === 'stand') {
   var page = lines.filter(function (l) { return l.what === 'unlit-page'; }), says = page.map(function (l) { return l.v.says; });
   say(WHAT + ': the page showed ' + (says.join(', ') || 'nothing'));
   if (WHAT === 'opening') {
-    if (says[0] !== 'dark') wrong.push('it opened on "' + says[0] + '", not on the road');
+    // from its row on Home the road is known already; by its link the page may first have to find it, and says so
+    var link = typeof ROW === 'undefined' || ROW !== '1', first = link && says[0] === 'finding' ? says[1] : says[0];
+    if (first !== 'dark') wrong.push('it opened on "' + says.slice(0, 2).join(', ') + '", not on the road');
+    if (says.indexOf('nothing') >= 0) wrong.push('it said there was no road today, and there was one');
     var press = lines.filter(function (l) { return l.what === 'unlit-press'; }).pop();
     if (press && page[0]) say('opening: on the screen ' + after(press, page[0]) + ' ms after the press');
   }

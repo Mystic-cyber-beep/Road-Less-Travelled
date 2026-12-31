@@ -5,6 +5,7 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import * as vm from 'vm';
+import { haversine } from '../geo';
 
 const DIR = path.resolve(__dirname, '../../../tools/live-test/flows');
 type Line = [string, Record<string, unknown>];
@@ -46,4 +47,18 @@ test('left half way by a tap on Skip is not a pause, and is not asked to end by 
   // the walk goes among the made-up streets: none found, or found with none drawn, is a fault
   const but = (more: object) => l.map(([w, x]) => [w, w === 'lit-page' ? { ...x, ...more } : x] as Line);
   expect(() => check('lit.js', 'skipped', but({ streets: 'none' }))).toThrow(/never had its streets/); expect(() => check('lit.js', 'skipped', but({ drawn: 0 }))).toThrow(/never had its streets/);
+});
+test('today’s road opens on the road; by its link it may first say it is finding it, but never that there is none', () => {
+  const open = (row: string | undefined, ...says: string[]) => () => { const said = says.map((s, i) => `unlit-page ${JSON.stringify({ says: s, at: `1${i}.000` })}`).join(' ; '); vm.runInNewContext(fs.readFileSync(path.join(DIR, 'unlit.js'), 'utf8'), { WHAT: 'opening', SAID: `Unlit log ${said}`, json: JSON.parse, output: {}, http: {}, console: { log: () => {} }, ...(row ? { ROW: row } : {}) }); };
+  expect(open('1', 'dark')).not.toThrow(); expect(open(undefined, 'dark')).not.toThrow(); expect(open(undefined, 'finding', 'dark')).not.toThrow();
+  expect(open('1', 'finding', 'dark')).toThrow(/not on the road/); // its row on Home was showing it already
+  for (const row of ['1', undefined]) { expect(open(row, 'finding', 'nothing', 'dark')).toThrow(/said there was no road/); expect(open(row, 'dark', 'nothing')).toThrow(/said there was no road/); expect(open(row, 'finding')).toThrow(/not on the road/); expect(open(row)).toThrow(/not on the road/); }
+});
+test('the walk begins where the drive ended, where the phone was last put, and is over well within the wait for it', () => {
+  const output: any = { lat: -29.98, lon: -85.28 }, sent: any[] = [];
+  const run = (WHAT: string, SAID = '') => vm.runInNewContext(fs.readFileSync(path.join(DIR, 'lit.js'), 'utf8'), { WHAT, SAID, json: JSON.parse, output, console: { log: () => {} }, http: { get: (u: string) => (sent.push(u), { ok: true }), post: (u: string, o: any) => (sent.push({ u, line: JSON.parse(o.body).line }), { ok: true }) } });
+  run('back', 'Last trip {"end":[-29.98,-85.27756732098922]}'); expect(sent[0]).toContain('me?from=-29.980000,-85.277567&');
+  run('walk'); const { u, line } = sent[1] as { u: string; line: [number, number][] }, at: [number, number][] = [[-85.277567, -29.98], ...line];
+  const m = at.slice(1).reduce((s, p, i) => s + haversine(at[i], p), 0); expect(m).toBeGreaterThan(300); expect(m).toBeLessThan(600);
+  expect(m / Number(/speed=([\d.]+)/.exec(u)![1])).toBeLessThan(300); // seconds; the flow waits for 500
 });
