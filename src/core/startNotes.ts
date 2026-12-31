@@ -52,6 +52,10 @@ export function parseSensorLog(raw: string): SensorEvent[] {
   try { const v = JSON.parse(raw); return Array.isArray(v) ? v.filter((x) => typeof x?.t === 'number' && x.e in SENSOR_WORDS) : []; } catch { return []; }
 }
 export const describeSensor = (x: SensorEvent) => `${new Date(x.t).toISOString().slice(0, 19).replace('T', ' ')} ${SENSOR_WORDS[x.e]}${(x.n ?? 1) > 1 ? ` (${x.n} times)` : ''}${x.late ? `, ${x.late} s late` : ''}`;
+/** What a day of it costs: how often it woke the app. */
+export function describeSensorDay(raw: string | null): string[] {
+  try { const v = JSON.parse(raw ?? 'null'); return typeof v?.n === 'number' ? [`It spoke ${v.n} time${v.n === 1 ? '' : 's'} in the last 24 hours, at most ${v.most} in one hour`] : []; } catch { return []; }
+}
 /** The first time it felt movement from three minutes before a trip's first point until two after. */
 export function firedNear(log: SensorEvent[], first: number): number | null {
   const all = log.filter((x) => x.e === 'fired' || x.e === 'resting').flatMap((x) => [x.t, x.u ?? x.t]).filter((t) => t >= first - 180_000 && t <= first + 120_000).sort((a, b) => a - b);

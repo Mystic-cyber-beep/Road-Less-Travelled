@@ -2,7 +2,7 @@
  * Android activity transitions (see android/…/Motion.kt). On iPhone, in tests, or in a build
  * without the module, every call is a harmless no-op.
  */
-type Native = { hasPermission(): boolean; isOn(): boolean; start(): Promise<string>; stop(): Promise<void>; events(): string; exits?(): string; endNotice?(id: string, ms: number): boolean; quickLooks?(on: boolean): string; quickNow?(): string; calm?(restMs: number): void; sensorLog?(): string; closerOnFoot?(): void; stepWatch?(on: boolean): string; stepReadings?(): Promise<string> };
+type Native = { hasPermission(): boolean; isOn(): boolean; start(): Promise<string>; stop(): Promise<void>; events(): string; exits?(): string; endNotice?(id: string, ms: number): boolean; quickLooks?(on: boolean): string; quickNow?(): string; calm?(restMs: number): void; sensorLog?(): string; sensorDay?(): string; closerOnFoot?(): void; stepWatch?(on: boolean): string; stepReadings?(): Promise<string> };
 let native: Native | null = null;
 try {
   // eslint-disable-next-line @typescript-eslint/no-var-requires
@@ -35,6 +35,8 @@ export async function stepReadings(): Promise<{ t: number; n: number }[]> {
 }
 /** What the movement sensor did lately: fixed words and times (Motion.kt). */
 export function sensorLogRaw(): string { try { return native?.sensorLog?.() ?? '[]'; } catch { return '[]'; } }
+/** How often it spoke in the last 24 hours, and in the busiest of them. */
+export function sensorDayRaw(): string | null { try { return native?.sensorDay?.() ?? null; } catch { return null; } }
 /** Nobody has gone anywhere: back to the slow looks, and wait for the next hint, after a rest. */
 export function calm(restMs = 0): void { try { native?.calm?.(restMs); } catch { /* it stops by itself within two minutes */ } }
 /** One of this app's own notices that is up now is taken away by Android after `ms`. True once done, or when it can't be. */

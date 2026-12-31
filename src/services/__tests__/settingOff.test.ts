@@ -8,6 +8,7 @@ const mockQuick: { on: boolean | null; now: { since: number; vehicle: boolean } 
 jest.mock('../../../modules/rlt-motion', () => ({
   motionAvailable: () => true, motionPermission: () => true, motionOn: () => true, startMotion: async () => 'ok', stopMotion: async () => {},
   motionEventsRaw: () => '[]', appExitsRaw: () => '[]', endNotice: () => true,
+  sensorDayRaw: () => '{"n":41,"most":12}',
   sensorLogRaw: () => JSON.stringify(mockQuick.log),
   quickLooks: (on: boolean) => { mockQuick.on = on; return 'ok'; }, quickNow: () => mockQuick.now, calm: () => { mockQuick.calmed++; mockQuick.now = null; },
 }));
@@ -59,7 +60,7 @@ describe('setting off on Android', () => {
     expect((await auto.startNotes()).pop()).toMatchObject({ t, by: 'closer look', hint: 'movement sensor', toLook: 1, toPoint: 1, idle: 0, vehicle: null, missed: null, under: 100, sensor: 'ok', activity: true });
     const report = await (require('../preflight') as typeof import('../preflight')).problemReport([]);
     expect(report).toMatch(/noticed by closer look; hint: movement sensor, first look 1 s after it, first point 1 s after it; the sensor felt movement 1 s before the first point; Android hadn’t said “in a vehicle”; missed at the start under 100 m, too little to tell; sensor ok; activity allowed/);
-    expect(report).toMatch(/Movement sensor lately:\n[-0-9: ]+ the sensor felt movement\n[-0-9: ]+ closer looks on/);
+    expect(report).toMatch(/Movement sensor lately:\nIt spoke 41 times in the last 24 hours, at most 12 in one hour\n[-0-9: ]+ the sensor felt movement\n[-0-9: ]+ closer looks on/);
     expect(report).not.toMatch(/\d\.\d{3,}/);
   });
 

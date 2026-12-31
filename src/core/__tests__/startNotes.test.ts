@@ -1,5 +1,5 @@
 import { MotionEvent } from '../motion';
-import { StartNote, describeSensor, describeStart, firedNear, hintOf, parseSensorLog, plainlyApart, seeHint, vehicleAfter } from '../startNotes';
+import { StartNote, describeSensor, describeSensorDay, describeStart, firedNear, hintOf, parseSensorLog, plainlyApart, seeHint, vehicleAfter } from '../startNotes';
 
 const enter = (t: number, a: string): MotionEvent => ({ t, e: 'transition', a, x: 'enter' });
 
@@ -39,4 +39,6 @@ test('the sensor\'s own log: a hint that brought no look is told from one that n
   expect(firedNear(log, 9_000_000)).toBeNull();
   expect(log.map(describeSensor)).toEqual(['1970-01-01 00:16:40 felt movement during a rest (3 times)', '1970-01-01 00:18:20 the sensor felt movement', '1970-01-01 00:19:20 asked again after a rest, 95 s late']);
   expect(parseSensorLog('nonsense')).toEqual([]);
+  expect(describeSensorDay('{"n":1,"most":1}')).toEqual(['It spoke 1 time in the last 24 hours, at most 1 in one hour']);
+  expect(describeSensorDay(null)).toEqual([]); // an older build doesn't count
 });

@@ -160,6 +160,7 @@ object Motion {
   private fun fired(app: Context) {
     synchronized(this) { armed = false }
     arm(app)
+    countSensor(app)
     val now = SystemClock.elapsedRealtime()
     if (synchronized(this) { since != 0L && now <= runUntil }) return // looking closely already
     if (synchronized(this) { now < restUntil }) { noteSensor(app, "resting"); return }
@@ -192,6 +193,24 @@ object Motion {
       p.edit().putString(KEY_SENSOR, keep.toString()).apply()
     } catch (e: Exception) { Log.w(TAG, "sensor note failed", e) }
   }
+
+  /** How often it spoke, hour by hour ("hour:times", the last 24): what a real day costs. */
+  private const val KEY_HOURS = "sensorHours"
+  private const val HOUR = 3_600_000L
+  private fun hours(ctx: Context): List<Pair<Long, Int>> {
+    val h = System.currentTimeMillis() / HOUR
+    return (prefs(ctx).getString(KEY_HOURS, "") ?: "").split(",").mapNotNull { x ->
+      val (a, n) = x.split(":").takeIf { it.size == 2 } ?: return@mapNotNull null
+      (a.toLongOrNull() ?: 0L) to (n.toIntOrNull() ?: 0)
+    }.filter { it.first in h - 23..h }
+  }
+  private fun countSensor(ctx: Context) = synchronized(KEY_SENSOR) {
+    val h = System.currentTimeMillis() / HOUR
+    val all = hours(ctx).toMap().toMutableMap()
+    all[h] = (all[h] ?: 0) + 1
+    prefs(ctx).edit().putString(KEY_HOURS, all.entries.joinToString(",") { "${it.key}:${it.value}" }).apply()
+  }
+  fun sensorDay(ctx: Context): String = hours(ctx).map { it.second }.let { JSONObject().put("n", it.sum()).put("most", it.maxOrNull() ?: 0).toString() }
 
   fun sensorLog(ctx: Context): String = prefs(ctx).getString(KEY_SENSOR, "[]") ?: "[]"
 

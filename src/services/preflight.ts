@@ -153,7 +153,7 @@ export async function problemReport(checks?: Check[]): Promise<string> {
     ask(startNotes),
   ]);
   const c = checks ?? await preflight();
-  const sensor = (require('./motion') as typeof import('./motion')).sensorLog();
+  const motion = require('./motion') as typeof import('./motion'), sensor = motion.sensorLog(), day = motion.sensorDay();
   return redact([
     `Road Less Travelled ${appBuildLabel()} · ${Platform.OS === 'ios' ? 'iPhone' : 'Android'} ${String(Platform.Version)}`,
     'Times are UTC. No places, routes, names or account details.',
@@ -173,7 +173,7 @@ export async function problemReport(checks?: Check[]): Promise<string> {
     '',
     'How the last automatic drives were noticed (distances only, no places):',
     ...(starts?.length ? starts.map(describeStart) : ['None yet']),
-    ...(sensor.length ? ['', 'Movement sensor lately:', ...sensor.map(describeSensor)] : []),
+    ...(sensor.length || day.length ? ['', 'Movement sensor lately:', ...day, ...sensor.map(describeSensor)] : []),
     ...(launches.length ? ['', ...launches.slice(0, 3).map(describeLaunch)] : []),
   ].join('\n'));
 }
