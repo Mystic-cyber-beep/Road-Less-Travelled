@@ -182,7 +182,7 @@ export const ExploreMap = forwardRef<ExploreMapHandle, Props>(function ExploreMa
       style={{ flex: 1 }}
       mapStyle={mapStyle}
       logo={false}
-      attribution
+      attribution={!opening /* Home writes the credit itself, in one line under its buttons (HomeCards.tsx) */}
       attributionPosition={{ bottom: (p.bottomInset ?? 0) + 8, left: 8 }}
       compass
       compassPosition={{ top: 130, right: 14 }}

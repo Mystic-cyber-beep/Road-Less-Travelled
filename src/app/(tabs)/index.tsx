@@ -205,7 +205,7 @@ export default function ExploreScreen() {
     });
     return () => sub.remove();
   }, [home, bigPhoto, hasSky, panel.kind, goHome]));
-  const opened = useOpening({ on: opening, covered: bottom + Math.max(panelH, 150) + 26 });
+  const opened = useOpening({ on: opening, covered: bottom + Math.max(panelH, 150) + 20 });
   // nobody knows where they are and they have no roads: a drawn road to stand on, instead of a map of nowhere
   const view = opened === 'nowhere' ? null : opened, nowhere = opening && opened === 'nowhere', fresh = myKm === 0;
   const [roadsUp, setRoadsUp] = useState(false);
@@ -520,7 +520,7 @@ export default function ExploreScreen() {
       {poster && !showHome && !recording && !driverLocked && (opening || (panel.kind === 'none' && !wander && !layersOpen)) ? <MapGround look={poster.look} height={bottom + (opening ? panelH + 34 : 118)} /> : null}
       {nowhere && !showHome ? <FirstRoad bottom={bottom + panelH} /> : null}
       {poster && !showHome ? <MapSky look={nowhere ? lookOf(printLook(palette)) : poster.look} bare={nowhere} show={opening} up={roadsUp} driven={myKm == null ? null : myKm > 0} dot={stems.find((s) => s.next?.dot)?.name} /> : null}
-      {opening && fresh && view?.you && !showHome ? <YouHere cam={view.cam} at={view.you} look={poster!.look} /> : null}
+      {opening && fresh && view?.you && !showHome ? <YouHere cam={view.cam} at={view.you} look={poster!.look} covered={bottom + Math.max(panelH, 150)} /> : null}
 
       {/* Top: search, and one button for what the map shows (hidden for a driver on the move, and under Home) */}
       {!driverLocked && !showHome ? (
@@ -647,7 +647,7 @@ export default function ExploreScreen() {
             onPause={() => pauseJourney()} onResume={() => resumeJourney()} onFinish={finish} onDiscard={() => discardJourney()} onKeepGoing={(k) => { keepRecording(k).catch(() => {}); }}
             onKeep={() => startJourney(recording.role)} onNotDriving={() => discardJourney()} />
         ) : opening ? (
-          <HomeCards photo={featured} onPhoto={() => setBigPhoto(true)} warn={isAutoActive(autoTrack) && autoReady === false ? 'Auto-recording needs attention' : null}
+          <HomeCards photo={featured} credit={nowhere ? null : poster!.look.text} onPhoto={() => setBigPhoto(true)} warn={isAutoActive(autoTrack) && autoReady === false ? 'Auto-recording needs attention' : null}
             here={here} fresh={fresh} onRoad={setRoadToday} short={height < SHORT}
             onOpenMap={() => toMap()} onStart={(e?: any) => openStart(touchWait(e))} />
         ) : panel.kind === 'none' ? (

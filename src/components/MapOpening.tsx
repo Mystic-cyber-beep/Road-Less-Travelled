@@ -32,10 +32,10 @@ const AREA = 'home:area';
 /** Where the sky ends and the words sit on it: always room for the words, even in large lettering. */
 function useSkyRoom() {
   const { width, height, fontScale } = useWindowDimensions(), top = useSafeAreaInsets().top + 74;
-  const wide = height < 500, max = wide ? 34 : 56, lines = height < 720 ? 1 : 2 /* on a short phone the map needs the second line's room */, big = Math.min(fontScale, 1.25);
-  const words = bigSize(TITLE, width - 40, { max, lines, scale: big }) * big * 1.05 * lines + 34 * Math.min(fontScale, 1.6);
+  const wide = height < 500, max = wide ? 34 : 56, lines = height < 720 ? 1 : 2 /* on a short phone the map needs the second line's room */, line = height < 720 ? 1.15 : 1.6, big = Math.min(fontScale, 1.25);
+  const words = bigSize(TITLE, width - 40, { max, lines, scale: big }) * big * 1.05 * lines + 34 * Math.min(fontScale, line);
   // the haze below the sky hides the far edge of the map: nothing worth reading or pressing sits in it
-  return { top, max, lines, sky: Math.round(Math.max(height * 0.29, top + words + 14)), haze: Math.round(height * 0.09) };
+  return { top, max, lines, line, sky: Math.round(Math.max(height * 0.29, top + words + 14)), haze: Math.round(height * 0.09) };
 }
 
 /** What the map page opens to: the camera over their own part of the world, and the photos standing in it. Null until it is known, and when `on` is false. */
@@ -74,7 +74,12 @@ export function useOpening({ on, covered }: { on: boolean; /** what the button a
     if (!on) return null;
     if (!area) return lost ? 'nowhere' : null;
     const free = { left: 8, right: width - 8, top: sky + haze, bottom: Math.max(sky + haze + 90, height - covered) };
-    return { cam: openingCam(area, { width, height }, free, still ? 0 : OPENING_LEAN), free, cells, you };
+    const screen = { width, height }, lean = still ? 0 : OPENING_LEAN, cam = openingCam(area, screen, free, lean);
+    // somebody new stands in it: with large text or a short phone the land moves up until their feet are clear of the cards
+    const over = you ? onTo(cam, screen, you)[1] + STAND - (height - covered) : 0;
+    if (over <= 0) return { cam, free, cells, you };
+    const up = { ...free, top: free.top - over, bottom: free.bottom - over };
+    return { cam: openingCam(area, screen, up, lean), free: up, cells, you };
   }, [on, area, cells, you, lost, width, height, sky, haze, covered, still]);
 }
 
@@ -105,7 +110,7 @@ export function useStems(cam: Cam | null, free: Free, pins: Discovery[], /** the
     }
     // their roads, one place to go next, and at most two of their own photos on the way in
     let next: Stem | null = null;
-    const room = { ...free, top: free.top + (inUse ? 56 : 0) /* clear of the strip of sky */, bottom: free.bottom - 44 /* and of the map's credit */ };
+    const room = { ...free, top: free.top + (inUse ? 56 : 0) /* clear of the strip of sky */, bottom: free.bottom - (inUse ? 44 /* and of the map's credit */ : 8) };
     const near = unlit(places.filter((s) => !missing.has(s.id) && s.name.length <= 40), cells), held = near.find((s) => s.id === goal.current); // the same place for as long as it can be shown
     for (const [s, plain] of [false, true].flatMap((p) => (held ? [held, ...near] : near).map((s): [Stem, boolean] => [s, p]))) {
       const card = nextCard(s.name, fontScale, plain), spot = aside(s.lonlat, card, cam, size, room, blocks);
@@ -126,15 +131,18 @@ export function useStems(cam: Cam | null, free: Free, pins: Discovery[], /** the
 const NONE: Stem[] = [], NOTHING: ReadonlySet<string> = new Set();
 
 /** How tall somebody stands on the map before they have any roads. */
-const YOU = 112;
+const YOU = 112, /** the light at their feet, and a little land under it */ STAND = 18;
 const figureBox = ([x, y]: [number, number]): Box => ({ x0: x - YOU * 0.36, x1: x + YOU * 0.36, y0: y - YOU * FEET, y1: y + 16 });
 /** Somebody brand new, standing where they are: a first road starts at their feet. */
-export function YouHere({ cam, at, look }: { cam: Cam; at: LonLat; look: Look }) {
-  const { width, height } = useWindowDimensions(), me = walkerOf(useLook()), [x, y] = onTo(cam, { width, height }, at);
+export function YouHere({ cam, at, look, covered }: { /** what the buttons cover */ covered: number; cam: Cam; at: LonLat; look: Look }) {
+  const { width, height } = useWindowDimensions(), me = walkerOf(useLook()), [x, y] = onTo(cam, { width, height }, at), { sky } = useSkyRoom();
+  // as tall as the land they stand on lets them be, never up among the words
+  const tall = Math.min(YOU, (y - sky - 4) / FEET);
+  if (tall < 48 || y + 8 > height - covered) return null; // the largest text on the smallest phone: no room to stand, and half a figure behind a card is worse than none
   return (
-    <View pointerEvents="none" accessible={false} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden style={{ position: 'absolute', left: x - YOU / 2, top: y - YOU * FEET, width: YOU, height: YOU + 20 }}>
-      {[74, 46].map((w, i) => <View key={w} style={{ position: 'absolute', left: (YOU - w) / 2, top: YOU * FEET - w * 0.26, width: w, height: w * 0.52, borderRadius: w, backgroundColor: look.travel.driving, opacity: i ? 0.5 : 0.22 }} />)}
-      <BigFigure marker={me === 'dot' ? 'walk' : me} size={YOU} steps={4} />
+    <View pointerEvents="none" accessible={false} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden style={{ position: 'absolute', left: x - tall / 2, top: y - tall * FEET, width: tall, height: tall + 20 }}>
+      {[tall * 0.66, tall * 0.41].map((w, i) => <View key={i} style={{ position: 'absolute', left: (tall - w) / 2, top: tall * FEET - w * 0.26, width: w, height: w * 0.52, borderRadius: w, backgroundColor: look.travel.driving, opacity: i ? 0.5 : 0.22 }} />)}
+      <BigFigure marker={me === 'dot' ? 'walk' : me} size={tall} steps={4} />
     </View>
   );
 }
@@ -180,7 +188,7 @@ export function MapSky({ look, show, driven, up, bare, dot }: { /** their roads 
       <LinearGradient colors={[end, `${end}E0`, `${end}00`]} locations={[0, 0.4, 1]} style={{ height: haze + 1, marginTop: -1 }} /></>}
       <View style={{ position: 'absolute', top: room.top, left: 20, right: 20 }}>
         <BigTitle color={look.skyText} max={room.max} lines={room.lines}>{driven === false ? NEW_TITLE : TITLE}</BigTitle>
-        <T cap={1.6} color={look.skyText} style={{ fontWeight: '700' }}>{driven === false ? NEW : !driven || !up ? SOON : dot ? `See the dot? ${dot}. Not\u00A0lit\u00A0yet.` : LINE}</T>
+        <T cap={room.line} color={look.skyText} style={{ fontWeight: '700' }}>{driven === false ? NEW : !driven || !up ? SOON : dot ? `See the dot? ${dot}. Not\u00A0lit\u00A0yet.` : LINE}</T>
       </View>
     </Animated.View>
   );
