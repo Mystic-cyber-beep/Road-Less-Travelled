@@ -73,6 +73,11 @@ fi
 kill $FEED 2>/dev/null; FEED=
 db || fail "what was stored couldn't be read"
 python3 "$HERE/outing.py" judge "$WHAT" "$OUT/n.db" "$OUT/truth.csv" "$T0" 2>&1 | tee -a "$R"; [ "${PIPESTATUS[0]}" = 0 ] || BAD=1
+# how each drive was noticed, as the problem report tells it: seconds and metres, no places
+python3 - "$OUT/n.db" <<'PY' 2>&1 | tee -a "$R"
+import sqlite3, sys
+r = sqlite3.connect(sys.argv[1]).execute("SELECT v FROM kv WHERE k = 'diag:starts:v1'").fetchone(); print('[outing] how the drives were noticed:', r[0] if r else 'nothing noted')
+PY
 adb shell am start -W -n $ID/.MainActivity > /dev/null; sleep 6; shot home; link journeys 8; shot journeys
 adb logcat -d -v time | grep -E "ReactNativeJS|AndroidRuntime|FATAL|ANR in|LocationTask" | tail -400 > "$OUT/app-log.txt"
 ! grep -q "FATAL EXCEPTION" "$OUT/app-log.txt" || fail "the app crashed"
