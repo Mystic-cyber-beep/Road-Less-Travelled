@@ -188,10 +188,13 @@ async function handleFixes(all: Location.LocationObject[]) {
     return;
   }
   if (rec.state !== 'recording') return;
-  await writeFixes(rec.journeyId, rec.seg, locations);
-  newestFix = locations[locations.length - 1].timestamp;
-  try { require('./autoTrack').guardTrip(rec, locations[locations.length - 1]); } catch {}
-  busy('new positions', () => liveListeners.forEach((fn) => fn(locations)), { things: locations.length });
+  batch++; // saved and counted on the screen are one step for refreshLive
+  try {
+    await writeFixes(rec.journeyId, rec.seg, locations);
+    newestFix = locations[locations.length - 1].timestamp;
+    try { require('./autoTrack').guardTrip(rec, locations[locations.length - 1]); } catch {}
+    busy('new positions', () => liveListeners.forEach((fn) => fn(locations)), { things: locations.length });
+  } finally { batch++; }
   // live sharing, only if the person has it on. Not awaited: it can never hold up or fail a recording
   try { require('./live').onRecordedFixes(locations); } catch {}
   // automatic journeys: is it a drive, still a drive, or over?
@@ -883,23 +886,33 @@ export async function measureUnwatched() {
   measureAgain = Date.now() + 50 * (Date.now() - t0); // a very long trip: less often
 }
 
-let reading: { id: string; done: Promise<void> } | null = null;
-/** Recompute the live stats panel from the DB (called on app focus, and now and then). Asked for again while it is at it, it is done once. */
+/** Odd while new positions are being saved and counted, even between batches. */
+let batch = 0;
+let reading: { id: string; done: Promise<void>; /** `batch` when it read the points */ at?: number; again?: Promise<void> } | null = null;
+/**
+ * Recompute the live stats panel from the DB (called on app focus, and now and then). Asked for again while it is at it, it is
+ * done once, unless more has been saved since it read the points: then once more after it.
+ */
 export function refreshLive(): Promise<void> {
   const rec = store.get().recording;
   if (!rec) return Promise.resolve();
-  if (reading?.id === rec.journeyId) return reading.done;
-  const mine = { id: rec.journeyId, done: readAgain(rec).finally(() => { if (reading === mine) reading = null; }) };
+  if (reading?.id === rec.journeyId) return reading.at == null || reading.at === batch ? reading.done : (reading.again ??= reading.done.catch(() => {}).then(refreshLive));
+  const mine: NonNullable<typeof reading> = { id: rec.journeyId, done: Promise.resolve() };
   reading = mine;
+  mine.done = readAgain(rec, (at) => { mine.at = at; }).finally(() => { if (reading === mine) reading = null; });
   return mine.done;
 }
 /** Measured the way the saved journey will be, so the number doesn't change when it's finished; a moment at a time (services/pauses.ts). */
-async function readAgain(rec: RecordingState): Promise<void> {
+async function readAgain(rec: RecordingState, read: (at: number) => void): Promise<void> {
   const db = await getDb();
-  const rows = await db.getAllAsync<{ lat: number; lon: number; t: number; acc: number | null; speed: number | null; seg: number }>(
+  const points = () => db.getAllAsync<{ lat: number; lon: number; t: number; acc: number | null; speed: number | null; seg: number }>(
     `SELECT lat, lon, t, acc, speed, seg FROM points WHERE journey_id = ? AND ${OWN} ORDER BY t`,
     rec.journeyId,
   );
+  // a batch saved meanwhile would be lost, or counted twice: then they are read once more (a few times at most; the next refresh puts it right)
+  let at = batch, rows = await points();
+  for (let i = 0; i < 4 && (at % 2 || at !== batch); i++) { await new Promise((r) => setTimeout(r, 10)); at = batch; rows = await points(); }
+  read(at);
   const over = () => store.get().recording?.journeyId !== rec.journeyId; // it ended meanwhile: not the next trip's distance
   if (over()) return;
   const before = store.get().live, walk = rec.activity === 'walk';
