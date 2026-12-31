@@ -10,6 +10,7 @@ jest.mock('../../services/openAgain', () => ({ useOpenAgain: () => new Set() }))
 import * as React from 'react';
 import { newPin } from '../../core/pins';
 import { makeWallScroll } from '../../services/wallScroll';
+import { around, closest } from '../../core/pinWall';
 import { ME, SeaBoard, lean, nameSize } from '../PinUp';
 
 /** Runs a component once, the way React would for its first drawing. */
@@ -55,4 +56,12 @@ test('your own photo of a pin is only ever asked for on your own pages', () => {
   look(root);
   // dataExport is your own backup, on your phone. The shared boards, postcards and everything that is sent aren't here, and must not be. PinWall's `Print` is given places, never your pins, for a card
   expect(found.sort()).toEqual(['components/PinPicture.tsx', 'components/PinSheet.tsx', 'components/PinUp.tsx', 'components/PinWall.tsx', 'services/dataExport.ts', 'services/dataImport.ts', 'services/onlyHere.ts', 'services/pinCovers.ts', 'services/pins.ts']);
+});
+
+test('the map opens on the nearest few pins, and on all of them when none is near', () => {
+  const at = (id: string, lon: number, lat: number) => ({ id, place: { lonlat: [lon, lat] } }) as any, here: [number, number] = [138.6, -34.93];
+  const pins = [at('bali', 115.2, -8.6), at('far', 138.6, -35.5), at('close', 138.61, -34.94)];
+  expect(around(pins, here)).toEqual([here, [138.61, -34.94], [138.6, -35.5]]);
+  expect(around([pins[0]], here)).toBeNull();
+  expect(closest(pins, here).map((x) => x.pin.id)).toEqual(['close', 'far', 'bali']);
 });

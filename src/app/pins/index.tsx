@@ -9,7 +9,10 @@ import { PinsMap } from '../../components/PinsMap';
 import { useTabClearance } from '../../components/tabBar';
 import { BigRow, Button, T } from '../../components/ui';
 import { APP_LABEL } from '../../core/linkImport';
+import type { LonLat } from '../../core/geo';
 import { Pin } from '../../core/pins';
+import { closest } from '../../core/pinWall';
+import { getHere } from '../../services/exploreActions';
 import { quickPin } from '../../services/feedMix';
 import { useHereOrLast } from '../../services/hereOrLast';
 import { useIdeas } from '../../services/leads';
@@ -46,6 +49,16 @@ export default function PinsScreen({ asTab }: { asTab?: boolean } = {}) {
     busy.current = true;
     try { toast(`Pinned to ${(await quickPin(src)).name}`); } catch { toast('That didn’t save. Try again.'); } finally { busy.current = false; }
   };
+  // the map opens around you; "Near me now" also puts the photos under it, the closest first
+  const [near, setNear] = useState<LonLat | 'all' | null>(null), from = near === 'all' ? null : near, finding = useRef(false);
+  const nearest = useMemo(() => (map && from ? closest(s.pins, from).map((x) => x.pin) : null), [map, from, s.pins]);
+  const nearMe = async () => {
+    if (finding.current) return;
+    finding.current = true;
+    const p = await getHere().catch(() => null);
+    finding.current = false;
+    if (p) setNear(p); else toast('Your location isn’t available right now', 'locate-outline');
+  };
   const { most, onScroll } = usePutUp(scroll, up.length);
   const away = (f: () => void) => { setSheet(null); f(); };
 
@@ -68,14 +81,20 @@ export default function PinsScreen({ asTab }: { asTab?: boolean } = {}) {
       <NewBoardSheet visible={sheet === 'board'} onClose={() => setSheet(null)} />
     </>}>
       <BoardTop title="My Pins" back={!asTab} onAdd={() => setSheet('add')} />
-      {boards.length ? <BoardLabels list={boards} onPress={(id) => router.push(`/pins/${id}`)} first={!n ? undefined : map ? { icon: 'images-outline', label: 'Back to the photos', onPress: () => setMap(false) } : { icon: 'map-outline', label: 'See them on the map', onPress: () => setMap(true) }} /> : null}
+      {boards.length ? <BoardLabels list={boards} onPress={(id) => router.push(`/pins/${id}`)} first={!n ? undefined : map ? { icon: 'images-outline', label: 'Back to the photos', onPress: () => setMap(false) } : { icon: 'map-outline', label: 'See them on the map', onPress: () => { setNear(null); setMap(true); } }} /> : null}
       {pending.length ? <View style={{ paddingTop: 10 }}><PaperButton icon="location" title={pending.length === 1 ? 'One saved link needs its place' : `${pending.length} saved links need their place`} onPress={() => setSheet('find')} /></View> : null}
       {!s.ready ? null : bare ? (
         <View style={{ paddingTop: 6, gap: 18 }}>
           <T cap={1.5} color={ink.top} style={{ fontSize: 18, lineHeight: 25, fontWeight: '700' }}>Where do you want to go?</T>
           <SeaBoard loose pins={[...ideas.values()].map((x) => x.p)} width={w} onOpen={pinUp} hint="Pins it to your board" />
         </View>
-      ) : map ? <View style={{ paddingTop: 12 }}><PinsMap pins={s.pins} width={w} height={Math.max(320, height * 0.62)} onOpen={setOpen} /></View> : (
+      ) : map ? <>
+        <View style={{ paddingTop: 12, gap: 12 }}>
+          <PinsMap pins={s.pins} here={near === 'all' ? null : from ?? here} width={w} height={Math.max(240, nearest ? height * 0.4 : height - 440)} onOpen={setOpen} />
+          {nearest ? <PaperButton title="Show every pin" icon="map-outline" onPress={() => setNear('all')} /> : <PaperButton title="Near me now" icon="locate" onPress={nearMe} />}
+        </View>
+        {nearest ? <View onLayout={scroll.onBox} style={{ paddingTop: 14 }}><SeaBoard pins={nearest.slice(0, most)} width={w} scroll={scroll} onOpen={setOpen} /></View> : null}
+      </> : (
         <View onLayout={scroll.onBox} style={{ paddingTop: 14 }}><SeaBoard pins={up.slice(0, most)} width={w} scroll={scroll} onOpen={setOpen} /></View>
       )}
       {s.ready ? <BoardNote /> : null}
