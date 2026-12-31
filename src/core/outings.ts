@@ -1,4 +1,5 @@
 import { driveEstimate, driveReachKm, roadPace } from './driveEstimate';
+import { fewWords } from './freshFeed';
 import { LonLat, haversine } from './geo';
 import { PLACE_KINDS, Place, PlaceKind, THEMED_KINDS, isChain, placeLabel } from './places';
 import { baseName, samePlace } from './canonical';
@@ -341,7 +342,7 @@ export function whyGo(c: OutingCandidate, prefs: OutingPrefs): string[] {
     return why;
   }
   const desc = aboutThePlace(c);
-  if (desc) why.push(desc.length > 140 ? desc.slice(0, 137).trimEnd() + '…' : desc);
+  if (desc) why.push(desc.length > 140 ? fewWords(desc, 140) : desc);
   if (c.curated) why.push(`A reviewed pick${c.curated.walk ? `: ${c.curated.walk}` : ''}`);
   const kinds = [c.kind, ...(c.also ?? [])].map((k) => PLACE_KINDS[k].label.toLowerCase());
   why.push(`A public ${kinds.join(' and ')} on the map${c.context ? `, ${c.context}` : ''}`);

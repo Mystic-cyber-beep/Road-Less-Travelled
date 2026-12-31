@@ -28,6 +28,9 @@ import { fmtKm, useTheme } from '../theme';
 const back = () => (router.canGoBack() ? router.back() : router.replace('/plan'));
 
 /** A plan, opened: the day on a map, one way to start it, and its stops in order. A stop opens on a page of its own (`stop`). */
+/** A day made from a board is called after the place it is for, not after the board. */
+const dayName = (o: Outing) => (o.id.startsWith('board:') && o.stops.length && !/^Day \d/.test(o.title) ? placeLabel((o.stops.find((x) => x.main) ?? o.stops[0]).place) : o.title);
+
 export default function OutingScreen() {
   const t = useTheme();
   const { id, plan, stop } = useLocalSearchParams<{ id?: string; plan?: string; stop?: string }>();
@@ -70,7 +73,7 @@ function PlanPage({ o, from, s, onSaved, open }: { o: Outing; from: LonLat; s: S
   };
   const trips = s?.trips ?? [];
   return (
-    <PlainPage title={o.title} label="Close the plan" icon="close" home="/plan">
+    <PlainPage title={dayName(o)} label="Close the plan" icon="close" home="/plan">
       <DayAhead o={o} open={open} go={go} saved={!!s} save={save} />
       <Section title="On the map">
       <PlanMap from={from} to={o.finish?.lonlat} stops={o.stops} width={width - 40} height={Math.round((width - 40) * 0.66)} />
