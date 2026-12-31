@@ -35,19 +35,19 @@ test('after a trip’s times are mended, both of its real ends are hidden, not o
   for (const m of [0, 24_000]) expect(near((await all()).way, at(m))).toBeGreaterThan(HIDE_M);
 });
 test('a walk measured by its steps: its line goes from minute to minute, and its real ends are hidden all the same', async () => {
-  const pts = road(0, 9000, 5).map((p, i) => [p[0] + (i % 2 ? 0.00025 : -0.00025), p[1]] as LonLat); // jumping about: far more than the steps say
-  await trip('w', [at(0), at(1)], pts, { walk: true, steps: 12_000, every: 3000, acc: 25 });
+  const pts = road(0, 14_000, 5).map((p, i) => [p[0] + (i % 2 ? 0.00025 : -0.00025), p[1]] as LonLat); // jumping about: far more than the steps say
+  await trip('w', [at(0), at(1)], pts, { walk: true, steps: 16_000, every: 3000, acc: 25 });
   await db.runAsync("UPDATE journeys SET status = 'pending', route = NULL WHERE id = 'w'");
   await require('../processing').processJourney('w', { quiet: true });
-  const r = await db.getFirstAsync('SELECT route, distance_m, status FROM journeys'); expect(r.status).toBe('complete'); expect(r.distance_m).toBeLessThan(10_000); // by its steps
+  const r = await db.getFirstAsync('SELECT route, distance_m, status FROM journeys'); expect(r.status).toBe('complete'); expect(r.distance_m).toBeLessThan(14_000); // by its steps
   const c = (await cards.tripCard('w'))!;
   expect(c.way.length).toBeGreaterThan(0);
   for (const ls of [c.way, c.kept.way]) for (const p of [pts[0], pts[pts.length - 1]]) expect(near(ls, p)).toBeGreaterThan(HIDE_M);
   // the line stopping two kilometres short of where they did, with long steps in it, so that the positions are drawn
-  await db.runAsync("UPDATE journeys SET route = ?", JSON.stringify([encodePolyline([at(2000), at(7000)])]));
+  await db.runAsync("UPDATE journeys SET route = ?", JSON.stringify([encodePolyline([at(2000), at(12_000)])]));
   const d = (await cards.tripCard('w'))!;
   expect(d.way.length).toBeGreaterThan(0);
-  for (const p of [pts[0], pts[pts.length - 1], at(2000), at(7000)]) expect(near(d.way, p)).toBeGreaterThan(HIDE_M);
+  for (const p of [pts[0], pts[pts.length - 1], at(2000), at(12_000)]) expect(near(d.way, p)).toBeGreaterThan(HIDE_M);
 });
 test('the number is made once, even when asked for twice at once, and is still there after an update', async () => {
   const [a, b] = await Promise.all([secrets.hideSecret(), secrets.hideSecret()]);

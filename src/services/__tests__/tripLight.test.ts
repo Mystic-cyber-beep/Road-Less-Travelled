@@ -162,8 +162,10 @@ describe('by itself on Home, and once it is open', () => {
   });
 });
 test('the drive the walkthrough makes (tools/live-test/flows/27-light-up.yaml) is due as soon as it is saved, and has a postcard', async () => {
-  const db = await getDb(), now = Date.now(), c: LonLat[] = [[0, 0], [0, 0.014], [0.012, 0.014], [0.012, 0], [-0.001, 0]]; await db.runAsync("DELETE FROM kv WHERE k = 'tripLight'");
+  const db = await getDb(), now = Date.now(), c: LonLat[] = [[0, 0], [0, 0.03], [0.012, 0.03], [0.012, 0], [-0.001, 0]]; await db.runAsync("DELETE FROM kv WHERE k = 'tripLight'");
   const line = c.slice(1).flatMap((b, i) => [...Array(60)].map((_, k): LonLat => [10.02 + c[i][0] + ((b[0] - c[i][0]) * k) / 60, -29.98 + c[i][1] + ((b[1] - c[i][1]) * k) / 60]));
-  await save('loop', false, [line], now - 1000); await db.runAsync("UPDATE journeys SET status = 'complete', distance_m = 5500, new_m = 5500");
-  expect(await lightDue(now)).toBe('loop'); expect(await hasPostcard((await tripLight('loop', true))!)).toBe(true);
+  await save('loop', false, [line], now - 1000); await db.runAsync("UPDATE journeys SET status = 'complete', distance_m = 9000, new_m = 9000");
+  expect(await lightDue(now)).toBe('loop');
+  // whichever number the phone has to hide home with (services/hideSecret.ts)
+  for (let i = 0; i < 60; i++) { await db.runAsync("INSERT OR REPLACE INTO kv (k, v) VALUES ('hide:number', ?)", JSON.stringify((i * 7919 + 1).toString(16).padStart(8, '0').repeat(4))); expect(await hasPostcard((await tripLight('loop', true))!)).toBe(true); }
 });
