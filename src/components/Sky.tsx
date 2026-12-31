@@ -24,10 +24,10 @@ export function Sky({ look, height, children, onLayout }: { look: Look; /** how 
 }
 
 /** Who the map comes from: its licence asks for this on every map, where it can be read. */
-export function MapCredit({ bottom }: { bottom: number }) {
+export function MapCredit({ bottom, left }: { bottom: number; /** in the left corner instead of the right */ left?: boolean }) {
   const ink = useMapStyle().ink;
   return (
-    <View pointerEvents="none" style={{ position: 'absolute', right: 6, bottom, borderRadius: 4, paddingHorizontal: 4, backgroundColor: ink.night ? '#0B1F1CB3' : '#FFF8E8B3' }}>
+    <View pointerEvents="none" style={{ position: 'absolute', ...(left ? { left: 8 } : { right: 6 }), bottom, borderRadius: 4, paddingHorizontal: 4, backgroundColor: ink.night ? '#0B1F1CD9' : '#FFF8E8D9' }}>
       <T cap={1.2} style={{ fontSize: 11, lineHeight: 14 }} color={ink.night ? '#F5F0E6' : '#17302F'}>© OpenStreetMap, OpenMapTiles, OpenFreeMap</T>
     </View>
   );

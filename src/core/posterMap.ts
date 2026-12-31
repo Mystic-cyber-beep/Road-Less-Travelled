@@ -1,4 +1,6 @@
+import { LonLat, simplify } from './geo';
 import { PURPOSE_COLOR_CHOICES } from './purpose';
+import { splitAtDateLine } from './tripStory';
 
 /**
  * The poster maps: three bold looks drawn from the same free OpenStreetMap tiles as the everyday map
@@ -213,4 +215,38 @@ export function townSize(kind: string, zoom: number): number {
   if (zoom <= at[0]) return at[1];
   for (let i = 2; i < at.length; i += 2) if (zoom <= at[i]) return at[i - 1] + ((at[i + 1] - at[i - 1]) * (zoom - at[i - 2])) / (at[i] - at[i - 2]);
   return at[at.length - 1];
+}
+/** From this close, a replay's map names everything again. */
+export const NAMES_FROM = 13;
+/** How far to each side a place still counts as one the road goes through, in metres. */
+const THROUGH = 1500, MOST = 200;
+/** The ground along everywhere that was travelled: one box for each straight piece. Null when there is none. */
+export function wayAround(lines: LonLat[][]): GeoJSON.MultiPolygon | null {
+  const parts = lines.flatMap(splitAtDateLine), piece = (tolerance: number) => parts.flatMap((l) => { const s = simplify(l, tolerance); return s.slice(1).map((b, i) => [s[i], b] as const); });
+  let t = 200, all = piece(t);
+  while (all.length > MOST && t < 50_000) all = piece((t *= 1.6));
+  const wide = THROUGH + t * 0.5, r5 = (x: number) => Math.round(x * 1e5) / 1e5, inside = (x: number) => r5(Math.max(-180, Math.min(180, x)));
+  const boxes = all.slice(0, MOST).map(([a, b]) => {
+    const ky = 1 / 111_320, kx = ky / Math.max(0.05, Math.cos((((a[1] + b[1]) / 2) * Math.PI) / 180)), dx = (b[0] - a[0]) / kx, dy = (b[1] - a[1]) / ky, m = Math.hypot(dx, dy) || 1, u = (dx / m) * wide, v = (dy / m) * wide;
+    // anticlockwise from behind the start on the right, and a little past each end so corners are covered
+    const at = (p: LonLat, x: number, y: number): LonLat => [inside(p[0] + x * kx), r5(p[1] + y * ky)], first = at(a, -u + v, -v - u);
+    return [[first, at(b, u + v, v - u), at(b, u - v, v + u), at(a, -u - v, -v + u), first]];
+  });
+  return boxes.length ? { type: 'MultiPolygon', coordinates: boxes } : null;
+}
+/** The room a name keeps around itself from far out, so the few there are stand well apart. */
+const APART: Record<string, number> = { 'poster-city': 22, 'poster-town': 46, 'poster-village': 34, 'poster-suburb': 34, 'poster-hamlet': 34 };
+/** A map to watch a trip on. From far out it names cities, towns with room around them, and the smaller places the way goes through; the road and its lamps are what is seen. */
+export function calmNames(style: string, way: GeoJSON.MultiPolygon | null): string {
+  const s = JSON.parse(style), sea = ['poster-water-name', 'poster-state-name', 'poster-country-name', 'poster-city', 'poster-town'];
+  for (const l of s.layers) {
+    if (l.type !== 'symbol') continue;
+    const apart = APART[l.id];
+    if (apart) l.layout['text-padding'] = ['step', ['zoom'], apart, NAMES_FROM, l.layout['text-padding'] ?? 2];
+    if (sea.includes(l.id) || (l.minzoom ?? 0) >= NAMES_FROM) continue;
+    const far = apart && way ? ['all', l.filter, ['within', way]] : false;
+    if (!far) l.minzoom = NAMES_FROM; else l.filter = ['step', ['zoom'], far, NAMES_FROM, l.filter];
+    if (l.maxzoom != null && l.minzoom >= l.maxzoom) l.maxzoom = l.minzoom + 1;
+  }
+  return JSON.stringify(s);
 }

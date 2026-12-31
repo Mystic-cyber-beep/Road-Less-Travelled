@@ -1,6 +1,7 @@
 import { WALK_COLOR } from '../core/walk';
 import { Ionicons } from '@expo/vector-icons';
 import { Camera, CameraRef, Layer, Map, MapRef, Marker, OfflineManager } from '@maplibre/maplibre-react-native';
+import { MapCredit } from './Sky';
 import { MapSource } from './MapSource';
 import { Image } from 'expo-image';
 import Svg, { Circle, Line } from 'react-native-svg';
@@ -203,13 +204,12 @@ export const ExploreMap = forwardRef<ExploreMapHandle, Props>(function ExploreMa
   const dotsFrom = poster && !p.wander ? DOTS_FROM : 0;
 
   return (
-    <Map
+    <><Map
       ref={mapRef}
       style={{ flex: 1 }}
       mapStyle={mapStyle}
       logo={false}
-      attribution={!opening /* Home writes the credit itself, in one line under its buttons (HomeCards.tsx) */}
-      attributionPosition={{ bottom: (p.bottomInset ?? 0) + 8, left: 8 }}
+      attribution={false}
       compass
       compassPosition={{ top: 130, right: 14 }}
       compassHiddenFacingNorth
@@ -425,7 +425,7 @@ export const ExploreMap = forwardRef<ExploreMapHandle, Props>(function ExploreMa
       <MarkerImages sessions={p.people?.sessions ?? NOBODY} />
       <PeopleLayers sessions={p.people?.sessions ?? NOBODY} now={p.people?.now ?? 0} onPress={p.people?.onPress} />
       <MeMarker />
-    </Map>
+    </Map>{opening ? null /* Home writes the credit itself, in one line under its buttons (HomeCards.tsx) */ : <MapCredit left bottom={(p.bottomInset ?? 0) + 8} />}</>
   );
 });
 

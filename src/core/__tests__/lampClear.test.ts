@@ -65,3 +65,7 @@ test('order: every line, then the lamps, then whoever is travelling; the names o
   before(src('UnlitScene.tsx').slice(src('UnlitScene.tsx').indexOf('function Road(')), ['d={all.road}', 'steps : []).map', '<Lamp ', '<Figure ']);
   const kt = fs.readFileSync(path.join(__dirname, '../../../modules/rlt-film/android/src/main/java/app/roadlesstravelled/film/Painter.kt'), 'utf8'), j = kt.slice(kt.indexOf('private fun journey('), kt.indexOf('private fun steps(')); before(j, ['steps(c,', 'lamps(c,', 'rider(c,']);
 });
+test('the trip’s words are never over its map: they are under it, whatever is playing', () => {
+  const replay = fs.readFileSync(path.join(__dirname, '../../components/PosterTripMap.tsx'), 'utf8'), page = fs.readFileSync(path.join(__dirname, '../../app/trip/play.tsx'), 'utf8');
+  expect(replay).not.toMatch(/caption/); expect(page).toMatch(/told = poster && !note \? <StoryWords/); expect(page).toMatch(/bottom=\{low\}/);
+});
