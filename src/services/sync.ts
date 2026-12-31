@@ -98,7 +98,7 @@ export function fullSync(opts: { restore?: boolean; /** somebody asked: photos t
   const job: Promise<void> = (async () => {
     const sb = await cloud();
     const uid = await currentUserId();
-    if (!sb || !uid) { stopRetrying(); return; }
+    if (!sb || !uid || store.get().me.id !== uid) { stopRetrying(); return; } // or signing in isn't finished: this phone isn't theirs yet
     setCloud({ syncing: true, error: null });
     caps = null; // the server may have been upgraded since the last sync
     try {
