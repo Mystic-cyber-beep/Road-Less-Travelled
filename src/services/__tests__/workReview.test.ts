@@ -53,7 +53,7 @@ test('the hours between a drop-off and a pick-up are not recorded and not classi
 });
 
 test('a client’s time is not the worker’s hours, and the report doesn’t say it is', async () => {
-  await phone([drop(), pick()]); await w.changePrefs((p) => ({ ...p, places: 'towns' })); await w.saveClient({ who: 'AB', start: at('03T09:00:00'), end: at('03T12:10:00') }, undefined, NOW);
+  await phone([drop(), pick()]); await w.changePrefs((p) => ({ ...p, places: 'towns', initials: true })); await w.saveClient({ who: 'AB', start: at('03T09:00:00'), end: at('03T12:10:00') }, undefined, NOW);
   const s = sheetOf(await get(DAY), NOW); expect(s.title).toBe('Client times and travel'); expect(s.about[0]).toMatch(/no start and finish of work was entered/); expect(JSON.stringify(s)).not.toMatch(HOURS);
 });
 
@@ -114,11 +114,12 @@ test('a stops-only copy has no client names, addresses, trip titles, notes, priv
     for (const [k, text] of papers(f)) { expect([k, text]).toEqual([k, expect.stringContaining('Client 1')]); expect(text).toContain('Client 2'); }
     if (places === 'stops') expect(f[`${DAY} page`]).toContain('Stop 1 to Stop 2');
   }
-  const bare = await get(DAY); await w.changePrefs((p) => ({ ...p, places: 'towns' })); const named = await get(DAY);
+  const bare = await get(DAY); await w.changePrefs((p) => ({ ...p, places: 'towns' })); let named = await get(DAY); expect(named.clients.map((c) => c.who)).toEqual(['Client 1', 'Client 2']); expect(named.note).toBe(NOTE); // places are one choice, initials another
+  await w.changePrefs((p) => ({ ...p, initials: true })); named = await get(DAY);
   expect([named.extraMs, named.travelMs, named.clientMs, named.clients.map((c) => c.ms)]).toEqual([bare.extraMs, bare.travelMs, bare.clientMs, bare.clients.map((c) => c.ms)]);
   expect(named.clients.map((c) => c.who)).toEqual(['Quillon', 'Marguerite']); expect(named.note).toBe(NOTE);
   // everything typed is still on the phone, and the worker's own pages still have it
-  await w.changePrefs((p) => ({ ...p, places: 'stops' })); const r = (await w.review('day', DAY))!;
+  await w.changePrefs((p) => ({ ...p, places: 'stops', initials: undefined })); const r = (await w.review('day', DAY))!;
   expect([r.prefs.notes![DAY], r.prefs.trips!.drop.note, r.prefs.clients!.map((c) => c.who).sort()]).toEqual([NOTE, TRIP_NOTE, ['Marguerite', 'Quillon']]);
   expect(r.all.trips.find((x) => x.id === 'drop')!.note).toBe(TRIP_NOTE);
 });
@@ -130,4 +131,33 @@ test('every page and file says what it is not', async () => {
   for (const [k, text] of papers(await files([DAY, WEEK]))) expect([k, text]).toEqual([k, expect.stringContaining(NOT)]);
   const { readFileSync } = require('fs'), src = (f: string) => readFileSync(`${__dirname}/../../${f}`, 'utf8');
   for (const f of ['app/work-report/index.tsx', 'app/work-report/hours.tsx']) expect(src(f)).toContain('{NOT_A');
+});
+
+test('Client 1 is the same person in every report, for good', async () => {
+  await phone([]); const visit = (who: string, d: string, id = who + d) => w.saveClient({ id, who, start: at(`${d}T09:00:00`), end: at(`${d}T10:00:00`) }, undefined, NOW + Number(d)), names = async (key: string) => (await get(key)).clients.map((c) => c.who);
+  await visit('MS', '04'); await visit('AB', '02'); await visit('AB', '05'); await visit('MS', '09'); // MS was put in first, though AB's day is earlier
+  expect([await names('day:2027-02-02'), await names('day:2027-02-04'), await names('day:2027-02-05'), await names('week:2027-02-08')]).toEqual([['Client 2'], ['Client 1'], ['Client 2'], ['Client 1']]);
+  await w.removeClient('MS04'); await w.removeClient('MS09'); await visit('ZZ', '03'); expect(await names('day:2027-02-03')).toEqual(['Client 3']); // 1 isn't given away
+  await visit('MS', '10'); expect(await names('day:2027-02-10')).toEqual(['Client 1']); expect(await names('month:2027-02')).toEqual(['Client 2', 'Client 3', 'Client 1']);
+  await w.changePrefs((p) => ({ ...p, initials: true })); expect(await names('day:2027-02-02')).toEqual(['AB']); await w.changePrefs((p) => ({ ...p, initials: undefined }));
+  // in the person's own export, and back on a new phone; damaged numbers are left behind
+  const kept = JSON.parse(JSON.stringify(await w.reportPrefs())); expect(kept.clientNumbers).toEqual({ of: { MS: 1, AB: 2, ZZ: 3 }, to: 3 });
+  await phone([]); await w.restoreWorkReport(kept); expect((await w.reportPrefs()).clientNumbers).toEqual(kept.clientNumbers); expect(await names('day:2027-02-10')).toEqual(['Client 1']);
+  await phone([]); await visit('QQ', '01'); await w.restoreWorkReport({ ...kept, clientNumbers: { of: { ...kept.clientNumbers.of, BAD: -1, WORSE: 'x' }, to: 'y' } }); // a phone that had already begun: its own stays, nobody shares
+  const of = (await w.reportPrefs()).clientNumbers!.of; expect(of).toEqual({ QQ: 1, AB: 2, ZZ: 3, MS: 4 });
+  // everything deleted: the names go, and a new person still isn't somebody's old number
+  await w.forgetWorkNotes(); expect(JSON.stringify(await w.reportPrefs())).not.toMatch(/QQ|AB|ZZ|MS/); await visit('NEW', '05'); expect(await names('day:2027-02-05')).toEqual(['Client 5']);
+});
+test('records from before there were numbers get theirs once, in the order they were put in', async () => {
+  await phone([]); const { kvSet, kvGet } = require('../../data/db'), c = (who: string, d: string, entered: number) => ({ id: who, who, start: at(`${d}T09:00:00`), end: at(`${d}T10:00:00`), entered });
+  await kvSet('work:report', { tz: TZ, places: 'towns', clients: [c('LATE', '02', 200), c('EARLY', '03', 100)] });
+  expect((await get(WEEK)).clients.map((x) => x.who)).toEqual(['Client 2', 'Client 1']); expect((await kvGet('work:report', {})).clientNumbers).toEqual({ of: { EARLY: 1, LATE: 2 }, to: 2 });
+  await w.saveShift({ start: at('02T09:00:00'), end: at('02T12:00:00'), breakMs: 0, job: 'Zoo' }, NOW); await w.saveShift({ start: at('03T09:00:00'), end: at('03T12:00:00'), breakMs: 0, job: 'Ark' }, NOW + 1); await w.changePrefs((p) => ({ ...p, places: 'stops' }));
+  expect((await get(WEEK)).shifts.map((x) => x.job)).toEqual(['Job 1', 'Job 2']);
+});
+test('two hours or more with nothing in it: start and finish are left empty, and only offered', async () => {
+  await phone([drop(), pick()]); const [g] = (await w.review('day', DAY))!.suggest; expect(g.gap).toEqual([drop().end, pick().start]); expect(g.early).toBeUndefined();
+  await phone([drop(), trip('soon', '2027-02-03T11:00:00+10:30', P.norwood, [{ to: P.unley, mins: 10 }])]); expect((await w.review('day', DAY))!.suggest[0].gap).toBeNull();
+  await phone([drop(), pick(), trip('eve', '2027-02-03T18:00:00+10:30', P.unley, [{ to: P.norwood, mins: 10 }])]); expect((await w.review('day', DAY))!.suggest[0]).toMatchObject({ early: true, gap: [pick().end, at('03T18:00:00')] });
+  const src = (f: string) => require('fs').readFileSync(`${__dirname}/../../${f}`, 'utf8'); expect(src('app/work-report/index.tsx')).toMatch(/x\.gap \? \{ ask: '1' \}/); expect(src('app/work-report/hours.tsx')).toMatch(/from && !ask \?[\s\S]*to && !ask \?/);
 });

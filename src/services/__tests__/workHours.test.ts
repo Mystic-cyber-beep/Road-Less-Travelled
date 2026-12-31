@@ -18,7 +18,7 @@ beforeEach(async () => {
   jest.resetModules(); require('expo-sqlite').__resetAll(); shared.length = 0; mailed.length = 0; mockMail = true;
   (globalThis as any).fetch = net = jest.fn(async () => { throw new Error('no network in a report'); });
   m = { w: require('../workReport'), db: require('../../data/db'), s: require('../../state/store') };
-  await m.w.changePrefs((p) => ({ ...p, tz: 'Australia/Adelaide', places: 'towns' }));
+  await m.w.changePrefs((p) => ({ ...p, tz: 'Australia/Adelaide', places: 'towns', initials: true }));
 });
 afterEach(() => expect(net).not.toHaveBeenCalled());
 async function save(trips: Trip[]) {

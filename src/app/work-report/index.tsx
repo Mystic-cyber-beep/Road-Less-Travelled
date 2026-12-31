@@ -159,11 +159,11 @@ export default function WorkReport() {
             {suggest.map((x) => (
               <View key={x.start} style={{ padding: 16, gap: 10, borderRadius: radius.lg, borderWidth: 2, borderColor: t.primary }}>
                 <View>
-                  <T style={{ fontWeight: '700' }}>{`${kind === 'day' ? '' : `${shortDay(dayAt(x.start, tz))}, `}${timeAt(x.start, tz)} to ${timeAt(x.end, tz)}?${x.job ? ` ${x.job}` : ''}`}</T>
-                  <T variant="small">{x.gap ? 'Your first start to your last finish. Your phone doesn’t know if you worked in between.' : times.length ? 'From your trips and clients.' : 'Your first trip to your last.'} Not in the report until you check it.</T>
+                  <T style={{ fontWeight: '700' }}>{x.gap ? `${kind === 'day' ? 'When did you work?' : `${shortDay(dayAt(x.start, tz))}: when did you work?`}${x.job ? ` ${x.job}` : ''}` : `${kind === 'day' ? '' : `${shortDay(dayAt(x.start, tz))}, `}${timeAt(x.start, tz)} to ${timeAt(x.end, tz)}?${x.job ? ` ${x.job}` : ''}`}</T>
+                  <T variant="small">{x.gap ? whole(`There’s ${dur(x.gap[1] - x.gap[0])} with nothing in it. Your phone doesn’t know if you worked then.`) : times.length ? 'From your trips and clients.' : 'Your first trip to your last.'} Not in the report until you check it.</T>
                 </View>
-                <Button title="Check these hours" icon="time-outline" kind="secondary" onPress={() => router.push({ pathname: '/work-report/hours', params: { from: String(x.start), to: String(x.end), job: x.job ?? '' } })} />
-                {x.gap ? <Button title="It was two shifts" kind="ghost" onPress={() => router.push({ pathname: '/work-report/hours', params: { from: String(x.start), to: String(x.gap![0]), job: x.job ?? '' } })} /> : null}
+                <Button title={x.gap ? 'Put in my hours' : 'Check these hours'} icon="time-outline" kind="secondary" onPress={() => router.push({ pathname: '/work-report/hours', params: { from: String(x.start), to: String(x.end), job: x.job ?? '', ...(x.gap ? { ask: '1' } : {}) } })} />
+                {x.gap ? <Button title="It was two shifts" kind="ghost" onPress={() => router.push({ pathname: '/work-report/hours', params: { from: String(x.start), to: String(x.gap![0]), job: x.job ?? '', ...(x.early ? { ask: '1' } : {}) } })} /> : null}
               </View>
             ))}
             <BigRow icon="add-circle-outline" title="Add other hours" sub="Work with no trip, or another shift" onPress={() => router.push({ pathname: '/work-report/hours', params: { job: job ?? '' } })} />

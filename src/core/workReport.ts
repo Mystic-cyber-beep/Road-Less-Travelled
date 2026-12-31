@@ -178,18 +178,32 @@ export interface TripChoice { out?: boolean; note?: string; startTz?: string; en
 /** Somebody who doesn't drive for work gets no places at all until they choose some. */
 export const placesOf = (p: { places?: Places }, ways?: WorkWay[] | null): Places => p.places ?? (drivesForWork(ways) ? 'stops' : 'none');
 /**
- * A copy with only stop numbers, or no places, has nothing in it that somebody typed about anybody: no client's name, no
- * note, no trip's name, and no job's. Clients and jobs get a number, so the times still add up. All of it stays on the phone.
+ * A copy with only stop numbers, or no places, has none of the person's own words in it: no
+ * note, no trip's name, and no job's. Jobs get a number. Clients have one
+ * everywhere until the person chooses to show initials. All of it stays on the phone.
  */
 export const numbersOnly = (places: Places) => places === 'stops' || places === 'none';
-/** "Client 1" for each name, in the order they come up in this report. */
-export function clientNumbers(prefs: Pick<ReportPrefs, 'clients' | 'trips'>, period: Pick<Period, 'clients' | 'ids'>): Map<string, string> {
-  const here = (prefs.clients ?? []).filter((x) => period.clients.includes(x.id)).sort((a, b) => a.start - b.start || a.who.localeCompare(b.who));
-  const names = [...here.map((x) => x.who), ...period.ids.flatMap((id) => (prefs.trips?.[id]?.drives ?? []).flatMap((d) => d.who ?? [])), ...(prefs.clients ?? []).map((x) => x.who)];
-  return new Map([...new Set(names)].map((who, i) => [who, `Client ${i + 1}`]));
+/** Numbers that were given for good, and the highest ever given, so none is given twice. */
+export interface Numbers { of: Record<string, number>; to: number }
+const give = (n: Numbers | undefined, names: string[]): Numbers | undefined => {
+  const had = new Map(Object.entries(n?.of ?? {})), last = Math.max(n?.to ?? 0, 0, ...had.values()), fresh = [...new Set(names)].filter((x) => x && !had.has(x));
+  return fresh.length ? { of: Object.fromEntries([...had, ...fresh.map((x, i): [string, number] => [x, last + i + 1])]), to: last + fresh.length } : n;
+};
+/**
+ * Each client's own number, so "Client 1" is the same person in every report from this phone, and each job's. Given once, in
+ * the order they were first put in, kept when their times are taken out, and never given to anybody else. The same object
+ * comes back when all have one.
+ */
+export function numbered(p: ReportPrefs): ReportPrefs {
+  const trips = Object.values(p.trips ?? {}), marks = trips.flatMap((x) => x.drives ?? []).sort((a, b) => a.span[0] - b.span[0]);
+  const clients = give(p.clientNumbers, [...[...(p.clients ?? [])].sort((a, b) => a.entered - b.entered || a.start - b.start || a.who.localeCompare(b.who)).map((x) => x.who), ...marks.flatMap((d) => d.who ?? [])]);
+  const jobs = give(p.jobNumbers, [...[...(p.shifts ?? [])].sort((a, b) => a.entered - b.entered || a.start - b.start).map((x) => x.job), ...trips.map((x) => x.job)].map((x) => x?.trim() ?? ''));
+  return clients === p.clientNumbers && jobs === p.jobNumbers ? p : { ...p, ...(clients ? { clientNumbers: clients } : {}), ...(jobs ? { jobNumbers: jobs } : {}) };
 }
-const jobNumbers = (prefs: ReportPrefs, shifts: Shift[], job: string | null) => new Map([...new Set([...Object.values(prefs.trips ?? {}).map((x) => x.job), ...(prefs.shifts ?? shifts).map((x) => x.job), job])].filter((x): x is string => !!x?.trim()).sort().map((x, i) => [x, `Job ${i + 1}`]));
-export interface ReportPrefs extends TravelPrefs { /** the worker's own pages: everything they typed is there, whatever goes in a copy */ own?: boolean; /** how they work (kept in the purpose settings, not here) */ ways?: WorkWay[]; clients?: ClientTime[]; limits?: Record<string, Limit>; /** keep clients out of the report */ noClients?: boolean; shared?: SharedRule; homePaid?: HomePaid; /** show limits on a client's hours. Not said: only if one was already set */ showLimits?: boolean; shifts?: Shift[]; job?: string; places?: Places; name?: string; tz?: string; trips?: Record<string, TripChoice>; notes?: Record<string, string> }
+const calledBy = (word: string, n?: Numbers) => new Map(Object.entries(n?.of ?? {}).map(([x, i]) => [x, `${word} ${i}`]));
+export const clientNumbers = (p: ReportPrefs) => calledBy('Client', numbered(p).clientNumbers);
+const jobNumbers = (p: ReportPrefs) => calledBy('Job', numbered(p).jobNumbers);
+export interface ReportPrefs extends TravelPrefs { /** the worker's own pages: everything they typed is there, whatever goes in a copy */ own?: boolean; /** print the initials or nicknames they typed. Off until they choose it, wherever they show they went */ initials?: boolean; clientNumbers?: Numbers; jobNumbers?: Numbers; /** how they work (kept in the purpose settings, not here) */ ways?: WorkWay[]; clients?: ClientTime[]; limits?: Record<string, Limit>; /** keep clients out of the report */ noClients?: boolean; shared?: SharedRule; homePaid?: HomePaid; /** show limits on a client's hours. Not said: only if one was already set */ showLimits?: boolean; shifts?: Shift[]; job?: string; places?: Places; name?: string; tz?: string; trips?: Record<string, TripChoice>; notes?: Record<string, string> }
 export const limitsOn = (p: ReportPrefs) => p.showLimits ?? Object.keys(p.limits ?? {}).length > 0;
 export const noteKey = (period: string, job?: string | null) => (job ? `${period}|${job}` : period);
 
@@ -294,7 +308,7 @@ function usedIn(all: ClientTime[], noNames: boolean): TravelUsed[] {
 export function buildReport(kind: ReportKind, period: Period, inputs: TripInput[], typed: ReportPrefs, tz: string, job: string | null = null, shifts: Shift[] = [], inside: Record<string, InsideInput[]> = {}): Report {
   const ways = typed.ways, hoursFirst = !drivesForWork(ways), places = placesOf(typed, ways), bare = numbersOnly(places) && !typed.own;
   // names become numbers before anything is worked out, so no page or file made from this can hold one
-  const number = bare ? clientNumbers(typed, period) : null, jobNumber = bare ? jobNumbers(typed, shifts, job) : null, called = (who: string) => number?.get(who) ?? who, jobCalled = (j?: string | null) => (j && jobNumber?.get(j)) || j || null;
+  const number = typed.initials || typed.own ? null : clientNumbers(typed), jobNumber = bare ? jobNumbers(typed) : null, called = (who: string) => number?.get(who) ?? who, jobCalled = (j?: string | null) => (j && jobNumber ? jobNumber.get(j.trim()) ?? 'One job' : j) || null;
   const prefs: ReportPrefs = number ? { ...typed, clients: typed.clients?.map((x) => ({ ...x, who: called(x.who) })) } : typed;
   if (number) inputs = inputs.map((x) => ({ ...x, legs: x.legs?.map((l) => (l.mark?.who?.length ? { ...l, mark: { ...l.mark, who: l.mark.who.map((w) => number.get(w) ?? 'A client') } } : l)) }));
   const known: LonLat[] = [];

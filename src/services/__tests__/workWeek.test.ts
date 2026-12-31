@@ -37,7 +37,7 @@ function made(seed: number, from: number) {
   return { shifts, clients, trips };
 }
 function weeks(d: ReturnType<typeof made>, prefs: ReportPrefs) {
-  const p = { places: 'towns' as const, ...prefs, tz: TZ, shifts: d.shifts, clients: d.clients };
+  const p = { places: 'towns' as const, initials: true, ...prefs, tz: TZ, shifts: d.shifts, clients: d.clients };
   return periodsOf('week', d.trips.map((x) => x.row), () => TZ, d.shifts, TZ, undefined, d.clients).map((q) => { const r = buildReport('week', q, d.trips.filter((x) => q.ids.includes(x.row.id)), p, TZ, null, d.shifts); return { q, r, w: weekOf(r, 0) }; });
 }
 const sum = <X,>(a: X[], f: (x: X) => number) => a.reduce((t, x) => t + f(x), 0);
@@ -106,7 +106,7 @@ const fresh = async () => {
   jest.resetModules(); require('expo-sqlite').__resetAll();
   w = require('../workReport'); mail = require('expo-mail-composer'); db = await require('../../data/db').getDb(); store = require('../../state/store').store;
   store.set({ purposePrefs: { work: true, ways: ['drive', 'people'] } });
-  await w.changePrefs((p) => ({ ...p, tz: TZ, places: 'towns', name: 'Pat Example' }));
+  await w.changePrefs((p) => ({ ...p, tz: TZ, places: 'towns', initials: true, name: 'Pat Example' }));
   for (const x of overlappingClients()) {
     await db.runAsync("INSERT INTO journeys (id, user_id, started_at, ended_at, status, role, activity, distance_m, purpose, updated_at) VALUES (?, ?, ?, ?, 'complete', 'driver', 'drive', 99, 'work', 0)", x.id, store.get().me.id, x.start, x.end);
     for (const p of x.fixes) await db.runAsync('INSERT INTO points (journey_id, seg, t, lat, lon, acc, speed) VALUES (?, ?, ?, ?, ?, ?, ?)', x.id, p.seg, p.t, p.lat, p.lon, p.acc, p.speed);

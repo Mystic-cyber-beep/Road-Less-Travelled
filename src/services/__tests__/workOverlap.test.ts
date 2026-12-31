@@ -13,7 +13,7 @@ beforeEach(async () => {
   jest.resetModules(); require('expo-sqlite').__resetAll(); n = 0;
   w = require('../workReport'); await require('../../data/db').getDb();
   require('../../state/store').store.set({ purposePrefs: { work: true, ways: ['drive', 'people'] } });
-  await w.changePrefs((p) => ({ ...p, tz: TZ, places: 'towns' }));
+  await w.changePrefs((p) => ({ ...p, tz: TZ, places: 'towns', initials: true }));
 });
 const shift = (a: string, b: string, brk = 0) => w.saveShift({ id: `s${++n}`, start: at(a), end: at(b), breakMs: brk * M }, NOW);
 const client = (who: string, a: string, b: string, id?: string) => w.saveClient({ id, who, start: at(a), end: at(b) }, undefined, NOW);
