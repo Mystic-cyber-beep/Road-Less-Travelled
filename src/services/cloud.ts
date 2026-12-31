@@ -3,6 +3,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createClient, SupabaseClient } from '@supabase/supabase-js';
 import { AppState as RNAppState } from 'react-native';
 import { getDb, kvGet, kvSet, inTransaction } from '../data/db';
+import { adoptWaiting } from '../data/waitingDeletes';
 import { BUILT_IN_SERVER } from '../config/server';
 import { AUTH_URL, INVITE_URL } from '../config/links';
 import { clearPendingInvite, getPendingInvite } from './invite';
@@ -115,6 +116,7 @@ async function adoptUser(uid: string) {
     for (const t of ['journeys', 'discoveries']) await db.runAsync(`UPDATE ${t} SET user_id = ?, synced = 0 WHERE user_id = 'local'`, uid);
     await db.runAsync(`UPDATE OR REPLACE explored SET user_id = ?, synced = 0 WHERE user_id = 'local'`, uid);
     await db.runAsync(`UPDATE OR REPLACE place_visits SET user_id = ?, synced = 0 WHERE user_id = 'local'`, uid);
+    await adoptWaiting(db, uid);
   });
   const ach = await kvGet<Record<string, number>>('achievements:local', {});
   if (Object.keys(ach).length) await kvSet(`achievements:${uid}`, { ...(await kvGet(`achievements:${uid}`, {})), ...ach });

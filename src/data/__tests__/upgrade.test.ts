@@ -137,6 +137,7 @@ describe('upgrading the oldest shipped database', () => {
     expect(j).toMatchObject({ title: 'Drive 3', role: 'passenger', distance_m: 12003, activity: 'drive', photos: '[]', purpose: null, note: null, steps: null, synced: 0 });
     expect((d.prepare("SELECT wish FROM discoveries WHERE id = 'd0'").get() as any).wish).toBe(0);
     expect((d.prepare('SELECT SUM(len) AS m FROM explored').get() as any).m).toBe(15000);
+    expect(d.prepare('SELECT * FROM pending_deletes').all()).toEqual([{ kind: 'journey', id: 'gone', owners: `|${ME.id}|` }]);
   });
 
   test('settings, profile, saved outings and a paused recording are read back by today’s code', async () => {

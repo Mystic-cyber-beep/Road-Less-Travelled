@@ -3,6 +3,7 @@ import { LonLat, encodePolyline, haversine } from '../core/geo';
 import { measureTrip } from '../core/recordedLines';
 import { DEFAULT_MATCH, GpsPoint, matchSteps } from '../core/matcher';
 import { OWN, getDb, inTransaction } from '../data/db';
+import { waitToDelete } from '../data/waitingDeletes';
 import { bumpData, store, toast } from '../state/store';
 import { PRIORITY, ensureTiles, loadNetwork, tilesAlongTrack } from './roadData';
 import { writeList } from '../core/bigJson';
@@ -285,35 +286,37 @@ export function processPending(except?: string): Promise<void> {
  */
 export async function deleteJourney(journeyId: string): Promise<void> {
   const db = await getDb();
-  const j = await db.getFirstAsync<{ user_id: string }>('SELECT user_id FROM journeys WHERE id = ?', journeyId);
-  if (!j) return;
+  if (!(await isThere(journeyId))) return;
   await require('./tripPhotos').forgetTripPhotos(journeyId);
   await require('./tripStories').deleteTrip(`journey:${journeyId}`); // stops and photos added to its replay
   await require('./workReport').forgetWorkTrip(journeyId).catch(() => {}); // its note and choices
   await db.runAsync('DELETE FROM kv WHERE k IN (?, ?)', `startGap:${journeyId}`, `startSteps:${journeyId}`).catch(() => {});
   const left = { photos: null as string | null };
   await inTransaction(async () => {
-    left.photos = (await db.getFirstAsync<{ photos: string | null }>('SELECT photos FROM journeys WHERE id = ?', journeyId))?.photos ?? null;
+    const j = await db.getFirstAsync<{ photos: string | null; user_id: string }>('SELECT photos, user_id FROM journeys WHERE id = ?', journeyId);
+    if (!j) return;
+    const user = j.user_id; // read here: signing in meanwhile makes it the account's
+    left.photos = j.photos;
     const orphans = await db.getAllAsync<{ piece_id: string }>(
       `SELECT jp.piece_id FROM journey_pieces jp WHERE jp.journey_id = ?
        AND NOT EXISTS (SELECT 1 FROM journey_pieces o WHERE o.piece_id = jp.piece_id AND o.journey_id <> jp.journey_id
          AND o.journey_id IN (SELECT id FROM journeys WHERE user_id = ?))`,
-      journeyId, j.user_id,
+      journeyId, user,
     );
     for (const o of orphans) {
-      await db.runAsync('DELETE FROM explored WHERE user_id = ? AND piece_id = ?', j.user_id, o.piece_id);
-      await db.runAsync("INSERT OR IGNORE INTO pending_deletes (kind, id) VALUES ('piece', ?)", o.piece_id);
+      await db.runAsync('DELETE FROM explored WHERE user_id = ? AND piece_id = ?', user, o.piece_id);
+      await waitToDelete(db, 'piece', o.piece_id, user);
     }
     // pieces that remain: decrement visit counts
     await db.runAsync(
       `UPDATE explored SET times = MAX(1, times - 1), synced = 0 WHERE user_id = ? AND piece_id IN (SELECT piece_id FROM journey_pieces WHERE journey_id = ?)`,
-      j.user_id, journeyId,
+      user, journeyId,
     );
     await db.runAsync('DELETE FROM journey_pieces WHERE journey_id = ?', journeyId);
     await db.runAsync('DELETE FROM place_stops WHERE journey_id = ?', journeyId);
     await db.runAsync('DELETE FROM points WHERE journey_id = ?', journeyId);
     await db.runAsync('DELETE FROM journeys WHERE id = ?', journeyId);
-    await db.runAsync("INSERT OR IGNORE INTO pending_deletes (kind, id) VALUES ('journey', ?)", journeyId);
+    await waitToDelete(db, 'journey', journeyId, user);
   });
   const w = working.get(journeyId); if (w) w.gone = true; // being worked through: it stops at its next pause
   // anything added to it between the first lines here and its going

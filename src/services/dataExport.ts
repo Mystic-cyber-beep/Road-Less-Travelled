@@ -7,6 +7,7 @@ import { CHUNK, ZipWriter } from '../core/zipStore';
 import { decodePolyline } from '../core/geo';
 import { Picture } from '../core/profilePicture';
 import { OWN, getDb, inTransaction, kvGet, wipePersonalData } from '../data/db';
+import { waitToDelete } from '../data/waitingDeletes';
 import { DEFAULT_ME, bumpData, store } from '../state/store';
 import { deleteAccountRemote, signOut } from './cloud';
 import { discardJourney } from './tracking';
@@ -271,8 +272,8 @@ export async function deleteAllJourneys() {
   for (const j of js) { await require('./tripPhotos').forgetTripPhotos(j.id); await require('./tripStories').deleteTrip(`journey:${j.id}`); }
   await require('./workReport').forgetWorkNotes().catch(() => {});
   await inTransaction(async () => {
-    for (const j of js) await db.runAsync("INSERT OR IGNORE INTO pending_deletes (kind, id) VALUES ('journey', ?)", j.id);
-    for (const p of ps) await db.runAsync("INSERT OR IGNORE INTO pending_deletes (kind, id) VALUES ('piece', ?)", p.piece_id);
+    for (const j of js) await waitToDelete(db, 'journey', j.id, me);
+    for (const p of ps) await waitToDelete(db, 'piece', p.piece_id, me);
     await db.runAsync('DELETE FROM points WHERE journey_id IN (SELECT id FROM journeys WHERE user_id = ?)', me);
     await db.runAsync('DELETE FROM journey_pieces WHERE journey_id IN (SELECT id FROM journeys WHERE user_id = ?)', me);
     await db.runAsync('DELETE FROM journeys WHERE user_id = ?', me);

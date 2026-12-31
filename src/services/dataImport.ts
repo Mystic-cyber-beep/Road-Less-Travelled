@@ -3,6 +3,7 @@ import * as FileSystem from 'expo-file-system/legacy';
 import { Platform } from 'react-native';
 import { Entry, ZipReader } from '../core/zipStore';
 import { getDb, inTransaction, kvGet, kvSet } from '../data/db';
+import { Kind, stopWaiting } from '../data/waitingDeletes';
 import { DEFAULT_ME, bumpData, store } from '../state/store';
 import { BACKUP_JSON, clearOldExports, needRoom, photoNames } from './dataExport';
 
@@ -172,7 +173,7 @@ export async function importBackup(data: BackupFile, came: Set<string> = new Set
   }
   const restoredJourneys = new Set<string>();
   // put back on purpose: a deletion still waiting to be told to the backup must not take it away again
-  const wanted = (kind: string, id: unknown) => db.runAsync('DELETE FROM pending_deletes WHERE kind = ? AND id = ?', kind, String(id));
+  const wanted = (kind: Kind, id: unknown) => stopWaiting(db, kind, [String(id)], me);
   // something already here is left as it is, except for photos it is missing that came in this file
   const giveBack = async (table: 'journeys' | 'discoveries', id: string, photos: any[]) => {
     const r = came.size ? await db.getFirstAsync<{ photos: string | null }>(`SELECT photos FROM ${table} WHERE id = ? AND user_id = ?`, id, me) : null;

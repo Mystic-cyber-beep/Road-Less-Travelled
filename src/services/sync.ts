@@ -1,5 +1,6 @@
 import * as FileSystem from 'expo-file-system/legacy';
 import { getDb, kvGet, kvSet, inTransaction } from '../data/db';
+import { keepNeededRoads, photosInUse, stopWaiting, waitToDelete, waitingFor } from '../data/waitingDeletes';
 import { BackupSummary, Member, bumpData, setCloud, store } from '../state/store';
 import { cloud, currentUserId, loadFamily, pushProfile } from './cloud';
 import { isWorkOnly, piecePurposes } from '../core/purpose';
@@ -153,27 +154,50 @@ export function requestBackup(delayMs = 5000) {
 async function pushDeletes(uid: string) {
   const sb = (await cloud())!;
   const db = await getDb();
-  const rows = await db.getAllAsync<{ kind: string; id: string }>('SELECT kind, id FROM pending_deletes');
-  const by = (k: string) => rows.filter((r) => r.kind === k).map((r) => r.id);
-  for (const [kind, table, col] of [['piece', 'explored_pieces', 'piece_id'], ['journey', 'journeys', 'id'], ['discovery', 'discoveries', 'id']] as const) {
-    const ids = by(kind);
-    for (let i = 0; i < ids.length; i += 200) {
-      const chunk = ids.slice(i, i + 200);
-      const { error } = await sb.from(table).delete().eq('user_id', uid).in(col, chunk);
+  // trips first: the roads that go are then those no trip left in the backup has
+  for (const [kind, table] of [['journey', 'journeys'], ['discovery', 'discoveries']] as const) {
+    const all = await waitingFor(db, kind, uid);
+    for (let i = 0; i < all.length; i += 200) {
+      const chunk = all.slice(i, i + 200);
+      const here = await db.getAllAsync<{ id: string }>(`SELECT id FROM ${table} WHERE user_id = ? AND id IN (${chunk.map(() => '?').join(',')})`, uid, ...chunk);
+      const kept = new Set(here.map((r) => r.id)), ids = chunk.filter((x) => !kept.has(x)); // one that is here again stays there too
+      const { error } = ids.length ? await sb.from(table).delete().eq('user_id', uid).in('id', ids) : { error: null };
       if (error) throw error;
-      await db.runAsync(`DELETE FROM pending_deletes WHERE kind = ? AND id IN (${chunk.map(() => '?').join(',')})`, kind, ...chunk);
+      await stopWaiting(db, kind, chunk, uid);
     }
   }
-  // photos of deleted discoveries
-  const photos = by('photo');
-  if (photos.length) {
-    for (let i = 0; i < photos.length; i += 200) {
-      const chunk = photos.slice(i, i + 200);
-      const { error } = await sb.storage.from('photos').remove(chunk);
+  if ((await waitingFor(db, 'piece', uid)).length) {
+    await stopWaiting(db, 'piece', await roadsOfOtherPhones(uid), uid);
+    for (;;) {
+      await keepNeededRoads(db, uid); // each time: a drive can finish on one of them while others are being sent
+      const chunk = (await waitingFor(db, 'piece', uid)).slice(0, 200);
+      if (!chunk.length) break;
+      const { error } = await sb.from('explored_pieces').delete().eq('user_id', uid).in('piece_id', chunk);
       if (error) throw error;
-      await db.runAsync(`DELETE FROM pending_deletes WHERE kind = 'photo' AND id IN (${chunk.map(() => '?').join(',')})`, ...chunk);
+      await stopWaiting(db, 'piece', chunk, uid);
     }
   }
+  // photos taken off a trip or a place, or that went with it. One still shown by something here waits until it isn't
+  const all = await waitingFor(db, 'photo', uid), used = all.length ? await photosInUse(db) : new Set<string>(), photos = all.filter((x) => !used.has(x));
+  for (let i = 0; i < photos.length; i += 200) {
+    const chunk = photos.slice(i, i + 200);
+    const { error } = await sb.storage.from('photos').remove(chunk);
+    if (error) throw error;
+    await stopWaiting(db, 'photo', chunk, uid);
+  }
+}
+
+/** The roads of trips that are in the backup and not on this phone: recorded on another one since this one was restored. */
+async function roadsOfOtherPhones(uid: string): Promise<string[]> {
+  const sb = (await cloud())!, db = await getDb(), out = new Set<string>();
+  const mine = new Set((await db.getAllAsync<{ id: string }>('SELECT id FROM journeys WHERE user_id = ?', uid)).map((r) => r.id));
+  const others = (await fetchAll<{ id: string }>((a, b) => sb.from('journeys').select('id').eq('user_id', uid).order('id').range(a, b))).map((r) => r.id).filter((x) => !mine.has(x));
+  for (let i = 0; i < others.length; i += 50) {
+    const { data, error } = await sb.from('journeys').select('pieces').eq('user_id', uid).in('id', others.slice(i, i + 50));
+    if (error) throw error;
+    for (const r of data ?? []) for (const p of ((r as { pieces: string | null }).pieces ?? '').split(',')) if (p) out.add(p);
+  }
+  return [...out];
 }
 
 /**
@@ -275,7 +299,7 @@ async function rememberUploaded(table: 'journeys' | 'discoveries', id: string, s
   const at = new Map(sent.filter((p) => p.local && p.remote).map((p) => [p.local, p.remote]));
   const row = await db.getFirstAsync<{ photos: string | null }>(`SELECT photos FROM ${table} WHERE id = ?`, id);
   // deleted while they were being sent: they go from the server too
-  if (!row) for (const remote of at.values()) if (remote) await db.runAsync("INSERT OR IGNORE INTO pending_deletes (kind, id) VALUES ('photo', ?)", remote);
+  if (!row) for (const remote of at.values()) if (remote) await waitToDelete(db, 'photo', remote);
   if (!row || !at.size) return;
   let now: Photo[] = [];
   try { now = JSON.parse(row.photos || '[]'); } catch { return; }
@@ -362,10 +386,9 @@ async function restoreOwn(uid: string) {
   const sb = (await cloud())!;
   const db = await getDb();
   const pieces = await fetchAll<any>((a, b) => sb.from('explored_pieces').select('*').eq('user_id', uid).order('piece_id').range(a, b));
-  await insertPieces(uid, pieces);
   const journeys = await fetchAll<any>((a, b) => sb.from('journeys').select('*').eq('user_id', uid).order('started_at').range(a, b));
   await inTransaction(async () => {
-    const gone = new Set((await db.getAllAsync<{ id: string }>("SELECT id FROM pending_deletes WHERE kind = 'journey'")).map((r) => r.id));
+    const gone = new Set(await waitingFor(db, 'journey', uid));
     for (const j of journeys) {
       if (gone.has(j.id)) continue; // deleted here, and only not from the server yet
       await db.runAsync(
@@ -381,8 +404,11 @@ async function restoreOwn(uid: string) {
       }
     }
   });
+  await insertPieces(uid, pieces); // after the trips: a road one of them has is lit, also when another trip on it was deleted here
   const discs = await fetchAll<any>((a, b) => sb.from('discoveries').select('*').eq('user_id', uid).range(a, b));
+  const gone = new Set(await waitingFor(db, 'discovery', uid));
   for (const d of discs) {
+    if (gone.has(d.id)) continue;
     await db.runAsync(
       `INSERT OR IGNORE INTO discoveries (id, user_id, title, note, category, lat, lon, visited_at, photos, shared, created_at, updated_at, synced, wish)
        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?)`,
@@ -399,9 +425,10 @@ async function restoreOwn(uid: string) {
 async function insertPieces(uid: string, rows: any[]) {
   const db = await getDb();
   await inTransaction(async () => {
-    const gone = new Set((await db.getAllAsync<{ id: string }>("SELECT id FROM pending_deletes WHERE kind = 'piece'")).map((r) => r.id));
+    await keepNeededRoads(db, uid);
+    const gone = new Set(await waitingFor(db, 'piece', uid));
     for (const r of rows) {
-      if (gone.has(r.piece_id)) continue; // its trip was deleted here
+      if (gone.has(r.piece_id)) continue; // the only trip on it was deleted here
       await db.runAsync(
         `INSERT INTO explored (user_id, piece_id, way_id, seq, lon1, lat1, lon2, lat2, len, name, highway, unsealed, first_at, last_at, times, synced)
          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
