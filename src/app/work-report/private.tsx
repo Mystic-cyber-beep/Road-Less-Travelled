@@ -7,7 +7,7 @@ import { Foot, useSaid } from '../../components/WorkForms';
 import { BigRow, Button, Card, Divider, T, ToggleRow } from '../../components/ui';
 import { isZone, phoneZone } from '../../core/tripTime';
 import { fmtKm } from '../../core/units';
-import { Span, dur, partsNow, timeAt, turnSpan } from '../../core/workReport';
+import { Span, dur, partsNow, privateNow, timeAt } from '../../core/workReport';
 import { hidePart, reportPrefs, tripParts } from '../../services/workReport';
 import { useTheme } from '../../theme';
 
@@ -16,13 +16,13 @@ export default function PrivateParts() {
   const { id } = useLocalSearchParams<{ id: string }>(), t = useTheme();
   const [trip, setTrip] = useState<Awaited<ReturnType<typeof tripParts>> | undefined>(undefined), [hidden, setHidden] = useState<Span[]>([]), [said, say] = useSaid(), [tz, setTz] = useState('UTC');
   const [times, setTimes] = useState(false), [from, setFrom] = useState<When>({ day: '', clock: '' }), [to, setTo] = useState<When>({ day: '', clock: '' });
-  const turn = useRef(0);
+  const turn = useRef(0), list = useRef<ReturnType<typeof privateNow> | null>(null);
   const load = useCallback(async () => {
     const mine = ++turn.current;
     const [x, p] = await Promise.all([tripParts(id), reportPrefs()]), zone = p.trips?.[id]?.startTz ?? (isZone(p.tz) ? p.tz! : phoneZone());
     if (mine !== turn.current) return; // something has been switched since: what was measured is from before it
     setTz(zone); setTrip(x);
-    if (x) { setHidden(x.hidden); setFrom((w) => (w.day ? w : whenOf(x.row.started_at, zone))); setTo((w) => (w.day ? w : whenOf(x.row.ended_at, zone))); }
+    if (x) { (list.current ??= privateNow(x.row)).read(x.hidden); setHidden(list.current.now()); setFrom((w) => (w.day ? w : whenOf(x.row.started_at, zone))); setTo((w) => (w.day ? w : whenOf(x.row.ended_at, zone))); }
   }, [id]);
   useEffect(() => { load().catch(() => setTrip(null)); return () => { turn.current++; }; }, [load]);
   if (trip === undefined) return <View style={{ flex: 1, backgroundColor: t.bg }} />;
@@ -31,9 +31,10 @@ export default function PrivateParts() {
   const start = trip.row.started_at, end = trip.row.ended_at!;
   // shown at once, and saved from what is saved by then: this page's own list may still be being measured
   const put = async (span: Span, hide: boolean) => {
-    turn.current++; setHidden((now) => turnSpan(now, span, hide, trip.row));
-    let saved = true;
-    try { await hidePart(trip.row, span, hide); } catch { saved = false; setHidden((now) => turnSpan(now, span, !hide, trip.row)); }
+    const mine = list.current!, done = mine.press(span, hide);
+    turn.current++; setHidden(mine.now());
+    const saved = await hidePart(trip.row, span, hide).then(() => true, () => false);
+    done(saved); setHidden(mine.now());
     if (!saved) say('That didn’t save. Please try again.');
     load().catch(() => { if (saved) say('That’s saved, but the parts couldn’t be measured just now.'); });
   };

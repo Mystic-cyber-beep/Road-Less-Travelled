@@ -37,6 +37,24 @@ describe('stops of a trip', () => {
     const two = await m.trips.splitStop(b, found, T + 45 * MIN);
     expect(two).not.toBe(one); expect((await rows()).map((r) => [r.starts_at, r.ends_at])).toEqual([[T, T + 45 * MIN], [T + 45 * MIN, T + 90 * MIN]]);
   });
+  test('one kept and then given other times: the one found again in its place is a stop of its own', async () => {
+    const d = await m.db.getDb(), b = await board(), P: number[][] = []; let t = T, x = 0;
+    for (let k = 0; k < 3; k++) { for (let i = 0; i < 180; i++) { t += 10_000; x += 180; P.push([t, x, 18]); } for (let i = 0; i < 180; i++) { t += 10_000; P.push([t, x + Math.sin(i) * 3, 0]); } }
+    await d.runAsync("INSERT INTO journeys (id, user_id, started_at, ended_at, status, role, activity, distance_m, updated_at) VALUES ('w', ?, ?, ?, 'complete', 'driver', 'drive', 90000, 1)", m.store.get().me.id, T, t);
+    for (const [at, far, v] of P) await d.runAsync("INSERT INTO points (journey_id, seg, t, lat, lon, acc, speed) VALUES ('w', 0, ?, -34, ?, 5, ?)", at, 138 + far / 92_000, v);
+    await m.trips.addJourneys(b, ['w']);
+    const stops = async () => (await m.trips.loadStory(b))!.stops, list = (await stops()).filter((s) => !s.kept);
+    expect(list.length).toBeGreaterThan(1);
+    for (const f of [list[0], list[list.length - 1]]) {
+      const times = { start: f.start! - 25 * MIN, end: f.start! - 20 * MIN }, moved = await m.trips.saveStop(b, f, { name: 'Fuel', ...times });
+      const back = (await stops()).find((s) => s.id === f.id)!; expect(back).toMatchObject({ kept: false, start: f.start });
+      const left = await m.trips.saveStop(b, back, { hidden: true }); expect(left).not.toBe(moved);
+      expect(await m.trips.saveStop(b, back, {})).toBe(left); // and pressed again, that one is the same one
+      const now = await stops();
+      expect(now.find((s) => s.id === moved)).toMatchObject({ name: 'Fuel', hidden: false, ...times });
+      expect(now.find((s) => s.id === left)).toMatchObject({ name: null, hidden: true, start: f.start });
+    }
+  });
   test('two settings of a trip changed at once: both stay', async () => {
     const b = await board();
     await Promise.all([m.trips.setTrip(b, { stopMin: 20 }), m.trips.setTrip(b, { startedAt: T }), m.trips.setTrip(b, { tz: 'Asia/Makassar' })]);

@@ -135,6 +135,18 @@ export function joinSpans(all: Span[], from: number, to: number): Span[] {
 }
 /** One part switched to private, or back again, from what was private before. */
 export const turnSpan = (all: Span[], x: Span, hide: boolean, t: { started_at: number; ended_at: number | null }): Span[] => joinSpans(hide ? [...all, x] : cutSpan(all, x), t.started_at, t.ended_at ?? t.started_at);
+/**
+ * What a page shows as private while its switches are still being saved: what is saved, and then every press on its way.
+ * One that couldn't be saved is taken out again, and what was private before it stays private.
+ */
+export function privateNow(t: { started_at: number; ended_at: number | null }, saved: Span[] = []) {
+  let waiting: { span: Span; hide: boolean }[] = [];
+  return {
+    read: (now: Span[]) => { saved = now; },
+    press: (span: Span, hide: boolean) => { const one = { span, hide }; waiting.push(one); return (ok: boolean) => { waiting = waiting.filter((x) => x !== one); if (ok) saved = turnSpan(saved, span, hide, t); }; },
+    now: () => waiting.reduce((all, x) => turnSpan(all, x.span, x.hide, t), saved),
+  };
+}
 export interface PartNow { span: Span; hidden: boolean; /** null: cut just now, and not measured yet */ meters: number | null; stoppedMs: number; pausedMs: number }
 /** A trip's parts as they are the moment something is switched, before they have been measured again. */
 export const partsNow = (parts: { span: Span; meters: number; stoppedMs: number; pausedMs: number }[], hidden: Span[]): PartNow[] => parts.flatMap((p) => {

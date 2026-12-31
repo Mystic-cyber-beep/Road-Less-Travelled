@@ -199,10 +199,13 @@ export interface StopEdit { name?: string | null; note?: string | null; start?: 
 /** A stop found in a recording and then kept: which row it became, for a page that still has it as only found. */
 const became = new Map<string, string>();
 /** What is saved now for a stop on a page, whose list may be older. Null: nothing is. */
-async function rowOf(boardId: string, s: Pick<TripStop, 'id' | 'kept'> | null): Promise<TripStop | null> {
+async function rowOf(boardId: string, s: TripStop | null): Promise<TripStop | null> {
   const id = !s ? undefined : s.kept ? s.id : became.get(`${boardId} ${s.id}`);
   const r = id ? await (await db()).getFirstAsync<any>("SELECT * FROM trip_events WHERE id = ? AND type = 'stop'", id) : null;
-  return r ? stopOf(r, new Map(), phoneZone()) : null;
+  const now = r ? stopOf(r, new Map(), phoneZone()) : null;
+  // its times were changed and it no longer covers the one found: that one is found again, under the same id, and is a stop of its own
+  if (now && !s!.kept && s!.start != null && notKept([{ start: s!.start, end: s!.end ?? s!.start }], [now], s!.journeyId ?? '').length) return null;
+  return now;
 }
 let saving: Promise<unknown> = Promise.resolve();
 /** Keep, change or hide a stop. One only found so far becomes a row of the story; the recording is not touched. One after another, from what is saved by then. */

@@ -1,7 +1,7 @@
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { haversine } from '../../core/geo';
-import { ABOUT, Measured, csvOf, htmlOf, partsNow, sheetOf, totalsOf, turnSpan } from '../../core/workReport';
+import { ABOUT, Measured, csvOf, htmlOf, partsNow, privateNow, sheetOf, totalsOf, turnSpan } from '../../core/workReport';
 import type { Review } from '../workReport';
 import { nameHints } from '../../core/nameHints';
 import { pdfCanShow } from '../../core/pdf';
@@ -410,4 +410,15 @@ test('the clock at each end, changed one straight after the other: both stay', a
   const was = 'Australia/Adelaide';
   await Promise.all([m.w.tripClock('ash-1', { endTz: 'Australia/Perth' }, was), m.w.tripClock('ash-1', { startTz: 'Australia/Darwin' }, was)]);
   expect((await m.w.reportPrefs()).trips?.['ash-1']).toMatchObject({ startTz: 'Australia/Darwin', endTz: 'Australia/Perth' });
+});
+
+test('a switch that couldn’t be saved goes back, and what was private before it stays private', () => {
+  const t = { started_at: 0, ended_at: 100 }, l = privateNow(t, [[10, 30]]);
+  const over = l.press([20, 50], true), other = l.press([70, 80], true);
+  expect(l.now()).toEqual([[10, 50], [70, 80]]);
+  over(false); expect(l.now()).toEqual([[10, 30], [70, 80]]); // the other press is still on its way
+  other(true); expect(l.now()).toEqual([[10, 30], [70, 80]]);
+  const again = l.press([10, 30], true); again(false); expect(l.now()).toEqual([[10, 30], [70, 80]]);
+  const off = l.press([10, 30], false); expect(l.now()).toEqual([[70, 80]]); off(false); expect(l.now()).toEqual([[10, 30], [70, 80]]);
+  l.read([[5, 6]]); expect(l.now()).toEqual([[5, 6]]);
 });

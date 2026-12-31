@@ -29,7 +29,7 @@ import { shareJourneyGpx } from '../../services/dataExport';
 import { START_GAP, START_STEPS } from '../../services/autoTrack';
 import { deleteJourney, processJourney } from '../../services/processing';
 import { rowToPiece } from '../../services/stats';
-import { bumpData, useApp } from '../../state/store';
+import { bumpData, toast, useApp } from '../../state/store';
 import { BIG_FONT, deviceLocale, fmtDate, fmtDuration, fmtKm, radius, useTheme } from '../../theme';
 import { fmtCount } from '../../core/units';
 import { CloseWithPage } from '../../components/CloseWithPage';
@@ -220,7 +220,11 @@ export default function JourneyDetail() {
         />
       </Row>
       <PurposeSheet visible={tagging} current={isPurpose(j.purpose) ? j.purpose : null} onClose={() => setTagging(false)}
-        onPick={async (p) => { setJ((now: any) => now && { ...now, purpose: p }); await setPurpose(id, p); setTagging(false); }} />
+        onPick={async (p) => {
+          // shown once it is saved, never before
+          try { await setPurpose(id, p); setJ((now: any) => now && { ...now, purpose: p }); } catch { toast('That didn’t save. Please try again.', 'alert-circle'); }
+          setTagging(false);
+        }} />
     </ScrollView>
   );
 }
