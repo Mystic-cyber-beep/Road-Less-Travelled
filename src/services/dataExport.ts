@@ -310,6 +310,9 @@ export async function deleteEverything() {
   await dropRecording(me);
   if (store.get().cloud.signedIn) await deleteAccountRemote();
   else await signOut().catch(() => {});
+  // now, not only when the app is next opened: what it recorded would be the next person's
+  const auto = require('./autoTrack') as typeof import('./autoTrack');
+  await bounded(async () => { await auto.disableAutoTrack('walks'); await auto.disableAutoTrack('drives'); }, 8000);
   await bounded(() => (require('./sync') as typeof import('./sync')).backupDone(), 8000); // one still running would write down, after this, that everything is here
   await FileSystem.deleteAsync(`${FileSystem.cacheDirectory}films`, { idempotent: true }).catch(() => {}); // a story's video still being looked at
   const dir = `${FileSystem.documentDirectory}photos/`;
