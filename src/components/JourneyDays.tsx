@@ -14,7 +14,7 @@ import { PURPOSES, effectivePurpose } from '../core/purpose';
 import { softArea } from '../core/smallWalks';
 import { photoCount, worthACard } from '../core/tripCard';
 import { WALK_COLOR } from '../core/walk';
-import { tripLines, useRouteMap } from '../services/placeMaps';
+import { WAY, tripLines, useRouteMap } from '../services/placeMaps';
 import { firstCard } from '../services/tripCard';
 import { showOnMap } from '../services/placeActions';
 import { dateWords, deviceLocale, fmtDuration, fmtKm, radius, useTheme } from '../theme';
@@ -37,25 +37,25 @@ function DayPicture({ f, day, width, height }: { f: DayFacts; day: Day; width: n
     const id = setTimeout(() => { linesOf(day).then((l) => { if (live) setLines(l); }).catch(() => {}); }, 1200);
     return () => { live = false; clearTimeout(id); };
   }, [f, map, soft, day]);
-  const trips = useMemo(() => [{ segs: lines, color: '#D43516' }], [lines]);
+  const trips = useMemo(() => [{ segs: lines, color: WAY.dark.line }], [lines]);
   if (soft && !f.photo) return <TripPicture line={soft} walk width={width} height={height} />;
   if (f.photo || map) return <Image source={{ uri: (f.photo ?? map) as string }} style={{ width, height }} contentFit="cover" transition={200} />;
-  return <DayThumb trips={trips} width={width} height={height} seed={day.start % 97} style={{ borderRadius: 0 }} />;
+  return <DayThumb trips={trips} width={width} height={height} night seed={day.start % 97} style={{ borderRadius: 0 }} />;
 }
 const linesOf = (day: Day) => tripLines(day.items, (id) => keptLine(day.items.find((j) => j.id === id)!));
 /** A day of only small walks, such as a few laps of a garden: shown as roughly where, never a scribble that looks like a path. */
 const closeIn = (f: DayFacts, day: Day): LonLat[] | null => { const p = f.segs.flat(); return p.length && day.items.every((j) => j.activity === 'walk') && softArea(p) ? p : null; };
-const useDayMap = (f: DayFacts, day: Day) => useRouteMap(f.photo || closeIn(f, day) ? null : f.pic, () => linesOf(day));
+const useDayMap = (f: DayFacts, day: Day) => useRouteMap(f.photo || closeIn(f, day) ? null : f.pic, () => linesOf(day), 'dark'); // at night, like the big ones, whatever the app's colours
 
 /** The two newest days: where you went, lit up at night. The newest is `big`. Pressing it opens the day. */
 export const DayFeature = memo(function DayFeature({ day, width, big, late, onOpen }: { day: Day; width: number; big?: boolean; /** trips whose start was missed */ late: ReadonlySet<string>; onOpen: (day: Day) => void }) {
   const f = useMemo(() => dayFacts(day), [day]), { height } = useWindowDimensions(), t = useTheme(), play = SHOW.trips && f.done && !!big;
   const status = dayStatus(day), title = dayTitle(day.start), name = nameOf(f, late.has(day.items[0].id)), missed = day.items.some((j) => late.has(j.id)) ? 'The start wasn’t recorded' : '';
-  const h = Math.round(big ? Math.max(210, Math.min(width * 0.94, height * 0.4)) : width * 0.46), soft = useMemo(() => closeIn(f, day), [f, day]);
+  const h = Math.round(big ? Math.max(height < 700 ? 170 : 210, Math.min(width * 0.94, height * (height < 700 ? 0.27 : 0.4))) : width * 0.46), soft = useMemo(() => closeIn(f, day), [f, day]);
   return (
     <View style={{ gap: 12 }}>
       <Pressable testID="day-open" onPress={() => onOpen(day)} accessibilityRole="button" accessibilityLabel={[title, name, status || farWords(f), missed].filter(Boolean).join(', ')} style={({ pressed }) => [{ gap: 10 }, pressed && { opacity: 0.85 }]}>
-        <View style={{ width, height: h, borderRadius: radius.lg, overflow: 'hidden' }}>
+        <View style={{ width, height: h, borderRadius: radius.photo, overflow: 'hidden' }}>
           {soft ? <TripPicture line={soft} walk width={width} height={h} /> : <DayLit day={day} width={width} height={h} big={big} />}
         </View>
         <View>
@@ -78,7 +78,7 @@ export const DayRow = memo(function DayRow({ day, late, onOpen }: { day: Day; la
   return (
     <Pressable testID="day-open" onPress={() => onOpen(day)} accessibilityRole="button" accessibilityLabel={[title, name, farWords(f), status].filter(Boolean).join(', ')}
       style={({ pressed }) => [{ flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 84, paddingVertical: 4 }, pressed && { opacity: 0.65 }]}>
-      <View style={{ width: 100, height: 76, borderRadius: 14, overflow: 'hidden', backgroundColor: t.cardAlt }}><DayPicture f={f} day={day} width={100} height={76} /></View>
+      <View style={{ width: 100, height: 76, borderRadius: radius.photo, overflow: 'hidden', backgroundColor: t.cardAlt }}><DayPicture f={f} day={day} width={100} height={76} /></View>
       <View style={{ flex: 1 }}>
         <T variant="displaySm">{title}</T>
         <T numberOfLines={2}>{name}</T>
@@ -100,7 +100,7 @@ export function DayButtons({ day, before }: { day: Day; before?: () => void }) {
     <Row gap={10}>
       {play ? <Button testID="day-play" title="Watch it again" icon="play" kind="cta" size="lg" style={{ flex: 1 }} onPress={() => { before?.(); playDay(day.start); }} />
         : <Button title="See it on the map" icon="map" kind="cta" size="lg" style={{ flex: 1 }} onPress={map} />}
-      {play && first ? <SquareButton icon="map-outline" label="See this day on the map" onPress={map} /> : null}
+      {play && first ? <SquareButton icon="map-outline" label="See this day on the map" tall onPress={map} /> : null}
     </Row>
   );
 }
@@ -127,7 +127,7 @@ export function DaySheet({ day, onClose, onTag }: { day: Day | null; onClose: ()
   return (
     <Sheet visible onClose={onClose} title={f.today ? 'Today' : f.when} subtitle={facts}>
       <ScrollView contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 12, gap: 14 }}>
-        {f.segs.length || f.photo ? <View style={{ borderRadius: radius.lg, overflow: 'hidden' }}>{f.photo || closeIn(f, day) ? <DayPicture f={f} day={day} width={w} height={ph} /> : <DayLit day={day} width={w} height={ph} />}</View> : null}
+        {f.segs.length || f.photo ? <View style={{ borderRadius: radius.photo, overflow: 'hidden' }}>{f.photo || closeIn(f, day) ? <DayPicture f={f} day={day} width={w} height={ph} /> : <DayLit day={day} width={w} height={ph} />}</View> : null}
         <DayButtons day={day} before={onClose} />
         {card ? <BigRow testID="day-postcard" icon="mail-open-outline" title="See your postcard" sub={day.items.length > 1 ? card.title ?? undefined : undefined} onPress={() => { onClose(); SHOW.postcards && router.push({ pathname: '/postcard', params: { journey: card.id } }); }} /> : null}
         {SHOW.today ? <BigRow icon="map-outline" title="See the whole day" onPress={() => { onClose(); router.push({ pathname: '/life', params: { period: 'day', at: String(day.start) } }); }} /> : null}

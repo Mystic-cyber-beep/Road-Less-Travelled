@@ -1,8 +1,6 @@
 import { router, useFocusEffect } from 'expo-router';
-import { LinearGradient } from 'expo-linear-gradient';
 import React, { useCallback, useMemo, useRef, useState } from 'react';
 import { RefreshControl, ScrollView, SectionList, View, useWindowDimensions } from 'react-native';
-import { StatusShield, useStatusBar } from '../../components/brand';
 import { DayFeature, DayRow, DaySheet } from '../../components/JourneyDays';
 import { MapRangeSheet } from '../../components/MapRangePicker';
 import { Sheet } from '../../components/PinButton';
@@ -20,18 +18,18 @@ import { getDb } from '../../data/db';
 import { setPurpose } from '../../services/journal';
 import { processPending } from '../../services/processing';
 import { RoadsTop, SKY_GONE } from '../../components/PosterTops';
-import { usePage } from '../../components/PosterPage';
+import { PAGE_TOP, PageSky, SkyStrip, useSkyClock } from '../../components/PosterPage';
 import { START_GAP } from '../../services/autoTrack';
 import { useApp } from '../../state/store';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { dateWords, fmtDuration, fmtKm, useTheme, wordedFor } from '../../theme';
+import { dateWords, fmtDuration, fmtKm, useSky, useTheme, wordedFor } from '../../theme';
 import { fmtCount } from '../../core/units';
 
 type Filter = 'all' | Purpose;
 type Activity = 'all' | 'drive' | 'walk';
 
 /** Room at each side of the page: everything on it starts on this one line. */
-const EDGE = 20;
+const EDGE = 16;
 
 /**
  * Journeys (docs/PAGE_PLAN.md): how far and over how many days, My trips, the newest day big with its map lit up, the day
@@ -44,7 +42,7 @@ export default function Journeys() {
   const mapRange = useApp((s) => s.mapRange);
   const me = useApp((s) => s.me);
   const version = useApp((s) => s.dataVersion);
-  const c = usePage(), top = useSafeAreaInsets().top;
+  const sky = useSky(), top = useSafeAreaInsets().top;
   const [rows, setRows] = useState<JourneyRow[]>([]), [late, setLate] = useState<ReadonlySet<string>>(new Set()), [loaded, setLoaded] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [filter, setFilter] = useState<Filter>('all');
@@ -91,7 +89,7 @@ export default function Journeys() {
   const headline = !rows.length ? '' : far >= 500 ? `${fmtKm(far, 0).replace(' ', '\u00A0')} ${over}` : all.length ? `${fmtCount(all.length)} ${all.length === 1 ? 'trip' : 'trips'} ${over}` : 'Your first road is on its way';
 
   // as big as its longest part allows, at any text size
-  const size = Math.min(42, (Math.min(width, 640) - EDGE * 2 - 72) / (0.52 * Math.max(...headline.split(' ').map((x) => x.length), 1) * Math.min(fontScale, 1.25)));
+  const size = Math.min(42, (Math.min(width, 640) - EDGE * 2 - 60) / (0.52 * Math.max(...headline.split(' ').map((x) => x.length), 1) * Math.min(fontScale, 1.25)));
 
   // the two newest days are pictures; the first of the older ones in each month carries the month's name
   const [latest, second, months] = useMemo(() => {
@@ -116,7 +114,7 @@ export default function Journeys() {
   const go = (href: Parameters<typeof router.push>[0]) => { setMore(false); router.push(href); };
 
   const [past, setPast] = useState(false), none = loaded && !rows.length; // scrolled past the sky
-  useStatusBar((past ? t.dark : c.scene.id !== 'gulf') ? 'light' : 'dark');
+  useSkyClock(past);
   const moreButton = <SquareButton icon="ellipsis-horizontal" label="More: memories, passport, calendar and what to show" testID="journeys-more" onPress={() => setMore(true)} />;
   // the one yellow button. A new person's is the way out of the door, and My trips is then under the three dots
   const trips = SHOW.trips ? <Button testID="journeys-trips" title="My trips" icon="trail-sign" size="lg" kind="cta" onPress={() => go('/trip')} /> : null;
@@ -137,14 +135,14 @@ export default function Journeys() {
         ListHeaderComponent={
           none ? (
             <RoadsTop past={past} lines={[]} title="Your first road goes here." line="Walk it, drive it, and it lights up." right={moreButton}>
-              <View style={{ paddingHorizontal: EDGE - 16 }}><Button title="Start an adventure" icon="play" size="lg" kind="cta" onPress={() => router.dismissTo('/')} /></View>
+              <Button title="Start an adventure" icon="play" size="lg" kind="cta" onPress={() => router.dismissTo('/')} />
             </RoadsTop>
           ) : (
             <View style={{ marginBottom: 20 }}>
-              <LinearGradient pointerEvents="none" colors={[c.scene.sky[0], c.scene.sky[1], t.dark ? t.bg : c.scene.sky[2], t.bg]} locations={[0, 0.5, 0.85, 1]} style={{ position: 'absolute', left: 0, right: 0, top: 0, height: top + 270 }} />
-              <View style={{ width: page, alignSelf: 'center', paddingHorizontal: EDGE, paddingTop: top + 16, gap: 16 }}>
+              <PageSky words={top + PAGE_TOP + 92} fade={170} />
+              <View style={{ width: page, alignSelf: 'center', paddingHorizontal: EDGE, paddingTop: top + PAGE_TOP, gap: 16 }}>
                 <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 12, minHeight: 92 }}>
-                  <View style={{ flex: 1 }}>{headline ? <BigTitle width={w - 72} max={size} min={Math.min(size, 24)} color={c.scene.skyText}>{headline}</BigTitle> : null}</View>
+                  <View style={{ flex: 1 }}>{headline ? <BigTitle width={w - 60} max={size} min={Math.min(size, 24)} color={sky.skyText}>{headline}</BigTitle> : null}</View>
                   {moreButton}
                 </View>
                 {trips}
@@ -204,7 +202,7 @@ export default function Journeys() {
       </Sheet>
       <PurposeSheet visible={!!tagging} current={tagging && isPurpose(tagging.purpose) ? tagging.purpose : null} onClose={() => setTagging(null)}
         onPick={async (p) => { if (tagging) await setPurpose(tagging.id, p); setTagging(null); }} />
-      {past ? <StatusShield plain /> : null}
+      <SkyStrip past={past} />
       <MapRangeSheet visible={calOpen} onClose={() => setCalOpen(false)} value={mapRange} onPicked={() => router.dismissTo('/')} />
     </View>
   );

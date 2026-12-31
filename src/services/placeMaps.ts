@@ -161,8 +161,8 @@ export function usePlaceMap(p: LonLat | null): string | null {
   const look = useSpotLook();
   return usePicture(p ? placeMapKey(p, look) : '', () => placeMap(p as LonLat, look));
 }
-export function useRouteMap(id: string | null, lines: () => Promise<LonLat[][]>): string | null {
-  const look = useSpotLook();
+export function useRouteMap(id: string | null, lines: () => Promise<LonLat[][]>, as?: SpotLook): string | null {
+  const own = useSpotLook(), look = as ?? own;
   return usePicture(id ? routeKey(id, look) : '', () => routeMap(id as string, lines, look));
 }
 

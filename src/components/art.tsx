@@ -91,11 +91,11 @@ export function RouteThumb({ segs, size = 84, color, seed = 1, style, children }
 }
 
 /** A day's map: every journey of the day in its own colour, on one shared projection. */
-export function DayThumb({ trips, width, height, seed = 1, style, children }: {
-  trips: { segs: LonLat[][]; color: string }[]; width: number; height: number; seed?: number; style?: StyleProp<ViewStyle>; children?: ReactNode;
+export function DayThumb({ trips, width, height, seed = 1, night, style, children }: {
+  /** a night map, whatever the app's colours */ night?: boolean; trips: { segs: LonLat[][]; color: string }[]; width: number; height: number; seed?: number; style?: StyleProp<ViewStyle>; children?: ReactNode;
 }) {
   const t = useTheme();
-  const paper = t.dark ? '#1F2A24' : '#E7EADF';
+  const dark = night || t.dark, paper = night ? '#14332B' : t.dark ? '#1F2A24' : '#E7EADF';
   const drawn = useMemo(() => {
     const all = trips.flatMap((x) => x.segs);
     const box = Math.max(width, height);
@@ -107,9 +107,9 @@ export function DayThumb({ trips, width, height, seed = 1, style, children }: {
   }, [trips, width, height]);
   return (
     <View style={[{ width, height, borderRadius: 18, overflow: 'hidden', backgroundColor: paper }, style]}>
-      <Topo width={width} height={height} seed={seed} opacity={t.dark ? 0.18 : 0.16} hills={3} rings={7} color={t.dark ? '#8FB59F' : '#8E9A80'} />
+      <Topo width={width} height={height} seed={seed} opacity={dark ? 0.18 : 0.16} hills={3} rings={7} color={dark ? '#8FB59F' : '#8E9A80'} />
       <Svg width={width} height={height} style={{ position: 'absolute' }}>
-        {drawn.flatMap((g, gi) => g.paths.map((d, i) => <Path key={`h${gi}-${i}`} d={d} transform={`translate(${g.dx},${g.dy})`} stroke={t.dark ? '#000' : '#fff'} strokeOpacity={0.75} strokeWidth={6.5} fill="none" strokeLinecap="round" strokeLinejoin="round" />))}
+        {drawn.flatMap((g, gi) => g.paths.map((d, i) => <Path key={`h${gi}-${i}`} d={d} transform={`translate(${g.dx},${g.dy})`} stroke={dark ? '#000' : '#fff'} strokeOpacity={0.75} strokeWidth={6.5} fill="none" strokeLinecap="round" strokeLinejoin="round" />))}
         {drawn.flatMap((g, gi) => g.paths.map((d, i) => <Path key={`p${gi}-${i}`} d={d} transform={`translate(${g.dx},${g.dy})`} stroke={g.color} strokeWidth={3.2} fill="none" strokeLinecap="round" strokeLinejoin="round" />))}
       </Svg>
       {children}
