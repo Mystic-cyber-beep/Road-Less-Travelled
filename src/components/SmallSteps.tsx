@@ -64,8 +64,8 @@ export const WalkMap = memo(function WalkMap({ pts, area, k, walking, width, hei
       <Map style={{ flex: 1 }} mapStyle={poster.mapStyle} onDidFailLoadingMap={poster.onMapFail} logo={false} attribution attributionPosition={{ bottom: bottom + 8, left: 8 }} compass={false} scaleBar={false} touchRotate={false} touchPitch={false}>
         <Camera ref={cam} initialViewState={{ center, zoom: view.zoom, pitch }} />
         <MapSource id="small-ground" data={ground}>
-          {area ? <Layer id="small-area" type="fill" paint={{ 'fill-color': ink, 'fill-opacity': 0.065, 'fill-antialias': false }} />
-            : <Layer id="small-band" type="line" layout={cap} paint={{ 'line-color': ink, 'line-opacity': 0.5, 'line-width': metresWide(11, center[1], 14), 'line-blur': 5 }} />}
+          {area ? <Layer key="area" id="small-area" type="fill" paint={{ 'fill-color': ink, 'fill-opacity': 0.065, 'fill-antialias': false }} />
+            : <Layer key="band" id="small-band" type="line" layout={cap} paint={{ 'line-color': ink, 'line-opacity': 0.5, 'line-width': metresWide(11, center[1], 14), 'line-blur': 5 }} />}
         </MapSource>
         <MapSource id="small-prints" data={prints}>
           <Layer id="small-print" type="circle" paint={{ 'circle-radius': area ? 4 : 3, 'circle-color': c.look.text, 'circle-stroke-width': 1.5, 'circle-stroke-color': c.edge, 'circle-stroke-opacity': ['get', 'o'] as any, 'circle-opacity': ['get', 'o'] as any }} />
