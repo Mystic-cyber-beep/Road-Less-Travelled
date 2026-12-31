@@ -40,7 +40,8 @@ for side in ('photo', 'map'):
         px, py, a = (x - v['x']) / v['w'] * sw - sw / 2, (y - v['y']) / v['h'] * sh - sh / 2, math.radians(lie['turn']) # the map may be turned in its window
         return facts['x'] + w / 2 + px * math.cos(a) - py * math.sin(a), facts['y'] + h / 2 + px * math.sin(a) + py * math.cos(a)
     fresh, faint = rgb(facts['fresh']), tuple(round(a * .75 + b * .25) for a, b in zip(rgb(facts['faint']), rgb(facts['land'])))
-    ink = lambda x, y: any(near(im.getpixel((x, y)), c, d) for c, d in ((fresh, 48), (faint, 26)))
+    warm = (231, 207, 148) # a road driven before, in the lamps' light
+    ink = lambda x, y: any(near(im.getpixel((x, y)), c, d) for c, d in ((fresh, 48), (warm, 14) if facts.get('lamps') else (faint, 26)))
     def inked(cx, cy, r): # any of the way's own ink on the map within r of a point
         for y in range(int(max(facts['y'], cy - r)), int(min(facts['y'] + h, cy + r)) + 1):
             for x in range(int(max(facts['x'], cx - r)), int(min(facts['x'] + w, cx + r)) + 1):

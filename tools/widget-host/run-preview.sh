@@ -464,12 +464,12 @@ adb shell am force-stop app.roadlesstravelled
 adb shell am start -n app.roadlesstravelled/.MainActivity > /dev/null; sleep 3
 tab_ms "#tab-discover" "Search any place in the world|Everything near you" | tee -a "$OUT/startup-check.txt"
 tab_ms "#tab-journeys" "Watch it again" | tee -a "$OUT/startup-check.txt"
-tab_ms "#tab-home" "Open my map|What the map shows" | tee -a "$OUT/startup-check.txt"
+tab_ms "#tab-home" "Open the map|What the map shows" | tee -a "$OUT/startup-check.txt"
 appshot 58-cold-start-home 2
 adb shell input keyevent KEYCODE_HOME; sleep 20
 adb shell am start -n app.roadlesstravelled/.MainActivity > /dev/null; sleep 1
 tab_ms "#tab-discover" "Search any place in the world|Everything near you" | tee -a "$OUT/startup-check.txt"
-tab_ms "#tab-home" "Open my map|What the map shows" | tee -a "$OUT/startup-check.txt"
+tab_ms "#tab-home" "Open the map|What the map shows" | tee -a "$OUT/startup-check.txt"
 appshot 58-resume-home 3
 open_link tracking-help 6; to_top; appshot 58-preflight 1; maybe "^Show [0-9]+ that" && appshot 58-preflight-all 1
 seek "^Show problem report"; appshot 58-problem-report 3
@@ -480,7 +480,7 @@ map_search() { to_tabs; tap "#tab-home"; sleep 2; to_map; tap "Search a place or
 if map_search Australia && tap "^Go to Australia"; then
   sleep 6; appshot 58-zoomed-out 1
   tab_ms "#tab-discover" "Search any place in the world|Everything near you" "zoomed out: " | tee -a "$OUT/startup-check.txt"
-  tab_ms "#tab-home" "Open my map|What the map shows" "zoomed out: " | tee -a "$OUT/startup-check.txt"
+  tab_ms "#tab-home" "Open the map|What the map shows" "zoomed out: " | tee -a "$OUT/startup-check.txt"
 fi
 
 # ---- The Feed: the made-up posts, one place at a time, tips, reporting one, and the moderator who looks at it ----
@@ -552,7 +552,7 @@ seek "^Board Bali" ; seek "^Save Tegenungan" && sleep 4 && appshot 88-add-link-s
 # the real share sheet route: another app sends text/plain to Road Less Travelled
 shared() { adb shell am start -W -a android.intent.action.SEND -t text/plain --es android.intent.extra.TEXT "'$1'" -n app.roadlesstravelled/.MainActivity > /dev/null; sleep "${2:-6}"; }
 shared "https://www.instagram.com/reel/C1abcDEF/?igsh=abc"; appshot 89-share-instagram 1
-tap "Search for the place|Place, town or landmark" && type_in Tegenungan && sleep 9 && appshot 89-share-search 1
+tap "^Place, town or landmark" && type_in Tegenungan && sleep 9 && appshot 89-share-search 1
 no_keys; tap "^Choose Tegenungan" ; sleep 3; appshot 89-share-after 2
 shared "Piazzale Michelangelo https://maps.app.goo.gl/AbCdEf123" 8; appshot 89-share-maps-text 1
 map_search Australia && tap "^Go to Australia" && sleep 8 && appshot 90-world-australia 3
@@ -561,7 +561,7 @@ adb shell input tap 707 1051 ; sleep 6; # a marker drawn on the map has no text 
 
 # ---- 19:23 Samsung test: Instagram share -> Morialta -> board -> the original post -> swipe the photos; keyboard; Mount Barker ----
 shared "https://www.instagram.com/share/reel/BAabc123XYZ?igsh=xyz"
-tap "Search for the place|Place, town or landmark" && sleep 2 && appshot 91-keyboard-search 1 && type_in Morialta && sleep 8 && appshot 91-search-morialta 1
+tap "^Place, town or landmark" && sleep 2 && appshot 91-keyboard-search 1 && type_in Morialta && sleep 8 && appshot 91-search-morialta 1
 no_keys; seek "^Choose Morialta Conservation Park" ; sleep 2; appshot 91-chosen 1
 seek "New board name" && sleep 2 && type_in "Hills%sweekend" && sleep 1 && appshot 91-keyboard-newboard 1
 no_keys; seek "Your note" && sleep 2 && type_in "Go%searly" && sleep 1 && appshot 91-keyboard-note 1
