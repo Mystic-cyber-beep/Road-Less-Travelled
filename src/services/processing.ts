@@ -3,6 +3,7 @@ import { LonLat, encodePolyline, haversine } from '../core/geo';
 import { measureTrip } from '../core/recordedLines';
 import { DEFAULT_MATCH, GpsPoint, matchSteps } from '../core/matcher';
 import { OWN, getDb, inTransaction } from '../data/db';
+import { asOwner } from '../data/otherAccounts';
 import { waitToDelete } from '../data/waitingDeletes';
 import { bumpData, store, toast } from '../state/store';
 import { PRIORITY, ensureTiles, loadNetwork, tilesAlongTrack } from './roadData';
@@ -145,6 +146,7 @@ async function colour(journeyId: string, user: string, from: number, to: number,
   let sums: { new_m: number; repeat_m: number } | null = null;
   await inTransaction(async () => {
     if (!(await isThere(journeyId))) return;
+    await asOwner(db, user, store.get().me.id, async () => {
     // lit first by this very trip: it is being worked through again, and they are still new
     sums = await db.getFirstAsync<{ new_m: number; repeat_m: number }>(
       `SELECT TOTAL(CASE WHEN e.piece_id IS NULL OR e.first_journey IS ? THEN ${col(7)} END) AS new_m, TOTAL(CASE WHEN e.piece_id IS NOT NULL AND e.first_journey IS NOT ? THEN ${col(7)} END) AS repeat_m
@@ -157,6 +159,7 @@ async function colour(journeyId: string, user: string, from: number, to: number,
        SELECT ?, ${Array.from({ length: 11 }, (_, i) => col(i)).join(', ')}, ?, ?, 1, ?, 0 FROM json_each(?) r
        WHERE NOT EXISTS (SELECT 1 FROM explored e WHERE e.user_id = ? AND e.piece_id = ${col(0)})`, user, from, to, journeyId, roads, user);
     await db.runAsync('INSERT OR IGNORE INTO journey_pieces (journey_id, piece_id) SELECT ?, value FROM json_each(?)', journeyId, ids);
+    });
   });
   const s = sums as { new_m: number; repeat_m: number } | null;
   return s && { newM: s.new_m, repeatM: s.repeat_m };
@@ -297,6 +300,7 @@ export async function deleteJourney(journeyId: string): Promise<void> {
     if (!j) return;
     const user = j.user_id; // read here: signing in meanwhile makes it the account's
     left.photos = j.photos;
+    await asOwner(db, user, store.get().me.id, async () => {
     const orphans = await db.getAllAsync<{ piece_id: string }>(
       `SELECT jp.piece_id FROM journey_pieces jp WHERE jp.journey_id = ?
        AND NOT EXISTS (SELECT 1 FROM journey_pieces o WHERE o.piece_id = jp.piece_id AND o.journey_id <> jp.journey_id
@@ -317,6 +321,7 @@ export async function deleteJourney(journeyId: string): Promise<void> {
     await db.runAsync('DELETE FROM points WHERE journey_id = ?', journeyId);
     await db.runAsync('DELETE FROM journeys WHERE id = ?', journeyId);
     await waitToDelete(db, 'journey', journeyId, user);
+    });
   });
   const w = working.get(journeyId); if (w) w.gone = true; // being worked through: it stops at its next pause
   // anything added to it between the first lines here and its going
