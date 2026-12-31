@@ -25,6 +25,8 @@ export async function cloudCaps(): Promise<{ journal: boolean }> {
   if (caps) return caps;
   const sb = (await cloud())!;
   const { error } = await sb.from('explored_pieces').select('private').limit(1);
+  // only the server saying it has no such column is a no. A lost or refused question says nothing, and nobody acts on it
+  if (error && !['42703', 'PGRST204'].includes(error.code)) throw error;
   caps = { journal: !error };
   return caps;
 }
@@ -112,6 +114,8 @@ export function fullSync(opts: { restore?: boolean } = {}): Promise<void> {
       await deleteAllSent(uid); // before a restore, which would bring them back
       const restored = await kvGet<boolean>(`restored:${uid}`, false);
       if (opts.restore || !restored) {
+        // closed halfway, the next backup asks for all of it again
+        await db.runAsync('DELETE FROM kv WHERE k = ?', `restored:${uid}`);
         await restoreOwn(uid);
         await kvSet(`restored:${uid}`, true);
       }
@@ -347,10 +351,15 @@ async function pushExplored(uid: string) {
     const go = journal ? rows : rows.filter((r) => !work.has(r.piece_id));
     await send(go.filter((r) => !r.guess), work);
     await offer(go.filter((r) => r.guess), work);
-    // may have been backed up before the trip was tagged Work: take those off the server
+    // may have been backed up before the trip was tagged Work: take those off the server, once what it knows of them is here
     const held = journal ? [] : rows.filter((r) => work.has(r.piece_id)).map((r) => r.piece_id as string);
     for (let i = 0; i < held.length; i += 100) {
-      const { error } = await sb.from('explored_pieces').delete().eq('user_id', uid).in('piece_id', held.slice(i, i + 100));
+      const { data, error: unread } = await sb.from('explored_pieces').select('*').eq('user_id', uid).in('piece_id', held.slice(i, i + 100));
+      if (unread) throw unread;
+      if (!data?.length) continue;
+      await stillThem(uid);
+      await insertPieces(uid, data);
+      const { error } = await sb.from('explored_pieces').delete().eq('user_id', uid).in('piece_id', data.map((r: any) => r.piece_id));
       if (error) throw error;
     }
     if (held.length) { await stillThem(uid); await mark(held, 3, 2); }

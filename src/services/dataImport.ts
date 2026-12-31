@@ -203,11 +203,20 @@ export async function importBackup(data: BackupFile, came: Set<string> = new Set
     }
     for (const p of data.exploredRoadPieces ?? []) {
       if (!p?.piece_id || !real(p.lon1, p.lat1, p.lon2, p.lat2)) continue;
+      // of a road worked out from the trips (guess) and one whose dates and count are known, the known one counts, whichever is the file's
       const had = await db.getFirstAsync('SELECT 1 AS x FROM explored WHERE user_id = ? AND piece_id = ?', me, String(p.piece_id));
       await db.runAsync(
         `INSERT INTO explored (user_id, piece_id, way_id, seq, lon1, lat1, lon2, lat2, len, name, highway, unsealed, first_at, last_at, times, first_journey, synced, guess)
          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?)
-         ON CONFLICT(user_id, piece_id) DO UPDATE SET guess = CASE WHEN guess > 0 THEN guess + MAX(0, excluded.times - times) ELSE 0 END, times = MAX(times, excluded.times), last_at = MAX(last_at, excluded.last_at), first_at = MIN(first_at, excluded.first_at)`,
+         ON CONFLICT(user_id, piece_id) DO UPDATE SET
+           guess = CASE WHEN explored.guess > 0 AND excluded.guess > 0 THEN explored.guess + MAX(0, excluded.times - explored.times) ELSE 0 END,
+           synced = CASE WHEN explored.guess > 0 AND excluded.guess = 0 THEN 0 ELSE explored.synced END,
+           times = CASE WHEN (explored.guess > 0) = (excluded.guess > 0) THEN MAX(explored.times, excluded.times)
+             WHEN excluded.guess > 0 THEN explored.times ELSE excluded.times + MAX(0, explored.times - explored.guess) END,
+           last_at = CASE WHEN (explored.guess > 0) = (excluded.guess > 0) OR (explored.guess > 0 AND explored.times > explored.guess) THEN MAX(explored.last_at, excluded.last_at)
+             WHEN excluded.guess > 0 THEN explored.last_at ELSE excluded.last_at END,
+           first_at = CASE WHEN (explored.guess > 0) = (excluded.guess > 0) THEN MIN(explored.first_at, excluded.first_at)
+             WHEN excluded.guess > 0 THEN explored.first_at ELSE excluded.first_at END`,
         me, String(p.piece_id), num(p.way_id), num(p.seq), num(p.lon1), num(p.lat1), num(p.lon2), num(p.lat2), num(p.len), str(p.name), str(p.highway),
         p.unsealed ? 1 : 0, num(p.first_at, now), num(p.last_at, now), Math.max(1, num(p.times, 1)), str(p.first_journey), Math.max(0, num(p.guess, 0)),
       );
