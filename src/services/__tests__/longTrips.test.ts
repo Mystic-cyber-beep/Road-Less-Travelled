@@ -135,6 +135,7 @@ const MAY: Record<string, string> = {
   'services/leftRight.ts lineLength': 'the thinned line, and only when the trip has no distance yet',
   'services/routing.ts lineLength': 'a way that was asked for, not a recording',
   'services/liveLine.ts straight': 'at most three pieces of 120 positions; more goes in steps',
+  'services/discoverPicks.ts straight': 'places to pick from, never the positions of a trip; the page itself goes in steps',
   'services/smallSteps.ts walkPoints': 'one walk, seen close up',
   'services/autoTrack.ts walkPoints': 'the few minutes since a walk may have begun',
   'services/autoTrack.ts walkDistanceOf': 'the few minutes since a walk may have begun',

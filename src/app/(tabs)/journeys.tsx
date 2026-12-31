@@ -135,7 +135,7 @@ export default function Journeys() {
         ListHeaderComponent={
           none ? (
             <RoadsTop past={past} lines={[]} title="Your first road goes here." line="Walk it, drive it, and it lights up." right={moreButton}>
-              <Button title="Start an adventure" icon="play" size="lg" kind="cta" onPress={() => router.dismissTo('/')} />
+              <Button title="Start an adventure" icon="play" size="lg" kind="cta" onPress={() => router.dismissTo('/')} style={sky.id === 'red' ? { borderWidth: 2, borderColor: sky.skyText } : undefined} />
             </RoadsTop>
           ) : (
             <View style={{ marginBottom: 20 }}>
@@ -202,7 +202,7 @@ export default function Journeys() {
       </Sheet>
       <PurposeSheet visible={!!tagging} current={tagging && isPurpose(tagging.purpose) ? tagging.purpose : null} onClose={() => setTagging(null)}
         onPick={async (p) => { if (tagging) await setPurpose(tagging.id, p); setTagging(null); }} />
-      <SkyStrip past={past} />
+      {none ? null : <SkyStrip past={past} />}
       <MapRangeSheet visible={calOpen} onClose={() => setCalOpen(false)} value={mapRange} onPicked={() => router.dismissTo('/')} />
     </View>
   );
