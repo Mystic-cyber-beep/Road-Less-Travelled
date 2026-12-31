@@ -1,7 +1,8 @@
 # A replay has just been opened. It starts by itself, except on a phone set to less movement, where it waits for Play. Either way
 # this leaves it paused with its controls showing, so the steps after it are the same on every phone. The controls leave after four and a
 # half seconds of playing (never with a screen reader on), and a slow phone can take longer than that to be read: so what is waited
-# for is the page, and then the map is touched, as anybody would, to have them back.
+# for is the page, and then the map is touched, as anybody would, to have them back. One slower still finds it already over ("Play again"):
+# then it is put back near the beginning on the bar, which leaves it paused there.
 appId: app.roadlesstravelled
 ---
 - extendedWaitUntil: { visible: { id: 'replay-page' }, timeout: 60000 }
@@ -10,6 +11,7 @@ appId: app.roadlesstravelled
     times: 6
     while: { notVisible: 'Play' }
     commands:
+      - runFlow: { when: { visible: 'Play again' }, commands: [{ tapOn: { text: 'Place in the trip', point: '1%, 50%', retryTapIfNoChange: false } }] }
       - runFlow: { when: { visible: 'Carry on' }, commands: [{ tapOn: { text: 'Carry on', retryTapIfNoChange: false, optional: true } }] }
       - runFlow: { when: { notVisible: 'Pause' }, commands: [{ tapOn: { point: '80%, 40%', retryTapIfNoChange: false } }] }
       - tapOn: { text: 'Pause', retryTapIfNoChange: false, optional: true }

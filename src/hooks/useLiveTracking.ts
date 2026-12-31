@@ -5,6 +5,7 @@ import { newWatch, stepWatch } from '../core/moving';
 import { store } from '../state/store';
 import { onDriveProgress } from '../services/roadPrefetch';
 import { finishIfStopped, onLiveFixes, refreshLive } from '../services/tracking';
+import { heardAt } from '../services/tripLight';
 
 /** Keeps the live recording panel and track line up to date while the app is open. */
 export function useLiveTracking() {
@@ -41,6 +42,7 @@ export function useLiveTracking() {
         }
         track.push(p);
       }
+      heardAt(watch.recent);
       store.set({ live: { distance, track, fixes: n, lastFixAt: fixes[fixes.length - 1].timestamp, speed, fastAt: watch.fastAt } });
       if (track.length) onDriveProgress(track[track.length - 1]);
     });

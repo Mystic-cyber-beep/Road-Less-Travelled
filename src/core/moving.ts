@@ -22,3 +22,15 @@ export function stepWatch(w: Watch, f: Place): Watch {
 }
 /** When it stops counting as moving, if nothing newer arrives. No reading at all since a fast one waits longer. */
 export const movingUntil = (fastAt: number | null, fixAt: number | null) => (fastAt == null ? 0 : fastAt + (fixAt != null && fixAt > fastAt ? HOLD : LOST));
+
+/**
+ * Are they known to be standing still? For what opens by itself over the whole screen, which must never come up in front of somebody
+ * driving. Only good, new positions say so: over four seconds or more, all in one place, none with a speed. Anything else (none, old ones, the
+ * same one again, a poor signal, too few) is not knowing, and that is never "still". `foot`: they were walking, and may stroll on.
+ */
+export function standing(places: Place[], now: number, foot = false): boolean {
+  const last = places[places.length - 1];
+  if (!last || Math.abs(now - last.t) > 10_000) return false;
+  const near = places.filter((p) => last.t - p.t <= 12_000), first = near[0], secs = (last.t - first.t) / 1000, most = foot ? FAST : 1;
+  return secs >= 4 && near.every((p, i) => (p.acc ?? 99) <= 30 && (p.speed == null || p.speed <= most) && (!i || (p.t > near[i - 1].t && p.t - near[i - 1].t <= 6000)) && haversine([p.lon, p.lat], [last.lon, last.lat]) <= (foot ? Math.max(10, FAST * secs) : 10));
+}

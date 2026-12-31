@@ -1,7 +1,7 @@
 import * as Location from 'expo-location';
 import { AppState } from 'react-native';
 import { LonLat, decodePolyline, haversine } from '../core/geo';
-import { FAST, movingUntil } from '../core/moving';
+import { FAST, Place, movingUntil, standing } from '../core/moving';
 import { softArea } from '../core/smallWalks';
 import { Scene, aroundSteps, flat, plainSteps } from '../core/unlit';
 import { newMetres } from '../core/newRoad';
@@ -35,30 +35,35 @@ const atLeast = (l: LonLat[], m: number) => { for (let i = 1; i < l.length && m 
 /** Long enough to be a road on a picture. A saved straight road is only its two ends. A few steps round a garden have a page of their own, which draws no exact path. */
 export const canLight = (line: LonLat[], walk: boolean) => line.length > 1 && atLeast(line, walk ? 120 : 300) && !(walk && softArea(line));
 
-/** Finish was pressed: should its light-up open? Only for somebody looking at the app, and never while the car is moving. */
+/** The last good positions of the trip being recorded (hooks/useLiveTracking.ts), so that Finish needn't wait to know. */
+let lately: Place[] = [];
+export const heardAt = (p: Place[]) => { lately = p; };
+/** Finish was pressed: should its light-up open? Only for somebody looking at the app, and only when they are known to be standing still: also a walk, which may have been left on in the car. Otherwise it waits for Home (components/LightUp.tsx). */
 export function lightNow(id: string, line: LonLat[], walk: boolean): boolean {
-  const l = store.get().live;
-  if (AppState.currentState !== 'active' || (!walk && Date.now() < movingUntil(l.fastAt, l.lastFixAt)) || line.length < 4 || !canLight(line, walk)) return false;
+  const l = store.get().live, now = Date.now();
+  if (AppState.currentState !== 'active' || line.length < 4 || !canLight(line, walk)) return false;
   just = { id, line, walk };
-  return true;
+  return now >= movingUntil(l.fastAt, l.lastFixAt) && standing(lately, now, walk);
 }
 
 /**
- * Are they going along right now, recorded or not? Asked only when a light-up is about to open by itself. From the phone's own last
- * positions: one that says it is fast, or two that are apart. It never asks for permission; when it can't be known, it isn't moving.
+ * Are they standing still right now, recorded or not? Asked only when a light-up is about to open by itself. It listens to the phone's
+ * position for a few seconds. It used to ask twice for one instead: a phone may answer both times with one it had kept, and a car on the
+ * road then looked parked (31 Dec). It never asks for permission; when it can't be known, the answer is no.
  */
-export async function goingAlong(gap = 1500): Promise<boolean> {
+export async function standingStill(most = 15_000): Promise<boolean> {
   try {
     if (!(await Location.getForegroundPermissionsAsync()).granted) return false;
-    const where = () => Promise.race([Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.High, mayShowUserSettingsDialog: false }), new Promise<null>((r) => setTimeout(() => r(null), 3000))]);
-    const a = await where();
-    if (!a) return false;
-    if ((a.coords.speed ?? 0) > FAST) return true;
-    await new Promise((r) => setTimeout(r, gap));
-    const b = await where(), secs = b ? (b.timestamp - a.timestamp) / 1000 : 0;
-    if (!b || secs <= 0) return false;
-    const far = haversine([a.coords.longitude, a.coords.latitude], [b.coords.longitude, b.coords.latitude]);
-    return (b.coords.speed ?? 0) > FAST || (far > Math.max(10, b.coords.accuracy ?? 0) && far / secs > FAST);
+    const asked = Date.now(), heard: Place[] = [];
+    return await new Promise<boolean>((done) => {
+      let over = false, sub: { remove: () => void } | null = null;
+      const end = (x: boolean) => { if (over) return; over = true; clearTimeout(clock); sub?.remove(); done(x); }, clock = setTimeout(() => end(false), most);
+      Location.watchPositionAsync({ accuracy: Location.Accuracy.BestForNavigation, timeInterval: 1000, distanceInterval: 0, mayShowUserSettingsDialog: false }, ({ timestamp: t, coords: c }) => {
+        if (t < asked - 1000 || t <= (heard[heard.length - 1]?.t ?? 0)) return; // one the phone had kept
+        heard.push({ t, lat: c.latitude, lon: c.longitude, speed: c.speed, acc: c.accuracy });
+        if ((c.speed ?? 0) > FAST) end(false); else if (standing(heard, Date.now())) end(true);
+      }).then((x) => { if (over) x.remove(); else sub = x; }, () => end(false));
+    });
   } catch { return false; }
 }
 
