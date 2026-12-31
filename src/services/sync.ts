@@ -304,100 +304,120 @@ async function pushExplored(uid: string) {
     ...(journal ? { private: work.has(r.piece_id) } : {}),
   });
 
-  /** Sends these pieces; if the server refuses the lot, halves them until only the bad one is left out. */
-  const send = async (rows: any[], work: Set<string>): Promise<void> => {
-    if (!rows.length) return;
-    const { error } = await sb.from('explored_pieces').upsert(
-      rows.map((r) => asSent(r, work)),
-    );
-    if (!error) { await stillThem(uid); await mark(rows.map((r) => r.piece_id), 3, 1); return; }
-    if (!refused(error)) throw error;
-    if (rows.length === 1) { refusal ??= error; return; }
-    await send(rows.slice(0, rows.length >> 1), work);
-    await send(rows.slice(rows.length >> 1), work);
+  const theirs = async (rows: { piece_id: string }[], cols: string): Promise<any[]> => {
+    const out: any[] = [];
+    for (let i = 0; i < rows.length; i += 100) {
+      const { data, error } = await sb.from('explored_pieces').select(cols).eq('user_id', uid).in('piece_id', rows.slice(i, i + 100).map((r) => r.piece_id));
+      if (error) throw error;
+      out.push(...(data ?? []));
+    }
+    return out;
   };
 
   /**
-   * Tells the backup what these roads' own drives know better than it does. Each only ever moves a value one way, checked by the server
-   * in the writing itself: sent twice, or with another phone writing at the same moment, nothing is lost. False: nothing to tell.
+   * Tells the backup what these roads' own drives know better than it does. A date only ever moves one way, and so does the count of a
+   * road not met there before, checked by the server in the writing itself: sent twice, or with another phone writing at the same
+   * moment, nothing is lost. In whole milliseconds, as the server's are: an iPhone's have fractions. False: nothing to tell.
+   *
+   * Left as they are, for a job of their own:
+   *  - the count of a road both of two phones know is written as this phone has it, so the last one to send wins. Better: send only the
+   *    difference, on condition that the backup's count is still the one last seen.
+   *  - a drive sent, its answer lost, then deleted here before the next backup: that road, not met yet, keeps the larger count, one too many.
    */
-  const meet = async (rows: any[], theirs: any[]): Promise<boolean> => {
-    const at = new Map(theirs.map((t) => [t.piece_id, t])), tell = new Map<string, { set: Record<string, unknown>; only: 'lt' | 'gt'; col: string; ids: string[] }>();
-    const add = (id: string, col: string, value: unknown, only: 'lt' | 'gt') => {
-      const k = `${col} ${value}`;
-      if (!tell.has(k)) tell.set(k, { set: { [col]: value }, only, col, ids: [] });
+  const meet = async (rows: any[], has: any[], work: Set<string>): Promise<boolean> => {
+    const at = new Map(has.map((t) => [t.piece_id, t])), tell = new Map<string, { col: string; value: any; only?: 'lt' | 'gt'; ids: string[] }>();
+    const add = (id: string, col: string, value: unknown, only?: 'lt' | 'gt') => {
+      const k = `${col} ${value} ${only}`;
+      if (!tell.has(k)) tell.set(k, { col, value, only, ids: [] });
       tell.get(k)!.ids.push(id);
     };
     for (const r of rows) {
       const t = at.get(r.piece_id);
       if (!t) continue;
-      if (r.times > t.times) add(r.piece_id, 'times', r.times, 'lt');
-      if (r.last_at > ms(t.last_at)!) add(r.piece_id, 'last_at', iso(r.last_at), 'lt');
-      if (r.first_at > 0 && r.first_at < ms(t.first_at)!) add(r.piece_id, 'first_at', iso(r.first_at), 'gt');
+      if (journal && !!t.private !== work.has(r.piece_id)) add(r.piece_id, 'private', work.has(r.piece_id));
+      if (r.guess > 0) continue; // only worked out: nothing it knows better
+      if (r.guess < 0 ? r.times > t.times : r.times !== t.times) add(r.piece_id, 'times', r.times, r.guess < 0 ? 'lt' : undefined);
+      if (Math.trunc(r.last_at) > ms(t.last_at)!) add(r.piece_id, 'last_at', iso(r.last_at), 'lt');
+      if (r.first_at > 0 && Math.trunc(r.first_at) < ms(t.first_at)!) add(r.piece_id, 'first_at', iso(r.first_at), 'gt');
     }
-    for (const { set, only, col, ids } of tell.values()) { // few: all the roads of one drive have its times
-      const { error } = await sb.from('explored_pieces').update(set).eq('user_id', uid).in('piece_id', ids)[only](col, set[col] as any);
+    for (const { col, value, only, ids } of tell.values()) for (let i = 0; i < ids.length; i += 100) { // few: all the roads of one drive have its times
+      const q = sb.from('explored_pieces').update({ [col]: value }).eq('user_id', uid).in('piece_id', ids.slice(i, i + 100));
+      const { error } = await (only ? q[only](col, value) : q);
       if (error) throw error;
     }
     return tell.size > 0;
   };
 
   /**
+   * Sends these pieces; if the server refuses the lot, halves them until only the bad one is left out. One it hasn't is added; of one it
+   * has, only what this phone knows better is written.
    * Roads whose dates and count were worked out from the trips here: new ones for the backup, but one it has already is left exactly
    * as it is, and what it says is taken back. Driven again since, it is then sent with what is true.
    * Roads driven here that never met the backup (guess -1) meet it here: one it has keeps the earlier first date, the later last one
    * and the larger count. Not the sum: with an answer lost and another phone at it too, nobody could say whose drives are in it already.
    */
-  const offer = async (rows: any[], work: Set<string>): Promise<void> => {
+  const send = async (rows: any[], work: Set<string>): Promise<void> => {
     if (!rows.length) return;
     const { data: added, error } = await sb.from('explored_pieces').upsert(rows.map((r) => ({ ...asSent(r, work), times: r.guess > 0 ? r.guess : r.times })), { ignoreDuplicates: true }).select('piece_id');
     if (error) {
       if (!refused(error)) throw error;
       if (rows.length === 1) { refusal ??= error; return; }
-      await offer(rows.slice(0, rows.length >> 1), work);
-      return offer(rows.slice(rows.length >> 1), work);
+      await send(rows.slice(0, rows.length >> 1), work);
+      return send(rows.slice(rows.length >> 1), work);
     }
     // new to the backup, and said to be: nothing to ask
-    const its = new Set((added ?? []).map((r: any) => r.piece_id as string)), fresh = rows.filter((r) => r.guess < 0 && its.has(r.piece_id)).map((r) => r.piece_id as string);
+    const its = new Set((added ?? []).map((r: any) => r.piece_id as string)), fresh = rows.filter((r) => r.guess <= 0 && its.has(r.piece_id)).map((r) => r.piece_id as string);
     if (fresh.length) {
       await stillThem(uid);
-      await db.runAsync(`UPDATE explored SET guess = 0, synced = CASE WHEN synced = 3 THEN 1 ELSE synced END WHERE user_id = ? AND guess < 0 AND piece_id IN (${fresh.map(() => '?').join(',')})`, uid, ...fresh);
+      await db.runAsync(`UPDATE explored SET guess = 0, synced = CASE WHEN synced = 3 THEN 1 ELSE synced END WHERE user_id = ? AND guess <= 0 AND piece_id IN (${fresh.map(() => '?').join(',')})`, uid, ...fresh);
       const done = new Set(fresh); rows = rows.filter((r) => !done.has(r.piece_id));
     }
-    for (let i = 0; i < rows.length; i += 100) {
-      const some = rows.slice(i, i + 100), ask = () => sb.from('explored_pieces').select('*').eq('user_id', uid).in('piece_id', some.map((r) => r.piece_id));
-      let { data, error: unread } = await ask();
-      if (!unread && await meet(some.filter((r) => r.guess < 0), data ?? [])) ({ data, error: unread } = await ask());
-      if (unread) throw unread;
+    const known = rows.filter((r) => !r.guess), others = rows.filter((r) => r.guess);
+    if (known.length) {
+      const has = await theirs(known, `piece_id, times, first_at, last_at${journal ? ', private' : ''}`);
+      await meet(known, has, work);
       await stillThem(uid);
-      await insertPieces(uid, data ?? []);
-      const told = (data ?? []).filter((r) => !journal || !!r.private === work.has(r.piece_id)).map((r) => r.piece_id as string), other = (data ?? []).map((r) => r.piece_id as string).filter((x) => !told.includes(x));
+      const at = new Map(known.map((r) => [r.piece_id, r]));
+      const better = has.filter((t) => { const r = at.get(t.piece_id); return ms(t.last_at)! > r.last_at || !r.first_at || ms(t.first_at)! < Math.trunc(r.first_at); });
+      if (better.length) await inTransaction(async () => {
+        for (const t of better) await db.runAsync('UPDATE explored SET last_at = MAX(last_at, ?), first_at = CASE WHEN first_at = 0 THEN ? ELSE MIN(first_at, ?) END WHERE user_id = ? AND piece_id = ?', ms(t.last_at), ms(t.first_at), ms(t.first_at), uid, t.piece_id);
+      });
+      if (has.length) await mark(has.map((t) => t.piece_id), 3, 1);
+    }
+    if (others.length) {
+      let has = await theirs(others, '*');
+      if (await meet(others, has, work)) has = await theirs(others, '*');
+      await stillThem(uid);
+      await insertPieces(uid, has);
+      const told = has.filter((r) => !journal || !!r.private === work.has(r.piece_id)).map((r) => r.piece_id as string), other = has.map((r) => r.piece_id as string).filter((x) => !told.includes(x));
       if (told.length) await mark(told, 3, 1);
-      if (other.length) await mark(other, 3, 0); // only for work now, or not any more: the backup is told, with its own dates and count
+      if (other.length) await mark(other, 3, 0); // another phone changed it this instant: told again
     }
   };
 
+  // each is sent once, and a few again that changed meanwhile. More than that, and something keeps them from being done
+  let rounds = 10 + Math.ceil(((await db.getFirstAsync<{ n: number }>('SELECT COUNT(*) n FROM explored WHERE user_id = ? AND synced = 0', uid))?.n ?? 0) / 500);
   for (;;) {
     // marked as on their way first, then read: whatever changes from here on is sent again
     const next = (await db.getAllAsync<{ piece_id: string }>('SELECT piece_id FROM explored WHERE user_id = ? AND synced = 0 LIMIT 500', uid)).map((r) => r.piece_id);
     if (!next.length || !(await kvGet<boolean>(`restored:${uid}`, false))) break; // asked for whole again meanwhile (roadsAgain.ts): first that, at the next backup
+    if (!rounds--) throw new Error('Some of your roads are still waiting to be backed up. It will be tried again soon.');
     await mark(next, 0, 3);
     const rows = await db.getAllAsync<any>(`SELECT * FROM explored WHERE user_id = ? AND synced = 3 AND piece_id IN (${next.map(() => '?').join(',')})`, uid, ...next);
     const work = await workOnlyPieces(uid, next);
     const go = journal ? rows : rows.filter((r) => !work.has(r.piece_id));
-    await send(go.filter((r) => !r.guess), work);
-    await offer(go.filter((r) => r.guess), work);
+    await send(go, work);
     // may have been backed up before the trip was tagged Work: take those off the server, once what it knows of them is here
     const held = journal ? [] : rows.filter((r) => work.has(r.piece_id)).map((r) => r.piece_id as string);
-    for (let i = 0; i < held.length; i += 100) {
-      const { data, error: unread } = await sb.from('explored_pieces').select('*').eq('user_id', uid).in('piece_id', held.slice(i, i + 100));
-      if (unread) throw unread;
-      if (!data?.length) continue;
-      await stillThem(uid);
-      await insertPieces(uid, data);
-      const { error } = await sb.from('explored_pieces').delete().eq('user_id', uid).in('piece_id', data.map((r: any) => r.piece_id));
+    const has = held.length ? await theirs(held.map((piece_id) => ({ piece_id })), '*') : [], left = new Set(has.map((t) => t.piece_id as string)), when = new Map<string, string[]>();
+    if (has.length) { await stillThem(uid); await insertPieces(uid, has); }
+    for (const t of has) when.set(t.updated_at, [...(when.get(t.updated_at) ?? []), t.piece_id]);
+    for (const [at, ids] of when) for (let i = 0; i < ids.length; i += 100) { // only as it was read: one that another phone has written since stays, and is read again
+      const { data, error } = await sb.from('explored_pieces').delete().eq('user_id', uid).eq('updated_at', at).in('piece_id', ids.slice(i, i + 100)).select('piece_id');
       if (error) throw error;
+      for (const t of data ?? []) left.delete(t.piece_id);
     }
+    if (left.size) { await stillThem(uid); await mark([...left], 3, 0); }
     if (held.length) { await stillThem(uid); await mark(held, 3, 2); }
   }
   if (refusal) throw refusal;
@@ -586,7 +606,7 @@ async function insertPieces(uid: string, rows: any[], held: () => boolean = () =
         `INSERT INTO explored (user_id, piece_id, way_id, seq, lon1, lat1, lon2, lat2, len, name, highway, unsealed, first_at, last_at, times, synced)
          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
          ON CONFLICT(user_id, piece_id) DO UPDATE SET
-           guess = CASE WHEN guess < 0 AND (times > excluded.times OR last_at > excluded.last_at OR (first_at > 0 AND first_at < excluded.first_at)) THEN guess ELSE 0 END,
+           guess = CASE WHEN guess < 0 AND (times > excluded.times OR CAST(last_at AS INTEGER) > excluded.last_at OR (first_at > 0 AND CAST(first_at AS INTEGER) < excluded.first_at)) THEN guess ELSE 0 END,
            synced = CASE WHEN guess > 0 AND times <> guess THEN 0 ELSE synced END,
            times = CASE WHEN guess > 0 THEN MAX(1, excluded.times + times - guess) ELSE MAX(times, excluded.times) END,
            last_at = CASE WHEN guess > 0 AND times <= guess THEN excluded.last_at ELSE MAX(last_at, excluded.last_at) END,

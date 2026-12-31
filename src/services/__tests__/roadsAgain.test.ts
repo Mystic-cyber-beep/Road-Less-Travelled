@@ -218,4 +218,39 @@ test('a map that no longer has them: found again from where the drive went; with
     await db.runAsync('UPDATE explored SET times = 7, first_at = 900000'); const file = imp.parseBackup(JSON.stringify((await exp.exportData()).data)); await db.runAsync('DELETE FROM explored'); await imp.importBackup(file); await p.sync.fullSync(); await p.sync.fullSync();
     expect((await server(uid)).map((r) => [r.times, +new Date(r.first_at)])).toEqual(Array(roads).fill([40, 900000]));
   });
+
+  const isPrivate = async (uid: string) => Number((await fake!.pool.query('select count(*) n from public.explored_pieces where user_id = $1 and private', [uid])).rows[0].n);
+  test('times with fractions of a millisecond, as an iPhone gives them: a road is confirmed all the same, and the backup ends', async () => {
+    const { uid, n: roads } = await known('again17'); await fake!.pool.query("update public.explored_pieces set first_at = 'epoch'::timestamptz + interval '1700000000.123 s', last_at = 'epoch'::timestamptz + interval '1700000050.456 s' where user_id = $1", [uid]);
+    await db.runAsync("UPDATE journeys SET purpose = 'work'"); await db.runAsync('UPDATE explored SET guess = -1, synced = 0, times = 1, first_at = 1700000000123.25, last_at = 1700000050456.75');
+    const f0 = g.fetch; let k = 0; g.fetch = async (u: any, o: any) => { if (/explored_pieces/.test(String(u?.url ?? u)) && ++k > 60) throw new Error('without end'); return f0(u, o); };
+    await p.sync.fullSync(); g.fetch = f0; expect(k).toBeLessThan(20); expect(await all('SELECT 1 FROM explored WHERE synced <> 1 OR guess <> 0')).toEqual([]); expect([await isPrivate(uid), first(await server(uid))]).toEqual([roads, ['40 1700000000123 1700000050456']]);
+  });
+
+  test('roads that keep coming back as unsent: the backup gives up for now, says so, and doesn’t call it done', async () => {
+    await known('again18'); await db.runAsync('UPDATE explored SET synced = 0'); await db.runAsync("DELETE FROM kv WHERE k = 'lastSync'"); const run = db.runAsync.bind(db); let k = 0;
+    db.runAsync = async (...x: any[]) => { const r = await run(...x); if (/UPDATE explored SET/.test(x[0]) && ++k < 3000) await run('UPDATE explored SET synced = 0 WHERE synced = 1'); return r; };
+    await p.sync.fullSync(); db.runAsync = run; expect(k).toBeLessThan(200); expect(p.store.get().cloud.error).toMatch(/still waiting/); expect(await all("SELECT 1 FROM kv WHERE k = 'lastSync'")).toEqual([]);
+    await p.sync.fullSync(); expect(p.store.get().cloud.error).not.toMatch(/still waiting/); expect(await all('SELECT 1 FROM explored WHERE synced <> 1')).toEqual([]);
+  });
+
+  test('two phones that both know a road: the earlier and the later date stay, whichever sends last', async () => {
+    const { uid, n: roads } = await known('again19'); await drive(0, 1500); const last = AT(n) + 150_000, f0 = g.fetch; let done = 0;
+    g.fetch = async (u: any, o: any) => { if (/explored_pieces/.test(String(u?.url ?? u)) && o?.method !== 'GET' && !done++) await fake!.pool.query("update public.explored_pieces set first_at = 'epoch'::timestamptz + interval '600 s', last_at = '2030-01-01Z' where user_id = $1", [uid]); return f0(u, o); };
+    await p.sync.fullSync(); g.fetch = f0; expect([(await server(uid)).length, first(await server(uid)), first(await lit())]).toEqual([roads, [`41 600000 ${Date.UTC(2030, 0, 1)}`], [`41 600000 ${Date.UTC(2030, 0, 1)}`]]);
+    await fake!.pool.query("update public.explored_pieces set last_at = 'epoch'::timestamptz + interval '2000 s' where user_id = $1", [uid]); await db.runAsync('UPDATE explored SET last_at = ?, times = 40, synced = 0', last); await p.sync.fullSync(); expect(first(await server(uid))).toEqual([`40 600000 ${last}`]); // a drive deleted here: one fewer, as ever
+  });
+
+  test('a backup that can’t keep a road private: one another phone writes between the reading and the taking off stays, and waits', async () => {
+    const { uid, n: roads } = await known('again20'); await db.runAsync("UPDATE journeys SET purpose = 'work'"); await db.runAsync('UPDATE explored SET synced = 0'); const one = (await lit())[4].piece_id, f0 = g.fetch; let done = 0, left = -1;
+    const back = asked(() => new Response('{"code":"42703","message":"column explored_pieces.private does not exist"}', { status: 400 })), f1 = g.fetch;
+    g.fetch = async (u: any, o: any) => { if (/explored_pieces/.test(String(u?.url ?? u)) && o?.method === 'DELETE') { if (!done++) await fake!.pool.query('update public.explored_pieces set times = 77 where user_id = $1 and piece_id = $2', [uid, one]); else if (left < 0) left = (await server(uid)).length; } return f1(u, o); };
+    await p.sync.fullSync(); g.fetch = f1; back(); g.fetch = f0; expect([done > 1, left]).toEqual([true, 1]); expect(await all('SELECT times, synced FROM explored WHERE piece_id = ?', one)).toEqual([{ times: 77, synced: 2 }]); expect((await server(uid)).length).toBe(0); expect((await all('SELECT 1 FROM explored WHERE synced = 2')).length).toBe(roads);
+  });
+
+  test('roads put aside for another account, worked out there and really driven here: together they count as driven, with the later drive', async () => {
+    await known('again21'); const o = require('../../data/otherAccounts') as any, me = p.store.get().me.id; await db.runAsync('UPDATE explored SET guess = -1, times = 1, first_at = 500, last_at = 9000, synced = 0');
+    await db.runAsync(`INSERT INTO explored (user_id, piece_id, way_id, seq, lon1, lat1, lon2, lat2, len, highway, unsealed, first_at, last_at, times, guess, synced) SELECT 'kept:' || user_id, piece_id, way_id, seq, lon1, lat1, lon2, lat2, len, highway, unsealed, 400, 800, 2, 2, 0 FROM explored`);
+    await o.bringBack(db, me); expect(await all('SELECT DISTINCT user_id = ? AS mine, guess, times, first_at, last_at, synced FROM explored', me)).toEqual([{ mine: 1, guess: -1, times: 2, first_at: 400, last_at: 9000, synced: 0 }]);
+  });
 });
