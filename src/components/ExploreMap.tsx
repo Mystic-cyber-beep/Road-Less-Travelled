@@ -119,8 +119,7 @@ export const ExploreMap = forwardRef<ExploreMapHandle, Props>(function ExploreMa
   const walks = useWalksGeoJSON();
   const { mapStyle, onDidFailLoadingMap, ink, poster } = useMapStyle(), still = useReduceMotion();
   // the main map leans back a little on a poster map; flat for anyone who asked for less movement
-  const lean = poster && !still && p.prefetchRoads !== false && p.interactive !== false ? POSTER_LEAN : 0, leant = useRef(lean);
-  useEffect(() => { if (leant.current === lean) return; leant.current = lean; camRef.current?.easeTo({ ...own.current, pitch: lean, duration: 600 }); }, [lean]);
+  const lean = poster && !still && p.prefetchRoads !== false && p.interactive !== false ? POSTER_LEAN : 0, leant = useRef(lean), tilted = useRef(0);
   // the opening view is put in place at once (Home is still over the map) and stands up into the working
   // map after the first touch, never during one
   const opening = p.opening ?? null, standUp = useRef(false), held = useRef(opening);
@@ -130,15 +129,20 @@ export const ExploreMap = forwardRef<ExploreMapHandle, Props>(function ExploreMa
   // following: first close enough to see the street, then the map's own following takes over (services/followMe.ts)
   const [tracking, setTracking] = useState(false), [nearer, setNearer] = useState(0), tracks = useRef(false); tracks.current = tracking;
   useEffect(() => {
-    if (!p.follow) { setTracking(false); return; }
-    if (own.current.zoom < FOLLOW.wide) setTracking(false);
+    const tilt = (at?: LonLat | null) => { standUp.current = false; tilted.current = Date.now() + FOLLOW.tilt; camRef.current?.easeTo({ center: at ?? own.current.center, zoom: own.current.zoom, pitch: lean, duration: FOLLOW.tilt }); };
+    const turned = leant.current !== lean; leant.current = lean;
+    if (!p.follow) { setTracking(false); if (turned) tilt(); return; }
+    // to be tilted, still being tilted, or still lying as the opening view left it: that first, then follow. The map says it has
+    // stopped following whenever we move it; put aside here, that isn't taken for a hand on the map
+    const first = turned || standUp.current || Date.now() < tilted.current;
+    if (first || own.current.zoom < FOLLOW.wide) { tracks.current = false; setTracking(false); }
     return beginFollow({
-      zoom: () => own.current.zoom, find: () => getHere({ ask: false }), track: () => setTracking(true),
+      zoom: () => own.current.zoom, find: () => getHere({ ask: false }), track: () => setTracking(true), tilt: first ? tilt : undefined,
       live: () => { const s = store.get(), l = s.live.track; return s.recording && l.length ? l[l.length - 1] : null; },
       front: () => AppState.currentState === 'active', whenFront: (f) => { const s = AppState.addEventListener('change', f); return () => s.remove(); },
       go: (c) => { standUp.current = false; camRef.current?.easeTo({ center: c, zoom: FOLLOW.to, pitch: lean, duration: FOLLOW.ms }); },
     });
-  }, [p.follow, nearer]);
+  }, [p.follow, nearer, lean]);
 
   useImperativeHandle(ref, () => ({
     comeCloser: () => setNearer((n) => n + 1),
@@ -206,7 +210,7 @@ export const ExploreMap = forwardRef<ExploreMapHandle, Props>(function ExploreMa
         mapState.bearing = e.nativeEvent.bearing; mapState.pitch = e.nativeEvent.pitch ?? 0;
         setEye(mapState.zoom, e.nativeEvent.bearing);
         if (held.current) return p.onRegionIdle?.(mapState.bounds, mapState.zoom); // not a view they chose: nothing to remember or download
-        if (standUp.current) { standUp.current = false; if (e.nativeEvent.pitch > lean + 1) camRef.current?.easeTo({ center: mapState.center, zoom: mapState.zoom, pitch: lean, duration: 700 }); }
+        if (standUp.current && !p.follow) { standUp.current = false; if (e.nativeEvent.pitch > lean + 1) camRef.current?.easeTo({ center: mapState.center, zoom: mapState.zoom, pitch: lean, duration: 700 }); }
         rememberView();
         if (p.prefetchRoads !== false) onMapIdle(mapState.center, mapState.zoom, mapState.bounds);
         p.onRegionIdle?.(mapState.bounds, mapState.zoom);
@@ -367,6 +371,7 @@ export const ExploreMap = forwardRef<ExploreMapHandle, Props>(function ExploreMa
           if (!f) return;
           const props: any = f.properties ?? {};
           if (props.cluster) {
+            p.onFollowChange?.(false);
             const c = (f.geometry as GeoJSON.Point).coordinates as LonLat;
             mapRef.current?.getZoom().then((z) => camRef.current?.flyTo({ center: c, zoom: Math.min(15, z + 2), duration: 700 }));
             return;
