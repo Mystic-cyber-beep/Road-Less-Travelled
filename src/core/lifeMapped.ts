@@ -1,3 +1,4 @@
+import { newMetres } from './newRoad';
 import { sumDriveTime } from './driveTime';
 import { countOnce } from './overlap';
 import { PurposeKey, isPurpose } from './purpose';
@@ -101,7 +102,7 @@ export function lifeSummary(all: LifeJourney[], r: Range): LifeSummary {
       walks++;
       if (j.steps != null) { steps += j.steps; hasSteps = true; }
     } else {
-      newKm += Math.min(j.new_m, j.distance_m) / 1000;
+      newKm += newMetres(j) / 1000;
     }
     for (const p of new Set(placesOf(j))) places.set(p, (places.get(p) ?? 0) + 1);
   }

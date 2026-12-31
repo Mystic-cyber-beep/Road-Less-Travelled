@@ -7,6 +7,7 @@ import { BIG_FONT, useTheme } from '../../theme';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Platform, View, useWindowDimensions } from 'react-native';
 import { LiveStrip } from '../../components/LiveParts';
+import { LightUp } from '../../components/LightUp';
 import { PostcardOffer } from '../../components/PostcardOffer';
 import { SHOW } from '../../config/release';
 import { TAB_BAR, tabSizes } from '../../components/tabBar';
@@ -77,6 +78,7 @@ export default function TabsLayout() {
     </Tabs>
     {SHOW.live ? <LiveStrip /> : null}
     <PostcardOffer />
+    <LightUp />
     </View>
   );
 }

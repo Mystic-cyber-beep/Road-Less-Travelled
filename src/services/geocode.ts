@@ -1,3 +1,4 @@
+import { waitFully } from './pauses';
 import { LonLat, haversine } from '../core/geo';
 import { foldName } from '../core/placeMatch';
 import { kvGet, kvSet } from '../data/db';
@@ -61,11 +62,12 @@ async function myTurn(host: string, stop?: AbortSignal): Promise<void> {
     if (stop?.aborted) throw new Error('Search stopped');
     const wait = (free.get(host) ?? 0) - ticks();
     if (wait <= 0) { free.set(host, ticks() + pace.ms); return; }
-    await new Promise<void>((r) => {
-      const h = setTimeout(end, wait);
-      function end() { clearTimeout(h); stop?.removeEventListener?.('abort', end); r(); }
-      stop?.addEventListener?.('abort', end);
-    });
+    // a finished trip is named with the app behind another too, where no timer runs
+    let end = () => {};
+    const given = new Promise<void>((r) => { end = r; });
+    stop?.addEventListener?.('abort', end);
+    await Promise.race([given, waitFully(wait, () => !!stop?.aborted)]);
+    stop?.removeEventListener?.('abort', end);
   }
 }
 export class OnlyWhenPressed extends Error { constructor() { super('Nominatim is only asked when someone presses Search'); } }

@@ -448,9 +448,10 @@ export default function ExploreScreen() {
     const line = store.get().live.track, walk = recording?.activity === 'walk';
     const id = await finishJourney(); // throws only if it couldn't be saved: the card says so
     setFollow(false);
-    // saved: now the way they went lights up
-    if (id && lightNow(id, line, walk)) router.push(`/lit/${id}`);
-    if (id) processJourney(id).catch(() => toast('Journey saved — roads will be coloured shortly.', 'time'));
+    // saved: the way they went lights up as soon as it has been worked out, and behind it the map is on it too
+    const lights = !!id && lightNow(id, line, walk);
+    if (lights) { router.push(`/lit/${id}`); mapRef.current?.fitTo(line, { top: insets.top + 130, bottom: 320, left: 50, right: 50 }); }
+    if (id) processJourney(id, { told: lights }).catch(() => toast('Journey saved — roads will be coloured shortly.', 'time'));
   };
 
   const viewChips = [

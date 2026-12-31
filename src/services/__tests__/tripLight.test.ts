@@ -1,10 +1,12 @@
 /** After Finish: the trip's own light-up, from what is on the phone; and the lamps on the map while recording. */
 import { AppState } from 'react-native';
 import { encodePolyline, LonLat, haversine } from '../../core/geo';
+import { fmtKm } from '../../core/units';
 import { getDb } from '../../data/db';
 import { store } from '../../state/store';
 import { watchLamps } from '../liveLamps';
-import { canLight, lightNow, tripLight } from '../tripLight';
+import { canLight, lightDue, lightNow, lightSeen, tripLight } from '../tripLight';
+import { kvGet } from '../../data/db';
 import { m } from '../../core/__tests__/helpers';
 
 (globalThis as any).fetch = jest.fn(async () => { throw new Error('nothing is asked for'); });
@@ -40,4 +42,22 @@ test('in a pocket no lamp is worked out; back in front they are lit along the wa
   for (let i = 1; i < lamps.length; i++) expect(haversine(lamps[i - 1].p, lamps[i].p)).toBeGreaterThan(60);
   for (let k = 201; k < 240; k++) at(k); expect(n).toBeLessThanOrEqual(4);
   stop(); const was = n; for (let k = 240; k < 400; k++) at(k); expect(n).toBe(was);
+});
+
+test('it waits for its roads, then says the one number its page and postcard say; no new road is still a good day', async () => {
+  const db = await getDb(), now = Date.now(); await db.runAsync("DELETE FROM kv WHERE k IN ('tripLight', 'postcard:asked')");
+  await save('n', false, [block], now - 60_000); expect(await tripLight('n')).toMatchObject({ wait: 'saving', says: '' }); expect(await lightDue(now)).toBeNull();
+  await db.runAsync("UPDATE journeys SET error = 'Waiting for reception to download road data' WHERE id = 'n'"); expect((await tripLight('n'))!.wait).toBe('reception');
+  await db.runAsync("UPDATE journeys SET status = 'complete', distance_m = 7300, new_m = 7900, error = NULL WHERE id = 'n'");
+  expect(await tripLight('n')).toMatchObject({ wait: null, says: `${fmtKm(7300)} of new road.`, card: true });
+  await db.runAsync("UPDATE journeys SET new_m = 0 WHERE id = 'n'"); expect(await tripLight('n')).toMatchObject({ says: `${fmtKm(7300)}. Good to be out there.`, card: false });
+});
+test('owed once: the last trip only, watched or two days old it isn’t, never a work trip or during another; the postcard isn’t asked about again', async () => {
+  const db = await getDb(), now = Date.now(); await db.runAsync("DELETE FROM kv WHERE k IN ('tripLight', 'postcard:asked')");
+  await save('o', false, [block], now - 3600_000); await db.runAsync("UPDATE journeys SET status = 'complete'");
+  expect(await lightDue(now)).toBe('o'); expect(await lightDue(now + 3 * 86_400_000)).toBeNull();
+  store.set({ recording: { journeyId: 'x', state: 'recording' } as any }); expect(await lightDue(now)).toBeNull(); store.set({ recording: null });
+  await db.runAsync("UPDATE journeys SET purpose = 'work'"); expect(await lightDue(now)).toBeNull(); await db.runAsync('UPDATE journeys SET purpose = NULL'); expect(await lightDue(now)).toBe('o');
+  await lightSeen((await tripLight('o'))!); expect(await lightDue(now)).toBeNull(); expect(await kvGet('postcard:asked', 0)).toBe(now - 3600_000);
+  await save('p', false, [block], now - 60_000); expect(await lightDue(now)).toBeNull(); // the newer one isn't ready, and the older one is not brought up again
 });

@@ -1,21 +1,23 @@
 import { router, useIsFocused, useLocalSearchParams } from 'expo-router';
-import React, { useEffect, useState } from 'react';
-import { AccessibilityInfo, ActivityIndicator, AppState, ScrollView, View, useWindowDimensions } from 'react-native';
+import React, { useEffect, useRef, useState } from 'react';
+import { AccessibilityInfo, ActivityIndicator, Animated, AppState, Easing, Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useStatusBar } from '../../components/brand';
 import { Gold } from '../../components/Gold';
 import { Quiet } from '../../components/PosterPage';
 import { NIGHT, UnlitScene } from '../../components/UnlitScene';
 import { BigTitle, IconButton, T } from '../../components/ui';
-import { kmWords } from '../../core/journeyDays';
 import type { Scene } from '../../core/unlit';
 import { useDriverLocked } from '../../hooks/useDriverLocked';
 import { useReduceMotion } from '../../services/reduceMotion';
-import { TripLight, streetsRound, tripLight } from '../../services/tripLight';
+import { TripLight, lightSeen, streetsRound, tripLight } from '../../services/tripLight';
+import { SHOW } from '../../config/release';
+import { useApp } from '../../state/store';
 
-/** A trip lighting up: the way they went, lamp by lamp, then their footprints or their car at the end of its line, and morning. */
+/** A trip lighting up: the way they went, lamp by lamp, then their footprints or their car at the end of its line, and morning.
+ * Until its roads have been worked out it waits and says so. Drawn on this phone for its owner alone: nothing here can be shared. */
 export default function Lit() {
-  const { id } = useLocalSearchParams<{ id: string }>(), insets = useSafeAreaInsets(), { width, height } = useWindowDimensions(), still = useReduceMotion(), locked = useDriverLocked();
+  const { id } = useLocalSearchParams<{ id: string }>(), insets = useSafeAreaInsets(), { width, height } = useWindowDimensions(), still = useReduceMotion(), locked = useDriverLocked(), recording = useApp((s) => !!s.recording), version = useApp((s) => s.dataVersion);
   const [trip, setTrip] = useState<TripLight | null | undefined>(), [scene, setScene] = useState<Scene | null>(null), [show, setShow] = useState<'now' | 'day' | null>(null), [words, setWords] = useState(0), [tall, setTall] = useState(0);
   const front = useIsFocused(), [awake, setAwake] = useState(AppState.currentState !== 'background');
   useEffect(() => { const s = AppState.addEventListener('change', (x) => setAwake(x === 'active')); return () => s.remove(); }, []);
@@ -25,16 +27,20 @@ export default function Lit() {
       const t = await tripLight(id);
       if (!on) return;
       setTrip(t);
-      if (!t) return;
+      if (!t || t.wait) { setScene(t?.scene ?? null); return; }
       // the streets round about, if they come quickly; it never waits long for them
       const near = await Promise.race([streetsRound(t).catch(() => null), new Promise<null>((r) => setTimeout(() => r(null), 1200))]);
       if (on) setScene(near ?? t.scene);
     })().catch(() => { if (on) setTrip(null); });
     return () => { on = false; };
-  }, [id]);
-  // played once, and only while they are looking
-  const seen = front && awake && !locked;
-  useEffect(() => { if (scene && seen) setShow((s) => s ?? 'now'); }, [scene, seen]);
+  // until it has been worked out, look again whenever something has been saved; after that it stays as it is
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [id, trip && !trip.wait ? 0 : version]);
+  // played by itself once, and only while they are looking and not on another trip
+  const seen = front && awake && !locked && !recording, ready = !!trip && !trip.wait && !!scene, come = useRef(new Animated.Value(1)).current;
+  const light = () => { setShow('now'); if (still) return; come.setValue(0); Animated.timing(come, { toValue: 1, duration: 1100, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start(); };
+  useEffect(() => { if (ready && seen && !show && trip) { lightSeen(trip).catch(() => {}); light(); } }, [ready, seen, show]);
+  const done = () => { setShow('day'); AccessibilityInfo.announceForAccessibility(`${walk ? 'Your walk' : 'Your drive'} is lit. ${trip?.says ?? ''}`); };
   const day = show === 'day', ink = day ? '#0B2F34' : NIGHT.ink;
   useStatusBar(day ? 'dark' : 'light');
   const close = <IconButton icon="close" label="Close" testID="lit-close" size={52} bg={NIGHT.panel} color={NIGHT.ink} onPress={() => (router.canGoBack() ? router.back() : router.dismissTo('/'))} style={{ position: 'absolute', left: insets.left + 14, top: insets.top + 10 }} />;
@@ -52,19 +58,21 @@ export default function Lit() {
   return (
     <View style={{ flex: 1, backgroundColor: day ? '#F3E2BD' : NIGHT.land }}>
       <ScrollView onContentSizeChange={(_, h) => setTall(Math.round(h))} contentContainerStyle={{ flexGrow: 1, justifyContent: 'space-between', paddingTop: top, paddingBottom: insets.bottom + 14 }}>
-        {scene ? <View style={{ position: 'absolute', left: 0, top: 0 }}><UnlitScene pick={scene} width={width} height={Math.max(height, tall)} horizon={horizon} base={base} lit={show === 'now' ? 'now' : day} still={still} figure={64}
-          onLit={() => { setShow('day'); AccessibilityInfo.announceForAccessibility(walk ? 'Your walk is lit.' : 'Your drive is lit.'); }} /></View> : null}
+        {scene ? <Animated.View style={{ position: 'absolute', left: 0, top: 0, opacity: come.interpolate({ inputRange: [0, 0.35, 1], outputRange: [0, 1, 1] }), transform: [{ scale: come.interpolate({ inputRange: [0, 1], outputRange: [0.84, 1] }) }] }}><UnlitScene pick={scene} width={width} height={Math.max(height, tall)} horizon={horizon} base={base} lit={show === 'now' ? 'now' : day} still={still} figure={64}
+          onLit={done} /></Animated.View> : null}
         <View onLayout={(e) => { const h = Math.round(e.nativeEvent.layout.height); setWords((w) => Math.max(w, h)); }} style={{ paddingHorizontal: 20, maxWidth: 640, gap: 4, marginBottom: Math.max(0, base + 24 - top - words) }}>
           <T cap={1.3} color={ink} style={{ fontWeight: '800', fontSize: 17, lineHeight: 22 }}>{day ? (trip?.name ?? ' ') : 'Saved'}</T>
           <BigTitle width={Math.min(width, 640) - 40} max={64} lines={2} color={ink}>{walk ? 'You walked this.' : trip ? 'You went this way.' : ' '}</BigTitle>
-          <T cap={1.4} color={ink} style={{ fontWeight: '700', fontSize: 18, lineHeight: 25 }}>{day && trip ? kmWords(trip.meters) : ' '}</T>
+          <T cap={1.4} color={ink} style={{ fontWeight: '700', fontSize: 18, lineHeight: 25 }}>{trip?.wait === 'reception' ? 'It lights up once the road map gets here. That needs reception.' : trip?.wait ? 'Working out the way you went…' : day && trip ? trip.says : ' '}</T>
         </View>
         {trip === undefined ? <ActivityIndicator color={NIGHT.gold} /> : null}
         <View style={{ paddingHorizontal: 16, gap: 8, width: '100%', maxWidth: 560, alignSelf: 'center' }}>
-          {day ? <><Gold red title="See the trip" onPress={() => router.replace(`/journey/${id}`)} />{still ? null : <View style={{ alignSelf: 'center' }}><Quiet title="Light it again" ink="#0B2F34" onPress={() => setShow('now')} /></View>}</> : null}
+          {trip?.wait ? <T cap={1.4} center color={ink} style={{ fontSize: 17, lineHeight: 24 }}>You can close this. It’ll light up next time you open the app.</T> : null}
+          {day ? <><Gold red title={SHOW.postcards && trip?.card ? 'See your postcard' : 'See the trip'} onPress={() => (SHOW.postcards && trip?.card ? router.replace({ pathname: '/postcard', params: { journey: id } }) : router.replace(`/journey/${id}`))} />{still ? null : <View style={{ alignSelf: 'center' }}><Quiet title="Light it again" ink="#0B2F34" onPress={light} /></View>}</> : null}
           <T cap={1.2} center color={ink} style={{ fontSize: 12, lineHeight: 16 }}>{scene?.dim.length || scene?.lit.length ? 'Roads © OpenStreetMap contributors' : ' '}</T>
         </View>
       </ScrollView>
+      {show === 'now' ? <Pressable testID="lit-skip" onPress={done} accessibilityRole="button" accessibilityLabel="Skip to the end" style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 }} /> : null}
       {close}
     </View>
   );

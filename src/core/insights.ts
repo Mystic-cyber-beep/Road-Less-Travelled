@@ -1,3 +1,4 @@
+import { newMetres } from './newRoad';
 import { Purpose, effectivePurpose } from './purpose';
 
 /** Exploration insights (Wanderer): pure functions of the journey list, all worked out on the phone. */
@@ -17,14 +18,14 @@ export function monthlyBars(js: InsightJourney[], now = Date.now(), months = 6):
     const b = out.find((x) => x.key === `${m.getFullYear()}-${m.getMonth()}`);
     if (!b) continue;
     b[effectivePurpose(j).purpose] += j.distance_m / 1000;
-    b.newKm += Math.min(j.new_m, j.distance_m) / 1000;
+    b.newKm += newMetres(j) / 1000;
   }
   return out;
 }
 
 export function favouriteDay(js: InsightJourney[]): { day: number; km: number } | null {
   const byDay = new Array(7).fill(0);
-  for (const j of js) if (effectivePurpose(j).purpose === 'adventure') byDay[new Date(j.started_at).getDay()] += j.new_m / 1000 + j.distance_m / 10000;
+  for (const j of js) if (effectivePurpose(j).purpose === 'adventure') byDay[new Date(j.started_at).getDay()] += newMetres(j) / 1000 + j.distance_m / 10000;
   const max = Math.max(...byDay);
   return max > 0 ? { day: byDay.indexOf(max), km: max } : null;
 }
@@ -50,7 +51,7 @@ export function newShare(js: InsightJourney[], since = 0): number | null {
   const r = js.filter((j) => j.started_at >= since);
   const d = r.reduce((s, j) => s + j.distance_m, 0);
   // matching can credit slightly more new road than the recorded distance: never show over 100%
-  return d > 0 ? Math.min(1, r.reduce((s, j) => s + j.new_m, 0) / d) : null;
+  return d > 0 ? Math.min(1, r.reduce((s, j) => s + newMetres(j), 0) / d) : null;
 }
 
 export function purposeKm(js: InsightJourney[]): Record<Purpose, number> {

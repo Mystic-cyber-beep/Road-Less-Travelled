@@ -1,3 +1,4 @@
+import { newMetres } from './newRoad';
 import { LonLat, haversine, simplify } from './geo';
 import { clearParts, homeZones } from './homeArea';
 import { MapSize, StampView } from './postcard';
@@ -45,7 +46,7 @@ export interface TripRow { status: string; activity: string | null; purpose: str
  */
 export function newRoad(j: TripRow): string | null {
   if (j.status !== 'complete' || j.activity === 'walk') return null;
-  const m = Math.min(j.new_m, j.distance_m);
+  const m = newMetres(j);
   return m >= 500 ? fmtKm(m) : null;
 }
 /** How far the app's memory of somebody's roads goes back: what was "new" in the first weeks is mostly just new to the app. */

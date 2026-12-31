@@ -1,3 +1,4 @@
+import { newMetres } from '../../core/newRoad';
 import { SHOW } from '../../config/release';
 import { driveTime, Leg, legs } from '../../core/driveTime';
 import { Stack, router, useLocalSearchParams } from 'expo-router';
@@ -128,7 +129,7 @@ export default function JourneyDetail() {
         ) : (
           <Row gap={12} style={{ alignItems: 'flex-start', flexWrap: 'wrap' }}>
             <BigStat value={fmtKm(j.distance_m)} label="driven" wraps />
-            <BigStat value={fmtKm(Math.min(j.new_m, j.distance_m))} label="new road" color={t.primary} wraps />
+            <BigStat value={fmtKm(newMetres(j))} label="new road" color={t.primary} wraps />
             <BigStat value={fmtKm(j.repeat_m)} label="familiar road" wraps />
           </Row>
         )}
