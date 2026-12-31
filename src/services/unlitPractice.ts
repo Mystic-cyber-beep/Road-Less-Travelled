@@ -18,12 +18,14 @@ export const noonAt = (now: number): LonLat => {
 const note = () => kvGet<{ pick?: Pick }>('unlit', {});
 /** Until the phone itself says it is standing there: Home asks for the last place known, which may be the one before. */
 export async function standing(at: LonLat): Promise<void> {
+  let said = 'the phone doesn’t say where it is';
   for (let i = 0; i < 20; i++) {
     const p = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.High, mayShowUserSettingsDialog: false }).catch(() => null);
     if (p && haversine([p.coords.longitude, p.coords.latitude], at) < 200) { await kvSet('unlit', {}); return; } // nothing picked for the place before
+    if (p) said = `the phone is somewhere else: ${Math.round(haversine([p.coords.longitude, p.coords.latitude], at) / 1000)} km away, as of ${Math.round((Date.now() - p.timestamp) / 1000)} s ago`;
     await new Promise((r) => setTimeout(r, 2000));
   }
-  throw new Error('the phone is somewhere else');
+  throw new Error(said);
 }
 export async function beginUnlit(here: LonLat): Promise<void> {
   const db = await getDb(), now = Date.now();

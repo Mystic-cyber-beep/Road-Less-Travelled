@@ -2,6 +2,7 @@ import React, { memo, useEffect, useId, useMemo, useRef, useState } from 'react'
 import { Animated, Easing, View } from 'react-native';
 import Svg, { Circle, Defs, Ellipse, G, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
 import { footBeside } from '../core/lampClear';
+import { lightClock } from '../core/lightClock';
 import { Look, lookOf } from '../core/posterMap';
 import { Scene, Spot, View as Over, flat, lookAlong, runsOf } from '../core/unlit';
 import { TRACING, frameGaps } from '../services/trace';
@@ -100,7 +101,7 @@ function prints(l: Laid): { x: number; y: number; r: number; a: number }[] {
   }
   return out;
 }
-function Road({ l, width, height, k, day, feet, soft = 6 }: { l: Laid; width: number; height: number; k: number; day: boolean; /** end in footprints */ feet?: boolean; /** how many layers of glow */ soft?: number }) {
+const Road = memo(function Road({ l, width, height, k, day, feet, soft = 6 }: { l: Laid; width: number; height: number; k: number; day: boolean; /** end in footprints */ feet?: boolean; /** how many layers of glow */ soft?: number }) {
   const steps = useMemo(() => (feet ? prints(l) : []), [l, feet]);
   const all = useMemo(() => ({ kerb: strip(l, Infinity, 1, Math.max(1.4, l.wide * 0.05)), road: strip(l, Infinity, 1) }), [l]);
   const to = l.long * k, middle = l.runs.map((r) => `M${r.map(xy).join('L')}`).join(''), round = { strokeLinejoin: 'round' } as const;
@@ -118,7 +119,7 @@ function Road({ l, width, height, k, day, feet, soft = 6 }: { l: Laid; width: nu
       {l.lamps.slice().reverse().map((p, i) => <Lamp key={i} x={p.foot.x} y={p.foot.y} h={l.wide * l.tall * p.d} lean={p.foot.lean} on={k > 0 ? (to - p.m) / (l.long * 0.05) + 0.25 : 0} day={day} />)}
     </Svg>
   );
-}
+}); // kept as it is while nothing about it changes: the day's road lies under the night's all the while the lamps come on
 
 /** The switch: with the app dark, a road that has lit up stays at night, its lamps on. False gives everybody the daybreak. */
 const DARK_APP_ENDS_AT_NIGHT = true;
@@ -139,15 +140,16 @@ export const UnlitScene = memo(function UnlitScene({ pick, width, height, horizo
     if (still) { setK(1); setUp(true); if (!night) sun.setValue(1); told.current?.(); return; }
     setK(0); setUp(false); setGoing(true); sun.setValue(0);
     const long = pick.runs ? 4200 : 2800;
-    let id = 0, t0 = 0, rise: Animated.CompositeAnimation | null = null, half: ReturnType<typeof setTimeout> | undefined;
+    const lights = lightClock(long); // a moment in the dark first
+    let id = 0, rise: Animated.CompositeAnimation | null = null, half: ReturnType<typeof setTimeout> | undefined;
     const road = frameGaps('light-up'), dawn = frameGaps('daybreak');
     const tick = (t: number) => { dawn.frame(t); id = requestAnimationFrame(tick); };
     const step = (t: number) => {
-      t0 ||= t; road.frame(t);
-      const x = Math.min(1, Math.max(0, (t - t0 - 700) / long)); // a moment in the dark first
-      setK(x < 0.5 ? 2 * x * x : 1 - (2 - 2 * x) ** 2 / 2);
-      if (x < 1) { id = requestAnimationFrame(step); return; }
-      setGoing(false); road.stop();
+      road.frame(t);
+      const to = lights.at(t);
+      setK(to);
+      if (to < 1) { id = requestAnimationFrame(step); return; }
+      setGoing(false); road.stop({ leap: Math.round(lights.leap() * 100) });
       if (night) { half = setTimeout(() => told.current?.(), 700); return; } // the lit road is the ending: a moment to look at it
       if (TRACING) id = requestAnimationFrame(tick);
       rise = Animated.timing(sun, { toValue: 1, duration: 1800, delay: 800, easing: Easing.inOut(Easing.quad), useNativeDriver: true });

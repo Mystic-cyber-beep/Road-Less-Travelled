@@ -3,15 +3,15 @@ import { AppState } from 'react-native';
 import { LonLat, decodePolyline, haversine, simplify } from '../core/geo';
 import { FAST, movingUntil } from '../core/moving';
 import { softArea } from '../core/smallWalks';
-import { Scene, around, flat } from '../core/unlit';
+import { Scene, aroundSteps, flat } from '../core/unlit';
 import { newMetres } from '../core/newRoad';
 import { SOON, farOf, onFoot, outingsOf } from '../core/oneOuting';
 import { TripRow, figureOf, mayShow, worthACard } from '../core/tripCard';
 import { fmtKm } from '../core/units';
 import { getDb, kvGet, kvSet } from '../data/db';
 import { store } from '../state/store';
+import { inSteps } from './pauses';
 import { cachedTileKeys, loadNetwork, tilesAround, yieldToUI } from './roadData';
-import { exploredIdSet } from './stats';
 
 /**
  * A trip's own light-up, once it is over: the way they went, drawn from what is on this phone and shown only to them. It says
@@ -144,13 +144,42 @@ export async function hasPostcard(t: TripLight): Promise<boolean> {
   const c = await (require('./tripCard') as typeof import('./tripCard')).tripCard(t.card);
   return !!c && (c.way.length > 0 || c.photos.length > 0);
 }
-/** The streets round about, faintly, if it was a small enough trip and this phone has them. Afterwards: the picture doesn't wait. */
-export async function streetsRound(x: TripLight): Promise<Scene | null> {
+/** The streets round about, faintly, if it was a small enough trip and this phone has them. `over`: nobody is waiting for them any more. */
+async function streetsRound(x: TripLight, over: () => boolean): Promise<Scene | null> {
   const pts = x.scene.runs!.flat(), xs = pts.map((p) => p[0]), ys = pts.map((p) => p[1]), w = Math.max(...xs) - Math.min(...xs), h = Math.max(...ys) - Math.min(...ys);
   if (Math.max(w, h) > 6000) return null;
-  const mid: LonLat = [x.scene.here[0] + ((Math.max(...xs) + Math.min(...xs)) / 2) / (111_320 * Math.cos((x.scene.here[1] * Math.PI) / 180)), x.scene.here[1] + (Math.max(...ys) + Math.min(...ys)) / 2 / 110_900];
+  const east = 111_320 * Math.cos((x.scene.here[1] * Math.PI) / 180), mid: LonLat = [x.scene.here[0] + (Math.max(...xs) + Math.min(...xs)) / 2 / east, x.scene.here[1] + (Math.max(...ys) + Math.min(...ys)) / 2 / 110_900];
   const keys = tilesAround(mid, Math.max(w, h) / 2 + 300), have = [...(await cachedTileKeys(keys))];
-  if (!have.length || have.length > 6) return null;
+  if (!have.length || have.length > 6 || over()) return null;
   const net = await loadNetwork(have); await yieldToUI();
-  return { ...x.scene, ...around(net, x.scene, await exploredIdSet([store.get().me.id])) };
+  if (over()) return null;
+  // only the roads that can be in the picture: somebody who has been everywhere has tens of thousands
+  const far = Math.max(150, Math.hypot(w, h)) * 3.5 + 500, y = far / 110_900, z = far / east;
+  const done = await (await getDb()).getAllAsync<{ piece_id: string }>('SELECT piece_id FROM explored WHERE user_id = ? AND lat1 BETWEEN ? AND ? AND lon1 BETWEEN ? AND ?', store.get().me.id, mid[1] - y, mid[1] + y, mid[0] - z, mid[0] + z);
+  await yieldToUI();
+  const streets = over() ? null : await inSteps('building the road map', aroundSteps(net, x.scene, new Set(done.map((r) => r.piece_id))), over);
+  return streets && { ...x.scene, ...streets };
+}
+
+/**
+ * A trip's light-up as its page shows it (app/lit/[id].tsx). `look` whenever something has been saved: while the trip is being worked
+ * out it is shown waiting, as often as that changes. Finished, it is shown once, with its streets if they come within `soon`, and that is
+ * the end of it: the lamps begin then, and nothing more is worked out, or changed in the picture, while they do.
+ */
+export function watchTripLight(id: string, whole: boolean, show: (t: TripLight | null) => void, soon = 1200) {
+  let on = true, found = false, asked = 0;
+  return {
+    look: async (): Promise<void> => {
+      if (found) return;
+      const mine = ++asked, t = await tripLight(id, whole).catch(() => null);
+      if (!on || found || mine !== asked) return;
+      if (!t || t.wait) return show(t);
+      found = true;
+      let late = false, clock: ReturnType<typeof setTimeout> | undefined;
+      const scene = await Promise.race([streetsRound(t, () => late || !on).catch(() => null), new Promise<null>((r) => { clock = setTimeout(() => { late = true; r(null); }, soon); })]);
+      clearTimeout(clock);
+      if (on) show(scene ? { ...t, scene } : t);
+    },
+    stop: () => { on = false; },
+  };
 }

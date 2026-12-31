@@ -1,3 +1,4 @@
+import { Steps, straight as allSteps } from './bySteps';
 import { LonLat, bearing, bearingDiff, haversine, lerp, projectToSegment } from './geo';
 import { NewStreet, StreetLoop, StreetMode } from './newStreet';
 import { Piece, RoadNetwork } from './roads';
@@ -121,10 +122,13 @@ export function runsOf(x: { here: LonLat; road: [LonLat, LonLat][]; /** a whole 
   return runs.sort((a, b) => long(b) - long(a));
 }
 /** The roads close around the unlit one, joined into lines, nearest first. Kept with the day's road, so the picture needs no road map and no reception. */
-export function around(net: RoadNetwork, x: { here: LonLat; road: [LonLat, LonLat][]; runs?: [number, number][][] }, done: Set<string>, most = 160): { dim: number[][]; lit: number[][] } {
+/** A town's roads take a while to go through: written in small steps, so a page that is being looked at is never held up by it (services/pauses.ts inSteps). */
+export function* aroundSteps(net: RoadNetwork, x: { here: LonLat; road: [LonLat, LonLat][]; runs?: [number, number][][] }, done: Set<string>, most = 160): Steps<{ dim: number[][]; lit: number[][] }> {
   const run = x.runs?.flat() ?? runsOf(x)[0], [cx, cy] = run[Math.floor(run.length / 2)], reach = Math.max(150, ...run.map(([a, b]) => Math.hypot(a - cx, b - cy))) * 2.4;
   const by = new Map<string, Piece[]>();
+  let n = 0;
   for (const p of net.pieces) {
+    if (++n % 200 === 0) yield;
     const [ax, ay] = flat(x.here, p.a);
     if (Math.hypot(ax - cx, ay - cy) > reach) continue;
     const k = `${p.wayId}${done.has(p.id) ? 'y' : 'n'}`, l = by.get(k);
@@ -132,6 +136,7 @@ export function around(net: RoadNetwork, x: { here: LonLat; road: [LonLat, LonLa
   }
   const out: { on: boolean; d: number; l: number[] }[] = [];
   for (const [k, list] of by) {
+    if (++n % 8 === 0) yield;
     let l: number[] = [], end = '';
     const keep = () => { if (l.length >= 4) { let d = Infinity; for (let i = 0; i < l.length; i += 2) d = Math.min(d, Math.hypot(l[i] - cx, l[i + 1] - cy)); out.push({ on: k.endsWith('y'), d, l: straight(l) }); } };
     for (const p of list.sort((a, b) => a.seq - b.seq)) {
@@ -145,6 +150,7 @@ export function around(net: RoadNetwork, x: { here: LonLat; road: [LonLat, LonLa
   const some = out.slice(0, most);
   return { dim: some.filter((c) => !c.on).map((c) => c.l), lit: some.filter((c) => c.on).map((c) => c.l) };
 }
+export const around = (...of: Parameters<typeof aroundSteps>) => allSteps(aroundSteps(...of));
 /** Without the points along a straight that change nothing. */
 function straight(l: number[]): number[] {
   const o = [l[0], l[1]];

@@ -87,5 +87,5 @@ appId: app.roadlesstravelled
 - extendedWaitUntil: { visible: 'Unlit log.*', timeout: 30000 }
 - copyTextFrom: 'Unlit log.*'
 - runScript: { file: unlit.js, env: { WHAT: late, SAID: '${maestro.copiedText}' } }
-- runScript: { file: step.js, env: { STEP: 'me?from=-35.02,138.8&to=-35.02,138.8' } }
+- runScript: { file: step.js, env: { STEP: 'me?from=-35.02,138.8&to=-35.02,138.8&hop=1' } }
 - runFlow: clear.yaml

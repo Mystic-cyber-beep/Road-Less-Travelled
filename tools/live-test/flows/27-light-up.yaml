@@ -108,5 +108,5 @@ appId: app.roadlesstravelled
 - runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled://test-server?unlit=light' } }
 - extendedWaitUntil: { visible: 'The app is light now', timeout: 30000 }
 - runScript: { file: step.js, env: { STEP: 'nav-new' } }
-- runScript: { file: step.js, env: { STEP: 'me?from=-35.02,138.8&to=-35.02,138.8' } }
+- runScript: { file: step.js, env: { STEP: 'me?from=-35.02,138.8&to=-35.02,138.8&hop=1' } }
 - runFlow: clear.yaml
