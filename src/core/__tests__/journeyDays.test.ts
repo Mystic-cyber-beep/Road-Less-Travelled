@@ -1,16 +1,22 @@
-import { dayFacts, earnedDays, farWords, sameDays, sameTrips, nextJump } from '../journeyDays';
+import { dayFacts, dayStatus, dayTitle, farWords, nameOf, sameDays, sameTrips, nextJump } from '../journeyDays';
 import { groupByDay } from '../lifeMapped';
 import { dateWords, deviceLocale, setUnits, wordedFor } from '../units';
 
 const trip = (o: object = {}) => ({ id: 'a', status: 'complete', activity: 'drive', started_at: 1, ended_at: 2, distance_m: 20_000, new_m: 0, photos: '[]', route: null, places: null, title: null, note: null, purpose: null, moving_ms: null, steps: null, ...o }) as any;
 const day = (key: string, ...items: any[]) => ({ key, start: 1_790_000_000_000, items });
 
-test('postcards are earned: the newest day, then days with a photo or a lot of new road, never close together', () => {
-  const plain = (n: number) => day(`d${n}`, trip());
-  const days = [plain(0), day('d1', trip({ new_m: 19_000 })), plain(2), plain(3), plain(4), day('d5', trip({ new_m: 19_000 })), day('d6', trip({ photos: '[{"local":"x"}]' })), plain(7), plain(8), day('d9', trip({ photos: '[{"local":"x"}]' }))];
-  expect([...earnedDays(days)]).toEqual(['d0', 'd5', 'd9']);
-  expect(earnedDays(Array.from({ length: 30 }, (_, i) => plain(i))).size).toBe(1);
-  expect([...earnedDays([plain(0), plain(1), plain(2), plain(3), plain(4), day('x', trip({ new_m: 19_000, status: 'pending' }))])]).toEqual(['d0']);
+test('a start that was missed is never named', () => {
+  const f = dayFacts(day('a', trip({ places: '["Unley","Stirling"]' })));
+  expect(nameOf(f, false)).toBe('Unley to Stirling'); expect(nameOf(f, true)).toBe('To Stirling');
+  const own = dayFacts(day('a', trip({ title: 'Up the hill', places: '["Unley","Stirling"]' }))); expect(nameOf(own, true)).toBe('Up the hill');
+});
+
+test('a day says today, yesterday or its date, and what it is waiting for', () => {
+  const now = new Date(2027, 0, 1, 9).getTime();
+  expect(dayTitle(new Date(2027, 0, 1).getTime(), now)).toBe('Today'); expect(dayTitle(new Date(2026, 11, 31).getTime(), now)).toBe('Yesterday');
+  expect(dayTitle(new Date(2026, 11, 30).getTime(), now)).not.toMatch(/2026/); expect(dayTitle(new Date(2025, 11, 30).getTime(), now)).toMatch(/2025/);
+  expect(dayStatus(day('a', trip()))).toBe(''); expect(dayStatus(day('a', trip(), trip({ status: 'processing' })))).toBe('Working out your roads');
+  expect(dayStatus(day('a', trip({ status: 'pending' }), trip({ status: 'recording' })))).toBe('Recording now');
 });
 
 test('a day is named after its longest trip, or where it went, and new road is never more than was driven', () => {

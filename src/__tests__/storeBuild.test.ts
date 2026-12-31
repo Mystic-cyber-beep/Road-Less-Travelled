@@ -25,7 +25,7 @@ describe('the version for the stores', () => {
     expect(screens.filter((s) => /(^|\/)live(\/|$)/.test(s)).filter((s) => !closed('live').includes(s))).toEqual([]);
     expect(screens.filter((s) => /^(gems|gem-submit|photo-add|post-|route)/.test(s) || s === 'pins/shared').filter((s) => !closed('community').includes(s))).toEqual([]);
     expect(screens.filter((s) => /^trip\//.test(s)).sort()).toEqual(closed('trips').sort());
-    expect(read('src/app/(tabs)/journeys.tsx')).toMatch(/SHOW\.trips \? <BigRow testID="journeys-trips"[^\n]*go\('\/trip'\)/);
+    expect(read('src/app/(tabs)/journeys.tsx')).toMatch(/SHOW\.trips \? <Button testID="journeys-trips"[^\n]*go\('\/trip'\)/);
     // playing a day, or one journey: every way in, anywhere in the app, is behind the same switch
     const play = (f: string) => read(f).split("'/trip/play'").slice(0, -1).map((before) => before.slice(-420));
     const files = ['src/app', 'src/components', 'src/services'].flatMap((d) => fs.readdirSync(path.join(root, d), { recursive: true }).map((f) => `${d}/${String(f).replace(/\\/g, '/')}`)).filter((f) => /\.tsx?$/.test(f) && !/__tests__|^src\/app\/trip\//.test(f));

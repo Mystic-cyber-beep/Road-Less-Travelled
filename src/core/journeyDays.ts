@@ -92,27 +92,23 @@ export function dayFacts(day: Day) {
   };
 }
 export type DayFacts = ReturnType<typeof dayFacts>;
+/** The day's name when the start of its first trip was missed: where it went, and no word on where it began, because nobody knows. */
+export const nameOf = (f: Pick<DayFacts, 'name' | 'places'>, late: boolean) => (late && f.places.length > 1 && f.name === `${f.places[0]} to ${f.places[f.places.length - 1]}` ? `To ${f.places[f.places.length - 1]}` : f.name);
+/** "Today", "Yesterday", or the day itself (with its year, once it is long enough ago to wonder). */
+export function dayTitle(start: number, now = Date.now()): string {
+  const d = new Date(start), at = new Date(now), before = new Date(at.getFullYear(), at.getMonth(), at.getDate() - 1);
+  if (d.toDateString() === at.toDateString()) return 'Today';
+  if (d.toDateString() === before.toDateString()) return 'Yesterday';
+  return dateWords(start, { weekday: 'long', day: 'numeric', month: 'long', ...(now - start < 300 * 86_400_000 ? {} : { year: 'numeric' }) });
+}
+/** What a day is still waiting for, in a few words; nothing once it is all done. */
+export const dayStatus = (day: Pick<Day, 'items'>) => (day.items.some((j) => j.status === 'recording' || j.status === 'paused') ? 'Recording now' : day.items.some((j) => j.status === 'pending') ? 'Waiting for reception' : day.items.some((j) => j.status === 'processing') ? 'Working out your roads' : '');
 /** 6.0 km is just 6 km. */
 export const kmWords = (m: number) => fmtKm(m).replace(/[.,]0(?=\D*$)/, '');
 export const newWords = (f: DayFacts) => (f.newM >= 50 ? `${kmWords(f.newM)} of new road` : '');
 /** "22 km", or on a day with both, "20 km driven, 1.4 km walked". */
 export const goneWords = (f: Pick<DayFacts, 'm' | 'driven' | 'walked'>) => (f.driven >= 50 && f.walked >= 50 ? `${kmWords(f.driven)} driven, ${kmWords(f.walked)} walked` : f.m >= 50 ? kmWords(f.m) : '');
 export const farWords = (f: DayFacts) => [goneWords(f), f.newM >= 50 ? (f.driven >= 50 && f.walked >= 50 ? newWords(f) : `${kmWords(f.newM)} of it new`) : ''].filter(Boolean).join(', ');
-
-/**
- * The days that are postcards: the ones with your photo, or with a good stretch of new road, and never close together.
- * The newest day is always one. Looks only at what is quick to read, as it goes through every day there is.
- */
-export function earnedDays(days: Pick<Day, 'key' | 'items'>[]): Set<string> {
-  const out = new Set<string>();
-  let last = 0;
-  days.forEach((d, i) => {
-    if (!i) { out.add(d.key); return; }
-    if (i - last < 4 || !d.items.every((j) => j.status === 'complete')) return;
-    if (d.items.some((j) => j.photos?.includes('"local"')) || d.items.reduce((s, j) => s + newMetres(j), 0) >= 15_000) { out.add(d.key); last = i; }
-  });
-  return out;
-}
 
 /** On the way to a month far down Journeys: which one, and how far down the list has been drawn. */
 export interface MonthJump { section: number; reached: number; stuck?: number }

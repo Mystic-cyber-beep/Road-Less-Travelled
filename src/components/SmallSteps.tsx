@@ -109,20 +109,20 @@ export function shareMoment(m: Moment) {
   ]);
 }
 
-/** One quiet card, said once. It goes when it is closed, or by itself after a day. */
-export function FirstTimeCard({ width }: { width: number }) {
+/** One quiet card, said once, in the day it happened on. It goes when it is closed, or by itself after a day. */
+export function FirstTimeCard({ day, width, onGo }: { /** when that day began */ day: number; width: number; onGo: () => void }) {
   const t = useTheme(), c = usePage(), look = useLook(), version = useApp((s) => s.dataVersion), recording = useApp((s) => !!s.recording);
   const [m, setM] = useState<{ moment: Moment; trip: PastTrip } | null>(null);
   useFocusEffect(useCallback(() => {
     let live = true;
-    firstMoment().then((x) => { if (!live) return; setM(x); if (x) momentShown(x.moment).catch(() => {}); }).catch(() => {});
+    firstMoment().then((y) => { if (!live) return; const x = y && new Date(y.trip.start).toDateString() === new Date(day).toDateString() ? y : null; setM(x); if (x) momentShown(x.moment).catch(() => {}); }).catch(() => {});
     return () => { live = false; };
-  }, [version, recording]));
+  }, [version, recording, day]));
   if (!m) return null;
-  const w = FIRST_WORDS[m.moment.kind], W = width - 32, H = Math.round(Math.min(W * 0.96, 420)), pic = W - 20;
+  const w = FIRST_WORDS[m.moment.kind], W = width, H = Math.round(Math.min(W * 0.96, 420)), pic = W - 20;
   const marker = usualMarker(look, m.trip.walk);
   return (
-    <View style={{ marginHorizontal: 16, marginTop: 22, marginBottom: 4, gap: 14 }}>
+    <View style={{ marginTop: 22, marginBottom: 4, gap: 14 }}>
       {/* a postcard to themselves: the words on the sky, the little figure on its road, and the shape of the trip for a stamp */}
       <View style={[{ width: W, height: H, padding: 10, borderRadius: 4, backgroundColor: '#FFFDF8', transform: [{ rotate: '-1.6deg' }] }, cardShadow(t)]}>
         <View style={{ width: pic, height: H - 20, overflow: 'hidden', borderRadius: 2 }}>
@@ -137,7 +137,7 @@ export function FirstTimeCard({ width }: { width: number }) {
         <IconButton icon="close" label="Close" size={48} bg="#FFFDF8" color="#33120A" style={{ position: 'absolute', right: -6, top: -14 }} onPress={() => { setM(null); closeMoment(m.moment).catch(() => {}); }} />
       </View>
       <T style={{ fontSize: 18, lineHeight: 25, fontWeight: '600', marginTop: 4 }}>{firstText(m.moment)}</T>
-      <Go title="See it" icon="play" onPress={() => router.push(m.trip.walk ? `/walk/${m.trip.id}` : `/journey/${m.trip.id}`)} />
+      <Go title="See it" icon="play" onPress={() => { onGo(); router.push(m.trip.walk ? `/walk/${m.trip.id}` : `/journey/${m.trip.id}`); }} />
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between' }}>
         <Quiet title="Share the words" ink={t.text} onPress={() => shareMoment(m.moment)} />
         <Quiet title="Don’t show these" ink={t.text} onPress={() => { setM(null); setFirsts(false).catch(() => {}); }} />

@@ -64,7 +64,7 @@ export function RoadsTop({ past, lines, title, line, right, onPress, children }:
   const glow = glowOf(c.scene);
   if (lines && !f) return (
     <View>
-      <LittleScene width={width} height={h} marker={me === 'dot' ? 'walk' : me} color={road} horizon={0.4} feet={0.74} lit={false} size={Math.min(width * 0.7, h * 0.34)} />
+      <LittleScene width={width} height={h} marker={me === 'dot' ? 'walk' : me} color={road} horizon={0.4} feet={children ? Math.min(0.74, (h - clear - 66) / h) : 0.74} lit={false} size={Math.min(width * 0.7, h * 0.34)} />
       <SkyWords title={title} line={line} right={right} />
       {children ? <View style={{ position: 'absolute', left: 16, right: 16, bottom: clear }}>{children}</View> : null}
     </View>
