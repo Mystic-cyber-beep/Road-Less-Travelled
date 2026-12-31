@@ -78,6 +78,22 @@ d('deleting an account', () => {
     await finishes();
   });
 
+  test.each([['a backup is sending photos', false], ['the connection drops, a backup starts, and Delete is pressed again', true]])('%s: none is left behind', async (_, dropped) => {
+    const fs = require('expo-file-system/legacy'), db = await p.db.getDb(), sync = require('../sync') as typeof import('../sync'), id = (await db.getFirstAsync<{ id: string }>('SELECT id FROM discoveries'))!.id;
+    const jpg = Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xda, 0, 2]), Buffer.alloc(5000, 'n'), Buffer.from([0xff, 0xd9])]).toString('base64');
+    const list = [1, 2, 3, 4, 5, 6].map((i) => ({ local: `${fs.documentDirectory}photos/${i}.jpg`, ...(dropped ? { remote: `${uid}/${id}/${i}.jpg` } : {}) }));
+    await fs.makeDirectoryAsync(`${fs.documentDirectory}photos/`, { intermediates: true }).catch(() => {}); for (const x of list) await fs.writeAsStringAsync(x.local, jpg, { encoding: 'base64' });
+    await db.runAsync('UPDATE discoveries SET photos = ?, synced = ?', JSON.stringify(list), dropped ? 1 : 0);
+    if (dropped) { await fake.pool.query("insert into storage.objects (bucket_id, name) select 'photos', unnest($1::text[])", [list.map((x: any) => x.remote)]); fails = (u, m) => (m === 'DELETE' && /\/object\//.test(u) ? 'lost' : false); await stops(); fails = () => false; }
+    const f0 = g.fetch; let begun = 0;
+    g.fetch = async (u: any, o: any) => { if (o?.method === 'POST' && /\/object\/photos/.test(String(u?.url ?? u))) { begun++; await new Promise((r) => setTimeout(r, 700)); } return f0(u, o); };
+    try {
+      const backup = sync.fullSync(); while (!begun) await new Promise((r) => setTimeout(r, 10));
+      const gone = p.data.deleteEverything(); void sync.fullSync(); await gone; await backup; await new Promise((r) => setTimeout(r, 1500));
+    } finally { g.fetch = f0; }
+    expect([await accounts(), await photos(), begun]).toEqual([0, 0, 1]); // it stopped after the one it was sending
+  });
+
   test('somebody else’s sign-in left on this phone: their account is never the one deleted', async () => {
     p.store.store.set({ me: { ...p.store.store.get().me, id: 'another' } }); await put(1, 1);
     await expect(p.data.deleteEverything()).rejects.toThrow(/Nothing was deleted/); expect([await accounts(), await photos(), await kept()]).toEqual([1, 1, 1]);

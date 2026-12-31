@@ -227,7 +227,9 @@ function newestOf<T extends Partial<Pick<Me, Field>>>(here: T, p: Profile, base:
   for (const f of ['name', 'color', 'emoji'] as const) {
     const h = f === 'name' ? here.name || (base.name ?? 'Explorer') : here[f];
     if (h === undefined || h === there[f]) continue;
-    if (base[f] === undefined ? unknown === 'here' && !(f === 'name' && !here.name) : h !== base[f] && (base[f] === there[f] || later(f))) out[f] = h;
+    const empty = f === 'name' && !here.name;
+    // chosen by hand since the server was last written to counts, also when it is back to what both last agreed on
+    if ((byHand(f) && !empty) || (base[f] === undefined ? unknown === 'here' && !empty : h !== base[f] && (base[f] === there[f] || later(f)))) out[f] = h;
   }
   out.shareHistory = here.shareHistory !== false && (there.shareHistory || (here.shareHistory === true && (byHand('shareHistory') || (base.shareHistory === false && later('shareHistory')))));
   return out;
@@ -490,7 +492,9 @@ export function parseInvite(text: string): { code: string; config: CloudConfig |
   return null;
 }
 
-export async function deleteAccountRemote() {
+/** No backup runs meanwhile: one still sending a photo would leave it on the server with nobody left who could remove it. */
+export const deleteAccountRemote = () => (require('./sync') as typeof import('./sync')).withoutBackup(deleteAccountNow);
+async function deleteAccountNow() {
   const sb = await cloud();
   if (!sb) return;
   // from this phone, not asked of the server: if an earlier try worked and only its answer was lost, the account is gone
@@ -518,7 +522,7 @@ async function removeAllPhotos(sb: NonNullable<Awaited<ReturnType<typeof cloud>>
       if (data.length < PAGE) return files;
     }
   };
-  // looked at again until none is left: a file the server didn't remove, or a backup that was still sending one
+  // looked at again until none is left: a file the server didn't remove, or another phone of theirs that was still sending one
   for (let before = Infinity; ;) {
     const left = await inside(uid);
     if (!left.length) return;

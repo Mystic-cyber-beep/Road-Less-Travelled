@@ -101,6 +101,14 @@ d('the newest choice', () => {
     expect((await there(id)).display_name).toBe('Theirs after'); expect(p.store.get().me.name).toBe('Theirs after');
   });
 
+  test('chosen here, and then back again after another phone changed it: this last choice counts', async () => {
+    const { p, id } = await person(); await p.boot.saveMe({ name: 'Mine', color: '#111111' }); await p.cloud.pushProfile();
+    trouble = (u, how) => (writes(u, how) ? Promise.reject(new Error('Network request failed')) : null);
+    await p.boot.saveMe({ name: 'Other', color: '#222222' }); await p.cloud.pushProfile().catch(() => {}); await elsewhere(id, "display_name = 'Theirs', color = '#333333'"); await wait(20);
+    await p.boot.saveMe({ name: 'Mine', color: '#111111' }); await p.cloud.pushProfile().catch(() => {}); trouble = () => null; await p.sync.fullSync();
+    expect(await there(id)).toMatchObject({ display_name: 'Mine', color: '#111111' }); expect(p.store.get().me).toMatchObject({ name: 'Mine', color: '#111111' });
+  });
+
   test('signing in over a connection that hangs can be stopped: quickly, and nobody is signed in, then or later', async () => {
     const { p, mail } = await person(); await p.cloud.signOut();
     for (const which of [/\/token/, /\/profiles/]) {
