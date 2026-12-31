@@ -1,16 +1,16 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router, useFocusEffect } from 'expo-router';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Pressable, View } from 'react-native';
+import { ActivityIndicator, Alert, Pressable, View } from 'react-native';
 import { KeyboardScroll } from '../../components/KeyboardScroll';
 import { Foot, NoteInput, useSaid } from '../../components/WorkForms';
 import { BigRow, BigTitle, Button, Card, Chip, IconButton, IconName, Row, Section, T } from '../../components/ui';
 import { dayAt } from '../../core/tripTime';
-import { NOT_A, Places, ReportKind, gapNotes, numbersOnly, totalRows, ReportTrip, bigOf, clientLine, clientRows, shiftLine, driveRows, sharedWords, travelWord, dur, noteKey, payOf, payWords, periodTitle, shortDay, timeAt, tripFacts, tripNotes, warnings, when, whereOf, whole } from '../../core/workReport';
+import { NOT_A, Places, ReportKind, gapNotes, numbersOnly, totalRows, ReportTrip, bigOf, clashDays, clashWords, clientLine, clientRows, shiftLine, driveRows, sharedWords, travelWord, dur, noteKey, payOf, payWords, periodTitle, shortDay, timeAt, tripFacts, tripNotes, warnings, when, whereOf, whole } from '../../core/workReport';
 import { weekOf } from '../../core/workWeek';
 import { FormsRow } from '../../components/WorkFormPage';
 import { Figures, WeekPage } from '../../components/WorkWeek';
-import { OverlapAsk, TwinAsk } from '../../components/WorkTrips';
+import { ClashAsk, OverlapAsk, TwinAsk } from '../../components/WorkTrips';
 import { SharedRule, wayWords } from '../../core/workClients';
 import { Review, addresses, approve, changePrefs, clearCopies, emailReport, isReady, limitWords, review, samePerson, twoPeople } from '../../services/workReport';
 import { SHOW } from '../../config/release';
@@ -80,14 +80,15 @@ export default function WorkReport() {
 
   const { report, all, period, periods, at, tz, jobs, job, noJob, noJobHours, suggest } = r;
   const times = (r.prefs.clients ?? []).filter((x) => period.clients.includes(x.id)); // here even when they're kept off the report
-  const warn = warnings(report), word = KINDS.find((x) => x.key === kind)!.label.toLowerCase();
+  const warn = warnings(report).filter((w) => !clashWords(report).includes(w)), word = KINDS.find((x) => x.key === kind)!.label.toLowerCase();
   const week = kind === 'week' ? weekOf(report, Date.now()) : null, ready = isReady(report);
   const answer = async (f: () => Promise<void>) => { try { await f(); await load(); say('Saved.'); } catch { say('That didn’t save. Please try again.'); } };
   const overlapPaid = async (shared: SharedRule) => {
     try { await changePrefs((p) => ({ ...p, shared })); await load(); say(shared === 'each' ? 'Saved. The overlap is added for each client.' : 'Saved. That time counts once.'); } catch { say('That didn’t save. Please try again.'); }
   };
   // one address kept: their email opens at once, with the page attached. The page they are looking at is all that goes.
-  const send = async (to?: string) => {
+  const send = async (to?: string, sure = false): Promise<void> => {
+    if (clashDays(report).length && !sure) return Alert.alert('Check your hours first', `${clashWords(report).join('\n')}\n\nOnly you know which is right.`, [{ text: 'Look again', style: 'cancel' }, { text: 'Send it as it is', onPress: () => send(to, true) }]);
     setBusy(true);
     try {
       // a note they have just typed is theirs to send; anything else that changed has to be looked at first
@@ -132,6 +133,7 @@ export default function WorkReport() {
             <TwinAsk names={names} onSame={() => answer(() => samePerson(names))} onApart={() => answer(() => twoPeople(names))} />
           </View>
         ))}
+        {clashDays(report).length ? <View style={{ marginTop: 16 }}><ClashAsk clash={report.clash} here onDay={kind === 'day' || kind === 'shift' ? undefined : (d) => go({ kind: 'day', key: `day:${d}` })} /></View> : null}
         {report.askShared ? (
           <View style={{ marginTop: 16, padding: 16, gap: 10, borderRadius: radius.lg, borderWidth: 2, borderColor: t.primary }}>
             <OverlapAsk onChange={overlapPaid} />

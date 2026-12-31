@@ -2,6 +2,7 @@ import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import React, { useCallback, useState } from 'react';
 import { Alert, ScrollView, View } from 'react-native';
 import { Foot, NameNudge } from '../../components/WorkForms';
+import { ClashAsk } from '../../components/WorkTrips';
 import { Figures } from '../../components/WorkWeek';
 import { Button, Card, Divider, Row, T, ToggleRow } from '../../components/ui';
 import { ReportKind, noteKey, numbersOnly, sheetOf, whole } from '../../core/workReport';
@@ -41,6 +42,7 @@ export default function CheckReport() {
   return (
     <View style={{ flex: 1, backgroundColor: t.bg }}>
     <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: 16, paddingBottom: 32, gap: 14 }}>
+      <ClashAsk clash={r.report.clash} />
       <T>This is all of it. Nothing else goes in the copy.</T>
       {kept || names ? <T>{`${kept && names ? 'Your notes, your clients’ names and your jobs’ names stay' : kept ? 'Your notes and your jobs’ names stay' : 'Your clients’ names stay'} on this phone. They aren’t in this copy.`}</T> : null}
       {typed.map(([where, text], i) => <NameNudge key={i} where={where} text={text} />)}

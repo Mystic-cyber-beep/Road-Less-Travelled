@@ -14,6 +14,9 @@ import { getDb } from '../data/db';
 import { somebodyElses } from '../data/accountThings';
 import { useTheme } from '../theme';
 
+/** They are the calendar's own by then, and it may be shared with somebody (services/workCalendar.ts). */
+const IN_CALENDAR = SHOW.workCalendar ? ' Times you added to your calendar stay there.' : '';
+
 export default function Privacy() {
   const t = useTheme();
   const cloud = useApp((s) => s.cloud);
@@ -118,14 +121,14 @@ export default function Privacy() {
             ])} />
           <Divider />
           {SHOW.workReport ? <><ListItem icon="time" danger title="Delete my work hours" subtitle="Removes the hours and client times you typed. Your journeys stay"
-            onPress={() => Alert.alert('Delete your work hours?', `Every start and finish, client time, client name and work note you typed${WORK_FORMS ? ', and what you typed on work hours forms,' : ''} will be permanently deleted from this phone. Your journeys stay.`, [
+            onPress={() => Alert.alert('Delete your work hours?', `Every start and finish, client time, client name and work note you typed${WORK_FORMS ? ', and what you typed on work hours forms,' : ''} will be permanently deleted from this phone. Your journeys stay.${IN_CALENDAR}`, [
               { text: 'Cancel', style: 'cancel' },
               { text: 'Delete work hours', style: 'destructive', onPress: () => guard(async () => { await (await import('../services/workReport')).forgetWorkHours(); Alert.alert('Your work hours are deleted'); }) },
             ])} />
           <Divider /></> : null}
           <ListItem icon="person-remove" danger title={cloud.signedIn ? 'Delete my account' : 'Delete all my data'}
             subtitle={cloud.signedIn ? 'Permanently deletes your account, your backup and everything of yours on this phone' : 'Erases everything of yours on this phone'}
-            onPress={() => Alert.alert('Delete everything of yours?', 'This permanently deletes your profile, journeys, ' + (SHOW.workReport ? 'work hours, ' : '') + 'explored roads, discoveries and photos' + (cloud.signedIn ? ', including your cloud backup and family membership' : '') + '. This can’t be undone.' + (shared ? '\n\nSomebody else has used the app on this phone too. What’s theirs isn’t touched.' : '') + (ownerless.stays ? `\n\n${OWNERLESS_STAYS}` : '') + stillPaying, [
+            onPress={() => Alert.alert('Delete everything of yours?', 'This permanently deletes your profile, journeys, ' + (SHOW.workReport ? 'work hours, ' : '') + 'explored roads, discoveries and photos' + (cloud.signedIn ? ', including your cloud backup and family membership' : '') + '. This can’t be undone.' + IN_CALENDAR + (shared ? '\n\nSomebody else has used the app on this phone too. What’s theirs isn’t touched.' : '') + (ownerless.stays ? `\n\n${OWNERLESS_STAYS}` : '') + stillPaying, [
               { text: 'Cancel', style: 'cancel' },
               { text: 'Delete forever', style: 'destructive', onPress: () => guard(async () => {
                 const photos = await deleteEverything((kept) => Alert.alert('Still deleting', `Something else is still using your phone’s storage. ${kept ? 'The rest is deleted as soon as that has finished, or when you next open the app, before anything is shown.' : 'Please keep the app open until this is done.'}`));

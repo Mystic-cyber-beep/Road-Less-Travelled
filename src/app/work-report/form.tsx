@@ -3,7 +3,7 @@ import React, { useCallback, useMemo, useRef, useState } from 'react';
 import { Alert, View } from 'react-native';
 import { KeyboardScroll } from '../../components/KeyboardScroll';
 import { FormOnScreen } from '../../components/WorkFormPage';
-import { TwinAsk } from '../../components/WorkTrips';
+import { ClashAsk, TwinAsk } from '../../components/WorkTrips';
 import { Foot, NameNudge, NoteInput, useSaid } from '../../components/WorkForms';
 import { BigRow, Button, Card, IconButton, Input, Row, T, ToggleRow } from '../../components/ui';
 import { dayAt, isZone, phoneZone } from '../../core/tripTime';
@@ -100,6 +100,7 @@ export default function WorkHoursForm() {
             {renamed.map(([w, k]) => <T key={w} variant="small">{`${w} is printed as ${k}. Only you see this.`}</T>)}
             {numbered && renamed.length ? <T variant="small">To print initials, switch on “Show initials” in “What it shows” on your report.</T> : null}
             {hidden ? <T variant="small">This form has a part for each client. You keep clients off your reports, so it’s left out.</T> : null}
+            {!sample && got.report ? <ClashAsk clash={got.report.clash} /> : null}
             {!sample && got.report?.askShared ? <BigRow icon="help-circle-outline" title="Two clients overlap" sub="It counts once for now. Say if your work pays you for both" onPress={() => router.push('/work-report/setup')} /> : null}
             {sample ? null : <T style={{ fontWeight: '700' }}>This is all of it. Nothing else goes in the copy.</T>}
             <FormOnScreen page={page} />

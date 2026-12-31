@@ -1,7 +1,8 @@
 import { CalEvent, ToCheck, calendarName, couldBeWork, eachOnce } from '../core/workCalendar';
 import type { ClientTime } from '../core/workClients';
 import { SHOW } from '../config/release';
-import { kvGet, kvSet, uuid } from '../data/db';
+import { kvGet, uuid } from '../data/db';
+import { changeHeld, holder } from './heldSetting';
 
 /**
  * The phone's own calendar, read only when the person presses "Use my calendar", and only the calendars they choose.
@@ -21,7 +22,7 @@ const OURS = ' (work hours)';
 const NONE: CalendarPrefs = { read: [], write: null, taken: {}, check: [], wrote: {} };
 export const calendarPrefs = async (): Promise<CalendarPrefs> => ({ ...NONE, ...(await kvGet<Partial<CalendarPrefs>>(KEY, {})) });
 let queue: Promise<unknown> = Promise.resolve();
-function change(fn: (p: CalendarPrefs) => CalendarPrefs): Promise<void> { const run = queue.then(async () => { await kvSet(KEY, fn(await calendarPrefs())); }); queue = run.catch(() => {}); return run; }
+function change(fn: (p: CalendarPrefs) => CalendarPrefs, who = holder()): Promise<void> { const run = changeHeld<Partial<CalendarPrefs>>(who, KEY, (p) => fn({ ...NONE, ...p })); queue = run.catch(() => {}); return run; }
 
 export const calendarAllowed = async () => { const c = calendar(); return !!c && !!(await c.getCalendarPermissions().catch(() => null))?.granted; };
 /** The phone's own question. Only ever from their press. */
@@ -50,7 +51,7 @@ export const addToCheck = (all: { key: string; who: string; start: number; end: 
   return { ...p, taken: { ...p.taken, ...Object.fromEntries(add.map((x) => [x.key, true as const])) }, check: [...p.check, ...add.map(({ key, who, start, end }): ToCheck => ({ id: uuid(), key, who: who.trim().slice(0, 24), start, end }))].sort((a, b) => a.start - b.start) };
 });
 /** A client has a new name: so do their times still waiting. */
-export const renameWaiting = (from: string, to: string) => change((p) => ({ ...p, check: p.check.map((x) => (x.who === from ? { ...x, who: to } : x)) }));
+export const renameWaiting = (from: string, to: string, who = holder()) => change((p) => ({ ...p, check: p.check.map((x) => (x.who === from ? { ...x, who: to } : x)) }), who);
 /** Checked: it is a client's time now. */
 export const checked = (id: string) => change((p) => ({ ...p, check: p.check.filter((x) => x.id !== id) }));
 /** Not work after all: the event can be ticked again. */
@@ -58,16 +59,17 @@ export const dropCheck = (id: string) => change((p) => { const x = p.check.find(
 
 /** Put checked client times in the calendar they chose: initials and the time, nothing else. Each one once. */
 export async function writeTimes(times: ClientTime[], tz: string): Promise<number> {
-  const c = calendar(), p = await calendarPrefs(); if (!c || !p.write) return 0;
+  const who = holder(), c = calendar(), p = await calendarPrefs(); if (!c || !p.write) return 0;
   const into = (await c.getCalendars(c.EntityTypes.EVENT)).find((x) => x.id === p.write && x.allowsModifications); if (!into) return 0;
   let n = 0;
   for (const t of times) {
+    if (holder() !== who) break; // somebody else has signed in: the rest wait for their owner
     if ((await calendarPrefs()).wrote[t.id]) continue;
     const made = await into.createEvent({ title: `${calendarName(t.who)}${OURS}`, startDate: new Date(t.start), endDate: new Date(t.end), timeZone: tz, alarms: [] });
-    await change((q) => ({ ...q, wrote: { ...q.wrote, [t.id]: made.id } })); n++;
+    await change((q) => ({ ...q, wrote: { ...q.wrote, [t.id]: made.id } }), who); n++;
   }
   return n;
 }
 /** Forget which calendars, and anything not checked yet. Their calendar, and the times they checked, stay as they are. */
 export const stopCalendar = () => change((p) => ({ ...NONE, wrote: p.wrote }));
-export const forgetCalendar = () => change(() => NONE);
+export const forgetCalendar = (who = holder()) => change(() => NONE, who);

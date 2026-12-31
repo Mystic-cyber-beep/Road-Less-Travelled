@@ -169,6 +169,7 @@ async function startServices(me: Me, db: Awaited<ReturnType<typeof getDb>>) {
     if (s.isConnected && s.isInternetReachable !== false) afterConnect();
   });
   require('./dataExport').clearOldExports(86400_000).catch(() => {}); // export files hold private places and photos
+  require('./workReport').clearCopies(); // and a work report can name clients. Also after "Delete everything" was cut short
   resumeRegionProgress().catch(() => {});
   setTimeout(() => mendStored().catch(() => {}), 15_000); // off until Kara agrees: then it does nothing (photoMend.ts)
   // emulator screenshot builds only (no-op everywhere else; see sampleData.ts)

@@ -14,10 +14,11 @@ import { askWho, joinNumbers, joined, nameFor, nameKey, renamed, twinsIn, whichO
 import { pdfFits, pdfOf } from '../core/workPdf';
 import { weekFits, weekHtml, weekOf, weekPdf, weekRows } from '../core/workWeek';
 import { HIDDEN, InsideInput, Measured, NOT_A, Numbers, Period, Places, Report, ReportKind, ReportPrefs, SHIFT_BREAK, Span, TripChoice, TripInput, WorkRow, buildReport, clientNumbers, csvOf, dur, htmlOf, joinSpans, limitsOn, measure, numbered, partsOf, periodsOf, sheetOf, workParts } from '../core/workReport';
-import { OWN, getDb, kvGet, kvSet, uuid } from '../data/db';
+import { OWN, getDb, kvGet, uuid } from '../data/db';
 import { store } from '../state/store';
 import { forgetCalendar, renameWaiting } from './workCalendar';
 import { knownPlaces } from './geocode';
+import { changeHeld, holder } from './heldSetting';
 
 /**
  * Work reports, worked out on this phone from trips the person marked Work. Nothing here reads any other
@@ -31,9 +32,9 @@ export const reportPrefs = () => kvGet<ReportPrefs>(KEY, {});
 const own = (n?: Numbers) => (n && !n.id ? { ...n, id: uuid() } : n);
 const named = (p: ReportPrefs): ReportPrefs => (own(p.clientNumbers) === p.clientNumbers && own(p.jobNumbers) === p.jobNumbers ? p : { ...p, ...(p.clientNumbers ? { clientNumbers: own(p.clientNumbers) } : {}), ...(p.jobNumbers ? { jobNumbers: own(p.jobNumbers) } : {}) });
 let queue: Promise<unknown> = Promise.resolve();
-/** One change at a time, so two quick ones can't undo each other. */
-export function changePrefs(fn: (p: ReportPrefs) => ReportPrefs): Promise<void> {
-  const run = queue.then(async () => { await kvSet(KEY, named(numbered(fn(numbered(await reportPrefs()))))); });
+/** One change at a time, so two quick ones can't undo each other. `who`: for something begun earlier, in more than one step. */
+export function changePrefs(fn: (p: ReportPrefs) => ReportPrefs, who = holder()): Promise<void> {
+  const run = changeHeld<ReportPrefs>(who, KEY, (p) => named(numbered(fn(numbered(p ?? {})))));
   queue = run.catch(() => {});
   return run;
 }
@@ -46,27 +47,30 @@ export async function purposeChanged(id: string, was: string | null, now: string
 }
 const ofShift = (k: string, id: string) => k === `shift:${id}` || k.startsWith(`shift:${id}|`);
 export async function forgetWorkTrip(id: string) {
+  const who = holder();
   const p = await reportPrefs();
-  if (p.trips?.[id] || Object.keys(p.notes ?? {}).some((k) => ofShift(k, id))) await changePrefs((x) => { const trips = { ...x.trips }, notes = { ...x.notes }; delete trips[id]; for (const k of Object.keys(notes)) if (ofShift(k, id)) delete notes[k]; return { ...x, trips, notes }; });
+  if (p.trips?.[id] || Object.keys(p.notes ?? {}).some((k) => ofShift(k, id))) await changePrefs((x) => { const trips = { ...x.trips }, notes = { ...x.notes }; delete trips[id]; for (const k of Object.keys(notes)) if (ofShift(k, id)) delete notes[k]; return { ...x, trips, notes }; }, who);
 }
 const forms = () => require('./workForms') as typeof import('./workForms'); // it reads this file
 /** Every journey is being deleted, and what was typed about each with it. Hours and client times typed by hand stay, with who they were for. */
 export const forgetWorkNotes = async () => {
+  const who = holder();
   await forgetCopies();
   await changePrefs((p) => {
     const tz = isZone(p.tz) ? p.tz : phoneZone(), left = new Set((['shift', 'day', 'week', 'month'] as ReportKind[]).flatMap((k) => periodsOf(k, [], () => tz, p.shifts, tz, undefined, p.clients).map((x) => x.key)));
     return withoutTrips(p, Object.fromEntries(Object.entries(p.notes ?? {}).filter(([k]) => left.has(k.split('|')[0]))));
-  });
-  const p = await reportPrefs(); await forms().forgetFormNotes([...(p.shifts ?? []), ...(p.clients ?? [])], isZone(p.tz) ? p.tz : phoneZone());
+  }, who);
+  const p = await reportPrefs(); await forms().forgetFormNotes([...(p.shifts ?? []), ...(p.clients ?? [])], isZone(p.tz) ? p.tz : phoneZone(), who);
 };
 /** Hours, client times, notes about them and every client's name, when they ask for that. Trips stay, and stay work. */
-export const forgetWorkHours = async () => { await forgetCopies(); await forgetCalendar(); await changePrefs(withoutHours); await forms().forgetFormWords(); };
+export const forgetWorkHours = async () => { const who = holder(); await forgetCopies(); await forgetCalendar(who); await changePrefs(withoutHours, who); await forms().forgetFormWords(who); };
 /** Two spellings of one person, or two people: as they answered. */
-export const samePerson = async (names: string[]) => { await changePrefs((p) => joined(p, names)); const p = await reportPrefs(), one = nameFor(p, names[0]); for (const x of names) if (x !== one) await renameWaiting(x, one); };
+export const samePerson = async (names: string[]) => { const who = holder(); let one = names[0]; await changePrefs((p) => { const q = joined(p, names); one = nameFor(q, names[0]); return q; }, who); for (const x of names) if (x !== one) await renameWaiting(x, one, who); };
 export const twoPeople = (names: string[]) => changePrefs((p) => ({ ...p, apart: [...(p.apart ?? []), names] }));
 
 /** From a backup file: added where this phone has nothing of its own, and only if it is what it should be. */
 export async function restoreWorkReport(data: any) {
+  const who = holder();
   if (!data || typeof data !== 'object' || Array.isArray(data)) return;
   const obj = (v: any): Record<string, any> => (v && typeof v === 'object' && !Array.isArray(v) ? v : {});
   const num = Number.isFinite, text = (v: any) => (typeof v === 'string' ? v : undefined), zone = (v: any) => (isZone(v) ? v : undefined);
@@ -87,26 +91,26 @@ export async function restoreWorkReport(data: any) {
   const shifts = (Array.isArray(data.shifts) ? data.shifts : []).map(obj).filter((x: any) => text(x.id) && num(x.start) && num(x.end) && x.end > x.start && num(x.breakMs) && x.breakMs >= 0 && num(x.entered))
     .map((x: any): Shift => JSON.parse(JSON.stringify({ id: x.id, start: x.start, end: x.end, breakMs: x.breakMs, job: text(x.job)?.slice(0, 40), holiday: x.holiday === true || undefined, entered: x.entered, changed: num(x.changed) ? x.changed : undefined })));
   // numbers first, so everybody in the file keeps theirs. One this phone gave somebody else already isn't given twice
-  if (data.clientNumbers || data.jobNumbers) await changePrefs((p) => JSON.parse(JSON.stringify({ ...p, clientNumbers: joinNumbers(p.clientNumbers, data.clientNumbers, uuid()), jobNumbers: joinNumbers(p.jobNumbers, data.jobNumbers, uuid()) })));
+  if (data.clientNumbers || data.jobNumbers) await changePrefs((p) => JSON.parse(JSON.stringify({ ...p, clientNumbers: joinNumbers(p.clientNumbers, data.clientNumbers, uuid()), jobNumbers: joinNumbers(p.jobNumbers, data.jobNumbers, uuid()) })), who);
   const apart = (Array.isArray(data.apart) ? data.apart : []).map((x: any) => names(x) ?? []).filter((x: string[]) => x.length > 1);
-  if (apart.length) await changePrefs((p) => ({ ...p, apart: [...(p.apart ?? []), ...apart.filter((x: string[]) => !(p.apart ?? []).some((y) => y.join('|') === x.join('|')))] }));
-  if (shifts.length) await changePrefs((p) => { const had = p.shifts ?? [], add: Shift[] = []; for (const x of shifts) if (!shiftProblem(x, [...had, ...add]) && !had.some((y) => y.id === x.id)) add.push(x); return { ...p, shifts: [...had, ...add] }; });
-  if (clients.length) await changePrefs((p) => { const had = p.clients ?? [], add: ClientTime[] = []; for (const x of clients) if (!clientProblem(x, [...had, ...add]) && !had.some((y) => y.id === x.id)) add.push(x); return { ...p, clients: [...had, ...add] }; });
-  await changePrefs((p) => ({ ...rest, ...p, ...(Object.keys(limits).length ? { limits: { ...limits, ...p.limits } } : {}), ...(Object.keys(travel).length ? { travel: { ...travel, ...p.travel } } : {}), ...(Object.keys(travelFor).length ? { travelFor: { ...travelFor, ...p.travelFor } } : {}), trips: { ...trips, ...Object.fromEntries(Object.entries(p.trips ?? {}).map(([id, c]) => [id, c.drives ? { ...c, drives: whoFrom(c.drives, trips[id]?.drives) } : c])) }, notes: { ...notes, ...p.notes } }));
+  if (apart.length) await changePrefs((p) => ({ ...p, apart: [...(p.apart ?? []), ...apart.filter((x: string[]) => !(p.apart ?? []).some((y) => y.join('|') === x.join('|')))] }), who);
+  if (shifts.length) await changePrefs((p) => { const had = p.shifts ?? [], add: Shift[] = []; for (const x of shifts) if (!shiftProblem(x, [...had, ...add]) && !had.some((y) => y.id === x.id)) add.push(x); return { ...p, shifts: [...had, ...add] }; }, who);
+  if (clients.length) await changePrefs((p) => { const had = p.clients ?? [], add: ClientTime[] = []; for (const x of clients) if (!clientProblem(x, [...had, ...add]) && !had.some((y) => y.id === x.id)) add.push(x); return { ...p, clients: [...had, ...add] }; }, who);
+  await changePrefs((p) => ({ ...rest, ...p, ...(Object.keys(limits).length ? { limits: { ...limits, ...p.limits } } : {}), ...(Object.keys(travel).length ? { travel: { ...travel, ...p.travel } } : {}), ...(Object.keys(travelFor).length ? { travelFor: { ...travelFor, ...p.travelFor } } : {}), trips: { ...trips, ...Object.fromEntries(Object.entries(p.trips ?? {}).map(([id, c]) => [id, c.drives ? { ...c, drives: whoFrom(c.drives, trips[id]?.drives) } : c])) }, notes: { ...notes, ...p.notes } }), who);
 }
 
 // ───────────────────────────── hours, entered by hand
 
 /** Keep a shift, new or changed. A note already written for those trips moves with it. */
 export async function saveShift(s: Omit<Shift, 'id' | 'entered' | 'changed'> & { id?: string }, now = Date.now()): Promise<string> {
-  const id = s.id ?? uuid(), rows = await workTrips();
+  const who = holder(), id = s.id ?? uuid(), rows = await workTrips();
   await changePrefs((p) => {
     const had = p.shifts ?? [], was = had.find((x) => x.id === id), notes = { ...p.notes };
     if (shiftProblem({ ...s, id }, had)) throw new Error('shift');
     const next: Shift = JSON.parse(JSON.stringify({ id, start: s.start, end: s.end, breakMs: s.breakMs, job: s.job || undefined, holiday: s.holiday || undefined, entered: was?.entered ?? now, changed: was ? now : undefined }));
     if (!was) for (const r of rows) if (overlap({ start: r.started_at, end: r.ended_at ?? r.started_at }, next) > 0) for (const k of Object.keys(notes)) if (ofShift(k, r.id)) { const to = k.replace(`shift:${r.id}`, `shift:${id}`); notes[to] = [notes[to], notes[k]].filter(Boolean).join('\n'); delete notes[k]; }
     return { ...p, notes, shifts: [...had.filter((x) => x.id !== id), next].sort((a, b) => a.start - b.start) };
-  });
+  }, who);
   return id;
 }
 export const removeShift = (id: string) => changePrefs((p) => { const notes = { ...p.notes }; for (const k of Object.keys(notes)) if (ofShift(k, id)) delete notes[k]; return { ...p, notes, shifts: (p.shifts ?? []).filter((x) => x.id !== id) }; });
@@ -115,7 +119,7 @@ export const removeShift = (id: string) => changePrefs((p) => { const notes = { 
 
 /** `same`: the name was changed, and it is still the same person. Not said: only this visit was with somebody else. */
 export async function saveClient(c: Omit<ClientTime, 'id' | 'entered' | 'changed'> & { id?: string }, limit?: Limit | null, now = Date.now(), same = false): Promise<string> {
-  const id = c.id ?? uuid(); let called: [string, string] | null = null;
+  const id = c.id ?? uuid(), by = holder(); let called: [string, string] | null = null;
   await changePrefs((p) => {
     if (whichOf(p, c.who).length) throw new Error('which');
     const before = p.clients?.find((x) => x.id === id)?.who, typed = c.who.trim().replace(/\s+/g, ' '), known = nameFor(p, c.who);
@@ -128,7 +132,7 @@ export async function saveClient(c: Omit<ClientTime, 'id' | 'entered' | 'changed
     const next: ClientTime = JSON.parse(JSON.stringify({ id, who, start: c.start, end: c.end, entered: was?.entered ?? now, changed: was ? now : undefined, there: c.there || undefined, home: c.home || undefined, whole: c.whole || undefined, travel: c.travel ?? was?.travel ?? (was ? undefined : wayFor(p, who)), planned: c.planned ?? was?.planned, ...(was?.matched && was.who === who && was.start === c.start && was.end === c.end ? { matched: true, homeOpen: was.homeOpen } : {}) }));
     return { ...p, limits, clients: [...had.filter((x) => x.id !== id), next].sort((a, b) => a.start - b.start) };
   });
-  if (called) await renameWaiting(called[0], called[1]);
+  if (called) await renameWaiting(called[0], called[1], by);
   return id;
 }
 /** How travel is paid: for everybody, or for one client (null: the same as everybody). Visits already saved keep what they had. */
@@ -442,7 +446,7 @@ export async function tripParts(id: string): Promise<{ row: WorkRow; parts: Trip
 }
 
 export const DIR = `${FileSystem.cacheDirectory}work-report/`;
-/** Copies made for sharing don't stay on the phone: cleared whenever the report is opened or made again. */
+/** Copies made for sharing don't stay on the phone: cleared whenever the report is opened or made again, and when the app opens (bootstrap.ts). */
 export const clearCopies = () => FileSystem.deleteAsync(DIR, { idempotent: true }).catch(() => {});
 
 /** `page` is for words the PDF's letters can't show: it opens in any browser, in any language. */
@@ -483,9 +487,9 @@ async function makeFile(r: Report, format: Format, now: number): Promise<string>
 
 /** The report somebody has just read and approved, on its way to the email page. Not kept anywhere. */
 let approved: { seen: Report; kind: ReportKind; key: string; week: boolean } | null = null;
-onAccountChange(() => { approved = null; });
-/** What they typed is being deleted: so is the last copy made for sharing, and the report on its way to the email page. */
+/** What they typed is being deleted, or somebody else has signed in: the last copy made for sharing goes, and the report on its way to the email page. */
 export const forgetCopies = () => { approved = null; return clearCopies(); };
+onAccountChange(forgetCopies);
 export const approve = (seen: Report, kind: ReportKind, key: string, week = false) => { approved = { seen, kind, key, week }; };
 export const approvedReport = () => approved;
 
@@ -510,5 +514,5 @@ export async function emailReport(to: string, format: Format, now = Date.now()):
 /** Addresses the person asked to keep. On this phone only: not in our backup, not in the export, never sent to us. */
 const ADDRESSES = 'work:addresses';
 export const addresses = () => kvGet<string[]>(ADDRESSES, []);
-export const keepAddress = async (to: string) => kvSet(ADDRESSES, [to, ...(await addresses()).filter((x) => x.toLowerCase() !== to.toLowerCase())].slice(0, 5));
-export const forgetAddress = async (to: string) => kvSet(ADDRESSES, (await addresses()).filter((x) => x !== to));
+export const keepAddress = (to: string) => changeHeld<string[]>(holder(), ADDRESSES, (l) => [to, ...(l ?? []).filter((x) => x.toLowerCase() !== to.toLowerCase())].slice(0, 5));
+export const forgetAddress = (to: string) => changeHeld<string[]>(holder(), ADDRESSES, (l) => (l ?? []).filter((x) => x !== to));

@@ -85,7 +85,7 @@ const NONE = 'None', OVERLAP = LINES.find((l) => l.key === 'overlap')!.usual;
 export const payTitle = ([a, b]: [string, string]) => `${shortDay(a)}${a.slice(0, 4) === b.slice(0, 4) ? '' : ` ${a.slice(0, 4)}`} to ${shortDay(b)} ${b.slice(0, 4)}`;
 
 export function formPage(r: Report, f: WorkForm, answers: Answers, madeAt: number, names: string[] = []): FormPage {
-  const lean = askedFor(r, f, names), w = weekOf(lean, madeAt), missing = weekOf({ ...r, toSortM: lean.toSortM }, madeAt).missing, cols = f.lines.map((l) => l.key).filter((k) => COLUMNS.includes(k)), on = (k: LineKey) => f.lines.some((l) => l.key === k);
+  const lean = askedFor(r, f, names), w = weekOf(lean, madeAt), missing = weekOf({ ...r, toSortM: lean.toSortM, clash: { ...r.clash, clients: f.lines.some((l) => l.key === 'clients') ? r.clash.clients : [] } }, madeAt).missing, cols = f.lines.map((l) => l.key).filter((k) => COLUMNS.includes(k)), on = (k: LineKey) => f.lines.some((l) => l.key === k);
   const word = (k: LineKey) => wordOf(f, k), visit = f.words.visit ?? USUAL.visit, client = f.words.client ?? USUAL.client, head = (k: LineKey) => (k === 'km' ? `${word(k)} (${unit()})` : word(k));
   // each day's own figures, from the report as it was
   const days = lean.days.map((d) => { const was = r.days.find((x) => x.day === d.day)!; return { breaks: was.shifts.reduce((t, x) => t + x.breakMs, 0), extra: was.extraMs, entered: was.shifts.length > 0 }; });

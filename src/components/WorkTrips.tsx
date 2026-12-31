@@ -2,10 +2,10 @@ import React, { useState } from 'react';
 import { View } from 'react-native';
 import { dayAt } from '../core/tripTime';
 import { HomePaid, SharedRule, homeKnown } from '../core/workClients';
-import { SORTED, dur, shortDay, timeAt } from '../core/workReport';
+import { Clash, SORTED, clashDays, clashWords, dur, shortDay, timeAt } from '../core/workReport';
 import { setPurpose } from '../services/journal';
 import { Offer, answersOf, changeTrip, sortDrives, startsOn, switchOf } from '../services/workReport';
-import { fmtKm, useTheme } from '../theme';
+import { fmtKm, radius, useTheme } from '../theme';
 import { Button, Chip, Row, T, ToggleRow } from './ui';
 
 const both = (a: string[]) => (a.length > 1 ? `${a.slice(0, -1).join(', ')} and ${a[a.length - 1]}` : a[0]), S = (who: string) => `${who}’s`;
@@ -32,6 +32,18 @@ export function TwinAsk({ names, onSame, onApart }: { names: string[]; onSame: (
   );
 }
 
+/** Hours that can't both be right. Which is, only they know: nothing here chooses. */
+export function ClashAsk({ clash, onDay, here }: { clash: Clash; onDay?: (day: string) => void; /** the hours themselves are on this page */ here?: boolean }) {
+  const t = useTheme(), days = clashDays({ clash });
+  return days.length ? (
+    <View style={{ padding: 16, gap: 10, borderRadius: radius.lg, borderWidth: 2, borderColor: t.accentText }}>
+      <T style={{ fontWeight: '700' }}>Please check these hours</T>
+      {clashWords({ clash }).map((w) => <T key={w}>{w}</T>)}
+      <T variant="small">{`Only you know which is right. Change or remove one before you send this.${onDay || here ? '' : ' Open that day in your work report to fix it.'}`}</T>
+      {onDay ? days.map((d) => <Button key={d} title={`Look at ${shortDay(d)}`} icon="time-outline" kind="secondary" onPress={() => onDay(d)} />) : null}
+    </View>
+  ) : null;
+}
 export function OverlapAsk({ value, onChange }: { value?: SharedRule; onChange: (v: SharedRule) => void }) {
   const ask = 'When two clients overlap, are you paid for both?';
   return (

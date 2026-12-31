@@ -1,6 +1,6 @@
 import type { SQLiteDatabase } from 'expo-sqlite';
 import { setAside } from './otherAccounts';
-import { join, JOINS } from './joinKept';
+import { GUARDED, joinKept, JOINS } from './joinKept';
 import { mine, OWNED } from './pinOwner';
 import { settingsOf, STAYS, tablesOf, whoseSetting } from './whose';
 
@@ -11,7 +11,7 @@ import { settingsOf, STAYS, tablesOf, whoseSetting } from './whose';
  * What was made before anybody signed in is the first account's, as their trips are: then nothing moves at all.
  */
 const AWAY = 'kept:', TABLE = 'table:';
-const awayOf = (user: string) => `${AWAY}${user}:`;
+export const awayOf = (user: string) => `${AWAY}${user}:`;
 const marks = (l: unknown[]) => l.map(() => '?').join(',');
 const has = async (db: SQLiteDatabase, table: string) => !!(await db.getFirstAsync("SELECT 1 AS yes FROM sqlite_master WHERE type = 'table' AND name = ?", table));
 /** `mine` asks for the person once, where it asks at all. */
@@ -75,7 +75,12 @@ export async function comeBack(db: SQLiteDatabase, user: string) {
   // what was made since, with nobody signed in, comes along as at a first sign-in; of a thing there can be only one of (home, say), theirs counts
   const read = (v: string) => { try { return JSON.parse(v); } catch { return null; } };
   for (const r of await db.getAllAsync<{ k: string; now: string; kept: string }>('SELECT n.k AS k, n.v AS now, o.v AS kept FROM kv n JOIN kv o ON o.k = ? || n.k', awayOf(user)))
-    if (JOINS[r.k]) await db.runAsync('UPDATE kv SET v = ? WHERE k = ?', JSON.stringify(join(JOINS[r.k], read(r.kept), read(r.now))), awayOf(user) + r.k);
+    if (JOINS[r.k]) await db.runAsync('UPDATE kv SET v = ? WHERE k = ?', JSON.stringify(joinKept(r.k, read(r.kept), read(r.now))), awayOf(user) + r.k);
+  // with none of their own to join it with, too: what only they may switch on isn't
+  for (const k of GUARDED) {
+    const now = await db.getFirstAsync<{ v: string }>('SELECT v FROM kv WHERE k = ? AND NOT EXISTS (SELECT 1 FROM kv WHERE k = ?)', k, awayOf(user) + k);
+    if (now) await db.runAsync('UPDATE kv SET v = ? WHERE k = ?', JSON.stringify(joinKept(k, {}, read(now.v)) ?? {}), k);
+  }
   await db.runAsync('DELETE FROM kv WHERE EXISTS (SELECT 1 FROM kv o WHERE o.k = ? || kv.k)', awayOf(user));
   await back(db, user);
 }

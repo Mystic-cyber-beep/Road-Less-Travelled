@@ -1,6 +1,7 @@
 import * as FileSystem from 'expo-file-system/legacy';
 import * as Sharing from 'expo-sharing';
-import { kvGet, kvSet, uuid } from '../data/db';
+import { kvGet, uuid } from '../data/db';
+import { changeHeld, holder } from './heldSetting';
 import { cleanJpeg, fromBase64, toBase64 } from '../core/jpeg';
 import { onWhite } from '../core/pngWhite';
 import { mondayOf } from '../core/workReport';
@@ -18,7 +19,7 @@ export interface KeptForm { form: WorkForm; /** set up on this phone, so it can 
 interface Kept { forms: KeptForm[]; answers: Record<string, Answers> }
 const KEY = 'work:forms', EMPTY: Kept = { forms: [], answers: {} };
 let queue: Promise<unknown> = Promise.resolve();
-const change = (f: (k: Kept) => Kept) => { const next = queue.then(async () => kvSet(KEY, f({ ...EMPTY, ...(await kvGet<Kept>(KEY, EMPTY)) }))); queue = next.catch(() => {}); return next; };
+const change = (f: (k: Kept) => Kept, who = holder()) => { const next = changeHeld<Kept>(who, KEY, (k) => f({ ...EMPTY, ...k })); queue = next.catch(() => {}); return next; };
 export const keptForms = async (): Promise<Kept> => { await queue; return { ...EMPTY, ...(await kvGet<Kept>(KEY, EMPTY)) }; };
 export const keptForm = async (id: string) => (await keptForms()).forms.find((x) => x.form.id === id) ?? null;
 
@@ -26,13 +27,13 @@ export const saveForm = (form: WorkForm) => change((k) => ({ ...k, forms: k.form
 export const removeForm = (id: string) => change((k) => ({ forms: k.forms.filter((x) => x.form.id !== id), answers: Object.fromEntries(Object.entries(k.answers).filter(([i]) => i !== id)) }));
 export const saveAnswers = (id: string, a: Answers) => change((k) => ({ ...k, answers: { ...k.answers, [id]: a } }));
 /** All journeys are being deleted: a form's note goes with a pay period that has no typed hours or client times left. */
-export const forgetFormNotes = (times: { start: number }[], tz: string) => { const days = times.map((x) => dayAt(x.start, tz)); return change((k) => ({ ...k, answers: Object.fromEntries(Object.entries(k.answers).map(([id, a]) => {
+export const forgetFormNotes = (times: { start: number }[], tz: string, who = holder()) => { const days = times.map((x) => dayAt(x.start, tz)); return change((k) => ({ ...k, answers: Object.fromEntries(Object.entries(k.answers).map(([id, a]) => {
   // by the days it was written for, which may be from before the form's pay period was changed
   const left = (box: string) => { const [from, to] = payDays(box.slice(noteBox('').length)); return days.some((d) => d >= from && d <= to); };
   return [id, Object.fromEntries(Object.entries(a).filter(([box]) => !box.startsWith(noteBox('')) || left(box)))];
-})) })); };
+})) }), who); };
 /** Their hours are being deleted: so is everything typed on a form. The forms themselves stay. */
-export const forgetFormWords = () => change((k) => ({ ...k, answers: {} }));
+export const forgetFormWords = (who = holder()) => change((k) => ({ ...k, answers: {} }), who);
 export const isFull = (k: Kept) => k.forms.length >= FORM_RULES.kept;
 export async function startForm(start: StartKey, tz: string): Promise<WorkForm> {
   const f = newForm(start, uuid(), mondayOf(dayAt(Date.now(), tz)));
@@ -44,11 +45,11 @@ export async function startForm(start: StartKey, tz: string): Promise<WorkForm> 
 export async function addForm(text: string): Promise<Opened & { again?: boolean }> {
   const r = openForm(text);
   if (!r.ok) return r;
-  const k = await keptForms(), had = k.forms.find((x) => x.form.id === r.form.id);
+  const who = holder(), k = await keptForms(), had = k.forms.find((x) => x.form.id === r.form.id);
   if (had?.mine) return { ok: false, why: 'You set this form up on this phone. It’s here already.' };
   if (!had && isFull(k)) return { ok: false, why: `You have ${FORM_RULES.kept} forms already. Remove one you don’t use first.` };
   const form = r.form;
-  await change((x) => ({ ...x, forms: had ? x.forms.map((y) => (y.form.id === form.id ? { form } : y)) : [{ form }, ...x.forms] }));
+  await change((x) => ({ ...x, forms: had ? x.forms.map((y) => (y.form.id === form.id ? { form } : y)) : [{ form }, ...x.forms] }), who);
   return { ok: true, form, again: !!had };
 }
 /** They choose the file in the phone's own picker, which shows us that one file only. Null: changed their mind. */
@@ -117,6 +118,7 @@ export async function pickLogo(): Promise<string | null> {
 export const formsForExport = async () => { const k = await keptForms(); return k.forms.length ? k : null; };
 /** From a backup file: through the same door as any other form, and never over one that is here: what was typed on that one is filled in only where it has nothing. */
 export async function restoreForms(data: unknown) {
+  const who = holder();
   const d = data as Partial<Kept> | null, list = Array.isArray(d?.forms) ? d!.forms.slice(0, FORM_RULES.kept) : [];
   for (const x of list) {
     const raw = x?.form as WorkForm | undefined;
@@ -126,6 +128,6 @@ export async function restoreForms(data: unknown) {
     if (!r.ok) continue;
     const form = draft ? { ...r.form, business: '' } : r.form, told = (d!.answers as Record<string, unknown> | undefined)?.[form.id];
     const answers = Object.fromEntries(Object.entries(told && typeof told === 'object' ? told : {}).slice(0, 400).filter(([k, v]) => k.length <= FORM_RULES.box + 5 && (typeof v === 'boolean' || typeof v === 'string')).map(([k, v]) => [k, typeof v === 'string' ? v.slice(0, k.startsWith('note:') ? FORM_RULES.note : FORM_RULES.answer) : v])) as Answers;
-    await change((k) => (k.forms.some((y) => y.form.id === form.id) ? { ...k, answers: { ...k.answers, [form.id]: { ...answers, ...k.answers[form.id] } } } : isFull(k) ? k : { forms: [...k.forms, { form, ...(x.mine === true ? { mine: true } : {}) }], answers: { ...k.answers, [form.id]: answers } }));
+    await change((k) => (k.forms.some((y) => y.form.id === form.id) ? { ...k, answers: { ...k.answers, [form.id]: { ...answers, ...k.answers[form.id] } } } : isFull(k) ? k : { forms: [...k.forms, { form, ...(x.mine === true ? { mine: true } : {}) }], answers: { ...k.answers, [form.id]: answers } }), who);
   }
 }

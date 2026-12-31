@@ -231,7 +231,7 @@ export interface TravelUsed { way: TravelWay | 'old'; who: string[] }
 export interface Report {
   clients: ReportClient[];
   /** with any client, each minute once, and how much of that was two or more at once */
-  clientMs: number; shared: Shared[]; sharedRule: SharedRule; /** overlap paid again, on top of the hours entered (0 when it counts once) */ extraMs: number; /** two clients overlap here, and they haven't said if they are paid for both */ askShared: boolean; /** all travel time, set or driven, also when clients aren't named. A drive for two is in it once */ travelMs: number;
+  clientMs: number; shared: Shared[]; sharedRule: SharedRule; /** overlap paid again, on top of the hours entered (0 when it counts once) */ extraMs: number; /** two clients overlap here, and they haven't said if they are paid for both */ askShared: boolean; /** days with hours, or one client's times, that overlap themselves: only two sets of hours that were joined, or two names said to be one person, can do that */ clash: Clash; /** all travel time, set or driven, also when clients aren't named. A drive for two is in it once */ travelMs: number;
   /** how much of it is paid on top of the hours, and how much more would be once those days have a start and finish */ topMs: number; waitMs: number; travelUsed: TravelUsed[];
   /** driving nobody has sorted, when somebody's travel is the time really driven */ toSortM: number;
   /** time with clients that no entered hours cover (when there are some) */
@@ -353,6 +353,9 @@ export function buildReport(kind: ReportKind, period: Period, inputs: TripInput[
   for (const x of trips) for (const d of x.drives) { sorted[d.sort ?? 'none'].drives++; for (const w of d.who) forWho.get(w)!.drives++; }
   const clients: ReportClient[] = [...new Set([...times.map((x) => x.who), ...forWho.keys()])].map((who) => { const own = times.filter((x) => x.who === who); return { who, times: own, ms: onceMs(own), travelMs: 0, drive: forWho.get(who) ?? zero() }; });
   const clientOutsideMs = hours.length ? onceMs(times) - onceMs(times.flatMap((x) => entered.filter((y) => overlap(x, y) > 0).map((y) => ({ start: Math.max(x.start, y.start), end: Math.min(x.end, y.end) })))) : 0;
+  // with all their hours, not only this week's: a shift past midnight can meet the next week's first
+  const twice = <X extends { id: string; start: number; end: number }>(here: X[], every: X[], alike: (a: X, b: X) => boolean) => [...new Set(here.filter((x) => every.some((y) => y.id !== x.id && alike(x, y) && overlap(x, y) > 0)).map((x) => dayAt(x.start, tz)))].sort();
+  const clash: Clash = { hours: twice(entered, shifts, () => true), clients: twice(times, prefs.clients ?? [], (a, b) => a.who === b.who) };
   const days: Report['days'] = [], dayOf = (day: string, at: number, z: string) => { let d = days.find((y) => y.day === day); if (!d) days.push((d = { day, at, tz: z, trips: [], totals: null as never, shifts: [], clients: [], shared: [], extraMs: 0, travelMs: 0, topMs: 0, waitMs: 0, travelBy: {} })); return d; };
   // travel paid on top goes with the hours nearest to it that day; with none entered, there is nothing yet for it to be on top of
   const addTravel = (d: Report['days'][number], at: { start: number; end: number }, ms: number, who: string[], top: number) => {
@@ -377,7 +380,7 @@ export function buildReport(kind: ReportKind, period: Period, inputs: TripInput[
   const all = (f: (d: Report['days'][number]) => number) => days.reduce((t, d) => t + f(d), 0), extraMs = all((d) => d.extraMs), travelUsed = usedIn(everyone, !!prefs.noClients);
   for (const c of clients) c.travelMs = all((d) => d.travelBy[c.who] ?? 0);
   return {
-    hoursFirst, foot: ways?.includes('move') ? 'On foot or by bike' : TRAVEL.walk, kind, key: period.key, job: jobCalled(job), tz, shifts: hours, outsideMs, places, trips, days, totals, clients, clientMs: sharedRule === 'each' ? [...new Set(person(times).map((x) => x.who))].reduce((t, who) => t + onceMs(person(times).filter((x) => x.who === who)), 0) : onceMs(times), shared, sharedRule, extraMs, askShared: !prefs.shared && sharedTimes(person(everyone)).length > 0, travelMs: all((d) => d.travelMs), topMs: all((d) => d.topMs), waitMs: all((d) => d.waitMs), travelUsed, toSortM: travelUsed.some((x) => x.way !== 'old' && x.way.by === 'drove') ? sorted.none.meters : 0, clientOutsideMs, drives: trips.some((x) => x.drives.some((d) => d.sort)) ? sorted : null, name: prefs.name?.trim() ?? '', note: bare ? '' : prefs.notes?.[noteKey(period.key, job)]?.trim() ?? '',
+    hoursFirst, foot: ways?.includes('move') ? 'On foot or by bike' : TRAVEL.walk, kind, key: period.key, job: jobCalled(job), tz, shifts: hours, outsideMs, places, trips, days, totals, clients, clientMs: sharedRule === 'each' ? [...new Set(person(times).map((x) => x.who))].reduce((t, who) => t + onceMs(person(times).filter((x) => x.who === who)), 0) : onceMs(times), shared, sharedRule, extraMs, clash, askShared: !prefs.shared && sharedTimes(person(everyone)).length > 0, travelMs: all((d) => d.travelMs), topMs: all((d) => d.topMs), waitMs: all((d) => d.waitMs), travelUsed, toSortM: travelUsed.some((x) => x.way !== 'old' && x.way.by === 'drove') ? sorted.none.meters : 0, clientOutsideMs, drives: trips.some((x) => x.drives.some((d) => d.sort)) ? sorted : null, name: prefs.name?.trim() ?? '', note: bare ? '' : prefs.notes?.[noteKey(period.key, job)]?.trim() ?? '',
     from: Math.min(...[...trips, ...hours].map((x) => x.start), ...(trips.length || hours.length ? [] : [period.from])), to: Math.max(...[...trips, ...hours].map((x) => x.end), ...(trips.length || hours.length ? [] : [period.to])),
     day: kind === 'week' ? period.key.slice(5, 15) : kind === 'month' ? period.key.slice(6) : dayAt(period.from, period.shifts.length ? tz : prefs.trips?.[period.ids[0]]?.startTz ?? tz),
     unfinished: mine.filter((x) => !finished(x.row)).length,
@@ -480,6 +483,13 @@ export const dayGap = (d: { shifts: unknown[]; trips: ReportTrip[]; totals: Tota
 const oneRun = (r: Report) => r.kind === 'shift' || r.kind === 'day';
 export const gapNotes = (r: Report): string[] => ((oneRun(r) ? gapMs(r) : r.days.some(gapMs)) ? ['Trips can’t say whether the time between them was work, or paid.'] : []);
 
+/** Never which of them is right: only the worker knows. */
+export interface Clash { hours: string[]; clients: string[] }
+export const clashDays = (r: Pick<Report, 'clash'>) => [...new Set([...r.clash.hours, ...r.clash.clients])].sort();
+export const clashWords = (r: Pick<Report, 'clash'>): string[] => {
+  const on = (d: string[]) => `${both(d.map((x) => shortDay(x)))} ${d.length === 1 ? 'has' : 'have'}`, { hours, clients } = r.clash;
+  return [...(hours.length ? [`${on(hours)} hours that overlap, and the total counts both.`] : []), ...(clients.length ? [`${on(clients)} times with one client that overlap. Each minute counts once.`] : [])];
+};
 /** Things to look at before sharing: said on the screen and printed at the top. */
 export function warnings(r: Report): string[] {
   const out: string[] = [], t = r.totals;
@@ -492,6 +502,7 @@ export function warnings(r: Report): string[] {
   if (r.clientOutsideMs >= 60_000) out.push(`${dur(r.clientOutsideMs)} with clients is outside the hours entered.`);
   if (r.waitMs) out.push(waitWords(r.waitMs));
   if (r.toSortM >= 50) out.push(toSortWords(r.toSortM));
+  out.push(...clashWords(r));
   const twice = overlapWords(r); if (twice) out.push(twice);
   const edited = r.trips.filter((x) => x.edited).length;
   if (edited) out.push(`${plural(edited, 'trip')} had ${edited === 1 ? 'its' : 'their'} purpose changed to Work afterwards.`);

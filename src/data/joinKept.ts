@@ -5,7 +5,9 @@
  *
  *   list   what isn't in theirs goes before it (these begin with the newest)      set    goes after it
  *   map    one of each name                                                       lists  a list for each name
- *   theirs only theirs, even if they never said (what would show or share more than they chose)
+ *   theirs only theirs, even if they never said: what shows more, or changes what a report says, without a word. So it is for
+ *          anybody who has used an account on this phone before, also with nothing of this kind of their own (accountThings.ts,
+ *          comeBack). At a true first sign-in nothing is joined at all, and everything they set stays
  *   words  one of each name, both texts of it                                     noted  as `map`, with both of its notes
  *   all    every list and name in it, however deep (the practice communities)     {…}    each part its own way, the rest as for one
  */
@@ -14,7 +16,7 @@ export const JOINS: Record<string, Join> = {
   'own:places': 'map', 'closer:been': 'set', smallSteps: { said: 'set', streets: 'map' }, 'discover:dealt': 'set', tripLight: { seen: 'set' },
   'pins:covers': 'map', 'pins:links': 'lists', 'pins:pending': 'list', 'pins:closed': 'map', 'pins:wishImported': 'set',
   'outings:saved': 'list', 'adventures:saved': 'list', 'adventures:drafts': 'list',
-  'work:report': { clients: 'set', shifts: 'set', limits: 'map', trips: 'noted', notes: 'words', travelFor: 'map', travel: 'map', apart: 'set', initials: 'theirs', places: 'theirs' }, // client and job numbers are theirs; everybody else is given the next one (core/workReport.ts, numbered)
+  'work:report': { clients: 'set', shifts: 'set', limits: 'map', trips: 'noted', notes: 'words', travelFor: 'map', travel: 'map', apart: 'set', initials: 'theirs', places: 'theirs', noClients: 'theirs', shared: 'theirs', homePaid: 'theirs', travelPaid: 'theirs' }, // client and job numbers are theirs; everybody else is given the next one (core/workReport.ts, numbered)
   'work:calendar': { read: 'theirs', write: 'theirs', taken: 'map', check: 'set', wrote: 'map' }, 'work:addresses': 'list', 'work:forms': { forms: 'list', answers: 'all' },
   'feed:places:recent': 'list', 'feed:liked': 'set', 'feed:seen:v1': 'map', 'gems:nearby:dismissed': 'set', 'places:reports:v1': 'list', 'contrib:test': 'list', 'gems:test': 'list',
   'social:test:v1': 'all', 'community:test:v1': 'all', 'pins:shared:test:v1': 'all', 'spotlight:test:v1': 'all',
@@ -64,3 +66,36 @@ export function join(how: Join | undefined, theirs: Any, now: Any): Any {
   if ((theirs.on ?? null) !== (now.on ?? null)) return now; // live sharing of another server's: only the present one's can be told anything
   return Object.fromEntries([...new Set([...Object.keys(theirs), ...Object.keys(now)])].map((k) => [k, join(how[k], theirs[k], now[k])]));
 }
+
+/**
+ * The same hours typed twice, signed in and not, are one: the same start, end, break and job (for a client's time: start, end
+ * and client). It stays under their id, with what only the other one says, and its notes go to it. Any other difference is not
+ * for us to judge: both stay, and the report says which day overlaps (core/workReport.ts, clash).
+ */
+function sameHours(theirs: Any, now: Any): [Any, Any] {
+  if (!isMap(theirs) || !isMap(now)) return [theirs, now];
+  const a = { ...theirs }, b = { ...now }, to = new Map<string, string>();
+  for (const [part, parts] of [['shifts', ['start', 'end', 'breakMs', 'job']], ['clients', ['start', 'end', 'who']]] as const) {
+    if (!Array.isArray(a[part]) || !Array.isArray(b[part])) continue;
+    const key = (x: Any) => JSON.stringify(parts.map((p) => (typeof x[p] === 'string' ? x[p].trim() : x[p] ?? ''))), had = new Map<string, number>(a[part].flatMap((x: Any, i: number) => (isMap(x) ? [[key(x), i] as const] : [])));
+    a[part] = [...a[part]];
+    b[part] = b[part].filter((x: Any) => {
+      const i = isMap(x) ? had.get(key(x)) : undefined;
+      if (i == null || a[part][i].id === x.id) return true;
+      const { entered: _e, changed: _c, ...rest } = x;
+      if (part === 'shifts') to.set(x.id, a[part][i].id);
+      a[part][i] = { ...rest, ...a[part][i] };
+      return false;
+    });
+  }
+  if (isMap(b.notes)) {
+    const notes: Record<string, Any> = {};
+    for (const [k, v] of Object.entries(b.notes)) { const m = /^shift:([^|]*)(.*)$/s.exec(k), id = m && to.get(m[1]), as = id ? `shift:${id}${m![2]}` : k; notes[as] = as in notes ? words(notes[as], v) : v; }
+    b.notes = notes;
+  }
+  return [a, b];
+}
+/** One setting, its own way. */
+export const joinKept = (k: string, theirs: Any, now: Any): Any => join(JOINS[k], ...(k === 'work:report' ? sameHours(theirs, now) : ([theirs, now] as [Any, Any])));
+/** Settings with a part that is only ever theirs. */
+export const GUARDED = Object.keys(JOINS).filter((k) => typeof JOINS[k] === 'object' && Object.values(JOINS[k]).includes('theirs'));

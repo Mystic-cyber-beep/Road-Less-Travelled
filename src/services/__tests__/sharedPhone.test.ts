@@ -161,7 +161,7 @@ d('what is a person’s stays with their account', () => {
     expect(await rowsOf(p, a.uid)).toEqual(others); expect(await rowsOf(p, b)).toEqual([[], [], [], [], []]); expect(await count(p, "SELECT COUNT(*) n FROM explored WHERE user_id NOT LIKE 'kept:%'")).toBe(0);
     for (const f of names(`${k}1`)) expect([f, await there(f)]).toEqual([f, true]); expect(await there(`${k}2-trip.jpg`)).toBe(false);
     expect(Object.keys(theirs(await all(p))).filter((x) => !x.startsWith('table '))).toEqual([]); expect([await p.db.kvGet('near:b:138,-34', null), await p.db.kvGet('palette', null), await p.db.kvGet(`startGap:${a.t}`, null), await p.db.kvGet(`placeref:${k}1-spot`, null)]).toEqual([null, 'earth', 5, { id: 'q' }]);
-    expect(await count(p, "SELECT COUNT(*) n FROM kv WHERE k LIKE '%' || ? || '%' OR v LIKE '%' || ? || '%'", b, b)).toBe(0); expect(await count(p, 'SELECT COUNT(*) n FROM pending_deletes WHERE owners LIKE ?', `%${b}%`)).toBe(0);
+    expect(await (await p.db.getDb()).getAllAsync("SELECT k, v FROM kv WHERE k LIKE '%' || ? || '%' OR v LIKE '%' || ? || '%'", b, b)).toEqual([]); expect(await count(p, 'SELECT COUNT(*) n FROM pending_deletes WHERE owners LIKE ?', `%${b}%`)).toBe(0);
     expect(await count(p, "SELECT COUNT(*) n FROM pending_deletes WHERE id IN (?, 'both') AND owners = ?", `${k}1-gone`, `|${a.uid}|`)).toBe(2);
     expect(p.store.get().me.id).toBe('local'); await p.own.setOwnPlace('home', { lonlat: [2, 2], detail: 'Nobody’s' }); // somebody looks round before signing in
     await p.cloud.signIn(mail(`${k}1`), pass); offline = true;
@@ -247,12 +247,23 @@ d('what is a person’s stays with their account', () => {
     // made since by nobody signed in, then the first is back: both are there, each client with a number of their own
     await p.cloud.setCloudConfig({ url: fake.url, anonKey: fake.anonKey }); await works(p, 'HERON', 'Harbour'); await p.work.changePrefs((x) => ({ ...x, initials: true })); await p.cloud.signIn(mail('w1'), pass);
     const r = await p.work.reportPrefs(), k = await (require('../workForms') as typeof import('../workForms')).keptForms(), C = require('../../core/workReport') as typeof import('../../core/workReport');
-    expect(r.clients!.map((c) => c.who).sort()).toEqual(['HERON', 'QUILL']); expect(r.shifts).toHaveLength(2); expect(r.initials).toBeUndefined(); expect([...C.clientNumbers(r)]).toEqual([['QUILL', 'Client 1'], ['HERON', 'Client 2']]);
+    expect(r.clients!.map((c) => c.who).sort()).toEqual(['HERON', 'QUILL']); expect(r.shifts).toHaveLength(1); expect(r.initials).toBeUndefined(); expect([...C.clientNumbers(r)]).toEqual([['QUILL', 'Client 1'], ['HERON', 'Client 2']]);
     expect(k.forms.map((x) => x.form.business).sort()).toEqual(['Bluegum', 'Harbour']); expect(Object.values(k.answers).map((x) => x['text:employee number']).sort()).toEqual(['HERON-417', 'QUILL-417']);
     // the second one's file, opened by its owner on a phone of their own, brings it all back
     const q = await phone(); await q.imp.importBackup(file); const back = await q.work.reportPrefs(); expect([back.clients!.map((c) => c.who), back.shifts!.length, back.clientNumbers!.of]).toEqual([['WREN'], 1, { WREN: 1 }]); expect(JSON.stringify(await q.db.kvGet('work:forms', null))).toMatch(/Ridge.*WREN-417/);
     // and on a phone only one person has used, deleting everything takes it all too
     await q.exp.deleteEverything(); expect(await has(q)).toEqual([null, null, null]);
+  });
+
+  test('back on a phone they have used, with no work report of their own: what was chosen while signed out changes no report of theirs; at a true first sign-in it stays', async () => {
+    const CHOSE = { initials: true, places: 'names', noClients: true, shared: 'each', homePaid: 'yes', travelPaid: { by: 'km' }, name: 'Ada', shifts: [{ id: 's', start: 1, end: 2, breakMs: 0, entered: 1 }] } as any, cal = () => require('../workCalendar') as typeof import('../workCalendar');
+    const X = require('expo-file-system/legacy'), copy = async (p: P) => { await X.makeDirectoryAsync(p.work.DIR, { intermediates: true }); await X.writeAsStringAsync(`${p.work.DIR}a.csv`, 'x'); }, there = async (p: P) => (await X.getInfoAsync(p.work.DIR)).exists;
+    const p = await phone(); await p.work.changePrefs((x) => ({ ...x, ...CHOSE })); await up(p, 'v1'); expect(await p.work.reportPrefs()).toMatchObject(CHOSE); // only they have used it
+    await p.exp.deleteEverything(); await p.cloud.setCloudConfig({ url: fake.url, anonKey: fake.anonKey }); await up(p, 'v2'); await p.own.setOwnPlace('home', { lonlat: [1, 1], detail: 'A Road' }); await copy(p); await p.cloud.signOut();
+    await up(p, 'v3'); expect(await there(p)).toBe(false); await p.exp.deleteEverything(); // the last copy isn't the next person's
+    await p.cloud.setCloudConfig({ url: fake.url, anonKey: fake.anonKey }); await p.work.changePrefs((x) => ({ ...x, ...CHOSE })); await cal().readFrom(['c']); await cal().writeTo('c'); await cal().addToCheck([{ key: 'k', who: 'AB', start: 1, end: 2 }]);
+    await p.cloud.signIn(mail('v2'), pass); const r = await p.work.reportPrefs(); expect(r).toMatchObject({ name: 'Ada', shifts: CHOSE.shifts }); for (const k of ['initials', 'places', 'noClients', 'shared', 'homePaid', 'travelPaid'] as const) expect([k, r[k]]).toEqual([k, undefined]);
+    expect(await cal().calendarPrefs()).toMatchObject({ read: [], write: null, check: [{ who: 'AB' }] });
   });
 
   test('deleting everything turns work off in memory too: the next new account doesn’t start with it on', async () => {

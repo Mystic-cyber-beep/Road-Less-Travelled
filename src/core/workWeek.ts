@@ -2,7 +2,7 @@ import { clockAt, dayAt, zoneLabel } from './tripTime';
 import { unitsAreMiles } from './units';
 import { onceMs } from './workClients';
 import { A4, Pdf, ink, pdfCanShow, textWidth, wrap } from './pdf';
-import { Report, both, dist, dur, esc, payBig, payCols, payOf, payRows, payWords, toSortWords, travelNotes, waitWords, NOT_A, dayGap, gapNotes, jobLine, overlapWords, periodTitle, ruleWords, shortDay, timeAt, totalsOf } from './workReport';
+import { Report, both, clashWords, dist, dur, esc, payBig, payCols, payOf, payRows, payWords, toSortWords, travelNotes, waitWords, NOT_A, dayGap, gapNotes, jobLine, overlapWords, periodTitle, ruleWords, shortDay, timeAt, totalsOf } from './workReport';
 
 /**
  * The week on one page, for payroll: each day's start, finish, hours, travel time and kilometres, then the same by
@@ -49,6 +49,7 @@ export function weekOf(r: Report, madeAt: number): Week {
     if (!d.shifts.length) notes.push('Start and finish not entered.');
     if (dayGap(d)) notes.push(dayGap(d));
     if (brk) notes.push(`${dur(brk)} of unpaid break taken off.`);
+    if (r.clash.hours.includes(d.day)) notes.push('These hours overlap, and both are counted.');
     if (paid) notes.push(payWords(paid));
     if (d.waitMs) notes.push(waitWords(d.waitMs));
     if (d.shifts.some((x) => x.holiday)) notes.push(d.shifts.every((x) => x.holiday) ? 'Public holiday.' : `Public holiday: ${dur(d.shifts.reduce((t, x) => t + (x.holiday ? x.hoursMs : 0), 0))} of it.`);
@@ -65,6 +66,7 @@ export function weekOf(r: Report, madeAt: number): Week {
   if (clients.length && all.nobody - all.unsaid >= 50) clients.push({ who: 'No client', hours: '', travel: '', km: km(all.nobody - all.unsaid) });
   if (clients.length && all.unsaid >= 50) clients.push({ who: UNSORTED, hours: '', travel: '', km: km(all.unsaid) });
   const missing = ask.length ? [`${both(ask.map((d) => shortDay(d.day)))} ${ask.length === 1 ? 'has' : 'have'} work but no start and finish, so ${ask.length === 1 ? 'it adds' : 'they add'} no hours here.`] : [];
+  missing.push(...clashWords(r));
   if (r.unfinished) missing.push('A trip was still being recorded, so it isn’t here.');
   if (r.toSortM >= 50) missing.push(toSortWords(r.toSortM));
   const kilometres = unitsAreMiles() ? 'Miles' : 'Kilometres';
