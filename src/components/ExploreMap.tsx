@@ -21,12 +21,13 @@ import { FOLLOW, beginFollow } from '../services/followMe';
 import { getHere } from '../services/exploreActions';
 import { store, useApp } from '../state/store';
 import { Cam } from '../core/chase';
+import { DASH, GOLD } from '../core/litMap';
 import { roadEdge } from '../core/posterMap';
 import { MapName, STEM } from '../core/opening';
 import { TOWN_NAMES, townSize } from '../core/posterMap';
 import { Stem } from '../services/stems';
 import { NO_ROADS } from '../services/roadLayer';
-import { OwnRoads } from './OwnRoads';
+import { OwnRoads, ROADS } from './OwnRoads';
 import { UNDER_NAMES, UNDER_PLACES, useMapStyle } from '../services/mapStyle';
 import { useReduceMotion } from './TripMap';
 import { WANDER_AMBER, useTheme } from '../theme';
@@ -106,6 +107,12 @@ function configureTileCache() {
 
 /** How far the main map leans back on a poster map, in degrees: enough to feel like looking out over it, not enough to lose the names. */
 const POSTER_LEAN = 45;
+/** A walk on the lit map: a slightly slimmer gold way than a road, coming in softly, with footprints along it from close by. */
+const WALK_LIT = {
+  glow: { 'line-color': GOLD.glow, 'line-opacity': ['interpolate', ['linear'], ['zoom'], 11, 0, 12.5, 0.22, 15, 0.34, 18, 0.36], 'line-blur': ['interpolate', ['linear'], ['zoom'], 11, 6, 13, 9, 15, 18, 16, 28, 18, 64], 'line-width': ['interpolate', ['linear'], ['zoom'], 11, 9, 13, 14, 15, 28, 16, 44, 18, 100] },
+  way: { 'line-color': GOLD.road, 'line-opacity': ['interpolate', ['linear'], ['zoom'], 11, 0, 12.5, 1], 'line-width': ['interpolate', ['linear'], ['zoom'], 11, 1.2, 14, 3.6, 16, 9.5, 18, 26, 19, 42], 'line-dasharray': [1, 0] },
+  middle: { 'line-color': GOLD.middle, 'line-opacity': ['interpolate', ['linear'], ['zoom'], 11, 0, 13, 0.7], 'line-blur': ['interpolate', ['linear'], ['zoom'], 14, 0.8, 16, 2.6, 18, 8], 'line-width': ['interpolate', ['linear'], ['zoom'], 11, 0.6, 14, 1.8, 16, 4.7, 18, 13, 19, 21] },
+};
 /** Places are dots from here in; further out, photos stand for them (poster maps only). */
 export const DOTS_FROM = 11;
 const NOBODY: LiveSession[] = [];
@@ -130,9 +137,10 @@ export const ExploreMap = forwardRef<ExploreMapHandle, Props>(function ExploreMa
   const explored = useExploredGeoJSON();
   const walks = useWalksGeoJSON();
   const has = explored !== NO_ROADS && p.showExplored !== false;
-  const { mapStyle, onDidFailLoadingMap, ink, poster } = useMapStyle(), still = useReduceMotion();
+  const ownMap = p.prefetchRoads !== false && p.interactive !== false; // the main map: only here is it dusk, and are there lamps
+  const { mapStyle, onDidFailLoadingMap, ink, poster } = useMapStyle(ownMap), still = useReduceMotion();
   // the main map leans back a little on a poster map; flat for anyone who asked for less movement
-  const lean = poster && !still && p.prefetchRoads !== false && p.interactive !== false ? POSTER_LEAN : 0, leant = useRef(lean), tilted = useRef(0);
+  const lean = poster && !still && ownMap ? POSTER_LEAN : 0, leant = useRef(lean), tilted = useRef(0);
   // the opening view is put in place at once (Home is still over the map) and stands up into the working
   // map after the first touch, never during one
   const opening = p.opening ?? null, standUp = useRef(false), held = useRef(opening);
@@ -186,8 +194,8 @@ export const ExploreMap = forwardRef<ExploreMapHandle, Props>(function ExploreMa
   }));
 
   // lamps on your own map, and only there: not over the picture behind Home, a chosen day, somebody else's roads or Wander's amber
-  const mine = useApp((s) => s.viewMode.kind === 'me'), ownMap = p.prefetchRoads !== false && p.interactive !== false, ownLamps = ownMap && mine && !opening && p.showExplored !== false && !p.rangeLines && !p.wander;
-  const casing = ink.casing, k = poster ? p.bold ?? 1 : 1;
+  const mine = useApp((s) => s.viewMode.kind === 'me'), ownLamps = ownMap && mine && !opening && p.showExplored !== false && !p.rangeLines && !p.wander;
+  const litMap = ownMap && !!poster, goldWalk = litMap && !p.wander, casing = ink.casing, k = poster ? p.bold ?? 1 : 1;
   const routeFC = useMemo(() => (p.route ? lines([p.route]) : emptyFC), [p.route]);
   const altFC = useMemo(() => {
     const a = p.altRoute;
@@ -306,14 +314,16 @@ export const ExploreMap = forwardRef<ExploreMapHandle, Props>(function ExploreMa
         />
       )}
 
-      <MapSource id="rlt-walks" data={p.showExplored === false ? emptyFC : walks} tolerance={0.5}>
-        <Layer id="rlt-walks-casing" beforeId={UNDER_NAMES} type="line" minzoom={11} layout={{ 'line-cap': 'round', 'line-join': 'round' }}
-          paint={{ 'line-color': casing, 'line-opacity': 0.9, 'line-width': ['interpolate', ['linear'], ['zoom'], 11, 3, 15, 6, 18, 9] as any }} />
-        <Layer id="rlt-walks-line" beforeId={UNDER_NAMES} type="line" minzoom={11} layout={{ 'line-cap': 'round', 'line-join': 'round' }}
-          paint={{ 'line-color': WALK_COLOR, 'line-width': ['interpolate', ['linear'], ['zoom'], 11, 1.6, 15, 3.4, 18, 5.5] as any, 'line-dasharray': [1.2, 1.4] }} />
-      </MapSource>
+      <OwnRoads data={p.showExplored === false ? NO_ROADS : explored} look={poster?.look ?? null} road={ink.road} edge={casing} land={ink.land} bold={k} wander={!!p.wander} lit={litMap && (mine ? 'mine' : 'whose')} />
 
-      <OwnRoads data={p.showExplored === false ? NO_ROADS : explored} look={poster?.look ?? null} road={ink.road} edge={casing} land={ink.land} bold={k} wander={!!p.wander} />
+      {/* where they walked: the way under the roads, so a street they drove too keeps its dashes, and the footprints over them, one foot each side. Everything is said in both looks, so changing the look leaves nothing behind */}
+      <MapSource id="rlt-walks" data={p.showExplored === false ? emptyFC : walks} tolerance={0.5}>
+        <Layer id="rlt-walks-casing" beforeId={ROADS} type="line" minzoom={11} layout={{ 'line-cap': 'round', 'line-join': 'round' }} paint={(goldWalk ? WALK_LIT.glow : { 'line-color': casing, 'line-opacity': 0.9, 'line-blur': 0, 'line-width': ['interpolate', ['linear'], ['zoom'], 11, 3, 15, 6, 18, 9] }) as any} />
+        <Layer id="rlt-walks-line" beforeId={ROADS} type="line" minzoom={11} layout={{ 'line-cap': 'round', 'line-join': 'round' }} paint={(goldWalk ? WALK_LIT.way : { 'line-color': WALK_COLOR, 'line-opacity': 1, 'line-width': ['interpolate', ['linear'], ['zoom'], 11, 1.6, 15, 3.4, 18, 5.5], 'line-dasharray': [1.2, 1.4] }) as any} />
+        <Layer id="rlt-walks-middle" beforeId={ROADS} type="line" minzoom={11} layout={{ 'line-cap': 'round', 'line-join': 'round', visibility: goldWalk ? 'visible' : 'none' }} paint={WALK_LIT.middle as any} />
+        <Layer id="rlt-walks-steps" beforeId={UNDER_NAMES} type="symbol" minzoom={DASH.from} filter={['has', 'icon'] as any}
+          layout={{ visibility: goldWalk ? 'visible' : 'none', 'symbol-placement': 'line', 'symbol-spacing': 30, 'icon-image': ['get', 'icon'] as any, 'icon-size': ['interpolate', ['linear'], ['zoom'], 15, 0.45, 16, 0.78, 17, 1.2, 18, 1.8] as any, 'icon-rotation-alignment': 'map', 'icon-pitch-alignment': 'map', 'icon-padding': 0, 'icon-ignore-placement': true }} paint={{ 'icon-opacity': ['interpolate', ['linear'], ['zoom'], DASH.from, 0, DASH.full, ['get', 'o']] as any }} />
+      </MapSource>
 
       <MapSource id="rlt-range" data={p.rangeLines ?? emptyFC} tolerance={0.4}>
         <Layer id="rlt-range-casing" beforeId={UNDER_PLACES} type="line" layout={{ 'line-cap': 'round', 'line-join': 'round' }}
@@ -339,7 +349,7 @@ export const ExploreMap = forwardRef<ExploreMapHandle, Props>(function ExploreMa
           paint={{ 'line-color': p.highlightColor ?? t.accent, 'line-width': 5 }} />
       </MapSource>
       <TrackLine track={p.track} />
-      {p.track === 'live' ? <LiveLamps night={ink.night} /> : ownLamps ? <RestingLamps night={ink.night} /> : null}
+      {p.track === 'live' ? <LiveLamps night={ink.night} pools={ownMap && !!poster} /> : ownLamps ? <RestingLamps night={ink.night} pools={!!poster} /> : null}
 
       <MapSource id="rlt-world" data={p.world ?? emptyFC} hitbox={{ top: 16, bottom: 16, left: 16, right: 16 }}
         onPress={(e) => {
@@ -360,9 +370,9 @@ export const ExploreMap = forwardRef<ExploreMapHandle, Props>(function ExploreMa
         id="rlt-places"
         data={placesFC}
         cluster
-        clusterRadius={44}
+        clusterRadius={ownMap ? 64 : 44}
         clusterMaxZoom={12}
-        hitbox={{ top: 12, bottom: 12, left: 12, right: 12 }}
+        hitbox={{ top: 18, bottom: 18, left: 18, right: 18 }}
         onPress={(e) => {
           const f = e.nativeEvent.features?.[0];
           if (!f) return;
@@ -377,26 +387,28 @@ export const ExploreMap = forwardRef<ExploreMapHandle, Props>(function ExploreMa
           if (place) p.onPlacePress?.(place);
         }}
       >
+        {/* on the lit map they are quiet from far out, so the lights are what is seen, and come up as you get close */}
         <Layer id="rlt-places-cluster" type="circle" minzoom={dotsFrom} filter={['has', 'point_count'] as any}
           paint={{
-            'circle-color': t.primary,
-            'circle-opacity': 0.92,
-            'circle-stroke-color': placeHalo,
-            'circle-stroke-width': 2.5,
-            'circle-radius': ['step', ['get', 'point_count'], 13, 10, 16, 40, 20] as any,
+            'circle-color': litMap ? placeHalo : t.primary,
+            'circle-opacity': litMap ? 0.82 : 0.92,
+            'circle-stroke-color': litMap ? ink.label : placeHalo,
+            'circle-stroke-opacity': litMap ? 0.55 : 1,
+            'circle-stroke-width': litMap ? 1 : 2.5,
+            'circle-radius': litMap ? 8.5 : ['step', ['get', 'point_count'], 13, 10, 16, 40, 20] as any,
           }} />
         <Layer id="rlt-places-cluster-count" type="symbol" minzoom={dotsFrom} filter={['has', 'point_count'] as any}
-          layout={{ 'text-field': ['get', 'point_count_abbreviated'] as any, 'text-font': ['Noto Sans Bold'], 'text-size': 12, 'text-allow-overlap': true }}
-          paint={{ 'text-color': t.primaryText }} />
+          layout={{ 'text-field': ['get', 'point_count_abbreviated'] as any, 'text-font': ['Noto Sans Bold'], 'text-size': litMap ? 10.5 : 12, 'text-allow-overlap': true }}
+          paint={{ 'text-color': litMap ? ink.label : t.primaryText }} />
         <Layer id="rlt-places-halo" type="circle" minzoom={dotsFrom} filter={['!', ['has', 'point_count']] as any}
           paint={{
-            'circle-color': placeHalo, 'circle-radius': ['interpolate', ['linear'], ['zoom'], 10, 8, 14, 14, 17, 17] as any,
+            'circle-color': placeHalo, 'circle-radius': (litMap ? ['interpolate', ['linear'], ['zoom'], 10, 5, 13, 7, 15, 13, 17, 16] : ['interpolate', ['linear'], ['zoom'], 10, 8, 14, 14, 17, 17]) as any,
             'circle-stroke-color': ink.edge, 'circle-stroke-opacity': 0.18, 'circle-stroke-width': 1,
           }} />
         <Layer id="rlt-places-dot" type="circle" minzoom={dotsFrom} filter={['!', ['has', 'point_count']] as any}
-          paint={{ 'circle-color': ['get', 'color'] as any, 'circle-radius': ['interpolate', ['linear'], ['zoom'], 10, 5.5, 14, 10.5, 17, 13] as any }} />
+          paint={{ 'circle-color': ['get', 'color'] as any, 'circle-radius': (litMap ? ['interpolate', ['linear'], ['zoom'], 10, 3.6, 13, 5.2, 15, 10, 17, 12.5] : ['interpolate', ['linear'], ['zoom'], 10, 5.5, 14, 10.5, 17, 13]) as any }} />
         <Layer id="rlt-places-core" type="circle" minzoom={dotsFrom} filter={['!', ['has', 'point_count']] as any}
-          paint={{ 'circle-color': placeHalo, 'circle-radius': ['interpolate', ['linear'], ['zoom'], 10, 1.5, 14, 3.5, 17, 4.5] as any }} />
+          paint={{ 'circle-color': litMap ? ink.label : placeHalo, 'circle-radius': (litMap ? ['interpolate', ['linear'], ['zoom'], 10, 1.3, 13, 1.8, 15, 3.4, 17, 4.3] : ['interpolate', ['linear'], ['zoom'], 10, 1.5, 14, 3.5, 17, 4.5]) as any }} />
         <Layer id="rlt-places-label" type="symbol" minzoom={12.5} filter={['all', ['!', ['has', 'point_count']], ['==', ['get', 'named'], 1]] as any}
           layout={{
             'text-field': ['get', 'label'] as any, 'text-font': ['Noto Sans Regular'], 'text-size': 11.5,

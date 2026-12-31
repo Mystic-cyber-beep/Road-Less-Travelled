@@ -192,7 +192,7 @@ function ExploreScreen() {
   // while someone is on the map the card makes room; it goes back to how you keep it afterwards
   useEffect(() => { if (group.length) { setCardSmall(true); return () => { kvGet('explore:cardSmall', false).then(setCardSmall, () => {}); }; } }, [!group.length]);
   const seeRef = useRef(seeEveryone); seeRef.current = seeEveryone;
-  const { ink, poster } = useMapStyle(), palette = useApp((s) => s.palette);
+  const { ink, poster } = useMapStyle(true), palette = useApp((s) => s.palette);
   const atHome = home && !recording && !driverLocked;
   // under Home the map waits on their own roads, lying ready for "Open the map"
   const opening = atHome && !!poster && height >= 560;
@@ -676,7 +676,7 @@ function ExploreScreen() {
                 </>
               ) : null}
               {SHOW.posterMaps ? <><T variant="label" style={{ marginTop: 4 }}>Map look</T><MapChips /></> : null}
-              <MapLegend wander={wander} mine={poster ? roadColor(poster.look, me.color) : me.color} purpose={viewMode.kind === 'purpose'} />
+              <MapLegend wander={wander} mine={me.color} purpose={viewMode.kind === 'purpose'} />
             </ScrollView>
           ) : null}
         </View>

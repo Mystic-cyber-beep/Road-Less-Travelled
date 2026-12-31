@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useApp } from '../state/store';
-import { usePoster } from './posterMap';
+import { litPoster, usePoster } from './posterMap';
 import { MAP_STYLE_FALLBACK, UNEXPLORED_GREEN, useMapsDark } from '../theme';
 
 /**
@@ -49,9 +49,9 @@ function usePlainNight(): boolean {
   return mapIsNight(pref, useMapsDark());
 }
 
-/** The one place every map gets its look: the poster map when there is one, else the everyday map by day or night. */
-export function useMapStyle() {
-  const isNight = usePlainNight(), poster = usePoster();
+/** The one place every map gets its look: the poster map when there is one, else the everyday map by day or night. `lit`: the main map, at dusk with their roads lit. */
+export function useMapStyle(lit = false) {
+  const isNight = usePlainNight(), day = usePoster(), poster = day && lit ? litPoster(day) : day;
   const [failed, setFailed] = useState(false);
   if (poster) return { mapStyle: poster.mapStyle, onDidFailLoadingMap: undefined, ink: poster.ink, poster };
   return { poster, mapStyle: styleFor(isNight, failed), onDidFailLoadingMap: () => { if (!isNight) setFailed(true); }, ink: mapInk(isNight) };

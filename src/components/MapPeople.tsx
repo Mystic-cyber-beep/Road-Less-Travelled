@@ -24,7 +24,7 @@ export const markerPicture = (m: Drawn): Picture => artOf(m)[spriteOf(m, null, 0
 const imageName = (m: Drawn, n: number) => `rlt-m-${m}-${n}`;
 const SETS = new globalThis.Map<Drawn, Record<string, number | { source: Picture }>>();
 const setOf = (m: Drawn) => { let x = SETS.get(m); if (!x) { x = Object.fromEntries(artOf(m).map((v, n) => [imageName(m, n), typeof v === 'number' ? v : { source: v }])); SETS.set(m, x); } return x; };
-const COMMON = { 'rlt-m-nib': require('../../assets/markers/nib.png') as number, 'rlt-m-steps': STEPS };
+const COMMON = { 'rlt-m-nib': require('../../assets/markers/nib.png') as number, 'rlt-m-steps': STEPS, 'rlt-m-prints': require('../../assets/markers/prints.png') as number };
 /** Only the markers in use are loaded: yours for driving and walking, and those of people sharing with you. */
 export function MarkerImages({ sessions }: { sessions: LiveSession[] }) {
   const look = useLook();

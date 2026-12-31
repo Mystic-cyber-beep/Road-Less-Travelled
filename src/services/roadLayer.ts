@@ -127,7 +127,7 @@ export async function walksLayer(meId: string): Promise<string> {
      const small = softArea(all.flat());
      if (!small) for (const l of all) if (l.length > 1) ways.push(walked(l));
      for (const coordinates of small ? [ring(small)] : all) {
-      if (coordinates.length >= 2) parts.push(JSON.stringify({ type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates } }));
+      if (coordinates.length >= 2) parts.push(JSON.stringify({ type: 'Feature', properties: small ? {} : { icon: 'rlt-m-prints', o: 1 }, geometry: { type: 'LineString', coordinates } }));
      }
      await rest();
     }
