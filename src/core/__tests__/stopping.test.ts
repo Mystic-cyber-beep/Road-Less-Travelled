@@ -1,4 +1,4 @@
-import { m as metres } from './helpers';
+import { countCalls, m as metres } from './helpers';
 import { walkDistance } from '../walk';
 import { STOP, newStopWatch, readStopWatch, stepStopWatch } from '../stopWatch';
 import { bounded, lane } from '../bounded';
@@ -51,7 +51,11 @@ test('work that never answers gives way; the next job still runs', async () => {
 });
 test('merging a whole city’s places is quick (it once took a second, every few seconds of a walk)', () => {
   const pl = Array.from({ length: 6000 }, (_, i) => ({ id: `node/${i}`, name: `Place number ${i}`, kind: 'cafe', source: 'osm', info: {}, lonlat: [138.4 + R() * 0.5, -35.1 + R() * 0.5] })) as any;
-  const t = performance.now();
-  expect(mergeSamePlaces(pl, haversine)).toHaveLength(6000);
-  expect(performance.now() - t).toBeLessThan(600);
+  let measured = 0;
+  const { calls, result } = countCalls(String.prototype, 'normalize', () => mergeSamePlaces(pl, (a, b) => { measured++; return haversine(a, b); }));
+  expect(result).toHaveLength(6000);
+  // counted, not timed, so a busy computer makes no difference: each name is worked out once, and
+  // distances only for places that could be the same (it was 750,000 names and 380,000 distances)
+  expect(calls).toBeLessThanOrEqual(12_000);
+  expect(measured).toBeLessThan(1000);
 });
