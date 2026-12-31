@@ -15,3 +15,12 @@
 | The light-up after a trip | Loves it: footprints, street lights, the little person. **This is the app's signature**, for walks, drives, days out and holidays. Not sure about the words "You walked this" |
 
 Order: these first, then the rest (directions, dirt roads near Adelaide).
+
+## What it is for (Kara, 1 January 2027, with a tester's ideas)
+
+"Life mapped": somebody's own movements, theirs to look back on.
+- **Away somewhere new** (Bali): which streets have we already been down, and which haven't we? People keep walking the same ones and miss the rest.
+- **After a night out**: watch the footsteps and see where the night went.
+- **Something lost** (keys): go back over exactly where they walked and stopped.
+
+The street-light map is the signature and has to be perfected: it must look right and feel right.
