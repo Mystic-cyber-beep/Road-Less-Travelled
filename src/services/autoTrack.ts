@@ -3,10 +3,10 @@ import * as TaskManager from 'expo-task-manager';
 import { Platform } from 'react-native';
 import { detectIdle, detectStep, DetectFix, DetectState, boarded, newDetectState, newFootState, nextLocalHour, zoneRadius } from '../core/driveDetect';
 import { Look, Parked, QUICK, startGap, walkedOut, watchLooks } from '../core/departure';
-import { StepReading, setOff, stepsIn, walkingShare } from '../core/onFoot';
+import { GpsRuns, StepReading, satDown, setOff, stepsIn, walkingShare } from '../core/onFoot';
 import { haversine } from '../core/geo';
 import { autoFalseStart } from '../core/motion';
-import { getDb } from '../data/db';
+import { OWN, getDb } from '../data/db';
 import { kvGet, kvSet } from '../data/db';
 import { AutoTrackState, RecordingState, store, toast } from '../state/store';
 import { LOCATION_TASK, askAllTheTime, currentRec, discardJourney, finishJourney, permissionStatus, startAutoCheck, startWatching, syncUpdates, updateRec } from './tracking';
@@ -92,7 +92,7 @@ const WATCH_SINCE = 'auto:watchSince';
 /** Start (or update) the quiet watcher. Only from the app, or while it is already running. */
 export async function ensureWatcher(): Promise<boolean> {
   if (!wantsWatcher() || (await currentRec())) return false;
-  gpsAt = 0; // starting the watch again (the app was opened, say) ends a run of GPS looks: the next one may begin at once
+  gpsRuns = { ...gpsRuns, at: 0 }; // starting the watch again (the app was opened, say) ends a run of GPS looks: the next one may begin at once
   try {
     if (!(await startWatching())) return false;
     if (!watcherInProcess) {
@@ -436,7 +436,7 @@ async function walkAfterAll(rec: RecordingState): Promise<DetectState | null> {
 /** Was the beginning missed? Only how far, in a straight line, is kept, to be said on the trip's page: it is never drawn or counted. */
 async function noteStartGap(id: string, walk = false) {
   const parked = await kvGet<Parked | null>(ANCHOR_KEY, null);
-  const first = await (await getDb()).getFirstAsync<Look>('SELECT t, lat, lon, speed, acc FROM points WHERE journey_id = ? AND acc <= 200 ORDER BY t LIMIT 1', id);
+  const first = await (await getDb()).getFirstAsync<Look>(`SELECT t, lat, lon, speed, acc FROM points WHERE journey_id = ? AND acc <= 200 AND ${OWN} ORDER BY t LIMIT 1`, id);
   const m = first && first.t >= (parked?.at ?? 0) ? startGap(parked, first, walk ? 60 : undefined) : null;
   if (m) await kvSet(`${START_GAP}${id}`, m);
 }
@@ -464,7 +464,7 @@ async function act(decision: ReturnType<typeof detectIdle>, rec: NonNullable<Awa
   if (decision === 'confirm') {
     if (!(await keep())) return;
     require('./steps').dropStepCount(rec.journeyId);
-    await logAuto('drive');
+    await logAuto('drive'); gpsRuns = { at: 0, n: 0 };
     if (rec.auto?.foot) await beganAtCar(rec).catch(() => {});
     await noteStartGap(rec.journeyId).catch(() => {});
     await kvSet(MISSES_KEY, []);
@@ -474,7 +474,7 @@ async function act(decision: ReturnType<typeof detectIdle>, rec: NonNullable<Awa
   if (decision === 'walk') {
     // a real walk: keep recording it as a walk (never colours roads, never counts as driving)
     if (!(await keep({ ...rec, activity: 'walk' }))) return;
-    await logAuto('walk');
+    await logAuto('walk'); gpsRuns = { at: 0, n: 0 };
     const db = await getDb();
     await db.runAsync("UPDATE journeys SET activity = 'walk' WHERE id = ?", rec.journeyId);
     await noteStartGap(rec.journeyId, true).catch(() => {});
@@ -632,8 +632,9 @@ export async function dismissDrivePrompt() {
 let looks: { look: Look; l: Location.LocationObject }[] = [];
 /** runs of closer looks in a row that came to nothing */
 let idle = { n: 0, at: 0 };
-/** when GPS was last tried for someone walking about who hadn't left */
-let gpsAt = 0;
+/** when GPS was last tried for someone walking about who hadn't left, and how often in a row */
+let gpsRuns: GpsRuns = { at: 0, n: 0 }, gpsStart = 0;
+const gpsBegan = (t: number, at = t) => { gpsStart = t; gpsRuns = { at, n: gpsRuns.n + 1, was: gpsRuns.here, here: gpsRuns.here }; };
 const asLook = (l: Location.LocationObject): Look => ({ t: l.timestamp, lat: l.coords.latitude, lon: l.coords.longitude, speed: l.coords.speed ?? null, acc: l.coords.accuracy ?? null });
 
 export async function onWatchFixes(locations: Location.LocationObject[]) {
@@ -658,12 +659,16 @@ export async function onWatchFixes(locations: Location.LocationObject[]) {
   // a late batch from the journey that just ended (timed before we started watching from here) is not a new departure
   const M = require('./motion') as typeof import('./motion'), now = M.quickNow(), quick = now && { ...now, idle: Date.now() - idle.at < 30 * 60_000 ? idle.n : 0 };
   const steps = s.walks ? await stepReadings() : [], hour = Date.now() - 3600_000;
-  const foot = steps.length ? { steps, misses: misses.filter((t) => t > hour).length, gpsAt, now: Date.now() } : null;
+  if (gpsRuns.n && satDown(steps, gpsStart, Date.now())) gpsRuns = { at: 0, n: 0 };
+  // one Android began by itself ("walking") counts too, but doesn't hold up the app's own
+  if (now?.gps && !now.vehicle && now.since - gpsStart > 5000) gpsBegan(now.since, gpsRuns.at);
+  const foot = steps.length ? { steps, misses: misses.filter((t) => t > hour).length, gpsAt: gpsRuns.at, runs: gpsRuns.n, was: gpsRuns.was, now: Date.now() } : null;
   const r = watchLooks(looks.map((x) => x.look), locations.map(asLook), anchor, zoneRadius(misses, Date.now()), quick, foot);
   const all = new Map([...looks, ...locations.map((l) => ({ look: asLook(l), l }))].map((x) => [x.look.t, x]));
   looks = r.looks.map((x) => all.get(x.t)!);
-  if (r.calm) { idle = { n: (quick?.idle ?? 0) + 1, at: Date.now() }; M.calmLooks(idle.n > QUICK.idle ? QUICK.rest : 0); }
-  if (r.closer) { gpsAt = Date.now(); M.closerOnFoot(); }
+  if (r.calm || r.enough) { idle = { n: (quick?.idle ?? 0) + 1, at: Date.now() }; M.calmLooks(r.enough || idle.n > QUICK.idle ? QUICK.rest : 0); }
+  if (now?.gps) gpsRuns.here = r.looks.filter((l) => l.t >= now.since && (l.acc ?? 999) <= 60).pop() ?? gpsRuns.here;
+  if (r.closer) { gpsBegan(Date.now()); M.closerOnFoot(); }
   if (!r.go) return;
   idle = { n: 0, at: 0 };
   const via = 'watcher';

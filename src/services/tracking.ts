@@ -810,6 +810,7 @@ export async function refreshLive() {
     if (!l.length) segs.set(r.seg, l);
     l.push({ lon: r.lon, lat: r.lat, t: r.t, acc: r.acc, speed: r.speed, heading: null });
   }
+  if (store.get().recording?.journeyId !== rec.journeyId) return; // it ended while its points were read: not the next trip's distance
   let d = 0;
   const track: [number, number][] = [];
   for (const pts of segs.values()) {
@@ -853,12 +854,12 @@ function ownStart(rows: (GpsPoint & { seg: number })[], startedAt: number, walk:
   return ownFrom(first, walk);
 }
 
-/** Said once, when the trip is finished: trips already saved keep the start they have. */
+/** Said once, when the trip is finished, and never earlier than a start already set (at the car, `beganAtCar`): trips already saved keep the start they have. */
 async function noteOwnStart(journeyId: string, startedAt: number, walk: boolean) {
   const db = await getDb();
   const rows = await db.getAllAsync<GpsPoint & { seg: number }>('SELECT seg, t, lat, lon, acc, speed FROM points WHERE journey_id = ? ORDER BY t LIMIT 40', journeyId);
   const from = rows.length ? ownStart(rows, startedAt, walk) : null;
-  if (from != null) await db.runAsync('UPDATE journeys SET own_from = ? WHERE id = ?', from, journeyId);
+  if (from != null) await db.runAsync('UPDATE journeys SET own_from = MAX(COALESCE(own_from, 0), ?) WHERE id = ?', from, journeyId);
 }
 
 async function fitToFixes(journeyId: string, startOnly = false) {
