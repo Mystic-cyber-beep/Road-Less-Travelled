@@ -35,7 +35,8 @@ test('work is off until chosen, and nothing then says so', () => {
   applyPurposePrefs({ work: true });
   expect(purposesShown()).toContain('work'); expect(PURPOSES.work.label).toBe('Work');
   // the only way in, and the pages themselves, wait for it too
-  expect(src('app/(tabs)/journeys.tsx')).toContain('{SHOW.workReport ? work && <BigRow');
+  expect(src('app/(tabs)/profile.tsx')).toContain('{SHOW.workReport ? work && <Way id="work"');
+  expect(src('app/(tabs)/journeys.tsx')).not.toContain('/work-report');
   expect(src('app/_layout.tsx')).toContain('<Stack.Protected guard={SHOW.workReport}><Stack.Protected guard={work}>');
 });
 

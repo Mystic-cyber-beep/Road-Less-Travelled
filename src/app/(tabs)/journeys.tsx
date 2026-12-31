@@ -14,7 +14,7 @@ import { sumDriveTime } from '../../core/driveTime';
 import { Day, JourneyRow, MonthJump, nextJump, sameDays, sameTrips } from '../../core/journeyDays';
 import { countsInTotals, groupByDay, lifeHeadline, lifeSummary, periodRange, daysOut, daysWords } from '../../core/lifeMapped';
 import { countOnce } from '../../core/overlap';
-import { Purpose, PURPOSES, effectivePurpose, isPurpose, purposesShown, usesWork } from '../../core/purpose';
+import { Purpose, PURPOSES, effectivePurpose, isPurpose, purposesShown } from '../../core/purpose';
 import { WALK_COLOR } from '../../core/walk';
 import { getDb } from '../../data/db';
 import { setPurpose } from '../../services/journal';
@@ -42,7 +42,7 @@ export default function Journeys() {
   const clear = useTabClearance();
   const [calOpen, setCalOpen] = useState(false);
   const mapRange = useApp((s) => s.mapRange);
-  const me = useApp((s) => s.me), work = useApp((s) => usesWork(s.purposePrefs));
+  const me = useApp((s) => s.me);
   const version = useApp((s) => s.dataVersion);
   const c = usePage(), top = useSafeAreaInsets().top;
   const [rows, setRows] = useState<JourneyRow[]>([]), [late, setLate] = useState<ReadonlySet<string>>(new Set()), [loaded, setLoaded] = useState(false);
@@ -176,7 +176,6 @@ export default function Journeys() {
           <BigRow icon="ribbon-outline" title="Adventure Passport" sub="Milestones, stamps and areas explored" onPress={() => go('/stats')} />
           <BigRow icon="pulse-outline" title={SHOW.today ? 'Today, and every day' : 'Your week'} sub={SHOW.today ? 'Your days, weeks and years, each as one picture' : week} onPress={() => go('/life')} />
           <BigRow icon="calendar-outline" title="Pick a day" sub="See any day, or any few, on the map" onPress={() => away(() => setCalOpen(true))} />
-          {SHOW.workReport ? work && <BigRow icon="document-text-outline" title="Work report" sub="Your hours and work trips, on one tidy page to hand in" onPress={() => go('/work-report')} /> : null}
           {rows.length ? (
             <View style={{ gap: 10, paddingTop: 14 }}>
               <T variant="displaySm">Show me</T>

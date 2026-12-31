@@ -463,7 +463,7 @@ tab_ms() { # tap a tab right away, report how long until its screen shows the gi
 adb shell am force-stop app.roadlesstravelled
 adb shell am start -n app.roadlesstravelled/.MainActivity > /dev/null; sleep 3
 tab_ms "#tab-discover" "Take the pretty way|Everything near you" | tee -a "$OUT/startup-check.txt"
-tab_ms "#tab-journeys" "You’ve been places" | tee -a "$OUT/startup-check.txt"
+tab_ms "#tab-journeys" "Watch it again" | tee -a "$OUT/startup-check.txt"
 tab_ms "#tab-home" "Open my map|What the map shows" | tee -a "$OUT/startup-check.txt"
 appshot 58-cold-start-home 2
 adb shell input keyevent KEYCODE_HOME; sleep 20
