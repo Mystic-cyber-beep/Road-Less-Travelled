@@ -1,5 +1,6 @@
 import type { SQLiteDatabase } from 'expo-sqlite';
 import { setAside } from './otherAccounts';
+import { join, JOINS } from './joinKept';
 import { mine, OWNED } from './pinOwner';
 import { settingsOf, STAYS, tablesOf } from './whose';
 
@@ -31,6 +32,21 @@ async function aside(db: SQLiteDatabase, user: string) {
   for (const t of going) await db.runAsync(`DELETE FROM ${t} WHERE ${mine(t, '?')}`, ...asks(t, user));
 }
 
+/**
+ * Some of theirs can be here already: a file of theirs opened while nobody was signed in. The newer of the two stays where it
+ * says when it was changed; otherwise the one that was kept on the phone.
+ */
+async function makeRoom(db: SQLiteDatabase, t: string, kept: string) {
+  const cols = await db.getAllAsync<{ name: string; pk: number }>(`PRAGMA table_info(${t})`), one = cols.filter((c) => c.pk).map((c) => c.name);
+  const same = one.map((c) => `json_extract(j.value, '$.${c}') = ${t}.${c}`).join(' AND '), old = cols.some((c) => c.name === 'updated_at') ? " AND updated_at <= COALESCE(json_extract(j.value, '$.updated_at'), 0)" : '';
+  await db.runAsync(`DELETE FROM ${t} WHERE EXISTS (SELECT 1 FROM json_each(?) j WHERE ${same}${old})`, kept);
+  if (t !== 'trip_events') return;
+  // one journey is once in a story: put in again under another name, it is the kept one, and what was added to it goes over
+  const twice = await db.getAllAsync<{ here: string; kept: string }>(`SELECT e.id AS here, json_extract(j.value, '$.id') AS kept FROM trip_events e JOIN json_each(?) j ON e.type = 'journey' AND json_extract(j.value, '$.type') = 'journey'
+    AND json_extract(j.value, '$.board_id') = e.board_id AND json_extract(j.value, '$.journey_id') = e.journey_id AND json_extract(j.value, '$.id') <> e.id`, kept);
+  for (const x of twice) { await db.runAsync('UPDATE trip_media SET event_id = ? WHERE event_id = ?', x.kept, x.here); await db.runAsync('DELETE FROM trip_events WHERE id = ?', x.here); }
+}
+
 async function back(db: SQLiteDatabase, user: string) {
   const from = awayOf(user);
   for (const t of tablesOf('account')) {
@@ -38,6 +54,7 @@ async function back(db: SQLiteDatabase, user: string) {
     if (!kept || !(await has(db, t))) continue;
     const rows = JSON.parse(kept.v) as Record<string, unknown>[], had = new Set(rows.flatMap((r) => Object.keys(r)));
     const cols = (await db.getAllAsync<{ name: string }>(`PRAGMA table_info(${t})`)).map((c) => c.name).filter((c) => had.has(c)); // a column added since has its own beginning
+    await makeRoom(db, t, kept.v);
     await db.runAsync(`INSERT OR IGNORE INTO ${t} (${cols.join(', ')}) SELECT ${cols.map((c) => `json_extract(value, '$.${c}')`).join(', ')} FROM json_each(?)`, kept.v);
     await db.runAsync('DELETE FROM kv WHERE k = ?', k);
   }
@@ -56,6 +73,9 @@ export async function changeHands(db: SQLiteDatabase, from: string, to: string) 
 export const hasKept = async (db: SQLiteDatabase, user: string) => !!(await db.getFirstAsync('SELECT 1 AS yes FROM kv WHERE substr(k, 1, ?) = ? LIMIT 1', awayOf(user).length, awayOf(user)));
 export async function comeBack(db: SQLiteDatabase, user: string) {
   // what was made since, with nobody signed in, comes along as at a first sign-in; of a thing there can be only one of (home, say), theirs counts
+  const read = (v: string) => { try { return JSON.parse(v); } catch { return null; } };
+  for (const r of await db.getAllAsync<{ k: string; now: string; kept: string }>('SELECT n.k AS k, n.v AS now, o.v AS kept FROM kv n JOIN kv o ON o.k = ? || n.k', awayOf(user)))
+    if (JOINS[r.k]) await db.runAsync('UPDATE kv SET v = ? WHERE k = ?', JSON.stringify(join(JOINS[r.k], read(r.kept), read(r.now))), awayOf(user) + r.k);
   await db.runAsync('DELETE FROM kv WHERE EXISTS (SELECT 1 FROM kv o WHERE o.k = ? || kv.k)', awayOf(user));
   await back(db, user);
 }

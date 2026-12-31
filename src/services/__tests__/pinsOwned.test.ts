@@ -45,6 +45,22 @@ test.each([['signed in', '{"id":"one","name":"T"}', 'one'], ['never signed in', 
   expect(await seen(p)).toEqual(HAD); const then = stored(); expect(await seen(app())).toEqual(HAD); expect(stored()).toEqual(then);
 });
 
+test('an older phone two people used: a wish goes to whose it is, on a Want to go of their own; the rest stays with whoever is signed in, and each sees a wish once', async () => {
+  await putBack('{"id":"two","name":"T"}'); const wishPin = 'd2d647e7-541b-4e3a-b0d8-8cb15adfe2f2', hills = '29927924-7c59-45a9-96b0-f8dd62178966';
+  raw().exec(`UPDATE discoveries SET user_id = 'one', note = 'her own words'; UPDATE pins SET note = 'her own words' WHERE id = '${wishPin}'; INSERT INTO board_pins (board_id, pin_id, added_at, ord) VALUES ('${hills}', '${wishPin}', 5, 2); UPDATE pin_boards SET cover_pin = '${wishPin}' WHERE id = '${hills}'`);
+  raw().exec("INSERT INTO discoveries (id, user_id, title, category, lat, lon, visited_at, created_at, updated_at, wish) VALUES ('wish-2', 'two', 'His lookout', 'nature', -36.2, 139.1, 1, 1, 1, 1), ('wish-3', 'one', 'Taken off again', 'nature', -30.2, 137.1, 1, 1, 1, 1)");
+  raw().exec(`UPDATE kv SET v = '["wish-1","wish-3"]' WHERE k = 'pins:wishImported'; UPDATE kv SET v = json_set(v, '$.${wishPin}', json('[{"url":"https://a.example","app":"web","at":1}]')) WHERE k = 'pins:links'`);
+  const p = app(), db = await p.db.getDb(); const his = [HAD[0], 'Hills weekend: Lookout to try, Morialta Conservation Park, Mount Barker Summit', 'Want to go: His lookout'];
+  expect(await seen(p)).toEqual(his); expect(await seen(app())).toEqual(his); expect((await p.pins.loadPins()).pins.map((x) => x.note).filter(Boolean)).toEqual(['Go early']); // not what she wrote
+  expect(JSON.stringify((await p.exp.exportData()).data)).not.toContain('her own words'); expect(await p.things.somebodyElses(db, 'two')).toBe(true);
+  // she signs in (cloud.ts, adoptUser)
+  const turn = async (from: string, to: string) => { const q = app(), x = await q.db.getDb(); await q.db.inTransaction(async () => { await q.things.changeHands(x, from, to); await x.runAsync("INSERT OR REPLACE INTO kv (k, v) VALUES ('me', ?)", JSON.stringify({ id: to })); }); return q; };
+  for (let i = 0; i < 2; i++) {
+    const q = await turn('two', 'one'); expect(await seen(q)).toEqual(['Want to go: Lookout to try']); expect((await q.pins.loadPins()).pins[0]).toMatchObject({ id: wishPin, note: 'her own words', discoveryId: 'wish-1' }); expect(Object.keys(await q.links.pinLinks())).toEqual([wishPin]);
+    expect(await seen(await turn('one', 'two'))).toEqual(his);
+  }
+});
+
 test('closed at any write of bringing the Want to go places over: afterwards each is there once, on one board', async () => {
   let tried = 0;
   for (let at = 0; ; at++) {
@@ -122,6 +138,44 @@ d('two people on one phone', () => {
     for (let i = 0; i < 2; i++) { await p.imp.importBackup(json); await p.pins.initPins(); expect(owners()).toEqual([b]); expect(await seen(p)).toEqual(HAD); }
     expect(TABLES.map((t) => rows(`SELECT * FROM ${t}`).length)).toEqual(TABLES.map((t) => old.tables[t].rows.length));
     await into(p, 'd1'); expect([await seen(p), stored(), owners()]).toEqual([HAD, was, [a]]);
+  });
+
+  /** the first one's things are kept, the second has deleted everything, and nobody is signed in */
+  const between = async (p: P, k: string) => { await up(p, `${k}2`); await save(p, 'Gone'); await p.exp.deleteEverything(); await p.cloud.setCloudConfig({ url: fake.url, anonKey: fake.anonKey }); await p.pins.initPins(); expect(p.store.get().me.id).toBe('local'); expect(await seen(p)).toEqual([]); };
+
+  test('saved between one leaving and the other coming back: both are there, once each, with one Want to go', async () => {
+    const p = await updated(), a = await up(p, 'g1'), O = require('../outings') as typeof import('../outings'), A = require('../adventures') as typeof import('../adventures'), F = require('expo-file-system/legacy'), pic = `${F.documentDirectory}photos/own.jpg`;
+    await F.writeAsStringAsync(pic, 'x'); await O.saveOuting([1, 1], { id: 'hers' } as any); await A.toggleSavedAdventure('hers'); await p.db.kvSet('own:places', { home: { lonlat: [1, 1], detail: 'Her road' } }); await p.db.kvSet('photos:held', ['a.jpg']); await between(p, 'g');
+    // nobody signed in: a wish, her Morialta again with words of its own, a new place with a link and a photo, an outing, an adventure, a walk
+    raw().exec("INSERT INTO discoveries (id, user_id, title, category, lat, lon, visited_at, created_at, updated_at, wish) VALUES ('new-wish', 'local', 'New wish', 'nature', -36.2, 139.1, 1, 1, 1, 1)");
+    raw().exec("INSERT INTO place_visits (user_id, place, first_at) VALUES ('local', 'Testville', 900)"); raw().prepare("INSERT INTO place_visits (user_id, place, first_at) VALUES (?, 'Testville', 5)").run(a);
+    await p.pins.initPins(); const mor = JSON.parse(old.tables.pins.rows[2][2]), again = await save(p, 'Later', mor); await p.pins.updatePin(again.id, { note: 'Bring boots' });
+    const x = await save(p, 'Beaches'); await p.covers.setPinCover(x.id, pic); await p.db.kvSet('pins:links', { [x.id]: [{ url: 'https://b.example', app: 'web', at: 2 }], [again.id]: [{ url: 'https://c.example', app: 'web', at: 3 }] }); await p.links.savePending({ url: 'https://d.example', app: 'web', text: 'd' } as any);
+    await O.saveOuting([1, 1], { id: 'later' } as any); await A.toggleSavedAdventure('later'); await p.db.kvSet('own:places', { home: { lonlat: [2, 2], detail: 'Nobody’s' }, work: { lonlat: [3, 3], detail: 'Work' } }); await p.db.kvSet('photos:held', ['b.jpg']);
+    await (require('../challenges') as typeof import('../challenges')).startChallenge('adventure' as any, { id: 'hills' } as any);
+    await p.cloud.signIn(mail('g1'), pass);
+    const now = ['Bali 2027: Mount Barker Summit', 'Beaches: Rapid Bay', HAD[1], 'Later: Morialta Conservation Park', 'Want to go: Lookout to try, New wish'];
+    const check = async (q: P) => {
+      expect([await seen(q), owners()]).toEqual([now, [a]]); const s = await q.pins.loadPins(), m = s.pins.find((y) => y.place.name.startsWith('Morialta'))!, links = await q.links.pinLinks(); expect(m.note!.split('\n').sort()).toEqual(['Bring boots', 'Go early']);
+      expect(links[m.id].map((l) => l.url).sort()).toEqual(['https://c.example', 'https://www.instagram.com/reel/C1abcDEF/']); expect(links[x.id]).toHaveLength(1); expect((await q.covers.pinCovers())[x.id].local).toBe(pic); expect(Object.keys(await q.covers.pinCovers())).toHaveLength(2); expect(await q.links.pendingImports()).toHaveLength(2);
+      expect((await q.db.kvGet<any[]>('outings:saved', [])).map((y) => y.outing.id).sort()).toEqual(['hers', 'later']); expect((await q.db.kvGet<string[]>('adventures:saved', [])).sort()).toEqual(['hers', 'later']); expect((await q.db.kvGet<string[]>('photos:held', [])).sort()).toEqual(['a.jpg', 'b.jpg']);
+      expect(await q.db.kvGet('own:places', null)).toEqual({ home: { lonlat: [1, 1], detail: 'Her road' }, work: { lonlat: [3, 3], detail: 'Work' } }); expect(rows('SELECT user_id, first_at FROM place_visits WHERE place = ?', 'Testville')).toEqual([{ user_id: a, first_at: 5 }]); expect(rows("SELECT user_id FROM challenges WHERE spec LIKE '%hills%'").map((y) => y.user_id)).toContain(a);
+    };
+    await check(p); const q = app(); await check(q); expect(rows("SELECT COUNT(*) n FROM kv WHERE k LIKE 'kept:%'")[0].n).toBe(0);
+  });
+
+  test('her file opened while nobody is signed in, then she signs in: a later name wins, whichever it is; a note, which has no time, is the phone’s', async () => {
+    for (const [k, later] of [['h', false], ['i', true]] as const) {
+      const p = await updated(); await up(p, `${k}1`); const s = await p.pins.loadPins(), b = s.boards.find((x) => x.name === 'Bali 2027')!, m = s.pins.find((x) => x.note === 'Go early')!;
+      const file = JSON.parse(JSON.stringify((await p.exp.exportData()).data)); await p.pins.renameBoard(b.id, 'Bali 2028'); await p.pins.updatePin(m.id, { note: 'Go late' }); await between(p, k);
+      await p.imp.importBackup(file); expect(await seen(p)).toEqual(HAD); if (later) { await new Promise((r) => setTimeout(r, 5)); await p.pins.renameBoard(b.id, 'Bali one day'); }
+      await p.cloud.signIn(mail(`${k}1`), pass); expect(await seen(p)).toEqual([`${later ? 'Bali one day' : 'Bali 2028'}: Mount Barker Summit`, ...HAD.slice(1)]);
+      expect((await p.pins.loadPins()).pins.find((x) => x.id === m.id)!.note).toBe('Go late'); expect(TABLES.map((t) => rows(`SELECT * FROM ${t}`).length)).toEqual(TABLES.map((t) => old.tables[t].rows.length));
+    }
+  });
+
+  test('adventures begun before signing in are theirs afterwards', async () => {
+    const p = await updated(), C = require('../challenges') as typeof import('../challenges'), had = (await C.listChallenges()).length; expect(had).toBeGreaterThan(0); await p.cloud.signUp(mail('j1'), pass); expect(await C.listChallenges()).toHaveLength(had);
   });
 
   test('pressed by one, and somebody else signs in before it is saved: not put among theirs, and not said to be saved', async () => {

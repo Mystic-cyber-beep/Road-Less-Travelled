@@ -1,0 +1,58 @@
+/**
+ * Somebody's settings were put aside, more was made on the phone with nobody signed in, and now they are back: both are kept.
+ * Lists are joined; where only one can be (home, a photo of a place, how somebody looks), their own wins, unless both say when
+ * they were changed and the other is newer. `whose.test.ts` fails for a setting of an account's that is in neither list here.
+ *
+ *   list   what isn't in theirs goes before it (these begin with the newest)      set    goes after it
+ *   map    one of each name                                                       lists  a list for each name
+ *   all    every list and name in it, however deep (the practice communities)     {…}    each part its own way, the rest as for one
+ */
+export type Join = 'list' | 'set' | 'map' | 'lists' | 'all' | { [part: string]: Join };
+export const JOINS: Record<string, Join> = {
+  'own:places': 'map', 'closer:been': 'set', smallSteps: { said: 'set', streets: 'map' }, 'discover:dealt': 'set', tripLight: { seen: 'set' },
+  'pins:covers': 'map', 'pins:links': 'lists', 'pins:pending': 'list', 'pins:closed': 'map', 'pins:wishImported': 'set',
+  'outings:saved': 'list', 'adventures:saved': 'list', 'adventures:drafts': 'list',
+  'work:report': { clients: 'set', shifts: 'set', limits: 'map', trips: 'map', notes: 'map' }, 'work:addresses': 'list', 'work:forms': { forms: 'list', answers: 'all' },
+  'feed:places:recent': 'list', 'feed:liked': 'set', 'feed:seen:v1': 'map', 'gems:nearby:dismissed': 'set', 'places:reports:v1': 'list', 'contrib:test': 'list', 'gems:test': 'list',
+  'social:test:v1': 'all', 'community:test:v1': 'all', 'pins:shared:test:v1': 'all', 'spotlight:test:v1': 'all',
+  'live:kept': { codes: 'map', sharing: 'set', stops: 'set', places: 'set' }, 'live:preview': 'list',
+  'roads:left': 'map', 'photos:held': 'set', 'photos:online:v1': 'set', 'photos:left:v1': 'set',
+};
+/** There can be only one: theirs, if they have one. */
+export const ONE = ['mapView', 'outings:ends', 'home:area', 'unlit', 'postcard:asked', 'me', 'map:look', 'contrib:name', 'gems:age', 'pins:lastBoard', 'pins:wishBoard', 'outings:prefs', 'adventures:leg:', 'purpose:prefs',
+  'community:feed:scope', 'feed:at', 'community:test:as', 'community:test:seeded', 'pins:shared:as', 'notices', 'headback', 'live:adult', 'lastSync'];
+
+type Any = any; // whatever was stored
+const isMap = (x: Any): x is Record<string, Any> => !!x && typeof x === 'object' && !Array.isArray(x);
+const listOf = (x: Any): Any[] => (Array.isArray(x) ? x : x == null ? [] : [x]);
+/** What makes it the same one: its id (two things can be asked about one id), its address, or all of it. */
+function nameOf(x: Any): string {
+  if (!isMap(x)) return JSON.stringify(x);
+  const id = x.id ?? x.form?.id;
+  return JSON.stringify(id != null ? [id, x.do, x.kind] : x.url ? [x.url, x.app] : x);
+}
+const changed = (x: Any): number => (isMap(x) ? Math.max(0, ...['updatedAt', 'changed', 'edited', 'entered', 'at'].map((k) => (Number.isFinite(x[k]) ? x[k] : 0))) : 0);
+const newer = (theirs: Any, now: Any) => (changed(theirs) > 0 && changed(now) > changed(theirs) ? now : theirs);
+
+function lists(theirs: Any, now: Any, first: boolean): Any[] {
+  const a = listOf(theirs), b = new Map(listOf(now).map((x) => [nameOf(x), x])), had = new Set(a.map(nameOf));
+  const both = a.map((x) => newer(x, b.get(nameOf(x)) ?? x)), more = [...b].filter(([k]) => !had.has(k)).map(([, x]) => x);
+  return first ? [...more, ...both] : [...both, ...more];
+}
+const maps = (theirs: Any, now: Any, each: (a: Any, b: Any) => Any) => {
+  if (!isMap(theirs) || !isMap(now)) return theirs ?? now;
+  return Object.fromEntries([...new Set([...Object.keys(theirs), ...Object.keys(now)])].map((k) => [k, theirs[k] == null ? now[k] : now[k] == null ? theirs[k] : each(theirs[k], now[k])]));
+};
+const all = (a: Any, b: Any): Any => (Array.isArray(a) && Array.isArray(b) ? lists(a, b, false) : isMap(a) && isMap(b) ? maps(a, b, all) : a);
+
+export function join(how: Join | undefined, theirs: Any, now: Any): Any {
+  if (theirs == null) return now;
+  if (now == null || !how) return theirs;
+  if (how === 'list' || how === 'set') return lists(theirs, now, how === 'list');
+  if (how === 'map') return maps(theirs, now, newer);
+  if (how === 'lists') return maps(theirs, now, (a, b) => lists(a, b, false));
+  if (how === 'all') return all(theirs, now);
+  if (!isMap(theirs) || !isMap(now)) return theirs;
+  if ((theirs.on ?? null) !== (now.on ?? null)) return now; // live sharing of another server's: only the present one's can be told anything
+  return Object.fromEntries([...new Set([...Object.keys(theirs), ...Object.keys(now)])].map((k) => [k, join(how[k], theirs[k], now[k])]));
+}

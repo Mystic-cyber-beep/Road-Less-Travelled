@@ -1,3 +1,4 @@
+import { ownWishes } from './pinOwner';
 import * as SQLite from 'expo-sqlite';
 
 /**
@@ -121,7 +122,8 @@ const MIGRATIONS: string[] = [
   UPDATE explored SET guess = -1 WHERE synced <> 1 AND guess = 0;
   `,
   // v11 (additive): whose each saved place and each board is (data/pinOwner.ts). The two tables used to be made by
-  // services/pins.ts, so here as they were, for a phone without them. Today's rows: whoever this phone is used by, or 'local'.
+  // services/pins.ts, so here as they were, for a phone without them. Today's rows: whoever this phone is used by, or 'local';
+  // then the wishes of anybody else who used it go to them (ownWishes).
   `
   CREATE TABLE IF NOT EXISTS pin_boards (
     id TEXT PRIMARY KEY NOT NULL, name TEXT NOT NULL, cover_pin TEXT, country TEXT, region TEXT,
@@ -134,6 +136,10 @@ const MIGRATIONS: string[] = [
     visited_at INTEGER, withdrawn INTEGER NOT NULL DEFAULT 0, lon REAL NOT NULL, lat REAL NOT NULL, created_at INTEGER NOT NULL
   );
   CREATE INDEX IF NOT EXISTS pins_place ON pins(place_id);
+  CREATE TABLE IF NOT EXISTS board_pins (
+    board_id TEXT NOT NULL, pin_id TEXT NOT NULL, added_at INTEGER NOT NULL, day_id TEXT, ord REAL NOT NULL DEFAULT 0,
+    PRIMARY KEY (board_id, pin_id)
+  );
   ALTER TABLE pin_boards ADD COLUMN user_id TEXT NOT NULL DEFAULT 'local';
   ALTER TABLE pins ADD COLUMN user_id TEXT NOT NULL DEFAULT 'local';
   UPDATE pin_boards SET user_id = COALESCE((SELECT CASE WHEN json_valid(v) THEN json_extract(v, '$.id') END FROM kv WHERE k = 'me'), 'local') WHERE user_id = 'local';
@@ -199,6 +205,7 @@ export function getDb(): Promise<SQLite.SQLiteDatabase> {
         // upgrade simply runs that step again next time, instead of failing on every start
         await db.withTransactionAsync(async () => {
           await db.execAsync(sql);
+          if (next === 11) await ownWishes(db);
           await db.execAsync(`PRAGMA user_version = ${next}`);
         });
         v = next;

@@ -149,6 +149,8 @@ async function startServices(me: Me, db: Awaited<ReturnType<typeof getDb>>) {
   // journeys recorded in the background before the account had loaded belong to this phone's account
   if (me.id !== 'local') {
     for (const t of ['journeys', 'discoveries']) await db.runAsync(`UPDATE ${t} SET user_id = ?, synced = 0 WHERE user_id = 'local'`, me.id).catch(() => {});
+    // an older version left adventures and stops made before signing in without an owner, and so unseen
+    for (const t of ['challenges', 'place_stops']) await db.runAsync(`UPDATE OR IGNORE ${t} SET user_id = ? WHERE user_id = 'local'`, me.id).catch(() => {});
   }
   // My Pins: its tables, and the Want to go list brought into the "Want to go" board (once per entry)
   require('./pins').initPins().catch((e: unknown) => console.warn('[pins] init', String(e)));

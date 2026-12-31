@@ -13,17 +13,13 @@ import { onAccountChange } from '../state/accountChange';
 /**
  * My Pins storage (on this phone, private): boards, pins and the many-to-many link between them,
  * plus optional itinerary days. Boards and pins say whose they are (tables in data/db.ts); every read here is of the
- * signed-in person's only (data/pinOwner.ts). The link and days, created on startup, follow their board.
+ * signed-in person's only (data/pinOwner.ts). The link and the days follow their board.
  * The old Want to go list (discoveries with wish = 1) is copied into a "Want to go" board once per
  * entry; the entries themselves stay exactly as they were (still readable in Discoveries).
  */
 export type { Board, BoardDay, BoardEntry, Pin, PinSource } from '../core/pins';
 
 const SCHEMA = `
-  CREATE TABLE IF NOT EXISTS board_pins (
-    board_id TEXT NOT NULL, pin_id TEXT NOT NULL, added_at INTEGER NOT NULL, day_id TEXT, ord REAL NOT NULL DEFAULT 0,
-    PRIMARY KEY (board_id, pin_id)
-  );
   CREATE INDEX IF NOT EXISTS board_pins_pin ON board_pins(pin_id);
   CREATE TABLE IF NOT EXISTS board_days (id TEXT PRIMARY KEY NOT NULL, board_id TEXT NOT NULL, label TEXT NOT NULL, ord REAL NOT NULL);
 `;
@@ -215,7 +211,7 @@ async function bringBack(s: PinsState): Promise<PinsState> {
     const kept = now.pins.filter((p) => !pins.includes(p));
     let b: Board | null = null;
     for (const p of pins) {
-      const i = kept.findIndex((x) => (p.origin === 'route' ? x.origin === 'route' && !!p.routeId && x.routeId === p.routeId : x.origin !== 'route' && samePinPlace(x.place, p.place)));
+      const i = kept.findIndex((x) => twin(x, p));
       if (i >= 0) { // the place is saved already: one pin of it, with what they had written on either
         const r = await joinPins(d, kept[i], p); kept[i] = r.pin; links ||= r.links; covers ||= r.covers;
         continue;
@@ -229,6 +225,33 @@ async function bringBack(s: PinsState): Promise<PinsState> {
   if (covers) (require('./pinCovers') as typeof import('./pinCovers')).notifyPinCovers();
   return readAll();
 }
+const twin = (x: Pin, p: Pin) => (p.origin === 'route' ? x.origin === 'route' && !!p.routeId && x.routeId === p.routeId : x.origin !== 'route' && samePinPlace(x.place, p.place));
+
+/**
+ * Somebody is back, and with nobody signed in more was saved in between (cloud.ts, adoptUser): one "Want to go" again, and one
+ * pin for a place, on every board either was on. Inside the transaction that brings their things back.
+ */
+export async function joinAfterReturn(d: Db): Promise<void> {
+  const s = await readAll(d), key = await kvGet<string | null>(WISH_BOARD, null), wish = s.boards.filter((b) => b.system === 'wish'), main = wish.find((b) => b.id === key) ?? wish[0];
+  if (main && main.id !== key) await d.runAsync('INSERT OR REPLACE INTO kv (k, v) VALUES (?, ?)', WISH_BOARD, JSON.stringify(main.id));
+  for (const b of wish) if (b !== main) {
+    const story = await d.getFirstAsync("SELECT 1 AS yes FROM sqlite_master WHERE type = 'table' AND name = 'trip_stories'") && await d.getFirstAsync('SELECT 1 AS yes FROM trip_stories WHERE board_id = ?', b.id);
+    if (story) { await writeBoard({ ...b, system: null }, d); continue; } // a trip hangs on it: a board of its own
+    await d.runAsync('INSERT OR IGNORE INTO board_pins (board_id, pin_id, added_at, day_id, ord) SELECT ?, pin_id, added_at, day_id, ord FROM board_pins WHERE board_id = ?', main.id, b.id);
+    await d.runAsync('DELETE FROM board_pins WHERE board_id = ?', b.id);
+    await d.runAsync('UPDATE board_days SET board_id = ? WHERE board_id = ?', main.id, b.id);
+    await d.runAsync('DELETE FROM pin_boards WHERE id = ?', b.id);
+  }
+  const kept: Pin[] = [];
+  for (const p of [...s.pins].sort((a, b) => a.createdAt - b.createdAt)) {
+    const i = kept.findIndex((x) => twin(x, p));
+    if (i < 0) { kept.push(p); continue; }
+    await d.runAsync('INSERT OR IGNORE INTO board_pins (board_id, pin_id, added_at, day_id, ord) SELECT board_id, ?, added_at, day_id, ord FROM board_pins WHERE pin_id = ?', kept[i].id, p.id);
+    await d.runAsync('DELETE FROM board_pins WHERE pin_id = ?', p.id);
+    kept[i] = (await joinPins(d, kept[i], p)).pin;
+  }
+}
+
 /** `extra`, on no board, is the same place as `pin`: what only it knew goes over (its ids, note, visit, links, own photo), then it goes. */
 async function joinPins(d: Db, pin: Pin, extra: Pin): Promise<{ pin: Pin; links: boolean; covers: boolean }> {
   const next = absorb(pin, extra.postId ? { kind: 'post', postId: extra.postId, place: extra.place, photo: extra.photo, credit: extra.credit } : { kind: 'place', place: pinAsPlace(extra) });
