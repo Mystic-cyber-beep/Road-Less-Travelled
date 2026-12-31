@@ -4,11 +4,10 @@ import type { PostCard } from '../../core/communityPosts';
 import { towards } from '../../core/lampRoad';
 import type { GalleryPhoto } from '../../services/placeGallery';
 import type { Lead } from '../../services/leads';
-import { useApp } from '../../state/store';
 import { cardShadow, useTheme } from '../../theme';
 import { placeOf, usePage } from '../FeedCard';
 import { FeedPhoto } from '../FeedPhoto';
-import { PAPER_WHITE, stampLook } from '../PostcardArt';
+import { PAPER_WHITE } from '../PostcardArt';
 import { PostcardMap, postcardWords } from '../PostcardPost';
 import { TripMapArt } from '../TripCardArt';
 import { T } from '../ui';
@@ -96,15 +95,14 @@ export function footWords(card: PostCard | null, lit: boolean | null): string | 
   const way = card?.by === 'walk' ? 'path' : 'road', own = card ? postcardWords(card).line : null;
   return own ?? (!linesOf(card).length || lit == null ? null : lit ? `You’ve been down this ${way}` : `A ${way} you haven’t been down yet`);
 }
-/** A road is always seen by night, whatever the app's colours: one you know is lit, one you don't is dark, and that is plain at a glance. With no road it is only a little map, in the app's own colours. */
+/** A road is always seen by night, whatever the app's colours: one you know is lit, one you don't is dark, and that is plain at a glance. */
 export function NightRoad({ card, lit, w, h }: { card: PostCard; lit: boolean; w: number; h: number }) {
-  const own = stampLook(useApp((x) => x.palette)), t = useTheme();
-  return <TripMapArt look={linesOf(card).length || t.dark ? 'dark' : own} width={w} height={h} lit={lit} map={{ by: card.by ?? null, way: card.way, fresh: card.fresh, pin: { name: '', lonlat: card.at } }} />;
+  return <TripMapArt look="dark" width={w} height={h} lit={lit} map={{ by: card.by ?? null, way: card.way, fresh: card.fresh, pin: { name: '', lonlat: card.at } }} />;
 }
 /** The road at the foot of a card. Pressing it shows the whole map where the photo is, and again puts the photo back. */
 export function Foot({ s, v, card, lit, w, h }: { s: Lead; v: Showing; card: PostCard; lit: boolean; w: number; h: number }) {
   return (
-    <Pressable onPress={() => v.jump.current(v.map ? 0 : v.photos.length)} accessibilityRole="button" accessibilityLabel={v.map ? `Back to the photo of ${s.name}` : linesOf(card).length ? `The ${card.by === 'walk' ? 'path' : 'road'} at ${s.name}. Shows the whole map` : `Where ${s.name} is. Shows the whole map`} style={({ pressed }) => pressed && { opacity: 0.8 }}>
+    <Pressable onPress={() => v.jump.current(v.map ? 0 : v.photos.length)} accessibilityRole="button" accessibilityLabel={v.map ? `Back to the photo of ${s.name}` : `The ${card.by === 'walk' ? 'path' : 'road'} at ${s.name}. Shows the whole map`} style={({ pressed }) => pressed && { opacity: 0.8 }}>
       <NightRoad card={card} lit={lit} w={w} h={h} />
     </Pressable>
   );

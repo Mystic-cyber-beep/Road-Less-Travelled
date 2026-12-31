@@ -3,7 +3,7 @@ import type { Subject } from '../components/FeedCard';
 import { leading } from '../core/bigFeed';
 import { NO_TASTE, Taste, forToday, withPeople } from '../core/freshFeed';
 import { LonLat, decodePolyline, haversine } from '../core/geo';
-import { beenDown } from '../core/lampRoad';
+import { askRoad } from '../core/lampRoad';
 import type { PinSource } from '../core/pins';
 import { PLACE_KINDS, Place } from '../core/places';
 import { getDb, kvGet, kvSet } from '../data/db';
@@ -21,7 +21,7 @@ interface Pick { name: string; why: string; short?: string; id?: string; kind?: 
 const PICKS = require('../data/feedLead.json') as Pick[];
 
 /** Only places whose photo was picked by eye and that have something of their own to say: a plain street never gets in. */
-export function leads(here: LonLat | null, liked: Set<string>, pins: PinsState): Lead[] {
+export function leads(here: LonLat | null, liked: Set<string>, pins: PinsState | null): Lead[] {
   const all = feedPlaces(here, 1);
   return leading(PICKS.flatMap((k, lead): Lead[] => {
     const own = k.id ? { id: k.id, name: k.name, kind: k.kind, lonlat: k.lonlat } as Place : null, f = own ? null : all.find((x) => x.name === k.name);
@@ -30,7 +30,7 @@ export function leads(here: LonLat | null, liked: Set<string>, pins: PinsState):
     const seen = new Set<string>(), photos = [first, ...(f?.photos ?? []), ...catalogueGallery(place)].filter((g) => { const x = fileKey(g.key); return seen.has(x) ? false : !!seen.add(x); });
     const pin: PinSource = { kind: 'place', place }, shut = shutWords(place);
     return [{ key: place.id, placeId: place.id, name: k.short ?? k.name, where: f?.area ?? '', kind: PLACE_KINDS[place.kind]?.label ?? '', icon: 'location', words: k.why, said: true, why: k.why, photos, m: here ? haversine(here, place.lonlat) : null, from: here,
-      road: feedRoad({ place: place as any }), post: null, pin, shut, liked: liked.has(place.id), pinned: boardsWith(pin, pins).length > 0, go: () => directionsTo(place), lead, big: !shut, spot: place.lonlat }];
+      road: feedRoad({ place: place as any }), post: null, pin, shut, liked: liked.has(place.id), pinned: !!pins && boardsWith(pin, pins).length > 0, go: () => directionsTo(place), lead, big: !shut, spot: place.lonlat }];
   }));
 }
 
@@ -58,10 +58,12 @@ async function taste(xs: Lead[]): Promise<Taste> {
   return { seen: Object.fromEntries(Object.entries(seen).map(([k, d]) => [k, d[0] === day ? d[1] : d[0]])), been, saved: new Set(xs.filter((x) => x.pinned).map((x) => x.key)) };
 }
 
+/** Finding every place's photos takes a while, so that is done once for where you are, and never again because a heart or a pin changed half way down. */
+const NONE = new Set<string>();
 /** Today's Feed: places and people's posts, in an order that stays put until tomorrow or a pull to refresh. Null for the moment it takes to read this phone. */
 export function useToday({ on, here, turn, liked, pins, real, moved }: { on: boolean; here: LonLat | null | undefined; /** goes up with each pull to refresh */ turn: number; liked: Set<string>; pins: PinsState; /** approved posts by real people */ real: Lead[]; /** has the person started scrolling? then nothing more is slipped in */ moved: { current: boolean } }): Lead[] | null {
   const day = dayNumber(), v = useApp((s) => s.dataVersion), members = useApp((s) => s.members.map((m) => m.userId).join()), [order, setOrder] = useState<Lead[] | null>(null), shown = useRef(order), ready = on && here !== undefined;
-  const all = useMemo(() => (ready ? leads(here!, liked, pins) : []), [ready, here, liked, pins]), now = useRef({ all, real }), kept = useRef<{ key: string; t: Taste } | null>(null); now.current = { all, real };
+  const found = useMemo(() => (ready ? leads(here!, NONE, null) : []), [ready, here]), all = useMemo(() => found.map((x) => { const l = liked.has(x.key), p = boardsWith(x.pin, pins).length > 0; return l || p ? { ...x, liked: l, pinned: p } : x; }), [found, liked, pins]), now = useRef({ all, real }), kept = useRef<{ key: string; t: Taste } | null>(null); now.current = { all, real };
   shown.current = order;
   const realKey = real.map((x) => x.key).join();
   useEffect(() => {
@@ -87,7 +89,7 @@ export function useToday({ on, here, turn, liked, pins, real, moved }: { on: boo
   // a new photo of your own shows at once; saving or liking moves nothing
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ready, here, turn, day, v, realKey, members]);
-  return useMemo(() => (order ? order.map((o) => { const x = all.find((y) => y.key === o.key) ?? real.find((y) => y.key === o.key); return { ...o, liked: x?.liked ?? liked.has(o.key), pinned: x?.pinned ?? boardsWith(o.pin, pins).length > 0 }; }) : null), [order, all, real, liked, pins]);
+  return useMemo(() => (order ? order.map((o) => { const x = all.find((y) => y.key === o.key) ?? real.find((y) => y.key === o.key); const l = x?.liked ?? liked.has(o.key), p = x?.pinned ?? boardsWith(o.pin, pins).length > 0; return o.liked === l && o.pinned === p ? o : { ...o, liked: l, pinned: p }; }) : null), [order, all, real, liked, pins]);
 }
 const where = (x: Lead): LonLat => x.pin.place.lonlat as LonLat;
 
@@ -110,8 +112,8 @@ export function useMyTrips(on: boolean): LonLat[][] | null {
 export const roadsNear = (trips: LonLat[][] | null): LonLat[][] | null => (trips && trips.length > 1 ? trips.slice(0, 400).filter((x) => haversine(x[0], trips[0][0]) < 120_000) : null);
 
 /**
- * Which of these roads you have been down. Worked out here, on this phone, one road at a time between other things and never
- * while a post is being drawn; it is not kept with the post and goes nowhere. Null while it isn't known yet.
+ * Which of these roads you have been down. Worked out here, on this phone, a few bends at a time between other things so a
+ * scroll never waits for it; it is not kept with the post and goes nowhere. Null while it isn't known yet.
  */
 export function useBeenDown(roads: { key: string; lines: LonLat[][] }[], trips: LonLat[][] | null): Record<string, boolean> | null {
   const [got, setGot] = useState<Record<string, boolean> | null>(null), names = roads.map((r) => r.key).join();
@@ -120,7 +122,14 @@ export function useBeenDown(roads: { key: string; lines: LonLat[][] }[], trips: 
     let live = true;
     (async () => {
       const out: Record<string, boolean> = {};
-      for (const r of roads) { await new Promise((ok) => setTimeout(ok, 16)); if (!live) return; out[r.key] = r.lines.every((l) => beenDown(l, trips)); }
+      const rest = () => new Promise((ok) => setTimeout(ok, 16));
+      for (const r of roads) {
+        await rest();
+        let yes = true, since = Date.now();
+        for (const l of r.lines) { const ask = askRoad(l, trips); let a; while (live && !(a = ask.next()).done) if (Date.now() - since > 5) { await rest(); since = Date.now(); } if (!live) return; if (!(yes = !!a!.value)) break; }
+        out[r.key] = yes;
+      }
+      if (!live) return;
       setGot(out);
     })();
     return () => { live = false; };
