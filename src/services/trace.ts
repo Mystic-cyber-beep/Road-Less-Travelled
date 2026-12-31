@@ -46,29 +46,29 @@ export function heldWhile(): () => number {
   return () => { clearInterval(t); look(); return Math.max(0, most); };
 }
 /** How the app answered since `begin()`: the longest it was held up (`before`: opening the app, until the trip was recording; `after`: once it was saved), and how long each marked press took to show its answer. */
-let held = { from: 0, driving: 0, seen: 0, before: 0, beforeOver: 0, longest: 0, over: 0, ticks: 0, after: 0, opening: 0 }, pressAt: Record<string, number> = {}, took: Record<string, number> = {}, unsure = 0;
+let held = { from: 0, driving: 0, seen: 0, before: 0, beforeOver: 0, longest: 0, over: 0, ticks: 0, after: 0, opening: 0, asleep: 0 }, pressAt: Record<string, number> = {}, took: Record<string, number> = {}, unsure = 0;
 export const answers = {
-  begin: () => { held = { from: Date.now(), driving: 0, seen: 0, before: 0, beforeOver: 0, longest: 0, over: 0, ticks: 0, after: 0, opening: 0 }; pressAt = {}; took = {}; unsure = 0; },
+  begin: () => { held = { from: Date.now(), driving: 0, seen: 0, before: 0, beforeOver: 0, longest: 0, over: 0, ticks: 0, after: 0, opening: 0, asleep: 0 }; pressAt = {}; took = {}; unsure = 0; },
   /** the trip is recording now: what holds the app up from here on is during the drive */
   driving: () => { if (TRACING && held.from && !held.driving) held.driving = Date.now(); },
   /** `waited`: how long the finger was down before the app heard of it. An app held up hears late: that counts too. */
   press: (id: string, waited: number | null) => { if (TRACING && held.from && pressAt[id] == null) { pressAt[id] = Date.now() - (waited ?? 0); if (waited == null) unsure++; } },
   /** the answer has been drawn */
   shown: (id: string) => { if (TRACING && pressAt[id] != null && took[id] == null) took[id] = Date.now() - pressAt[id]; },
-  read: () => ({ watched: Math.round(held.seen / 1000), ticks: held.ticks, driving: held.driving > 0, before: Math.round(held.before), beforeOver: held.beforeOver, longest: Math.round(held.longest), over: held.over, after: Math.round(held.after), opening: Math.round(held.opening), unsure, ...took }),
+  read: () => ({ watched: Math.round(held.seen / 1000), ticks: held.ticks, driving: held.driving > 0, before: Math.round(held.before), beforeOver: held.beforeOver, longest: Math.round(held.longest), over: held.over, after: Math.round(held.after), opening: Math.round(held.opening), asleep: Math.round(held.asleep), unsure, ...took }),
 };
 /** Says so whenever the app stops responding for more than a third of a second. */
 export function traceStalls() {
   if (!TRACING) return;
   let last = Date.now();
   // behind another app (or a share sheet) the phone pauses this clock, or lets it tick only when a position comes: that isn't a stall,
-  // and isn't time watched. The wait that ends with coming back is told apart (`opening`): some of it was sleep, 2 to 4 seconds between positions
+  // and isn't time watched. The wait that ends with coming back is told apart: `opening` is what somebody waits, from the app being in front to its next answer; `asleep` is the whole of it, with the sleep before
   const { AppState } = require('react-native') as typeof import('react-native');
   let away = 0, front = AppState.currentState !== 'background';
   AppState.addEventListener('change', (to) => { if (to === 'active' && !front && away) trace('back', { away: Date.now() - away }); away = Date.now(); front = to === 'active'; });
   setInterval(() => {
     const now = Date.now(), gap = now - last - 100, here = front && now - away > gap + 1000; last = now;
-    if (held.from && front && !here) held.opening = Math.max(held.opening, gap);
+    if (held.from && front && !here) { held.opening = Math.max(held.opening, Math.min(gap, now - away)); held.asleep = Math.max(held.asleep, gap); }
     if (held.from && here) { held.ticks++; held.seen += gap + 100; if (Object.keys(took).some((k) => k.startsWith('rec-save'))) held.after = Math.max(held.after, gap); else if (!held.driving) { held.before = Math.max(held.before, gap); if (gap > 300) held.beforeOver++; } else { held.longest = Math.max(held.longest, gap); if (gap > 300) held.over++; } }
     if (gap > 300 && here) trace('stall', { ms: gap });
   }, 100);
