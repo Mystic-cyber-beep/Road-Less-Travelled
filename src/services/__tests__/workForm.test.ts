@@ -263,6 +263,25 @@ describe('on the phone', () => {
     for (let i = 0; i < 12; i++) await s.addForm(formFile(form({ id: `another-form-${i}` }))); expect((await s.keptForms()).forms).toHaveLength(FORM_RULES.kept);
   });
 
+  test('a client given another name, or spelt two ways, is one person on the form with one number', async () => {
+    await phone(); const at = (t: string) => Date.parse(`2027-02-03T${t}:00+10:30`), f = noted(), H = (r: Report) => { const b = formPage(r, f, {}, NOW).blocks.find((x) => x.key === 'clients') as { rows: { cells: string[] }[] }; return b.rows.filter((x) => !/^No /.test(x.cells[0])).map((x) => x.cells.slice(0, 2)); }, get = async () => (await s.payReview(f))!;
+    await w.changePrefs((p) => ({ ...p, shared: 'each' })); await w.saveShift({ start: at('09:00'), end: at('15:00'), breakMs: 0 }, NOW);
+    await w.saveClient({ id: 'a', who: 'AB', start: at('09:00'), end: at('11:00') }, undefined, NOW); await w.saveClient({ id: 'b', who: ' ab', start: at('12:00'), end: at('13:00') }, undefined, NOW);
+    expect(H((await get()).report)).toEqual([['Client 1', '3 h']]);
+    await w.saveClient({ id: 'a', who: 'QZ', start: at('09:00'), end: at('11:00') }, undefined, NOW, true); let r = await get(); expect(H(r.report)).toEqual([['Client 1', '3 h']]); expect([...r.numbers!]).toEqual([['QZ', 'Client 1']]);
+    await w.changePrefs((p) => ({ ...p, initials: true })); expect(H((await get()).report)).toEqual([['QZ', '3 h']]);
+    // two spellings from before: the form screen asks, and until they answer the time they share isn't paid twice
+    await w.changePrefs((p) => ({ ...p, initials: undefined, clients: p.clients!.map((c) => (c.id === 'b' ? { ...c, who: 'qz', start: at('10:00') } : c)) })); r = await get(); expect(r.twins).toEqual([['QZ', 'qz']]); expect(r.report.extraMs).toBe(0); expect(JSON.stringify(formPage(r.report, f, {}, NOW))).not.toMatch(/QZ/i);
+    await w.samePerson(['QZ', 'qz']); expect(H((await get()).report)).toEqual([['Client 1', '4 h']]);
+  });
+
+  test('deleting all journeys keeps a form’s note where there are typed hours; deleting the hours clears what was typed on every form', async () => {
+    await phone(two); const f = noted(); await s.saveForm(f); const typed = { [boxKey(f.boxes[0])]: '0417', [noteBox('week:2027-02-01+14')]: 'KEEP', [noteBox('week:2027-01-04+14')]: 'ONLY TRIPS' }; await s.saveAnswers(f.id, typed);
+    await w.saveShift({ start: Date.parse('2027-02-10T09:00:00+10:30'), end: Date.parse('2027-02-10T15:00:00+10:30'), breakMs: 0 }, NOW);
+    await require('../dataExport').deleteAllJourneys(); const { [noteBox('week:2027-01-04+14')]: _, ...left } = typed; expect((await s.keptForms()).answers[f.id]).toEqual(left); expect((await s.payReview(f))!.report.shifts).toHaveLength(1);
+    await w.forgetWorkHours(); const k = await s.keptForms(); expect([k.forms.length, k.answers]).toEqual([1, {}]);
+  });
+
   test('choosing a logo: its clear parts are white before it is a JPEG, and no copy of it is left behind', async () => {
     const { PNG } = require('pngjs'), clear = new PNG({ width: 2, height: 1 }), saved: string[] = [], cache = require('expo-file-system/legacy').cacheDirectory as string, gone = (u: string) => !fs.existsSync(u.replace('file://', '')); clear.data = Buffer.from([0, 0, 0, 0, 9, 9, 9, 255]);
     fs.mkdirSync(cache.replace('file://', ''), { recursive: true }); fs.writeFileSync(`${cache.replace('file://', '')}picked.png`, 'x');

@@ -48,13 +48,17 @@ export async function forgetWorkTrip(id: string) {
   const p = await reportPrefs();
   if (p.trips?.[id] || Object.keys(p.notes ?? {}).some((k) => ofShift(k, id))) await changePrefs((x) => { const trips = { ...x.trips }, notes = { ...x.notes }; delete trips[id]; for (const k of Object.keys(notes)) if (ofShift(k, id)) delete notes[k]; return { ...x, trips, notes }; });
 }
+const forms = () => require('./workForms') as typeof import('./workForms'); // it reads this file
 /** Every journey is being deleted, and what was typed about each with it. Hours and client times typed by hand stay, with who they were for. */
-export const forgetWorkNotes = () => changePrefs((p) => {
-  const tz = isZone(p.tz) ? p.tz : phoneZone(), left = new Set((['shift', 'day', 'week', 'month'] as ReportKind[]).flatMap((k) => periodsOf(k, [], () => tz, p.shifts, tz, undefined, p.clients).map((x) => x.key)));
-  return withoutTrips(p, Object.fromEntries(Object.entries(p.notes ?? {}).filter(([k]) => left.has(k.split('|')[0]))));
-});
+export const forgetWorkNotes = async () => {
+  await changePrefs((p) => {
+    const tz = isZone(p.tz) ? p.tz : phoneZone(), left = new Set((['shift', 'day', 'week', 'month'] as ReportKind[]).flatMap((k) => periodsOf(k, [], () => tz, p.shifts, tz, undefined, p.clients).map((x) => x.key)));
+    return withoutTrips(p, Object.fromEntries(Object.entries(p.notes ?? {}).filter(([k]) => left.has(k.split('|')[0]))));
+  });
+  const p = await reportPrefs(); await forms().forgetFormNotes([...(p.shifts ?? []), ...(p.clients ?? [])], isZone(p.tz) ? p.tz : phoneZone());
+};
 /** Hours, client times, notes about them and every client's name, when they ask for that. Trips stay, and stay work. */
-export const forgetWorkHours = async () => { await forgetCalendar(); await changePrefs(withoutHours); };
+export const forgetWorkHours = async () => { await forgetCalendar(); await changePrefs(withoutHours); await forms().forgetFormWords(); };
 /** Two spellings of one person, or two people: as they answered. */
 export const samePerson = async (names: string[]) => { await changePrefs((p) => joined(p, names)); const p = await reportPrefs(), one = nameFor(p, names[0]); for (const x of names) if (x !== one) await renameWaiting(x, one); };
 export const twoPeople = (names: string[]) => changePrefs((p) => ({ ...p, apart: [...(p.apart ?? []), names] }));

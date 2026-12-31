@@ -3,7 +3,7 @@ import React, { useEffect, useState } from 'react';
 import { Alert, Linking, Platform, ScrollView } from 'react-native';
 import { Card, Divider, ListItem, Section, T } from '../components/ui';
 import { LEGAL } from '../config/legal';
-import { SHOW } from '../config/release';
+import { SHOW, WORK_FORMS } from '../config/release';
 import { useEntitlement, storeName } from '../services/wanderer';
 import { initCloud } from '../services/cloud';
 import { ExportPlan, clearOldExports, deleteAllJourneys, deleteEverything, exportAll, exportWarning, planExport, sizeText, withoutVideos } from '../services/dataExport';
@@ -104,7 +104,7 @@ export default function Privacy() {
             ])} />
           <Divider />
           {SHOW.workReport ? <><ListItem icon="time" danger title="Delete my work hours" subtitle="Removes the hours and client times you typed. Your journeys stay"
-            onPress={() => Alert.alert('Delete your work hours?', 'Every start and finish, client time, client name and work note you typed will be permanently deleted from this phone. Your journeys stay.', [
+            onPress={() => Alert.alert('Delete your work hours?', `Every start and finish, client time, client name and work note you typed${WORK_FORMS ? ', and what you typed on work hours forms,' : ''} will be permanently deleted from this phone. Your journeys stay.`, [
               { text: 'Cancel', style: 'cancel' },
               { text: 'Delete work hours', style: 'destructive', onPress: () => guard(async () => { await (await import('../services/workReport')).forgetWorkHours(); Alert.alert('Your work hours are deleted'); }) },
             ])} />

@@ -3,6 +3,7 @@ import React, { useCallback, useMemo, useRef, useState } from 'react';
 import { Alert, View } from 'react-native';
 import { KeyboardScroll } from '../../components/KeyboardScroll';
 import { FormOnScreen } from '../../components/WorkFormPage';
+import { TwinAsk } from '../../components/WorkTrips';
 import { Foot, NameNudge, NoteInput, useSaid } from '../../components/WorkForms';
 import { BigRow, Button, Card, IconButton, Input, Row, T, ToggleRow } from '../../components/ui';
 import { dayAt, isZone, phoneZone } from '../../core/tripTime';
@@ -11,7 +12,7 @@ import { Answers, FormPage, boxKey, formFits, formPage, initialsFor, noteBox, pa
 import { sampleReport } from '../../core/workFormSample';
 import { Report } from '../../core/workReport';
 import { PageFormat, keptForms, payReview, removeForm, saveAnswers, sharePage } from '../../services/workForms';
-import { Review, isReady, reportPrefs } from '../../services/workReport';
+import { Review, isReady, samePerson, twoPeople, reportPrefs } from '../../services/workReport';
 import { useTheme } from '../../theme';
 
 type Got = { form: WorkForm; mine: boolean; r: Review | null; report: Report | null; names: string[]; at: number; today: string };
@@ -42,6 +43,7 @@ export default function WorkHoursForm() {
   const { form: f, r } = got, days = r ? payDays(r.period.key) : null, fortnight = f.period.weeks === 2, word = fortnight ? 'fortnight' : 'week';
   const answer = (k: string, v: string | boolean) => { const next = { ...a, [k]: v }; setA(next); setRead(false); if (!sample) saveAnswers(f.id, next).catch(() => say('That couldn’t be saved.')); };
   const go = (to: number) => { if (r?.periods[to]) { key.current = r.periods[to].key; setRead(false); load(); } };
+  const tell = async (f: () => Promise<unknown>) => { try { await f(); await load(); } catch { say('That didn’t save. Please try again.'); } };
   const share = async (format: PageFormat) => {
     if (!r || !page) return;
     setBusy(format);
@@ -79,6 +81,7 @@ export default function WorkHoursForm() {
             <T variant="small">Only put in what you’re happy to send. A box can stay empty.</T>
           </Card>
         ) : null}
+        {(r?.twins ?? []).map((names) => <Card key={names.join('|')}><TwinAsk names={names} onSame={() => tell(() => samePerson(names))} onApart={() => tell(() => twoPeople(names))} /></Card>)}
         {page && r && notes ? <NoteInput on="form" label="A note for this form" value={typeof a[noteBox(r.period.key)] === 'string' ? (a[noteBox(r.period.key)] as string) : ''} maxLength={FORM_RULES.note} placeholder="e.g. Swapped a shift" onChangeText={(v) => answer(noteBox(r.period.key), v)} /> : null}
         {page ? (
           <>

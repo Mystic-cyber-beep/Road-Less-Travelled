@@ -5,7 +5,7 @@ import { cleanJpeg, fromBase64, toBase64 } from '../core/jpeg';
 import { onWhite } from '../core/pngWhite';
 import { mondayOf } from '../core/workReport';
 import { dayAt } from '../core/tripTime';
-import { Answers, FormPage, formCsv, formFits, formHtml, formName, formPdf } from '../core/workFormPage';
+import { Answers, FormPage, formCsv, formFits, formHtml, formName, formPdf, noteBox } from '../core/workFormPage';
 import { FORM_RULES, Opened, StartKey, WorkForm, formFile, formText, newForm, openForm, payKey, tidy } from '../core/workForm';
 import { DIR, Review, clearCopies, isReady, review } from './workReport';
 
@@ -25,6 +25,13 @@ export const keptForm = async (id: string) => (await keptForms()).forms.find((x)
 export const saveForm = (form: WorkForm) => change((k) => ({ ...k, forms: k.forms.some((x) => x.form.id === form.id) ? k.forms.map((x) => (x.form.id === form.id ? { ...x, form: tidy(form) } : x)) : [{ form: tidy(form), mine: true }, ...k.forms] }));
 export const removeForm = (id: string) => change((k) => ({ forms: k.forms.filter((x) => x.form.id !== id), answers: Object.fromEntries(Object.entries(k.answers).filter(([i]) => i !== id)) }));
 export const saveAnswers = (id: string, a: Answers) => change((k) => ({ ...k, answers: { ...k.answers, [id]: a } }));
+/** All journeys are being deleted: a form's note goes with a pay period that has no typed hours or client times left. */
+export const forgetFormNotes = (times: { start: number }[], tz: string) => change((k) => ({ ...k, answers: Object.fromEntries(Object.entries(k.answers).map(([id, a]) => {
+  const f = k.forms.find((x) => x.form.id === id)?.form, left = new Set(f ? times.map((x) => noteBox(payKey(f.period)(dayAt(x.start, tz)))) : []);
+  return [id, Object.fromEntries(Object.entries(a).filter(([box]) => !box.startsWith(noteBox('')) || left.has(box)))];
+})) }));
+/** Their hours are being deleted: so is everything typed on a form. The forms themselves stay. */
+export const forgetFormWords = () => change((k) => ({ ...k, answers: {} }));
 export const isFull = (k: Kept) => k.forms.length >= FORM_RULES.kept;
 export async function startForm(start: StartKey, tz: string): Promise<WorkForm> {
   const f = newForm(start, uuid(), mondayOf(dayAt(Date.now(), tz)));
