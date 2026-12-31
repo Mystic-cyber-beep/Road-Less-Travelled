@@ -58,7 +58,7 @@ export interface CloudState {
   backup: BackupSummary | null;
 }
 
-export interface BackupSummary { journeys: number; roads: number; discoveries: number; photos: number; waiting: number }
+export interface BackupSummary { journeys: number; roads: number; discoveries: number; photos: number; waiting: number; /** photos that can't be sent without where they were taken */ stuck: number; /** photos and videos the backup has no place for */ onlyHere: number }
 
 export interface AppState {
   ready: boolean;
