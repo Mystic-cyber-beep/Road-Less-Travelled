@@ -133,7 +133,7 @@ async function adoptUser(uid: string) {
       // what the one before saw of this account, as family, is only a copy: left lit, it would undo what was deleted here and not sent
       await setAside(db, me.id);
       const copies = await db.runAsync('DELETE FROM explored WHERE user_id = ?', uid);
-      // an older version may have had only the copies left of their own roads: fetched whole again, also if that breaks off now
+      // an older version may have kept only the copies: everything of this account's is fetched again, even if the first try fails
       if (copies.changes) await db.runAsync('DELETE FROM kv WHERE k = ?', `restored:${uid}`);
     }
     for (const t of ['journeys', 'discoveries']) await db.runAsync(`UPDATE ${t} SET user_id = ?, synced = 0 WHERE user_id = 'local'`, uid);
@@ -153,6 +153,7 @@ async function adoptUser(uid: string) {
   setCloud({ ...NO_FAMILY, backup: null, error: null, lastSync: await kvGet<number | null>('lastSync', null) });
   await accountChanged();
   bumpData();
+  if (other) toast('What was saved here under another account stays with that account.', 'people');
 }
 
 export async function signUp(email: string, password: string): Promise<{ needsConfirm: boolean }> {
@@ -273,7 +274,8 @@ export async function pushProfile() {
   const me = store.get().me;
   if (me.id !== uid) return; // just signed in, and the name here is still the one before's
   if (!me.name) { // the app was closed while they were signing in on a phone somebody else used: their own name isn't written over
-    const { data: had } = await sb.from('profiles').select('*').eq('id', uid).maybeSingle();
+    const { data: had, error: unknown } = await sb.from('profiles').select('*').eq('id', uid).maybeSingle();
+    if (unknown) throw unknown; // no answer isn't "no name"
     if (had?.display_name && had.display_name !== 'Explorer' && store.get().me.id === uid) {
       const mine: Me = { id: uid, name: had.display_name, color: had.color, emoji: had.emoji ?? me.emoji, shareHistory: had.share_history };
       store.set({ me: mine });

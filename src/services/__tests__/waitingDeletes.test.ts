@@ -147,13 +147,39 @@ d('deletions waiting for the backup', () => {
       expect([await waiting(a), await lit(a, 'q')]).toEqual([0, 1]);
     });
 
-    test('a new phone set up from the backup since keeps it all; signing in again on this one doesn’t bring it back', async () => {
+    test('signed in on another phone before this one is online again: what the backup had goes all the same, what comes after stays', async () => {
       const a = await phone(); await a.cloud.signUp(mail('r1'), pass); const uid = a.store.get().me.id; await named(a, 'one', roads('r')); await a.sync.fullSync();
       offline = true; await a.exp.deleteAllJourneys(); await a.sync.fullSync(); offline = false; const phoneA = await pocket();
-      const c = await phone(); await c.cloud.signIn(mail('r1'), pass); expect(await lit(c, 'r')).toBe(3);
-      await phoneA(); await a.sync.fullSync(); expect([await inBackup(uid), await kept('r', uid)]).toEqual([['one'], 3]);
-      const d1 = await phone(); await d1.cloud.signUp(mail('r2'), pass); const u2 = d1.store.get().me.id; await named(d1, 'mine', ['r-x']); await d1.sync.fullSync(); offline = true; await d1.exp.deleteAllJourneys(); await d1.sync.fullSync(); offline = false;
-      await d1.cloud.signOut(); await d1.cloud.signIn(mail('r2'), pass); expect([await count(d1, 'SELECT COUNT(*) n FROM journeys'), await inBackup(u2), await kept('r', u2)]).toEqual([0, [], 0]);
+      const c = await phone(); await c.cloud.signIn(mail('r1'), pass); expect(await lit(c, 'r')).toBe(3); await named(c, 'after', ['r-1', 'r-after']); await c.sync.fullSync(); const phoneC = await pocket();
+      await phoneA(); await a.sync.fullSync(); expect([await inBackup(uid), await kept('r', uid), await waiting(a)]).toEqual([['after'], 2, 0]);
+      await phoneC(); await c.sync.fullSync(); expect([await inBackup(uid), await count(c, 'SELECT COUNT(*) n FROM journeys')]).toEqual([['after'], 2]); // the copy on that phone stays there, as it says
+    });
+
+    test('pressed with no reception just after signing in: all of it goes, on a new phone and on the same one', async () => {
+      for (const same of [true, false]) {
+        const me = mail(same ? 'r2' : 'r5'); let p = await phone(); await p.cloud.signUp(me, pass); const uid = p.store.get().me.id; await named(p, 'mine', ['r-x']); await named(p, 'more', ['r-y']); await p.sync.fullSync();
+        if (same) await p.cloud.signOut(); else p = await phone();
+        await p.cloud.signIn(me, pass); expect(await inBackup(uid)).toHaveLength(2);
+        offline = true; await p.exp.deleteAllJourneys(); await p.sync.fullSync(); offline = false; await p.sync.fullSync(); expect([same, await inBackup(uid), await kept('r', uid), await waiting(p)]).toEqual([same, [], 0, 0]);
+        await p.cloud.signOut(); await p.cloud.signIn(me, pass); expect([await count(p, 'SELECT COUNT(*) n FROM journeys'), await inBackup(uid)]).toEqual([0, []]);
+      }
+    });
+
+    test('a trip being sent just as it is pressed goes too', async () => {
+      const a = await phone(); await a.cloud.signUp(mail('r3'), pass); const uid = a.store.get().me.id; await named(a, 'old', roads('r')); await a.sync.fullSync(); await named(a, 'being sent', ['r-new']);
+      const pt = require('../tripPhotos'), real = pt.forgetTripPhotos; let done = false; pt.forgetTripPhotos = async (id: string) => { if (!done) { done = true; await a.sync.fullSync(); } return real(id); };
+      try { await a.exp.deleteAllJourneys(); } finally { pt.forgetTripPhotos = real; } expect(done).toBe(true);
+      await a.sync.fullSync(); await a.sync.fullSync(); expect([await inBackup(uid), await kept('r', uid), await waiting(a)]).toEqual([[], 0, 0]);
+    });
+
+    test('closed just as the backup has deleted them: their photos go too; those of a trip that stayed are kept', async () => {
+      const F = require('expo-file-system/legacy'), a = await phone(); await a.cloud.signUp(mail('r4'), pass); const uid = a.store.get().me.id; await named(a, 'here', ['r-1']); await a.sync.fullSync(); const phoneA = await pocket();
+      const b = await phone(); await b.cloud.signIn(mail('r4'), pass); const photos = () => server('select count(*) n from storage.objects where name like $1', `${uid}/%`), stays = await named(b, 'changed', ['r-2']), goes = await named(b, 'goes', ['r-3']);
+      for (const [t, x] of [[stays, 's'], [goes, 'g']]) { const at = `${F.documentDirectory}photos/${x}.jpg`; await F.writeAsStringAsync(at, 'AAAA', { encoding: 'base64' }); await b.photos.addTripPhotos(t, [at]); } await b.sync.fullSync(); const phoneB = await pocket(); expect(await photos()).toBe(2);
+      await phoneA(); await a.sync.fullSync(); offline = true; await a.exp.deleteAllJourneys(); await a.sync.fullSync(); offline = false; const f0 = g.fetch; let cut = 0;
+      g.fetch = async (u: any, o: any) => { const it = /\/journeys\?/.test(String(u?.url ?? u)) && o?.method === 'DELETE'; if (it && !cut) { await fake.pool.query("update public.journeys set note = 'x', updated_at = now() where id = $1", [stays]); } const r = await f0(u, o); if (it && !cut++) throw new Error('Network request failed'); return r; }; // changed on another phone at that very moment, and the answer is lost
+      await a.sync.fullSync(); g.fetch = f0; expect(cut).toBeGreaterThan(0); await a.sync.fullSync(); await a.sync.fullSync();
+      expect([await inBackup(uid), await photos(), await waiting(a)]).toEqual([['changed'], 1, 0]); void phoneB;
     });
 
     test('how much waits is known before signing out', async () => {

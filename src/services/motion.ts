@@ -1,6 +1,7 @@
 import { Platform, PermissionsAndroid } from 'react-native';
 import * as Native from '../../modules/rlt-motion';
 import { motionAvailable, motionPermission, startMotion, stopMotion, motionEventsRaw, appExitsRaw } from '../../modules/rlt-motion';
+import { SensorEvent, describeSensorDay, parseSensorLog } from '../core/startNotes';
 import { exitReason, parseMotionEvents, newWakeUps, lastMovementStart, MotionEvent } from '../core/motion';
 import { kvGet, kvSet } from '../data/db';
 
@@ -40,6 +41,9 @@ export const quickLooks = (on: boolean) => { if (Platform.OS !== 'android') retu
 /** What the phone said when last asked to tell of movement: "ok", or that it has no such sensor or refused. For the problem report. */
 let sensor: string | null = null;
 export const sensorSaid = () => sensor;
+export const sensorDay = (): string[] => (Platform.OS === 'android' ? describeSensorDay(Native.sensorDayRaw?.() ?? null) : []);
+/** What the sensor did lately, oldest first: fixed words and times. */
+export const sensorLog = (): SensorEvent[] => (Platform.OS === 'android' ? parseSensorLog(Native.sensorLogRaw?.() ?? '[]') : []);
 /** GPS for a short while: someone is walking and may have left, and Wi-Fi alone doesn't know where. */
 export const closerOnFoot = () => { if (Platform.OS === 'android') Native.closerOnFoot?.(); };
 /** Keep the phone's step readings of the last half hour in memory (nothing is stored), so a walk's first steps are known. */

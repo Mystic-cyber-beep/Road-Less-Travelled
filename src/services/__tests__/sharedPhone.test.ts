@@ -168,6 +168,12 @@ d('what is a person’s stays with their account', () => {
     offline = false; await p.sync.fullSync(); expect(await kept(`${k}1-`, a.uid)).toBe(2);
   });
 
+  test('a backup still running as everything is deleted writes nothing down after it', async () => {
+    const p = await phone(), b = await up(p, 'n1'); await drive(p, ['n1-1']); await p.sync.fullSync(); const f0 = g.fetch; g.fetch = async (u: any, o: any) => { if (/profiles|explored_pieces/.test(String(u?.url ?? u))) await new Promise((r) => setTimeout(r, 400)); return f0(u, o); };
+    p.sync.fullSync({ restore: true }).catch(() => {}); await new Promise((r) => setTimeout(r, 100)); await p.cloud.signOut(); await p.exp.deleteEverything(); g.fetch = f0; await new Promise((r) => setTimeout(r, 1500));
+    expect(await count(p, "SELECT COUNT(*) n FROM kv WHERE k LIKE '%' || ? || '%'", b)).toBe(0); await p.cloud.setCloudConfig({ url: fake.url, anonKey: fake.anonKey }); await p.cloud.signIn(mail('n1'), pass); await p.sync.fullSync(); expect(await lit(p, 'n1-')).toBe(1);
+  });
+
   test('closed at any moment of deleting: nothing of the other’s is gone, and doing it again finishes it', async () => {
     const p = await phone(), a = await first(p, 'h1'); await up(p, 'h2'); await fill(p); await p.cloud.signOut();
     const db = await p.db.getDb(), real = db.runAsync.bind(db), others = await rowsOf(p, a.uid), before = await all(p); let tried = 0;
@@ -196,5 +202,16 @@ d('what is a person’s stays with their account', () => {
     const p = await phone(), a = await up(p, 'k1'), id = p.db.uuid(), at = Date.now() - 60_000; await run(p, "INSERT INTO journeys (id, user_id, started_at, status, role, updated_at) VALUES (?, ?, ?, 'recording', 'driver', ?)", id, a, at, at); await run(p, 'INSERT INTO points (journey_id, seg, t, lat, lon) VALUES (?, 0, ?, 1, 1)', id, at + 5);
     const rec = { journeyId: id, state: 'recording', startedAt: at, seg: 0 }; await p.db.kvSet('recording', rec); p.store.set({ recording: rec as any }); await p.cloud.signOut(); await up(p, 'k2');
     await p.exp.deleteAllJourneys(); expect(p.store.get().recording).toBeNull(); expect(await count(p, "SELECT COUNT(*) n FROM journeys WHERE id = ? AND status = 'processing' AND ended_at IS NOT NULL", id)).toBe(1); expect(await count(p, 'SELECT COUNT(*) n FROM points WHERE journey_id = ?', id)).toBe(1);
+  });
+
+  test('only the question for the second person’s name fails as they sign in: the name in their backup isn’t written over', async () => {
+    const o = await phone(), b = await up(o, 'l2'); await o.boot.saveMe({ name: 'Bea', color: '#111111' }); await o.cloud.pushProfile(); const p = await phone(); await up(p, 'l1'); await p.cloud.signOut();
+    const f0 = g.fetch; g.fetch = async (u: any, x: any) => { if (/profiles\?select/.test(String(u?.url ?? u)) && (x?.method ?? 'GET') === 'GET') throw new Error('Network request failed'); return f0(u, x); };
+    await p.cloud.signIn(mail('l2'), pass).catch(() => {}); g.fetch = f0; await p.sync.fullSync(); expect((await fake.pool.query('select display_name, color from public.profiles where id = $1', [b])).rows[0]).toEqual({ display_name: 'Bea', color: '#111111' }); expect(p.store.get().me.name).toBe('Bea');
+  });
+
+  test('signing in with another account than the one before says so once; a first sign-in, or the same again, says nothing', async () => {
+    const p = await phone(), said = () => { const t = JSON.stringify(p.store.get().toast ?? null); p.store.set({ toast: null } as any); return /What was saved here under another account stays with that account\./.test(t); };
+    await up(p, 'm1'); expect(said()).toBe(false); await p.cloud.signOut(); await p.cloud.signIn(mail('m1'), pass); expect(said()).toBe(false); await p.cloud.signOut(); await up(p, 'm2'); expect(said()).toBe(true); await p.cloud.initCloud(); expect(said()).toBe(false);
   });
 });

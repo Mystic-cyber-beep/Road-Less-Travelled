@@ -2,7 +2,7 @@ import * as FileSystem from 'expo-file-system/legacy';
 import * as Location from 'expo-location';
 import { Platform } from 'react-native';
 import { bounded } from '../core/bounded';
-import { describeStart } from '../core/startNotes';
+import { describeSensor, describeStart } from '../core/startNotes';
 import { getDb } from '../data/db';
 import { store, toast } from '../state/store';
 import { AutoLogEntry, autoLog, isAutoActive, proven, startNotes, wantsWatcher } from './autoTrack';
@@ -153,6 +153,7 @@ export async function problemReport(checks?: Check[]): Promise<string> {
     ask(startNotes),
   ]);
   const c = checks ?? await preflight();
+  const motion = require('./motion') as typeof import('./motion'), sensor = motion.sensorLog(), day = motion.sensorDay();
   return redact([
     `Road Less Travelled ${appBuildLabel()} · ${Platform.OS === 'ios' ? 'iPhone' : 'Android'} ${String(Platform.Version)}`,
     'Times are UTC. No places, routes, names or account details.',
@@ -172,6 +173,7 @@ export async function problemReport(checks?: Check[]): Promise<string> {
     '',
     'How the last automatic drives were noticed (distances only, no places):',
     ...(starts?.length ? starts.map(describeStart) : ['None yet']),
+    ...(sensor.length || day.length ? ['', 'Movement sensor lately:', ...day, ...sensor.map(describeSensor)] : []),
     ...(launches.length ? ['', ...launches.slice(0, 3).map(describeLaunch)] : []),
   ].join('\n'));
 }

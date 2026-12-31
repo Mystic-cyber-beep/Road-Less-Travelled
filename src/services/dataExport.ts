@@ -279,6 +279,7 @@ export async function deleteAllJourneys(): Promise<{ reached: boolean }> {
   const me = store.get().me.id;
   const { lastMet, pushProfile } = require('./cloud') as typeof import('./cloud');
   const before = await lastMet(me);
+  const unsent = await db.getAllAsync<{ id: string }>('SELECT id FROM journeys WHERE user_id = ? AND synced <> 1', me); // one may be on its way right now, and arrive after that moment
   if (store.get().cloud.signedIn) await bounded(() => pushProfile(), 8000);
   const by = await lastMet(me), reached = !!by && by !== before;
   await dropRecording(me);
@@ -288,6 +289,7 @@ export async function deleteAllJourneys(): Promise<{ reached: boolean }> {
   await require('./workReport').forgetWorkNotes().catch(() => {});
   await inTransaction(async () => {
     if (by) await waitToDelete(db, 'all', by, me);
+    for (const j of unsent) await waitToDelete(db, 'journey', j.id, me);
     // the ones that moment may not cover: sent just now, changed since, or from before it was kept
     for (const j of await db.getAllAsync<{ id: string }>(`SELECT id FROM journeys WHERE user_id = ?${by ? ' AND synced <> 1' : ''}`, me)) await waitToDelete(db, 'journey', j.id, me);
     for (const p of ps) await waitToDelete(db, 'piece', p.piece_id, me);
@@ -308,6 +310,7 @@ export async function deleteEverything() {
   await dropRecording(me);
   if (store.get().cloud.signedIn) await deleteAccountRemote();
   else await signOut().catch(() => {});
+  await bounded(() => (require('./sync') as typeof import('./sync')).backupDone(), 8000); // one still running would write down, after this, that everything is here
   await FileSystem.deleteAsync(`${FileSystem.cacheDirectory}films`, { idempotent: true }).catch(() => {}); // a story's video still being looked at
   const dir = `${FileSystem.documentDirectory}photos/`;
   if (shared) {

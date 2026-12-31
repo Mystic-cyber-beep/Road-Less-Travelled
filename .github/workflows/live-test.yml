@@ -13,7 +13,7 @@ permissions:
 
 concurrency:
   # "[android only]" never stops the iPhone walkthrough of an earlier commit
-  group: live-test-${{ github.ref }}${{ (contains(github.event.head_commit.message, '[android only]') || contains(github.event.head_commit.message, '[android speed]')) && '-android' || '' }}
+  group: live-test-${{ github.ref }}${{ (contains(github.event.head_commit.message, '[android only]') || contains(github.event.head_commit.message, '[android speed]')) && '-android' || '' }}${{ contains(github.event.head_commit.message, '[outing only]') && '-outing' || '' }}
   cancel-in-progress: true
 
 env:
@@ -31,7 +31,7 @@ env:
 
 jobs:
   android:
-    if: ${{ !contains(github.event.head_commit.message, '[iphone store]') && !contains(github.event.head_commit.message, '[iphone trips]') }}
+    if: ${{ !contains(github.event.head_commit.message, '[outing only]') && !contains(github.event.head_commit.message, '[iphone store]') && !contains(github.event.head_commit.message, '[iphone trips]') }}
     runs-on: ubuntu-latest
     timeout-minutes: 215
     services:
@@ -120,8 +120,66 @@ jobs:
         env: { GH_TOKEN: '${{ github.token }}' }
         run: bash tools/live-test/publish.sh android "${{ github.run_number }}"
 
+  # Drove off by itself, parked, walked about, drove home (tools/live-test/outing.sh): "[outing]" beside the others, "[outing only]" alone.
+  # Two pretend phones at the same time, so that it is over within the hour
+  outing:
+    if: ${{ contains(github.event.head_commit.message, '[outing]') || contains(github.event.head_commit.message, '[outing only]') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    strategy:
+      fail-fast: false
+      matrix: { round: [whole, finish] }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - uses: gradle/actions/setup-gradle@v4
+      - run: npm ci
+      # the walkthrough's own copy when it has been built already; else one without the copy for the stores, kept under a name of its own
+      - id: key
+        run: echo "k=$(git ls-files -s src assets modules plugins patches app.json app.config.js package-lock.json scripts tsconfig.json babel.config.js metro.config.js index.ts index.js | sha256sum | cut -c1-32)" >> "$GITHUB_OUTPUT"
+      - id: apk
+        uses: actions/cache/restore@v4
+        with: { path: apk, key: 'live-apk-${{ steps.key.outputs.k }}' }
+      - id: own
+        if: steps.apk.outputs.cache-hit != 'true'
+        uses: actions/cache/restore@v4
+        with: { path: apk, key: 'outing-apk-${{ steps.key.outputs.k }}' }
+      - id: build
+        if: steps.apk.outputs.cache-hit != 'true' && steps.own.outputs.cache-hit != 'true'
+        run: |
+          npx expo prebuild --platform android --no-install --clean
+          node scripts/configure-signing.js
+          cd android
+          sed -i 's/^org.gradle.jvmargs=.*/org.gradle.jvmargs=-Xmx6g -XX:MaxMetaspaceSize=1g/' gradle.properties
+          sed -i 's/^reactNativeArchitectures=.*/reactNativeArchitectures=x86_64/' gradle.properties
+          for i in 1 2 3; do ./gradlew assembleRelease --no-daemon -PreactNativeArchitectures=x86_64 && break; [ $i = 3 ] && exit 1; for n in "$ANDROID_HOME"/ndk/*; do [ -f "$n/source.properties" ] || sudo rm -rf "$n"; done; sleep 90; done
+          mkdir -p ../apk && cp app/build/outputs/apk/release/*.apk ../apk/
+      - uses: actions/cache/save@v4
+        if: steps.build.outcome == 'success' && matrix.round == 'whole'
+        with: { path: apk, key: 'outing-apk-${{ steps.key.outputs.k }}' }
+      - run: |
+          curl -fsSL https://get.maestro.mobile.dev | bash
+          echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          emulator-options: -no-window -gpu swangle_indirect -noaudio -no-boot-anim -camera-back none
+          script: bash tools/live-test/outing.sh "$(ls apk/*.apk | head -1)" out ${{ matrix.round }}
+      - if: always()
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: bash tools/live-test/publish.sh "outing-${{ matrix.round }}" "${{ github.run_number }}"
+
   iphone:
-    if: ${{ !contains(github.event.head_commit.message, '[android only]') && !contains(github.event.head_commit.message, '[android speed]') }}
+    if: ${{ !contains(github.event.head_commit.message, '[outing only]') && !contains(github.event.head_commit.message, '[android only]') && !contains(github.event.head_commit.message, '[android speed]') }}
     runs-on: macos-26
     timeout-minutes: 250
     steps:

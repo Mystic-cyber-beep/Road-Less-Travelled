@@ -85,6 +85,9 @@ async function stillThem(uid: string) {
 const iso = (ms: number | null | undefined) => (ms == null ? null : new Date(ms).toISOString());
 const ms = (s: string | null) => (s ? Date.parse(s) : null);
 
+/** A backup that is running has finished, or given up. It never fails. */
+export const backupDone = async () => { await syncing; };
+
 export function fullSync(opts: { restore?: boolean } = {}): Promise<void> {
   // a change made while a sync is running may have missed its upload step: go round once more
   if (syncing) {
@@ -209,8 +212,9 @@ async function pushDeletes(uid: string) {
 
 /**
  * "Delete all journeys": what the backup had by then, from any of their phones, when this one can reach it. Never one sent,
- * changed or put back later, by whichever phone: only what the server itself last wrote before that moment, asked again in
- * the deleting itself. Nor one that is on this phone again.
+ * changed or put back from a file later, by whichever phone: only what the server itself last wrote before that moment, asked
+ * again in the deleting itself. Nor one that is on this phone again. A phone only signed in on since doesn't keep them: they asked
+ * for it. (Versions up to 1.0.157 don't say when they change a trip: changed on one of those, it goes with the rest.)
  */
 async function deleteAllSent(uid: string) {
   const db = await getDb(), sb = (await cloud())!;
@@ -219,14 +223,19 @@ async function deleteAllSent(uid: string) {
     const here = new Set((await db.getAllAsync<{ id: string }>('SELECT id FROM journeys WHERE user_id = ?', uid)).map((r) => r.id));
     const old = (await fetchAll<{ id: string; photos?: string[] | null }>((a, b) => sb.from('journeys').select(journal ? 'id, photos' : 'id').eq('user_id', uid).lte('updated_at', by).order('id').range(a, b) as any)).filter((r) => !here.has(r.id));
     for (let i = 0; i < old.length; i += 100) {
-      const some = old.slice(i, i + 100), { data, error } = await sb.from('journeys').delete().eq('user_id', uid).lte('updated_at', by).in('id', some.map((r) => r.id)).select('id');
+      const some = old.slice(i, i + 100);
+      for (const r of some) for (const p of r.photos ?? []) await waitToDelete(db, 'photo', p); // before: closed after it, nobody would know of them
+      const { error } = await sb.from('journeys').delete().eq('user_id', uid).lte('updated_at', by).in('id', some.map((r) => r.id));
       if (error) throw error;
-      const went = new Set((data ?? []).map((r) => r.id as string));
-      for (const r of some) if (went.has(r.id)) for (const p of r.photos ?? []) await waitToDelete(db, 'photo', p);
     }
     // the roads no trip left in the backup has, that aren't lit here, and that no phone has sent again since
-    const needed = new Set<string>();
-    for (const r of await fetchAll<{ pieces: string | null }>((a, b) => sb.from('journeys').select('pieces').eq('user_id', uid).order('id').range(a, b))) for (const p of (r.pieces ?? '').split(',')) needed.add(p);
+    const needed = new Set<string>(), shown: string[] = [], going = new Set(await waitingFor(db, 'journey', uid));
+    for (const r of await fetchAll<{ id: string; pieces: string | null; photos?: string[] | null }>((a, b) => sb.from('journeys').select(journal ? 'id, pieces, photos' : 'id, pieces').eq('user_id', uid).order('id').range(a, b) as any)) {
+      for (const p of (r.pieces ?? '').split(',')) needed.add(p);
+      if (!here.has(r.id) && !going.has(r.id)) shown.push(...(r.photos ?? [])); // changed at that very moment, so it stayed: with its photos
+    }
+    await stillThem(uid);
+    await stopWaiting(db, 'photo', shown, uid);
     const roads = (await fetchAll<{ piece_id: string }>((a, b) => sb.from('explored_pieces').select('piece_id').eq('user_id', uid).lte('updated_at', by).order('piece_id').range(a, b))).map((r) => r.piece_id).filter((x) => !needed.has(x));
     for (let i = 0; i < roads.length; i += 200) {
       const some = roads.slice(i, i + 200);
@@ -447,9 +456,6 @@ async function restoreOwn(uid: string) {
   const sb = (await cloud())!;
   const db = await getDb();
   const pieces = await fetchAll<any>((a, b) => sb.from('explored_pieces').select('*').eq('user_id', uid).order('piece_id').range(a, b));
-  // on this phone from now on: a "Delete all journeys" still waiting on another one is from before, and leaves them
-  const { error: held } = await sb.from('journeys').update({ updated_at: 'now' }).eq('user_id', uid);
-  if (held) throw held;
   const journeys = await fetchAll<any>((a, b) => sb.from('journeys').select('*').eq('user_id', uid).order('started_at').range(a, b));
   await stillThem(uid);
   await inTransaction(async () => {

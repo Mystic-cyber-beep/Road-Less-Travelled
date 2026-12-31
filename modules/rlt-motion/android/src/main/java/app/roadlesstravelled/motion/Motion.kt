@@ -13,8 +13,6 @@ import android.hardware.SensorManager
 import android.hardware.TriggerEvent
 import android.hardware.TriggerEventListener
 import android.os.Build
-import android.os.Handler
-import android.os.Looper
 import android.os.SystemClock
 import android.util.Log
 import androidx.core.content.ContextCompat
@@ -105,14 +103,27 @@ object Motion {
   private const val QUICK_MS = 120_000L
   /** FOOT.gpsRest in onFoot.ts */
   private const val FOOT_GPS_REST = 5 * 60_000L
-  private val main = Handler(Looper.getMainLooper())
   private var armed = false
   private var since = 0L
   private var vehicle = false
   private var gps = false
   private var footGpsAt = 0L
   private var rest = 0L
+  /** Until then (this clock runs while the phone sleeps) the sensor is still asked, but what it says brings no looks. */
+  private var restUntil = 0L
+  /** When a run of closer looks is over, whether or not the phone gave any look to end it by. */
+  private var runUntil = 0L
+  /** The brake: how often the sensor has spoken in this minute and this hour with nothing to come of it. */
+  private const val MINUTE = 60_000L
+  private const val PER_MINUTE = 12
+  private const val PER_HOUR = 400
+  private var minute = 0L
+  private var hour = 0L
+  private var inMinute = 0
+  private var inHour = 0
   private var listener: TriggerEventListener? = null
+  /** Emulator test build only (MotionReceiver): stands in for the sensor a pretend phone hasn't got. */
+  private var pretend = false
 
   /** On: wait for the phone to say it is moving. Off (recording, paused, turned off): wait for nothing. */
   fun quickLooks(ctx: Context, on: Boolean): String {
@@ -126,30 +137,107 @@ object Motion {
       since = 0L
     }
     calm()
+    synchronized(this) { restUntil = 0L; inMinute = 0; inHour = 0 }
     return "off"
   }
 
   /**
    * The significant-motion sensor: runs in the phone's low-power chip, needs no permission, wakes the phone once when
-   * it is carried or driven off, and then has to be asked again.
+   * it is carried or driven off, and then has to be asked again. That is done the moment it has spoken: a timer would stop
+   * with the phone's sleep, and leave it unasked for as long as it sleeps.
    */
   fun arm(ctx: Context): String {
     val app = ctx.applicationContext
     if (!prefs(app).getBoolean(KEY_QUICK, false)) return "off"
-    val sensors = app.getSystemService(Context.SENSOR_SERVICE) as? SensorManager ?: return "no-sensor"
-    val sensor = sensors.getDefaultSensor(Sensor.TYPE_SIGNIFICANT_MOTION) ?: return "no-sensor"
+    if (ContextCompat.checkSelfPermission(app, Manifest.permission.ACCESS_COARSE_LOCATION) != PackageManager.PERMISSION_GRANTED) return "no-location" // nothing could come of it
+    if (pretend) return synchronized(this) { armed = true; "ok" }
+    val sensors = app.getSystemService(Context.SENSOR_SERVICE) as? SensorManager
+    val sensor = sensors?.getDefaultSensor(Sensor.TYPE_SIGNIFICANT_MOTION)
+    if (sensors == null || sensor == null) { noteSensor(app, "no-sensor"); return "no-sensor" }
     return synchronized(this) {
       if (armed) return@synchronized "ok"
       val l = listener ?: object : TriggerEventListener() {
         override fun onTrigger(event: TriggerEvent?) {
-          synchronized(Motion) { armed = false }
-          hint(app, false)
+          fired(app)
         }
       }.also { listener = it }
       armed = try { sensors.requestTriggerSensor(l, sensor) } catch (e: RuntimeException) { false }
-      if (armed) "ok" else "refused"
+      if (armed) "ok" else { noteSensor(app, "refused"); "refused" }
     }
   }
+
+  /**
+   * Asked again, unless it speaks far more often than a person moves: a sensor that answers at once must not go round and
+   * round. Then the app's next slow look asks, or the next run of closer looks once the minute or the hour is over.
+   */
+  private fun again(app: Context) {
+    val now = SystemClock.elapsedRealtime()
+    val enough = synchronized(this) { (inMinute > PER_MINUTE && minute == now / MINUTE) || (inHour > PER_HOUR && hour == now / HOUR) }
+    if (enough) noteSensor(app, "enough") else arm(app)
+  }
+
+  private fun fired(app: Context) {
+    val now = SystemClock.elapsedRealtime()
+    synchronized(this) {
+      armed = false
+      if (minute != now / MINUTE) { minute = now / MINUTE; inMinute = 0 }
+      if (hour != now / HOUR) { hour = now / HOUR; inHour = 0 }
+      inMinute++; inHour++
+    }
+    again(app)
+    countSensor(app)
+    if (synchronized(this) { since != 0L && now <= runUntil }) { noteSensor(app, "during"); return } // looking closely already
+    if (synchronized(this) { now < restUntil }) { noteSensor(app, "resting"); return }
+    noteSensor(app, "fired")
+    hint(app, false)
+  }
+
+  /** Emulator test build only: `there` gives the pretend phone a sensor; otherwise that sensor fires, if it was asked to. */
+  fun pretend(ctx: Context, there: Boolean) {
+    val app = ctx.applicationContext
+    if (there) { pretend = true; arm(app) } else if (synchronized(this) { armed }) fired(app) else noteSensor(app, "not-asked")
+  }
+
+  // ── what the sensor did, for the problem report: the last 20 of a few fixed words, and when. Never where
+  private const val KEY_SENSOR = "sensor"
+  private const val KEEP_SENSOR = 20
+
+  /** The same word again soon after is counted with the one before, so a busy hour doesn't push the rest out. That there is no such sensor is said once. */
+  private fun noteSensor(ctx: Context, what: String) = synchronized(KEY_SENSOR) {
+    try {
+      val p = prefs(ctx)
+      val all = JSONArray(p.getString(KEY_SENSOR, "[]"))
+      val now = System.currentTimeMillis()
+      val last = (all.length() - 1 downTo 0).map { all.getJSONObject(it) }.firstOrNull { it.optString("e") == what }
+      if (last != null && what == "no-sensor") return@synchronized
+      if (last != null && now - last.optLong("u", last.optLong("t")) in 0L..MINUTE && now - last.optLong("t") <= 5 * MINUTE)
+        last.put("u", now).put("n", last.optInt("n", 1) + 1)
+      else all.put(JSONObject().put("t", now).put("e", what))
+      val keep = JSONArray()
+      for (i in maxOf(0, all.length() - KEEP_SENSOR) until all.length()) keep.put(all.get(i))
+      p.edit().putString(KEY_SENSOR, keep.toString()).apply()
+    } catch (e: Exception) { Log.w(TAG, "sensor note failed", e) }
+  }
+
+  /** How often it spoke, hour by hour ("hour:times", the last 24): what a real day costs. */
+  private const val KEY_HOURS = "sensorHours"
+  private const val HOUR = 3_600_000L
+  private fun hours(ctx: Context): List<Pair<Long, Int>> {
+    val h = System.currentTimeMillis() / HOUR
+    return (prefs(ctx).getString(KEY_HOURS, "") ?: "").split(",").mapNotNull { x ->
+      val (a, n) = x.split(":").takeIf { it.size == 2 } ?: return@mapNotNull null
+      (a.toLongOrNull() ?: 0L) to (n.toIntOrNull() ?: 0)
+    }.filter { it.first in h - 23..h }
+  }
+  private fun countSensor(ctx: Context) = synchronized(KEY_SENSOR) {
+    val h = System.currentTimeMillis() / HOUR
+    val all = hours(ctx).toMap().toMutableMap()
+    all[h] = (all[h] ?: 0) + 1
+    prefs(ctx).edit().putString(KEY_HOURS, all.entries.joinToString(",") { "${it.key}:${it.value}" }).apply()
+  }
+  fun sensorDay(ctx: Context): String = hours(ctx).map { it.second }.let { JSONObject().put("n", it.sum()).put("most", it.maxOrNull() ?: 0).toString() }
+
+  fun sensorLog(ctx: Context): String = prefs(ctx).getString(KEY_SENSOR, "[]") ?: "[]"
 
   /**
    * The phone is moving. Look more closely for a short while, with GPS only when it says "in a vehicle", or for someone
@@ -158,10 +246,12 @@ object Motion {
   fun hint(ctx: Context, inVehicle: Boolean, onFoot: Boolean = false) {
     val app = ctx.applicationContext
     if (!prefs(app).getBoolean(KEY_QUICK, false)) return
+    // a run nothing has ended (no look came): over by now
+    if (synchronized(this) { since != 0L && SystemClock.elapsedRealtime() > runUntil }) { calm(); synchronized(this) { since = 0L } }
     synchronized(this) { if (since != 0L && (vehicle || (!inVehicle && (!onFoot || gps)))) return }
     val done = Runnable {
-      val wait = synchronized(Motion) { since = 0L; rest.also { rest = 0L } }
-      if (wait > 0L) main.postDelayed({ arm(app) }, wait) else arm(app)
+      synchronized(Motion) { since = 0L; if (rest > 0L) restUntil = SystemClock.elapsedRealtime() + rest; rest = 0L }
+      again(app)
     }
     val began = System.currentTimeMillis()
     val ok = try {
@@ -171,8 +261,9 @@ object Motion {
       Log.w(TAG, "closer looks failed", e)
       false
     }
-    if (ok) synchronized(this) { since = began; vehicle = inVehicle; gps = inVehicle || onFoot }
-    else main.postDelayed({ arm(app) }, 60_000) // not watching just now: asked again later
+    noteSensor(app, if (ok) "looks" else "no-looks")
+    if (ok) synchronized(this) { runUntil = SystemClock.elapsedRealtime() + QUICK_MS; since = began; vehicle = inVehicle; gps = inVehicle || onFoot }
+    else { synchronized(this) { restUntil = SystemClock.elapsedRealtime() + 60_000 }; again(app) } // not watching just now
     Log.i(TAG, "[motion] ${if (inVehicle) "vehicle" else if (onFoot) "on foot" else "moving"}: closer looks ${if (ok) "on" else "not possible"}")
   }
 
@@ -185,7 +276,7 @@ object Motion {
 
   fun quickNow(): String = synchronized(this) { if (since == 0L) "null" else JSONObject().put("since", since).put("vehicle", vehicle).put("gps", gps).toString() }
 
-  /** Back to the slow looks; the phone is asked to say when it moves again after `restMs`. */
+  /** Back to the slow looks; that the phone moves counts again after `restMs`. */
   fun calm(restMs: Long = 0L) {
     synchronized(this) { rest = if (since != 0L) restMs else 0L }
     try { consumer().getMethod("endQuickLooks").invoke(null) } catch (e: Throwable) { Log.w(TAG, "could not end closer looks", e) }

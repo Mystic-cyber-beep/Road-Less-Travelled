@@ -630,8 +630,9 @@ export const finishJourney = (opts: { only?: string; endedAt?: number; by?: 'aut
     if (!opts.by && !opts.only && rec?.auto) {
       const turn: CutTurn = { off: false, sure: false }, cut: Promise<number | null> = Promise.resolve(require('./autoTrack').cutAtCar(turn));
       car = await bounded(cut, 2500);
-      // the phone was slow to say: from here it can't be made any more, unless it is being saved this very moment
-      if (car.state === 'late') { if (turn.sure) await bounded(cut, 1500); else { turn.off = true; ending = null; } }
+      // the phone was slow to say: from here it can't be made any more, unless it is being saved this very moment. Then what comes
+      // of it is what has to be finished, so it is waited for (with the rest of Finish, below `transition`'s 20 s)
+      if (car.state === 'late') { if (turn.sure) await bounded(cut, 8000); else { turn.off = true; ending = null; } }
     }
     const at = car?.state === 'done' && car.value != null ? { endedAt: car.value, own: true } : {};
     const id = await finishNow({ ...opts, ...at, wait: Math.max(200, 3000 - (performance.now() - t0)) });
