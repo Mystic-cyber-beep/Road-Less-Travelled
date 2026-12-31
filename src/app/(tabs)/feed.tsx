@@ -110,9 +110,9 @@ function Feed() {
     const at = base?.at ?? null;
     for (const p of feed) {
       const pin = pinOf(p);
-      m.set(p.id, { key: p.id, placeId: p.place.id, name: p.place.name, where: whereOf(p.place.name, p.region), kind: C.postKindInfo(p.place.kind).label, icon: 'location', words: '', photos: photosOf(p), m: at ? haversine(at, p.place.lonlat) : null, road: feedRoad(p), post: p, pin, liked: p.appreciated, pinned: p.saved || boardsWith(pin, pins).length > 0, starred: starred.has(p.id), been: p.mine ? null : been(p.place), shut: shutWords(p.place), go: () => takeMeThere(p) });
+      m.set(p.id, { key: p.id, placeId: p.place.id, name: p.place.name, where: whereOf(p.place.name, p.region), kind: C.postKindInfo(p.place.kind).label, icon: 'location', words: '', photos: photosOf(p), m: at ? haversine(at, p.place.lonlat) : null, from: at, road: feedRoad(p), post: p, pin, liked: p.appreciated, pinned: p.saved || boardsWith(pin, pins).length > 0, starred: starred.has(p.id), been: p.mine ? null : been(p.place), shut: shutWords(p.place), go: () => takeMeThere(p) });
     }
-    for (const p of [...daily, ...places]) if (!m.has(p.id)) m.set(p.id, { ...subjectOf(p, likedPlaces, pins), been: been(p.place) });
+    for (const p of [...daily, ...places]) if (!m.has(p.id)) m.set(p.id, { ...subjectOf(p, likedPlaces, pins), from: at, been: been(p.place) });
     return m;
   }, [feed, places, daily, base, pins, likedPlaces, starred, been]);
   const get = useCallback((k: string) => subjects.get(k), [subjects]);
@@ -195,7 +195,7 @@ function Feed() {
     const l = q.toLowerCase(), hit = wall.filter((x) => `${x.name} ${x.where} ${x.kind}`.toLowerCase().includes(l)), ids = new Set(hit.map((x) => x.placeId));
     const more = searchCatalogue({ text: q, photo: true, tier: 'verified', ...(base?.at ? { near: base.at } : {}) }, 60).filter((e) => !ids.has(e.id)).map((e): Subject | null => {
       const place = asPlace(e), lead = leadPhoto(place); if (!lead || !place.name) return null;
-      return subjectOf({ id: e.id, place, name: place.name, why: whyGo(place), area: nice(regionLabel(e)), photos: catalogueGallery(place).length ? catalogueGallery(place).slice(0, 6) : [lead], m: e.distance, near: false, good: false }, likedPlaces, pins);
+      return subjectOf({ id: e.id, place, name: place.name, why: whyGo(place), area: nice(regionLabel(e)), photos: catalogueGallery(place).length ? catalogueGallery(place).slice(0, 6) : [lead], m: e.distance, near: false, good: false }, likedPlaces, pins, base?.at);
     });
     return [...hit, ...more.filter((x): x is Subject => !!x)];
   }, [wall, base, likedPlaces, pins]);
@@ -276,9 +276,9 @@ function Feed() {
   );
 }
 
-function subjectOf(p: FeedPlace, liked: Set<string>, pins: ReturnType<typeof usePins>): Subject {
+function subjectOf(p: FeedPlace, liked: Set<string>, pins: ReturnType<typeof usePins>, from?: LonLat | null): Subject {
   const pin: PinSource = { kind: 'place', place: p.place };
-  return { key: p.id, placeId: p.id, name: p.name, where: p.area, kind: PLACE_KINDS[p.place.kind]?.label ?? '', icon: placeIcon(p.place.kind), words: p.why, said: p.said, photos: p.photos, m: p.m, road: null, post: null, pin, shut: shutWords(p.place), liked: liked.has(p.id), pinned: boardsWith(pin, pins).length > 0, go: () => directionsTo(p.place) };
+  return { key: p.id, placeId: p.id, name: p.name, where: p.area, kind: PLACE_KINDS[p.place.kind]?.label ?? '', icon: placeIcon(p.place.kind), words: p.why, said: p.said, photos: p.photos, m: p.m, from, road: null, post: null, pin, shut: shutWords(p.place), liked: liked.has(p.id), pinned: boardsWith(pin, pins).length > 0, go: () => directionsTo(p.place) };
 }
 
 /** The test moderator's page: posts and tips waiting for a decision. */

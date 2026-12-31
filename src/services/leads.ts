@@ -29,7 +29,7 @@ export function leads(here: LonLat | null, liked: Set<string>, pins: PinsState):
     const first = leadPhoto(place); if (!first) return [];
     const seen = new Set<string>(), photos = [first, ...(f?.photos ?? []), ...catalogueGallery(place)].filter((g) => { const x = fileKey(g.key); return seen.has(x) ? false : !!seen.add(x); });
     const pin: PinSource = { kind: 'place', place }, shut = shutWords(place);
-    return [{ key: place.id, placeId: place.id, name: k.short ?? k.name, where: f?.area ?? '', kind: PLACE_KINDS[place.kind]?.label ?? '', icon: 'location', words: k.why, said: true, why: k.why, photos, m: here ? haversine(here, place.lonlat) : null,
+    return [{ key: place.id, placeId: place.id, name: k.short ?? k.name, where: f?.area ?? '', kind: PLACE_KINDS[place.kind]?.label ?? '', icon: 'location', words: k.why, said: true, why: k.why, photos, m: here ? haversine(here, place.lonlat) : null, from: here,
       road: feedRoad({ place: place as any }), post: null, pin, shut, liked: liked.has(place.id), pinned: boardsWith(pin, pins).length > 0, go: () => directionsTo(place), lead, big: !shut, spot: place.lonlat }];
   }));
 }

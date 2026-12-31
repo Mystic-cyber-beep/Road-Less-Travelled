@@ -59,9 +59,9 @@ export function RoadFeed({ all, trips, here, on, still, bar, onMove }: { onMove:
 function Post({ s, been, w, h, on, still, onLayout }: { s: Lead; /** has whoever is looking been down its road; null while that isn't known */ been: boolean | null; w: number; h: number; on: CardDo; still: boolean; onLayout?: React.ComponentProps<typeof View>['onLayout'] }) {
   const p = usePage(), v = usePictures(s), g = v.photos[v.at], card = useMemo(() => footOf(s), [s.key, !!s.road]);
   return (
-    <CardStop w={w} onLayout={onLayout} name={s.name} far={signFor(s.m, false, s.spot)} line={s.post?.card?.line || s.why} from={s.who ? <Whose s={s} p={p} /> : null} strip={card ? <Foot s={s} v={v} card={card} lit={!!been} w={picW(w)} h={STRIP} /> : null} note={footWords(card, been)} dots={<Dots v={v} />}
+    <CardStop w={w} onLayout={onLayout} name={s.name} far={signFor(s.m, false, s.spot, s.from)} line={s.post?.card?.line || s.why} from={s.who ? <Whose s={s} p={p} /> : null} strip={card ? <Foot s={s} v={v} card={card} lit={!!been} w={picW(w)} h={STRIP} /> : null} note={footWords(card, been)} dots={<Dots v={v} />}
       picture={<Pictures s={s} v={v} w={picW(w)} h={h} still={still} onOpen={() => on.open(s)} />}>
-      <TakeMe name={s.name} m={s.m} at={s.spot} shut={s.shut} go={s.go} tight />
+      <TakeMe name={s.name} m={s.m} at={s.spot} from={s.from} shut={s.shut} go={s.go} tight />
       <View style={{ flexDirection: 'row', alignItems: 'center' }}><Actions s={s} on={on} still={still} p={p} /><View style={{ flex: 1, alignItems: 'flex-end' }}>{v.map ? null : <By s={s} g={g} p={p} right />}<MapBy p={p} short /></View></View>
     </CardStop>
   );

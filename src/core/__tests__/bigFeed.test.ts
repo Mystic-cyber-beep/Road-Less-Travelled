@@ -1,4 +1,6 @@
 import { clock, leading, minutes, outwards, paced, shortCredit, signFor } from '../bigFeed';
+import { driveBetween } from '../driveEstimate';
+import { haversine } from '../geo';
 
 const x = (name: string, km: number | null, lead: number, big = true) => ({ name, m: km == null ? null : km * 1000, lead, big });
 
@@ -35,4 +37,9 @@ test('every fourth thing is of another kind, and nothing is lost', () => {
   expect(paced(['a', 'b', 'c', 'd', 'e', 'f', 'g'], ['X', 'Y'])).toEqual(['a', 'b', 'c', 'X', 'd', 'e', 'f', 'Y', 'g']);
   expect(paced(['a', 'b'], ['X', 'Y'])).toEqual(['a', 'b', 'X', 'Y']);
   expect(paced(['a', 'b', 'c', 'd'], [])).toEqual(['a', 'b', 'c', 'd']);
+});
+test('the time there is the same guess as Discover makes, from the country too', () => {
+  const victor: [number, number] = [138.6212, -35.5521], normanville: [number, number] = [138.318, -35.446], adelaide: [number, number] = [138.6007, -34.9285];
+  for (const from of [victor, adelaide]) { const m = haversine(from, normanville), d = driveBetween(from, normanville).min; expect(minutes(m, normanville, from)).toBe(Math.max(5, Math.ceil(Math.round(d) / 5) * 5)); }
+  expect(minutes(haversine(victor, normanville), normanville, victor)!).toBeLessThan(minutes(haversine(victor, normanville), normanville)!);
 });

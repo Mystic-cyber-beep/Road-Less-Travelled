@@ -69,8 +69,8 @@ export function SpotPrint({ pin, w, h }: { pin: Pin; w: number; h: number }) {
   );
 }
 /** The app's one main button. When a place is closed, that is said there instead. */
-export function TakeMe({ name, m, at, shut, go, tight }: { /** a little lower, to leave the room to the photo */ tight?: boolean; name: string; m: number | null; at?: LonLat; shut?: string | null; go: () => void }) {
-  const t = useTheme(), far = goWords(m, at);
+export function TakeMe({ name, m, at, from, shut, go, tight }: { /** a little lower, to leave the room to the photo */ tight?: boolean; name: string; m: number | null; at?: LonLat; from?: LonLat | null; shut?: string | null; go: () => void }) {
+  const t = useTheme(), far = goWords(m, at, from);
   if (shut) return <T cap={1.7} color={t.accentText} style={{ ...lead(17, 22), fontWeight: '800', paddingVertical: 14 }}>{shut}</T>;
   return <Button title="Take me there" icon="navigate" kind="cta" size="lg" style={tight ? { minHeight: 50 } : undefined} onPress={go} label={`Take me there: ${name}${far ? `, ${far}` : ''}`} hint="Directions in your maps app" />;
 }
@@ -140,13 +140,13 @@ export function OpenLead({ s, all, on, still, note, onClose, onOpen }: { s: Lead
         <TopBar title=""><View style={{ flexDirection: 'row' }}><BarIcon icon="close" label="Close" onPress={onClose} /></View></TopBar>
         <ScrollView testID="open-lead" style={{ width: w, alignSelf: 'center' }} contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 28, gap: 14 }}>
           <View style={round}><FeedPhoto photo={g} place={place} name={s.name} width={pw} height={ph} still={still} /></View>
-          <View style={{ gap: 8 }}><Why s={s} p={p} size={28} />{goWords(s.m, s.spot) ? <T cap={1.6} color={p.soft} style={lead(16, 21)}>{`${signFor(s.m, false, s.spot)}`}</T> : null}{s.who ? <Whose s={s} p={p} /> : <By s={s} g={g} p={p} />}</View>
+          <View style={{ gap: 8 }}><Why s={s} p={p} size={28} />{goWords(s.m, s.spot, s.from) ? <T cap={1.6} color={p.soft} style={lead(16, 21)}>{`${signFor(s.m, false, s.spot, s.from)}`}</T> : null}{s.who ? <Whose s={s} p={p} /> : <By s={s} g={g} p={p} />}</View>
           <Actions s={s} on={on} still={still} p={p} />
           {s.photos.slice(1, 4).map((x) => <View key={x.key} style={{ gap: 5 }}><View style={round}><FeedPhoto photo={x} place={place} name={s.name} width={pw} height={Math.round(pw / Math.min(1.6, Math.max(1, shapeOf(x))))} still={still} /></View><By s={s} g={x} p={p} /></View>)}
           {place ? <View style={{ gap: 5, paddingTop: 12 }}><T variant="display" cap={1.4}>{s.road ? `The last ${fmtKm(s.road.km * 1000, 0)} there` : 'Where it is'}</T><View style={round}><BigMap s={s} w={pw} h={Math.round(pw * 0.86)} /></View><MapBy p={p} /></View> : null}
           {near.length ? <View style={{ gap: 12, paddingTop: 12 }}><T variant="display" cap={1.4}>While you’re out there</T>{near.map(({ x, d }) => <PlaceRow key={x.key} s={x} sub={`${fmtKm(d)} from here`} label={`${x.name}, ${fmtKm(d)} from here`} onPress={() => onOpen(x)} />)}</View> : null}
         </ScrollView>
-        <View style={{ backgroundColor: t.bg, borderTopWidth: 1, borderColor: p.rule, paddingHorizontal: 16, paddingTop: 10, paddingBottom: insets.bottom + 10 }}><TakeMe name={s.name} m={s.m} at={s.spot} shut={s.shut} go={s.go} /></View>
+        <View style={{ backgroundColor: t.bg, borderTopWidth: 1, borderColor: p.rule, paddingHorizontal: 16, paddingTop: 10, paddingBottom: insets.bottom + 10 }}><TakeMe name={s.name} m={s.m} at={s.spot} from={s.from} shut={s.shut} go={s.go} /></View>
         {note}
       </View>
     </Modal>
