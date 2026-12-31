@@ -4,7 +4,7 @@ import { WORTH_LEADING } from '../../data/worthLeading';
 import { closureFor } from '../closures';
 import { sayBeen } from '../closer';
 import { getDb } from '../../data/db';
-import { discoverPicks, goodPhoto, nightAt, picksFrom, todayLine } from '../discoverPicks';
+import { discoverPicks, goodPhoto, knownPick, nightAt, picksFrom, todayLine } from '../discoverPicks';
 
 const ADELAIDE: LonLat = [138.6007, -34.9285], REMOTE: LonLat = [134.755, -29.013], HOUR = 3_600_000;
 const DAY = Date.UTC(2026, 11, 15, 23); // half past nine on a December morning in Adelaide
@@ -70,4 +70,9 @@ test('near sunset a sunset place leads and says when to leave; after dark it is 
 });
 test('reasons are a few words and make no claim about how popular a place is', () => {
   for (const w of Object.values(WORTH_LEADING)) { expect(w.why.length).toBeLessThanOrEqual(90); expect(w.why).not.toMatch(/popular|everyone|best|favourite|secret|loved|trending/i); }
+});
+test('a place opened from the map or from far away still says how far and why', async () => {
+  const [near, far] = [await discoverPicks([-70.0995, 41.2835], DAY), await discoverPicks(REMOTE, DAY)];
+  for (const c of near.plain) expect(knownPick(c.place.id)).toMatchObject({ when: c.when, why: c.line, photo: null });
+  for (const x of far.far) expect(knownPick(x.place.id)!.when).toMatch(/^At least \d+0 (km|mi) away$/);
 });

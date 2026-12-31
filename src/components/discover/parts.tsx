@@ -5,7 +5,6 @@ import { router } from 'expo-router';
 import React, { ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, StyleProp, View, ViewStyle, useWindowDimensions } from 'react-native';
 import { LonLat, haversine } from '../../core/geo';
-import { fmtKm } from '../../core/units';
 import { centreFor, viewOf } from '../../core/tripStory';
 import type { Closer } from '../../services/closer';
 import type { Pick } from '../../services/discoverPicks';
@@ -106,10 +105,8 @@ function Pairs({ children }: { children: (width: number) => ReactNode }) {
 }
 /** The © stays with the name after it when a credit runs on to a second line. */
 export const keepSign = (s: string) => s.replace(/© /g, '©\u00a0');
-/** A place too far to guess the drive: we know the straight line, and the road is never shorter. */
-const awayWords = (m: number) => `At least ${fmtKm(Math.floor(m / 10_000) * 10_000, 0)} away`;
 export const PlaceTiles = ({ list, onFailed }: { list: (Pick & { away?: number })[]; onFailed: (id: string) => void }) => (
-  <Pairs>{(w) => list.map((p) => <Tile key={p.place.id} width={w} picture={<Fill source={srcOf(p.photo)} onError={() => onFailed(p.place.id)} />} credit={p.photo.short} title={p.place.name ?? ''} sub={p.away ? awayWords(p.away) : minWords(p)} red onPress={() => openPlace(p)} label={`${p.place.name}. ${p.away ? awayWords(p.away) : p.when}. ${p.why}`} />)}</Pairs>
+  <Pairs>{(w) => list.map((p) => <Tile key={p.place.id} width={w} picture={<Fill source={srcOf(p.photo)} onError={() => onFailed(p.place.id)} />} credit={p.photo.short} title={p.place.name ?? ''} sub={p.away ? p.when : minWords(p)} red onPress={() => openPlace(p)} label={`${p.place.name}. ${p.when}. ${p.why}`} />)}</Pairs>
 );
 /** A checked place nobody has a good photo of yet: the map of it, so it is still somewhere, and not a grey box. */
 function MapTile({ p, width }: { p: Closer; width: number }) {

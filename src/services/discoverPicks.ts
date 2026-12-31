@@ -1,3 +1,4 @@
+import { fmtKm, unitsAreMiles } from '../core/units';
 import { driveBetween, slowMinutes } from '../core/driveEstimate';
 import { Dealt, Group, dayOf, deal, groupOf, remember } from '../core/deck';
 import { LonLat, haversine } from '../core/geo';
@@ -67,8 +68,9 @@ async function drives(here: LonLat): Promise<Closer[]> {
 }
 
 /** What the page last showed, so an opened place has its words at once. */
-const known = new Map<string, Pick>();
-export const knownPick = (id: string | undefined) => (id ? known.get(id) ?? null : null);
+export type Known = Omit<Pick, 'photo' | 'spot' | 'group' | 'sunset' | 'top' | 'dark'> & { photo: GalleryPhoto | null };
+const known = new Map<string, Known>();
+export const knownPick = (id: string | undefined): Known | null => (id ? known.get(id) ?? null : null);
 
 export interface Discover {
   /** today's postcards, the front one first, and today's other places */
@@ -87,6 +89,8 @@ export function nightAt(here: LonLat, now: number): Discover['night'] {
   for (const d of [-1, 0, 1]) { const s = sunTimes(here[0], here[1], new Date(now + d * 86_400_000)); if (s && s.rise.getTime() > now) return { up: clockAt(here, s.rise.getTime()), tomorrow: dayOf(s.rise.getTime()) > dayOf(now) }; }
   return null;
 }
+/** A place too far to guess the drive: we know the straight line, and the road is never shorter. */
+export const awayWords = (m: number) => { const ten = unitsAreMiles() ? 16_093.44 : 10_000; return `At least ${fmtKm(Math.floor(m / ten) * ten, 0)} away`; };
 /** A long way off, for somewhere with little around it: good photos only, nearest first, no two together. */
 async function farPicks(here: LonLat, now: number, not: Set<string>): Promise<Discover['far']> {
   const all = [...curatedDestinations().map(asCuratedPlace), ...catalogue().places.map(asPlace), ...scenicPlaces()].map((place) => ({ place, away: haversine(here, place.lonlat) })).filter((x) => x.away > 60_000 && x.away < 900_000 && x.place.name && !not.has(x.place.id)).sort((a, b) => a.away - b.away), out: Discover['far'] = [];
@@ -94,7 +98,7 @@ async function farPicks(here: LonLat, now: number, not: Set<string>): Promise<Di
     if (out.length >= 7) break;
     if (out.some((o) => haversine(o.spot, place.lonlat) < 25_000)) continue;
     const x = pickOf({ place, min: 999, when: '', line: place.info.description ?? '', photo: null, notes: [], arrival: null, foot: null, easy: [] }, now);
-    if (x && x.top) out.push({ ...x, today: null, away });
+    if (x && x.top) out.push({ ...x, today: null, away, when: awayWords(away) });
   }
   return out;
 }
@@ -107,8 +111,10 @@ export async function discoverPicks(here: LonLat, now = Date.now()): Promise<Dis
   const d = deal(all.map((x) => ({ id: x.place.id, group: x.group, top: x.top, min: x.min, spot: x.spot })), past, day, first);
   if (d.deck.length) await kvSet(KEY, remember(past, d)).catch(() => {});
   const of = (ids: string[]) => ids.map((id) => all.find((x) => x.place.id === id)!), deck = of(d.deck), more = of(d.more);
-  for (const x of all) known.set(x.place.id, x);
   const shown = [...deck, ...more], good = new Set(all.map((x) => x.place.id));
   const plain = list.filter((c) => !good.has(c.place.id) && !isShut(c.place) && shown.every((s) => haversine(s.spot, c.place.lonlat) > 1500));
-  return { deck, more, plain, all, night, far: all.length < 5 ? await farPicks(here, now, new Set(list.map((c) => c.place.id))) : [] };
+  const far = all.length < 5 ? await farPicks(here, now, new Set(list.map((c) => c.place.id))) : [];
+  for (const x of [...far, ...all]) known.set(x.place.id, x);
+  for (const c of plain) known.set(c.place.id, { ...c, photo: null, why: c.line, today: todayLine(c.place, c.foot ?? c.min, false, now) });
+  return { deck, more, plain, all, night, far };
 }
