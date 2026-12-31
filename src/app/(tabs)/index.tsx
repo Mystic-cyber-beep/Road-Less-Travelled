@@ -223,7 +223,7 @@ export default function ExploreScreen() {
   useEffect(() => {
     // first visit with no saved view and no drives yet: start near you, not on a world map
     if (mapState.zoom < 3) {
-      getHere({ ask: false }).then((p) => { if (p && mapState.zoom < 3) { setHere(p); if (!openingRef.current) mapRef.current?.flyTo(p, 12.5); } }).catch(() => {});
+      getHere({ ask: false }).then((p) => { if (p && mapState.zoom < 3) { setHere(p); if (!openingRef.current && !following.current) mapRef.current?.flyTo(p, 12.5); } }).catch(() => {});
     }
     kvGet('explore:wander', false).then(setWander).catch(() => {});
     kvGet('explore:cardSmall', false).then(setCardSmall).catch(() => {});
@@ -282,7 +282,7 @@ export default function ExploreScreen() {
       } else if ((viewRef.current?.zoom ?? 0) < 11) {
         // no location: wander around the area on screen instead, close enough to see roads
         const c = mapState.zoom > 4 ? mapState.center : null;
-        if (c) mapRef.current?.flyTo(c, 13.5);
+        if (c) { setFollow(false); mapRef.current?.flyTo(c, 13.5); }
         else toast('Location isn’t available: zoom in on an area to wander there', 'compass');
       }
     }
@@ -390,6 +390,7 @@ export default function ExploreScreen() {
       return;
     }
     setPanel({ kind: 'route', plan, from });
+    setFollow(false);
     mapRef.current?.fitTo(plan.explore.coords.concat(plan.fastest.coords));
   };
 
