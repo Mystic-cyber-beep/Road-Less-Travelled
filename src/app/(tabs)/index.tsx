@@ -13,6 +13,8 @@ import { useNow } from '../../services/liveUi';
 import { LetsGoButton } from '../../components/LetsGoButton';
 import { usePhotoOfTheWeek } from '../../services/spotlight';
 import { Image as Picture } from 'expo-image';
+import { HomeThree } from '../../components/home/HomeThree';
+import { useHomeLook } from '../../services/homeLook';
 import { HomeCards } from '../../components/HomeCards';
 import { PinButton, Sheet } from '../../components/PinButton';
 import { MapRangeSheet, MapRangeSummary } from '../../components/MapRangePicker';
@@ -161,6 +163,7 @@ export default function ExploreScreen() {
   // touch, or its big button, goes on into the working map. Where there is no poster map, or no room for a sky, Home is the photo of the week.
   const [home, setHome] = useState(true);
   const navigation = useNavigation();
+  const featured = usePhotoOfTheWeek();
   const [bigPhoto, setBigPhoto] = useState(false); // the photo of the week, opened from its card
 
   // Driving safety: when the driver is moving, only the essential controls are shown.
@@ -196,7 +199,9 @@ export default function ExploreScreen() {
   const seeRef = useRef(seeEveryone); seeRef.current = seeEveryone;
   const { ink, poster } = useMapStyle(), palette = useApp((s) => s.palette);
   const atHome = home && !recording && !driverLocked, hasSky = !!poster && height >= 560 /* sideways there is no room for one */;
-  const opening = atHome && hasSky, showHome = atHome && (!hasSky || bigPhoto);
+  // the three new Homes, to choose between (test builds only): the photo of the week leads, and the map is one press away
+  const homeLook = useHomeLook(), newHome = atHome && homeLook !== 'now' && !!featured && height > width;
+  const opening = atHome && hasSky && !newHome, showHome = newHome || (atHome && (!hasSky || bigPhoto));
   const left = useRef<{ center: LonLat; zoom: number } | null>(null), jobs = useRef(false); // where the working map was, when it has something on it to go back to
   const goHome = useCallback(() => { hold.letGo(); if (jobs.current) left.current = { center: mapState.center, zoom: mapState.zoom }; setBigPhoto(false); setLayersOpen(false); setHome(true); }, []);
   const toMap = (back = true) => {
@@ -261,7 +266,7 @@ export default function ExploreScreen() {
   // one place to go at a time: today's unlit road, when Home has one, instead of the place that isn't lit yet
   const [roadToday, setRoadToday] = useState(false), one = opening && roadToday;
   const stems = useMemo(() => (one ? standingNow.filter((s) => !s.next) : standingNow), [one, standingNow]);
-  useStatusBar((showHome ? t.dark : opening ? (nowhere ? printLook(palette, t.dark) : poster!.look.id) !== 'gulf' : ink.night) ? 'light' : 'dark');
+  useStatusBar((newHome ? homeLook === 'road' || (homeLook === 'postcard' ? skyLook(palette, t.dark).night : t.dark) : showHome ? t.dark : opening ? (nowhere ? printLook(palette, t.dark) : poster!.look.id) !== 'gulf' : ink.night) ? 'light' : 'dark');
 
   const openingRef = useRef(false); openingRef.current = opening;
   useEffect(() => {
@@ -563,7 +568,6 @@ export default function ExploreScreen() {
   [originKey, visiblePlaces, !recording]);
 
   // the same photo for everyone, all week, wherever they are
-  const featured = usePhotoOfTheWeek();
   const [about, setAbout] = useState<Place | null>(null);
 
   const route = panel.kind === 'route' ? panel.plan.explore.coords : null;
@@ -763,7 +767,10 @@ export default function ExploreScreen() {
         {!opening && (recording || panel.kind !== 'none' || !poster || wander) ? <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: '100%', height: bottom, backgroundColor: recording || panel.kind !== 'none' ? t.card : t.header }} /> : null}
       </View> : null}
 
-      {showHome ? (
+      {newHome ? (
+        <HomeThree look={homeLook} photo={featured!} here={here} fresh={myKm === 0} warn={isAutoActive(autoTrack) && autoReady === false ? 'Auto-recording needs attention' : null}
+          onOpenMap={() => toMap()} onStart={(e) => openStart(touchWait(e))} onPlace={setAbout} />
+      ) : showHome ? (
         <AdventureHome photo={featured} onBack={hasSky ? () => setBigPhoto(false) : undefined}
           autoLine={{ label: isAutoActive(autoTrack) ? (autoReady === false ? 'Auto-recording needs attention' : 'Auto-recording ready') : autoTrackLabel(autoTrack).startsWith('Paused') ? autoTrackLabel(autoTrack) : 'Auto-recording off · set up', warn: isAutoActive(autoTrack) && autoReady === false }}
           onOpenMap={() => toMap()} onPlace={setAbout} />

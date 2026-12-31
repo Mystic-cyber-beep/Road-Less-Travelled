@@ -9,6 +9,7 @@ import { BrandLockup, ScreenHeader, StatusShield } from '../../components/brand'
 import { Avatar, BigRow, Button, Card, Chip, IconName, Input, ListItem, Row, Section, SquareButton, T, ToggleRow } from '../../components/ui';
 import { LEGAL } from '../../config/legal';
 import { SHOW } from '../../config/release';
+import { HomeLookPicker } from '../../components/home/Picker';
 import { WorkChoice } from '../../components/WorkChoice';
 import { Figure, WHO, WHO_LABEL, personId } from '../../core/figure';
 import { NAV_NAME, NavApp } from '../../core/navApps';
@@ -236,7 +237,7 @@ function Help() {
       <View style={{ alignItems: 'center', marginTop: 40, gap: 6 }}>
         <BrandLockup size={40} tagline />
         <T variant="small" center style={{ marginTop: 10 }}>{appBuildLabel()}</T>
-        {SHOW.testTools ? <PhotoStatsLine /> : null}
+        {SHOW.testTools ? <><PhotoStatsLine /><HomeLookPicker /></> : null}
         <T variant="small" center>Maps © OpenStreetMap contributors, OpenFreeMap</T>
       </View>
     </>
