@@ -1053,7 +1053,7 @@ function MoreSheet({ visible, onClose, featured, showDistance, km, week, wander,
         <BigRow icon="compass" title={wander ? 'Stop wandering' : 'Just wander'} sub={wander ? 'Back to the everyday map' : 'Roads you’ve never driven stand out in amber'} onPress={go(onWander)} />
         <BigRow icon="dice" title={surpriseLoading ? 'Finding…' : 'Surprise me'} sub="One new road, picked for you" onPress={go(onSurprise)} />
         {onWatch ? <BigRow icon="film" title="Watch a day out" sub="Your last one, played on the map" onPress={go(onWatch)} /> : null}
-        <BigRow icon="map" title="Plan a trip" sub="A whole day with stops" onPress={go(() => router.push('/plan'))} />
+        <BigRow icon="map" title="Plan a day out" sub="A whole day with stops" onPress={go(() => router.push('/plan'))} />
         <BigRow icon="stats-chart" title="Your week in numbers" sub={facts} label="My life mapped: your week in numbers" onPress={go(() => router.push({ pathname: '/life', params: { period: 'week' } }))} />
         <BigRow icon={attention ? 'alert-circle' : 'radio-button-on'} title="Record by itself" sub={autoOn ? (attention ? 'Auto-recording needs attention' : 'Auto-recording ready') : autoLabel.startsWith('Paused') ? autoLabel : 'Auto-recording is off. Set it up'} onPress={go(() => router.push('/auto-recording'))} />
       </ScrollView>

@@ -251,6 +251,8 @@ export async function wipePersonalData(): Promise<void> {
   await db.execAsync('DELETE FROM board_pins; DELETE FROM board_days; DELETE FROM pins; DELETE FROM pin_boards;').catch(() => {});
   // trip stories (services/tripStories.ts, made on first use)
   await db.execAsync('DELETE FROM trip_media; DELETE FROM trip_events; DELETE FROM trip_stories;').catch(() => {});
+  // where trips stay and who is coming (services/trips.ts)
+  await db.execAsync('DELETE FROM trip_stays; DELETE FROM trip_people; DELETE FROM trip_ideas;').catch(() => {});
 }
 
 export function uuid(): string {
