@@ -19,9 +19,11 @@ const PICS = {
  * and shows none from further out. They stand upright and lean over the road whichever way the map is turned.
  */
 export const MapLamps = memo(function MapLamps({ id, lamps, night, bearing = 0, under = UNDER_NAMES }: { id: string; lamps: RoadLamp[]; night: boolean; /** how far the map is turned */ bearing?: number; under?: string }) {
-  const data = useMemo((): GeoJSON.FeatureCollection => ({ type: 'FeatureCollection', features: lamps.map((l) => ({
-    type: 'Feature', id: l.id, properties: { lit: l.lit ? 1 : 0, icon: `rlt-lamp-${night ? 'night' : 'day'}-${l.lit ? 'lit' : 'off'}-${bearingDiff(l.over - bearing, 90) <= 90 ? 'r' : 'l'}` }, geometry: { type: 'Point', coordinates: l.p },
-  })) }), [lamps, night, bearing]);
+  // which way each leans on the screen: while the map turns, given to it again only when one really changes sides
+  const sides = lamps.map((l) => (bearingDiff(l.over - bearing, 90) <= 90 ? 'r' : 'l')).join('');
+  const data = useMemo((): GeoJSON.FeatureCollection => ({ type: 'FeatureCollection', features: lamps.map((l, i) => ({
+    type: 'Feature', id: l.id, properties: { lit: l.lit ? 1 : 0, icon: `rlt-lamp-${night ? 'night' : 'day'}-${l.lit ? 'lit' : 'off'}-${sides[i]}` }, geometry: { type: 'Point', coordinates: l.p },
+  })) }), [lamps, night, sides]);
   return (
     <>
       <Images images={PICS} />
