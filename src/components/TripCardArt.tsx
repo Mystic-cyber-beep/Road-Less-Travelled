@@ -28,7 +28,7 @@ export interface CardMap { way: LonLat[][]; fresh: LonLat[][]; pin: { name: stri
 export interface CardPhoto { uri: string; /** width over height */ ratio: number }
 /** Where the map sits on the picture and what it is drawn in: what a check of the finished picture needs to find a place on it. `k`, `turn` and `ox`, `oy` say how the card stands in the picture. */
 export interface MapFacts { lie: Lie; x: number; y: number; k: number; tilt: number; ox: number; oy: number; fresh: string; faint: string; edge: string; land: string; lamps: number; me: boolean }
-interface Props { shape?: Shape; look: StampLook; lead: 'photo' | 'map'; words: CardWords; map: CardMap | null; photos: CardPhoto[]; width: number; drawing?: Ref<Svg>; onPhoto?: (uri: string) => void; onPhotoFailed?: (uri: string) => void; onMap?: (m: MapFacts | null) => void; /** their little car or walker is on it */ onFigure?: () => void }
+interface Props { shape?: Shape; look: StampLook; lead: 'photo' | 'map'; words: CardWords; map: CardMap | null; photos: CardPhoto[]; width: number; drawing?: Ref<Svg>; onPhoto?: (uri: string) => void; onPhotoFailed?: (uri: string) => void; onMap?: (m: MapFacts | null) => void; /** their little car or walker is on it */ onFigure?: () => void; /** false: somebody else's postcard, so a plain car or walker */ mine?: boolean }
 
 export const POST_H = 1875, STORY_H = 2667;
 /** On a story, nothing that matters is higher or lower than this: Instagram's own name, buttons and reply box go there. */
@@ -124,7 +124,7 @@ function handLines(s: string, width: number, max: number): { lines: string[]; si
   }
 }
 
-export function TripCardArt({ shape = 'post', look, lead, words, map, photos, width, drawing, onPhoto, onPhotoFailed, onMap, onFigure }: Props) {
+export function TripCardArt({ shape = 'post', look, lead, words, map, photos, width, drawing, onPhoto, onPhotoFailed, onMap, onFigure, mine = true }: Props) {
   const uid = `tc${useId().replace(/[^\w]/g, '')}`; // two cards on a page must never share a name
   const sky = lookOf(look), H = tripCardHeight(shape), first = photos[0], story = shape === 'story', lay = photoFirst(photos, !!map, !!words.line);
   const win: MapSize = lead === 'map' ? { w: W, h: POST_H - M - FOOT } : { w: W, h: lay.map?.h ?? 460 };
@@ -136,7 +136,7 @@ export function TripCardArt({ shape = 'post', look, lead, words, map, photos, wi
     onMap?.(got ? { lie: got.lie, x: M, y: lead === 'map' ? M : lay.map!.y, k: s.k, tilt: s.tilt, ox: s.x, oy: s.y, ...INKS[look], land: sky.land, lamps: road?.lamps.length ?? 0, me: !!road?.me } : null);
     if (!road?.me) onFigure?.(); // nobody to wait for
   }, [got, shape]);
-  const plan = (y: number) => <G transform={`translate(${M} ${y})`}><Plan id={`${uid}-plan`} look={look} win={win} got={got} map={map} named round onFigure={onFigure} /></G>;
+  const plan = (y: number) => <G transform={`translate(${M} ${y})`}><Plan id={`${uid}-plan`} look={look} win={win} got={got} map={map} named round mine={mine} onFigure={onFigure} /></G>;
   const pic = (p: CardPhoto, id: string, x: number, y: number, w: number, h: number) => (
     <G key={id}>
       <Defs><ClipPath id={id}><Rect x={x} y={y} width={w} height={h} rx={6} /></ClipPath></Defs>
@@ -151,7 +151,7 @@ export function TripCardArt({ shape = 'post', look, lead, words, map, photos, wi
       <G transform={`translate(${M + 6} ${top + 22}) scale(${84 / 213})`}>{MARK_PIECES.map((d, i) => <Path key={i} d={d} fill="#0F5A4A" />)}</G>
       <Text x={M + 112} y={top + (page ? 66 : 86)} fontFamily={BIG_FONT} fontSize={page ? 54 : 64} fill={INK}>Road Less Travelled</Text>
       {page ? <Text x={M + 114} y={top + 106} fontSize={34} fill={INK}>{page}</Text> : null}
-      {credits.map((c, i) => <Text key={i} x={CARD_W - M - 6} y={top + 74 + (i - (credits.length - 1) / 2) * 34} textAnchor="end" fontSize={Math.min(26, (560 * 26) / textWidth(c, 'big', 26))} fill="#5F4A40">{c}</Text>)}
+      {credits.map((c, i) => <Text key={i} x={CARD_W - M - 6} y={top + 74 + (i - (credits.length - 1) / 2) * 42} textAnchor="end" fontSize={Math.min(c === words.credit ? 40 : 26, (560 * 26) / textWidth(c, 'big', 26))} fill="#5F4A40">{c}</Text>)}
     </G>
   );
   const mark = (x: number, y: number, k: number) => words.day ? <G transform={`translate(${x} ${y}) rotate(-9) scale(${k})`}><PostmarkArt day={words.day} /></G> : null;

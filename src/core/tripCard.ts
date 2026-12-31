@@ -1,3 +1,4 @@
+import { newMetres } from './newRoad';
 import { LonLat, haversine, simplify } from './geo';
 import { clearParts, homeZones } from './homeArea';
 import { MapSize, StampView } from './postcard';
@@ -45,7 +46,7 @@ export interface TripRow { status: string; activity: string | null; purpose: str
  */
 export function newRoad(j: TripRow): string | null {
   if (j.status !== 'complete' || j.activity === 'walk') return null;
-  const m = Math.min(j.new_m, j.distance_m);
+  const m = newMetres(j);
   return m >= 500 ? fmtKm(m) : null;
 }
 /** How far the app's memory of somebody's roads goes back: what was "new" in the first weeks is mostly just new to the app. */
@@ -62,6 +63,9 @@ export function figureOf(j: TripRow, passenger: boolean, before: Before): { figu
 /** Never a work trip: where somebody works, and who for, isn't theirs alone to show. */
 export const mayShow = (j: TripRow) => !!j.ended_at && j.status !== 'recording' && j.status !== 'paused' && effectivePurpose(j).purpose !== 'work';
 export const worthACard = (j: TripRow, photos: number) => mayShow(j) && (photos > 0 || newRoad(j) != null || (j.activity === 'walk' && j.status === 'complete' && j.distance_m >= 3000)); // a shorter walk has no map left once its ends are hidden
+
+/** How many photos a trip's row holds. */
+export const photoCount = (x: string | null | undefined): number => { try { return JSON.parse(x || '[]').length; } catch { return 0; } };
 
 /** The towns on the way, in order, without the first and the last. */
 export const middleTowns = (towns: string[]) => { const ends = new Set([towns[0], towns[towns.length - 1]]); return towns.slice(1, -1).filter((x) => !ends.has(x)); };

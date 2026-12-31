@@ -199,15 +199,16 @@ index cec619a..014a4e3 100644
      stopLocationUpdates()
      stopForegroundService()
      mTask = null
-@@ -73,6 +80,7 @@ class LocationTaskConsumer(context: Context, taskManagerUtils: TaskManagerUtilsI
+@@ -73,6 +80,8 @@ class LocationTaskConsumer(context: Context, taskManagerUtils: TaskManagerUtilsI
  
++  @Synchronized // not in the middle of `quick`, which could put its looks in a recording's place
    override fun setOptions(options: Map<String, Any>) {
      super.setOptions(options)
 +    endQuick(false) // what is asked for now counts, not the closer looks
  
      // Restart location updates
      stopLocationUpdates()
-@@ -87,6 +95,7 @@ class LocationTaskConsumer(context: Context, taskManagerUtils: TaskManagerUtilsI
+@@ -87,6 +96,7 @@ class LocationTaskConsumer(context: Context, taskManagerUtils: TaskManagerUtilsI
      val result = LocationResult.extractResult(intent)
      if (result != null) {
        handleLocationUpdate(result.locations)
@@ -215,7 +216,7 @@ index cec619a..014a4e3 100644
      } else {
        try {
          mLocationClient.lastLocation
-@@ -176,6 +185,50 @@ class LocationTaskConsumer(context: Context, taskManagerUtils: TaskManagerUtilsI
+@@ -176,6 +186,52 @@ class LocationTaskConsumer(context: Context, taskManagerUtils: TaskManagerUtilsI
      }
    }
  
@@ -225,6 +226,7 @@ index cec619a..014a4e3 100644
 +  private var mQuickDone: Runnable? = null
 +  private val mQuickTimer = Handler(Looper.getMainLooper())
 +
++  @Synchronized
 +  private fun quick(ms: Long, gps: Boolean, done: Runnable): Boolean {
 +    val options = mTask?.options ?: return false
 +    if (((options["timeInterval"] as? Number)?.toLong() ?: 0L) < WATCH_INTERVAL) return false // recording: never touched
@@ -246,6 +248,7 @@ index cec619a..014a4e3 100644
 +    return true
 +  }
 +
++  @Synchronized
 +  private fun endQuick(putBack: Boolean) {
 +    if (mQuickUntil == 0L) return
 +    mQuickUntil = 0L
@@ -266,7 +269,7 @@ index cec619a..014a4e3 100644
    private fun stopLocationUpdates() {
      mPendingIntent?.let {
        mLocationClient.removeLocationUpdates(it)
-@@ -188,9 +241,11 @@ class LocationTaskConsumer(context: Context, taskManagerUtils: TaskManagerUtilsI
+@@ -188,9 +244,11 @@ class LocationTaskConsumer(context: Context, taskManagerUtils: TaskManagerUtilsI
      if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {
        return
      }
@@ -281,7 +284,7 @@ index cec619a..014a4e3 100644
      }
      val task = mTask ?: run {
        Log.w(TAG, "Location task is null")
-@@ -258,7 +313,7 @@ class LocationTaskConsumer(context: Context, taskManagerUtils: TaskManagerUtilsI
+@@ -258,7 +316,7 @@ class LocationTaskConsumer(context: Context, taskManagerUtils: TaskManagerUtilsI
      } else {
        // Restart the service with new service options.
        try {
@@ -290,7 +293,7 @@ index cec619a..014a4e3 100644
        } catch (e: RuntimeException) {
          if (!LocationTaskService.isStartRejected(e)) {
            throw e
-@@ -420,6 +475,39 @@ class LocationTaskConsumer(context: Context, taskManagerUtils: TaskManagerUtilsI
+@@ -420,6 +478,39 @@ class LocationTaskConsumer(context: Context, taskManagerUtils: TaskManagerUtilsI
    } //endregion
  
    companion object {

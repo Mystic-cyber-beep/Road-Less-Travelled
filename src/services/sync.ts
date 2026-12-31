@@ -1,4 +1,5 @@
 import * as FileSystem from 'expo-file-system/legacy';
+import { countOnlyHere } from './onlyHere';
 import { forget, mendOnline } from './photoMend';
 import { fileName, heldPhotos, holdPhoto, letGo, readyForBackup } from './photoSafety';
 import { getDb, kvGet, kvSet, inTransaction } from '../data/db';
@@ -138,10 +139,7 @@ export async function backupSummary(uid: string): Promise<BackupSummary> {
       if (ph.local && held.has(fileName(ph.local))) stuck++; else if (table === 'journeys' && caps?.journal === false) onlyHere++; else photosWaiting++;
     }
   }
-  // nothing sends these: pin covers, trip stories' own photos and videos, a profile photo
-  const others = [...Object.values(await kvGet<Record<string, { local?: string }>>('pins:covers', {})).map((c) => c?.local), (await kvGet<{ photo?: string } | null>('me:picture', null))?.photo,
-    ...(await db.getAllAsync<{ file: string }>('SELECT file FROM trip_media').catch(() => [])).map((m) => m.file)];
-  for (const f of new Set(others.flatMap((u) => (typeof u === 'string' && u ? [fileName(u)] : [])))) if (!counted.has(f) && (await FileSystem.getInfoAsync(`${FileSystem.documentDirectory}photos/${f}`)).exists) { photos++; onlyHere++; }
+  const kept = await countOnlyHere(counted); photos += kept; onlyHere += kept; // nothing sends these
   const waiting =
     (await one("SELECT COUNT(*) n FROM journeys WHERE (user_id = 'local' OR (user_id = ? AND synced IN (0, 3))) AND status = 'complete'", uid)) +
     (await one("SELECT COUNT(*) n FROM explored WHERE user_id = 'local' OR (user_id = ? AND synced IN (0, 3))", uid)) +

@@ -1,3 +1,4 @@
+import { newMetres } from '../core/newRoad';
 import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
@@ -9,6 +10,7 @@ import { Day, DayFacts, JourneyRow, dayFacts, farWords, keptLine, kmWords, newWo
 import { dayRange } from '../core/mapRange';
 import { PURPOSES, effectivePurpose } from '../core/purpose';
 import { softArea } from '../core/smallWalks';
+import { photoCount, worthACard } from '../core/tripCard';
 import { WALK_COLOR } from '../core/walk';
 import { tripLines, useRouteMap } from '../services/placeMaps';
 import { store } from '../state/store';
@@ -77,7 +79,7 @@ const playDay = (start: number) => router.push({ pathname: '/trip/play', params:
 const mapDay = (start: number, first: LonLat) => { store.set({ mapRange: dayRange(start), focus: { lonlat: first, zoom: 12.5, at: Date.now() } }); router.dismissTo('/'); };
 
 /** The one thing to do with a day: watch it again (where trips can be played), or see it on the map. */
-export function DayButtons({ day, before }: { day: Day; before?: () => void }) {
+export function DayButtons({ day, before, mapBelow }: { day: Day; before?: () => void; /** the day's map already has its own row under these */ mapBelow?: boolean }) {
   const f = useMemo(() => dayFacts(day), [day]), first = f.segs[0]?.[0], play = SHOW.trips && f.done;
   const map = () => { before?.(); mapDay(day.start, first); };
   if (!play && !first) return null;
@@ -85,7 +87,7 @@ export function DayButtons({ day, before }: { day: Day; before?: () => void }) {
     <Row gap={10}>
       {play ? <Button testID="day-play" title="Watch it again" icon="play" kind="cta" size="lg" style={{ flex: 1 }} onPress={() => { before?.(); playDay(day.start); }} />
         : <Button title="See it on the map" icon="map" kind="cta" size="lg" style={{ flex: 1 }} onPress={map} />}
-      {play && first ? <SquareButton icon="map-outline" label="See this day on the map" onPress={map} /> : null}
+      {play && first && !mapBelow ? <SquareButton icon="map-outline" label="See this day on the map" onPress={map} /> : null}
     </Row>
   );
 }
@@ -98,11 +100,14 @@ export function DaySheet({ day, onClose, onTag }: { day: Day | null; onClose: ()
   const go = (id: string) => { onClose(); router.push(`/journey/${id}`); };
   const facts = [`${day.items.length} ${day.items.length === 1 ? 'trip' : 'trips'}`, farWords(f), f.driving >= 60_000 ? `${fmtDuration(f.driving)} driving` : ''].filter(Boolean).join(', ');
   const last = day.items.filter((j) => j.status === 'complete').pop();
+  // of the trips that can be one, the one with the most new road
+  const card = SHOW.postcards ? [...day.items].sort((a, b) => newMetres(b) - newMetres(a)).find((j) => worthACard(j, photoCount(j.photos))) : undefined;
   return (
     <Sheet visible onClose={onClose} title={f.today ? 'Today' : f.when} subtitle={facts}>
       <ScrollView contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 12, gap: 14 }}>
         {f.segs.length || f.photo ? <View style={{ borderRadius: 18, overflow: 'hidden' }}><DayPicture f={f} day={day} width={w} height={Math.round(Math.min(w * 0.6, height * 0.26))} /></View> : null}
-        <DayButtons day={day} before={onClose} />
+        <DayButtons day={day} before={onClose} mapBelow={SHOW.today} />
+        {card ? <BigRow testID="day-postcard" icon="mail-open-outline" title="See your postcard" sub={day.items.length > 1 ? card.title ?? undefined : undefined} onPress={() => { onClose(); SHOW.postcards && router.push({ pathname: '/postcard', params: { journey: card.id } }); }} /> : null}
         {SHOW.today ? <BigRow icon="map-outline" title="See the whole day" onPress={() => { onClose(); router.push({ pathname: '/life', params: { period: 'day', at: String(day.start) } }); }} /> : null}
         {f.note ? <T style={{ fontStyle: 'italic', fontSize: 18, lineHeight: 25 }}>{f.note}</T> : null}
         <View>{day.items.map((j) => <TripRow key={j.id} j={j} onTag={() => { onClose(); setTimeout(() => onTag(j), 350); }} onOpen={() => go(j.id)} />)}</View>
@@ -138,7 +143,7 @@ export function TripRow({ j, onTag, onOpen }: { j: JourneyRow; onTag: () => void
         ) : (
           <T variant="small" numberOfLines={2}>
             {time}{j.moving_ms != null ? `, ${fmtDuration(j.moving_ms)}${walk ? '' : ' driving'}` : j.ended_at ? `, ${fmtDuration(j.ended_at - j.started_at)}` : ''}{far ? `, ${far}` : ''}{steps ? `, ${steps}` : ''}
-            {!walk && j.new_m >= 50 ? <T variant="small" color={t.primary} style={{ fontWeight: '700' }}>{`, ${fmtKm(Math.min(j.new_m, j.distance_m))} new`}</T> : null}
+            {!walk && j.new_m >= 50 ? <T variant="small" color={t.primary} style={{ fontWeight: '700' }}>{`, ${fmtKm(newMetres(j))} new`}</T> : null}
           </T>
         )}
       </View>

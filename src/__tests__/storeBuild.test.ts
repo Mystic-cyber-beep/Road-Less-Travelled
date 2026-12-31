@@ -48,7 +48,7 @@ describe('the version for the stores', () => {
     expect(ways).toHaveLength(1);
     expect(ways[0][0]).toBe('(tabs)/journeys');
     expect(ways[0][1]).toContain('{SHOW.workReport ?');
-    expect(closed('testTools').sort()).toEqual(['brand', 'spotlight-admin', 'test-server']);
+    expect(closed('testTools').sort()).toEqual(['brand', 'social-admin', 'spotlight-admin', 'test-server']);
     // and each name is a real screen, so a renamed one can't slip out
     for (const s of ['live', 'community', 'testTools', 'workReport', 'postcards'].flatMap(closed)) expect(screens).toContain(s);
   });
@@ -57,7 +57,7 @@ describe('the version for the stores', () => {
     const files = fs.readdirSync(path.join(root, 'src'), { recursive: true }).map(String).filter((f) => f.endsWith('.tsx'));
     const lines = files.flatMap((f) => read(`src/${f}`).split('\n').map((l) => `${f}: ${l.trim()}`)).filter((l) => !/: (\/\/|\*|\/\*|\{\/\*)/.test(l));
     expect(lines.filter((l) => /test catalogue/i.test(l))).toEqual([]);
-    expect(lines.filter((l) => /\b(the Feed|feed photo)\b/.test(l) && !/SHOW\.community/.test(l) && !l.startsWith('app/spotlight-admin'))).toEqual([]);
+    expect(lines.filter((l) => /\b(the Feed|feed photo)\b/.test(l) && !/SHOW\.community/.test(l) && !/^(app\/(spotlight|social)-admin|core\/socialShare)/.test(l))).toEqual([]);
   });
 
   it('can never put sample trips or boards on a phone', () => {

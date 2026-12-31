@@ -486,7 +486,8 @@ export async function startJourney(role: 'driver' | 'passenger', activity: 'driv
       const no = await notAllowed(activity);
       if (no) return no;
     } catch (e: any) {
-      return { ok: false, reason: e?.message ?? 'Could not check location permission.' };
+      note('start-failed', { d: faultKind(e) }); // the technical part, for the problem report only
+      return { ok: false, reason: 'We couldn’t check whether we may use your location. Please try again. If it keeps happening, press Help with recording.' };
     }
   }
   // backed out while the phone was still answering: nothing starts
@@ -566,7 +567,7 @@ async function startJourneyNow(role: 'driver' | 'passenger', activity: 'drive' |
 }
 
 const startProblem = (e: any): string =>
-  /storage/.test(faultKind(e)) ? 'Your phone couldn’t save the trip. Check its free storage space, then try again. Don’t clear this app’s data.' : e?.message ?? 'Could not start location updates.';
+  /storage/.test(faultKind(e)) ? 'Your phone couldn’t save the trip. Check its free storage space, then try again. Don’t clear this app’s data.' : 'Recording didn’t start. Check that Location is on, then try again. If it keeps happening, press Help with recording.';
 
 export const pauseJourney = () => transition(pauseNow);
 async function pauseNow() {
@@ -810,6 +811,7 @@ export async function refreshLive() {
     if (!l.length) segs.set(r.seg, l);
     l.push({ lon: r.lon, lat: r.lat, t: r.t, acc: r.acc, speed: r.speed, heading: null });
   }
+  if (store.get().recording?.journeyId !== rec.journeyId) return; // it ended while its points were read: not the next trip's distance
   let d = 0;
   const track: [number, number][] = [];
   for (const pts of segs.values()) {
@@ -853,12 +855,12 @@ function ownStart(rows: (GpsPoint & { seg: number })[], startedAt: number, walk:
   return ownFrom(first, walk);
 }
 
-/** Said once, when the trip is finished: trips already saved keep the start they have. */
+/** Said once, when the trip is finished, and never earlier than a start already set (at the car, `beganAtCar`): trips already saved keep the start they have. */
 async function noteOwnStart(journeyId: string, startedAt: number, walk: boolean) {
   const db = await getDb();
   const rows = await db.getAllAsync<GpsPoint & { seg: number }>('SELECT seg, t, lat, lon, acc, speed FROM points WHERE journey_id = ? ORDER BY t LIMIT 40', journeyId);
   const from = rows.length ? ownStart(rows, startedAt, walk) : null;
-  if (from != null) await db.runAsync('UPDATE journeys SET own_from = ? WHERE id = ?', from, journeyId);
+  if (from != null) await db.runAsync('UPDATE journeys SET own_from = MAX(COALESCE(own_from, 0), ?) WHERE id = ?', from, journeyId);
 }
 
 async function fitToFixes(journeyId: string, startOnly = false) {

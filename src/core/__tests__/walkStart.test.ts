@@ -7,7 +7,7 @@ import { haversine } from '../geo';
 import { DetectState, detectStep, boarded, newDetectState, newFootState, zoneRadius } from '../driveDetect';
 import { Look, Parked, QUICK, startGap, watchLooks } from '../departure';
 import { ALONG, walkedAnyway } from '../smallWalks';
-import { FOOT, StepReading, setOff, stepsIn, walkingShare } from '../onFoot';
+import { FOOT, GpsRuns, StepReading, satDown, setOff, stepsIn, walkingShare } from '../onFoot';
 import { walkDistanceOf, walkPoints } from '../walk';
 import { gauss, m as metres, rng } from './helpers';
 
@@ -33,11 +33,11 @@ type World = ReturnType<typeof world>;
 
 interface Out { kept: 'walk' | 'drive' | null; noticed: number | null; from: number | null; missedM: number; missedS: number; missedSteps: number; checks: number; looks: number; gps: number; before: number; gap: number | null; boardedAt: number | null; points: (Look & { s: number })[]; endedAt: number | null }
 /** `old`: 1.0.135 and 1.0.157, one look a minute; `closer`: the work branch before this; `feet`: with the step counter. */
-function live(w: World, version: 'old' | 'closer' | 'feet', o: { phase?: number; seed?: number; misses?: number[]; hint?: boolean; /** seconds after leaving when the app is opened: the watch starts afresh */ opens?: number[]; /** the sensor's delay */ lag?: number; leftAt?: number } = {}): Out {
+function live(w: World, version: 'old' | 'closer' | 'feet', o: { /** seconds before GPS has a good position each time it is started */ wakes?: number; phase?: number; seed?: number; misses?: number[]; hint?: boolean; /** GPS for the full two minutes, however often it found nobody leaving */ always?: boolean; /** seconds after leaving when the app is opened: the watch starts afresh */ opens?: number[]; /** the sensor's delay */ lag?: number; leftAt?: number } = {}): Out {
   const r = rng(o.seed ?? 3), left = o.leftAt ?? START, place = (s: number, acc: number): Look => { const [x, y] = w.pos[s], [lon, lat] = metres(x + gauss(r) * acc * 0.4, y + gauss(r) * acc * 0.4); return { t: s * 1000, lat, lon, speed: null, acc }; };
   const at = (x: number, y: number) => { const [lon, lat] = metres(x, y); return { lon, lat }; };
   let door: Parked = { ...at(0, 0), at: 0 }, looks: Look[] = [], misses = [...(o.misses ?? [])], ring: StepReading[] = [{ t: 0, n: 5000 }];
-  let auto: DetectState | null = null, pts: Out['points'] = [], since: number | null = null, gps = false, gpsAt = -1e9, idle = 0, rest = 0, moved = 0, nextSlow = o.phase ?? 0, lastSlow: Look | null = null;
+  let auto: DetectState | null = null, pts: Out['points'] = [], since: number | null = null, gps = false, runs: GpsRuns = { at: -1e9, n: 0 }, idle = 0, rest = 0, moved = 0, nextSlow = o.phase ?? 0, lastSlow: Look | null = null;
   const out: Out = { kept: null, noticed: null, from: null, missedM: 0, missedS: 0, missedSteps: 0, checks: 0, looks: 0, gps: 0, before: 0, gap: null, boardedAt: null, points: [], endedAt: null };
   const known = (s: number) => ring.filter((x) => x.t <= s * 1000 - 5000);
   for (let s = 1; s < w.secs; s++) {
@@ -70,22 +70,25 @@ function live(w: World, version: 'old' | 'closer' | 'feet', o: { phase?: number;
       }
       continue;
     }
-    if (o.opens?.includes(s - left)) { since = null; gps = false; gpsAt = -1e9; moved = 0; nextSlow = s; lastSlow = null; }
+    if (o.opens?.includes(s - left)) { since = null; runs = { ...runs, at: -1e9 }; gps = false; moved = 0; nextSlow = s; lastSlow = null; }
     if (version !== 'old' && o.hint !== false) {
       if (since == null && s >= rest && moved >= (o.lag ?? 10)) { since = s; gps = false; }
       if (since != null && s - since > QUICK.max / 1000) { since = null; moved = 0; nextSlow = s + 60; }
     }
     const quick = since != null;
     if (quick ? (s - since!) % 10 !== 2 : s < nextSlow) continue;
-    const l = place(s, gps && quick ? w.sky[s].gps : w.sky[s].wifi);
+    const l = place(s, gps && quick ? (s - since! < (o.wakes ?? 0) ? Math.max(150, w.sky[s].wifi) : w.sky[s].gps) : w.sky[s].wifi);
     if (!quick) { nextSlow = s + 60; if (lastSlow && haversine([lastSlow.lon, lastSlow.lat], [l.lon, l.lat]) < 75) continue; lastSlow = l; } // Android tells of a slow look only after 75 m
     out.looks++; if (gps && quick) out.gps += 10;
-    const foot = version === 'feet' ? { steps: known(s), misses: misses.filter((t) => s * 1000 - t < 3600_000).length, gpsAt, now: s * 1000 } : null;
+    if (runs.n && satDown(known(s), Math.max(0, runs.at), s * 1000)) runs = { at: -1e9, n: 0 };
+    const foot = version === 'feet' ? { steps: known(s), misses: misses.filter((t) => s * 1000 - t < 3600_000).length, gpsAt: runs.at, runs: o.always ? 0 : runs.n, was: runs.was, now: s * 1000 } : null;
     const v = version === 'old'
       ? { looks: [], calm: false, go: l.acc! <= 200 && haversine([door.lon, door.lat], [l.lon, l.lat]) >= Math.max(300, 2 * l.acc!, zoneRadius(misses, s * 1000)) ? [l] : null } as ReturnType<typeof watchLooks>
       : watchLooks(looks, [l], door, zoneRadius(misses, s * 1000), quick ? { since: since! * 1000, vehicle: false, idle, gps } : null, foot);
     looks = v.looks;
-    if (v.closer) { gpsAt = s * 1000; gps = true; since = s; }
+    if (gps && quick) runs.here = v.looks.filter((x) => x.t >= since! * 1000 && x.acc! <= 60).pop() ?? runs.here;
+    if (v.enough) { idle++; rest = s + QUICK.rest / 1000; since = null; gps = false; moved = 0; nextSlow = s + 60; }
+    if (v.closer) { runs = { at: s * 1000, n: runs.n + 1, was: runs.here, here: runs.here }; gps = true; since = s; }
     if (v.calm) { if (++idle > QUICK.idle) rest = s + QUICK.rest / 1000; since = null; moved = 0; nextSlow = s + 60; }
     if (v.go) {
       out.checks++; since = null;
@@ -160,6 +163,36 @@ test('walked to a car down the street, then drove: a drive, from the car', () =>
     if (x.boardedAt != null) expect(Math.abs(x.boardedAt - drove)).toBeLessThan(12);
     else expect(x.from!).toBeGreaterThan(drove - 40);
   }
+});
+
+describe('GPS for somebody on their feet all day, away from the car', () => {
+  // half an hour's worth again and again: two minutes about the place, one still. The car is 45 m off
+  const day = (s: number, o: Partial<Leg>, wide = 1): Leg[] => [{ to: [45, 0], s: 40, spm: 100, ...o }, ...Array.from({ length: s / 60 }, (_, i) => ({ to: [45 + (i % 4) * 5 * wide, (i % 3) * 5 * wide] as XY, s: 60, spm: i % 3 ? 70 : 5, ...o }))];
+  const places: [string, Partial<Leg>, number][] = [
+    ['near the car, good reception', { wifi: 20, gps: 15 }, 1], ['no Wi-Fi, GPS through the roof', { wifi: 900, gps: 40 }, 1], ['deep in a building: neither', { wifi: 900, gps: 150 }, 1], ['a big shop floor, no Wi-Fi', { wifi: 900, gps: 30 }, 3],
+  ];
+  for (const [name, o, wide] of places) test(`eight hours: ${name}`, () => {
+    const was = all(day(8 * 3600, o, wide), 'feet', { always: true }), now = all(day(8 * 3600, o, wide), 'feet');
+    say(`eight hours: ${name}`, [['two minutes each time', was], ['now', now]]);
+    // deep inside, GPS that hasn't answered keeps its full two minutes in five: a walk missed is worse than the battery
+    expect(mean(now.map((x) => x.gps))).toBeLessThan((name.startsWith('deep') ? 135 : 75) * 60);
+    expect(mean(now.map((x) => x.gps))).toBeLessThanOrEqual(mean(was.map((x) => x.gps)) * 1.05);
+    now.forEach((x, i) => expect(x.kept).toBe(was[i].kept));
+  });
+  const far = (l: Leg[]) => l.map((x) => ({ ...x, to: x.to && ([x.to[0] + 45, x.to[1]] as XY) }));
+  const walks: [string, number, Leg[]][] = [['good reception', 30, loop(1.35, 108)], ['no Wi-Fi outside', 900, loop(1.35, 108)], ['no Wi-Fi outside, a dog walk with stops', 900, dog(40)]];
+  for (const [name, wifi, legs] of walks) for (const inside of [40, 150]) for (const [rest, still] of [['straight after four hours of it', 1], ['after an hour sat down', 3600]] as const) test(`a walk ${rest}, ${name}, GPS to ${inside} m inside`, () => {
+    // ending a little later each time, so that every moment between two runs of GPS is met
+    const go = (always: boolean) => Array.from({ length: 15 }, (_, i) => live(world([...day(4 * 3600, { wifi: 900, gps: inside }), { s: still + i * 21, spm: i ? 60 : 0, wifi: 900, gps: inside }, ...far(legs).map((l) => ({ ...l, wifi, gps: 10 }))]), 'feet', { always, leftAt: START + 4 * 3600 + 40 + still + i * 21, seed: i + 1, phase: phases[i % 10] }));
+    const was = go(true), now = go(false), late = (xs: Out[]) => xs.map((x) => (x.kept === 'walk' ? x.missedS : Infinity));
+    say(`a walk ${rest}, ${name}, ${inside}`, [['two minutes each time', was], [`now (late by ${late(now).join(' ')} s; was ${late(was).join(' ')})`, now]]);
+    expect(Math.max(...late(now))).toBeLessThanOrEqual(Math.max(...late(was), 330));
+    expect(mean(late(now))).toBeLessThanOrEqual(mean(late(was)) + 45);
+  });
+  // in a pocket, or after hours indoors: a run given up before GPS has answered would never see the walk
+  for (const wakes of [30, 45, 60, 90]) for (const still of [1, 3600]) test(`GPS that needs ${wakes} s to wake, no Wi-Fi outside, ${still > 1 ? 'an hour sat down first' : 'straight after'}: no walk is lost`, () => {
+    for (const x of Array.from({ length: 15 }, (_, i) => live(world([...day(4 * 3600, { wifi: 900, gps: 150 }), { s: still + i * 21, spm: i ? 60 : 0, wifi: 900, gps: 150 }, ...far(loop(1.35, 108)).map((l) => ({ ...l, wifi: 900, gps: 10 }))]), 'feet', { wakes, leftAt: START + 4 * 3600 + 40 + still + i * 21, seed: i + 1, phase: phases[i % 10] }))) expect(x.kept).toBe('walk');
+  });
 });
 
 test('steps say when it began; an hour in the kitchen is no part of it', () => {

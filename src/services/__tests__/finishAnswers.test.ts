@@ -97,10 +97,13 @@ test('earlier trips are not worked through while one is recorded with the app op
   (due[0][0] as () => void)();
   for (let i = 0; i < 200 && (await state()) === 'pending'; i++) await turn();
   expect(await state()).toBe('complete');
-  // behind another app or with the screen off there is nobody to keep waiting: as before
+  // behind another app or with the screen off as well: a drive always comes first (more in processBehind.test.ts)
   await db.runAsync("UPDATE journeys SET status = 'pending' WHERE id = 'old'");
   store.set({ recording: trip() }); RN.AppState.currentState = 'background';
   await new Promise((r) => setTimeout(r, 20)); await P.processPending();
+  expect(await state()).toBe('pending');
+  store.set({ recording: null });
+  for (let i = 0; i < 500 && (await state()) === 'pending'; i++) await turn();
   expect(await state()).toBe('complete');
 });
 
