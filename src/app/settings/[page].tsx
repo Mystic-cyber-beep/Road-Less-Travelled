@@ -33,7 +33,7 @@ export default function SettingsPage() {
   return (
     <View style={{ flex: 1, backgroundColor: t.bg }}>
       <ScrollView contentContainerStyle={{ paddingBottom: insets.bottom + 40 }} keyboardShouldPersistTaps="handled">
-        <ScreenHeader plain title={title} right={<SquareButton icon="close" label="Back to Profile" onPress={() => (router.canGoBack() ? router.back() : router.dismissTo('/profile'))} />} />
+        <ScreenHeader plain title={title} right={<SquareButton icon="close" label="Close" onPress={() => (router.canGoBack() ? router.back() : router.dismissTo('/profile'))} />} />
         <View style={{ paddingHorizontal: 20, paddingTop: 10, gap: 4 }}><Body /></View>
       </ScrollView>
       <StatusShield plain />
@@ -41,7 +41,21 @@ export default function SettingsPage() {
   );
 }
 
+const ROWS: [string, IconName, string][] = [
+  ['look', 'person-outline', 'My look'],
+  ['recording', 'radio-button-on-outline', 'Recording'],
+  ['family', 'people-outline', 'Family and sharing'],
+  ['map', 'map-outline', 'Maps and distances'],
+  ['privacy', 'shield-checkmark-outline', 'Privacy and backup'],
+  ['help', 'help-buoy-outline', 'Help'],
+];
+/** One quiet way in from Profile, to one clean page for each of these. */
+function All() {
+  return <>{ROWS.map(([page, icon, title]) => <BigRow key={page} testID={`settings-${page}`} icon={icon} title={title} onPress={() => router.push({ pathname: '/settings/[page]', params: { page } })} />)}</>;
+}
+
 const PAGES = {
+  all: ['Settings', All],
   look: ['My look', Look],
   recording: ['Recording', Recording],
   family: ['Family and sharing', Family],

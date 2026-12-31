@@ -18,7 +18,7 @@ import { useTabClearance } from './tabBar';
 import { T } from './ui';
 
 /**
- * The tops of Journeys and Profile, in the family of Home's own view of the map: the painted sky with big plain words on it, and what is yours standing in front of it.
+ * The top of Journeys, in the family of Home's own view of the map: the painted sky with big plain words on it, and what is yours standing in front of it.
  */
 function SkyWords({ title, line, right }: { title: string; line: string; right?: ReactNode }) {
   const c = usePage(), top = useSafeAreaInsets().top, { width } = useWindowDimensions(), small = width < 350;
@@ -88,17 +88,5 @@ export function RoadsTop({ past, lines, title, line, right, onPress, children }:
       <SkyWords title={title} line={line} right={right} />
       {children ? <View style={{ paddingHorizontal: 16, paddingTop: 14 }}>{children}</View> : null}
     </View>
-  );
-}
-
-/** Profile: you, out on the road you have lit, with your name on the sky. */
-export function YouTop({ past, name, line, onPress }: { past?: boolean; name: string; line: string; onPress: () => void }) {
-  const c = usePage(), road = useRoad(), look = walkerOf(useLook()), { width, height } = useWindowDimensions(), h = Math.round(Math.max(300, height * 0.42));
-  useClock(past);
-  return (
-    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel="You on your road. Change how you look">
-      <LittleScene width={width} height={h} marker={look === 'dot' ? 'walk' : look} color={road} horizon={0.5} feet={0.93} size={Math.min(width * 0.66, h * 0.6)} />
-      <SkyWords title={name} line={line} />
-    </Pressable>
   );
 }
