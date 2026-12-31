@@ -21,6 +21,7 @@ import { GalleryPhoto, fileKey, goodPhotos } from './placeGallery';
 import { inSteps } from './pauses';
 import type { FoundPlace } from './placeSearch';
 import { boxAround } from './places';
+import { loadReports } from './placeReports';
 import { checkedVerdict, verdictFor } from './recommend';
 
 /**
@@ -223,11 +224,15 @@ export async function keepSpots(from: LonLat, spots: Spot[], now = Date.now()): 
 }
 /** `stay`: which of them stay when the rest is known. A new day has new places, after the one it opened with. */
 export async function openWith(from: LonLat | null, size: { width: number; height: number }, now = Date.now()): Promise<{ spots: Spot[]; stay: string[] }> {
-  // the database can be busy with a trip: it isn't waited for either
+  // what they reported comes first: nothing is offered without it, from the saved list or any other
+  await loadReports().catch(() => []);
+  // the database can be busy with a trip: the saved list isn't waited for
   const had = await Promise.race([kvGet<Kept | null>(KEPT, null).catch(() => null), new Promise<null>((r) => setTimeout(() => r(null), 250))]);
-  if (had?.spots?.length && (!from || haversine(from, had.from) < SAME)) {
-    if (had.day === dayOf(now)) return { spots: had.spots, stay: had.spots.map((s) => s.id) };
-    const spots = [...had.spots.slice(1), had.spots[0]];
+  // it was right when it was saved: since then one may have been reported, or closed, or need the four-wheel drive they've said they don't have
+  const fit = had?.spots?.length && (!from || haversine(from, had.from) < SAME) ? had.spots.filter((s) => s.place && verdictFor(s.place) === 'verified' && !hard(s.place)) : [];
+  if (had && fit.length) {
+    if (had.day === dayOf(now)) return { spots: fit, stay: fit.map((s) => s.id) };
+    const spots = [...fit.slice(1), fit[0]];
     return { spots, stay: [spots[0].id] };
   }
   const spots = (await inSteps('map places', firstOnes(from, size, now))) ?? [];

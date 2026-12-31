@@ -1,10 +1,11 @@
 /** Opening Discover: something to look at before anything is looked up, and never a pause while the rest is worked out. Made-up trips only. */
 import { LonLat, encodePolyline, haversine } from '../../core/geo';
-import { getDb, kvGet } from '../../data/db';
+import { getDb, kvGet, kvSet } from '../../data/db';
 import { store } from '../../state/store';
 import { catalogue } from '../catalogue';
 import { sayBeen } from '../closer';
 import { around, keepSpots, openWith, spotsFor, viewFor } from '../discoverMap';
+import { Closure, closures } from '../closures';
 import { longest } from './ownTime';
 jest.setTimeout(170_000);
 const HERE: LonLat = [138.6007, -34.9285], NOW = Date.UTC(2026, 11, 15, 23), SIZE = { width: 412, height: 330 }, DAY = 86_400_000, HELD = 50;
@@ -48,4 +49,23 @@ test('opened again: what it showed last is there at once; tomorrow another of th
   const next = await openWith(HERE, SIZE, NOW + DAY); expect(next.spots[0].id).toBe(want[1]); expect(next.stay).toEqual([want[1]]);
   expect((await openWith([115.26, -8.5], SIZE, NOW)).spots.every((s) => haversine(s.lonlat, [115.26, -8.5]) < 110_000)).toBe(true);
   expect(JSON.stringify(await kvGet('discover:last', null)).length).toBeLessThan(60_000);
+});
+/** The app opened again: nothing is in its memory, only what was saved. */
+const reopened = () => { let m!: typeof import('../discoverMap'); jest.isolateModules(() => { m = require('../discoverMap'); }); return m; };
+test('one reported since then, or closed since then, never comes back, today or tomorrow; and it opens as quickly', async () => {
+  const l = (await spotsFor({ ...ask, near: await around(HERE, NOW) })).filter((s) => !s.shut), [bad, shut, ...rest] = l; expect(rest.length).toBeGreaterThan(0);
+  await keepSpots(HERE, l, NOW);
+  await kvSet('places:reports:v1', [{ id: 'rep:1', placeIds: [bad.id], name: bad.name, kind: bad.place!.kind, lonlat: bad.lonlat, source: 'osm', reason: 'no-access', at: NOW, status: 'pending' }]);
+  const now: Closure = { id: 'made-up', name: shut.name, ids: [shut.id], state: 'closed', reason: 'A made-up closure.', page: 'https://example.org', checked: '2026-12-30' };
+  closures().push(now);
+  try {
+    for (const at of [NOW, NOW + DAY]) {
+      const m = reopened(), o = await m.openWith(HERE, SIZE, at); const ids = o.spots.map((s) => s.id);
+      expect(ids).not.toContain(bad.id); expect(ids).not.toContain(shut.id); expect(o.stay).not.toContain(bad.id); expect(new Set(ids)).toEqual(new Set(rest.map((s) => s.id))); expect(ids).toContain(o.stay[0]);
+      expect(await held(() => m.openWith(HERE, SIZE, at))).toBeLessThan(HELD);
+    }
+    // all of them gone: the nearest others, and still neither of those
+    await keepSpots(HERE, [bad, shut], NOW); const ids = (await reopened().openWith(HERE, SIZE, NOW)).spots.map((s) => s.id);
+    expect(ids.length).toBeGreaterThan(0); expect(ids).not.toContain(bad.id); expect(ids).not.toContain(shut.id);
+  } finally { closures().splice(closures().indexOf(now), 1); await kvSet('places:reports:v1', null); }
 });
