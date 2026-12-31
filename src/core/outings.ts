@@ -1,5 +1,5 @@
-import { driveEstimate, driveReachKm, roadPace } from './driveEstimate';
 import { fewWords } from './freshFeed';
+import { driveBetween, driveReachKm, roadPace } from './driveEstimate';
 import { LonLat, haversine } from './geo';
 import { PLACE_KINDS, Place, PlaceKind, THEMED_KINDS, isChain, placeLabel } from './places';
 import { baseName, samePlace } from './canonical';
@@ -301,7 +301,7 @@ export interface OutingResult {
 
 /** Estimated road distance and time for a straight-line hop: the app's one estimate (core/driveEstimate.ts). */
 export function legEstimate(a: LonLat, b: LonLat): { km: number; min: number } {
-  const e = driveEstimate(haversine(a, b), [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]);
+  const e = driveBetween(a, b);
   return { km: e.km, min: Math.max(3, Math.round(e.min)) };
 }
 

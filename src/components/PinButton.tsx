@@ -45,11 +45,11 @@ export function PinButton({ source, title, compact, size = 'sm', kind = 'seconda
     return (
       <Pressable onPress={() => openPinPicker(source)} accessibilityRole="button" accessibilityLabel={pinned ? `${name} is saved. Change boards` : `Save ${name} to a board`} hitSlop={8}
         style={({ pressed }) => [{ width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: pinned ? t.cta : onLight ? t.card : '#000000AA' }, pressed && { opacity: 0.8 }, style]}>
-        <Ionicons name={pinned ? 'bookmark' : 'bookmark-outline'} size={20} color={ink ?? (pinned ? t.ctaText : onLight ? t.text : '#fff')} />
+        <Ionicons name={pinned ? 'pin' : 'pin-outline'} size={20} color={ink ?? (pinned ? t.ctaText : onLight ? t.text : '#fff')} />
       </Pressable>
     );
   }
-  return <Button title={pinned ? 'Saved' : title ?? 'Save'} icon={pinned ? 'bookmark' : 'bookmark-outline'} size={size} kind={pinned ? 'cta' : kind} style={style} onPress={() => { if (onBefore) { onBefore(); setTimeout(() => openPinPicker(source), 350); } else openPinPicker(source); }} />;
+  return <Button title={pinned ? 'Saved' : title ?? 'Save'} icon={pinned ? 'pin' : 'pin-outline'} size={size} kind={pinned ? 'cta' : kind} style={style} onPress={() => { if (onBefore) { onBefore(); setTimeout(() => openPinPicker(source), 350); } else openPinPicker(source); }} />;
 }
 
 /** A bottom sheet: dimmed backdrop, rounded card from the bottom, closes on back or outside tap. */
@@ -138,12 +138,12 @@ export function PinPickerHost() {
     try {
       if (on.has(boardId)) {
         const pin = pinFor(source, s);
-        if (pin) { await unpin(boardId, pin.id); toast(`Removed from ${boardName}`, 'bookmark-outline'); }
+        if (pin) { await unpin(boardId, pin.id); toast(`Removed from ${boardName}`, 'pin-outline'); }
       } else {
         thump();
         const from = pickerInstead(), pin = pinFor(source, s);
-        if (from && pin && on.has(from)) { await movePin(pin.id, from, boardId); toast(`Moved to ${boardName}`, 'bookmark'); }
-        else { await pinTo([boardId], source); toast(`Saved to ${boardName}`, 'bookmark'); }
+        if (from && pin && on.has(from)) { await movePin(pin.id, from, boardId); toast(`Moved to ${boardName}`, 'pin'); }
+        else { await pinTo([boardId], source); toast(`Saved to ${boardName}`, 'pin'); }
         usedBoard(boardId);
       }
     } finally { setBusy(false); }
@@ -158,7 +158,7 @@ export function PinPickerHost() {
       const from = pickerInstead(), pin = pinFor(source, s);
       if (from && pin && on.has(from)) await movePin(pin.id, from, b.id); else await pinTo([b.id], source);
       usedBoard(b.id);
-      toast(`Saved to ${b.name}`, 'bookmark');
+      toast(`Saved to ${b.name}`, 'pin');
       setNaming(null);
     } finally { setBusy(false); }
   };
@@ -181,7 +181,7 @@ export function PinPickerHost() {
           );
         })}
         {!boards.length && naming === null ? ( // the first pin: one tap saves it, no naming needed
-          <Button title={`Save to “${FIRST_BOARD}”`} icon="bookmark" kind="cta" size="lg" loading={busy} onPress={() => create(FIRST_BOARD)} />
+          <Button title={`Save to “${FIRST_BOARD}”`} icon="pin" kind="cta" size="lg" loading={busy} onPress={() => create(FIRST_BOARD)} />
         ) : null}
         {naming === null ? (
           <Pressable onPress={() => setNaming('')} accessibilityRole="button" accessibilityLabel="New board"
@@ -196,7 +196,7 @@ export function PinPickerHost() {
               style={{ fontSize: 18, color: t.text, minHeight: 54, paddingVertical: 10, paddingHorizontal: 14, borderRadius: 16, backgroundColor: t.cardAlt }} />
             <Row gap={8}>
               <Button title="Cancel" kind="ghost" style={{ flex: 1 }} onPress={() => setNaming(null)} />
-              <Button title="Make it" icon="bookmark" kind="cta" style={{ flex: 1.4 }} disabled={!naming.trim()} loading={busy} onPress={() => create()} />
+              <Button title="Make it" icon="pin" kind="cta" style={{ flex: 1.4 }} disabled={!naming.trim()} loading={busy} onPress={() => create()} />
             </Row>
           </View>
         )}

@@ -1,4 +1,4 @@
-import { driveEstimate, driveMinutes, driveReachKm, slowMinutes } from '../driveEstimate';
+import { driveBetween, driveEstimate, driveMinutes, driveReachKm, slowMinutes } from '../driveEstimate';
 import { LonLat, haversine } from '../geo';
 import { aboutMinutes } from '../live';
 import { legEstimate } from '../outings';
@@ -17,4 +17,14 @@ test('about right for drives people around Adelaide know', () => {
 test('how far a time reaches is the same sum backwards; and a slow drive is always allowed for', () => {
   for (const min of [5, 20, 45, 120]) for (const at of [undefined, UBUD]) expect(driveEstimate(driveReachKm(min, at) * 1000, at).min).toBeCloseTo(min, 5);
   expect(driveReachKm(0)).toBe(0); expect(slowMinutes(31)).toBe(44);
+});
+
+test('between country towns the road is open: near what our own road data gives, and never faster than it', () => {
+  // from, to, minutes along the roads we hold (OpenStreetMap, no traffic)
+  const V: [number, number] = [138.6176, -35.55], A: [number, number] = [138.6007, -34.9285];
+  const country = driveBetween(V, [138.69, -35.53]).min, far = driveBetween(V, [138.22, -35.51]).min;
+  expect(country).toBeLessThan(driveEstimate(haversine(V, [138.69, -35.53])).min); expect(far).toBeLessThan(driveEstimate(haversine(V, [138.22, -35.51])).min);
+  // a drive with an end in the city, or anywhere we haven't checked, keeps the city's estimate
+  for (const [a, b] of [[A, V], [[115.26, -8.5], [115.3, -8.4]]] as [[number, number], [number, number]][]) expect(driveBetween(a, b)).toEqual(driveEstimate(haversine(a, b), a));
+  for (let d = 0, was = 0; d < 3; d += 0.01) { const m = driveBetween([137.5, -33], [137.5 + d, -33]).min; expect(m).toBeGreaterThanOrEqual(was); was = m; }
 });

@@ -10,7 +10,7 @@ import { Photo, WayMap, Words } from '../components/discover/parts';
 import { SquareButton, T } from '../components/ui';
 import { LonLat } from '../core/geo';
 import { getHere } from '../services/exploreActions';
-import { Pick, discoverPicks, knownPick, goodPhoto } from '../services/discoverPicks';
+import { Known, discoverPicks, knownPick, goodPhoto } from '../services/discoverPicks';
 import { sayBeen } from '../services/closer';
 import { directionsTo } from '../services/placeActions';
 import { placeFromParam, usePlaceGallery } from '../services/placeGallery';
@@ -22,8 +22,8 @@ import { bumpData } from '../state/store';
 export default function Somewhere() {
   const { p: param } = useLocalSearchParams<{ p: string }>(), given = useMemo(() => placeFromParam(param), [param]);
   const c = usePage(), t = useTheme(), insets = useSafeAreaInsets(), { width, height } = useWindowDimensions();
-  const [here, setHere] = useState<LonLat | null>(null), [found, setFound] = useState<Pick | null>(() => knownPick(given?.id));
-  useEffect(() => { let live = true; getHere({ ask: false }).then(async (h) => { if (!live || !h || !given) return; setHere(h); const x = (await discoverPicks(h)).all.find((y) => y.place.id === given.id); if (live && x) setFound(x); }).catch(() => {}); return () => { live = false; }; }, [given]);
+  const [here, setHere] = useState<LonLat | null>(null), [found, setFound] = useState<Known | null>(() => knownPick(given?.id));
+  useEffect(() => { let live = true; getHere({ ask: false }).then(async (h) => { if (!live || !h || !given) return; setHere(h); await discoverPicks(h); const x = knownPick(given.id); if (live && x) setFound(x); }).catch(() => {}); return () => { live = false; }; }, [given]);
   const place = found?.place ?? given, gallery = usePlaceGallery(place).filter((g) => !g.unseen), lead = found?.photo ?? (place ? goodPhoto(place)?.photo : null) ?? null;
   if (!place) return null;
   const name = place.name ?? '', others = gallery.filter((g) => g.key !== lead?.key && g.uri !== lead?.uri).slice(0, 5), shut = isShut(place), back = () => (router.canGoBack() ? router.back() : router.dismissTo('/discoveries'));
@@ -42,7 +42,7 @@ export default function Somewhere() {
     <View style={{ paddingHorizontal: 18, gap: 8 }}>
       <Words size={24}>Before you go</Words>
       {(found?.notes ?? []).map((n) => <T key={n} color={c.ink}>{n}</T>)}
-      <T color={c.ink}>{found?.arrival ? `Directions go to ${found.arrival}.` : 'Directions go to the place itself. We haven’t checked where to park.'} The time is worked out from the distance, so your maps app may say something different. Check the weather, tides and closures on the day.</T>
+      <T color={c.ink}>{found?.arrival ? `Directions go to ${found.arrival}.` : 'Directions go to the place itself. We haven’t checked where to park.'} {found?.min === 999 ? 'That is in a straight line: the road is longer. Your maps app has the real drive.' : 'The time is worked out from the distance, so your maps app may say something different.'} Check the weather, tides and closures on the day.</T>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginLeft: -10 }}>
         <Quiet title="I’ve been here" onPress={async () => { await sayBeen(place.id).catch(() => {}); bumpData(); back(); }} />
         {lead?.link ? <Quiet title="About the photo" onPress={() => Linking.openURL(lead.link!).catch(() => {})} /> : null}
