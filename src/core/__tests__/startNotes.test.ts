@@ -33,11 +33,11 @@ test('said plainly, with nothing claimed that is not known', () => {
 });
 
 test('the sensor\'s own log: a hint that brought no look is told from one that never came', () => {
-  const log = parseSensorLog(JSON.stringify([{ t: 1_000_000, e: 'resting', u: 1_020_000, n: 3 }, { t: 1_100_000, e: 'fired' }, { t: 1_160_000, e: 'asked-again', late: 95 }, { t: 5, e: 'at home' }, { e: 'fired' }]));
+  const log = parseSensorLog(JSON.stringify([{ t: 1_000_000, e: 'resting', u: 1_020_000, n: 3 }, { t: 1_100_000, e: 'fired' }, { t: 1_160_000, e: 'during' }, { t: 5, e: 'at home' }, { e: 'fired' }]));
   expect(log).toHaveLength(3); // only the words it knows
   expect(firedNear(log, 1_110_000)).toBe(-110);
   expect(firedNear(log, 9_000_000)).toBeNull();
-  expect(log.map(describeSensor)).toEqual(['1970-01-01 00:16:40 felt movement during a rest (3 times)', '1970-01-01 00:18:20 the sensor felt movement', '1970-01-01 00:19:20 asked again after a rest, 95 s late']);
+  expect(log.map(describeSensor)).toEqual(['1970-01-01 00:16:40 felt movement during a rest (3 times)', '1970-01-01 00:18:20 the sensor felt movement', '1970-01-01 00:19:20 felt movement during closer looks']);
   expect(parseSensorLog('nonsense')).toEqual([]);
   expect(describeSensorDay('{"n":1,"most":1}')).toEqual(['It spoke 1 time in the last 24 hours, at most 1 in one hour']);
   expect(describeSensorDay(null)).toEqual([]); // an older build doesn't count

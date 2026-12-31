@@ -42,23 +42,23 @@ export function seeHint(before: HintSeen[], q: { since: number; vehicle: boolean
  */
 export const plainlyApart = (a: number, b: number) => Math.max(60, 3 * Math.hypot(a, b));
 
-/** The movement sensor's own log (Motion.kt): what it did, first and last time, how often, and how many seconds late it was asked again. */
-export interface SensorEvent { t: number; e: 'fired' | 'looks' | 'no-looks' | 'resting' | 'refused' | 'no-sensor' | 'asked-again' | 'not-asked'; u?: number; n?: number; late?: number }
+/** The movement sensor's own log (Motion.kt): what it did, first and last time, and how often. */
+export interface SensorEvent { t: number; e: 'fired' | 'looks' | 'no-looks' | 'resting' | 'refused' | 'no-sensor' | 'during' | 'enough' | 'not-asked'; u?: number; n?: number }
 const SENSOR_WORDS: Record<SensorEvent['e'], string> = {
   fired: 'the sensor felt movement', looks: 'closer looks on', 'no-looks': 'closer looks not possible', resting: 'felt movement during a rest', refused: 'the phone refused the sensor',
-  'no-sensor': 'the phone has no such sensor', 'asked-again': 'asked again after a rest', 'not-asked': 'moved, but the sensor hadn’t been asked',
+  'no-sensor': 'the phone has no such sensor', during: 'felt movement during closer looks', enough: 'spoke too often: left until the next slow look', 'not-asked': 'moved, but the sensor hadn’t been asked',
 };
 export function parseSensorLog(raw: string): SensorEvent[] {
   try { const v = JSON.parse(raw); return Array.isArray(v) ? v.filter((x) => typeof x?.t === 'number' && x.e in SENSOR_WORDS) : []; } catch { return []; }
 }
-export const describeSensor = (x: SensorEvent) => `${new Date(x.t).toISOString().slice(0, 19).replace('T', ' ')} ${SENSOR_WORDS[x.e]}${(x.n ?? 1) > 1 ? ` (${x.n} times)` : ''}${x.late ? `, ${x.late} s late` : ''}`;
+export const describeSensor = (x: SensorEvent) => `${new Date(x.t).toISOString().slice(0, 19).replace('T', ' ')} ${SENSOR_WORDS[x.e]}${(x.n ?? 1) > 1 ? ` (${x.n} times)` : ''}`;
 /** What a day of it costs: how often it woke the app. */
 export function describeSensorDay(raw: string | null): string[] {
   try { const v = JSON.parse(raw ?? 'null'); return typeof v?.n === 'number' ? [`It spoke ${v.n} time${v.n === 1 ? '' : 's'} in the last 24 hours, at most ${v.most} in one hour`] : []; } catch { return []; }
 }
 /** The first time it felt movement from three minutes before a trip's first point until two after. */
 export function firedNear(log: SensorEvent[], first: number): number | null {
-  const all = log.filter((x) => x.e === 'fired' || x.e === 'resting').flatMap((x) => [x.t, x.u ?? x.t]).filter((t) => t >= first - 180_000 && t <= first + 120_000).sort((a, b) => a - b);
+  const all = log.filter((x) => x.e === 'fired' || x.e === 'resting' || x.e === 'during').flatMap((x) => [x.t, x.u ?? x.t]).filter((t) => t >= first - 180_000 && t <= first + 120_000).sort((a, b) => a - b);
   return all.length ? Math.round((all[0] - first) / 1000) : null;
 }
 
@@ -74,7 +74,7 @@ export function describeStart(s: StartNote): string {
     `${when} noticed by ${s.by}`,
     s.hint ? `hint: ${s.hint}${s.toLook != null ? `, first look ${s.toLook} s after it` : ', no look after it'}${s.toPoint != null ? `, first point ${s.toPoint < 0 ? `${-s.toPoint} s before it` : `${s.toPoint} s after it`}` : ''}` : 'no hint seen',
     ...(s.idle ? [`${s.idle} earlier hint${s.idle === 1 ? '' : 's'} came to nothing`] : []),
-    ...(s.fired === undefined ? [] : [s.fired == null ? 'the sensor felt nothing' : `the sensor felt movement ${Math.abs(s.fired)} s ${s.fired < 0 ? 'before' : 'after'} the first point`]),
+    ...(s.fired === undefined ? [] : [s.fired == null ? 'nothing noted from the sensor' : `the sensor felt movement ${Math.abs(s.fired)} s ${s.fired < 0 ? 'before' : 'after'} the first point`]),
     s.vehicle == null ? 'Android hadn’t said “in a vehicle”' : `Android said “in a vehicle” ${Math.abs(s.vehicle)} s ${s.vehicle < 0 ? 'before' : 'after'} the first point`,
     s.missed != null ? `missed at the start about ${s.missed} m` : s.under ? `missed at the start under ${s.under} m, too little to tell` : 'missed at the start: not known',
     `sensor ${s.sensor ?? 'not asked'}`, yes(s.activity, 'activity allowed', 'activity not allowed', 'activity unknown'),

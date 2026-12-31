@@ -112,7 +112,14 @@ describe('setting off on Android', () => {
     mockQuick.on = null; mockQuick.now = { since: t, vehicle: false };
     await deliver([at(5, t + 2000)]);
     expect(mockQuick.on).toBeNull();
+    // Start pressed while the look was being dealt with: the sensor stays off for the recording
     mockQuick.now = null;
+    const was = store.get().recording;
+    const looking = deliver([at(5, t + 4000)]);
+    store.set({ recording: { journeyId: 'x' } as never });
+    await looking;
+    expect(mockQuick.on).toBeNull();
+    store.set({ recording: was });
   });
 
   test('turned off: nothing waits for movement', async () => {
