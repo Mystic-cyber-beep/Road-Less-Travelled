@@ -1,11 +1,10 @@
-import * as FileSystem from 'expo-file-system/legacy';
-import { AppState } from 'react-native';
 import { readAnswer, readList, writeList } from '../core/bigJson';
 import { BBox, LonLat, bboxIntersects, bboxOf, expandBBox } from '../core/geo';
 import { RoadNetwork, TILE_DEG, Way, overpassQuery, parseOverpass, tileBBox, tileKeyFor, tilesForBBox } from '../core/roads';
 import { STORE } from '../config/release';
 import { getDb, inTransaction } from '../data/db';
 import { store } from '../state/store';
+import { breather, yieldToUI } from './pauses';
 import { getSquares, squaresDate, squaresOn } from './roadSquares';
 
 /**
@@ -115,23 +114,9 @@ async function overpass(query: string, timeoutMs = 50_000, totalMs = Infinity, m
   throw lastErr instanceof Error ? lastErr : new Error('Road data unavailable');
 }
 
-export { overpass as overpassRequest };
+export { overpass as overpassRequest, yieldToUI };
 
 const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
-/**
- * Let the UI handle touches/rendering between chunks of heavy work. With the app behind another, Android may run no timer
- * until the next position comes, so there the phone is also asked something small, and its answer lets everything waiting
- * in (that the app was opened again, a position) just the same.
- */
-export const yieldToUI = () => new Promise<void>((r) => {
-  setTimeout(r, 0);
-  if (AppState?.currentState === 'background') FileSystem.getInfoAsync(FileSystem.documentDirectory ?? 'file:///').then(() => r(), () => r());
-});
-/** For long work in small steps: call it after each, and about every 12 ms it lets the UI in. */
-export function breather(): () => Promise<void> {
-  let t = Date.now();
-  return async () => { if (Date.now() - t >= 12) { await yieldToUI(); t = Date.now(); } };
-}
 /** The same roads as `parseOverpass`, with room for a press on the way. */
 export async function roadsOf(json: any): Promise<Way[]> {
   const out: Way[] = [], all: any[] = json?.elements ?? [], rest = breather();
