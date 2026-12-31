@@ -1,3 +1,4 @@
+import { Steps, straight } from './bySteps';
 /**
  * Small, dependency-free geodesy helpers. Coordinates are [lon, lat] (GeoJSON order).
  */
@@ -182,7 +183,9 @@ export function decodePolyline(str: string, precision = 5): LonLat[] {
 }
 
 /** Ramer–Douglas–Peucker simplification (tolerance metres). */
-export function simplify(coords: LonLat[], tolerance: number): LonLat[] {
+export const simplify = (coords: LonLat[], tolerance: number): LonLat[] => straight(simplifySteps(coords, tolerance));
+/** The same with places to stop: for a day's drive this is the longest part of measuring it. */
+export function* simplifySteps(coords: LonLat[], tolerance: number): Steps<LonLat[]> {
   if (coords.length < 3) return coords.slice();
   const keep = new Uint8Array(coords.length);
   keep[0] = keep[coords.length - 1] = 1;
@@ -190,7 +193,9 @@ export function simplify(coords: LonLat[], tolerance: number): LonLat[] {
   while (stack.length) {
     const [s, e] = stack.pop()!;
     let maxD = 0, idx = -1;
+    yield;
     for (let k = s + 1; k < e; k++) {
+      if (k % 128 === 0) yield;
       const d = projectToSegment(coords[k], coords[s], coords[e]).dist;
       if (d > maxD) { maxD = d; idx = k; }
     }

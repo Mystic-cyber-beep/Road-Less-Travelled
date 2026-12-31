@@ -68,3 +68,20 @@ export async function seedKeenWeek(db: Pick<SQLiteDatabase, 'runAsync' | 'execAs
     await db.execAsync('COMMIT');
   } catch (e) { await db.execAsync('ROLLBACK'); throw e; }
 }
+
+/** A long quick drive that still has to be worked through: up and down the made-up streets, `n` positions 100 m apart, the most work for its length. */
+export async function seedWaitingDrive(db: Pick<SQLiteDatabase, 'runAsync'>, me: string, id: string, n: number, at: number) {
+  const south = WEEK.south + 0.01, up = 160; // positions along one street before turning back down the next
+  await db.runAsync('DELETE FROM points WHERE journey_id = ?', id);
+  await db.runAsync("INSERT OR REPLACE INTO journeys (id, user_id, started_at, ended_at, status, updated_at) VALUES (?, ?, ?, ?, 'processing', 1)", id, me, at, at + n * 4000);
+  await db.runAsync(`${upTo(n)} INSERT INTO points (journey_id, seg, t, lat, lon, acc, speed, heading)
+    SELECT ?, 0, ? + i * 4000, ${south} + (CASE WHEN i / ${up} % 2 = 0 THEN i % ${up} ELSE ${up} - i % ${up} END) * ${100 / 110_900}, ${WEEK.west + 0.05} + (i / ${up} % 40) * 0.004, 6, 25, CASE WHEN i / ${up} % 2 = 0 THEN 0 ELSE 180 END FROM n`, id, at);
+}
+/** Places as thick as near a city: `per` in each square of a tenth of a degree. */
+export async function seedManyPlaces(db: Pick<SQLiteDatabase, 'runAsync'>, per = 400) {
+  const kinds = ['lookout', 'waterfall', 'beach', 'picnic', 'reserve', 'camp'];
+  for (let x = 1386; x < 1390; x++) for (let y = -351; y < -346; y++) {
+    const places = Array.from({ length: per }, (_, i) => ({ id: `osm:sample${x}${-y}${i}`, kind: kinds[i % kinds.length], name: `Sample ${kinds[i % kinds.length]} ${x}${-y}${i}`, lonlat: [r6((x + ((i * 37) % per) / per) / 10), r6((y + ((i * 101) % per) / per) / 10)], source: 'osm', info: {} }));
+    await db.runAsync('INSERT OR REPLACE INTO kv (k, v) VALUES (?, ?)', `places:v1:${x}_${y}`, JSON.stringify({ at: Date.now(), places, v: 5 }));
+  }
+}
