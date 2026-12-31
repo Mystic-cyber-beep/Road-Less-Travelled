@@ -1,18 +1,18 @@
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
-import React, { ReactElement, memo, useMemo } from 'react';
+import React, { ComponentProps, ReactElement, memo, useMemo } from 'react';
 import { FlatList, RefreshControl, View, ViewProps, useWindowDimensions } from 'react-native';
 import { outwards, signFor } from '../../core/bigFeed';
 import type { StoredPost } from '../../core/communityPosts';
-import { Lead, sawToday } from '../../services/leads';
+import { Lead, sawToday, useBeenDown, useMyTrips } from '../../services/leads';
 import { away } from '../../services/feedShape';
 import { useTheme } from '../../theme';
 import { Actions, CardDo, MoreAbout, usePage } from '../FeedCard';
 import { StatusShield } from '../brand';
 import { useTabClearance } from '../tabBar';
 import { Button, T } from '../ui';
-import { TakeMe, useFirstScreen } from './parts';
-import { Credit, Dots, POST, Pictures, Post, RoadStop, picW, usePictures } from './RoadPost';
+import { OpenLead, TakeMe, useFirstScreen } from './parts';
+import { Credit, Dots, POST, Pictures, Post, RoadStop, picW, roadLines, roadWords, usePictures } from './RoadPost';
 
 /** Kept free under the first post, so the next one's name and the top of its photo show above the bottom bar. */
 const PEEK = POST.bottom + POST.top + 52 + POST.gap + 10;
@@ -63,6 +63,11 @@ const OnePost = memo(function OnePost({ s, w, h, on, still, onWho, over, under }
 const SEEN = { itemVisiblePercentThreshold: 45, minimumViewTime: 700 };
 const saw = ({ viewableItems: v }: { viewableItems: { item: Lead }[] }) => sawToday(v.map((x) => x.item.key));
 const unseen = () => {};
+/** A place, opened, with whether you have been down the road there. Worked out on this phone for this one place, and told to nobody. */
+export function OpenPost(x: ComponentProps<typeof OpenLead>) {
+  const lines = useMemo(() => roadLines(x.s), [x.s.key]), trips = useMyTrips(lines.length > 0), been = useBeenDown(useMemo(() => (lines.length ? [{ key: x.s.key, lines }] : []), [lines]), trips);
+  return <OpenLead {...x} road={roadWords(x.s, x.s.who?.kind === 'you' ? true : been?.[x.s.key] ?? null)} />;
+}
 /** Somebody has just posted and wonders where it went: their photo, and that it is being looked at. Gone once it is decided. */
 export function Waiting({ post }: { post: StoredPost }) {
   const t = useTheme(), name = post.place?.name;

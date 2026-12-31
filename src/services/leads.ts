@@ -2,7 +2,8 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Subject } from '../components/FeedCard';
 import { leading } from '../core/bigFeed';
 import { NO_TASTE, Taste, forToday, withPeople } from '../core/freshFeed';
-import { LonLat, haversine } from '../core/geo';
+import { LonLat, decodePolyline, haversine } from '../core/geo';
+import { askRoad } from '../core/lampRoad';
 import type { PinSource } from '../core/pins';
 import { PLACE_KINDS, Place } from '../core/places';
 import { getDb, kvGet, kvSet } from '../data/db';
@@ -116,4 +117,46 @@ const where = (x: Lead): LonLat => x.pin.place.lonlat as LonLat;
 export function stillThere(order: Lead[], real: Lead[]): Lead[] {
   const up = new Set(real.map((x) => x.key));
   return order.some((x) => x.post && !up.has(x.key)) ? order.filter((x) => !x.post || up.has(x.key)) : order;
+}
+
+/** Every finished trip of your own, as lines. Read on this phone and shown to nobody else; null until they have been read. */
+export function useMyTrips(on: boolean): LonLat[][] | null {
+  const v = useApp((s) => s.dataVersion), [m, setM] = useState<LonLat[][] | null>(null);
+  useEffect(() => {
+    if (!on) return;
+    let live = true;
+    (async () => {
+      const js = await (await getDb()).getAllAsync<{ route: string }>("SELECT route FROM journeys WHERE user_id = ? AND status = 'complete' AND route IS NOT NULL ORDER BY started_at DESC", store.get().me.id);
+      const xs = js.flatMap((j) => { try { return (JSON.parse(j.route) as string[]).map((e) => decodePolyline(e)).filter((l) => l.length > 1); } catch { return []; } });
+      if (live) setM(xs);
+    })().catch(() => {});
+    return () => { live = false; };
+  }, [v, on]);
+  return m;
+}
+
+/**
+ * Which of these roads you have been down. Worked out here, on this phone, a few bends at a time between other things so a
+ * scroll never waits for it; it is not kept with the post and goes nowhere. Null while it isn't known yet.
+ */
+export function useBeenDown(roads: { key: string; lines: LonLat[][] }[], trips: LonLat[][] | null): Record<string, boolean> | null {
+  const [got, setGot] = useState<Record<string, boolean> | null>(null), names = roads.map((r) => r.key).join();
+  useEffect(() => {
+    if (!trips) return;
+    let live = true;
+    (async () => {
+      const out: Record<string, boolean> = {};
+      const rest = () => new Promise((ok) => setTimeout(ok, 16));
+      for (const r of roads) {
+        await rest();
+        let yes = true, since = Date.now();
+        for (const l of r.lines) { const ask = askRoad(l, trips); let a; while (live && !(a = ask.next()).done) if (Date.now() - since > 5) { await rest(); since = Date.now(); } if (!live) return; if (!(yes = !!a!.value)) break; }
+        out[r.key] = yes;
+      }
+      if (!live) return;
+      setGot(out);
+    })();
+    return () => { live = false; };
+  }, [names, trips]);
+  return got;
 }

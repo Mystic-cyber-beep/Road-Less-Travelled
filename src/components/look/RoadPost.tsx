@@ -1,6 +1,7 @@
 import React, { ReactNode, useState } from 'react';
 import { LayoutChangeEvent, Pressable, ScrollView, View } from 'react-native';
 import { MAP_BY } from '../../core/bigFeed';
+import { towards } from '../../core/lampRoad';
 import type { Lead } from '../../services/leads';
 import { borrowed } from '../../services/peoplePosts';
 import { useTheme } from '../../theme';
@@ -80,6 +81,13 @@ export function Pictures({ s, v, w, h, still, onOpen }: { s: Lead; v: Showing; w
       </View>
     </View>
   );
+}
+/** The road a post is about: the author's own trip as they shared it, or the real road to a place. Nothing is made up: empty when there is none. */
+export const roadLines = (s: Lead) => (s.post?.card ? s.post.card.way : s.road ? [s.road.what === 'in' ? towards(s.road.line, s.road.pin) : s.road.line] : []).filter((l) => l.length > 1);
+/** What to say about it. `been`: null while that isn't known, and then nothing is. */
+export function roadWords(s: Lead, been: boolean | null): string | null {
+  const card = s.post?.card, way = (card ? card.by === 'walk' : s.road?.what === 'walk') ? 'path' : 'road';
+  return (card && postcardWords(card).line) || (!roadLines(s).length || been == null ? null : been ? `You’ve been down this ${way}` : `A ${way} you haven’t been down yet`);
 }
 /** How many there are to swipe through, under them so nothing lies on a photo. The last is the map. */
 export function Dots({ v }: { v: Showing }) {

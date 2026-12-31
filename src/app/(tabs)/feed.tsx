@@ -36,8 +36,7 @@ import { borrowed, explorerPosts } from '../../services/peoplePosts';
 import { actOnPost } from '../../services/postGone';
 import { Lead, useToday } from '../../services/leads';
 import { feedLook, needsPlaces } from '../../config/feedLook';
-import { RoadFeed, Waiting } from '../../components/look/RoadFeed';
-import { OpenLead } from '../../components/look/parts';
+import { OpenPost, RoadFeed, Waiting } from '../../components/look/RoadFeed';
 import { driveTo } from '../../services/curation';
 import { feedRoad } from '../../services/feedRoads';
 import { setFeedScope, useFeedScope } from '../../services/feedScope';
@@ -177,7 +176,7 @@ function Feed() {
 
   const sheet = (
     <ShowSheet visible={choosing} onClose={() => setChoosing(false)} view={view} setView={(v) => { setPick(null); setView(v); }} scope={scope} setScope={(x) => { setPick(null); setFeedScope(x); }} crumbs={crumbs} count={scoped.length} nodes={idx.nodes} countries={idx.countries}
-      onPost={() => { setChoosing(false); router.push('/post-new'); }} onSearch={() => { setChoosing(false); setExploring(true); }} actor={actor} waiting={waiting} names={{ 'explorer-a': s.profiles['explorer-a']?.name ?? C.TEST_ACCOUNTS['explorer-a'].label, 'explorer-b': s.profiles['explorer-b']?.name ?? C.TEST_ACCOUNTS['explorer-b'].label }}
+      onSearch={() => { setChoosing(false); setExploring(true); }} actor={actor} waiting={waiting} names={{ 'explorer-a': s.profiles['explorer-a']?.name ?? C.TEST_ACCOUNTS['explorer-a'].label, 'explorer-b': s.profiles['explorer-b']?.name ?? C.TEST_ACCOUNTS['explorer-b'].label }}
       onAgain={() => addRegionalTestPosts().then(() => toast('The test posts are back'))}
       onReset={() => Alert.alert('Reset the test feed?', 'Deletes every test post, save, report and block on this phone. Your journeys and places are not touched.', [
         { text: 'Cancel', style: 'cancel' }, { text: 'Reset', style: 'destructive', onPress: () => resetTestCommunity().then(() => toast('Test feed reset')) }])} />
@@ -221,11 +220,12 @@ function Feed() {
   const narrow = !!focusId || !!pick || view !== 'feed' || scope.kind !== 'all';
   const all = () => { setFocusId(null); setPick(null); setView('feed'); setFeedScope({ kind: 'all' }); if (only) router.setParams({ post: undefined } as any); };
   const under = title === 'Near you' && scope.kind === 'nearby' ? `Within ${scope.km} km` : undefined;
-  // one button: posting, searching, areas, what you saved, your own posts and the test tools are all in its sheet
+  // posting, and one button for the rest: searching, areas, what you saved, your own posts and the test tools are all in its sheet
   const bar = (top?: () => void) => (
     <TopBar title={title} sub={under} onTitle={top}>
       {narrow ? <BarIcon icon="close" label="Show everything" onPress={all} /> : null}
-      <BarIcon icon="menu" label="Post, search and choose what to show" onPress={() => setChoosing(true)} />
+      <BarIcon icon="add" label="Post a photo" onPress={() => router.push('/post-new')} />
+      <BarIcon icon="menu" label="Search and choose what to show" onPress={() => setChoosing(true)} />
     </TopBar>
   );
 
@@ -251,7 +251,7 @@ function Feed() {
   if (feel !== 'print' && !exploring && view !== 'mine' && !(some && !list?.length)) {
     if (!list) return <View style={{ flex: 1, backgroundColor: t.bg }}>{bar()}</View>;
     const lead = one ? list.find((x) => x.key === one.key) : null;
-    return <><RoadFeed key={some ? `${view}:${JSON.stringify(scope)}:${pick?.id ?? ''}:${focusId ?? ''}` : 'all'} all={list} on={on} still={still} bar={top} only={some} onWho={onlyWho} refreshing={refreshing} onRefresh={refresh} onMove={() => { moved.current = true; }} />{lead ? <OpenLead key={lead.key} s={lead} all={list} on={on} still={still} note={note} onClose={() => setOne(null)} onOpen={setOne} /> : note}{menu}{quiet}{sheet}</>;
+    return <><RoadFeed key={some ? `${view}:${JSON.stringify(scope)}:${pick?.id ?? ''}:${focusId ?? ''}` : 'all'} all={list} on={on} still={still} bar={top} only={some} onWho={onlyWho} refreshing={refreshing} onRefresh={refresh} onMove={() => { moved.current = true; }} />{lead ? <OpenPost key={lead.key} s={lead} all={list} on={on} still={still} note={note} onClose={() => setOne(null)} onOpen={setOne} /> : note}{menu}{quiet}{sheet}</>;
   }
   if (exploring) return <>{menu}{quiet}<ExploreGrid all={wall} find={find} on={on} still={still} note={opened ? null : note} onClose={() => setExploring(false)} />{popup}</>;
   if (view !== 'mine' && order.length) {
@@ -282,7 +282,7 @@ function Feed() {
           <EmptyCard style={{ marginHorizontal: 16 }} icon="map-outline" title={here.at ? `Nothing within ${scope.km} km yet` : 'Finding where you are…'} text="Try a wider distance, or somewhere you plan to visit."
             action={<Row gap={8} style={{ flexWrap: 'wrap', justifyContent: 'center' }}><Button title="Everywhere" icon="earth" onPress={all} /><Button title="Change place" kind="secondary" onPress={() => setChoosing(true)} /></Row>} />
         ) : (
-          <EmptyCard style={{ marginHorizontal: 16 }} icon={view === 'saved' ? 'bookmark-outline' : 'images-outline'}
+          <EmptyCard style={{ marginHorizontal: 16 }} icon={view === 'saved' ? 'pin-outline' : 'images-outline'}
             title={view === 'feed' ? 'No posts yet' : view === 'saved' ? 'Nothing saved yet' : 'You haven’t posted yet'}
             text={view === 'saved' ? 'Pin a place and it waits for you here.' : 'Share a photo or a road from a real public place you went to.'}
             action={view === 'saved' ? <Button title="Find a place" onPress={all} /> : <Button title="Create a post" icon="add" onPress={() => router.push('/post-new')} />} />

@@ -4,7 +4,7 @@ jest.mock('../../ui', () => ({ T: 'T' })); jest.mock('../../FeedCard', () => ({ 
 jest.mock('../../PostcardPost', () => ({ PostcardMap: 'PostcardMap', postcardWords: (c: any) => ({ line: c.said ?? null }) })); jest.mock('../parts', () => ({ BigMap: 'BigMap', By: 'By' })); jest.mock('../../../theme', () => ({ useTheme: () => ({}) }));
 jest.mock('../../../services/peoplePosts', () => ({ borrowed: (p: any, g: any) => (g.short && g.short !== `Photo: ${p.authorName}` ? g.credit : null) }));
 import { MAP_BY } from '../../../core/bigFeed';
-import { Credit } from '../RoadPost';
+import { Credit, roadWords } from '../RoadPost';
 
 const flat = (n: any): any[] => (Array.isArray(n) ? n.flatMap(flat) : n?.type ? [n, ...flat(n.props.children)] : []);
 const theirs = { key: 'g', short: '© Ann Example · CC BY 4.0', credit: 'full' }, own = { key: 'g', short: 'Photo: Tom', credit: 'Photo: Tom' };
@@ -24,4 +24,9 @@ test('no photo, or one that wouldn’t load: nobody is thanked for it; on the ma
   expect(run({}, { photos: [], art: 'A drawing, not a photo' })).toEqual({ words: ['A drawing, not a photo'], by: [] });
   expect(run({}, { art: 'A drawing, not a photo' }).by).toEqual([]);
   expect(run({}, { map: true, at: 1 }).words).toEqual([MAP_BY]);
+});
+test('the road there, on the opened place: known, new, or nothing said until it is known', () => {
+  const s = { post: null, road: { what: 'road', line: [[138.6, -34.9], [138.61, -34.9]], pin: [138.61, -34.9] } } as any;
+  expect(roadWords(s, true)).toBe('You’ve been down this road'); expect(roadWords(s, false)).toBe('A road you haven’t been down yet'); expect(roadWords(s, null)).toBeNull();
+  expect(roadWords({ ...s, road: null }, true)).toBeNull();
 });
