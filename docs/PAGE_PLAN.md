@@ -11,7 +11,7 @@ Labels: On your phone · Practice only · Built, not on your phone · Half done 
 Kara: "it needs to be laid out so much better. It's really messy." These rules win over any older design.
 
 1. **One thing to look at first.** One big picture, map or board at the top. Nothing competes with it.
-2. **One yellow button at most.** Everything else is quieter. If two things want to be yellow, one is on the wrong page.
+2. **One yellow button at most** (the theme's main button colour, never written into a page). Everything else is quieter. If two things want to be yellow, one is on the wrong page.
 3. **Same bones everywhere:** the same side margins, one title size, one text size, one small size, one corner shape, and the same gap between blocks, from the shared theme and `src/components/look/parts.tsx`. No page invents its own.
 4. **Everything lines up** on the same left edge. Nothing floats on its own, nothing is cut off, nothing sits under the floating bar.
 5. **Few words.** A heading is a few words. No sentence explaining a button that explains itself. Nothing written over a photo, and photos are never darkened.
