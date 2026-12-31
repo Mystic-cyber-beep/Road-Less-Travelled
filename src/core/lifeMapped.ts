@@ -2,6 +2,7 @@ import { newMetres, newRoadWords } from './newRoad';
 import { sumDriveTime } from './driveTime';
 import { countOnce } from './overlap';
 import { PurposeKey, isPurpose } from './purpose';
+import { fmtCount } from './units';
 
 /**
  * "My life mapped": a private, non-judgemental look at a day, week, month, year or all time,
@@ -142,8 +143,8 @@ export function lifeHeadline(s: LifeSummary, period: Period): string {
   if (s.firstWalk) return 'Your first walk mapped';
   if (s.firstDrive) return 'Your first drive mapped';
   if (s.newKm >= 1) return `${newRoadWords(s.newKm * 1000)} of new road ${when}`;
-  if (s.places.length) return `${s.trips} ${s.trips === 1 ? 'journey' : 'journeys'} around ${s.places[0].name}`;
-  return `${s.trips} ${s.trips === 1 ? 'journey' : 'journeys'} ${when}`;
+  if (s.places.length) return `${fmtCount(s.trips)} ${s.trips === 1 ? 'journey' : 'journeys'} around ${s.places[0].name}`;
+  return `${fmtCount(s.trips)} ${s.trips === 1 ? 'journey' : 'journeys'} ${when}`;
 }
 
 export interface DayGroup<J extends { started_at: number }> { key: string; start: number; items: J[] }

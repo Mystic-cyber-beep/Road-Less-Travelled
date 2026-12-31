@@ -1,5 +1,6 @@
 import { LonLat, haversine, lerp, makeProjector } from './geo';
 import { Area, softArea } from './smallWalks';
+import { fmtCount } from './units';
 
 /**
  * Your circle: how the ground a person has covered has grown, however small it starts. It only ever grows.
@@ -62,7 +63,7 @@ export function areaWords(m2: number, miles = false): string {
   if (m2 < 7000) return some(Math.round(m2 / 261), 'one tennis court', 'tennis courts');
   if (m2 < 500_000) return some(Math.round(m2 / 7140), 'one football pitch', 'football pitches');
   const v = m2 / (miles ? 2_589_988 : 1_000_000);
-  return `about ${v < 10 ? v.toFixed(1) : Math.round(v).toLocaleString()} square ${miles ? 'miles' : 'kilometres'}`;
+  return `about ${v < 10 ? v.toFixed(1) : fmtCount(v)} square ${miles ? 'miles' : 'kilometres'}`;
 }
 
 /** Everything drawn up to a stage, as points to fit on the screen. */

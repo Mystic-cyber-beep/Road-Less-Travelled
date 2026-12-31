@@ -1,6 +1,7 @@
 import type { BackupSummary } from '../state/store';
+import { fmtCount } from './units';
 
-const many = (n: number, one: string, more: string) => `${n} ${n === 1 ? one : more}`;
+const many = (n: number, one: string, more: string) => `${fmtCount(n)} ${n === 1 ? one : more}`;
 /** Nothing is waiting, stuck or only on this phone: the only time the app may call it all backed up. */
 export const allBackedUp = (b: BackupSummary) => !b.waiting && !b.stuck && !b.onlyHere;
 

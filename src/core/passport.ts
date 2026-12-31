@@ -1,5 +1,6 @@
 import { ACHIEVEMENTS, Achievement, StatsSnapshot } from './achievements';
 import type { Motif, PaletteName, PatchShape } from '../components/art';
+import { fmtCount } from './units';
 
 /**
  * How each achievement looks and reads in the Adventure Passport: an embroidered patch, and the
@@ -59,9 +60,9 @@ export function progressText(a: Achievement, s: StatsSnapshot | null, fmtKm?: (k
   if (!s || !p.value || !p.goal) return null;
   const v = Math.min(p.value(s), p.goal);
   if (p.unit === 'km' && fmtKm) return `${fmtKm(Math.floor(v * 10) / 10)} of ${fmtKm(p.goal)}`;
-  const fmt = (n: number) => (p.unit === 'km' && n < 10 ? n.toFixed(1) : Math.floor(n).toLocaleString());
+  const fmt = (n: number) => (p.unit === 'km' && n < 10 ? n.toFixed(1) : fmtCount(Math.floor(n)));
   const unit = p.unit === 'km' ? ' km' : p.unit === 'drives' ? (p.goal === 1 ? ' drive' : ' drives') : p.unit === 'roads' ? ' roads' : p.unit === 'states' ? ' states' : p.unit === 'members' ? ' people' : '';
-  return `${fmt(v)} of ${p.goal.toLocaleString()}${unit}`;
+  return `${fmt(v)} of ${fmtCount(p.goal)}${unit}`;
 }
 
 /** Never suggested as something to aim for: a very long drive and driving late at night aren't goals. Earned ones stay. */

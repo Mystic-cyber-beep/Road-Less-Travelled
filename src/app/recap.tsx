@@ -18,6 +18,7 @@ import { usePhotoUri, useMemories } from '../services/memories';
 import { openLiveMap } from '../services/placeActions';
 import { useApp } from '../state/store';
 import { deviceLocale, fmtKm } from '../theme';
+import { fmtCount } from '../core/units';
 
 const INK = '#FFF8EA';
 const GOLD = '#F2C46D';
@@ -126,7 +127,7 @@ function Story({ year, month }: { year?: number; month?: string }) {
       <T style={{ color: INK, fontFamily: 'BarlowCondensed_700Bold', fontSize: 34, marginTop: 18 }}>Adventure is closer than you think.</T>
       <T style={{ color: INK + 'cc', fontSize: 16, marginTop: 6 }}>Where to next?</T>
       <Pressable accessibilityRole="button" onPress={() => Share.share({ message:
-        `My ${label} on Road Less Travelled: ${newRoadWords(r.newM)} of new road, ${r.drives} drives${r.walks ? `, ${r.walks} walks` : ''}, ${r.places} places saved and ${r.patches.length} stamps collected.` })}
+        `My ${label} on Road Less Travelled: ${newRoadWords(r.newM)} of new road, ${fmtCount(r.drives)} drives${r.walks ? `, ${fmtCount(r.walks)} walks` : ''}, ${r.places} places saved and ${r.patches.length} stamps collected.` })}
         style={{ marginTop: 24, backgroundColor: GOLD, borderRadius: 26, paddingVertical: 14, paddingHorizontal: 22, flexDirection: 'row', gap: 8, alignItems: 'center', alignSelf: 'flex-start' }}>
         <Ionicons name="share-outline" size={20} color="#1F3B2E" />
         <T style={{ color: '#1F3B2E', fontWeight: '800', fontSize: 16 }}>Share a summary</T>

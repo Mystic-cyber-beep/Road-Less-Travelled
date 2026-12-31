@@ -6,6 +6,7 @@ import Svg, { Path } from 'react-native-svg';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Purpose, PURPOSES } from '../core/purpose';
 import { FIGURE_CAP, figureRows } from '../core/figures';
+import { readable } from '../core/posterMap';
 import { segmentPlan } from '../core/segments';
 import { BarStyle, askStatusBar } from '../state/statusBar';
 import { usePanelTheme } from './nightPanels';
@@ -161,7 +162,7 @@ export function FilterChips<K extends string>({ options, value, onChange }: { op
 
 /** Big figures with a small caption each: side by side while they fit whole, else on lines of their own (core/figures.ts). Never cut. */
 export function BigStats({ items, gap = 12, max, ink, muted }: { items: { value: string; label: string; color?: string }[]; gap?: number; max?: number; /** on a coloured band */ ink?: string; muted?: string }) {
-  const { width: screen, fontScale } = useWindowDimensions();
+  const { width: screen, fontScale } = useWindowDimensions(), t = usePanelTheme(), lit = (c?: string) => (c && !ink ? readable(c, [t.card]) : c ?? ink);
   const [seen, setSeen] = useState<{ w: number; screen: number } | null>(null);
   const width = seen?.screen === screen ? seen.w : screen - 64; // a card on a page, until it has been laid out
   return (
@@ -170,7 +171,7 @@ export function BigStats({ items, gap = 12, max, ink, muted }: { items: { value:
         <View key={row[0].i} style={{ flexDirection: 'row', alignItems: 'flex-start', gap }}>
           {row.map(({ i, size }) => (
             <View key={i} style={{ flex: 1 }}>
-              <T variant="serifNum" color={items[i].color ?? ink} cap={FIGURE_CAP} style={{ fontSize: size, ...(max ? { lineHeight: Math.round(max * 1.12) } : {}) }}>{items[i].value}</T>
+              <T variant="serifNum" color={lit(items[i].color)} cap={FIGURE_CAP} style={{ fontSize: size, ...(max ? { lineHeight: Math.round(max * 1.12) } : {}) }}>{items[i].value}</T>
               <T variant="small" color={muted}>{items[i].label}</T>
             </View>
           ))}

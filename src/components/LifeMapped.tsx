@@ -8,6 +8,7 @@ import { PURPOSE_KEYS, PurposeKey, purposeColor, purposeLabel } from '../core/pu
 import { WALK_COLOR } from '../core/walk';
 import { fmtDuration, fmtKm, radius, useTheme } from '../theme';
 import { Row, T } from './ui';
+import { fmtCount } from '../core/units';
 
 /** The coloured split of a period: driving by purpose (untagged shown as unclassified) and walking. */
 export function LifeBar({ s, height = 12 }: { s: LifeSummary; height?: number }) {
@@ -47,9 +48,9 @@ export function lifeFacts(s: LifeSummary): string[] {
   const out: string[] = [];
   if (s.drives) out.push(`${fmtKm(s.driveKm * 1000, 0)} driven${s.driveDays > 1 ? ` on ${s.driveDays} days` : ''}`);
   if (s.newKm >= 0.05) out.push(`${newRoadWords(s.newKm * 1000)} new road`);
-  if (s.walks) out.push(`${s.walks} ${s.walks === 1 ? 'walk' : 'walks'}${s.steps != null ? ` · ${s.steps.toLocaleString()} steps` : ''}`);
+  if (s.walks) out.push(`${fmtCount(s.walks)} ${s.walks === 1 ? 'walk' : 'walks'}${s.steps != null ? ` · ${fmtCount(s.steps)} steps` : ''}`);
   if (s.movingMs >= 60_000) out.push(`${fmtDuration(s.movingMs)} on the move`);
-  if (s.places.length) out.push(`${s.places.length} ${s.places.length === 1 ? 'place' : 'places'}`);
+  if (s.places.length) out.push(`${fmtCount(s.places.length)} ${s.places.length === 1 ? 'place' : 'places'}`);
   return out;
 }
 

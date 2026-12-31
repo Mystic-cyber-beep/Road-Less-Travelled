@@ -18,6 +18,7 @@ import { usePhotoUri, useMemories } from '../services/memories';
 import { openLiveMap } from '../services/placeActions';
 import { usePanelTheme } from '../components/nightPanels';
 import { deviceLocale, fmtKm, radius } from '../theme';
+import { fmtCount } from '../core/units';
 
 /** Memories: your exploring, month by month, with trip photos, places and patches. */
 export default function Memories() {
@@ -90,8 +91,8 @@ function MonthCard({ m }: { m: MonthMemory }) {
       <View style={{ padding: 14, gap: 12 }}>
         <BigStats gap={10} items={[
           { value: newRoadWords(m.newM), label: 'new road', color: t.primary },
-          { value: String(m.drives.length), label: m.drives.length === 1 ? 'drive' : 'drives' },
-          m.walks.length ? { value: fmtKm(m.walkedM, 1), label: 'walked', color: WALK_COLOR } : { value: String(m.towns.length), label: 'places passed' },
+          { value: fmtCount(m.drives.length), label: m.drives.length === 1 ? 'drive' : 'drives' },
+          m.walks.length ? { value: fmtKm(m.walkedM, 1), label: 'walked', color: WALK_COLOR } : { value: fmtCount(m.towns.length), label: 'places passed' },
         ]} />
         {m.photos.length ? (
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6 }}>

@@ -6,6 +6,7 @@ import {
 } from 'react-native';
 import { PAPER, bigSize } from '../core/bigType';
 import { figureWidth } from '../core/figures';
+import { readable } from '../core/posterMap';
 import { usePanelTheme } from './nightPanels';
 import { BIG_FONT, Theme, cardShadow, radius } from '../theme';
 
@@ -308,7 +309,7 @@ export function Stat({ value, label, color, icon }: { value: string; label: stri
   return (
     <View style={{ flex: 1, minWidth: Math.max(140, Math.ceil(figureWidth(value) * 27 * Math.min(fontScale, 1.4)) + 31), backgroundColor: t.card, borderRadius: radius.md, padding: 14, gap: 2 }}>
       {icon ? <Ionicons name={icon} size={18} color={color ?? t.primary} style={{ marginBottom: 4 }} /> : null}
-      <T variant="stat" color={color}>{value}</T>
+      <T variant="stat" color={color && readable(color, [t.card])}>{value}</T>
       <T variant="small">{label}</T>
     </View>
   );

@@ -24,6 +24,7 @@ import { RoadsTop, SKY_GONE } from '../../components/PosterTops';
 import { useApp } from '../../state/store';
 import { newRoadM } from '../../services/stats';
 import { dateWords, fmtDuration, fmtKm, useTheme, wordedFor } from '../../theme';
+import { fmtCount } from '../../core/units';
 
 type Filter = 'all' | Purpose;
 type Activity = 'all' | 'drive' | 'walk';
@@ -80,7 +81,7 @@ export default function Journeys() {
 
   const cards = useMemo(() => earnedDays(sections.flatMap((s) => s.data)), [sections]), latest = sections[0]?.data[0];
   const w = Math.min(width, 640) - 32, only = activity !== 'all' ? (activity === 'walk' ? 'walks' : 'drives') : filter !== 'all' ? PURPOSES[filter].label.toLowerCase() + ' trips' : '';
-  const line = !rows.length ? 'Everywhere you go, kept for you' : [`${counted.length} ${counted.length === 1 ? 'trip' : 'trips'}`, total >= 500 ? `${fmtKm(total, 0)} driven on ${daysWords(daysOut(drives))}` : '', totalNew >= 500 ? `${newRoadWords(totalNew)} of new road` : ''].filter(Boolean).join(', ');
+  const line = !rows.length ? 'Everywhere you go, kept for you' : [`${fmtCount(counted.length)} ${counted.length === 1 ? 'trip' : 'trips'}`, total >= 500 ? `${fmtKm(total, 0)} driven on ${daysWords(daysOut(drives))}` : '', totalNew >= 500 ? `${newRoadWords(totalNew)} of new road` : ''].filter(Boolean).join(', ');
   const week = useMemo(() => lifeHeadline(lifeSummary(rows, periodRange('week')), 'week'), [rows]);
   // a month further down than the list has got to yet: go as far as it reaches, and ask again, until it is there or you take over
   const month = useRef<MonthJump | null>(null);

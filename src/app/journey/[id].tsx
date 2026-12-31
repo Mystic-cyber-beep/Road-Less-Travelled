@@ -30,6 +30,7 @@ import { deleteJourney, processJourney } from '../../services/processing';
 import { rowToPiece } from '../../services/stats';
 import { bumpData, useApp } from '../../state/store';
 import { BIG_FONT, deviceLocale, fmtDate, fmtDuration, fmtKm, radius, useTheme } from '../../theme';
+import { fmtCount } from '../../core/units';
 
 export default function JourneyDetail() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -125,7 +126,7 @@ export default function JourneyDetail() {
         {walk ? (
           <BigStats items={[
             { value: j.distance_m >= 50 ? fmtKm(j.distance_m) : 'Close in', label: j.distance_m >= 50 ? 'walked' : 'too near to measure', color: WALK_COLOR },
-            { value: j.steps != null ? Number(j.steps).toLocaleString(deviceLocale()) : '—', label: j.steps != null ? 'steps' : 'steps not counted' },
+            { value: j.steps != null ? fmtCount(Number(j.steps)) : '—', label: j.steps != null ? 'steps' : 'steps not counted' },
             { value: dur ? fmtDuration(dur) : '—', label: 'time' },
           ]} />
         ) : (

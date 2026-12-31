@@ -1,7 +1,6 @@
 import { newRoadWords } from '../core/newRoad';
 import { SHOW } from '../config/release';
 import { usePanelTheme } from '../components/nightPanels';
-import { deviceLocale } from '../theme';
 import { WALK_COLOR } from '../core/walk';
 import { Ionicons } from '@expo/vector-icons';
 import { challengeProgress } from '../core/challenges';
@@ -31,6 +30,7 @@ import { getHere } from '../services/exploreActions';
 import { PersonStats, areaExploration, checkAchievements, familyStats, personStats, snapshot } from '../services/stats';
 import { useApp } from '../state/store';
 import { fmtDate, fmtDuration, fmtKm, radius, useTheme } from '../theme';
+import { fmtCount } from '../core/units';
 
 const km = (v: number) => fmtKm(v * 1000);
 /** whole numbers for goals ("21 of 50 km", or miles where the phone uses miles) */
@@ -101,8 +101,8 @@ export default function Stats() {
             </View>
           </Row>
           <BigStats gap={8} max={26} ink={t.headerText} muted={t.headerMuted} items={[
-            { value: String(beenCount), label: beenCount === 1 ? 'place visited' : 'places visited' },
-            { value: String(outingsDone), label: outingsDone === 1 ? 'outing done' : 'outings done' },
+            { value: fmtCount(beenCount), label: beenCount === 1 ? 'place visited' : 'places visited' },
+            { value: fmtCount(outingsDone), label: outingsDone === 1 ? 'outing done' : 'outings done' },
             { value: newRoadWords(uniqueKm * 1000), label: 'new road' },
           ]} />
         </View>
@@ -115,18 +115,18 @@ export default function Stats() {
           {mine?.driveDays ? (
             <BigStats items={[
               { value: km(mine.drivenKm), label: 'driven in total' },
-              { value: String(mine.driveDays), label: mine.driveDays === 1 ? 'day of driving' : 'days of driving', color: t.primary },
+              { value: fmtCount(mine.driveDays), label: mine.driveDays === 1 ? 'day of driving' : 'days of driving', color: t.primary },
               { value: mine.driveMs >= 60_000 ? fmtDuration(mine.driveMs) : '—', label: 'behind the wheel' },
             ]} />
           ) : null}
           {mine?.since ? <T>{`Your first trip was ${fmtDate(mine.since, true)}. That’s ${daysWords(daysSince(mine.since))} of exploring so far.`}</T> : null}
           <BigStats items={[
             { value: newRoadWords(uniqueKm * 1000), label: 'new road explored', color: t.primary },
-            { value: String(mine?.uniqueRoads ?? 0), label: 'different roads' },
-            { value: String(mine?.places ?? 0), label: 'suburbs & towns' },
+            { value: fmtCount(mine?.uniqueRoads ?? 0), label: 'different roads' },
+            { value: fmtCount(mine?.places ?? 0), label: 'suburbs & towns' },
           ]} />
           <BigStats items={[
-            { value: String(mine?.journeys ?? 0), label: 'journeys' },
+            { value: fmtCount(mine?.journeys ?? 0), label: 'journeys' },
             { value: km(mine?.unsealedKm ?? 0), label: 'unsealed' },
           ]} />
           <T variant="small">New road counts once, however often you drive it.</T>
@@ -136,9 +136,9 @@ export default function Stats() {
           <Section title="On foot">
             <Card style={{ gap: 10 }}>
               <BigStats items={[
-                { value: String(onFoot.n), label: onFoot.n === 1 ? 'walk' : 'walks', color: WALK_COLOR },
+                { value: fmtCount(onFoot.n), label: onFoot.n === 1 ? 'walk' : 'walks', color: WALK_COLOR },
                 { value: km(onFoot.d / 1000), label: 'walked', color: WALK_COLOR },
-                { value: onFoot.steps != null ? onFoot.steps.toLocaleString(deviceLocale()) : '—', label: 'steps counted' },
+                { value: onFoot.steps != null ? fmtCount(onFoot.steps) : '—', label: 'steps counted' },
               ]} />
               <T variant="small">Walks are kept apart from driving: they don’t colour roads or count towards driving stamps. Steps only show when your phone counted them.</T>
             </Card>
@@ -231,15 +231,15 @@ export default function Stats() {
         <Section title="Family">
           <Card style={{ gap: 12 }}>
             <BigStats items={[
-              { value: newRoadWords(family.combined.uniqueKm * 1000), label: `explored together · ${family.combined.uniqueRoads} roads` },
-              { value: String(family.combined.sharedRoads), label: 'roads you share' },
+              { value: newRoadWords(family.combined.uniqueKm * 1000), label: `explored together · ${fmtCount(family.combined.uniqueRoads)} roads` },
+              { value: fmtCount(family.combined.sharedRoads), label: 'roads you share' },
             ]} />
             {family.people.sort((a, b) => b.uniqueKm - a.uniqueKm).map((p) => (
               <View key={p.userId} style={{ gap: 6 }}>
                 <Row>
                   <Avatar mine={p.userId === me.id} emoji={p.emoji} name={p.name} color={p.color} size={32} />
                   <T style={{ flex: 1, fontWeight: '600' }}>{p.name}</T>
-                  <T variant="small">{newRoadWords(p.uniqueKm * 1000)} · {p.uniqueRoads} roads</T>
+                  <T variant="small">{newRoadWords(p.uniqueKm * 1000)} · {fmtCount(p.uniqueRoads)} roads</T>
                 </Row>
                 <Progress value={family.combined.uniqueKm ? p.uniqueKm / family.combined.uniqueKm : 0} color={p.color} />
               </View>
@@ -364,7 +364,7 @@ function AreaCard() {
             return (await searchAreas([r.state, r.country].filter(Boolean).join(', '), { pressed: true }))[0] ?? null;
           })} />
         </Row>
-        <Input value={q} onChangeText={typed} placeholder="Search a suburb, town, region or state" accessibilityLabel="Search a suburb, town, region or state" autoCorrect={false} spellCheck={false} autoComplete="off" returnKeyType="search"
+        <Input value={q} onChangeText={typed} placeholder="Suburb, town or state" accessibilityLabel="Search a suburb, town, region or state" autoCorrect={false} spellCheck={false} autoComplete="off" returnKeyType="search"
           onSubmitEditing={() => findAreas(q)} />
         <SearchHelp note={asked?.note ?? null} offline={asked?.offline} spellings={asked?.spellings ?? []} onRetry={() => findAreas(q)} onSpelling={(x) => { setQ(x); findAreas(x); }} />
         {options.map((o) => (
