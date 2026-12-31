@@ -117,7 +117,7 @@ export default function SearchScreen() {
           return (
             <Pressable onPress={() => choose(item)} accessibilityRole="button" accessibilityLabel={`Go to ${item.name}${where ? `, ${where.replace(/ · /g, ', ')}` : ''}${item.close ? '. Similar name' : ''}`} style={({ pressed }) => [{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingVertical: 12, gap: 14 }, pressed && { backgroundColor: t.cardAlt }]}>
               <View style={{ width: 36, height: 36, borderRadius: 18, backgroundColor: t.cardAlt, alignItems: 'center', justifyContent: 'center' }}>
-                <Ionicons name={item.saved ? 'bookmark' : item.near ? nearIcon(item.kind) : iconFor(item.kind)} size={18} color={t.primary} />
+                <Ionicons name={item.saved ? 'pin' : item.near ? nearIcon(item.kind) : iconFor(item.kind)} size={18} color={t.primary} />
               </View>
               <View style={{ flex: 1, minWidth: 0 }}>
                 <T style={{ fontWeight: '600' }} numberOfLines={3}>{item.name}</T>

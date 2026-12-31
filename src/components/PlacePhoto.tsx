@@ -19,7 +19,7 @@ import { useApp } from '../state/store';
  * A place's real, licensed photo with its credit; otherwise (no verified photo, offline, still
  * loading, or it failed to load) an illustration that's clearly labelled as one.
  */
-export function PlacePhoto({ place, width, height, onPress, onLongPress, onlyPhoto, radius: r = 0, avoid, noCount, compact, sub, generic, fallback, within }: { /** `height` is all the room there is, credit and all: the photo is shorter instead */ within?: boolean; /** shown instead of the illustration when there is no photo to show (see PlacePicture) */ fallback?: (failed: boolean) => ReactNode; noCount?: boolean; place: Place; width: number; height: number; onPress?: () => void; onLongPress?: () => void; onlyPhoto?: boolean; radius?: number; avoid?: string | null;
+export function PlacePhoto({ place, width, height, onPress, onLongPress, onlyPhoto, radius: r = 0, avoid, noCount, compact, sub, generic, fallback }: { /** shown instead of the illustration when there is no photo to show (see PlacePicture) */ fallback?: (failed: boolean) => ReactNode; noCount?: boolean; place: Place; width: number; height: number; onPress?: () => void; onLongPress?: () => void; onlyPhoto?: boolean; radius?: number; avoid?: string | null;
   /** no photo: a small branded name card instead of a big illustration (boards, lists) */
   compact?: boolean; sub?: string; generic?: boolean }) {
   const gallery = usePlaceGallery(place);
@@ -36,14 +36,14 @@ export function PlacePhoto({ place, width, height, onPress, onLongPress, onlyPho
   if (!show && compact) {
     return <CompactPlaceCard place={place} width={width} height={height} radius={r} sub={sub} generic={generic} onPress={onPress} onLongPress={onLongPress} />;
   }
-  const small = width < 200, h = show && within ? height - CREDIT.photo.lineHeight - 4 : height;
+  const small = width < 200;
   return (
     <View style={{ width }}>
-    <View style={{ width, height: h, overflow: 'hidden', borderRadius: r }}>
+    <View style={{ width, height, overflow: 'hidden', borderRadius: r }}>
       <Pressable onPress={open} onLongPress={onLongPress} delayLongPress={350} disabled={!open && !onLongPress} accessibilityRole={open ? 'button' : undefined}
         accessibilityLabel={show ? `Photo of ${place.name ?? 'this place'}${gallery.length > 1 ? `, 1 of ${gallery.length}. Opens all photos` : ''}` : `Illustration of a ${place.kind}`}>
         {show ? (
-          <Image source={photo.asset ?? { uri: photo.uri }} style={{ width, height: h }} contentFit="cover" cachePolicy="disk" transition={200}
+          <Image source={photo.asset ?? { uri: photo.uri }} style={{ width, height }} contentFit="cover" cachePolicy="disk" transition={200}
             onLoad={() => notePhoto(photo.asset ? 'bundled' : 'online', true)}
             onError={() => { notePhoto(photo.asset ? 'bundled' : 'online', false); setFailed(photo.key); }} />
         ) : (
@@ -66,8 +66,8 @@ export function PlacePhoto({ place, width, height, onPress, onLongPress, onlyPho
       {show ? (
         // whose photo it is, under it and never on it. All of it, but on a small tile, where the rest is one press away
         <Pressable onPress={() => (photo.link ? Linking.openURL(photo.link) : open?.())} accessibilityRole="link" hitSlop={{ top: 4, bottom: 8 }}
-          accessibilityLabel={`${photo.credit}.${photo.link ? ' Opens the photo’s page and licence.' : ''}`} style={{ paddingTop: small ? 4 : 5, paddingHorizontal: within ? 0 : small ? 8 : r ? 2 : 14 }}>
-          <T variant="small" numberOfLines={within ? 1 : undefined} cap={within ? 1 : small ? 1.3 : 1.6} style={CREDIT.photo}>{small ? photo.short : photo.credit}</T>
+          accessibilityLabel={`${photo.credit}.${photo.link ? ' Opens the photo’s page and licence.' : ''}`} style={{ paddingTop: small ? 4 : 5, paddingHorizontal: small ? 8 : r ? 2 : 14 }}>
+          <T variant="small" cap={small ? 1.3 : 1.6} style={CREDIT.photo}>{small ? photo.short : photo.credit}</T>
         </Pressable>
       ) : null}
     </View>
@@ -111,9 +111,9 @@ function CompactPlaceCard({ place, width, height, radius, sub, generic, onPress,
 }
 
 /** The verified photo of the built-in place a saved place came from (nothing if there isn't one). */
-export function SavedPlacePhoto({ discoveryId, refJson, lonlat, width, height = 170 }: { discoveryId: string | null; refJson?: string; lonlat: [number, number]; width?: number; height?: number }) {
+export function SavedPlacePhoto({ discoveryId, refJson, lonlat, width, height = 170, fallback }: { /** shown while there is no photo */ fallback?: ReactNode; discoveryId: string | null; refJson?: string; lonlat: [number, number]; width?: number; height?: number }) {
   const { width: w } = useWindowDimensions();
   const place = useSavedPlace(discoveryId, lonlat, refJson);
-  if (!place) return null;
-  return <PlacePhoto place={place} width={width ?? w - 32} height={height} onlyPhoto within={!!width} radius={radius.photo} />;
+  if (!place) return <>{fallback}</>;
+  return <PlacePhoto place={place} width={width ?? w - 32} height={height} onlyPhoto={!fallback} fallback={() => fallback} radius={radius.photo} />;
 }

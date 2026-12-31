@@ -41,7 +41,7 @@ import { REPORT_REASONS } from '../../core/gems';
 import { familyDiscoveries } from '../../services/sync';
 import { mapState } from '../../state/mapState';
 import { store, useApp } from '../../state/store';
-import { cardShadow, fmtDate, fmtKm, radius, useTheme } from '../../theme';
+import { fmtDate, fmtKm, radius, useTheme } from '../../theme';
 import { useTabClearance } from '../../components/tabBar';
 import { perAccount } from '../../components/perAccount';
 
@@ -132,6 +132,7 @@ function Discoveries() {
     router.push({ pathname: '/discovery/[id]', params: { id: 'new', ...(here ? { lat: String(here[1]), lon: String(here[0]) } : {}) } });
   };
 
+  const own = tab === 'been' || tab === 'wish'; // the lists with "Save a place" under them
   const [more, setMore] = useState(false);
   const TITLES: Record<Tab, string> = { nearby: 'Everything near you', community: 'Inspiration', wish: 'Want to go', been: 'Been there', family: 'Family' };
   const list = (k: Tab) => { setMore(false); setTab(k); };
@@ -143,7 +144,8 @@ function Discoveries() {
       {front ? <DiscoverFront more={() => setMore(true)} /> : <FlatList
         data={data as any[]}
         keyExtractor={(d) => d.key ?? d.id}
-        contentContainerStyle={{ paddingBottom: clear + 44, gap: 14 }}
+        style={{ flex: 1 }}
+        contentContainerStyle={{ paddingBottom: own ? 24 : clear + 44, gap: 14 }}
         ListHeaderComponent={
           <View style={{ gap: 14 }}>
             <ScreenHeader plain title={TITLES[tab]}
@@ -201,9 +203,9 @@ function Discoveries() {
           ? <PlaceCard p={item as Near} exact={!!origin?.exact} avoid={avoid.get(item.id)} />
           : <DiscoveryCard d={item as Discovery} />)}
       />}
-      {tab !== 'been' && tab !== 'wish' ? null : (
-        <View style={{ position: 'absolute', bottom: clear - 2, right: 16 }}>
-          <Button title="Save a place" icon="add" kind="cta" onPress={addHere} style={cardShadow(t)} />
+      {!own ? null : ( // under the list, never over a card's words
+        <View style={{ paddingHorizontal: 16, paddingTop: 10, paddingBottom: clear, backgroundColor: t.bg }}>
+          <Button title="Save a place" icon="add" kind="cta" onPress={addHere} />
         </View>
       )}
       <Sheet visible={more} onClose={() => setMore(false)} title="More">
@@ -270,18 +272,16 @@ function DiscoveryCard({ d }: { d: Discovery }) {
   const c = categoryOf(d.category);
   const art = categoryArt(d.category);
   const photo = d.photos.find((p) => p.local)?.local;
+  const drawing = <View style={{ width: 112, height: 112, borderRadius: radius.photo, overflow: 'hidden' }}><SceneArt motif={art.motif} palette={art.palette} width={112} height={112} /></View>;
   const when = d.wish ? `On your list since ${fmtDate(d.created_at)}` : fmtDate(d.visited_at);
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', marginHorizontal: 16 }}>
       <Pressable onPress={() => router.push({ pathname: '/discovery/[id]', params: { id: d.id, ...(d.mine ? {} : { family: '1' }) } })} accessibilityRole="button" accessibilityLabel={[d.title, c.label, d.ownerName, when, d.note].filter(Boolean).join(', ')}
         style={({ pressed }) => [{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 14 }, pressed && { opacity: 0.7 }]}>
-        <View style={{ width: 112, height: 112, borderRadius: radius.photo, overflow: 'hidden' }}>
-          {photo ? <Image source={{ uri: photo }} style={{ width: 112, height: 112 }} contentFit="cover" /> : (
-            <>
-              <SceneArt motif={art.motif} palette={art.palette} width={112} height={112} />
-              {d.mine ? <View style={{ position: 'absolute', left: 0, top: 0, backgroundColor: t.bg }}><SavedPlacePhoto discoveryId={d.id} lonlat={[d.lon, d.lat]} width={112} height={112} /></View> : null}
-            </>
-          )}
+        {/* only the picture is rounded: whose photo it is stands under it, whole */}
+        <View style={{ width: 112 }}>
+          {photo ? <Image source={{ uri: photo }} style={{ width: 112, height: 112, borderRadius: radius.photo }} contentFit="cover" />
+            : d.mine ? <SavedPlacePhoto discoveryId={d.id} lonlat={[d.lon, d.lat]} width={112} height={112} fallback={drawing} /> : drawing}
         </View>
         <View style={{ flex: 1 }}>
           <T variant="displaySm">{d.title}</T>

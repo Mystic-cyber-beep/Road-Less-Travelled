@@ -147,7 +147,7 @@ export default function DiscoveryScreen() {
         ) : (
           <>
             <Segmented<'wish' | 'been'> value={wish ? 'wish' : 'been'} onChange={(k) => { setWish(k === 'wish'); if (k === 'been' && wish) setVisitedAt(Date.now()); }}
-              options={[{ key: 'wish', label: 'Want to go', icon: 'bookmark-outline' }, { key: 'been', label: 'Been there', icon: 'checkmark-circle-outline' }]} />
+              options={[{ key: 'wish', label: 'Want to go', icon: 'pin-outline' }, { key: 'been', label: 'Been there', icon: 'checkmark-circle-outline' }]} />
             <Input label="Name" value={title} onChangeText={setTitle} placeholder="e.g. Secret swimming hole" />
             <T variant="label">Category</T>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>

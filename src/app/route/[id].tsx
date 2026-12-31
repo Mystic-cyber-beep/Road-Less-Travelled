@@ -11,6 +11,7 @@ import { SharedAdventure, directionLegs, directionPoints, estimate, routeCaution
 import { REGIONS, regionOf } from '../../core/community';
 import { fmtDuration } from '../../core/outings';
 import { PLACE_KINDS } from '../../core/places';
+import { readable } from '../../core/posterMap';
 import { openDirections } from '../../services/navigation';
 import { deleteDraft, getAdventure, legReached, setLegReached, toggleSavedAdventure, useAdventures } from '../../services/adventures';
 import { addStop, savedOutings } from '../../services/outings';
@@ -43,6 +44,8 @@ export default function AdventureScreen() {
   const legs = directionLegs(directionPoints(a, skip));
   const hero = heroPlace(a);
   const isSaved = saved.has(a.id);
+  // words in a colour made for the map: where it can't be read on this page, the nearest that can
+  const ink = (c: string) => readable(c, [t.card, t.bg]), road = ink('#4E7D5B');
 
   const openLeg = async (i: number) => {
     if (i === 0 && !store.get().recording) {
@@ -75,7 +78,7 @@ export default function AdventureScreen() {
         <T style={{ fontFamily: 'Barlow_700Bold', fontSize: 26, lineHeight: 32 }}>{a.title}</T>
         <Row gap={14} style={{ flexWrap: 'wrap' }}>
           <Row gap={4}><Ionicons name={a.activity === 'walk' ? 'walk-outline' : 'car-outline'} size={15} color={t.muted} /><T variant="small">{a.loop ? 'Loop' : 'One way'} · about {fmtKm(e.km * 1000)}</T></Row>
-          <Row gap={4}><Ionicons name="time-outline" size={15} color={t.muted} /><T variant="small">about {fmtDuration(e.totalMin)} ({fmtDuration(e.moveMin)} {a.activity === 'walk' ? 'walking' : 'driving'}, {fmtDuration(e.stopMin)} at stops)</T></Row>
+          <Row gap={4} style={{ flexShrink: 1 }}><Ionicons name="time-outline" size={15} color={t.muted} /><T variant="small" style={{ flexShrink: 1 }}>about {fmtDuration(e.totalMin)} ({fmtDuration(e.moveMin)} {a.activity === 'walk' ? 'walking' : 'driving'}, {fmtDuration(e.stopMin)} at stops)</T></Row>
         </Row>
         <T>{a.summary}</T>
         <AdventureMap a={a} skip={skip} width={width - 32} />
@@ -94,9 +97,9 @@ export default function AdventureScreen() {
             <Card key={s.id} style={{ padding: 0, overflow: 'hidden', opacity: off ? 0.55 : 1 }}>
               <PlacePhoto place={p} width={width - 32} height={150} />
               <View style={{ padding: 12, gap: 6 }}>
-                {s.viaName ? <Row gap={6}><Ionicons name="car-sport-outline" size={14} color="#4E7D5B" /><T variant="small" color="#4E7D5B" style={{ fontWeight: '700', flex: 1 }}>Getting there: {s.viaName}</T></Row> : null}
+                {s.viaName ? <Row gap={6}><Ionicons name="car-sport-outline" size={14} color={road} /><T variant="small" color={road} style={{ fontWeight: '700', flex: 1 }}>Getting there: {s.viaName}</T></Row> : null}
                 <Row gap={8}>
-                  <T style={{ fontWeight: '800', color: PLACE_KINDS[s.kind].color }}>{i + 1}</T>
+                  <T style={{ fontWeight: '800', color: ink(PLACE_KINDS[s.kind].color) }}>{i + 1}</T>
                   <T style={{ fontWeight: '800', flex: 1 }}>{s.name}</T>
                   <T variant="small">{fmtDuration(s.stopMin)}{s.onFoot ? ' on foot' : ''}</T>
                 </Row>
@@ -114,7 +117,7 @@ export default function AdventureScreen() {
             </Card>
           );
         })}
-        {a.loop && a.returnViaName ? <Row gap={6}><Ionicons name="return-down-back" size={15} color="#4E7D5B" /><T variant="small" color="#4E7D5B" style={{ fontWeight: '700', flex: 1 }}>Back to the start {a.returnViaName}</T></Row> : null}
+        {a.loop && a.returnViaName ? <Row gap={6}><Ionicons name="return-down-back" size={15} color={road} /><T variant="small" color={road} style={{ fontWeight: '700', flex: 1 }}>Back to the start {a.returnViaName}</T></Row> : null}
 
         {routeCautions(a).length ? (
           <Card style={{ gap: 6 }}>
@@ -134,8 +137,8 @@ export default function AdventureScreen() {
           <Row gap={8}>
             {hero ? <PinButton source={{ kind: 'route', routeId: a.id, title: a.title, place: hero }} size="md" style={{ flex: 1 }} /> : null}
             {/* saved before My Pins: still shown so it can be taken off the old list */}
-            {isSaved || !hero ? <Button title={isSaved ? 'Saved' : 'Save'} icon={isSaved ? 'bookmark' : 'bookmark-outline'} kind="secondary" style={{ flex: 1 }}
-              onPress={async () => toast((await toggleSavedAdventure(a.id)) ? 'Saved to your adventures.' : 'Removed from saved.', 'bookmark')} /> : null}
+            {isSaved || !hero ? <Button title={isSaved ? 'Saved' : 'Save'} icon={isSaved ? 'pin' : 'pin-outline'} kind="secondary" style={{ flex: 1 }}
+              onPress={async () => toast((await toggleSavedAdventure(a.id)) ? 'Saved to your adventures.' : 'Removed from saved.', 'pin')} /> : null}
             {!a.line ? <Button title="Add to outing" icon="add-circle-outline" kind="secondary" style={{ flex: 1 }} onPress={addToOuting} /> : null}
           </Row>
         </Card>
