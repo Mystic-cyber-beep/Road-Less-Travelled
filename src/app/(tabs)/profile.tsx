@@ -65,6 +65,7 @@ function Profile() {
           {tight && facts ? <View style={{ paddingTop: 16 }}>{facts}</View> : null}
           {m.fresh ? <Button testID="profile-start" title="Start an adventure" icon="play" kind="cta" size="lg" onPress={() => router.dismissTo('/')} style={{ marginTop: 20 }} /> : null}
           <View style={{ marginTop: 20 }}>
+            {SHOW.live ? <Way id="people" icon="navigate-circle-outline" title="My people" n={n} onPress={() => router.push('/live')} /> : null}
             {ROWS.map(([page, icon, title]) => <Way key={page} id={page} icon={icon} title={title} n={n} onPress={() => open(page)} />)}
             {/* only for somebody who said they use it for work (settings/recording) */}
             {SHOW.workReport ? work && <Way id="work" icon="briefcase-outline" title="Work" n={n} onPress={() => router.push('/work-report')} /> : null}

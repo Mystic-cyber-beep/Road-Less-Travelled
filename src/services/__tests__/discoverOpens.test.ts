@@ -3,8 +3,8 @@ import { LonLat, encodePolyline, haversine } from '../../core/geo';
 import { getDb, kvGet, kvSet } from '../../data/db';
 import { store } from '../../state/store';
 import { catalogue } from '../catalogue';
-import { sayBeen } from '../closer';
-import { around, keepSpots, openWith, spotsFor, viewFor } from '../discoverMap';
+import { beenNear, sayBeen } from '../closer';
+import { around, boardFor, keepSpots, listed, openWith, spotsFor, viewFor } from '../discoverMap';
 import { Closure, closures } from '../closures';
 import { longest } from './ownTime';
 jest.setTimeout(170_000);
@@ -33,10 +33,13 @@ test('the first time: the nearest good photos at once, with no location, no sign
 test('with 900 trips the rest is worked out without a pause, and what they are looking at stays', async () => {
   const o = await openWith(HERE, SIZE, NOW); let near!: Awaited<ReturnType<typeof around>>, l!: typeof o.spots;
   expect(await held(async () => { near = await around(HERE, NOW); })).toBeLessThan(HELD);
-  expect(await held(async () => { l = await spotsFor({ ...ask, near, stay: o.stay, seen: viewFor(o.spots.map((s) => s.lonlat), SIZE) }); })).toBeLessThan(HELD);
-  for (const kind of ['beach', 'dirt'] as const) expect(await held(() => spotsFor({ ...ask, near, kind }))).toBeLessThan(HELD);
-  expect(l.map((s) => s.id)).toEqual(expect.arrayContaining(o.stay)); expect(l[0].id).toBe(o.stay[0]);
-  const open = l[1].id, seen = viewFor(o.spots.map((s) => s.lonlat), SIZE), again = await spotsFor({ ...ask, near, seen, stay: [open, ...l.map((s) => s.id).filter((x) => x !== open)] });
+  expect(await held(async () => { l = await spotsFor({ ...ask, near, stay: o.stay, seen: viewFor(o.spots, SIZE) }); })).toBeLessThan(HELD);
+  // the list under the map too: worked out, then the next few of it
+  for (const kind of [null, 'beach', 'dirt'] as const) { let b!: Awaited<ReturnType<typeof boardFor>>; expect(await held(async () => { b = await boardFor({ ...ask, near, kind }); })).toBeLessThan(HELD); expect(await held(() => listed(b.list!, 0, 6))).toBeLessThan(HELD); }
+  // all but what the trips turn out to have been past, which nothing knew when it opened
+  const been = await beenNear(HERE, o.spots.map((s) => s.place!)), stay = o.stay.filter((id) => !been(o.spots.find((s) => s.id === id)!.place!)); expect(stay.length).toBeGreaterThan(2);
+  expect(l.map((s) => s.id)).toEqual(expect.arrayContaining(stay)); expect(l[0].id).toBe(o.stay[0]);
+  const open = l[1].id, seen = viewFor(o.spots, SIZE), again = await spotsFor({ ...ask, near, seen, stay: [open, ...l.map((s) => s.id).filter((x) => x !== open)] });
   expect(again[0].id).toBe(open); expect(new Set(again.map((s) => s.id))).toEqual(new Set(l.map((s) => s.id)));
   await sayBeen(open); // it is on their map now, so it goes
   expect((await spotsFor({ ...ask, seen, near: await around(HERE, NOW), stay: [open] })).map((s) => s.id)).not.toContain(open);

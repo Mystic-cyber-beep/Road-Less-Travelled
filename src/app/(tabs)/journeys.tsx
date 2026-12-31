@@ -51,7 +51,7 @@ function Journeys() {
   const [activity, setActivity] = useState<Activity>('all');
   const [open, setOpen] = useState<Day | null>(null);
   const [more, setMore] = useState(false);
-  const { width, fontScale } = useWindowDimensions();
+  const { width, height: screenH, fontScale } = useWindowDimensions();
   const [tagging, setTagging] = useState<JourneyRow | null>(null);
 
   const worded = useRef('');
@@ -90,7 +90,8 @@ function Journeys() {
   const { headline, facts } = useMemo(() => journeysTop(shown.length ? shown : rows, !!rows.length), [shown, rows]);
 
   // as big as its longest part allows, at any text size
-  const size = Math.min(42, (Math.min(width, 640) - EDGE * 2 - 60) / (0.52 * Math.max(...headline.split(' ').map((x) => x.length), 1) * Math.min(fontScale, 1.25)));
+  // on a small phone the top is lower, so that the newest day and its button fit above the bar
+  const small = screenH < 700, size = Math.min(small ? Math.max(23, Math.min(28, (Math.min(width, 640) - EDGE * 2 - 60) / (0.54 * Math.max(headline.length, 1)))) : 42, (Math.min(width, 640) - EDGE * 2 - 60) / (0.52 * Math.max(...headline.split(' ').map((x) => x.length), 1) * Math.min(fontScale, 1.25)));
 
   // the two newest days are pictures; the first of the older ones in each month carries the month's name
   const [latest, second, months] = useMemo(() => {
@@ -139,11 +140,11 @@ function Journeys() {
               <Button title="Start an adventure" icon="play" size="lg" kind="cta" onPress={() => router.dismissTo('/')} style={sky.id === 'red' ? { borderWidth: 2, borderColor: sky.skyText } : undefined} />
             </RoadsTop>
           ) : (
-            <View style={{ marginBottom: 20 }}>
+            <View style={{ marginBottom: small ? 12 : 20 }}>
               <PageSky words={top + PAGE_TOP + headH} fade={170} />
-              <View style={{ width: page, alignSelf: 'center', paddingHorizontal: EDGE, paddingTop: top + PAGE_TOP, gap: 16 }}>
-                <View onLayout={(e) => setHeadH(Math.round(e.nativeEvent.layout.height))} style={{ gap: 12, marginBottom: foot ? 12 : 0 }}>
-                  <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 12, minHeight: loaded ? 0 : 92 }}>
+              <View style={{ width: page, alignSelf: 'center', paddingHorizontal: EDGE, paddingTop: top + PAGE_TOP, gap: small ? 10 : 16 }}>
+                <View onLayout={(e) => setHeadH(Math.round(e.nativeEvent.layout.height))} style={{ gap: small ? 4 : 12, marginBottom: foot ? 12 : 0 }}>
+                  <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 12, minHeight: loaded ? 0 : small ? 48 : 92 }}>
                     <View style={{ flex: 1 }}>{headline ? <BigTitle width={w - 60} max={size} min={Math.min(size, 24)} color={sky.skyText}>{headline}</BigTitle> : null}</View>
                     {moreButton}
                   </View>
@@ -214,8 +215,8 @@ function Journeys() {
 
 /** Today, the hours at the wheel and the way on foot: one tidy row under the big line, as big as fits on it at any text size. */
 function Facts({ facts, width, color }: { facts: TopFact[]; width: number; color: string }) {
-  const { fontScale } = useWindowDimensions(), gap = width < 340 ? 16 : 24;
-  const long = facts.reduce((n, f) => n + Math.max(f.value.length, f.what.length * 0.62), 0), size = Math.min(25, (width - gap * (facts.length - 1)) / (0.56 * long * Math.min(fontScale, 1.3)));
+  const { fontScale, height } = useWindowDimensions(), low = height < 700, gap = width < 340 ? 16 : 24;
+  const long = facts.reduce((n, f) => n + Math.max(f.value.length, f.what.length * 0.62), 0), size = Math.min(low ? 21 : 25, (width - gap * (facts.length - 1)) / (0.56 * long * Math.min(fontScale, 1.3)));
   return (
     <View testID="journeys-facts" style={{ flexDirection: 'row', gap }}>
       {facts.map((f) => (

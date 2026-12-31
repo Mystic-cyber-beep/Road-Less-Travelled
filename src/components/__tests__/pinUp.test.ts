@@ -87,7 +87,7 @@ const page = (f: string) => require('fs').readFileSync(require('path').join(__di
 test('an opened pin keeps its two buttons under the part that scrolls', () => {
   const s = page('../PinSheet.tsx'), end = s.lastIndexOf('</ScrollView>');
   expect(end).toBeGreaterThan(0);
-  for (const b of ['title="Take me there"', 'Change boards`']) { expect(s.split(b)).toHaveLength(2); expect(s.indexOf(b)).toBeGreaterThan(end); }
+  for (const b of [": 'Take me there'}", 'Change boards`']) { expect(s.split(b)).toHaveLength(2); expect(s.indexOf(b)).toBeGreaterThan(end); }
 });
 
 test('the point of the plain pin is the bottom of its box, where a map holds it', () => {

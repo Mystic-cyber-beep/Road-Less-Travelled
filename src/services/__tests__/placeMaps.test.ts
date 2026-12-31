@@ -2,7 +2,10 @@ jest.mock('@maplibre/maplibre-react-native', () => ({ StaticMapImageManager: { c
 const files = new Set<string>();
 jest.mock('expo-file-system/legacy', () => ({ cacheDirectory: 'file:///cache/', getInfoAsync: async (f: string) => ({ exists: files.has(f) }), makeDirectoryAsync: async () => {}, moveAsync: async ({ to }: { to: string }) => { files.add(to); } }));
 import { StaticMapImageManager } from '@maplibre/maplibre-react-native';
-import { SPOT_LOOKS, SpotLook, frameMap, placeMap, spotLook, spotStyle } from '../placeMaps';
+import { decodePolyline } from '../../core/geo';
+import { DIRT_ROADS } from '../../data/dirtRoads';
+import { longest } from './ownTime';
+import { SPOT_LOOKS, SpotLook, drawNext, routeKey, routeMap, frameMap, placeMap, spotLook, spotStyle } from '../placeMaps';
 
 const make = StaticMapImageManager.createImage as jest.Mock;
 const ink: SpotLook = 'gulf';
@@ -24,6 +27,15 @@ test('the map of the plan somebody opened is next, however long the list behind 
   make.mockImplementation(async (o: { zoom: number }) => { order.push(o.zoom); await new Promise((r) => setTimeout(r, 2)); return 'file:///tmp/x.png'; });
   await Promise.all([placeMap([10, 1], ink), placeMap([11, 1], ink), placeMap([12, 1], ink), frameMap({ center: [10, 1], zoom: 9 }, 300, 200, ink)]);
   expect(order).toEqual([12.6, 9, 12.6, 12.6]);
+});
+
+test('the ones a page is coming to are drawn first, in order, and none of it holds the app up', async () => {
+  make.mockReset(); const order: string[] = [], roads = DIRT_ROADS.map((d) => ({ id: `soon-${d.id}`, line: decodePolyline(d.line) }));
+  make.mockImplementation(async (o: { mapStyle: string }) => { order.push(JSON.stringify(JSON.parse(o.mapStyle).sources.way.data.geometry.coordinates[0][0])); await new Promise((r) => setTimeout(r, 2)); return 'file:///tmp/x.png'; });
+  const all = roads.map((r) => routeMap(r.id, async () => [r.line], ink)), took = longest(() => Promise.all(all));
+  await new Promise((r) => setTimeout(r, 5)); drawNext(roads.slice(9, 12).map((r) => routeKey(r.id, ink)));
+  expect((await took).most).toBeLessThan(50); expect(order).toHaveLength(roads.length);
+  const at = roads.map((r) => order.indexOf(JSON.stringify(r.line[0]))); expect(at[10]).toBe(at[9] + 1); expect(at[11]).toBe(at[9] + 2); expect(at[9]).toBeLessThan(9); expect(at[17]).toBe(17);
 });
 
 test('no reception: nothing is shown as a map, and the rest of the wall doesn’t wait its turn to find out', async () => {

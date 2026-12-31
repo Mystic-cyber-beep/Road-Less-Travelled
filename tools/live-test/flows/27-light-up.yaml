@@ -1,6 +1,6 @@
 # A trip lighting up once it is over (app/lit/[id].tsx). A drive round and back, saved while the car is still going: nothing opens
 # then, nor while it carries on, nor parked further on. Standing still where it ended, two minutes after, it opens by itself on Home, plays through, and leads to the postcard. Then a walk
-# with the app dark: after a minute of standing still it opens on Save, one tap skips it, and left alone it ends on the lit road at night. Trips only light up by
+# with the app dark: after a minute of standing still it opens on Save, one tap skips it. Light app or dark, it is night from beginning to end. Trips only light up by
 # themselves in a walkthrough once this part has asked (unlit=lights), and only until the app is next closed. The streets are the
 # made-up ones of 26-unlit-road.yaml. lit.js judges what the page showed and how evenly it moved.
 appId: app.roadlesstravelled
@@ -66,6 +66,7 @@ appId: app.roadlesstravelled
 - extendedWaitUntil: { visible: { id: 'lit-close' }, timeout: 90000 }
 - runScript: { file: step.js, env: { STEP: at, WANT: 'lat=never', TRIES: '4', EITHER: '1' } } # ten seconds left alone
 - extendedWaitUntil: { visible: 'See your postcard', timeout: 90000 }
+- assertVisible: '.* driven'
 - takeScreenshot: 27-drive-lit
 - tapOn: { text: 'See your postcard', retryTapIfNoChange: false }
 - extendedWaitUntil: { visible: '(Next|Send the postcard)', timeout: 60000 }
@@ -114,6 +115,7 @@ appId: app.roadlesstravelled
 - runScript: { file: step.js, env: { STEP: at, WANT: 'lat=never', TRIES: '4', EITHER: '1' } }
 - extendedWaitUntil: { visible: 'Light it again', timeout: 60000 }
 - runScript: { file: step.js, env: { STEP: 'nav-do?what=frames-done' } }
+- assertVisible: '.* walked'
 - takeScreenshot: 27-walk-lit-at-night
 - tapOn: { id: 'lit-close' }
 - extendedWaitUntil: { notVisible: { id: 'lit-close' }, timeout: 15000 }

@@ -3,7 +3,7 @@ import { View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import type { Day } from '../core/journeyDays';
 import { DASH, GOLD, MIDDLE } from '../core/litMap';
-import { PAINT, PRINT, STREET } from '../core/litStreet';
+import { PAINT, PRINT, STREET } from '../core/stillStreet';
 import { lookOf, roadColor } from '../core/posterMap';
 import { SPOT_LOOKS } from '../core/spotMap';
 import { walkerOf } from '../core/vehicleMarkers';
@@ -19,7 +19,7 @@ import { T } from './ui';
 
 /**
  * Where a day went, at night, with its street lights on: the street in gold, with footprints where they walked and road paint in their
- * own colour where they drove (core/litStreet.ts). Only what was recorded is drawn. A gap stays a gap, and nothing marks where it started, because a start can be missed.
+ * own colour where they drove (core/stillStreet.ts). Only what was recorded is drawn. A gap stays a gap, and nothing marks where it started, because a start can be missed.
  */
 export const DayLit = memo(function DayLit({ day, width, height, big }: { day: Day; width: number; height: number; big?: boolean }) {
   const mine = useApp((s) => s.me.color), me = walkerOf(useLook()), look = lookOf('dark'), road = roadColor(look, mine);

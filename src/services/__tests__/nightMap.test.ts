@@ -4,7 +4,7 @@ import * as fs from 'fs';
 import { straight } from '../../core/bySteps';
 import { LonLat } from '../../core/geo';
 import { DASH, GOLD, duskOf } from '../../core/litMap';
-import { PRINT, STREET, printsSteps } from '../../core/litStreet';
+import { PRINT, STREET, printsSteps } from '../../core/stillStreet';
 import { RED_NIGHT, contrast, grounds, lookOf, posterStyle, styleText } from '../../core/posterMap';
 import { CLEAR_BOX, MOST_DOTS, NIGHT_NAMES, SAND, SPOT_LOOKS, clearOf, roomSteps, spotStyle, stripsOf } from '../../core/spotMap';
 import { inSteps } from '../pauses';

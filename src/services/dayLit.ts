@@ -3,7 +3,7 @@ import { A_FEW } from '../core/bySteps';
 import { LonLat, simplifySteps } from '../core/geo';
 import { Day, keptLine } from '../core/journeyDays';
 import { lampSpots } from '../core/lamp';
-import { MARKS_FROM, printsSteps } from '../core/litStreet';
+import { MARKS_FROM, printsSteps } from '../core/stillStreet';
 import { Placed, Room, roomSteps } from '../core/spotMap';
 import { onForget } from '../state/forget';
 import { inSteps } from './pauses';
@@ -22,7 +22,7 @@ export function* litSteps(drives: LonLat[][], walks: LonLat[][], w: number, h: n
   const thinned: LonLat[][][] = [[], []];
   for (const [i, ls] of [drives, walks].entries()) for (const l of ls) { const x = yield* simplifySteps(l, thin); if (x.length > 1) thinned[i].push(x); yield; }
   if (!thinned[0].length && !thinned[1].length) return null;
-  const f = frameOf([[W, S], [E, N]], w, h, big ? 46 : 34);
+  const f = frameOf([[W, S], [E, N]], w, h, big ? 46 : Math.min(34, h * 0.24));
   yield;
   const drawn = ['', ''], all: { px: Dots; long: number }[] = [], onFoot: Dots[] = [];
   for (const i of [0, 1]) for (const l of thinned[i]) {

@@ -1,6 +1,7 @@
 import { File, FileMode } from 'expo-file-system';
 import * as FileSystem from 'expo-file-system/legacy';
 import { Platform } from 'react-native';
+import { isSecret } from '../core/postWords';
 import { Entry, ZipReader } from '../core/zipStore';
 import { getDb, inTransaction, kvGet, kvSet } from '../data/db';
 import { ME } from '../data/pinOwner';
@@ -369,7 +370,7 @@ async function restorePins(data: BackupFile, s: ImportSummary) {
       if (!okPin(p)) continue;
       const same = known.find((x) => x.id === p.id)
         ?? (p.origin === 'route' ? known.find((x) => x.origin === 'route' && !!p.routeId && x.routeId === p.routeId)
-          : known.find((x) => x.origin !== 'route' && C.samePinPlace(x.place, p.place)));
+          : known.find((x) => x.origin !== 'route' && (!isSecret(p.place) || x.postId === p.postId) && C.samePinPlace(x.place, p.place)));
       if (same) { pinId.set(p.id, same.id); s.alreadyHere++; continue; }
       await db.runAsync(
         `INSERT OR IGNORE INTO pins (id, place_id, place, origin, post_id, route_id, title, discovery_id, photo, credit, note, visited_at, withdrawn, lon, lat, created_at, user_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ${ME})`,

@@ -53,13 +53,14 @@ export const DayFeature = memo(function DayFeature({ day, width, big, late, onOp
   const f = useMemo(() => dayFacts(day), [day]), { height, fontScale } = useWindowDimensions(), inset = useSafeAreaInsets(), t = useTheme(), play = SHOW.trips && f.done && !!big;
   const status = dayStatus(day), title = dayTitle(day.start), name = nameOf(f, late.has(day.items[0].id)), missed = day.items.some((j) => late.has(j.id)) ? 'The start wasn’t recorded' : '';
   // the newest is as tall as leaves "Watch it again" clear of the bar: everything else down to there is 514 high, and more with bigger words
-  const room = height - inset.top - inset.bottom - 514 - Math.max(0, fontScale - 1) * 260;
-  const h = Math.round(big ? Math.max(height < 700 ? 170 : 200, Math.min(width * 0.94, height < 700 ? height * 0.27 : room)) : width * 0.46), soft = useMemo(() => closeIn(f, day), [f, day]);
+  // on a small phone the words above stand closer (app/(tabs)/journeys.tsx), and the map may be a low one
+  const small = height < 700, room = height - inset.top - inset.bottom - (small ? 430 : 514) - Math.max(0, fontScale - 1) * 260;
+  const h = Math.round(big ? Math.max(small ? (fontScale > 1.15 ? 150 : 96) : 200, Math.min(width * 0.94, room)) : width * 0.46), soft = useMemo(() => closeIn(f, day), [f, day]);
   return (
-    <View style={{ gap: 12 }}>
+    <View style={{ gap: small && big ? 8 : 12 }}>
       <Pressable testID="day-open" onPress={() => onOpen(day)} accessibilityRole="button" accessibilityLabel={[title, name, status || farWords(f), missed].filter(Boolean).join(', ')} style={({ pressed }) => [{ gap: 10 }, pressed && { opacity: 0.85 }]}>
         <View style={{ width, height: h, borderRadius: radius.photo, overflow: 'hidden' }}>
-          {soft ? <TripPicture line={soft} walk width={width} height={h} /> : <DayLit day={day} width={width} height={h} big={big} />}
+          {soft ? <TripPicture line={soft} walk width={width} height={h} /> : <DayLit day={day} width={width} height={h} big={big && h > 160} />}
         </View>
         <View>
           <T variant={big ? 'display' : 'displaySm'}>{title}</T>

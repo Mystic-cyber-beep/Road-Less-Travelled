@@ -33,6 +33,14 @@ export async function openingView(user: string) {
   const last = await (await getDb()).getFirstAsync<{ lon1: number; lat1: number }>("SELECT lon1, lat1 FROM explored WHERE +user_id IN (?, 'local') ORDER BY last_at DESC LIMIT 1", user).catch(() => null);
   if (last) Object.assign(mapState, { center: [last.lon1, last.lat1], zoom: 10.5 });
 }
+/** The map has come to rest: for what is worked out from what it shows. */
+const rests = new Set<() => void>();
+export const onSettled = (f: () => void) => { rests.add(f); return () => { rests.delete(f); }; };
+export const settled = () => rests.forEach((f) => f());
+/** It has begun to move again: what was being worked out for where it stood is out of date. */
+const moves = new Set<() => void>();
+export const onMoving = (f: () => void) => { moves.add(f); return () => { moves.delete(f); }; };
+export const moving = () => moves.forEach((f) => f());
 
 /** How the map is being looked at, in coarse steps, for the markers standing on it. */
 let eye = { zoom: 15, bearing: 0 };
