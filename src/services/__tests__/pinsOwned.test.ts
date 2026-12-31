@@ -110,6 +110,17 @@ test('they are asked once: “Not mine” leaves them for the others, “They’
   const db = await p.db.getDb(); await p.db.inTransaction(async () => { await p.things.changeHands(db, 'two', 'one'); await db.runAsync("INSERT OR REPLACE INTO kv (k, v) VALUES ('me', '{\"id\":\"one\"}')"); });
   p = await opened('one'); expect(await adventures()).toEqual([]); expect(await askNow('They’re mine')).toHaveLength(1); expect([whose(), await adventures(), await askNow()]).toEqual([['one', 'one', 'one'], ['c1'], []]);
 });
+test('the line on the Privacy page: there while something has no owner, and a wrong “Not mine” can be undone from it', async () => {
+  await shared(); let p = await opened('two'); await askNow('Not mine'); expect(await askNow()).toEqual([]);
+  const again = async (press?: string) => { g.__alerts = []; g.__answer = press; await (require('../ownerless') as typeof import('../ownerless')).askOwnerlessAgain(); g.__answer = undefined; return g.__alerts.map((a: any) => a.buttons.join('|')); };
+  p = await opened('two'); const own = require('../ownerless') as typeof import('../ownerless'), db = await p.db.getDb(); expect(await own.ownerlessHere('two')).toEqual({ here: true, stays: true });
+  p.store.set({ cloud: { ...p.store.get().cloud, signedIn: false } }); expect(await again('They’re mine')).toEqual(['']); expect(whose()[0]).toBe('nobody'); // nobody to give them to: told to sign in
+  p.store.set({ cloud: { ...p.store.get().cloud, signedIn: true } }); expect(await again('Not mine')).toEqual(['Not mine|They’re mine']); expect(whose()[0]).toBe('nobody');
+  expect(await again('They’re mine')).toHaveLength(1); expect([await adventures(), await own.ownerlessHere('two'), await again()]).toEqual([['c1'], { here: false, stays: false }, []]);
+  // the only one left: they would go too, and nothing is said to stay
+  raw().exec("UPDATE challenges SET user_id = 'nobody'; UPDATE journeys SET user_id = 'two'; UPDATE discoveries SET user_id = 'two'; UPDATE place_stops SET user_id = 'two'"); expect([await p.things.somebodyElses(db, 'two'), await own.ownerlessHere('two')]).toEqual([false, { here: true, stays: false }]);
+  const page = nodeFs.readFileSync(path.resolve(__dirname, '../../app/privacy.tsx'), 'utf8'); expect(page).toMatch(/ownerless\.here && [\s\S]*title=\{OWNERLESS_LINE\}[\s\S]*askOwnerlessAgain/); expect(page).toMatch(/ownerless\.stays \? `\\n\\n\$\{OWNERLESS_STAYS\}`/); expect(own.OWNERLESS_STAYS).toContain(own.OWNERLESS_LINE);
+});
 test('answered after somebody else signed in: nothing changes hands. While a trip is recorded, or signed out, nobody is asked', async () => {
   await shared(); const p = await opened('two'); p.store.set({ recording: { state: 'recording' } as any }); expect(await askNow()).toEqual([]);
   p.store.set({ recording: null, cloud: { ...p.store.get().cloud, signedIn: false } }); expect(await askNow()).toEqual([]); p.store.set({ cloud: { ...p.store.get().cloud, signedIn: true } });
