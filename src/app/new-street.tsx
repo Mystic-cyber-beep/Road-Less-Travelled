@@ -112,7 +112,7 @@ export default function NewStreet() {
         <View style={{ paddingHorizontal: 20, gap: 12, paddingTop: 8 }}>
           {good && !locked ? (
             <Row gap={16} style={{ flexWrap: 'wrap', rowGap: 4 }}>
-              {loop ? <Key width={8} color={t.cta} text="The loop" /> : null}
+              {loop ? <Key width={8} color={t.onBand} text="The loop" /> : null}
               {good.around?.doneM ? <Key width={4} color={t.headerText} text="On your map" /> : null}
               <Key width={2} color={t.headerText} faint text="New to you" />
             </Row>
@@ -127,12 +127,12 @@ export default function NewStreet() {
                     : <T style={{ ...words, fontWeight: '700' }}>{`Not on your map yet, and ${street.away < 60 ? 'right beside you' : `about ${near(street.away)} away`}. We couldn’t find a good loop from here, so it’s there and back.`}</T>}
           {street && !locked ? (
             <Pressable onPress={go} accessibilityRole="button" accessibilityLabel={`Take me there: ${street.name}`} accessibilityHint={`Opens ${mode === 'walk' ? 'walking' : 'driving'} directions in your maps app`}
-              style={({ pressed }) => [{ minHeight: 60, borderRadius: 18, backgroundColor: t.cta, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 10, padding: 10, marginTop: 4 }, pressed && { opacity: 0.88 }]}>
-              <Ionicons name="navigate" size={22} color={t.ctaText} />
-              <T cap={1.3} center style={{ color: t.ctaText, fontFamily: 'Barlow_700Bold', fontSize: 20, lineHeight: 25, flexShrink: 1 }}>Take me there</T>
+              style={({ pressed }) => [{ minHeight: 60, borderRadius: 18, backgroundColor: t.onBand, borderWidth: 2, borderColor: t.headerText, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 10, padding: 10, marginTop: 4 }, pressed && { opacity: 0.88 }]}>
+              <Ionicons name="navigate" size={22} color={t.onBandText} />
+              <T cap={1.3} center style={{ color: t.onBandText, fontFamily: 'Barlow_700Bold', fontSize: 20, lineHeight: 25, flexShrink: 1 }}>Take me there</T>
             </Pressable>
           ) : null}
-          {answer && !street && !locked && (!answer.ok ? answer.why !== 'none' : answer.partial) ? <Button title="Try again" icon="refresh" kind="cta" size="lg" onPress={load} /> : null}
+          {answer && !street && !locked && (!answer.ok ? answer.why !== 'none' : answer.partial) ? <Button title="Try again" icon="refresh" kind="paper" size="lg" onPress={load} /> : null}
           {(good?.loops.length ?? 0) > 1 && !locked ? <Plain icon="shuffle" title="Try another loop" onPress={() => setN((x) => x + 1)} /> : null}
           {street && !locked ? (
             <View style={{ gap: 8 }}>

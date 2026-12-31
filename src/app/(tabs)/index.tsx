@@ -1000,7 +1000,7 @@ function RecordingBar(p: BarProps) {
 function RecordingCard({ recording, distance, locked, lastFixAt, onPause, onResume, onFinish, onDiscard, onKeepGoing, onKeep, onNotDriving }: {
   recording: NonNullable<ReturnType<typeof store.get>['recording']>; distance: number; lastFixAt: number | null;
 } & BarProps) {
-  const t = usePanelTheme(), autoWalks = useApp((s) => !!s.autoTrack.walks);
+  const t = usePanelTheme(), autoWalks = useApp((s) => !!s.autoTrack.walks), { fontScale } = useWindowDimensions();
   // the clock ticks here only, so the map and lists around it aren't redrawn every second
   const [now, setNow] = useState(Date.now());
   useEffect(() => {
@@ -1047,17 +1047,18 @@ function RecordingCard({ recording, distance, locked, lastFixAt, onPause, onResu
   }
   return (
     <View style={panelBox(t)}>
-      <Row style={{ justifyContent: 'space-between' }}>
-        <Row gap={10}>
+      {/* the distance is never broken in two: with large text or a long way it goes on a line of its own */}
+      <Row style={{ justifyContent: 'space-between', flexWrap: 'wrap' }}>
+        <Row gap={10} style={{ flexGrow: 1, flexShrink: 1, flexBasis: Math.round(180 * Math.min(fontScale, 1.5)) }}>
           <View style={{ width: 14, height: 14, borderRadius: 7, backgroundColor: paused ? t.muted : t.record }} />
-          <View>
+          <View style={{ flex: 1 }}>
             <T variant="h2">{unsure ? 'Parked? Still checking' : `${paused ? 'Paused' : 'Recording'} · ${fmtClock(Math.max(0, elapsed))}`}</T>
             <T variant="small">
               {[recording.auto ? 'Started by itself' : '', recording.activity === 'walk' ? 'Walking' : recording.role === 'driver' ? 'Driving' : 'Passenger', paused ? 'not recording' : gpsOk ? '' : lastFixAt ? 'can’t find you just now, still trying' : 'finding where you are…'].filter(Boolean).join(', ')}
             </T>
           </View>
         </Row>
-        {unsure ? null : <T variant="stat">{fmtKm(distance)}</T>}
+        {unsure ? null : <T variant="stat" cap={1.4} numberOfLines={1} style={{ flexShrink: 0 }}>{fmtKm(distance)}</T>}
       </Row>
       {unsure ? <T variant="small">If you’ve walked off, your drive ends where you parked{autoWalks ? ' and your walk is saved from there' : ''}. If you drive on, it carries on.</T> : null}
       {locked ? <T variant="small" center>Eyes on the road. The rest is here once you’ve parked.</T> : (

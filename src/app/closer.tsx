@@ -67,11 +67,11 @@ export default function CloserThanYouThink() {
   const settle = () => { if (gone && answer) { const id = gone.place.id; setAnswer({ ...answer, list: answer.list.filter((x) => x.place.id !== id), been: answer.been + 1 }); setGone(null); bumpData(); } };
 
   if (locked) return <Quiet title="Eyes on the road" text="Have a look at these once you’re parked." />;
-  if (problem) return <Quiet title="Where are you?" text={`${problem} We need it to find what’s close to you.`} action={<Button title="Try again" icon="refresh" kind="cta" size="lg" onPress={load} />} />;
+  if (problem) return <Quiet title="Where are you?" text={`${problem} We need it to find what’s close to you.`} action={<Button title="Try again" icon="refresh" kind="paper" size="lg" onPress={load} />} />;
   if (!answer) return <Quiet title="Looking close by" busy />;
   if (!list.length) return answer.been || gone
-      ? <Quiet title="You’ve seen them all" text="Every place we’ve checked near here is on your map already. That’s something." action={<Button title="Find a new street" icon="walk" kind="cta" size="lg" onPress={() => router.replace('/new-street')} />} />
-      : <Quiet title="Nothing checked here yet" text="We only show places somebody has read up on, and we don’t have one close to you yet. There may still be a street you’ve never been down." action={<Button title="Find a new street" icon="walk" kind="cta" size="lg" onPress={() => router.replace('/new-street')} />} />;
+      ? <Quiet title="You’ve seen them all" text="Every place we’ve checked near here is on your map already. That’s something." action={<Button title="Find a new street" icon="walk" kind="paper" size="lg" onPress={() => router.replace('/new-street')} />} />
+      : <Quiet title="Nothing checked here yet" text="We only show places somebody has read up on, and we don’t have one close to you yet. There may still be a street you’ve never been down." action={<Button title="Find a new street" icon="walk" kind="paper" size="lg" onPress={() => router.replace('/new-street')} />} />;
 
   return (
     <View style={{ flex: 1, backgroundColor: t.header }}>
@@ -194,7 +194,7 @@ const Round = ({ icon, label, onPress, style }: { icon: IconName; label: string;
 
 function End({ onAgain }: { onAgain: () => void }) {
   return <Quiet bare title="So close, all of them" text="That’s every place we’ve checked near you that isn’t on your map yet. Or start even closer, with a street you’ve never been down."
-    action={<><Button title="Find a new street" icon="walk" kind="cta" size="lg" onPress={() => router.push('/new-street')} /><Plain title="See them again" onPress={onAgain} /></>} />;
+    action={<><Button title="Find a new street" icon="walk" kind="paper" size="lg" onPress={() => router.push('/new-street')} /><Plain title="See them again" onPress={onAgain} /></>} />;
 }
 const Plain = ({ title, onPress }: { title: string; onPress: () => void }) => {
   const t = usePanelTheme();

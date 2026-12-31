@@ -45,9 +45,9 @@ export function StreetPicture({ net, here, done, loop, spot, width, height, top 
       <Svg width={width} height={height}>
         <Path d={pic.thin} stroke={t.headerText} strokeOpacity={0.3} strokeWidth={1.6} strokeLinecap="round" fill="none" />
         <Path d={pic.mine} stroke={t.headerText} strokeWidth={3.6} strokeLinecap="round" fill="none" />
-        {pic.line ? <><Path d={pic.line} stroke={t.header} strokeWidth={14} strokeLinejoin="round" strokeLinecap="round" fill="none" /><Path d={pic.line} stroke={t.cta} strokeWidth={8} strokeLinejoin="round" strokeLinecap="round" fill="none" /></> : null}
-        {pic.arrows.map((a, i) => <Path key={i} d="M0 -5.5L4.6 4L0 1.6L-4.6 4Z" fill={t.ctaText} transform={`translate(${a.x.toFixed(1)} ${a.y.toFixed(1)}) rotate(${a.r.toFixed(0)})`} />)}
-        {pic.spot && !pic.line ? <><Circle cx={pic.spot[0]} cy={pic.spot[1]} r={15} fill={t.cta} stroke={t.header} strokeWidth={3} /><Circle cx={pic.spot[0]} cy={pic.spot[1]} r={5} fill={t.ctaText} /></> : null}
+        {pic.line ? <><Path d={pic.line} stroke={t.header} strokeWidth={14} strokeLinejoin="round" strokeLinecap="round" fill="none" /><Path d={pic.line} stroke={t.onBand} strokeWidth={8} strokeLinejoin="round" strokeLinecap="round" fill="none" /></> : null}
+        {pic.arrows.map((a, i) => <Path key={i} d="M0 -5.5L4.6 4L0 1.6L-4.6 4Z" fill={t.onBandText} transform={`translate(${a.x.toFixed(1)} ${a.y.toFixed(1)}) rotate(${a.r.toFixed(0)})`} />)}
+        {pic.spot && !pic.line ? <><Circle cx={pic.spot[0]} cy={pic.spot[1]} r={15} fill={t.onBand} stroke={t.header} strokeWidth={3} /><Circle cx={pic.spot[0]} cy={pic.spot[1]} r={5} fill={t.onBandText} /></> : null}
         <Circle cx={pic.me[0]} cy={pic.me[1]} r={11} fill={t.header} stroke={t.headerText} strokeWidth={4} />
       </Svg>
     </View>

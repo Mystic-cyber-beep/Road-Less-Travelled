@@ -209,8 +209,8 @@ function Player({ id, tl, name, demo, outing, work, onWork }: { id: string; tl: 
   const back = () => go(chapterFrom(tl, s, -1) ?? { kind: 'day', at: 0, label: '' }), next = () => go(chapterFrom(tl, s, 1));
   const toTv = () => { setFull(false); setFresh(true); setFollow(true); setPlaying(false); setTv(true); };
   const playButton = (
-    <Pressable onPress={play} accessibilityRole="button" accessibilityLabel={over ? 'Play again' : playing ? 'Pause' : 'Play'} style={({ pressed }) => ({ width: wide ? 64 : 76, height: wide ? 64 : 76, borderRadius: 38, backgroundColor: t.cta, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.85 : 1 })}>
-      <Ionicons name={over ? 'refresh' : playing ? 'pause' : 'play'} size={wide ? 32 : 38} color={t.ctaText} style={!over && !playing ? { marginLeft: 4 } : undefined} />
+    <Pressable onPress={play} accessibilityRole="button" accessibilityLabel={over ? 'Play again' : playing ? 'Pause' : 'Play'} style={({ pressed }) => ({ width: wide ? 64 : 76, height: wide ? 64 : 76, borderRadius: 38, backgroundColor: t.onBand, borderWidth: 3, borderColor: t.headerText, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.85 : 1 })}>
+      <Ionicons name={over ? 'refresh' : playing ? 'pause' : 'play'} size={wide ? 32 : 38} color={t.onBandText} style={!over && !playing ? { marginLeft: 4 } : undefined} />
     </Pressable>
   );
   const speedButton = (
@@ -334,9 +334,9 @@ function Scrub({ tl, pos, onSeek }: { tl: Timeline; pos: number; onSeek: (p: num
   return (
     <View {...pan.panHandlers} onLayout={(e) => setW(Math.max(1, e.nativeEvent.layout.width))} accessible accessibilityRole="adjustable" accessibilityLabel="Place in the trip" accessibilityValue={{ min: 0, max: 100, now: Math.round((pos / Math.max(1, tl.total)) * 100) }}
       accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]} onAccessibilityAction={(e) => onSeek(pos + (e.nativeEvent.actionName === 'increment' ? 0.05 : -0.05) * tl.total)} style={{ height: 44, justifyContent: 'center' }}>
-      <View pointerEvents="none" style={{ height: 8, borderRadius: 4, backgroundColor: t.headerText + '40', overflow: 'hidden' }}><View style={{ width: pc(pos), height: 8, backgroundColor: t.cta }} /></View>
+      <View pointerEvents="none" style={{ height: 8, borderRadius: 4, backgroundColor: t.headerText + '40', overflow: 'hidden' }}><View style={{ width: pc(pos), height: 8, backgroundColor: t.onBand }} /></View>
       {tl.chapters.map((c, i) => <View key={i} pointerEvents="none" style={[{ position: 'absolute', left: pc(c.at) }, c.kind !== 'stop' ? { width: 3, height: 22, marginLeft: -1, borderRadius: 2, backgroundColor: t.headerText } : { width: 14, height: 14, marginLeft: -7, borderRadius: 7, borderWidth: 2, borderColor: t.header, backgroundColor: t.headerText }]} />)}
-      <View pointerEvents="none" style={{ position: 'absolute', left: pc(pos), width: 26, height: 26, marginLeft: -13, borderRadius: 13, backgroundColor: t.cta, borderWidth: 3, borderColor: t.headerText }} />
+      <View pointerEvents="none" style={{ position: 'absolute', left: pc(pos), width: 26, height: 26, marginLeft: -13, borderRadius: 13, backgroundColor: t.onBand, borderWidth: 3, borderColor: t.headerText }} />
     </View>
   );
 }
