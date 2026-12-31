@@ -33,9 +33,10 @@ export function pdfOf(s: Sheet): string {
   y += 2; say(when, 20, { bold: true });
   y += 3; for (const l of rest) say(l, 9.5, { ink: C.soft });
   y += 12;
-  const gap = 10, bw = Math.min(W / 2, (W - gap * (s.big.length - 1)) / s.big.length);
+  const gap = 10, across = s.big.length > 4 ? 3 : s.big.length, bw = Math.min(W / 2, (W - gap * (across - 1)) / across);
   s.big.forEach((b, i) => {
-    const x = M + i * (bw + gap);
+    const x = M + (i % across) * (bw + gap);
+    if (i && !(i % across)) y += 50 + gap;
     d.box(x, y, bw, 50, C.wash);
     d.text(b.value, x + 12, y + 24, textWidth(b.value, 17, true) > bw - 24 ? 13 : 17, { bold: true });
     d.text(b.label, x + 12, y + 40, 9.5, { ink: C.soft });

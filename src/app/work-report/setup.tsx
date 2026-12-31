@@ -4,10 +4,9 @@ import { Pressable, View } from 'react-native';
 import { KeyboardScroll } from '../../components/KeyboardScroll';
 import { ZonePick } from '../../components/TripForms';
 import { WorkWays } from '../../components/WorkChoice';
-import { HomePaidAsk } from '../../components/WorkTrips';
+import { HomePaidAsk, OverlapAsk } from '../../components/WorkTrips';
 import { Chip, Input, Row, Section, T, ToggleRow } from '../../components/ui';
 import { isZone, phoneZone } from '../../core/tripTime';
-import { CLIENT_RULES } from '../../core/workClients';
 import { Places, ReportPrefs, limitsOn, placesOf } from '../../core/workReport';
 import { changePrefs, reportPrefs } from '../../services/workReport';
 import { useApp } from '../../state/store';
@@ -50,9 +49,8 @@ export default function ReportSetup() {
       <Section title="Clients">
         <ToggleRow icon="person-outline" title="List my clients" subtitle="The initials or nicknames you typed, and each one’s time. Off leaves them out." value={!p.noClients} onChange={(v) => change({ noClients: !v })} />
         <View style={{ gap: 8, marginTop: 12 }}>
-          <T style={{ fontWeight: '700' }}>When you’re with two clients at once</T>
-          <Row gap={8} style={{ flexWrap: 'wrap' }}>{([['once', 'Count the time once'], ['each', 'Count it for each']] as const).map(([k, l]) => <Chip big key={k} label={l} selected={(p.shared ?? CLIENT_RULES.shared) === k} onPress={() => change({ shared: k })} />)}</Row>
-          <T variant="small">Ask your work which they use. Your report says which one you chose.</T>
+          <OverlapAsk value={p.shared} onChange={(shared) => change({ shared })} />
+          <T variant="small">{p.shared === 'each' ? 'The overlap is added again for each extra client. Your report shows the hours worked, the overlap and the total.' : p.shared === 'once' ? 'That time counts once.' : 'Until you say, that time counts once. If you’re not sure, ask your work.'}</T>
         </View>
         <View style={{ gap: 8, marginTop: 16 }}>
           <HomePaidAsk value={p.homePaid} onChange={(homePaid) => change({ homePaid })} />

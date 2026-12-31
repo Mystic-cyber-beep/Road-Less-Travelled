@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { View } from 'react-native';
 import { dayAt } from '../core/tripTime';
-import { HomePaid, homeKnown } from '../core/workClients';
+import { HomePaid, SharedRule, homeKnown } from '../core/workClients';
 import { SORTED, dur, shortDay, timeAt } from '../core/workReport';
 import { setPurpose } from '../services/journal';
 import { Offer, answersOf, changeTrip, sortDrives, startsOn, switchOf } from '../services/workReport';
@@ -16,6 +16,17 @@ export function HomePaidAsk({ value, onChange }: { value?: HomePaid; onChange: (
     <View style={{ gap: 8 }}>
       <T style={{ fontWeight: '700' }}>Does your work pay for driving to and from home?</T>
       <View accessibilityRole="radiogroup"><Row gap={8} style={{ flexWrap: 'wrap' }}>{([['yes', 'Yes'], ['no', 'No'], ['unsure', 'Not sure']] as const).map(([k, l]) => <Chip big key={k} label={l} spoken={`${l}. Does your work pay for driving to and from home?`} selected={value === k} onPress={() => onChange(k)} />)}</Row></View>
+    </View>
+  );
+}
+
+/** Asked once, the first time two clients overlap. Nobody is taken for one or the other. It can be changed under "What it shows". */
+export function OverlapAsk({ value, onChange }: { value?: SharedRule; onChange: (v: SharedRule) => void }) {
+  const ask = 'When two clients overlap, are you paid for both?';
+  return (
+    <View style={{ gap: 8 }}>
+      <T style={{ fontWeight: '700' }}>{ask}</T>
+      <View accessibilityRole="radiogroup"><Row gap={8} style={{ flexWrap: 'wrap' }}>{([['each', 'Yes, for both'], ['once', 'No, once']] as const).map(([k, l]) => <Chip big key={k} label={l} spoken={`${l}. ${ask}`} selected={value === k} onPress={() => onChange(k)} />)}</Row></View>
     </View>
   );
 }

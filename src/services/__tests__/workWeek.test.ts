@@ -1,6 +1,6 @@
 import { CLIENT_RULES } from '../../core/workClients';
 import { ClientTime, sharedExtra } from '../../core/workClients';
-import { Measured, ReportPrefs, TripInput, WorkRow, buildReport, csvOf, dur, periodsOf } from '../../core/workReport';
+import { Measured, ReportPrefs, TripInput, WorkRow, buildReport, csvOf, periodsOf } from '../../core/workReport';
 import { Shift, shiftsFor } from '../../core/workShift';
 import { dayAt } from '../../core/tripTime';
 import { Week, weekHtml, weekOf, weekPdf, weekRows } from '../../core/workWeek';
@@ -53,6 +53,7 @@ function everywhere(w: Week, r: ReturnType<typeof weeks>[number]['r']) {
   }
   for (const c of w.clients) { [c.who, c.hours, c.travel, c.km].forEach(has); expect(csv).toContain(`${c.who},Week,${c.hours},${c.travel},${c.km}\r\n`); }
   for (const b of w.big) has(b.value);
+  if (w.pay) { expect(html).toContain(w.pay); expect(words.join(' ')).toContain(w.pay); for (const [a, b] of w.total.pay) { has(a); has(b); } expect(csv).toContain(`Week,,,${w.total.hours},${(w.sums.hoursMs / H).toFixed(2)},${w.total.pay[0][1]},${w.total.pay[1][1]},${(w.sums.payMs / H).toFixed(2)},`); }
   expect(csv).toContain(`Week,,,${w.total.hours},`);
   return pdf;
 }
@@ -70,7 +71,9 @@ test.each(Object.entries(STARTS))('it adds up: %s', (_, from) => {
       seen++;
       // reckoned again here from what was typed: real time passed, less breaks, on the day each shift started
       const mine = d.shifts.filter((s) => r.shifts.some((x) => x.id === s.id)), seenIn = (s: Shift) => d.clients.filter((c) => home(c) === s.id), theirs = mine.flatMap(seenIn);
-      expect(w.sums.hoursMs).toBe(sum(mine, (s) => s.end - s.start - s.breakMs + (shared === 'each' ? sharedExtra(seenIn(s), [s]) : 0)));
+      expect(w.sums.hoursMs).toBe(sum(mine, (s) => s.end - s.start - s.breakMs)); // time on the clock, whoever was on
+      expect(w.sums.payMs).toBe(w.sums.hoursMs + (shared === 'each' ? sum(mine, (s) => sharedExtra(seenIn(s), [s])) : 0)); expect(sum(w.sums.days, (x) => x.payMs)).toBe(w.sums.payMs);
+      expect([w.pay != null, w.total.pay.length, r.askShared]).toEqual([w.sums.payMs > w.sums.hoursMs, w.pay ? 2 : 0, false]);
       expect(w.sums.travelMs).toBe(sum(theirs, (c) => ((c.there ?? 0) + (c.home ?? 0)) * M));
       const legs = d.trips.filter((x) => r.trips.some((y) => y.id === x.row.id) && x.row.activity === 'drive').map((x) => ({ m: x.m.meters, who: x.legs?.[0].mark?.who ?? [] })), drove = sum(legs, (l) => l.m);
       expect(w.sums.meters).toBeCloseTo(drove, 3); expect(r.totals.meters.driver).toBeCloseTo(drove, 3); // travel time never goes into it
@@ -145,8 +148,8 @@ test('travel time inside the hours is one setting: the words change and no figur
 test('shared time counts once unless they say for each, and the page says which', async () => {
   await fresh(); await w.changePrefs((p) => ({ ...p, shared: 'each' }));
   const x = await week(), wed = x.w.days.find((d) => d.key === '2027-02-03')!;
-  expect(wed.hours).toBe(dur(7 * H + 190 * M)); expect(wed.spans[0].hours).toBe('7 h'); expect(wed.notes.join(' ')).toContain('Includes 3 h 10 min of shared time counted again for each client.');
-  expect(x.w.notes.join(' ')).toContain('counted for each of them'); everywhere(x.w, x.r);
+  expect(wed.hours).toBe('7 h'); expect(wed.spans[0].hours).toBe('7 h'); expect(wed.notes.join(' ')).toContain('7 h worked + 3 h 10 min of overlap paid again = 10 h 10 min to pay.');
+  expect(x.w.notes.join(' ')).toContain('overlapping clients are each paid'); everywhere(x.w, x.r);
   await w.changePrefs((p) => ({ ...p, noClients: true })); // names kept off: the person's own totals don't move
   const y = await week(); expect([y.w.total, y.w.clients, JSON.stringify(y.w).includes('AB')]).toEqual([x.w.total, [], false]);
 });

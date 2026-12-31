@@ -17,7 +17,7 @@ export const CLIENT_RULES = {
   travelMax: 600,
   /** travel time and the hours: `apart` is on top of them, `inside` is already in the start and finish. Only the words change, no figure does, so it can't be counted twice. Nobody has confirmed which */
   travelHours: 'apart' as 'apart' | 'inside',
-  /** time with two clients at once: counted `once`, or for `each` of them. Nobody has confirmed which is paid, so the person can change it */
+  /** time with two clients at once: paid `once`, or for `each` of them. It differs from job to job, so the person is asked the first time it happens. Until they say it counts once, with the question beside it */
   shared: 'once' as SharedRule,
   /** a drive that ended this long before a client's time (or began this long after it) is shown beside the travel time */
   driveNearMs: 2 * 3600_000, driveSlackMs: 20 * 60_000,
@@ -57,7 +57,7 @@ export function onceMs(all: Time[]): number {
   for (const x of [...all].sort((a, b) => a.start - b.start)) { if (x.end > at) sum += x.end - Math.max(at, x.start); at = Math.max(at, x.end); }
   return sum;
 }
-/** What counting shared time for each client adds to counting it once, inside these hours. */
+/** The overlap to be paid again: a minute with two clients once more, with three twice more. Only inside these hours. */
 export function sharedExtra(all: Pick<ClientTime, 'who' | 'start' | 'end'>[], hours: Time[]): number {
   const cut = all.flatMap((c) => hours.map((h) => ({ who: c.who, start: Math.max(c.start, h.start), end: Math.min(c.end, h.end) })).filter((x) => x.end > x.start));
   return [...new Set(cut.map((x) => x.who))].reduce((t, who) => t + onceMs(cut.filter((x) => x.who === who)), 0) - onceMs(cut);

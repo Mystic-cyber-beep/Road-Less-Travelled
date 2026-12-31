@@ -6,9 +6,11 @@ import { KeyboardScroll } from '../../components/KeyboardScroll';
 import { Foot, NoteInput, useSaid } from '../../components/WorkForms';
 import { BigRow, BigTitle, Button, Card, Chip, IconButton, IconName, Row, Section, T } from '../../components/ui';
 import { dayAt } from '../../core/tripTime';
-import { Places, ReportKind, ReportTrip, bigOf, clientLine, clientRows, shiftLine, driveRows, sharedWords, travelWord, dur, noteKey, periodTitle, shortDay, timeAt, tripFacts, tripNotes, warnings, when, whereOf } from '../../core/workReport';
+import { Places, ReportKind, ReportTrip, bigOf, clientLine, clientRows, shiftLine, driveRows, sharedWords, travelWord, dur, noteKey, payOf, payWords, periodTitle, shortDay, timeAt, tripFacts, tripNotes, warnings, when, whereOf, whole } from '../../core/workReport';
 import { weekOf } from '../../core/workWeek';
 import { Figures, WeekPage } from '../../components/WorkWeek';
+import { OverlapAsk } from '../../components/WorkTrips';
+import { SharedRule } from '../../core/workClients';
 import { Review, addresses, approve, changePrefs, clearCopies, emailReport, isReady, limitWords, review } from '../../services/workReport';
 import { SHOW } from '../../config/release';
 import { ToCheck, plannedBeside } from '../../core/workCalendar';
@@ -77,6 +79,9 @@ export default function WorkReport() {
   const times = (r.prefs.clients ?? []).filter((x) => period.clients.includes(x.id)); // here even when they're kept off the report
   const warn = warnings(report), word = KINDS.find((x) => x.key === kind)!.label.toLowerCase();
   const week = kind === 'week' ? weekOf(report, Date.now()) : null, ready = isReady(report);
+  const overlapPaid = async (shared: SharedRule) => {
+    try { await changePrefs((p) => ({ ...p, shared })); await load(); say(shared === 'each' ? 'Saved. The overlap is added for each client.' : 'Saved. That time counts once.'); } catch { say('That didn’t save. Please try again.'); }
+  };
   // one address kept: their email opens at once, with the page attached. The page they are looking at is all that goes.
   const send = async (to?: string) => {
     setBusy(true);
@@ -118,9 +123,15 @@ export default function WorkReport() {
           <View style={{ opacity: at < periods.length - 1 ? 1 : 0.35 }}><IconButton icon="chevron-forward" label={`Later ${word} with work trips`} bg={t.cardAlt} onPress={at < periods.length - 1 ? () => go({ kind, key: periods[at + 1].key }) : undefined} /></View>
         </Row>
 
+        {report.askShared ? (
+          <View style={{ marginTop: 16, padding: 16, gap: 10, borderRadius: radius.lg, borderWidth: 2, borderColor: t.primary }}>
+            <OverlapAsk onChange={overlapPaid} />
+            <T variant="small">Until you say, that time counts once. You can change it later in “What it shows”.</T>
+          </View>
+        ) : null}
         {week && ready ? <WeekPage week={week} onDay={(d) => go({ kind: 'day', key: `day:${d}` })} onSort={(d) => router.push({ pathname: '/work-report/drives', params: d ? { kind: 'day', period: `day:${d}` } : { kind, period: period.key } })} /> : null}
         {ready && !week ? (
-          <View style={{ marginTop: 18 }}><Figures items={bigOf(report)} /></View>
+          <View style={{ marginTop: 18, gap: 12 }}><Figures items={bigOf(report)} />{report.extraMs ? <T style={{ fontWeight: '700' }}>{whole(payWords(payOf(report)!))}</T> : null}</View>
         ) : null}
         {warn.length || noJob || noJobHours ? (
           <View style={{ marginTop: 16, padding: 14, gap: 6, borderRadius: radius.md, backgroundColor: t.cardAlt }}>
@@ -139,7 +150,7 @@ export default function WorkReport() {
                   <Ionicons name="time" size={22} color={t.primary} />
                   <View style={{ flex: 1 }}>
                     <T style={{ fontWeight: '700' }}>{`${kind === 'day' ? '' : `${shortDay(dayAt(x.start, tz))}, `}${shiftLine(x, tz).head}`}</T>
-                    <T variant="small">{shiftLine(x, tz).sub}</T>
+                    <T variant="small">{whole(shiftLine(x, tz).sub)}</T>
                   </View>
                   <Ionicons name="chevron-forward" size={18} color={t.muted} />
                 </Row>

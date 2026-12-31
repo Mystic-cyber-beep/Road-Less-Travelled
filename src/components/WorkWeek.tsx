@@ -1,6 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import React, { ReactNode, useState } from 'react';
 import { Pressable, View, useWindowDimensions } from 'react-native';
+import { whole } from '../core/workReport';
 import { UNSORTED, Week, WeekLine } from '../core/workWeek';
 import { fmtKm, useTheme } from '../theme';
 import { BigStats } from './brand';
@@ -19,6 +20,7 @@ export function WeekPage({ week: w, onDay, onSort }: { week: Week; onDay: (day: 
   return (
     <View style={{ gap: 12, marginTop: 18 }}>
       <Figures items={w.big} />
+      {w.pay ? <T style={{ fontWeight: '700' }}>{whole(w.pay)}</T> : null}
       {w.missing.map((m) => <T key={m} color={t.accentText} style={{ fontWeight: '700' }}>{m}</T>)}
       {w.days.map((d, i) => (
         <Card key={d.key} style={{ gap: 6 }}>
@@ -27,7 +29,7 @@ export function WeekPage({ week: w, onDay, onSort }: { week: Week; onDay: (day: 
             {d.spans.map((s) => <T key={s.start}>{`${s.start} to ${s.finish}${d.spans.length > 1 ? ` (${s.hours})` : ''}`}</T>)}
             <T variant="small">{[d.travel !== 'None' ? `${d.travel} travel time` : '', d.km !== 'None' ? `${d.km} driven` : ''].filter(Boolean).join(' · ') || 'No driving recorded'}</T>
             {d.clients.length ? <View style={{ paddingTop: 8, borderTopWidth: 1, borderColor: t.border }}><Lines lines={d.clients} said={said} /></View> : null}
-            {d.notes.map((n) => <T key={n} variant="small" color={d.spans.length ? undefined : t.accentText}>{n}</T>)}
+            {d.notes.map((n) => <T key={n} variant="small" color={d.spans.length ? undefined : t.accentText}>{whole(n)}</T>)}
           </Pressable>
           {d.clients.length ? sort(w.sums.unsaid[i], d.key, d.day) : null}
         </Card>
@@ -37,7 +39,7 @@ export function WeekPage({ week: w, onDay, onSort }: { week: Week; onDay: (day: 
       <Pressable onPress={() => setOpen(!open)} accessibilityRole="button" accessibilityState={{ expanded: open }} style={{ minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
         <T style={{ flex: 1, fontWeight: '700' }} color={t.primary}>How this was worked out</T><Ionicons name={open ? 'chevron-up' : 'chevron-down'} size={20} color={t.primary} />
       </Pressable>
-      {open ? <View style={{ gap: 8 }}>{w.notes.map((n) => <T key={n} variant="small">{n}</T>)}<T variant="small">All of this is printed on your report.</T></View> : null}
+      {open ? <View style={{ gap: 8 }}>{w.notes.map((n) => <T key={n} variant="small">{whole(n)}</T>)}<T variant="small">All of this is printed on your report.</T></View> : null}
     </View>
   );
 }

@@ -4,13 +4,10 @@ import { Alert, ScrollView, View } from 'react-native';
 import { Foot, NameNudge } from '../../components/WorkForms';
 import { Figures } from '../../components/WorkWeek';
 import { Button, Card, Divider, Row, T, ToggleRow } from '../../components/ui';
-import { ReportKind, sheetOf } from '../../core/workReport';
+import { ReportKind, sheetOf, whole } from '../../core/workReport';
 import { Format, Review, approve, canPdf, isReady, review, shareReport } from '../../services/workReport';
 import { useApp } from '../../state/store';
 import { useTheme } from '../../theme';
-
-/** A figure stays with its unit when a line is full: never "7" on one line and "h" on the next. */
-const whole = (x: string) => x.replace(/(\d) (?=(h|min|km|mi)\b)/g, '$1\u00a0').replace(/(h) (?=\d)/g, '$1\u00a0');
 
 /** Exactly the words that go in the copy. Sharing waits for the person to say they've read it. */
 export default function CheckReport() {
@@ -52,7 +49,7 @@ export default function CheckReport() {
         </View>
         {s.warnings.length ? <View style={{ gap: 4 }}><T style={{ fontWeight: '700' }} color={t.accentText}>Please note</T>{s.warnings.map((w) => <T key={w}>{w}</T>)}</View> : null}
         <View style={{ padding: 14, borderRadius: 14, backgroundColor: t.cardAlt }}><Figures items={s.big} max={26} /></View>
-        {s.parts.map((p) => <View key={p.title} style={{ gap: 8 }}><T variant="h2">{p.title}</T>{pairs(p.rows)}{p.notes.map((n) => <T key={n} variant="small">{n}</T>)}</View>)}
+        {s.parts.map((p) => <View key={p.title} style={{ gap: 8 }}><T variant="h2">{p.title}</T>{pairs(p.rows)}{p.notes.map((n) => <T key={n} variant="small">{whole(n)}</T>)}</View>)}
         {s.table ? (
           <View style={{ gap: 10 }}>
             <Divider />

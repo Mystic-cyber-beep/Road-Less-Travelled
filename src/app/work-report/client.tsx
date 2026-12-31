@@ -62,7 +62,7 @@ export default function Client() {
         <Time label="Picked up or started" value={start} tz={tz} onChange={setStart} hint={null} day={null} picks={picks.start} from={from ? Number(from) : undefined} />
         <Time label="Dropped off or finished" value={end} tz={tz} onChange={setEnd} hint={null} day={start ? dayAt(start, tz) : null} picks={picks.end} from={to ? Number(to) : undefined} />
         {wrong && wrong !== 'who' ? <T color={t.danger} style={{ fontWeight: '700' }}>{PROBLEM[wrong]}</T> : null}
-        {also.map((x) => <T key={x.id}>{`You were with ${x.who} too, ${timeAt(Math.max(x.start, start!), tz)} to ${timeAt(Math.min(x.end, end!), tz)}. That’s fine: each keeps their time${(p.shared ?? CLIENT_RULES.shared) === 'each' ? ', and it counts for each' : ', and your total counts it once'}.`}</T>)}
+        {also.map((x) => <T key={x.id}>{`You were with ${x.who} too, ${timeAt(Math.max(x.start, start!), tz)} to ${timeAt(Math.min(x.end, end!), tz)}. That’s fine: each keeps their time${p.shared === 'each' ? ', and it’s paid for each' : p.shared === 'once' ? ', and your total counts it once' : '. Your report asks if you’re paid for both'}.`}</T>)}
         <TravelTime key={`${name}|${names.includes(name)}`} who={name} minutes={travel} onMinutes={setTravelMin} value={ticks} onChange={setTicks} />
         {!limits ? null : open ? (
           <Card style={{ gap: 12 }}>
