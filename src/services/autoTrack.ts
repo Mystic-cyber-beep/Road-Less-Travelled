@@ -1,7 +1,7 @@
 import * as Location from 'expo-location';
 import * as TaskManager from 'expo-task-manager';
 import { Platform } from 'react-native';
-import { detectIdle, detectStep, DetectFix, DetectState, boarded, newDetectState, newFootState, nextLocalHour, zoneRadius } from '../core/driveDetect';
+import { DETECT, detectIdle, detectStep, DetectFix, DetectState, boarded, newDetectState, newFootState, nextLocalHour, zoneRadius } from '../core/driveDetect';
 import { Look, Parked, QUICK, startGap, walkedOut, watchLooks } from '../core/departure';
 import { GpsRuns, StepReading, satDown, setOff, stepsIn, walkingShare } from '../core/onFoot';
 import { haversine } from '../core/geo';
@@ -9,11 +9,12 @@ import { autoFalseStart } from '../core/motion';
 import { OWN, getDb } from '../data/db';
 import { kvGet, kvSet } from '../data/db';
 import { AutoTrackState, RecordingState, store, toast } from '../state/store';
-import { LOCATION_TASK, askAllTheTime, currentRec, discardJourney, finishJourney, permissionStatus, startAutoCheck, startWatching, syncUpdates, updateRec } from './tracking';
+import { LOCATION_TASK, askAllTheTime, currentRec, discardJourney, finishJourney, permissionStatus, splitTrip, startAutoCheck, startWatching, syncUpdates, updateRec } from './tracking';
 import { bounded } from '../core/bounded';
 import { newStopWatch, stepStopWatch } from '../core/stopWatch';
 import { WalkFix, walkDistanceOf, walkPoints } from '../core/walk';
 import { ALONG, walkedAnyway } from '../core/smallWalks';
+import { WalkedAway, droveOff, maybeParked, minutes, walkedAway } from '../core/parked';
 
 /**
  * Automatic journey recording (optional, off by default).
@@ -398,15 +399,111 @@ export async function onAutoFixes(locations: Location.LocationObject[]) {
   const fixes: DetectFix[] = locations.map((l) => ({
     t: l.timestamp, lat: l.coords.latitude, lon: l.coords.longitude, speed: l.coords.speed ?? null, acc: l.coords.accuracy ?? null,
   }));
-  const at = store.get().autoTrack;
-  let { state, decision } = detectStep(rec.auto, fixes, undefined, { drives: !!at.enabled, walks: !!at.walks });
+  const on = store.get().autoTrack;
+  let { state, decision } = detectStep(rec.auto, fixes, undefined, { drives: !!on.enabled, walks: !!on.walks });
   // far enough away, but standing about more than walking (a big shop, a market): not a walk yet
   if (decision === 'walk' && rec.auto.foot) {
     const share = walkingShare(await stepReadings(), rec.auto.foot.from, state.lastFixAt);
     if (share != null && share < ALONG) { state = { ...state, phase: 'checking' }; decision = 'none'; }
   }
+  const next = { ...rec, auto: state };
+  const now = Math.max(state.lastFixAt, fixes[fixes.length - 1].t); // (after a long silence the state still says when that began)
+  if (state.phase === 'driving' && decision !== 'confirm' && await parkedAndWalked(next, now, decision === 'end').catch(() => false)) return;
+  if (state.phase === 'walking' && decision === 'end' && (state.fastInWalk ?? 0) >= DETECT.fastFixesNeeded) {
+    const r = await backInCar(next, now).catch(() => 'unknown');
+    if (r === 'drove') return;
+    if (r === 'jump') { state = { ...state, fastInWalk: 0 }; decision = 'none'; }
+  } else if (state.phase === 'walking' && rec.auto.phase === 'walking') ({ state, decision } = await byTheSteps(next, now, decision).catch(() => ({ state, decision })));
   await act(decision, { ...rec, auto: state });
 }
+
+/** when it was last looked at, and where they were then */
+let parkedLook: { id: string; at: number; p: [number, number] } | null = null;
+/** They parked and walked away: the drive ends at the car, and the walk is a trip of its own if walks are wanted. `over`: the drive is ending anyway. */
+async function parkedAndWalked(rec: RecordingState, now: number, over: boolean): Promise<boolean> {
+  const a = rec.auto!, p = a.lastPos;
+  if (!p) return false;
+  if (!over) {
+    if (parkedLook?.id === rec.journeyId && now - parkedLook.at < 30_000) return false;
+    const moved = parkedLook?.id === rec.journeyId ? haversine(parkedLook.p, p) / Math.max(1, (now - parkedLook.at) / 1000) : Infinity;
+    parkedLook = { id: rec.journeyId, at: now, p };
+    if (moved > 6 && moved < Infinity) { delete a.parkedAt; return false; } // driving along: nothing to look into
+  }
+  const { cut, fixes, steps } = await parked(rec, now, over);
+  if (!cut) { const since = over ? undefined : maybeParked(fixes, steps, now); if (since) a.parkedAt = since; else delete a.parkedAt; return false; }
+  if (await walkOn(rec, now, cut, fixes, steps)) return true;
+  if (cut.walk && store.get().autoTrack.walks) return !over; // it couldn't be saved just now: again in half a minute
+  await act('end', { ...rec, auto: at(a, cut) }); // no walk, or walks aren't wanted: only the drive is over, where the car stopped
+  return true;
+}
+/** (finishing adds half a minute, for a car seen to stop late: here it is known) */
+const at = (a: DetectState, cut: WalkedAway): DetectState => ({ ...a, lastMovingAt: cut.parkedAt - 25_000 });
+
+async function parked(rec: RecordingState, now: number, over: boolean) {
+  const since = Math.max(rec.startedAt, now - 3600_000);
+  const s = await bounded(() => (require('./steps') as typeof import('./steps')).driveSteps(rec.journeyId, since), 3000), all = s.state === 'done' && s.value?.length ? s.value : null;
+  const fixes = await (await getDb()).getAllAsync<DetectFix>('SELECT t, lat, lon, speed, acc FROM points WHERE journey_id = ? AND t >= ? ORDER BY t', rec.journeyId, since);
+  // a counter that wasn't listened to all along says nothing about the time before
+  const steps = all && all[0].t <= now - 6 * 60_000 ? all : null;
+  return { cut: walkedAway(fixes, steps, now, over), fixes, steps };
+}
+
+/** The walk from the car goes on as a trip of its own. False when there is none, or it couldn't be saved. */
+async function walkOn(rec: RecordingState, now: number, cut: WalkedAway, fixes: DetectFix[], steps: StepReading[] | null): Promise<boolean> {
+  const a = rec.auto!, p = a.lastPos!;
+  if (!cut.walk || !store.get().autoTrack.walks) return false;
+  const w = stepStopWatch(newStopWatch(cut.from), fixes.filter((f) => f.t >= cut.from), true);
+  const id = await splitTrip(rec.journeyId, { ended: cut.parkedAt + 5000, from: cut.from }, 'walk', { ...newDetectState(cut.from), phase: 'walking', origin: p, originAt: cut.from, lastFixAt: now, lastPos: p, lastPosAt: a.lastPosAt, lastMovingAt: Math.max(cut.from, w.lastMovingAt), stillAnchor: w.anchor ?? p, fastInWalk: 0 }, steps).catch(() => null);
+  if (!id) return false;
+  parkedLook = null;
+  await logAuto('saved'); await logAuto('walk', 'parked, then walked away');
+  workThrough(id);
+  return true;
+}
+const workThrough = (id: string) => { (require('./processing') as typeof import('./processing')).processJourney(id, { quiet: true }).then(() => require('./sync').requestBackup?.()).catch(() => {}); };
+
+/** Finish was pressed by hand: the drive still ends at the car, however long ago that was. */
+export async function cutAtCar(): Promise<void> {
+  const rec = await currentRec(), a = rec?.auto;
+  if (!rec || !a?.lastPos || a.phase !== 'driving' || rec.state !== 'recording') return;
+  const now = Math.max(a.lastFixAt, Math.min(Date.now(), a.lastFixAt + 60_000)), { cut, fixes, steps } = await parked(rec, now, true);
+  if (!cut || now - cut.parkedAt < 60_000 || await walkOn(rec, now, cut, fixes, steps)) return;
+  await updateRec(rec.journeyId, (r) => ({ ...r, auto: at(r.auto!, cut) }));
+}
+
+/** On a walk, and now as fast as a car: the drive begins where they got in, and the walk ends there. 'jump': it was only the GPS. */
+async function backInCar(rec: RecordingState, now: number): Promise<'drove' | 'jump' | 'unknown'> {
+  const a = rec.auto!, s = await bounded(() => (require('./steps') as typeof import('./steps')).driveSteps(rec.journeyId, Math.max(rec.startedAt, now - 3600_000)), 3000), steps = s.state === 'done' && s.value?.length ? s.value : null;
+  const fixes = await (await getDb()).getAllAsync<DetectFix>('SELECT t, lat, lon, speed, acc FROM points WHERE journey_id = ? AND t >= ? ORDER BY t', rec.journeyId, now - 10 * 60_000);
+  const from = droveOff(fixes, steps, now);
+  if (from == null) return steps && (stepsIn(steps, now - 40_000, now) ?? 0) >= 20 ? 'jump' : 'unknown';
+  if (!store.get().autoTrack.enabled) return 'unknown';
+  const id = await splitTrip(rec.journeyId, { ended: from, from }, 'drive', { ...newDetectState(from), phase: 'driving', origin: a.lastPos, originAt: from, lastFixAt: now, lastPos: a.lastPos, lastPosAt: a.lastPosAt, lastMovingAt: now, stillAnchor: a.lastPos }, null).catch(() => null);
+  if (!id) return 'unknown';
+  await logAuto('walk-saved'); await logAuto('drive', 'from a walk');
+  workThrough(id);
+  return 'drove';
+}
+
+/**
+ * Is a walk still going? In a big building the places jump about, or are too poor to use: the steps know better. A phone that
+ * has counted none of this walk (in a trolley, say, or a counter that doesn't answer) decides nothing.
+ */
+async function byTheSteps(rec: RecordingState, now: number, decision: Awaited<ReturnType<typeof detectIdle>>): Promise<{ state: DetectState; decision: typeof decision }> {
+  const a = rec.auto!, same = { state: a, decision }, over = decision === 'end', eight = DETECT.walkStopAfter;
+  if ((a.fastInWalk ?? 0) >= DETECT.fastFixesNeeded || (!over && decision !== 'none') || now - rec.startedAt < eight) return same;
+  if (!over && now - (walkLook?.id === rec.journeyId ? walkLook.at : 0) < 60_000) return same;
+  walkLook = { id: rec.journeyId, at: now };
+  const count = async (from: number, to: number) => { const r = await bounded<number | null>(() => require('./steps').stepsBetween(rec.journeyId, from, to), 1500); return r.state === 'done' ? r.value : null; };
+  const lately = await count(now - eight, now);
+  if (lately == null) return same;
+  if (over) return lately >= 160 ? { state: { ...a, lastMovingAt: now, lastFixAt: now }, decision: 'none' } : same;
+  if (lately >= 20 || ((await count(rec.startedAt, now)) ?? 0) < 100) return same;
+  const m = minutes(await (await getDb()).getAllAsync<WalkFix>('SELECT t, lat, lon, acc FROM points WHERE journey_id = ? AND t >= ? ORDER BY t', rec.journeyId, now - eight));
+  if (m.some((p) => haversine([m[0].lon, m[0].lat], [p.lon, p.lat]) > 80 + (p.acc ?? 0))) return same;
+  return { state: { ...a, lastMovingAt: Math.max(rec.startedAt, now - eight) }, decision: 'end' };
+}
+let walkLook: { id: string; at: number } | null = null;
 
 /** On app start / when opened: did the check or journey run out while nothing arrived? */
 export async function checkAutoIdle(): Promise<boolean> {

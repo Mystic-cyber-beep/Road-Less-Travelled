@@ -1,0 +1,178 @@
+/**
+ * Parked, then walked away, through the real recording service, as an iPhone and as an Android phone: the drive ends at
+ * the car, the walk is a trip of its own from its first steps, and every position recorded is in one or the other.
+ */
+import { gauss, m as metres, rng } from '../../core/__tests__/helpers';
+
+const mockP = { total: 5000, ring: [] as { t: number; n: number }[], on: false, cb: null as null | ((r: any) => void), first: 0, log: [] as { t: number; n: number }[], counts: true };
+const mockBy = (t: number) => { let n = 5000; for (const x of mockP.log) { if (x.t > t) break; n = x.n; } return n; };
+jest.mock('../../../modules/rlt-motion', () => ({
+  motionAvailable: () => true, motionPermission: () => true, motionOn: () => true, startMotion: async () => 'ok', stopMotion: async () => {}, motionEventsRaw: () => '[]', appExitsRaw: () => '[]', endNotice: () => true,
+  quickLooks: () => 'ok', quickNow: () => null, calm: () => {}, closerOnFoot: () => {}, stepReadings: async () => (mockP.on && mockP.counts ? [...mockP.ring] : []),
+  stepWatch: (on: boolean) => { if (on && !mockP.on) mockP.ring = [{ t: Date.now(), n: Math.round(mockP.total) }]; mockP.on = on; if (!on) mockP.ring = []; return 'ok'; },
+}));
+jest.mock('expo-sensors', () => ({ Pedometer: {
+  isAvailableAsync: async () => mockP.counts, requestPermissionsAsync: async () => ({ granted: true }), getPermissionsAsync: async () => ({ granted: true }),
+  watchStepCount: (cb: any) => { mockP.cb = cb; mockP.first = Math.round(mockP.total); return { remove: () => { mockP.cb = null; } }; },
+  getStepCountAsync: async (a: Date, b: Date) => ({ steps: mockBy(b.getTime()) - mockBy(a.getTime()) }),
+} }), { virtual: true });
+jest.mock('../cloud', () => ({ initCloud: async () => {}, getClient: () => null }));
+jest.mock('@maplibre/maplibre-react-native', () => ({ OfflineManager: {} }), { virtual: true });
+jest.mock('@react-native-community/netinfo', () => ({ __esModule: true, default: { addEventListener: () => () => {}, fetch: async () => ({ isConnected: false }) } }), { virtual: true });
+jest.setTimeout(90_000);
+const g = globalThis as any; g.fetch = jest.fn(async () => ({ ok: false, status: 404, json: async () => ({}) }));
+let m: { auto: typeof import('../autoTrack'); store: typeof import('../../state/store').store; db: typeof import('../../data/db'); tracking: typeof import('../tracking') };
+let clock: jest.SpyInstance, now = 0, x = 0, y = 0, dir = 0, sent = 0, r = rng(3), os: 'ios' | 'android' = 'android';
+const rows = async (sql: string, ...a: any[]) => (await m.db.getDb()).getAllAsync<any>(sql, ...a);
+const trips = async () => (await rows("SELECT j.*, (SELECT COUNT(*) FROM points WHERE journey_id = j.id) AS n FROM journeys j ORDER BY started_at"));
+
+async function phone(which: 'ios' | 'android', o: { walks?: boolean; counts?: boolean; start?: number } = {}) {
+  os = which; require('expo-sqlite').__resetAll(); require('expo-location');
+  Object.assign(g.__loc, { started: false, options: null, geofence: null, foreground: true, failStart: false });
+  Object.assign(mockP, { total: 5000, ring: [], on: false, cb: null, log: [], counts: o.counts ?? true });
+  now = o.start ?? 1_780_000_000_000; x = y = dir = sent = 0; r = rng(3);
+  clock?.mockRestore(); clock = jest.spyOn(Date, 'now').mockImplementation(() => now);
+  open();
+  await m.db.kvSet('walk:steps', o.counts ?? true);
+  await m.db.kvSet('autoTrack', { enabled: true, walks: o.walks ?? true, pausedUntil: null });
+  await m.auto.loadAutoTrack(); await anchor(); await m.auto.ensureWatcher();
+}
+/** A new app process: what is stored stays. */
+function open() {
+  jest.resetModules(); require('react-native').Platform.OS = os;
+  const L = require('expo-location'), here = async () => { const [longitude, latitude] = metres(x, y); return { timestamp: now, coords: { latitude, longitude, accuracy: 20, speed: 0, heading: null } }; };
+  L.getLastKnownPositionAsync = here; L.getCurrentPositionAsync = here;
+  m = { auto: require('../autoTrack'), store: require('../../state/store').store, db: require('../../data/db'), tracking: require('../tracking') };
+}
+/** The rule: every moment, every metre and every position belongs to one trip at most. */
+async function neverTwice() {
+  const t = (await trips()).filter((j) => j.ended_at != null || j.status === 'recording'), rec = m.store.get().recording;
+  for (let i = 1; i < t.length; i++) expect({ i, over: Math.max(0, (t[i - 1].ended_at ?? Infinity) - t[i].started_at) }).toEqual({ i, over: 0 });
+  expect(t.filter((j) => j.status === 'recording').length).toBeLessThanOrEqual(1); if (rec) expect(t.find((j) => j.status === 'recording')?.id).toBe(rec.journeyId);
+  expect(await rows('SELECT t FROM points GROUP BY t HAVING COUNT(DISTINCT journey_id) > 1')).toEqual([]);
+  expect(await rows(`SELECT p.t FROM points p JOIN journeys j ON j.id = p.journey_id WHERE (p.t < j.started_at OR p.t > COALESCE(j.ended_at, p.t)) AND p.${m.db.OWN.replace('AND t <=', 'AND p.t <=').replace(/, t\)/g, ', p.t)')}`)).toEqual([]);
+  const span = t.reduce((n, j) => n + ((j.ended_at ?? now) - j.started_at), 0); expect(span).toBeLessThanOrEqual(now - t[0].started_at);
+}
+afterEach(async () => { if (m && (await trips()).length) await neverTwice(); });
+const anchor = async () => { const [lon, lat] = metres(x, y); await m.db.kvSet('auto:anchor', { lat, lon, at: now - 1000 }); await require('expo-location').startGeofencingAsync('rlt-auto-zone', [{ identifier: 'z', latitude: lat, longitude: lon, radius: 200 }]).catch(() => {}); };
+afterEach(async () => { clock.mockRestore(); await new Promise((res) => setTimeout(res, 40)); });
+afterAll(() => new Promise((res) => setTimeout(res, 12_500)));
+
+let zone: [number, number] = [0, 0];
+/** Time goes by. Android looks every minute while waiting (rough, by Wi-Fi); an iPhone only says when a 200 m zone is left. */
+async function live(secs: number, o: { v?: number | ((s: number) => number); turn?: (s: number) => number; spm?: number; off?: number; acc?: number } = {}) {
+  let bx = 0, by = 0;
+  for (let s = 0; s < secs; s++) {
+    now += 1000;
+    const v = typeof o.v === 'function' ? o.v(s) : o.v ?? 0; if (o.turn) dir = o.turn(s);
+    x += Math.cos(dir) * v; y += Math.sin(dir) * v; mockP.total += (o.spm ?? 0) / 60;
+    if (o.spm && s % 5 === 0) { const n = Math.round(mockP.total); mockP.log.push({ t: now, n }); if (mockP.on) mockP.ring.push({ t: now, n }); mockP.cb?.({ steps: n - mockP.first, t: now, total: n }); }
+    const rec = m.store.get().recording;
+    if (!rec) {
+      if (os === 'ios' && Math.hypot(x - zone[0], y - zone[1]) > 200) { zone = [x, y]; await g.__tasks.get('rlt-auto-zone')({ data: { eventType: 2, region: {} }, error: null }); }
+      if (os === 'ios' || s % 60) continue;
+    } else { zone = [x, y]; if (s % 3) continue; }
+    const off = rec ? o.off ?? 3 : 15; bx = bx * 0.85 + gauss(r) * off * 0.53; by = by * 0.85 + gauss(r) * off * 0.53;
+    const [longitude, latitude] = metres(x + bx, y + by); if (rec) sent++;
+    await g.__tasks.get('rlt-location-recording')({ data: { locations: [{ timestamp: now, coords: { latitude, longitude, accuracy: rec ? o.acc ?? 6 : 25, speed: rec ? Math.max(0, v + gauss(r) * 0.3) : null, heading: null } }] }, error: null });
+  }
+}
+const wander = (s: number) => Math.floor(s / 40) * 1.9 + Math.floor(s / 300);
+const shop = (secs: number, off = 30, acc = 35) => live(secs, { v: (s) => (s % 120 < 70 ? 1.2 : 0.1), turn: wander, spm: 65, off, acc });
+const settle = async () => { for (let i = 0; i < 40; i++) await new Promise((res) => setImmediate(res)); for (let i = 0; i < 100 && (await rows("SELECT 1 FROM journeys WHERE status = 'processing'")).length; i++) await new Promise((res) => setTimeout(res, 60)); };
+
+describe.each(['ios', 'android'] as const)('%s', (which) => {
+  test('drove to a big shop, walked about in it, and drove home: a drive, a walk and a drive', async () => {
+    await phone(which);
+    await live(600, { v: 14 }); expect(m.store.get().recording?.auto?.phase).toBe('driving');
+    await live(20, { v: 2 }); const car = now; await live(25);
+    const first = now; await live(90, { v: 1.3, spm: 105, turn: () => 1 });
+    const walked = mockP.total; await shop(2100); expect(m.store.get().recording?.activity).toBe('walk');
+    const [d, w] = await trips(), all = await rows('SELECT COUNT(*) AS n FROM points');
+    expect(d.activity).toBe('drive'); expect(Math.abs(d.ended_at - car)).toBeLessThan(45_000); expect(d.status).not.toBe('recording');
+    expect(w.activity).toBe('walk'); expect(Math.abs(w.started_at - first)).toBeLessThan(20_000);
+    expect(all[0].n).toBeGreaterThanOrEqual(sent); // nothing thrown away
+    expect((await rows('SELECT COUNT(*) AS n FROM points WHERE journey_id = ? AND t > ?', d.id, d.ended_at))[0].n).toBe(0);
+    dir = 0; await live(600, { v: 14, turn: () => 3 }); await live(400); await settle();
+    const t = await trips(); expect(t.map((j) => j.activity)).toEqual(['drive', 'walk', 'drive']);
+    const steps = mockP.total - walked; expect(t[1].steps).toBeGreaterThan(steps * 0.95); expect(t[1].steps).toBeLessThan(steps + 200);
+    // about 1,560 m were walked; the places, 30 m out, say more than twice that
+    expect(t[1].status).toBe('complete'); expect(t[1].distance_m).toBeGreaterThan(1250); expect(t[1].distance_m).toBeLessThan(1950);
+  });
+
+  test('no steps to go by: it is still ended at the car, a little later', async () => {
+    await phone(which, { counts: false });
+    await live(600, { v: 14 }); await live(20, { v: 2 }); const car = now; await live(25); await live(90, { v: 1.3, turn: () => 1 }); await shop(1500);
+    const [d, w] = await trips(); expect(Math.abs(d.ended_at - car)).toBeLessThan(75_000); expect(w.activity).toBe('walk'); expect(w.steps).toBeNull();
+  });
+
+  test('walks aren’t wanted: the drive ends at the car, what came after is stored and not counted', async () => {
+    await phone(which, { walks: false });
+    await live(600, { v: 14 }); await live(20, { v: 2 }); const car = now; await live(25); await live(90, { v: 1.3, spm: 105, turn: () => 1 });
+    while (m.store.get().recording) await shop(3); await settle();
+    const t = await trips(); expect(t.map((j) => j.activity)).toEqual(['drive']);
+    expect(Math.abs(t[0].ended_at - car)).toBeLessThan(75_000);
+    expect((await rows('SELECT COUNT(*) AS n FROM points'))[0].n).toBeGreaterThanOrEqual(sent);
+    await m.tracking.repairJourneyTimes(); expect((await trips())[0].ended_at).toBe(t[0].ended_at); // and it isn't stretched over them later
+    expect((await rows(`SELECT MAX(t) AS t FROM points WHERE ${m.db.OWN}`))[0].t).toBeLessThanOrEqual(t[0].ended_at);
+  });
+});
+
+test('the phone can’t save at the moment of splitting: nothing has changed, and it is done a little later', async () => {
+  await phone('android'); await live(600, { v: 14 }); await live(25);
+  const db: any = await m.db.getDb(), proto = Object.getPrototypeOf(db), real = proto.runAsync; let failed = 0;
+  proto.runAsync = function (sql: string, ...a: any[]) { if (/UPDATE points SET journey_id/.test(sql) && failed < 2) { failed++; throw new Error('database or disk is full'); } return real.call(this, sql, ...a); };
+  try {
+    await live(200, { v: 1.3, spm: 110, turn: () => 1 }); while (!failed) await live(10, { v: 1.3, spm: 110 });
+    expect((await trips()).map((j) => [j.activity, j.status])).toEqual([['drive', 'recording']]); expect(m.store.get().recording?.activity).toBeUndefined();
+    await live(200, { v: 1.3, spm: 110 });
+  } finally { proto.runAsync = real; }
+  expect((await trips()).map((j) => j.activity)).toEqual(['drive', 'walk']); expect((await rows('SELECT COUNT(*) AS n FROM points'))[0].n).toBeGreaterThanOrEqual(sent);
+});
+
+describe.each(['ios', 'android'] as const)('%s: nothing is counted twice', (which) => {
+  const parkAndGo = async (secs: number) => { await live(600, { v: 14 }); await live(20, { v: 2 }); const car = now; await live(15); await live(secs, { v: 1.3, spm: 108, turn: () => 1 }); return car; };
+
+  test.each([40, 100, 170])('Finish pressed by hand %s s into the walk: the drive ends at the car', async (secs) => {
+    await phone(which); const car = await parkAndGo(secs);
+    if (secs > 60) expect(m.store.get().recording?.auto?.parkedAt).toBeDefined(); // the screen says “Parked? Still checking”
+    await m.tracking.finishJourney(); await settle(); await neverTwice();
+    const t = await trips(); expect(t[0].activity).toBe('drive'); expect(Math.abs(t[0].ended_at - car)).toBeLessThan(secs > 60 ? 15_000 : 60_000); expect(m.store.get().recording).toBeNull();
+    expect(t.length).toBe(secs >= 100 ? 2 : 1); if (t[1]) expect(t[1].activity).toBe('walk');
+    expect((await rows('SELECT COUNT(*) AS n FROM points'))[0].n).toBeGreaterThanOrEqual(sent);
+  });
+
+  test('back to the car and off again: a drive, a walk and a drive that begins at the car', async () => {
+    await phone(which); await parkAndGo(240); await live(120, { spm: 10 }); await live(240, { v: 1.3, spm: 108, turn: () => 1 + Math.PI });
+    const inCar = now; await live(20); await live(15, { v: 2, turn: () => 0 }); await live(500, { v: 14 }); await neverTwice();
+    const t = await trips(); expect(t.map((j) => j.activity)).toEqual(['drive', 'walk', 'drive']);
+    expect(Math.abs(t[1].ended_at - inCar)).toBeLessThan(45_000); expect(t[2].started_at).toBeGreaterThanOrEqual(t[1].ended_at); expect(t[2].started_at - inCar).toBeLessThan(45_000);
+  });
+
+  test('the app is closed at any moment around the change, and opened again', async () => {
+    await phone(which); await live(600, { v: 14 }); await live(25);
+    for (let i = 0; i < 9; i++) { await live(30, { v: 1.3, spm: 108, turn: () => 1 }); open(); await m.auto.loadAutoTrack(); await m.tracking.hydrateRecording(); await neverTwice(); }
+    expect((await trips()).map((j) => j.activity)).toEqual(['drive', 'walk']);
+  });
+
+  test('no signal at all inside, for twenty minutes', async () => {
+    await phone(which); await parkAndGo(60); const upTo = now;
+    for (let i = 0; i < 1200; i++) { now += 1000; mockP.total += 1; if (i % 5 === 0) { const n = Math.round(mockP.total); mockP.log.push({ t: now, n }); if (mockP.on) mockP.ring.push({ t: now, n }); mockP.cb?.({ steps: n - mockP.first, t: now, total: n }); } }
+    await live(60, { v: 1.3, spm: 108 }); await neverTwice();
+    const t = await trips(); expect(t[0].activity).toBe('drive'); expect(t[0].ended_at).toBeLessThan(upTo); expect(t[1]?.activity).toBe('walk');
+  });
+});
+
+test('a working day of drop-offs and pick-ups, 5 to 20 minutes each, across midnight', async () => {
+  const start = new Date(2026, 5, 4, 22, 40).getTime(); await phone('android', { start });
+  const stops: { at: number; walk: boolean }[] = [];
+  for (const [mins, walk] of [[6, true], [12, false], [20, true], [8, true], [15, false], [5.5, true]] as const) {
+    await live(420, { v: 13, turn: () => stops.length }); await live(15, { v: 2 }); stops.push({ at: now, walk });
+    if (walk) { await live(15); const half = ((mins * 60 - 15) / 2) | 0, far = Math.min(half, 150); await live(far, { v: 1.3, spm: 108, turn: () => 1 }); await live((half - far) * 2, { spm: 5 }); await live(far, { v: 1.3, spm: 108, turn: () => 1 + Math.PI }); } else await live(mins * 60);
+  }
+  await live(420, { v: 13 }); await live(420); await settle();
+  const t = await trips(), drives = t.filter((j) => j.activity === 'drive'), walks = t.filter((j) => j.activity === 'walk');
+  if (process.env.SAY) console.log(stops.map((s, i) => `${i} ${s.walk ? 'walk' : 'sat'} ${Math.round((s.at - start) / 1000)}`).join('; '), t.map((j) => `${j.activity} ${Math.round((j.started_at - start) / 1000)}-${Math.round((j.ended_at - start) / 1000)} ${Math.round(j.distance_m)}m ${j.steps}`).join('\n'));
+  expect(drives).toHaveLength(7); expect(walks).toHaveLength(4);
+  stops.forEach((s, i) => expect(Math.abs(drives[i].ended_at - s.at)).toBeLessThan(45_000));
+});

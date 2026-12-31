@@ -32,6 +32,8 @@ export interface DetectState {
   fastInWalkAt?: number;
   /** the steps say they left on foot (core/onFoot.ts): when, and the steps before the first place was located */
   foot?: { from: number; steps: number };
+  /** during a drive: the car has been standing since then and somebody seems to be on foot; not yet known to be over (core/parked.ts) */
+  parkedAt?: number;
 }
 
 export type Decision = 'none' | 'confirm' | 'walk' | 'abandon' | 'end';
