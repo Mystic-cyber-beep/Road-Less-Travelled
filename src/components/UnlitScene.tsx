@@ -3,6 +3,7 @@ import { Animated, Easing, View } from 'react-native';
 import Svg, { Circle, Defs, Ellipse, G, LinearGradient, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
 import { Look, lookOf } from '../core/posterMap';
 import { Pick, Spot, View as Over, flat, lookAlong, runsOf } from '../core/unlit';
+import { TRACING, frameGaps } from '../services/trace';
 import { Figure } from './SmallSteps';
 
 /** It is always night on an unlit road, whatever the app's colours; it is day once it has been lit. */
@@ -124,14 +125,17 @@ export const UnlitScene = memo(function UnlitScene({ pick, width, height, horizo
     if (still) { setK(1); setUp(true); sun.setValue(1); told.current?.(); return; }
     setK(0); setUp(false); setGoing(true); sun.setValue(0);
     let id = 0, t0 = 0, rise: Animated.CompositeAnimation | null = null;
+    const road = frameGaps('light-up'), dawn = frameGaps('daybreak');
+    const tick = (t: number) => { dawn.frame(t); id = requestAnimationFrame(tick); };
     const step = (t: number) => {
-      t0 ||= t;
+      t0 ||= t; road.frame(t);
       const x = Math.min(1, Math.max(0, (t - t0 - 700) / 2800)); // a moment in the dark first
       setK(x < 0.5 ? 2 * x * x : 1 - (2 - 2 * x) ** 2 / 2);
       if (x < 1) { id = requestAnimationFrame(step); return; }
-      setGoing(false);
+      setGoing(false); road.stop();
+      if (TRACING) id = requestAnimationFrame(tick);
       rise = Animated.timing(sun, { toValue: 1, duration: 1800, delay: 800, easing: Easing.inOut(Easing.quad), useNativeDriver: true });
-      rise.start(({ finished }) => { if (finished) { setUp(true); told.current?.(); } });
+      rise.start(({ finished }) => { if (finished) { cancelAnimationFrame(id); dawn.stop(); setUp(true); told.current?.(); } });
     };
     id = requestAnimationFrame(step);
     return () => { cancelAnimationFrame(id); rise?.stop(); };
