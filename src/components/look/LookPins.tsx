@@ -24,7 +24,7 @@ import { PlaceRow, RoadStop, picW } from './RoadPost';
 
 /** My Pins, laid out as calmly as the Feed: one place at a time, the closest first. Ideas are always said to be ideas, and are never mixed in. */
 export function LookPins({ pins, most, here, width: w, all, onOpen, add, box, clear, plan }: { /** the board a day can be made from, named when there is more than one */ plan: { id: string; name: string | null } | null; pins: Pin[]; /** how many are put up so far */ most: number; /** the button that adds one */ add: ReactNode; /** how tall the space for the page is, and how much of its foot the floating bar covers */ box: number; clear: number; here: LonLat | null; width: number; all: Lead[]; onOpen: (p: Pin) => void }) {
-  const t = useTheme(), pw = picW(w, false), first = useFirstScreen(clear + 46, pw * 0.9, box), h = Math.min(first.h, Math.round(pw * 1.2));
+  const t = useTheme(), pw = picW(w), first = useFirstScreen(clear + 46, pw * 0.9, box), h = Math.min(first.h, Math.round(pw * 1.2));
   const m = (p: { lonlat: LonLat }) => (here ? haversine(here, p.lonlat) : null), mins = (p: Pin) => minutes(m(p.place), p.place.lonlat) ?? 9e9;
   const list = useMemo(() => [...pins].sort((a, b) => mins(a) - mins(b) || (m(a.place) ?? 0) - (m(b.place) ?? 0)), [pins, here]);
   const ideas = useMemo(() => {
@@ -46,7 +46,7 @@ export function LookPins({ pins, most, here, width: w, all, onOpen, add, box, cl
   return (
     <View style={{ paddingBottom: 20 }}>
       {up.map((p, i) => (
-        <RoadStop key={p.id} w={w} road={false} onLayout={i ? undefined : first.measure('first', h)}
+        <RoadStop key={p.id} w={w} onLayout={i ? undefined : first.measure('first', h)}
           picture={<Pressable onPress={() => onOpen(p)} accessibilityRole="button" accessibilityLabel={`${pinLabel(p)}. Opens it`} style={{ width: pw, height: h, borderRadius: 14, overflow: 'hidden' }}>{pic(p)}</Pressable>}>
           <View style={{ gap: 2 }}>
             <T variant="display" cap={1.4} style={{ fontSize: 25, lineHeight: 29 }}>{pinLabel(p)}</T>

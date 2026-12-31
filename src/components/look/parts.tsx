@@ -41,17 +41,6 @@ function SpotArt({ spot, line, w, h, label }: { spot: Spot | null; line?: LonLat
     </View>
   );
 }
-/** The little map beside every name: the real road there where it is known, bend for bend, or the spot itself. */
-export function TinyMap({ s, size }: { s: Lead; size: number }) {
-  const place = placeOf(s)!, t = useTheme(), line = s.road?.line ?? null, f = useMemo(() => (line ? frameOf(line, size, size, 13) : { center: place.lonlat, zoom: 10.4 }), [s.key, size]), map = useFrameMap(f, size, size), way = WAY[useSpotLook()];
-  return (
-    <View style={{ width: size, height: size, backgroundColor: t.header, alignItems: 'center', justifyContent: 'center' }}>
-      {map ? <Image source={{ uri: map }} style={{ position: 'absolute', width: size, height: size }} contentFit="cover" /> : null}
-      {map && line && 'at' in f ? <View style={{ position: 'absolute', left: 0, top: 0 }}><Ways lines={[line]} at={f.at} w={size} h={size} color={way.line} edge={way.edge} wide={3.5} /></View>
-        : map ? <View style={{ width: 16, height: 16, borderRadius: 8, backgroundColor: way.line, borderWidth: 2.5, borderColor: way.edge }} /> : null}
-    </View>
-  );
-}
 /** One road, large: a drive worth taking for itself. */
 export function OneRoad({ line, name, w, h }: { line: LonLat[]; name: string; w: number; h: number }) {
   const t = useTheme(), f = useMemo(() => frameOf(line, w, h, 48), [line, w, h]), map = useFrameMap(f, w, h), way = WAY[useSpotLook()];

@@ -3,6 +3,7 @@ import type { Subject } from '../components/FeedCard';
 import { leading } from '../core/bigFeed';
 import { NO_TASTE, Taste, forToday, withPeople } from '../core/freshFeed';
 import { LonLat, decodePolyline, haversine } from '../core/geo';
+import { beenDown } from '../core/lampRoad';
 import type { PinSource } from '../core/pins';
 import { PLACE_KINDS, Place } from '../core/places';
 import { getDb, kvGet, kvSet } from '../data/db';
@@ -90,18 +91,39 @@ export function useToday({ on, here, turn, liked, pins, real, moved }: { on: boo
 }
 const where = (x: Lead): LonLat => x.pin.place.lonlat as LonLat;
 
-/** Your own roads around where you were last out. Read on this phone, shown to nobody else. Null until there are two trips to show. */
-export function useMyRoads(on: boolean): LonLat[][] | null {
+/** Every finished trip of your own, as lines. Read on this phone and shown to nobody else; null until they have been read. */
+export function useMyTrips(on: boolean): LonLat[][] | null {
   const v = useApp((s) => s.dataVersion), [m, setM] = useState<LonLat[][] | null>(null);
   useEffect(() => {
     if (!on) return;
     let live = true;
     (async () => {
-      const js = await (await getDb()).getAllAsync<{ route: string }>("SELECT route FROM journeys WHERE user_id = ? AND status = 'complete' AND route IS NOT NULL ORDER BY started_at DESC LIMIT 400", store.get().me.id);
+      const js = await (await getDb()).getAllAsync<{ route: string }>("SELECT route FROM journeys WHERE user_id = ? AND status = 'complete' AND route IS NOT NULL ORDER BY started_at DESC", store.get().me.id);
       const xs = js.flatMap((j) => { try { return (JSON.parse(j.route) as string[]).map((e) => decodePolyline(e)).filter((l) => l.length > 1); } catch { return []; } });
-      if (live) setM(js.length > 1 && xs.length > 1 ? xs.filter((x) => haversine(x[0], xs[0][0]) < 120_000) : null);
+      if (live) setM(xs);
     })().catch(() => {});
     return () => { live = false; };
   }, [v, on]);
   return m;
+}
+/** Your own roads around where you were last out, for a map of them. Null until there are two to show. */
+export const roadsNear = (trips: LonLat[][] | null): LonLat[][] | null => (trips && trips.length > 1 ? trips.slice(0, 400).filter((x) => haversine(x[0], trips[0][0]) < 120_000) : null);
+
+/**
+ * Which of these roads you have been down. Worked out here, on this phone, one road at a time between other things and never
+ * while a post is being drawn; it is not kept with the post and goes nowhere. Null while it isn't known yet.
+ */
+export function useBeenDown(roads: { key: string; lines: LonLat[][] }[], trips: LonLat[][] | null): Record<string, boolean> | null {
+  const [got, setGot] = useState<Record<string, boolean> | null>(null), names = roads.map((r) => r.key).join();
+  useEffect(() => {
+    if (!trips) return;
+    let live = true;
+    (async () => {
+      const out: Record<string, boolean> = {};
+      for (const r of roads) { await new Promise((ok) => setTimeout(ok, 16)); if (!live) return; out[r.key] = r.lines.every((l) => beenDown(l, trips)); }
+      setGot(out);
+    })();
+    return () => { live = false; };
+  }, [names, trips]);
+  return got;
 }

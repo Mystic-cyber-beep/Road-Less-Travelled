@@ -1,86 +1,69 @@
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
-import React, { ReactElement, useMemo, useRef, useState } from 'react';
-import { Animated, View, useWindowDimensions } from 'react-native';
+import React, { ReactElement, useMemo } from 'react';
+import { FlatList, View, useWindowDimensions } from 'react-native';
 import { outwards, paced, signFor } from '../../core/bigFeed';
 import { fewWords } from '../../core/freshFeed';
 import type { StoredPost } from '../../core/communityPosts';
 import { LonLat, haversine } from '../../core/geo';
 import { SCENIC_DRIVES, ScenicDrive } from '../../data/scenicDrives';
 import { driveLine } from '../../services/feedRoads';
-import { Lead, dayNumber, sawToday } from '../../services/leads';
+import { Lead, dayNumber, roadsNear, sawToday, useBeenDown } from '../../services/leads';
 import { useTheme } from '../../theme';
 import { Actions, CardDo, usePage } from '../FeedCard';
-import { Postcard } from '../Postcard';
-import { postcardWords } from '../PostcardPost';
 import { StatusShield } from '../brand';
 import { useTabClearance } from '../tabBar';
 import { Button, T } from '../ui';
-import { By, MapBy, OneRoad, RoadsMap, TakeMe, Whose, Why, useFirstScreen } from './parts';
-import { Dots, OtherSide, Pictures, RoadBed, RoadStop, picW, usePictures } from './RoadPost';
+import { By, MapBy, OneRoad, RoadsMap, TakeMe, Whose, useFirstScreen } from './parts';
+import { CardStop, Dots, Pictures, RoadStop, picW, usePictures, footOf, footWords, linesOf, Foot } from './RoadPost';
 
-type Item = { key: string; s: Lead; card?: boolean } | { key: 'drive'; d: ScenicDrive } | { key: 'map' | 'yours' | 'end' };
-/** What comes past, in order (the pacing is in core/bigFeed). */
+type Item = { key: string; s: Lead } | { key: 'drive'; d: ScenicDrive } | { key: 'map' | 'yours' | 'end' };
+/** What comes past, in order: places and people's own posts, further and further out (the pacing is in core/bigFeed). */
 export function route(all: Lead[], map: boolean, drive: ScenicDrive | null, day: number): Item[] {
-  const post = all.slice(1).find((x) => x.who?.kind === 'family' && x.photos.length) ?? null;
   const other: Item[] = [...(map ? [{ key: 'map' as const }] : []), ...(drive ? [{ key: 'drive' as const, d: drive }] : [])]; if (day % 2) other.reverse();
-  return [...paced<Item>(outwards(all.filter((x) => x !== post)).map((s) => ({ key: s.key, s })), [...(post ? [{ key: post.key, s: post, card: true }] : []), ...other]), { key: 'yours' }, { key: 'end' }];
+  return [...paced<Item>(outwards(all).map((s) => ({ key: s.key, s })), other), { key: 'yours' }, { key: 'end' }];
 }
 /** A drive close enough to go and do, whose real road is on the phone: a different one each day. */
 export function driveFor(day: number, near: LonLat | null): ScenicDrive | null {
   const xs = near ? SCENIC_DRIVES.filter((d) => driveLine(d.id) && haversine(near, d.from) < 120_000) : [];
   return xs.length ? xs[day % xs.length] : null;
 }
-/** How much of the next one always shows above the bottom bar. */
-const PEEK = 44;
+/** How much of the next one always shows above the bottom bar, and how tall the road at the foot of a card is. */
+const PEEK = 26, STRIP = 92;
 const Big = ({ children }: { children: string }) => <T variant="display" cap={1.4} style={{ fontSize: 25, lineHeight: 29 }}>{children}</T>;
+const Say = ({ children }: { children: string }) => <T cap={1.7} style={{ fontSize: 17.5, lineHeight: 24 }}>{children}</T>;
 
-/** The Feed as a road: you scroll outwards from where you are, one place at a time. */
-export function RoadFeed({ all, map, here, on, still, bar, onMove }: { onMove: () => void; all: Lead[]; map: LonLat[][] | null; here: LonLat | null; on: CardDo; still: boolean; bar: ReactElement }) {
-  const t = useTheme(), p = usePage(), clear = useTabClearance(), { width } = useWindowDimensions(), w = Math.min(width, 640), pw = picW(w), day = dayNumber(), y = useRef(new Animated.Value(0)).current;
+/** Postcards from where you could go, one at a time, further and further from where you are. */
+export function RoadFeed({ all, trips, here, on, still, bar, onMove }: { onMove: () => void; all: Lead[]; /** your own, for the map of them and to light the roads you know */ trips: LonLat[][] | null; here: LonLat | null; on: CardDo; still: boolean; bar: ReactElement }) {
+  const t = useTheme(), p = usePage(), clear = useTabClearance(), { width } = useWindowDimensions(), w = Math.min(width, 640), pw = picW(w), day = dayNumber();
+  const map = useMemo(() => roadsNear(trips), [trips]), been = useBeenDown(all.flatMap((s) => { const lines = linesOf(footOf(s)); return lines.length ? [{ key: s.key, lines }] : []; }), trips);
   const drive = useMemo(() => driveFor(day, here), [day, here]), items = useMemo(() => route(all, !!map, drive, day), [all.map((x) => x.key).join(), !!map, drive, day]);
-  const first = useFirstScreen(clear + PEEK, pw * 0.9), h = Math.min(first.h, Math.round(pw * 1.25)), tall = Math.max(h, Math.min(first.tall, Math.round(pw * 1.25))), now = (s: Lead) => all.find((x) => x.key === s.key) ?? s;
-  const [box, setBox] = useState(0), [top, setTop] = useState(0), [long, setLong] = useState(0);
+  const first = useFirstScreen(clear + PEEK, pw * 0.8), h = Math.min(first.h, pw), tall = Math.max(h, Math.min(first.tall, Math.round(pw * 1.1))), now = (s: Lead) => all.find((x) => x.key === s.key) ?? s;
   const row = ({ item: x, index }: { item: Item; index: number }) => {
-    if ('s' in x) return x.card ? <Card s={now(x.s)} w={w} on={on} still={still} /> : <Post s={now(x.s)} first={!index} w={w} h={index ? tall : h} on={on} still={still} onLayout={index ? undefined : first.measure('first', h)} />;
-    if (x.key === 'drive') { const d = (x as { d: ScenicDrive }).d; return <RoadStop w={w} wide sign="A road worth driving" picture={<OneRoad line={driveLine(d.id)!} name={d.name} w={w} h={tall} />}><Big>{d.name}</Big><T cap={1.7} style={{ fontSize: 17.5, lineHeight: 24 }}>{fewWords(d.why, 90)}</T><MapBy p={p} /><Button title="See this drive" icon="car-outline" kind="secondary" size="lg" onPress={() => router.push({ pathname: '/scenic-drives', params: { drive: d.id } })} /></RoadStop>; }
-    if (x.key === 'map') return map ? <RoadStop w={w} wide sign="Your own roads" picture={<RoadsMap lines={map} w={w} h={tall} />}><Big>Look how far you’ve been</Big><MapBy p={p} /><Button title="Open my map" icon="map-outline" kind="secondary" size="lg" onPress={() => router.dismissTo('/(tabs)')} /></RoadStop> : null;
-    if (x.key === 'yours') return <RoadStop w={w} sign="Your turn"><Big>Been somewhere good?</Big><T cap={1.7} style={{ fontSize: 17.5, lineHeight: 24 }}>Your photo could be the reason someone goes.</T><Button title="Share a photo" icon="camera-outline" kind="secondary" size="lg" onPress={() => router.push('/post-new')} /></RoadStop>;
-    return <RoadStop w={w} last sign="That’s today’s road"><Big>Which one will you go and see?</Big><T cap={1.7} style={{ fontSize: 17.5, lineHeight: 24 }}>There’s a different road here tomorrow.</T><Button title="Find more places" icon="compass-outline" kind="secondary" size="lg" onPress={() => router.dismissTo('/(tabs)/discoveries')} /></RoadStop>;
+    if ('s' in x) return <Post s={now(x.s)} been={x.s.who?.kind === 'you' ? true : been?.[x.s.key] ?? null} w={w} h={index ? tall : h} on={on} still={still} onLayout={index ? undefined : first.measure('first', h)} />;
+    if (x.key === 'drive') { const d = (x as { d: ScenicDrive }).d; return <CardStop w={w} name={d.name} line={fewWords(d.why, 90)} picture={<OneRoad line={driveLine(d.id)!} name={d.name} w={pw} h={tall} />}><Button title="See this drive" icon="car-outline" kind="secondary" size="lg" onPress={() => router.push({ pathname: '/scenic-drives', params: { drive: d.id } })} /><MapBy p={p} /></CardStop>; }
+    if (x.key === 'map') return map ? <CardStop w={w} name="Your own roads" line="Look how far you’ve been" picture={<RoadsMap lines={map} w={pw} h={tall} />}><Button title="Open my map" icon="map-outline" kind="secondary" size="lg" onPress={() => router.dismissTo('/(tabs)')} /><MapBy p={p} /></CardStop> : null;
+    if (x.key === 'yours') return <RoadStop w={w}><Big>Been somewhere good?</Big><Say>Your photo could be the reason someone goes.</Say><Button title="Share a photo" icon="camera-outline" kind="secondary" size="lg" onPress={() => router.push('/post-new')} /></RoadStop>;
+    return <RoadStop w={w}><Big>Which one will you go and see?</Big><Say>There are different ones here tomorrow.</Say><Button title="Find more places" icon="compass-outline" kind="secondary" size="lg" onPress={() => router.dismissTo('/(tabs)/discoveries')} /></RoadStop>;
   };
   return (
     <View style={{ flex: 1, backgroundColor: t.bg }}>
-      <View style={{ flex: 1, width: w, alignSelf: 'center' }}>
-        {box ? <RoadBed still={still} y={y} h={box} top={top} end={long - box} /> : null}
-        <Animated.FlatList testID="feed-list" onLayout={(e) => { first.onBox(e); setBox(Math.round(e.nativeEvent.layout.height)); }} onContentSizeChange={(_, n) => setLong(Math.round(n))} onScrollBeginDrag={onMove} viewabilityConfig={SEEN} onViewableItemsChanged={saw}
-          onScroll={Animated.event([{ nativeEvent: { contentOffset: { y } } }], { useNativeDriver: true })} scrollEventThrottle={16}
-          ListHeaderComponent={<View style={{ backgroundColor: t.bg }} onLayout={(e) => { first.measure('top')(e); setTop(Math.round(e.nativeEvent.layout.height)); }}>{bar}</View>} ListFooterComponent={<View style={{ height: clear, backgroundColor: t.bg }} />}
-          data={items} keyExtractor={(x) => x.key} renderItem={row} style={{ flex: 1 }} showsVerticalScrollIndicator={false} initialNumToRender={2} maxToRenderPerBatch={2} windowSize={5} />
-      </View>
+      <FlatList testID="feed-list" onLayout={first.onBox} onScrollBeginDrag={onMove} viewabilityConfig={SEEN} onViewableItemsChanged={saw}
+        ListHeaderComponent={<View onLayout={first.measure('top')}>{bar}</View>} ListFooterComponent={<View style={{ height: clear }} />}
+        data={items} keyExtractor={(x) => x.key} renderItem={row} style={{ flex: 1, width: w, alignSelf: 'center' }} showsVerticalScrollIndicator={false} initialNumToRender={2} maxToRenderPerBatch={2} windowSize={5} />
       <StatusShield plain />
     </View>
   );
 }
 
-function Post({ s, first, w, h, on, still, onLayout }: { s: Lead; first: boolean; w: number; h: number; on: CardDo; still: boolean; onLayout?: React.ComponentProps<typeof View>['onLayout'] }) {
-  const p = usePage(), v = usePictures(s), g = v.photos[v.at], drove = s.post?.card ? postcardWords(s.post.card).line : null; // "16 km I'd never driven before", from their postcard
+function Post({ s, been, w, h, on, still, onLayout }: { s: Lead; /** has whoever is looking been down its road; null while that isn't known */ been: boolean | null; w: number; h: number; on: CardDo; still: boolean; onLayout?: React.ComponentProps<typeof View>['onLayout'] }) {
+  const p = usePage(), v = usePictures(s), g = v.photos[v.at], card = useMemo(() => footOf(s), [s.key, !!s.road]);
   return (
-    <RoadStop w={w} onLayout={onLayout} sign={signFor(s.m, first, s.spot)} end={<Dots v={v} />} picture={<Pictures s={s} v={v} w={picW(w)} h={h} still={still} onOpen={() => on.open(s)} />}>
-      <View style={{ flexDirection: 'row', gap: 12 }}><View style={{ flex: 1, minHeight: 84, justifyContent: 'center', gap: 6 }}><Why s={s} p={p} size={25} />{drove ? <T cap={1.6} color={p.ink} style={{ fontFamily: 'Caveat_700Bold', fontSize: 23, lineHeight: 28 }}>{drove}</T> : null}{s.who ? <Whose s={s} p={p} /> : null}</View><OtherSide s={s} v={v} /></View>
+    <CardStop w={w} onLayout={onLayout} name={s.name} far={signFor(s.m, false, s.spot)} line={s.post?.card?.line || s.why} from={s.who ? <Whose s={s} p={p} /> : null} strip={card ? <Foot s={s} v={v} card={card} lit={!!been} w={picW(w)} h={STRIP} /> : null} note={footWords(card, been)} dots={<Dots v={v} />}
+      picture={<Pictures s={s} v={v} w={picW(w)} h={h} still={still} onOpen={() => on.open(s)} />}>
       <TakeMe name={s.name} m={s.m} at={s.spot} shut={s.shut} go={s.go} tight />
       <View style={{ flexDirection: 'row', alignItems: 'center' }}><Actions s={s} on={on} still={still} p={p} /><View style={{ flex: 1, alignItems: 'flex-end' }}>{v.map ? null : <By s={s} g={g} p={p} right />}<MapBy p={p} short /></View></View>
-    </RoadStop>
-  );
-}
-/** A family member's place, as the postcard they might have sent. */
-function Card({ s, w, on, still }: { s: Lead; w: number; on: CardDo; still: boolean }) {
-  const p = usePage(), g = s.photos[0], who = s.who!;
-  return (
-    <RoadStop w={w} wide sign={`From ${who.name}, ${signFor(s.m, false, s.spot)}`} picture={<View style={{ paddingHorizontal: 12, paddingVertical: 4 }}><Postcard name={s.name} width={w - 24} ratio={0.86} tilt={false} photo={{ src: g.asset ?? g.uri!, credit: `Photo: ${who.name}` }} spot={null} line={s.why || null} day={s.at ? { month: s.at } : null} onPress={() => on.open(s)} /></View>}>
-      <Whose s={s} p={p} />
-      <TakeMe name={s.name} m={s.m} at={s.spot} shut={s.shut} go={s.go} tight />
-      <Actions s={s} on={on} still={still} p={p} />
-    </RoadStop>
+    </CardStop>
   );
 }
 const SEEN = { itemVisiblePercentThreshold: 45, minimumViewTime: 700 };

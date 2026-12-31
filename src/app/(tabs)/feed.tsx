@@ -31,7 +31,7 @@ import { act, addRegionalTestPosts, resetTestCommunity, useCommunity } from '../
 import { getHere, lastKnownPlace } from '../../services/exploreActions';
 import { FeedPlace, feedPlaces, nice, quickPin, shutWords, useBeen, useLikedPlaces, useMemoryToday } from '../../services/feedMix';
 import { explorerPosts } from '../../services/peoplePosts';
-import { useMyRoads, useToday } from '../../services/leads';
+import { useMyTrips, useToday } from '../../services/leads';
 import { feedLook } from '../../config/feedLook';
 import { RoadFeed, Waiting } from '../../components/look/RoadFeed';
 import { OpenLead } from '../../components/look/parts';
@@ -200,7 +200,7 @@ function Feed() {
     return [...hit, ...more.filter((x): x is Subject => !!x)];
   }, [wall, base, likedPlaces, pins]);
 
-  const feel = feedLook(), myRoads = useMyRoads(feedLook() !== 'print'), moved = useRef(false), real = useMemo(() => (feel === 'print' ? [] : explorerPosts(feed, get)), [feel, feed, get]), best = useToday({ on: feel !== 'print', here: base ? base.at : undefined, turn: base?.turn ?? 0, liked: likedPlaces, pins, real, moved });
+  const feel = feedLook(), myTrips = useMyTrips(feedLook() !== 'print'), moved = useRef(false), real = useMemo(() => (feel === 'print' ? [] : explorerPosts(feed, get)), [feel, feed, get]), best = useToday({ on: feel !== 'print', here: base ? base.at : undefined, turn: base?.turn ?? 0, liked: likedPlaces, pins, real, moved });
   const title = focusId ? 'Saved post' : pick ? pick.name : view === 'saved' ? 'Saved' : view === 'mine' ? 'My posts' : scope.kind === 'all' ? 'Feed' : scope.kind === 'nearby' ? 'Near you' : crumbs[crumbs.length - 1];
   const narrow = !!focusId || !!pick || view !== 'feed' || scope.kind !== 'all';
   const all = () => { setFocusId(null); setPick(null); setView('feed'); setFeedScope({ kind: 'all' }); if (only) router.setParams({ post: undefined } as any); };
@@ -234,7 +234,7 @@ function Feed() {
   if (feel !== 'print' && !exploring && view === 'feed' && !narrow && (!best || best.length)) {
     if (!best) return <View style={{ flex: 1, backgroundColor: t.bg }}>{big}</View>;
     const lead = one ? best.find((x) => x.key === one.key) : null;
-    return <><RoadFeed here={base?.at ?? null} all={best} map={myRoads} on={on} still={still} bar={top} onMove={() => { moved.current = true; }} />{lead ? <OpenLead key={lead.key} s={lead} all={best} on={on} still={still} note={note} onClose={() => setOne(null)} onOpen={setOne} /> : note}{quiet}{sheet}</>;
+    return <><RoadFeed here={base?.at ?? null} all={best} trips={myTrips} on={on} still={still} bar={top} onMove={() => { moved.current = true; }} />{lead ? <OpenLead key={lead.key} s={lead} all={best} on={on} still={still} note={note} onClose={() => setOne(null)} onOpen={setOne} /> : note}{quiet}{sheet}</>;
   }
   if (exploring) return <>{quiet}<ExploreGrid all={wall} find={find} on={on} still={still} note={opened ? null : note} onClose={() => setExploring(false)} />{popup}</>;
   if (view !== 'mine' && order.length) {
