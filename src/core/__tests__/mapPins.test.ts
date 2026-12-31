@@ -38,12 +38,23 @@ test('on a very slow phone it is never more than a tenth of its time', () => {
 test('one very long freeze doesn’t stop the places for an hour afterwards', () => {
   for (const following of [true, false]) {
     const { runs, g } = set(); slow = 20 * 60_000; g.settled(view(0), following); jest.advanceTimersByTime(1); expect(runs).toHaveLength(1); slow = 0;
-    g.settled(view(0.5), following); jest.advanceTimersByTime(PACE.longest + PACE.quiet); expect(runs).toHaveLength(2); expect(runs[1].x).toBe(0.5);
+    g.settled(view(0.5), following); jest.advanceTimersByTime((following ? PACE.longest : PACE.hand) + PACE.quiet); expect(runs).toHaveLength(2); expect(runs[1].x).toBe(0.5);
   }
 });
-test('when it isn’t following, a slow phone gets the same rest between two', () => {
-  const { runs, g } = set(); slow = 2_000; const t0 = Date.now(); for (let i = 0; i < 1200; i++) { g.settled(view(i / 100), false); jest.advanceTimersByTime(100); }
-  expect((runs.length * slow) / (Date.now() - t0)).toBeLessThan(0.12); jest.advanceTimersByTime(PACE.longest); expect(runs[runs.length - 1].x).toBeCloseTo(11.99, 3); // and ends with the newest
+test('moved by hand on a slow phone: pins within a moment, not after a long rest', () => {
+  for (const [ms, most] of [[20, 50], [500, 1000], [2000, 1500]]) {
+    const { runs, g } = set(); slow = ms; g.settled(view(0), false); jest.advanceTimersByTime(1); slow = 0; const t0 = Date.now(); g.settled(view(1), false); jest.advanceTimersByTime(3000);
+    expect(runs).toHaveLength(2); const waited = runs[1].at - runs[0].at - ms; expect(waited).toBeLessThanOrEqual(most + 1); expect(t0).toBeLessThan(Date.now());
+  }
+  // and right after a slow one while following, the first touch isn’t made to wait for its long rest
+  const { runs, g } = set(); slow = 1000; const x = drive(g, 12); jest.advanceTimersByTime(3000); const n = runs.length; g.settled(view(x + 1), false); jest.advanceTimersByTime(PACE.hand + 1); expect(runs.length).toBe(n + 1);
+});
+test('places just downloaded are shown soon too, following or not', () => {
+  for (const following of [true, false]) { const { runs, g } = set(); slow = 500; g.settled(view(0), following); jest.advanceTimersByTime(1); g.again(); jest.advanceTimersByTime(1100); expect(runs).toHaveLength(2); }
+});
+test('by hand without a break on a very slow phone, it still gets a rest between two, and ends with the newest', () => {
+  const { runs, g } = set(); slow = 500; const t0 = Date.now(); for (let i = 0; i < 1200; i++) { g.settled(view(i / 100), false); jest.advanceTimersByTime(100); }
+  expect((runs.length * slow) / (Date.now() - t0)).toBeLessThan(0.36); jest.advanceTimersByTime(PACE.hand); expect(runs[runs.length - 1].x).toBeCloseTo(11.99, 3);
 });
 test('the car stops: its pins are put right within about a second and a half', () => {
   const { runs, g } = set(); let x = 0;

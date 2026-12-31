@@ -49,6 +49,8 @@ interface Props {
   track?: LonLat[] | 'live' | null;
   follow?: boolean;
   onFollowChange?: (f: boolean) => void;
+  /** somebody moved or tapped the map */
+  onTouched?: () => void;
   onPress?: (p: LonLat) => void;
   onLongPress?: (p: LonLat) => void;
   showExplored?: boolean;
@@ -111,13 +113,15 @@ export const ExploreMap = forwardRef<ExploreMapHandle, Props>(function ExploreMa
   configureTileCache();
   const mapRef = useRef<MapRef>(null);
   const camRef = useRef<CameraRef>(null);
+  // where this map is. mapState is shared with every other map in the app, and may be saying where one of those was
+  const own = useRef({ center: p.initial?.center ?? mapState.center, zoom: p.initial?.zoom ?? mapState.zoom });
   const showUnexplored = useApp((s) => s.showUnexplored);
   const explored = useExploredGeoJSON();
   const walks = useWalksGeoJSON();
   const { mapStyle, onDidFailLoadingMap, ink, poster } = useMapStyle(), still = useReduceMotion();
   // the main map leans back a little on a poster map; flat for anyone who asked for less movement
   const lean = poster && !still && p.prefetchRoads !== false && p.interactive !== false ? POSTER_LEAN : 0, leant = useRef(lean);
-  useEffect(() => { if (leant.current === lean) return; leant.current = lean; camRef.current?.easeTo({ center: mapState.center, zoom: mapState.zoom, pitch: lean, duration: 600 }); }, [lean]);
+  useEffect(() => { if (leant.current === lean) return; leant.current = lean; camRef.current?.easeTo({ ...own.current, pitch: lean, duration: 600 }); }, [lean]);
   // the opening view is put in place at once (Home is still over the map) and stands up into the working
   // map after the first touch, never during one
   const opening = p.opening ?? null, standUp = useRef(false), held = useRef(opening);
@@ -128,9 +132,9 @@ export const ExploreMap = forwardRef<ExploreMapHandle, Props>(function ExploreMa
   const [tracking, setTracking] = useState(false), [nearer, setNearer] = useState(0), tracks = useRef(false); tracks.current = tracking;
   useEffect(() => {
     if (!p.follow) { setTracking(false); return; }
-    if (mapState.zoom < FOLLOW.wide) setTracking(false);
+    if (own.current.zoom < FOLLOW.wide) setTracking(false);
     return beginFollow({
-      zoom: () => mapState.zoom, find: () => getHere({ ask: false }), track: () => setTracking(true),
+      zoom: () => own.current.zoom, find: () => getHere({ ask: false }), track: () => setTracking(true),
       live: () => { const s = store.get(), l = s.live.track; return s.recording && l.length ? l[l.length - 1] : null; },
       front: () => AppState.currentState === 'active', whenFront: (f) => { const s = AppState.addEventListener('change', f); return () => s.remove(); },
       go: (c) => { standUp.current = false; camRef.current?.easeTo({ center: c, zoom: FOLLOW.to, pitch: lean, duration: FOLLOW.ms }); },
@@ -147,7 +151,7 @@ export const ExploreMap = forwardRef<ExploreMapHandle, Props>(function ExploreMa
       if (e - w < 0.002 && n - s < 0.002) return camRef.current?.flyTo({ center: [(w + e) / 2, (s + n) / 2], zoom: 15, duration: 1000 });
       camRef.current?.fitBounds([w, s, e, n], { padding, duration: 1000 });
     },
-    zoom: async () => (await mapRef.current?.getZoom()) ?? mapState.zoom,
+    zoom: async () => (await mapRef.current?.getZoom()) ?? own.current.zoom,
   }));
 
   const casing = ink.casing, k = poster ? p.bold ?? 1 : 1;
@@ -188,14 +192,15 @@ export const ExploreMap = forwardRef<ExploreMapHandle, Props>(function ExploreMa
       dragPan={p.interactive !== false}
       onDidFailLoadingMap={onDidFailLoadingMap}
       onDidFinishLoadingMap={() => { if (held.current) camRef.current?.jumpTo(held.current); }}
-      onPress={(e) => p.onPress?.(e.nativeEvent.lngLat as LonLat)}
-      onLongPress={(e) => p.onLongPress?.(e.nativeEvent.lngLat as LonLat)}
+      onPress={(e) => { p.onTouched?.(); p.onPress?.(e.nativeEvent.lngLat as LonLat); }}
+      onLongPress={(e) => { p.onTouched?.(); p.onLongPress?.(e.nativeEvent.lngLat as LonLat); }}
       onRegionWillChange={(e) => {
-        if (e.nativeEvent.userInteraction) mapState.touchedAt = Date.now();
+        if (e.nativeEvent.userInteraction) p.onTouched?.();
         if (e.nativeEvent.userInteraction && p.follow) p.onFollowChange?.(false);
         if (e.nativeEvent.userInteraction && held.current) p.onSettle?.();
       }}
       onRegionDidChange={(e) => {
+        own.current = { center: e.nativeEvent.center as LonLat, zoom: e.nativeEvent.zoom };
         mapState.center = e.nativeEvent.center as LonLat;
         mapState.zoom = e.nativeEvent.zoom;
         mapState.bounds = e.nativeEvent.bounds as [number, number, number, number];
