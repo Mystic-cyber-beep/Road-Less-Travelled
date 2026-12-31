@@ -703,10 +703,12 @@ const asleepAfter = (): boolean => { const a = require('./autoTrack') as typeof 
  * A trip is over: ready for the next. In the store version nothing holds the app awake once the service has stopped, and Android may
  * freeze it at once: so the zone is set first, while the service still runs (a few seconds), and then it stops.
  */
+export const ARMING = { limit: 40_000 };
 function watchAgain() {
   const last = asleepAfter(), auto = require('./autoTrack') as typeof import('./autoTrack');
   if (last) auto.fellAsleep(Infinity);
-  auto.afterRecording().catch(() => {}).then(() => (last ? syncUpdates() : null)).catch(() => {}).then(() => { if (last) auto.fellAsleep(); });
+  // a phone that never answers about the zone must not keep the service and its notice on
+  (last ? bounded(() => auto.afterRecording(), ARMING.limit) : auto.afterRecording().catch(() => {})).then(() => (last ? syncUpdates() : null)).catch(() => {}).then(() => { if (last) auto.fellAsleep(); });
 }
 
 /** ms: how long it may wait for its turn to save */

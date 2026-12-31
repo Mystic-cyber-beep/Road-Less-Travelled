@@ -27,7 +27,7 @@
 
 | Data | When | Why | Where it's kept |
 |---|---|---|---|
-| **Precise location (GPS)** | Only while recording a journey (manual, or automatic if you turn it on) | To work out which roads you drove, and the distance and duration | Your phone; your backup if you're signed in |
+| **Precise location (GPS)** | Only while recording a journey (manual, or automatic if you turn it on), or while checking whether a trip has begun | To work out which roads you drove, and the distance and duration | Your phone; your backup if you're signed in |
 | **Journeys**: route, times, distance, towns passed through | After each recording | Your journey history, statistics and achievements | Your phone; your backup |
 | **Explored roads** | After each journey | Your exploration map | Your phone; your backup; shared with your family group, if you join one, while "Share my exploration" is on |
 | **Places and discoveries**: name, notes, category, location, date, photos | When you save one | Your saved places and memories | Your phone; your backup; shared with your family group, if you join one, when the place is marked as shared |

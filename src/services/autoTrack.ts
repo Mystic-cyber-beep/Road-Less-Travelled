@@ -686,7 +686,9 @@ export async function afterRecording() {
   guard = null;
   if (await currentRec()) return; // the next trip has begun already
   if (!watchingOn(s)) return stopZone();
-  await armHere();
+  // asleep between trips, the service and its notice stay until this is done. It has listened all along: a phone that still knows
+  // no place won't soon, and the wide zone that travelled with the trip stays round its last one (guardTrip)
+  await armHere(sleepsBetween() ? 4000 : undefined);
 }
 
 /** The store version: woken because a trip may have begun. `seed`: the first places since. */
@@ -700,12 +702,18 @@ async function beginWoken(seed: Location.LocationObject[], via: 'zone' | 'moveme
     started = await startAutoCheck(auto(), store.get().settings.defaultRole, seed);
   }
   if (started === 'busy') return;
-  if (started === 'started') { began = noted(via === 'zone' ? 'fence' : via === 'movement' ? 'woken by movement' : 'unknown'); await logAuto('checking', via === 'zone' ? undefined : via === 'opened' ? 'the app was opened on the way' : set != null ? 'woken: walking' : 'woken: in a vehicle'); return; }
-  await logAuto('blocked', blockedDetail(via));
-  await notifyPossibleDrive().catch(() => {});
-  await armHere(); // a new zone from here: another chance a little further on
+  if (started === 'started') { blockedAt = 0; began = noted(via === 'zone' ? 'fence' : via === 'movement' ? 'woken by movement' : 'unknown'); await logAuto('checking', via === 'zone' ? undefined : via === 'opened' ? 'the app was opened on the way' : set != null ? 'woken: walking' : 'woken: in a vehicle'); return; }
+  // the next places try again; said once for one setting-off, not for every few seconds of it
+  const first = Date.now() - blockedAt > WOKEN.quiet;
+  if (first) {
+    blockedAt = Date.now();
+    await logAuto('blocked', blockedDetail(via));
+    await notifyPossibleDrive().catch(() => {});
+  }
+  if (first || via === 'zone') await armHere(); // a new zone from here: another chance a little further on
 }
-export const WOKEN = { again: 1500 };
+let blockedAt = 0;
+export const WOKEN = { again: 1500, quiet: 5 * 60_000 };
 
 /** Where the last trip ended, if that was just now: its own last place. */
 async function lastPoint(): Promise<Location.LocationObject | null> {
@@ -713,7 +721,7 @@ async function lastPoint(): Promise<Location.LocationObject | null> {
   return p && (p.acc ?? 0) <= 100 ? { timestamp: p.t, coords: { latitude: p.lat, longitude: p.lon, accuracy: p.acc, speed: null } } as Location.LocationObject : null;
 }
 
-async function armHere() {
+async function armHere(wait = 20_000) {
   // Watching begins before the search for a position, which can take 24 seconds: Android refuses to let it
   // start once the app has been left. Until the position is found, its first fix is where it watches from
   // (the last place could be far away, and being here would look like setting off).
@@ -727,7 +735,7 @@ async function armHere() {
   let pos = known.state === 'done' ? known.value : null;
   if (!pos && sleepsBetween()) pos = await lastPoint(); // no waiting: the service stops once this is done
   if (!pos) {
-    const fresh = await bounded(() => Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced, mayShowUserSettingsDialog: false }), 20_000);
+    const fresh = await bounded(() => Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced, mayShowUserSettingsDialog: false }), wait);
     pos = fresh.state === 'done' ? fresh.value : null;
   }
   if (!pos) { await logAuto('no-position'); await ensureWatcher(); return; }

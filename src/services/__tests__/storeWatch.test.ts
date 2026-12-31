@@ -134,6 +134,33 @@ test('Android refuses the service: nothing is lost quietly: it is written down, 
   expect(serviceRuns()).toBe(false);
 });
 
+test('refused again and again: written down and asked once, not for every few places', async () => {
+  await on();
+  m.auto.WOKEN.again = 10; at = { x: 700, speed: 12 };
+  for (let i = 0; i < 4; i++) await send([fix(700 + i * 30, Date.now() + i, 12)]);
+  expect((await log()).filter((x) => x === 'blocked')).toHaveLength(1);
+  wakes(); await send([fix(900, Date.now() + 10, 12)]); // let in after all: it still records
+  expect(m.store.get().recording?.auto?.phase).toBe('checking');
+});
+
+test('after a trip the phone never answers about the zone: the service and its notice stop all the same', async () => {
+  await on(); await leftZone(); await ride(180, 300, 14, Date.now() - 300_000);
+  m.tracking.ARMING.limit = 300; at = { x: 2800, speed: 0 };
+  const zone = jest.spyOn(require('expo-location'), 'startGeofencingAsync').mockImplementation(() => new Promise(() => {}));
+  expect(await m.tracking.finishJourney()).toBeTruthy();
+  expect(serviceRuns()).toBe(true); await settle(700); expect(serviceRuns()).toBe(false);
+  zone.mockRestore(); wakes(); await send([fix(4000, Date.now(), 12)]); // and the next drive is still noticed
+  expect(m.store.get().recording?.auto?.phase).toBe('checking');
+});
+
+test('after a trip with no position to be had: the notice goes in seconds, and the trip’s own wide zone stays', async () => {
+  await on(); await leftZone(); await ride(180, 300, 14, Date.now() - 1300_000);
+  at = null; jest.spyOn(require('expo-location'), 'getCurrentPositionAsync').mockImplementation(() => new Promise(() => {}));
+  await m.tracking.finishJourney(); await settle(5000);
+  expect(serviceRuns()).toBe(false); expect(g.__loc.geofence.regions[0].radius).toBe(2000);
+  expect(await log()).toContain('no-position');
+});
+
 test('the service comes up a moment late: tried once more, and it records', async () => {
   await on();
   m.auto.WOKEN.again = 80;
