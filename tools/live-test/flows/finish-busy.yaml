@@ -51,6 +51,7 @@ appId: app.roadlesstravelled
 - extendedWaitUntil: { notVisible: { id: 'rec-(finish|save-drive)' }, timeout: 60000 }
 - extendedWaitUntil: { notVisible: 'Saving.*', timeout: 30000 }
 - assertNotVisible: { id: 'rec-(try-again|finish|save-drive)' }
+- runFlow: { when: { true: '${AWAY != "no"}' }, commands: [{ takeScreenshot: '25-${NAME}-saved' }] }
 - runScript: { file: step.js, env: { STEP: 'positions?on=1' } }
 - runFlow: { when: { true: '${MODE == "none"}' }, commands: [{ runScript: { file: step.js, env: { STEP: 'nav-do?what=signal-on' } } }, { runScript: { file: step.js, env: { STEP: nav, WANT: 'signal=on' } } }] }
 - runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled://test-server?answers=read' } }
