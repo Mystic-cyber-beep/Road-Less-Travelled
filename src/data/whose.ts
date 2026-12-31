@@ -19,7 +19,7 @@ export const SETTINGS: Record<string, Whose> = {
   // My Pins, outings, adventures, work
   'pins:covers': 'account', 'pins:links': 'account', 'pins:pending': 'account', 'pins:closed': 'account', 'pins:lastBoard': 'account', 'pins:wishImported': 'account', 'pins:wishBoard': 'account', 'pins:shapes': 'named',
   'outings:saved': 'account', 'outings:prefs': 'account', 'adventures:saved': 'account', 'adventures:drafts': 'account', 'adventures:leg:': 'account', 'placeref:': 'named',
-  'work:report': 'account', 'purpose:prefs': 'account', 'work:addresses': 'account', 'work:forms': 'account',
+  'work:report': 'account', 'purpose:prefs': 'account', 'work:addresses': 'account', 'work:forms': 'account', 'work:calendar': 'account',
   // what they looked at, liked, sent in, and are told
   'community:feed:scope': 'account', 'feed:places:recent': 'account', 'feed:liked': 'account', 'feed:at': 'account', 'feed:seen:v1': 'account', 'social:test:v1': 'account', 'gems:nearby:dismissed': 'account', 'places:reports:v1': 'account',
   'contrib:test': 'account', 'gems:test': 'account', 'community:test:v1': 'account', 'community:test:as': 'account', 'community:test:seeded': 'account', 'pins:shared:test:v1': 'account', 'pins:shared:as': 'account', 'spotlight:test:v1': 'account',

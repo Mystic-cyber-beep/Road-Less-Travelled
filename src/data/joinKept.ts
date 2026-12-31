@@ -5,14 +5,16 @@
  *
  *   list   what isn't in theirs goes before it (these begin with the newest)      set    goes after it
  *   map    one of each name                                                       lists  a list for each name
+ *   theirs only theirs, even if they never said (what would show or share more than they chose)
  *   all    every list and name in it, however deep (the practice communities)     {…}    each part its own way, the rest as for one
  */
-export type Join = 'list' | 'set' | 'map' | 'lists' | 'all' | { [part: string]: Join };
+export type Join = 'list' | 'set' | 'map' | 'lists' | 'all' | 'theirs' | { [part: string]: Join };
 export const JOINS: Record<string, Join> = {
   'own:places': 'map', 'closer:been': 'set', smallSteps: { said: 'set', streets: 'map' }, 'discover:dealt': 'set', tripLight: { seen: 'set' },
   'pins:covers': 'map', 'pins:links': 'lists', 'pins:pending': 'list', 'pins:closed': 'map', 'pins:wishImported': 'set',
   'outings:saved': 'list', 'adventures:saved': 'list', 'adventures:drafts': 'list',
-  'work:report': { clients: 'set', shifts: 'set', limits: 'map', trips: 'map', notes: 'map' }, 'work:addresses': 'list', 'work:forms': { forms: 'list', answers: 'all' },
+  'work:report': { clients: 'set', shifts: 'set', limits: 'map', trips: 'map', notes: 'map', travelFor: 'map', travel: 'map', apart: 'set', initials: 'theirs', places: 'theirs' }, // client and job numbers are theirs; everybody else is given the next one (core/workReport.ts, numbered)
+  'work:calendar': { read: 'theirs', write: 'theirs', taken: 'map', check: 'set', wrote: 'map' }, 'work:addresses': 'list', 'work:forms': { forms: 'list', answers: 'all' },
   'feed:places:recent': 'list', 'feed:liked': 'set', 'feed:seen:v1': 'map', 'gems:nearby:dismissed': 'set', 'places:reports:v1': 'list', 'contrib:test': 'list', 'gems:test': 'list',
   'social:test:v1': 'all', 'community:test:v1': 'all', 'pins:shared:test:v1': 'all', 'spotlight:test:v1': 'all',
   'live:kept': { codes: 'map', sharing: 'set', stops: 'set', places: 'set' }, 'live:preview': 'list',
@@ -46,6 +48,7 @@ const maps = (theirs: Any, now: Any, each: (a: Any, b: Any) => Any) => {
 const all = (a: Any, b: Any): Any => (Array.isArray(a) && Array.isArray(b) ? lists(a, b, false) : isMap(a) && isMap(b) ? maps(a, b, all) : a);
 
 export function join(how: Join | undefined, theirs: Any, now: Any): Any {
+  if (how === 'theirs') return theirs;
   if (theirs == null) return now;
   if (now == null || !how) return theirs;
   if (how === 'list' || how === 'set') return lists(theirs, now, how === 'list');

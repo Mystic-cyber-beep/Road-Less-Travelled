@@ -53,6 +53,7 @@ export async function exportData() {
     settings: await kvGet<Record<string, unknown> | null>('settings', null),
     purposePrefs: await kvGet<Record<string, unknown> | null>('purpose:prefs', null),
     workReport: await kvGet<Record<string, unknown> | null>('work:report', null), // notes and choices typed for work reports
+    workForms: await (require('./workForms') as typeof import('./workForms')).formsForExport(), // work hours forms, and what was typed in their boxes
     // My Pins: boards, pins, which board each pin is on, itinerary days
     // links each pin was saved from (kept privately), and shared posts still waiting for a place
     ownPlaces: await kvGet<Record<string, unknown>>('own:places', {}), // home and work, when saved for "take me home"
@@ -344,6 +345,7 @@ export async function deleteEverything(waiting?: (kept: boolean) => void): Promi
     ]);
     await FileSystem.deleteAsync(`${FileSystem.cacheDirectory}films`, { idempotent: true }).catch(() => {}); // a story's video still being looked at
     await clearOldExports(0);
+    await (require('./workReport') as typeof import('./workReport')).forgetCopies(); // a work report made for sharing
     const pins = require('./pins') as typeof import('./pins');
     pins.forgetPins(); // a save still waiting puts nothing back
     await alone(async (d) => { photosLeft = await carryOut(d, asked.request); }, (d) => takeBack(d, asked.request), () => {

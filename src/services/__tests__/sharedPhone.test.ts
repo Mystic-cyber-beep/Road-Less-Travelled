@@ -227,6 +227,34 @@ d('what is a person’s stays with their account', () => {
     await p.cloud.signOut(); await p.cloud.signIn(mail('q1'), pass); expect([await p.work.addresses(), usesWork(p.store.get().purposePrefs), await p.db.kvGet('tripLight', null)]).toEqual([['boss@example.com'], true, { seen: ['x'] }]);
   });
 
+  test('typed hours, client names, work hours forms and the work calendar are one person’s: not seen, exported, joined or deleted by the other', async () => {
+    const F = require('../../core/workForm') as typeof import('../../core/workForm'), at = (h: number) => Date.UTC(2027, 1, 3, h), NOW = Date.UTC(2027, 1, 5), KEYS = ['work:report', 'work:forms', 'work:calendar'];
+    const works = async (p: P, who: string, business: string) => {
+      const forms = require('../workForms') as typeof import('../workForms'), cal = require('../workCalendar') as typeof import('../workCalendar'), f = { ...F.newForm('support', `form-${who}-0001`, '2027-02-01'), business };
+      await p.work.saveShift({ start: at(0), end: at(6), breakMs: 0 }, NOW); await p.work.saveClient({ who, start: at(1), end: at(3) }, undefined, NOW); await p.work.setTravelWay({ by: 'km' }, who);
+      await forms.saveForm(f); await forms.saveAnswers(f.id, { 'text:employee number': `${who}-417` }); await cal.readFrom([`cal-${who}`]); await cal.addToCheck([{ key: `k-${who}`, who, start: at(8), end: at(9) }]);
+    };
+    const has = (p: P) => Promise.all(KEYS.map((k) => p.db.kvGet<unknown>(k, null)));
+    const p = await phone(); await up(p, 'w1'); await works(p, 'QUILL', 'Bluegum'); const first = await has(p); expect(first.every(Boolean)).toBe(true);
+    await p.cloud.signOut(); await up(p, 'w2'); expect(await has(p)).toEqual([null, null, null]); expect(JSON.stringify((await p.exp.exportData()).data)).not.toMatch(/QUILL|Bluegum/);
+    await works(p, 'WREN', 'Ridge'); const second = await has(p); expect(JSON.stringify(second)).not.toMatch(/QUILL|Bluegum/); expect((await p.work.reportPrefs()).clientNumbers).toMatchObject({ of: { WREN: 1 }, to: 1 });
+    const file = JSON.parse(JSON.stringify((await p.exp.exportData()).data)); expect(JSON.stringify(file)).toMatch(/WREN-417/); expect(JSON.stringify(file)).not.toMatch(/QUILL|Bluegum|cal-WREN/); // the calendar's own ids are in no file
+    const D = p.work.DIR, X = require('expo-file-system/legacy'), copy = async () => { await X.makeDirectoryAsync(D, { intermediates: true }); await X.writeAsStringAsync(`${D}WREN.csv`, 'WREN'); }; await copy(); p.work.approve({} as any, 'week' as any, 'k');
+    // the second one deletes everything of theirs: the first one's is untouched, and theirs is nowhere
+    await p.exp.deleteEverything(); expect(await has(p)).toEqual([null, null, null]); const db = await p.db.getDb(), left = JSON.stringify(await db.getAllAsync('SELECT * FROM kv')); expect(left).not.toMatch(/WREN|Ridge/); expect(left).toMatch(/QUILL/);
+    expect([(await X.getInfoAsync(D)).exists, p.work.approvedReport()]).toEqual([false, null]); for (const f of [p.work.forgetWorkHours, p.exp.deleteAllJourneys]) { await copy(); await f(); expect((await X.getInfoAsync(D)).exists).toBe(false); } // nor in the last copy made for sharing
+    expect(JSON.stringify(await db.getAllAsync('SELECT * FROM kv'))).toMatch(/QUILL/); // also with only the hours, or only the trips, deleted
+    // made since by nobody signed in, then the first is back: both are there, each client with a number of their own
+    await p.cloud.setCloudConfig({ url: fake.url, anonKey: fake.anonKey }); await works(p, 'HERON', 'Harbour'); await p.work.changePrefs((x) => ({ ...x, initials: true })); await p.cloud.signIn(mail('w1'), pass);
+    const r = await p.work.reportPrefs(), k = await (require('../workForms') as typeof import('../workForms')).keptForms(), C = require('../../core/workReport') as typeof import('../../core/workReport');
+    expect(r.clients!.map((c) => c.who).sort()).toEqual(['HERON', 'QUILL']); expect(r.shifts).toHaveLength(2); expect(r.initials).toBeUndefined(); expect([...C.clientNumbers(r)]).toEqual([['QUILL', 'Client 1'], ['HERON', 'Client 2']]);
+    expect(k.forms.map((x) => x.form.business).sort()).toEqual(['Bluegum', 'Harbour']); expect(Object.values(k.answers).map((x) => x['text:employee number']).sort()).toEqual(['HERON-417', 'QUILL-417']);
+    // the second one's file, opened by its owner on a phone of their own, brings it all back
+    const q = await phone(); await q.imp.importBackup(file); const back = await q.work.reportPrefs(); expect([back.clients!.map((c) => c.who), back.shifts!.length, back.clientNumbers!.of]).toEqual([['WREN'], 1, { WREN: 1 }]); expect(JSON.stringify(await q.db.kvGet('work:forms', null))).toMatch(/Ridge.*WREN-417/);
+    // and on a phone only one person has used, deleting everything takes it all too
+    await q.exp.deleteEverything(); expect(await has(q)).toEqual([null, null, null]);
+  });
+
   test('deleting everything turns work off in memory too: the next new account doesn’t start with it on', async () => {
     const p = await phone(); await up(p, 's1'); await p.cloud.signOut(); await up(p, 's2'); const C = require('../../core/purpose') as typeof import('../../core/purpose'), J = require('../journal') as typeof import('../journal');
     await J.savePurposePrefs({ work: true, defaultPurpose: 'work', colors: { work: '#123456' } } as any); expect([C.usesWork(p.store.get().purposePrefs), C.PURPOSES.work.color]).toEqual([true, '#123456']); const on = C.PURPOSES.work.label;

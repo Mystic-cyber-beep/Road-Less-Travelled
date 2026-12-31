@@ -2,8 +2,9 @@ import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import React, { useCallback, useState } from 'react';
 import { Alert, ScrollView, View } from 'react-native';
 import { Foot, NameNudge } from '../../components/WorkForms';
+import { Figures } from '../../components/WorkWeek';
 import { Button, Card, Divider, Row, T, ToggleRow } from '../../components/ui';
-import { ReportKind, sheetOf } from '../../core/workReport';
+import { ReportKind, noteKey, numbersOnly, sheetOf, whole } from '../../core/workReport';
 import { Format, Review, approve, canPdf, isReady, review, shareReport } from '../../services/workReport';
 import { useApp } from '../../state/store';
 import { useTheme } from '../../theme';
@@ -24,7 +25,8 @@ export default function CheckReport() {
   if (!r) return <View style={{ padding: 24 }}><T>There’s nothing to share here now. Go back to choose another day.</T></View>;
   const s = sheetOf(r.report, at), pdf = canPdf(s);
   // everything typed by hand: said here, on this screen only
-  const typed: [string, string | null][] = [['Your note', r.report.note], ['The job’s name', r.report.job], ...(r.report.job ? [] : [...new Set(r.report.shifts.map((x) => x.job))].map((j): [string, string | null] => ['The job’s name', j])), ...r.report.clients.map((x): [string, string | null] => ['A client’s name', x.who]), ...r.report.trips.flatMap((x): [string, string | null][] => [[`Your note on trip ${x.n}`, x.note], [`The name of trip ${x.n}`, x.title]])];
+  const bare = numbersOnly(r.report.places), p = r.prefs, mine = r.period.ids, names = !p.initials && !p.noClients && r.period.clients.length > 0, kept = bare && (r.report.shifts.some((x) => x.job) || !!p.notes?.[noteKey(r.period.key, r.job)]?.trim() || mine.some((id) => p.trips?.[id]?.note?.trim() || p.trips?.[id]?.job));
+  const typed: [string, string | null][] = [['Your note', r.report.note], ['The job’s name', bare ? null : r.report.job], ...(bare || r.report.job ? [] : [...new Set(r.report.shifts.map((x) => x.job))].map((j): [string, string | null] => ['The job’s name', j])), ...(p.initials ? r.report.clients : []).map((x): [string, string | null] => ['A client’s name', x.who]), ...r.report.trips.flatMap((x): [string, string | null][] => [[`Your note on trip ${x.n}`, x.note], [`The name of trip ${x.n}`, x.title]])];
   const share = async (f: Format) => {
     setBusy(f);
     try {
@@ -34,12 +36,13 @@ export default function CheckReport() {
     } catch { Alert.alert('That didn’t work', 'The copy couldn’t be made. Your trips are safe. Please try again.'); } finally { setBusy(null); }
   };
   const pairs = (f: [string, string][]) => f.map(([a, b], i) => (
-    <View key={i} accessible accessibilityLabel={`${a}: ${b}`} style={{ flexDirection: 'row', gap: 12 }}><T style={{ flex: 1 }} color={t.muted}>{a}</T><T style={{ flex: 1, fontWeight: '700', textAlign: 'right' }}>{b}</T></View>
+    <View key={i} accessible accessibilityLabel={`${a}: ${b}`} style={{ flexDirection: 'row', gap: 12 }}><T style={{ flex: 1 }} color={t.muted}>{a}</T><T style={{ flex: 1, fontWeight: '700', textAlign: 'right' }}>{whole(b)}</T></View>
   ));
   return (
     <View style={{ flex: 1, backgroundColor: t.bg }}>
     <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: 16, paddingBottom: 32, gap: 14 }}>
       <T>This is all of it. Nothing else goes in the copy.</T>
+      {kept || names ? <T>{`${kept && names ? 'Your notes, your clients’ names and your jobs’ names stay' : kept ? 'Your notes and your jobs’ names stay' : 'Your clients’ names stay'} on this phone. They aren’t in this copy.`}</T> : null}
       {typed.map(([where, text], i) => <NameNudge key={i} where={where} text={text} />)}
       <Card style={{ gap: 12 }}>
         <View style={{ gap: 4 }}>
@@ -47,15 +50,13 @@ export default function CheckReport() {
           {s.lines.map((l, i) => <T key={l} variant={i ? 'small' : 'body'} style={i ? undefined : { fontWeight: '700' }}>{l}</T>)}
         </View>
         {s.warnings.length ? <View style={{ gap: 4 }}><T style={{ fontWeight: '700' }} color={t.accentText}>Please note</T>{s.warnings.map((w) => <T key={w}>{w}</T>)}</View> : null}
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, padding: 12, borderRadius: 14, backgroundColor: t.cardAlt }}>
-          {s.big.map((b) => <View key={b.label} accessible accessibilityLabel={`${b.value} ${b.label}`} style={{ flexGrow: 1, flexBasis: s.big.length > 3 ? '45%' : '28%' }}><T variant="h2" cap={1.2} center>{b.value}</T><T variant="small" cap={1.4} center>{b.label}</T></View>)}
-        </View>
-        {s.parts.map((p) => <View key={p.title} style={{ gap: 8 }}><T variant="h2">{p.title}</T>{pairs(p.rows)}{p.notes.map((n) => <T key={n} variant="small">{n}</T>)}</View>)}
+        <View style={{ padding: 14, borderRadius: 14, backgroundColor: t.cardAlt }}><Figures items={s.big} max={26} /></View>
+        {s.parts.map((p) => <View key={p.title} style={{ gap: 8 }}><T variant="h2">{p.title}</T>{pairs(p.rows)}{p.notes.map((n) => <T key={n} variant="small">{whole(n)}</T>)}</View>)}
         {s.table ? (
           <View style={{ gap: 10 }}>
             <Divider />
             <T variant="h2">Day by day</T>
-            {s.table.rows.map(([day, ...x]) => { const head = s.table!.head.slice(1); return <View key={day} accessible><T style={{ fontWeight: '700' }}>{day}</T><T variant="small">{x.map((v, i) => `${head[i]}: ${v}`).join(' · ')}</T></View>; })}
+            {s.table.rows.map(([day, ...x]) => { const head = s.table!.head.slice(1); return <View key={day} accessible><T style={{ fontWeight: '700' }}>{day}</T><T variant="small">{x.map((v, i) => `${head[i]}: ${whole(v)}`).join(' · ')}</T></View>; })}
           </View>
         ) : null}
         {s.note ? <View style={{ gap: 4 }}><T style={{ fontWeight: '700' }}>Note from the person who recorded it</T><T>{s.note}</T></View> : null}

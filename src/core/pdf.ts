@@ -42,9 +42,12 @@ export const ink = (hex: string): Ink => [1, 3, 5].map((i) => Math.round((parseI
 const n = (x: number) => String(Math.round(x * 100) / 100);
 const quoted = (s: string) => codes(s).map((c) => { const x = c ?? 63; return x === 40 || x === 41 || x === 92 ? `\\${String.fromCharCode(x)}` : x > 126 ? `\\${x.toString(8)}` : String.fromCharCode(x); }).join('');
 
+/** `parts`: 1 grey, 3 colour */
+export interface Picture { bytes: Uint8Array; w: number; h: number; parts: 1 | 3 }
 /** Pages measured from the top left, in points. */
 export class Pdf {
   private pages: string[][] = [[]];
+  private pictures: Picture[] = [];
   get count() { return this.pages.length; }
   page() { this.pages.push([]); }
   private put(s: string, page = this.pages.length - 1) { this.pages[page].push(s); }
@@ -54,16 +57,20 @@ export class Pdf {
   }
   box(x: number, y: number, w: number, h: number, fill: Ink) { this.put(`${fill.join(' ')} rg ${n(x)} ${n(A4.h - y - h)} ${n(w)} ${n(h)} re f`); }
   line(x: number, y: number, to: number, colour: Ink, thick = 0.6) { this.put(`${colour.join(' ')} RG ${n(thick)} w ${n(x)} ${n(A4.h - y)} m ${n(to)} ${n(A4.h - y)} l S`); }
+  /** A JPEG as it is, on this page. */
+  jpeg(p: Picture, x: number, y: number, w: number, h: number) { let i = this.pictures.indexOf(p); if (i < 0) i = this.pictures.push(p) - 1; this.put(`q ${n(w)} 0 0 ${n(h)} ${n(x)} ${n(A4.h - y - h)} cm /I${i + 1} Do Q`); }
 
   file(title: string): string {
     const objects = ['<< /Type /Catalog /Pages 2 0 R /Lang (en-AU) /ViewerPreferences << /DisplayDocTitle true >> >>',
       `<< /Type /Pages /Count ${this.count} /Kids [${this.pages.map((_, i) => `${6 + i * 2} 0 R`).join(' ')}] >>`,
       ...['Helvetica', 'Helvetica-Bold'].map((f) => `<< /Type /Font /Subtype /Type1 /BaseFont /${f} /Encoding /WinAnsiEncoding >>`),
       `<< /Title (${quoted(title)}) >>`];
+    const first = 6 + this.pages.length * 2, pictures = this.pictures.length ? ` /XObject << ${this.pictures.map((_, i) => `/I${i + 1} ${first + i} 0 R`).join(' ')} >>` : '';
     this.pages.forEach((p, i) => {
       const body = p.join('\n');
-      objects.push(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${A4.w} ${A4.h}] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents ${7 + i * 2} 0 R >>`, `<< /Length ${body.length} >>\nstream\n${body}\nendstream`);
+      objects.push(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${A4.w} ${A4.h}] /Resources << /Font << /F1 3 0 R /F2 4 0 R >>${pictures} >> /Contents ${7 + i * 2} 0 R >>`, `<< /Length ${body.length} >>\nstream\n${body}\nendstream`);
     });
+    for (const p of this.pictures) { const hex = `${[...p.bytes].map((b) => (b + 256).toString(16).slice(1)).join('')}>`; objects.push(`<< /Type /XObject /Subtype /Image /Width ${p.w} /Height ${p.h} /ColorSpace /Device${p.parts === 1 ? 'Gray' : 'RGB'} /BitsPerComponent 8 /Filter [/ASCIIHexDecode /DCTDecode] /Length ${hex.length} >>\nstream\n${hex}\nendstream`); }
     let out = '%PDF-1.4\n';
     const at = objects.map((o, i) => { const start = out.length; out += `${i + 1} 0 obj\n${o}\nendobj\n`; return start; });
     const xref = out.length;

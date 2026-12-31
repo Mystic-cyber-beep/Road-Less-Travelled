@@ -64,9 +64,7 @@ test('every table the app makes says whose it is, and nothing is listed that is 
   expect([...made].filter((t) => !TABLES[t])).toEqual([]);
   expect(Object.keys(TABLES).filter((t) => !made.has(t))).toEqual([]);
   const all = code.filter((c) => c.f !== 'data/whose.ts').map((c) => c.s).join('\n');
-  // on its way: team/business-form makes it. Take it from here once that has joined
-  const coming = ['work:forms'];
-  expect(Object.keys(SETTINGS).filter((k) => !coming.includes(k) && !all.includes(k.replace(/:$/, '')))).toEqual([]);
+  expect(Object.keys(SETTINGS).filter((k) => !all.includes(k.replace(/:$/, '')))).toEqual([]);
 });
 
 test('every setting of an account’s says how two of them are joined, or that there can be only one', () => {
@@ -82,6 +80,10 @@ test('joining: nothing of either is lost, nothing is twice, their own comes firs
   expect(join(w, { name: 'Ada', shifts: [{ id: 's', entered: 5, breakMs: 1 }], notes: { a: 'hers' }, trips: { t: { edited: 9, note: 'hers' } } }, { name: 'B', noClients: true, shifts: [{ id: 's', entered: 1, changed: 8, breakMs: 2 }, { id: 'z', entered: 2 }], notes: { a: 'now', b: 'now' }, trips: { t: { edited: 3, note: 'now' } } }))
     .toEqual({ name: 'Ada', noClients: true, shifts: [{ id: 's', entered: 1, changed: 8, breakMs: 2 }, { id: 'z', entered: 2 }], notes: { a: 'hers', b: 'now' }, trips: { t: { edited: 9, note: 'hers' } } });
   expect(join(JOINS['work:forms'], { forms: [{ form: { id: 'f' }, mine: true }], answers: { f: { mon: '7' } } }, { forms: [{ form: { id: 'g' } }], answers: { f: { mon: '8', tue: '6' }, g: { x: '1' } } })).toEqual({ forms: [{ form: { id: 'g' } }, { form: { id: 'f' }, mine: true }], answers: { f: { mon: '7', tue: '6' }, g: { x: '1' } } });
+  // the names people were joined or told apart by, how each one's travel is paid, and a number that is one person's for good
+  expect(join(w, { clients: [{ id: 'a', who: 'AB', entered: 1 }], clientNumbers: { of: { AB: 1 }, to: 3, id: 'p' }, apart: [['AB', 'ab']], travelFor: { AB: { by: 'km' } }, travel: { AB: 15 } }, { clients: [{ id: 'c', who: 'CD', entered: 2 }], clientNumbers: { of: { CD: 1 }, to: 1, id: 'q' }, jobNumbers: { of: { M: 1 }, to: 1 }, apart: [['AB', 'ab'], ['X', 'x']], travelFor: { CD: { by: 'none' } }, travel: { CD: 5 }, initials: true, noClients: true }))
+    .toEqual({ clients: [{ id: 'a', who: 'AB', entered: 1 }, { id: 'c', who: 'CD', entered: 2 }], clientNumbers: { of: { AB: 1 }, to: 3, id: 'p' }, jobNumbers: { of: { M: 1 }, to: 1 }, apart: [['AB', 'ab'], ['X', 'x']], travelFor: { AB: { by: 'km' }, CD: { by: 'none' } }, travel: { AB: 15, CD: 5 }, noClients: true });
+  expect(join(JOINS['work:calendar'], { read: ['1'], write: null, taken: { x: true }, check: [{ id: 'k', who: 'AB' }], wrote: { a: 'e1' } }, { read: ['2'], write: '2', taken: { y: true }, check: [{ id: 'l', who: 'CD' }], wrote: { c: 'e2' } })).toEqual({ read: ['1'], write: null, taken: { x: true, y: true }, check: [{ id: 'k', who: 'AB' }, { id: 'l', who: 'CD' }], wrote: { a: 'e1', c: 'e2' } });
   expect(join(JOINS['live:kept'], { on: 'old', codes: { a: 'x' } }, { on: 'new', codes: { b: 'y' } })).toEqual({ on: 'new', codes: { b: 'y' } });
   expect([join('list', null, ['x']), join('map', { a: 1 }, null), join(undefined, 'hers', 'now'), join('map', 'odd', { a: 1 })]).toEqual([['x'], { a: 1 }, 'hers', 'odd']);
 });

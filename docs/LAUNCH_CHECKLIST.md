@@ -49,3 +49,12 @@ Last updated 30 December 2026.
 - ⬜ Before launch, the terms and the privacy page must cover sharing a member's postcard on our own social pages: what is shown, that it is a separate
   yes for each postcard, adults only, how to take it back, and that copies other people made can't be pulled back. The words people agree to are in
   `src/core/socialShare.ts` (change them, change their version). Server side prepared, not applied: `supabase/migrations/20261231_social_share.sql`.
+
+## 9. For the release that adds the work report's calendar (test builds only today)
+- ✅ 🤖 A store build has no calendar permission, and on iPhone no calendar library (`plugins/withWorkCalendar.js`; seen in a real prebuild of both).
+- ⬜ 👤 Tried on a real Samsung and iPhone: choose a calendar, tick, check, put the times back.
+- ⬜ 👤 Yes to the calendar going to the stores. Then 🤖 take the STORE line out of the plugin and `SHOW.workCalendar`.
+- ⬜ Put in the words from `docs/store/PRIVACY_AND_LOCATION.md`, "The work report's calendar": the phone's question, both store forms, the privacy policy.
+- ⬜ Add `READ_CALENDAR` and `WRITE_CALENDAR` to `scripts/play-permissions.txt`. Apple's rules and Google's developer pages were read on 31 December 2026 (in `PRIVACY_AND_LOCATION.md`). Google Play's own policy pages couldn't be opened, so read those three first, and look at all of them again that week.
+- ⬜ If the work report is ever paid for, it must work in full without the calendar (Apple 5.1.1).
+- ⬜ Legal look: people's calendars can hold clients' names and health. Nothing of theirs is kept by us, but the person's own employer may have rules about it.

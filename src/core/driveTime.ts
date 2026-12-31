@@ -99,8 +99,8 @@ function* addStretch(out: DriveTime, p: Fix[], cfg: typeof DRIVE_TIME): Steps<vo
 /** Totals over many journeys: moving time where it's known, and how much of it was estimated. Overlapping recordings count once. */
 export function sumDriveTime(rows: { moving_ms?: number | null; est_ms?: number | null; started_at: number; ended_at: number | null }[]) {
   const span = (r: (typeof rows)[number]) => (r.ended_at && r.ended_at > r.started_at ? r.ended_at - r.started_at : 0);
-  const moving = countOnce(rows, (r) => r.moving_ms ?? span(r));
-  const est = countOnce(rows, (r) => (r.moving_ms != null ? r.est_ms ?? 0 : span(r)));
+  const moving = countOnce(rows, (r) => r.moving_ms ?? span(r), 0);
+  const est = countOnce(rows, (r) => (r.moving_ms != null ? r.est_ms ?? 0 : span(r)), 0);
   return {
     movingMs: Math.round(moving.total),
     estMs: Math.round(Math.min(est.total, moving.total)),

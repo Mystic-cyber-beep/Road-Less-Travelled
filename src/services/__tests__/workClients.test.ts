@@ -11,7 +11,7 @@ beforeEach(async () => {
   jest.resetModules(); require('expo-sqlite').__resetAll();
   w = require('../workReport');
   const { getDb } = require('../../data/db'), { store } = require('../../state/store'), db = await getDb();
-  await w.changePrefs((p) => ({ ...p, tz: 'Australia/Adelaide' }));
+  await w.changePrefs((p) => ({ ...p, tz: 'Australia/Adelaide', places: 'towns', initials: true }));
   for (const x of overlappingClients()) {
     await db.runAsync("INSERT INTO journeys (id, user_id, started_at, ended_at, status, role, activity, distance_m, purpose, updated_at) VALUES (?, ?, ?, ?, 'complete', 'driver', 'drive', 99, 'work', 0)", x.id, store.get().me.id, x.start, x.end);
     for (const p of x.fixes) await db.runAsync('INSERT INTO points (journey_id, seg, t, lat, lon, acc, speed) VALUES (?, ?, ?, ?, ?, ?, ?)', x.id, p.seg, p.t, p.lat, p.lon, p.acc, p.speed);

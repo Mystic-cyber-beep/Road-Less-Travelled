@@ -9,12 +9,12 @@ const load = (env: Record<string, string>) => {
 test('only a build made for the test gets the screens; nothing else unfinished comes with them', () => {
   expect(load({ EXPO_PUBLIC_STORE: '1' }).r.SHOW.live).toBe(false);
   const { SHOW } = load({ EXPO_PUBLIC_STORE: '1', EXPO_PUBLIC_LIVE_PILOT: '1' }).r;
-  expect(SHOW).toEqual({ community: false, live: true, testTools: false, trips: false, films: false, today: false, come: false, workReport: false, posterMaps: false, postcards: false, planned: false });
+  expect(SHOW).toEqual({ community: false, live: true, testTools: false, trips: false, films: false, today: false, come: false, workReport: false, workCalendar: false, posterMaps: false, postcards: false, planned: false });
 });
 
 test('a part that isn’t proven can be left out of a test build by name, and nothing else goes with it', () => {
   const { SHOW } = load({ EXPO_PUBLIC_LEAVE_OUT: 'posterMaps, films' }).r;
-  expect(SHOW).toEqual({ community: true, live: true, testTools: true, trips: true, films: false, today: true, come: true, workReport: true, posterMaps: false, postcards: true, planned: true });
+  expect(SHOW).toEqual({ community: true, live: true, testTools: true, trips: true, films: false, today: true, come: true, workReport: true, workCalendar: true, posterMaps: false, postcards: true, planned: true });
 });
 
 test('switched off, or signed out, it says so and never falls back to made-up people', async () => {

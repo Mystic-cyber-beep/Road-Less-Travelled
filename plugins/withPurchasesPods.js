@@ -10,7 +10,7 @@ const REVENUECAT = '5.115.1'; // in PurchasesHybridCommon.podspec at that versio
 
 module.exports = (config) => withPodfile(config, (c) => {
   if (c.modResults.contents.includes("pod 'PurchasesHybridCommon'")) return c;
-  const at = /use_expo_modules!\n/;
+  const at = /use_expo_modules!(\(.*\))?\n/;
   if (!at.test(c.modResults.contents)) throw new Error('withPurchasesPods: the Podfile has changed shape');
   c.modResults.contents = c.modResults.contents.replace(at, (m) => `${m}
   pod 'PurchasesHybridCommon', :git => 'https://github.com/RevenueCat/purchases-hybrid-common.git', :tag => '${HYBRID}'
