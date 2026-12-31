@@ -63,12 +63,13 @@ async function driveThenFinish(roads: 'quick' | 'slow' | 'huge' | 'wanted' | 'no
   // the widgets have pictures from before (made up), last drawn a little while ago
   if (drawn) for (const [k, v] of [['widgetMaps', { light: 'a', dark: 'b', lightSquare: 'c', darkSquare: 'd' }], ['widgetMapAt', Date.now() - 200_000]]) await db.runAsync('INSERT OR REPLACE INTO kv (k, v) VALUES (?, ?)', k as string, JSON.stringify(v));
   expect((await tracking.startJourney('driver')).ok).toBe(true);
+  const gathers = require('../../core/mapPins').gatherer((v: import('../../core/mapPins').MapView) => { places.cachedPlaces(v.bounds); places.loadInView(v.bounds, v.zoom, gathers.again); }) as import('../../core/mapPins').Gatherer<import('../../core/mapPins').MapView>;
   const off = tracking.onLiveFixes((f) => { // what the open map does with each position (hooks/useLiveTracking.ts, app/(tabs)/index.tsx)
     const p: [number, number] = [f[0].coords.longitude, f[0].coords.latitude], s = store.get().live;
     store.set({ live: { ...s, track: [...s.track, p], fixes: s.fixes + 1, lastFixAt: f[0].timestamp } });
     onDriveProgress(p);
     const box: [number, number, number, number] = [p[0] - 0.02, p[1] - 0.03, p[0] + 0.02, p[1] + 0.03];
-    places.cachedPlaces(box); places.loadPlacesFor(box, 14, () => {}).catch(() => {});
+    for (let i = 0; i < 120; i++) gathers.settled({ bounds: box, zoom: 14 }, true); // the map comes to rest for every picture it draws, about 60 a second
   });
   // opening the app has already loaded all of this; loading it isn't part of the drive
   for (const m of ['../widgets', '../autoTrack', '../live', '../challenges', '../placeReports', '../recommend', '../closures', '../steps', '../motion', '../placeGallery', '../../core/quality', '../diagnostics', '../incidents']) require(m);
@@ -88,7 +89,7 @@ async function driveThenFinish(roads: 'quick' | 'slow' | 'huge' | 'wanted' | 'no
   if (roads === 'huge') for (let i = 0; i < 400 && (await roadsKept()) === before; i++) await wait(25);
   const r = { ...done(), saved, asked, widgets: g.__widgets };
   if (isHuge) { expect(sent).toBe(true); expect(midway > before).toBe(roads === 'wanted'); expect(await roadsKept()).toBeGreaterThan(before * 3); }
-  off(); stop = true; await wait(300); stop = false;
+  off(); gathers.stop(); stop = true; await wait(300); stop = false;
   expect(id).toBeTruthy();
   expect(await db.getFirstAsync<any>('SELECT status FROM journeys WHERE id = ?', id)).toMatchObject({ status: 'processing' });
   if (process.env.FINISH_BUSY_OUT) fs.appendFileSync(process.env.FINISH_BUSY_OUT, JSON.stringify({ roads, secs, drawn, ...r }) + '\n');

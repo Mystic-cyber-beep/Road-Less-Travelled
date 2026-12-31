@@ -87,6 +87,8 @@ for f in "$HERE"/flows/[0-9]*.yaml; do
     { grep -hoE 'map-frames [^}]*}' "$n.txt" || grep -rhoE 'map-frames [^}]*}' "$OUT/debug/$n"; } 2>/dev/null | sort -u | sed 's/^/  /' | tee -a "$OUT/results.txt"
     [ "$OS" = android ] && adb shell dumpsys gfxinfo $ID 2>/dev/null | grep -E 'Total frames|Janky frames:|(50|90|95)th percentile' | sed 's/^/  window: /' | tee -a "$OUT/results.txt"
   fi
+  # while the map follows a trip: how often it said it had come to rest, and how often and how long the places in view were gathered
+  { cat "$n.txt"; grep -rhoE 'map-gather [^}]*}' "$OUT/debug/$n"; } 2>/dev/null | grep -oE 'map-gather [^}]*"following":true[^}]*}' | sort -u | awk '{ match($0,/"waiting":[0-9]+/); w=substr($0,RSTART+10,RLENGTH-10); match($0,/"after":[0-9]+/); a=substr($0,RSTART+8,RLENGTH-8); match($0,/"ms":[0-9]+/); m=substr($0,RSTART+5,RLENGTH-5); if (a > 0 && a < 60000) { W+=w; A+=a; G++; if (w*1000/a > P) P=w*1000/a; if (m+0 > M) M=m+0 } } END { if (G) printf "  map while following: at rest %.1f times a second (most %.0f), places gathered %d times in %d s, the longest %d ms\n", W*1000/A, P, G, A/1000, M }' | tee -a "$OUT/results.txt"
   [ $R = PASS ] || { tail -30 "$n.txt"; if [ "$OS" = android ]; then adb exec-out screencap -p > "fail-$n.png"; else xcrun simctl io "$SIM" screenshot "fail-$n.png"; fi
     # the app going down is named as that, apart from a step that only didn't find something; asked before anything else is opened
     crashed "$n" | tee -a "$OUT/results.txt"
