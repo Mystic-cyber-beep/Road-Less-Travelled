@@ -29,6 +29,7 @@ function phone() {
     db: require('../../data/db') as typeof import('../../data/db'),
     disc: require('../discoveries') as typeof import('../discoveries'),
     journal: require('../journal') as typeof import('../journal'),
+    trips: require('../processing') as typeof import('../processing'),
   };
 }
 type Phone = ReturnType<typeof phone>;
@@ -152,6 +153,22 @@ for (const migrated of [false, true]) {
         expect(await local(fresh, 'SELECT COUNT(*) n FROM explored WHERE user_id = ?', karaId)).toBe(3);
         expect(await local(kara, 'SELECT COUNT(*) n FROM explored WHERE user_id = ?', karaId)).toBe(5);
       }
+    });
+
+    if (migrated) test('a trip deleted while its photos are being sent: neither it nor they stay on the server', async () => {
+      const db = await kara.db.getDb(), F = require('expo-file-system/legacy');
+      const id = await drive(kara, ['gone-1'], 'Deleted trip'), at = `${F.documentDirectory}photos/gone.jpg`;
+      await F.makeDirectoryAsync(`${F.documentDirectory}photos/`, { intermediates: true }); await F.writeAsStringAsync(at, 'AAAA', { encoding: 'base64' });
+      await db.runAsync('UPDATE journeys SET user_id = ?, photos = ? WHERE id = ?', karaId, JSON.stringify([{ local: at }]), id); await db.runAsync("UPDATE explored SET user_id = ? WHERE user_id = 'local'", karaId);
+      let deleted = false;
+      g.fetch = async (url: any, o: any) => { const r = await realFetch(url, o); if (!deleted && /storage.*trip-/.test(String(url?.url ?? url)) && /POST|PUT/.test(o?.method ?? '')) { deleted = true; await kara.trips.deleteJourney(id); } return r; };
+      try { await kara.sync.fullSync(); } finally { g.fetch = realFetch; }
+      expect(deleted).toBe(true);
+      expect(await server(fake, 'select count(*) n from public.journeys where id = $1', [id])).toBe(0);
+      await kara.sync.fullSync();
+      expect(await server(fake, "select count(*) n from storage.objects where name like '%trip-' || $1 || '%'", [id])).toBe(0);
+      expect(await server(fake, "select count(*) n from public.explored_pieces where piece_id = 'gone-1'")).toBe(0);
+      expect(await local(kara, 'SELECT COUNT(*) n FROM pending_deletes')).toBe(0);
     });
   });
 }

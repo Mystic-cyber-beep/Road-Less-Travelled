@@ -79,6 +79,14 @@ test('the report holds events, times and fixed categories: never places, links, 
   for (const bad of ['34.92', '138.59', 'x.example', 'kara', '3f2b1c9e', '/data/']) expect(r).not.toContain(bad);
   expect(I.redact(secret)).toBe('near [number],[number] [link] [email] [id] [file]');
 });
+test('roads left behind by trips deleted in earlier versions are counted, and only counted', async () => {
+  const d = await db.getDb(), line = async () => /Road records left from deleted trips: (\d+)/.exec(await P.problemReport([]))?.[1];
+  await d.execAsync("INSERT INTO journeys (id, user_id, started_at, status, updated_at) VALUES ('here', 'local', 1, 'complete', 1); INSERT INTO journey_pieces (journey_id, piece_id) VALUES ('here', 'a')");
+  expect(await line()).toBe('0');
+  await d.execAsync("INSERT INTO journey_pieces (journey_id, piece_id) VALUES ('was', 'a'), ('was', 'b'), ('too', 'a')");
+  expect(await line()).toBe('3');
+  expect(await d.getFirstAsync('SELECT COUNT(*) AS n FROM journey_pieces')).toEqual({ n: 4 });
+});
 test('the log is bounded, and survives storage failing for a while', async () => {
   for (let i = 0; i < 200; i++) I.note('opened');
   expect((await I.incidents()).length).toBeLessThanOrEqual(80);

@@ -101,8 +101,8 @@ export async function afterTrip(journeyId: string, pts: LonLat[], notify: boolea
   const within = walk ? 80 : 300;
   for (const p of near) {
     if (!probe.some((q) => haversine(q, p.lonlat) <= within)) continue;
-    await db.runAsync('INSERT OR IGNORE INTO place_stops (user_id, place_id, kind, name, at, journey_id, lat, lon) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
-      me, p.id, p.kind, p.name ?? PLACE_KINDS[p.kind].label, j.ended_at ?? j.started_at, journeyId, p.lonlat[1], p.lonlat[0]);
+    await db.runAsync('INSERT OR IGNORE INTO place_stops (user_id, place_id, kind, name, at, journey_id, lat, lon) SELECT ?, ?, ?, ?, ?, ?, ?, ? WHERE EXISTS (SELECT 1 FROM journeys WHERE id = ?)', // it may be deleted while they are looked up
+      me, p.id, p.kind, p.name ?? PLACE_KINDS[p.kind].label, j.ended_at ?? j.started_at, journeyId, p.lonlat[1], p.lonlat[0], journeyId);
   }
   await checkChallenges(notify);
   await (require('./outings') as typeof import('./outings')).checkOutings(notify).catch(() => {});

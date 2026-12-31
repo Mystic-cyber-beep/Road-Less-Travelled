@@ -190,11 +190,14 @@ export async function saveTiles(ways: Way[], tileKeys: string[]): Promise<void> 
   let ready: [string, string][] = [], size = 0;
   const put = async () => {
     const some = ready; ready = []; size = 0;
-    if (some.length) await inTransaction(async () => { for (const [k, data] of some) await db.runAsync('INSERT OR REPLACE INTO road_tiles (key, fetched_at, data) VALUES (?, ?, ?)', k, now, data); });
+    if (some.length) {
+      await yieldToUI(); // joining the last of it took a moment, and handing it over takes another
+      await inTransaction(async () => { for (const [k, data] of some) await busy('storing roads', () => db.runAsync('INSERT OR REPLACE INTO road_tiles (key, fetched_at, data) VALUES (?, ?, ?)', k, now, data)); });
+    }
     for (const [k] of some) { known.add(k); remember(k, perTile.get(k)!); }
   };
   for (const [k, list] of perTile) {
-    const data = await writeList(list, rest);
+    const data = await writeList(list, rest, (join) => busy('storing roads', join));
     ready.push([k, data]); size += data.length;
     if (size > 500_000) await put();
   }

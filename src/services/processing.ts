@@ -21,16 +21,17 @@ let running: Promise<void> | null = null;
 
 interface PointRow { seg: number; t: number; lat: number; lon: number; acc: number | null; speed: number | null; heading: number | null }
 
-type Outcome = 'complete' | 'pending' | 'empty' | 'waiting';
+/** 'gone': it was deleted meanwhile, and nothing was written for it. */
+type Outcome = 'complete' | 'pending' | 'empty' | 'waiting' | 'gone';
 /** Being worked through now. `waits`: it is an earlier trip, which stops for a trip being recorded. */
-const working = new Map<string, { waits: boolean; done: Promise<Outcome> }>();
+const working = new Map<string, { waits: boolean; /** deleted: stop at the next pause */ gone?: boolean; done: Promise<Outcome> }>();
 
 /** `waits`: stop, with nothing half done, if another trip is being recorded; the answer is then 'waiting'. Asked for twice at once, it is done once. */
 export function processJourney(journeyId: string, opts: { quiet?: boolean; waits?: boolean } = {}): Promise<Outcome> {
   const now = working.get(journeyId);
   if (now) { if (!opts.waits) now.waits = false; return now.done; }
-  const mine = { waits: !!opts.waits, done: null as unknown as Promise<Outcome> };
-  const held = () => { const rec = store.get().recording; return mine.waits && !!rec && rec.journeyId !== journeyId; };
+  const mine: { waits: boolean; gone?: boolean; done: Promise<Outcome> } = { waits: !!opts.waits, done: null as unknown as Promise<Outcome> };
+  const held = () => { const rec = store.get().recording; return !!mine.gone || (mine.waits && !!rec && rec.journeyId !== journeyId); };
   working.set(journeyId, mine);
   mine.done = work(journeyId, opts, held).finally(() => { working.delete(journeyId); });
   return mine.done;
@@ -39,8 +40,9 @@ export function processJourney(journeyId: string, opts: { quiet?: boolean; waits
 async function work(journeyId: string, opts: { quiet?: boolean }, held: () => boolean): Promise<Outcome> {
   const db = await getDb();
   const j = await db.getFirstAsync<{ user_id: string; started_at: number; ended_at: number | null; activity: string | null }>('SELECT user_id, started_at, ended_at, activity FROM journeys WHERE id = ?', journeyId);
-  if (!j) return 'empty';
+  if (!j) return 'gone';
   await require('./driveTimes').saveDriveTime(journeyId).catch(() => {});
+  const over = (): Outcome => { store.set({ processing: null }); bumpData(); return 'gone'; };
   if (j.activity === 'walk') return processWalk(journeyId, j, opts);
   const rows = await db.getAllAsync<PointRow>(`SELECT seg, t, lat, lon, acc, speed, heading FROM points WHERE journey_id = ? AND t <= COALESCE((SELECT ended_at FROM journeys WHERE id = journey_id), t) AND ${OWN} ORDER BY t`, journeyId);
   const setMsg = (message: string) => store.set({ processing: { journeyId, message } });
@@ -55,7 +57,8 @@ async function work(journeyId: string, opts: { quiet?: boolean }, held: () => bo
   const routes = lines.map((l) => encodePolyline(l));
 
   if (distance < 50) {
-    await db.runAsync("UPDATE journeys SET status = 'complete', distance_m = ?, route = ?, title = COALESCE(title, 'Short trip'), updated_at = ?, synced = 0 WHERE id = ?", distance, JSON.stringify(routes), Date.now(), journeyId);
+    const kept = await db.runAsync("UPDATE journeys SET status = 'complete', distance_m = ?, route = ?, title = COALESCE(title, 'Short trip'), updated_at = ?, synced = 0 WHERE id = ?", distance, JSON.stringify(routes), Date.now(), journeyId);
+    if (!kept.changes) return over();
     store.set({ processing: null });
     bumpData();
     return 'empty';
@@ -64,11 +67,13 @@ async function work(journeyId: string, opts: { quiet?: boolean }, held: () => bo
   // how far and where are known already: shown now, not as 0 km until the roads have been downloaded
   await db.runAsync('UPDATE journeys SET distance_m = ?, route = ?, updated_at = ? WHERE id = ?', distance, JSON.stringify(routes), Date.now(), journeyId);
   bumpData();
+  if (!(await isThere(journeyId))) return over();
   setMsg('Loading road map…');
   // the same cleaned fixes: an old first fix must not name the journey or fetch roads elsewhere
   const all = clean.filter((p) => p.acc == null || p.acc <= DEFAULT_MATCH.maxAccuracy).map((p) => [p.lon, p.lat] as LonLat);
   const keys = tilesAlongTrack(all).sort(); // in map order: asked for in the order driven, they would show where it began
   const failed = await ensureTiles(keys, (d, n) => setMsg(`Downloading roads ${d}/${n}…`), 2, false, PRIORITY.normal);
+  if (!(await isThere(journeyId))) return over();
   if (failed.length) {
     await db.runAsync(
       "UPDATE journeys SET status = 'pending', distance_m = ?, route = ?, error = ?, updated_at = ? WHERE id = ?",
@@ -80,7 +85,7 @@ async function work(journeyId: string, opts: { quiet?: boolean }, held: () => bo
     return 'pending';
   }
 
-  const stop = (): Outcome => { store.set({ processing: null }); return 'waiting'; };
+  const stop = async (): Promise<Outcome> => { if (!(await isThere(journeyId))) return over(); store.set({ processing: null }); return 'waiting'; };
   if (held()) return stop();
   setMsg('Matching your drive to roads…');
   await yieldToUI();
@@ -105,16 +110,19 @@ async function work(journeyId: string, opts: { quiet?: boolean }, held: () => bo
   }
   const roads = await writeList(found, rest), ids = await writeList([...explored.keys()], rest);
   if (held()) return stop();
-  const { newM, repeatM } = await colour(journeyId, j.user_id, j.started_at, j.ended_at ?? Date.now(), roads, ids);
+  const lit = await colour(journeyId, j.user_id, j.started_at, j.ended_at ?? Date.now(), roads, ids);
+  if (!lit) return over();
+  const { newM, repeatM } = lit;
 
   // Name the journey after where it went (best effort, needs reception)
   setMsg('Naming your journey…');
-  const places = await describePlaces(all, j.user_id, j.started_at);
+  const places = await describePlaces(journeyId, all, j.user_id, j.started_at);
   const title = makeTitle(j.started_at, places);
-  await db.runAsync(
+  const kept = await db.runAsync(
     "UPDATE journeys SET status = 'complete', distance_m = ?, new_m = ?, repeat_m = ?, route = ?, places = ?, title = COALESCE(title, ?), error = NULL, updated_at = ?, synced = 0 WHERE id = ?",
     distance, newM, repeatM, JSON.stringify(routes), JSON.stringify(places), title, Date.now(), journeyId,
   );
+  if (!kept.changes) return over();
   store.set({ processing: null });
   bumpData();
   if (!opts.quiet) toast(newM > 0 ? `${fmtKm(newM, 1)} of new road explored!` : 'Journey saved — all familiar roads this time.', 'sparkles');
@@ -127,12 +135,14 @@ async function work(journeyId: string, opts: { quiet?: boolean }, held: () => bo
 
 /**
  * Lights the roads of one trip, all of them or none. They are handed over in one go, so that however long the trip was the
- * database is taken for four questions, not several for every 50 m: a position arriving meanwhile is stored straight after.
+ * database is taken for five questions, not several for every 50 m: a position arriving meanwhile is stored straight after.
+ * Null, with nothing written, when the trip was deleted meanwhile: its roads would stay lit for good, with no trip to take them back.
  */
-async function colour(journeyId: string, user: string, from: number, to: number, roads: string, ids: string): Promise<{ newM: number; repeatM: number }> {
+async function colour(journeyId: string, user: string, from: number, to: number, roads: string, ids: string): Promise<{ newM: number; repeatM: number } | null> {
   const db = await getDb(), col = (i: number) => `json_extract(r.value, '$[${i}]')`;
   let sums: { new_m: number; repeat_m: number } | null = null;
   await inTransaction(async () => {
+    if (!(await isThere(journeyId))) return;
     // lit first by this very trip: it is being worked through again, and they are still new
     sums = await db.getFirstAsync<{ new_m: number; repeat_m: number }>(
       `SELECT TOTAL(CASE WHEN e.piece_id IS NULL OR e.first_journey IS ? THEN ${col(7)} END) AS new_m, TOTAL(CASE WHEN e.piece_id IS NOT NULL AND e.first_journey IS NOT ? THEN ${col(7)} END) AS repeat_m
@@ -147,10 +157,13 @@ async function colour(journeyId: string, user: string, from: number, to: number,
     await db.runAsync('INSERT OR IGNORE INTO journey_pieces (journey_id, piece_id) SELECT ?, value FROM json_each(?)', journeyId, ids);
   });
   const s = sums as { new_m: number; repeat_m: number } | null;
-  return { newM: s?.new_m ?? 0, repeatM: s?.repeat_m ?? 0 };
+  return s && { newM: s.new_m, repeatM: s.repeat_m };
 }
+/** Whether the trip is still here: it can be deleted while it is worked through. */
+const isThere = async (journeyId: string) => !!(await (await getDb()).getFirstAsync('SELECT 1 AS yes FROM journeys WHERE id = ?', journeyId));
 
-async function describePlaces(track: LonLat[], userId: string, at: number, record = true): Promise<string[]> {
+/** The towns a trip passed, in order; noted as been to, too, for a drive. Once the trip is deleted no more are asked for and none is noted. */
+async function describePlaces(journeyId: string, track: LonLat[], userId: string, at: number, record = true): Promise<string[]> {
   if (!track.length) return [];
   // sample: start, end and every ~8 km
   const samples: LonLat[] = [track[0]];
@@ -164,17 +177,19 @@ async function describePlaces(track: LonLat[], userId: string, at: number, recor
   }
   samples.push(track[track.length - 1]);
   const limited = samples.length > 12 ? samples.filter((_, i) => i % Math.ceil(samples.length / 12) === 0 || i === samples.length - 1) : samples;
-  const names: string[] = [];
-  const db = await getDb();
+  const names: string[] = [], been = new Map<string, string | null>();
   // asked in map order for the same reason, then named in the order they were passed
   const found = new Map<LonLat, Awaited<ReturnType<typeof nearbyPlace>>>();
-  for (const p of [...limited].sort((a, b) => a[0] - b[0] || a[1] - b[1])) found.set(p, await nearbyPlace(p));
+  for (const p of [...limited].sort((a, b) => a[0] - b[0] || a[1] - b[1])) { if (!(await isThere(journeyId))) return []; found.set(p, await nearbyPlace(p)); }
   for (const p of limited) {
     const r = found.get(p);
     if (!r?.place) continue;
     if (!names.includes(r.place)) names.push(r.place);
-    if (record) await db.runAsync('INSERT OR IGNORE INTO place_visits (user_id, place, state, first_at) VALUES (?, ?, ?, ?)', userId, `${r.place}|${r.state ?? ''}`, r.state, at);
+    been.set(`${r.place}|${r.state ?? ''}`, r.state);
   }
+  if (record && been.size) await (await getDb()).runAsync(
+    `INSERT OR IGNORE INTO place_visits (user_id, place, state, first_at) SELECT ?, json_extract(p.value, '$[0]'), json_extract(p.value, '$[1]'), ? FROM json_each(?) p WHERE EXISTS (SELECT 1 FROM journeys WHERE id = ?)`,
+    userId, at, JSON.stringify([...been]), journeyId);
   return names;
 }
 
@@ -182,21 +197,22 @@ async function describePlaces(track: LonLat[], userId: string, at: number, recor
  * A walk keeps its own route, distance and steps. It never colours roads or adds to your
  * driving totals, so walking a street doesn't make it "explored" for a drive.
  */
-async function processWalk(journeyId: string, j: { user_id: string; started_at: number }, opts: { quiet?: boolean }): Promise<'complete' | 'empty'> {
+async function processWalk(journeyId: string, j: { user_id: string; started_at: number }, opts: { quiet?: boolean }): Promise<Outcome> {
   const db = await getDb();
   const rows = await db.getAllAsync<PointRow>(`SELECT seg, t, lat, lon, acc, speed, heading FROM points WHERE journey_id = ? AND t <= COALESCE((SELECT ended_at FROM journeys WHERE id = journey_id), t) AND ${OWN} ORDER BY t`, journeyId);
   const { lines, distance, clean } = (await inSteps('measuring a trip', measureTrip(rows, true, 3)))!;
   const routes = lines.map((l) => encodePolyline(l)), good = clean.map((r) => [r.lon, r.lat] as LonLat);
-  const places = distance >= 50 ? await describePlaces(good, j.user_id, j.started_at, false).catch(() => [] as string[]) : [];
+  const places = distance >= 50 ? await describePlaces(journeyId, good, j.user_id, j.started_at, false).catch(() => [] as string[]) : [];
   const h = new Date(j.started_at).getHours();
   const part = h < 5 ? 'Night' : h < 12 ? 'Morning' : h < 17 ? 'Afternoon' : h < 21 ? 'Evening' : 'Night';
   const title = places.length ? `${part} walk in ${places[0]}` : `${part} walk`;
-  await db.runAsync(
+  const kept = await db.runAsync(
     "UPDATE journeys SET status = 'complete', distance_m = ?, new_m = 0, repeat_m = 0, route = ?, places = ?, title = COALESCE(title, ?), error = NULL, updated_at = ?, synced = 0 WHERE id = ?",
     distance, JSON.stringify(routes), JSON.stringify(places), title, Date.now(), journeyId,
   );
   store.set({ processing: null });
   bumpData();
+  if (!kept.changes) return 'gone';
   if (!opts.quiet) toast(distance >= 50 ? `Walk saved: ${fmtKm(distance, 1)}` : 'Walk saved', 'walk');
   await require('./challenges').afterTrip(journeyId, good, !opts.quiet).catch(() => {});
   await checkAchievements(!opts.quiet);
@@ -271,7 +287,9 @@ export async function deleteJourney(journeyId: string): Promise<void> {
   await require('./tripStories').deleteTrip(`journey:${journeyId}`); // stops and photos added to its replay
   await require('./workReport').forgetWorkTrip(journeyId).catch(() => {}); // its note and choices
   await db.runAsync('DELETE FROM kv WHERE k IN (?, ?)', `startGap:${journeyId}`, `startSteps:${journeyId}`).catch(() => {});
+  const left = { photos: null as string | null };
   await inTransaction(async () => {
+    left.photos = (await db.getFirstAsync<{ photos: string | null }>('SELECT photos FROM journeys WHERE id = ?', journeyId))?.photos ?? null;
     const orphans = await db.getAllAsync<{ piece_id: string }>(
       `SELECT jp.piece_id FROM journey_pieces jp WHERE jp.journey_id = ?
        AND NOT EXISTS (SELECT 1 FROM journey_pieces o WHERE o.piece_id = jp.piece_id AND o.journey_id <> jp.journey_id
@@ -293,6 +311,10 @@ export async function deleteJourney(journeyId: string): Promise<void> {
     await db.runAsync('DELETE FROM journeys WHERE id = ?', journeyId);
     await db.runAsync("INSERT OR IGNORE INTO pending_deletes (kind, id) VALUES ('journey', ?)", journeyId);
   });
+  const w = working.get(journeyId); if (w) w.gone = true; // being worked through: it stops at its next pause
+  // anything added to it between the first lines here and its going
+  await require('./tripPhotos').forgetPhotos(left.photos);
+  await require('./tripStories').deleteTrip(`journey:${journeyId}`);
   bumpData();
   requestBackup();
 }

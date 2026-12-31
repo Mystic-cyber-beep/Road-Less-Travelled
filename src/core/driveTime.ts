@@ -1,3 +1,4 @@
+import { A_FEW, Steps, straight } from './bySteps';
 import { haversine } from './geo';
 import { countOnce } from './overlap';
 
@@ -43,13 +44,15 @@ export function stretches(points: Fix[]): Fix[][] {
 }
 
 /** Parked stops as [first, last] positions in `p`: from an anchor fix, the run that stays within stopRadius of it. */
-export function parkedRuns(p: Fix[], cfg = DRIVE_TIME): [number, number][] {
+export const parkedRuns = (p: Fix[], cfg = DRIVE_TIME): [number, number][] => straight(parkedSteps(p, cfg));
+function* parkedSteps(p: Fix[], cfg: typeof DRIVE_TIME): Steps<[number, number][]> {
   const ll = (x: Fix): [number, number] => [x.lon, x.lat];
   const parked: [number, number][] = [];
-  let i = 0;
+  let i = 0, done = 0;
   while (i < p.length - 1) {
     let j = i;
-    while (j + 1 < p.length && haversine(ll(p[i]), ll(p[j + 1])) <= cfg.stopRadius) j++;
+    if (++done % A_FEW === 0) yield;
+    while (j + 1 < p.length && haversine(ll(p[i]), ll(p[j + 1])) <= cfg.stopRadius) { j++; if (++done % A_FEW === 0) yield; }
     if (j > i && p[j].t - p[i].t >= cfg.minStop) {
       parked.push([i, j]);
       i = j;
@@ -58,28 +61,32 @@ export function parkedRuns(p: Fix[], cfg = DRIVE_TIME): [number, number][] {
   return parked;
 }
 
-export function driveTime(points: Fix[], cfg = DRIVE_TIME): DriveTime {
+export const driveTime = (points: Fix[], cfg = DRIVE_TIME): DriveTime => straight(driveTimeSteps(points, cfg));
+/** The same, with places to stop (services/pauses.ts): a long day parked here and there took a phone seconds in one go. */
+export function* driveTimeSteps(points: Fix[], cfg = DRIVE_TIME): Steps<DriveTime> {
   const out: DriveTime = { spanMs: 0, movingMs: 0, stoppedMs: 0, estMs: 0, estM: 0, pausedMs: 0 };
   let last: Fix | null = null;
   for (const p of stretches(points)) {
     if (last) out.pausedMs += p[0].t - last.t;
     last = p[p.length - 1];
-    addStretch(out, p, cfg);
+    yield;
+    yield* addStretch(out, p, cfg);
   }
   out.spanMs = out.movingMs + out.stoppedMs + out.pausedMs;
   return out;
 }
 
 /** One stretch of recording without a pause in it, added to `out`. */
-function addStretch(out: DriveTime, p: Fix[], cfg: typeof DRIVE_TIME) {
+function* addStretch(out: DriveTime, p: Fix[], cfg: typeof DRIVE_TIME): Steps<void> {
   const ll = (x: Fix): [number, number] => [x.lon, x.lat];
 
-  const parked = parkedRuns(p, cfg).map(([a, b]): [number, number] => [p[a].t, p[b].t]);
+  const parked = (yield* parkedSteps(p, cfg)).map(([a, b]): [number, number] => [p[a].t, p[b].t]);
   const stopped = parked.reduce((s, [a, b]) => s + b - a, 0);
 
   // GPS gaps while moving (not inside a parked stop)
   const inParked = (a: number, b: number) => parked.some(([s, e]) => a >= s && b <= e);
   for (let k = 1; k < p.length; k++) {
+    if (k % (A_FEW * 5) === 0) yield;
     const dt = p[k].t - p[k - 1].t;
     if (dt <= cfg.gap || inParked(p[k - 1].t, p[k].t)) continue;
     const d = haversine(ll(p[k - 1]), ll(p[k]));
