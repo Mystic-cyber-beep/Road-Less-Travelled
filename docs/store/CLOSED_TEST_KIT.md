@@ -77,7 +77,8 @@ Closed testing › Testers. Never in this repository, an AI chat or a shared she
 > Please **don't leave the test or uninstall for 14 days**, even in a quiet week.
 >
 > Over the two weeks: tap Start before a few drives or walks and Finish afterwards. Never touch the phone while
-> driving. Find somewhere in Discover and save it to My Pins. Try planning a day out. It asks for your location so it can draw your
+> driving. If you turn on automatic recording, it can miss the first kilometre or so, and very short trips altogether, so
+> press Start if a trip matters. Find somewhere in Discover and save it to My Pins. Try planning a day out. It asks for your location so it can draw your
 > trips; they stay on your phone unless you make an account to back them up. Town names, maps and road details come
 > from outside map services.
 >

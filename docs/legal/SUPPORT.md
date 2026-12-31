@@ -8,7 +8,7 @@ Never use your phone while driving. Set things up before you leave, or ask a pas
 
 - **Android:** open Profile → Recording → Reliable recording. For automatic recording, location should be "Allow all the time", and battery use for Road Less Travelled should be "Unrestricted".
 - **iPhone:** Settings → Apps → Road Less Travelled → Location. For automatic recording it should be "Always", with Precise Location on.
-- Automatic recording depends on your phone letting the app wake up. Some phones stop apps in the background, and a trip can then be missed. For a trip that matters, press Start.
+- Automatic recording depends on your phone letting the app wake up. It can miss the first kilometre or so, and a very short trip altogether. Some phones also stop apps in the background. For a trip that matters, press Start.
 - Still stuck? Profile → Recording → Reliable recording → Show problem report makes a short report without any locations. Read it, then send it to us.
 
 ## Getting a new phone

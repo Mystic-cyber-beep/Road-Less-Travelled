@@ -24,6 +24,8 @@ directions. No answer on any form changed.
 - ⬜ 👤 Samsung: finish and save, distance, time, steps, an update that keeps everything (A5). iPhone: the same (B).
 - 🟡 Automatic recording worked for three real drives. Real reports of late starts, and of a walk recorded as a drive;
   ☑️ fixes built, simulated phones only.
+- ⬜ How late automatic recording notices a trip in the shop version. No phone has measured it, so we promise nothing: it can
+  miss the first kilometre or so, and very short trips altogether.
 - ⬜ 👤 Export and restore on a real phone.
 
 ## 3. Google closed test
@@ -37,7 +39,12 @@ directions. No answer on any form changed.
 - 🟡 Words, within every limit (tested). ⬜ New pictures: `docs/store/SCREENSHOT_SHOTLIST.md`. ⬜ 👤 Yes (A6).
 - 🟡 Data safety, privacy label, age ratings, location and health forms: `docs/store/`. ⬜ 👤 Two videos (A7).
 - 🟡 Policy pages. ⬜ 👤 Details (A4). ⬜ Short legal review, if Kara wants one.
-- ⬜ 🤖 **They only publish from `main`** (`android.yml`), which also puts out a new family download. Either Kara says yes
+- ⬜ 🤖 **After `team/store-watch` is joined:** run `node scripts/build-legal.mjs`, because the policy, terms and support words are
+  newer than the pages in `site/rlt/`. That only builds them; publishing needs Kara's yes. The app's own words about "between
+  trips" in `auto-recording.tsx`, `privacy.tsx` and `tracking-help.tsx` must then say that nothing runs between trips in the
+  shop version. The forms and listing already do, so none of them is sent before that.
+- ⬜ The exact wording of the Play forms is still to be checked in Play Console.
+- ⬜ 🤖 **The policy pages only publish from `main`** (`android.yml`), which also puts out a new family download. Either Kara says yes
   to that merge, or the four pages are published by themselves.
 
 ## 5. In the app

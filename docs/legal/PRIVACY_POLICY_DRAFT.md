@@ -27,7 +27,7 @@
 
 | Data | When | Why | Where it's kept |
 |---|---|---|---|
-| **Precise location (GPS)** | While recording a journey (started by you, or automatic if you turn it on). With automatic recording on, also for a short while between trips when your phone reports movement | To work out which roads you drove, and the distance and duration; and to notice a trip beginning | The exact points of a trip stay on your phone. Only a simplified route goes in the backup. Positions checked between trips aren't kept |
+| **Precise location (GPS)** | While recording a journey (started by you, or automatic if you turn it on). With automatic recording on, also for a few minutes after your phone wakes the app, to check whether a trip has begun | To work out which roads you drove, and the distance and duration; and to notice a trip beginning | The exact points of a trip stay on your phone. Only a simplified route goes in the backup. If no trip had begun, what was checked is deleted |
 | **Drives**: route, times, distance, towns passed through | After each recording | Your journey history, statistics and achievements | Your phone; your backup, with a simplified route |
 | **Walks, trip notes, what a trip was for, photos on trips** | After each walk, or when you add them | Your journal | Your phone |
 | **My Pins and boards** | When you save one | Your lists and boards | Your phone |
@@ -49,25 +49,28 @@ you on the map, find places nearby or, with automatic recording on, notice a tri
 ## Automatic recording
 
 If you turn on automatic recording, the app uses your phone's motion and location services in
-the background to notice when you start driving, then records that drive. Between trips it uses rough network positions.
-When the phone reports movement it checks more closely for a short while, with GPS if needed. If no trip begins, those
-positions are not kept. You can:
+the background to notice when you start driving, then records that drive. Between trips nothing of the app runs. Your phone
+wakes it when you leave the area where you last stopped or, on Android, when it reports that you're in a vehicle or walking.
+The app then checks for a few minutes, with GPS if needed. If no trip has begun, it stops and those positions are deleted.
+You can:
 - pause it for an hour or until tomorrow;
 - delete any trip it recorded;
 - turn it off completely.
 
-It catches most trips, not every one. Starting a trip yourself needs location only while you're using the app; automatic
-recording needs it all the time, and the app explains why before your phone asks. Android shows a notification while the app is recording or waiting for your next
-drive. iPhone shows its own location indicator.
+It can miss the first kilometre or so of a trip, and miss a very short trip altogether. If a trip matters, press Start
+yourself. Starting a trip yourself needs location only while you're using the app; automatic
+recording needs it all the time, and the app explains why before your phone asks. Android shows a notification while the app is recording or
+checking whether a trip has begun. iPhone shows its own location indicator.
 
 On Android, if you allow "Physical activity", the phone tells the app when you start moving in a
-vehicle or on foot, so automatic recording can restart if Android has closed the app. The app
-keeps only the kind of movement and the time (the last 30, on your phone); it never stores a
+vehicle or on foot, so automatic recording can begin although
+nothing of the app is running. If it says you are walking, the app takes one rough position to see whether you have left the place
+where you stopped, and doesn't keep it. The app keeps only the kind of movement and the time (the last 30, on your phone); it never stores a
 position with them and never sends them anywhere. Without this permission automatic recording
-still works while its background notification is running.
+still works, but notices trips later and can miss short ones.
 
-If you also turn on automatic walks, the phone's own step counter tells the app when you walk away from where you were, so
-the walk begins near the door. Those readings stay in the phone's memory for half an hour. The steps that belong to a walk are saved with it, like the rest of the walk; the others are thrown away.
+If you also turn on automatic walks, the phone's own step counter is read while a trip is being checked or
+recorded, to tell a walk from a drive. Those readings stay in the phone's memory for half an hour. The steps that belong to a walk are saved with it, like the rest of the walk; the others are thrown away.
 It is also read during an automatic drive, so the app can tell that you parked and walked away and end the drive at the car. On iPhone that happens only if you turned on step counting.
 
 ## What the backup doesn't hold yet

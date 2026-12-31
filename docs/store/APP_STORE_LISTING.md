@@ -44,7 +44,8 @@ leave blank. Copyright: the year and Kara's public name.
   live position. The person who made the group can remove members, and anyone can leave. There is no public content,
   feed or chat.
 - Nothing is for sale in this version. The "Wanderer" features are open to everyone.
-- Seeing automatic recording needs a real drive; a video can be supplied.
+- Between trips the app doesn't run; iOS wakes it when the phone leaves the area of the last stop. Seeing it needs a real
+  drive, and recording can begin a kilometre or so after setting off; a video can be supplied.
 
 ## Privacy label
 `DATA_SAFETY_DRAFT.md` › Apple.

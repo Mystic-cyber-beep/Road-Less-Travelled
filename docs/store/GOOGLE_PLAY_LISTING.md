@@ -2,7 +2,7 @@
 
 Checked against the code of the shop version (`src/config/release.ts`) on 31 December 2026: the new look. **First release
 only:** no Feed, no live sharing, no trip replays, nothing for sale, so none of them is mentioned. Anything not proven on a real
-phone is worded to match ("most drives", never "always").
+phone is worded to match (never "most drives" or "always", and never that a trip is recorded from its start).
 
 Voice: like a friend with a full tank. No "best", no "#1", no prices, nothing about speed. No other company's name.
 
@@ -53,9 +53,9 @@ plain. Every drive fills in a bit more of it.
 
 **Recording that keeps out of your way**
 - Press Start before you go, and Finish when you're parked. Lock your phone and enjoy the drive.
-- Or turn on automatic recording. It notices most drives by itself, and walks too if you like. It's off until you choose
+- Or turn on automatic recording. It can notice a drive by itself, and walks too if you like. It's off until you choose
   it, and you can pause it whenever you want.
-- Some phones stop apps in the background, so press Start for a trip that matters.
+- Automatic recording can miss the first kilometre or so, and very short trips altogether. If a trip matters, press Start.
 - No reception? Your trip is kept on your phone, and its roads are coloured in when you're back online.
 
 **Yours, and private**

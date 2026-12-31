@@ -12,6 +12,8 @@ you've driven. It's free, and in this test there's nothing to buy.
 - Your trips stay on your phone. They're backed up only if you make an account, and you don't need one.
 - Town names, maps and road details come from outside map services.
 - **Never touch your phone while driving.** Start before you set off and finish once you've parked.
+- **Automatic recording is off until you turn it on.** It can miss the first kilometre or so of a trip, and very short trips
+  altogether. If a trip matters, press Start.
 
 ## What to try
 | When | Try this | Look for |

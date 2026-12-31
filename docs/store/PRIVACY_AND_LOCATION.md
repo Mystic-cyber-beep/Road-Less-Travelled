@@ -1,6 +1,10 @@
 # Privacy and location: what we tell the stores (draft)
 
 For the first release. Must match `docs/legal/PRIVACY_POLICY_DRAFT.md`, `DATA_SAFETY_DRAFT.md` and the code.
+**What happens between trips is written for the shop version with `team/store-watch` (7c2ba09) joined. Don't send these
+words before it is.** How late a trip is noticed has not been measured on any phone.
+**Check the exact wording of every Google form in Play Console before submitting.** What is written here comes from help pages
+and search, not from the forms themselves.
 
 ## In one paragraph
 Road Less Travelled uses your location to record the roads you drive and the walks you take, only while a recording is
@@ -17,9 +21,10 @@ Google allows **one feature** to be declared, shown working from the background 
   colour in the roads they have explored. It stops by itself after they park or finish."
 - **Why it needs the background:** "Trips start and end while the phone is locked, in a pocket, or showing a navigation
   app. The user is driving and can't open the app. Without background access the feature can't work."
-- **Not used for:** advertising, analytics or selling. Between trips it uses rough network positions (Android) or
-  a zone set around the last stopping place (iPhone). When the phone reports movement it checks more closely for a short
-  while, with GPS if needed. If no trip begins, those positions are not kept.
+- **Not used for:** advertising, analytics or selling. Between trips nothing of the app runs, on either phone:
+  the phone itself watches a zone around the last stopping place and wakes the app when it is left. On Android, Google Play
+  services saying "in a vehicle" or "walking" wakes it too. On "walking" the app takes one rough position, compares it with that
+  place and doesn't store it.
 - **Off by default.** Privacy pause for an hour or until tomorrow.
 
 **Words shown before the phone asks** (when automatic recording is turned on; the first screens don't ask for this):
@@ -31,8 +36,9 @@ is closed or not in use…"
 2. Turn on "Record my drives automatically".
 3. Hold still on our words, **"Location, even when the app is closed"**, long enough to read. Press Continue.
 4. The phone's own question: choose "Allow all the time".
-5. Leave the app. Show the quiet "Ready for your next drive" notice.
-6. Cut to a trip that started by itself: the "Recording your drive (automatic)" notice, filmed parked or by a passenger.
+5. Leave the app. There is no notice: nothing of the app is running.
+6. Set off, filmed by a passenger: the "Checking for a trip…" notice, then the recording one. It comes a minute or more
+   after setting off, so cut the wait.
 
 Google also asks to see what happens when someone says no, so film "Not now" once as well.
 
@@ -44,21 +50,27 @@ part of the trip would be lost."
 **Video 2** (about 30 seconds): Home › Open my map › Start adventure › choose who's going › lock the phone › the notice on
 the lock screen › open › Finish › Save.
 
-**The question Google is most likely to ask.** With automatic recording on, Android keeps a quiet service running between
-trips, using rough network positions, and GPS for a short while when the phone reports movement, so it can notice someone
-setting off. (If the shop version stops using this service, on `team/store-watch`, this paragraph goes and "Between trips"
-above is read again; the closer check with GPS is likely to stay.) Google's rule is that this kind of service
-continues something the user started, and from 27 January 2027 it no longer accepts *geofencing* as a reason for one
-([Google](https://support.google.com/googleplay/android-developer/answer/16965181), through search). Our answer: it is part
-of automatic recording, the one background feature declared above; the user turns it on, sees its notice and can pause or
-stop it. **This could still be refused.** Then the choice is to send the first version with Start and Finish only and add
-automatic recording later, and to say so in the listing.
+**Never between trips.** From 27 January 2027 Google no longer accepts geofencing (waiting for somebody to leave a place) as a use
+of a foreground service and points to the Geofence API instead
+([Google's policy dates](https://developer.android.com/distribute/play-policies?hl=en), opened 31 December 2026). The store version
+does that: `WATCH_ASLEEP` in `src/config/release.ts`. The service starts only after the phone says the zone was left, or that the
+person is driving or walking. Android allows a start from the background after those two events
+([rules](https://developer.android.com/develop/background-work/services/fgs/restrictions-bg-start)), and a location service also needs
+"Allow all the time" ([rules](https://developer.android.com/develop/background-work/services/fgs/service-types)). For the first few minutes the
+service is checking whether it is a trip; if not, it stops and what it recorded is deleted.
+The founder's own test version still keeps a quiet service between trips, so it must never be sent to the Play Store.
 
-## Google: exact location, from 27 January 2027
-Google wants every app with exact location to say why rough location or a one-time button isn't enough
-([Google](https://support.google.com/googleplay/android-developer/answer/17033915), through search). It is on Play Console's App
-content page. "The app matches each trip to the road it was driven on, to colour in that road. Rough location can't tell
-one street from the next, and a one-time position can't record a route."
+## Google: precise location (same date, 27 January 2027)
+**What it asks** (from Google's policy dates page above): apps that target Android 17 (API 37) or later must use Android's location button for
+one-off precise positions, or send a declaration saying why the button or a rough position isn't enough. The help pages, seen only
+through search, say it asks which features need exact location and why rough location or the button won't do.
+**Does it apply yet?** By that wording, not while the package targets Android 16 (API 36), as React Native sets now. Check the
+finished package, and whether Play Console asks anyway: one help page seems to include every app that asks for exact location.
+**Our answer:** "Recording the user's trip. The app follows the user's position for the whole of a drive or walk, matches it to
+the road or path they were on and colours that road in. A rough position can cover several streets, so it can't tell which was
+driven, and distances would be wrong. The location button gives a position after a tap; a trip needs one every few seconds, with
+the phone locked, while the user is driving and can't tap." If somebody allows only rough location, saved places and exploring the map
+still work; trips aren't recorded properly, and the app says so.
 
 ## Google: health apps form
 Every app has to fill this in ([Google](https://support.google.com/googleplay/android-developer/answer/14738291), through
@@ -66,9 +78,9 @@ search). Choose **Activity and fitness**: the app records walks and, if switched
 app; no health advice; no other health data.
 
 ## Google: physical activity
-Google Play services tells the app when the phone starts moving in a vehicle or on foot, so automatic recording can wake
-after Android has closed it. Also used to count steps on walks, if the person turns that on, and,
-with automatic walks on, to read the step counter while waiting so a walk begins near the door (in memory for half an hour; a walk's own steps are saved with it, the rest are thrown away), and during an automatic drive to notice that the person parked and walked away. Asked for with an
+Google Play services tells the app when the phone starts moving in a vehicle or on foot, so that automatic recording can begin
+although nothing of the app is running. Also used to count steps on walks, if the person turns that on, and, with automatic walks on,
+while a trip is being checked or recorded, to tell a walk from a drive (in memory for half an hour; a walk's own steps are saved with it, the rest are thrown away), and during an automatic drive to notice that the person parked and walked away. Asked for with an
 explanation first. The kind of movement and the time stay on the phone (last 30) and are never uploaded.
 
 ## Every permission in the Play package
