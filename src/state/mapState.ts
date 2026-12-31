@@ -3,7 +3,7 @@ import { LonLat } from '../core/geo';
 import { kvSet } from '../data/db';
 
 /** Last map viewport, remembered across tab switches and used for "download this area". */
-export const mapState: { center: LonLat; zoom: number; bounds: [number, number, number, number] | null; userPos: LonLat | null; bearing: number; pitch: number } = {
+export const mapState: { center: LonLat; zoom: number; bounds: [number, number, number, number] | null; userPos: LonLat | null; bearing: number; pitch: number; /** when somebody last moved the map themselves */ touchedAt: number } = {
   // First run only: a world view until the first location fix. Afterwards the last view is restored.
   center: [10, 25],
   zoom: 1.2,
@@ -11,6 +11,7 @@ export const mapState: { center: LonLat; zoom: number; bounds: [number, number, 
   userPos: null,
   bearing: 0,
   pitch: 0,
+  touchedAt: -Infinity,
 };
 
 /** Does something once nothing has been said for `ms`. One timer however often it is told: the map says it has moved for every picture it draws. */

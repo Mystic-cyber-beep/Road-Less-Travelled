@@ -6,6 +6,7 @@ import { LonLat } from '../core/geo';
 import { LiveMember, LiveSession, memberLine, visible } from '../core/live';
 import { LastTrip, MeRec, QUIET_MS, Seen, WALKED_M, meLook, stepSeen } from '../core/meOnMap';
 import { Marker, Motion, accuracyRing, behind, fadingTrail, metresPerPoint, onFoot, spriteOf, stepMotion, trailMetres, walkerOf } from '../core/vehicleMarkers';
+import { recent, tripLine } from '../core/tripLine';
 import { STEPS } from '../data/markerArt';
 import { Picture, artOf, ready, useFigures } from '../services/figures';
 import { useEye } from '../state/mapState';
@@ -13,6 +14,7 @@ import { useLive } from '../services/live';
 import { lastTrip, useLook } from '../services/mapLook';
 import { useMapStyle } from '../services/mapStyle';
 import { useApp } from '../state/store';
+import { useTripShape } from '../state/trip';
 import { useTheme } from '../theme';
 
 type Drawn = Exclude<Marker, 'dot'>;
@@ -97,24 +99,44 @@ const Pad = ({ id }: { id: string }) => (
 let seen: Seen | null = null;
 let last: { trip: LastTrip | null } | null = null;
 
-/** The line of the trip so far. It hands over to the puffs or footsteps before it reaches you, so they are never drawn on top of each other. */
+/** Is the app being looked at? */
+function useFront(): boolean {
+  const [front, setFront] = useState(AppState.currentState !== 'background');
+  useEffect(() => { const s = AppState.addEventListener('change', (x) => setFront(x !== 'background')); return () => s.remove(); }, []);
+  return front;
+}
+/** The points of the trip being recorded. With the app away they stay as they were, so nothing is drawn for nobody; on coming back they are the newest at once. */
+function useLiveTrack(on = true): LonLat[] | null {
+  const front = useFront(), held = useRef<LonLat[] | null>(null);
+  const track = useApp((s) => (!on || !s.recording ? null : !front ? held.current : s.live.track));
+  held.current = track;
+  return track;
+}
+
+/** Opaque, and the same for both pieces: where they meet nothing shows. */
+const TRACK = { layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-width': 3, 'line-dasharray': [2, 1.2] } } as const;
+/**
+ * The line of the trip so far. It hands over to the puffs or footsteps before it reaches you, so they are never drawn on top of each other.
+ * What is further back is a piece of its own, left alone for a hundred positions at a time (core/tripLine.ts).
+ */
 export function TrackLine({ track: given }: { track?: LonLat[] | 'live' | null }) {
-  const growing = useApp((s) => (given === 'live' && s.recording ? s.live.track : null)), track = given === 'live' ? growing : given;
+  const growing = useLiveTrack(given === 'live'), track = given === 'live' ? growing : given;
   const t = useTheme();
   const { trail } = useLook();
-  const eye = useEye();
-  const rec = useApp((s) => s.recording);
-  const data = useMemo((): GeoJSON.FeatureCollection => {
-    if (!track || track.length < 2) return emptyFC;
-    const lat = track[track.length - 1][1], onFootNow = !!rec && rec.activity !== 'walk' && seen?.key === rec.journeyId && seen.travel.as === 'walk';
-    const newest = trail && rec?.state === 'recording' && eye.zoom >= 13 ? Math.min(trailMetres(eye.zoom, lat), onFootNow ? WALKED_M : Infinity) : 0;
-    const line = behind(track, BODY * metresPerPoint(eye.zoom, lat), newest);
-    return line.length > 1 ? { type: 'FeatureCollection', features: [{ type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: line } }] } : emptyFC;
-  }, [track, trail, rec, eye.zoom]);
+  const { zoom } = useEye();
+  const rec = useTripShape();
+  const pieces = useRef(tripLine()).current;
+  const { older, newest } = useMemo(() => {
+    const lat = track?.[track.length - 1]?.[1] ?? 0, onFootNow = !!rec && rec.activity !== 'walk' && seen?.key === rec.journeyId && seen.travel.as === 'walk';
+    const more = trail && rec?.state === 'recording' && zoom >= 13 ? Math.min(trailMetres(zoom, lat), onFootNow ? WALKED_M : Infinity) : 0;
+    return pieces.draw(rec?.journeyId ?? '', track ?? [], BODY * metresPerPoint(zoom, lat), more);
+  }, [track, trail, rec?.journeyId, rec?.state, rec?.activity, zoom]);
+  const paint = { ...TRACK.paint, 'line-color': t.record } as any;
   return (
-    <MapSource id="rlt-track" data={data}>
-      <Layer id="rlt-track-line" type="line" layout={{ 'line-cap': 'round', 'line-join': 'round' }} paint={{ 'line-color': t.record, 'line-width': 3, 'line-opacity': 0.8, 'line-dasharray': [2, 1.2] }} />
-    </MapSource>
+    <>
+      <MapSource id="rlt-track" data={older as any}><Layer id="rlt-track-line" type="line" layout={TRACK.layout} paint={paint} /></MapSource>
+      <MapSource id="rlt-track-now" data={newest as any}><Layer id="rlt-track-now-line" type="line" layout={TRACK.layout} paint={paint} /></MapSource>
+    </>
   );
 }
 
@@ -122,9 +144,9 @@ export function TrackLine({ track: given }: { track?: LonLat[] | 'live' | null }
 export function MeMarker() {
   const look = useLook();
   const me = useApp((s) => s.me);
-  const recording = useApp((s) => s.recording);
+  const recording = useTripShape();
   const live = useLive();
-  const track = useApp((s) => (s.recording ? s.live.track : null));
+  const track = useLiveTrack();
   const pos = useCurrentPosition();
   const motion = useRef<Motion | null>(null);
   const still = useStill();
@@ -134,7 +156,7 @@ export function MeMarker() {
   // no new position for a while (a tunnel, a phone at rest): draw once more, standing still
   useEffect(() => { const timer = setTimeout(() => again((n) => n + 1), QUIET_MS + 200); return () => clearTimeout(timer); }, [pos]);
   const c = pos?.coords;
-  const rec: MeRec | null = recording ? { id: recording.journeyId, paused: recording.state === 'paused', checking: recording.auto?.phase === 'checking', activity: recording.activity } : null;
+  const rec: MeRec | null = recording ? { id: recording.journeyId, paused: recording.state === 'paused', checking: recording.phase === 'checking', activity: recording.activity } : null;
   const m = useMemo(() => {
     if (!pos || !c) return null;
     const fix = { t: pos.timestamp, lat: c.latitude, lon: c.longitude, speed: c.speed ?? null, heading: c.heading ?? null, acc: c.accuracy ?? null };
@@ -155,7 +177,7 @@ export function MeMarker() {
     const lat = track?.[track.length - 1]?.[1] ?? 0;
     return {
       type: 'FeatureCollection',
-      features: !you.trail || !track ? [] : fadingTrail(behind(track, BODY * metresPerPoint(eye.zoom, lat)), Math.min(you.trailMax, trailMetres(eye.zoom, lat)))
+      features: !you.trail || !track ? [] : fadingTrail(behind(recent(track, Math.max(120, BODY * metresPerPoint(eye.zoom, lat)) + trailMetres(eye.zoom, lat)), BODY * metresPerPoint(eye.zoom, lat)), Math.min(you.trailMax, trailMetres(eye.zoom, lat)))
         .map((x) => ({ type: 'Feature', properties: { o: x.o, walk: you.trail === 'steps' ? 1 : 0, icon: 'rlt-m-steps' }, geometry: { type: 'LineString', coordinates: [...x.line].reverse() } })),
     };
   }, [track, you.trail, you.trailMax, eye.zoom]);
