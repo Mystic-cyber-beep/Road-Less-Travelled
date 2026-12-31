@@ -140,10 +140,16 @@ export const keepForTomorrow = (now = Date.now()) => { const d = new Date(now); 
 export const keptForTomorrow = async (now = Date.now()) => { const k = (await read()).keep; return !!k && k > dayKey(now); };
 export const watched = () => change((n) => (n.lit ? { ...n, lit: { ...n.lit, seen: true } } : n));
 
+/** The last answer, so the page opens straight onto the road the row on Home was showing. Checked again straight after. */
+let last: { key: string; u: Unlit } | null = null;
+const keyNow = () => `${dayKey(Date.now())} ${store.get().me.id}`;
+const look = async (here: LonLat | null, o?: { again: boolean }) => { const key = keyNow(), u = await unlitToday(here, o); last = { key, u }; return u; };
+export const shownNow = (): Unlit | null => (last?.key === keyNow() && (last.u.state === 'dark' || last.u.state === 'lit') ? last.u : null);
+
 /** Today's road for a card or a page: looked at again after each trip, when the app comes back, and on a new day. */
 export function useUnlit(here: LonLat | null): { today: Unlit | null; again: () => void } {
   const version = useApp((s) => s.dataVersion), busy = useApp((s) => !!s.recording), at = here ? `${here[0].toFixed(2)},${here[1].toFixed(2)}` : '';
-  const [today, setToday] = useState<Unlit | null>(null), [n, setN] = useState(0);
+  const [today, setToday] = useState<Unlit | null>(shownNow), [n, setN] = useState(0);
   useEffect(() => {
     const on = () => setN((x) => x + 1), sub = AppState.addEventListener('change', (s) => { if (s === 'active') on(); });
     subs.add(on);
@@ -152,10 +158,10 @@ export function useUnlit(here: LonLat | null): { today: Unlit | null; again: () 
   useEffect(() => {
     let live = true;
     // once the page itself is drawn
-    const job = setTimeout(() => { unlitToday(here).then((u) => { if (live) setToday(u); }).catch(() => {}); }, 300);
+    const job = setTimeout(() => { look(here).then((u) => { if (live) setToday(u); }).catch(() => {}); }, 300);
     return () => { live = false; clearTimeout(job); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [at, version, busy, n]);
-  const again = useCallback(() => { setToday(null); unlitToday(here, { again: true }).then(setToday).catch(() => setToday({ state: 'nothing', why: 'roads' })); }, [at]);
+  const again = useCallback(() => { setToday(null); look(here, { again: true }).then(setToday).catch(() => setToday({ state: 'nothing', why: 'roads' })); }, [at]);
   return { today, again };
 }
