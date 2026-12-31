@@ -14,6 +14,7 @@ import { weekFits, weekHtml, weekOf, weekPdf, weekRows } from '../core/workWeek'
 import { HIDDEN, InsideInput, Measured, Period, Places, Report, ReportKind, ReportPrefs, SHIFT_BREAK, Span, TripChoice, TripInput, WorkRow, buildReport, csvOf, dur, htmlOf, joinSpans, limitsOn, measure, partsOf, periodsOf, sheetOf, workParts } from '../core/workReport';
 import { OWN, getDb, kvGet, kvSet, uuid } from '../data/db';
 import { store } from '../state/store';
+import { forgetCalendar } from './workCalendar';
 import { knownPlaces } from './geocode';
 
 /**
@@ -44,7 +45,7 @@ export async function forgetWorkTrip(id: string) {
   if (p.trips?.[id] || Object.keys(p.notes ?? {}).some((k) => ofShift(k, id))) await changePrefs((x) => { const trips = { ...x.trips }, notes = { ...x.notes }; delete trips[id]; for (const k of Object.keys(notes)) if (ofShift(k, id)) delete notes[k]; return { ...x, trips, notes }; });
 }
 /** Every journey is being deleted: so are the notes and choices about them. How the report is set up stays. */
-export const forgetWorkNotes = () => changePrefs(({ places, name, tz, shared, showLimits }) => ({ places, name, tz, shared, showLimits }));
+export const forgetWorkNotes = async () => { await forgetCalendar(); await changePrefs(({ places, name, tz, shared, showLimits }) => ({ places, name, tz, shared, showLimits })); };
 
 /** From a backup file: added where this phone has nothing of its own, and only if it is what it should be. */
 export async function restoreWorkReport(data: any) {

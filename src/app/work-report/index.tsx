@@ -10,6 +10,9 @@ import { Places, ReportKind, ReportTrip, bigOf, clientLine, clientRows, shiftLin
 import { weekOf } from '../../core/workWeek';
 import { WeekPage } from '../../components/WorkWeek';
 import { Review, addresses, approve, changePrefs, clearCopies, emailReport, isReady, limitWords, review } from '../../services/workReport';
+import { SHOW } from '../../config/release';
+import { ToCheck, plannedBeside } from '../../core/workCalendar';
+import { calendarPrefs, hasCalendar } from '../../services/workCalendar';
 import { drivesForWork } from '../../core/workWays';
 import { useApp } from '../../state/store';
 import { radius, useTheme } from '../../theme';
@@ -22,7 +25,7 @@ const SHOWS = { none: 'No places', stops: 'Stop numbers, no place names', towns:
 export default function WorkReport() {
   const t = useTheme();
   const version = useApp((s) => s.dataVersion);
-  const [kind, setKind] = useState<ReportKind>('week'), [known, setKnown] = useState<string[]>([]), [busy, setBusy] = useState(false);
+  const [kind, setKind] = useState<ReportKind>('week'), [known, setKnown] = useState<string[]>([]), [busy, setBusy] = useState(false), [cal, setCal] = useState<ToCheck[]>([]);
   const [r, setR] = useState<Review | null | undefined>(undefined);
   const [failed, setFailed] = useState(false), [note, setNote] = useState('');
   const want = useRef<{ kind: ReportKind; key?: string | null; near?: number }>({ kind: 'week' });
@@ -42,7 +45,7 @@ export default function WorkReport() {
       if (typed.current !== k) { typed.current = k; setNote(next.prefs.notes?.[k] ?? ''); }
     } catch { if (mine === turn.current) setFailed(true); }
   }, []);
-  useFocusEffect(useCallback(() => { load(); addresses().then(setKnown, () => {}); }, [load, version]));
+  useFocusEffect(useCallback(() => { load(); addresses().then(setKnown, () => {}); calendarPrefs().then((x) => setCal(x.check), () => {}); }, [load, version]));
   useEffect(() => { clearCopies(); }, []);
 
   const go = (w: { kind: ReportKind; key?: string; near?: number }) => { want.current = w; setKind(w.kind); load(); };
@@ -50,12 +53,14 @@ export default function WorkReport() {
 
   if (failed) return <View style={{ padding: 24, gap: 14 }}><T>Your work trips couldn’t be read just now. They’re safe on this phone.</T><Button title="Try again" icon="refresh" onPress={load} /></View>;
   if (r === undefined) return <View style={{ padding: 40 }}><ActivityIndicator color={t.primary} accessibilityLabel="Adding up your work trips" /></View>;
+  const calRow = SHOW.workCalendar && hasCalendar() ? <BigRow icon="calendar-outline" title="Use my calendar" sub={cal.length ? `${cal.length === 1 ? 'One time' : `${cal.length} times`} to check` : 'Tick the events that were work'} onPress={() => router.push({ pathname: '/work-report/calendar', params: { near: String(r?.period.from ?? Date.now()) } })} /> : null;
   if (!r) return hoursFirst ? (
     <View style={{ padding: 24, gap: 16 }}>
       <BigTitle max={40}>When did you work?</BigTitle>
       <T>Put in when you started, when you finished and any unpaid break. It becomes a report you can hand in. You check it all before anyone sees it.</T>
       <Button title="Add my hours" icon="time-outline" kind="cta" size="lg" onPress={() => router.push('/work-report/hours')} />
       <BigRow icon="footsteps-outline" title="Add a trip I recorded" sub="Only if some of it was travel" onPress={mark} />
+      {calRow}
       <BigRow icon="options-outline" title="What it shows" sub="Your name, places and how you work" onPress={() => router.push('/work-report/setup')} />
     </View>
   ) : (
@@ -64,6 +69,7 @@ export default function WorkReport() {
       <T>Say which of your trips were for work, and they become a report you can hand in: your hours, kilometres, driving time and stops. You check it all before anyone sees it.</T>
       <Button title="Choose my work trips" icon="briefcase-outline" kind="cta" size="lg" onPress={mark} />
       <BigRow icon="time-outline" title="Add hours without a trip" sub="For work with no driving" onPress={() => router.push('/work-report/hours')} />
+      {calRow}
     </View>
   );
 
@@ -163,7 +169,8 @@ export default function WorkReport() {
                   <Ionicons name="person" size={22} color={t.primary} />
                   <View style={{ flex: 1 }}>
                     <T style={{ fontWeight: '700' }}>{clientLine(x, tz).head}</T>
-                    <T variant="small">{[clientLine(x, tz).sub, limitWords(r.prefs, x.who, x.start, tz)].filter(Boolean).join(' · ')}</T>
+                    <T variant="small">{[clientLine(x, tz).sub, limitWords(r.prefs, x.who, x.start, tz), x.there ? `${dur(x.there * 60_000)} travel there` : null, x.home ? `${dur(x.home * 60_000)} travel home` : null].filter(Boolean).join(' · ')}</T>
+                    {x.planned ? (() => { const b = plannedBeside({ start: x.planned[0], end: x.planned[1] }, report.trips, tz, x.who); return <T variant="small" color={b.look ? t.accentText : undefined}>{b.words}</T>; })() : null}
                   </View>
                   <Ionicons name="chevron-forward" size={18} color={t.muted} />
                 </Row>
@@ -172,6 +179,7 @@ export default function WorkReport() {
             {kind === 'day' || kind === 'shift' ? report.shared.map((x) => <T key={x.start}>{sharedWords(x, tz, report.sharedRule)}</T>) : null}
             {kind === 'day' || kind === 'shift' ? <BigRow icon="person-add-outline" title={times.length ? 'Add another client' : 'Add client time'} sub={times.length ? 'Times can overlap' : 'If you need hours for each one. Initials will do'} onPress={() => router.push({ pathname: '/work-report/client', params: { from: String(period.from), to: String(period.to) } })} />
               : <T variant="small">Open a day to add or change a client’s time.</T>}
+            {calRow}
             {report.trips.some((x) => x.travel === 'driver') ? <BigRow icon="car-sport-outline" title="Sort my driving" sub={report.drives ? driveRows(report).slice(0, -1).map(([a, b]) => `${a}: ${b}`).join('\n') : 'With a client, between clients, to and from home'} onPress={() => router.push({ pathname: '/work-report/drives', params: { kind, period: period.key } })} /> : null}
           </View>
         </Section>

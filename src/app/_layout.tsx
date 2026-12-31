@@ -226,6 +226,7 @@ function AppStack() {
         <Stack.Screen name="work-report/client" options={{ title: 'Client time' }} />
         <Stack.Screen name="work-report/drives" options={{ title: 'My driving' }} />
         <Stack.Screen name="work-report/email" options={{ title: 'Email it' }} />
+        <Stack.Screen name="work-report/calendar" options={{ title: 'My calendar' }} />
         <Stack.Screen name="work-report/setup" options={{ title: 'What it shows' }} />
         <Stack.Screen name="work-report/check" options={{ title: 'Check and share' }} />
       </Stack.Protected></Stack.Protected>

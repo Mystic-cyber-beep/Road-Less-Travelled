@@ -11,6 +11,7 @@ import { CLIENT_RULES, ClientTime, LimitPer, clientProblem } from '../../core/wo
 import { ReportPrefs, dur, limitsOn, timeAt } from '../../core/workReport';
 import { overlap } from '../../core/workShift';
 import { around, limitWords, removeClient, reportPrefs, saveClient, setTravel } from '../../services/workReport';
+import { calendarPrefs, checked } from '../../services/workCalendar';
 import { useTheme } from '../../theme';
 
 const PROBLEM = {
@@ -21,10 +22,10 @@ const PER: [LimitPer, string][] = [['day', 'A day'], ['week', 'A week'], ['month
 
 /** Time with one client. Several can be on at once: each has its own time, and the total counts a minute once. */
 export default function Client() {
-  const { id, from, to } = useLocalSearchParams<{ id?: string; from?: string; to?: string }>(), t = useTheme();
+  const { id, from, to, check } = useLocalSearchParams<{ check?: string; id?: string; from?: string; to?: string }>(), t = useTheme();
   const [p, setP] = useState<ReportPrefs | null>(null), [who, setWho] = useState(''), [start, setStart] = useState<number | null | undefined>(null), [end, setEnd] = useState<number | null | undefined>(null);
   const [picks, setPicks] = useState<{ start: number[]; end: number[] }>({ start: [], end: [] }), [limit, setLimit] = useState(''), [per, setPer] = useState<LimitPer>(CLIENT_RULES.limitPer), [open, setOpen] = useState(false), [busy, setBusy] = useState(false), [said, say] = useSaid();
-  const [travel, setTravelMin] = useState<number | null | undefined>(null), [ticks, setTicks] = useState<Ticks>({});
+  const [travel, setTravelMin] = useState<number | null | undefined>(null), [ticks, setTicks] = useState<Ticks>({}), [planned, setPlanned] = useState<[number, number] | undefined>();
   const known = (x: ReportPrefs, w: string) => { const l = x.limits?.[w]; setLimit(l ? String(l.hours) : ''); setPer(l?.per ?? CLIENT_RULES.limitPer); setOpen(!!l); setTravelMin(x.travel?.[w] ?? null); };
   useEffect(() => {
     reportPrefs().catch((): ReportPrefs => ({})).then((x) => {
@@ -32,19 +33,21 @@ export default function Client() {
       const mine = x.clients?.find((c) => c.id === id);
       if (mine) { setWho(mine.who); setStart(mine.start); setEnd(mine.end); known(x, mine.who); setTicks({ there: mine.there, home: mine.home }); if (!x.travel?.[mine.who] && (mine.there || mine.home)) setTravelMin(mine.there || mine.home); }
       const a = Number(from ?? mine?.start), b = Number(to ?? mine?.end);
+      // a time from their calendar, to look over: it becomes theirs when they save it
+      if (check) calendarPrefs().then((q) => { const y = q.check.find((z) => z.id === check); if (y) { setWho(y.who); setStart(y.start); setEnd(y.end); setPlanned([y.start, y.end]); known(x, y.who); } }, () => {});
       if (a && b) around(a, b, null).then(({ trips }) => { const s = trips.slice(0, 8); setPicks({ start: s.map((y) => y.start), end: s.map((y) => y.end) }); }, () => {});
     });
-  }, [id, from, to]);
+  }, [id, from, to, check]);
   if (!p) return <View style={{ flex: 1, backgroundColor: t.bg }} />;
 
   const tz = isZone(p.tz) ? p.tz : phoneZone(), all = p.clients ?? [], others = all.filter((x) => x.id !== id), names = [...new Set([...all].reverse().map((x) => x.who))].slice(0, 12), name = who.trim();
-  const limits = limitsOn(p), now = start && end ? { id, who: name, start, end, ...(travel ? ticks : {}) } : null, wrong = now ? clientProblem(now, others) : null, hours = Number(limit.replace(',', '.')), badLimit = !!limit.trim() && !(hours > 0 && hours <= 744), good = now && !wrong && (!limits || !badLimit) && travel !== undefined;
+  const limits = limitsOn(p), now = start && end ? { id, who: name, start, end, ...(travel ? ticks : {}), ...(planned ? { planned } : {}) } : null, wrong = now ? clientProblem(now, others) : null, hours = Number(limit.replace(',', '.')), badLimit = !!limit.trim() && !(hours > 0 && hours <= 744), good = now && !wrong && (!limits || !badLimit) && travel !== undefined;
   const typed = limit.trim() && !badLimit ? { hours, per } : null, also = now && !wrong ? others.filter((x) => x.who !== name && overlap(x, now) >= 60_000) : [];
   const used = now && !wrong && typed ? limitWords({ ...p, limits: { ...p.limits, [name]: typed }, clients: [...others, { ...now, id: '', entered: 0 } as ClientTime] }, name, now.start, tz) : null;
   const save = async () => {
     if (!now) return;
     setBusy(true);
-    try { await saveClient(now, limits ? typed : undefined); if ((p.travel?.[name] ?? null) !== travel) await setTravel(name, travel ?? null); sayNext('Saved.'); router.back(); } catch { say('That didn’t save. Please try again.'); setBusy(false); }
+    try { await saveClient(now, limits ? typed : undefined); if (check) await checked(check); if ((p.travel?.[name] ?? null) !== travel) await setTravel(name, travel ?? null); sayNext('Saved.'); router.back(); } catch { say('That didn’t save. Please try again.'); setBusy(false); }
   };
   return (
     <View style={{ flex: 1, backgroundColor: t.bg }}>

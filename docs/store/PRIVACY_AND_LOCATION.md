@@ -62,3 +62,20 @@ photo storage (older Androids only), start after restart, stay awake, vibrate, i
 2. Tapping Start by hand is refused unless location is "all the time". Google and Apple may ask why.
 3. Ask about sharing when someone joins a family group, instead of starting switched on.
 4. Trip points for town names: see `DATA_SAFETY_DRAFT.md`.
+
+## The work report's calendar (NOT in the first release: test builds only)
+Words ready for the release that adds it. Checked against the code on 31 December 2026; the stores' own rules still need looking up.
+
+- **On the screen, before the phone asks:** "The app reads the events in the calendars you choose. They stay on this phone: we never see them, and
+  event names never go on a report or in a backup." Asked only when somebody presses "Use my calendar".
+- **The phone's question (iPhone):** "If you use your calendar with the work report, Road Less Travelled reads the calendars you choose so you can tick
+  the events that were work, and adds your checked times when you ask. It all stays on your phone."
+- **Google, why the permission:** "Optional. A worker picks the calendars that hold their shifts and ticks which events were work. They check each time
+  before it goes on their own hours report. When they ask, the app adds their checked times as new events."
+- **Data safety and Apple's label:** calendar events: not collected, not shared. They are read on the phone and never sent. The initials and times
+  somebody accepts are part of their work report, which stays on the phone and in the export file they make themselves.
+- **Privacy policy:** "**Your calendar**, only if you use it with the work report. The app reads events in the calendars you choose, to show them to you.
+  It keeps the initials you accept and the start and finish time. It doesn't keep event names, notes, places or guests, and none of it is sent to us.
+  If you ask it to, it adds events with initials and times to a calendar you choose. That calendar may be shared or synced by whoever provides it.
+  It never changes or deletes an event. You can stop at any time in the app and in your phone's settings."
+- **For whoever tests it:** names in calendars can belong to people who are vulnerable. Use a made-up calendar for screenshots and videos.
