@@ -6,6 +6,8 @@
 
 ## Where things stand
 
+- **1 Jan 2027: build to `PAGE_PLAN.md`** (one job, layout and honest state per page; waiting for Kara's yes). No new design work until then.
+
 - **Released to the family (main):** 1.0.12 (Android APK, GitHub release `android-latest`).
 - **Test branch:** `claude/hopeful-carson-w8t3ch` (APK 1.0.109 in CI, not offered: Kara's download pause). Prerelease APK `android-latest-claude-hopeful-carson-w8t3ch`;
   unsigned iPhone IPA `ios-latest-claude-hopeful-carson-w8t3ch`. **Do not merge to main until Kara approves.**
