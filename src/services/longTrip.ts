@@ -4,6 +4,7 @@ import { pathSteps } from '../core/chase';
 import { LonLat, haversine, simplifySteps } from '../core/geo';
 import { wayAroundSteps } from '../core/posterMap';
 import { Told, Timeline, Totals, StoryLeg, StoryStop, timelineSteps, totalsSteps } from '../core/tripStory';
+import { store } from '../state/store';
 import { inSteps } from './pauses';
 
 /**
@@ -25,9 +26,17 @@ function* leanSteps(lines: LonLat[][], walk: boolean, raw: boolean): Steps<Lean[
   return out;
 }
 const kept = new Map<string, Promise<Lean[]>>(), KEEP = 8;
+const others = new Set<() => void>();
+/** For whatever else holds something of a trip in memory: `f` is called when that has to go. */
+export const onForget = (f: () => void) => { others.add(f); };
+/** Everything was deleted, or somebody else signed in: nothing of the trips before is still held here. What is being worked out isn't put back. */
+export function forgetTrips() { kept.clear(); others.forEach((f) => f()); }
+let whose = store.get().me.id;
+store.subscribe(() => { const id = store.get().me.id; if (id !== whose) { whose = id; forgetTrips(); } });
 /** A trip's line without what can't be seen anyway. `route`: as it was saved; without one, `lines` is the recording itself, all in one. */
 export function leanTrip(t: { id: string; walk: boolean; route: string | null; lines: LonLat[][] }): Promise<Lean[]> {
   const key = `${t.id} ${t.walk} ${t.route ?? t.lines.map((l) => l.length)}`, had = kept.get(key) ?? inSteps('measuring a trip', leanSteps(t.lines, t.walk, !t.route)).then((x) => x!);
+  had.catch(() => { if (kept.get(key) === had) kept.delete(key); }); // it is tried again the next time
   kept.delete(key); kept.set(key, had); // the newest last
   while (kept.size > KEEP) kept.delete(kept.keys().next().value!);
   return had;
@@ -47,20 +56,27 @@ export const readyTimeline = (legs: StoryLeg[], stops: StoryStop[], o: Told = {}
 export const wayOf = (tl: Timeline): GeoJSON.MultiPolygon | null => ways.get(tl) ?? null;
 export const totalsOf = (legs: StoryLeg[], stopped?: () => boolean): Promise<Totals | null> => inSteps('measuring a trip', totalsSteps(legs), stopped);
 
+/** Long work for a page, which is told how it went: also when it can't be done, or can't even be begun. Gives back what lets go of it, and then nothing is said. */
+export function runSteps<R>(make: () => Steps<R> | null, say: (is: R | null, failed: boolean) => void): () => void {
+  let live = true;
+  const no = () => { if (live) say(null, true); };
+  try {
+    const work = make();
+    if (!work) say(null, false);
+    else inSteps('measuring a trip', work, () => !live).then((is) => { if (live) say(is, false); }).catch(no);
+  } catch { no(); }
+  return () => { live = false; };
+}
 /**
  * The answer to long work, for a page: `make` is run again whenever `on` changes, and what was being worked out before is let go. Until it is
  * ready `now` is false and the last answer stays. `key`: another key starts with no answer at all, for something that must never be shown with what was there before.
+ * `failed`: it couldn't be done, and the page has to say so. `again` tries once more.
  */
-export function useSteps<R>(make: () => Steps<R> | null, on: unknown[], key: unknown = null): { is: R | null; now: boolean } {
-  const [x, setX] = useState<{ is: R | null; on: unknown[]; key: unknown }>({ is: null, on: [], key });
-  useEffect(() => {
-    let live = true;
-    const work = make();
-    if (!work) setX({ is: null, on, key });
-    else inSteps('measuring a trip', work, () => !live).then((is) => { if (live) setX({ is, on, key }); }, () => { if (live) setX({ is: null, on, key }); });
-    return () => { live = false; };
-  }, on);
-  return { is: x.key === key ? x.is : null, now: x.on.length === on.length && on.every((v, i) => Object.is(v, x.on[i])) };
+export function useSteps<R>(make: () => Steps<R> | null, on: unknown[], key: unknown = null): { is: R | null; now: boolean; failed: boolean; again: () => void } {
+  const [x, setX] = useState<{ is: R | null; on: unknown[]; key: unknown; failed: boolean }>({ is: null, on: [], key, failed: false }), [n, setN] = useState(0);
+  useEffect(() => runSteps(make, (is, failed) => setX({ is, on, key, failed })), [...on, n]);
+  const now = x.on.length === on.length && on.every((v, i) => Object.is(v, x.on[i]));
+  return { is: x.key === key ? x.is : null, now, failed: now && x.failed, again: () => { setX((y) => ({ ...y, on: [], failed: false })); setN((y) => y + 1); } };
 }
 /** The story as a page plays it. `now`: false while it is being got ready. */
 export const useTimeline = (story: { legs: StoryLeg[]; stops: StoryStop[] } | null, o: () => { stops?: StoryStop[] } & Told = () => ({}), more: unknown[] = []) =>

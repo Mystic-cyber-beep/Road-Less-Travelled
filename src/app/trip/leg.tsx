@@ -2,6 +2,7 @@ import { router, useLocalSearchParams, useNavigation } from 'expo-router';
 import React, { useEffect, useState } from 'react';
 import { Alert, View } from 'react-native';
 import { KeyboardScroll } from '../../components/KeyboardScroll';
+import { NotReady } from '../../components/NotReady';
 import { EndSheet } from '../../components/PlanEndsPicker';
 import { When, WhenInput, ZonePick, readWhen, whenOf } from '../../components/TripForms';
 import { Button, Chip, Input, ListItem, Row, T } from '../../components/ui';
@@ -12,11 +13,12 @@ import { useTheme } from '../../theme';
 /** Correct a recorded leg, or enter one that wasn't recorded (a flight, a bus). */
 export default function LegScreen() {
   const { trip, leg: legId } = useLocalSearchParams<{ trip: string; leg?: string }>();
-  const { story } = useStory(trip), t = useTheme(), nav = useNavigation();
+  const { story, failed, again } = useStory(trip), t = useTheme(), nav = useNavigation();
   const leg = story?.legs.find((l) => l.id === legId) ?? null;
   const [first, setFirst] = useState<{ story: TripStory; leg: TripLeg | null } | null>(null);
   useEffect(() => { if (story && !first && (!legId || leg)) setFirst({ story, leg }); }, [story, leg]);
   useEffect(() => { nav.setOptions({ title: !legId ? 'Add a leg' : leg?.source === 'manual' ? 'Edit this leg' : 'Correct this leg' }); }, [nav, legId, leg?.source]);
+  if (failed && !first) return <NotReady again={again} />;
   if (!first) return <View style={{ flex: 1, backgroundColor: t.bg }} />;
   return first.leg && first.leg.source !== 'manual' ? <Recorded trip={trip} leg={first.leg} /> : <ByHand trip={trip} tz={first.story.info.tz} leg={first.leg} />;
 }

@@ -25,7 +25,7 @@ function SkyWords({ title, line, right }: { title: string; line: string; right?:
   return (
     <View pointerEvents="box-none" style={{ position: 'absolute', left: 20, right: 16, top: top + 18, flexDirection: 'row', alignItems: 'flex-start', gap: 12 }}>
       <View style={{ flex: 1 }}>
-        <T cap={1.15} color={c.scene.skyText} header style={{ ...BIG, fontSize: small ? 40 : 52, lineHeight: small ? 41 : 52, letterSpacing: -1.6 }}>{title}</T>
+        {title ? <T cap={1.15} color={c.scene.skyText} header style={{ ...BIG, fontSize: small ? 40 : 52, lineHeight: small ? 41 : 52, letterSpacing: -1.6 }}>{title}</T> : null}
         <T cap={1.35} color={c.scene.skyText} style={{ fontSize: 17, lineHeight: 23, fontWeight: '700', marginTop: 4 }}>{line}</T>
       </View>
       {right}
@@ -48,21 +48,21 @@ const useRoad = () => { const c = usePage(), mine = useApp((s) => s.me.color); r
 const UNDER = 84;
 
 /** Journeys: every road and walk so far, bright on one print, under the sky. With nothing yet, the road that is waiting. */
-export function RoadsTop({ past, lines, title, line, right, onPress, children }: { past?: boolean; lines: LonLat[][]; title: string; line: string; right?: ReactNode; onPress?: () => void; children?: ReactNode }) {
+export function RoadsTop({ past, lines, title, line, right, onPress, children }: { past?: boolean; /** null: the same picture, with no roads on it yet */ lines: LonLat[][] | null; title: string; line: string; right?: ReactNode; onPress?: () => void; children?: ReactNode }) {
   const c = usePage(), t = useTheme(), road = useRoad(), me = walkerOf(useLook()), insets = useSafeAreaInsets(), clear = useTabClearance(), { width, height } = useWindowDimensions();
   useClock(past);
-  const sky = insets.top + 176, h = Math.round(lines.length ? Math.min(560, Math.max(430, height * 0.6)) : height), w = Math.min(width, 640), land = h - sky + 40;
+  const sky = insets.top + 176, h = Math.round(!lines || lines.length ? Math.min(560, Math.max(430, height * 0.6)) : height), w = Math.min(width, 640), land = h - sky + 40;
   const f = useMemo(() => {
-    if (!lines.length) return null;
+    if (!lines?.length) return null;
     // the sky comes down over the top of the print, so the roads are framed in what is left below it
     const pts = lines.flatMap((l) => simplify(l, 200)), lat = pts.map((p) => p[1]), lon = pts.map((p) => p[0]), n = Math.max(...lat), k = Math.cos((n * Math.PI) / 180);
     const tall = Math.max(n - Math.min(...lat), ((Math.max(...lon) - Math.min(...lon)) * k * (land - 88 - UNDER)) / (w - 88), 0.004);
     return frameOf([...pts, [lon[0], n + (tall * UNDER) / (land - 88 - UNDER)]], w, land, 44);
   }, [lines, w, land]);
-  const map = useFrameMap(f ?? { center: [0, 0], zoom: 1 }, w, land);
-  const d = useMemo(() => (f ? lines.map((l) => simplify(l, 40).map((p, i) => { const [x, y] = f.at(p); return `${i ? 'L' : 'M'}${x.toFixed(1)},${y.toFixed(1)}`; }).join('')).join('') : ''), [f, lines]);
+  const map = useFrameMap(f, w, land);
+  const d = useMemo(() => (f && lines ? lines.map((l) => simplify(l, 40).map((p, i) => { const [x, y] = f.at(p); return `${i ? 'L' : 'M'}${x.toFixed(1)},${y.toFixed(1)}`; }).join('')).join('') : ''), [f, lines]);
   const glow = glowOf(c.scene);
-  if (!f) return (
+  if (lines && !f) return (
     <View>
       <LittleScene width={width} height={h} marker={me === 'dot' ? 'walk' : me} color={road} horizon={0.4} feet={0.74} lit={false} size={Math.min(width * 0.7, h * 0.34)} />
       <SkyWords title={title} line={line} right={right} />
@@ -72,7 +72,7 @@ export function RoadsTop({ past, lines, title, line, right, onPress, children }:
   const end = c.scene.sky[2];
   return (
     <View style={{ backgroundColor: t.bg }}>
-      <Pressable onPress={onPress} disabled={!onPress} accessibilityRole="button" accessibilityLabel={`Your roads so far. ${title} ${line}`} style={{ height: h, overflow: 'hidden', backgroundColor: c.scene.land }}>
+      <Pressable onPress={onPress} disabled={!onPress} accessibilityRole="button" accessibilityLabel={`Your roads so far. ${title} ${line}`.trim()} style={{ height: h, overflow: 'hidden', backgroundColor: c.scene.land }}>
         <View style={{ position: 'absolute', left: (width - w) / 2, bottom: 0, width: w, height: land }}>
           {map ? <Image source={{ uri: map }} style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 }} contentFit="cover" transition={250} /> : null}
           <View style={{ position: 'absolute', left: 0, top: 0 }}><Svg width={w} height={land}>

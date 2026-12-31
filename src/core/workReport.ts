@@ -133,6 +133,14 @@ export function joinSpans(all: Span[], from: number, to: number): Span[] {
   }
   return out;
 }
+/** One part switched to private, or back again, from what was private before. */
+export const turnSpan = (all: Span[], x: Span, hide: boolean, t: { started_at: number; ended_at: number | null }): Span[] => joinSpans(hide ? [...all, x] : cutSpan(all, x), t.started_at, t.ended_at ?? t.started_at);
+export interface PartNow { span: Span; hidden: boolean; /** null: cut just now, and not measured yet */ meters: number | null; stoppedMs: number; pausedMs: number }
+/** A trip's parts as they are the moment something is switched, before they have been measured again. */
+export const partsNow = (parts: { span: Span; meters: number; stoppedMs: number; pausedMs: number }[], hidden: Span[]): PartNow[] => parts.flatMap((p) => {
+  const cuts = [...new Set([...p.span, ...hidden.flat().filter((x) => x > p.span[0] && x < p.span[1])])].sort((a, b) => a - b), whole = cuts.length === 2;
+  return cuts.slice(1).map((b, i): PartNow => ({ span: [cuts[i], b], hidden: hidden.some(([x, y]) => x <= cuts[i] && y >= b), meters: whole ? p.meters : null, stoppedMs: whole ? p.stoppedMs : 0, pausedMs: whole ? p.pausedMs : 0 }));
+});
 export const cutSpan = (all: Span[], [a, b]: Span): Span[] => all.flatMap(([x, y]): Span[] => [[x, Math.min(y, a)], [Math.max(x, b), y]]).filter(([x, y]) => y > x);
 
 // ───────────────────────────── shift, day, week or month

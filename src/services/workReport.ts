@@ -7,13 +7,14 @@ import { LonLat, decodePolyline, haversine } from '../core/geo';
 import { GpsPoint } from '../core/matcher';
 import { hideZone } from '../core/tripFilm';
 import { privateSpots } from '../core/gems';
-import { isPurpose } from '../core/purpose';
+import { Purpose, isPurpose } from '../core/purpose';
 import { isZone, phoneZone } from '../core/tripTime';
 import { pdfFits, pdfOf } from '../core/workPdf';
-import { HIDDEN, InsideInput, Measured, Period, Places, Report, ReportKind, ReportPrefs, SHIFT_BREAK, Span, TripChoice, TripInput, WorkRow, buildReport, csvOf, dur, htmlOf, joinSpans, measureSteps, partsSteps, periodsOf, sheetOf, workParts } from '../core/workReport';
+import { HIDDEN, InsideInput, Measured, Period, Places, Report, ReportKind, ReportPrefs, SHIFT_BREAK, Span, TripChoice, TripInput, WorkRow, buildReport, csvOf, dur, htmlOf, joinSpans, measureSteps, partsSteps, periodsOf, sheetOf, workParts, turnSpan } from '../core/workReport';
 import { OWN, getDb, kvGet, kvSet, uuid } from '../data/db';
 import { store } from '../state/store';
 import type { Steps } from '../core/bySteps';
+import { onForget } from './longTrip';
 import { inSteps } from './pauses';
 import { knownPlaces } from './geocode';
 
@@ -33,6 +34,23 @@ export function changePrefs(fn: (p: ReportPrefs) => ReportPrefs): Promise<void> 
   return run;
 }
 export const changeTrip = (id: string, c: Partial<TripChoice>) => changePrefs((p) => ({ ...p, trips: { ...p.trips, [id]: { ...p.trips?.[id], ...c } } }));
+
+/** A part switched to private or back, from what is saved at that moment: two quick ones both stay, however old the page's own list is. */
+export const hidePart = (t: { id: string; started_at: number; ended_at: number | null }, span: Span, hide: boolean) =>
+  changePrefs((p) => ({ ...p, trips: { ...p.trips, [t.id]: { ...p.trips?.[t.id], hidden: turnSpan(p.trips?.[t.id]?.hidden ?? [], span, hide, t) } } }));
+/** The clock at one end. The other end is written down with it, as it is now or else `other`, so changing the start never moves the finish. */
+export const tripClock = (id: string, c: { startTz?: string; endTz?: string }, other: string) =>
+  changePrefs((p) => ({ ...p, trips: { ...p.trips, [id]: { ...p.trips?.[id], ...(c.startTz ? { endTz: p.trips?.[id]?.endTz ?? other } : {}), ...c } } }));
+let marking: Promise<unknown> = Promise.resolve();
+/** Trips marked as work or not, one press after another: on and then off at once ends as off. */
+export function markWork(list: { id: string; to: Purpose | null }[], job: string | null): Promise<void> {
+  const run = marking.then(async () => {
+    const { setPurpose } = require('./journal') as typeof import('./journal');
+    for (const x of list) { if (x.to === 'work' && job) await changeTrip(x.id, { job }); await setPurpose(x.id, x.to); }
+  });
+  marking = run.catch(() => {});
+  return run;
+}
 
 /** From one purpose somebody chose to Work: kept, so the report can say it was changed. Marking an untagged trip isn't a change. */
 export async function purposeChanged(id: string, was: string | null, now: string | null) {
@@ -165,9 +183,11 @@ const workTrips = async () => (await getDb()).getAllAsync<WorkRow>(`SELECT ${COL
 /** A long day is gone through a little at a time. */
 const stepped = async <R,>(work: Steps<R>): Promise<R> => (await inSteps('measuring a trip', work))!;
 const measured = new Map<string, Measured>();
+let round = 0;
+onForget(() => { round++; measured.clear(); });
 async function measureTrip(r: WorkRow): Promise<Measured> {
   if (r.ended_at == null) return stepped(measureSteps({ ...r, ended_at: r.started_at }, []));
-  const key = `${r.id}|${r.started_at}|${r.ended_at}|${r.status}|${r.activity}|${r.distance_m}|${r.steps ?? ''}`, had = measured.get(key);
+  const key = `${r.id}|${r.started_at}|${r.ended_at}|${r.status}|${r.activity}|${r.distance_m}|${r.steps ?? ''}`, had = measured.get(key), mine = round;
   if (had) return had;
   const db = await getDb();
   const fixes = await db.getAllAsync<GpsPoint & { seg: number }>(`SELECT seg, t, lat, lon, acc, speed, heading FROM points WHERE journey_id = ? AND t <= ? AND ${OWN} ORDER BY t`, r.id, r.ended_at);
@@ -192,7 +212,7 @@ async function measureTrip(r: WorkRow): Promise<Measured> {
     }
   }
   if (measured.size > 400) measured.clear();
-  measured.set(key, m);
+  if (mine === round) measured.set(key, m);
   return m;
 }
 
@@ -212,7 +232,11 @@ export interface Review {
 
 /** The report for one shift, day or week: by its key, or the one around a moment or holding a trip, else the newest. Null when there are no work trips. `whole`: whichever job it was for. */
 export async function review(kind: ReportKind, key?: string | null, or: { near?: number; trip?: string; whole?: boolean } = {}): Promise<Review | null> {
-  await queue;
+  // adding up a long day takes a while: what was made private, left out or taken out of work meanwhile is never in the answer
+  for (;;) { await queue; const was = await notIn(), r = await addUp(kind, key, or); await queue; if (was === (await notIn())) return r; }
+}
+const notIn = async () => JSON.stringify([(await workTrips()).map((x) => x.id), Object.entries((await reportPrefs()).trips ?? {}).map(([id, c]) => [id, c.hidden, c.out])]);
+async function addUp(kind: ReportKind, key: string | null | undefined, or: { near?: number; trip?: string; whole?: boolean }): Promise<Review | null> {
   const [every, prefs] = [await workTrips(), await reportPrefs()], tz = isZone(prefs.tz) ? prefs.tz : phoneZone();
   const jobOf = (id: string) => prefs.trips?.[id]?.job?.trim() || null, jobs = [...new Set([...every.map((x) => jobOf(x.id)), ...(prefs.shifts ?? []).map((x) => x.job)].filter((x): x is string => !!x))].sort();
   const job = !or.whole && prefs.job && jobs.includes(prefs.job) ? prefs.job : null, rows = job ? every.filter((x) => jobOf(x.id) === job) : every;
@@ -290,6 +314,7 @@ export const recentTrips = async (limit = 60) => (await getDb()).getAllAsync<Mar
 export interface TripPart { span: Span; meters: number; movingMs: number; stoppedMs: number; pausedMs: number; hidden: boolean }
 /** A trip in the parts it falls into, each a drive and the stop after it, and which of them are private. */
 export async function tripParts(id: string): Promise<{ row: WorkRow; parts: TripPart[]; hidden: Span[] } | null> {
+  await queue;
   const row = (await workTrips()).find((x) => x.id === id);
   if (!row || row.ended_at == null) return null;
   const db = await getDb(), whole = { ...row, ended_at: row.ended_at };

@@ -5,6 +5,7 @@ import React, { useEffect, useState } from 'react';
 import { Alert, Pressable, ScrollView, View } from 'react-native';
 import { EmptyCard } from '../../components/EmptyCard';
 import { EmptyState } from '../../components/EmptyState';
+import { NotReady } from '../../components/NotReady';
 import { Sheet } from '../../components/PinButton';
 import { ZonePick } from '../../components/TripForms';
 import { MediaThumb } from '../../components/TripClip';
@@ -27,12 +28,14 @@ const legWhen = (l: StoryLeg) => (l.missing ? 'This journey was deleted from Jou
 /** One trip: play it, see what is in it, and put it right. */
 export default function Trip() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { story, ready } = useStory(id);
+  const { story, ready, failed, again } = useStory(id);
   const t = useTheme(), nav = useNavigation(), recording = useApp((s) => !!s.recording);
   const [offer, setOffer] = useState<Candidate[] | null>(null), [picked, setPicked] = useState<string[]>([]), [placing, setPlacing] = useState<string | null>(null), [busy, setBusy] = useState(false);
   useWords(!!offer && picked.length > 0);
   useEffect(() => { nav.setOptions({ title: story?.board.name ?? 'Trip' }); }, [nav, story?.board.name]);
-  const { is: tl } = useTimeline(story), { is: sum } = useSteps<Totals>(() => story && totalsSteps(story.legs), [story]);
+  const line = useTimeline(story), { is: tl } = line, added = useSteps<Totals>(() => story && totalsSteps(story.legs), [story]), { is: sum } = added;
+  if (failed) return <NotReady again={again} />;
+  if (line.failed || added.failed) return <NotReady again={() => { if (line.failed) line.again(); if (added.failed) added.again(); }} />;
   if (!ready || (story && (!tl || !sum))) return <View style={{ flex: 1, backgroundColor: t.bg }} />;
   if (!story || !tl || !sum) return <View style={{ flex: 1, backgroundColor: t.bg, padding: 16 }}><EmptyCard icon="airplane-outline" title="This trip is no longer here" text="It may have been deleted on this phone. Your journeys are still in Journeys." /></View>;
   const { demo, board, info } = story;

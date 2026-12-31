@@ -93,11 +93,10 @@ export async function makeTrip(boardId: string, tz = phoneZone()): Promise<void>
   bumpData();
 }
 export async function setTrip(boardId: string, p: Partial<Omit<TripInfo, 'boardId'>>): Promise<void> {
-  const r = await (await db()).getFirstAsync<any>('SELECT * FROM trip_stories WHERE board_id = ?', boardId);
-  if (!r) return;
-  const n = { ...infoOf(r), ...p };
-  if (!isZone(n.tz)) return;
-  await (await db()).runAsync('UPDATE trip_stories SET tz = ?, stop_min = ?, started_at = ?, finished_at = ? WHERE board_id = ?', n.tz, n.stopMin, n.startedAt, n.finishedAt, boardId);
+  if (p.tz !== undefined && !isZone(p.tz)) return;
+  // only what was changed: another change made just before stays
+  const set = ([['tz', p.tz], ['stop_min', p.stopMin], ['started_at', p.startedAt], ['finished_at', p.finishedAt]] as const).filter(([, v]) => v !== undefined);
+  if (!set.length || !(await (await db()).runAsync(`UPDATE trip_stories SET ${set.map(([k]) => `${k} = ?`).join(', ')} WHERE board_id = ?`, ...set.map(([, v]) => v as string | number | null), boardId)).changes) return;
   await touch(boardId);
 }
 export interface TripRow { board: Board; info: TripInfo; journeys: number; /** "2 photos, 1 video" */ media: string }
@@ -197,10 +196,26 @@ const partsOf = (rows: any[], journeyId: string): LegPart[] => rows.filter((r) =
 
 // ───────────────────────── stops
 export interface StopEdit { name?: string | null; note?: string | null; start?: number | null; end?: number | null; tz?: string; lonlat?: LonLat | null; hidden?: boolean; ord?: number }
-/** Keep, change or hide a stop. One only found so far becomes a row of the story; the recording is not touched. */
-export async function saveStop(boardId: string, s: TripStop | null, e: StopEdit): Promise<string> {
+/** A stop found in a recording and then kept: which row it became, for a page that still has it as only found. */
+const became = new Map<string, string>();
+/** What is saved now for a stop on a page, whose list may be older. Null: nothing is. */
+async function rowOf(boardId: string, s: Pick<TripStop, 'id' | 'kept'> | null): Promise<TripStop | null> {
+  const id = !s ? undefined : s.kept ? s.id : became.get(`${boardId} ${s.id}`);
+  const r = id ? await (await db()).getFirstAsync<any>("SELECT * FROM trip_events WHERE id = ? AND type = 'stop'", id) : null;
+  return r ? stopOf(r, new Map(), phoneZone()) : null;
+}
+let saving: Promise<unknown> = Promise.resolve();
+/** Keep, change or hide a stop. One only found so far becomes a row of the story; the recording is not touched. One after another, from what is saved by then. */
+export function saveStop(boardId: string, s: TripStop | { id: string; kept: true } | null, e: StopEdit): Promise<string> {
+  const run = saving.then(() => writeStop(boardId, s as TripStop | null, e));
+  saving = run.catch(() => {});
+  return run;
+}
+async function writeStop(boardId: string, was: TripStop | null, e: StopEdit): Promise<string> {
+  const s = (await rowOf(boardId, was)) ?? was;
   const d = await db(), now = Date.now(), n = { name: null, note: null, start: null, end: null, tz: phoneZone(), lonlat: null as LonLat | null, hidden: false, ...(s ?? {}), ...e };
   const id = s?.kept ? s.id : uuid();
+  if (s?.id && !s.kept) became.set(`${boardId} ${s.id}`, id);
   const vals = [n.name?.trim() || null, n.note?.trim() || null, n.start ?? null, n.end ?? null, n.tz, n.lonlat?.[0] ?? null, n.lonlat?.[1] ?? null, n.hidden ? 1 : 0, now];
   if (s?.kept) await d.runAsync('UPDATE trip_events SET title = ?, note = ?, starts_at = ?, ends_at = ?, start_tz = ?, lon = ?, lat = ?, hidden = ?, updated_at = ? WHERE id = ?', ...vals, id);
   else await d.runAsync(`INSERT INTO trip_events (title, note, starts_at, ends_at, start_tz, lon, lat, hidden, updated_at, id, board_id, type, ord, source, journey_id, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'stop', ?, ?, ?, ?)`,
@@ -209,7 +224,8 @@ export async function saveStop(boardId: string, s: TripStop | null, e: StopEdit)
   return id;
 }
 /** Two stops that were really one: the first keeps its name and takes the time and photos of both. */
-export async function mergeStops(boardId: string, a: TripStop, b: TripStop): Promise<string> {
+export async function mergeStops(boardId: string, one: TripStop, two: TripStop): Promise<string> {
+  const a = (await rowOf(boardId, one)) ?? one, b = (await rowOf(boardId, two)) ?? two;
   const times = [a.start, a.end, b.start, b.end].filter((x): x is number => x != null);
   const id = await saveStop(boardId, a, { name: a.name ?? b.name, start: times.length ? Math.min(...times) : null, end: times.length ? Math.max(...times) : null });
   if (b.kept) {
@@ -219,10 +235,11 @@ export async function mergeStops(boardId: string, a: TripStop, b: TripStop): Pro
   return id;
 }
 /** One stop that was really two, cut at a time inside it. Photos stay with the first until moved. */
-export async function splitStop(boardId: string, s: TripStop, when: number): Promise<string | null> {
+export async function splitStop(boardId: string, was: TripStop, when: number): Promise<string | null> {
+  const s = (await rowOf(boardId, was)) ?? was;
   if (s.start == null || s.end == null || when <= s.start || when >= s.end) return null;
   await saveStop(boardId, s, { end: when });
-  return saveStop(boardId, { ...s, kept: false, name: null, note: null, media: [] }, { start: when, end: s.end });
+  return saveStop(boardId, { ...s, id: '', kept: false, name: null, note: null, media: [] }, { start: when, end: s.end });
 }
 
 // ───────────────────────── photos and videos
@@ -475,16 +492,16 @@ const read = (id: string, work: boolean): Promise<TripStory | null> => {
   return j ? loadOuting({ journey: j }) : id.startsWith('day:') ? loadOuting({ day: Number(id.slice(4)) }, work) : loadStory(id);
 };
 /** The story behind an address: a board's, one journey's (`journey:id`), a day's (`day:start`), or (test builds) the made-up one. */
-export function useStory(id: string, work = false): { story: TripStory | null; ready: boolean } {
+export function useStory(id: string, work = false): { story: TripStory | null; ready: boolean; /** it is there, but couldn't be read */ failed: boolean; again: () => void } {
   const version = useApp((s) => s.dataVersion);
-  const [x, setX] = useState<{ story: TripStory | null; ready: boolean }>({ story: null, ready: false });
+  const [x, setX] = useState<{ story: TripStory | null; ready: boolean; failed: boolean }>({ story: null, ready: false, failed: false }), [n, setN] = useState(0);
   useEffect(() => {
     let on = true;
     (async () => (id === DEMO_ID ? (require('../data/tripDemo') as typeof import('../data/tripDemo')).demoStory() : read(id, work)))()
-      .then((story) => { if (on) setX({ story, ready: true }); }, () => { if (on) setX({ story: null, ready: true }); });
+      .then((story) => { if (on) setX({ story, ready: true, failed: false }); }, () => { if (on) setX({ story: null, ready: true, failed: true }); });
     return () => { on = false; };
-  }, [id, version, work]);
-  return x;
+  }, [id, version, work, n]);
+  return { ...x, again: () => { setX({ story: null, ready: false, failed: false }); setN((y) => y + 1); } };
 }
 
 // ───────────────────────── backup

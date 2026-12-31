@@ -2,6 +2,7 @@ import { useLocalSearchParams } from 'expo-router';
 import React, { useEffect, useRef, useState } from 'react';
 import { AppState, TextInput, View, useWindowDimensions } from 'react-native';
 import { KeyboardScroll } from '../../components/KeyboardScroll';
+import { NotReady } from '../../components/NotReady';
 import { Clip, newClips } from '../../components/TripClip';
 import { Button, Chip, Row, T, ToggleRow } from '../../components/ui';
 import { FILM, Film, FILM_TITLE, HIDE_CHOICES, Hide, filmSteps, hasOwnWords } from '../../core/tripFilm';
@@ -19,11 +20,12 @@ import { deviceLocale, fmtDuration, fmtKm, useTheme } from '../../theme';
 /** A story as a video file, made on this phone. The person sees what will be left out before, and the video itself after, and only then decides where it goes. */
 export default function FilmScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { story, ready } = useStory(id), t = useTheme(), recording = useApp((s) => !!s.recording);
+  const { story, ready, failed, again } = useStory(id), t = useTheme(), recording = useApp((s) => !!s.recording);
   const [spots, setSpots] = useState<[number, number][] | null | 'unknown'>(null);
   useEffect(() => { let on = true; myPrivateSpots().then((x) => { if (on) setSpots(x); }, () => { if (on) setSpots('unknown'); }); return () => { on = false; }; }, []);
   const say = (x: string) => <View style={{ flex: 1, backgroundColor: t.bg, padding: 16 }}><T>{x}</T></View>;
   if (!canMakeFilm()) return say('Saving a video isn’t ready on this phone yet. You can still play the story here.');
+  if (failed) return <NotReady again={again} />;
   if (!ready || spots === null) return <View style={{ flex: 1, backgroundColor: t.bg }} />;
   if (!story) return say('This story is no longer here.');
   if (recording) return say('You can make a video once the journey being recorded is finished.');
@@ -37,8 +39,9 @@ function Maker({ story, spots, unsure }: { story: TripStory; spots: [number, num
   const [title, setTitle] = useState(FILM_TITLE), [ownWords, setOwnWords] = useState(false), wrote = !story.demo && hasOwnWords(story.legs, story.stops), [hide, setHide] = useState<Hide>(500), [part, setPart] = useState<number | null>(null), [file, setFile] = useState<string | null>(null), [kept, setKept] = useState(false);
   // the look of the map they are using; Gulf, or After dark at night, when that is the everyday one
   const poster = usePoster(), [picked, setLook] = useState<LookId | null>(null), look = picked ?? poster?.look.id ?? (t.dark ? 'dark' : 'gulf');
-  const { is: tl, now: told } = useTimeline(story, () => ({ legs: !!story.outing }));
-  const { is: film, now } = useSteps<Film | null>(() => tl && filmSteps(tl, { title, ownWords: ownWords || story.demo, hide, spots, tz: story.info.tz, locale: deviceLocale(), look, distance: (m) => fmtKm(m), minutes: fmtDuration, demo: story.demo }), [story, tl, title, ownWords, hide, spots, look]);
+  const line = useTimeline(story, () => ({ legs: !!story.outing })), { is: tl, now: told } = line;
+  const cut = useSteps<Film | null>(() => tl && filmSteps(tl, { title, ownWords: ownWords || story.demo, hide, spots, tz: story.info.tz, locale: deviceLocale(), look, distance: (m) => fmtKm(m), minutes: fmtDuration, demo: story.demo }), [story, tl, title, ownWords, hide, spots, look]);
+  const { is: film, now } = cut, wrong = line.failed || cut.failed;
   const planned = told && now; // what they have just changed is in it
   const alive = useRef(true), making = part != null;
   useEffect(() => () => { alive.current = false; stopFilm(); dropFilms(); }, []);
@@ -80,7 +83,13 @@ function Maker({ story, spots, unsure }: { story: TripStory; spots: [number, num
           : 'The video will show exactly where this starts and ends. If that is your home, anyone you send it to will know where you live.'}</T>
         {unsure && hide ? <T variant="small" color={t.danger}>The places you often start or finish couldn’t be checked, so only this story’s own start and end are hidden.</T> : null}
       </View>
-      {!film && !(tl && planned) ? null : !film ? (
+      {wrong ? (
+        <View style={{ backgroundColor: t.cardAlt, borderRadius: 14, padding: 14, gap: 10 }}>
+          <T style={{ fontWeight: '800' }}>The video isn’t ready to make</T>
+          <T variant="small" color={t.text}>Something went wrong while planning it. Your trip is still safe on this phone.</T>
+          <Button title="Try again" icon="refresh" kind="secondary" onPress={() => { if (line.failed) line.again(); if (cut.failed) cut.again(); }} />
+        </View>
+      ) : !film && !(tl && planned) ? null : !film ? (
         <View style={{ backgroundColor: t.cardAlt, borderRadius: 14, padding: 14, gap: 4 }}>
           <T style={{ fontWeight: '800' }}>Nothing left to show</T>
           <T variant="small" color={t.text}>{hide ? 'All of this is close to where it starts or ends, so it is all hidden. You can still play it here, or choose to hide less.' : 'The phone recorded too few places to draw.'}</T>

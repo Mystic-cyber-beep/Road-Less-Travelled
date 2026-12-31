@@ -54,7 +54,7 @@ export default function RouteDraftScreen() {
   }, [journey]);
 
   // never the line of an earlier choice: until this one is ready there is none, so nothing can be shared with it
-  const { is: line, now: cut } = useSteps<LonLat[] | null>(() => (track ? draftSteps({ track, trimStartM: trimStart, trimEndM: trimEnd, startPublic: picked.start, endPublic: picked.end }) : null), [track, trimStart, trimEnd, picked.start, picked.end], `${trimStart} ${trimEnd} ${picked.start} ${picked.end}`);
+  const { is: line, now: cut, failed, again } = useSteps<LonLat[] | null>(() => (track ? draftSteps({ track, trimStartM: trimStart, trimEndM: trimEnd, startPublic: picked.start, endPublic: picked.end }) : null), [track, trimStart, trimEnd, picked.start, picked.end], `${trimStart} ${trimEnd} ${picked.start} ${picked.end}`);
   const total = useSteps(() => (track ? lengthSteps(track) : null), [track]).is ?? 0;
   const suggest = (p: LonLat | undefined) => (p ? nearestPlaces(cachedPlaces(boxAround(p, 1)), p, 3).filter((x) => x.distance < 1000 && x.name) : []);
   const startSuggestions = useMemo(() => suggest(line?.[0]), [line]);
@@ -121,7 +121,7 @@ export default function RouteDraftScreen() {
       <Suggest list={startSuggestions} end={false} />
       <Trim label="Removed from the end" value={trimEnd} set={(n) => { setTrimEnd(n); setPicked((x) => ({ ...x, end: false })); }} />
       <Suggest list={endSuggestions} end />
-      {!line && !cut ? null : !line ? <T color={t.danger}>Too little route is left to share. Remove less from the ends.</T> : <T variant="small">Sharing {fmtKm(trackLength(line))} of this {fmtKm(total)} trip.</T>}
+      {failed ? <Row gap={8}><T style={{ flex: 1 }} color={t.danger}>The route couldn’t be cut just now, so nothing can be shared.</T><Button title="Try again" kind="secondary" onPress={again} /></Row> : !line && !cut ? null : !line ? <T color={t.danger}>Too little route is left to share. Remove less from the ends.</T> : <T variant="small">Sharing {fmtKm(trackLength(line))} of this {fmtKm(total)} trip.</T>}
 
       <T variant="label">2. Describe it</T>
       <TextInput value={title} onChangeText={setTitle} placeholder="Name it (e.g. The back road to Lobethal)" placeholderTextColor={t.muted} style={input} maxLength={60} />

@@ -26,7 +26,7 @@ export default function YourCircle() {
   const [data, setData] = useState<Circles | null>(null), [what, setWhat] = useState<'walk' | 'all'>('walk');
   const [at, setAt] = useState<number | null>(null), [playing, setPlaying] = useState(false), [head, setHead] = useState(230), [foot, setFoot] = useState(180);
   const cam = useRef<CameraRef>(null);
-  useFocusEffect(useCallback(() => { circles().then((c) => { setData(c); setWhat((w) => (w === 'walk' && !c.walk.stages.length && c.all ? 'all' : w)); }).catch(() => {}); return () => setPlaying(false); }, [version]));
+  useFocusEffect(useCallback(() => { let on = true; circles().then((c) => { if (!on) return; setData(c); setWhat((w) => (w === 'walk' && !c.walk.stages.length && c.all ? 'all' : w)); }).catch(() => {}); return () => { on = false; setPlaying(false); }; }, [version]));
   const c = data ? (what === 'all' && data.all ? data.all : data.walk) : null, last = Math.max(0, (c?.stages.length ?? 1) - 1), s = Math.min(at ?? last, last);
   useEffect(() => { if (!playing) return; const id = setTimeout(() => { if (s >= last) { setPlaying(false); setAt(null); } else setAt(s + 1); }, 1300); return () => clearTimeout(id); }, [playing, s, last]);
 
