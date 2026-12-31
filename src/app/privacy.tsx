@@ -8,6 +8,7 @@ import { useEntitlement, storeName } from '../services/wanderer';
 import { initCloud } from '../services/cloud';
 import { ExportPlan, clearOldExports, deleteAllJourneys, deleteEverything, exportAll, exportWarning, planExport, sizeText, withoutVideos } from '../services/dataExport';
 import { findBackupFiles, importBackupFile, summaryText } from '../services/dataImport';
+import { OWNERLESS_LINE, OWNERLESS_STAYS, askOwnerlessAgain, ownerlessHere } from '../services/ownerless';
 import { useApp } from '../state/store';
 import { getDb } from '../data/db';
 import { somebodyElses } from '../data/accountThings';
@@ -23,6 +24,9 @@ export default function Privacy() {
   useEffect(() => { clearOldExports().catch(() => {}); }, []); // copies made for earlier exports don't stay on the phone
   const me = useApp((s) => s.me.id), [shared, setShared] = useState(false); // somebody else has things kept on this phone
   useEffect(() => { getDb().then((db) => somebodyElses(db, me)).then(setShared).catch(() => {}); }, [me]);
+  const [ownerless, setOwnerless] = useState({ here: false, stays: false }); // adventures nobody can be told to own
+  const look = () => ownerlessHere(me).then(setOwnerless).catch(() => {});
+  useEffect(() => { look(); }, [me]);
   /** what a long export or restore is doing, in place of its description */
   const [doing, setDoing] = useState<{ what: 'export' | 'restore'; text: string } | null>(null);
   const step = (what: 'export' | 'restore', words: string) => (part: number) => setDoing({ what, text: `${words} ${Math.floor(part * 100)}%. Keep the app open.` });
@@ -97,6 +101,10 @@ export default function Privacy() {
                 ]);
               }) },
             ])} />
+          {ownerless.here && <>
+            <Divider />
+            <ListItem icon="help-circle" title={OWNERLESS_LINE} subtitle="We can’t tell whose they are, so nobody sees them. Tap if they’re yours" onPress={() => guard(async () => { await askOwnerlessAgain(); await look(); })} />
+          </>}
           <Divider />
           <ListItem icon="trash" danger title="Delete all journeys" subtitle="Removes every journey and all explored roads (here and in the backup)"
             onPress={() => Alert.alert('Delete all journeys?', 'All journeys and your explored roads on this phone will be permanently deleted. Discoveries are kept.' + (SHOW.workReport ? ' Your typed work hours stay, with your clients’ names and times.' : '') + (cloud.signedIn ? '\n\nTrips your other phones have sent to your backup are deleted from the backup too. The copies on those phones stay there until you delete them on each phone, but they are no longer in your backup.' : ''), [
@@ -117,7 +125,7 @@ export default function Privacy() {
           <Divider /></> : null}
           <ListItem icon="person-remove" danger title={cloud.signedIn ? 'Delete my account' : 'Delete all my data'}
             subtitle={cloud.signedIn ? 'Permanently deletes your account, your backup and everything of yours on this phone' : 'Erases everything of yours on this phone'}
-            onPress={() => Alert.alert('Delete everything of yours?', 'This permanently deletes your profile, journeys, ' + (SHOW.workReport ? 'work hours, ' : '') + 'explored roads, discoveries and photos' + (cloud.signedIn ? ', including your cloud backup and family membership' : '') + '. This can’t be undone.' + (shared ? '\n\nSomebody else has used the app on this phone too. What’s theirs isn’t touched.' : '') + stillPaying, [
+            onPress={() => Alert.alert('Delete everything of yours?', 'This permanently deletes your profile, journeys, ' + (SHOW.workReport ? 'work hours, ' : '') + 'explored roads, discoveries and photos' + (cloud.signedIn ? ', including your cloud backup and family membership' : '') + '. This can’t be undone.' + (shared ? '\n\nSomebody else has used the app on this phone too. What’s theirs isn’t touched.' : '') + (ownerless.stays ? `\n\n${OWNERLESS_STAYS}` : '') + stillPaying, [
               { text: 'Cancel', style: 'cancel' },
               { text: 'Delete forever', style: 'destructive', onPress: () => guard(async () => {
                 const photos = await deleteEverything((kept) => Alert.alert('Still deleting', `Something else is still using your phone’s storage. ${kept ? 'The rest is deleted as soon as that has finished, or when you next open the app, before anything is shown.' : 'Please keep the app open until this is done.'}`));
