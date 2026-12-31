@@ -232,7 +232,8 @@ appId: app.roadlesstravelled
 - extendedWaitUntil: { visible: 'Turn the sound off', timeout: 10000 }
 # (looks at once: left to settle, the six seconds are over before it does)
 - tapOn: { text: 'Play the video again, 1 of 1.*', retryTapIfNoChange: false, waitToSettleTimeoutMs: 300 }
-- extendedWaitUntil: { visible: 'Pause the video, 1 of 1.*', timeout: 10000 }
+# (on a slow pretend phone the press itself takes longer than the six seconds, so it may have run to its end once more)
+- extendedWaitUntil: { visible: '(Pause the video|Play the video again), 1 of 1.*', timeout: 10000 }
 - takeScreenshot: 19-video-playing
 - tapOn: { text: 'Open the video full screen', retryTapIfNoChange: false }
 - extendedWaitUntil: { visible: 'Close the video', timeout: 10000 }

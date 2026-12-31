@@ -1,4 +1,4 @@
-import { Steps, straight } from './bySteps';
+import { A_FEW, Steps, straight } from './bySteps';
 import { LonLat, bearing, bearingDiff, haversine, projectToSegment } from './geo';
 import { MinHeap, Piece, RoadNetwork } from './roads';
 
@@ -71,7 +71,10 @@ export interface MatchResult {
  * `LONE` fixes) gives way once more fixes than it has agree with each other somewhere else.
  */
 const LONE = 5;
-export function cleanPoints(points: GpsPoint[], opts: MatchOptions = DEFAULT_MATCH, maxSpeed = 70): GpsPoint[] {
+export const cleanPoints = (points: GpsPoint[], opts: MatchOptions = DEFAULT_MATCH, maxSpeed = 70): GpsPoint[] => straight(cleanSteps(points, opts, maxSpeed));
+/** The same, with places to stop: while a trip is recorded this runs over the whole of it, again and again. */
+export function* cleanSteps(points: GpsPoint[], opts: MatchOptions = DEFAULT_MATCH, maxSpeed = 70): Steps<GpsPoint[]> {
+  let seen = 0;
   let out: GpsPoint[] = [];
   let support = 0; // fixes that agreed with `out`, counting those skipped for being too close
   let away: GpsPoint[] = []; // consecutive fixes that contradict `out` but agree with each other
@@ -79,6 +82,7 @@ export function cleanPoints(points: GpsPoint[], opts: MatchOptions = DEFAULT_MAT
   const over = (m: number, a: GpsPoint, b: GpsPoint) => m / Math.max(0.5, (b.t - a.t) / 1000);
   const speed = (a: GpsPoint, b: GpsPoint) => over(dist(a, b), a, b);
   for (const p of points) {
+    if (++seen % A_FEW === 0) yield;
     if (!isFinite(p.lat) || !isFinite(p.lon)) continue;
     if (p.acc != null && p.acc > opts.maxAccuracy) continue;
     const last = out[out.length - 1];
@@ -109,7 +113,8 @@ export function cleanPoints(points: GpsPoint[], opts: MatchOptions = DEFAULT_MAT
 }
 
 /** The fixes of a drive worth drawing and measuring (the raw ones stay in the database). */
-export const drivenPoints = (points: GpsPoint[]) => cleanPoints(points, { ...DEFAULT_MATCH, minSpacing: 3, maxAccuracy: 50 });
+export const drivenPoints = (points: GpsPoint[]) => straight(drivenPointsSteps(points));
+export const drivenPointsSteps = (points: GpsPoint[]) => cleanSteps(points, { ...DEFAULT_MATCH, minSpacing: 3, maxAccuracy: 50 });
 
 /** Across a gap this long and far (e.g. tracking off) no distance is invented. */
 const bigGap = (ms: number, m: number) => ms > 5 * 60_000 && m > 5000;
@@ -121,18 +126,23 @@ const bigGap = (ms: number, m: number) => ms > 5 * 60_000 && m > 5000;
 export const drivenDistance = (points: GpsPoint[]): number => drivenDistanceOf(drivenPoints(points));
 
 /** The same, for fixes `drivenPoints` has already cleaned. */
-export function drivenDistanceOf(clean: GpsPoint[]): number {
+export const drivenDistanceOf = (clean: GpsPoint[]): number => straight(drivenDistanceSteps(clean));
+export function* drivenDistanceSteps(clean: GpsPoint[]): Steps<number> {
   const W = 2; // moving average over 5 fixes, not across time gaps
-  const sm: { lon: number; lat: number; t: number }[] = clean.map((p, i) => {
+  const sm: { lon: number; lat: number; t: number }[] = [];
+  for (let i = 0; i < clean.length; i++) {
+    if (i % A_FEW === A_FEW - 1) yield;
+    const p = clean[i];
     let lon = 0, lat = 0, n = 0;
     for (let k = Math.max(0, i - W); k <= Math.min(clean.length - 1, i + W); k++) {
       if (Math.abs(clean[k].t - p.t) > 30_000) continue;
       lon += clean[k].lon; lat += clean[k].lat; n++;
     }
-    return { lon: lon / n, lat: lat / n, t: p.t };
-  });
+    sm.push({ lon: lon / n, lat: lat / n, t: p.t });
+  }
   let d = 0;
   for (let i = 1; i < sm.length; i++) {
+    if (i % A_FEW === 0) yield;
     const a = sm[i - 1], b = sm[i];
     const seg = haversine([a.lon, a.lat], [b.lon, b.lat]);
     if (bigGap(b.t - a.t, seg)) continue;

@@ -1,7 +1,7 @@
-import { Steps, straight } from './bySteps';
+import { A_FEW, Steps, straight } from './bySteps';
 import { LonLat, haversine, simplifySteps } from './geo';
-import { GpsPoint, drivenDistanceOf, drivenPoints } from './matcher';
-import { WalkFix, walkDistanceOf, walkPoints } from './walk';
+import { GpsPoint, drivenDistanceSteps, drivenPointsSteps } from './matcher';
+import { WalkFix, walkDistanceSteps, walkPointsSteps } from './walk';
 
 /** No fix for this long and this far, or a jump this far: nobody knows the way that was taken. */
 const LOST = { ms: 5 * 60_000, m: 200, jump: 2000 };
@@ -33,15 +33,35 @@ export function* measureTrip(fixes: Row[], walk: boolean, tolerance: number): St
   let distance = 0;
   for (const s of segs.values()) {
     yield;
-    const c = walk ? walkPoints(s as WalkFix[]) : drivenPoints(s);
+    const c: (GpsPoint | WalkFix)[] = walk ? yield* walkPointsSteps(s as WalkFix[]) : yield* drivenPointsSteps(s);
     yield;
-    distance += walk ? walkDistanceOf(c as WalkFix[]) : drivenDistanceOf(c);
+    distance += walk ? yield* walkDistanceSteps(c as WalkFix[]) : yield* drivenDistanceSteps(c as GpsPoint[]);
     yield;
-    for (const p of c) clean.push(p);
+    for (const p of c) clean.push(p as GpsPoint);
     for (const part of splitAtGaps<{ t: number; lon: number; lat: number }>(c)) {
       const l = yield* simplifySteps(part.map((p) => [p.lon, p.lat] as LonLat), tolerance);
       if (l.length > 1) lines.push(l);
     }
   }
   return { lines, distance, clean };
+}
+
+/** A trip still being recorded: how far so far, measured as the saved one will be, and the way so far. `from`: when its own fixes begin. */
+export function* measureSoFar(fixes: (Omit<GpsPoint, 'heading'> & { seg: number })[], from: number, walk: boolean): Steps<{ distance: number; track: LonLat[] }> {
+  const segs = new Map<number, GpsPoint[]>(), track: LonLat[] = [];
+  let n = 0, distance = 0;
+  for (const r of fixes) {
+    if (++n % (A_FEW * 5) === 0) yield;
+    if (r.t < from) continue;
+    const l = segs.get(r.seg) ?? [];
+    if (!l.length) segs.set(r.seg, l);
+    l.push({ lon: r.lon, lat: r.lat, t: r.t, acc: r.acc, speed: r.speed, heading: null });
+  }
+  for (const s of segs.values()) {
+    // cleaned once, then measured and drawn from the same fixes
+    const c: (GpsPoint | WalkFix)[] = walk ? yield* walkPointsSteps(s as WalkFix[]) : yield* drivenPointsSteps(s);
+    distance += walk ? yield* walkDistanceSteps(c as WalkFix[]) : yield* drivenDistanceSteps(c as GpsPoint[]);
+    for (const p of c) { if (++n % (A_FEW * 5) === 0) yield; track.push([p.lon, p.lat]); }
+  }
+  return { distance, track };
 }

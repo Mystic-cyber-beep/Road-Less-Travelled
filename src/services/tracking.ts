@@ -5,12 +5,13 @@ import * as TaskManager from 'expo-task-manager';
 import { Alert, Linking, PermissionsAndroid, Platform } from 'react-native';
 import { OWN, getDb, getDbBeside, kvGet, kvSet, uuid, inTransaction } from '../data/db';
 import { ownFrom } from '../core/firstFix';
-import { GpsPoint, drivenDistanceOf, drivenPoints } from '../core/matcher';
-import { walkDistanceOf, walkPoints } from '../core/walk';
+import type { GpsPoint } from '../core/matcher';
+import { measureSoFar } from '../core/recordedLines';
 import { bounded, lane } from '../core/bounded';
 import { CLOSE_IN, STOP, askSteps, newStopWatch, readStopWatch, stepStopWatch } from '../core/stopWatch';
 import { RecordingState, bumpData, store, toast } from '../state/store';
-import { busy } from './busy';
+import { busy, busyAbout } from './busy';
+import { inSteps } from './pauses';
 import { faultKind, note } from './incidents';
 
 /**
@@ -141,7 +142,11 @@ async function writeFixes(journeyId: string, seg: number, locations: Location.Lo
   try {
     const db = await getDb();
     await inTransaction(async () => {
+      // kept from an earlier trip, or come late for it: not for one deleted since. The trip being recorded is never asked about
+      const gone = new Set<string>(), now = store.get().recording?.journeyId;
+      for (const id of new Set(rows.map((r) => r.id))) if (id !== now && !(await db.getFirstAsync('SELECT 1 AS yes FROM journeys WHERE id = ?', id))) gone.add(id);
       for (const { id, seg: s, l } of rows) {
+        if (gone.has(id)) continue;
         await db.runAsync(
           'INSERT INTO points (journey_id, seg, t, lat, lon, acc, speed, heading) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
           id, s, l.timestamp, l.coords.latitude, l.coords.longitude,
@@ -837,40 +842,37 @@ export async function measureUnwatched() {
   measureAgain = Date.now() + 50 * (Date.now() - t0); // a very long trip: less often
 }
 
-/** Recompute the live stats panel from the DB (cheap; called on fixes / app focus). */
-export async function refreshLive() {
+let reading: { id: string; done: Promise<void> } | null = null;
+/** Recompute the live stats panel from the DB (called on app focus, and now and then). Asked for again while it is at it, it is done once. */
+export function refreshLive(): Promise<void> {
   const rec = store.get().recording;
-  if (!rec) return;
+  if (!rec) return Promise.resolve();
+  if (reading?.id === rec.journeyId) return reading.done;
+  const mine = { id: rec.journeyId, done: readAgain(rec).finally(() => { if (reading === mine) reading = null; }) };
+  reading = mine;
+  return mine.done;
+}
+/** Measured the way the saved journey will be, so the number doesn't change when it's finished; a moment at a time (services/pauses.ts). */
+async function readAgain(rec: RecordingState): Promise<void> {
   const db = await getDb();
   const rows = await db.getAllAsync<{ lat: number; lon: number; t: number; acc: number | null; speed: number | null; seg: number }>(
     'SELECT lat, lon, t, acc, speed, seg FROM points WHERE journey_id = ? ORDER BY t',
     rec.journeyId,
   );
-  busy('reading the trip again', () => showLive(rec, rows), { things: rows.length });
-}
-/** Measured the way the saved journey will be, so the number doesn't change when it's finished. */
-function showLive(rec: RecordingState, rows: (Omit<GpsPoint, 'heading' | 'acc' | 'speed'> & { acc: number | null; speed: number | null; seg: number })[]) {
-  const segs = new Map<number, GpsPoint[]>(), from = ownStart(rows, rec.startedAt, rec.activity === 'walk') ?? -Infinity;
-  for (const r of rows) {
-    if (r.t < from) continue;
-    const l = segs.get(r.seg) ?? [];
-    if (!l.length) segs.set(r.seg, l);
-    l.push({ lon: r.lon, lat: r.lat, t: r.t, acc: r.acc, speed: r.speed, heading: null });
-  }
-  if (store.get().recording?.journeyId !== rec.journeyId) return; // it ended while its points were read: not the next trip's distance
-  let d = 0;
-  const track: [number, number][] = [];
-  for (const pts of segs.values()) {
-    // cleaned once, then measured and drawn from the same fixes
-    const walk = rec.activity === 'walk' ? walkPoints(pts as (GpsPoint & { acc: number | null })[]) : null;
-    const drive = walk ? null : drivenPoints(pts);
-    d += walk ? walkDistanceOf(walk) : drivenDistanceOf(drive!);
-    for (const p of (walk ?? drive)!) track.push([p.lon, p.lat]);
-  }
-  const last = rows[rows.length - 1];
+  const over = () => store.get().recording?.journeyId !== rec.journeyId; // it ended meanwhile: not the next trip's distance
+  if (over()) return;
+  const before = store.get().live, walk = rec.activity === 'walk';
+  busyAbout('reading the trip again', { things: rows.length });
+  const r = await inSteps('reading the trip again', measureSoFar(rows, ownStart(rows, rec.startedAt, walk) ?? -Infinity, walk), over);
+  if (!r || over()) return;
+  const last = rows[rows.length - 1], now = store.get().live;
   // the last half minute is enough to know whether the car is moving, for an app opened in the middle of a drive
-  const fastAt = last ? rows.filter((r) => last.t - r.t < 30_000).reduce(stepWatch, newWatch(store.get().live.fastAt)).fastAt : null;
-  store.set({ live: { distance: d, fixes: rows.length, lastFixAt: last?.t ?? null, speed: last?.speed ?? null, fastAt, track } });
+  const fastAt = last ? rows.filter((x) => last.t - x.t < 30_000).reduce(stepWatch, newWatch(now.fastAt)).fastAt : null;
+  const live = { distance: r.distance, fixes: rows.length, lastFixAt: last?.t ?? null, speed: last?.speed ?? null, fastAt, track: r.track };
+  // positions that came between its pauses, already counted on the screen: added to what was measured, never lost until the next time
+  const more = now.fixes - before.fixes;
+  store.set({ live: more > 0 && now.lastFixAt !== before.lastFixAt
+    ? { ...live, distance: live.distance + (now.distance - before.distance), fixes: live.fixes + more, lastFixAt: now.lastFixAt, speed: now.speed, track: [...live.track, ...now.track.slice(before.track.length)] } : live });
 }
 
 /**
