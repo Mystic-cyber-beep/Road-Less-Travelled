@@ -63,7 +63,7 @@ export interface BackupSummary { journeys: number; roads: number; discoveries: n
 export interface AppState {
   ready: boolean;
   /** opening the app: what it is doing, and what went wrong (shown with a retry, never a blank screen) */
-  boot: { phase: string; error: string | null };
+  boot: { phase: string; error: string | null; /** "Delete everything" was pressed, and is still to be finished: nothing is "safe" */ deleting?: boolean };
   onboarded: boolean;
   me: Me;
   members: Member[];

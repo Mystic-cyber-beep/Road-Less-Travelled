@@ -45,6 +45,7 @@ export const SETTINGS: Record<string, Whose> = {
   'areaTotal:': 'phone', 'offline:places:': 'phone', 'posters:used': 'phone', 'photos:loads': 'phone', 'photos:home': 'phone', 'spotlight:current:v1:': 'phone',
   // repairs, faults and test builds
   'repair:journeyTimes': 'phone', 'repair:journeyTimes:v1': 'phone', 'repair:pausedTimes:v1': 'phone', 'diag:launches:v1': 'phone', 'diag:incidents:v1': 'phone', 'diag:starts:v1': 'phone', 'preflight:probe': 'phone',
+  'deleting:done': 'phone', 'deleting:unsure': 'phone',
   'sample:seeded': 'phone', 'sample:boards': 'phone', 'try:': 'phone', 'wanderer:preview': 'phone',
 };
 

@@ -1,0 +1,44 @@
+# "Delete everything" is true. A drive and a saved place; Delete everything, and the app closed at once: opened again it is a new
+# phone, with no trips, no pins and no old Home. Another drive is kept as ever. Then once more with something else half-way through saving,
+# so that the app is certainly closed before the deletion is done. Then two made-up people taking turns on this phone, on the throwaway
+# server: each has only their own, and when one deletes everything the other still has all of theirs. What is in the storage is read by
+# test-server?left= and judged by left.js. The app closed at every single write is in src/services/__tests__/deletedIsDeleted.test.ts.
+appId: app.roadlesstravelled
+---
+- runFlow: fresh.yaml
+- runFlow: clear.yaml
+- runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled://test-server?samples=off' } }
+- extendedWaitUntil: { visible: 'Samples are off', timeout: 60000 }
+- runFlow: fresh.yaml
+- runFlow: { file: deleted-make.yaml, env: { WHOSE: nobody yet, POST: test-seed-second-valley, PIN: Second Valley, ONLY_IT: '0', SHOT: 30-1-before } }
+# closed at once
+- runFlow: { file: deleted-press.yaml, env: { HOLD: 'no', SHOT: 30-2-closed-at-once } }
+- runFlow: { file: onboard.yaml, env: { NAME: Alex } }
+- runFlow: { file: deleted-see.yaml, env: { WHOSE: nobody yet, WANT: nothing at all, PIN: Second Valley, SHOT: 30-3-new-start } }
+# and it is an ordinary phone again: another drive, still there after closing
+- runFlow: { file: deleted-make.yaml, env: { WHOSE: Alex, POST: test-seed-left-or-right, PIN: Horsnell Gully, ONLY_IT: '1', SHOT: 30-4-again } }
+- runFlow: fresh.yaml
+- runFlow: { file: deleted-see.yaml, env: { WHOSE: Alex, WANT: the same, PIN: Horsnell Gully, SHOT: 30-5-kept } }
+# closed while it is certainly not done yet
+- runFlow: { file: deleted-press.yaml, env: { HOLD: 'yes', SHOT: 30-6-cut-off } }
+- runFlow: { file: onboard.yaml, env: { NAME: Sam } }
+- runFlow: { file: deleted-see.yaml, env: { WHOSE: Alex, WANT: nothing at all, PIN: Horsnell Gully, SHOT: 30-7-finished } }
+# two people, one after the other
+- runScript: { file: step.js, env: { STEP: info } }
+- evalScript: ${output.run = String(new Date().getTime())}
+- runFlow: { file: deleted-in.yaml, env: { EMAIL: 'sam-${output.run}-${WHO}', BACK: '' } }
+- runFlow: { file: deleted-make.yaml, env: { WHOSE: Sam, POST: test-seed-second-valley, PIN: Second Valley, ONLY_IT: '1', SHOT: 30-8-sam } }
+- runFlow: deleted-out.yaml
+- runFlow: { file: deleted-in.yaml, env: { EMAIL: 'jo-${output.run}-${WHO}', BACK: '' } }
+- runFlow: { file: deleted-see.yaml, env: { WHOSE: Jo, WANT: nothing of theirs, PIN: Second Valley, SHOT: 30-9-jo-sees-nothing } }
+- runFlow: { file: deleted-make.yaml, env: { WHOSE: Jo, POST: test-seed-left-or-right, PIN: Horsnell Gully, ONLY_IT: '1', SHOT: 30-10-jo } }
+- runFlow: deleted-out.yaml
+- runFlow: { file: deleted-in.yaml, env: { EMAIL: 'sam-${output.run}-${WHO}', BACK: '1' } }
+- runFlow: { file: deleted-see.yaml, env: { WHOSE: Sam, WANT: the same, PIN: Second Valley, SHOT: 30-11-sam-again } }
+- runFlow: deleted-out.yaml
+- runFlow: { file: deleted-in.yaml, env: { EMAIL: 'jo-${output.run}-${WHO}', BACK: '1' } }
+- runFlow: { file: deleted-see.yaml, env: { WHOSE: Jo, WANT: the same, PIN: Horsnell Gully, SHOT: 30-12-jo-again } }
+# one of them deletes everything, cut off: the other still has all of theirs
+- runFlow: { file: deleted-press.yaml, env: { HOLD: 'yes', SHOT: 30-13-jo-deletes } }
+- runFlow: { file: deleted-in.yaml, env: { EMAIL: 'sam-${output.run}-${WHO}', BACK: '1' } }
+- runFlow: { file: deleted-see.yaml, env: { WHOSE: Sam, WANT: the same and nobody else, PIN: Second Valley, SHOT: 30-14-sam-still } }

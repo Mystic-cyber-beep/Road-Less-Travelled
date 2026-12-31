@@ -84,8 +84,10 @@ function Opening() {
     const id = setTimeout(() => setSlow(true), 5000);
     return () => clearTimeout(id);
   }, []);
+  const safe = boot.deleting ? 'You asked for everything of yours to be deleted. That isn’t finished yet: it is done as soon as your saved data opens, before anything is shown or sent.'
+    : 'Your journeys are safe on this phone. Please don’t uninstall the app or clear its data.';
   return <Recovery title={boot.error ? 'Couldn’t open your saved data' : slow ? 'Still opening…' : 'Opening Road Less Travelled'} busy={!boot.error}
-    text={boot.error || slow ? 'Your journeys are safe on this phone. Please don’t uninstall the app or clear its data.' : undefined}
+    text={boot.error || slow ? safe : undefined}
     detail={boot.error || slow ? `While ${boot.phase}${boot.error ? ` · ${boot.error}` : ''}` : undefined}
     onRetry={boot.error ? () => { retryBootstrap(); } : undefined} color={t.text} muted={t.muted} bg={t.bg} button={t.primary} buttonText={t.primaryText} />;
 }
