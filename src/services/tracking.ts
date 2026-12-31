@@ -617,9 +617,13 @@ let alsoDrive: string | null = null;
 export const finishedWithDrive = (walkId: string) => alsoDrive === walkId;
 /** goes up as a trip ends: a change from one trip to the next that was asked for before that is too late */
 let ends = 0;
-/** Finish asking for the change: `off` once it has stopped waiting (then nothing may be changed), `sure` once it is being saved */
-export interface CutTurn { off: boolean; sure: boolean }
+/** Finish asking for the change: `off` once it has stopped waiting (then nothing may be changed), `sure` once it is being saved,
+ * `end` when that took too long to wait for: whatever comes of it is then ended too */
+export interface CutTurn { off: boolean; sure: boolean; end?: boolean }
+/** Finish gave up waiting for a change that was being saved: it ends by itself as soon as the phone's storage answers */
+let landing: Promise<unknown> | null = null;
 export const finishJourney = (opts: { only?: string; endedAt?: number; by?: 'auto' } = {}): Promise<string | null> => {
+  if (landing && !opts.only) return landed();
   const t0 = performance.now();
   // all in Finish's own turn: nothing pressed or noticed after it can come in between
   return transition(async () => {
@@ -630,9 +634,18 @@ export const finishJourney = (opts: { only?: string; endedAt?: number; by?: 'aut
     if (!opts.by && !opts.only && rec?.auto) {
       const turn: CutTurn = { off: false, sure: false }, cut: Promise<number | null> = Promise.resolve(require('./autoTrack').cutAtCar(turn));
       car = await bounded(cut, 2500);
-      // the phone was slow to say: from here it can't be made any more, unless it is being saved this very moment. Then what comes
-      // of it is what has to be finished, so it is waited for (with the rest of Finish, below `transition`'s 20 s)
-      if (car.state === 'late') { if (turn.sure) await bounded(cut, 8000); else { turn.off = true; ending = null; } }
+      // the phone was slow to say: from here it can't be made any more, unless it is being saved this very moment
+      if (car.state === 'late' && !turn.sure) { turn.off = true; ending = null; }
+      else if (car.state === 'late') {
+        car = await bounded(cut, SAVING_WAIT);
+        // the change itself is through (only its tidying up isn't): the trip going on now is the one to finish
+        if (car.state === 'late' && ending) {
+          turn.end = true;
+          const l: Promise<unknown> = cut.catch(() => {}).finally(() => { if (landing === l) landing = null; });
+          landing = l;
+          throw new Error('The phone’s storage isn’t answering');
+        }
+      }
     }
     const at = car?.state === 'done' && car.value != null ? { endedAt: car.value, own: true } : {};
     const id = await finishNow({ ...opts, ...at, wait: Math.max(200, 3000 - (performance.now() - t0)) });
@@ -640,6 +653,14 @@ export const finishJourney = (opts: { only?: string; endedAt?: number; by?: 'aut
     return id;
   });
 };
+/** ms: how long Finish waits for a change that is already being saved. With the rest of Finish it must stay below `transition`'s 20 s */
+const SAVING_WAIT = 8000;
+/** "Try again", while that change is still being saved: it ends the trips itself. */
+async function landed(): Promise<string | null> {
+  const before = store.get().recording?.journeyId ?? null, l = landing!;
+  if ((await bounded(l, SAVING_WAIT)).state === 'late') throw new Error('The phone’s storage isn’t answering');
+  return store.get().recording ? finishJourney() : alsoDrive ?? before;
+}
 async function finishNow(opts: { only?: string; endedAt?: number; by?: 'auto'; /** what was recorded after that is stored, not counted */ own?: boolean; /** ms for its turn to save */ wait?: number }): Promise<string | null> {
   const rec = await currentRec();
   if (!rec || (opts.only && (rec.journeyId !== opts.only || rec.state !== 'recording'))) return null;
@@ -721,10 +742,19 @@ export async function splitNow(only: string, cut: { ended: number; from: number 
     if (r.state === 'failed') throw r.error;
     if (r.state === 'late') await run;
     if (turn.is !== 'sure') return null;
+  } catch (e) {
+    // it didn't come about after all, and Finish has been pressed: the drive ends at the car, with what came after it kept
+    if (asker?.end) { ending = null; await endLate({ only: rec.journeyId, endedAt: ended, own: true }); }
+    throw e;
   } finally { if (!asker?.off) ending = null; } // (else it is Finish's now)
   cachedRec = next;
   store.set({ recording: next, live: { distance: 0, fixes: 0, lastFixAt: null, speed: null, fastAt: null, track: [] } });
   justFinished = { id: rec.journeyId, seg: rec.seg, from: rec.startedAt, to: ended, at: now };
+  if (asker?.end) {
+    await noteOwnStart(rec.journeyId, rec.startedAt, rec.activity === 'walk').catch(() => {});
+    if (await endLate({ only: id })) { alsoDrive = id; toast('Two trips saved: your drive to where you parked, and your walk from there.', 'checkmark-circle'); }
+    return rec.journeyId;
+  }
   // sharing "until I finish" was for the trip that is over
   try { require('./live').onRecordingFinished(false).catch(() => {}); } catch {}
   note(activity === 'walk' ? 'parked-walk-began' : 'walk-drive-began');
@@ -735,6 +765,16 @@ export async function splitNow(only: string, cut: { ended: number; from: number 
   await bounded(syncUpdates(), 1500);
   refreshLive().catch(() => {});
   return rec.journeyId;
+}
+
+/** Finish was pressed, and the storage has only now answered: nothing may be left recording. */
+async function endLate(opts: { only: string; endedAt?: number; own?: boolean }): Promise<boolean> {
+  for (let i = 0; i < 3; i++) {
+    const id = await transition(() => finishNow(opts)).catch(() => undefined);
+    if (id) (require('./processing') as typeof import('./processing')).processJourney(id, { quiet: true }).catch(() => {});
+    if (id !== undefined) return !!id;
+  }
+  return false; // the card still says that it's recording, with Finish on it
 }
 
 /** Write the end of the trip and forget "recording", together. */
