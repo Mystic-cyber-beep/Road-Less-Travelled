@@ -49,6 +49,8 @@ export const addToCheck = (all: { key: string; who: string; start: number; end: 
   const add = all.filter((x) => !p.taken[x.key] && x.who.trim());
   return { ...p, taken: { ...p.taken, ...Object.fromEntries(add.map((x) => [x.key, true as const])) }, check: [...p.check, ...add.map(({ key, who, start, end }): ToCheck => ({ id: uuid(), key, who: who.trim().slice(0, 24), start, end }))].sort((a, b) => a.start - b.start) };
 });
+/** A client has a new name: so do their times still waiting. */
+export const renameWaiting = (from: string, to: string) => change((p) => ({ ...p, check: p.check.map((x) => (x.who === from ? { ...x, who: to } : x)) }));
 /** Checked: it is a client's time now. */
 export const checked = (id: string) => change((p) => ({ ...p, check: p.check.filter((x) => x.id !== id) }));
 /** Not work after all: the event can be ticked again. */

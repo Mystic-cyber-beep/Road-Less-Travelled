@@ -154,7 +154,7 @@ test('hours that overlap or make no sense are never kept, a change says when, an
   expect(sheetOf((await day()).report, NOW).days[0].shifts[0].when).toBe('Entered Wed 20 Jan 2027, changed Thu 21 Jan 2027.');
 });
 
-test('hours are in the person’s own backup, come back once, and go when every journey is deleted', async () => {
+test('hours are in the person’s own backup, come back once, and stay when every journey is deleted', async () => {
   await m.w.saveShift({ start: at('2027-01-18T09:00:00'), end: at('2027-01-18T12:00:00'), breakMs: 0 }, NOW);
   await m.w.keepAddress('robin@example.com');
   const file = JSON.parse(JSON.stringify((await require('../dataExport').exportData()).data));
@@ -165,7 +165,7 @@ test('hours are in the person’s own backup, come back once, and go when every 
   await m.w.restoreWorkReport(file.workReport);
   expect((await m.w.reportPrefs()).shifts).toEqual(file.workReport.shifts);
   await require('../dataExport').deleteAllJourneys();
-  expect((await m.w.reportPrefs()).shifts).toBeUndefined();
+  expect((await m.w.reportPrefs()).shifts).toEqual(file.workReport.shifts); await m.w.forgetWorkHours(); expect((await m.w.reportPrefs()).shifts).toBeUndefined();
 });
 
 test('email: opens their own app with the approved report attached, or the share sheet when there is none', async () => {

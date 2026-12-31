@@ -38,13 +38,13 @@ const drop = () => trip('drop', '2027-02-03T09:00:00+10:30', P.unley, [{ to: P.n
 const own = () => trip('own', '2027-02-03T10:15:00+10:30', P.glenelg, [{ to: P.semaphore, mins: 25 }], { purpose: 'everyday', title: 'SECRET swim', note: 'SECRET' });
 const HOURS = /Shift from|Shift:|of work, entered|Hours after breaks|Hours, entered|hours worked"|work-hours|-shift-/;
 
-test('the hours between a drop-off and a pick-up are not recorded and not classified, and driving alone never makes a shift', async () => {
+test('the hours between a drop-off and a pick-up have no work trip in the report, and nothing more is said, and driving alone never makes a shift', async () => {
   await phone([drop(), own(), pick()]);
   const shift = (await w.review('shift'))!, keys = [shift.period.key, DAY, WEEK, 'month:2027-02'];
   expect(shift.report.trips.map((x) => x.id)).toEqual(['drop', 'pick']); expect(shift.report.shifts).toEqual([]);
   const f = await files(keys);
   for (const [k, text] of papers(f)) {
-    expect([k, text]).toEqual([k, expect.stringMatching(/2 h 50 min/)]); expect([k, text]).toEqual([k, expect.stringMatching(/not recorded, not classified/i)]);
+    expect([k, text]).toEqual([k, expect.stringMatching(/2 h 50 min/)]); expect([k, text]).toEqual([k, expect.stringMatching(/no work trip in this report/i)]);
     if (!/csv|screen/.test(k)) expect([k, text]).toEqual([k, expect.stringMatching(/can’t say whether (that|the) time[^.]* was work, or paid/)]);
   }
   for (const [k, text] of Object.entries(f)) { expect([k, text.match(HOURS)]).toEqual([k, null]); expect(text).not.toMatch(/SECRET|swim|10:15|10:40|3 h 10|7 h/i); }
@@ -62,7 +62,7 @@ test('hours are there once the worker has put in a start and a finish, and only 
   const r = (await w.review('day', DAY))!; expect(r.suggest).toHaveLength(1); expect(JSON.stringify(sheetOf(r.report, NOW))).not.toMatch(HOURS);
   await w.saveShift({ start: at('03T09:00:00'), end: at('03T12:30:00'), breakMs: 0 }, NOW);
   const s = sheetOf(await get(DAY), NOW); expect(s.days[0].shifts[0].entered).toContainEqual(['Start to finish', '3 h 30 min']);
-  expect((await w.review('shift'))!.report.shifts).toHaveLength(1); for (const [, text] of papers(await files([DAY]))) expect(text).not.toMatch(/not classified/);
+  expect((await w.review('shift'))!.report.shifts).toHaveLength(1); for (const [, text] of papers(await files([DAY]))) expect(text).not.toMatch(/between (these )?trips: no work trip/i);
 });
 
 const driveWalk = () => {
@@ -141,17 +141,17 @@ test('Client 1 is the same person in every report, for good', async () => {
   await visit('MS', '10'); expect(await names('day:2027-02-10')).toEqual(['Client 1']); expect(await names('month:2027-02')).toEqual(['Client 2', 'Client 3', 'Client 1']);
   await w.changePrefs((p) => ({ ...p, initials: true })); expect(await names('day:2027-02-02')).toEqual(['AB']); await w.changePrefs((p) => ({ ...p, initials: undefined }));
   // in the person's own export, and back on a new phone; damaged numbers are left behind
-  const kept = JSON.parse(JSON.stringify(await w.reportPrefs())); expect(kept.clientNumbers).toEqual({ of: { MS: 1, AB: 2, ZZ: 3 }, to: 3 });
-  await phone([]); await w.restoreWorkReport(kept); expect((await w.reportPrefs()).clientNumbers).toEqual(kept.clientNumbers); expect(await names('day:2027-02-10')).toEqual(['Client 1']);
+  const kept = JSON.parse(JSON.stringify(await w.reportPrefs())); expect(kept.clientNumbers).toMatchObject({ of: { MS: 1, AB: 2, ZZ: 3 }, to: 3 });
+  await phone([]); await w.restoreWorkReport(kept); expect((await w.reportPrefs()).clientNumbers!.of).toEqual(kept.clientNumbers.of); expect(await names('day:2027-02-10')).toEqual(['Client 1']);
   await phone([]); await visit('QQ', '01'); await w.restoreWorkReport({ ...kept, clientNumbers: { of: { ...kept.clientNumbers.of, BAD: -1, WORSE: 'x' }, to: 'y' } }); // a phone that had already begun: its own stays, nobody shares
   const of = (await w.reportPrefs()).clientNumbers!.of; expect(of).toEqual({ QQ: 1, AB: 2, ZZ: 3, MS: 4 });
   // everything deleted: the names go, and a new person still isn't somebody's old number
-  await w.forgetWorkNotes(); expect(JSON.stringify(await w.reportPrefs())).not.toMatch(/QQ|AB|ZZ|MS/); await visit('NEW', '05'); expect(await names('day:2027-02-05')).toEqual(['Client 5']);
+  await w.forgetWorkHours(); expect(JSON.stringify(await w.reportPrefs()).replace(/"id":"[^"]*"/g, '')).not.toMatch(/QQ|AB|ZZ|MS/); await visit('NEW', '05'); expect(await names('day:2027-02-05')).toEqual(['Client 5']);
 });
 test('records from before there were numbers get theirs once, in the order they were put in', async () => {
   await phone([]); const { kvSet, kvGet } = require('../../data/db'), c = (who: string, d: string, entered: number) => ({ id: who, who, start: at(`${d}T09:00:00`), end: at(`${d}T10:00:00`), entered });
   await kvSet('work:report', { tz: TZ, places: 'towns', clients: [c('LATE', '02', 200), c('EARLY', '03', 100)] });
-  expect((await get(WEEK)).clients.map((x) => x.who)).toEqual(['Client 2', 'Client 1']); expect((await kvGet('work:report', {})).clientNumbers).toEqual({ of: { EARLY: 1, LATE: 2 }, to: 2 });
+  expect((await get(WEEK)).clients.map((x) => x.who)).toEqual(['Client 2', 'Client 1']); expect((await kvGet('work:report', {})).clientNumbers).toMatchObject({ of: { EARLY: 1, LATE: 2 }, to: 2 });
   await w.saveShift({ start: at('02T09:00:00'), end: at('02T12:00:00'), breakMs: 0, job: 'Zoo' }, NOW); await w.saveShift({ start: at('03T09:00:00'), end: at('03T12:00:00'), breakMs: 0, job: 'Ark' }, NOW + 1); await w.changePrefs((p) => ({ ...p, places: 'stops' }));
   expect((await get(WEEK)).shifts.map((x) => x.job)).toEqual(['Job 1', 'Job 2']);
 });

@@ -95,7 +95,7 @@ export default function Privacy() {
             ])} />
           <Divider />
           <ListItem icon="trash" danger title="Delete all journeys" subtitle="Removes every journey and all explored roads (here and in the backup)"
-            onPress={() => Alert.alert('Delete all journeys?', 'All journeys and your explored roads will be permanently deleted. Discoveries are kept.', [
+            onPress={() => Alert.alert('Delete all journeys?', `All journeys and your explored roads will be permanently deleted. Discoveries are kept.${SHOW.workReport ? ' Your typed work hours stay, with your clients’ names and times.' : ''}`, [
               { text: 'Cancel', style: 'cancel' },
               { text: 'Delete all', style: 'destructive', onPress: () => guard(async () => {
                 await deleteAllJourneys();
@@ -103,9 +103,15 @@ export default function Privacy() {
               }) },
             ])} />
           <Divider />
+          {SHOW.workReport ? <><ListItem icon="time" danger title="Delete my work hours" subtitle="Removes the hours and client times you typed. Your journeys stay"
+            onPress={() => Alert.alert('Delete your work hours?', 'Every start and finish, client time, client name and work note you typed will be permanently deleted from this phone. Your journeys stay.', [
+              { text: 'Cancel', style: 'cancel' },
+              { text: 'Delete work hours', style: 'destructive', onPress: () => guard(async () => { await (await import('../services/workReport')).forgetWorkHours(); Alert.alert('Your work hours are deleted'); }) },
+            ])} />
+          <Divider /></> : null}
           <ListItem icon="person-remove" danger title={cloud.signedIn ? 'Delete my account' : 'Delete all my data'}
             subtitle={cloud.signedIn ? 'Permanently deletes your account, backup and everything on this phone' : 'Erases everything on this phone'}
-            onPress={() => Alert.alert('Delete everything?', 'This permanently deletes your profile, journeys, explored roads, discoveries and photos' + (cloud.signedIn ? ', including your cloud backup and family membership' : '') + '. This can’t be undone.' + stillPaying, [
+            onPress={() => Alert.alert('Delete everything?', `This permanently deletes your profile, journeys, ${SHOW.workReport ? 'work hours, ' : ''}explored roads, discoveries and photos` + (cloud.signedIn ? ', including your cloud backup and family membership' : '') + '. This can’t be undone.' + stillPaying, [
               { text: 'Cancel', style: 'cancel' },
               { text: 'Delete forever', style: 'destructive', onPress: () => guard(async () => {
                 await deleteEverything();

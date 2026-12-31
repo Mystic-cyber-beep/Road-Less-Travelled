@@ -9,9 +9,9 @@ import { dayAt } from '../../core/tripTime';
 import { NOT_A, Places, ReportKind, gapNotes, numbersOnly, totalRows, ReportTrip, bigOf, clientLine, clientRows, shiftLine, driveRows, sharedWords, travelWord, dur, noteKey, payOf, payWords, periodTitle, shortDay, timeAt, tripFacts, tripNotes, warnings, when, whereOf, whole } from '../../core/workReport';
 import { weekOf } from '../../core/workWeek';
 import { Figures, WeekPage } from '../../components/WorkWeek';
-import { OverlapAsk } from '../../components/WorkTrips';
+import { OverlapAsk, TwinAsk } from '../../components/WorkTrips';
 import { SharedRule, wayWords } from '../../core/workClients';
-import { Review, addresses, approve, changePrefs, clearCopies, emailReport, isReady, limitWords, review } from '../../services/workReport';
+import { Review, addresses, approve, changePrefs, clearCopies, emailReport, isReady, limitWords, review, samePerson, twoPeople } from '../../services/workReport';
 import { SHOW } from '../../config/release';
 import { ToCheck, plannedBeside } from '../../core/workCalendar';
 import { calendarPrefs, hasCalendar } from '../../services/workCalendar';
@@ -79,6 +79,7 @@ export default function WorkReport() {
   const times = (r.prefs.clients ?? []).filter((x) => period.clients.includes(x.id)); // here even when they're kept off the report
   const warn = warnings(report), word = KINDS.find((x) => x.key === kind)!.label.toLowerCase();
   const week = kind === 'week' ? weekOf(report, Date.now()) : null, ready = isReady(report);
+  const answer = async (f: () => Promise<void>) => { try { await f(); await load(); say('Saved.'); } catch { say('That didn’t save. Please try again.'); } };
   const overlapPaid = async (shared: SharedRule) => {
     try { await changePrefs((p) => ({ ...p, shared })); await load(); say(shared === 'each' ? 'Saved. The overlap is added for each client.' : 'Saved. That time counts once.'); } catch { say('That didn’t save. Please try again.'); }
   };
@@ -123,6 +124,11 @@ export default function WorkReport() {
           <View style={{ opacity: at < periods.length - 1 ? 1 : 0.35 }}><IconButton icon="chevron-forward" label={`Later ${word} with work trips`} bg={t.cardAlt} onPress={at < periods.length - 1 ? () => go({ kind, key: periods[at + 1].key }) : undefined} /></View>
         </Row>
 
+        {r.twins.map((names) => (
+          <View key={names.join('|')} style={{ marginTop: 16, padding: 16, borderRadius: radius.lg, borderWidth: 2, borderColor: t.primary }}>
+            <TwinAsk names={names} onSame={() => answer(() => samePerson(names))} onApart={() => answer(() => twoPeople(names))} />
+          </View>
+        ))}
         {report.askShared ? (
           <View style={{ marginTop: 16, padding: 16, gap: 10, borderRadius: radius.lg, borderWidth: 2, borderColor: t.primary }}>
             <OverlapAsk onChange={overlapPaid} />
@@ -160,7 +166,7 @@ export default function WorkReport() {
               <View key={x.start} style={{ padding: 16, gap: 10, borderRadius: radius.lg, borderWidth: 2, borderColor: t.primary }}>
                 <View>
                   <T style={{ fontWeight: '700' }}>{x.gap ? `${kind === 'day' ? 'When did you work?' : `${shortDay(dayAt(x.start, tz))}: when did you work?`}${x.job ? ` ${x.job}` : ''}` : `${kind === 'day' ? '' : `${shortDay(dayAt(x.start, tz))}, `}${timeAt(x.start, tz)} to ${timeAt(x.end, tz)}?${x.job ? ` ${x.job}` : ''}`}</T>
-                  <T variant="small">{x.gap ? whole(`There’s ${dur(x.gap[1] - x.gap[0])} with nothing in it. Your phone doesn’t know if you worked then.`) : times.length ? 'From your trips and clients.' : 'Your first trip to your last.'} Not in the report until you check it.</T>
+                  <T variant="small">{x.gap ? whole(`There’s ${dur(x.gap[1] - x.gap[0])} with no work trip in it. Your phone doesn’t know if you worked then.`) : times.length ? 'From your trips and clients.' : 'Your first trip to your last.'} Not in the report until you check it.</T>
                 </View>
                 <Button title={x.gap ? 'Put in my hours' : 'Check these hours'} icon="time-outline" kind="secondary" onPress={() => router.push({ pathname: '/work-report/hours', params: { from: String(x.start), to: String(x.end), job: x.job ?? '', ...(x.gap ? { ask: '1' } : {}) } })} />
                 {x.gap ? <Button title="It was two shifts" kind="ghost" onPress={() => router.push({ pathname: '/work-report/hours', params: { from: String(x.start), to: String(x.gap![0]), job: x.job ?? '', ...(x.early ? { ask: '1' } : {}) } })} /> : null}
