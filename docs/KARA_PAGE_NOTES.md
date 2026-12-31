@@ -27,6 +27,10 @@ The light-up after a walk: the road golden, the little footsteps in it, the stre
 
 It is about yourself and what you've done, and helping and inspiring each other. Never about taking somebody else's. Somebody might want to light up every street in Adelaide, or all of South Australia, or turn down another street on the way to a friend's just to light it.
 
+## How dark, and the words when a trip lights up
+
+Between the middle and the darkest one, but it mustn't "just look like a night map": the last light after sunset, with real colour, and the lit streets easy to see. When a trip lights up, no huge headline ("it's like you're yelling at them"): the trip's name and how far, small, and the picture does the talking.
+
 ## Sharing a spot in the Feed
 
 People choose: share the exact spot, or keep it to themselves. A secret one just says the town ("Yankalilla"), not in huge bold letters and not "Somewhere near". Somebody who wants to know can ask in the comments.
