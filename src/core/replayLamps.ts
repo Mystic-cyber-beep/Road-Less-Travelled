@@ -1,0 +1,45 @@
+import { ChasePath, pathOf, placeAt } from './chase';
+import { LonLat, bearing, haversine } from './geo';
+import type { RoadLamp } from './lampsAhead';
+import type { Item, Mode, Timeline } from './tripStory';
+
+/**
+ * Street lamps along a trip being watched back: off ahead, each on as it is reached. Worked out once for each part of the trip and
+ * each closeness of the view. They stand evenly on the screen rather than on the ground, so one comes on every few seconds
+ * whether it is watched at twice or fifty times the real speed. Decoration only (core/lamp.ts).
+ */
+export interface WayLamp extends RoadLamp { /** how far along its part of the trip */ m: number }
+/** At least this far apart and this far from the middle of the way, in points; and this clear of a stop, where a photo may stand. */
+export const APART = 112, OFF = 16, CLEAR = 46;
+/** Lit ones kept in sight behind, and waiting ones ahead. */
+export const BEHIND = 40, AHEAD = 6;
+/** Along roads and paths. Not over water, on rails or in the air. */
+export const lampMode = (m: Mode) => m !== 'train' && m !== 'ferry' && m !== 'flight';
+
+/** Doubling, so another speed keeps every second one where it was instead of moving them all. */
+const spacing = (foot: boolean, mpp: number, apart: number) => { const least = foot ? 30 : 110; return least * 2 ** Math.max(0, Math.ceil(Math.log2((mpp * apart) / least))); };
+/** `mpp`: metres a point, at the height it is seen from. */
+export function lampsAlong(path: ChasePath, mpp: number, stops: LonLat[] = [], apart = APART): WayLamp[] {
+  const { onFoot } = path, all = path.run[path.run.length - 1], step = spacing(onFoot, mpp, apart), off = Math.max(onFoot ? 5 : 9, mpp * OFF), reach = Math.max(6, mpp * 20), out: WayLamp[] = [];
+  if (!lampMode(path.item.leg.mode)) return out;
+  // the last one well before the end: that is where the footprints or the car come to rest
+  for (let m = step * 0.75, side = 1; m < all - mpp * OFF; m += step) {
+    const way = bearing(placeAt(path, m - reach), placeAt(path, m + reach)), a = ((way + 90 * side) * Math.PI) / 180, q = placeAt(path, m);
+    const p: LonLat = [q[0] + (Math.sin(a) * off) / (111_320 * Math.max(0.05, Math.cos((q[1] * Math.PI) / 180))), q[1] + (Math.cos(a) * off) / 110_900];
+    // out and back along one road has one row of them, already lit on the way home
+    if (stops.some((s) => haversine(s, p) < mpp * CLEAR) || out.slice(-BEHIND).some((l) => haversine(l.p, p) < step * 0.55)) continue;
+    out.push({ id: Math.round((m / step - 0.75) * (step / (onFoot ? 30 : 110))), p, over: (way - 90 * side + 360) % 360, lit: false, m });
+    side = -side;
+  }
+  return out;
+}
+/** How many have been reached: they are in order. */
+export const reached = (l: WayLamp[], m: number) => { let lo = 0, hi = l.length; while (lo < hi) { const k = (lo + hi) >> 1; if (l[k].m <= m) lo = k + 1; else hi = k; } return lo; };
+/** What the map is given: the newest lit ones, and the next few waiting. */
+export const lampsNow = (l: WayLamp[], lit: number): RoadLamp[] => l.slice(Math.max(0, lit - BEHIND), lit + AHEAD).map((x, i) => ({ id: x.id, p: x.p, over: x.over, lit: i < lit - Math.max(0, lit - BEHIND) }));
+/** The end, with everywhere they went in view: a few along all of it, all lit. */
+export function lampsWhole(tl: Timeline, mpp: number): RoadLamp[] {
+  const stops = tl.stops.flatMap((s) => (s.stop.lonlat ? [s.stop.lonlat] : [])), out: RoadLamp[] = [];
+  for (const i of tl.items as Item[]) if (i.kind === 'move' && i.pts.length > 1) for (const l of lampsAlong(pathOf(i), mpp, stops, 60)) if (out.every((o) => haversine(o.p, l.p) > mpp * 44)) out.push({ id: out.length, p: l.p, over: l.over, lit: true });
+  return out.length <= 24 ? out : Array.from({ length: 24 }, (_, k) => out[Math.round((k * (out.length - 1)) / 23)]);
+}

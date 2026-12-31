@@ -18,7 +18,7 @@ const PICS = {
  * Street lamps standing on a map, inside a <Map>. The map itself leaves one out wherever it would cover a name or crowd another,
  * and shows none from further out. They stand upright and lean over the road whichever way the map is turned.
  */
-export const MapLamps = memo(function MapLamps({ id, lamps, night, bearing = 0, under = UNDER_NAMES }: { id: string; lamps: RoadLamp[]; night: boolean; /** how far the map is turned */ bearing?: number; under?: string }) {
+export const MapLamps = memo(function MapLamps({ id, lamps, night, bearing = 0, under = UNDER_NAMES, from = 14, size }: { id: string; lamps: RoadLamp[]; night: boolean; /** how far the map is turned */ bearing?: number; under?: string; /** shown from this close */ from?: number; /** one size however close, instead of growing */ size?: number }) {
   // which way each leans on the screen: while the map turns, given to it again only when one really changes sides
   const sides = lamps.map((l) => (bearingDiff(l.over - bearing, 90) <= 90 ? 'r' : 'l')).join('');
   const data = useMemo((): GeoJSON.FeatureCollection => ({ type: 'FeatureCollection', features: lamps.map((l, i) => ({
@@ -28,8 +28,8 @@ export const MapLamps = memo(function MapLamps({ id, lamps, night, bearing = 0, 
     <>
       <Images images={PICS} />
       <MapSource id={id} data={data}>
-        <Layer id={`${id}-icons`} type="symbol" minzoom={14} beforeId={under}
-          layout={{ 'icon-image': ['get', 'icon'] as any, 'icon-anchor': 'bottom', 'icon-offset': [0, 3], 'icon-size': ['interpolate', ['linear'], ['zoom'], 14, 0.6, 16, 0.95, 18, 1.25] as any, 'icon-pitch-alignment': 'viewport', 'icon-rotation-alignment': 'viewport', 'icon-padding': 6, 'symbol-sort-key': ['-', 1, ['get', 'lit']] as any }} />
+        <Layer id={`${id}-icons`} type="symbol" minzoom={from} beforeId={under}
+          layout={{ 'icon-image': ['get', 'icon'] as any, 'icon-anchor': 'bottom', 'icon-offset': [0, 3], 'icon-size': size ?? ['interpolate', ['linear'], ['zoom'], 14, 0.6, 16, 0.95, 18, 1.25] as any, 'icon-pitch-alignment': 'viewport', 'icon-rotation-alignment': 'viewport', 'icon-padding': 6, 'symbol-sort-key': ['-', 1, ['get', 'lit']] as any }} />
       </MapSource>
     </>
   );
