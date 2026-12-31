@@ -65,7 +65,7 @@ const Post = memo(function Post({ s, foot, been, w, h, on, still, words, under }
     <CardStop w={w} onWords={words} onUnder={under} name={s.name} far={signFor(s.m, false, s.spot, s.from)} line={s.post?.card?.line || s.why} from={s.who ? <Whose s={s} p={p} /> : null} strip={card && road ? <Foot s={s} v={v} card={card} lit={!!been} w={picW(w)} h={foot} /> : null} note={footWords(card, been)} dots={<Dots v={v} />}
       picture={<Pictures s={s} v={v} w={picW(w)} h={tall} still={still} onOpen={() => on.open(s)} />}>
       <TakeMe name={s.name} m={s.m} at={s.spot} from={s.from} shut={s.shut} go={s.go} tight />
-      <View style={{ flexDirection: 'row', alignItems: 'center' }}><Actions s={s} on={on} still={still} p={p} /><View style={{ flex: 1, alignItems: 'flex-end' }}>{v.map ? null : <By s={s} g={g} p={p} right />}{road || v.map ? <MapBy p={p} short /> : null}</View></View>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center' }}><Actions s={s} on={on} still={still} p={p} more /><View style={{ flexGrow: 1, flexShrink: 1, flexBasis: 64, alignItems: 'flex-end' }}>{v.map ? null : <By s={s} g={g} p={p} right />}{road || v.map ? <MapBy p={p} short /> : null}</View></View>
     </CardStop>
   );
 });

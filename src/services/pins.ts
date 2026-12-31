@@ -6,6 +6,7 @@ import {
   moveEntry as moveEntryPure, newPin, pinAsPlace, pinLabel, planFromBoard, postPhoto, reconcilePosts, wishPin,
 } from '../core/pins';
 import { getDb, getDbBeside, inTransaction, kvGet, kvSet, uuid } from '../data/db';
+import { AccountId, CommunityState, hiddenFrom } from '../core/communityPosts';
 import { store, toast } from '../state/store';
 
 /**
@@ -120,10 +121,12 @@ type PostResolver = (postId: string) => Promise<boolean>;
 /** Default: the editorial sample posts, and the on-phone test community (approved posts only). */
 let postResolver: PostResolver = async (postId) => {
   if (postId.startsWith('sample:')) return (require('../core/community') as typeof import('../core/community')).SAMPLE_POSTS.some((p) => p.id === postId);
-  // the on-phone test community ("post-…" ids): withdrawn posts are removed, others wait or are hidden
-  if (postId.startsWith('post-')) {
-    const s = await kvGet<{ posts?: { id: string; status: string }[] } | null>('community:test:v1', null);
-    return !!s?.posts?.some((p) => p.id === postId && p.status === 'approved');
+  // the on-phone test community: withdrawn posts are removed, others wait or are hidden; one this person reported, or by
+  // somebody they blocked, is gone for them ("test-seed-…" are the ones it comes with)
+  if (/^(post|test-seed)-/.test(postId)) {
+    const s = await kvGet<CommunityState | null>('community:test:v1', null), p = s?.posts?.find((x) => x.id === postId);
+    if (s && p && hiddenFrom(s, await kvGet<AccountId>('community:test:as', 'explorer-a'), p)) return false;
+    return postId.startsWith('test-seed-') || p?.status === 'approved';
   }
   return true; // a source this build can't check: keep it as it is
 };

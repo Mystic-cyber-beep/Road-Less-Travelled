@@ -1,0 +1,65 @@
+/**
+ * Every post by a person can be reported, its author blocked, or, when it is your own, taken down, from the road Feed's
+ * first page too. What was reported or blocked goes at once: from the page being looked at, and from My Pins.
+ */
+import { readFileSync } from 'fs';
+import { postActions } from '../../core/postActions';
+import * as C from '../../core/communityPosts';
+
+jest.mock('expo-router', () => ({ router: {} }));
+jest.mock('@react-native-async-storage/async-storage', () => ({ __esModule: true, default: { getItem: async () => null, setItem: async () => {}, removeItem: async () => {} } }));
+
+const state = { name: 'Rapid Bay', liked: false, pinned: false, tips: 0, send: true };
+test('a post has one more button, last, with the same name as on one place’s page; a place of our own has none', () => {
+  const xs = postActions({ ...state, more: true });
+  expect(xs.map((a) => a.id)).toEqual(['love', 'comment', 'keep', 'send', 'more']);
+  expect(xs[4]).toMatchObject({ on: false, label: 'More about Rapid Bay' });
+  expect(postActions(state).map((a) => a.id)).not.toContain('more');
+});
+
+test('the first page: what is no longer in this person’s feed is gone from what they are looking at, and nothing else moves', () => {
+  const { stillThere } = require('../leads') as typeof import('../leads');
+  const post = (key: string) => ({ key, post: { id: key } }), place = { key: 'beach', post: null };
+  const order = [post('a1'), place, post('b1'), post('a2')] as any[];
+  expect(stillThere(order, [post('b1')] as any[]).map((x) => x.key)).toEqual(['beach', 'b1']);
+  const all = [post('a1'), post('b1'), post('a2')] as any[];
+  expect(stillThere(order, all)).toBe(order); // the same list: nothing is drawn again
+});
+
+const person = (id: string, account: C.AccountId, publicId: string, extra: object = {}) => ({ id, account, authorPublicId: publicId, authorName: publicId, caption: 'Go early.', status: 'approved', createdAt: 1, photo: `file:///${id}.jpg`,
+  place: { id: `p:${id}`, name: `Place ${id}`, kind: 'waterfall', lonlat: [115.1, -8.2 + id.length / 100], verified: true }, ...extra });
+/** A phone with two people's posts, one of each saved to a board. The one looking is explorer A. */
+async function phone() {
+  jest.resetModules(); require('expo-sqlite').__resetAll();
+  const db = require('../../data/db') as typeof import('../../data/db');
+  await db.kvSet('community:test:seeded', 99);
+  await db.kvSet('community:test:v1', { ...C.EMPTY_COMMUNITY, posts: [person('post-tom', 'explorer-b', 'tom'), person('post-tommy', 'explorer-b', 'tom'), person('post-someone', 'moderator' as any, 'someone'), person('post-mine-own', 'explorer-a', 'me')] });
+  const pins = require('../pins') as typeof import('../pins'), town = require('../communityTest') as typeof import('../communityTest');
+  await pins.initPins(); const b = await pins.createBoard({ name: 'Bali' });
+  for (const p of (await town.communityState()).posts) await pins.pinTo([b.id], { kind: 'post', postId: p.id, place: p.place as any, photo: p.photo!, credit: p.authorName });
+  return { town, actOnPost: (require('../postGone') as typeof import('../postGone')).actOnPost, photos: async () => Object.fromEntries((await pins.loadPins()).pins.map((p) => [p.place.name!.slice(6), p.photo])) };
+}
+
+test('blocking somebody: their photos leave My Pins at once too; the place stays, and so does everybody else’s', async () => {
+  const a = await phone();
+  expect(Object.values(await a.photos()).every(Boolean)).toBe(true);
+  await a.actOnPost((s) => C.block(s, 'explorer-a', 'tom'));
+  expect(await a.photos()).toEqual({ 'post-tom': null, 'post-tommy': null, 'post-someone': 'file:///post-someone.jpg', 'post-mine-own': 'file:///post-mine-own.jpg' });
+  expect(C.feedFor(await a.town.communityState(), 'explorer-a').map((p) => p.id).sort()).toEqual(['post-mine-own', 'post-someone']);
+});
+
+test('reporting one post hides that one for whoever reported it, not that person’s others', async () => {
+  const a = await phone();
+  await a.actOnPost((s) => C.report(s, 'explorer-a', 'post-tom', 'unsafe'));
+  expect(await a.photos()).toMatchObject({ 'post-tom': null, 'post-tommy': 'file:///post-tommy.jpg' });
+  expect(C.feedFor(await a.town.communityState(), 'explorer-b').map((p) => p.id)).toContain('post-tom');
+});
+
+test('the pages: the first one opens the one sheet there is, and an opened post closes when it has gone', () => {
+  const feed = readFileSync('src/app/(tabs)/feed.tsx', 'utf8'), road = feed.slice(feed.indexOf('return <><RoadFeed'), feed.indexOf('if (exploring)'));
+  expect(road).toMatch(/\{menu\}/);
+  expect(feed.match(/<PostSheet /g)).toHaveLength(1);
+  expect(readFileSync('src/components/look/RoadFeed.tsx', 'utf8')).toMatch(/<Actions [^>]*\bmore\b/);
+  expect(readFileSync('src/components/look/parts.tsx', 'utf8')).toMatch(/<Actions [^>]*\bmore\b/);
+  for (const f of ['src/components/FeedPost.tsx', 'src/app/post-tips.tsx']) expect(readFileSync(f, 'utf8')).toMatch(/actOnPost\(/);
+});

@@ -168,7 +168,7 @@ function Feed() {
       const { feed, one } = look.current, p = commentsFor(x, feed); setOne(null);
       if (p) openTips(p); else setTimeout(() => setNobody(x), one ? 350 : 0); // one sheet at a time
     },
-    more: (x) => { if (x.post) setAbout(x.post); else { setOne(null); router.push({ pathname: '/place-photos', params: { p: placeParam((x.pin as { place: Place }).place) } }); } },
+    more: (x) => { const p = x.post, open = look.current.one; if (p) { setOne(null); setTimeout(() => setAbout(p), open ? 350 : 0); } else { setOne(null); router.push({ pathname: '/place-photos', params: { p: placeParam((x.pin as { place: Place }).place) } }); } },
     open: setOne,
   }), [who, likePlace]);
 
@@ -179,6 +179,7 @@ function Feed() {
       onReset={() => Alert.alert('Reset the test feed?', 'Deletes every test post, save, report and block on this phone. Your journeys and places are not touched.', [
         { text: 'Cancel', style: 'cancel' }, { text: 'Reset', style: 'destructive', onPress: () => resetTestCommunity().then(() => toast('Test feed reset')) }])} />
   );
+  const menu = <PostSheet post={about} who={who} onClose={() => setAbout(null)} />;
   const note = saved ? <SavedNote key={saved.n} saved={saved} still={still} onChange={() => { setOne(null); openPinPicker(saved.s.pin, saved.board.id); setSaved(null); }} onDone={() => setSaved(null)} /> : null;
 
   // the stamps: people with posts, then the areas close by (or the ones with most to see)
@@ -208,6 +209,9 @@ function Feed() {
   const feel = feedLook(), myTrips = useMyTrips(feedLook() !== 'print'), moved = useRef(false), real = useMemo(() => (feel === 'print' ? [] : explorerPosts(feed, get)), [feel, feed, get]), best = useToday({ on: feel !== 'print', here: base ? base.at : undefined, turn: base?.turn ?? 0, liked: likedPlaces, pins, real, moved });
   useEffect(() => { setBare(!!best && !best.length); }, [best]);
   const title = focusId ? 'Saved post' : pick ? pick.name : view === 'saved' ? 'Saved' : view === 'mine' ? 'My posts' : scope.kind === 'all' ? 'Feed' : scope.kind === 'nearby' ? 'Near you' : crumbs[crumbs.length - 1];
+  // the person whose posts these were has been blocked, or has none left: back to everybody's
+  const nobodyLeft = pick?.kind === 'person' && ready && !feed.some((p) => p.authorPublicId === pick.id);
+  useEffect(() => { if (nobodyLeft) setPick(null); }, [nobodyLeft]);
   const narrow = !!focusId || !!pick || view !== 'feed' || scope.kind !== 'all';
   const all = () => { setFocusId(null); setPick(null); setView('feed'); setFeedScope({ kind: 'all' }); if (only) router.setParams({ post: undefined } as any); };
   const under = title === 'Near you' && scope.kind === 'nearby' ? `Within ${scope.km} km` : undefined, icons = (
@@ -226,7 +230,8 @@ function Feed() {
     <Button title="Pick the Photo of the week" icon="star-outline" kind="secondary" style={{ marginHorizontal: 16 }} onPress={() => router.push('/spotlight-admin')} />
     <Button title="For our social pages" icon="share-social-outline" kind="secondary" style={{ marginHorizontal: 16 }} onPress={() => router.push('/social-admin')} /></View>} sheet={sheet} width={width} clear={clear} />;
   // kept up to date while it is open: a like or a save shows at once
-  const opened = one ? subjects.get(one.key) ?? { ...one, liked: likedPlaces.has(one.key), pinned: boardsWith(one.pin, pins).length > 0 } : null;
+  // a post that has gone (reported, blocked, taken down) closes; a place found by searching isn't in the feed's own list
+  const opened = one && !(one.post && !subjects.has(one.key)) ? subjects.get(one.key) ?? { ...one, liked: likedPlaces.has(one.key), pinned: boardsWith(one.pin, pins).length > 0 } : null;
   const popup = opened ? <OnePlace s={opened} all={wall} on={on} still={still} note={note} onClose={() => setOne(null)} /> : null;
   const waits = s.posts.filter((x) => x.account === actor && x.status === 'pending').sort((a, b) => b.createdAt - a.createdAt)[0];
   const top = waits ? <View>{big}<Waiting post={waits} /></View> : big;
@@ -241,15 +246,15 @@ function Feed() {
   if (feel !== 'print' && !exploring && view === 'feed' && !narrow && (!best || best.length)) {
     if (!best) return <View style={{ flex: 1, backgroundColor: t.bg }}>{big}</View>;
     const lead = one ? best.find((x) => x.key === one.key) : null;
-    return <><RoadFeed here={base?.at ?? null} all={best} trips={myTrips} on={on} still={still} bar={top} onMove={() => { moved.current = true; }} />{lead ? <OpenLead key={lead.key} s={lead} all={best} on={on} still={still} note={note} onClose={() => setOne(null)} onOpen={setOne} /> : note}{quiet}{sheet}</>;
+    return <><RoadFeed here={base?.at ?? null} all={best} trips={myTrips} on={on} still={still} bar={top} onMove={() => { moved.current = true; }} />{lead ? <OpenLead key={lead.key} s={lead} all={best} on={on} still={still} note={note} onClose={() => setOne(null)} onOpen={setOne} /> : note}{menu}{quiet}{sheet}</>;
   }
-  if (exploring) return <>{quiet}<ExploreGrid all={wall} find={find} on={on} still={still} note={opened ? null : note} onClose={() => setExploring(false)} />{popup}</>;
+  if (exploring) return <>{menu}{quiet}<ExploreGrid all={wall} find={find} on={on} still={still} note={opened ? null : note} onClose={() => setExploring(false)} />{popup}</>;
   if (view !== 'mine' && order.length) {
     return (
       <>
         <ScrollFeed key={`${view}:${JSON.stringify(scope)}:${pick?.id ?? ''}:${focusId ?? ''}:${base?.turn ?? 0}`} items={order} get={get} memory={memory} on={on} stamps={stamps} today={today} known={!!base?.at} bar={bar} still={still} note={opened ? null : note}
           refreshing={refreshing} onRefresh={refresh} narrow={narrow} remember={!narrow} />
-        <PostSheet post={about} who={who} onClose={() => setAbout(null)} />
+        {menu}
         {quiet}
         {popup}
         {sheet}
