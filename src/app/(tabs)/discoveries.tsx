@@ -137,7 +137,7 @@ function Discoveries() {
   const TITLES: Record<Tab, string> = { nearby: 'Everything near you', community: 'Inspiration', wish: 'Want to go', been: 'Been there', family: 'Family' };
   const list = (k: Tab) => { setMore(false); setTab(k); };
   const home = () => { setTab('nearby'); setBrowse(false); router.setParams({ tab: undefined }); };
-  const go = (path: '/new-street' | '/scenic-drives' | '/gems') => { setMore(false); router.push(path); };
+  const go = (path: '/how-long' | '/new-street' | '/scenic-drives' | '/gems') => { setMore(false); router.push(path); };
 
   return (
     <View style={{ flex: 1, backgroundColor: t.bg }}>
@@ -211,6 +211,7 @@ function Discoveries() {
       <Sheet visible={more} onClose={() => setMore(false)} title="More">
         <ScrollView contentContainerStyle={{ paddingHorizontal: 20 }}>
           <BigRow testID="discover-browse" icon="list-outline" title="Everything near you" sub="Cafés, op shops and markets too" onPress={() => { setMore(false); setBrowse(true); loadNearby(true); }} />
+          <BigRow testID="discover/how-long" icon="time-outline" title="How long have you got?" onPress={() => go('/how-long')} />
           <BigRow testID="discover/new-street" icon="footsteps-outline" title="A street you’ve never been down" onPress={() => go('/new-street')} />
           <BigRow testID="discover/scenic-drives" icon="car-sport-outline" title="Scenic drives" onPress={() => go('/scenic-drives')} />
           <BigRow testID="discover-wanderer" icon="compass-outline" title="Wanderer" sub="Plan whole days, see more of your map" onPress={() => { setMore(false); router.push('/wanderer'); }} />

@@ -4,10 +4,9 @@ import React, { useEffect, useRef, useState } from 'react';
 import { AccessibilityInfo, ActivityIndicator, Animated, AppState, Easing, Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useStatusBar } from '../../components/brand';
-import { Gold } from '../../components/Gold';
 import { Quiet } from '../../components/PosterPage';
 import { NIGHT, UnlitScene, useNightEnding } from '../../components/UnlitScene';
-import { BigTitle, IconButton, T } from '../../components/ui';
+import { BigTitle, Button, IconButton, T } from '../../components/ui';
 import { useDriverLocked } from '../../hooks/useDriverLocked';
 import { useGoing } from '../../hooks/useGoing';
 import { useReduceMotion } from '../../services/reduceMotion';
@@ -48,7 +47,8 @@ function Page({ id, outing }: { id: string; outing: boolean }) {
   const [dawn, setDawn] = useState(false), day = show === 'day', morning = day && !night, ink = morning || (show === 'now' && dawn) ? '#0B2F34' : NIGHT.ink;
   useStatusBar(morning ? 'dark' : 'light');
   const close = <IconButton icon="close" label="Close" testID="lit-close" size={52} bg={NIGHT.panel} color={NIGHT.ink} onPress={() => (router.canGoBack() ? router.back() : router.dismissTo('/'))} style={{ position: 'absolute', left: insets.left + 14, top: insets.top + 10 }} />;
-  const top = insets.top + Math.max(116, day && fresh ? newsTall + 24 : 0); // room for a new achievement above the words, beside Close
+  const short = height < 700; // a short phone: a smaller title, so that the button is on the screen too
+  const top = insets.top + Math.max(short ? 72 : 116, day && fresh ? newsTall + 24 : 0); // room for a new achievement above the words, beside Close
   // walkthroughs only: what the page had to show at each moment
   const says = locked ? 'locked' : trip === undefined ? 'opening' : !trip ? 'nothing' : show ?? (trip.wait ? `wait ${trip.wait}` : 'ready');
   useEffect(() => { trace('lit-page', { says, by: outing ? 'itself' : 'save', night, news: fresh, streets: trip?.streets, drawn: scene ? scene.dim.length + scene.lit.length : 0 }); }, [says, fresh]);
@@ -69,8 +69,8 @@ function Page({ id, outing }: { id: string; outing: boolean }) {
           onLit={done} onDawn={() => setDawn(true)} /></Animated.View> : null}
         <View onLayout={(e) => { const h = Math.round(e.nativeEvent.layout.height); setWords((w) => Math.max(w, h)); }} style={{ paddingHorizontal: 20, maxWidth: 640, gap: 4, marginBottom: Math.max(0, base + 24 - top - words) }}>
           <T cap={1.3} color={ink} style={{ fontWeight: '800', fontSize: 17, lineHeight: 22 }}>{day ? (trip?.name ?? ' ') : 'Saved'}</T>
-          <BigTitle width={Math.min(width, 640) - 40} max={64} lines={2} color={ink}>{walk ? 'You walked this.' : trip ? 'You went this way.' : ' '}</BigTitle>
-          <T cap={1.4} color={ink} style={{ fontWeight: '700', fontSize: 18, lineHeight: 25 }}>{trip?.wait === 'reception' ? 'It lights up once the road map gets here. That needs reception.' : trip?.wait ? 'Working out the way you went…' : day && trip ? trip.says : ' '}</T>
+          <BigTitle width={Math.min(width, 640) - 40} max={64} lines={short ? 1 : 2} color={ink}>Look where you went.</BigTitle>
+          <T cap={1.4} color={ink} style={{ fontWeight: '700', fontSize: 18, lineHeight: 25 }}>{trip?.wait === 'reception' ? 'It lights up once the road map gets here. That needs reception.' : trip?.wait ? 'Finding your streets…' : day && trip ? trip.says : ' '}</T>
         </View>
         {day && good?.length ? <View onLayout={(e) => setNewsTall(Math.round(e.nativeEvent.layout.height))} style={{ position: 'absolute', left: insets.left + 76, right: insets.right + 14, top: insets.top + 10, minHeight: 52, borderRadius: 18, backgroundColor: NIGHT.panel, paddingHorizontal: 14, paddingVertical: 10, gap: 6, justifyContent: 'center' }}>
           {good.map((n) => <View key={n.text} style={{ flexDirection: 'row', gap: 10, alignItems: 'center' }}><Ionicons name={(n.icon ?? 'trophy') as any} size={20} color={NIGHT.gold} /><T cap={1.5} color={NIGHT.ink} style={{ flex: 1, fontSize: 15, lineHeight: 20, fontWeight: '700' }}>{n.text}</T></View>)}
@@ -78,7 +78,7 @@ function Page({ id, outing }: { id: string; outing: boolean }) {
         {trip === undefined ? <ActivityIndicator color={NIGHT.gold} /> : null}
         <View style={{ paddingHorizontal: 16, gap: 8, width: '100%', maxWidth: 560, alignSelf: 'center' }}>
           {trip?.wait === 'reception' || (trip?.wait && slow) ? <T cap={1.4} center color={ink} style={{ fontSize: 17, lineHeight: 24 }}>You can close this. It’ll light up another time you’re here.</T> : null}
-          {day && next ? <><Gold red title={next === 'card' ? 'See your postcard' : 'See the trip'} onPress={() => (SHOW.postcards && next === 'card' ? router.replace({ pathname: '/postcard', params: { journey: trip!.card! } }) : router.replace(`/journey/${trip!.main}`))} />{still ? null : <View style={{ alignSelf: 'center' }}><Quiet title="Light it again" ink={ink} onPress={light} /></View>}
+          {day && next ? <><Button size="xl" kind="cta" title={next === 'card' ? 'See your postcard' : 'See the trip'} onPress={() => (SHOW.postcards && next === 'card' ? router.replace({ pathname: '/postcard', params: { journey: trip!.card! } }) : router.replace(`/journey/${trip!.main}`))} />{still ? null : <View style={{ alignSelf: 'center' }}><Quiet title="Light it again" ink={ink} onPress={light} /></View>}
             {trip?.more ? <View style={{ alignSelf: 'center' }}><Quiet title="See the whole outing" ink={ink} onPress={() => router.replace({ pathname: '/lit/[id]', params: { id, outing: '1' } })} /></View> : null}</> : null}
           <T cap={1.2} center color={ink} style={{ fontSize: 12, lineHeight: 16 }}>{scene?.dim.length || scene?.lit.length ? 'Roads © OpenStreetMap contributors' : ' '}</T>
         </View>

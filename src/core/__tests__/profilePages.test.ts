@@ -37,8 +37,12 @@ test('the Passport and Wanderer each have one clear way in', () => {
   expect(read('app/(tabs)/discoveries.tsx').match(/'\/wanderer'/g)).toHaveLength(1);
 });
 
-test('my people, which used to be in Profile, is on Home, and only there', () => {
-  expect(read('components/home/Home.tsx')).toMatch(/title="My people"[^\n]*router\.push\('\/live'\)/);
+test('Home is the photo and one button; what used to be under it has one way in on the page it belongs to', () => {
+  const home = read('components/home/Home.tsx');
+  expect(home.match(/<Button /g)).toHaveLength(1); expect(home).toContain('title="Open my map"'); expect(home).not.toMatch(/router|My people|Plan a trip|How long/);
+  expect(profile.match(/'\/live'/g)).toHaveLength(1); expect(profile).toMatch(/\{SHOW\.live \? <Way id="people"[^\n]*title="My people"/);
+  expect(read('app/(tabs)/discoveries.tsx')).toMatch(/title="How long have you got\?"[^\n]*go\('\/how-long'\)/); expect(read('components/discover/index.tsx')).not.toContain('/how-long');
+  expect(read('app/(tabs)/journeys.tsx')).toMatch(/SHOW\.trips \? <Button testID="journeys-trips" title="My trips"/);
   expect(pages).not.toContain("'/live'");
-  expect(read('services/live.ts')).toContain('Home → My people');
+  expect(read('services/live.ts')).toContain('Profile → My people');
 });

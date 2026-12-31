@@ -7,6 +7,8 @@ appId: app.roadlesstravelled
 - runFlow: { when: { notVisible: { id: 'home-map' } }, commands: [{ tapOn: { id: 'tab-home' } }] }
 - extendedWaitUntil: { visible: { id: 'home-map' }, timeout: 30000 }
 - assertVisible: 'Photo of the week.*'
+- assertVisible: 'Open my map'
+- assertNotVisible: '(How long have you got.*|Plan a trip|My people)'
 - takeScreenshot: 16-home
 # the photo opens the place: the way there is on the screen without scrolling
 - tapOn: { id: 'home-photo' }
@@ -33,7 +35,11 @@ appId: app.roadlesstravelled
 - tapOn: { id: 'tab-home' }
 - extendedWaitUntil: { visible: { id: 'home-map' }, timeout: 30000 }
 # somewhere nearby, with an hour
-- runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled:///how-long' } }
+- runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled:///discoveries' } }
+- extendedWaitUntil: { visible: { id: 'discover-more' }, timeout: 60000 }
+- tapOn: { id: 'discover-more' }
+- extendedWaitUntil: { visible: { id: 'discover/how-long' }, timeout: 15000 }
+- tapOn: { id: 'discover/how-long' }
 - extendedWaitUntil: { visible: { id: 'time-bar' }, timeout: 30000 } # it opens on an hour
 - extendedWaitUntil: { visible: '(?i).*(About|Needs about) .* in all.*', timeout: 60000 }
 # nothing longer is ever offered as if it fitted the hour

@@ -1,12 +1,9 @@
-import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
-import { router } from 'expo-router';
 import React, { useEffect, useState } from 'react';
 import { Linking, Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Path } from 'react-native-svg';
-import { SHOW } from '../../config/release';
 import { Place, PlaceKind } from '../../core/places';
 import { Spotlight, whereLine } from '../../core/spotlight';
 import { photoFailed } from '../../services/spotlight';
@@ -16,7 +13,7 @@ import { Lamp } from '../Lamp';
 import { INK, PAPER_WHITE } from '../PostcardArt';
 import { PAGE_TOP, PageSky } from '../PosterPage';
 import { useTabClearance } from '../tabBar';
-import { Button, IconName, T } from '../ui';
+import { Button, T } from '../ui';
 
 /** The yellow of a lit street lamp, for the drawing. */
 const YELLOW = '#FFC24A', WATER = '#0B7F8C', SOFT = '#5F4A40';
@@ -26,45 +23,22 @@ const placeIn = (s: Spotlight): Place => ({ id: s.place.id, name: s.place.name, 
 const bigger = (uri: string) => uri.replace(/(\/thumb\/.+\/)960px-/, '$11920px-');
 
 /**
- * Home, as agreed in docs/PAGE_PLAN.md: the photo of the week as one big postcard with nothing on it, where it is and who took
- * it, one main button to the map, and up to three quiet ones (a version without trips or live sharing leaves theirs out). Nothing else belongs here. The photo has all the room the rest
- * leaves; where big letters leave it too little, the page scrolls.
+ * Home, as Kara asked for it (docs/KARA_PAGE_NOTES.md): the photo of the week as one big postcard with nothing on it, where it is
+ * and who took it, and one button to the map. Nothing else goes here unless she asks. The photo has all the room the rest leaves;
+ * where big letters leave it too little, the page scrolls.
  */
 export function Home({ photo, looking, onOpenMap, onPlace }: { /** null: none yet, or none that would load */ photo: Spotlight | null; /** still finding this week's */ looking: boolean; onOpenMap: () => void; onPlace: (p: Place) => void }) {
-  const t = useTheme(), scene = useSky(), insets = useSafeAreaInsets(), clear = useTabClearance(), { width, height, fontScale } = useWindowDimensions();
-  const aside = width > height, listed = (fontScale > 1.25 && !aside) || (!SHOW.trips && !SHOW.live); // big letters: they go one under another, each on one line. So does one by itself
+  const scene = useSky(), insets = useSafeAreaInsets(), clear = useTabClearance(), { width, height } = useWindowDimensions();
+  const aside = width > height;
   useEffect(() => { trace('home-shown'); }, []);
-  const card = <Postcard photo={photo} looking={looking} onPlace={onPlace} least={aside ? 90 : Math.min(width * 0.72, height * 0.27)} />;
-  const doors = (
-    <View style={{ gap: GAP, ...(aside ? { flex: 1, justifyContent: 'center' } : null) }}>
-      <Button testID="home-map" title="Open the map" icon="map" kind="cta" size="lg" onPress={onOpenMap} />
-      <View style={{ flexDirection: listed ? 'column' : 'row', gap: listed ? 8 : 10 }}>
-        <Quiet testID="home-how-long" icon="time-outline" title="How long have you got?" listed={listed} onPress={() => router.push('/how-long')} />
-        {SHOW.trips ? <Quiet testID="home-plan" icon="trail-sign-outline" title="Plan a trip" listed={listed} onPress={() => router.push('/trip')} /> : null}
-        {SHOW.live ? <Quiet testID="home-people" icon="people-outline" title="My people" listed={listed} onPress={() => router.push('/live')} /> : null}
-      </View>
-    </View>
-  );
   return (
     <View testID="home" style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, zIndex: 50, elevation: 50, backgroundColor: scene.sea }}>
       <PageSky words={Math.round(height * 0.3)} fade={Math.round(height * 0.62)} ground={scene.sea} />
       <ScrollView alwaysBounceVertical={false} showsVerticalScrollIndicator={false} contentContainerStyle={{ flexGrow: 1, paddingTop: insets.top + PAGE_TOP, paddingBottom: clear, paddingLeft: SIDE + insets.left, paddingRight: SIDE + insets.right, gap: GAP + 4, flexDirection: aside ? 'row' : 'column' }}>
-        {card}
-        {doors}
+        <Postcard photo={photo} looking={looking} onPlace={onPlace} least={aside ? 90 : Math.min(width * 0.72, height * 0.27)} />
+        <View style={aside ? { flex: 0.5, justifyContent: 'center' } : null}><Button testID="home-map" title="Open my map" icon="map" kind="cta" size="lg" onPress={onOpenMap} /></View>
       </ScrollView>
     </View>
-  );
-}
-
-/** One of the three quiet buttons, all the same size. */
-function Quiet({ title, icon, onPress, listed, testID }: { title: string; icon: IconName; onPress: () => void; listed: boolean; testID: string }) {
-  const t = useTheme();
-  return (
-    <Pressable testID={testID} onPress={onPress} accessibilityRole="button" accessibilityLabel={title}
-      style={({ pressed }) => [{ backgroundColor: t.card, borderRadius: 18, alignItems: 'center' }, listed ? { flexDirection: 'row', gap: 12, minHeight: 52, paddingHorizontal: 16, paddingVertical: 6 } : { flex: 1, minHeight: 82, justifyContent: 'flex-start', gap: 4, paddingHorizontal: 6, paddingTop: 11, paddingBottom: 9 }, pressed && { opacity: 0.85 }]}>
-      <Ionicons name={icon} size={23} color={t.text} />
-      <T cap={listed ? 1.6 : 1.25} center={!listed} style={{ fontWeight: '700', fontSize: 14, lineHeight: 18, flexShrink: 1 }}>{title}</T>
-    </Pressable>
   );
 }
 
