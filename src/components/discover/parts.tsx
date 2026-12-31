@@ -92,7 +92,7 @@ function Tile({ picture, credit, title, sub, red, width, onPress, label, testID 
   return (
     <Pressable testID={testID} onPress={onPress} accessibilityRole="button" accessibilityLabel={label} style={({ pressed }) => ({ width, opacity: pressed ? 0.88 : 1 })}>
       <View style={{ height: Math.round(width * (width > 260 ? 0.66 : 1)), borderRadius: 18, overflow: 'hidden', backgroundColor: c.soft }}>{picture}</View>
-      <T cap={1.3} numberOfLines={2} color={c.ink} style={{ fontSize: 11, lineHeight: 15, opacity: 0.78, marginTop: 4 }}>{credit}</T>
+      <T cap={1.3} numberOfLines={2} color={c.ink} style={{ fontSize: 11, lineHeight: 15, opacity: 0.78, marginTop: 4 }}>{keepSign(credit)}</T>
       <Words size={19} style={{ marginTop: 2 }}>{title}</Words>
       <T color={red ? t.accentText : c.ink} style={{ fontWeight: red ? '800' : '400', marginTop: 1 }}>{sub}</T>
     </Pressable>
@@ -104,6 +104,8 @@ function Pairs({ children }: { children: (width: number) => ReactNode }) {
   const { width, fontScale } = useWindowDimensions(), inner = width - 32;
   return <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 12, rowGap: 22 }}>{children(fontScale > 1.3 ? inner : (inner - 12) / 2)}</View>;
 }
+/** The © stays with the name after it when a credit runs on to a second line. */
+export const keepSign = (s: string) => s.replace(/© /g, '©\u00a0');
 /** A place too far to guess the drive: we know the straight line, and the road is never shorter. */
 const awayWords = (m: number) => `At least ${fmtKm(Math.floor(m / 10_000) * 10_000, 0)} away`;
 export const PlaceTiles = ({ list, onFailed }: { list: (Pick & { away?: number })[]; onFailed: (id: string) => void }) => (

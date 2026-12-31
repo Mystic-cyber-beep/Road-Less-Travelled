@@ -17,7 +17,7 @@ import { MapCredit } from '../Sky';
 import { usePanelBottom } from '../tabBar';
 import { useReduceMotion } from '../TripMap';
 import { SquareButton, T } from '../ui';
-import { WayMap, Words, minWords, openPlace, srcOf } from './parts';
+import { WayMap, keepSign, Words, minWords, openPlace, srcOf } from './parts';
 
 /**
  * "A handful of postcards", the front of Discover. One postcard in front, one button, and the poster map behind, which
@@ -81,7 +81,7 @@ function Card({ p, roomy, onFailed }: { p: Pick; roomy: boolean; onFailed: () =>
         {roomy ? <Svg width={sw} height={Math.round((sw * h) / w)} viewBox={`-26 -26 ${w} ${h}`} style={{ transform: [{ rotate: '4deg' }] }}><StampArt look={look} edge="#F0E1C8" stamp={stamp && spot ? { ...stamp, spot: spot.show === 'nothing' ? [] : spot.at, line: spot.show === 'line' } : null} /></Svg> : null}
       </View>
       <T cap={1.25} color={INK} style={{ fontFamily: HAND_FONT, fontSize: 23, lineHeight: 25, marginTop: 2, paddingHorizontal: 5 }}>{p.why}</T>
-      <T cap={1.2} numberOfLines={2} color="#5F4A40" style={{ fontSize: 11, lineHeight: 14, paddingTop: 3, paddingHorizontal: 5 }}>{`${p.photo.short}${stamp ? ' · © OpenStreetMap' : ''}`}</T>
+      <T cap={1.2} numberOfLines={2} color="#5F4A40" style={{ fontSize: 11, lineHeight: 14, paddingTop: 3, paddingHorizontal: 5 }}>{keepSign(`${p.photo.short}${stamp ? ' · © OpenStreetMap' : ''}`)}</T>
     </Pressable>
   );
 }
