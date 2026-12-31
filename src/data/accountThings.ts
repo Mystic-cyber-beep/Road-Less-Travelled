@@ -86,11 +86,44 @@ const BY_USER = ['journeys', 'discoveries', 'place_visits', 'place_stops', 'chal
 const THEIRS = `substr(k, 1, ${AWAY.length}) = '${AWAY}' AND substr(k, 1, ?) <> ?`;
 const theirs = (user: string) => [awayOf(user).length, awayOf(user)];
 
-/** Is anything on this phone somebody else's, who signed in on it too? A family's roads are only copies, and don't count. */
+/** The owner of what nobody can be told to own: a name nobody signs in with, so 'local' is always what is made now, with nobody signed in. */
+const NOBODY = 'nobody', OWNERLESS = ['challenges', 'place_stops'];
+/** Settings named after an account, written once it has been used here. */
+const MARKS = ['achievements:', 'restored:', 'server:met:'];
+
+/** Is anything on this phone somebody else's, who signed in on it too, or did they once? A family's roads are only copies, and don't count; nor does what has no owner. */
 export async function somebodyElses(db: SQLiteDatabase, user: string): Promise<boolean> {
-  for (const t of [...BY_USER, ...OWNED]) if (await db.getFirstAsync(`SELECT 1 AS yes FROM ${t} WHERE user_id NOT IN (?, 'local') LIMIT 1`, user)) return true;
+  for (const t of [...BY_USER, ...OWNED]) if (await db.getFirstAsync(`SELECT 1 AS yes FROM ${t} WHERE user_id NOT IN (?, 'local', '${NOBODY}') LIMIT 1`, user)) return true;
+  for (const m of MARKS) if (await db.getFirstAsync("SELECT 1 AS yes FROM kv WHERE substr(k, 1, ?) = ? AND substr(k, ?) NOT IN (?, 'local') LIMIT 1", m.length, m, m.length + 1, user)) return true;
   return !!(await db.getFirstAsync(`SELECT 1 AS yes FROM explored WHERE substr(user_id, 1, ${AWAY.length}) = '${AWAY}' AND user_id <> ? LIMIT 1`, AWAY + user))
     || !!(await db.getFirstAsync(`SELECT 1 AS yes FROM kv WHERE ${THEIRS} LIMIT 1`, ...theirs(user)));
+}
+
+/** A stop with no owner is its trip's owner's. (One whose trip has none yet waits for the trip.) Inside a transaction. */
+export async function stopsToTrips(db: SQLiteDatabase) {
+  const its = "(SELECT j.user_id FROM journeys j WHERE j.id = place_stops.journey_id AND j.user_id <> 'local')";
+  await db.runAsync(`UPDATE OR IGNORE place_stops SET user_id = ${its} WHERE user_id = 'local' AND ${its} IS NOT NULL`);
+  await db.runAsync(`DELETE FROM place_stops WHERE user_id = 'local' AND ${its} IS NOT NULL`); // they have it already
+}
+/**
+ * Older versions left the adventures and stops from before the first sign-in without an owner. A stop says which trip it was on;
+ * the rest is `user`'s if nobody else has used this phone. Otherwise it can't be told: it stays, unseen, and services/ownerless.ts
+ * asks. Before anything of `user`'s is moved or deleted, and never for what was made just now with nobody signed in. Inside a transaction.
+ */
+export async function settleOwnerless(db: SQLiteDatabase, user: string) {
+  await stopsToTrips(db);
+  const to = (await somebodyElses(db, user)) ? NOBODY : user;
+  if (to === 'local') return;
+  await db.runAsync("UPDATE challenges SET user_id = ? WHERE user_id = 'local'", to);
+  await db.runAsync("UPDATE OR IGNORE place_stops SET user_id = ? WHERE user_id = 'local' AND journey_id NOT IN (SELECT id FROM journeys)", to);
+}
+export async function hasOwnerless(db: SQLiteDatabase): Promise<boolean> {
+  for (const t of OWNERLESS) if (await db.getFirstAsync(`SELECT 1 AS yes FROM ${t} WHERE user_id = '${NOBODY}' LIMIT 1`)) return true;
+  return false;
+}
+/** Somebody said that they are theirs. */
+export async function takeOwnerless(db: SQLiteDatabase, user: string) {
+  for (const t of OWNERLESS) await db.runAsync(`UPDATE OR IGNORE ${t} SET user_id = ? WHERE user_id = '${NOBODY}'`, user);
 }
 
 /** Of these files, those something in the storage still names, whoever's it is: a trip, a place, a pin, a story, a picture of oneself, or what is put aside. */
@@ -117,6 +150,7 @@ async function others(db: SQLiteDatabase, user: string): Promise<Record<string, 
  */
 export async function wipeOne(db: SQLiteDatabase, user: string) {
   await setAside(db, user); // before their trips could be asked who they are
+  if (user !== 'local') await settleOwnerless(db, user); // what may be somebody else's isn't deleted
   const me = [user, 'local'];
   for (const t of ['points', 'journey_pieces']) await db.runAsync(`DELETE FROM ${t} WHERE journey_id NOT IN (SELECT id FROM journeys WHERE user_id NOT IN (?, ?))`, ...me);
   for (const t of BY_USER) await db.runAsync(`DELETE FROM ${t} WHERE user_id IN (?, ?)`, ...me);
@@ -125,7 +159,7 @@ export async function wipeOne(db: SQLiteDatabase, user: string) {
   await db.runAsync("DELETE FROM pending_deletes WHERE owners = '|'");
   for (const t of tablesOf('account')) if (await has(db, t)) await db.runAsync(`DELETE FROM ${t} WHERE ${mine(t, '?')}`, ...asks(t, user));
 
-  const picture = await others(db, user), stay = STAYS.filter((k) => !k.endsWith(':')), many = STAYS.filter((k) => k.endsWith(':')), byName = ['achievements:', 'restored:', 'server:met:'], byId = ['startGap:', 'startSteps:', 'placeref:'];
+  const picture = await others(db, user), stay = STAYS.filter((k) => !k.endsWith(':')), many = STAYS.filter((k) => k.endsWith(':')), byName = MARKS, byId = ['startGap:', 'startSteps:', 'placeref:'];
   await db.runAsync(
     `DELETE FROM kv WHERE NOT (${THEIRS}) AND k NOT IN (${marks(stay)})${many.map(() => ' AND substr(k, 1, ?) <> ?').join('')}
        AND NOT (${byName.map(() => '(substr(k, 1, ?) = ? AND substr(k, ?) NOT IN (?, ?))').join(' OR ')}

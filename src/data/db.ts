@@ -1,4 +1,4 @@
-import { ownWishes } from './pinOwner';
+import { ME, ownWishes } from './pinOwner';
 import * as SQLite from 'expo-sqlite';
 
 /**
@@ -205,7 +205,10 @@ export function getDb(): Promise<SQLite.SQLiteDatabase> {
         // upgrade simply runs that step again next time, instead of failing on every start
         await db.withTransactionAsync(async () => {
           await db.execAsync(sql);
-          if (next === 11) await ownWishes(db);
+          if (next === 11) {
+            await ownWishes(db);
+            await (require('./accountThings') as typeof import('./accountThings')).settleOwnerless(db, (await db.getFirstAsync<{ id: string }>(`SELECT ${ME} AS id`))!.id);
+          }
           await db.execAsync(`PRAGMA user_version = ${next}`);
         });
         v = next;

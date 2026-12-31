@@ -3,12 +3,14 @@ import { PurposePrefs, applyPurposePrefs } from '../core/purpose';
 import NetInfo from '@react-native-community/netinfo';
 import { AppState as RNAppState } from 'react-native';
 import { bounded } from '../core/bounded';
-import { getDb, kvGet, kvSet, retryOpening } from '../data/db';
+import { settleOwnerless } from '../data/accountThings';
+import { getDb, inTransaction, kvGet, kvSet, retryOpening } from '../data/db';
 import { deletionLeft, deletionWaiting, photosGone } from '../data/deleting';
 import { AppState, bumpData, DEFAULT_ME, Me, Member, store, toast } from '../state/store';
 import { NEW_PALETTE, setUnits } from '../theme';
 import { openingView } from '../state/mapState';
 import { initCloud } from './cloud';
+import { askOwnerlessSoon } from './ownerless';
 import { processPending } from './processing';
 import { fullSync } from './sync';
 import { hydrateRecording, repairStrandedJourneys, reviveRecording, refreshLive } from './tracking';
@@ -148,11 +150,8 @@ async function startServices(me: Me, db: Awaited<ReturnType<typeof getDb>>) {
     for (const work of [times.backfillDriveTimes, times.recountPausedTimes]) work().then((n) => { if (n) require('../state/store').bumpData(); }).catch(() => {});
   }, 10_000);
   // journeys recorded in the background before the account had loaded belong to this phone's account
-  if (me.id !== 'local') {
-    for (const t of ['journeys', 'discoveries']) await db.runAsync(`UPDATE ${t} SET user_id = ?, synced = 0 WHERE user_id = 'local'`, me.id).catch(() => {});
-    // an older version left adventures and stops made before signing in without an owner, and so unseen
-    for (const t of ['challenges', 'place_stops']) await db.runAsync(`UPDATE OR IGNORE ${t} SET user_id = ? WHERE user_id = 'local'`, me.id).catch(() => {});
-  }
+  await ownWaiting(db, me.id);
+  askOwnerlessSoon();
   // My Pins: its tables, and the Want to go list brought into the "Want to go" board (once per entry)
   require('./pins').initPins().catch((e: unknown) => console.warn('[pins] init', String(e)));
   ensureAutoTrack().catch(() => {});
@@ -174,6 +173,14 @@ async function startServices(me: Me, db: Awaited<ReturnType<typeof getDb>>) {
   setTimeout(() => mendStored().catch(() => {}), 15_000); // off until Kara agrees: then it does nothing (photoMend.ts)
   // emulator screenshot builds only (no-op everywhere else; see sampleData.ts)
   if (process.env.EXPO_PUBLIC_SAMPLE_DATA === '1' && process.env.EXPO_PUBLIC_STORE !== '1') require('./sampleData').seedSampleData().catch(() => {});
+}
+
+/** What was made before the account was known, once it is. */
+export async function ownWaiting(db: Awaited<ReturnType<typeof getDb>>, me: string) {
+  if (me === 'local') return;
+  for (const t of ['journeys', 'discoveries']) await db.runAsync(`UPDATE ${t} SET user_id = ?, synced = 0 WHERE user_id = 'local'`, me).catch(() => {});
+  // an older version left adventures and stops made before signing in without an owner, and so unseen
+  await inTransaction(() => settleOwnerless(db, me)).catch(() => {});
 }
 
 function listen() {

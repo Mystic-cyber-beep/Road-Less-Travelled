@@ -6,14 +6,15 @@
  *   list   what isn't in theirs goes before it (these begin with the newest)      set    goes after it
  *   map    one of each name                                                       lists  a list for each name
  *   theirs only theirs, even if they never said (what would show or share more than they chose)
+ *   words  one of each name, both texts of it                                     noted  as `map`, with both of its notes
  *   all    every list and name in it, however deep (the practice communities)     {…}    each part its own way, the rest as for one
  */
-export type Join = 'list' | 'set' | 'map' | 'lists' | 'all' | 'theirs' | { [part: string]: Join };
+export type Join = 'list' | 'set' | 'map' | 'lists' | 'all' | 'words' | 'noted' | 'theirs' | { [part: string]: Join };
 export const JOINS: Record<string, Join> = {
   'own:places': 'map', 'closer:been': 'set', smallSteps: { said: 'set', streets: 'map' }, 'discover:dealt': 'set', tripLight: { seen: 'set' },
   'pins:covers': 'map', 'pins:links': 'lists', 'pins:pending': 'list', 'pins:closed': 'map', 'pins:wishImported': 'set',
   'outings:saved': 'list', 'adventures:saved': 'list', 'adventures:drafts': 'list',
-  'work:report': { clients: 'set', shifts: 'set', limits: 'map', trips: 'map', notes: 'map', travelFor: 'map', travel: 'map', apart: 'set', initials: 'theirs', places: 'theirs' }, // client and job numbers are theirs; everybody else is given the next one (core/workReport.ts, numbered)
+  'work:report': { clients: 'set', shifts: 'set', limits: 'map', trips: 'noted', notes: 'words', travelFor: 'map', travel: 'map', apart: 'set', initials: 'theirs', places: 'theirs' }, // client and job numbers are theirs; everybody else is given the next one (core/workReport.ts, numbered)
   'work:calendar': { read: 'theirs', write: 'theirs', taken: 'map', check: 'set', wrote: 'map' }, 'work:addresses': 'list', 'work:forms': { forms: 'list', answers: 'all' },
   'feed:places:recent': 'list', 'feed:liked': 'set', 'feed:seen:v1': 'map', 'gems:nearby:dismissed': 'set', 'places:reports:v1': 'list', 'contrib:test': 'list', 'gems:test': 'list',
   'social:test:v1': 'all', 'community:test:v1': 'all', 'pins:shared:test:v1': 'all', 'spotlight:test:v1': 'all',
@@ -22,7 +23,7 @@ export const JOINS: Record<string, Join> = {
 };
 /** There can be only one: theirs, if they have one. */
 export const ONE = ['mapView', 'outings:ends', 'home:area', 'unlit', 'postcard:asked', 'me', 'map:look', 'contrib:name', 'gems:age', 'pins:lastBoard', 'pins:wishBoard', 'outings:prefs', 'adventures:leg:', 'purpose:prefs',
-  'community:feed:scope', 'feed:at', 'community:test:as', 'community:test:seeded', 'pins:shared:as', 'notices', 'headback', 'live:adult', 'lastSync'];
+  'community:feed:scope', 'feed:at', 'community:test:as', 'community:test:seeded', 'pins:shared:as', 'notices', 'headback', 'live:adult', 'lastSync', 'ownerless:asked'];
 
 type Any = any; // whatever was stored
 const isMap = (x: Any): x is Record<string, Any> => !!x && typeof x === 'object' && !Array.isArray(x);
@@ -45,6 +46,9 @@ const maps = (theirs: Any, now: Any, each: (a: Any, b: Any) => Any) => {
   if (!isMap(theirs) || !isMap(now)) return theirs ?? now;
   return Object.fromEntries([...new Set([...Object.keys(theirs), ...Object.keys(now)])].map((k) => [k, theirs[k] == null ? now[k] : now[k] == null ? theirs[k] : each(theirs[k], now[k])]));
 };
+/** What was written both before and since: both, as with a pin's note. */
+const words = (a: Any, b: Any) => (typeof a === 'string' && typeof b === 'string' ? [...new Set([a.trim(), b.trim()])].filter(Boolean).join('\n') : a);
+const noted = (a: Any, b: Any) => { const x = newer(a, b), note = words(a?.note ?? b?.note, b?.note ?? a?.note); return note ? { ...x, note } : x; };
 const all = (a: Any, b: Any): Any => (Array.isArray(a) && Array.isArray(b) ? lists(a, b, false) : isMap(a) && isMap(b) ? maps(a, b, all) : a);
 
 export function join(how: Join | undefined, theirs: Any, now: Any): Any {
@@ -53,6 +57,7 @@ export function join(how: Join | undefined, theirs: Any, now: Any): Any {
   if (now == null || !how) return theirs;
   if (how === 'list' || how === 'set') return lists(theirs, now, how === 'list');
   if (how === 'map') return maps(theirs, now, newer);
+  if (how === 'words' || how === 'noted') return maps(theirs, now, how === 'words' ? words : noted);
   if (how === 'lists') return maps(theirs, now, (a, b) => lists(a, b, false));
   if (how === 'all') return all(theirs, now);
   if (!isMap(theirs) || !isMap(now)) return theirs;
