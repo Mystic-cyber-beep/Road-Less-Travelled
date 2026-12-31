@@ -244,7 +244,7 @@ async function sayBlocked() {
 async function movingNow(pos: Location.LocationObject): Promise<boolean | null> {
   if (pos.coords.speed != null) return pos.coords.speed >= 5;
   await new Promise((r) => setTimeout(r, Math.max(0, SECOND_LOOK - (Date.now() - pos.timestamp))));
-  const again = await bounded(() => Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced }), 10_000);
+  const again = await bounded(() => Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced, mayShowUserSettingsDialog: false }), 10_000);
   const p = again.state === 'done' ? again.value : null;
   if (!p) return null;
   if (p.coords.speed != null) return p.coords.speed >= 5;
@@ -684,7 +684,7 @@ async function armHere() {
   const known = await bounded(() => Location.getLastKnownPositionAsync({ maxAge: 3 * 60_000, requiredAccuracy: 300 }), 4000);
   let pos = known.state === 'done' ? known.value : null;
   if (!pos) {
-    const fresh = await bounded(() => Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced }), 20_000);
+    const fresh = await bounded(() => Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced, mayShowUserSettingsDialog: false }), 20_000);
     pos = fresh.state === 'done' ? fresh.value : null;
   }
   if (!pos) { await logAuto('no-position'); await ensureWatcher(); return; }

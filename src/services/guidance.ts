@@ -80,7 +80,7 @@ function listen() {
   const beside = (require('./tracking') as typeof import('./tracking')).onLiveFixes((ls) => { try { for (const l of ls) if (l.timestamp <= Date.now() + 1000 && readAt(l.timestamp) > (last?.t ?? 0) + 700) hear(l); } catch { /* the next one */ } });
   stopWatching = () => { over = true; clearInterval(timer); sub?.remove(); beside(); };
   if (TRACING) (require('./driveCheck') as typeof import('./driveCheck')).followAlong();
-  L.watchPositionAsync({ accuracy: L.Accuracy.BestForNavigation, timeInterval: 1000, distanceInterval: 0 }, hear).then((x) => { if (over) x.remove(); else sub = x; }).catch(() => { if (!over && g) set({ ...g, problem: 'This phone isn’t giving the app its position. Check that location is on and allowed.' }); });
+  L.watchPositionAsync({ accuracy: L.Accuracy.BestForNavigation, timeInterval: 1000, distanceInterval: 0, mayShowUserSettingsDialog: false }, hear).then((x) => { if (over) x.remove(); else sub = x; }).catch(() => { if (!over && g) set({ ...g, problem: 'This phone isn’t giving the app its position. Check that location is on and allowed.' }); });
 }
 
 export function onFix(f: NavFix, now = clock()): void {
