@@ -80,7 +80,7 @@ async function work(journeyId: string, opts: { quiet?: boolean; told?: boolean }
       distance, JSON.stringify(routes), 'Waiting for reception to download road data', Date.now(), journeyId,
     );
     store.set({ processing: null });
-    if (!opts.quiet && !opts.told) toast('Journey saved. Roads will be coloured once you have reception.', 'cloud-offline');
+    if (!opts.quiet && !opts.told) toast('Saved. No reception just now, so its roads light up once you have some.', 'cloud-offline');
     bumpData();
     return 'pending';
   }

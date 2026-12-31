@@ -38,7 +38,7 @@ async function run(action: string | undefined) {
     const id = await finishJourney();
     if (id) {
       toast('Journey saved', 'checkmark-circle');
-      processJourney(id).catch(() => toast('Journey saved — roads will be coloured when you’re online.', 'time'));
+      processJourney(id).catch(() => toast('Saved. Its roads light up once you have reception.', 'time'));
     }
   } else if (action === 'pause') {
     await pauseAutoTrack('hour');

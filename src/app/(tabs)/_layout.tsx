@@ -8,7 +8,6 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { Platform, View, useWindowDimensions } from 'react-native';
 import { LiveStrip } from '../../components/LiveParts';
 import { LightUp } from '../../components/LightUp';
-import { PostcardOffer } from '../../components/PostcardOffer';
 import { SHOW } from '../../config/release';
 import { TAB_BAR, tabSizes } from '../../components/tabBar';
 import { TabButton } from '../../components/TabButton';
@@ -77,7 +76,6 @@ export default function TabsLayout() {
       <Tabs.Screen name="profile" options={{ tabBarButtonTestID: 'tab-profile', title: 'Profile', tabBarIcon: icon('person-circle-outline', 'person-circle') }} />
     </Tabs>
     {SHOW.live ? <LiveStrip /> : null}
-    <PostcardOffer />
     <LightUp />
     </View>
   );

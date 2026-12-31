@@ -3,7 +3,7 @@ import * as fs from 'fs';
 import * as path from 'path';
 import { IN_FROM_END, XY, alongRoad, lieOf, onLie } from '../cardRoad';
 import { LonLat } from '../geo';
-import { offerFor, OFFER_FOR } from '../postcardOffer';
+import { offerFor, OFFER_FOR, OFFER_WITHIN } from '../postcardOffer';
 
 const bendy = (n: number, x0: number, y0: number, long: number, wave = 40): XY[] => Array.from({ length: n }, (_, i) => [x0 + (long * i) / (n - 1), y0 + Math.sin(i / 7) * wave]);
 const WIN = { w: 1428, h: 463 };
@@ -62,4 +62,12 @@ test('a postcard is offered once, soon after the trip, and never while recording
   expect(offerFor({ ...o, trips: [{ ...trip, status: 'processing' }] })).toBeNull();
   expect(offerFor({ ...o, trips: [{ ...trip, purpose: 'work' as any }] })).toBeNull();
   expect(offerFor({ ...o, trips: [trip, { ...trip, id: 'shop', new_m: 0, ended_at: 1_050_000 }] })).toBeNull(); // the last trip isn't worth one: an older one isn't dug up
+});
+test('a trip that had to wait for reception is asked about once its roads are in, but not a week later', () => {
+  const trip = { id: 'a', status: 'complete', activity: null, purpose: null, distance_m: 40_000, new_m: 9000, ended_at: 1_000_000, photos: 0 };
+  const day = 24 * 3600_000, o = { trips: [{ ...trip, ready: 1_000_000 + day }], asked: 0, now: 1_060_000 + day, recording: false, driving: false };
+  expect(offerFor(o)).toEqual({ trip: 'a', end: 1_000_000 });
+  expect(offerFor({ ...o, trips: [trip] })).toBeNull();
+  const late = 1_000_001 + OFFER_WITHIN;
+  expect(offerFor({ ...o, trips: [{ ...trip, ready: late }], now: late })).toBeNull();
 });

@@ -64,6 +64,9 @@ export function figureOf(j: TripRow, passenger: boolean, before: Before): { figu
 export const mayShow = (j: TripRow) => !!j.ended_at && j.status !== 'recording' && j.status !== 'paused' && effectivePurpose(j).purpose !== 'work';
 export const worthACard = (j: TripRow, photos: number) => mayShow(j) && (photos > 0 || newRoad(j) != null || (j.activity === 'walk' && j.status === 'complete' && j.distance_m >= 3000)); // a shorter walk has no map left once its ends are hidden
 
+/** How many photos a trip's row holds. */
+export const photoCount = (x: string | null | undefined): number => { try { return JSON.parse(x || '[]').length; } catch { return 0; } };
+
 /** The towns on the way, in order, without the first and the last. */
 export const middleTowns = (towns: string[]) => { const ends = new Set([towns[0], towns[towns.length - 1]]); return towns.slice(1, -1).filter((x) => !ends.has(x)); };
 /**

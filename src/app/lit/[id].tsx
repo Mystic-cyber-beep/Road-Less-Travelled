@@ -36,6 +36,9 @@ export default function Lit() {
   // until it has been worked out, look again whenever something has been saved; after that it stays as it is
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id, trip && !trip.wait ? 0 : version]);
+  // most trips are ready in a moment: only a longer wait says they needn't stay
+  const [slow, setSlow] = useState(false);
+  useEffect(() => { const x = setTimeout(() => setSlow(true), 5000); return () => clearTimeout(x); }, []);
   // played by itself once, and only while they are looking and not on another trip
   const seen = front && awake && !locked && !recording, ready = !!trip && !trip.wait && !!scene, come = useRef(new Animated.Value(1)).current;
   const light = () => { setShow('now'); if (still) return; come.setValue(0); Animated.timing(come, { toValue: 1, duration: 1100, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start(); };
@@ -67,7 +70,7 @@ export default function Lit() {
         </View>
         {trip === undefined ? <ActivityIndicator color={NIGHT.gold} /> : null}
         <View style={{ paddingHorizontal: 16, gap: 8, width: '100%', maxWidth: 560, alignSelf: 'center' }}>
-          {trip?.wait ? <T cap={1.4} center color={ink} style={{ fontSize: 17, lineHeight: 24 }}>You can close this. It’ll light up next time you open the app.</T> : null}
+          {trip?.wait === 'reception' || (trip?.wait && slow) ? <T cap={1.4} center color={ink} style={{ fontSize: 17, lineHeight: 24 }}>You can close this. It’ll light up next time you open the app.</T> : null}
           {day ? <><Gold red title={SHOW.postcards && trip?.card ? 'See your postcard' : 'See the trip'} onPress={() => (SHOW.postcards && trip?.card ? router.replace({ pathname: '/postcard', params: { journey: id } }) : router.replace(`/journey/${id}`))} />{still ? null : <View style={{ alignSelf: 'center' }}><Quiet title="Light it again" ink="#0B2F34" onPress={light} /></View>}</> : null}
           <T cap={1.2} center color={ink} style={{ fontSize: 12, lineHeight: 16 }}>{scene?.dim.length || scene?.lit.length ? 'Roads © OpenStreetMap contributors' : ' '}</T>
         </View>
