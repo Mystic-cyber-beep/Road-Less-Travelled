@@ -1,3 +1,4 @@
+import { newMetres } from '../../core/newRoad';
 import { router, useFocusEffect } from 'expo-router';
 import React, { useCallback, useMemo, useRef, useState } from 'react';
 import { RefreshControl, ScrollView, SectionList, View, useWindowDimensions } from 'react-native';
@@ -73,7 +74,7 @@ export default function Journeys() {
   const walks = counted.filter((r) => r.activity === 'walk');
   const driveTime = sumDriveTime(drives);
   const total = countOnce(drives, (r) => r.distance_m).total;
-  const totalNew = drives.reduce((s, r) => s + Math.min(r.new_m, r.distance_m), 0); // matching can credit a little more than was driven
+  const totalNew = drives.reduce((s, r) => s + newMetres(r), 0); // matching can credit a little more than was driven
   const walked = countOnce(walks, (r) => r.distance_m).total;
 
   const cards = useMemo(() => earnedDays(sections.flatMap((s) => s.data)), [sections]), latest = sections[0]?.data[0];

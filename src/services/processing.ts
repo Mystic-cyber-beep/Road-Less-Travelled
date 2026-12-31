@@ -1,3 +1,4 @@
+import { newMetres } from '../core/newRoad';
 import { fmtKm } from '../theme';
 import { LonLat, encodePolyline, haversine } from '../core/geo';
 import { recordedLines } from '../core/recordedLines';
@@ -122,7 +123,7 @@ async function work(journeyId: string, opts: { quiet?: boolean }, held: () => bo
   );
   store.set({ processing: null });
   bumpData();
-  if (!opts.quiet) toast(newM > 0 ? `${fmtKm(newM, 1)} of new road explored!` : 'Journey saved — all familiar roads this time.', 'sparkles');
+  if (!opts.quiet) toast(newM > 0 ? `${fmtKm(newMetres({ new_m: newM, distance_m: distance }))} of new road` : 'Saved. All roads you know, this time.', 'sparkles');
   await require('./challenges').afterTrip(journeyId, all.length ? [all[all.length - 1]] : [], !opts.quiet).catch(() => {});
   await checkAchievements(!opts.quiet);
   requestBackup();

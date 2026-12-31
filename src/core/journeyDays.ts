@@ -1,3 +1,4 @@
+import { newMetres } from './newRoad';
 import { sumDriveTime } from './driveTime';
 import { LonLat, decodePolyline } from './geo';
 import { DayGroup, countsInTotals } from './lifeMapped';
@@ -59,7 +60,7 @@ export function dayFacts(day: Day) {
     try { photo ??= ((JSON.parse(j.photos || '[]') as { local?: string }[]).find((x) => x.local)?.local) ?? null; } catch {}
   }
   const done = day.items.filter((j) => j.ended_at && j.status !== 'recording' && j.status !== 'paused');
-  const newM = day.items.reduce((s, j) => s + Math.min(j.new_m, j.distance_m), 0), m = countOnce(day.items, (j) => j.distance_m).total;
+  const newM = day.items.reduce((s, j) => s + newMetres(j), 0), m = countOnce(day.items, (j) => j.distance_m).total;
   const driving = sumDriveTime(day.items.filter((j) => j.activity !== 'walk' && countsInTotals(j))).movingMs;
   const walks = day.items.filter((j) => j.activity === 'walk').length;
   const date = new Date(day.start), today = date.toDateString() === new Date().toDateString();
@@ -91,7 +92,7 @@ export function earnedDays(days: Pick<Day, 'key' | 'items'>[]): Set<string> {
   days.forEach((d, i) => {
     if (!i) { out.add(d.key); return; }
     if (i - last < 4 || !d.items.every((j) => j.status === 'complete')) return;
-    if (d.items.some((j) => j.photos?.includes('"local"')) || d.items.reduce((s, j) => s + Math.min(j.new_m, j.distance_m), 0) >= 15_000) { out.add(d.key); last = i; }
+    if (d.items.some((j) => j.photos?.includes('"local"')) || d.items.reduce((s, j) => s + newMetres(j), 0) >= 15_000) { out.add(d.key); last = i; }
   });
   return out;
 }
