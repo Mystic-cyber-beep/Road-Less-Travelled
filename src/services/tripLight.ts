@@ -53,7 +53,7 @@ export function lightNow(id: string, line: LonLat[], walk: boolean): boolean {
 export async function goingAlong(gap = 1500): Promise<boolean> {
   try {
     if (!(await Location.getForegroundPermissionsAsync()).granted) return false;
-    const where = () => Promise.race([Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.High }), new Promise<null>((r) => setTimeout(() => r(null), 3000))]);
+    const where = () => Promise.race([Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.High, mayShowUserSettingsDialog: false }), new Promise<null>((r) => setTimeout(() => r(null), 3000))]);
     const a = await where();
     if (!a) return false;
     if ((a.coords.speed ?? 0) > FAST) return true;

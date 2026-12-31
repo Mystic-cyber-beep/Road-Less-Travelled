@@ -9,6 +9,7 @@ import { backupWords } from '../core/backupWords';
 import { countBackup, fullSync } from '../services/sync';
 import { store, useApp } from '../state/store';
 import { fmtDate, useTheme } from '../theme';
+import { fmtCount } from '../core/units';
 
 export default function Account() {
   const t = useTheme();
@@ -70,7 +71,7 @@ export default function Account() {
               </T>
               {cloud.backup && words ? (
                 <T variant="small" color={cloud.backup.waiting ? t.danger : t.muted}>
-                  On this phone: {cloud.backup.journeys} journeys, {cloud.backup.roads} road pieces, {cloud.backup.discoveries} discoveries, {cloud.backup.photos} photos and videos.{' '}{words.line}
+                  On this phone: {fmtCount(cloud.backup.journeys)} journeys, {fmtCount(cloud.backup.roads)} road pieces, {fmtCount(cloud.backup.discoveries)} discoveries, {fmtCount(cloud.backup.photos)} photos and videos.{' '}{words.line}
                 </T>
               ) : null}
               {words?.notes.map((n) => <T key={n} style={{ fontWeight: '600' }}>{n}</T>)}

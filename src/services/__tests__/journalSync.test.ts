@@ -158,7 +158,7 @@ for (const migrated of [false, true]) {
     if (migrated) test('a trip deleted while its photos are being sent: neither it nor they stay on the server', async () => {
       const db = await kara.db.getDb(), F = require('expo-file-system/legacy');
       const id = await drive(kara, ['gone-1'], 'Deleted trip'), at = `${F.documentDirectory}photos/gone.jpg`;
-      await F.makeDirectoryAsync(`${F.documentDirectory}photos/`, { intermediates: true }); await F.writeAsStringAsync(at, 'AAAA', { encoding: 'base64' });
+      await F.makeDirectoryAsync(`${F.documentDirectory}photos/`, { intermediates: true }); await F.writeAsStringAsync(at, require('fs').readFileSync(require('path').join(__dirname, '../../../test/fixtures/photos/says-where.jpg')).toString('base64'), { encoding: 'base64' }); // a real picture
       await db.runAsync('UPDATE journeys SET user_id = ?, photos = ? WHERE id = ?', karaId, JSON.stringify([{ local: at }]), id); await db.runAsync("UPDATE explored SET user_id = ? WHERE user_id = 'local'", karaId);
       let deleted = false;
       g.fetch = async (url: any, o: any) => { const r = await realFetch(url, o); if (!deleted && /storage.*trip-/.test(String(url?.url ?? url)) && /POST|PUT/.test(o?.method ?? '')) { deleted = true; await kara.trips.deleteJourney(id); } return r; };

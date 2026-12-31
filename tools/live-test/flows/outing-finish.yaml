@@ -2,7 +2,12 @@
 appId: app.roadlesstravelled
 ---
 - launchApp: { stopApp: false }
-- extendedWaitUntil: { visible: 'Parked\? Still checking', timeout: 70000 }
+# it opens where it was left, on the page about automatic recording: on to the map, where Finish is
+- openLink: 'roadlesstravelled:///'
+- extendedWaitUntil: { visible: { id: 'home-map|rec-finish' }, timeout: 30000 }
+- runFlow: { when: { visible: { id: 'home-map' } }, commands: [{ tapOn: { id: 'home-map', retryTapIfNoChange: false } }] }
+- extendedWaitUntil: { visible: { id: 'rec-finish' }, timeout: 20000 }
+- extendedWaitUntil: { visible: 'Parked\? Still checking', timeout: 60000 }
 - takeScreenshot: still-checking
 - tapOn: { id: 'rec-finish', retryTapIfNoChange: false }
 - extendedWaitUntil: { visible: { id: 'rec-save-(drive|walk)' }, timeout: 10000 }

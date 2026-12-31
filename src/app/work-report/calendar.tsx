@@ -86,7 +86,7 @@ export default function WorkCalendar() {
                   <T style={{ fontWeight: '700' }}>{`${c.who}, ${shortDay(dayAt(c.start, tz))}, ${spanWords(c, tz)}?`}</T>
                   {beside(c)}
                   <Row gap={8} style={{ flexWrap: 'wrap' }}>
-                    <Button title="That’s right" icon="checkmark" kind="secondary" style={{ flexGrow: 1 }} disabled={busy} onPress={() => act(async () => { try { await saveClient({ who: c.who, start: c.start, end: c.end, planned: [c.start, c.end] }); } catch (e) { if ((e as Error).message === 'client') { say(`You already have time with ${c.who} then. Change this one.`); return; } throw e; } await checked(c.id); }, undefined)} />
+                    <Button title="That’s right" icon="checkmark" kind="secondary" style={{ flexGrow: 1, flexBasis: '100%' }} disabled={busy} onPress={() => act(async () => { try { await saveClient({ who: c.who, start: c.start, end: c.end, planned: [c.start, c.end] }); } catch (e) { if ((e as Error).message === 'client') { say(`You already have time with ${c.who} then. Change this one.`); return; } throw e; } await checked(c.id); }, undefined)} />
                     <Button title="Change it" kind="ghost" style={{ flexGrow: 1 }} onPress={() => router.push({ pathname: '/work-report/client', params: { check: c.id, from: String(c.start), to: String(c.end) } })} />
                     <Button title="Not work" kind="ghost" style={{ flexGrow: 1 }} disabled={busy} onPress={() => act(() => dropCheck(c.id))} />
                   </Row>

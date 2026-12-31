@@ -1,4 +1,3 @@
-import { newMetres } from '../core/newRoad';
 import { ACHIEVEMENTS, OUTBACK_LAT, StatsSnapshot } from '../core/achievements';
 import { ExploredPiece, roadKey, totals } from '../core/explore';
 import { LonLat, pointInGeometry } from '../core/geo';
@@ -60,19 +59,30 @@ export interface PersonStats {
   places: number;
 }
 
+/**
+ * All of somebody's new road, in metres: the one figure Home, the widgets, Journeys and the Passport say. It is what is lit for them on
+ * the map, not their trips' own figures added up: when a trip is deleted, a road that another trip has too stays lit and stays theirs.
+ * The same rule as for one
+ * trip (core/newRoad.ts): what colouring credited beyond the drive itself is taken off, so it never comes to more than their trips. (Those are added up as they are, not
+ * counted once where two were recorded at the same time: each lit its own roads.) Family's trips never come to this phone: theirs is
+ * left as it is.
+ */
+export async function newRoadM(userId: string, lit?: number): Promise<number> {
+  const db = await getDb(), litM = lit ?? (await db.getFirstAsync<{ m: number }>('SELECT COALESCE(SUM(len), 0) AS m FROM explored WHERE user_id = ?', userId))!.m;
+  const j = await db.getFirstAsync<{ far: number; over: number }>("SELECT TOTAL(distance_m) AS far, TOTAL(MAX(0, new_m - distance_m)) AS over FROM journeys WHERE user_id = ? AND status <> 'recording' AND activity = 'drive'", userId);
+  return Math.round(j?.far ? Math.min(Math.max(0, litM - j.over), j.far) : litM);
+}
+
 export async function personStats(userId: string): Promise<PersonStats> {
   const db = await getDb();
   const rows = await exploredFor([userId]);
   const t = totals(rows.map(rowToPiece));
   // a trip recorded twice counts once
-  const js = await db.getAllAsync<{ started_at: number; ended_at: number | null; distance_m: number; new_m: number; moving_ms: number | null; est_ms: number | null }>("SELECT started_at, ended_at, distance_m, new_m, moving_ms, est_ms FROM journeys WHERE user_id = ? AND status <> 'recording' AND activity = 'drive'", userId);
+  const js = await db.getAllAsync<{ started_at: number; ended_at: number | null; distance_m: number; moving_ms: number | null; est_ms: number | null }>("SELECT started_at, ended_at, distance_m, moving_ms, est_ms FROM journeys WHERE user_id = ? AND status <> 'recording' AND activity = 'drive'", userId);
   const pl = await db.getFirstAsync<{ n: number }>('SELECT COUNT(*) AS n FROM place_visits WHERE user_id = ?', userId);
   const went = js.filter((j) => j.distance_m > 0);
   const first = await db.getFirstAsync<{ t: number | null }>("SELECT MIN(started_at) AS t FROM journeys WHERE user_id = ? AND status <> 'recording' AND distance_m > 0", userId);
-  // the same rule as for one trip (core/newRoad.ts): what colouring credited beyond the drive itself is taken off, so it never comes to
-  // more than was driven, and going the same way again adds nothing. Family's trips never come to this phone: theirs is left as it is
-  const drivenKm = countOnce(js, (r) => r.distance_m).total / 1000, over = js.reduce((m, j) => m + Math.max(0, j.new_m - newMetres(j)), 0) / 1000;
-  const uniqueKm = drivenKm > 0 ? Math.min(Math.max(0, t.uniqueKm - over), drivenKm) : t.uniqueKm;
+  const drivenKm = countOnce(js, (r) => r.distance_m).total / 1000, uniqueKm = (await newRoadM(userId, t.uniqueKm * 1000)) / 1000;
   return { driveDays: daysOut(went), driveMs: sumDriveTime(went).movingMs, since: first?.t ?? null, userId, uniqueKm, uniqueRoads: t.uniqueRoads, unsealedKm: t.unsealedKm, drivenKm, journeys: js.length, places: pl?.n ?? 0 };
 }
 
@@ -80,8 +90,9 @@ export async function personStats(userId: string): Promise<PersonStats> {
 export async function familyStats(userIds: string[]) {
   const rows = await exploredFor(userIds);
   const byPiece = new Map<string, ExploredRow>();
-  const who = new Map<string, Set<string>>();
+  const who = new Map<string, Set<string>>(), lit = new Map<string, number>();
   for (const r of rows) {
+    lit.set(r.user_id, (lit.get(r.user_id) ?? 0) + r.len / 1000);
     byPiece.set(r.piece_id, r);
     let s = who.get(roadKey(rowToPiece(r)));
     if (!s) who.set(roadKey(rowToPiece(r)), (s = new Set()));
@@ -89,7 +100,10 @@ export async function familyStats(userIds: string[]) {
   }
   const t = totals([...byPiece.values()].map(rowToPiece));
   const sharedRoads = [...who.values()].filter((s) => s.size >= 2).length;
-  return { ...t, sharedRoads };
+  // what is taken off one person's own figure is taken off here too, and together is never less than any one of them
+  let off = 0, most = 0;
+  for (const [id, km] of lit) { const own = (await newRoadM(id, km * 1000)) / 1000; off += km - own; most = Math.max(most, own); }
+  return { ...t, uniqueKm: Math.max(most, t.uniqueKm - off), sharedRoads };
 }
 
 export async function snapshot(): Promise<StatsSnapshot> {

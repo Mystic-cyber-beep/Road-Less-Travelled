@@ -23,6 +23,7 @@ const got = <T>(r: { state: string; value?: T }): T | null => (r.state === 'done
  *
  * `ask: false` is for a page that is only opening: if location isn't allowed yet the phone is not asked,
  * because nobody has pressed anything that needs it.
+ * Nor does Google's "Location Accuracy" box open over the page then: only a press may bring that up (see googleBox.test).
  */
 export async function getHere({ ask = true }: { ask?: boolean } = {}): Promise<LonLat | null> {
   try {
@@ -33,7 +34,7 @@ export async function getHere({ ask = true }: { ask?: boolean } = {}): Promise<L
       if (!req.granted) return mapState.userPos;
     }
     const p = at(got(await bounded(() => Location.getLastKnownPositionAsync({ maxAge: 120_000, requiredAccuracy: 200 }), 4000)))
-      ?? at(got(await bounded(() => Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced }), FIND_MS)))
+      ?? at(got(await bounded(() => Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced, mayShowUserSettingsDialog: ask }), FIND_MS)))
       ?? at(got(await bounded(() => Location.getLastKnownPositionAsync({ maxAge: 30 * 60_000, requiredAccuracy: 1000 }), 4000)));
     if (!p) return mapState.userPos;
     mapState.userPos = p;

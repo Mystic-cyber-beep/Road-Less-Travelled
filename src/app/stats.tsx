@@ -1,6 +1,6 @@
+import { newRoadWords } from '../core/newRoad';
 import { SHOW } from '../config/release';
 import { usePanelTheme } from '../components/nightPanels';
-import { deviceLocale } from '../theme';
 import { WALK_COLOR } from '../core/walk';
 import { Ionicons } from '@expo/vector-icons';
 import { challengeProgress } from '../core/challenges';
@@ -14,7 +14,7 @@ import React, { useCallback, useState, useEffect, useRef } from 'react';
 import { ActivityIndicator, Modal, Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
 import { router } from 'expo-router';
 import { Stamp, Topo } from '../components/art';
-import { BigStat, ScreenHeader, FooterShield, StatusShield, StatusTag } from '../components/brand';
+import { BigStats, ScreenHeader, FooterShield, StatusShield, StatusTag } from '../components/brand';
 import { Avatar, Button, Card, Chip, Input, Progress, Row, Section, SquareButton, T } from '../components/ui';
 import { ACHIEVEMENTS, Achievement, StatsSnapshot } from '../core/achievements';
 import { daysSince, daysWords } from '../core/lifeMapped';
@@ -30,8 +30,9 @@ import { getHere } from '../services/exploreActions';
 import { PersonStats, areaExploration, checkAchievements, familyStats, personStats, snapshot } from '../services/stats';
 import { useApp } from '../state/store';
 import { fmtDate, fmtDuration, fmtKm, radius, useTheme } from '../theme';
+import { fmtCount } from '../core/units';
 
-const km = (v: number) => fmtKm(v * 1000, v < 100 ? 1 : 0);
+const km = (v: number) => fmtKm(v * 1000);
 /** whole numbers for goals ("21 of 50 km", or miles where the phone uses miles) */
 const kmShort = (v: number) => fmtKm(v * 1000, 0);
 
@@ -99,18 +100,11 @@ export default function Stats() {
               <T style={{ color: t.headerMuted, fontSize: 12 }}>{lv.title} · level {lv.level}</T>
             </View>
           </Row>
-          <Row gap={8} style={{ justifyContent: 'space-between' }}>
-            {[
-              { v: String(beenCount), l: beenCount === 1 ? 'place visited' : 'places visited' },
-              { v: String(outingsDone), l: outingsDone === 1 ? 'outing done' : 'outings done' },
-              { v: km(uniqueKm), l: 'new road' },
-            ].map((x) => (
-              <View key={x.l} style={{ flex: 1 }}>
-                <T style={{ color: t.headerText, fontFamily: 'BarlowCondensed_700Bold', fontSize: 24 }}>{x.v}</T>
-                <T style={{ color: t.headerMuted, fontSize: 12 }}>{x.l}</T>
-              </View>
-            ))}
-          </Row>
+          <BigStats gap={8} max={26} ink={t.headerText} muted={t.headerMuted} items={[
+            { value: fmtCount(beenCount), label: beenCount === 1 ? 'place visited' : 'places visited' },
+            { value: fmtCount(outingsDone), label: outingsDone === 1 ? 'outing done' : 'outings done' },
+            { value: newRoadWords(uniqueKm * 1000), label: 'new road' },
+          ]} />
         </View>
       </ScreenHeader>
 
@@ -119,33 +113,33 @@ export default function Stats() {
         <PinsEntry />
         <Card style={{ marginTop: 16, gap: 16 }}>
           {mine?.driveDays ? (
-            <Row gap={12} style={{ alignItems: 'flex-start' }}>
-              <BigStat value={km(mine.drivenKm)} label="driven in total" />
-              <BigStat value={String(mine.driveDays)} label={mine.driveDays === 1 ? 'day of driving' : 'days of driving'} color={t.primary} />
-              <BigStat value={mine.driveMs >= 60_000 ? fmtDuration(mine.driveMs) : '—'} label="behind the wheel" />
-            </Row>
+            <BigStats items={[
+              { value: km(mine.drivenKm), label: 'driven in total' },
+              { value: fmtCount(mine.driveDays), label: mine.driveDays === 1 ? 'day of driving' : 'days of driving', color: t.primary },
+              { value: mine.driveMs >= 60_000 ? fmtDuration(mine.driveMs) : '—', label: 'behind the wheel' },
+            ]} />
           ) : null}
           {mine?.since ? <T>{`Your first trip was ${fmtDate(mine.since, true)}. That’s ${daysWords(daysSince(mine.since))} of exploring so far.`}</T> : null}
-          <Row gap={12} style={{ alignItems: 'flex-start' }}>
-            <BigStat value={km(uniqueKm)} label="new road explored" color={t.primary} />
-            <BigStat value={String(mine?.uniqueRoads ?? 0)} label="different roads" />
-            <BigStat value={String(mine?.places ?? 0)} label="suburbs & towns" />
-          </Row>
-          <Row gap={12} style={{ alignItems: 'flex-start' }}>
-            <BigStat value={String(mine?.journeys ?? 0)} label="journeys" />
-            <BigStat value={km(mine?.unsealedKm ?? 0)} label="unsealed" />
-          </Row>
+          <BigStats items={[
+            { value: newRoadWords(uniqueKm * 1000), label: 'new road explored', color: t.primary },
+            { value: fmtCount(mine?.uniqueRoads ?? 0), label: 'different roads' },
+            { value: fmtCount(mine?.places ?? 0), label: 'suburbs & towns' },
+          ]} />
+          <BigStats items={[
+            { value: fmtCount(mine?.journeys ?? 0), label: 'journeys' },
+            { value: km(mine?.unsealedKm ?? 0), label: 'unsealed' },
+          ]} />
           <T variant="small">New road counts once, however often you drive it.</T>
         </Card>
 
         {onFoot ? (
           <Section title="On foot">
             <Card style={{ gap: 10 }}>
-              <Row gap={12} style={{ alignItems: 'flex-start' }}>
-                <BigStat value={String(onFoot.n)} label={onFoot.n === 1 ? 'walk' : 'walks'} color={WALK_COLOR} />
-                <BigStat value={km(onFoot.d / 1000)} label="walked" color={WALK_COLOR} />
-                <BigStat value={onFoot.steps != null ? onFoot.steps.toLocaleString(deviceLocale()) : '—'} label="steps counted" />
-              </Row>
+              <BigStats items={[
+                { value: fmtCount(onFoot.n), label: onFoot.n === 1 ? 'walk' : 'walks', color: WALK_COLOR },
+                { value: km(onFoot.d / 1000), label: 'walked', color: WALK_COLOR },
+                { value: onFoot.steps != null ? fmtCount(onFoot.steps) : '—', label: 'steps counted' },
+              ]} />
               <T variant="small">Walks are kept apart from driving: they don’t colour roads or count towards driving stamps. Steps only show when your phone counted them.</T>
             </Card>
           </Section>
@@ -236,22 +230,16 @@ export default function Stats() {
       {family ? (
         <Section title="Family">
           <Card style={{ gap: 12 }}>
-            <Row style={{ justifyContent: 'space-between' }}>
-              <View>
-                <T variant="serifNum">{km(family.combined.uniqueKm)}</T>
-                <T variant="small">explored together · {family.combined.uniqueRoads} roads</T>
-              </View>
-              <View style={{ alignItems: 'flex-end' }}>
-                <T variant="serifNum">{family.combined.sharedRoads}</T>
-                <T variant="small">roads you share</T>
-              </View>
-            </Row>
+            <BigStats items={[
+              { value: newRoadWords(family.combined.uniqueKm * 1000), label: `explored together · ${fmtCount(family.combined.uniqueRoads)} roads` },
+              { value: fmtCount(family.combined.sharedRoads), label: 'roads you share' },
+            ]} />
             {family.people.sort((a, b) => b.uniqueKm - a.uniqueKm).map((p) => (
               <View key={p.userId} style={{ gap: 6 }}>
                 <Row>
                   <Avatar mine={p.userId === me.id} emoji={p.emoji} name={p.name} color={p.color} size={32} />
                   <T style={{ flex: 1, fontWeight: '600' }}>{p.name}</T>
-                  <T variant="small">{km(p.uniqueKm)} · {p.uniqueRoads} roads</T>
+                  <T variant="small">{newRoadWords(p.uniqueKm * 1000)} · {fmtCount(p.uniqueRoads)} roads</T>
                 </Row>
                 <Progress value={family.combined.uniqueKm ? p.uniqueKm / family.combined.uniqueKm : 0} color={p.color} />
               </View>
@@ -376,7 +364,7 @@ function AreaCard() {
             return (await searchAreas([r.state, r.country].filter(Boolean).join(', '), { pressed: true }))[0] ?? null;
           })} />
         </Row>
-        <Input value={q} onChangeText={typed} placeholder="Search a suburb, town, region or state" accessibilityLabel="Search a suburb, town, region or state" autoCorrect={false} spellCheck={false} autoComplete="off" returnKeyType="search"
+        <Input value={q} onChangeText={typed} placeholder="Suburb, town or state" accessibilityLabel="Search a suburb, town, region or state" autoCorrect={false} spellCheck={false} autoComplete="off" returnKeyType="search"
           onSubmitEditing={() => findAreas(q)} />
         <SearchHelp note={asked?.note ?? null} offline={asked?.offline} spellings={asked?.spellings ?? []} onRetry={() => findAreas(q)} onSpelling={(x) => { setQ(x); findAreas(x); }} />
         {options.map((o) => (

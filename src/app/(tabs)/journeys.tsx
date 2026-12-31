@@ -1,4 +1,4 @@
-import { newMetres } from '../../core/newRoad';
+import { newMetres, newRoadWords } from '../../core/newRoad';
 import { router, useFocusEffect } from 'expo-router';
 import React, { useCallback, useMemo, useRef, useState } from 'react';
 import { RefreshControl, ScrollView, SectionList, View, useWindowDimensions } from 'react-native';
@@ -22,7 +22,9 @@ import { setPurpose } from '../../services/journal';
 import { processPending } from '../../services/processing';
 import { RoadsTop, SKY_GONE } from '../../components/PosterTops';
 import { useApp } from '../../state/store';
+import { newRoadM } from '../../services/stats';
 import { dateWords, fmtDuration, fmtKm, useTheme, wordedFor } from '../../theme';
+import { fmtCount } from '../../core/units';
 
 type Filter = 'all' | Purpose;
 type Activity = 'all' | 'drive' | 'walk';
@@ -35,7 +37,7 @@ export default function Journeys() {
   const mapRange = useApp((s) => s.mapRange);
   const me = useApp((s) => s.me), work = useApp((s) => usesWork(s.purposePrefs));
   const version = useApp((s) => s.dataVersion);
-  const [rows, setRows] = useState<JourneyRow[]>([]), [loaded, setLoaded] = useState(false);
+  const [rows, setRows] = useState<JourneyRow[]>([]), [allNew, setAllNew] = useState(0), [loaded, setLoaded] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [filter, setFilter] = useState<Filter>('all');
   const [activity, setActivity] = useState<Activity>('all');
@@ -46,13 +48,13 @@ export default function Journeys() {
 
   const worded = useRef('');
   const load = useCallback(async () => {
-    const db = await getDb();
+    const db = await getDb(), lit = await newRoadM(me.id);
     const now = await db.getAllAsync<JourneyRow>('SELECT id, started_at, ended_at, status, role, distance_m, new_m, repeat_m, title, error, route, places, purpose, note, activity, steps, photos, moving_ms, est_ms FROM journeys WHERE user_id = ? ORDER BY started_at DESC', me.id);
     // only what changed is drawn again; all of it when the day, the units or the phone's language has changed
     const words = wordedFor(), same = words === worded.current;
     worded.current = words;
     setRows((before) => (same ? sameTrips(before, now) : now));
-    setLoaded(true);
+    setAllNew(lit); setLoaded(true);
   }, [me.id]);
 
   useFocusEffect(useCallback(() => { load(); }, [load, version]));
@@ -74,13 +76,13 @@ export default function Journeys() {
   const walks = counted.filter((r) => r.activity === 'walk');
   const driveTime = sumDriveTime(drives);
   const total = countOnce(drives, (r) => r.distance_m).total;
-  const totalNew = drives.reduce((s, r) => s + newMetres(r), 0); // matching can credit a little more than was driven
+  const totalNew = filter !== 'all' ? drives.reduce((s, r) => s + newMetres(r), 0) : allNew; // of everything, the figure the Passport has
   const walked = countOnce(walks, (r) => r.distance_m).total;
 
   const cards = useMemo(() => earnedDays(sections.flatMap((s) => s.data)), [sections]), latest = sections[0]?.data[0];
   const w = Math.min(width, 640) - 32, only = activity !== 'all' ? (activity === 'walk' ? 'walks' : 'drives') : filter !== 'all' ? PURPOSES[filter].label.toLowerCase() + ' trips' : '';
-  const line = !rows.length ? 'Everywhere you go, kept for you' : [`${counted.length} ${counted.length === 1 ? 'trip' : 'trips'}`, total >= 500 ? `${fmtKm(total, 0)} driven on ${daysWords(daysOut(drives))}` : '', totalNew >= 500 ? `${fmtKm(totalNew, 0)} of new road` : ''].filter(Boolean).join(', ');
-  const week = useMemo(() => lifeHeadline(lifeSummary(rows, periodRange('week')), 'week', (km) => fmtKm(km * 1000)), [rows]);
+  const line = !rows.length ? 'Everywhere you go, kept for you' : [`${fmtCount(counted.length)} ${counted.length === 1 ? 'trip' : 'trips'}`, total >= 500 ? `${fmtKm(total, 0)} driven on ${daysWords(daysOut(drives))}` : '', totalNew >= 500 ? `${newRoadWords(totalNew)} of new road` : ''].filter(Boolean).join(', ');
+  const week = useMemo(() => lifeHeadline(lifeSummary(rows, periodRange('week')), 'week'), [rows]);
   // a month further down than the list has got to yet: go as far as it reaches, and ask again, until it is there or you take over
   const month = useRef<MonthJump | null>(null);
   const toMonth = (section: number) => { month.current = { section, reached: -1 }; ask(); };

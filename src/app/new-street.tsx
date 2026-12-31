@@ -1,3 +1,4 @@
+import { newRoadWords } from '../core/newRoad';
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
@@ -123,7 +124,7 @@ export default function NewStreet() {
             : !answer ? <T style={words}>{busy}</T>
               : !answer.ok ? <T style={words}>{answer.text}</T>
                 : !street ? <T style={words}>{answer.partial ? 'Part of the road map couldn’t be checked, so we won’t guess. Try again when you have reception.' : answer.around?.doneM ? `Every open street close to here that we’d send you ${mode === 'walk' ? 'to on foot' : 'to by car'} is on your map.` : `The map doesn’t show a street close to here that’s plainly open to ${mode === 'walk' ? 'walkers' : 'everyone'}, so we won’t send you to one.`}</T>
-                  : loop ? <T style={{ ...words, fontWeight: '700' }}>{`Not on your map yet, and ${street.away < 60 ? 'right beside you' : `about ${near(street.away)} away`}. A loop of about ${fmtKm(loop.meters)}, roughly ${Math.max(5, Math.ceil(loop.minutes / 5) * 5)} minutes ${mode === 'walk' ? 'on foot' : 'by car'}. ${loop.newM > loop.meters * 0.95 ? 'Nearly all of it is new to you' : `About ${fmtKm(loop.newM)} is new to you`}.`}</T>
+                  : loop ? <T style={{ ...words, fontWeight: '700' }}>{`Not on your map yet, and ${street.away < 60 ? 'right beside you' : `about ${near(street.away)} away`}. A loop of about ${fmtKm(loop.meters)}, roughly ${Math.max(5, Math.ceil(loop.minutes / 5) * 5)} minutes ${mode === 'walk' ? 'on foot' : 'by car'}. ${loop.newM > loop.meters * 0.95 ? 'Nearly all of it is new to you' : `About ${newRoadWords(loop.newM)} is new to you`}.`}</T>
                     : <T style={{ ...words, fontWeight: '700' }}>{`Not on your map yet, and ${street.away < 60 ? 'right beside you' : `about ${near(street.away)} away`}. We couldn’t find a good loop from here, so it’s there and back.`}</T>}
           {street && !locked ? (
             <Pressable onPress={go} accessibilityRole="button" accessibilityLabel={`Take me there: ${street.name}`} accessibilityHint={`Opens ${mode === 'walk' ? 'walking' : 'driving'} directions in your maps app`}

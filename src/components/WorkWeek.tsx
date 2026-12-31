@@ -3,6 +3,7 @@ import React, { ReactNode, useState } from 'react';
 import { Pressable, View, useWindowDimensions } from 'react-native';
 import { UNSORTED, Week, WeekLine } from '../core/workWeek';
 import { fmtKm, useTheme } from '../theme';
+import { BigStats } from './brand';
 import { NameNudge } from './WorkForms';
 import { Card, Row, T } from './ui';
 
@@ -17,9 +18,7 @@ export function WeekPage({ week: w, onDay, onSort }: { week: Week; onDay: (day: 
   ));
   return (
     <View style={{ gap: 12, marginTop: 18 }}>
-      <Row gap={8} style={{ alignItems: 'flex-start', flexWrap: 'wrap' }}>
-        {w.big.map((b) => <View key={b.label} accessible accessibilityLabel={`${b.value} ${b.label}`} style={{ flexGrow: 1, flexBasis: '28%' }}><T variant="displaySm" cap={1.2} center>{b.value}</T><T variant="small" center cap={1.4}>{b.label}</T></View>)}
-      </Row>
+      <Figures items={w.big} />
       {w.missing.map((m) => <T key={m} color={t.accentText} style={{ fontWeight: '700' }}>{m}</T>)}
       {w.days.map((d, i) => (
         <Card key={d.key} style={{ gap: 6 }}>
@@ -42,6 +41,9 @@ export function WeekPage({ week: w, onDay, onSort }: { week: Week; onDay: (day: 
     </View>
   );
 }
+
+/** The big figures of a report, laid out like everywhere else in the app; a screen reader hears them as one sentence. */
+export const Figures = ({ items, max }: { items: { value: string; label: string }[]; max?: number }) => (items.length ? <View accessible accessibilityLabel={items.map((b) => `${b.value} ${b.label}`).join(', ')}><BigStats items={items} max={max} /></View> : null);
 
 /** Hours, travel and kilometres each in their own column, like the PDF. On a narrow phone the name goes above them, and with large text each gets its own line. */
 function Lines({ lines, said }: { lines: WeekLine[]; said: (c: WeekLine) => string }) {

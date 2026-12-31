@@ -1,4 +1,4 @@
-import { newMetres } from '../../core/newRoad';
+import { newMetres, newRoadWords } from '../../core/newRoad';
 import { SHOW } from '../../config/release';
 import { driveTime, Leg, legs } from '../../core/driveTime';
 import { Stack, router, useLocalSearchParams } from 'expo-router';
@@ -13,7 +13,7 @@ import { WalkMap } from '../../components/SmallSteps';
 import { CloseUp, closeUp, isSmall } from '../../services/smallSteps';
 import { wasLeftRight } from '../../services/leftRight';
 import { Ionicons } from '@expo/vector-icons';
-import { BigStat, PurposePill } from '../../components/brand';
+import { BigStats, PurposePill } from '../../components/brand';
 import { OutingStops } from '../../components/TripStops';
 import { PurposeSheet } from '../../components/PurposeSheet';
 import { Button, Card, Row, T } from '../../components/ui';
@@ -30,6 +30,7 @@ import { deleteJourney, processJourney } from '../../services/processing';
 import { rowToPiece } from '../../services/stats';
 import { bumpData, useApp } from '../../state/store';
 import { BIG_FONT, deviceLocale, fmtDate, fmtDuration, fmtKm, radius, useTheme } from '../../theme';
+import { fmtCount } from '../../core/units';
 
 export default function JourneyDetail() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -123,17 +124,17 @@ export default function JourneyDetail() {
       ) : null}
       <Card>
         {walk ? (
-          <Row gap={12} style={{ alignItems: 'flex-start', flexWrap: 'wrap' }}>
-            <BigStat value={j.distance_m >= 50 ? fmtKm(j.distance_m) : 'Close in'} label={j.distance_m >= 50 ? 'walked' : 'too near to measure'} color={WALK_COLOR} wraps />
-            <BigStat value={j.steps != null ? Number(j.steps).toLocaleString(deviceLocale()) : '—'} label={j.steps != null ? 'steps' : 'steps not counted'} wraps />
-            <BigStat value={dur ? fmtDuration(dur) : '—'} label="time" wraps />
-          </Row>
+          <BigStats items={[
+            { value: j.distance_m >= 50 ? fmtKm(j.distance_m) : 'Close in', label: j.distance_m >= 50 ? 'walked' : 'too near to measure', color: WALK_COLOR },
+            { value: j.steps != null ? fmtCount(Number(j.steps)) : '—', label: j.steps != null ? 'steps' : 'steps not counted' },
+            { value: dur ? fmtDuration(dur) : '—', label: 'time' },
+          ]} />
         ) : (
-          <Row gap={12} style={{ alignItems: 'flex-start', flexWrap: 'wrap' }}>
-            <BigStat value={fmtKm(j.distance_m)} label="driven" wraps />
-            <BigStat value={fmtKm(newMetres(j))} label="new road" color={t.primary} wraps />
-            <BigStat value={fmtKm(j.repeat_m)} label="familiar road" wraps />
-          </Row>
+          <BigStats items={[
+            { value: fmtKm(j.distance_m), label: 'driven' },
+            { value: newRoadWords(newMetres(j)), label: 'new road', color: t.primary },
+            { value: fmtKm(j.repeat_m), label: 'familiar road' },
+          ]} />
         )}
         {gap ? <T variant="small" color={t.muted} style={{ marginTop: 10 }}>{j.activity === 'walk'
           ? `The first part wasn’t seen: about ${fmtKm(gap)}, in a straight line, from where you set off. It isn’t drawn or in your distance.${before ? ` The ${before.toLocaleString(deviceLocale())} steps you took on the way are counted.` : ''}`
@@ -141,11 +142,11 @@ export default function JourneyDetail() {
         {j.moving_ms != null ? (
           <View accessible accessibilityLabel={`${walk ? 'On foot' : 'Driving time'} ${fmtDuration(j.moving_ms)}${j.stopped_ms ? `, stopped ${fmtDuration(j.stopped_ms)}` : ''}${j.est_ms ? `, ${fmtDuration(j.est_ms)} of it estimated where the GPS was missing` : ''}${pausedMs >= 60_000 ? `. Recording paused for ${fmtDuration(pausedMs)}` : ''}`}
             style={{ marginTop: 12, paddingTop: 12, borderTopWidth: 1, borderTopColor: t.border, gap: 4 }}>
-            <Row gap={12} style={{ alignItems: 'flex-start' }}>
-              <BigStat value={fmtDuration(j.moving_ms)} label={walk ? 'on foot' : 'driving time'} />
-              <BigStat value={j.stopped_ms ? fmtDuration(j.stopped_ms) : '—'} label="stopped" />
-              <BigStat value={dur ? fmtDuration(dur) : '—'} label="start to finish" />
-            </Row>
+            <BigStats items={[
+              { value: fmtDuration(j.moving_ms), label: walk ? 'on foot' : 'driving time' },
+              { value: j.stopped_ms ? fmtDuration(j.stopped_ms) : '—', label: 'stopped' },
+              { value: dur ? fmtDuration(dur) : '—', label: 'start to finish' },
+            ]} />
             {j.est_ms ? (
               <T variant="small" color={t.muted}>Includes {fmtDuration(j.est_ms)}{j.est_m ? ` and ${fmtKm(j.est_m)}` : ''} estimated where the GPS was missing.</T>
             ) : null}

@@ -1,4 +1,4 @@
-import { newMetres } from '../core/newRoad';
+import { newMetres, newRoadWords } from '../core/newRoad';
 import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
@@ -24,6 +24,7 @@ import { Postcard } from './Postcard';
 import { TripPicture } from './SmallSteps';
 import { OutingStops } from './TripStops';
 import { BigRow, Button, Row, SquareButton, T, holdsButtons, rowWords } from './ui';
+import { fmtCount } from '../core/units';
 
 /** Your own photo of the day, or else where you went, drawn on the map of the very place. */
 function DayPicture({ f, day, width, height }: { f: DayFacts; day: Day; width: number; height: number }) {
@@ -152,7 +153,7 @@ export function TripRow({ j, onTag, onOpen }: { j: JourneyRow; onTag: () => void
     j.status === 'pending' ? { label: 'Waiting for reception to colour in roads', color: t.accent, icon: 'cloud-offline' } :
     j.status === 'processing' ? { label: 'Colouring in roads…', color: t.accent, icon: 'time' } : null;
   const name = j.title ?? (walk ? 'Walk' : j.role === 'passenger' ? 'Passenger trip' : 'Drive');
-  const steps = walk && j.steps != null ? `${j.steps.toLocaleString(deviceLocale())} steps` : '';
+  const steps = walk && j.steps != null ? `${fmtCount(j.steps)} steps` : '';
   const far = walk && j.distance_m < 50 ? '' : fmtKm(j.distance_m); // “0 m” is a poor thing to say about a walk
   return (
     <Pressable onPress={onOpen} accessibilityLabel={`${name}, ${time}`} {...holdsButtons}
@@ -165,7 +166,7 @@ export function TripRow({ j, onTag, onOpen }: { j: JourneyRow; onTag: () => void
         ) : (
           <T variant="small" numberOfLines={3}>
             {time}{j.moving_ms != null ? `, ${fmtDuration(j.moving_ms)}${walk ? '' : ' driving'}` : j.ended_at ? `, ${fmtDuration(j.ended_at - j.started_at)}` : ''}{far ? `, ${far}` : ''}{steps ? `, ${steps}` : ''}
-            {!walk && j.new_m >= 50 ? <T variant="small" color={t.primary} style={{ fontWeight: '700' }}>{`, ${fmtKm(newMetres(j))} new`}</T> : null}
+            {!walk && j.new_m >= 50 ? <T variant="small" color={t.primary} style={{ fontWeight: '700' }}>{`, ${newRoadWords(newMetres(j))} new`}</T> : null}
           </T>
         )}
       </View>

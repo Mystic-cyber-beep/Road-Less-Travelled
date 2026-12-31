@@ -4,7 +4,7 @@ import { DRIVE_TIME, legs, parkedRuns, stretches } from './driveTime';
 import { LonLat, haversine } from './geo';
 import { DEFAULT_MATCH, GpsPoint, cleanPoints, drivenDistance } from './matcher';
 import { clockAt, dayAt, zoneLabel } from './tripTime';
-import { deviceLocale, fmtKm, unitLabel, unitsAreMiles } from './units';
+import { deviceLocale, fmtCount, fmtKm, unitLabel, unitsAreMiles } from './units';
 import { walkDistance } from './walk';
 import { SHIFT_RULES, Shift, hoursOf, overlap, shiftsFor, spanOf } from './workShift';
 
@@ -335,7 +335,7 @@ const longDay = (day: string, locale = deviceLocale()) => new Date(`${day}T12:00
 export const shortDay = (day: string, locale = deviceLocale()) => new Date(`${day}T12:00:00Z`).toLocaleDateString(locale, { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' }).replace(/,/g, '');
 const monthName = (m: string, locale = deviceLocale()) => new Date(`${m}-15T12:00:00Z`).toLocaleDateString(locale, { month: 'long', year: 'numeric', timeZone: 'UTC' });
 export const TRAVEL: Record<Travel, string> = { driver: 'Driving', passenger: 'As a passenger', walk: 'On foot' };
-const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
+const plural = (n: number, one: string, many = `${one}s`) => `${fmtCount(n)} ${n === 1 ? one : many}`;
 
 export const periodTitle = (kind: ReportKind, p: { from: number; key: string }, tz: string) =>
   kind === 'month' ? monthName(p.key.slice(6)) : kind === 'week' ? `Week of ${longDay(p.key.slice(5))}` : kind === 'day' ? longDay(p.key.slice(4)) : `Shift from ${timeAt(p.from, tz)}, ${longDay(dayAt(p.from, tz))}`;
@@ -442,7 +442,7 @@ export function bigOf(r: Report): Sheet['big'] {
   const k = TRAVELS.find((x) => t.meters[x] >= 50) ?? r.trips[0]?.travel ?? 'driver', known = r.trips.some((x) => x.travel === k && !x.m.restored);
   const travel = [{ value: dist(t.meters[k]), label: k === 'driver' ? 'driven' : k === 'walk' ? r.foot.toLowerCase() : 'as a passenger' },
     { value: known ? dur(t.movingMs[k]) : 'Not known', label: k === 'driver' ? 'driving' : 'moving' },
-    { value: String(r.trips.length), label: r.trips.length === 1 ? 'trip' : 'trips' }];
+    { value: fmtCount(r.trips.length), label: r.trips.length === 1 ? 'trip' : 'trips' }];
   return r.hoursFirst ? [...hours, ...travel] : [...travel, ...hours];
 }
 
@@ -464,7 +464,7 @@ export function shiftWords(x: ReportShift, r: Pick<Report, 'tz' | 'foot' | 'hour
     phone, when: `Entered ${on(x.entered)}${x.changed ? `, changed ${on(x.changed)}` : ''}.${turned ? ' The clocks changed during this shift. Its length is the time that really passed.' : ''}${dayAt(x.end - 1, tz) !== d1 ? ` It finished on ${shortDay(dayAt(x.end, tz))} and counts on ${shortDay(d1)}, the day it started.` : ''}`,
   };
 }
-export const hoursRows = (r: Report): [string, string][] => { const sum = (f: (x: ReportShift) => number) => r.shifts.reduce((t, x) => t + f(x), 0); return [['Shifts', String(r.shifts.length)], ['Start to finish, all together', dur(sum((x) => x.end - x.start))], ['Unpaid breaks', sum((x) => x.breakMs) ? dur(sum((x) => x.breakMs)) : 'None'], ['Hours after breaks', dur(sum((x) => x.hoursMs))], ...(r.extraMs ? [['Shared time, counted again for each client', dur(r.extraMs)], ['Hours in all', dur(sum((x) => x.hoursMs) + r.extraMs)]] as [string, string][] : []), ...(r.shifts.some((x) => x.holiday) ? [['Of those, on a public holiday', dur(sum((x) => (x.holiday ? x.hoursMs : 0)))] as [string, string]] : [])]; };
+export const hoursRows = (r: Report): [string, string][] => { const sum = (f: (x: ReportShift) => number) => r.shifts.reduce((t, x) => t + f(x), 0); return [['Shifts', fmtCount(r.shifts.length)], ['Start to finish, all together', dur(sum((x) => x.end - x.start))], ['Unpaid breaks', sum((x) => x.breakMs) ? dur(sum((x) => x.breakMs)) : 'None'], ['Hours after breaks', dur(sum((x) => x.hoursMs))], ...(r.extraMs ? [['Shared time, counted again for each client', dur(r.extraMs)], ['Hours in all', dur(sum((x) => x.hoursMs) + r.extraMs)]] as [string, string][] : []), ...(r.shifts.some((x) => x.holiday) ? [['Of those, on a public holiday', dur(sum((x) => (x.holiday ? x.hoursMs : 0)))] as [string, string]] : [])]; };
 
 /** A row for each day. Hours or travel first, and for hours-first no column that would be empty all the way down. */
 function tableOf(r: Report): Sheet['table'] {
@@ -473,10 +473,10 @@ function tableOf(r: Report): Sheet['table'] {
   const hours: [string, (d: Day) => string][] = r.shifts.length ? [['Hours entered', (d) => (d.shifts.length ? dur(d.shifts.reduce((h, x) => h + x.hoursMs, 0)) : 'None')]] : [];
   if (hours.length && r.hoursFirst && r.shifts.some((x) => x.breakMs)) hours.push(['Unpaid breaks', (d) => { const b = d.shifts.reduce((h, x) => h + x.breakMs, 0); return b ? dur(b) : 'None'; }]);
   const travel: [string, (d: Day) => string, boolean][] = [
-    ['Trips', (d) => String(d.trips.length), !!r.trips.length],
+    ['Trips', (d) => fmtCount(d.trips.length), !!r.trips.length],
     [only.length > 1 ? 'All distance' : r.hoursFirst && only[0] ? travelWord(r, only[0]) : 'Distance', ({ totals: t }) => dist(all(t.meters)), !!r.trips.length],
     ['Moving', ({ totals: t }) => (all(t.movingMs) || !t.unknownMs ? dur(all(t.movingMs)) : 'Not known'), !!r.trips.length],
-    ['Stops on the way', ({ totals: t }) => String(t.stops), T.stops > 0],
+    ['Stops on the way', ({ totals: t }) => fmtCount(t.stops), T.stops > 0],
     ['No location', ({ totals: t }) => (t.missingMs >= 30_000 ? dur(t.missingMs) : 'None'), T.missingMs >= 30_000],
   ];
   const shown = travel.filter((c) => !r.hoursFirst || c[2]).map(([a, f]): [string, (d: Day) => string] => [a, f]), cols = r.hoursFirst ? [...hours, ...shown] : [...shown, ...hours];

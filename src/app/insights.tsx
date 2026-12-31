@@ -1,7 +1,7 @@
 import { useFocusEffect } from 'expo-router';
 import React, { useCallback, useState } from 'react';
 import { ScrollView, View } from 'react-native';
-import { BigStat } from '../components/brand';
+import { BigStats } from '../components/brand';
 import { EmptyState } from '../components/EmptyState';
 import { WandererGate } from '../components/WandererGate';
 import { Card, Row, Section, T } from '../components/ui';
@@ -11,6 +11,7 @@ import { getDb } from '../data/db';
 import { openLiveMap } from '../services/placeActions';
 import { useApp } from '../state/store';
 import { deviceLocale, fmtKm, useTheme } from '../theme';
+import { fmtCount } from '../core/units';
 
 export default function InsightsScreen() {
   return (
@@ -49,11 +50,11 @@ function Insights() {
       <T variant="small">Worked out on your phone from your own journeys. Untagged trips use their suggested purpose.</T>
 
       <Card style={{ marginTop: 16 }}>
-        <Row gap={12} style={{ alignItems: 'flex-start' }}>
-          <BigStat value={`${adv.total}`} label={adv.total === 1 ? 'adventure recorded' : 'adventures recorded'} color={PURPOSES.adventure.color} />
-          <BigStat value={share30 != null ? `${Math.round(share30 * 100)}%` : '–'} label="new road, last 30 days" color={t.primary} />
-          <BigStat value={shareAll != null ? `${Math.round(shareAll * 100)}%` : '–'} label="new road, all time" />
-        </Row>
+        <BigStats items={[
+          { value: fmtCount(adv.total), label: adv.total === 1 ? 'adventure recorded' : 'adventures recorded', color: PURPOSES.adventure.color },
+          { value: share30 != null ? `${Math.round(share30 * 100)}%` : '–', label: 'new road, last 30 days', color: t.primary },
+          { value: shareAll != null ? `${Math.round(shareAll * 100)}%` : '–', label: 'new road, all time' },
+        ]} />
       </Card>
 
       <Section title="Last six months">
@@ -84,7 +85,7 @@ function Insights() {
       <Section title="Patterns">
         <Card style={{ gap: 12 }}>
           <T>{fav ? <>Your favourite day for adventures is <T style={{ fontWeight: '800' }}>{DAYS[fav.day]}</T>.</> : 'Tag a few trips as Adventure to see your favourite day to explore.'}</T>
-          <T>{adv.total ? `You’ve recorded ${adv.total} adventure${adv.total === 1 ? '' : 's'}${adv.month ? `, ${adv.month} of them this month` : ''}. They’re kept on your map.` : 'When you fancy it, Wander on the map shows the nearest roads you’ve never driven.'}</T>
+          <T>{adv.total ? `You’ve recorded ${fmtCount(adv.total)} adventure${adv.total === 1 ? '' : 's'}${adv.month ? `, ${fmtCount(adv.month)} of them this month` : ''}. They’re kept on your map.` : 'When you fancy it, Wander on the map shows the nearest roads you’ve never driven.'}</T>
         </Card>
       </Section>
 

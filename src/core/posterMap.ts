@@ -90,6 +90,17 @@ export const luminance = (h: string) => {
 };
 export const contrast = (a: string, b: string) => { const [x, y] = [luminance(a), luminance(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
 export const mix = (a: string, b: string, k: number) => { const x = parts(a), y = parts(b); return `#${x.map((v, i) => Math.round(v + (y[i] - v) * k).toString(16).padStart(2, '0')).join('')}`; };
+/**
+ * A colour as words and figures, on every ground it may stand on: itself where that reads (4.5 to 1), else the nearest
+ * paler or deeper one that does. The colours of walks and purposes are made for lines on a map; on a dark card their words were lost.
+ */
+export function readable(hex: string, on: readonly string[]): string {
+  const least = (c: string) => Math.min(...on.map((g) => contrast(c, g)));
+  if (!/^#[0-9a-f]{6}$/i.test(hex) || least(hex) >= 4.5) return hex;
+  const to = least('#FFFFFF') > least('#000000') ? '#FFFFFF' : '#000000';
+  for (let k = 0.04; k < 1; k += 0.04) { const c = mix(hex, to, k); if (least(c) >= 4.5) return c; }
+  return to;
+}
 /** Everything a road can run over. */
 export const grounds = (l: Look) => [l.land, l.urban, l.wood, l.park, l.sand, l.building, iceOf(l)];
 const iceOf = (l: Look) => (l.id === 'red' ? mix(l.land, l.sea, 0.16) : mix(l.land, '#FFFFFF', l.night ? 0.1 : 0.7));

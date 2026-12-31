@@ -8,7 +8,7 @@ import { BigRow, BigTitle, Button, Card, Chip, IconButton, IconName, Row, Sectio
 import { dayAt } from '../../core/tripTime';
 import { Places, ReportKind, ReportTrip, bigOf, clientLine, clientRows, shiftLine, driveRows, sharedWords, travelWord, dur, noteKey, periodTitle, shortDay, timeAt, tripFacts, tripNotes, warnings, when, whereOf } from '../../core/workReport';
 import { weekOf } from '../../core/workWeek';
-import { WeekPage } from '../../components/WorkWeek';
+import { Figures, WeekPage } from '../../components/WorkWeek';
 import { Review, addresses, approve, changePrefs, clearCopies, emailReport, isReady, limitWords, review } from '../../services/workReport';
 import { SHOW } from '../../config/release';
 import { ToCheck, plannedBeside } from '../../core/workCalendar';
@@ -120,9 +120,7 @@ export default function WorkReport() {
 
         {week && ready ? <WeekPage week={week} onDay={(d) => go({ kind: 'day', key: `day:${d}` })} onSort={(d) => router.push({ pathname: '/work-report/drives', params: d ? { kind: 'day', period: `day:${d}` } : { kind, period: period.key } })} /> : null}
         {ready && !week ? (
-          <Row gap={12} style={{ marginTop: 18, alignItems: 'flex-start', flexWrap: 'wrap' }}>
-            {bigOf(report).map((b) => <View key={b.label} accessible accessibilityLabel={`${b.value} ${b.label}`} style={{ flexGrow: 1, flexBasis: report.shifts.length && all.trips.length ? '42%' : '26%' }}><T variant="displaySm" cap={1.2} center>{b.value}</T><T variant="small" center cap={1.4}>{b.label}</T></View>)}
-          </Row>
+          <View style={{ marginTop: 18 }}><Figures items={bigOf(report)} /></View>
         ) : null}
         {warn.length || noJob || noJobHours ? (
           <View style={{ marginTop: 16, padding: 14, gap: 6, borderRadius: radius.md, backgroundColor: t.cardAlt }}>

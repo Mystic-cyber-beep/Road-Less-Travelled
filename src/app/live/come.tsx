@@ -188,7 +188,7 @@ function useHere(on: boolean, close: boolean): Here | null {
     if (!on) return;
     const L = require('expo-location') as typeof import('expo-location');
     let sub: { remove(): void } | null = null, over = false;
-    L.watchPositionAsync({ accuracy: L.Accuracy.BestForNavigation, timeInterval: 1000, distanceInterval: 0 }, ({ coords: c, timestamp }) => {
+    L.watchPositionAsync({ accuracy: L.Accuracy.BestForNavigation, timeInterval: 1000, distanceInterval: 0, mayShowUserSettingsDialog: false }, ({ coords: c, timestamp }) => {
       const moving = (c.speed ?? 0) > 1.5;
       setH({ p: [c.longitude, c.latitude], acc: c.accuracy ?? null, heading: moving && c.heading != null && c.heading >= 0 ? c.heading : null, moving, at: timestamp });
     }).then((x) => { if (over) x.remove(); else sub = x; }).catch(() => {});

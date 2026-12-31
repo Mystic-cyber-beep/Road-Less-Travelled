@@ -145,7 +145,7 @@ function Feed() {
       .then(async (p) => {
         if (!live) return;
         if (!p.granted) { setHere({ at: null, allowed: false }); return; }
-        const at = await getHere();
+        const at = await getHere({ ask: false });
         if (live) setHere({ at, allowed: true });
       })
       .catch(() => live && setHere({ at: null, allowed: false }));

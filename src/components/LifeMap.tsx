@@ -5,7 +5,7 @@ import { LonLat } from '../core/geo';
 import { PhotoPin } from '../core/today';
 import { WALK_COLOR } from '../core/walk';
 import { LifeDay, LifeRoute } from '../services/today';
-import { useMapStyle } from '../services/mapStyle';
+import { UNDER_PLACES, useMapStyle } from '../services/mapStyle';
 import { useTheme } from '../theme';
 import { MapCredit } from './Sky';
 import { MapSource } from './MapSource';
@@ -61,16 +61,16 @@ export const LifeMap = memo(function LifeMap({ routes, day, fresh, start, end, i
       dragPan={false} touchZoom={false} doubleTapZoom={false} touchRotate={false} touchPitch={false} onDidFailLoadingMap={onDidFailLoadingMap}>
       <Camera ref={cam} initialViewState={first} />
       <MapSource id="life-new" data={neu}>
-        <Layer id="life-new-glow" type="line" layout={cap} paint={{ 'line-color': t.accent, 'line-opacity': cut === end ? 0.55 : 0, 'line-width': wide(12, 17, 26), 'line-blur': 2 }} />
+        <Layer id="life-new-glow" beforeId={UNDER_PLACES} type="line" layout={cap} paint={{ 'line-color': t.accent, 'line-opacity': cut === end ? 0.55 : 0, 'line-width': wide(12, 17, 26), 'line-blur': 2 }} />
       </MapSource>
       <MapSource id="life-all" data={all}>
-        <Layer id="life-before" type="line" filter={['<', ['get', 'at'], start] as any} layout={cap} paint={{ 'line-color': past, 'line-opacity': 0.34, 'line-width': wide(1.2, 2.2, 4) }} />
-        <Layer id="life-in-casing" type="line" filter={mine} layout={cap} paint={{ 'line-color': casing, 'line-opacity': 0.95, 'line-width': wide(4, 7, 11) }} />
-        <Layer id="life-in" type="line" filter={mine} layout={cap} paint={{ 'line-color': ['get', 'color'] as any, 'line-width': wide(2.5, 4.2, 7) }} />
+        <Layer id="life-before" beforeId={UNDER_PLACES} type="line" filter={['<', ['get', 'at'], start] as any} layout={cap} paint={{ 'line-color': past, 'line-opacity': 0.34, 'line-width': wide(1.2, 2.2, 4) }} />
+        <Layer id="life-in-casing" beforeId={UNDER_PLACES} type="line" filter={mine} layout={cap} paint={{ 'line-color': casing, 'line-opacity': 0.95, 'line-width': wide(4, 7, 11) }} />
+        <Layer id="life-in" beforeId={UNDER_PLACES} type="line" filter={mine} layout={cap} paint={{ 'line-color': ['get', 'color'] as any, 'line-width': wide(2.5, 4.2, 7) }} />
       </MapSource>
       <MapSource id="life-day" data={now}>
-        <Layer id="life-day-casing" type="line" layout={cap} paint={{ 'line-color': casing, 'line-width': wide(5, 9, 13) }} />
-        <Layer id="life-day-line" type="line" layout={cap} paint={{ 'line-color': ['get', 'color'] as any, 'line-width': wide(3, 5.5, 8.5) }} />
+        <Layer id="life-day-casing" beforeId={UNDER_PLACES} type="line" layout={cap} paint={{ 'line-color': casing, 'line-width': wide(5, 9, 13) }} />
+        <Layer id="life-day-line" beforeId={UNDER_PLACES} type="line" layout={cap} paint={{ 'line-color': ['get', 'color'] as any, 'line-width': wide(3, 5.5, 8.5) }} />
       </MapSource>
       {isDay ? day?.stops.map((s, i) => (s.lonlat && !pins.some((p) => p.lonlat[0] === s.lonlat![0] && p.lonlat[1] === s.lonlat![1]) ? (
         <Marker key={`${s.at}-${i}`} id={`life-stop-${i}`} lngLat={s.lonlat} anchor="center"><View style={{ width: 18, height: 18, borderRadius: 9, borderWidth: 4, borderColor: '#FFF1DC', backgroundColor: t.text }} /></Marker>
