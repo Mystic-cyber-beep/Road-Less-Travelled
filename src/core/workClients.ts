@@ -15,6 +15,8 @@ export const CLIENT_RULES = {
   /** the buttons for a client's travel time, in minutes each way. How it is set differs from job to job, so any figure can be typed */
   travel: [30, 45, 60],
   travelMax: 600,
+  /** travel time and the hours: `apart` is on top of them, `inside` is already in the start and finish. Only the words change, no figure does, so it can't be counted twice. Nobody has confirmed which */
+  travelHours: 'apart' as 'apart' | 'inside',
   /** time with two clients at once: counted `once`, or for `each` of them. Nobody has confirmed which is paid, so the person can change it */
   shared: 'once' as SharedRule,
   /** a drive that ended this long before a client's time (or began this long after it) is shown beside the travel time */

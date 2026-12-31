@@ -64,12 +64,13 @@ photo storage (older Androids only), start after restart, stay awake, vibrate, i
 4. Trip points for town names: see `DATA_SAFETY_DRAFT.md`.
 
 ## The work report's calendar (NOT in the first release: test builds only)
-Words ready for the release that adds it. Checked against the code on 31 December 2026; the stores' own rules still need looking up.
+Words ready for the release that adds it. Checked against the code on 31 December 2026. The stores' rules are below.
 
 - **On the screen, before the phone asks:** "The app reads the events in the calendars you choose. They stay on this phone: we never see them, and
   event names never go on a report or in a backup." Asked only when somebody presses "Use my calendar".
 - **The phone's question (iPhone):** "If you use your calendar with the work report, Road Less Travelled reads the calendars you choose so you can tick
-  the events that were work, and adds your checked times when you ask. It all stays on your phone."
+  the events that were work, and adds your checked times when you ask. We never see your calendar." (Not "it all stays on your phone": times
+  put back in a synced calendar go to whoever provides that calendar.)
 - **Google, why the permission:** "Optional. A worker picks the calendars that hold their shifts and ticks which events were work. They check each time
   before it goes on their own hours report. When they ask, the app adds their checked times as new events."
 - **Data safety and Apple's label:** calendar events: not collected, not shared. They are read on the phone and never sent. The initials and times
@@ -78,4 +79,23 @@ Words ready for the release that adds it. Checked against the code on 31 Decembe
   It keeps the initials you accept and the start and finish time. It doesn't keep event names, notes, places or guests, and none of it is sent to us.
   If you ask it to, it adds events with initials and times to a calendar you choose. That calendar may be shared or synced by whoever provides it.
   It never changes or deletes an event. You can stop at any time in the app and in your phone's settings."
+- **What Apple asks** (its own pages, read 31 December 2026):
+  - An app can't ask only to read a calendar. Reading needs full access, with `NSCalendarsFullAccessUsageDescription`; without it iOS 17 and later refuse by
+    themselves. So the iPhone's question will say full access. Our plugin sets it, and the older key for earlier iPhones.
+    ([EventKit](https://developer.apple.com/documentation/eventkit/accessing-the-event-store))
+  - The words must "clearly and completely describe" the use. Ask only for what the feature needs, offer another way to anyone who says no (typing the
+    hours), don't make a paid feature depend on saying yes, give an easy way to stop, and link the privacy policy in the app and the store.
+    ([Review Guidelines](https://developer.apple.com/app-store/review/guidelines/) 5.1.1 and 5.1.2; they have no rule about calendars by name)
+  - Data used only on the phone isn't "collected" and needn't be on the label. Anything made from it and sent to us would count separately. Calendars
+    aren't named in Apple's list of data types. ([App privacy](https://developer.apple.com/app-store/app-privacy-details/))
+- **What Google asks:**
+  - Its developer pages (read 31 December 2026): reading needs `READ_CALENDAR` and adding needs `WRITE_CALENDAR`. For apps that aren't calendar apps it
+    recommends opening the phone's calendar app instead, which needs no permission. That can't list events to tick, so we need the first. It could replace
+    the second: each checked time would open in the calendar app to be saved. Both are on Google's list of ways an app uses calendar data.
+    ([Calendar Provider](https://developer.android.com/identity/providers/calendar-provider), [data use](https://developer.android.com/privacy-and-security/declare-data-use))
+  - NOT CONFIRMED: the Play policy pages (support.google.com) couldn't be opened from here. Search summaries of them say: explain in the app just before the
+    phone asks, then a clear yes; "Calendar events" is a type on the Data safety form; data used only on the phone needn't be declared. No special form for
+    calendars turned up. Open [User Data](https://support.google.com/googleplay/android-developer/answer/10144311),
+    [Permissions](https://support.google.com/googleplay/android-developer/answer/16558241) and
+    [Data safety](https://support.google.com/googleplay/android-developer/answer/10787469) before sending it.
 - **For whoever tests it:** names in calendars can belong to people who are vulnerable. Use a made-up calendar for screenshots and videos.

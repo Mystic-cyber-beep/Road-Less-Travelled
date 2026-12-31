@@ -1,3 +1,4 @@
+import { CLIENT_RULES } from '../../core/workClients';
 import { ClientTime, sharedExtra } from '../../core/workClients';
 import { Measured, ReportPrefs, TripInput, WorkRow, buildReport, csvOf, dur, periodsOf } from '../../core/workReport';
 import { Shift, shiftsFor } from '../../core/workShift';
@@ -129,6 +130,16 @@ test('the week, with travel time on its own beside the drive the phone recorded'
   expect(s.days[0].clients).toContainEqual(['AB, travel home', '45 min entered. The phone recorded no drive then']);
   expect(s.parts.find((p: any) => /^Travel time/.test(p.title)).rows).toEqual([['AB', '1 h 30 min'], ['CD', '30 min'], ['All travel time', '2 h']]);
   expect(day.totals.movingMs.driver / M).toBeCloseTo(72, 0);
+});
+
+test('travel time inside the hours is one setting: the words change and no figure does', async () => {
+  await fresh();
+  const before = (await week()).w;
+  CLIENT_RULES.travelHours = 'inside';
+  try {
+    const x = await week(); expect(x.w.notes.join(' ')).toMatch(/already inside the hours, and it isn’t recorded driving/);
+    expect({ ...x.w, notes: 0 }).toEqual({ ...before, notes: 0 }); everywhere(x.w, x.r);
+  } finally { CLIENT_RULES.travelHours = 'apart'; }
 });
 
 test('shared time counts once unless they say for each, and the page says which', async () => {

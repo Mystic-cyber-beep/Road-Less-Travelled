@@ -203,7 +203,7 @@ export default function WorkReport() {
             <BigRow icon="options-outline" title="What it shows" sub={[SHOWS[report.places], report.name || 'No name on it'].join('. ')} onPress={() => router.push('/work-report/setup')} />
           </View>
         </Section>
-        <T variant="small" style={{ marginTop: 12 }}>{all.trips.length ? 'A record of travel recorded by this phone. ' : 'Your own record. '}Not payroll, tax or award advice, and not proof of hours worked.</T>
+        {week ? null : <T variant="small" style={{ marginTop: 12 }}>{all.trips.length ? 'A record of travel recorded by this phone. ' : 'Your own record. '}Not payroll, tax or award advice, and not proof of hours worked.</T>}
       </KeyboardScroll>
       <Foot said={said}>
         {week ? (

@@ -55,5 +55,6 @@ Last updated 30 December 2026.
 - ⬜ 👤 Tried on a real Samsung and iPhone: choose a calendar, tick, check, put the times back.
 - ⬜ 👤 Yes to the calendar going to the stores. Then 🤖 take the STORE line out of the plugin and `SHOW.workCalendar`.
 - ⬜ Put in the words from `docs/store/PRIVACY_AND_LOCATION.md`, "The work report's calendar": the phone's question, both store forms, the privacy policy.
-- ⬜ Add `READ_CALENDAR` and `WRITE_CALENDAR` to `scripts/play-permissions.txt`. Look up Google's and Apple's calendar rules that week: they weren't checked for this note.
+- ⬜ Add `READ_CALENDAR` and `WRITE_CALENDAR` to `scripts/play-permissions.txt`. Apple's rules and Google's developer pages were read on 31 December 2026 (in `PRIVACY_AND_LOCATION.md`). Google Play's own policy pages couldn't be opened, so read those three first, and look at all of them again that week.
+- ⬜ If the work report is ever paid for, it must work in full without the calendar (Apple 5.1.1).
 - ⬜ Legal look: people's calendars can hold clients' names and health. Nothing of theirs is kept by us, but the person's own employer may have rules about it.

@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
-import React from 'react';
-import { View } from 'react-native';
+import React, { ReactNode, useState } from 'react';
+import { Pressable, View, useWindowDimensions } from 'react-native';
 import { Week, WeekLine } from '../core/workWeek';
 import { useTheme } from '../theme';
 import { NameNudge } from './WorkForms';
@@ -8,8 +8,8 @@ import { Card, Row, T } from './ui';
 
 /** The week as it will be sent: the same words and figures as the PDF (core/workWeek.ts). Tap a day to change it. */
 export function WeekPage({ week: w, onDay }: { week: Week; onDay: (day: string) => void }) {
-  const t = useTheme(), keep = (x: string) => x.replace(/ /g, '\u00a0'), line = (c: WeekLine) => [c.hours, c.travel !== 'None' && c.travel ? `${c.travel} travel` : '', c.km !== 'None' ? c.km : ''].filter((x) => x && x !== 'None').map(keep).join('\u00a0· ');
-  const pair = (a: string, b: string) => <View key={a} accessible accessibilityLabel={`${a}: ${b}`} style={{ flexDirection: 'row', gap: 12 }}><T style={{ flex: 1 }}>{a}</T><T style={{ flex: 2, textAlign: 'right' }}>{b}</T></View>;
+  const t = useTheme(), [open, setOpen] = useState(false);
+  const said = (c: WeekLine) => `${c.who}: ${[c.hours ? `hours ${c.hours}` : '', c.travel ? `travel time ${c.travel}` : '', `driven ${c.km}`].filter(Boolean).join(', ')}`;
   return (
     <View style={{ gap: 12, marginTop: 18 }}>
       <Row gap={8} style={{ alignItems: 'flex-start', flexWrap: 'wrap' }}>
@@ -17,17 +17,42 @@ export function WeekPage({ week: w, onDay }: { week: Week; onDay: (day: string) 
       </Row>
       {w.missing.map((m) => <T key={m} color={t.accentText} style={{ fontWeight: '700' }}>{m}</T>)}
       {w.days.map((d) => (
-        <Card key={d.key} onPress={() => onDay(d.key)} style={{ gap: 6 }} label={[d.day, d.hours, ...d.spans.map((s) => `${s.start} to ${s.finish}`), `Travel time ${d.travel}`, `Driven ${d.km}`, ...d.clients.map((c) => `${c.who}: ${line(c)}`), ...d.notes, 'Open this day'].join('. ')}>
+        <Card key={d.key} onPress={() => onDay(d.key)} style={{ gap: 6 }} label={[d.day, d.hours, ...d.spans.map((s) => `${s.start} to ${s.finish}`), `Travel time ${d.travel}`, `Driven ${d.km}`, ...d.clients.map(said), ...d.notes, 'Open this day'].join('. ')}>
           <Row gap={10}><T variant="h2" style={{ flex: 1 }}>{d.day}</T><T variant="h2">{d.hours}</T><Ionicons name="chevron-forward" size={18} color={t.muted} /></Row>
           {d.spans.map((s) => <T key={s.start}>{`${s.start} to ${s.finish}${d.spans.length > 1 ? ` (${s.hours})` : ''}`}</T>)}
           <T variant="small">{[d.travel !== 'None' ? `${d.travel} travel time` : '', d.km !== 'None' ? `${d.km} driven` : ''].filter(Boolean).join(' · ') || 'No driving recorded'}</T>
-          {d.clients.length ? <View style={{ gap: 2, paddingTop: 6, borderTopWidth: 1, borderColor: t.border }}>{d.clients.map((c) => pair(c.who, line(c)))}</View> : null}
+          {d.clients.length ? <View style={{ paddingTop: 8, borderTopWidth: 1, borderColor: t.border }}><Lines lines={d.clients} said={said} /></View> : null}
           {d.notes.map((n) => <T key={n} variant="small" color={d.spans.length ? undefined : t.accentText}>{n}</T>)}
         </Card>
       ))}
-      {w.clients.length ? <Card style={{ gap: 6, backgroundColor: t.cardAlt }}><T variant="h2">By client</T>{w.clients.map((c) => pair(c.who, line(c)))}</Card> : null}
+      {w.clients.length ? <Card style={{ gap: 6, backgroundColor: t.cardAlt }}><T variant="h2">By client</T><Lines lines={w.clients} said={said} /></Card> : null}
       {w.clients.map((c) => <NameNudge key={c.who} text={c.who} />)}
-      {w.notes.map((n) => <T key={n} variant="small">{n}</T>)}
+      <Pressable onPress={() => setOpen(!open)} accessibilityRole="button" accessibilityState={{ expanded: open }} style={{ minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+        <T style={{ flex: 1, fontWeight: '700' }} color={t.primary}>How this was worked out</T><Ionicons name={open ? 'chevron-up' : 'chevron-down'} size={20} color={t.primary} />
+      </Pressable>
+      {open ? <View style={{ gap: 8 }}>{w.notes.map((n) => <T key={n} variant="small">{n}</T>)}<T variant="small">All of this is printed on your report.</T></View> : null}
+    </View>
+  );
+}
+
+/** Hours, travel and kilometres each in their own column, like the PDF. On a narrow phone the name goes above them, and with large text each gets its own line. */
+function Lines({ lines, said }: { lines: WeekLine[]; said: (c: WeekLine) => string }) {
+  const { fontScale, width } = useWindowDimensions(), of = (c: WeekLine): [string, string][] => [['Hours', c.hours], ['Travel', c.travel], ['Driven', c.km]], above = width / fontScale < 380;
+  if (fontScale > 1.15 || width < 340) return (
+    <View style={{ gap: 12 }}>
+      {lines.map((c) => (
+        <View key={c.who} accessible accessibilityLabel={said(c)}>
+          <T style={{ fontWeight: '700' }}>{c.who}</T>
+          {of(c).filter(([, v]) => v).map(([a, v]) => <View key={a} style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 12 }}><T style={{ flexGrow: 1 }}>{a}</T><T style={{ textAlign: 'right' }}>{v}</T></View>)}
+        </View>
+      ))}
+    </View>
+  );
+  const row = (key: string, name: ReactNode, cells: ReactNode[], label?: string) => <View key={key} accessible={!!label} accessibilityLabel={label} importantForAccessibility={label ? 'auto' : 'no-hide-descendants'} accessibilityElementsHidden={!label} style={{ flexDirection: 'row', flexWrap: above ? 'wrap' : 'nowrap', columnGap: 6 }}>{above && !name ? null : <View style={above ? { width: '100%' } : { flex: 0.8 }}>{name}</View>}{cells.map((c, i) => <View key={i} style={{ flex: 1 }}>{c}</View>)}</View>;
+  return (
+    <View style={{ gap: 4 }}>
+      {row('head', null, of(lines[0]).map(([a]) => <T key={a} variant="small" style={{ textAlign: 'right' }}>{a}</T>))}
+      {lines.map((c) => row(c.who, <T style={{ fontWeight: '700' }}>{c.who}</T>, of(c).map(([a, v]) => <T key={a} style={{ textAlign: 'right' }}>{v}</T>), said(c)))}
     </View>
   );
 }

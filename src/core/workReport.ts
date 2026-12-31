@@ -507,13 +507,13 @@ export function travelLines(r: Pick<Report, 'trips'>, c: ClientTime): [string, s
   return [...(c.there ? [[`${c.who}, travel there`, say(c.there, near.there)] as [string, string]] : []), ...(c.home ? [[`${c.who}, travel home`, say(c.home, near.home)] as [string, string]] : [])];
 }
 export const travelRows = (r: Report): [string, string][] => { const all = r.clients.filter((c) => c.travelMs); return !all.length ? (r.travelMs ? [['All travel time', dur(r.travelMs)]] : []) : [...all.map((c): [string, string] => [c.who, dur(c.travelMs)]), ...(all.length > 1 ? [['All travel time', dur(all.reduce((t, c) => t + c.travelMs, 0))] as [string, string]] : [])]; };
-export const TRAVEL_NOTE = 'Travel time is a set figure for each client, ticked by the worker. It isn’t recorded driving, and it isn’t added to the hours or the driving here.';
+export const travelNote = () => `Travel time is a set figure for each client, ticked by the worker. It isn’t recorded driving, and ${CLIENT_RULES.travelHours === 'inside' ? 'it’s already inside the hours' : 'it isn’t added to the hours or the driving here'}.`;
 /** What a trip's driving was for: a line for each drive when there were several. */
 const sortedWords = (x: ReportTrip): string[] => { const say = (d: ReportTrip['drives'][number]) => `${SORTED[d.sort ?? 'none']}${d.who.length ? `, for ${both(d.who)}` : ''}`; return !x.drives.some((d) => d.sort) ? [] : x.drives.length === 1 ? [`${say(x.drives[0])}.`] : x.drives.map((d) => `Drive from ${timeAt(d.from, x.startTz)}: ${say(d).toLowerCase().replace(/, for .*$/, '')}${d.who.length ? `, for ${both(d.who)}` : ''}. ${drove(d)}.`); };
 function partsShown(r: Report): Sheet['parts'] {
   const P = (title: string, rows: [string, string][], notes: string[] = []) => ({ title, rows, notes });
   const travel = [P('Travel, recorded by the phone', r.trips.length ? totalRows(r) : []), P('Driving, sorted by the worker', driveRows(r), ['The phone recorded the kilometres and minutes. The worker said what each drive was for.'])];
-  const hours = [P('Hours, entered by the worker', r.shifts.length > 1 ? hoursRows(r) : []), P('Clients, entered by the worker', clientRows(r), clientNotes(r)), P('Travel time, entered by the worker', travelRows(r), [TRAVEL_NOTE])];
+  const hours = [P('Hours, entered by the worker', r.shifts.length > 1 ? hoursRows(r) : []), P('Clients, entered by the worker', clientRows(r), clientNotes(r)), P('Travel time, entered by the worker', travelRows(r), [travelNote()])];
   return (r.hoursFirst ? [...hours, ...travel] : [...travel, ...hours]).filter((x) => x.rows.length);
 }
 
@@ -611,7 +611,7 @@ export function csvOf(r: Report, madeAt: number, week: string[][] = []): string 
   if (r.clients.length) {
     rows.push([], ['Clients, entered by the worker'], ['Client', 'Start date', 'Start time', 'Finish date', 'Finish time', 'With this client (min)', 'With this client (hours)', 'Travel there, entered (min)', 'Travel home, entered (min)']);
     for (const c of r.clients) for (const x of c.times) rows.push([c.who, dayAt(x.start, r.tz), clockAt(x.start, r.tz), dayAt(x.end, r.tz), clockAt(x.end, r.tz), min(x.end - x.start), ((x.end - x.start) / 3600_000).toFixed(2), x.there ?? 0, x.home ?? 0]);
-    rows.push([r.clients.length > 1 ? CLIENT_SUM[r.sharedRule] : 'With this client', '', '', '', '', min(r.clientMs), (r.clientMs / 3600_000).toFixed(2)], ...clientNotes(r).map((n) => [n]), ...(r.travelMs ? [[TRAVEL_NOTE]] : []));
+    rows.push([r.clients.length > 1 ? CLIENT_SUM[r.sharedRule] : 'With this client', '', '', '', '', min(r.clientMs), (r.clientMs / 3600_000).toFixed(2)], ...clientNotes(r).map((n) => [n]), ...(r.travelMs ? [[travelNote()]] : []));
   }
   if (r.drives) {
     rows.push([], ['Driving, sorted by the worker'], ['What it was for', 'Date', 'Start time', 'For', `Distance recorded (${u})`, 'Moving (min)']);

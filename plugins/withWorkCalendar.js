@@ -3,7 +3,7 @@
 // read a calendar. When it goes to the stores, take the STORE line out and follow docs/LAUNCH_CHECKLIST.md, section 9.
 const { createRunOncePlugin, withPodfile } = require('expo/config-plugins');
 
-const WHY = 'If you use your calendar with the work report, Road Less Travelled reads the calendars you choose so you can tick the events that were work, and adds your checked times when you ask. It all stays on your phone.';
+const WHY = 'If you use your calendar with the work report, Road Less Travelled reads the calendars you choose so you can tick the events that were work, and adds your checked times when you ask. We never see your calendar.';
 const left = () => process.env.EXPO_PUBLIC_STORE === '1' || (process.env.EXPO_PUBLIC_LEAVE_OUT ?? '').split(/[\s,]+/).includes('workCalendar');
 
 module.exports = (config) => {

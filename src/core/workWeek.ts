@@ -1,3 +1,4 @@
+import { CLIENT_RULES } from './workClients';
 import { clockAt, dayAt, zoneLabel } from './tripTime';
 import { unitsAreMiles } from './units';
 import { A4, Pdf, ink, pdfCanShow, textWidth, wrap } from './pdf';
@@ -66,7 +67,7 @@ export function weekOf(r: Report, madeAt: number): Week {
     total: { hours: r.shifts.length ? dur(hoursMs) : 'Not entered', travel: long(r.travelMs), km: km(all.meters) },
     notes: [
       'Start, finish, breaks, client times and travel time were entered by the worker. Hours run from start to finish, less any unpaid break.',
-      ...(r.travelMs ? ['Travel time is a set figure for each client. It isn’t part of the hours, and it isn’t recorded driving.'] : []),
+      ...(r.travelMs ? [`Travel time is a set figure for each client. ${CLIENT_RULES.travelHours === 'inside' ? 'It’s already inside the hours' : 'It isn’t part of the hours'}, and it isn’t recorded driving.`] : []),
       ...(clients.filter((c) => c.who !== 'No client').length > 1 ? [ruleWords(r.sharedRule)] : []),
       ...(r.trips.some((x) => x.travel === 'driver') ? [`${kilometres} recorded by the phone, not checked against a trip meter.${all.two >= 50 ? ` ${dist(all.two)} was for more than one client, so it’s under each, and once in the total.` : ''}${clients.length && all.unsaid >= 50 ? ` The worker hasn’t said what ${dist(all.unsaid)} was for.` : ''} Rounding can put a column 0.1 or so out.`] : []),
       ...(r.trips.some((x) => x.m.missingMs >= 60_000 && !x.m.restored) ? ['The phone lost its location for part of a trip. Nothing was added for it.'] : []),
