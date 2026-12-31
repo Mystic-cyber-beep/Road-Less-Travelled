@@ -218,6 +218,64 @@ describe('storage busy with something else for a long time, as Finish is pressed
     await m.tracking.finishJourney().catch(() => null); await new Promise((r) => setTimeout(r, 4000)); await settle();
     expect(m.store.get().recording).toBeNull(); expect((await trips()).map((j) => [j.activity, j.ended_at != null, j.status === 'recording'])).toEqual([['drive', true, false], ['walk', true, false]]);
   });
+  /** Finish has given up on a change whose saving takes `ms`, and it is still being saved. */
+  const givenUp = async (ms = 13_000, before = async () => {}) => {
+    await phone('android'); await live(600, { v: 14 }); await live(20, { v: 2 }); await live(15); await live(170, { v: 1.3, spm: 108, turn: () => 1 }); await before();
+    const db = await m.db.getDb() as any, whole = db.withTransactionAsync.bind(db); let first = true;
+    db.withTransactionAsync = (fn: () => Promise<void>) => whole(async () => { await fn(); if (first) { first = false; await new Promise((r) => setTimeout(r, ms)); } });
+    await expect(m.tracking.finishJourney()).rejects.toThrow(/storage/); expect(await m.db.kvGet('recording', null)).not.toBeNull();
+  };
+  const landedAll = async (ms = 1500) => { await new Promise((r) => setTimeout(r, ms)); await settle(); };
+  const both = async () => { const t = await trips(); expect(t.slice(0, 2).map((j) => [j.activity, j.status === 'recording' || j.status === 'paused', j.ended_at != null])).toEqual([['drive', false, true], ['walk', false, true]]); return t; };
+  test.each(['walk', 'drive'] as const)('a %s is started just then: the two before it are saved, and it alone is recorded', async (kind) => {
+    await givenUp(); expect((await m.tracking.startJourney('driver', kind)).ok).toBe(true); await landedAll();
+    const t = await both(), rec = m.store.get().recording!; expect(t).toHaveLength(3); expect(rec.journeyId).toBe(t[2].id); expect(await m.db.kvGet<any>('recording', null)).toMatchObject({ journeyId: rec.journeyId });
+    const had = t[2].n; await live(60, { v: kind === 'walk' ? 1.3 : 14 }); expect((await trips())[2].n).toBeGreaterThan(had + 5); expect((await trips()).slice(0, 2).map((j) => j.n)).toEqual(t.slice(0, 2).map((j) => j.n));
+    await m.tracking.discardJourney(); expect(m.store.get().recording).toBeNull();
+  });
+  test('Pause just then: both are saved and nothing stays paused', async () => {
+    await givenUp(); await m.tracking.pauseJourney(); await landedAll(); await both(); expect(m.store.get().recording).toBeNull(); expect(await m.db.kvGet('recording', null)).toBeNull();
+  });
+  test('Discard just then, and Start: what was finished is kept, and the new trip keeps its places', async () => {
+    await givenUp(); await m.tracking.discardJourney(); const a = await m.tracking.startJourney('driver'); expect(a.ok).toBe(true); await landedAll(); await both();
+    await live(60, { v: 14 }); const t = await trips(); expect(t).toHaveLength(3); expect(t[2].n).toBeGreaterThan(5); await m.tracking.discardJourney();
+  });
+  test('storage takes far longer: Start and Discard say so, nothing is changed, and it is saved in the end', async () => {
+    await givenUp(22_000); const [a, b] = await Promise.all([m.tracking.startJourney('driver'), m.tracking.discardJourney().then(() => 'done', (e) => e.message)]);
+    expect(a).toEqual({ ok: false, reason: m.tracking.STILL_SAVING }); expect(b).toBe(m.tracking.STILL_SAVING); await landedAll(5500); await both(); expect(await trips()).toHaveLength(2); expect(m.store.get().recording).toBeNull();
+  });
+  test('Pause and Finish pressed again before Finish has given up: the same', async () => {
+    let more: Promise<unknown>[] = [];
+    await givenUp(13_000, async () => { const T = m.tracking, f = T.finishJourney; setTimeout(() => { more = [T.pauseJourney(), f()]; more.forEach((p) => p.catch(() => {})); }, 1500); });
+    await landedAll(4000); await Promise.all(more); await both(); expect(m.store.get().recording).toBeNull();
+  });
+  test('a share with a time limit really stops, and the walk has its steps', async () => {
+    let L!: typeof import('../live'); await givenUp(13_000, async () => { L = require('../live'); await L.createSession({ kind: 'share', minutes: 60 } as any); expect(L.liveState().sessions).toHaveLength(1); expect((await m.db.kvGet<any>('live:kept', null)).sharing).toHaveLength(1); });
+    await landedAll(4000); const t = await both(); expect(L.liveState().sessions).toEqual([]); expect((await m.db.kvGet<any>('live:kept', null)).sharing).toEqual([]);
+    expect(t[1].steps).toBeGreaterThan(200); expect(t[1].steps).toBeLessThan(360);
+  });
+  test('“Two trips” is only said of the walk that was saved with its drive', async () => {
+    // an earlier outing saved two; this one's change fails in the end, and ends as one
+    await phone('android'); await live(600, { v: 14 }); await live(20, { v: 2 }); await live(15); await live(170, { v: 1.3, spm: 108, turn: () => 1 });
+    const walk = (await m.tracking.finishJourney())!; expect(m.tracking.finishedWithDrive(walk)).toBe(true); await settle(); await anchor(); await m.auto.ensureWatcher();
+    dir = 0; await live(700, { v: 14 }); await live(20, { v: 2 }); await live(15); await live(170, { v: 1.3, spm: 108, turn: () => 1 }); const had = (await trips()).length, now2 = m.store.get().recording!.journeyId;
+    const db = await m.db.getDb() as any, whole = db.withTransactionAsync.bind(db); let first = true;
+    db.withTransactionAsync = (fn: () => Promise<void>) => whole(async () => { await fn(); if (first) { first = false; await new Promise((r) => setTimeout(r, 13_000)); throw new Error('disk I/O error'); } });
+    await expect(m.tracking.finishJourney()).rejects.toThrow(/storage/); const id = await m.tracking.finishJourney(); await landedAll();
+    expect(id).toBe(now2); expect(m.tracking.finishedWithDrive(id!)).toBe(false); expect(m.tracking.finishedWithDrive(walk)).toBe(false); expect(await trips()).toHaveLength(had);
+  });
+  test.each(['finished', 'paused'] as const)('the change is saved after more than 20 s, and the drive has been %s meanwhile: that stands', async (what) => {
+    await phone('android'); await live(600, { v: 14 }); await live(25); await live(120, { v: 1.3, spm: 108, turn: () => 1 });
+    const db = await m.db.getDb() as any, whole = db.withTransactionAsync.bind(db); let first = true;
+    db.withTransactionAsync = (fn: () => Promise<void>) => whole(async () => { await fn(); if (first) { first = false; await new Promise((r) => setTimeout(r, 23_000)); } });
+    const rec = m.store.get().recording!, split = m.tracking.splitTrip(rec.journeyId, { ended: now - 118_000, from: now - 110_000 }, 'walk', { ...rec.auto!, phase: 'walking' }, null);
+    await new Promise((r) => setTimeout(r, 500));
+    await (what === 'finished' ? m.tracking.finishJourney() : m.tracking.pauseJourney()).catch(() => {}); await split; await landedAll();
+    const t = await trips(); expect(t.map((j) => j.activity)).toEqual(['drive', 'walk']); expect(t[0].ended_at).not.toBeNull(); const stored = await m.db.kvGet<any>('recording', null);
+    if (what === 'finished') { expect(m.store.get().recording).toBeNull(); expect(stored).toBeNull(); expect(t[1].ended_at).not.toBeNull(); }
+    else { expect(m.store.get().recording).toMatchObject({ journeyId: t[1].id, state: 'paused' }); expect(stored).toMatchObject({ journeyId: t[1].id, state: 'paused' }); expect(t[1].status).toBe('paused'); await m.tracking.resumeJourney(); expect(await m.tracking.finishJourney()).toBe(t[1].id); }
+    expect((await rows('SELECT COUNT(*) AS n FROM points'))[0].n).toBeGreaterThanOrEqual(sent);
+  });
   test('the change by itself waits a second at most, does nothing late, and is made once there is room', async () => {
     await phone('android'); await live(600, { v: 14 }); await live(25); await live(120, { v: 1.3, spm: 108, turn: () => 1 });
     let free!: () => void, open!: () => void; const opened = new Promise<void>((r) => { open = r; }), until = new Promise<void>((r) => { free = r; });

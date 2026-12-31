@@ -444,7 +444,7 @@ export type AutoStart = 'started' | 'busy' | 'failed';
 export function startAutoCheck(auto: RecordingState['auto'], role: 'driver' | 'passenger', seed: Location.LocationObject[] = [], steps: import('../core/onFoot').StepReading[] = []): Promise<AutoStart> {
   return transition(async () => {
     // already recording (or a check already started by an earlier batch): not a failure
-    if (await currentRec()) return 'busy';
+    if (landing || (await currentRec())) return 'busy';
     lastStartError = null;
     const db = await getDbBeside();
     const id = uuid();
@@ -496,7 +496,12 @@ export async function startJourney(role: 'driver' | 'passenger', activity: 'driv
     }
   }
   // backed out while the phone was still answering: nothing starts
-  return transition(async () => (wanted() ? startJourneyNow(role, activity) : { ok: false }));
+  try {
+    return await pressed(() => (wanted() ? startJourneyNow(role, activity) : Promise.resolve({ ok: false })));
+  } catch (e: any) {
+    if (e?.message === STILL_SAVING) return { ok: false, reason: STILL_SAVING };
+    throw e;
+  }
 }
 
 /**
@@ -574,7 +579,7 @@ async function startJourneyNow(role: 'driver' | 'passenger', activity: 'drive' |
 const startProblem = (e: any): string =>
   /storage/.test(faultKind(e)) ? 'Your phone couldn’t save the trip. Check its free storage space, then try again. Don’t clear this app’s data.' : e?.message ?? 'Could not start location updates.';
 
-export const pauseJourney = () => transition(pauseNow);
+export const pauseJourney = () => pressed(pauseNow, true);
 async function pauseNow() {
   const rec = await currentRec();
   if (!rec || rec.state !== 'recording') return;
@@ -585,7 +590,7 @@ async function pauseNow() {
   await bounded(syncUpdates(), 1500);
 }
 
-export const resumeJourney = () => transition(resumeNow);
+export const resumeJourney = () => pressed(resumeNow, true);
 async function resumeNow() {
   const rec = await currentRec();
   if (!rec || rec.state !== 'paused') return;
@@ -622,11 +627,30 @@ let ends = 0;
 export interface CutTurn { off: boolean; sure: boolean; end?: boolean }
 /** Finish gave up waiting for a change that was being saved: it ends by itself as soon as the phone's storage answers */
 let landing: Promise<unknown> | null = null;
+export const STILL_SAVING = 'Your phone is still saving your last trip. Try again in a moment.';
+/**
+ * Start, Pause, Resume and Discard wait for that first, outside the queue (ending the trips needs its turn there): done in
+ * between, they would change a trip that is about to be ended, or begin one beside it. `same`: only for the trip it was
+ * pressed for, never for the next one.
+ */
+async function pressed<T>(fn: () => Promise<T>, same = false): Promise<T> {
+  const about = same ? (await currentRec())?.journeyId : null; let till = 0;
+  for (let waited = false; ; waited = true) {
+    if (landing && (await bounded(landing, Math.max(0, (till ||= performance.now() + SAVING_WAIT) - performance.now()))).state === 'late') throw new Error(STILL_SAVING);
+    const r = await transition<{ v?: T } | null>(async () => {
+      if (landing) return null; // it began while this was waiting its turn
+      if (waited && same && (await currentRec())?.journeyId !== about) return {};
+      return { v: await fn() };
+    });
+    if (r) return r.v as T;
+  }
+}
 export const finishJourney = (opts: { only?: string; endedAt?: number; by?: 'auto' } = {}): Promise<string | null> => {
-  if (landing && !opts.only) return landed();
+  if (landing) return opts.only || opts.by ? Promise.resolve(null) : landed();
   const t0 = performance.now();
   // all in Finish's own turn: nothing pressed or noticed after it can come in between
-  return transition(async () => {
+  return transition<{ id: string | null } | null>(async () => {
+    if (landing) return null; // another press is having it saved
     // by hand, some minutes after parking: the drive still ends at the car. The walk since is its own trip, if the phone can save that
     // within a second; if not, it stays stored with the drive and isn't counted
     const rec = await currentRec(), before = rec?.journeyId;
@@ -640,7 +664,7 @@ export const finishJourney = (opts: { only?: string; endedAt?: number; by?: 'aut
         car = await bounded(cut, SAVING_WAIT);
         // the change itself is through (only its tidying up isn't): the trip going on now is the one to finish
         if (car.state === 'late' && ending) {
-          turn.end = true;
+          turn.end = true; alsoDrive = null;
           const l: Promise<unknown> = cut.catch(() => {}).finally(() => { if (landing === l) landing = null; });
           landing = l;
           throw new Error('The phone’s storage isn’t answering');
@@ -650,8 +674,8 @@ export const finishJourney = (opts: { only?: string; endedAt?: number; by?: 'aut
     const at = car?.state === 'done' && car.value != null ? { endedAt: car.value, own: true } : {};
     const id = await finishNow({ ...opts, ...at, wait: Math.max(200, 3000 - (performance.now() - t0)) });
     if (id && before && id !== before) alsoDrive = id;
-    return id;
-  });
+    return { id };
+  }).then((r) => (r ? r.id : finishJourney(opts)));
 };
 /** ms: how long Finish waits for a change that is already being saved. With the rest of Finish it must stay below `transition`'s 20 s */
 const SAVING_WAIT = 8000;
@@ -711,7 +735,7 @@ const SPLIT_WAIT = 1000;
  * database: either both trips are there, with every position in one of them, or nothing has changed. Returns the first, to
  * be worked through.
  */
-export const splitTrip = (only: string, cut: { ended: number; from: number }, activity: 'walk' | 'drive', auto: NonNullable<RecordingState['auto']>, steps: import('../core/onFoot').StepReading[] | null): Promise<string | null> => transition(() => splitNow(only, cut, activity, auto, steps));
+export const splitTrip = (only: string, cut: { ended: number; from: number }, activity: 'walk' | 'drive', auto: NonNullable<RecordingState['auto']>, steps: import('../core/onFoot').StepReading[] | null): Promise<string | null> => transition(async () => (landing ? null : splitNow(only, cut, activity, auto, steps)));
 /** The same, for whoever has the turn already (Finish). */
 export async function splitNow(only: string, cut: { ended: number; from: number }, activity: 'walk' | 'drive', auto: NonNullable<RecordingState['auto']>, steps: import('../core/onFoot').StepReading[] | null, asker?: CutTurn): Promise<string | null> {
   const rec = await currentRec();
@@ -747,11 +771,27 @@ export async function splitNow(only: string, cut: { ended: number; from: number 
     if (asker?.end) { ending = null; await endLate({ only: rec.journeyId, endedAt: ended, own: true }); }
     throw e;
   } finally { if (!asker?.off) ending = null; } // (else it is Finish's now)
+  // saved so late that something else has been done with that trip since: that stands, and what this one saved is only put away
+  const is = await currentRec();
+  if (is?.journeyId !== rec.journeyId || is.state !== 'recording') {
+    if (is?.journeyId !== rec.journeyId) {
+      await kvSet(REC_KEY, is).catch(() => {});
+      await repairStrandedNow().catch(() => {}); // (else on opening the app)
+      if (asker?.end) endShare();
+      return rec.journeyId;
+    }
+    Object.assign(next, { state: 'paused', pausedAt: is.pausedAt }); // still that trip, paused: so is the one that follows it
+    await (await getDbBeside()).runAsync("UPDATE journeys SET status = 'paused' WHERE id = ?", id).catch(() => {});
+    await kvSet(REC_KEY, next).catch(() => {});
+  }
   cachedRec = next;
   store.set({ recording: next, live: { distance: 0, fixes: 0, lastFixAt: null, speed: null, fastAt: null, track: [] } });
   justFinished = { id: rec.journeyId, seg: rec.seg, from: rec.startedAt, to: ended, at: now };
   if (asker?.end) {
     await noteOwnStart(rec.journeyId, rec.startedAt, rec.activity === 'walk').catch(() => {});
+    // (each walk's own steps are counted all the same)
+    if (rec.activity === 'walk') await bounded(saveSteps(rec, ended), 1500);
+    if (activity === 'walk') await bounded(() => require('./steps').beginStepCount(id, steps?.length ? { from, readings: steps } : null), 1500);
     if (await endLate({ only: id })) { alsoDrive = id; toast('Two trips saved: your drive to where you parked, and your walk from there.', 'checkmark-circle'); }
     return rec.journeyId;
   }
@@ -767,8 +807,11 @@ export async function splitNow(only: string, cut: { ended: number; from: number 
   return rec.journeyId;
 }
 
+/** Finish was pressed by a person: whoever is following them stops seeing where they are, whatever else goes wrong. */
+const endShare = () => { try { require('./live').onRecordingFinished(true).catch(() => {}); } catch {} };
 /** Finish was pressed, and the storage has only now answered: nothing may be left recording. */
 async function endLate(opts: { only: string; endedAt?: number; own?: boolean }): Promise<boolean> {
+  endShare();
   for (let i = 0; i < 3; i++) {
     const id = await transition(() => finishNow(opts)).catch(() => undefined);
     if (id) (require('./processing') as typeof import('./processing')).processJourney(id, { quiet: true }).catch(() => {});
@@ -807,7 +850,7 @@ async function saveSteps(rec: RecordingState, ended: number) {
 }
 
 /** Discard the journey in progress entirely. */
-export const discardJourney = () => transition(discardNow);
+export const discardJourney = () => pressed(discardNow, true);
 async function discardNow() {
   const rec = await currentRec();
   if (!rec) return;
