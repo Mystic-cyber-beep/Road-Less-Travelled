@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router, useFocusEffect } from 'expo-router';
-import React, { useCallback, useMemo, useState } from 'react';
+import React, { useCallback, useMemo, useRef, useState } from 'react';
 import { Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BigFigure, FEET } from '../../components/LittleScene';
@@ -11,15 +11,14 @@ import { useStatusBar } from '../../components/brand';
 import { useTabClearance } from '../../components/tabBar';
 import { Button, IconName, T } from '../../components/ui';
 import { SHOW } from '../../config/release';
-import { LonLat } from '../../core/geo';
-import { JourneyRow, roadsSteps, roadsTop, sameTrips } from '../../core/journeyDays';
+import { JourneyRow, sameTrips } from '../../core/journeyDays';
 import { countsInTotals, daysOut, lifeSummary, periodRange } from '../../core/lifeMapped';
+import { routesOf, sameRoutes } from '../../core/litRoads';
 import { fmtCount } from '../../core/units';
 import { countOnce } from '../../core/overlap';
 import { usesWork } from '../../core/purpose';
 import { walkerOf } from '../../core/vehicleMarkers';
 import { getDb } from '../../data/db';
-import { useSteps } from '../../services/longTrip';
 import { useLook } from '../../services/mapLook';
 import { useApp } from '../../state/store';
 import { BIG_FONT, fmtKm, themeFor } from '../../theme';
@@ -38,7 +37,7 @@ const ROWS: [string, IconName, string][] = [
 /** You, and your settings. Nothing else (docs/PAGE_PLAN.md). */
 export default function Profile() {
   const clear = useTabClearance(), top = useSafeAreaInsets().top, { width, height, fontScale } = useWindowDimensions(), name = useApp((s) => s.me.name), palette = useApp((s) => s.palette), work = useApp((s) => usesWork(s.purposePrefs)), m = useMine();
-  const [past, setPast] = useState(false), n: Night = palette === 'gulf' ? OCEAN : themeFor(palette, true), none = m.roads?.length === 0; // nothing to light yet
+  const [past, setPast] = useState(false), n: Night = palette === 'gulf' ? OCEAN : themeFor(palette, true), none = m.routes?.length === 0; // nothing to light yet
   const w = Math.min(width, 640), h = Math.round(Math.max(230, height * 0.37)), walker = walkerOf(useLook()), tight = width < 350 || fontScale > 1.3, size = tight ? 140 : 190;
   useStatusBar('light');
   const facts = m.facts ? <View testID="profile-facts" style={{ flexDirection: 'row', gap: 10 }}>{m.facts.map(([v, what]) => <Fact key={what} v={v} what={what} n={n} />)}</View> : null;
@@ -46,7 +45,7 @@ export default function Profile() {
     <View style={{ flex: 1, backgroundColor: n.bg }}>
       <ScrollView contentContainerStyle={{ paddingBottom: clear }} onScroll={(e) => setPast(e.nativeEvent.contentOffset.y > h - top)} scrollEventThrottle={100}>
         <View>
-          {none ? <FirstStreet width={width} height={h} /> : <MyLitMap lines={m.roads} width={width} height={h} pad={{ top: top + 26, bottom: 74 }} />}
+          {none ? <FirstStreet width={width} height={h} /> : <MyLitMap routes={m.routes} who={m.me} width={width} height={h} pad={{ top: top + 26, bottom: 74 }} />}
           <LinearGradient pointerEvents="none" colors={[`${n.bg}00`, n.bg]} style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: 70 }} />
           {none ? null : <T cap={1.1} color={n.muted} style={{ position: 'absolute', right: 20, bottom: 40, fontSize: 10.5, lineHeight: 14 }}>© OpenStreetMap</T>}
         </View>
@@ -99,11 +98,11 @@ function useMine() {
       .then((now) => { if (live) setGot((was) => { const rows = sameTrips(was?.me === me ? was.rows : [], now); return was?.me === me && rows === was.rows ? was : { me, rows }; }); }).catch(() => {});
     return () => { live = false; };
   }, [me, version]));
-  const rows = got?.me === me ? got.rows : null, all = useSteps<LonLat[][]>(() => (rows ? roadsSteps(rows) : null), [rows]).is;
+  const rows = got?.me === me ? got.rows : null, had = useRef<string[] | null>(null);
   return useMemo(() => {
-    const roads = roadsTop(!!rows, rows ?? [], all);
-    if (!rows?.length) return { roads, fresh: !!rows, facts: null };
+    const routes = (had.current = rows && sameRoutes(had.current, routesOf(rows)));
+    if (!rows?.length) return { me, routes, fresh: !!rows, facts: null };
     const mine = rows.filter(countsInTotals), days = daysOut(mine), places = lifeSummary(rows, periodRange('all')).places.length, [km, unit] = fmtKm(countOnce(mine, (r) => r.distance_m).total, 0).split(/\s/);
-    return { roads, fresh: false, facts: [[km, unit], [fmtCount(days), days === 1 ? 'day' : 'days'], [fmtCount(places), places === 1 ? 'place' : 'places']] as [string, string][] };
-  }, [rows, all]);
+    return { me, routes, fresh: false, facts: [[km, unit], [fmtCount(days), days === 1 ? 'day' : 'days'], [fmtCount(places), places === 1 ? 'place' : 'places']] as [string, string][] };
+  }, [me, rows]);
 }

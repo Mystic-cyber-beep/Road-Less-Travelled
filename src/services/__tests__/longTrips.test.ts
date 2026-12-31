@@ -130,7 +130,6 @@ const IN_ONE_GO: Record<string, string[]> = {
 };
 /** The few that may, and why it is never a long recording there. */
 const MAY: Record<string, string> = {
-  'components/MyLitMap.tsx simplify': 'lines Profile has thinned already, in steps',
   'components/PosterTops.tsx simplify': 'lines the Journeys page has thinned already, in steps',
   'services/stamp.ts simplify': 'a public route, or a line already cut and thinned for sharing',
   'services/leftRight.ts lineLength': 'the thinned line, and only when the trip has no distance yet',

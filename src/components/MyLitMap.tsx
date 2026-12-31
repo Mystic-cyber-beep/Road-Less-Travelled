@@ -2,28 +2,26 @@ import { Image } from 'expo-image';
 import React, { memo, useMemo } from 'react';
 import { View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
-import { LonLat, simplify } from '../core/geo';
-import { lampSpots } from '../core/lamp';
+import { cornersSteps, litSteps } from '../core/litRoads';
 import { glowOf, lookOf, roadColor } from '../core/posterMap';
+import { useSteps } from '../services/longTrip';
 import { frameOf, useFrameMap } from '../services/placeMaps';
 import { useApp } from '../state/store';
 import { Lamp } from './Lamp';
 
-/** Everywhere they have been, at night, with its street lights on. A still picture. `pad`: how much round the roads is kept clear. */
-export const MyLitMap = memo(function MyLitMap({ lines, width, height, pad = { top: 60, bottom: 40 } }: { lines: LonLat[][] | null; width: number; height: number; pad?: { top: number; bottom: number } }) {
+/**
+ * Everywhere they have been, at night, with its street lights on. A still picture. `routes`: the line kept with each trip, null until they are read;
+ * the same list means the same picture. The ground comes first, and the roads on it when they are ready (core/litRoads.ts). `pad`: how much round the roads is kept clear.
+ */
+export const MyLitMap = memo(function MyLitMap({ routes, who, width, height, pad = { top: 60, bottom: 40 } }: { routes: string[] | null; /** whose: nobody ever sees the map of who was here before */ who: string; width: number; height: number; pad?: { top: number; bottom: number } }) {
   const mine = useApp((s) => s.me.color), look = lookOf('dark'), road = roadColor(look, mine), glow = glowOf(look);
-  const land = height + Math.abs(pad.top - pad.bottom), up = Math.max(0, pad.bottom - pad.top); // drawn a little taller, so its middle is the middle of what stays clear
-  const f = useMemo(() => (lines?.length ? frameOf(lines.flatMap((l) => simplify(l, 200)), width, land, Math.max(pad.top, pad.bottom, 40)) : null), [lines, width, land, pad.top, pad.bottom]);
-  const map = useFrameMap(f, width, land, 'dark');
-  const art = useMemo(() => {
-    if (!f || !lines) return null;
-    const px = lines.map((l) => simplify(l, 40).map(f.at)), long = px.map((l) => l.reduce((a, p, i) => (i ? a + Math.hypot(p[0] - l[i - 1][0], p[1] - l[i - 1][1]) : 0), 0));
-    const lamps: { x: number; y: number; lean: 1 | -1 }[] = [];
-    for (const i of px.map((_, k) => k).sort((a, b) => long[b] - long[a]).slice(0, 12)) for (const s of lampSpots(px[i], { most: 7, apart: 46, off: 9, lines: px })) if (lamps.length < 22 && !lamps.some((o) => Math.hypot(o.x - s.x, o.y - s.y) < 34)) lamps.push(s);
-    return { d: px.map((l) => l.map(([x, y], i) => `${i ? 'L' : 'M'}${x.toFixed(1)},${y.toFixed(1)}`).join('')).join(''), lamps: lamps.sort((a, b) => a.y - b.y) };
-  }, [f, lines]);
+  const land = height + Math.abs(pad.top - pad.bottom), up = Math.max(0, pad.bottom - pad.top), clear = Math.max(pad.top, pad.bottom, 40); // drawn a little taller, so its middle is the middle of what stays clear
+  const size = `${who} ${width} ${land} ${clear}`; // another size starts again: roads never lie on a map of another shape
+  const ends = useSteps(() => routes && cornersSteps(routes), [routes, size], size).is, f = useMemo(() => ends && frameOf(ends, width, land, clear), [ends, width, land, clear]);
+  const art = useSteps(() => routes && f && litSteps(routes, f), [routes, f], size).is;
+  const map = useFrameMap(art?.f ?? f, width, land, 'dark');
   return (
-    <View testID="profile-map" accessible accessibilityRole="image" accessibilityLabel="Everywhere you’ve been, lit up" style={{ width, height, overflow: 'hidden', backgroundColor: look.land }}>
+    <View testID="profile-map" accessible accessibilityRole="image" accessibilityLabel={art ? 'Everywhere you’ve been, lit up' : 'Your map at night'} style={{ width, height, overflow: 'hidden', backgroundColor: look.land }}>
       <View style={{ position: 'absolute', left: 0, top: up ? 0 : height - land, width, height: land }}>
         {map ? <Image source={{ uri: map }} style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 }} contentFit="cover" transition={250} /> : null}
         {art ? <View style={{ position: 'absolute', left: 0, top: 0 }}><Svg width={width} height={land}>
