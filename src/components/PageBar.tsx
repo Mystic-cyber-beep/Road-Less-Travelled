@@ -10,7 +10,7 @@ import { BigTitle, OffHeader, OnHeader } from './ui';
  * The top of every page you go into: a way back and the page's name in the app's big lettering, on the page's own paper
  * like the main pages. The navigator draws it (app/_layout.tsx), so a page only has to have a title.
  */
-export function PageBar({ title, onBack, right, bg, ink }: { title: string; onBack?: () => void; right?: React.ReactNode; /** a page with its own colours, such as photos on black */ bg?: string; ink?: string }) {
+export function PageBar({ title, onBack, backLabel = 'Back', right, bg, ink }: { title: string; onBack?: () => void; /** what a screen reader says for it */ backLabel?: string; right?: React.ReactNode; /** a page with its own colours, such as photos on black */ bg?: string; ink?: string }) {
   const t = useTheme(), insets = useSafeAreaInsets(), { width } = useWindowDimensions();
   const [taken, setTaken] = React.useState(0);
   useStatusBar(bg || t.dark ? 'light' : 'dark');
@@ -19,7 +19,7 @@ export function PageBar({ title, onBack, right, bg, ink }: { title: string; onBa
     <Band>
       <View style={{ backgroundColor: bg ?? t.bg, paddingTop: insets.top + 8, paddingBottom: 12, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
         {onBack ? (
-          <Pressable onPress={onBack} accessibilityRole="button" accessibilityLabel="Back" style={({ pressed }) => ({ width: 48, height: 48, borderRadius: 16, backgroundColor: bg ? t.card : t.cardAlt, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.8 : 1 })}>
+          <Pressable onPress={onBack} accessibilityRole="button" accessibilityLabel={backLabel} style={({ pressed }) => ({ width: 48, height: 48, borderRadius: 16, backgroundColor: bg ? t.card : t.cardAlt, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.8 : 1 })}>
             <Ionicons name="chevron-back" size={24} color={t.text} />
           </Pressable>
         ) : null}
