@@ -57,12 +57,9 @@ export function PostPhoto({ post, width, square, creditInset }: { post: Pick<C.P
   const r = square ? 0 : radius.md;
   return (
     <View style={{ width, overflow: 'hidden' }}>
-      <View style={{ width, height: h, borderRadius: r, overflow: 'hidden', backgroundColor: t.cardAlt }}>
-        {post.photo === 'place-photo'
-          ? <PlacePhoto place={postPlace(post)} width={width} height={h} onlyPhoto radius={r} />
-          : <Image source={{ uri: post.photo }} style={{ width, height: h }} contentFit="cover" accessibilityLabel={`Photo of ${post.place.name}`} />}
-      </View>
-      {post.photoCredit ? <T variant="small" color={t.muted} numberOfLines={2} style={{ marginTop: 4, paddingHorizontal: creditInset ? 14 : 0 }}>{post.photoCredit}</T> : null}
+      {post.photo === 'place-photo' ? <PlacePhoto place={postPlace(post)} width={width} height={h} onlyPhoto radius={r} />
+        : <View style={{ width, height: h, borderRadius: r, overflow: 'hidden', backgroundColor: t.cardAlt }}><Image source={{ uri: post.photo }} style={{ width, height: h }} contentFit="cover" accessibilityLabel={`Photo of ${post.place.name}`} /></View>}
+      {post.photoCredit ? <T variant="small" color={t.muted} numberOfLines={2} style={{ marginTop: 4, paddingHorizontal: creditInset ? 14 : 0 }}>{post.photo === 'place-photo' ? post.photoCredit.split(' · ').pop()!.replace(/^./, (x) => x.toUpperCase()) : post.photoCredit}</T> : null}
     </View>
   );
 }

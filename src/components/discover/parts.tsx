@@ -4,10 +4,13 @@ import { Image } from 'expo-image';
 import React, { ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, StyleProp, View, ViewStyle } from 'react-native';
 import { LonLat } from '../../core/geo';
+import Svg, { Circle, Path } from 'react-native-svg';
+import { contrast } from '../../core/posterMap';
 import { centreFor, viewOf } from '../../core/tripStory';
 import type { GalleryPhoto } from '../../services/placeGallery';
 import { useMapStyle } from '../../services/mapStyle';
 import { BIG_FONT } from '../../theme';
+import { INK, PAPER_WHITE } from '../PostcardArt';
 import { MapSource } from '../MapSource';
 import { usePage } from '../PosterPage';
 import { useReduceMotion } from '../TripMap';
@@ -36,6 +39,12 @@ export function Words({ children, size, color, style, cap }: { children: ReactNo
   return <T header cap={cap ?? (size > 28 ? 1.25 : 1.4)} color={color ?? c.ink} style={[{ fontFamily: BIG_FONT, fontSize: size, lineHeight: Math.round(size * 1.06) + 1, letterSpacing: -size * 0.022 }, style]}>{children}</T>;
 }
 
+/** Dark round yellow, white round red. */
+export const edgeOf = (c: string) => (contrast(c, INK) >= 4.5 ? INK : PAPER_WHITE);
+/** A pin in the app's main colour with an edge, so it can be seen on sand by day and on the night map too. */
+export const PlacePin = ({ size, color }: { size: number; color: string }) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24"><Path d="M12 1.6C7.9 1.6 4.6 4.8 4.6 8.8c0 5.3 7.4 13.4 7.4 13.4s7.4-8.1 7.4-13.4c0-4-3.3-7.2-7.4-7.2Z" fill={color} stroke={edgeOf(color)} strokeWidth={1.5} strokeLinejoin="round" /><Circle cx={12} cy={8.9} r={2.7} fill={edgeOf(color)} /></Svg>
+);
 /** From here to there on the poster map. The dashes join the two places; they are not a route, and nothing says they are. `MapCredit` goes over it wherever it is used, clear of what covers the map. */
 export function WayMap({ here, to, width, height, top, bottom, lean = 38, still: frozen, closeUp }: { here: LonLat | null; to: LonLat; width: number; height: number; /** what covers it, in points */ top: number; bottom: number; lean?: number; /** nobody can move it by hand */ still?: boolean; /** look at `to` itself, exactly in the middle, this close; the way there runs off the edge */ closeUp?: number }) {
   const c = usePage(), { mapStyle, onDidFailLoadingMap } = useMapStyle(), still = useReduceMotion(), cam = useRef<CameraRef>(null), pitch = c.lean * lean;
@@ -61,8 +70,8 @@ export function WayMap({ here, to, width, height, top, bottom, lean = 38, still:
           <Layer id="way-edge" type="line" layout={{ 'line-cap': 'round' }} paint={{ 'line-color': c.edge, 'line-width': 9 }} />
           <Layer id="way-line" type="line" layout={{ 'line-cap': 'round' }} paint={{ 'line-color': c.line, 'line-width': 5, 'line-dasharray': [0.1, 1.9] }} />
         </MapSource>
+        {here && here[0] === to[0] && here[1] === to[1] ? null : <Marker id="way-to" lngLat={to} anchor="bottom"><PlacePin size={48} color={c.go} /></Marker>}
         {here ? <Marker id="way-you" lngLat={here} anchor="center"><View style={{ width: 22, height: 22, borderRadius: 11, backgroundColor: c.look.sea, borderWidth: 4, borderColor: '#FFFFFF' }} /></Marker> : null}
-        {here && here[0] === to[0] && here[1] === to[1] ? null : <Marker id="way-to" lngLat={to} anchor="bottom"><Ionicons name="location" size={48} color={c.go} /></Marker>}
       </Map>
     </View>
   );

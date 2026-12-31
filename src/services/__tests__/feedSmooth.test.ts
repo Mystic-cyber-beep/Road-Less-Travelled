@@ -89,7 +89,7 @@ test('the speed run names what memory each tab’s first opening left', () => {
 
 test('everything pinned is in My Pins and nowhere else: the Feed has no short list of its own that could look like a lost pin', () => {
   const read = (f: string) => require('fs').readFileSync(require('path').join(__dirname, '../..', f), 'utf8') as string;
-  expect(read('components/FeedParts.tsx')).toMatch(/title="My Pins" chevron=\{false\} onPress=\{onPins\}/);
+  expect(read('components/FeedParts.tsx')).toMatch(/title="My Pins" onPress=\{onPins\}/);
   expect(read('app/(tabs)/feed.tsx')).toMatch(/onPins=\{\(\) => \{ setChoosing\(false\); router\.dismissTo\('\/boards'\); \}\}/);
   for (const f of ['components/FeedParts.tsx', 'app/(tabs)/feed.tsx', 'components/ExploreGrid.tsx']) expect(read(f)).not.toMatch(/'saved'|Nothing saved yet/);
 });

@@ -12,7 +12,7 @@ import { FeedLocationPicker, FeedSearch } from './FeedLocation';
 import { photosOf } from './FeedPhoto';
 import { openTips, postMenu, postPlace } from './FeedPost';
 import { Sheet } from './PinButton';
-import { Avatar, Button, ListItem, T } from './ui';
+import { Avatar, BigRow, Button, ListItem, T } from './ui';
 
 /** Who posted: your own chosen picture, or somebody else's initial on one of four sunny colours. */
 const FACE = ['#FFC24A', '#7CD3C4', '#FF9A76', '#BFD98A'];
@@ -54,10 +54,10 @@ export function ShowSheet({ visible, onClose, view, setView, scope, setScope, cr
       <ScrollView keyboardShouldPersistTaps="handled" style={{ maxHeight: height * 0.68 }} contentContainerStyle={{ gap: 10, paddingTop: 6, paddingBottom: 10 }}>
         <FeedSearch scope={scope} crumbs={crumbs} count={count} nodes={nodes} onChange={choose} onBrowse={() => setPicking(true)} />
         <View style={{ paddingHorizontal: 20 }}>
-          <ListItem icon="images-outline" title="Search every photo" chevron={false} onPress={onSearch} />
-          <ListItem icon="pin-outline" title="My Pins" chevron={false} onPress={onPins} />
-          <ListItem icon="person-outline" title="My posts" right={view === 'mine' ? <Ionicons name="checkmark-circle" size={22} color={t.primary} /> : undefined} chevron={false} onPress={() => { setView('mine'); onClose(); }} />
-          <ListItem icon="flask-outline" title="Test tools" subtitle="Everyone here is made up. Nothing leaves this phone." right={<Ionicons name={tools ? 'chevron-up' : 'chevron-down'} size={18} color={t.muted} />} chevron={false} onPress={() => setTools((x) => !x)} />
+          <BigRow icon="images-outline" title="Search every photo" onPress={onSearch} />
+          <BigRow icon="pin-outline" title="My Pins" onPress={onPins} />
+          <BigRow icon="person-outline" title="My posts" right={view === 'mine' ? <Ionicons name="checkmark-circle" size={22} color={t.primary} /> : undefined} onPress={() => { setView('mine'); onClose(); }} />
+          <BigRow icon="flask-outline" title="Test tools" sub="Everyone here is made up. Nothing leaves this phone." right={<Ionicons name={tools ? 'chevron-up' : 'chevron-down'} size={18} color={t.muted} />} onPress={() => setTools((x) => !x)} />
           {tools ? (
             <View style={{ gap: 10, paddingBottom: 6 }}>
               <T variant="small">Post as one made-up explorer, approve it as the moderator, then see it as the other.</T>

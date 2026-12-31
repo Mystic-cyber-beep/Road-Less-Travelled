@@ -18,7 +18,7 @@ import { getDb } from '../../data/db';
 import { setPurpose } from '../../services/journal';
 import { processPending } from '../../services/processing';
 import { RoadsTop, SKY_GONE } from '../../components/PosterTops';
-import { PAGE_TOP, PageSky, SkyStrip, useSkyClock } from '../../components/PosterPage';
+import { PAGE_TOP, PageSky, SkyStrip, useSkyClock, useSkyFoot } from '../../components/PosterPage';
 import { START_GAP } from '../../services/autoTrack';
 import { useApp } from '../../state/store';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -113,7 +113,7 @@ export default function Journeys() {
   const away = (f: () => void) => { setMore(false); setTimeout(f, 350); };
   const go = (href: Parameters<typeof router.push>[0]) => { setMore(false); router.push(href); };
 
-  const [past, setPast] = useState(false), none = loaded && !rows.length; // scrolled past the sky
+  const [past, setPast] = useState(false), [headH, setHeadH] = useState(92), foot = useSkyFoot(), none = loaded && !rows.length; // scrolled past the sky
   useSkyClock(past);
   const moreButton = <SquareButton icon="ellipsis-horizontal" label="More: memories, passport, calendar and what to show" testID="journeys-more" onPress={() => setMore(true)} />;
   // the one yellow button. A new person's is the way out of the door, and My trips is then under the three dots
@@ -139,9 +139,9 @@ export default function Journeys() {
             </RoadsTop>
           ) : (
             <View style={{ marginBottom: 20 }}>
-              <PageSky words={top + PAGE_TOP + 92} fade={170} />
+              <PageSky words={top + PAGE_TOP + headH} fade={170} />
               <View style={{ width: page, alignSelf: 'center', paddingHorizontal: EDGE, paddingTop: top + PAGE_TOP, gap: 16 }}>
-                <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 12, minHeight: 92 }}>
+                <View onLayout={(e) => setHeadH(Math.round(e.nativeEvent.layout.height))} style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 12, minHeight: 92, marginBottom: foot ? 12 : 0 }}>
                   <View style={{ flex: 1 }}>{headline ? <BigTitle width={w - 60} max={size} min={Math.min(size, 24)} color={sky.skyText}>{headline}</BigTitle> : null}</View>
                   {moreButton}
                 </View>
