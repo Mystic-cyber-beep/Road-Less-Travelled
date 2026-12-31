@@ -92,8 +92,6 @@ for f in "$HERE"/flows/[0-9]*.yaml; do
     { grep -hoE 'map-frames [^}]*}' "$n.txt" || grep -rhoE 'map-frames [^}]*}' "$OUT/debug/$n"; } 2>/dev/null | sort -u | sed 's/^/  /' | tee -a "$OUT/results.txt"
     [ "$OS" = android ] && adb shell dumpsys gfxinfo $ID 2>/dev/null | grep -E 'Total frames|Janky frames:|(50|90|95)th percentile' | sed 's/^/  window: /' | tee -a "$OUT/results.txt"
   fi
-  # a replay's first stop (19): said when the phone was too slow to touch it in time, so that the touch wasn't looked at
-  [ "$n" != 19-trips ] || { cat "$n.txt"; grep -rh 'JsConsole' "$OUT/debug/$n"; } 2>/dev/null | grep -oE 'JsConsole: NOT SEEN.*' | sort -u | sed 's/^JsConsole: /  /' | tee -a "$OUT/results.txt"
   if [ "$n" = 26-unlit-road ]; then
     { grep -hoE 'Unlit: .*' "$n.txt" || grep -rhoE 'Unlit: .*' "$OUT/debug/$n"; } 2>/dev/null | awk '!s[$0]++' | sed 's/^/  /' | tee -a "$OUT/results.txt"
     [ "$OS" = android ] && { grep -E 'Total frames|Janky frames:|(50|90|95)th percentile' "$OUT/directions/frames.txt" 2>/dev/null | sed 's/^ */  window, lighting up: /' | tee -a "$OUT/results.txt"; adb shell settings put global transition_animation_scale 0; }

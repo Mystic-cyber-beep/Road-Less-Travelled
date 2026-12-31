@@ -7,7 +7,7 @@ import { kvGet, kvSet } from '../data/db';
  */
 export type Incident = { t: number; e: IncidentKind; ms?: number; d?: string };
 export type IncidentKind = 'opened' | 'open-failed' | 'stall' | 'start' | 'start-failed' | 'live-stop-waiting' | 'finish-saved' | 'parked-walk-began' | 'walk-drive-began' | 'finish-failed'
-  | 'start-slow' | 'trip-stopped-saved' | 'trip-left-saved' | 'location-slow' | 'location-failed' | 'screen-failed' | 'storage-low' | 'fixes-waiting';
+  | 'start-slow' | 'trip-stopped-saved' | 'trip-left-saved' | 'location-slow' | 'location-failed' | 'screen-failed' | 'storage-low' | 'fixes-waiting' | 'postcard-failed';
 
 export const INCIDENT_TEXT: Record<IncidentKind, string> = {
   opened: 'App opened',
@@ -28,6 +28,7 @@ export const INCIDENT_TEXT: Record<IncidentKind, string> = {
   'screen-failed': 'A screen couldn’t be drawn',
   'storage-low': 'Phone storage was low',
   'fixes-waiting': 'Phone couldn’t store part of a trip yet (kept, and tried again)',
+  'postcard-failed': 'Couldn’t tell whether a trip has a postcard',
 };
 
 /** An error as one of a few fixed categories; its own words are never kept. */

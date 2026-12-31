@@ -72,9 +72,11 @@ test('the report holds events, times and fixed categories: never places, links, 
   const secret = 'near -34.92861,138.59994 https://x.example/a?token=1 kara@example.com 3f2b1c9e-1111-4222-8333-444455556666 /data/user/0/app/file';
   I.note('finish-failed', { ms: 1234, d: I.faultKind(new Error(`SQLITE_FULL: ${secret}`)) });
   I.note('start-failed', { d: I.faultKind(new Error(secret)) });
+  I.note('postcard-failed', { d: I.faultKind(new Error(secret)) });
   await require('../autoTrack').logAuto('blocked', secret);
   const r = await P.problemReport();
   expect(r).toContain('Trip couldn’t be saved (it kept recording) (phone storage full) · 1.2 s');
+  expect(r).toContain('Couldn’t tell whether a trip has a postcard (');
   expect(r).toContain('1.0.116');
   for (const bad of ['34.92', '138.59', 'x.example', 'kara', '3f2b1c9e', '/data/']) expect(r).not.toContain(bad);
   expect(I.redact(secret)).toBe('near [number],[number] [link] [email] [id] [file]');
