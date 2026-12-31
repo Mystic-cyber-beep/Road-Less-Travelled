@@ -5,7 +5,8 @@ jest.mock('expo-image', () => ({ Image: 'Photo' })); jest.mock('expo-router', ()
 jest.mock('react-native-svg', () => new Proxy({ __esModule: true, default: 'Svg' }, { get: (o: any, k: string) => o[k] ?? k })); jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) }));
 jest.mock('../PinPicture', () => ({ PinPicture: 'PinPicture' })); jest.mock('../PostcardArt', () => ({ INK: '#000', PAPER_WHITE: '#fff', SUN: '#fc0' })); jest.mock('../brand', () => ({ useStatusBar() {} })); jest.mock('../ui', () => ({ T: 'T', BigTitle: 'BigTitle' }));
 jest.mock('../../theme', () => ({ useTheme: () => ({ dark: false }) }));
-jest.mock('../../services/pinShapes', () => ({ usePinShapes: () => true, pinShape: () => 1.3, learnPinShape: () => false })); jest.mock('../../services/pinCovers', () => ({ usePinCovers: () => ({}) })); jest.mock('../../services/beenDays', () => ({ useBeenDays: () => ({}) }));
+const mockShapes: Record<string, number> = {};
+jest.mock('../../services/pinShapes', () => ({ usePinShapes: () => true, pinShape: (p: any) => mockShapes[p.id] ?? 1.3, learnPinShape: () => false })); jest.mock('../../services/pinCovers', () => ({ usePinCovers: () => ({}) })); jest.mock('../../services/beenDays', () => ({ useBeenDays: () => ({}) }));
 jest.mock('../../services/openAgain', () => ({ useOpenAgain: () => new Set() })); jest.mock('../../services/closures', () => ({ closureFor: (p: any) => (p.id === 'made-up:3' ? { label: 'Closed for now' } : null) }));
 import * as React from 'react';
 import { newPin } from '../../core/pins';
@@ -64,4 +65,20 @@ test('the map opens on the nearest few pins, and on all of them when none is nea
   expect(around(pins, here)).toEqual([here, [138.61, -34.94], [138.6, -35.5]]);
   expect(around([pins[0]], here)).toBeNull();
   expect(closest(pins, here).map((x) => x.pin.id)).toEqual(['close', 'far', 'bali']);
+});
+
+test('a photo stays in its column when shapes are learned and more go up', () => {
+  const refs: any[] = [];
+  const draw = (n: number) => { // the board's own two memories last from one drawing to the next, as on a phone
+    let i = 0; const was = hooks.useRef; hooks.useRef = (v: any) => (i < 2 ? (refs[i++] ??= { current: v }) : { current: v });
+    try { const cols = board(n).filter((x) => x.type === 'View' && x.props.style?.gap === 22); return cols.map((c) => [c.props.children].flat().map((x: any) => x.props.pin.id as string)); } finally { hooks.useRef = was; }
+  };
+  try {
+    const first = draw(16); expect(first).toHaveLength(2);
+    for (let i = 0; i < 16; i++) mockShapes[`p${i}`] = i > 4 && i % 2 ? 0.6 : 1.9;
+    const then = draw(32), last = draw(48);
+    first.forEach((c, k) => expect(then[k].slice(0, c.length)).toEqual(c)); then.forEach((c, k) => expect(last[k].slice(0, c.length)).toEqual(c));
+    expect(last.flat()).toHaveLength(48);
+    refs.length = 0; expect(draw(16)).not.toEqual(first); // dealt afresh, those shapes do land differently: the memory is what holds them
+  } finally { for (const k of Object.keys(mockShapes)) delete mockShapes[k]; }
 });

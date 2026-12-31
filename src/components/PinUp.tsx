@@ -76,7 +76,9 @@ const FEW = 4, SIDE = ['center', 'flex-start', 'flex-end'] as const;
 export function SeaBoard({ pins, width, by, onOpen, scroll, loose, hint }: { pins: Pin[]; width: number; by?: (p: Pin) => Person | null; onOpen: (p: Pin) => void; scroll?: WallScroll; loose?: boolean; hint?: string }) {
   const { fontScale } = useWindowDimensions(), ready = usePinShapes(), covers = usePinCovers(), again = useOpenAgain(pins, !loose), top = useRef(0);
   const n = pins.length, few = n < FEW && !loose, gap = 14, cols = few ? 1 : width >= 640 ? 3 : 2, col = Math.floor((width - gap * (cols - 1)) / cols);
-  const lists = useMemo(() => wallColumns(pins, cols, (78 * Math.min(1.5, fontScale)) / col, (p) => Math.min(1.4, 1 / pinShape(p, !!covers[p.id] || !!p.photo))), [pins, cols, col, fontScale, ready]);
+  // a photo stays in the column it first landed in for as long as the board is open
+  const landed = useRef({ cols, in: new Map<string, number>() }); if (landed.current.cols !== cols) landed.current = { cols, in: new Map() };
+  const lists = useMemo(() => !ready ? [] : wallColumns(pins, cols, (78 * Math.min(1.5, fontScale)) / col, (p) => Math.min(1.4, 1 / pinShape(p, !!covers[p.id] || !!p.photo)), landed.current.in), [pins, covers, cols, col, fontScale, ready]);
   if (!ready) return null;
   const state = (p: Pin) => { const shut = closureFor(pinAsPlace(p)); return shut ? { words: shut.label, bad: true } : again.has(p.id) ? { words: 'Open again' } : p.visitedAt ? { words: 'Been there' } : null; };
   const fewW = Math.round(width * (n === 1 ? 0.86 : 0.7));
