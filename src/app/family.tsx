@@ -32,7 +32,7 @@ export default function Family() {
   }, [params.url, params.key]);
 
   useEffect(() => {
-    if (cloud.signedIn) loadFamily().then(() => fullSync()).catch(() => {});
+    if (cloud.signedIn) loadFamily().catch(() => {}).then(() => fullSync()).catch(() => {});
   }, [cloud.signedIn]);
 
   const run = async (fn: () => Promise<void>) => {
@@ -122,8 +122,8 @@ export default function Family() {
       </Section>
       <Section title="Invite">
         <Card style={{ gap: 12 }}>
-          <T>Invite code: <T style={{ fontWeight: '800', letterSpacing: 2 }}>{cloud.inviteCode}</T></T>
-          <Button title="Send invite" icon="share" onPress={shareInvite} />
+          <T>Invite code: <T style={{ fontWeight: '800', letterSpacing: 2 }}>{cloud.inviteCode ?? 'fetching the new one…'}</T></T>
+          <Button title="Send invite" icon="share" disabled={!cloud.inviteCode} onPress={shareInvite} />
           {cloud.isFamilyOwner ? (
             <Button title="Make a new code (old invites stop working)" kind="ghost" size="sm" onPress={() => run(regenerateInvite)} />
           ) : null}

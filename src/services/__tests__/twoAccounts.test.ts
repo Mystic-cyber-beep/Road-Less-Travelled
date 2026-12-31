@@ -157,4 +157,50 @@ d('two accounts on one phone', () => {
     await changeAt(p, /family_members/, /GET/, 'i2', () => p.sync.fullSync()); p.store.set({ me: { ...p.store.get().me, name: 'First' } }); await p.cloud.pushProfile();
     expect((await fake.pool.query('select display_name from public.profiles where id = $1', [b])).rows[0].display_name).toBe('Test');
   });
+
+  /** the reception goes for one request, and for each time the library tries that one again by itself */
+  const breaking = async (match: (url: string, method: string, i: number) => boolean, work: () => Promise<unknown>) => {
+    const f0 = g.fetch, asked = new Set<string>(); let i = 0, hit: string | null = null;
+    g.fetch = async (u: any, o: any) => { const url = String(u?.url ?? u); const one = `${o?.method ?? 'GET'} ${url}`; if (one === hit) throw new Error('Network request failed'); if (!url.includes('/auth/') && !hit && !asked.has(one) && match(url, o?.method ?? 'GET', i++)) { hit = one; throw new Error('Network request failed'); } asked.add(one); return f0(u, o); };
+    const wait = g.setTimeout; g.setTimeout = (f: any, ms: number, ...x: any[]) => wait(f, [1000, 2000, 4000].includes(ms) ? 1 : ms, ...x); // its pauses between tries
+    try { await work(); } finally { g.fetch = f0; g.setTimeout = wait; } return !!hit;
+  };
+
+  test('reception going at any request of a sync: the family’s roads stay, and somebody really out of the family still loses them', async () => {
+    const f = await relative('j0', roads('j')), p = await phone(), a = await up(p, 'j1'); await drive(p, ['j-mine']); await p.cloud.joinFamily(f.code); expect(await of(p, f.id)).toEqual(roads('j'));
+    let n = 0; const seen: string[] = [];
+    for (;;) { const at = n; const hit = await breaking((_u, _m, i) => i === at, () => p.sync.fullSync()); if (!hit) break; n++; seen.push(`${(await of(p, f.id)).length} ${p.store.get().members.length} ${!!p.store.get().cloud.familyId}`); }
+    expect([...new Set(seen)]).toEqual(['3 2 true']); expect(n).toBeGreaterThan(7); await p.sync.fullSync(); expect([p.store.get().cloud.error, await sent(a)]).toEqual([null, ['j-mine']]);
+    await fake.pool.query('delete from public.family_members where user_id = $1', [a]); await p.sync.fullSync(); expect([await of(p, f.id), p.store.get().members, p.store.get().cloud.familyId]).toEqual([[], [], null]);
+  });
+
+  test('nobody gets stuck: creating, joining, leaving, a new code, first sign-in and an opened invitation, with the family’s request failing', async () => {
+    const family = (u: string, m: string) => /\/(family_members|families)\?/.test(u) && m === 'GET', f = await relative('k0', roads('k')), p = await phone(); await up(p, 'k1');
+    for (const which of [/family_members/, /families/]) {
+      expect(await breaking((u, m) => family(u, m) && which.test(u), () => p.cloud.createFamily('Ours'))).toBe(true); await p.cloud.createFamily('Ours'); expect(p.store.get().cloud.familyName).toBe('Ours'); // pressed again: it is there
+      offline = false; const f0 = g.fetch; g.fetch = async (u: any, o: any) => { if (family(String(u?.url ?? u), o?.method ?? 'GET')) throw new Error('Network request failed'); return f0(u, o); };
+      await p.cloud.leaveFamily(); g.fetch = f0; expect(p.store.get().cloud.familyId).toBeNull();
+    }
+    expect(await breaking((u, m) => family(u, m), () => p.cloud.joinFamily(f.code))).toBe(true); await p.sync.fullSync(); expect([p.store.get().cloud.familyName, await of(p, f.id)]).toEqual(['Family', roads('k')]);
+    await p.cloud.leaveFamily(); await p.cloud.createFamily('Mine'); const was = p.store.get().cloud.inviteCode; await expect(breaking((u, m) => family(u, m), () => p.cloud.regenerateInvite())).rejects.toBeTruthy(); expect(p.store.get().cloud.inviteCode).toBeNull(); // never the old one, which no longer works
+    await p.sync.fullSync(); expect(p.store.get().cloud.inviteCode).not.toBe(was); expect(p.store.get().cloud.inviteCode).toBeTruthy(); await p.cloud.leaveFamily(); await p.cloud.joinFamily(f.code);
+    // a new phone: signed in, everything restored, and the family with the next sync
+    const r = await phone(); expect(await breaking((u, m) => family(u, m), () => r.cloud.signIn(mail('k1'), pass))).toBe(true); expect(r.store.get().cloud.signedIn).toBe(true); await r.sync.fullSync(); expect(await of(r, f.id)).toEqual(roads('k'));
+    offline = true; await r.cloud.initCloud(); await r.sync.fullSync(); offline = false; expect([r.store.get().cloud.signedIn, await of(r, f.id)]).toEqual([true, roads('k')]);
+    const z = await phone(), inv = require('../invite') as typeof import('../invite'); await up(z, 'k2'); await inv.savePendingInvite(f.code); await breaking((u) => /join_family/.test(u), () => z.cloud.joinPendingInvite()); expect(await inv.getPendingInvite()).toBe(f.code);
+    expect(await z.cloud.joinPendingInvite()).toBe('Family'); expect(await inv.getPendingInvite()).toBeNull(); await z.cloud.leaveFamily(); await inv.savePendingInvite('WRONG99'); await z.cloud.joinPendingInvite(); expect(await inv.getPendingInvite()).toBeNull();
+  });
+
+  test('a member who has used this phone too: what they share is fetched once, not at every sync', async () => {
+    const p = await phone(), a = await up(p, 'l1'); await drive(p, roads('l')); await p.sync.fullSync(); await p.cloud.createFamily('Family'); const code = p.store.get().cloud.inviteCode!; await p.cloud.signOut();
+    await up(p, 'l2'); await p.cloud.joinFamily(code); expect(await of(p, a)).toEqual(roads('l')); await p.sync.fullSync(); expect(await of(p, a)).toEqual(roads('l'));
+    const f0 = g.fetch; let whole = 0; g.fetch = async (u: any, o: any) => { if (/explored_pieces\?.*order=piece_id/.test(String(u?.url ?? u)) && String(u?.url ?? u).includes(a)) whole++; return f0(u, o); };
+    await run(p, 'UPDATE members SET synced_at = ?', Date.now() + 120_000); await p.sync.fullSync(); g.fetch = f0; expect([whole, await of(p, a), await of(p, `kept:${a}`)]).toEqual([0, roads('l'), roads('l')]);
+  });
+
+  test('deleted with no reception, then somebody of the same family uses the phone: it is still deleted when its owner is back', async () => {
+    const p = await phone(), a = await up(p, 'm1'), t = await drive(p, roads('m')); await drive(p, ['m-stays']); await p.sync.fullSync(); await p.cloud.createFamily('Family'); const code = p.store.get().cloud.inviteCode!;
+    offline = true; await p.trips.deleteJourney(t); await p.sync.fullSync(); offline = false; await p.cloud.signOut(); await up(p, 'm2'); await p.cloud.joinFamily(code); await p.sync.fullSync(); expect((await of(p, a)).length).toBe(4); // still in the backup
+    await into(p, 'm1'); expect([await mine(p), await sent(a), await count(p, 'SELECT COUNT(*) n FROM pending_deletes')]).toEqual([['m-stays'], ['m-stays'], 0]);
+  });
 });
