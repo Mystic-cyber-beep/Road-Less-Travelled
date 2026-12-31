@@ -1,7 +1,7 @@
 import * as Location from 'expo-location';
 import * as TaskManager from 'expo-task-manager';
 import { Platform } from 'react-native';
-import { DETECT, detectIdle, detectStep, DetectFix, DetectState, boarded, boardedAfterWalk, newDetectState, newFootState, nextLocalHour, zoneRadius } from '../core/driveDetect';
+import { DETECT, detectIdle, detectStep, DetectFix, DetectState, beganDriving, newDetectState, newFootState, nextLocalHour, zoneRadius } from '../core/driveDetect';
 import { Look, Parked, QUICK, startGap, walkedOut, watchLooks } from '../core/departure';
 import { HintSeen, StartNote, firedNear, plainlyApart, seeHint, vehicleAfter } from '../core/startNotes';
 import { GpsRuns, StepReading, satDown, setOff, stepsIn, walkingShare } from '../core/onFoot';
@@ -10,7 +10,7 @@ import { autoFalseStart } from '../core/motion';
 import { OWN, getDb } from '../data/db';
 import { kvGet, kvSet } from '../data/db';
 import { AutoTrackState, RecordingState, store, toast } from '../state/store';
-import { LOCATION_TASK, askAllTheTime, currentRec, discardJourney, finishJourney, permissionStatus, splitNow, splitTrip, startAutoCheck, startWatching, syncUpdates, updateRec } from './tracking';
+import { LOCATION_TASK, askAllTheTime, currentRec, discardJourney, finishJourney, permissionStatus, splitNow, splitTrip, startAutoCheck, stillRecording, startWatching, syncUpdates, updateRec } from './tracking';
 import { bounded } from '../core/bounded';
 import { newStopWatch, stepStopWatch } from '../core/stopWatch';
 import { WalkFix, walkDistanceOf, walkPoints } from '../core/walk';
@@ -595,9 +595,11 @@ async function noteStart(id: string) {
 async function beganAtCar(rec: RecordingState): Promise<boolean> {
   const db = await getDb();
   const fixes = await db.getAllAsync<DetectFix>('SELECT t, lat, lon, speed, acc FROM points WHERE journey_id = ? ORDER BY t', rec.journeyId);
-  const at = (rec.auto?.foot ? boarded(fixes) : null) ?? boardedAfterWalk(fixes, await driveStepsOf(rec, rec.startedAt) ?? []);
-  if (at == null) return false;
-  await db.runAsync('UPDATE journeys SET own_from = ?, started_at = ? WHERE id = ?', at, at, rec.journeyId);
+  const at = beganDriving(fixes, await driveStepsOf(rec, rec.startedAt) ?? [], !!rec.auto?.foot);
+  // asking for the steps can take seconds: finished, paused or discarded meanwhile, the trip stays as it was saved
+  if (at == null || !stillRecording(rec.journeyId)) return false;
+  const kept = await db.runAsync("UPDATE journeys SET own_from = ?, started_at = ? WHERE id = ? AND status = 'recording'", at, at, rec.journeyId);
+  if (!kept.changes) return false;
   await updateRec(rec.journeyId, (r) => ({ ...r, startedAt: at }));
   return true;
 }
