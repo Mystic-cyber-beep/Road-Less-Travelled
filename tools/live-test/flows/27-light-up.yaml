@@ -27,18 +27,18 @@ appId: app.roadlesstravelled
 - tapOn: { id: 'start-driver', retryTapIfNoChange: false }
 - extendedWaitUntil: { visible: { id: 'rec-finish' }, timeout: 40000 }
 - runScript: { file: lit.js, env: { WHAT: drive } }
-- runScript: { file: step.js, env: { STEP: nav, WANT: 'driven>=5120', TRIES: '200' } }
+- runScript: { file: step.js, env: { STEP: nav, WANT: 'driven>=6450', TRIES: '200' } }
 # slower along the last of it, but going, all through Finish and Save
 - runScript: { file: step.js, env: { STEP: 'nav-drive?speed=5' } }
 - tapOn: { id: 'rec-finish', retryTapIfNoChange: false }
 - extendedWaitUntil: { visible: { id: 'rec-save-drive' }, timeout: 20000 }
 - tapOn: { id: 'rec-save-drive', retryTapIfNoChange: false }
 - extendedWaitUntil: { notVisible: { id: 'rec-(finish|save-drive)' }, timeout: 60000 }
-- runScript: { file: step.js, env: { STEP: nav, WANT: 'driven<=5720', TRIES: '1' } } # still close to where it began, or it is a trip to somewhere else and waits half an hour
+- runScript: { file: step.js, env: { STEP: nav, WANT: 'driven<=7050', TRIES: '1' } } # still close to where it began, or it is a trip to somewhere else and waits half an hour
 - assertNotVisible: { id: 'lit-close' }
 - takeScreenshot: 27-saved-on-the-move
 - runScript: { file: step.js, env: { STEP: 'nav-drive?speed=10' } }
-- runScript: { file: step.js, env: { STEP: nav, WANT: 'driven>=6700', TRIES: '80' } }
+- runScript: { file: step.js, env: { STEP: nav, WANT: 'driven>=8030', TRIES: '80' } }
 - assertNotVisible: { id: 'lit-close' }
 - takeScreenshot: 27-driving-on
 - runScript: { file: step.js, env: { STEP: 'nav-drive?speed=25' } }

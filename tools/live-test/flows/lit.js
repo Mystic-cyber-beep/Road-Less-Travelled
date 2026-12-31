@@ -5,9 +5,9 @@ if (WHAT === 'stand') { // on the corner of two of the made-up streets: one ever
   var p = /ready at (\S+),(\S+)/.exec(SAID), lat = Math.round(Number(p[1]) * 500) / 500, lon = Math.round(Number(p[2]) * 500) / 500;
   output.at = lat.toFixed(5) + ',' + lon.toFixed(5); output.lat = lat; output.lon = lon;
   if (!http.get(here + 'me?from=' + output.at + '&to=' + output.at + '&hop=1').ok) throw new Error('could not stand there');
-} else if (WHAT === 'drive') { // 5.4 km round a block, back to the same corner, and 2.9 km on
+} else if (WHAT === 'drive') { // 6.8 km round a block, back to the same corner, and 2.9 km on. Its far side has to be 2 km away: less, and hiding a kilometre round both ends can leave no map for a postcard
   var a = output.lat, o = output.lon;
-  go([[o, a], [o, a + 0.014], [o + 0.012, a + 0.014], [o + 0.012, a], [o - 0.03, a]], 20);
+  go([[o, a], [o, a + 0.02], [o + 0.012, a + 0.02], [o + 0.012, a], [o - 0.03, a]], 20);
 } else if (WHAT === 'back') { // to where the saved trip ended, and stand there
   output.end = json(SAID.replace(/^Last trip /, '')).end;
   var e = output.end.map(function (x) { return x.toFixed(6); }).join(',');

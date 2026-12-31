@@ -1,0 +1,7 @@
+# A stop has just opened in a replay: touch its card, so the replay stays there. By place, as looking a word up first takes a slow phone longer than the
+# card waits; the dark edge above the card is part of it and does nothing else. When the line about going on is gone, either the
+# touch was in time and the card stays for good, or the card itself has gone: whoever uses this looks for the card next
+appId: app.roadlesstravelled
+---
+- tapOn: { point: '50%, 12%', retryTapIfNoChange: false, waitToSettleTimeoutMs: 300 }
+- extendedWaitUntil: { notVisible: '.* by itself\. Touch to stay\.', timeout: 15000 }
