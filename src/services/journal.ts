@@ -31,7 +31,10 @@ export async function setJourneyNote(journeyId: string, note: string) {
  */
 export async function settleWork(p: PurposePrefs): Promise<PurposePrefs> {
   if (p.work !== undefined) return p;
-  const one = await (await getDb()).getFirstAsync("SELECT 1 FROM journeys WHERE purpose = 'work' LIMIT 1");
+  // asked each time the app opens until they say, so it has its own short list: only Work trips are in it, and opening never reads them all
+  const db = await getDb();
+  await db.execAsync("CREATE INDEX IF NOT EXISTS journeys_work ON journeys(started_at) WHERE purpose = 'work'");
+  const one = await db.getFirstAsync("SELECT 1 FROM journeys WHERE purpose = 'work' AND started_at > 0 LIMIT 1");
   if (!one) return p;
   const next = { ...p, work: true };
   await kvSet('purpose:prefs', next);
