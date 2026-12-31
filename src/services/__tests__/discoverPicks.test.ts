@@ -66,7 +66,7 @@ test('near sunset a sunset place leads and says when to leave; after dark it is 
   expect([accra(21), accra(26), accra(35)]).toEqual([true, false, undefined]);
   const at = (min: number) => todayLine(eve.deck[0].place, min, false, DAY);
   // a near place and a further one don't say the same time, and a long drive says none
-  expect(at(25)).toMatch(/by about 10:10/); expect(at(45)).toMatch(/by about 10:40/); expect(at(70)).toBeNull();
+  expect(at(25)).toMatch(/by about 10:10/); expect(at(45)).toMatch(/by about 10:40/); expect(at(41)).toBe(at(45)); expect(at(70)).toBeNull();
 });
 test('reasons are a few words and make no claim about how popular a place is', () => {
   for (const w of Object.values(WORTH_LEADING)) { expect(w.why.length).toBeLessThanOrEqual(90); expect(w.why).not.toMatch(/popular|everyone|best|favourite|secret|loved|trending/i); }

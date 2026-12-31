@@ -35,10 +35,10 @@ const MIN = 60_000, FIVE = 5 * MIN, TEN = 10 * MIN;
 const clockAt = (p: LonLat, t: number) => fmtClock(new Date(t), p[0] > 112 && p[0] < 154 && p[1] < -11 ? zoneOf('AU', p) : undefined).replace(/\s/g, '\u00a0');
 /**
  * One true thing about today: about when they could be there by, or when to leave for the sunset. The drive is only an estimate,
- * so both allow for a slow one (slowMinutes), to the next ten minutes. Over an hour away it is too loose to say.
+ * so both allow for a slow one (slowMinutes), to the next ten minutes, from the minutes as they are shown. Over an hour away it is too loose to say.
  */
 export function todayLine(p: Place, min: number, sunset: boolean, now: number): string | null {
-  const there = now + min * MIN, set = sunsetAfter(p.lonlat, there), by = Math.ceil((now + slowMinutes(min) * MIN) / TEN) * TEN;
+  const there = now + min * MIN, set = sunsetAfter(p.lonlat, there), by = Math.ceil((now + slowMinutes(Math.ceil(min / 5) * 5) * MIN) / TEN) * TEN;
   if (sunset && set && set - now < 5 * 60 * MIN) return `Sunset’s at ${clockAt(p.lonlat, set)}. Leave by ${clockAt(p.lonlat, Math.floor((set - (slowMinutes(min) + 10) * MIN) / FIVE) * FIVE)} to catch it.`;
   if (set === undefined) return min <= 60 ? `You could be there by about ${clockAt(p.lonlat, by)}.` : null; // the sun doesn’t set there just now
   if (!set || set - by < 20 * MIN) return 'It’ll be dark by the time you’re there.';
