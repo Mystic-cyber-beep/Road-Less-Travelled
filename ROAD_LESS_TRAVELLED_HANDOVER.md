@@ -15,7 +15,7 @@
 
 ## Where things stand — 31 Dec, 14:00 (Adelaide). Start here
 
-**On phones today:** Kara's Samsung has Android **1.0.157**. On 31 Dec Finish and Save froze on it during a drive; the trip was saved and its distance looks about right to Kara. An iPhone tester has private beta 1.0.129. Private beta 1.0.139 was last seen waiting for Apple. Nothing is on sale and no payments are live.
+**On phones today:** Kara's Samsung has Android **1.0.157**. On 31 Dec Finish and Save froze on it during a drive; the trip was saved and its distance looks about right to Kara. An iPhone tester has private beta 1.0.129. Private beta **1.0.139 is approved by Apple** and open to invited testers (checked 31 Dec, 14:00, run 52892296841). It doesn't have today's fixes: a drive can still run on while somebody walks. Nobody new has been invited; that is Kara's to do. Nothing is on sale and no payments are live.
 
 **The next update comes in two parts. Neither is out yet.**
 
