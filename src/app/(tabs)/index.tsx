@@ -56,7 +56,7 @@ import { prefetchAround } from '../../services/roadPrefetch';
 import { StartPanel } from '../../components/StartPanel';
 import { StartChoice, chooseStart, openStart } from '../../services/startTrip';
 import { TRACING, answers, timed, touchWait, trace } from '../../services/trace';
-import { discardJourney, finishJourney, keepRecording, pauseJourney, resumeJourney, startJourney } from '../../services/tracking';
+import { discardJourney, finishJourney, finishedWithDrive, keepRecording, pauseJourney, resumeJourney, startJourney } from '../../services/tracking';
 import { familyDiscoveries } from '../../services/sync';
 import { mapState } from '../../state/mapState';
 import { directionsTo, savePlaceForLater } from '../../services/placeActions';
@@ -437,7 +437,9 @@ export default function ExploreScreen() {
   const finish = async () => {
     const id = await finishJourney(); // throws only if it couldn't be saved: the card says so
     setFollow(false);
-    if (id) processJourney(id).catch(() => toast('Journey saved — roads will be coloured shortly.', 'time'));
+    const two = !!id && finishedWithDrive(id);
+    if (two) toast('Two trips saved: your drive to where you parked, and your walk from there.', 'checkmark-circle');
+    if (id) processJourney(id, { quiet: two }).catch(() => toast('Journey saved — roads will be coloured shortly.', 'time'));
   };
 
   const viewChips = [

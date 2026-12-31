@@ -9,7 +9,7 @@ import { autoFalseStart } from '../core/motion';
 import { OWN, getDb } from '../data/db';
 import { kvGet, kvSet } from '../data/db';
 import { AutoTrackState, RecordingState, store, toast } from '../state/store';
-import { LOCATION_TASK, askAllTheTime, currentRec, discardJourney, finishJourney, permissionStatus, splitTrip, startAutoCheck, startWatching, syncUpdates, updateRec } from './tracking';
+import { LOCATION_TASK, askAllTheTime, currentRec, discardJourney, finishJourney, permissionStatus, splitNow, splitTrip, startAutoCheck, startWatching, syncUpdates, updateRec } from './tracking';
 import { bounded } from '../core/bounded';
 import { newStopWatch, stepStopWatch } from '../core/stopWatch';
 import { WalkFix, walkDistanceOf, walkPoints } from '../core/walk';
@@ -460,11 +460,11 @@ async function parked(rec: RecordingState, now: number, over: boolean) {
 }
 
 /** The walk from the car goes on as a trip of its own. False when there is none, or it couldn't be saved. */
-async function walkOn(rec: RecordingState, now: number, cut: WalkedAway, fixes: DetectFix[], steps: StepReading[] | null): Promise<boolean> {
+async function walkOn(rec: RecordingState, now: number, cut: WalkedAway, fixes: DetectFix[], steps: StepReading[] | null, split = splitTrip): Promise<boolean> {
   const a = rec.auto!, p = a.lastPos!;
   if (!cut.walk || !store.get().autoTrack.walks) return false;
   const w = stepStopWatch(newStopWatch(cut.from), fixes.filter((f) => f.t >= cut.from), true);
-  const id = await splitTrip(rec.journeyId, { ended: cut.parkedAt + 5000, from: cut.from }, 'walk', { ...newDetectState(cut.from), phase: 'walking', origin: p, originAt: cut.from, lastFixAt: now, lastPos: p, lastPosAt: a.lastPosAt, lastMovingAt: Math.max(cut.from, w.lastMovingAt), stillAnchor: w.anchor ?? p, fastInWalk: 0 }, steps).catch(() => null);
+  const id = await split(rec.journeyId, { ended: cut.parkedAt + 5000, from: cut.from }, 'walk', { ...newDetectState(cut.from), phase: 'walking', origin: p, originAt: cut.from, lastFixAt: now, lastPos: p, lastPosAt: a.lastPosAt, lastMovingAt: Math.max(cut.from, w.lastMovingAt), stillAnchor: w.anchor ?? p, fastInWalk: 0 }, steps).catch(() => null);
   if (!id) return false;
   parkedLook = null;
   await logAuto('saved'); await logAuto('walk', 'parked, then walked away');
@@ -473,13 +473,13 @@ async function walkOn(rec: RecordingState, now: number, cut: WalkedAway, fixes: 
 }
 const workThrough = (id: string) => { (require('./processing') as typeof import('./processing')).processJourney(id, { quiet: true }).then(() => require('./sync').requestBackup?.()).catch(() => {}); };
 
-/** Finish was pressed by hand: the drive still ends at the car, however long ago that was. */
-export async function cutAtCar(): Promise<void> {
+/** Finish was pressed by hand (and has the turn): the drive still ends at the car, however long ago that was. When, if the walk since isn't its own trip. */
+export async function cutAtCar(): Promise<number | null> {
   const rec = await currentRec(), a = rec?.auto;
-  if (!rec || !a?.lastPos || a.phase !== 'driving' || rec.state !== 'recording') return;
+  if (!rec || !a?.lastPos || a.phase !== 'driving' || rec.state !== 'recording') return null;
   const now = Math.max(a.lastFixAt, Math.min(Date.now(), a.lastFixAt + 60_000)), { cut, fixes, steps } = await parked(rec, now, true);
-  if (!cut || now - cut.parkedAt < 60_000 || await walkOn(rec, now, cut, fixes, steps)) return;
-  await updateRec(rec.journeyId, (r) => ({ ...r, auto: at(r.auto!, cut) }));
+  if (!cut || now - cut.parkedAt < 60_000 || await walkOn(rec, now, cut, fixes, steps, splitNow)) return null;
+  return cut.parkedAt + 5000;
 }
 
 /** On a walk, and now as fast as a car: the drive begins where they got in, and the walk ends there. 'jump': it was only the GPS. */
@@ -522,6 +522,10 @@ export async function checkAutoIdle(): Promise<boolean> {
   if (!rec?.auto || rec.state === 'paused') return false;
   const d = detectIdle(rec.auto, Date.now());
   if (d === 'none') return false;
+  if (d === 'end' && rec.auto.phase === 'driving') {
+    const r = await parkedAndWalked(rec, Date.now(), true).catch(() => false);
+    if (r) return r === true;
+  }
   await act(d, rec);
   return true;
 }
