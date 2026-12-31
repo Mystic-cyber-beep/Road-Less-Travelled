@@ -85,8 +85,17 @@ export function boarded(fixes: DetectFix[]): number | null {
   const v = (i: number) => (ok[i].speed != null && ok[i].speed! >= 0 ? ok[i].speed!
     : i ? (haversine([ok[i - 1].lon, ok[i - 1].lat], [ok[i].lon, ok[i].lat]) - ((ok[i].acc ?? 10) + (ok[i - 1].acc ?? 10)) / 2) / Math.max(1, (ok[i].t - ok[i - 1].t) / 1000) : 0);
   for (let i = 1; i < ok.length - 1; i++)
-    if (v(i) >= 4 && v(i + 1) >= 4) return ok[i - 1].t - fixes[0].t >= 20_000 ? ok[i - 1].t : null;
+    if (v(i) >= 4 && v(i + 1) >= 4) return ok[i - 1].t - fixes[0].t >= 20_000 && !drivingBy(fixes, ok[i - 1].t) ? ok[i - 1].t : null;
   return null;
+}
+
+/** Were they driving already by then, as far as the places too rough for `boarded` can say? Then its start would cut off real driving. */
+function drivingBy(fixes: DetectFix[], till: number): boolean {
+  const seen = fixes.filter((f) => f.t <= till && (f.acc ?? 10) <= 200);
+  return seen.some((b, i) => (b.speed ?? 0) >= 4 || seen.slice(0, i).some((a) => {
+    const s = (b.t - a.t) / 1000;
+    return s >= 5 && s <= 60 && haversine([a.lon, a.lat], [b.lon, b.lat]) - (a.acc ?? 10) - (b.acc ?? 10) >= 4 * s;
+  }));
 }
 
 export function newDetectState(now: number): DetectState {
