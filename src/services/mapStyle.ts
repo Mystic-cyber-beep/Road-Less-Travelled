@@ -29,6 +29,8 @@ export const styleFor = (isNight: boolean, failed = false): string =>
 
 /** The map's first name layer, in every style above: roads drawn under it leave the street names readable. */
 export const UNDER_NAMES = 'waterway_line_label';
+/** The first name of a place, in every style above (core/posterMap.ts FIRST_PLACE): over the road names, under these. */
+export const UNDER_PLACES = 'label_other';
 
 export interface MapInk { night: boolean; casing: string; land: string; halo: string; edge: string; label: string; quiet: string; road: any; toExplore: string }
 /** The app's own lines and words on the map suit the map under them, not the app's appearance. */
