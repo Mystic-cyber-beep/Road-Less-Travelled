@@ -18,6 +18,7 @@ concurrency:
 
 env:
   EXPO_PUBLIC_SAMPLE_DATA: '1'
+  EXPO_PUBLIC_FEED_LOOK: road # as in the copy the owner gets
   # directions inside the app (22-directions): only in test builds, never in the copy for the stores
   EXPO_PUBLIC_NAVIGATION: '1'
   RLT_BUILD_NUMBER: ${{ github.run_number }}

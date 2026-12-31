@@ -102,6 +102,7 @@ jobs:
     env:
       EXPO_PUBLIC_LIVE_PILOT: ${{ inputs.live_pilot && '1' || '' }}
       EXPO_PUBLIC_LEAVE_OUT: ${{ inputs.leave_out }}
+      EXPO_PUBLIC_FEED_LOOK: road # the owner's pick; stores never get it (config/feedLook.ts)
       RLT_BUILD_NUMBER: ${{ github.run_number }}
     steps:
       - uses: actions/checkout@v4
@@ -306,6 +307,7 @@ jobs:
         env:
           # sample journeys and places for the screenshots (this emulator-only build, never published)
           EXPO_PUBLIC_SAMPLE_DATA: '1'
+          EXPO_PUBLIC_FEED_LOOK: road
         run: |
           npx expo prebuild --platform android --no-install --clean
           node scripts/configure-signing.js
@@ -386,6 +388,7 @@ jobs:
         env:
           # sample journeys and places for the screenshots (this emulator-only build, never published)
           EXPO_PUBLIC_SAMPLE_DATA: '1'
+          EXPO_PUBLIC_FEED_LOOK: road
         run: |
           npx expo prebuild --platform android --no-install --clean
           node scripts/configure-signing.js
