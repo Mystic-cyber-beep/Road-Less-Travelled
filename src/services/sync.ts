@@ -514,6 +514,21 @@ async function insertPieces(uid: string, rows: any[]) {
 }
 
 /**
+ * All the roads the backup has of this account, lit again here, and nothing removed. What was deleted here is told first, and stays
+ * deleted. False: the backup couldn't be reached. `held`: something began that comes first, and nothing is written.
+ */
+export async function relightFromBackup(held: () => boolean): Promise<boolean> {
+  const uid = await currentUserId(), sb = await cloud();
+  if (!uid || !sb) return !store.get().cloud.signedIn;
+  await fullSync();
+  if ((await waitingFor(await getDb(), 'all', uid)).length) return false;
+  const pieces = await fetchAll<any>((a, b) => sb.from('explored_pieces').select('*').eq('user_id', uid).order('piece_id').range(a, b));
+  await stillThem(uid);
+  if (!held()) await insertPieces(uid, pieces);
+  return true;
+}
+
+/**
  * All a family member's road needs to be drawn. When they drove it and how often is never asked for: the
  * app says family can't see that, so it doesn't come to this phone at all.
  */

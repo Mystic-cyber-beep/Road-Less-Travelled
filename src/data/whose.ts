@@ -25,7 +25,7 @@ export const SETTINGS: Record<string, Whose> = {
   'contrib:test': 'account', 'gems:test': 'account', 'community:test:v1': 'account', 'community:test:as': 'account', 'community:test:seeded': 'account', 'pins:shared:test:v1': 'account', 'pins:shared:as': 'account', 'spotlight:test:v1': 'account',
   notices: 'account', headback: 'account', 'live:kept': 'account', 'live:preview': 'account', 'live:adult': 'account',
   // the backup
-  lastSync: 'account', 'restored:': 'named', 'server:met:': 'named', 'wanderer:entitlement': 'named', 'billing:practice': 'named',
+  lastSync: 'account', 'roads:left': 'account', 'restored:': 'named', 'server:met:': 'named', 'wanderer:entitlement': 'named', 'billing:practice': 'named',
   // the widgets' maps
   widgetMaps: 'drawn', widgetMapAt: 'drawn',
 

@@ -1,0 +1,115 @@
+/** "Work my roads out again": real trips worked through on made-up roads, then the lit roads lost; and with the real backup rules. */
+import { FakeSupabase, startFakeSupabase } from '../../../test/fake-supabase';
+import { m, way } from '../../core/__tests__/helpers';
+
+jest.setTimeout(60_000);
+jest.mock('@react-native-community/netinfo', () => ({ fetch: async () => ({ isConnected: true, isInternetReachable: true }), addEventListener: () => () => {} }));
+jest.mock('@react-native-async-storage/async-storage', () => require('@react-native-async-storage/async-storage/jest/async-storage-mock'));
+const PG = process.env.RLT_PG_HOST, g = globalThis as any, realFetch = g.fetch;
+const load = () => { jest.resetModules(); return {
+  db: require('../../data/db') as typeof import('../../data/db'), again: require('../roadsAgain') as typeof import('../roadsAgain'), P: require('../processing') as typeof import('../processing'), roads: require('../roadData') as typeof import('../roadData'),
+  cloud: require('../cloud') as typeof import('../cloud'), sync: require('../sync') as typeof import('../sync'), geo: require('../geocode') as typeof import('../geocode'), store: (require('../../state/store') as typeof import('../../state/store')).store }; };
+type P = ReturnType<typeof load>;
+let p: P, db: any, n = 0, online = true, served = 0;
+const LONG = 3000, ROAD = (first = 1) => Array.from({ length: LONG / 500 }, (_, k) => way(k + first, Array.from({ length: 11 }, (_, i) => [k * 500 + i * 50, 0] as [number, number]), { nodes: Array.from({ length: 11 }, (_, i) => first * 1000 + k * 10 + i), nm: 'Sample Road' }));
+const squares = () => p.roads.tilesAlongTrack(Array.from({ length: LONG / 100 + 1 }, (_, i) => m(i * 100, 0)));
+let fake: FakeSupabase | null = null;
+beforeAll(async () => { if (PG) fake = await startFakeSupabase({ host: PG, port: Number(process.env.RLT_PG_PORT ?? 5432), user: process.env.RLT_PG_USER ?? 'postgres' }, { migrations: true }); });
+afterAll(async () => { g.fetch = realFetch; await fake?.close(); });
+beforeEach(async () => {
+  require('expo-sqlite').__resetAll(); await require('@react-native-async-storage/async-storage').clear?.(); p = load(); db = await p.db.getDb(); p.geo.pace.ms = 1; online = true; served = 0;
+  g.fetch = async (u: any, o: any) => {
+    const url = String(u?.url ?? u); if (!online) throw new Error('Network request failed');
+    if (fake && url.startsWith(fake.url)) return realFetch(u, o);
+    served++; return { ok: true, status: 200, json: async () => ({ elements: [], address: { town: 'Sampleton', state: 'SA' } }), text: async () => '{"elements":[]}' };
+  };
+  await p.roads.saveTiles(ROAD() as any, squares());
+});
+/** a finished drive along the road, worked through as they all are */
+async function drive(from = 0, to = LONG) {
+  const id = `trip${++n}`, t0 = 1_700_000_000_000 + n * 1e7;
+  await db.runAsync("INSERT INTO journeys (id, user_id, started_at, ended_at, status, updated_at) VALUES (?, ?, ?, ?, 'processing', 1)", id, p.store.get().me.id, t0, t0 + ((to - from) / 10) * 1000);
+  for (let x = from; x <= to; x += 10) { const q = m(x, 1); await db.runAsync('INSERT INTO points (journey_id, seg, t, lat, lon, acc, speed, heading) VALUES (?, 0, ?, ?, ?, 5, 10, 90)', id, t0 + (x - from) * 100, q[1], q[0]); }
+  expect(await p.P.processJourney(id, { quiet: true })).toBe('complete'); return id;
+}
+const all = (sql: string, ...a: any[]) => db.getAllAsync(sql, ...a) as Promise<any[]>;
+const lit = () => all('SELECT * FROM explored ORDER BY user_id, piece_id');
+const plain = (l: any[]) => l.map(({ synced, ...x }) => x);
+const trips = () => all('SELECT id, title, distance_m, new_m, repeat_m, route, places, started_at, ended_at FROM journeys ORDER BY id');
+
+test('roads that were never sent are lit again just as they were; the drives are untouched, and then nothing is offered', async () => {
+  await drive(0, 2000); await drive(1000, 3000); await drive(0, 500); expect(await p.again.drivesMissingRoads()).toBe(0);
+  const was = await lit(), then = await trips(); expect(was.length).toBeGreaterThan(40); await db.runAsync('UPDATE explored SET synced = 1'); await db.runAsync('DELETE FROM explored');
+  expect(await p.again.drivesMissingRoads()).toBe(3); expect(await p.again.workRoadsAgain()).toEqual({ roads: was.length, waiting: 0, lost: 0, stopped: null });
+  expect(plain(await lit())).toEqual(plain(was)); expect((await lit()).every((r) => r.synced === 0)).toBe(true); expect(await trips()).toEqual(then); expect(await p.again.drivesMissingRoads()).toBe(0);
+});
+
+test('some still lit: only the others are added, and those are left to the letter', async () => {
+  await drive(0, 2000); await drive(1000, 3000); await db.runAsync("UPDATE explored SET times = 9, first_at = 5, last_at = 6, synced = 1"); const was = await lit();
+  await db.runAsync("DELETE FROM explored WHERE rowid % 2 = 0"); const kept = await lit(); expect(kept.length).toBeLessThan(was.length);
+  await p.again.workRoadsAgain(); const now = await lit(), ids = new Set(kept.map((r) => r.piece_id)); expect(now.length).toBe(was.length); expect(now.filter((r) => ids.has(r.piece_id))).toEqual(kept);
+});
+
+test('closed at any write, or stopped: what is lit stays, no trip is half done, and it carries on', async () => {
+  const ids = [await drive(0, 1000), await drive(1000, 2000), await drive(2000, 3000)], was = plain(await lit()), real = db.runAsync.bind(db); let tried = 0;
+  for (let at = 0; ; at++) {
+    await db.runAsync('DELETE FROM explored'); let k = 0; db.runAsync = async (...x: any[]) => { if (k++ === at) throw new Error('closed'); return real(...x); };
+    const failed = await p.again.workRoadsAgain().then(() => false, () => true); db.runAsync = real; if (!failed) break; tried++;
+    const now = new Set((await lit()).map((r) => r.piece_id)); for (const id of ids) { const l = (await all('SELECT piece_id FROM journey_pieces WHERE journey_id = ?', id)).filter((r) => was.find((x) => x.piece_id === r.piece_id)?.first_journey === id); expect([0, l.length]).toContain(l.filter((r) => now.has(r.piece_id)).length); }
+    await p.again.workRoadsAgain(); expect(plain(await lit())).toEqual(was);
+  }
+  expect(tried).toBeGreaterThan(3);
+  await db.runAsync('DELETE FROM explored'); expect(await p.again.workRoadsAgain((w) => { if (/drive 2 of 3/.test(w)) p.again.stopRoadsAgain(); })).toMatchObject({ stopped: 'asked' });
+  expect(await p.again.drivesMissingRoads()).toBeGreaterThan(0); await p.again.workRoadsAgain(); expect(plain(await lit())).toEqual(was);
+});
+
+test('no reception: from a road map on the phone it works all the same; without one the drive waits, and nothing is lost', async () => {
+  await drive(); const was = plain(await lit()); await db.runAsync('DELETE FROM explored'); online = false; expect((await p.again.workRoadsAgain()).roads).toBe(was.length); expect(plain(await lit())).toEqual(was);
+  await db.runAsync('DELETE FROM explored'); await db.runAsync('DELETE FROM road_tiles'); p.roads.resetRoadMemory(); expect(await p.again.workRoadsAgain()).toMatchObject({ roads: 0, waiting: 1 }); expect(await p.again.drivesMissingRoads()).toBe(1);
+  online = true; await p.roads.saveTiles(ROAD() as any, squares()); await p.again.workRoadsAgain(); expect(plain(await lit())).toEqual(was);
+});
+
+test('never during a recording: not begun, and one that begins meanwhile stops it before anything more is written', async () => {
+  await drive(0, 1000); await drive(1000, 2000); const was = plain(await lit()); await db.runAsync('DELETE FROM explored'); const rec = { journeyId: 'now', state: 'recording', startedAt: 1, seg: 0 } as any;
+  p.store.set({ recording: rec }); const db0 = db.runAsync.bind(db); let wrote = 0; const asked = served; db.runAsync = async (...x: any[]) => { wrote++; return (db0 as any)(...x); };
+  expect(await p.again.workRoadsAgain()).toEqual({ roads: 0, waiting: 0, lost: 0, stopped: 'recording' }); expect([wrote, served - asked, (await lit()).length]).toEqual([0, 0, 0]);
+  p.store.set({ recording: null }); let one = 0; expect(await p.again.workRoadsAgain((w) => { if (/drive 2/.test(w)) { p.store.set({ recording: rec }); one = wrote; } })).toMatchObject({ stopped: 'recording' }); expect(wrote).toBe(one); expect((await lit()).length).toBeLessThan(was.length); expect((await lit()).length).toBeGreaterThan(0);
+  db.runAsync = db0; p.store.set({ recording: null }); await p.again.workRoadsAgain(); expect(plain(await lit())).toEqual(was);
+});
+
+test('a deleted road stays deleted, also when the map has changed and the drive is matched again', async () => {
+  const a = await drive(0, 2000), gone = (await all('SELECT piece_id FROM journey_pieces WHERE journey_id = ? ORDER BY piece_id LIMIT 3', a)).map((r) => r.piece_id), b = await drive(2100, 3000); const theirs = (await all('SELECT piece_id FROM journey_pieces WHERE journey_id = ?', b)).map((r) => r.piece_id);
+  await p.P.deleteJourney(b); for (const x of gone) await db.runAsync("INSERT INTO pending_deletes (kind, id, owners) VALUES ('piece', ?, '|local|')", x);
+  for (const map of [1, 100]) {
+    await db.runAsync('DELETE FROM explored'); if (map > 1) { await db.runAsync('DELETE FROM road_tiles'); p.roads.resetRoadMemory(); const w = ROAD().map((x: any, i) => (i ? { ...x, id: x.id + map } : x)); await p.roads.saveTiles(w as any, squares()); }
+    await p.again.workRoadsAgain(); const now = (await lit()).map((r) => r.piece_id); expect(now.length).toBeGreaterThan(10); for (const x of [...gone, ...theirs]) expect(now).not.toContain(x);
+    expect(await all("SELECT id FROM pending_deletes WHERE kind = 'piece' AND id = ?", gone[0])).toHaveLength(1);
+  }
+});
+
+test('a map that no longer has them: found again from where the drive went; with only its line left, said once and not offered again', async () => {
+  const id = await drive(0, 2000), then = await trips(), before = (await lit()).length; await db.runAsync('DELETE FROM explored'); await db.runAsync('DELETE FROM road_tiles'); p.roads.resetRoadMemory(); await p.roads.saveTiles(ROAD(500) as any, squares());
+  const pts = await all('SELECT * FROM points'); await db.runAsync('DELETE FROM points'); expect(await p.again.workRoadsAgain()).toMatchObject({ roads: 0, lost: 1 }); expect(await p.again.drivesMissingRoads()).toBe(0);
+  for (const r of pts) await db.runAsync('INSERT INTO points (journey_id, seg, t, lat, lon, acc, speed, heading) VALUES (?, ?, ?, ?, ?, ?, ?, ?)', r.journey_id, r.seg, r.t, r.lat, r.lon, r.acc, r.speed, r.heading); await p.db.kvSet('roads:left', null);
+  expect((await p.again.workRoadsAgain()).roads).toBe(before); expect(await trips()).toEqual(then); expect(await p.again.drivesMissingRoads()).toBe(0);
+  await p.P.deleteJourney(id); expect(await lit()).toEqual([]); // they are the trip's: deleting it takes them back
+});
+
+(PG ? describe : describe.skip)('with the backup', () => {
+  const server = async (uid: string) => (await fake!.pool.query('select piece_id, times, first_at, last_at from public.explored_pieces where user_id = $1 order by piece_id', [uid])).rows;
+  const signed = async (k: string) => { await p.cloud.setCloudConfig({ url: fake!.url, anonKey: fake!.anonKey }); await p.cloud.signUp(`${k}@example.com`, 'correct-horse-1'); return p.store.get().me.id; };
+
+  test('what it has comes back with its real dates and counts, the rest from the drives; and somebody else’s here is left alone', async () => {
+    const uid = await signed('again1'); await drive(0, 1500); await db.runAsync('UPDATE explored SET times = 40, first_at = 1000000, synced = 0'); await p.sync.fullSync(); const known = await server(uid); expect(known.length).toBeGreaterThan(20);
+    online = false; await drive(1500, 3000); await p.sync.fullSync(); online = true; const other = await db.runAsync("INSERT INTO explored (user_id, piece_id, way_id, seq, lon1, lat1, lon2, lat2, len, first_at, last_at) VALUES ('kept:other', 'o', 1, 0, 1, 1, 1, 1, 1, 1, 1)"); expect(other.changes).toBe(1);
+    const n0 = (await lit()).length; await db.runAsync('DELETE FROM explored WHERE user_id = ?', uid); const r = await p.again.workRoadsAgain(); expect([r.roads, (await lit()).length]).toEqual([n0 - 1, n0]);
+    for (const k of known) expect((await all('SELECT times, first_at FROM explored WHERE piece_id = ?', k.piece_id))[0]).toEqual({ times: 40, first_at: 1000000 });
+    await p.sync.fullSync(); const now = await server(uid); expect(now.length).toBe(n0 - 1); for (const k of known) expect(now.find((x) => x.piece_id === k.piece_id)).toEqual(k);
+  });
+
+  test('not reached: lit from the phone, and the real dates and counts in it aren’t written over later', async () => {
+    const uid = await signed('again2'); await drive(0, 1500); await db.runAsync('UPDATE explored SET times = 40, first_at = 1000000, synced = 0'); await p.sync.fullSync(); const known = await server(uid);
+    await db.runAsync('DELETE FROM explored'); online = false; expect((await p.again.workRoadsAgain()).roads).toBe(known.length); await p.sync.fullSync(); online = true; await p.sync.fullSync(); expect(await server(uid)).toEqual(known);
+    expect((await all('SELECT DISTINCT times, first_at FROM explored'))).toEqual([{ times: 40, first_at: 1000000 }]);
+  });
+});
