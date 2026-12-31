@@ -35,6 +35,16 @@ test('a pause of ten seconds is followed by one gather, however slow, and never 
 test('on a very slow phone it is never more than a tenth of its time', () => {
   const { runs, g } = set(); slow = 2_000; const t0 = Date.now(); drive(g, 120); expect((runs.length * slow) / (Date.now() - t0)).toBeLessThan(0.12);
 });
+test('one very long freeze doesn’t stop the places for an hour afterwards', () => {
+  for (const following of [true, false]) {
+    const { runs, g } = set(); slow = 20 * 60_000; g.settled(view(0), following); jest.advanceTimersByTime(1); expect(runs).toHaveLength(1); slow = 0;
+    g.settled(view(0.5), following); jest.advanceTimersByTime(PACE.longest + PACE.quiet); expect(runs).toHaveLength(2); expect(runs[1].x).toBe(0.5);
+  }
+});
+test('when it isn’t following, a slow phone gets the same rest between two', () => {
+  const { runs, g } = set(); slow = 2_000; const t0 = Date.now(); for (let i = 0; i < 1200; i++) { g.settled(view(i / 100), false); jest.advanceTimersByTime(100); }
+  expect((runs.length * slow) / (Date.now() - t0)).toBeLessThan(0.12); jest.advanceTimersByTime(PACE.longest); expect(runs[runs.length - 1].x).toBeCloseTo(11.99, 3); // and ends with the newest
+});
 test('the car stops: its pins are put right within about a second and a half', () => {
   const { runs, g } = set(); let x = 0;
   for (const secs of [7.3, 9.1, 12.2]) { x = drive(g, secs, x + 0.01); const stopped = Date.now(); jest.advanceTimersByTime(PACE.least + PACE.quiet); expect(Math.abs(runs[runs.length - 1].x - x)).toBeLessThan(0.0009); expect(Date.now() - stopped).toBeLessThan(2_300); }

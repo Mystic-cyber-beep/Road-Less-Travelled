@@ -4,7 +4,7 @@ import { Camera, CameraRef, Layer, Map, MapRef, Marker, OfflineManager } from '@
 import { MapSource } from './MapSource';
 import { Image } from 'expo-image';
 import React, { forwardRef, memo, useState, useEffect, useImperativeHandle, useMemo, useRef } from 'react';
-import { View } from 'react-native';
+import { AppState, View } from 'react-native';
 import { LonLat } from '../core/geo';
 import { PLACE_KINDS, Place, placeLabel } from '../core/places';
 import { LiveMember, LiveSession } from '../core/live';
@@ -131,6 +131,7 @@ export const ExploreMap = forwardRef<ExploreMapHandle, Props>(function ExploreMa
     return beginFollow({
       zoom: () => mapState.zoom, find: () => getHere({ ask: false }), track: () => setTracking(true),
       live: () => { const s = store.get(), l = s.live.track; return s.recording && l.length ? l[l.length - 1] : null; },
+      front: () => AppState.currentState === 'active', whenFront: (f) => { const s = AppState.addEventListener('change', f); return () => s.remove(); },
       go: (c) => { standUp.current = false; camRef.current?.easeTo({ center: c, zoom: FOLLOW.to, pitch: lean, duration: FOLLOW.ms }); },
     });
   }, [p.follow, nearer]);
@@ -189,6 +190,7 @@ export const ExploreMap = forwardRef<ExploreMapHandle, Props>(function ExploreMa
       onPress={(e) => p.onPress?.(e.nativeEvent.lngLat as LonLat)}
       onLongPress={(e) => p.onLongPress?.(e.nativeEvent.lngLat as LonLat)}
       onRegionWillChange={(e) => {
+        if (e.nativeEvent.userInteraction) mapState.touchedAt = Date.now();
         if (e.nativeEvent.userInteraction && p.follow) p.onFollowChange?.(false);
         if (e.nativeEvent.userInteraction && held.current) p.onSettle?.();
       }}

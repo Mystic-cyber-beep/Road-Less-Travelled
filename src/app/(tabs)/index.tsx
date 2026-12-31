@@ -70,6 +70,7 @@ import { MapChips } from '../../components/PosterPicker';
 import { Stem } from '../../services/stems';
 import { store, toast, useApp } from '../../state/store';
 import { useTripShape } from '../../state/trip';
+import { followed, whenLeftAlone } from '../../services/followMe';
 import { WANDER_AMBER, fmtClock, fmtDate, fmtDuration, fmtKm, radius, useTheme } from '../../theme';
 import { usePanelBottom, useTabClearance } from '../../components/tabBar';
 import { readStopWatch } from '../../core/stopWatch';
@@ -214,8 +215,9 @@ export default function ExploreScreen() {
 
   const openingRef = useRef(false); openingRef.current = canOpen;
   useEffect(() => {
-    if (recording?.state === 'recording') setFollow(true);
-  }, [recording?.state]);
+    // one that begins by itself: once it is certain, and never while somebody is moving the map themselves
+    if (followed(recording)) return whenLeftAlone(() => mapState.touchedAt, () => setFollow(true));
+  }, [recording?.journeyId, followed(recording)]);
 
   useEffect(() => {
     // first visit with no saved view and no drives yet: start near you, not on a world map
@@ -254,6 +256,8 @@ export default function ExploreScreen() {
     if (viewRef.current) g.settled(viewRef.current, false);
     return g.stop;
   }, [refreshPlaces]);
+  // photos stand on the map again once a trip is over, for where it is now: it may not move again to say so
+  useEffect(() => { if (!recording && viewRef.current) setSeen({ center: mapState.center, zoom: viewRef.current.zoom }); }, [!recording]);
   const onRegionIdle = useCallback((bounds: [number, number, number, number], zoom: number) => {
     const v = viewRef.current = { bounds, zoom };
     setZoomedOutFar(zoom < 8);
