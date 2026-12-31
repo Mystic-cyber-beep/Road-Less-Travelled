@@ -10,7 +10,7 @@ you are now. There are no ads and your data is never sold.
 
 ## Google: background location
 Google allows **one feature** to be declared, shown working from the background in a video of about 30 seconds
-([Google](https://support.google.com/googleplay/android-developer/answer/9799150), through search, 30 December 2026).
+([Google](https://support.google.com/googleplay/android-developer/answer/9799150), through search, 31 December 2026).
 
 - **Feature:** Automatic trip recording.
 - **What it does:** "When the user turns it on, the app notices that a drive or walk has begun and records the route to
@@ -25,14 +25,42 @@ Google allows **one feature** to be declared, shown working from the background 
 "Road Less Travelled collects location data to record your drives and walks and colour in those roads, even when the app
 is closed or not in use…"
 
-**Video 1 (Kara, on a real phone, unlisted link, no real trips or home in view):** Profile › Recording › Automatic recording › turn
-it on › the app's explanation › the phone's own question › "Ready for your next drive" › leave the app › the recording
-notification.
+**Video 1** (about 30 seconds; Kara, on a real phone; an unlisted link; no home, real trip or messages in view):
+1. Profile › Recording › Automatic recording.
+2. Turn on "Record my drives automatically".
+3. Hold still on our words, **"Location, even when the app is closed"**, long enough to read. Press Continue.
+4. The phone's own question: choose "Allow all the time".
+5. Leave the app. Show the quiet "Ready for your next drive" notice.
+6. Cut to a trip that started by itself: the "Recording your drive (automatic)" notice, filmed parked or by a passenger.
+
+Google also asks to see what happens when someone says no, so film "Not now" once as well.
 
 ## Google: foreground service
 Type: location. "Records the user's trip while they drive or walk. The user starts it, or their opt-in automatic
-recording does. A notification shows throughout and the user can stop it at any time."
-**Video 2:** tap Start › lock the phone › the notification › open › Finish.
+recording does. A notification shows throughout and the user can stop it at any time. If it were delayed or stopped,
+part of the trip would be lost."
+
+**Video 2** (about 30 seconds): Home › Open my map › Start adventure › choose who's going › lock the phone › the notice on
+the lock screen › open › Finish › Save.
+
+**The question Google is most likely to ask.** With automatic recording on, Android keeps a quiet service running between
+trips, using rough network positions, so it can notice someone setting off. Google's rule is that this kind of service
+continues something the user started, and from 27 January 2027 it no longer accepts *geofencing* as a reason for one
+([Google](https://support.google.com/googleplay/android-developer/answer/16965181), through search). Our answer: it is part
+of automatic recording, the one background feature declared above; the user turns it on, sees its notice and can pause or
+stop it. **This could still be refused.** Then the choice is to send the first version with Start and Finish only and add
+automatic recording later, and to say so in the listing.
+
+## Google: exact location, from 27 January 2027
+Google wants every app with exact location to say why rough location or a one-time button isn't enough
+([Google](https://support.google.com/googleplay/android-developer/answer/17033915), through search). It is on Play Console's App
+content page. "The app matches each trip to the road it was driven on, to colour in that road. Rough location can't tell
+one street from the next, and a one-time position can't record a route."
+
+## Google: health apps form
+Every app has to fill this in ([Google](https://support.google.com/googleplay/android-developer/answer/14738291), through
+search). Choose **Activity and fitness**: the app records walks and, if switched on, counts their steps. Not a medical
+app; no health advice; no other health data.
 
 ## Google: physical activity
 Google Play services tells the app when the phone starts moving in a vehicle or on foot, so automatic recording can wake
@@ -42,23 +70,23 @@ explanation first. The kind of movement and the time stay on the phone (last 30)
 
 ## Every permission in the Play package
 Location (rough, exact, background), foreground service, notifications, physical activity, camera (photos of places),
-photo storage (older Androids only), start after restart, stay awake, vibrate, internet and network state, billing
+photo storage (older Androids only), network and Wi-Fi state, start after restart, stay awake, vibrate, internet, billing
 (present but unused while nothing is for sale). The list is checked on every build (`scripts/play-permissions.txt`).
 
 ## What's stored where
 | Data | On the phone | In the optional backup | Seen by family |
 |---|---|---|---|
 | Raw GPS points | Yes | Never | Never |
-| Trips: simplified route, times, distance, towns | Yes | Yes | Never |
+| Drives: simplified route, times, distance, towns | Yes | Yes | Never |
+| Walks, steps, trip notes, purposes and trip photos | Yes | **Not yet.** Needs a server update | Never |
+| My Pins and boards | Yes | **Not yet** | Never |
+| Want to go places | Yes | Yes, but not that they're only wanted: they come back as been there | Only if marked shared |
 | Explored roads | Yes | Yes | If in a group and "Share my exploration" is on. It starts **on** |
-| Saved places, notes, photos | Yes | Yes | Only ones marked shared. New places start **marked shared** |
+| Places you've been and saved, with notes and photos | Yes | Yes | Only ones marked shared. New places start **marked shared** |
 | Work-only roads | Yes | No, until the server update | No |
 | Name, colour, picture | Yes | Yes | Yes |
 | Email | — | Yes | No |
 
-## To fix in the app before submitting
-1. Done (30 Dec): the "collects location data… even when closed" words come straight before the phone's question, and
-   the first screens no longer ask for this at all. Google checks for exactly this.
-2. Tapping Start by hand is refused unless location is "all the time". Google and Apple may ask why.
-3. Ask about sharing when someone joins a family group, instead of starting switched on.
-4. Trip points for town names: see `DATA_SAFETY_DRAFT.md`.
+## Still to change in the app
+Family sharing starts switched on; better to ask. The rest of the earlier list is done: `docs/LAUNCH_CHECKLIST.md`,
+section 5.

@@ -9,16 +9,17 @@ const { Resvg } = require('@resvg/resvg-js');
 
 const ROOT = path.join(__dirname, '..', '..');
 const OUT = path.join(ROOT, 'docs/store/pictures');
-const C = { forest: '#173B31', deep: '#102C24', ivory: '#F5F0E6', sage: '#A5B197', amber: '#D68A35' };
+// the colours somebody opening the app for the first time sees: Gulf (src/theme.ts)
+const C = { ground: '#0A7A87', deep: '#0E3438', ivory: '#FFF8E8', line: '#BFE6E0', road: '#D43516' };
 const font = (f) => path.join(ROOT, 'node_modules/@expo-google-fonts', f);
 const FONTS = [font('barlow-condensed/700Bold/BarlowCondensed_700Bold.ttf'), font('barlow-condensed/500Medium/BarlowCondensed_500Medium.ttf')];
 const MARK = [...fs.readFileSync(path.join(ROOT, 'docs/brand/approved-mark-reference.svg'), 'utf8').matchAll(/<path d="([^"]+)"/g)].map((m) => `<path d="${m[1]}"/>`).join('');
 
-/** [picture, file name, caption lines, small line under it]. The small line says when a part belongs to Wanderer. */
+/** Which picture, its file name and its caption, in the order the stores show them. */
 const SHOTS = JSON.parse(fs.readFileSync(path.join(__dirname, 'shots.json'), 'utf8'));
 const SIZES = {
-  android: { dir: 'google', w: 1080, h: 1920, shot: 730, top: 262, line: 82, size: 80, small: 32, radius: 44 }, // Play: no side more than twice the other
-  iphone: { dir: 'apple', w: 1320, h: 2868, shot: 1070, top: 470, line: 124, size: 122, small: 46, radius: 120 }, // Apple's 6.9-inch size
+  android: { dir: 'google', w: 1080, h: 1920, shot: 730, top: 262, line: 82, size: 80, radius: 44 }, // Play: no side more than twice the other
+  iphone: { dir: 'apple', w: 1320, h: 2868, shot: 1070, top: 470, line: 124, size: 122, radius: 120 }, // Apple's 6.9-inch size
 };
 
 const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
@@ -35,7 +36,7 @@ function contours(w, h) {
       out += `<polygon points="${pts.join(' ')}"/>`;
     }
   }
-  return `<g fill="none" stroke="${C.sage}" stroke-opacity="0.13" stroke-width="${w / 540}">${out}</g>`;
+  return `<g fill="none" stroke="${C.line}" stroke-opacity="0.2" stroke-width="${w / 540}">${out}</g>`;
 }
 const render = (svg, file) => {
   const img = new Resvg(svg, { font: { fontFiles: FONTS, loadSystemFonts: false, defaultFontFamily: 'Barlow Condensed' } }).render();
@@ -47,16 +48,15 @@ const pngSize = (b) => [b.readUInt32BE(16), b.readUInt32BE(20)];
 
 function pictures(os, from) {
   const S = SIZES[os];
-  SHOTS.forEach(({ shot, name, caption, small }, i) => {
+  SHOTS.forEach(({ shot, name, caption }, i) => {
     const png = fs.readFileSync(path.join(from, `${shot}.png`)), [pw, ph] = pngSize(png);
     const h = Math.round((S.shot * ph) / pw), x = (S.w - S.shot) / 2;
-    const room = S.top - (small ? S.small * 1.5 : 0), y0 = (room - caption.length * S.line) / 2 + S.size * 0.88 + S.w * 0.012;
+    const y0 = (S.top - caption.length * S.line) / 2 + S.size * 0.88 + S.w * 0.012;
     render(`<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${S.w}" height="${S.h}" viewBox="0 0 ${S.w} ${S.h}">
       <defs><clipPath id="c"><rect x="${x}" y="${S.top}" width="${S.shot}" height="${h}" rx="${S.radius}"/></clipPath></defs>
-      <rect width="100%" height="100%" fill="${C.forest}"/>${contours(S.w, S.h)}
+      <rect width="100%" height="100%" fill="${C.ground}"/>${contours(S.w, S.h)}
       <g font-family="Barlow Condensed" text-anchor="middle">
-      ${caption.map((l, k) => `<text x="${S.w / 2}" y="${y0 + k * S.line}" font-weight="700" font-size="${S.size}" letter-spacing="1" fill="${C.ivory}">${esc(l.toUpperCase())}</text>`).join('')}
-      ${small ? `<text x="${S.w / 2}" y="${S.top - S.small * 0.95}" font-weight="500" font-size="${S.small}" letter-spacing="1" fill="${C.amber}">${esc(small)}</text>` : ''}</g>
+      ${caption.map((l, k) => `<text x="${S.w / 2}" y="${y0 + k * S.line}" font-weight="700" font-size="${S.size}" letter-spacing="1" fill="${C.ivory}">${esc(l.toUpperCase())}</text>`).join('')}</g>
       <rect x="${x - 10}" y="${S.top - 10}" width="${S.shot + 20}" height="${h + 20}" rx="${S.radius + 10}" fill="${C.deep}"/>
       <image x="${x}" y="${S.top}" width="${S.shot}" height="${h}" clip-path="url(#c)" xlink:href="data:image/png;base64,${png.toString('base64')}"/></svg>`,
     path.join(OUT, S.dir, `${i + 1}-${name}.png`));
@@ -67,9 +67,9 @@ function pictures(os, from) {
 function banner() {
   const road = 'M 560 560 C 640 430 860 450 830 340 C 806 250 650 280 690 180 C 720 105 860 120 900 -40';
   render(`<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="500" viewBox="0 0 1024 500">
-    <rect width="1024" height="500" fill="${C.forest}"/>${contours(1024, 500)}
+    <rect width="1024" height="500" fill="${C.ground}"/>${contours(1024, 500)}
     <path d="${road}" fill="none" stroke="${C.deep}" stroke-width="64" stroke-linecap="round"/>
-    <path d="${road}" fill="none" stroke="${C.amber}" stroke-width="46" stroke-linecap="round"/>
+    <path d="${road}" fill="none" stroke="${C.road}" stroke-width="46" stroke-linecap="round"/>
     <path d="${road}" fill="none" stroke="${C.ivory}" stroke-width="4" stroke-dasharray="26 22"/>
     <g transform="translate(70 128) scale(${150 / 213})" fill="${C.ivory}">${MARK}</g>
     <g font-family="Barlow Condensed" fill="${C.ivory}"><text x="244" y="196" font-weight="700" font-size="82" letter-spacing="2">ROAD LESS</text>

@@ -73,6 +73,11 @@ for back_days, hour, purpose, note in PLAN:
     db.execute("INSERT INTO journeys (id, user_id, started_at, ended_at, status, role, updated_at, synced, purpose, note) VALUES (?, ?, ?, ?, 'pending', 'driver', ?, 1, ?, ?)", (jid, me, int(start), int(t), int(now), purpose, note))
     db.executemany('INSERT INTO points (journey_id, seg, t, lat, lon, acc, speed, heading) VALUES (?, 0, ?, ?, ?, 5, ?, NULL)', [(jid, int(p[0]), p[1], p[2], p[3]) for p in pts])
     made += 1
+# the test version's boards say "(sample)", and hold things from its made-up Feed: the store version has neither, so neither is in its pictures
+if db.execute("SELECT 1 FROM sqlite_master WHERE name = 'pin_boards'").fetchone():
+    db.execute("DELETE FROM pins WHERE post_id IS NOT NULL OR route_id IS NOT NULL")
+    db.execute("DELETE FROM board_pins WHERE pin_id NOT IN (SELECT id FROM pins)")
+    db.execute("UPDATE pin_boards SET name = trim(replace(name, '(sample)', '')), cover_pin = CASE WHEN cover_pin IN (SELECT id FROM pins) THEN cover_pin END")
 if made:
     for j in old:
         db.execute('DELETE FROM points WHERE journey_id = ?', (j,)); db.execute('DELETE FROM journeys WHERE id = ?', (j,))

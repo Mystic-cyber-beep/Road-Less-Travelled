@@ -1,12 +1,12 @@
 # Google Play closed test: the kit
 
-Last updated 30 December 2026. **Nothing is submitted and nobody is invited.** The clock hasn't started.
+Last updated 31 December 2026. **Nothing is submitted and nobody is invited.** The clock hasn't started.
 
 ## The rule
 Google holds back public release for personal accounts opened after 13 November 2023 until **12 or more testers have
 been opted in for 14 days in a row**. Someone who leaves and comes back starts their 14 days again.
 [Google's page](https://support.google.com/googleplay/android-developer/answer/14151465), read through search on
-30 December 2026 because the site is blocked here. Play Console shows the live count: trust that.
+31 December 2026 because the site is blocked here. Play Console shows the live count: trust that.
 
 Joining isn't enough on its own. Google can refuse if testers didn't really use the app. So ask 15 to 20 people and
 get real feedback.
@@ -14,7 +14,7 @@ get real feedback.
 ## Before day 0
 1. Kara's Samsung test passes (`docs/PHONE_TEST.md`).
 2. Yes to the permanent signing key, and the Play package is built with it.
-3. Play Console: account verified, app created (`app.roadlesstravelled`, free, app not game), Play App Signing with
+3. Play Console: identity, phone number and device verified, app created (`app.roadlesstravelled`, free, app not game), Play App Signing with
    **our own key** (`docs/RELEASE_SIGNING.md`).
 4. The four policy pages are published.
 5. The forms below are filled in. Google reviews closed-test versions too.
@@ -25,33 +25,37 @@ get real feedback.
 | Privacy policy; account deletion link | `/rlt/privacy/`, `/rlt/delete-account/` on the family site, once published |
 | Data safety | `DATA_SAFETY_DRAFT.md` |
 | Content rating, target audience, ads (none) | `CONTENT_RATING.md` |
-| Location in the background; foreground service | `PRIVACY_AND_LOCATION.md`, plus the videos |
+| Location in the background; foreground service; exact location | `PRIVACY_AND_LOCATION.md`, plus the videos |
+| Health apps form (every app fills it in) | `PRIVACY_AND_LOCATION.md` |
+| Trader question (in account details) | Kara's answer: `docs/OWNER_DECISIONS.md` |
 | App access | "All of it works without an account." |
 
-Run an **internal test** first with one phone that has no older copy of the app. It has no 12-person rule.
+Run an **internal test** first with one phone that has no older copy of the app. It has no 12-person rule, and can start
+before the forms are finished. Someone in the internal test can't join the closed one until they leave it, so don't put any
+of the 12 in it. The joining link only appears once Google has approved the closed version.
 
 ## Timeline
 **Day 0 is the day the twelfth person has opted in**, not the day you send the first message.
 
-| Day | What happens | Example only |
-|---|---|---|
-| 10 to 14 days before | Ask 20 people; collect Google emails privately | from 4 January |
-| 7 to 3 days before | Closed version goes to Google for review; wait for approval | 11 January |
-| 2 days before | Send the joining link | 16 January |
-| **0** | Twelfth person opted in. Write the date down | **18 January** |
-| 1 | Check everyone has installed it | 19 January |
-| 3 | First four questions | 21 January |
-| 7 | Send an update that fixes something they told you. It doesn't restart the count | 25 January |
-| 10 | Nudge anyone quiet. Still at least 12? | 28 January |
-| 14 | Last questions | 1 February |
-| 15 | Check Play Console shows the rule as met, then apply for production | 2 February |
-| About 22 | Google's answer. It says seven days or less is usual, sometimes longer | about 9 February |
+| Day | What happens |
+|---|---|
+| As early as you can | Ask 20 people; collect Google emails privately. This can start today |
+| When the forms are done | The closed version goes to Google. Allow up to 7 days, sometimes more; wait for approval |
+| Same day it's approved | Send the joining link |
+| **0** | **Twelfth person opted in. Write the date down** |
+| 1 | Check everyone has installed it |
+| 3 | First four questions |
+| 7 | Send an update that fixes something they told you. It doesn't restart the count |
+| 10 | Nudge anyone quiet. Still at least 12? |
+| 14 | Last questions |
+| 15 | Check Play Console shows the rule as met, then apply for production |
+| After that | Google's answer. It says seven days or less is usual, sometimes longer |
 
-The example shows the arithmetic. It isn't a promise: the steps before day 0 decide the real date.
+No calendar dates here on purpose: the day the twelfth person joins decides the rest.
 
 ## Message 1: asking (Kara copies and sends it)
-> Hi! I've made an app called Road Less Travelled. It colours in the roads you've driven and helps you find places
-> worth a trip. Google needs at least 12 people to try it for two weeks before I can release it. Would you be one?
+> Hi! I've made an app called Road Less Travelled. It finds you somewhere good to go, then colours in every road you
+> drive on your own map. Google needs at least 12 people to try it for two weeks before I can release it. Would you be one?
 >
 > You'd need an Android phone (not an iPhone) and to keep the app installed for 14 days. It's free and there's
 > nothing to buy.
@@ -68,12 +72,12 @@ Closed testing › Testers. Never in this repository, an AI chat or a shared she
 > 1. Open this link and tap **Become a tester**: [LINK]
 > 2. Check it shows the same Google account you sent me.
 > 3. Tap the Play Store link on that page and install the app. If it isn't there yet, try again in a few hours.
-> 4. Open it and follow the two set-up steps.
+> 4. Open it and follow the few short steps.
 >
 > Please **don't leave the test or uninstall for 14 days**, even in a quiet week.
 >
 > Over the two weeks: tap Start before a few drives or walks and Finish afterwards. Never touch the phone while
-> driving. Save a place you'd like to visit. Try planning a day out. It asks for your location so it can draw your
+> driving. Find somewhere in Discover and save it to My Pins. Try planning a day out. It asks for your location so it can draw your
 > trips; they stay on your phone unless you make an account to back them up. Town names, maps and road details come
 > from outside map services.
 >
@@ -89,7 +93,7 @@ they were. **Keep count** in a private copy of `TESTER_TALLY.csv`.
 ## What to expect of people
 | When | Ask |
 |---|---|
-| Day 1 | Install, open, record one short trip (5 minutes) |
+| Day 1 | Install, open, record one short trip (5 minutes), and watch it light up |
 | Most days | Nothing special. Use it when they're going out anyway |
 | At least 3 trips over the two weeks | One should be with the screen off, one a walk |
 | Once | Save a place, plan an outing, export the data |

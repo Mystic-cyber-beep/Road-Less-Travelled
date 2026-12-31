@@ -1,10 +1,11 @@
-# Google Play listing (for the owner's review)
+# Google Play listing (for Kara's yes)
 
-**First release only.** The Feed, Hidden Gems and live sharing are not in the store version (`src/config/release.ts`),
-so they aren't mentioned. Wanderer and its price go in only when it is really on sale. Anything not yet proven on a
-real phone is worded so it doesn't promise more ("most drives", never "always").
+Checked against the code of the shop version (`src/config/release.ts`) at 98d7544, 31 December 2026. **First release
+only:** no Feed, no live sharing, no postcards or trip replays, nothing for sale, so none of them is mentioned. The words
+hold whether or not the new glowing Home is switched on (`LAUNCH_CHECKLIST.md`, section 1). Anything not proven on a real
+phone is worded to match ("most drives", never "always").
 
-Voice: plain, confident, outdoor. No "best", no "#1", nothing about speed.
+Voice: like a friend with a full tank. No "best", no "#1", no prices, nothing about speed. No other company's name.
 
 ## App name (30)
 `Road Less Travelled`
@@ -12,76 +13,94 @@ Voice: plain, confident, outdoor. No "best", no "#1", nothing about speed.
 Fallback if the name check fails: `Road Less Travelled: Explore`
 
 ## Short description (80)
-`Colour in every road you drive. Find places worth the trip. Plan a day out.`
+`Find somewhere good tonight. Colour in every road you drive on your own map.`
 
 ## Full description (4,000)
 <!-- full:start -->
-**See where you've been. Go where you haven't.**
+**There's a road near you that you've never been down.**
 
-Road Less Travelled records your drives and walks and colours in the roads you've driven on your own map. Unexplored
-roads stand out, so the next detour is easy to find.
+Road Less Travelled finds you somewhere good to go, then colours in the road you took to get there. Your map starts out
+plain. Every drive fills in a bit more of it.
+
+**Somewhere to go, tonight**
+- Open Discover for places near you, with photos and about how long the drive is. Near sunset, it can tell you when to
+  leave to catch it.
+- Beaches, waterfalls, lookouts, walks, parks, jetties and heritage spots, with scenic drives when the drive is the point.
+- Take me there opens the way in the maps app you like.
+- Know before you go: some closed parks and tracks are marked, with the reason and the day we last checked.
+
+**A day out, planned around you**
+- Say how long you've got, even just an hour, and what you're in the mood for.
+- Get stops worth the trip, with estimated drive times, that fit the time you have.
+- Op shops, markets, farm gates and cafés too, with opening hours where the map has them.
 
 **Your map, coloured in**
-- New roads count once. Driving the same road again adds to your total, not your new kilometres.
-- Tag a trip Adventure, Everyday or Work, and colour your map by why you drove.
-- Walks are recorded separately and never count as driving.
-- Eight colour themes, light and dark.
+- Every new road counts once. Drive it again and it adds to your kilometres, not your new roads.
+- Press Wander and the roads you've never driven stand out.
+- When a trip is over, watch the way you went light up.
+- Walks are kept as walks. They never count as driving.
 
-**Recording that stays out of the way**
-- Tap Start before you go. Or turn on automatic recording, which notices most drives by itself. Some phones limit apps
-  in the background, so for a trip that matters, tap Start.
-- Automatic recording is off until you choose it, with a privacy pause whenever you want one.
-- Recording is made to keep going with the screen locked. A notification shows while it's on.
-- No signal? Your trip saves on your phone and colours your roads when you're back online.
+**Pin it now, go later**
+- Save places to My Pins and sort them onto boards: a weekend away, waterfalls, places to take Mum.
+- Seen somewhere good on another app? Paste the link and show us where it is.
+- Been there? Add your own photos and a few words.
 
-**Places worth the trip**
-- Beaches, waterfalls, lookouts, walks, parks, jetties, markets and more, from open map data and a reviewed catalogue,
-  with credited photos where a licensed one exists. Some areas have more than others.
-- Save places to Want to go, mark them Been there, and add your own photos and notes.
+**Everywhere you've been, kept for you**
+- Each trip with its route, time and distance, and the towns along the way.
+- Stamps for your firsts in the Adventure Passport, and the best of each month in Memories.
+- Pick your car, your walker and your colours. There are eleven sets.
 
-**Plan a day out**
-- Say how long you have and what you're into. You get a loop of stops with honest drive times, ready to open in
-  Google Maps.
-- Themed days for op shops, markets, farm gates and cafés, with opening hours where the map has them.
+**Recording that keeps out of your way**
+- Press Start before you go, and Finish when you're parked. Lock your phone and enjoy the drive.
+- Or turn on automatic recording. It notices most drives by itself, and walks too if you like. It's off until you choose
+  it, and you can pause it whenever you want.
+- Some phones stop apps in the background, so press Start for a trip that matters.
+- No reception? Your trip is kept on your phone, and its roads are coloured in when you're back online.
 
-**Your journal**
-- Every trip with its route, time, distance and the places along the way.
-- Your life mapped: week, month and all time in numbers.
-- Monthly memories, and an adventure passport of the places and regions you've explored.
+**Yours, and private**
+- No account needed. Your trips are kept on your phone. Backing up is up to you.
+- Nobody can follow you. If you make a family group, only people you invite can see the roads you've explored and the
+  places you share, never where you are now. You can turn that off.
+- No ads. We don't sell your data.
+- Save a copy of everything, or delete it all, from inside the app.
 
-**Private by design**
-- Your journeys are stored on your phone. Cloud backup is optional.
-- Family groups are by invitation only. You can turn sharing your explored roads on or off. Family never see where you
-  are now, or your trips.
-- No ads. Your data is never sold.
-- Export everything, restore it, or delete it all, from inside the app.
+It knows some areas better than others, and it gets better as the map does. If somewhere looks wrong, you can
+keep it from being suggested to you again.
 
-Map data © OpenStreetMap contributors. Place photos are credited to their authors under their licences.
+Please don't use your phone while driving. Respect private property and local rules.
 
-Please don't use your phone while driving. Respect private property and local access rules.
+Map data © OpenStreetMap contributors. Place photos are credited to the people who took them.
 <!-- full:end -->
 
 ## Category and tags
 Travel & Local. Tags, if offered: Travel, Road trips, Maps, Outdoors, Travel journal.
 
 ## Release notes for the first closed test (500)
-`First closed test. Please record a few real drives and walks, look for a place worth visiting, plan an outing, and try exporting your data. Tell me about anything odd, with the version number from Profile.`
+`Thank you for being one of the first. Record a few real drives and a walk, find somewhere near you in Discover, plan an outing, and save a place to My Pins. Then close the app, open it again, and check it's all still there. Tell me about anything odd, with the version number from Profile, Help.`
 
-## Graphics
-Icon 512×512 from `docs/brand/`; banner 1024×500 made (`pictures/google-banner.png`); eight phone pictures in
-`SCREENSHOT_SHOTLIST.md`.
+## Pictures
+Icon 512×512 from `docs/brand/`; banner 1024×500 (`pictures/google-banner.png`, in the new colours, for Kara's yes);
+eight phone pictures (`SCREENSHOT_SHOTLIST.md`).
+
+## Where each claim comes from
+| Claim | In the code |
+|---|---|
+| Photos, drive time, "leave by" for sunset | `src/services/discoverPicks.ts`, `src/components/discover/` |
+| Closed places, reason, day checked | `src/services/closures.ts`: 24 places so far, all checked by a person |
+| Planner from one hour | `src/app/plan.tsx`, `src/core/outings.ts` |
+| New roads once; walks never count | `src/services/processing.ts`, `src/app/stats.tsx` |
+| Lights up afterwards | `src/app/lit/[id].tsx`. Not short strolls, and not work trips by themselves |
+| Boards, paste a link | `src/app/pins/`, `src/app/add-link.tsx` |
+| Start needs only "While using the app" | `src/services/tracking.ts`, `notAllowed` |
+| No account; backup optional | `src/app/account.tsx`. What backup leaves out is in the privacy policy |
 
 ## When Wanderer goes on sale
-Say which parts need it (Planner, insights, story recaps, custom challenges, offline discovery packs) and give the
-price, renewal and cancelling terms. Until then the listing must not say anything needs paying for.
+Say which parts need it, and give the price, renewal and cancelling terms. Until then the listing must not say anything
+needs paying for.
 
-## Only Kara can supply (both stores)
-1. The public name shown as the operator on the policy pages.
-2. A public support email. Both stores show it, so not a private address.
-3. A yes that the server region is Ireland, as the project notes say (Supabase › Project settings › General).
-4. A yes to publish the policy pages, and to the final words and pictures.
-5. Two short videos from a real phone (`PRIVACY_AND_LOCATION.md`).
-6. For Apple: a review contact name, phone and email, typed into App Store Connect only.
-7. **Knowing what gets shown:** Apple shows an individual's **legal name** as the seller. Google shows a personal
-   account's legal name, country and developer email, and its help says the **full address too once the app earns
-   money** (see `docs/BUSINESS_PATHWAY_AU.md`).
+## The rules used
+Limits of 30, 80 and 4,000 characters, tested in `src/__tests__/storeBuild.test.ts`. Google bars "best", "#1", rankings,
+prices and "free for a limited time" in shop pictures and titles
+([preview assets](https://support.google.com/googleplay/android-developer/answer/9866151),
+[policy](https://support.google.com/googleplay/android-developer/answer/18977446); read through search,
+31 December 2026).

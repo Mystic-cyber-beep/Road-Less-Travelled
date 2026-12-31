@@ -72,6 +72,30 @@ describe('the version for the stores', () => {
     for (const f of ['src/app/onboarding.tsx', 'src/services/firstRun.ts']) expect(read(f)).not.toMatch(/requestTrackingPermissions|requestBackground|requestMotion|POST_NOTIFICATIONS|enableAutoTrack/);
   });
 
+  it('the shop words fit their limits, and make no claim the shops refuse', () => {
+    const google = read('docs/store/GOOGLE_PLAY_LISTING.md'), apple = read('docs/store/APP_STORE_LISTING.md');
+    const under = (md: string, heading: string) => { const m = new RegExp(`^## ${heading}[^\\n]*\\n\`([^\`]+)\``, 'm').exec(md); if (!m) throw new Error(`no ${heading}`); return m[1]; };
+    const full = /<!-- full:start -->\n([\s\S]*?)\n<!-- full:end -->/.exec(google)![1];
+    expect(under(google, 'App name').length).toBeLessThanOrEqual(30);
+    expect(under(google, 'Short description').length).toBeLessThanOrEqual(80);
+    expect(under(google, 'Release notes').length).toBeLessThanOrEqual(500);
+    expect(full.length).toBeLessThanOrEqual(4000);
+    expect(under(apple, 'Name').length).toBeLessThanOrEqual(30);
+    expect(under(apple, 'Subtitle').length).toBeLessThanOrEqual(30);
+    expect(under(apple, 'Promotional text').length).toBeLessThanOrEqual(170);
+    expect(Buffer.byteLength(under(apple, 'Keywords'))).toBeLessThanOrEqual(100);
+    const captions = JSON.parse(read('tools/store/shots.json')).flatMap((x: { caption: string[] }) => x.caption).join(' ');
+    // nor a word about what the shop version leaves out, or another company's app
+    for (const w of [full, under(google, 'Short description'), under(apple, 'Promotional text'), captions]) expect(w).not.toMatch(/#1|\bbest (app|map)\b|\bA?\$\d|Wanderer|\bthe Feed\b|live sharing|postcard|Google|Waze|Instagram|TikTok/i);
+  });
+
+  it('every shop picture is one the picture run takes', () => {
+    const flow = read('tools/live-test/flows/pictures/20-pictures.yaml'), shots = JSON.parse(read('tools/store/shots.json')) as { shot: string }[];
+    for (const { shot } of shots) expect(flow).toMatch(new RegExp(`(SHOT: |takeScreenshot: )${shot}\\b(?!-)`));
+    expect(shots.length).toBeLessThanOrEqual(8); // Google's most
+    expect(new Set(shots.map((x) => x.shot)).size).toBe(shots.length);
+  });
+
   it('the public pages can’t go out with details missing', () => {
     const owner = JSON.parse(read('docs/legal/owner.json'));
     const missing = Object.values(owner).some((v) => !v);

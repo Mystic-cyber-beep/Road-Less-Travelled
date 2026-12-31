@@ -1,17 +1,17 @@
-Thanks for testing Road Less Travelled. It records your drives and walks and colours in the roads you've explored.
+Thanks for testing Road Less Travelled. It finds you somewhere good to go, then colours in the roads you drive on your own map.
 
-New: a simpler Home, a clearer Discover page, miniature vehicles and walkers, and four brighter colour themes.
+New: a whole new look, trips that light up when you finish, photo postcards in Discover, a wall of photos in My Pins, and Finish and Save that don't keep you waiting.
 
 Please try:
-1. On Home, tap Explore to open the map.
-2. While parked, tap Start recording and choose who's exploring. Lock your phone, take a short trip, then finish and save when parked. Is the route right?
-3. Record a short walk. Does your walker face the way you're going?
-4. In Discover, try Find somewhere nearby, Scenic drives and Plan an outing.
-5. In Profile, open Map appearance to choose your vehicle and walker, and pick new Colours.
+1. On Home, tap Open my map.
+2. While parked, tap Start adventure and choose who's going. Lock your phone, take a short trip, then tap Finish and Save once you're parked. Is the route right? Did it save quickly?
+3. Record a short walk. Is the distance about right?
+4. In Discover, find somewhere you'd like to go and keep it for later. Is it in My Pins?
+5. In Profile, choose your walker, car and colours.
 6. Close and reopen the app. Are your journeys still there?
 
-If you're updating, please check your earlier journeys, saved places and photos are still there. Feed and live-sharing previews aren't in this version.
+If you're updating, please check your earlier journeys, saved places and photos are still there. The Feed and live sharing aren't in this version.
 
 Please don't use the app while driving. Set it up when parked, or ask a passenger.
 
-Tell us about anything confusing, slow or wrong, any missing part of a route, and unusual battery use. A screenshot helps, but hide your home address.
+Tell us about anything confusing, slow or wrong, any missing part of a route, and unusual battery use. A screenshot helps, but hide where you live.

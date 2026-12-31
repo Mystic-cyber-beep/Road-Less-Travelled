@@ -27,7 +27,7 @@ official pages, on 30 December 2026. Open the links before relying on them.
   ([Google](https://support.google.com/googleplay/android-developer/answer/13628312)).
 - **ASIC:** the business names register is public; ASIC has a page on
   [hiding personal details](https://www.asic.gov.au/for-business-and-companies/business-names/register-a-business-name/hide-personal-details-on-the-business-name-register).
-- So before step 10 of `OWNER_DECISIONS.md`, ask Google whether a business address or PO box can be used. Don't create the profile
+- So before step C3 of `OWNER_DECISIONS.md`, and before choosing "trader" in Play Console, ask Google whether a business address or PO box can be used. Don't create the profile
   first: it may be hard to change.
 - An organisation account shows the organisation's details and skips the 12-tester rule, but needs a D-U-N-S number
   (from the project's earlier notes; not re-confirmed).

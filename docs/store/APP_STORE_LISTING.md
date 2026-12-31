@@ -1,6 +1,9 @@
-# App Store listing (for the owner's review)
+# App Store listing (for Kara's yes)
 
 Same facts as `GOOGLE_PLAY_LISTING.md`, first release only. The account exists; the app is in private TestFlight.
+Limits read on Apple's own pages, 31 December 2026
+([app](https://developer.apple.com/help/app-store-connect/reference/app-information/app-information/),
+[version](https://developer.apple.com/help/app-store-connect/reference/app-information/platform-version-information)).
 
 ## Name (30)
 `Road Less Travelled`
@@ -9,42 +12,49 @@ Same facts as `GOOGLE_PLAY_LISTING.md`, first release only. The account exists; 
 `Colour in every road you drive`
 
 ## Promotional text (170, can change without a new build)
-`Every road you drive, coloured in. Places worth the detour, nearby. A day out planned around the time you have. Your journeys stay on your phone; backup is optional.`
+`There's a road near you that you've never been down. Find somewhere good, go tonight, and watch your own map fill in. No account needed. Your trips stay on your phone.`
 
 ## Description (4,000)
-Google's full description, with the bold marks removed (Apple shows plain text). "Google Maps" stays: that is what the
-store version opens today. Change it in both stores if a choice of navigation app ships.
+Google's full description with the bold marks removed (Apple shows plain text). It names no other app, as Apple's rule
+2.3.7 asks.
 
-## Keywords (100)
-`road trip,explore,map,travel journal,scenic,lookout,day trip,walks,adventure,places,gps,detour,drive`
+## Keywords (100 bytes)
+`road trip,explore,map,travel journal,scenic,lookout,day trip,walks,adventure,places,gps,detour,beach`
 
 ## Categories
 Travel; second, Navigation.
 
 ## Links
-Support and privacy policy: the published pages. Marketing link: leave blank.
+Support and privacy policy: the published pages. Apple wants real contact details on the support page. Marketing link:
+leave blank. Copyright: the year and Kara's public name.
 
 ## Age rating
 `CONTENT_RATING.md`.
 
 ## Notes for the reviewer (paste into App Review)
-- Location "Always" keeps a drive or walk recording with the screen off or a maps app in front, and allows optional
-  automatic recording, which is off until turned on in Profile › Recording › Automatic recording. The app explains this before the
-  system asks. The map works with "While Using"; recording asks for "Always".
-- iOS shows its location indicator while recording.
-- No account is needed. Backup and family groups use an optional email account.
-- Family groups are by invitation. There is no public content, chat or live location sharing in this version.
+- No account is needed. Email sign-in is optional, for backup and family groups. An account can be deleted in Profile ›
+  Privacy and backup › Privacy and your data › Delete my account.
+- Pressing Start records a drive or walk with location "While Using the App", and carries on with the screen locked. iOS
+  shows its location indicator throughout.
+- Location "Always" is asked for only when someone turns on automatic recording (Profile › Recording › Automatic
+  recording). It is off by default, and the app explains it first. It needs "Always" because a trip can begin with the
+  phone locked in a pocket.
+- Motion & Fitness is asked for only when someone turns on step counting for walks.
+- Family groups are private and by invitation. Members see roads already explored and places marked as shared, never a
+  live position. The person who made the group can remove members, and anyone can leave. There is no public content,
+  feed or chat.
 - Nothing is for sale in this version. The "Wanderer" features are open to everyone.
-- To see automatic recording you need a real drive; a video can be supplied.
+- Seeing automatic recording needs a real drive; a video can be supplied.
 
 ## Privacy label
 `DATA_SAFETY_DRAFT.md` › Apple.
 
 ## Screenshots
-6.9-inch, 1320×2868, eight ready for Kara's yes (`SCREENSHOT_SHOTLIST.md`).
+Apple's large size, 1320×2868, up to ten, showing the app in use (rule 2.3.3). Eight planned:
+`SCREENSHOT_SHOTLIST.md`.
 
-## Must be settled before submitting
-- **Recording refuses to start without "Always".** Apple may say a drive started by hand only needs "While Using". Fix
-  the app or be ready to explain it.
-- **The step-counting permission says "Steps stay on your phone".** That becomes untrue if step backup is switched on.
-  Change the words in `app.json` before that server update.
+## Before submitting
+- iPhone only (`app.json`, `supportsTablet: false`), so no iPad pictures.
+- Say yes or no to Apple's trader question for Europe. A free app for Australia only still gets asked.
+- **"Steps stay on your phone"** in the step-counting permission becomes untrue if step backup is switched on. Change
+  `app.json` before that server update.
