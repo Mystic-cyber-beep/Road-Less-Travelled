@@ -17,6 +17,12 @@
 
 Order: these first, then the rest (directions, dirt roads near Adelaide).
 
+## The look to nail
+
+The light-up after a walk: the road golden, the little footsteps in it, the street lights, the little person. The main map should feel like the same world.
+
+It is about yourself and what you've done, and helping and inspiring each other. Never about taking somebody else's. Somebody might want to light up every street in Adelaide, or all of South Australia, or turn down another street on the way to a friend's just to light it.
+
 ## To think and talk about, not to build yet
 
 Challenges with friends or family in Wanderer (how many different streets walked or driven in a week). Another app makes walks into territory people take from each other; ours shows where you've been and where you could go.
