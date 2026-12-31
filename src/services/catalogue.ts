@@ -62,9 +62,14 @@ export function catalogue() {
 export function mergePicks(base: CatalogueEntry[], picks: CatalogueEntry[]): CatalogueEntry[] {
   if (!picks.length) return base;
   const out = [...base];
+  // only the same Wikidata item, or a neighbour, can be the same place: looking through all of them for each took most of the opening
+  const items = new Map<string, number>(), squares = new Map<string, number[]>(), sq = (p: LonLat, dx = 0, dy = 0) => `${Math.floor(p[0] / 0.06) + dx},${Math.floor(p[1] / 0.05) + dy}`;
+  base.forEach((e, i) => { if (e.wikidata && !items.has(e.wikidata)) items.set(e.wikidata, i); const s = squares.get(sq(e.lonlat)); if (s) s.push(i); else squares.set(sq(e.lonlat), [i]); });
   for (const k of picks) {
     const me = asPlace(k);
-    const same = base.find((e) => (k.wikidata && e.wikidata === k.wikidata) || (Math.abs(e.lonlat[1] - k.lonlat[1]) < 0.05 && Math.abs(e.lonlat[0] - k.lonlat[0]) < 0.06 && samePlace(asPlace(e), me, haversine)));
+    const item = (k.wikidata && items.get(k.wikidata)) ?? undefined, by = [-1, 0, 1].flatMap((x) => [-1, 0, 1].flatMap((y) => squares.get(sq(k.lonlat, x, y)) ?? [])).sort((a, b) => a - b);
+    const near = by.find((i) => { const e = base[i]; return Math.abs(e.lonlat[1] - k.lonlat[1]) < 0.05 && Math.abs(e.lonlat[0] - k.lonlat[0]) < 0.06 && samePlace(asPlace(e), me, haversine); });
+    const same = typeof item === 'number' && (near === undefined || item < near) ? base[item] : near === undefined ? undefined : base[near];
     if (!same) { out.push(k); continue; }
     const i = out.indexOf(same);
     // the entry's own photos lead; the pick's looked-at photos it doesn't have yet follow them

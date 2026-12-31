@@ -4,11 +4,12 @@ import { needs4wd } from '../core/gemFit';
 import { sunsetAfter } from '../core/headBack';
 import { dayState, openOnArrival } from '../core/hours';
 import { DEFAULT_PREFS, cautionsFor, legEstimate } from '../core/outings';
-import { Place, THEMED_KINDS, mergeSamePlaces, whyGo } from '../core/places';
+import { Place, THEMED_KINDS, whyGo } from '../core/places';
 import { getDb, kvGet, kvSet } from '../data/db';
 import { store } from '../state/store';
 import { asPlace, catalogueIn, visitNote, visitWalk } from './catalogue';
-import { idsOf } from '../core/canonical';
+import { idsOf, mergeSteps } from '../core/canonical';
+import { breather, inSteps } from './pauses';
 import { ownPhotos } from './contributions';
 import { arrivalFor, curatedFor, curatedNear, plannerNote } from './curation';
 import { GalleryPhoto, catalogueGallery, curatedPhoto, fileKey } from './placeGallery';
@@ -47,15 +48,15 @@ export interface Been { spots: LonLat[]; ids: Set<string>; roads: [LonLat, LonLa
 
 /** Their own recorded walks that come near this box. Never anyone else's. */
 export async function myWalks(b: BBox): Promise<LonLat[][]> {
-  const db = await getDb(), out: LonLat[][] = [];
+  const db = await getDb(), out: LonLat[][] = [], rest = breather();
   let last = '';
   for (;;) {
     const rows = await db.getAllAsync<{ id: string; route: string | null }>(
       "SELECT id, route FROM journeys WHERE user_id = ? AND activity = 'walk' AND status = 'complete' AND id > ? ORDER BY id LIMIT 25", store.get().me.id, last);
-    for (const r of rows) for (const enc of (r.route ? JSON.parse(r.route) : []) as string[]) {
+    for (const r of rows) { await rest(); for (const enc of (r.route ? JSON.parse(r.route) : []) as string[]) {
       const line = decodePolyline(enc);
       if (line.some(([x, y]) => x >= b.minLon && x <= b.maxLon && y >= b.minLat && y <= b.maxLat)) out.push(line);
-    }
+    } }
     if (rows.length < 25) return out;
     last = rows[rows.length - 1].id;
     await new Promise((r) => setTimeout(r, 0));
@@ -75,8 +76,11 @@ export async function beenNear(here: LonLat, places: Place[]): Promise<(p: Place
   }
   const at = (p: Place): LonLat[] => { const a = arrivalFor(p); return a ? [p.lonlat, a.lonlat] : [p.lonlat]; };
   const [minLon, minLat, maxLon, maxLat] = boxAround(here, 130), walks = places.length ? await myWalks({ minLon, minLat, maxLon, maxLat }) : [];
+  const rest = breather(), paths: { l: LonLat[]; w: number; s: number; e: number; n: number }[] = [];
+  for (const l of walks) { await rest(); let w = 180, s = 90, e = -180, n = -90; for (const [x, y] of l) { if (x < w) w = x; if (x > e) e = x; if (y < s) s = y; if (y > n) n = y; } paths.push({ l, w, s, e, n }); }
   const near = new Set<string>();
   for (const p of places) {
+    await rest();
     const R = hitOf(p), ps = at(p);
     let yes = [p.id, ...(p.aliases ?? [])].some((i) => ids.has(i)) || ps.some((q) => spots.some((s) => haversine(q, s) < R));
     if (!yes) for (const q of ps) {
@@ -84,7 +88,13 @@ export async function beenNear(here: LonLat, places: Place[]): Promise<(p: Place
       const rows = await db.getAllAsync<{ lon1: number; lat1: number; lon2: number; lat2: number }>(
         'SELECT lon1, lat1, lon2, lat2 FROM explored WHERE user_id = ? AND lat1 BETWEEN ? AND ? AND lon1 BETWEEN ? AND ?', me, q[1] - dy, q[1] + dy, q[0] - dx, q[0] + dx);
       if (rows.some((r) => projectToSegment(q, [r.lon1, r.lat1], [r.lon2, r.lat2]).dist < R)) { yes = true; break; }
-      if (walks.some((w) => w.some((x, i) => i > 0 && projectToSegment(q, w[i - 1], x).dist < R))) { yes = true; break; }
+      // measured only where a walk comes by: every step of every walk, for every place, held the app for many seconds
+      const [w, s, e, n] = [q[0] - dx * 1.01, q[1] - dy * 1.01, q[0] + dx * 1.01, q[1] + dy * 1.01];
+      if (paths.some((a) => a.w <= e && a.e >= w && a.s <= n && a.n >= s && a.l.some((x, i) => {
+        if (!i) return false;
+        const z = a.l[i - 1];
+        return (x[0] >= w || z[0] >= w) && (x[0] <= e || z[0] <= e) && (x[1] >= s || z[1] >= s) && (x[1] <= n || z[1] <= n) && projectToSegment(q, z, x).dist < R;
+      }))) { yes = true; break; }
     }
     if (yes) near.add(p.id);
   }
@@ -98,10 +108,11 @@ export const photoOf = (p: Place): GalleryPhoto | null => curatedPhoto(p) ?? cat
 export async function closerPlaces(here: LonLat, now = Date.now(), all = false): Promise<CloserAnswer> {
   await loadReports().catch(() => []);
   const km = 110, box = boxAround(here, km);
-  const pool = mergeSamePlaces([...curatedNear(here, km), ...catalogueIn(box).map(asPlace)].filter((p) => p.name && !p.route && !THEMED_KINDS.includes(p.kind)), haversine);
+  const pool = (await inSteps('map places', mergeSteps([...curatedNear(here, km), ...catalogueIn(box).map(asPlace)].filter((p) => p.name && !p.route && !THEMED_KINDS.includes(p.kind)), haversine)))!, pause = breather();
   const fourWd = store.get().settings.allow4wd;
   const good: (Closer & { kind: string; effort: number })[] = [], mine = await ownPhotos().catch(() => []);
   for (const p of pool) {
+    await pause();
     // where they are standing is no discovery, and the sea is not a road
     if (haversine(here, p.lonlat) < hitOf(p) || waterBetween(here, p.lonlat)) continue;
     const way = arrivalFor(p), min = legEstimate(here, way?.lonlat ?? p.lonlat).min;
