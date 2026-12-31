@@ -84,6 +84,9 @@ async function keptSignIn(sb: SupabaseClient): Promise<{ id: string; email: stri
   } catch { return null; }
 }
 
+/** Signed in on this phone, whether or not that can be renewed right now. False once signed out, or once the server has refused it. */
+export const signInKept = async (): Promise<boolean> => { const sb = store.get().cloud.signedIn ? await cloud() : null; return !!sb && !!(await keptSignIn(sb)); };
+
 let appStateSub: { remove(): void } | null = null;
 
 export async function initCloud() {

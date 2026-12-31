@@ -3,7 +3,7 @@ import { getDb, kvGet, kvSet, inTransaction } from '../data/db';
 import { bringBack, removeFamilyRoads, setAside } from '../data/otherAccounts';
 import { keepNeededRoads, photosInUse, stopWaiting, waitToDelete, waitingFor } from '../data/waitingDeletes';
 import { BackupSummary, Member, bumpData, setCloud, store } from '../state/store';
-import { cloud, currentUserId, loadFamily, metServer, pushProfile } from './cloud';
+import { cloud, currentUserId, loadFamily, metServer, pushProfile, signInKept } from './cloud';
 import { isWorkOnly, piecePurposes } from '../core/purpose';
 
 /**
@@ -98,7 +98,11 @@ export function fullSync(opts: { restore?: boolean } = {}): Promise<void> {
   const job: Promise<void> = (async () => {
     const sb = await cloud();
     const uid = await currentUserId();
-    if (!sb || !uid) { stopRetrying(); return; }
+    if (!sb || !uid) {
+      // the sign-in has run out and can't be renewed without reception: again by itself, soon. Signed out, there is nothing to try for
+      if (sb && (await signInKept())) retryLater(); else stopRetrying();
+      return;
+    }
     setCloud({ syncing: true, error: null });
     caps = null; // the server may have been upgraded since the last sync
     try {

@@ -227,4 +227,20 @@ d('backup in trouble', () => {
     await cloud.signIn('trouble@example.com', 'new-password-22');
     await expect(cloud.resetPassword('trouble@example.com', '123456', 'another-pass-33')).rejects.toThrow(/wrong or too old/);
   });
+
+  test('a trip finished just as reception comes back, with the sign-in run out: tried again by itself; never once really signed out', async () => {
+    await cloud.signOut(); await cloud.signIn('trouble@example.com', 'new-password-22'); await sync.fullSync(); // whichever account state the tests before left
+    const auth = ((await cloud.cloud()) as any).auth, real = auth.getSession, soon = sync.RETRY_MINUTES.slice(), wait = (ms: number) => new Promise((r) => setTimeout(r, ms)); let asked = 0, reception = false;
+    auth.getSession = async (...x: any[]) => { asked++; return reception ? real.apply(auth, x) : { data: { session: null } }; }; sync.RETRY_MINUTES.fill(1 / 600);
+    try {
+      const id = await drive('Finished as it came back'); await sync.fullSync(); reception = true;
+      for (let i = 0; i < 60 && !(await server('select 1 from public.journeys where id = $1', id)).length; i++) await wait(50);
+      expect(await server('select title from public.journeys where id = $1', id)).toEqual([{ title: 'Finished as it came back' }]); await sync.fullSync();
+      // the server refused the sign-in: the library has forgotten it, though the app still says signed in
+      const storage = require('@react-native-async-storage/async-storage/jest/async-storage-mock'), kept = await storage.getItem(auth.storageKey); expect(kept).toBeTruthy();
+      reception = false; await storage.removeItem(auth.storageKey); expect(store.store.get().cloud.signedIn).toBe(true); await sync.fullSync(); asked = 0; await wait(500); expect(asked).toBe(0); await storage.setItem(auth.storageKey, kept);
+      // and signed out while one is waiting: that one ends it
+      await sync.fullSync(); await cloud.signOut(); await wait(300); asked = 0; await wait(500); expect(asked).toBe(0);
+    } finally { auth.getSession = real; soon.forEach((m, i) => { sync.RETRY_MINUTES[i] = m; }); }
+  });
 });
