@@ -18,7 +18,7 @@ import { Pin, pinAsPlace } from '../../core/pins';
 import { closest, spreadMaps } from '../../core/pinWall';
 import { LookPins } from '../../components/look/LookPins';
 import { feedLook } from '../../config/feedLook';
-import { leads } from '../../services/leads';
+import { useIdeas } from '../../services/leads';
 import { getHere, lastKnownPlace } from '../../services/exploreActions';
 import { usePendingImports } from '../../services/linkImports';
 import { createBoard, refreshPins, sortBoards, summarise, usePins } from '../../services/pins';
@@ -88,7 +88,7 @@ export default function PinsScreen({ asTab }: { asTab?: boolean } = {}) {
   const add = <SquareButton icon="add" label="Add a place or a board" onPress={() => setSheet('add')} />;
 
   const tabs = <Segmented<Look> value={look} onChange={setLook} options={[{ key: 'places', label: 'Photos' }, { key: 'boards', label: 'Boards' }, { key: 'map', label: 'Map' }]} />;
-  const feel = feedLook(), bold = feel !== 'print' && s.ready, at = here ?? last, best = useMemo(() => (bold ? leads(at, new Set(), s) : []), [bold, at, s]);
+  const feel = feedLook(), bold = feel !== 'print' && s.ready, at = here ?? last, best = useIdeas(bold, at, s);
   // the fullest board is the one a day is made from
   const full = boards.filter((b) => b.count).sort((a, b) => b.count - a.count), plan = full[0] ? { id: full[0].board.id, name: full.length > 1 ? full[0].board.name : null } : null;
   const sorts = n > FEW; // with only a few there is nothing to sort
@@ -98,7 +98,7 @@ export default function PinsScreen({ asTab }: { asTab?: boolean } = {}) {
         {asTab && bold && !n ? null : asTab ? <ScreenHeader plain title="My Pins" subtitle={line} right={add} /> : (
           <Row style={{ paddingHorizontal: 16, paddingTop: 12, justifyContent: 'space-between' }}><T style={{ fontWeight: '700', flex: 1 }}>{line}</T><SquareButton icon="add" label="Add a place or a board" onPress={() => setSheet('add')} /></Row>
         )}
-        {bold && look === 'places' ? <View onLayout={(e) => setTopY(e.nativeEvent.layout.y)} style={{ paddingTop: n ? 6 : 0 }}>{n ? <View onLayout={(e) => { const l = e.nativeEvent.layout; setTabsH(l.y + l.height); }} style={{ paddingHorizontal: 16, paddingBottom: 6 }}>{tabs}</View> : null}<LookPins plan={plan} most={most} pins={wall} here={at} width={width} all={best} onOpen={setOpen} add={add} box={box && head ? box - head : 0} clear={asTab ? clear : 48} /></View> : <View onLayout={scroll.onBox} style={{ padding: 16, paddingTop: 10, gap: 14 }}>
+        {bold && look === 'places' ? <View onLayout={(e) => setTopY(e.nativeEvent.layout.y)} style={{ paddingTop: n ? 6 : 0 }}>{n ? <View onLayout={(e) => { const l = e.nativeEvent.layout; setTabsH(l.y + l.height); }} style={{ paddingHorizontal: 16, paddingBottom: 6 }}>{tabs}</View> : null}<LookPins scroll={scroll} top={head} plan={plan} most={most} pins={wall} here={at} width={width} all={best} onOpen={setOpen} add={add} box={box && head ? box - head : 0} clear={asTab ? clear : 48} /></View> : <View onLayout={scroll.onBox} style={{ padding: 16, paddingTop: 10, gap: 14 }}>
           {pending.length ? <BigRow icon="location" title={pending.length === 1 ? 'One saved link needs its place' : `${pending.length} saved links need their place`} sub="Show us where, and it joins your wall" onPress={() => setSheet('find')} /> : null}
           {n || boards.length ? tabs : null}
 

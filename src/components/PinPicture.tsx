@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { PAPER } from '../core/bigType';
 import { Pin, pinAsPlace, placeKindOf } from '../core/pins';
@@ -38,16 +38,20 @@ export function PinPicture({ pin, width, height, rounded = 18, onSize }: { pin: 
   );
 }
 
+const MAP_FADE = 250;
 /** The map around a pin. Until it is drawn (or with no reception): the theme's own colour with contour lines, and the pin. */
 export function SpotMap({ pin, width, height }: { pin: Pin; width: number; height: number }) {
   const t = usePanelTheme();
   const uri = usePlaceMap(pin.place.lonlat);
   const k = PLACE_KINDS[placeKindOf(pin.place.kind)];
+  // once the map lies over them the contour lines can't be seen, and a drawing as big as the picture costs as much memory as a photo
+  const [loaded, setLoaded] = useState<string | null>(null), [covered, setCovered] = useState<string | null>(null);
+  useEffect(() => { if (!loaded) return; const id = setTimeout(() => setCovered(loaded), MAP_FADE * 2); return () => clearTimeout(id); }, [loaded]);
   const size = Math.max(34, Math.min(56, width * 0.28));
   return (
     <View style={{ width, height, backgroundColor: t.header, alignItems: 'center', justifyContent: 'center' }}>
-      <Topo width={width} height={height} seed={Math.abs(Math.round(pin.place.lonlat[0] * 1000)) % 997} color={t.headerText} opacity={0.22} />
-      {uri ? <Image source={{ uri }} style={{ position: 'absolute', width, height }} contentFit="cover" transition={250} /> : null}
+      {uri && covered === uri ? null : <Topo width={width} height={height} seed={Math.abs(Math.round(pin.place.lonlat[0] * 1000)) % 997} color={t.headerText} opacity={0.22} />}
+      {uri ? <Image source={{ uri }} onLoad={() => setLoaded(uri)} style={{ position: 'absolute', width, height }} contentFit="cover" transition={MAP_FADE} /> : null}
       <View style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: k.color, borderWidth: Math.max(3, size * 0.09), borderColor: PAPER.bg, alignItems: 'center', justifyContent: 'center' }}>
         <Ionicons name={k.icon as any} size={size * 0.46} color="#fff" />
       </View>
