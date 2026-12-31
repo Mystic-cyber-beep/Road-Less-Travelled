@@ -8,7 +8,8 @@ import { LETS_GO } from '../config/release';
 import { driveTo } from '../services/curation';
 import type { FeedPost } from '../core/communityPosts';
 import type { LonLat } from '../core/geo';
-import { firstLine, personOf, splitEnding, splitName, storyOf, madeUp } from '../core/feedWords';
+import { firstLine, personOf, splitEnding, splitName, madeUp } from '../core/feedWords';
+import { isSecret, wordsOf } from '../core/postWords';
 import type { PinSource } from '../core/pins';
 import { PostAction, postActions, turnButton } from '../core/postActions';
 import { PLACE_KINDS, Place } from '../core/places';
@@ -19,6 +20,7 @@ import { publicSpot, sharedLine } from '../services/stamp';
 import { cardShadow, fmtKm, useTheme } from '../theme';
 import { ClosedNote } from './ClosedNote';
 import { FeedPhoto } from './FeedPhoto';
+import { PostWords } from './PostWords';
 import { PostcardBack } from './Postcard';
 import { INK, PAPER_WHITE, PostmarkArt } from './PostcardArt';
 import { IconName, T } from './ui';
@@ -65,7 +67,7 @@ export const usePage = (): Paper => { const t = useTheme(); return { bg: t.bg, i
 
 /** What makes this feed different: you can go. One solid button on the post itself; when it is closed, that is said there instead. */
 export function Go({ s, p }: { s: Subject; p: Paper }) {
-  const t = useTheme(), far = goWords(s.m, endOf(s), s.from);
+  const t = useTheme(), far = goWords(s.m, endOf(s), s.from), take = isSecret(s.pin.place) ? 'Take me nearby' : 'Take me there';
   if (s.shut) return (
     <View style={{ flexGrow: 1, flexBasis: 170, minHeight: 52, flexDirection: 'row', alignItems: 'center', gap: 8, paddingLeft: 4 }}>
       <Ionicons name="time-outline" size={20} color={p.star} />
@@ -73,11 +75,11 @@ export function Go({ s, p }: { s: Subject; p: Paper }) {
     </View>
   );
   return (
-    <Pressable onPress={s.go} accessibilityRole="button" accessibilityLabel={`Take me there: ${s.name}${far ? `, ${far}` : ''}`} accessibilityHint="Directions in your maps app"
+    <Pressable onPress={s.go} accessibilityRole="button" accessibilityLabel={`${take}: ${s.name}${far ? `, ${far}` : ''}`} accessibilityHint="Directions in your maps app"
       style={({ pressed }) => [{ flexGrow: 1, flexBasis: 170, minHeight: 52, borderRadius: 18, backgroundColor: t.cta, paddingHorizontal: 16, paddingVertical: 7, flexDirection: 'row', alignItems: 'center', gap: 11 }, pressed && { opacity: 0.8 }]}>
       <Ionicons name="navigate" size={21} color={t.ctaText} />
       <View style={{ flexShrink: 1 }}>
-        <T cap={1.6} color={t.ctaText} style={{ fontSize: 16.5, lineHeight: 20, fontWeight: '800' }}>Take me there</T>
+        <T cap={1.6} color={t.ctaText} style={{ fontSize: 16.5, lineHeight: 20, fontWeight: '800' }}>{take}</T>
         {far ? <T cap={1.6} color={t.ctaText} style={{ fontSize: 13.5, lineHeight: 17 }}>{far.charAt(0).toUpperCase() + far.slice(1)}</T> : null}
       </View>
     </Pressable>
@@ -141,7 +143,7 @@ const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 
 const monthOf = (s: string) => { const [m, y] = s.split(' '), i = MONTHS.indexOf(m); return i < 0 || !+y ? null : { month: new Date(+y, i, 1) }; };
 /** What every card of a place has in common. */
 function cardOf(s: Subject) {
-  const [whole, rest] = splitName(s.name), [name, kind] = splitEnding(whole), place = placeOf(s), spot = place ? publicSpot(place) : null, story = s.post ? storyOf(s.post.caption) : s.words, first = firstLine(story);
+  const [whole, rest] = splitName(s.name), [name, kind] = splitEnding(whole), place = placeOf(s), spot = place && !isSecret(place) ? publicSpot(place) : null, story = s.post ? wordsOf(s.post) : s.words, first = firstLine(story);
   return {
     name, town: [kind, area(s).split(', ')[0] || rest].filter(Boolean).join(', ') || null, spot,
     // only a short line is handwriting; everything is on the back in plain letters
@@ -157,7 +159,7 @@ const EDGE = 5, OUT = 4, noArt = () => {};
 const byline = (s: Subject, g: GalleryPhoto | undefined, art: string | null) => art ?? (!g || (s.post && g.short === `Photo: ${s.post.authorName}`) ? null : credit(g));
 /** The place, the part of the world it is in, and the photo's credit: the first lines under the photo. */
 function Where({ s, by, p, small }: { s: Subject; by: string | null; p: Paper; small?: boolean }) {
-  const size = small ? 15 : 18, st = { fontSize: size, lineHeight: Math.round(size * 1.3) }, a = small ? '' : area(s).split(', ')[0];
+  const size = small ? 15 : 17, st = { fontSize: size, lineHeight: Math.round(size * 1.3) }, a = small ? '' : area(s).split(', ')[0];
   return (
     <View style={{ flex: small ? undefined : 1 }}>
       <T cap={1.8} color={p.ink} style={st}><T cap={1.8} color={p.ink} style={{ ...st, fontWeight: '800' }}>{splitName(s.name)[0]}</T>{a ? `, ${a}` : ''}</T>
@@ -209,7 +211,7 @@ export const FeedCard = memo(function FeedCard({ s, shape, w: full, still, on, a
   );
   const line = { fontSize: 15.5, lineHeight: 21 };
   const said = who || words ? (
-    <T cap={1.8} color={p.ink} numberOfLines={alone ? undefined : 4} style={line}>{who ? <T cap={1.8} color={p.ink} style={{ ...line, fontWeight: '800' }}>{who}</T> : null}{fake ? <T cap={1.8} color={p.soft} style={{ fontSize: 13.5, lineHeight: 21 }}> (made-up)</T> : null}{`${who ? '  ' : ''}${words}`}</T>
+    <PostWords words={words} w={w - 18} p={p} all={alone} first={who ? <>{who ? <T cap={1.8} color={p.ink} style={{ ...line, fontWeight: '800' }}>{who}</T> : null}{fake ? <T cap={1.8} color={p.soft} style={{ fontSize: 13.5, lineHeight: 21 }}> (made-up)</T> : null}{words ? '  ' : ''}</> : null} />
   ) : s.name.toLowerCase().includes(s.kind.toLowerCase()) ? null : <T cap={1.8} color={p.soft} style={line}>{s.kind}</T>;
   return (
     <Animated.View {...(many ? null : pan.panHandlers)} style={{ marginHorizontal: OUT, marginBottom: alone ? 22 : 26, padding: EDGE, borderRadius: 4, backgroundColor: p.bg, ...cardShadow(t), transform: [{ perspective: 1100 }, { rotateY: flip.interpolate({ inputRange: [-1, 0, 1], outputRange: ['-90deg', '0deg', '90deg'] }) }] }}>

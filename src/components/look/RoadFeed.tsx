@@ -8,6 +8,8 @@ import { Lead, sawToday, useBeenDown, useMyTrips } from '../../services/leads';
 import { away } from '../../services/feedShape';
 import { useTheme } from '../../theme';
 import { Actions, CardDo, MoreAbout, usePage } from '../FeedCard';
+import { isSecret, townOf } from '../../core/postWords';
+import { PostWords } from '../PostWords';
 import { SkyStrip, useSkyClock } from '../PosterPage';
 import { useTabClearance } from '../tabBar';
 import { Button, T } from '../ui';
@@ -15,10 +17,11 @@ import { OpenLead, TakeMe, useFirstScreen } from './parts';
 import { Credit, Dots, POST, Pictures, Post, RoadStop, picW, roadLines, roadWords, usePictures } from './RoadPost';
 
 /** Kept free under the first post, so the next one's name and the top of its photo show above the bottom bar. */
-const PEEK = POST.bottom + POST.top + 52 + POST.gap + 10;
+const PEEK = POST.bottom + POST.top + 46 + POST.gap + 10;
 /** "McLaren Vale, 40 min away": the last part only when this phone knows where it is. */
-export const placeLine = (s: Pick<Lead, 'name' | 'where' | 'kind' | 'm' | 'spot' | 'from'>): string => {
-  const town = s.where.split(', ')[0], far = s.m == null ? null : s.m > 600_000 ? away(s.m) : signFor(s.m, false, s.spot, s.from);
+export const placeLine = (s: Pick<Lead, 'name' | 'where' | 'kind' | 'm' | 'spot' | 'from'> & Partial<Pick<Lead, 'pin'>>): string => {
+  // a secret spot's title says the town already, so the next bigger thing is said here
+  const secret = !!s.pin && isSecret(s.pin.place), town = (secret ? s.where.split(', ').filter((x) => x !== townOf({ id: s.pin!.place.id, name: s.name }))[0] ?? '' : s.where.split(', ')[0]), far = s.m == null ? null : s.m > 600_000 ? away(s.m) : signFor(s.m, false, s.spot, s.from);
   return [town && town !== s.name ? town : null, far].filter(Boolean).join(', ') || s.kind;
 };
 
@@ -53,12 +56,12 @@ export function RoadFeed({ all, on, still, bar, onMove, onWho, only, refreshing,
 
 /** Drawn again only when something about it has changed: the list draws all it holds each time one more comes in, and that was the longest wait while scrolling. */
 const OnePost = memo(function OnePost({ s, w, h, on, still, onWho, over, under }: { s: Lead; w: number; h: number; on: CardDo; still: boolean; onWho?: (s: Lead) => void; /** only for the first: they measure what isn't the photo */ over?: ViewProps['onLayout']; under?: ViewProps['onLayout'] }) {
-  const p = usePage(), v = usePictures(s);
+  const p = usePage(), v = usePictures(s), [open, setOpen] = useState(false);
   return (
-    <Post w={w} onOver={over} onUnder={v.at ? undefined : under /* a longer or shorter credit further along must not move the photo */} name={s.name} place={placeLine(s)} more={s.post ? <MoreAbout s={s} on={on} p={p} /> : null}
-      picture={<Pictures s={s} v={v} w={picW(w)} h={h} still={still} onOpen={() => on.open(s)} />} by={<Credit s={s} v={v} onWho={onWho} />} dots={<Dots v={v} />}>
+    <Post w={w} onOver={over} onUnder={v.at || open ? undefined : under /* a longer credit further along, or the rest of the words, must not move the photo */} name={s.name} place={placeLine(s)} more={s.post ? <MoreAbout s={s} on={on} p={p} /> : null}
+      picture={<Pictures s={s} v={v} w={picW(w)} h={h} still={still} onOpen={() => on.open(s)} />} by={<Credit s={s} v={v} onWho={onWho} />} words={s.who && s.note ? <View style={{ paddingTop: 2, paddingBottom: 4 }}><PostWords words={s.note} w={picW(w)} p={p} onOpen={setOpen} /></View> : null} dots={<Dots v={v} />}>
       <View style={{ marginLeft: -6 }}><Actions s={s} on={on} still={still} p={p} close /></View>
-      <TakeMe name={s.name} m={s.m} at={s.spot} from={s.from} shut={s.shut} go={s.go} pill />
+      <TakeMe near={isSecret(s.pin.place)} name={s.name} m={s.m} at={s.spot} from={s.from} shut={s.shut} go={s.go} pill />
     </Post>
   );
 }, (a, b) => a.s === b.s && a.w === b.w && a.h === b.h && a.on === b.on && a.still === b.still && a.onWho === b.onWho && !a.over === !b.over);

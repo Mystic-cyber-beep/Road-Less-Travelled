@@ -18,7 +18,7 @@ import { directionsTo } from './placeActions';
 import { catalogueGallery, fileKey, leadPhoto } from './placeGallery';
 
 /** A real place with a photo that makes you want to go, and why, in a few words.  */
-export interface Lead extends Subject { /** where the drive there ends */ spot: LonLat; lead: number; big: boolean; why: string; /** a real person's post, and who may see it */ who?: Who; /** when, for the order only: never shown closer than the month */ at?: number }
+export interface Lead extends Subject { /** where the drive there ends */ spot: LonLat; lead: number; big: boolean; why: string; /** all of what the person wrote with it, just as they wrote it */ note?: string; /** a real person's post, and who may see it */ who?: Who; /** when, for the order only: never shown closer than the month */ at?: number }
 interface Pick { name: string; why: string; short?: string; id?: string; kind?: string; lonlat?: LonLat }
 const PICKS = require('../data/feedLead.json') as Pick[];
 

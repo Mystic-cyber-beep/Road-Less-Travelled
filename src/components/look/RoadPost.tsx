@@ -2,6 +2,7 @@ import React, { ReactNode, useState } from 'react';
 import { LayoutChangeEvent, Pressable, ScrollView, View } from 'react-native';
 import { MAP_BY } from '../../core/bigFeed';
 import { towards } from '../../core/lampRoad';
+import { isSecret } from '../../core/postWords';
 import type { Lead } from '../../services/leads';
 import { borrowed } from '../../services/peoplePosts';
 import { CREDIT, radius, useTheme } from '../../theme';
@@ -27,19 +28,19 @@ export function RoadStop({ picture, children, w, onLayout, onWords }: { picture?
   );
 }
 /** Round a post: over its name, and between the name and the photo. */
-export const POST = { top: 8, gap: 10, bottom: 30 };
+export const POST = { top: 8, gap: 10, bottom: 30, /** the place's name: the title, and a step smaller than a page's own */ name: { fontSize: 22, lineHeight: 26 } };
 /**
  * A post, and every one is laid out exactly like this: the name and where it is, the photo with nothing on it, whose photo it is,
- * then one row of what you can do.
+ * what they wrote with it if they did, then one row of what you can do.
  */
-export function Post({ name, place, more, picture, by, dots, children, w, onOver, onUnder }: { name: string; /** where it is and how far, on one line */ place: string; /** three dots, on somebody's own post */ more?: ReactNode; picture: ReactNode; by: ReactNode; dots?: ReactNode; children: ReactNode; w: number; /** how tall what is over and under the photo is */ onOver?: (e: LayoutChangeEvent) => void; onUnder?: (e: LayoutChangeEvent) => void }) {
+export function Post({ name, place, more, picture, by, words, dots, children, w, onOver, onUnder }: { name: string; /** where it is and how far, on one line */ place: string; /** three dots, on somebody's own post */ more?: ReactNode; picture: ReactNode; by: ReactNode; /** what they wrote with it, if anything */ words?: ReactNode; dots?: ReactNode; children: ReactNode; w: number; /** how tall what is over and under the photo is */ onOver?: (e: LayoutChangeEvent) => void; onUnder?: (e: LayoutChangeEvent) => void }) {
   const p = usePage();
   return (
     <View style={{ width: w, paddingHorizontal: EDGE, paddingTop: POST.top, paddingBottom: POST.bottom }}>
       <View onLayout={onOver} style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 8 }}>
         <View style={{ flex: 1 }}>
-          <T variant="display" cap={1.4} color={p.ink}>{name}</T>
-          <T cap={1.5} color={p.soft} style={{ fontSize: 16, lineHeight: 21 }}>{place}</T>
+          <T variant="display" cap={1.4} color={p.ink} style={POST.name}>{name}</T>
+          <T cap={1.5} color={p.soft} style={{ fontSize: 15.5, lineHeight: 20 }}>{place}</T>
         </View>
         {more ? <View style={{ marginRight: -11 }}>{more}</View> : null}
       </View>
@@ -49,6 +50,7 @@ export function Post({ name, place, more, picture, by, dots, children, w, onOver
           <View style={{ flex: 1 }}>{by}</View>
           {dots}
         </View>
+        {words}
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', columnGap: 4 }}>{children}</View>
       </View>
     </View>
@@ -59,7 +61,7 @@ export function Post({ name, place, more, picture, by, dots, children, w, onOver
 export function usePictures(s: Lead) {
   const photos = s.photos.slice(0, 4), [at, setAt] = useState(0), [used, setUsed] = useState(false), [art, setArt] = useState<string | null>(null);
   // a post with no photo, or one that won't load, has the place drawn from the map in the very same space
-  return { photos, at, setAt, used, setUsed, /** what is there instead of the photo: its credit */ art: at ? null : art, setArt, shots: Math.max(1, photos.length), map: at === Math.max(1, photos.length), has: !!placeOf(s) || !!s.post?.card };
+  return { photos, at, setAt, used, setUsed, /** what is there instead of the photo: its credit */ art: at ? null : art, setArt, shots: Math.max(1, photos.length), map: at === Math.max(1, photos.length), /** a map to show: never for a secret spot */ has: (!!placeOf(s) || !!s.post?.card) && !isSecret(s.pin.place) };
 }
 type Showing = ReturnType<typeof usePictures>;
 const noArt = () => {};

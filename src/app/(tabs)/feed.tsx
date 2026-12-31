@@ -20,7 +20,8 @@ import { Sheet } from '../../components/PinButton';
 import { Avatar, Button, Card, Row, T } from '../../components/ui';
 import * as C from '../../core/communityPosts';
 import { MixItem, mixFeed, todaysPost } from '../../core/feedMix';
-import { whereOf, madeUp, storyOf, whoWrote } from '../../core/feedWords';
+import { whereOf, madeUp, whoWrote } from '../../core/feedWords';
+import { isSecret, townOf, wordsOf } from '../../core/postWords';
 import { fewWords } from '../../core/freshFeed';
 import { LonLat, haversine } from '../../core/geo';
 import { PinSource } from '../../core/pins';
@@ -36,6 +37,7 @@ import { borrowed, explorerPosts } from '../../services/peoplePosts';
 import { actOnPost } from '../../services/postGone';
 import { Lead, useToday } from '../../services/leads';
 import { feedLook, needsPlaces } from '../../config/feedLook';
+import { POST } from '../../components/look/RoadPost';
 import { OpenPost, RoadFeed, Waiting } from '../../components/look/RoadFeed';
 import { driveTo } from '../../services/curation';
 import { feedRoad } from '../../services/feedRoads';
@@ -119,7 +121,7 @@ function Feed() {
     const at = base?.at ?? null;
     for (const p of feed) {
       const pin = pinOf(p);
-      m.set(p.id, { key: p.id, placeId: p.place.id, name: p.place.name, where: whereOf(p.place.name, p.region), kind: C.postKindInfo(p.place.kind).label, icon: 'location', words: '', photos: photosOf(p), m: at ? haversine(at, p.place.lonlat) : null, from: at, road: feedRoad(p), post: p, pin, liked: p.appreciated, pinned: p.saved || boardsWith(pin, pins).length > 0, starred: starred.has(p.id), been: p.mine ? null : been(p.place), shut: shutWords(p.place), go: () => takeMeThere(p) });
+      m.set(p.id, { key: p.id, placeId: p.place.id, name: p.place.name, where: whereOf(townOf(p.place), p.region), kind: C.postKindInfo(p.place.kind).label, icon: 'location', words: '', photos: photosOf(p), m: at ? haversine(at, p.place.lonlat) : null, from: at, road: feedRoad(p), post: p, pin, liked: p.appreciated, pinned: p.saved || boardsWith(pin, pins).length > 0, starred: starred.has(p.id), been: p.mine || isSecret(p.place) ? null : been(p.place), shut: shutWords(p.place), go: () => takeMeThere(p) });
     }
     for (const p of [...daily, ...places]) if (!m.has(p.id)) m.set(p.id, { ...subjectOf(p, likedPlaces, pins), from: at, been: been(p.place) });
     return m;
@@ -296,8 +298,8 @@ function Feed() {
 
 /** Whose a post is: made-up people are always said to be. */
 function asLead(s: Subject): Lead {
-  const p = s.post;
-  return { ...s, why: p ? fewWords(p.card?.line || storyOf(p.caption), 110) : s.words, lead: 0, big: true, spot: s.pin.kind === 'route' ? s.pin.place.lonlat : driveTo(s.pin.place as Place), ...(p ? { who: { kind: p.mine && !madeUp(p) ? 'you' : 'explorer', name: whoWrote(p), color: '#7CD3C4', emoji: null, when: p.month, seenBy: borrowed(p, s.photos[0]) } } : {}) } as Lead;
+  const p = s.post, note = p ? wordsOf(p) : undefined;
+  return { ...s, why: p ? fewWords(note, 110) : s.words, note, lead: 0, big: true, spot: s.pin.kind === 'route' ? s.pin.place.lonlat : driveTo(s.pin.place as Place), ...(p ? { who: { kind: p.mine && !madeUp(p) ? 'you' : 'explorer', name: whoWrote(p), color: '#7CD3C4', emoji: null, when: p.month, seenBy: borrowed(p, s.photos[0]) } } : {}) } as Lead;
 }
 
 function subjectOf(p: FeedPlace, liked: Set<string>, pins: ReturnType<typeof usePins>, from?: LonLat | null): Subject {
@@ -352,7 +354,7 @@ function MineCard({ p, width, who, starred, happy }: { p: C.FeedPost; width: num
   return (
     <View style={{ marginHorizontal: 16, paddingBottom: 30, gap: 12 }}>
       <View>
-        <T variant="display" cap={1.4}>{p.place.name}</T>
+        <T variant="display" cap={1.4} style={POST.name}>{p.place.name}</T>
         <T cap={1.5} color={t.muted} style={{ fontSize: 16, lineHeight: 21 }}>{regionLine(p.region)}</T>
       </View>
       <View style={{ borderRadius: 14, overflow: 'hidden' }}><FeedPhoto photo={g} place={postPlace(p)} name={p.place.name} width={w} height={w} /></View>
@@ -362,7 +364,7 @@ function MineCard({ p, width, who, starred, happy }: { p: C.FeedPost; width: num
         </View>
         <T variant="small" color={t.muted}>{p.month}{p.tips ? `, ${p.tips === 1 ? '1 comment' : `${p.tips} comments`}` : ''}</T>
       </Row>
-      {p.caption ? <T>{p.caption}</T> : null}
+      {wordsOf(p) ? <T>{wordsOf(p)}</T> : null}
       {p.photoCredit ? <T variant="small" color={t.muted}>{p.photoCredit}</T> : null}
       {p.route ? <PostMap post={p} width={w} height={120} /> : null}
       {starred ? <StarMark /> : null}

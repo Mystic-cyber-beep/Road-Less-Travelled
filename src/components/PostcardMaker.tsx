@@ -9,6 +9,7 @@ import { SHOW } from '../config/release';
 import * as C from '../core/communityPosts';
 import { haversine } from '../core/geo';
 import { CARD_W, markDay } from '../core/postcard';
+import { WORDS_MOST, captionFor, hasPosition, saysWhere, secretPlace, tidyWords, townOf } from '../core/postWords';
 import { wayThere } from '../core/router';
 import { deviceLocale } from '../core/units';
 import { act, submit, useCommunity } from '../services/communityTest';
@@ -54,12 +55,14 @@ const mapFor = (card: TripCard | null, place: C.PostPlace | null): CardMap | nul
  * choose to post it. `feed`: they came to post, so that button is the big one.
  */
 export function PostcardMaker({ journey, feed, find, lead: first }: { journey?: string; feed?: boolean; /** the name of a place to begin with */ find?: string; lead?: 'photo' | 'map' }) {
-  const t = useTheme(), insets = useSafeAreaInsets(), { width, height } = useWindowDimensions(), sky = useLook(), still = useReduceMotion(), look = stampLook(useApp((s) => s.palette));
+  const t = useTheme(), insets = useSafeAreaInsets(), { width, height, fontScale } = useWindowDimensions(), sky = useLook(), still = useReduceMotion(), look = stampLook(useApp((s) => s.palette));
   const { s: community, actor } = useCommunity(), who = actor === 'moderator' ? 'explorer-a' : actor;
   const [step, setStep] = useState<Step>(journey ? 'card' : 'start'), [card, setCard] = useState<TripCard | null>(null), [ready, setReady] = useState(!journey);
   const [photos, setPhotos] = useState<CardPhoto[]>([]), [place, setPlace] = useState<C.PostPlace | null>(null), [address, setAddress] = useState<PlaceAddress | undefined>();
   const [line, setLine] = useState(''), [shape, setShape] = useState<Shape>('post'), [lead, setLead] = useState<'photo' | 'map' | null>(first ?? null), [busy, setBusy] = useState(false), [finding, setFinding] = useState(!!find);
   const [promise, setPromise] = useState(false), [road, setRoad] = useState(true), [feature, setFeature] = useState<FeatureChoice>({ feature: false, rights: false }), [social, setSocial] = useState<SocialChoice>(NO_CHOICE);
+  /** what they say with the post: it begins as the line on the card, and is theirs to change or leave empty */
+  const [said, setSaid] = useState<string | null>(null), own = tidyWords(said ?? line), [secret, setSecret] = useState(false), [spot, setSpot] = useState<{ place: C.PostPlace; address?: PlaceAddress } | null>(null);
   const [mapReady, setMapReady] = useState(false), [taken, setTaken] = useState<number | null>(null), svg = useRef<Svg>(null), loaded = useRef(new Set<string>()), facts = useRef<MapFacts | null>(null), scroll = useRef<KeyboardScrollHandle>(null), drop = useRef(new Animated.Value(0)).current;
 
   /** every yes was for the picture that was there: another photo, or the next postcard, is asked for by itself */
@@ -81,7 +84,9 @@ export function PostcardMaker({ journey, feed, find, lead: first }: { journey?: 
     drop.setValue(0); Animated.spring(drop, { toValue: 1, friction: 6, tension: 55, useNativeDriver: true }).start();
   }, [step, ready]);
 
-  const at = card?.at ?? taken, words = wordsFor(card, place, line, at, step === 'card' || road), whole = mapFor(card, place), night = lookAt(look, card?.at ?? null);
+  const at = card?.at ?? taken, written = step === 'card' ? line : own.length <= 70 && !own.includes('\n') ? own : '',
+    // a secret spot is only ever a town: no way there, no figures and no map, on the page and on the picture
+    words = wordsFor(secret ? null : card, place, written, at, step === 'card' || road), whole = secret ? null : mapFor(card, place), night = lookAt(look, card?.at ?? null);
   const map = step !== 'card' && !road && whole ? (place ? { way: [], fresh: [], pin: place } : null) : whole;
   const side = map ? lead ?? (photos.length ? 'photo' : 'map') : 'photo', nothing = !photos.length && !map;
   const mapKey = JSON.stringify([side, !!photos.length, map?.pin?.lonlat, map?.way.length]);
@@ -120,15 +125,15 @@ export function PostcardMaker({ journey, feed, find, lead: first }: { journey?: 
     if (!place || !photos[0] || busy) return;
     setBusy(true);
     try {
-      const l = road && card ? cardRoad(card) : null, towns = card?.towns ?? [], from = towns[0] ?? place.name, to = towns[towns.length - 1] ?? place.name;
-      const name = community.profiles[who]?.name ?? C.TEST_ACCOUNTS[who].defaultName, own = line.trim();
+      const l = road && !secret && card ? cardRoad(card) : null, towns = card?.towns ?? [], from = towns[0] ?? place.name, to = towns[towns.length - 1] ?? place.name;
+      const name = community.profiles[who]?.name ?? C.TEST_ACCOUNTS[who].defaultName;
       if (!community.profiles[who]) await act((st) => C.setProfile(st, who, name));
       let m = 0; if (l) for (let i = 1; i < l.length; i++) m += haversine(l[i - 1], l[i]);
       const region = regionForTaggedPlace(place, address);
       const more = []; for (const p of photos.slice(1, 4)) more.push({ uri: (await copyToShare(p.uri)).uri, ratio: p.ratio });
       const made = await submit({
-        place, caption: own.length >= 10 ? own : [own, words.figure ? `${words.figure} ${words.tail}.` : `Out at ${place.name}.`].filter(Boolean).join(' '), photo: (await copyToShare(photos[0].uri)).uri, photoRatio: photos[0].ratio, photoCredit: `Photo: ${name}`,
-        card: { figure: words.figure, tail: words.tail, line: own, ...(card ? { by: card.walk ? 'walk' as const : 'car' as const } : {}), way: (road && card?.kept.way) || [], fresh: (road && card?.kept.fresh) || [], at: place.lonlat, ...(more.length ? { photos: more } : {}) },
+        place, caption: captionFor(own, { place, card: words }), photo: (await copyToShare(photos[0].uri)).uri, photoRatio: photos[0].ratio, photoCredit: `Photo: ${name}`,
+        card: { figure: words.figure, tail: words.tail, line: written, ...(card && !secret ? { by: card.walk ? 'walk' as const : 'car' as const } : {}), way: (road && !secret && card?.kept.way) || [], fresh: (road && !secret && card?.kept.fresh) || [], at: place.lonlat, ...(more.length ? { photos: more } : {}) },
         ...(l ? { route: { line: l, from: `near ${from}`, to: `near ${to}`, km: Math.round(m / 1000) } } : {}), consentPublic: promise, consentRoute: promise && road, ...(region ? { region } : {}),
       });
       if (feature.feature) await (require('../services/spotlight') as typeof import('../services/spotlight')).setFeatureConsent(made.id, feature.feature, feature.rights).catch(() => {});
@@ -138,7 +143,7 @@ export function PostcardMaker({ journey, feed, find, lead: first }: { journey?: 
       setStep('done');
     } catch (e: any) { Alert.alert('Not posted', e.message); } finally { setBusy(false); }
   };
-  const back = () => (step === 'post' ? setStep('card') : step === 'card' && !journey ? (setStep('start'), setCard(null), setPhotos([]), setPlace(null), setLine(''), askAgain()) : router.canGoBack() ? router.back() : router.dismissTo('/'));
+  const back = () => (step === 'post' ? setStep('card') : step === 'card' && !journey ? (setStep('start'), setCard(null), setPhotos([]), setPlace(null), setLine(''), setSaid(null), setSecret(false), setSpot(null), askAgain()) : router.canGoBack() ? router.back() : router.dismissTo('/'));
 
   const art = (w: number, live = true) => (
     <View style={{ width: w, height: (w * H) / CARD_W, borderRadius: 6, backgroundColor: '#FFFDF8', ...cardShadow(t), shadowOpacity: 0.3, elevation: 10 }}>
@@ -147,7 +152,7 @@ export function PostcardMaker({ journey, feed, find, lead: first }: { journey?: 
       </View>
     </View>
   );
-  const says = ['Your postcard', words.name, words.figure && `${words.figure} ${words.tail}`, line, map?.way.length ? 'A map of the way you went, without where you started and finished' : null].filter(Boolean).join('. ');
+  const says = ['Your postcard', words.name, words.figure && `${words.figure} ${words.tail}`, written, map?.way.length ? 'A map of the way you went, without where you started and finished' : null].filter(Boolean).join('. ');
   const landing = { transform: [{ translateY: drop.interpolate({ inputRange: [0, 1], outputRange: [-60, 0] }) }, { rotate: drop.interpolate({ inputRange: [0, 1], outputRange: ['-9deg', '-1.2deg'] }) }] };
   const top = (right?: ReactNode) => (
     <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingTop: insets.top + 12, paddingHorizontal: 16, paddingBottom: 6 }}>
@@ -165,51 +170,63 @@ export function PostcardMaker({ journey, feed, find, lead: first }: { journey?: 
       <View style={{ flex: 1, backgroundColor: sky.land }}>
         <Sky look={sky} height={Math.max(300, insets.top + 290)}>
           {top()}
-          <View style={{ paddingHorizontal: 22 }}><BigTitle color={sky.skyText} max={64} lines={1}>It’s off!</BigTitle><T color={sky.skyText} style={{ fontWeight: '700' }}>We look at every photo before anyone sees it. For now, everyone is a made-up community on this phone.</T></View>
+          <View style={{ paddingHorizontal: 22 }}><BigTitle color={sky.skyText} max={64} lines={1}>There it is!</BigTitle><T color={sky.skyText} style={{ fontWeight: '700' }}>Only you can see it for now.</T></View>
         </Sky>
         <View style={{ flex: 1, justifyContent: 'flex-end', alignItems: 'center', paddingBottom: 22 }}><Animated.View accessible accessibilityRole="image" accessibilityLabel={says} style={landing}>{art(w)}</Animated.View></View>
         {foot(<>
           <Button title="Send it to someone too" icon="paper-plane" kind="cta" size="lg" loading={busy} onPress={send} />
-          <View style={{ flexDirection: 'row', gap: 10 }}>{place ? <Button title="Send the way there" icon="navigate" kind="secondary" style={{ flex: 1 }} onPress={sendWay} /> : null}<Button title="Done" kind="secondary" style={{ flex: 1 }} onPress={() => router.dismissTo(journey && !feed ? '/' : '/feed')} /></View>
+          <View style={{ flexDirection: 'row', gap: 10 }}>{place && !secret ? <Button title="Send the way there" icon="navigate" kind="secondary" style={{ flex: 1 }} onPress={sendWay} /> : null}<Button title="Done" kind="secondary" style={{ flex: 1 }} onPress={() => router.dismissTo(journey && !feed ? '/' : '/feed')} /></View>
         </>)}
       </View>
     );
   }
 
   if (step === 'post') {
-    const some = card?.stops ?? [], ok = !!place && promise;
+    const some = secret ? [] : card?.stops ?? [], ok = !!place && promise;
+    const tells = secret ? saysWhere(own, [spot?.place.name, card?.name, ...(card?.stops ?? []).map((x) => x.name)], place ? townOf(place) : '') : null;
+    const keep = (on: boolean) => { setSecret(on); if (on) { setSpot(place && { place, address }); setPlace(null); setAddress(undefined); setFinding(true); } else { setPlace(spot?.place ?? null); setAddress(spot?.address); setSpot(null); setFinding(!spot); } };
     // why it can't be pressed yet, said right above it
-    const missing = !place || finding ? 'First, choose the place it shows.' : !promise ? 'Turn on “It’s mine, and it’s fine to show” to post it.' : '';
+    const missing = !place || finding ? (secret ? 'First, choose the closest town.' : 'First, choose the place it shows.') : C.CONTACT.test(own) ? 'Take emails, phone numbers and links out of your words.' : secret && hasPosition(own) ? 'Take the map numbers out of your words, so the spot stays secret.' : !promise ? 'Turn on “It’s mine, and it’s fine to show” to post it.' : '';
+    const secretRow = <ToggleRow title="Keep the exact spot a secret" value={secret} onChange={keep} subtitle="People only see the closest town. No pin, no map, no road." />;
     return (
       <View style={{ flex: 1, backgroundColor: t.bg }}>
         {top()}
-        <KeyboardScroll key="post" style={{ flex: 1 }} contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 24, gap: 20 }}>
-          <BigTitle max={44} lines={2}>Let everyone find it</BigTitle>
+        <KeyboardScroll key="post" ref={scroll} style={{ flex: 1 }} contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 24, gap: 20 }}>
+          <View style={{ gap: 6 }}><BigTitle max={44} lines={2}>Your post</BigTitle><T>Only you can see it for now. We’re still trying out the Feed, so it stays on this phone.</T></View>
           <View style={{ flexDirection: 'row', gap: 18, alignItems: 'center' }}>
-            <View style={{ transform: [{ rotate: '-2.5deg' }] }}>{art(122)}</View>
+            <View style={{ transform: [{ rotate: '-2.5deg' }] }}>{art(!place || finding ? 84 : 122)}</View>
             <View style={{ flex: 1, gap: 8 }}>
               {place && !finding ? (
                 <><T style={{ fontFamily: BIG_FONT, fontSize: 25, lineHeight: 30 }}>{place.name}</T><Quiet icon="swap-horizontal" label="Not here?" onPress={() => { setFinding(true); }} /></>
-              ) : <T style={{ fontFamily: BIG_FONT, fontSize: 25, lineHeight: 30 }}>Where is it?</T>}
-              {card?.way.length && !finding ? <Quiet icon={road ? 'eye-off-outline' : 'eye-outline'} label={road ? 'Leave my road off' : 'Put my road back'} onPress={() => setRoad((x) => !x)} /> : null}
+              ) : <T style={{ fontFamily: BIG_FONT, fontSize: 25, lineHeight: 30 }}>{secret ? 'What’s the closest town?' : 'Where is it?'}</T>}
+              {card?.way.length && !secret && !finding ? <Quiet icon={road ? 'eye-off-outline' : 'eye-outline'} label={road ? 'Leave my road off' : 'Put my road back'} onPress={() => setRoad((x) => !x)} /> : null}
             </View>
           </View>
           {!place || finding ? (
             <View style={{ gap: 10 }}>
+              {secretRow}
               {some.length > 1 ? <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 9 }}>{some.map((x) => <Pressable key={x.id} onPress={() => { setPlace(asPost(x)); setAddress(undefined); setFinding(false); }} accessibilityRole="button" style={{ minHeight: 50, justifyContent: 'center', paddingHorizontal: 16, borderRadius: 15, backgroundColor: t.cardAlt }}><T style={{ fontWeight: '700' }}>{x.name}</T></Pressable>)}</View> : null}
-              <PublicPlaceFinder here={some[0]?.lonlat ?? card?.way[0]?.[0] ?? mapState.userPos ?? null} first={find} onPick={(p, a) => { setPlace(p); setAddress(a); setFinding(false); Keyboard.dismiss(); }} />
+              <PublicPlaceFinder key={secret ? 'town' : 'place'} towns={secret} here={card?.stops[0]?.lonlat ?? card?.way[0]?.[0] ?? mapState.userPos ?? null} first={secret ? '' : find} onPick={(p, a) => { setPlace(secret ? secretPlace(p) : p); setAddress(a); setFinding(false); Keyboard.dismiss(); }} />
             </View>
           ) : (
             <View style={{ gap: 4 }}>
+              <View style={{ gap: 8, paddingBottom: 12 }}>
+                <T style={{ fontSize: 18, lineHeight: 24, fontWeight: '800' }}>Want to say something?</T>
+                <TextInput testID="post-words" value={said ?? line} onChangeText={setSaid} multiline maxLength={WORDS_MOST} maxFontSizeMultiplier={1.8} placeholder="What’s in the photo, a tip, how it felt. Or leave it empty." placeholderTextColor={t.muted} accessibilityLabel="Your words, if you’d like to add some" {...revealOnFocus(scroll)}
+                  style={{ minHeight: Math.round(118 * Math.min(1.8, Math.max(1, fontScale || 1))), borderRadius: 16, borderWidth: 1, borderColor: t.border, backgroundColor: t.card, color: t.text, paddingHorizontal: 14, paddingTop: 12, paddingBottom: 12, fontSize: 17, lineHeight: 24, textAlignVertical: 'top' }} />
+                {tells ? <T variant="small" style={{ fontWeight: '700' }}>{`Your words say “${tells}”. Take it out to keep the spot secret.`}</T> : null}
+                {own.length > WORDS_MOST - 80 ? <T variant="small" color={t.muted}>{`${WORDS_MOST - own.length} letters left`}</T> : null}
+              </View>
+              {secretRow}
               <ToggleRow title="It’s mine, and it’s fine to show" value={promise} onChange={setPromise}
-                subtitle={`I took it. Anyone you’d recognise is an adult who said yes. No children, homes or number plates, and nowhere unsafe or private.${card?.way.length && road ? ' My road is fine to show too: it leaves out where I started, where I finished and home.' : ''}`} />
+                subtitle={`I took it. Anyone you’d recognise is an adult who said yes. No children, homes or number plates, and nowhere unsafe or private.${card?.way.length && road && !secret ? ' My road is fine to show too: it leaves out where I started, where I finished and home.' : ''}`} />
               <FeatureConsent short value={feature} onChange={setFeature} />
               <SocialConsent value={social} onChange={setSocial} />
-              <T variant="small" style={{ paddingTop: 6 }}>People see {community.profiles[who]?.name ?? C.TEST_ACCOUNTS[who].defaultName}, the place and the month. Never where you are. You can take it back any time.</T>
+              <T variant="small" style={{ paddingTop: 6 }}>It shows your photo, your words, {community.profiles[who]?.name ?? C.TEST_ACCOUNTS[who].defaultName}, {secret ? 'the town' : 'the place'} and the month. Never where you are. You can take it back any time.</T>
             </View>
           )}
         </KeyboardScroll>
-        {foot(<><View accessibilityLiveRegion="polite">{missing ? <T variant="small" style={{ fontWeight: '700' }}>{missing}</T> : null}</View><Button title={!place || finding ? 'Pick the place' : 'Post it'} icon="paper-plane" kind="cta" size="lg" disabled={!ok || finding} loading={busy} hint={missing || undefined} onPress={post} /></>)}
+        {foot(<><View accessibilityLiveRegion="polite">{missing ? <T variant="small" style={{ fontWeight: '700' }}>{missing}</T> : null}</View><Button title={!place || finding ? (secret ? 'Pick the town' : 'Pick the place') : 'Post it'} icon="paper-plane" kind="cta" size="lg" disabled={!ok || !!missing} loading={busy} hint={missing || undefined} onPress={post} /></>)}
       </View>
     );
   }
@@ -234,7 +251,7 @@ export function PostcardMaker({ journey, feed, find, lead: first }: { journey?: 
         )}
       </KeyboardScroll>
       {nothing ? null : foot(feed && canPost ? <><Button title="Next" icon="arrow-forward" kind="cta" size="lg" onPress={() => { setShape('post'); setStep('post'); }} /><Button title="Just send it to someone" kind="ghost" loading={busy} onPress={send} /></>
-        : <><Button title="Send the postcard" icon="paper-plane" kind="cta" size="lg" loading={busy} onPress={send} />{canPost ? <Button title="Show everyone" kind="ghost" onPress={() => { setShape('post'); setStep('post'); }} /> : null}</>)}
+        : <><Button title="Send the postcard" icon="paper-plane" kind="cta" size="lg" loading={busy} onPress={send} />{canPost ? <Button title="Post it in the Feed" kind="ghost" onPress={() => { setShape('post'); setStep('post'); }} /> : null}</>)}
     </View>
   );
 }

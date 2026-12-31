@@ -494,7 +494,7 @@ show && appshot 59-feed-what-to-show 1; back
 adb shell settings put system font_scale 2.0; sleep 5; feed; bring "^More about Semaphore Jetty$" && appshot 54-first-page-largest-text 1
 adb shell settings put system font_scale 1.0; sleep 5
 feed; bring "^More about Semaphore Jetty$" && appshot 54-first-page-post 1 && tap "^More about Semaphore Jetty$" && sleep 2 && appshot 54-first-page-sheet 1
-if tap "^Report or block"; then sleep 2; appshot 54-report-or-block 1; tap "^Report this post" && sleep 1 && appshot 54-report-why 1 && tap "^Not this place" && sleep 2 && appshot 54-reported-gone 1 && gone_from_feed "^More about Semaphore Jetty$"; fi
+if tap "^Report or block"; then sleep 2; appshot 54-report-or-block 1; tap "^Not this place" && sleep 2 && appshot 54-reported-gone 1 && gone_from_feed "^More about Semaphore Jetty$"; fi
 feed; bring "^More about Granite Island$" && tap "^More about Granite Island$" && sleep 2 && appshot 54-own-sheet 1
 if tap "^Take this post down"; then sleep 2; appshot 54-take-down 1; tap "^Withdraw$" && sleep 2 && appshot 54-own-gone 1 && gone_from_feed "^More about Granite Island$"; fi
 feed; tap "^Post a photo$" && appshot 51-post-start 4 && back
@@ -518,7 +518,7 @@ fsearch "Second %sValley" && choose "^Show posts from Second Valley" "Clear sear
 tap "Add a useful tip" && type_in "Test%stip:%sthe%sbest%slight%sis%searly%smorning." && sleep 1 && tap "^Send" && sleep 2 && appshot 60-tips-added 1
 # report that post, then look at it as the moderator and put it back.
 no_keys; back; seek "^More about " && sleep 2 && appshot 53-post-menu 1
-if tap "^Report or block"; then sleep 2; tap "^Report this post" && sleep 1 && tap "^Not this place" && sleep 2 && appshot 53-reported 2; fi
+if tap "^Report or block"; then sleep 2; tap "^Not this place" && sleep 2 && appshot 53-reported 2; fi
 show && tap "^Test tools" && sleep 1 && seek "^Moderator" && appshot 52-review-reported 4 && swipe_up && appshot 52-review-reported-2 2; seek "^Keep$" && appshot 52-kept 2
 to_top; tap "^Test tools" && sleep 2 && tap "^Test tools" ; sleep 1; seek "^Maya$" && sleep 2
 
