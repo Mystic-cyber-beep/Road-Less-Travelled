@@ -70,6 +70,8 @@ async function drives(here: LonLat): Promise<Closer[]> {
 /** What the page last showed, so an opened place has its words at once. */
 export type Known = Omit<Pick, 'photo' | 'spot' | 'group' | 'sunset' | 'top' | 'dark'> & { photo: GalleryPhoto | null };
 const known = new Map<string, Known>();
+/** For a place found another way (on Discover's map, somewhere else in the world). What was worked out from here is never replaced. */
+export const tellPick = (k: Known) => { if (!known.has(k.place.id)) known.set(k.place.id, k); };
 export const knownPick = (id: string | undefined): Known | null => (id ? known.get(id) ?? null : null);
 
 export interface Discover {
