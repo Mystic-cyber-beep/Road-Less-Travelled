@@ -460,7 +460,7 @@ async function parked(rec: RecordingState, now: number, over: boolean) {
 }
 
 /** The walk from the car goes on as a trip of its own. False when there is none, or it couldn't be saved. */
-async function walkOn(rec: RecordingState, now: number, cut: WalkedAway, fixes: DetectFix[], steps: StepReading[] | null, split = splitTrip): Promise<boolean> {
+async function walkOn(rec: RecordingState, now: number, cut: WalkedAway, fixes: DetectFix[], steps: StepReading[] | null, split: typeof splitTrip = splitTrip): Promise<boolean> {
   const a = rec.auto!, p = a.lastPos!;
   if (!cut.walk || !store.get().autoTrack.walks) return false;
   const w = stepStopWatch(newStopWatch(cut.from), fixes.filter((f) => f.t >= cut.from), true);
@@ -474,11 +474,11 @@ async function walkOn(rec: RecordingState, now: number, cut: WalkedAway, fixes: 
 const workThrough = (id: string) => { (require('./processing') as typeof import('./processing')).processJourney(id, { quiet: true }).then(() => require('./sync').requestBackup?.()).catch(() => {}); };
 
 /** Finish was pressed by hand (and has the turn): the drive still ends at the car, however long ago that was. When, if the walk since isn't its own trip. */
-export async function cutAtCar(): Promise<number | null> {
+export async function cutAtCar(turn?: import('./tracking').CutTurn): Promise<number | null> {
   const rec = await currentRec(), a = rec?.auto;
   if (!rec || !a?.lastPos || a.phase !== 'driving' || rec.state !== 'recording') return null;
   const now = Math.max(a.lastFixAt, Math.min(Date.now(), a.lastFixAt + 60_000)), { cut, fixes, steps } = await parked(rec, now, true);
-  if (!cut || now - cut.parkedAt < 60_000 || await walkOn(rec, now, cut, fixes, steps, splitNow)) return null;
+  if (!cut || now - cut.parkedAt < 60_000 || await walkOn(rec, now, cut, fixes, steps, (...a) => splitNow(...a, turn))) return null;
   return cut.parkedAt + 5000;
 }
 

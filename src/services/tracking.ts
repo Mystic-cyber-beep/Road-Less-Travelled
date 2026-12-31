@@ -6,7 +6,7 @@ import { OWN, getDb, getDbBeside, kvGet, kvSet, uuid, inTransaction } from '../d
 import { ownFrom } from '../core/firstFix';
 import type { GpsPoint } from '../core/matcher';
 import { measureSoFar } from '../core/recordedLines';
-import { bounded, lane } from '../core/bounded';
+import { type Bounded, bounded, lane } from '../core/bounded';
 import { CLOSE_IN, STOP, askSteps, newStopWatch, readStopWatch, stepStopWatch } from '../core/stopWatch';
 import { RecordingState, bumpData, store, toast } from '../state/store';
 import { busy, busyAbout } from './busy';
@@ -617,6 +617,8 @@ let alsoDrive: string | null = null;
 export const finishedWithDrive = (walkId: string) => alsoDrive === walkId;
 /** goes up as a trip ends: a change from one trip to the next that was asked for before that is too late */
 let ends = 0;
+/** Finish asking for the change: `off` once it has stopped waiting (then nothing may be changed), `sure` once it is being saved */
+export interface CutTurn { off: boolean; sure: boolean }
 export const finishJourney = (opts: { only?: string; endedAt?: number; by?: 'auto' } = {}): Promise<string | null> => {
   const t0 = performance.now();
   // all in Finish's own turn: nothing pressed or noticed after it can come in between
@@ -624,7 +626,13 @@ export const finishJourney = (opts: { only?: string; endedAt?: number; by?: 'aut
     // by hand, some minutes after parking: the drive still ends at the car. The walk since is its own trip, if the phone can save that
     // within a second; if not, it stays stored with the drive and isn't counted
     const rec = await currentRec(), before = rec?.journeyId;
-    const car = !opts.by && !opts.only && rec?.auto ? await bounded<number | null>(() => require('./autoTrack').cutAtCar(), 2500) : null;
+    let car: Bounded<number | null> | null = null;
+    if (!opts.by && !opts.only && rec?.auto) {
+      const turn: CutTurn = { off: false, sure: false }, cut: Promise<number | null> = Promise.resolve(require('./autoTrack').cutAtCar(turn));
+      car = await bounded(cut, 2500);
+      // the phone was slow to say: from here it can't be made any more, unless it is being saved this very moment
+      if (car.state === 'late') { if (turn.sure) await bounded(cut, 1500); else { turn.off = true; ending = null; } }
+    }
     const at = car?.state === 'done' && car.value != null ? { endedAt: car.value, own: true } : {};
     const id = await finishNow({ ...opts, ...at, wait: Math.max(200, 3000 - (performance.now() - t0)) });
     if (id && before && id !== before) alsoDrive = id;
@@ -683,18 +691,19 @@ const SPLIT_WAIT = 1000;
  */
 export const splitTrip = (only: string, cut: { ended: number; from: number }, activity: 'walk' | 'drive', auto: NonNullable<RecordingState['auto']>, steps: import('../core/onFoot').StepReading[] | null): Promise<string | null> => transition(() => splitNow(only, cut, activity, auto, steps));
 /** The same, for whoever has the turn already (Finish). */
-export async function splitNow(only: string, cut: { ended: number; from: number }, activity: 'walk' | 'drive', auto: NonNullable<RecordingState['auto']>, steps: import('../core/onFoot').StepReading[] | null): Promise<string | null> {
+export async function splitNow(only: string, cut: { ended: number; from: number }, activity: 'walk' | 'drive', auto: NonNullable<RecordingState['auto']>, steps: import('../core/onFoot').StepReading[] | null, asker?: CutTurn): Promise<string | null> {
   const rec = await currentRec();
-  if (!rec || rec.journeyId !== only || rec.state !== 'recording' || !rec.auto || (rec.activity === 'walk') === (activity === 'walk')) return null;
+  if (!rec || ending || asker?.off || rec.journeyId !== only || rec.state !== 'recording' || !rec.auto || (rec.activity === 'walk') === (activity === 'walk')) return null;
   const from = cut.from, ended = Math.min(cut.ended, from);
   if (ended <= rec.startedAt) return null;
   if (unsaved.length) { await bounded(() => writeFixes(rec.journeyId, rec.seg, []), SPLIT_WAIT); if (unsaved.length) return null; } // the phone can't store anything just now: later
   const now = Date.now(), id = uuid(), db = await getDb();
+  if (ending || asker?.off) return null;
   const next: RecordingState = { journeyId: id, state: 'recording', seg: rec.seg, startedAt: from, role: rec.role, auto, ...(activity === 'walk' ? { activity } : {}) };
   ending = rec.journeyId;
   // something else can be saving for a long time (a backup, say). Then it isn't done now, and must never be done later:
   // whoever asked has gone on by then
-  const turn: { is: 'waiting' | 'sure' | 'over' } = { is: 'waiting' }, asked = ends, late = () => turn.is === 'over' || asked !== ends;
+  const turn: { is: 'waiting' | 'sure' | 'over' } = { is: 'waiting' }, asked = ends, late = () => turn.is === 'over' || asked !== ends || !!asker?.off;
   try {
     const run = inTransaction(async () => {
       if (late()) return;
@@ -704,14 +713,14 @@ export async function splitNow(only: string, cut: { ended: number; from: number 
       await db.runAsync("UPDATE journeys SET status = 'processing', ended_at = ?, own_to = ?, updated_at = ? WHERE id = ?", ended, ended, now, rec.journeyId);
       await db.runAsync('INSERT OR REPLACE INTO kv (k, v) VALUES (?, ?)', REC_KEY, JSON.stringify(next));
       if (late()) throw new Error('too late');
-      turn.is = 'sure';
+      turn.is = 'sure'; if (asker) asker.sure = true;
     });
     const r = await bounded(run, SPLIT_WAIT);
     if (r.state === 'late' && turn.is !== 'sure') { turn.is = 'over'; run.catch(() => {}); return null; }
     if (r.state === 'failed') throw r.error;
     if (r.state === 'late') await run;
     if (turn.is !== 'sure') return null;
-  } finally { ending = null; }
+  } finally { if (!asker?.off) ending = null; } // (else it is Finish's now)
   cachedRec = next;
   store.set({ recording: next, live: { distance: 0, fixes: 0, lastFixAt: null, speed: null, fastAt: null, track: [] } });
   justFinished = { id: rec.journeyId, seg: rec.seg, from: rec.startedAt, to: ended, at: now };

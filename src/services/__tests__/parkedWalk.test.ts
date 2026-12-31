@@ -187,6 +187,17 @@ describe('storage busy with something else for a long time, as Finish is pressed
     const t = await trips(); expect(t.map((j) => [j.id, j.activity])).toEqual([[r.id, 'drive']]); expect(Math.abs(t[0].ended_at - r.car)).toBeLessThan(15_000);
     expect(await m.db.kvGet('recording', null)).toBeNull(); expect((await rows('SELECT COUNT(*) AS n FROM points'))[0].n).toBeGreaterThanOrEqual(sent);
   });
+  test.each([[2300, 0], [2450, 0], [2550, 0], [2600, 2700], [3250, 2700], [2550, 3600]] as const)('steps that take %s ms to come, storage free at %s ms: nothing begins after Finish', async (slow, busy) => {
+    await phone('android'); await live(600, { v: 14 }); await live(20, { v: 2 }); await live(15); await live(170, { v: 1.3, spm: 108, turn: () => 1 });
+    let free = () => {}, other: Promise<unknown> = Promise.resolve();
+    if (busy) { const opened = new Promise<void>((o) => { other = m.db.inTransaction(async () => { o(); await new Promise<void>((r) => { free = r; }); }); }); await opened; setTimeout(() => free(), busy); }
+    // not kept in the app's own list: the phone itself is asked
+    jest.spyOn(require('../steps'), 'driveSteps').mockImplementation(async () => { await new Promise((r) => setTimeout(r, slow)); return [...mockP.ring]; });
+    const id = await m.tracking.finishJourney(); expect(id).toBeTruthy(); expect(m.store.get().recording).toBeNull();
+    await other; await new Promise((r) => setTimeout(r, 1800)); await settle();
+    expect(m.store.get().recording).toBeNull(); expect(await m.db.kvGet('recording', null)).toBeNull();
+    const t = await trips(); expect(t.filter((j) => j.ended_at == null || j.status === 'recording')).toEqual([]); expect((await rows('SELECT COUNT(*) AS n FROM points'))[0].n).toBeGreaterThanOrEqual(sent);
+  });
   test('the change by itself waits a second at most, does nothing late, and is made once there is room', async () => {
     await phone('android'); await live(600, { v: 14 }); await live(25); await live(120, { v: 1.3, spm: 108, turn: () => 1 });
     let free!: () => void, open!: () => void; const opened = new Promise<void>((r) => { open = r; }), until = new Promise<void>((r) => { free = r; });

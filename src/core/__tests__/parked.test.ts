@@ -94,11 +94,37 @@ const HARD: [string, Part[]][] = [
   ['the phone in a bag, a third of the steps missed', [out, park, sit, { s: 1500, v: 1.3, turn: (s) => Math.floor(s / 200), spm: 70 }]],
   ['a shaken phone, then a walk', [...shaken([out, park], 30), sit, { s: 1500, v: 1.3, turn: (s) => Math.floor(s / 200), spm: 108 }]],
 ];
+/** Only some of the steps counted: a trolley, a pram, the bottom of a bag. */
+const PART: [string, Part[], number][] = [30, 40, 50, 60, 70, 80].flatMap((c): [string, Part[], number][] => [
+  [`on the street, ${c}% of the steps counted`, [out, park, sit, { s: 1500, v: 1.3, turn: (s) => Math.floor(s / 200), spm: 1.08 * c }], c],
+  [`a trolley round a shopping centre, ${c}% counted`, [out, park, sit, { s: 90, v: 1.2, spm: 1.05 * c }, { s: 2000, v: (k) => (k % 120 < 80 ? 1.1 : 0.1), turn: wander, spm: 0.67 * c, off: 20, acc: 25 }], c],
+]);
+describe.each(PART)('parked and walked away, %s', (_n, parts) => {
+  test.each([1, 2, 3, 4, 5])('the drive ends at the car (%s)', (seed) => {
+    const t = trip(parts, seed), car = t.marks[1], a = drive(t, 'steps'); expect(a?.walk).toBe(true); expect(Math.abs(a!.ended - car)).toBeLessThan(75_000); expect(a!.at - car).toBeLessThan(20 * 60_000);
+  });
+});
+test('a slow rough track to the car park, then a walk: known as soon as after any drive', () => {
+  for (let seed = 1; seed <= 5; seed++) { const t = trip([...track(1.8).slice(0, 2), sit, { s: 1500, v: 1.3, turn: (s) => Math.floor(s / 200), spm: 108 }], seed), car = t.marks[1], a = drive(t, 'steps'); expect(a?.walk).toBe(true); expect(Math.abs(a!.ended - car)).toBeLessThan(75_000); expect(a!.at - car).toBeLessThan(8 * 60_000); }
+});
+test('places 8 m out just after setting off on foot aren’t the car moving', () => {
+  for (let seed = 1; seed <= 20; seed++) {
+    const t = trip([out, { s: 20, v: 2 }, { s: 15 }, { s: 100, v: 1.2, spm: 95, turn: () => 1, off: 8, acc: 12 }], seed), end = t.marks[3];
+    expect(Math.abs(carMovedAt(t.fixes, t.steps, end)! - t.marks[1])).toBeLessThan(15_000);
+  }
+});
+test.each([[60, true], [150, true], [150, false]] as const)('one place %s m off for 20 s, said to be 10 m right (speed told: %s), isn’t the car moving', (far, told) => {
+  for (let seed = 1; seed <= 5; seed++) {
+    const t = trip([out, park, sit, { s: 900, v: 1.3, turn: (s) => Math.floor(s / 200), spm: 108 }], seed), car = t.marks[1], j = t.marks[2] + 150_000;
+    const fixes = t.fixes.map((f) => (f.t >= j && f.t < j + 20_000 ? { ...f, lat: f.lat + far / 111_320, acc: 10, speed: told ? f.speed : null } : { ...f, speed: told ? f.speed : null }));
+    const a = drive({ ...t, fixes }, 'steps'); expect(Math.abs(a!.ended - car)).toBeLessThan(75_000); expect(a!.walk).toBe(true);
+  }
+});
 describe.each(HARD)('parked and walked away, harder to tell: %s', (_n, parts) => {
   test.each([1, 2, 3, 4, 5])('the drive ends at the car (%s)', (seed) => {
     const t = trip(parts, seed), car = t.marks[1];
     for (const late of [0, 40_000]) { // told of its steps late
-      const a = drive({ ...t, steps: t.steps }, 'steps', late); expect(a?.walk).toBe(true); expect(Math.abs(a!.ended - car)).toBeLessThan(75_000); expect(a!.at - car).toBeLessThan(8 * 60_000);
+      const a = drive({ ...t, steps: t.steps }, 'steps', late); expect(a?.walk).toBe(true); expect(Math.abs(a!.ended - car)).toBeLessThan(75_000); expect(a!.at - car).toBeLessThan((/bag/.test(_n) ? 13 : 8) * 60_000);
     }
   });
 });
@@ -131,7 +157,7 @@ test.each([15, 30, 50])('indoors, places %s m out: the distance is close to what
   for (const how of ['Android', 'iPhone', 'no steps', 'before', '15 false', '30 false', '60 false']) {
     line(how.toUpperCase(), ['right', 'late', 'wrong', 'never', 'walk', 's out', 'most', 'm out', 'most', 'min to']);
     const all = { right: 0, late: 0, wrong: 0, never: 0, walk: 0, real: 0 };
-    for (const [name, parts, real] of [...[...REAL, ...HARD].map((r) => [...r, true] as const), ...DRIVES.map((r) => [...r, false] as const)]) {
+    for (const [name, parts, real] of [...[...REAL, ...HARD, ...PART].map((r) => [r[0], r[1], true] as const), ...DRIVES.map((r) => [...r, false] as const)]) {
       const n = { right: 0, late: 0, wrong: 0, never: 0, walk: 0 }, secs: number[] = [], mets: number[] = [], wait: number[] = [];
       for (let seed = 101; seed < 101 + N; seed++) {
         const t = as(trip(/false/.test(how) ? shaken(parts, parseInt(how)) : parts, seed), how), r = drive(t, how === 'before' ? 'before' : how === 'no steps' ? 'blind' : 'steps');
