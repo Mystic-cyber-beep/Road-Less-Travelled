@@ -5,7 +5,7 @@ import { fmtKm } from '../../core/units';
 import { getDb } from '../../data/db';
 import { holdNews, news, store, toast } from '../../state/store';
 import { watchLamps } from '../liveLamps';
-import { canLight, goingAlong, hasPostcard, lightDue, lightNow, lightSeen, tripLight } from '../tripLight';
+import { canLight, hasPostcard, heardAt, lightDue, lightNow, lightSeen, standingStill, tripLight } from '../tripLight';
 import { kvGet } from '../../data/db';
 import { m } from '../../core/__tests__/helpers';
 
@@ -16,11 +16,19 @@ beforeEach(async () => { front('active'); await (await getDb()).runAsync('DELETE
 const block = [...Array(60)].map((_, i) => m(Math.min(i, 30) * 12, Math.max(0, i - 30) * 12));
 const save = async (id: string, walk: boolean, route: LonLat[][] | null, ended: number | null = 900_000) => (await getDb()).runAsync("INSERT INTO journeys (id, user_id, started_at, ended_at, status, role, distance_m, route, activity, title, updated_at) VALUES (?, ?, 1, ?, 'pending', 'driver', 700, ?, ?, NULL, 1)", id, store.get().me.id, ended, route && JSON.stringify(route.map((l) => encodePolyline(l))), walk ? 'walk' : 'drive');
 
-test('it opens only for somebody looking, never with the car still moving, and not for a few steps', () => {
-  expect(lightNow('a', block, true)).toBe(true);
+/** The phone's last positions, up to `ago` seconds back, going at `v`. */
+const parked = (v = 0, speed: number | null = 0, ago = 0, acc = 5) => heardAt([10, 8, 6, 4, 2, 0].map((s) => ({ t: Date.now() - (s + ago) * 1000, lon: m(-s * v, 0)[0], lat: m(0, 0)[1], speed, acc })));
+beforeEach(() => parked());
+test('Finish: it opens only for somebody looking, known to be standing still, and not for a few steps', () => {
+  expect(lightNow('a', block, true)).toBe(true); expect(lightNow('a', block, false)).toBe(true);
   expect(lightNow('a', block.slice(0, 6), true)).toBe(false); expect(lightNow('a', [], false)).toBe(false);
   front('background'); expect(lightNow('a', block, true)).toBe(false); front('active');
-  store.set({ live: { ...live, fastAt: Date.now(), lastFixAt: Date.now() } }); expect(lightNow('a', block, false)).toBe(false); expect(lightNow('a', block, true)).toBe(true);
+  // fast a moment ago, also when it was a walk: it may have been left on in the car
+  store.set({ live: { ...live, fastAt: Date.now(), lastFixAt: Date.now() } }); expect(lightNow('a', block, false)).toBe(false); expect(lightNow('a', block, true)).toBe(false); store.set({ live });
+  parked(1.4, 1.4); expect(lightNow('a', block, false)).toBe(false); expect(lightNow('a', block, true)).toBe(true); // strolling on
+  for (const speed of [null, 0]) { parked(8, speed); expect(lightNow('a', block, false)).toBe(false); expect(lightNow('a', block, true)).toBe(false); }
+  // not known: nothing lately, a poor signal, no position at all. The way is still kept for its page
+  parked(0, 0, 25); expect(lightNow('a', block, false)).toBe(false); parked(0, 0, 0, 60); expect(lightNow('a', block, false)).toBe(false); heardAt([]); expect(lightNow('a', block, false)).toBe(false);
 });
 test('from the saved route, or from what the map showed when it hasn’t been worked through yet; a recording that isn’t over has none', async () => {
   await save('a', true, [block]); const a = (await tripLight('a'))!;
@@ -92,12 +100,31 @@ test('good news about a trip is kept for its page, dropped in as ever anywhere e
   next(false); expect(store.get()).toMatchObject({ news: null, toast: { text: 'Achievement unlocked: Early bird\nAdventure complete' } }); // left before it could say them
   const seen = holdNews(); store.set({ toast: null }); seen(true); expect(store.get()).toMatchObject({ news: null, toast: null });
 });
-test('about to open by itself: not while they are going along, recorded or not; not knowing isn’t moving', async () => {
-  const L = require('expo-location'), at = (secs: number, x: number, speed: number | null) => ({ timestamp: secs * 1000, coords: { longitude: m(x, 0)[0], latitude: m(x, 0)[1], accuracy: 5, speed } });
-  const with_ = async (...p: any[]) => { L.getForegroundPermissionsAsync = jest.fn(async () => ({ granted: true })); L.getCurrentPositionAsync = jest.fn(async () => p.shift() ?? null); return goingAlong(1); };
-  expect(await with_(at(0, 0, 12))).toBe(true); expect(await with_(at(0, 0, null), at(2, 26, null))).toBe(true); expect(await with_(at(0, 0, 0), at(2, 1, 9))).toBe(true);
-  expect(await with_(at(0, 0, 0), at(2, 2, 0))).toBe(false); expect(await with_(at(0, 0, 1.4), at(8, 12, 1.4))).toBe(false); expect(await with_()).toBe(false);
-  L.getForegroundPermissionsAsync = jest.fn(async () => ({ granted: false })); expect(await goingAlong(1)).toBe(false); expect(L.getCurrentPositionAsync).toHaveBeenCalledTimes(0 + 1);
+describe('about to open by itself: only when it is known that they are standing still', () => {
+  const L = require('expo-location'), real = { ...L };
+  /** What the phone gives after it is asked: [seconds after, metres along, speed, accuracy]. */
+  const ask = async (...p: [number, number, number | null, number?][]) => {
+    jest.useFakeTimers(); const removed = jest.fn(), t0 = Date.now(); let tell: (l: any) => void = () => {}, said: boolean | undefined;
+    L.getForegroundPermissionsAsync = jest.fn(async () => ({ granted: true })); L.watchPositionAsync = jest.fn(async (_o: any, cb: any) => { tell = cb; return { remove: removed }; });
+    standingStill().then((x) => { said = x; }); await jest.advanceTimersByTimeAsync(0);
+    for (const [secs, x, speed, accuracy = 5] of p) { const wait = t0 + secs * 1000 - Date.now(); if (wait > 0) await jest.advanceTimersByTimeAsync(wait); tell({ timestamp: t0 + secs * 1000, coords: { longitude: m(x, 0)[0], latitude: m(x, 0)[1], accuracy, speed } }); }
+    await jest.advanceTimersByTimeAsync(20_000); expect(removed).toHaveBeenCalledTimes(1); return said;
+  };
+  afterEach(() => { jest.useRealTimers(); Object.assign(L, real); });
+  test('parked, with or without a speed', async () => { expect(await ask([0, 0, 0], [2, 1, 0], [4, 2, 0.2], [6, 1, 0])).toBe(true); expect(await ask([1, 0, null], [3, 1, null], [5, 0, null])).toBe(true); });
+  test('the phone answers with a position it had kept, once or again and again: the drive of 31 Dec', async () => { expect(await ask([-20, 0, null], [-20, 0, null])).toBe(false); expect(await ask([0, 0, 0], [0, 0, 0], [0, 0, 0])).toBe(false); expect(await ask([-30, 0, 0], [-25, 0, 0], [-20, 0, 0])).toBe(false); });
+  test('nothing comes, or only one', async () => { expect(await ask()).toBe(false); expect(await ask([1, 0, 0])).toBe(false); });
+  test('fast; slow in traffic; no speed, or none to speak of, while the place moves on', async () => {
+    expect(await ask([0, 0, 12], [2, 24, 12], [4, 48, 12])).toBe(false); expect(await ask([0, 0, 2], [2, 4, 2], [4, 8, 2], [6, 12, 2])).toBe(false);
+    for (const speed of [null, 0, 0.3]) for (const v of [3, 5, 10, 25]) expect(await ask(...[0, 2, 4, 6, 8, 10].map((s): [number, number, null | number] => [s, s * v, speed]))).toBe(false);
+  });
+  test('far apart on a slow phone: too few to know, or plainly moving', async () => { expect(await ask([0, 0, null], [8, 80, null])).toBe(false); expect(await ask([0, 0, 0], [8, 0, 0])).toBe(false); expect(await ask([0, 0, 0], [5, 50, 0], [10, 100, 0])).toBe(false); });
+  test('a poor signal', async () => { expect(await ask([0, 0, 0, 60], [2, 0, 0, 60], [4, 0, 0, 60], [6, 0, 0, 60])).toBe(false); });
+  test('it moves off while being asked, and it stops', async () => { expect(await ask([0, 0, 0], [2, 0, 0], [3, 8, 4], [5, 20, 0])).toBe(false); });
+  test('not allowed to know, or it can’t be asked', async () => {
+    L.watchPositionAsync = jest.fn(async () => { throw new Error('off'); }); L.getForegroundPermissionsAsync = jest.fn(async () => ({ granted: false })); expect(await standingStill()).toBe(false); expect(L.watchPositionAsync).not.toHaveBeenCalled();
+    L.getForegroundPermissionsAsync = jest.fn(async () => ({ granted: true })); expect(await standingStill()).toBe(false);
+  });
 });
 test('the drive the walkthrough makes (tools/live-test/flows/27-light-up.yaml) is due as soon as it is saved, and has a postcard', async () => {
   const db = await getDb(), now = Date.now(), c: LonLat[] = [[0, 0], [0, 0.014], [0.012, 0.014], [0.012, 0], [-0.001, 0]]; await db.runAsync("DELETE FROM kv WHERE k = 'tripLight'");

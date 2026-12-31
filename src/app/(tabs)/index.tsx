@@ -818,7 +818,8 @@ function PanelView({ panel: asked, setPanel, destination, wander, onSurprise, on
           {/* never taller than the room between the search bar and the buttons below: with large text it scrolls, so its name and Close stay on screen */}
           <Row style={{ justifyContent: 'space-between', alignItems: 'flex-start' }}>
             <View style={{ flex: 1 }}>
-              <BigTitle width={winWidth - 100} max={36} lines={2}>{placeLabel(p)}</BigTitle>
+              {/* Android gives a screen reader nothing that stands on the map itself, so its card says that it is there */}
+              <BigTitle width={winWidth - 100} max={36} lines={2} label={panel.brief ? `${placeLabel(p)}, on the map` : undefined}>{placeLabel(p)}</BigTitle>
               <Row gap={6}><Ionicons name={k.icon as any} size={16} color={t.accentText} /><T cap={1.4} color={t.accentText} style={{ fontWeight: '700', flexShrink: 1 }}>{kindsLabel(p)}{here ? `, ${fmtKm(haversine(here, p.lonlat))} away` : ''}</T></Row>
             </View>
             {close}

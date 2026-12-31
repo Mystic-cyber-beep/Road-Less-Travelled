@@ -127,4 +127,7 @@ test('a replay is waited for by its page, never by its controls: they leave whil
   expect(steps[0].extendedWaitUntil.visible).toEqual({ id: 'replay-page' });
   const back = steps.find((s: any) => s.repeat).repeat.commands.find((c: any) => c.runFlow?.when?.notVisible === 'Pause'); // a touch on the map has them back
   expect(back.runFlow.commands[0].tapOn.point).toBeTruthy();
+  // and slower still, it is already over: put back near its beginning, where it waits for Play
+  const over = steps.find((s: any) => s.repeat).repeat.commands[0].runFlow;
+  expect(over.when.visible).toBe('Play again'); expect(over.commands[0].tapOn).toMatchObject({ text: 'Place in the trip', point: '1%, 50%' });
 });
