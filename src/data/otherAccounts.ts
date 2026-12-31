@@ -1,4 +1,5 @@
 import type { SQLiteDatabase } from 'expo-sqlite';
+import { MOVED } from './whose';
 
 /**
  * Roads of another account that was used on this phone. They stay, unsent ones too, but under a name nothing asks for
@@ -12,7 +13,7 @@ const COLS = 'piece_id, way_id, seq, lon1, lat1, lon2, lat2, len, name, highway,
 /** Never one over the other: the earliest and the latest of both, and sent again unless both are in the backup. */
 async function move(db: SQLiteDatabase, from: string, to: string, which = '1') {
   await db.runAsync(
-    `INSERT INTO explored (user_id, ${COLS}) SELECT ?, ${COLS} FROM explored WHERE user_id = ? AND (${which})
+    `INSERT INTO explored ${MOVED} (user_id, ${COLS}) SELECT ?, ${COLS} FROM explored WHERE user_id = ? AND (${which})
      ON CONFLICT(user_id, piece_id) DO UPDATE SET
        first_at = CASE WHEN first_at = 0 THEN excluded.first_at WHEN excluded.first_at = 0 THEN first_at ELSE MIN(first_at, excluded.first_at) END,
        guess = CASE WHEN guess <= 0 AND excluded.guess <= 0 THEN MIN(guess, excluded.guess) WHEN guess <= 0 OR excluded.guess <= 0 THEN -1 ELSE MAX(times, excluded.times) END,

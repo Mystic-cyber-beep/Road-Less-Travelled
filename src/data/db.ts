@@ -1,4 +1,4 @@
-import { NEWCOMERS, TABLES } from './whose';
+import { MOVED, NEWCOMERS, SHARED, TABLES } from './whose';
 import { ME, ownWishes } from './pinOwner';
 import * as SQLite from 'expo-sqlite';
 
@@ -170,17 +170,25 @@ export const OWN = 't >= COALESCE((SELECT own_from FROM journeys WHERE id = jour
  * What was under way as everything was deleted (a timer, an answer from the server, a list somebody was about to add to) can come
  * to its saving any time later, and asks for the storage then. It looks like any other save, so it is stopped by when and by whom:
  * until the next person begins (`newStart`), nothing is put in but what whose.ts names in NEWCOMERS; and after that, nothing that
- * names the account that was deleted, until it signs in again. Answers to questions asked before are never passed on (`onlyNew`).
+ * is that account's own, until it signs in again (somebody else's family can still have them in it: whose.ts, `SHARED`). Answers to questions asked before are never passed on (`onlyNew`).
  */
 let nobodyYet = false, deletions = 0;
 const deleted = new Set<string>();
+/** Is this somebody's own? Their name on a setting, or on what it says it is about; or a row that is theirs. A list with them in it isn't. */
+function own(id: string, into: string[], sql: string, all: any[], k: string): boolean {
+  if (!into.includes('kv')) return !into.includes('members') && !sql.includes(SHARED) && !sql.includes(MOVED) && all.includes(id);
+  if (k.includes(id)) return true;
+  const v = all[all.length - 1];
+  if (typeof v !== 'string' || !v.includes(id)) return false;
+  try { const x = JSON.parse(v); return !!x && typeof x === 'object' && !Array.isArray(x) && (x.id === id || x.user === id || id in x); } catch { return false; }
+}
 function late(sql: string, args: any[]): boolean {
   if (!nobodyYet && !deleted.size) return false;
   const into = [...sql.matchAll(/\bINTO\s+["`]?(\w+)/gi)].map((m) => m[1]);
   if (!into.length) return false; // a change to a row that is gone does nothing
   const all = args.flat(), k = String(/\bINTO\s+kv\b[^)]*\)\s*VALUES\s*\(\s*'([^']*)'/i.exec(sql)?.[1] ?? all[0]);
   if (nobodyYet && into.some((t) => (t === 'kv' ? !NEWCOMERS.some((n) => (n.endsWith(':') ? k.startsWith(n) : k === n)) : TABLES[t] !== 'phone'))) return true;
-  return [...deleted].some((id) => all.some((a) => typeof a === 'string' && a.includes(id)));
+  return [...deleted].some((id) => own(id, into, sql, all, k));
 }
 /** Somebody begins: they finished the first pages, pressed Start, or signed in (`who`). True if it was after a deletion. */
 export function newStart(who?: string): boolean {

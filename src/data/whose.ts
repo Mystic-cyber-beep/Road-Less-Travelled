@@ -60,6 +60,9 @@ export const STAYS: string[] = ['theme', 'theme:nightMap', 'palette', 'look:offe
 /** Of a person's, what names their places and people: put away as soon as they sign out, not only when somebody else signs in. The rest stays to be seen (services/cloud.ts, signOut). */
 export const LEAVES = { one: ['own:places', 'outings:ends', 'feed:places:recent'], many: ['feed:places:v1:'], tables: ['members'] };
 
+/** In statements that name somebody and yet aren't a late save of theirs (db.ts): a road a family member shares, and roads already on the phone going from one name to another. */
+export const SHARED = '/* shared by a member */', MOVED = '/* already here */';
+
 /** All that may be written down between "Delete everything" and the next person beginning (db.ts, `newStart`): how the app looks, and an invitation just opened. */
 export const NEWCOMERS: string[] = [...STAYS, 'pendingInvite'];
 

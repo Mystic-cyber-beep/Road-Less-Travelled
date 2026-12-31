@@ -3,6 +3,7 @@ import { countOnlyHere } from './onlyHere';
 import { forget, mendOnline } from './photoMend';
 import { fileName, heldPhotos, holdPhoto, letGo, readyForBackup } from './photoSafety';
 import { getDb, kvGet, kvSet, inTransaction } from '../data/db';
+import { SHARED } from '../data/whose';
 import { bringBack, removeFamilyRoads, setAside } from '../data/otherAccounts';
 import { keepNeededRoads, photosInUse, stopWaiting, waitToDelete, waitingFor } from '../data/waitingDeletes';
 import { BackupSummary, Member, bumpData, setCloud, store } from '../state/store';
@@ -692,7 +693,7 @@ async function insertFamilyRoads(member: string, rows: any[]) {
   await inTransaction(async () => {
     for (const r of rows) {
       await db.runAsync(
-        `INSERT OR IGNORE INTO explored (user_id, piece_id, way_id, seq, lon1, lat1, lon2, lat2, len, name, highway, unsealed, first_at, last_at, times, synced)
+        `INSERT OR IGNORE INTO explored ${SHARED} (user_id, piece_id, way_id, seq, lon1, lat1, lon2, lat2, len, name, highway, unsealed, first_at, last_at, times, synced)
          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, 0, 1, 1)`,
         member, r.piece_id, r.way_id, r.seq, r.lon1, r.lat1, r.lon2, r.lat2, r.len, r.name, r.highway, r.unsealed ? 1 : 0,
       );

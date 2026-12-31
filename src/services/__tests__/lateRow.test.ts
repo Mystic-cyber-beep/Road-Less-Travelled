@@ -83,6 +83,19 @@ d('held back until everything is deleted', () => {
     go(); await job; await wait(200); expect(rows()).toEqual(after); expect(JSON.stringify(after.kv)).not.toContain(uid);
   });
 
+  test('she signs out and deletes everything, then somebody of her family signs in: the family and her shared roads arrive; and what was hers still can’t', async () => {
+    const { p, uid: ann } = await phone(); const db = () => p.db.getDb(), road = "INSERT INTO explored (user_id, piece_id, way_id, seq, lon1, lat1, lon2, lat2, len, first_at, last_at, synced) VALUES (?, 'r-1', 7, 0, 138.6, -34.9, 138.61, -34.9, 50, 1, 1, 0)";
+    await (await db()).runAsync(road, ann); await p.sync.fullSync(); await p.cloud.createFamily('Family'); const code = p.store.get().cloud.inviteCode!; await p.cloud.signOut();
+    await p.cloud.signUp(mail(`bea${n}`), pass); await p.cloud.joinFamily(code); await p.cloud.signOut(); await p.cloud.signIn(mail(`b${n - 1}`), pass); await p.cloud.signOut();
+    await p.exp.deleteEverything(); await p.cloud.setCloudConfig({ url: fake.url, anonKey: fake.anonKey }); await p.cloud.signIn(mail(`bea${n}`), pass); await p.sync.fullSync();
+    const shared = async () => [(await (await db()).getAllAsync<any>('SELECT user_id FROM members')).map((x) => x.user_id).includes(ann), (await (await db()).getAllAsync('SELECT * FROM explored WHERE user_id = ?', ann)).length, p.store.get().members.length, p.store.get().cloud.error];
+    expect(await shared()).toEqual([true, 1, 2, null]);
+    // handed on and back again, with her in the family list that is put away
+    await p.cloud.signOut(); await p.cloud.signUp(mail(`cy${n}`), pass); await p.cloud.signOut(); await p.cloud.signIn(mail(`bea${n}`), pass); await p.sync.fullSync(); expect(await shared()).toEqual([true, 1, 2, null]);
+    for (const [k, v] of [[`achievements:${ann}`, { a: 1 }], ['me', { id: ann }], ['home:area', { user: ann }], ['me:picture', { [ann]: { use: 'photo' } }]] as [string, unknown][]) await expect(p.db.kvSet(k, v)).rejects.toThrow('deleted');
+    await expect((await db()).runAsync(road.replace('r-1', 'r-2'), ann)).rejects.toThrow('deleted'); await expect((await db()).runAsync("INSERT INTO challenges (id, user_id, kind, spec, started_at) VALUES ('c', ?, 'x', '{}', 1)", ann)).rejects.toThrow('deleted');
+  });
+
   test('an answer asked for before the deletion is never passed on, even once somebody new has begun', async () => {
     const { p } = await phone(), { held, go } = hold(), ask = p.db.onlyNew(async () => { await held; return 'theirs'; }), old = ask(); await p.cloud.signOut(); await p.exp.deleteEverything(); p.db.newStart(); go(); await expect(old).rejects.toThrow('deleted');
     expect(await p.db.onlyNew(async () => 'mine')()).toBe('mine');
