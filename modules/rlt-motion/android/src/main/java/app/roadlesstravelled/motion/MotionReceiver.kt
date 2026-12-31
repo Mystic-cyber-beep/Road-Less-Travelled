@@ -36,6 +36,7 @@ class MotionReceiver : BroadcastReceiver() {
       Motion.ACTION_TEST -> {
         if (!testHookEnabled(ctx)) { Log.w(Motion.TAG, "test event ignored: not a test build"); return }
         if (intent.hasExtra("steps")) { Steps.pretend(intent.getIntExtra("steps", 0)); return } // a pretend phone has no step counter
+        if (intent.hasExtra("sensor")) { Motion.pretend(ctx, intent.getIntExtra("sensor", 0) == 0); return } // nor a movement sensor: 0 gives it one, 1 has it fire
         val a = intent.getIntExtra("activity", DetectedActivity.IN_VEHICLE)
         Motion.record(ctx, "transition", a, ActivityTransition.ACTIVITY_TRANSITION_ENTER, "simulated (test build)")
         if (Motion.isOn(ctx)) {
@@ -68,10 +69,13 @@ class MotionReceiver : BroadcastReceiver() {
   }
 
   /**
+   * The movement sensor is asked again as well: a request to it dies with the app's process, and after a restart or an
+   * update nothing else would ask before the app is opened. (Not when it isn't wanted: paused, turned off, recording.)
    * Restore the app's location tasks in this process, then start the watcher's service. Whether Android
    * allowed it is only known a moment later, so what is written down is what then turned out to be true.
    */
   private fun wake(ctx: Context, why: String, done: () -> Unit) {
+    Motion.arm(ctx)
     try {
       if (serviceRunning() == true) { Log.i(Motion.TAG, "[motion] already watching ($why)"); done(); return }
       // expo-task-manager and expo-location are prebuilt libraries in this app, so they are
