@@ -1,9 +1,11 @@
 import { StaticMapBoundsOptions, StaticMapCenterOptions, StaticMapImageManager } from '@maplibre/maplibre-react-native';
 import * as FileSystem from 'expo-file-system/legacy';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { useWindowDimensions } from 'react-native';
 import { LonLat, bboxOf, simplifySteps } from '../core/geo';
 import { printLook } from '../core/posterMap';
 import { measureTrip } from '../core/recordedLines';
+import { Placed, Room, SPOT_LOOKS, SpotLook, Strip, clearOf, spotStyle, stripsOf } from '../core/spotMap';
 import { OWN, getDb } from '../data/db';
 import { useApp } from '../state/store';
 import { useTheme } from '../theme';
@@ -18,40 +20,10 @@ const DIR = `${FileSystem.cacheDirectory}place-maps/`;
 const SIZE = { width: 400, height: 520 };
 const WAIT = 20_000; // the library says nothing at all when it can't load a map, so stop waiting by ourselves
 
-/** The flat colours of these maps: the same three looks as the poster maps. */
-export const SPOT_LOOKS = {
-  gulf: { land: '#F3E2BD', wood: '#ABCFA8', sea: '#0B7F8C', minor: '#FFFAEE', major: '#E0AC58' },
-  red: { land: '#BF4128', wood: '#A93720', sea: '#0F3B47', minor: '#D9704E', major: '#F7B795' },
-  redNight: { land: '#3A1A12', wood: '#30150E', sea: '#0A2630', minor: '#74402C', major: '#C98059' },
-  dark: { land: '#14332B', wood: '#0F2A24', sea: '#0E4F6E', minor: '#2F5B4E', major: '#6A9C89' },
-} as const;
 /** The line of a trip on each of them. */
 export const WAY = { gulf: { line: '#D43516', edge: '#FFFFFF' }, red: { line: '#FFF3D9', edge: '#5A1508' }, redNight: { line: '#FFF3D9', edge: '#1C0804' }, dark: { line: '#FFC24A', edge: '#04120F' } } as const;
-export type SpotLook = keyof typeof SPOT_LOOKS;
+export { SPOT_LOOKS, spotStyle, type SpotLook };
 export { printLook as spotLook };
-
-/** A poster of a place: land, trees, water and roads in a few flat colours, and no words (its name is under it). */
-export function spotStyle(look: SpotLook): string {
-  const c = SPOT_LOOKS[look];
-  const z = (...a: number[]) => ['interpolate', ['exponential', 1.5], ['zoom'], ...a];
-  const cls = (...kinds: string[]) => ['match', ['get', 'class'], kinds, true, false];
-  const of = (id: string, type: string, layer: string, paint: object, more: object = {}) => ({ id, type, source: 'openmaptiles', 'source-layer': layer, paint, ...more });
-  const road = (id: string, color: string, width: unknown, ...kinds: string[]) => of(id, 'line', 'transportation', { 'line-color': color, 'line-width': width },
-    { filter: ['all', ['==', ['geometry-type'], 'LineString'], cls(...kinds)], layout: { 'line-cap': 'round', 'line-join': 'round' } });
-  return JSON.stringify({
-    version: 8, name: 'A place', sources: { openmaptiles: { type: 'vector', url: 'https://tiles.openfreemap.org/planet' } },
-    layers: [
-      { id: 'land', type: 'background', paint: { 'background-color': c.land } },
-      of('trees', 'fill', 'landcover', { 'fill-color': c.wood, 'fill-antialias': false }, { filter: cls('wood', 'grass', 'wetland') }),
-      of('park', 'fill', 'park', { 'fill-color': c.wood, 'fill-antialias': false }),
-      of('stream', 'line', 'waterway', { 'line-color': c.sea, 'line-width': z(8, 0.6, 13, 1.8, 16, 5) }),
-      of('sea', 'fill', 'water', { 'fill-color': c.sea, 'fill-antialias': false }, { filter: ['!=', ['get', 'brunnel'], 'tunnel'] }),
-      road('path', c.minor, z(12, 0.6, 15, 1.4), 'path', 'track', 'service'),
-      road('small', c.minor, z(11, 0.6, 14, 2.6), 'minor', 'tertiary'),
-      road('big', c.major, z(8, 1, 12, 2.6, 14, 5), 'secondary', 'primary', 'trunk', 'motorway'),
-    ],
-  });
-}
 
 const done = new Map<string, string>(), busy = new Map<string, Promise<string | null>>();
 /** One is drawn at a time. What a page is about goes to the front, so opening it never waits for a long list behind it. */
@@ -67,6 +39,15 @@ async function next(): Promise<void> {
   drawing = true;
   for (let job = waiting.shift(); job; job = waiting.shift()) await job();
   drawing = false;
+}
+/** The night maps were made lighter on 1 January 2027: a picture from before isn't the same one, so it is drawn again the first time it is wanted. */
+const drawnAs = (look: SpotLook) => (look === 'dark' ? 'dark4' : look);
+let tidied = false;
+/** The night pictures from before that, once, when the first new one is there. Nothing waits for it. */
+async function dropOld() {
+  if (tidied) return;
+  tidied = true;
+  try { for (const f of await FileSystem.readDirectoryAsync(DIR)) if (f.endsWith('_dark.png')) await FileSystem.deleteAsync(DIR + f, { idempotent: true }); } catch { /* the phone clears them itself in the end */ }
 }
 let failedAt = 0; // no reception: don't make every pin in a long wall wait its turn to find that out
 
@@ -102,11 +83,12 @@ async function draw(what: () => Picture | Promise<Picture>, file: string): Promi
   try {
     await FileSystem.makeDirectoryAsync(DIR, { intermediates: true }).catch(() => {});
     await FileSystem.moveAsync({ from: uri.startsWith('file:') ? uri : `file://${uri}`, to: file });
+    dropOld();
     return file;
   } catch { return uri; }
 }
 
-export const placeMapKey = (p: LonLat, look: SpotLook) => `${p[0].toFixed(3)}_${p[1].toFixed(3)}_${look}`;
+export const placeMapKey = (p: LonLat, look: SpotLook) => `${p[0].toFixed(3)}_${p[1].toFixed(3)}_${drawnAs(look)}`;
 export const placeMap = (p: LonLat, look: SpotLook) => picture(placeMapKey(p, look), () => ({ center: p, zoom: 12.6, mapStyle: spotStyle(look), ...SIZE }));
 
 /** What to show of a line: all of it with some room around, and never closer than about a house block, so laps of a yard fill the picture and aren't a dot. */
@@ -116,8 +98,7 @@ export function wayBounds(segs: LonLat[][]): [number, number, number, number] {
   return [lon - x, lat - y, lon + x, lat + y];
 }
 
-/** One drawn before night roads were lit isn't the same picture. */
-const routeKey = (id: string, look: SpotLook) => `way${look === 'dark' ? 3 : 2}_${id}_${look}`;
+const routeKey = (id: string, look: SpotLook) => `way2_${id}_${drawnAs(look)}`;
 /** Where you went, drawn on the same map. `id` names it: give a new one when the line changes. */
 export const routeMap = (id: string, lines: () => Promise<LonLat[][]>, look: SpotLook) => picture(routeKey(id, look), async () => {
   const segs = await lines(), bounds = wayBounds(segs), thin = Math.min(12, (bounds[3] - bounds[1]) * 111_320 / 150);
@@ -166,20 +147,55 @@ export function useRouteMap(id: string | null, lines: () => Promise<LonLat[][]>,
   return usePicture(id ? routeKey(id, look) : '', () => routeMap(id as string, lines, look));
 }
 
-/** Where to put the middle of a map, and how close, so all these points are on it with `pad` around them; `at` says where a point lands. */
-export function frameOf(pts: LonLat[], width: number, height: number, pad: number): { center: LonLat; zoom: number; at: (p: LonLat) => [number, number] } {
+/** Where to put the middle of a map, and how close, so all these points are on it with `pad` around them; `at` says where a point lands, and `back` which place that is. */
+export function frameOf(pts: LonLat[], width: number, height: number, pad: number): { center: LonLat; zoom: number; at: (p: LonLat) => [number, number]; back: (p: [number, number]) => LonLat } {
   const X = (lon: number) => (lon + 180) / 360, Y = (lat: number) => { const s = Math.sin((lat * Math.PI) / 180); return 0.5 - Math.log((1 + s) / (1 - s)) / (4 * Math.PI); };
   const b = bboxOf(pts), x0 = X(b.minLon), x1 = X(b.maxLon), y0 = Y(b.maxLat), y1 = Y(b.minLat);
   const fits = Math.log2(Math.min((width - pad * 2) / Math.max(x1 - x0, 1e-9), (height - pad * 2) / Math.max(y1 - y0, 1e-9)) / 512);
   const zoom = Math.floor(Math.max(1, Math.min(fits, 14)) * 100) / 100, size = 512 * 2 ** zoom, cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
-  const center: LonLat = [cx * 360 - 180, (Math.atan(Math.sinh(Math.PI * (1 - 2 * cy))) * 180) / Math.PI];
-  return { center, zoom, at: ([lon, lat]) => [width / 2 + (X(lon) - cx) * size, height / 2 + (Y(lat) - cy) * size] };
+  const back = ([x, y]: [number, number]): LonLat => [(cx + (x - width / 2) / size) * 360 - 180, (Math.atan(Math.sinh(Math.PI * (1 - 2 * (cy + (y - height / 2) / size)))) * 180) / Math.PI];
+  return { center: back([width / 2, height / 2]), zoom, back, at: ([lon, lat]) => [width / 2 + (X(lon) - cx) * size, height / 2 + (Y(lat) - cy) * size] };
 }
 type Frame = { center: LonLat; zoom: number };
-const frameKey = (f: Frame, width: number, height: number, look: SpotLook) => `plan_${f.center[0].toFixed(4)}_${f.center[1].toFixed(4)}_${f.zoom}_${width}x${height}_${look}`;
+const frameKey = (f: Frame, width: number, height: number, look: SpotLook) => `plan_${f.center[0].toFixed(4)}_${f.center[1].toFixed(4)}_${f.zoom}_${width}x${height}_${drawnAs(look)}`;
 export const frameMap = (f: Frame, width: number, height: number, look: SpotLook) => picture(frameKey(f, width, height, look), () => ({ center: f.center, zoom: f.zoom, mapStyle: spotStyle(look), width, height }), true);
 /** The map under a plan: only the ground. What is drawn on it stays in the app, so it is there without reception too. `as`: this look, whatever the app's colours. */
 export function useFrameMap(f: Frame | null, width: number, height: number, as?: SpotLook): string | null {
   const own = useSpotLook(), look = as ?? own;
   return usePicture(f ? frameKey(f, width, height, look) : '', () => frameMap(f as Frame, width, height, look));
+}
+
+/**
+ * The night map of where somebody has been, with the names of places on it, for their own eyes only: nothing that can be shared is made from it.
+ * `room`: where no name may stand (core/spotMap.ts); until it is known there is no picture. `only`: of this one the last few are kept, not every one there ever was.
+ */
+export type NamedMap = (Strip & { uri: string })[];
+const lately = new Map<string, string[]>();
+export async function namedMap(f: Placed, room: Room, width: number, height: number, big: number, only?: string): Promise<NamedMap | null> {
+  const key = namedKey(f, room, width, height, big, only), { up, strips } = stripsOf(f, width, height), out: NamedMap = [];
+  for (const [i, s] of strips.entries()) {
+    const uri = await picture(`${key}_${i}`, () => ({ center: s.center, zoom: s.zoom, width: s.width, height: s.height, mapStyle: spotStyle('dark', { clear: clearOf(room.clear, f, s), big: big * up, ...(i ? { to: f.back([0, (height * i) / strips.length])[1] } : {}), ...(i < strips.length - 1 ? { from: f.back([0, (height * (i + 1)) / strips.length])[1] } : {}) }) }), true);
+    if (!uri) return null; // all of it, or the plain ground
+    out.push({ ...s, uri });
+  }
+  if (only) {
+    const keep = [key, ...(lately.get(only) ?? []).filter((k) => k !== key)].slice(0, 3);
+    lately.set(only, keep);
+    try { for (const x of await FileSystem.readDirectoryAsync(DIR)) if (x.startsWith(`${only}_`) && !keep.some((k) => x.startsWith(k))) { done.delete(x.replace(/\.png$/, '')); await FileSystem.deleteAsync(DIR + x, { idempotent: true }); } } catch { /* next time */ }
+  }
+  return out;
+}
+const namedKey = (f: Placed, room: Room, width: number, height: number, big: number, only = 'named') => `${only}_${f.center[0].toFixed(4)}_${f.center[1].toFixed(4)}_${f.zoom}_${width}x${height}_${room.id}_${big}_${drawnAs('dark')}`;
+export function useNamedMap(f: Placed | null, room: Room | null, width: number, height: number, only?: string): NamedMap | null {
+  const big = Math.round(Math.min(1.3, Math.max(1, useWindowDimensions().fontScale)) * 10) / 10, key = f && room ? namedKey(f, room, width, height, big, only) : '';
+  const [got, setGot] = useState<{ key: string; map: NamedMap } | null>(null);
+  // drawn already: there at once, as any kept picture is
+  const now = useMemo(() => { if (!f || !key) return null; const s = stripsOf(f, width, height).strips.map((x, i) => ({ ...x, uri: done.get(`${key}_${i}`) ?? '' })); return s.every((x) => x.uri) ? s : null; }, [key]);
+  useEffect(() => {
+    if (!key || now) return;
+    let live = true;
+    namedMap(f!, room!, width, height, big, only).then((map) => { if (live && map) setGot({ key, map }); }, () => {});
+    return () => { live = false; };
+  }, [key]);
+  return now ?? (got?.key === key ? got.map : null);
 }

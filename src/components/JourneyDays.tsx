@@ -51,7 +51,7 @@ const useDayMap = (f: DayFacts, day: Day) => useRouteMap(f.photo || closeIn(f, d
 export const DayFeature = memo(function DayFeature({ day, width, big, late, onOpen }: { day: Day; width: number; big?: boolean; /** trips whose start was missed */ late: ReadonlySet<string>; onOpen: (day: Day) => void }) {
   const f = useMemo(() => dayFacts(day), [day]), { height } = useWindowDimensions(), t = useTheme(), play = SHOW.trips && f.done && !!big;
   const status = dayStatus(day), title = dayTitle(day.start), name = nameOf(f, late.has(day.items[0].id)), missed = day.items.some((j) => late.has(j.id)) ? 'The start wasn’t recorded' : '';
-  const h = Math.round(big ? Math.max(height < 700 ? 170 : 210, Math.min(width * 0.94, height * (height < 700 ? 0.27 : 0.4))) : width * 0.46), soft = useMemo(() => closeIn(f, day), [f, day]);
+  const h = Math.round(big ? Math.max(height < 700 ? 170 : 210, Math.min(width * 0.94, height * (height < 700 ? 0.27 : 0.345))) : width * 0.46), soft = useMemo(() => closeIn(f, day), [f, day]);
   return (
     <View style={{ gap: 12 }}>
       <Pressable testID="day-open" onPress={() => onOpen(day)} accessibilityRole="button" accessibilityLabel={[title, name, status || farWords(f), missed].filter(Boolean).join(', ')} style={({ pressed }) => [{ gap: 10 }, pressed && { opacity: 0.85 }]}>

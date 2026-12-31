@@ -1,32 +1,38 @@
-import { Image } from 'expo-image';
 import React, { memo, useMemo } from 'react';
 import { View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import { cornersSteps, litSteps } from '../core/litRoads';
-import { glowOf, lookOf, roadColor } from '../core/posterMap';
+import { lookOf } from '../core/posterMap';
+import { GOLD } from '../core/litMap';
+import { SPOT_LOOKS, roomSteps } from '../core/spotMap';
 import { useSteps } from '../services/longTrip';
-import { frameOf, useFrameMap } from '../services/placeMaps';
-import { useApp } from '../state/store';
+import { frameOf, useNamedMap } from '../services/placeMaps';
 import { Lamp } from './Lamp';
+import { NightMap } from './NightMap';
 
 /**
  * Everywhere they have been, at night, with its street lights on. A still picture. `routes`: the line kept with each trip, null until they are read;
- * the same list means the same picture. The ground comes first, and the roads on it when they are ready (core/litRoads.ts). `pad`: how much round the roads is kept clear.
+ * the same list means the same picture. The roads come first (core/litRoads.ts), and the ground under them when it is drawn, because its names stand clear of them. `pad`: how much round the roads is kept clear.
  */
 export const MyLitMap = memo(function MyLitMap({ routes, who, width, height, pad = { top: 60, bottom: 40 } }: { routes: string[] | null; /** whose: nobody ever sees the map of who was here before */ who: string; width: number; height: number; pad?: { top: number; bottom: number } }) {
-  const mine = useApp((s) => s.me.color), look = lookOf('dark'), road = roadColor(look, mine), glow = glowOf(look);
   const land = height + Math.abs(pad.top - pad.bottom), up = Math.max(0, pad.bottom - pad.top), clear = Math.max(pad.top, pad.bottom, 40); // drawn a little taller, so its middle is the middle of what stays clear
   const size = `${who} ${width} ${land} ${clear}`; // another size starts again: roads never lie on a map of another shape
   const ends = useSteps(() => routes && cornersSteps(routes), [routes, size], size).is, f = useMemo(() => ends && frameOf(ends, width, land, clear), [ends, width, land, clear]);
-  const art = useSteps(() => routes && f && litSteps(routes, f), [routes, f], size).is;
-  const map = useFrameMap(art?.f ?? f, width, land, 'dark');
+  const art = useSteps(() => {
+    if (!routes || !f) return null;
+    // no names under the phone's clock, or where the page comes up over the bottom of the map
+    const y = up ? 0 : height - land, covered: [number, number, number, number][] = [[0, y, width, y + Math.max(0, pad.top - 26)], [0, y + height - pad.bottom, width, y + height]];
+    return (function* () { const lit = yield* litSteps(routes, f); return { ...lit, room: yield* roomSteps(f, width, land, { lines: lit.px, lamps: lit.lamps, lampH: 26, covered }) }; })();
+  }, [routes, f], size).is;
+  const map = useNamedMap(art?.f ?? null, art?.room ?? null, width, land, 'me');
   return (
-    <View testID="profile-map" accessible accessibilityRole="image" accessibilityLabel={art ? 'Everywhere you’ve been, lit up' : 'Your map at night'} style={{ width, height, overflow: 'hidden', backgroundColor: look.land }}>
+    <View testID="profile-map" accessible accessibilityRole="image" accessibilityLabel={art ? 'Everywhere you’ve been, lit up' : 'Your map at night'} style={{ width, height, overflow: 'hidden', backgroundColor: SPOT_LOOKS.dark.land }}>
       <View style={{ position: 'absolute', left: 0, top: up ? 0 : height - land, width, height: land }}>
-        {map ? <Image source={{ uri: map }} style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 }} contentFit="cover" transition={250} /> : null}
+        <NightMap map={map} />
         {art ? <View style={{ position: 'absolute', left: 0, top: 0 }}><Svg width={width} height={land}>
-          {[22, 14, 9].map((n, i) => <Path key={n} d={art.d} stroke={glow.tint ?? road} strokeOpacity={[0.12, 0.18, 0.3][i]} strokeWidth={n} fill="none" strokeLinecap="round" strokeLinejoin="round" />)}
-          <Path d={art.d} stroke={road} strokeWidth={3.2} fill="none" strokeLinecap="round" strokeLinejoin="round" />
+          {[22, 14, 9].map((n, i) => <Path key={n} d={art.d} stroke={GOLD.glow} strokeOpacity={[0.12, 0.18, 0.3][i]} strokeWidth={n} fill="none" strokeLinecap="round" strokeLinejoin="round" />)}
+          <Path d={art.d} stroke={GOLD.road} strokeWidth={3.4} fill="none" strokeLinecap="round" strokeLinejoin="round" />
+          <Path d={art.d} stroke={GOLD.middle} strokeWidth={1.2} strokeOpacity={0.8} fill="none" strokeLinecap="round" strokeLinejoin="round" />
           {art.lamps.map((l, i) => <Lamp key={i} x={l.x} y={l.y} lean={l.lean} h={26} on={1} />)}
         </Svg></View> : null}
       </View>

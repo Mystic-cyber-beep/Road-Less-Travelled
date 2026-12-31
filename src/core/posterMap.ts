@@ -215,12 +215,14 @@ function build(l: Look): object {
     ],
   };
 }
+/** A look as the map reads it. */
+export const styleText = (l: Look) => JSON.stringify(build(l));
 const made = new Map<string, string>();
 /** Text, and the same text every time, so the map is never told to start again. */
 export function posterStyle(id: LookId, night = false): string {
   const l = night && id === 'red' ? RED_NIGHT : lookOf(id), key = l === RED_NIGHT ? 'red-night' : id;
   let s = made.get(key);
-  if (!s) { s = JSON.stringify(build(l)); made.set(key, s); }
+  if (!s) { s = styleText(l); made.set(key, s); }
   return s;
 }
 

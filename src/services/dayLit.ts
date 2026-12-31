@@ -3,12 +3,14 @@ import { A_FEW } from '../core/bySteps';
 import { LonLat, simplifySteps } from '../core/geo';
 import { Day, keptLine } from '../core/journeyDays';
 import { lampSpots } from '../core/lamp';
+import { MARKS_FROM, printsSteps } from '../core/litStreet';
+import { Placed, Room, roomSteps } from '../core/spotMap';
 import { onForget } from '../state/forget';
 import { inSteps } from './pauses';
 import { frameOf, tripLines } from './placeMaps';
 
 /** One day lit up, ready to draw: where its map sits, its lines as drawings, and its lamps. */
-export interface LitDay { frame: { center: LonLat; zoom: number }; drives: string; walks: string; lamps: { x: number; y: number; lean: 1 | -1 }[] }
+export interface LitDay { frame: Placed; /** where its map has no names */ room: Room; drives: string; walks: string; /** footprints along the walks, and whether road paint can be seen: only from close enough */ prints: string; close: boolean; lamps: { x: number; y: number; lean: 1 | -1 }[] }
 type Dots = [number, number][];
 
 /** Thinned to what the picture can show, framed, drawn and given its lamps, with a place to stop all the way. Null: nothing was kept of it. */
@@ -22,7 +24,7 @@ export function* litSteps(drives: LonLat[][], walks: LonLat[][], w: number, h: n
   if (!thinned[0].length && !thinned[1].length) return null;
   const f = frameOf([[W, S], [E, N]], w, h, big ? 46 : 34);
   yield;
-  const drawn = ['', ''], all: { px: Dots; long: number }[] = [];
+  const drawn = ['', ''], all: { px: Dots; long: number }[] = [], onFoot: Dots[] = [];
   for (const i of [0, 1]) for (const l of thinned[i]) {
     const px: Dots = []; let d = '', long = 0;
     for (const p of l) {
@@ -31,7 +33,7 @@ export function* litSteps(drives: LonLat[][], walks: LonLat[][], w: number, h: n
       d += `${was ? 'L' : 'M'}${x.toFixed(1)},${y.toFixed(1)}`; px.push([x, y]);
       if (!(px.length % A_FEW)) yield;
     }
-    drawn[i] += d; all.push({ px, long }); yield;
+    drawn[i] += d; all.push({ px, long }); if (i) onFoot.push(px); yield;
   }
   const lamps: LitDay['lamps'] = [], most = big ? 16 : 8, apart = big ? 40 : 34, lines = all.map((x) => x.px);
   for (const { px } of all.sort((a, b) => b.long - a.long).slice(0, 10)) {
@@ -39,7 +41,9 @@ export function* litSteps(drives: LonLat[][], walks: LonLat[][], w: number, h: n
     for (const s of lampSpots(px, { most: 10, apart, off: 9, lines })) if (lamps.length < most && s.y > 34 && s.x > 12 && s.x < w - 12 && !lamps.some((o) => Math.hypot(o.x - s.x, o.y - s.y) < apart)) lamps.push({ x: s.x, y: s.y, lean: s.lean });
     yield;
   }
-  return { frame: { center: f.center, zoom: f.zoom }, drives: drawn[0], walks: drawn[1], lamps: lamps.sort((a, b) => a.y - b.y) };
+  const room = yield* roomSteps(f, w, h, { lines, lamps, lampH: big ? 30 : 24, covered: [[w - 136, h - 24, w, h]] });
+  const close = f.zoom >= MARKS_FROM, prints = close && onFoot.length ? yield* printsSteps(onFoot) : '';
+  return { frame: f, room, close, prints, drives: drawn[0], walks: drawn[1], lamps: lamps.sort((a, b) => a.y - b.y) };
 }
 
 /** The last few, kept as they were drawn: worked out again only when the day itself, or the size of its picture, has changed. */
