@@ -153,6 +153,28 @@ test('only drives wanted: crawling out of a car park has no steps, so all of it 
   await m.tracking.discardJourney();
 });
 
+for (const press of ['Finish', 'Discard', null] as const) test(press ? `${press} pressed while the phone is asked for its steps: the trip is left as it was` : 'the same walk and ride with nothing pressed: the start is moved to the ride', async () => {
+  await ready({ walks: false });
+  const stop = T0 + 330_000, bus = stop + 40_000, steps = require('../steps') as typeof import('../steps');
+  const readings = Array.from({ length: 80 }, (_, i) => ({ t: T0 - 60_000 + i * 5000, n: 7000 + Math.round((Math.max(0, Math.min(330, i * 5 - 60)) * 105) / 60) }));
+  let pressed: any, asked = 0;
+  const look = () => one('SELECT started_at, own_from, ended_at, status FROM journeys');
+  const spy = jest.spyOn(steps, 'driveSteps').mockImplementation(async () => {
+    if (!asked++ && press) { await (press === 'Finish' ? m.tracking.finishJourney() : m.tracking.discardJourney()); pressed = await look(); }
+    return readings;
+  });
+  await live(T0, 330, (s) => s * 1.35, 105); await live(stop, 40, () => 445, 0);
+  const was = await look();
+  for (let s = 3; s <= 90 && !asked; s += 3) await live(bus + s * 1000 - 3000, 3, () => 445 + s * 12, 0, 12);
+  const now = await look(); spy.mockRestore();
+  expect(asked).toBeGreaterThan(0);
+  if (!press) { expect(Math.abs(now.own_from - bus)).toBeLessThanOrEqual(6000); expect(m.store.get().recording!.startedAt).toBe(now.own_from); await m.tracking.discardJourney(); return; }
+  expect(m.store.get().recording).toBeNull();
+  if (press === 'Discard') { expect(now ?? null).toBeNull(); return; }
+  expect(pressed).toMatchObject({ started_at: was.started_at, status: 'processing' });
+  expect(now).toEqual(pressed);
+});
+
 test('on their feet deep in a building away from the car: GPS that can’t answer is given its full time', async () => {
   await ready();
   const spells: number[] = []; let t = T0;

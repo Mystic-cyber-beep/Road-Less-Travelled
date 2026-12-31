@@ -65,6 +65,9 @@ export async function updateRec(journeyId: string, change: (r: RecordingState) =
   return true;
 }
 
+/** Is it still the trip being recorded, with nobody ending it right now? For a change that had to wait for something first. */
+export const stillRecording = (journeyId: string) => cachedRec?.journeyId === journeyId && cachedRec.state === 'recording' && ending !== journeyId;
+
 // Must be defined at module scope, imported from the app entry before anything renders, so
 // Android can run it headless after restarting the app process.
 //

@@ -104,12 +104,40 @@ function pulledAway(fixes: DetectFix[], acc: number): number | null {
  * there. Without steps nothing is cut: a slow start, or a queue of cars, is driving too.
  */
 export function boardedAfterWalk(fixes: DetectFix[], steps: StepReading[]): number | null {
-  const at = steps.length ? pulledAway(fixes, 15) : null;
-  if (at == null) return null;
+  const fast = steps.length ? pulledAway(fixes, 15) : null, at = fast && rodeSlowly(fixes, steps, fast);
+  if (at == null || at - fixes[0].t < 20_000) return null;
   const way = fixes.filter((f) => f.t <= at && (f.acc ?? 10) <= 60), a = way[0], b = way[way.length - 1];
   // the furthest they got from the first place: round a block and back is a way too
   const far = Math.max(...way.map((f) => haversine([a.lon, a.lat], [f.lon, f.lat]) - ((f.acc ?? 10) + (a.acc ?? 10)) / 2)), n = stepsIn(steps, a.t, b.t);
   return n != null && n >= 30 && n >= far / FOOT.stride ? at : null;
+}
+
+/** When the driving began in a trip that may have begun on foot; null: leave it whole. `foot`: they were seen to leave on foot. */
+export function beganDriving(fixes: DetectFix[], steps: StepReading[], foot: boolean): number | null {
+  const seen = foot ? boarded(fixes) : null;
+  if (seen == null) return boardedAfterWalk(fixes, steps);
+  const at = steps.length ? rodeSlowly(fixes, steps, seen) : seen;
+  return at - fixes[0].t >= 20_000 ? at : null;
+}
+
+/**
+ * Slowly out of a car park, round and round perhaps: the way travelled, over a minute at most, is far more than the steps in
+ * it. The ride began there, not when it got fast. Only ever earlier than `till`, so it never takes more out of a drive; and
+ * only from exact places, because rough ones wander about by themselves.
+ */
+function rodeSlowly(fixes: DetectFix[], steps: StepReading[], till: number): number {
+  const ok: DetectFix[] = [];
+  for (const f of fixes) if (f.t <= till && (f.acc ?? 10) <= 12 && (!ok.length || f.t - ok[ok.length - 1].t >= 9000)) ok.push(f);
+  for (let j = 1; j < ok.length; j++) {
+    let way = 0;
+    for (let i = j - 1; i >= 0 && ok[j].t - ok[i].t <= 63_000; i--) {
+      const a = ok[i], b = ok[i + 1];
+      way += Math.max(0, haversine([a.lon, a.lat], [b.lon, b.lat]) - ((a.acc ?? 10) + (b.acc ?? 10)) / 2);
+      const n = stepsIn(steps, a.t, ok[j].t);
+      if (n != null && way > n * FOOT.stride + 60) return a.t;
+    }
+  }
+  return till;
 }
 
 /** Were they driving already by then, as far as the places too rough for `boarded` can say? Then its start would cut off real driving. */
