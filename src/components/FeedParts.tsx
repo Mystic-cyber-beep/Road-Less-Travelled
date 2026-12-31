@@ -1,16 +1,17 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { ScrollView, View, useWindowDimensions } from 'react-native';
 import * as C from '../core/communityPosts';
 import { madeUp, personOf, whoWrote } from '../core/feedWords';
+import { KEPT, isSecret } from '../core/postWords';
 import { FeedScope, RegionNode } from '../core/postRegions';
 import { setActor } from '../services/communityTest';
 import { placeParam } from '../services/placeGallery';
 import { useTheme } from '../theme';
 import { FeedLocationPicker, FeedSearch } from './FeedLocation';
 import { photosOf } from './FeedPhoto';
-import { openTips, postMenu, postPlace } from './FeedPost';
+import { blockWriter, openTips, postPlace, reportPost, takeDown } from './FeedPost';
 import { Sheet } from './PinButton';
 import { Avatar, BigRow, Button, ListItem, T } from './ui';
 
@@ -21,17 +22,29 @@ export function Face({ post, size = 46 }: { post: C.FeedPost; size?: number }) {
   return <Avatar mine={post.mine && !madeUp(post)} name={n} color={FACE[n.length % 4]} size={size} />;
 }
 
+const REASONS: C.ReportReason[] = ['inappropriate', 'private', 'unsafe', 'not_this_place', 'closed', 'other'];
 /** The three dots: everything that isn't needed on the photo itself. */
 export function PostSheet({ post, who, onClose }: { post: C.FeedPost | null; who: C.AccountId; onClose: () => void }) {
+  const [why, setWhy] = useState(false), { height } = useWindowDimensions();
+  useEffect(() => { setWhy(false); }, [post?.id]);
   if (!post) return null;
   const pic = photosOf(post)[0];
   const then = (go: () => void) => () => { onClose(); go(); };
+  // every reason there is: a phone's own box only has room for three, and what somebody wrote was not one of them
+  if (why && !post.mine) return (
+    <Sheet visible onClose={onClose} title="Report or block" subtitle={[post.place.name, isSecret(post.place) ? KEPT.toLowerCase() : null, whoWrote(post)].filter(Boolean).join(', ')}>
+      <ScrollView style={{ maxHeight: height * 0.62 }} contentContainerStyle={{ paddingHorizontal: 20 }}>
+        {REASONS.map((r) => <ListItem key={r} icon="flag-outline" title={C.REPORT_REASONS[r]} onPress={then(() => reportPost(post, who, r))} />)}
+        <ListItem icon="ban-outline" title={`Block ${personOf(post.authorName)}`} subtitle="You won’t see their posts or comments" danger onPress={then(() => blockWriter(post, who))} />
+      </ScrollView>
+    </Sheet>
+  );
   return (
-    <Sheet visible onClose={onClose} title={post.place.name} subtitle={`${whoWrote(post)}, ${post.month}`}>
+    <Sheet visible onClose={onClose} title={post.place.name} subtitle={`${isSecret(post.place) ? `${KEPT}. ` : ''}${whoWrote(post)}, ${post.month}`}>
       <View style={{ paddingHorizontal: 20 }}>
         <ListItem icon="chatbubble-outline" title="Tips" subtitle={post.tips ? `${post.tips} from people who’ve been` : 'Add the first one'} onPress={then(() => openTips(post))} />
         {pic?.link ? <ListItem icon="images-outline" title="More photos" onPress={then(() => router.push({ pathname: '/place-photos', params: { p: placeParam(postPlace(post)), start: pic.key } }))} /> : null}
-        <ListItem icon={post.mine ? 'trash-outline' : 'flag-outline'} title={post.mine ? 'Take this post down' : 'Report or block'} danger onPress={then(() => setTimeout(() => postMenu(post, who), 350))} />
+        <ListItem icon={post.mine ? 'trash-outline' : 'flag-outline'} title={post.mine ? 'Take this post down' : 'Report or block'} danger onPress={post.mine ? then(() => setTimeout(() => takeDown(post, who), 350)) : () => setWhy(true)} />
       </View>
     </Sheet>
   );

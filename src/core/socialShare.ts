@@ -1,3 +1,4 @@
+import { KEPT, isSecret } from './postWords';
 import * as C from './communityPosts';
 
 /**
@@ -97,4 +98,4 @@ export function mark(s: SocialState, community: C.CommunityState, who: C.Actor, 
   return { yes: s.yes.map((y) => (keyOf(y) !== key ? y : what === 'up' ? { ...y, upAt: now } : { ...y, downAt: now })) };
 }
 /** The words to go with it: what they wrote, the place, and the name they chose. No address and no date. */
-export const wordsWith = (x: ToShare) => [x.post?.caption, x.yes.place, creditFor(x.yes.name)].filter(Boolean).join('\n');
+export const wordsWith = (x: ToShare) => [x.post?.caption, isSecret(x.post?.place) ? `${x.yes.place}, ${KEPT.toLowerCase()}` : x.yes.place, creditFor(x.yes.name)].filter(Boolean).join('\n');

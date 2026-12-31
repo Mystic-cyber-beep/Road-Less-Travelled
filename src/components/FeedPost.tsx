@@ -93,24 +93,15 @@ export function takeMeThere(post: Pick<C.PostDraft, 'place' | 'route'>) {
   ]);
 }
 
-/** The three dots: withdraw your own post; report or block someone else's. */
-export function postMenu(post: C.FeedPost, who: C.AccountId) {
-  const run = (fn: (s: C.CommunityState) => C.CommunityState, done: string) => actOnPost(fn).then(() => toast(done)).catch((e) => Alert.alert('Not done', e.message));
-  if (post.mine) {
-    Alert.alert('Your post', 'Withdraw it? It disappears from everyone’s feed straight away.', [
-      { text: 'Cancel', style: 'cancel' },
-      { text: 'Withdraw', style: 'destructive', onPress: () => run((s) => C.withdraw(s, who, post.id), 'Post withdrawn') },
-    ]);
-    return;
-  }
-  Alert.alert(personOf(post.authorName), 'What would you like to do?', [
-    { text: 'Report this post', onPress: () => Alert.alert('Report', 'Why should a moderator look at this?', [
-      ...(['private', 'unsafe', 'not_this_place'] as C.ReportReason[]).map((r) => ({ text: C.REPORT_REASONS[r], onPress: () => run((s) => C.report(s, who, post.id, r), 'Reported: hidden for you and sent to a moderator') })),
-    ], { cancelable: true }) },
-    { text: `Block ${personOf(post.authorName)}`, style: 'destructive', onPress: () => run((s) => C.block(s, who, post.authorPublicId), `You won’t see ${personOf(post.authorName)}’s posts`) },
-    { text: 'Cancel', style: 'cancel' },
-  ]);
-}
+const run = (fn: (s: C.CommunityState) => C.CommunityState, done: string) => actOnPost(fn).then(() => toast(done)).catch((e) => Alert.alert('Not done', e.message));
+/** Ask once, then take your own post down. */
+export const takeDown = (post: C.FeedPost, who: C.AccountId) => Alert.alert('Your post', 'Withdraw it? It disappears from everyone’s feed straight away.', [
+  { text: 'Cancel', style: 'cancel' },
+  { text: 'Withdraw', style: 'destructive', onPress: () => run((s) => C.withdraw(s, who, post.id), 'Post withdrawn') },
+]);
+/** Somebody else's: the photo, the place or what they wrote. It leaves this person's feed at once. */
+export const reportPost = (post: C.FeedPost, who: C.AccountId, why: C.ReportReason) => run((s) => C.report(s, who, post.id, why), 'Reported: hidden for you and sent to a moderator');
+export const blockWriter = (post: C.FeedPost, who: C.AccountId) => run((s) => C.block(s, who, post.authorPublicId), `You won’t see ${personOf(post.authorName)}’s posts`);
 
 /** Opens the post's tips (comments) screen. */
 export const openTips = (post: Pick<C.FeedPost, 'id'>) => router.push({ pathname: '/post-tips', params: { id: post.id } });

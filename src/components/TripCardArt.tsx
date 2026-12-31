@@ -10,6 +10,7 @@ import { artOf, useFigures } from '../services/figures';
 import { useLook as useMyMarkers } from '../services/mapLook';
 import { Stamp, mapOf } from '../services/stamp';
 import { BIG_FONT, HAND_FONT } from '../theme';
+import { KEPT } from '../core/postWords';
 import { Lamp } from './Lamp';
 import { MAP_FEET } from './MapFigure';
 import { INK, MapArt, PAPER_WHITE, PostmarkArt, StampLook } from './PostcardArt';
@@ -22,7 +23,7 @@ import { MARK_PIECES } from './brand';
  * Two shapes, both Instagram's own: a post (4 to 5) is the card itself; a story (9 to 16) is the card standing in a scene, clear of
  * where Instagram puts its buttons. Nothing is written on the photo. Lamps are decoration: no words here may say a street is lit.
  */
-export interface CardWords { /** "11 km" */ figure: string | null; /** under the figure, or under the name */ tail: string | null; name: string | null; line: string; /** null: when it was isn't known, so there is no postmark */ day: [string, string, string] | null; credit?: string | null }
+export interface CardWords { /** "11 km" */ figure: string | null; /** under the figure, or under the name */ tail: string | null; name: string | null; line: string; /** null: when it was isn't known, so there is no postmark */ day: [string, string, string] | null; credit?: string | null; /** a secret spot: the town's name is small, and what it is not is said under it */ kept?: boolean }
 export type Shape = 'post' | 'story';
 export interface CardMap { way: LonLat[][]; fresh: LonLat[][]; pin: { name: string; lonlat: LonLat } | null; /** who is on the road: their car, or them on foot */ by?: 'car' | 'walk' | null }
 export interface CardPhoto { uri: string; /** width over height */ ratio: number }
@@ -40,8 +41,8 @@ const INKS = { gulf: { faint: '#2B5B58', edge: '#FFFDF8', fresh: '#D43516' }, da
 /** How tall the drawing is (it is always 1500 wide). */
 export const tripCardHeight = (shape: Shape = 'post') => (shape === 'story' ? STORY_H : POST_H);
 /** What goes where on a card with the photo first. A tall photo has the words beside it instead of losing its top and bottom. */
-export function photoFirst(photos: CardPhoto[], map: boolean, line: boolean) {
-  const r = photos[0]?.ratio || 1.5, tall = map && r < 0.95, few = photos.slice(1, tall ? 3 : 4).length, row = few ? 226 : 0, words = tall ? 0 : line ? 400 : 300, all = POST_H - M - FOOT;
+export function photoFirst(photos: CardPhoto[], map: boolean, line: boolean, kept?: boolean) {
+  const r = photos[0]?.ratio || 1.5, tall = map && r < 0.95, few = photos.slice(1, tall ? 3 : 4).length, row = few ? 226 : 0, words = tall ? 0 : kept ? (line ? 320 : 240) : line ? 400 : 300, all = POST_H - M - FOOT;
   const h = !map ? all - words - row : tall ? 1080 : Math.round(Math.min(few ? 650 : line ? 880 : 940, W / Math.min(1.9, Math.max(0.8, r))));
   const w = tall ? Math.round(Math.min(860, Math.max(620, h * r))) : W, mapTop = M + h + (tall ? 28 : row + words);
   return { tall, few, row, words, photo: { w, h }, map: map ? { y: mapTop, h: POST_H - FOOT - mapTop } : null };
@@ -126,7 +127,7 @@ function handLines(s: string, width: number, max: number): { lines: string[]; si
 
 export function TripCardArt({ shape = 'post', look, lead, words, map, photos, width, drawing, onPhoto, onPhotoFailed, onMap, onFigure, mine = true }: Props) {
   const uid = `tc${useId().replace(/[^\w]/g, '')}`; // two cards on a page must never share a name
-  const sky = lookOf(look), H = tripCardHeight(shape), first = photos[0], story = shape === 'story', lay = photoFirst(photos, !!map, !!words.line);
+  const sky = lookOf(look), H = tripCardHeight(shape), first = photos[0], story = shape === 'story', lay = photoFirst(photos, !!map, !!words.line, words.kept);
   const win: MapSize = lead === 'map' ? { w: W, h: POST_H - M - FOOT } : { w: W, h: lay.map?.h ?? 460 };
   const got = useMap(map, win, lead === 'photo' ? { top: Math.min(150, win.h * 0.33), right: 110, bottom: 74, left: 110 } : { top: 590, right: 140, bottom: first ? standing(first).h + 220 : 320, left: 140 });
   const road = got && map ? alongRoad((map.way.length ? map.way : map.fresh).map((l) => l.map((p) => onLie(got.lie, p))), { ...win, by: map.by ?? null }) : null;
@@ -156,6 +157,8 @@ export function TripCardArt({ shape = 'post', look, lead, words, map, photos, wi
   );
   const mark = (x: number, y: number, k: number) => words.day ? <G transform={`translate(${x} ${y}) rotate(-9) scale(${k})`}><PostmarkArt day={words.day} /></G> : null;
   const lead1 = words.figure ?? words.name ?? '';
+  /** A town named for a secret spot is a quiet line, never the big lettering. There is no map with it, so it is always under the photo. */
+  const small = (room: number) => ({ lines: [lead1], size: Math.floor(Math.min(84, (room * 100) / textWidth(lead1, 'big', 100))) });
 
   const mapFirst = () => {
     const big = fitName(lead1, W - 120, words.figure ? 290 : 220), tail = words.tail ? { lines: [words.tail], size: Math.floor(Math.min(104, ((W - 130) * 100) / textWidth(words.tail, 'big', 100))) } : null, { w: pw, h: ph } = standing(first), px = M + W - pw - 84, py = M + win.h - ph - 156;
@@ -197,13 +200,14 @@ export function TripCardArt({ shape = 'post', look, lead, words, map, photos, wi
         </>
       );
     }
-    const cell = (W - 16 * (few.length - 1)) / Math.max(1, few.length), t0 = M + ph + lay.row, room = W - 290, big = fitName(lead1, room, words.figure ? 176 : 146), tail = words.tail ? Math.floor(Math.min(92, (room * 100) / textWidth(words.tail, 'big', 100))) : 0, hand = words.line ? fitHand(words.line, room, 86) : 0;
-    const y1 = t0 + 30 + big.size * 0.8, y2 = y1 + (big.lines.length - 1) * big.size + tail * 1.14, y3 = y2 + 24 + hand * 0.72;
+    const cell = (W - 16 * (few.length - 1)) / Math.max(1, few.length), t0 = M + ph + lay.row, room = W - 290, big = words.kept ? small(room) : fitName(lead1, room, words.figure ? 176 : 146), tail = words.tail ? Math.floor(Math.min(92, (room * 100) / textWidth(words.tail, 'big', 100))) : 0, hand = words.line ? fitHand(words.line, room, 86) : 0;
+    const y1 = t0 + 30 + big.size * 0.8, y2 = y1 + (big.lines.length - 1) * big.size + (words.kept ? 62 : tail * 1.14), y3 = y2 + (words.kept ? 46 : 24) + hand * 0.72;
     return (
       <>
         {first ? pic(first, `${uid}-p0`, M, M, W, ph) : null}
         {few.map((p, i) => pic(p, `${uid}-p${i + 1}`, M + i * (cell + 16), M + ph + 16, cell, lay.row - 16))}
         {big.lines.map((l, i) => <Text key={i} x={M + 8} y={y1 + i * big.size} fontFamily={BIG_FONT} fontSize={big.size} fill={INK}>{l}</Text>)}
+        {words.kept ? <Text x={M + 10} y={y2} fontSize={42} fill="#5F4A40">{KEPT}</Text> : null}
         {tail ? <Text x={M + 12} y={y2} fontFamily={BIG_FONT} fontSize={tail} fill={INK}>{words.tail}</Text> : null}
         {words.line ? <Text x={M + 12} y={y3} fontFamily={HAND_FONT} fontSize={hand} fill="#A92C10">{words.line}</Text> : null}
         {mark(CARD_W - M - 130, t0 + lay.words / 2 - 5, 1.14)}

@@ -6,7 +6,7 @@ import { showPlaceOnMap } from '../services/placeActions';
 /** Where a pin came from, in a few words (never who is behind a withdrawn post). */
 export function pinSourceLine(p: Pin): string {
   if (p.withdrawn) return 'The post is gone, the place is still yours';
-  if (p.origin === 'post') return p.credit ? `From ${p.credit}’s post` : 'From a post';
+  if (p.origin === 'post') return p.credit ? `From ${p.credit.replace(/^Photo: /, '')}’s post` : 'From a post';
   if (p.origin === 'route') return 'Shared route';
   if (p.origin === 'wish') return 'From Want to go';
   return PLACE_KINDS[placeKindOf(p.place.kind)].label;

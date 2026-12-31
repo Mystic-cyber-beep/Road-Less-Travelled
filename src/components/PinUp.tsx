@@ -7,6 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle, Ellipse } from 'react-native-svg';
 import { MAP_BY } from '../core/bigFeed';
 import { Pin, pinAsPlace, pinLabel } from '../core/pins';
+import { KEPT, isSecret } from '../core/postWords';
 import { nearScreen, wallColumns } from '../core/pinWall';
 import { closureFor } from '../services/closures';
 import { useOpenAgain } from '../services/openAgain';
@@ -52,11 +53,12 @@ export const PinnedPrint = memo(function PinnedPrint({ pin, width, by, onPress, 
   const { fontScale } = useWindowDimensions(), hand = (size: number, line: number) => ({ fontFamily: HAND, fontSize: size, lineHeight: line });
   const size = nameSize(name, w, fontScale, big ? 26 : 20);
   return (
-    <Pressable onPress={() => onPress(pin)} accessibilityRole="button" accessibilityLabel={[name, from ? `pinned by ${from.name}` : null, state?.words, loose ? 'not pinned yet' : null].filter(Boolean).join(', ')} accessibilityHint={hint}
+    <Pressable onPress={() => onPress(pin)} accessibilityRole="button" accessibilityLabel={[name, isSecret(pin.place) ? KEPT.toLowerCase() : null, from ? `pinned by ${from.name}` : null, state?.words, loose ? 'not pinned yet' : null].filter(Boolean).join(', ')} accessibilityHint={hint}
       style={({ pressed }) => [{ width, paddingTop: head * 0.86, paddingHorizontal: edge, ...paper, transform: pressed ? [{ rotate: '0deg' }, { scale: 1.05 }] : [{ rotate: `${lean(pin.id)}deg` }] }, pressed && { shadowRadius: 14, shadowOffset: { width: 2, height: 12 }, elevation: 12 }]}>
       {away ? <View style={{ width: w, height: h, backgroundColor: '#D9E6E2' }} /> : <PinPicture pin={pin} width={w} height={h} rounded={1} onSize={(a, b) => { if (learnPinShape(pin, a, b)) learned((n) => n + 1); }} />}
       <View style={{ paddingTop: 5, paddingBottom: 8, minHeight: 36, justifyContent: 'center' }}>
         <T cap={1.3} center color={INK} style={hand(size, Math.round(size * 1.07))}>{name}</T>
+        {isSecret(pin.place) ? <T cap={1.5} center color={SOFT} style={{ fontSize: 13.5, lineHeight: 18 }}>{KEPT}</T> : null}
         {from ? <T cap={1.5} center color={SOFT} style={hand(17, 19)}>{`from ${from.name}`}</T> : null}
         {state ? <T cap={1.5} center color={state.bad ? RED : TEAL} style={{ fontSize: 13.5, lineHeight: 18, fontWeight: '800' }}>{state.words}</T> : null}
         {loose ? <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5, paddingTop: 3 }}><PinHead color={ME.color} size={17} /><T cap={1.5} color={TEAL} style={{ fontSize: 14, lineHeight: 18, fontWeight: '800' }}>Pin it up</T></View> : null}
