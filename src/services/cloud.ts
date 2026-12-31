@@ -2,6 +2,7 @@ import 'react-native-url-polyfill/auto';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createClient, SupabaseClient } from '@supabase/supabase-js';
 import { AppState as RNAppState } from 'react-native';
+import { bounded } from '../core/bounded';
 import { getDb, kvGet, kvSet, inTransaction, newStart } from '../data/db';
 import { STILL_DELETING, isDeleting } from '../data/deleting';
 import { bringBack, removeFamilyRoads, setAside } from '../data/otherAccounts';
@@ -11,7 +12,7 @@ import { AUTH_URL, INVITE_URL } from '../config/links';
 import { clearPendingInvite, getPendingInvite } from './invite';
 import { bumpData, DEFAULT_ME, Me, Member, setCloud, store, toast } from '../state/store';
 import { PurposePrefs, applyPurposePrefs } from '../core/purpose';
-import { changeHands, comeBack, hasKept, settleOwnerless, stopsToTrips } from '../data/accountThings';
+import { changeHands, comeBack, hasKept, leave, sameAgain, settleOwnerless, stopsToTrips } from '../data/accountThings';
 import { OWNED } from '../data/pinOwner';
 import { orderPins } from './comingBack';
 import { accountChanged } from '../state/accountChange';
@@ -107,7 +108,7 @@ export async function initCloud() {
   const { data } = await sb.auth.getSession().catch(() => ({ data: { session: null } }));
   const who = data.session ? { id: data.session.user.id, email: data.session.user.email ?? null } : await keptSignIn(sb);
   setCloud({ configured: true, signedIn: !!who, email: who?.email ?? null, lastSync: await kvGet<number | null>('lastSync', null) });
-  if (who) await adoptUser(who.id);
+  if (who) await adoptUser(who.id); else await hasLeft().catch(() => {});
   appStateSub?.remove();
   appStateSub = RNAppState.addEventListener('change', (s) => {
     if (s === 'active') sb.auth.startAutoRefresh();
@@ -119,9 +120,16 @@ export async function initCloud() {
  * Data recorded before signing in belongs to 'local'. When an account is first used on this
  * phone, that data is moved to the account so it is backed up.
  */
+let arrivals = 0;
 async function adoptUser(uid: string) {
+  arrivals++;
   const me = store.get().me;
-  if (me.id === uid) return;
+  if (me.id === uid) {
+    let again = false;
+    await inTransaction(async () => { again = await sameAgain(await getDb(), uid); });
+    if (again) { store.set({ members: await familyHere() }); bumpData(); }
+    return;
+  }
   newStart(uid); // what is saved from here on is theirs
   const db = await getDb(), other = me.id !== 'local'; // somebody else was signed in here before
   let known = false; // nobody was, but this person's things were kept from before that
@@ -162,7 +170,7 @@ async function adoptUser(uid: string) {
   const kept: PurposePrefs = { workPrivate: true, ...(await kvGet<PurposePrefs>('purpose:prefs', {})) };
   const purposePrefs = await (require('./journal') as typeof import('./journal')).settleWork(kept).catch(() => kept);
   applyPurposePrefs(purposePrefs);
-  const members = (await db.getAllAsync<any>('SELECT * FROM members')).map((m): Member => ({ userId: m.user_id, name: m.name, color: m.color, emoji: m.emoji, sharing: !!m.sharing }));
+  const members = await familyHere();
   Object.assign(mapState, { center: [10, 25], zoom: 1.2, bounds: null });
   await openingView(uid);
   store.set({ me: next, members, purposePrefs, viewMode: { kind: 'me' }, mapRange: { kind: 'all' }, destination: null, focus: null });
@@ -272,9 +280,21 @@ export async function signInFromEmailLink(p: Record<string, string>): Promise<'s
   return 'signed-in';
 }
 
-export async function signOut() {
+const familyHere = async () => (await (await getDb()).getAllAsync<any>('SELECT * FROM members')).map((m): Member => ({ userId: m.user_id, name: m.name, color: m.color, emoji: m.emoji, sharing: !!m.sharing }));
+/** Nobody is signed in any more: what names the last one's places and people is put away until they are back (data/accountThings.ts). */
+async function hasLeft() {
+  let gone = false;
+  const n = arrivals; // it had to wait, and somebody is signed in by now: nothing is put away
+  await inTransaction(async () => { gone = n === arrivals && await leave(await getDb(), store.get().me.id); });
+  if (gone) { store.set({ members: [] }); bumpData(); }
+}
+
+/** `deleting`: all of theirs is about to go, so nothing is put away first. */
+export async function signOut(deleting = false) {
   // nobody is left able to see you after you sign out
   await (require('./live') as typeof import('./live')).stopAll().catch(() => {});
+  // before it: closed in between, they are still signed in. Storage that is stuck doesn't keep them in; then it is done when the app is next opened
+  if (!deleting) await bounded(hasLeft, 5000);
   const sb = await cloud();
   await sb?.auth.signOut();
   setCloud({ signedIn: false, email: null, familyId: null, familyName: null, inviteCode: null, isFamilyOwner: false });

@@ -50,7 +50,7 @@ d('what is a person’s stays with their account', () => {
   beforeEach(() => { offline = false; });
 
 
-  const { settingsOf, tablesOf } = require('../../data/whose') as typeof import('../../data/whose');
+  const { LEAVES, settingsOf, tablesOf } = require('../../data/whose') as typeof import('../../data/whose');
   const PLACE = { id: 'osm:n1', kind: 'lookout', name: 'Rapid Bay', lonlat: [138.18, -35.52], source: 'osm', info: {} } as any;
   /** all that is stored, to the letter; without what only says when the backup was reached */
   const all = async (p: P, which: (k: string) => boolean = () => true) => {
@@ -79,7 +79,8 @@ d('what is a person’s stays with their account', () => {
   test('the next person starts with nothing of the one before, and it is all there again, to the letter, when they are back', async () => {
     const p = await phone(), a = await up(p, 'a1'); await fill(p); offline = true; const before = await all(p), was = theirs(before); offline = false;
     expect(Object.keys(was).length).toBeGreaterThan(45); await p.db.kvSet('palette', 'earth');
-    await p.cloud.signOut(); expect(theirs(await all(p))).toEqual(was); // signed out: nobody else yet
+    await p.cloud.signOut(); const names = [...LEAVES.one, 'table members'], but = (x: Record<string, unknown>) => Object.fromEntries(Object.entries(x).filter(([k]) => !names.includes(k)));
+    expect(but(theirs(await all(p)))).toEqual(but(was)); // signed out: nobody else yet, and only what names their places and people is put away (leftPlaces.test.ts)
     offline = false; const b = await up(p, 'a2'); const now = await all(p);
     expect(p.store.get().me).toMatchObject({ id: b, name: '', emoji: '🚗' }); expect(await p.own.ownPlaces()).toEqual({}); expect(await p.look.lastTrip()).toBeNull();
     expect((await p.pins.loadPins()).pins).toEqual([]); expect(await p.work.reportPrefs()).toEqual({}); expect(p.look.look()).not.toMatchObject({ drive: '4wd' });

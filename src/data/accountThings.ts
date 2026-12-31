@@ -2,7 +2,7 @@ import type { SQLiteDatabase } from 'expo-sqlite';
 import { setAside } from './otherAccounts';
 import { GUARDED, joinKept, sameVisits, JOINS } from './joinKept';
 import { mine, OWNED } from './pinOwner';
-import { settingsOf, STAYS, tablesOf, whoseSetting } from './whose';
+import { LEAVES, settingsOf, STAYS, tablesOf, whoseSetting } from './whose';
 
 /**
  * A phone used by more than one account: what is one person's (whose.ts) is put aside in `kv` when somebody else signs in,
@@ -11,6 +11,7 @@ import { settingsOf, STAYS, tablesOf, whoseSetting } from './whose';
  * What was made before anybody signed in is the first account's, as their trips are: then nothing moves at all.
  */
 const AWAY = 'kept:', TABLE = 'table:';
+const read = (v: string) => { try { return JSON.parse(v); } catch { return null; } };
 export const awayOf = (user: string) => `${AWAY}${user}:`;
 const marks = (l: unknown[]) => l.map(() => '?').join(',');
 const has = async (db: SQLiteDatabase, table: string) => !!(await db.getFirstAsync("SELECT 1 AS yes FROM sqlite_master WHERE type = 'table' AND name = ?", table));
@@ -20,8 +21,11 @@ const asks = (table: string, user: string) => (mine(table, '?').includes('?') ? 
 async function aside(db: SQLiteDatabase, user: string) {
   const to = awayOf(user), { one, many } = settingsOf('account');
   await db.runAsync(`UPDATE OR REPLACE kv SET k = ? || k WHERE k IN (${marks(one)})${many.map(() => ' OR substr(k, 1, ?) = ?').join('')}`, to, ...one, ...many.flatMap((p) => [p.length, p]));
-  const going: string[] = [];
-  for (const t of tablesOf('account')) {
+  await asideTables(db, user, tablesOf('account'));
+}
+async function asideTables(db: SQLiteDatabase, user: string, tables: string[]) {
+  const to = awayOf(user), going: string[] = [];
+  for (const t of tables) {
     if (!(await has(db, t))) continue;
     const rows = await db.getAllAsync<Record<string, unknown>>(`SELECT * FROM ${t} WHERE ${mine(t, '?')}`, ...asks(t, user));
     if (!rows.length) continue;
@@ -30,6 +34,33 @@ async function aside(db: SQLiteDatabase, user: string) {
   }
   // each only once all are written down: what is on a board is known by the board
   for (const t of going) await db.runAsync(`DELETE FROM ${t} WHERE ${mine(t, '?')}`, ...asks(t, user));
+}
+
+/** What names their places and people. Some can be put away already: they signed out, and more was saved here since. */
+async function putAway(db: SQLiteDatabase, user: string) {
+  const to = awayOf(user), { one, many, tables } = LEAVES;
+  const rows = await db.getAllAsync<{ k: string; v: string; kept: string | null }>(`SELECT n.k AS k, n.v AS v, o.v AS kept FROM kv n LEFT JOIN kv o ON o.k = ? || n.k WHERE n.k IN (${marks(one)})${many.map(() => ' OR substr(n.k, 1, ?) = ?').join('')}`, to, ...one, ...many.flatMap((p) => [p.length, p]));
+  for (const r of rows) {
+    await db.runAsync('INSERT OR REPLACE INTO kv (k, v) VALUES (?, ?)', to + r.k, r.kept == null ? r.v : JSON.stringify(joinKept(r.k, read(r.kept), read(r.v))));
+    await db.runAsync('DELETE FROM kv WHERE k = ?', r.k);
+  }
+  await asideTables(db, user, tables);
+}
+/** They sign out: once, or what is saved here afterwards would go at every opening. Inside a transaction. */
+const LEFT = 'signedOut';
+const hasLeft = async (db: SQLiteDatabase, user: string) => read((await db.getFirstAsync<{ v: string }>('SELECT v FROM kv WHERE k = ?', LEFT))?.v ?? 'null') === user;
+export async function leave(db: SQLiteDatabase, user: string): Promise<boolean> {
+  if (user === 'local' || (await hasLeft(db, user))) return false;
+  await putAway(db, user);
+  await db.runAsync('INSERT OR REPLACE INTO kv (k, v) VALUES (?, ?)', LEFT, JSON.stringify(user));
+  return true;
+}
+/** They sign in again, and nobody else has since. False: they hadn't left. Inside a transaction. */
+export async function sameAgain(db: SQLiteDatabase, user: string): Promise<boolean> {
+  if (!(await hasLeft(db, user))) return false;
+  await joinWith(db, user);
+  await db.runAsync('DELETE FROM kv WHERE k = ?', LEFT);
+  return true;
 }
 
 /**
@@ -63,6 +94,7 @@ async function back(db: SQLiteDatabase, user: string) {
 
 /** From one account to another. Inside a transaction. */
 export async function changeHands(db: SQLiteDatabase, from: string, to: string) {
+  await putAway(db, from);
   await aside(db, from);
   const drawn = settingsOf('drawn').one;
   await db.runAsync(`DELETE FROM kv WHERE k IN (${marks(drawn)})`, ...drawn);
@@ -73,16 +105,19 @@ export async function changeHands(db: SQLiteDatabase, from: string, to: string) 
 export const hasKept = async (db: SQLiteDatabase, user: string) => !!(await db.getFirstAsync('SELECT 1 AS yes FROM kv WHERE substr(k, 1, ?) = ? LIMIT 1', awayOf(user).length, awayOf(user)));
 export async function comeBack(db: SQLiteDatabase, user: string) {
   // what was made since, with nobody signed in, comes along as at a first sign-in; of a thing there can be only one of (home, say), theirs counts
-  const read = (v: string) => { try { return JSON.parse(v); } catch { return null; } };
   const one = async (k: string) => read((await db.getFirstAsync<{ v: string }>('SELECT v FROM kv WHERE k = ?', k))?.v ?? 'null'), cal = await one('work:calendar');
   if (cal) await db.runAsync("UPDATE kv SET v = ? WHERE k = 'work:calendar'", JSON.stringify(sameVisits(await one(`${awayOf(user)}work:report`), await one('work:report'), cal)));
-  for (const r of await db.getAllAsync<{ k: string; now: string; kept: string }>('SELECT n.k AS k, n.v AS now, o.v AS kept FROM kv n JOIN kv o ON o.k = ? || n.k', awayOf(user)))
-    if (JOINS[r.k]) await db.runAsync('UPDATE kv SET v = ? WHERE k = ?', JSON.stringify(joinKept(r.k, read(r.kept), read(r.now))), awayOf(user) + r.k);
   // with none of their own to join it with, too: what only they may switch on isn't
   for (const k of GUARDED) {
     const now = await db.getFirstAsync<{ v: string }>('SELECT v FROM kv WHERE k = ? AND NOT EXISTS (SELECT 1 FROM kv WHERE k = ?)', k, awayOf(user) + k);
     if (now) await db.runAsync('UPDATE kv SET v = ? WHERE k = ?', JSON.stringify(joinKept(k, {}, read(now.v)) ?? {}), k);
   }
+  await joinWith(db, user);
+}
+/** What is put away of theirs, back among what is here now. */
+async function joinWith(db: SQLiteDatabase, user: string) {
+  for (const r of await db.getAllAsync<{ k: string; now: string; kept: string }>('SELECT n.k AS k, n.v AS now, o.v AS kept FROM kv n JOIN kv o ON o.k = ? || n.k', awayOf(user)))
+    if (JOINS[r.k]) await db.runAsync('UPDATE kv SET v = ? WHERE k = ?', JSON.stringify(joinKept(r.k, read(r.kept), read(r.now))), awayOf(user) + r.k);
   await db.runAsync('DELETE FROM kv WHERE EXISTS (SELECT 1 FROM kv o WHERE o.k = ? || kv.k)', awayOf(user));
   await back(db, user);
 }

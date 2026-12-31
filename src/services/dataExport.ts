@@ -334,7 +334,7 @@ export async function deleteEverything(waiting?: (kept: boolean) => void): Promi
     const dropped = await bounded(() => dropRecording(me), 5000); // storage that is stuck mustn't keep somebody from deleting what is theirs
     if (dropped.state === 'failed') throw dropped.error;
     if (store.get().cloud.signedIn) await deleteAccountRemote();
-    else await signOut().catch(() => {});
+    else await signOut(true).catch(() => {});
     const asked = await ask(db, me, uuid());
     kept = asked.kept;
     // now, not only when the app is next opened: what it recorded would be the next person's
