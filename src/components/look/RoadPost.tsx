@@ -4,7 +4,7 @@ import { MAP_BY } from '../../core/bigFeed';
 import { towards } from '../../core/lampRoad';
 import type { Lead } from '../../services/leads';
 import { borrowed } from '../../services/peoplePosts';
-import { useTheme } from '../../theme';
+import { CREDIT, radius, useTheme } from '../../theme';
 import { placeOf, usePage } from '../FeedCard';
 import { FeedPhoto } from '../FeedPhoto';
 import { PostcardMap, postcardWords } from '../PostcardPost';
@@ -43,7 +43,7 @@ export function Post({ name, place, more, picture, by, dots, children, w, onOver
         </View>
         {more ? <View style={{ marginRight: -11 }}>{more}</View> : null}
       </View>
-      <View style={{ marginTop: POST.gap, borderRadius: 14, overflow: 'hidden' }}>{picture}</View>
+      <View style={{ marginTop: POST.gap, borderRadius: radius.photo, overflow: 'hidden' }}>{picture}</View>
       <View onLayout={onUnder}>
         <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 12, paddingTop: 7, paddingBottom: 3 }}>
           <View style={{ flex: 1 }}>{by}</View>
@@ -96,7 +96,7 @@ export function Dots({ v }: { v: Showing }) {
 }
 /** Whose photo it is, always in this one place: who took it, or the person who posted it. Somebody made up is always said to be. */
 export function Credit({ s, v, onWho }: { s: Lead; v: Showing; onWho?: (s: Lead) => void }) {
-  const p = usePage(), g = v.photos[v.at], who = s.who, st = { fontSize: 12.5, lineHeight: 17, paddingVertical: 2 }; // the same as `By`, so nothing below moves
+  const p = usePage(), g = v.photos[v.at], who = s.who, st = { ...CREDIT.photo, paddingVertical: 2 }; // the same as `By`, so nothing below moves
   const says = (text: string) => <T cap={1.6} color={p.soft} style={st}>{text}</T>;
   if (v.map) return says((s.post?.card && postcardWords(s.post.card).line) || MAP_BY);
   // a sample post borrows the place's own photo: whoever took that is thanked, never the one who posted it
@@ -115,7 +115,7 @@ export function PlaceRow({ s, sub, onPress, label, end }: { s: Lead; sub: string
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
       <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={label} style={({ pressed }) => [{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 13 }, pressed && { opacity: 0.7 }]}>
-        <View style={{ borderRadius: 12, overflow: 'hidden' }}><FeedPhoto photo={s.photos[0]} name={s.name} width={92} height={92} /></View>
+        <View style={{ borderRadius: radius.photo, overflow: 'hidden' }}><FeedPhoto photo={s.photos[0]} name={s.name} width={92} height={92} /></View>
         <View style={{ flex: 1 }}><T cap={1.5} style={{ fontSize: 17, lineHeight: 21, fontWeight: '800' }}>{s.name.split(',')[0]}</T>{sub ? <T cap={1.5} color={t.muted} style={{ fontSize: 15, lineHeight: 20 }}>{sub}</T> : null}</View>
       </Pressable>
       {end}

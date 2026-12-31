@@ -34,8 +34,8 @@ export type { PinSource } from '../core/pins';
  * the place is already on a board. A like is never a pin: nothing is pinned without this sheet.
  * `compact` gives a round icon button for photo overlays.
  */
-export function PinButton({ source, title, compact, size = 'sm', kind = 'secondary', style, onLight, onBefore, ink }: {
-  /** `compact` on paper: the icon's own colour */ ink?: string;
+export function PinButton({ source, title, compact, size = 'sm', kind = 'secondary', style, onLight, onBefore, ink, savedInk }: {
+  /** `compact` on paper: the icon's own colour */ ink?: string; /** and once it is saved, the same red as in the Feed */ savedInk?: string;
   source: PinSource; /** instead of "Pin" */ title?: string; /** shown inside a sheet: closes it first (an iPhone shows one sheet at a time) */ onBefore?: () => void; compact?: boolean; size?: 'sm' | 'md'; kind?: 'primary' | 'secondary' | 'ghost' | 'cta'; style?: StyleProp<ViewStyle>; onLight?: boolean;
 }) {
   const t = useTheme();
@@ -46,7 +46,7 @@ export function PinButton({ source, title, compact, size = 'sm', kind = 'seconda
     return (
       <Pressable onPress={() => openPinPicker(source)} accessibilityRole="button" accessibilityLabel={pinned ? `${name} is saved. Change boards` : `Save ${name} to a board`} hitSlop={8}
         style={({ pressed }) => [{ width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: pinned ? t.cta : onLight ? t.card : '#000000AA' }, pressed && { opacity: 0.8 }, style]}>
-        <Ionicons name={pinned ? 'pin' : 'pin-outline'} size={20} color={ink ?? (pinned ? t.ctaText : onLight ? t.text : '#fff')} />
+        <Ionicons name={pinned ? 'pin' : 'pin-outline'} size={20} color={(pinned ? savedInk : undefined) ?? ink ?? (pinned ? t.ctaText : onLight ? t.text : '#fff')} />
       </Pressable>
     );
   }

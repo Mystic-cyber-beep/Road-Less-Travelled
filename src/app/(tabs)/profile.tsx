@@ -21,7 +21,7 @@ import { walkerOf } from '../../core/vehicleMarkers';
 import { getDb } from '../../data/db';
 import { useLook } from '../../services/mapLook';
 import { useApp } from '../../state/store';
-import { BIG_FONT, fmtKm, themeFor } from '../../theme';
+import { BIG_FONT, CREDIT, fmtKm, themeFor } from '../../theme';
 
 /** Always night here: the lit map, melting into the ocean under it. Somebody who chose other colours has their own by night. */
 const OCEAN = { bg: '#0B2F3C', text: '#FFF3DE', muted: '#A9D9CE', border: '#1F5160' };
@@ -47,9 +47,9 @@ export default function Profile() {
         <View>
           {none ? <FirstStreet width={width} height={h} /> : <MyLitMap routes={m.routes} who={m.me} width={width} height={h} pad={{ top: top + 26, bottom: 74 }} />}
           <LinearGradient pointerEvents="none" colors={[`${n.bg}00`, n.bg]} style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: 70 }} />
-          {none ? null : <T cap={1.1} color={n.muted} style={{ position: 'absolute', right: 20, bottom: 40, fontSize: 10.5, lineHeight: 14 }}>© OpenStreetMap</T>}
+          {none ? null : <T cap={1.1} color={n.muted} style={{ position: 'absolute', right: 16, bottom: 40, ...CREDIT.map }}>© OpenStreetMap</T>}
         </View>
-        <View style={{ width: w, alignSelf: 'center', paddingHorizontal: 20 }}>
+        <View style={{ width: w, alignSelf: 'center', paddingHorizontal: 16 }}>
           {/* them, standing on the shore of their own map: beside the roads, never on them */}
           <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 14, marginTop: -36 }}>
             <View style={{ width: size * 0.4, height: size * FEET, alignItems: 'center' }} accessible={false} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>

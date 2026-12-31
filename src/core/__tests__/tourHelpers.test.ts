@@ -6,7 +6,7 @@ import path from 'node:path';
 /** The picture tour's own helpers (tools/widget-host/run-preview.sh), run against a stand-in phone: what isn't there, a planner's error and a crash must all be told. */
 const HERE = path.join(__dirname, '../../../tools/widget-host'), TOUR = fs.readFileSync(path.join(HERE, 'run-preview.sh'), 'utf8');
 const part = (from: string, to: string) => { const a = TOUR.indexOf(from), b = TOUR.indexOf(to, a); if (a < 0 || b < 0) throw new Error(`not in the tour any more: ${a < 0 ? from : to}`); return TOUR.slice(a, b); };
-const HELPERS = part('# how many so far', '# the emulator image starts'), TABS = part('tab_ms() {', '# Discover may be at its front'), ZOOMED = part('  tab_ms "#tab-discover" "Take the pretty way|Everything near you" "zoomed out: "', '\nfi');
+const HELPERS = part('# how many so far', '# the emulator image starts'), TABS = part('tab_ms() {', '# Discover may be at its front'), ZOOMED = part('  tab_ms "#tab-discover" "Search any place in the world|Everything near you" "zoomed out: "', '\nfi');
 // a phone made of files: what is in front, what is on the page, and its log. adb logcat -e filters whole messages, as Android does
 const ADB = `#!/usr/bin/env bash
 case "$*" in
@@ -39,7 +39,7 @@ test('a miss inside the "how quickly" part is counted, with a picture of its own
   expect(r.missed.map((x) => x.split(' (')[0])).toEqual(['01: ^Before$', '02: #tab-discover', '03: Open my map|What the map shows, 15 s after pressing #tab-home', '04: ^After$']);
   expect(r.pictures).toEqual(['01.png', '02.png', '03.png', '04.png']); expect(r.said).toContain('::warning::the tour missed 4 steps');
   expect(r.startup!.trim().split('\n')).toEqual(['#tab-discover', '#tab-home'].map((x) => `::warning::zoomed out: ${x} did not answer within 15 s after start-up`)); expect(r.said).toMatch(/^::warning::zoomed out: #tab-home/m); expect(r.code).toBe(0);
-  const ok = tour(ZOOMED, { page: ['#tab-home', '#tab-discover', 'Take the pretty way', 'Open my map'] }); expect(ok.missed).toEqual([]); expect(ok.startup).toMatch(/^zoomed out: #tab-discover answered in \d+ ms\nzoomed out: #tab-home answered in \d+ ms\n$/); expect(ok.said).not.toContain('::');
+  const ok = tour(ZOOMED, { page: ['#tab-home', '#tab-discover', 'Search any place in the world', 'Open my map'] }); expect(ok.missed).toEqual([]); expect(ok.startup).toMatch(/^zoomed out: #tab-discover answered in \d+ ms\nzoomed out: #tab-home answered in \d+ ms\n$/); expect(ok.said).not.toContain('::');
 });
 
 test('the planner saying it has no start is a miss, and a real answer isn’t', () => {

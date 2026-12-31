@@ -27,16 +27,13 @@ appId: app.roadlesstravelled
 - tapOn: { id: 'home-map' }
 - extendedWaitUntil: { visible: { id: 'map-follow' }, timeout: 30000 }
 - tapOn: { id: 'tab-discover' }
-- scrollUntilVisible: { element: { id: 'discover/plan' }, direction: DOWN, timeout: 30000 }
+- extendedWaitUntil: { visible: { id: 'discover-place' }, timeout: 60000 }
 - waitForAnimationToEnd: { timeout: 6000 }
 - takeScreenshot: 16-discover
 - tapOn: { id: 'tab-home' }
 - extendedWaitUntil: { visible: { id: 'home-map' }, timeout: 30000 }
 # somewhere nearby, with an hour
-- tapOn: { id: 'tab-discover' }
-- scrollUntilVisible: { element: { id: 'discover/how-long' }, direction: UP, centerElement: true, timeout: 30000 }
-- waitForAnimationToEnd: { timeout: 6000 } # places are still arriving above it
-- tapOn: { id: 'discover/how-long' }
+- runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled:///how-long' } }
 - extendedWaitUntil: { visible: { id: 'time-bar' }, timeout: 30000 } # it opens on an hour
 - extendedWaitUntil: { visible: '(?i).*(About|Needs about) .* in all.*', timeout: 60000 }
 # nothing longer is ever offered as if it fitted the hour
@@ -49,14 +46,17 @@ appId: app.roadlesstravelled
 - assertNotVisible: '(.*\. )?About (1 h [1-9]|[2-9] h).* in all.*'
 - takeScreenshot: 16-all-that-fit
 - runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled:///discoveries' } }
-- scrollUntilVisible: { element: { id: 'discover/scenic-drives' }, direction: DOWN, centerElement: true, timeout: 30000 }
-- waitForAnimationToEnd: { timeout: 6000 } # places are still arriving above it
+- extendedWaitUntil: { visible: { id: 'discover-more' }, timeout: 60000 }
+- tapOn: { id: 'discover-more' }
+- extendedWaitUntil: { visible: { id: 'discover/scenic-drives' }, timeout: 15000 }
 - tapOn: { id: 'discover/scenic-drives' }
 - extendedWaitUntil: { visible: '.*Onkaparinga Valley Scenic Drive.*', timeout: 60000 }
 - takeScreenshot: 16-scenic
 # the full list opens when asked for
 - runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled:///discoveries' } }
-- scrollUntilVisible: { element: { id: 'discover-browse' }, direction: DOWN, centerElement: true, timeout: 60000 }
+- extendedWaitUntil: { visible: { id: 'discover-more' }, timeout: 60000 }
+- tapOn: { id: 'discover-more' }
+- extendedWaitUntil: { visible: { id: 'discover-browse' }, timeout: 15000 }
 - tapOn: { id: 'discover-browse' }
 - extendedWaitUntil: { visible: '(?i)Themed days out', timeout: 30000 }
 - takeScreenshot: 16-browse

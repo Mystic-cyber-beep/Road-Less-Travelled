@@ -10,6 +10,7 @@ import { LitDay, litDay } from '../services/dayLit';
 import { useLook } from '../services/mapLook';
 import { useFrameMap } from '../services/placeMaps';
 import { useApp } from '../state/store';
+import { CREDIT } from '../theme';
 import { Lamp } from './Lamp';
 import { LittleScene } from './LittleScene';
 import { T } from './ui';
@@ -40,7 +41,7 @@ export const DayLit = memo(function DayLit({ day, width, height, big }: { day: D
         {art.walks ? <Path d={art.walks} stroke={LAMP.core} strokeWidth={big ? 4 : 3.2} strokeDasharray="0.1 7" {...round} /> : null}
         {art.lamps.map((l, i) => <Lamp key={i} x={l.x} y={l.y} lean={l.lean} h={big ? 30 : 24} on={1} />)}
       </Svg></View> : null}
-      {map ? <T cap={1.2} color={look.text} style={{ position: 'absolute', right: 12, bottom: 8, fontSize: 10.5, lineHeight: 14 }}>© OpenStreetMap</T> : null}
+      {map ? <T cap={1.2} color={look.text} style={{ position: 'absolute', right: 12, bottom: 8, ...CREDIT.map }}>© OpenStreetMap</T> : null}
     </View>
   );
 });

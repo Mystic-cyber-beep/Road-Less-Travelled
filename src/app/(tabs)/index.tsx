@@ -946,7 +946,7 @@ function MoreButton({ attention, onPress }: { attention: boolean; onPress: () =>
   const t = usePanelTheme();
   return (
     <View>
-      <SquareButton icon="ellipsis-horizontal" label={attention ? 'More ways to explore. Auto-recording needs attention' : 'More ways to explore'} kind="paper" onPress={onPress} />
+      <SquareButton icon="ellipsis-horizontal" label={attention ? 'More ways to explore. Auto-recording needs attention' : 'More ways to explore'} kind="paper" tall onPress={onPress} />
       {attention ? <View testID="more-attention" pointerEvents="none" style={{ position: 'absolute', top: -7, right: -5, width: 25, height: 25, borderRadius: 13, backgroundColor: '#FFFDF8', alignItems: 'center', justifyContent: 'center' }} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden><Ionicons name="alert-circle" size={25} color={t.dark ? '#B3261E' : t.danger} /></View> : null}
     </View>
   );

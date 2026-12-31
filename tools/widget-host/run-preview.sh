@@ -264,9 +264,9 @@ tap "^Change the time shown" && sleep 2 && tap "^Show All time" && sleep 4 && ap
 # each day, week, month and year as a picture
 open_link life 5 && appshot 12-life 3 && tap "^Month$" && appshot 12-life-month 4 && tap "^Year$" && appshot 12-life-year 4 && swipe_up && appshot 12-life-year-2 2
 # Discover: its front, then everything near you (the first download for an area can take a minute on the free server)
-to_tabs; tap "#tab-discover" && appshot 15-discover 6 && swipe_up && appshot 15-discover-2 2; to_top
+to_tabs; tap "#tab-discover" && appshot 15-discover 6
 tap "#discover-more" && appshot 15-discover-more 2 && back
-browse_all() { to_tabs; tap "#tab-discover"; sleep 2; to_top; maybe "#discover-front"; seek "#discover-browse" && sleep 3; }
+browse_all() { to_tabs; tap "#tab-discover"; sleep 2; to_top; maybe "#discover-front"; tap "#discover-more"; sleep 1; tap "#discover-browse" && sleep 3; }
 browse_all && wait_for "^Take me there" 60
 appshot 15-discoveries-nearby 3; swipe_up; appshot 15-discoveries-nearby-2 2
 open_link "discoveries?tab=wish" 4 && appshot 16-want-to-go 2
@@ -462,13 +462,13 @@ tab_ms() { # tap a tab right away, report how long until its screen shows the gi
 # Discover may be at its front or at the full list, wherever it was left
 adb shell am force-stop app.roadlesstravelled
 adb shell am start -n app.roadlesstravelled/.MainActivity > /dev/null; sleep 3
-tab_ms "#tab-discover" "Take the pretty way|Everything near you" | tee -a "$OUT/startup-check.txt"
+tab_ms "#tab-discover" "Search any place in the world|Everything near you" | tee -a "$OUT/startup-check.txt"
 tab_ms "#tab-journeys" "Watch it again" | tee -a "$OUT/startup-check.txt"
 tab_ms "#tab-home" "Open my map|What the map shows" | tee -a "$OUT/startup-check.txt"
 appshot 58-cold-start-home 2
 adb shell input keyevent KEYCODE_HOME; sleep 20
 adb shell am start -n app.roadlesstravelled/.MainActivity > /dev/null; sleep 1
-tab_ms "#tab-discover" "Take the pretty way|Everything near you" | tee -a "$OUT/startup-check.txt"
+tab_ms "#tab-discover" "Search any place in the world|Everything near you" | tee -a "$OUT/startup-check.txt"
 tab_ms "#tab-home" "Open my map|What the map shows" | tee -a "$OUT/startup-check.txt"
 appshot 58-resume-home 3
 open_link tracking-help 6; to_top; appshot 58-preflight 1; maybe "^Show [0-9]+ that" && appshot 58-preflight-all 1
@@ -479,13 +479,13 @@ adb exec-out uiautomator dump /dev/tty 2>/dev/null | grep -o 'text="Launch [^"]*
 map_search() { to_tabs; tap "#tab-home"; sleep 2; to_map; tap "Search a place or address" && sleep 2 && type_in "$1" && sleep 8 && no_keys; }
 if map_search Australia && tap "^Go to Australia"; then
   sleep 6; appshot 58-zoomed-out 1
-  tab_ms "#tab-discover" "Take the pretty way|Everything near you" "zoomed out: " | tee -a "$OUT/startup-check.txt"
+  tab_ms "#tab-discover" "Search any place in the world|Everything near you" "zoomed out: " | tee -a "$OUT/startup-check.txt"
   tab_ms "#tab-home" "Open my map|What the map shows" "zoomed out: " | tee -a "$OUT/startup-check.txt"
 fi
 
 # ---- The Feed: the made-up posts, one place at a time, tips, reporting one, and the moderator who looks at it ----
 feed() { to_tabs; tap "#tab-feed"; sleep 3; no_keys; to_top; maybe "^Show everything$"; }
-show() { feed; tap "^Search and choose what to show" && sleep 2; } # the sheet: where from, saved, mine, and the test tools
+show() { feed; tap "^Search and choose what to show" && sleep 2; } # the sheet: where from, My Pins, my posts, and the test tools
 feed; appshot 50-feed 3; swipe_up; appshot 50-feed-2 2
 show && tap "^Search every photo" && sleep 3 && appshot 50-feed-explore 2 && tap "^Close Explore"
 show && appshot 59-feed-what-to-show 1; back
@@ -501,7 +501,7 @@ feed; tap "^Post a photo$" && appshot 51-post-start 4 && back
 show && tap "^Test tools" && sleep 1 && appshot 51-test-tools 1 && seek "^Maya$" && sleep 2
 feed; seek "^Save .* to your pins$" && sleep 2 && appshot 53-saved-note 1
 show && tap "^My posts" && appshot 51-my-posts 2
-show && tap "^Saved" && appshot 53-saved 2
+show && tap "^My Pins$" && sleep 2 && appshot 53-my-pins 2 # what was just saved is there: the one place for pins
 # any place in the world, searched for directly
 fsearch() { local w; show; tap "Search any place, city or country" && for w in $1; do type_in "$w"; sleep 1; done; sleep 9; }
 fsearch "Victor %sHarbour" && appshot 78-feed-search-victor 1 && choose "^Show posts from Victor Harbo" "Clear search" && appshot 78-feed-victor 2

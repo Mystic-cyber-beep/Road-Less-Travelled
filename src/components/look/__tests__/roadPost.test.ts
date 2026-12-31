@@ -1,7 +1,7 @@
 /** Whose photo it is, under every post in the Feed: the page's own piece is run and what comes out is read. */
 jest.mock('react-native', () => ({ ...jest.requireActual('../../../../test/shims/react-native'), View: 'View', Pressable: 'Pressable', ScrollView: 'ScrollView' }));
 jest.mock('../../ui', () => ({ T: 'T' })); jest.mock('../../FeedCard', () => ({ placeOf: () => null, usePage: () => ({}) })); jest.mock('../../FeedPhoto', () => ({ FeedPhoto: 'FeedPhoto' }));
-jest.mock('../../PostcardPost', () => ({ PostcardMap: 'PostcardMap', postcardWords: (c: any) => ({ line: c.said ?? null }) })); jest.mock('../parts', () => ({ BigMap: 'BigMap', By: 'By' })); jest.mock('../../../theme', () => ({ useTheme: () => ({}) }));
+jest.mock('../../PostcardPost', () => ({ PostcardMap: 'PostcardMap', postcardWords: (c: any) => ({ line: c.said ?? null }) })); jest.mock('../parts', () => ({ BigMap: 'BigMap', By: 'By' })); jest.mock('../../../theme', () => ({ CREDIT: { photo: {}, map: {} }, radius: { photo: 18 }, useTheme: () => ({}) }));
 jest.mock('../../../services/peoplePosts', () => ({ borrowed: (p: any, g: any) => (g.short && g.short !== `Photo: ${p.authorName}` ? g.credit : null) }));
 import { MAP_BY } from '../../../core/bigFeed';
 import { Credit, roadWords } from '../RoadPost';

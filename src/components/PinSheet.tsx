@@ -91,7 +91,7 @@ export function PinSheet({ pin: given, board, here, onClose }: { pin: Pin | null
         <Row gap={10} style={{ marginTop: 16, marginBottom: 8 }}>
           {shut ? <Button title="Show it on the map" size="lg" icon="map" kind="secondary" style={{ flex: 1 }} onPress={() => { close(); showPlaceOnMap(place); }} />
             : <Button title="Take me there" kind="cta" size="lg" icon="navigate" style={{ flex: 1 }} onPress={() => { close(); directionsTo(place); }} />}
-          <SquareButton icon="bookmark" label={`On ${on.length} board${on.length === 1 ? '' : 's'}. Change boards`} onPress={boards} />
+          <SquareButton icon="bookmark" label={`On ${on.length} board${on.length === 1 ? '' : 's'}. Change boards`} tall onPress={boards} />
         </Row>
         <View style={{ paddingHorizontal: 4 }}>
           {links.filter((l) => l.url).map((l, i) => (

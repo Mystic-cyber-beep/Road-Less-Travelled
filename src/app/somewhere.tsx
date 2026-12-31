@@ -69,7 +69,7 @@ export default function Somewhere() {
       </ScrollView>
       <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, paddingHorizontal: 16, paddingTop: 10, paddingBottom: insets.bottom + 10, flexDirection: 'row', gap: 10, alignItems: 'center', backgroundColor: c.panel }}>
         <View style={{ flex: 1 }}><Go title={shut ? 'See what’s open' : 'Take me there'} icon="navigate" onPress={() => directionsTo(place, false, !!found?.foot)} /></View>
-        <PinButton compact onLight source={{ kind: 'place', place }} style={{ width: 64, height: 64, borderRadius: 18, backgroundColor: c.soft }} ink={c.ink} />
+        <PinButton compact onLight source={{ kind: 'place', place }} style={{ width: 60, height: 60, borderRadius: 18, backgroundColor: c.soft }} ink={c.ink} savedInk={t.accentText} />
       </View>
     </View>
   );

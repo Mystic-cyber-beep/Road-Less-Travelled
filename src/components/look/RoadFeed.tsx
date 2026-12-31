@@ -1,6 +1,6 @@
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
-import React, { ComponentProps, ReactElement, memo, useMemo } from 'react';
+import React, { ComponentProps, ReactElement, memo, useMemo, useState } from 'react';
 import { FlatList, RefreshControl, View, ViewProps, useWindowDimensions } from 'react-native';
 import { outwards, signFor } from '../../core/bigFeed';
 import type { StoredPost } from '../../core/communityPosts';
@@ -8,7 +8,7 @@ import { Lead, sawToday, useBeenDown, useMyTrips } from '../../services/leads';
 import { away } from '../../services/feedShape';
 import { useTheme } from '../../theme';
 import { Actions, CardDo, MoreAbout, usePage } from '../FeedCard';
-import { StatusShield } from '../brand';
+import { SkyStrip, useSkyClock } from '../PosterPage';
 import { useTabClearance } from '../tabBar';
 import { Button, T } from '../ui';
 import { OpenLead, TakeMe, useFirstScreen } from './parts';
@@ -24,7 +24,7 @@ export const placeLine = (s: Pick<Lead, 'name' | 'where' | 'kind' | 'm' | 'spot'
 
 /**
  * Where you could go, one big photo at a time and every one laid out the same. Everybody's: further and further from where you are.
- * `only`: just some of it (one area, one person, what you saved), in the order given, with the bar staying put so there is a way back.
+ * `only`: just some of it (one area or one person), in the order given, with the bar staying put so there is a way back.
  */
 export function RoadFeed({ all, on, still, bar, onMove, onWho, only, refreshing, onRefresh }: { onMove?: () => void; all: Lead[]; on: CardDo; still: boolean; bar: ReactElement; onWho?: (s: Lead) => void; only?: boolean; refreshing: boolean; onRefresh: () => void }) {
   const t = useTheme(), clear = useTabClearance(), { width } = useWindowDimensions(), w = Math.min(width, 640), pw = picW(w);
@@ -32,10 +32,12 @@ export function RoadFeed({ all, on, still, bar, onMove, onWho, only, refreshing,
   const items = useMemo(() => { const m = new Map(all.map((x) => [x.key, x])); return order.flatMap((k) => m.get(k) ?? []); }, [all, order]);
   // every photo the same size: as tall as leaves the first post whole above the bar, never taller than a phone's own upright photo
   const first = useFirstScreen(clear + PEEK, pw * 1.1), h = Math.round(Math.max(pw * 0.76, Math.min(first.h, pw * 1.25)));
+  const [past, setPast] = useState(false); // the sky has gone up out of the way. With `only`, the bar stays and so does its sky
+  useSkyClock(past);
   return (
     <View style={{ flex: 1, backgroundColor: t.bg }}>
       {only ? bar : null}
-      <FlatList testID="feed-list" onLayout={first.onBox} onScrollBeginDrag={onMove} viewabilityConfig={SEEN} onViewableItemsChanged={only ? unseen : saw}
+      <FlatList testID="feed-list" onLayout={first.onBox} onScrollBeginDrag={onMove} onScroll={only ? undefined : (e) => setPast(e.nativeEvent.contentOffset.y > 60)} scrollEventThrottle={100} viewabilityConfig={SEEN} onViewableItemsChanged={only ? unseen : saw}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={t.primary} colors={[t.primary]} />}
         ListHeaderComponent={only ? undefined : <View onLayout={first.measure('top')}>{bar}</View>}
         ListFooterComponent={<View style={{ paddingBottom: clear }}><RoadStop w={w}>
@@ -44,7 +46,7 @@ export function RoadFeed({ all, on, still, bar, onMove, onWho, only, refreshing,
         </RoadStop></View>}
         data={items} keyExtractor={(x) => x.key} style={{ flex: 1, width: w, alignSelf: 'center' }} showsVerticalScrollIndicator={false} initialNumToRender={2} maxToRenderPerBatch={1} windowSize={5}
         renderItem={({ item, index }) => <OnePost s={item} w={w} h={h} on={on} still={still} onWho={onWho} over={index ? undefined : first.measure('over', POST.top + POST.gap)} under={index ? undefined : first.measure('under')} />} />
-      <StatusShield plain />
+      {only ? null : <SkyStrip past={past} />}
     </View>
   );
 }

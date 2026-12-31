@@ -12,8 +12,8 @@ import { useTabClearance } from './tabBar';
 import { T } from './ui';
 import { CloseWithPage } from './CloseWithPage';
 
-type Only = 'all' | 'near' | 'liked' | 'saved';
-const ONLY: { id: Only; label: string }[] = [{ id: 'all', label: 'Everywhere' }, { id: 'near', label: 'Near me' }, { id: 'liked', label: 'Liked' }, { id: 'saved', label: 'Saved' }];
+type Only = 'all' | 'near' | 'liked';
+const ONLY: { id: Only; label: string }[] = [{ id: 'all', label: 'Everywhere' }, { id: 'near', label: 'Near me' }, { id: 'liked', label: 'Liked' }];
 const gap = 3;
 
 /** A wall of real places. Tap one to see it properly; type to find one. */
@@ -27,7 +27,6 @@ export function ExploreGrid({ all, find, on, still, note, onClose }: { all: Subj
     let xs = q.trim().length > 1 ? find(q.trim()) : all;
     if (only === 'near') xs = xs.filter((s) => s.m != null && s.m < 80_000).sort((a, b) => a.m! - b.m!);
     if (only === 'liked') xs = xs.filter((s) => s.liked);
-    if (only === 'saved') xs = xs.filter((s) => s.pinned);
     return gridRows(xs.filter((s) => s.photos.length).map((s) => ({ ...s, id: s.key })));
   }, [q, only, all, find]);
   const c = (width - gap * 2) / 3;
@@ -38,18 +37,18 @@ export function ExploreGrid({ all, find, on, still, note, onClose }: { all: Subj
       <FlatList data={rows} keyExtractor={(r) => r.key} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" style={{ width, alignSelf: 'center' }} contentContainerStyle={{ gap, paddingBottom: clear }} initialNumToRender={5} windowSize={5} maxToRenderPerBatch={3} removeClippedSubviews={Platform.OS === 'android'}
         ListHeaderComponent={
           <View style={{ paddingTop: 12, paddingBottom: 10, gap: 10 }}>
-            <View style={{ marginHorizontal: 12, minHeight: 50, borderRadius: 25, backgroundColor: t.card, borderWidth: 1.5, borderColor: t.border, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, gap: 9 }}>
+            <View style={{ marginHorizontal: 16, minHeight: 50, borderRadius: 25, backgroundColor: t.card, borderWidth: 1.5, borderColor: t.border, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, gap: 9 }}>
               <Ionicons name="search" size={20} color={t.muted} />
               <TextInput value={q} onChangeText={setQ} placeholder="Waterfall, jetty, Adelaide Hills" placeholderTextColor={t.muted} accessibilityLabel="Find a place" returnKeyType="search" autoCorrect={false} maxFontSizeMultiplier={1.5} style={{ flex: 1, minHeight: 48, fontSize: 16.5, color: t.text }} />
               {q ? <Pressable onPress={() => setQ('')} accessibilityRole="button" accessibilityLabel="Clear" hitSlop={12}><Ionicons name="close-circle" size={21} color={t.muted} /></Pressable> : null}
             </View>
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 12, gap: 8 }}>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 16, gap: 8 }}>
               {ONLY.map((o) => <Pressable key={o.id} onPress={() => setOnly(o.id)} accessibilityRole="button" accessibilityState={{ selected: only === o.id }} style={{ minHeight: 48, justifyContent: 'center' }}><View style={{ minHeight: 38, borderRadius: 20, paddingHorizontal: 16, justifyContent: 'center', backgroundColor: only === o.id ? t.primary : t.cardAlt }}><T cap={1.4} color={only === o.id ? t.primaryText : t.text} style={{ fontSize: 15, lineHeight: 19, fontWeight: '800' }}>{o.label}</T></View></Pressable>)}
             </ScrollView>
             <T variant="small" color={t.muted} style={{ paddingHorizontal: 16 }}>Tap a photo to see who took it.</T>
           </View>
         }
-        ListEmptyComponent={<T center color={t.muted} style={{ padding: 36, fontSize: 16 }}>{q.trim().length > 1 ? 'Nothing with that name and a photo yet.' : only === 'liked' ? 'Double-tap a photo to like it.' : only === 'saved' ? 'Tap the bookmark on a place to keep it.' : 'Turn on location to see what’s close.'}</T>}
+        ListEmptyComponent={<T center color={t.muted} style={{ padding: 36, fontSize: 16 }}>{q.trim().length > 1 ? 'Nothing with that name and a photo yet.' : only === 'liked' ? 'Double-tap a photo to like it.' : 'Turn on location to see what’s close.'}</T>}
         renderItem={({ item: r }) => (
           <View style={{ flexDirection: 'row', gap }}>
             {r.kind === 'three' ? r.cells.map((s) => cell(s, 1)) : r.kind === 'left' ? <>{cell(r.cells[0], 2)}<View style={{ gap }}>{cell(r.cells[1], 1)}{cell(r.cells[2], 1)}</View></> : <><View style={{ gap }}>{cell(r.cells[1], 1)}{cell(r.cells[2], 1)}</View>{cell(r.cells[0], 2)}</>}

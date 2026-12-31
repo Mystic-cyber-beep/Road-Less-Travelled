@@ -12,6 +12,8 @@ import { Closer, beenNear, closerPlaces } from './closer';
 import { isShut } from './closures';
 import { curatedDestinations, asCuratedPlace } from './curation';
 import { scenicPlaces } from './outings';
+import { inSteps } from './pauses';
+import { Steps, straight } from '../core/bySteps';
 import { GalleryPhoto, curatedPhoto, fileKey, goodPhotos, photoName } from './placeGallery';
 
 /**
@@ -51,9 +53,11 @@ const pickOf = (c: Closer, now: number): Pick | null => {
   const sunset = !!g.worth?.sunset;
   return { ...c, photo: g.photo, why: g.worth?.why ?? c.line, sunset, top: !!g.worth?.top, dark: c.easy.includes('Best in daylight'), today: todayLine(c.place, c.foot ?? c.min, sunset, now), spot: g.worth?.at ?? c.place.lonlat, group: g.worth?.as ?? groupOf(c.place.kind) };
 };
-export function picksFrom(list: Closer[], now: number): Pick[] {
+export const picksFrom = (list: Closer[], now: number): Pick[] => straight(pickSteps(list, now));
+function* pickSteps(list: Closer[], now: number): Steps<Pick[]> {
   const seen = new Set<string>(), out: Pick[] = [];
   for (const c of list) {
+    yield;
     const x = pickOf(c, now);
     if (!x || seen.has(norm(x.photo.key))) continue;
     seen.add(norm(x.photo.key));
@@ -70,6 +74,8 @@ async function drives(here: LonLat): Promise<Closer[]> {
 /** What the page last showed, so an opened place has its words at once. */
 export type Known = Omit<Pick, 'photo' | 'spot' | 'group' | 'sunset' | 'top' | 'dark'> & { photo: GalleryPhoto | null };
 const known = new Map<string, Known>();
+/** For a place found another way (on Discover's map, somewhere else in the world). What was worked out from here is never replaced. */
+export const tellPick = (k: Known) => { if (!known.has(k.place.id)) known.set(k.place.id, k); };
 export const knownPick = (id: string | undefined): Known | null => (id ? known.get(id) ?? null : null);
 
 export interface Discover {
@@ -92,10 +98,11 @@ export function nightAt(here: LonLat, now: number): Discover['night'] {
 /** A place too far to guess the drive: we know the straight line, and the road is never shorter. */
 export const awayWords = (m: number) => { const ten = unitsAreMiles() ? 16_093.44 : 10_000; return `At least ${fmtKm(Math.floor(m / ten) * ten, 0)} away`; };
 /** A long way off, for somewhere with little around it: good photos only, nearest first, no two together. */
-async function farPicks(here: LonLat, now: number, not: Set<string>): Promise<Discover['far']> {
+function* farPicks(here: LonLat, now: number, not: Set<string>): Steps<Discover['far']> {
   const all = [...curatedDestinations().map(asCuratedPlace), ...catalogue().places.map(asPlace), ...scenicPlaces()].map((place) => ({ place, away: haversine(here, place.lonlat) })).filter((x) => x.away > 60_000 && x.away < 900_000 && x.place.name && !not.has(x.place.id)).sort((a, b) => a.away - b.away), out: Discover['far'] = [];
   for (const { place, away } of all) {
     if (out.length >= 7) break;
+    yield;
     if (out.some((o) => haversine(o.spot, place.lonlat) < 25_000)) continue;
     const x = pickOf({ place, min: 999, when: '', line: place.info.description ?? '', photo: null, notes: [], arrival: null, foot: null, easy: [] }, now);
     if (x && x.top) out.push({ ...x, today: null, away, when: awayWords(away) });
@@ -104,7 +111,7 @@ async function farPicks(here: LonLat, now: number, not: Set<string>): Promise<Di
 }
 
 export async function discoverPicks(here: LonLat, now = Date.now()): Promise<Discover> {
-  const list = (await closerPlaces(here, now, true)).list, all = picksFrom([...list, ...(await drives(here))], now), day = dayOf(now), night = nightAt(here, now);
+  const list = (await closerPlaces(here, now, true)).list, all = (await inSteps('map places', pickSteps([...list, ...(await drives(here))], now)))!, day = dayOf(now), night = nightAt(here, now);
   const glow = night ? [] : all.filter((x) => x.sunset && x.min <= 60 && x.today?.startsWith('Sunset')), past = await kvGet<Dealt[]>(KEY, []).catch(() => [] as Dealt[]);
   const lastLed = (id: string) => Math.max(0, ...past.filter((p) => p.day < day && p.deck[0] === id).map((p) => p.day));
   const first = glow.sort((a, b) => Number(b.top) - Number(a.top) || lastLed(a.place.id) - lastLed(b.place.id) || a.min - b.min)[0]?.place.id;
@@ -113,7 +120,7 @@ export async function discoverPicks(here: LonLat, now = Date.now()): Promise<Dis
   const of = (ids: string[]) => ids.map((id) => all.find((x) => x.place.id === id)!), deck = of(d.deck), more = of(d.more);
   const shown = [...deck, ...more], good = new Set(all.map((x) => x.place.id));
   const plain = list.filter((c) => !good.has(c.place.id) && !isShut(c.place) && shown.every((s) => haversine(s.spot, c.place.lonlat) > 1500));
-  const far = all.length < 5 ? await farPicks(here, now, new Set(list.map((c) => c.place.id))) : [];
+  const far = all.length < 5 ? (await inSteps('map places', farPicks(here, now, new Set(list.map((c) => c.place.id)))))! : [];
   for (const x of [...far, ...all]) known.set(x.place.id, x);
   for (const c of plain) known.set(c.place.id, { ...c, photo: null, why: c.line, today: todayLine(c.place, c.foot ?? c.min, false, now) });
   return { deck, more, plain, all, night, far };

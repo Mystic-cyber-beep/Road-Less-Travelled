@@ -62,7 +62,7 @@ test('every part starts from a freshly opened app, so a crash in one can’t fai
 
 test('the walkthroughs were read', () => { expect(looks.length).toBeGreaterThan(200); expect(ids.length).toBeGreaterThan(15); });
 
-test('an id nothing in the app gives is noticed', () => { for (const x of ['start-driver', 'time-bar', 'discover/how-long', 'home-map']) expect(known(x)).toBe(true); for (const x of ['start-zeppelin', 'discover/zeppelin', 'home-mapp', 'time-98765']) expect(known(x)).toBe(false); });
+test('an id nothing in the app gives is noticed', () => { for (const x of ['start-driver', 'time-bar', 'discover/new-street', 'home-map']) expect(known(x)).toBe(true); for (const x of ['start-zeppelin', 'discover/zeppelin', 'home-mapp', 'time-98765']) expect(known(x)).toBe(false); });
 
 test('every control a walkthrough presses by its testID is still in the app', () => {
   const lost = looks.filter((l) => l.id).flatMap((l) => options(l.id!).filter((o) => !known(o)).map((o) => `${l.file}: ${o}`));

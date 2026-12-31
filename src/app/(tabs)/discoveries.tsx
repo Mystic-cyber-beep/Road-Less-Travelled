@@ -26,8 +26,6 @@ import { AdventureCard } from '../../components/AdventureCard';
 import { TierLine, VisitNote } from '../../components/TierLine';
 import { ClosedNote } from '../../components/ClosedNote';
 import { isShut } from '../../services/closures';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { usePage } from '../../components/PosterPage';
 import { DiscoverFront } from '../../components/discover';
 import { Print, asWall } from '../../components/PinWall';
 import { ThemedDays } from '../../components/ThemedDays';
@@ -58,7 +56,8 @@ export default function Discoveries() {
   const [items, setItems] = useState<Discovery[]>([]);
   const [family, setFamily] = useState<any[]>([]);
   const [tab, setTab] = useState<Tab>('nearby');
-  const [browse, setBrowse] = useState(false); // the kinds, themed days and full list, when asked for
+  const [browse, setBrowse] = useState(false); // the full list near you, with the themed days, when asked for
+  const front = tab === 'nearby' && !browse;
   const [showUnverified, setShowUnverified] = useState(false);
   useReports(); // a report hides the place here at once
   const params = useLocalSearchParams<{ tab?: Tab }>();
@@ -101,8 +100,8 @@ export default function Discoveries() {
   useFocusEffect(useCallback(() => {
     listDiscoveries().then(setItems).catch(() => {});
     familyDiscoveries().then(setFamily).catch(() => {});
-    loadNearby();
-  }, [version]));
+    if (browse) loadNearby(); // the front works out its own places; this list is only fetched when it is open
+  }, [version, browse]));
 
   const famItems: Discovery[] = family.map((d) => {
     const m = members.find((x) => x.userId === d.user_id);
@@ -124,7 +123,7 @@ export default function Discoveries() {
   const nearShown = [...recommended.slice(0, 60 - Math.min(10, shutHere.length)), ...shutHere.slice(0, 10), ...(showUnverified ? mapOnly : [])].slice(0, 60);
   // one photo never leads two cards in the list: later cards fall back to another photo or the illustration
   const avoid = useMemo(() => photoClashes(nearShown, leadPhotoKey), [nearShown.map((p) => p.id).join(',')]);
-  const data: any[] = tab === 'nearby' ? (browse ? nearShown : []) : tab === 'community' ? posts : tab === 'wish' ? wish : tab === 'been' ? been : famItems;
+  const data: any[] = tab === 'nearby' ? nearShown : tab === 'community' ? posts : tab === 'wish' ? wish : tab === 'been' ? been : famItems;
 
   const addHere = async () => {
     const here = await getHere();
@@ -132,35 +131,27 @@ export default function Discoveries() {
   };
 
   const [more, setMore] = useState(false);
-  const tabs: { key: Tab; label: string; count?: number }[] = [
-    { key: 'nearby', label: 'Nearby' },
-    ...(SHOW.community ? [{ key: 'community' as const, label: 'Inspiration' }] : []),
-    { key: 'wish', label: 'Want to go', count: wish.length || undefined },
-    { key: 'been', label: 'Been there', count: been.length || undefined },
-  ];
-  if (family.length) tabs.push({ key: 'family', label: 'Family' });
-
-  const list = (k: Tab) => { setMore(false); setTab(k); listRef.current?.scrollToOffset({ offset: 0, animated: false }); };
-  const listRef = useRef<FlatList>(null), { land, sky } = usePage().look, insets = useSafeAreaInsets();
+  const TITLES: Record<Tab, string> = { nearby: 'Everything near you', community: 'Inspiration', wish: 'Want to go', been: 'Been there', family: 'Family' };
+  const list = (k: Tab) => { setMore(false); setTab(k); };
+  const home = () => { setTab('nearby'); setBrowse(false); router.setParams({ tab: undefined }); };
+  const go = (path: '/new-street' | '/scenic-drives' | '/gems') => { setMore(false); router.push(path); };
 
   return (
-    <View style={{ flex: 1, backgroundColor: tab === 'nearby' && !browse ? land : t.bg }}>
-      <FlatList
-        ref={listRef}
+    <View style={{ flex: 1, backgroundColor: t.bg }}>
+      {front ? <DiscoverFront more={() => setMore(true)} /> : <FlatList
         data={data as any[]}
         keyExtractor={(d) => d.key ?? d.id}
-        contentContainerStyle={{ paddingBottom: clear + (tab === 'nearby' && !browse ? 0 : 44), gap: 14 }}
+        contentContainerStyle={{ paddingBottom: clear + 44, gap: 14 }}
         ListHeaderComponent={
           <View style={{ gap: 14 }}>
-            {tab === 'nearby' && !browse ? <DiscoverFront origin={origin?.p ?? null} more={() => setMore(true)} onAll={() => { if (!origin) loadNearby(true); setBrowse(true); listRef.current?.scrollToOffset({ offset: 0, animated: false }); }} /> : null}
-            {tab === 'nearby' && !browse ? null : <ScreenHeader plain title={tab === 'nearby' ? 'Everything near you' : tabs.find((x) => x.key === tab)?.label ?? 'Discover'}
+            <ScreenHeader plain title={TITLES[tab]}
               subtitle={{ nearby: '', community: 'Made-up posts, to try it out', wish: 'Everywhere on your list', been: 'The places you found and kept', family: 'Shared by your family' }[tab]}
-              right={<SquareButton icon="close" testID={tab === 'nearby' ? 'discover-front' : undefined} label="Back to Discover" onPress={() => { setTab('nearby'); setBrowse(false); router.setParams({ tab: undefined }); listRef.current?.scrollToOffset({ offset: 0, animated: false }); }} />} />}
+              right={<SquareButton icon="close" testID={tab === 'nearby' ? 'discover-front' : undefined} label="Back to Discover" onPress={home} />} />
             {tab === 'community' ? <CommunityHeader f={feedF} setF={setFeedF} /> : null}
             {tab === 'wish' ? (
               <View style={{ marginHorizontal: 20 }}><BigRow icon="bookmark-outline" title="See them in My Pins" sub="On your Want to go board, with your other boards" onPress={() => router.dismissTo('/boards')} /></View>
             ) : null}
-            {tab === 'nearby' && browse ? (
+            {tab === 'nearby' ? (
               <View style={{ gap: 10 }}>
                 <ThemedDays />
                 <FilterChips<'all' | 'hills' | PlaceKind> value={kind} onChange={setKind} options={[
@@ -184,7 +175,7 @@ export default function Discoveries() {
           </View>
         }
         ListEmptyComponent={
-          tab === 'nearby' && !browse ? <View /> : tab === 'community' ? (
+          tab === 'community' ? (
             <EmptyState icon="compass-outline" title="No sample posts here" text="Try another area or kind of place." />
           ) : tab === 'nearby' ? (
             loadingNear || (origin && near == null) ? (
@@ -197,7 +188,7 @@ export default function Discoveries() {
                 action={unverifiedCount ? <Button title="Show unverified map places" icon="eye-outline" kind="secondary" onPress={() => setShowUnverified(true)} /> : undefined} />
             )
           ) : tab === 'wish' ? (
-            <EmptyState icon="flag-outline" title="Your list of places to go" text="Tap Save for later on any nearby place (or long-press the map) to build a list of places you want to see." action={<Button title="Browse nearby" icon="compass" kind="secondary" onPress={() => setTab('nearby')} />} />
+            <EmptyState icon="flag-outline" title="Your list of places to go" text="Tap Save for later on any nearby place (or long-press the map) to build a list of places you want to see." action={<Button title="Browse nearby" icon="compass" kind="secondary" onPress={() => { setTab('nearby'); setBrowse(true); }} />} />
           ) : tab === 'been' ? (
             <EmptyState icon="diamond-outline" title="Your treasure map is empty" text="Save the beaches, lookouts, cafés and hidden corners you find, with photos and notes. Long-press anywhere on the map to save that spot." />
           ) : (
@@ -207,7 +198,7 @@ export default function Discoveries() {
         renderItem={({ item }) => ('adventure' in item ? <AdventureCard a={item.adventure} saved={item.saved} /> : 'sample' in item ? <PostCard post={item} /> : 'kind' in item && 'source' in item
           ? <PlaceCard p={item as Near} exact={!!origin?.exact} avoid={avoid.get(item.id)} />
           : <DiscoveryCard d={item as Discovery} />)}
-      />
+      />}
       {tab !== 'been' && tab !== 'wish' ? null : (
         <View style={{ position: 'absolute', bottom: clear - 2, right: 16 }}>
           <Button title="Save a place" icon="add" kind="cta" onPress={addHere} style={cardShadow(t)} />
@@ -215,16 +206,18 @@ export default function Discoveries() {
       )}
       <Sheet visible={more} onClose={() => setMore(false)} title="More">
         <ScrollView contentContainerStyle={{ paddingHorizontal: 20 }}>
-          <BigRow icon="add-circle-outline" title="Save a place" sub="Where you are now, with your own photo and words" onPress={() => { setMore(false); addHere(); }} />
-          <BigRow icon="flag-outline" title="Want to go" sub={wish.length ? `${wish.length} on your list` : 'Nothing on your list yet'} onPress={() => list('wish')} />
-          <BigRow icon="diamond-outline" title="Been there" sub={been.length ? `${been.length} kept` : 'The places you find and keep'} onPress={() => list('been')} />
-          {family.length ? <BigRow icon="people-outline" title="Family" sub="Places they’ve shared with you" onPress={() => list('family')} /> : null}
+          <BigRow testID="discover-browse" icon="list-outline" title="Everything near you" sub="Cafés, op shops and markets too" onPress={() => { setMore(false); setBrowse(true); loadNearby(true); }} />
+          <BigRow testID="discover/new-street" icon="footsteps-outline" title="A street you’ve never been down" onPress={() => go('/new-street')} />
+          <BigRow testID="discover/scenic-drives" icon="car-sport-outline" title="Scenic drives" onPress={() => go('/scenic-drives')} />
           <BigRow testID="discover-wanderer" icon="compass-outline" title="Wanderer" sub="Plan whole days, see more of your map" onPress={() => { setMore(false); router.push('/wanderer'); }} />
+          <BigRow icon="add-circle-outline" title="Save a place" onPress={() => { setMore(false); addHere(); }} />
+          <BigRow icon="diamond-outline" title="Been there" sub={been.length ? `${been.length} kept` : undefined} onPress={() => list('been')} />
+          {family.length ? <BigRow icon="people-outline" title="Family" sub="Places they’ve shared with you" onPress={() => list('family')} /> : null}
           {SHOW.community ? <BigRow icon="images-outline" title="Inspiration" sub="Made-up posts, to try it out" onPress={() => list('community')} /> : null}
-          {SHOW.community ? <BigRow icon="sparkles-outline" title="Hidden gems" sub="Suggest one, or check what others found (test)" onPress={() => { setMore(false); router.push('/gems'); }} /> : null}
+          {SHOW.community ? <BigRow icon="sparkles-outline" title="Hidden gems" sub="Suggest one, or check what others found (test)" onPress={() => go('/gems')} /> : null}
         </ScrollView>
       </Sheet>
-      {tab === 'nearby' && !browse ? <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: 0, height: insets.top, backgroundColor: sky[0] }} /> : <StatusShield plain />}
+      {front ? null : <StatusShield plain />}
     </View>
   );
 }

@@ -65,7 +65,7 @@ export const usePage = (): Paper => { const t = useTheme(); return { bg: t.bg, i
 
 /** What makes this feed different: you can go. One solid button on the post itself; when it is closed, that is said there instead. */
 export function Go({ s, p }: { s: Subject; p: Paper }) {
-  const far = goWords(s.m, endOf(s), s.from);
+  const t = useTheme(), far = goWords(s.m, endOf(s), s.from);
   if (s.shut) return (
     <View style={{ flexGrow: 1, flexBasis: 170, minHeight: 52, flexDirection: 'row', alignItems: 'center', gap: 8, paddingLeft: 4 }}>
       <Ionicons name="time-outline" size={20} color={p.star} />
@@ -74,11 +74,11 @@ export function Go({ s, p }: { s: Subject; p: Paper }) {
   );
   return (
     <Pressable onPress={s.go} accessibilityRole="button" accessibilityLabel={`Take me there: ${s.name}${far ? `, ${far}` : ''}`} accessibilityHint="Directions in your maps app"
-      style={({ pressed }) => [{ flexGrow: 1, flexBasis: 170, minHeight: 52, borderRadius: 14, backgroundColor: p.act, paddingHorizontal: 16, paddingVertical: 7, flexDirection: 'row', alignItems: 'center', gap: 11 }, pressed && { opacity: 0.8 }]}>
-      <Ionicons name="navigate" size={21} color={p.onAct} />
+      style={({ pressed }) => [{ flexGrow: 1, flexBasis: 170, minHeight: 52, borderRadius: 18, backgroundColor: t.cta, paddingHorizontal: 16, paddingVertical: 7, flexDirection: 'row', alignItems: 'center', gap: 11 }, pressed && { opacity: 0.8 }]}>
+      <Ionicons name="navigate" size={21} color={t.ctaText} />
       <View style={{ flexShrink: 1 }}>
-        <T cap={1.6} color={p.onAct} style={{ fontSize: 16.5, lineHeight: 20, fontWeight: '800' }}>Take me there</T>
-        {far ? <T cap={1.6} color={p.onAct} style={{ fontSize: 13.5, lineHeight: 17 }}>{far.charAt(0).toUpperCase() + far.slice(1)}</T> : null}
+        <T cap={1.6} color={t.ctaText} style={{ fontSize: 16.5, lineHeight: 20, fontWeight: '800' }}>Take me there</T>
+        {far ? <T cap={1.6} color={t.ctaText} style={{ fontSize: 13.5, lineHeight: 17 }}>{far.charAt(0).toUpperCase() + far.slice(1)}</T> : null}
       </View>
     </Pressable>
   );
