@@ -436,6 +436,7 @@ function ExploreScreen() {
     toast(choice === 'walk' ? 'Recording your walk. You can lock your phone.' : choice === 'driver' ? 'Recording. You can lock your phone or open Google Maps.' : 'Recording started — enjoy the ride!', choice === 'walk' ? 'walk' : 'radio-button-on');
   };
 
+  const notYet = () => toast('Your phone couldn’t save that. Try again in a moment.', 'alert-circle');
   const finish = async () => {
     const id = await finishJourney(); // throws only if it couldn't be saved: the card says so
     setFollow(false);
@@ -629,8 +630,8 @@ function ExploreScreen() {
 
         {recording ? (
           <RecordingBar locked={driverLocked}
-            onPause={() => pauseJourney()} onResume={() => resumeJourney()} onFinish={finish} onDiscard={() => discardJourney()} onKeepGoing={(k) => { keepRecording(k).catch(() => {}); }}
-            onKeep={() => startJourney(recording.role)} onNotDriving={() => discardJourney()} />
+            onPause={() => { pauseJourney().catch(notYet); }} onResume={() => { resumeJourney().catch(notYet); }} onFinish={finish} onDiscard={() => discardJourney()} onKeepGoing={(k) => { keepRecording(k).catch(() => {}); }}
+            onKeep={() => startJourney(recording.role)} onNotDriving={() => { discardJourney().catch(notYet); }} />
         ) : panel.kind === 'none' ? (
           <MapPanel bare={!!poster && !wander} photo={roadsFirst && opening ? featured : null} onPhoto={() => setHome(true)} onWatch={!roadsFirst && SHOW.trips && opening && latest != null ? () => router.push({ pathname: '/trip/play', params: { id: `day:${latest}` } }) : undefined} wander={wander} zoomedOut={zoomedOut} km={myKm} small={cardSmall} nearby={nearby} showDistance={!!here} onPlace={onPlacePress}
             onStart={(e?: any) => openStart(touchWait(e))} onMore={() => setMoreOpen(true)}
