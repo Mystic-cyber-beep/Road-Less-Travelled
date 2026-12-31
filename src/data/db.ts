@@ -101,6 +101,11 @@ const MIGRATIONS: string[] = [
   `
   ALTER TABLE journeys ADD COLUMN own_from INTEGER;
   `,
+  // v8 (additive): when a trip's own positions end, for a drive that was over some minutes before the recording was: what
+  // was recorded after the car stopped stays stored and isn't counted. NULL: to its last one, as for every trip before this.
+  `
+  ALTER TABLE journeys ADD COLUMN own_to INTEGER;
+  `,
 ];
 
 /**
@@ -119,7 +124,7 @@ async function withoutExistingColumns(db: SQLite.SQLiteDatabase, sql: string): P
 }
 
 /** The positions of a trip that are its own (all of them stay stored). For queries on `points`. */
-export const OWN = 't >= COALESCE((SELECT own_from FROM journeys WHERE id = journey_id), t)';
+export const OWN = 't >= COALESCE((SELECT own_from FROM journeys WHERE id = journey_id), t) AND t <= COALESCE((SELECT own_to FROM journeys WHERE id = journey_id), t)';
 
 let dbPromise: Promise<SQLite.SQLiteDatabase> | null = null;
 let dbOpen = false;
