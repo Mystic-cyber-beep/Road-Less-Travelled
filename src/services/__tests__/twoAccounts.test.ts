@@ -211,4 +211,14 @@ d('two accounts on one phone', () => {
     await into(p, 'n1').catch(() => {}); await p.sync.fullSync().catch(() => {}); g.fetch = f0;
     await p.sync.fullSync(); expect([await mine(p), await sent(a)]).toEqual([roads('n'), roads('n')]);
   });
+
+  test('saved places: signing up, out and in again on this phone loses none; a second phone says none came, and nothing of them was sent', async () => {
+    const p = await phone(), pins = () => require('../pins') as typeof import('../pins');
+    const b = await pins().createBoard({ name: 'Secretboard' });
+    await pins().pinTo([b.id], { kind: 'place', place: { id: 'osm:r123', kind: 'waterfall', name: 'Morialta', lonlat: [138.72, -34.9], source: 'osm', info: {} } });
+    const all = async () => { const s = await pins().loadPins(true); return [s.pins.map((x) => x.place.name), s.entries.length]; };
+    await up(p, 'pins'); expect(await all()).toEqual([['Morialta'], 1]);
+    await p.sync.fullSync(); await into(p, 'pins'); await p.sync.fullSync(); expect(await all()).toEqual([['Morialta'], 1]);
+    const q = await phone(); await q.cloud.signIn(mail('pins'), pass); await q.sync.fullSync(); expect(await all()).toEqual([[], 0]); // they come with the saved file (pinsStay.test.ts)
+  });
 });

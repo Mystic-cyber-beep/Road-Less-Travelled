@@ -15,7 +15,7 @@ import { deviceLocale } from '../core/units';
 import { catalogue, matchCatalogue, asPlace, searchCatalogue } from '../services/catalogue';
 import { placeFromParam, usePlaceGallery } from '../services/placeGallery';
 import { usePins } from '../services/pins';
-import { CardPicture, Drawn, Idea, LITTLE, chooseOwn, clearOld, hasPicture, ideaFromSaved, ideaOf, makePicture, picturedIdeas, pictureFor, planIt, sendPicture, thumbOf, typed } from '../services/postcard';
+import { CardPicture, Drawn, Idea, LITTLE, chooseOwn, clearOld, hasPicture, ideaFromSaved, ideaOf, keepBack, makePicture, picturedIdeas, pictureFor, planIt, sendPicture, thumbOf, typed } from '../services/postcard';
 import { stampMap } from '../services/stamp';
 import { mapState } from '../state/mapState';
 import { toast, useApp } from '../state/store';
@@ -56,8 +56,10 @@ export default function LetsGo() {
     return [...(came ? [came] : []), ...lead, ...first, ...(mine.length ? [] : shown.slice(0, 2)), LITTLE[0], LITTLE[1], ...close, ...shown, LITTLE[2], LITTLE[3]]
       .filter((i) => !seen.has(i.key) && !seen.has(i.name) && (seen.add(i.key), seen.add(i.name), true));
   }, [came, pins.pins]);
-  const waiting = !!saved && !came;
-  const base = writing ? (words.trim() ? typed(cardName(words)) : null) ?? picked ?? ideas[0] : picked ?? ideas[0];
+  const waiting = (!!saved && !came) || !pins.ready; // which names are their own is known once the pins are
+  const [byName, setByName] = useState<string | null>(null);
+  const asked = writing ? (words.trim() ? typed(cardName(words)) : null) ?? picked ?? ideas[0] : picked ?? ideas[0];
+  const kept = keepBack(asked, pins.pins), base: Idea = kept.ownName && byName === kept.key ? { ...kept, name: kept.ownName } : kept;
   const idea: Idea = own?.key === base.key ? { ...base, own: own.uri } : base;
   const found = useMemo(() => (writing && words.trim().length > 2 ? matchCatalogue(words, 12).filter((m) => !m.close).slice(0, 4).map((m) => m.item) : []), [writing, words]);
   const regionOf = (id: string) => catalogue().regions.find((r) => r.id === id)?.name;
@@ -136,6 +138,7 @@ export default function LetsGo() {
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 20, maxWidth: '100%', flexShrink: 1 }}>
               <TextLink icon={writing ? 'close' : 'create-outline'} label={writing ? 'Back' : 'Type it'} onPress={() => { setWriting((x) => !x); setWords(''); }} />
               <TextLink icon="image-outline" label="My photo" spoken={`Use my own photo for ${idea.name}`} onPress={usePhoto} />
+              {base.ownName && !writing ? <TextLink icon="text" label={byName === base.key ? 'Leave its name off' : `Call it “${base.ownName}”`} onPress={() => setByName(byName === base.key ? null : base.key)} /> : null}
             </View>
           </View>
           {writing ? (

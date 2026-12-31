@@ -3,7 +3,7 @@ import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import * as Sharing from 'expo-sharing';
 import { Platform } from 'react-native';
 import { LonLat, haversine } from '../core/geo';
-import { kindForCategory } from '../core/pins';
+import { Pin, kindForCategory } from '../core/pins';
 import { PLACE_KINDS, Place } from '../core/places';
 import { CARD_W, SceneId, cardName, looksBlank } from '../core/postcard';
 import { DRIVE_PHOTOS } from '../data/drivePhotos.generated';
@@ -19,7 +19,7 @@ import { isPublic } from './stamp';
 const DIR = () => `${FileSystem.cacheDirectory}postcards/`;
 
 /** What a card can be about. `spot`: only for a public place, so a stamp never points at somebody's home. */
-export interface Idea { key: string; name: string; place: Place | null; spot: LonLat[] | null; scene: SceneId; own?: string | null }
+export interface Idea { key: string; name: string; place: Place | null; spot: LonLat[] | null; scene: SceneId; own?: string | null; /** what they call it themselves: on the card only when they press it */ ownName?: string }
 export interface CardPicture { src: number | string; credit: string | null }
 
 /** Small counts: nobody has to go far to go somewhere. */
@@ -45,11 +45,25 @@ const drivePicture = (file: string): CardPicture | null => {
   return d ? { src: d.image, credit: `Photo: ${d.author}, ${d.licence}, via Wikimedia Commons` } : null;
 };
 
+/** On a card about a place only its owner has a name for. It is sent as "A place I know?", which gives nothing away. */
+export const OWN_SPOT = 'A place I know';
+/** A place the app or a post in the feed names, not one of their own, a link's, or an address from a search. */
+const named = (p: Place) => !p.name || isPublic(p) || p.id.startsWith('test:');
+/** A public place they saved under words of their own: those are kept back too. */
+export function keepBack(i: Idea, pins: readonly Pin[]): Idea {
+  if (!i.place || i.ownName) return i;
+  const ids = [i.place.id, ...(i.place.aliases ?? [])], own = pins.find((p) => p.origin === 'wish' && [p.place.id, ...(p.place.aliases ?? [])].some((x) => ids.includes(x)) && cardName(p.place.name) === i.name);
+  if (!own) return i;
+  const real = realName(i.place);
+  return real === i.name ? i : { ...i, name: real ?? OWN_SPOT, ownName: i.name };
+}
+const realName = (p: Pick<Place, 'id' | 'aliases'>): string | null => { const n = (require('./catalogue') as typeof import('./catalogue')).catalogueEntryFor(p)?.name; return n ? cardName(n) : null; };
+
 export function ideaOf(p: Place): Idea {
   const d = p.id.startsWith('scenic:') && !p.route ? SCENIC_DRIVES.find((x) => x.id === p.id) : null;
   const way = p.route ?? d, from = d?.from ?? p.lonlat;
   return {
-    key: p.id, name: cardName(p.name ?? PLACE_KINDS[p.kind]?.label ?? 'Out there'), place: p, spot: !isPublic(p) ? null : way ? [from, ...way.via, way.to] : [p.lonlat],
+    key: p.id, ...(named(p) ? { name: cardName(p.name ?? PLACE_KINDS[p.kind]?.label ?? 'Out there') } : { name: OWN_SPOT, ownName: cardName(p.name!) }), place: p, spot: !isPublic(p) ? null : way ? [from, ...way.via, way.to] : [p.lonlat],
     scene: p.kind === 'cafe' ? 'coffee' : ['reserve', 'garden', 'picnic'].includes(p.kind) ? 'park' : 'road',
   };
 }
@@ -59,15 +73,15 @@ export function picturedIdeas(near: LonLat | null): Idea[] {
   return near ? list.sort((a, b) => haversine(near, a.place!.lonlat) - haversine(near, b.place!.lonlat)) : list;
 }
 
-/** Somebody's own saved spot: their title and photo. No map stamp unless it was saved from a public place. */
+/** Somebody's own saved spot: their photo, and the place's real name if it has one. Their own title only if they press it. No map stamp unless it was saved from a public place. */
 export async function ideaFromSaved(id: string): Promise<Idea | null> {
   const { getDiscovery } = require('./discoveries') as typeof import('./discoveries');
   const { placeRefFor } = require('./placePhotos') as typeof import('./placePhotos');
   const d = await getDiscovery(id);
   if (!d) return null;
-  const lonlat: LonLat = [d.lon, d.lat], ref = await placeRefFor(id);
+  const lonlat: LonLat = [d.lon, d.lat], ref = await placeRefFor(id), name = cardName(d.title), real = ref ? realName(ref) : null;
   return {
-    key: `wish:${id}`, name: cardName(d.title), scene: 'road', spot: ref ? [lonlat] : null, own: d.photos.find((p: { local?: string }) => p.local)?.local ?? null,
+    key: `wish:${id}`, ...(real === name ? { name } : { name: real ?? OWN_SPOT, ownName: name }), scene: 'road', spot: ref ? [lonlat] : null, own: d.photos.find((p: { local?: string }) => p.local)?.local ?? null,
     place: { id: `wish:${id}`, kind: kindForCategory(d.category), name: d.title, lonlat, source: 'community', info: {}, ...(ref ? { wikidata: ref.wikidata, wikipedia: ref.wikipedia, aliases: [ref.id] } : {}) } as Place,
   };
 }
@@ -159,7 +173,7 @@ export async function planIt(i: Idea, day: Date | null): Promise<string> {
   const { createBoard, pinTo } = require('./pins') as typeof import('./pins');
   const { makeTrip } = require('./tripStories') as typeof import('./tripStories');
   // a board's dates are whole days, kept as midnight UTC
-  const b = await createBoard({ name: i.name, startsAt: day ? Date.UTC(day.getFullYear(), day.getMonth(), day.getDate()) : null });
+  const b = await createBoard({ name: i.ownName ?? i.name, startsAt: day ? Date.UTC(day.getFullYear(), day.getMonth(), day.getDate()) : null });
   if (i.place) await pinTo([b.id], { kind: 'place', place: i.place });
   await makeTrip(b.id);
   return b.id;

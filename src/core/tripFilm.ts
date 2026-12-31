@@ -3,7 +3,7 @@ import { PITCH, PITCH_SMALL, chaseZoom, isSmall, metresPerPx, pathOf, placeAt } 
 import { LonLat, bearing, haversine, simplify } from './geo';
 import { CREDIT, LookId, lookOf } from './posterMap';
 import { AHEAD, lampsAlong, linesOf } from './replayLamps';
-import { Item, MODE_INFO, Media, Mode, MovePoint, StoryLeg, StorySprite, TRAVEL_LABEL, Timeline, howWords, travelOf, viewOf } from './tripStory';
+import { Item, MODE_INFO, Media, Mode, MovePoint, StoryLeg, StoryStop, StorySprite, TRAVEL_LABEL, Timeline, howWords, travelOf, viewOf } from './tripStory';
 import { dayAt, dayLabel } from './tripTime';
 
 /**
@@ -17,7 +17,7 @@ import { dayAt, dayLabel } from './tripTime';
  * What it promises:
  *  - places near where the story starts and ends, and near where the person often starts or finishes, are left out unless they say otherwise:
  *    the line, the stops and the photos there. The hidden circle isn't centred on the door, so its middle gives nothing away;
- *  - no clock times, no journey names and no addresses: only the title, the names given to stops, and the day;
+ *  - no clock times, no journey names and no addresses: only the title and the day, and the names given to stops once they say so;
  *  - a break in the recording is said, never drawn across; a flight is called an illustration;
  *  - every photo keeps its credit, on the picture and at the end, and the map keeps its own.
  */
@@ -131,13 +131,17 @@ interface StopView { at: number; name: string; lonlat: LonLat | null; day: strin
 interface Run { leg: StoryLeg; pts: MovePoint[]; m: number; start: number | null; passing: { o: number; stop: StopView }[]; to: StopView | null; note: string }
 type Flown = Extract<Item, { kind: 'flight' }>;
 
-export function filmPlan(tl: Timeline, o: { title: string; hide: Hide; spots: LonLat[]; look: LookId; tz: string; locale?: string; distance: (m: number) => string; minutes: (ms: number) => string; demo?: boolean; motion?: Motion }): Film | null {
+/** What a video is called until somebody chooses otherwise: never their trip's own name, which would go out unnoticed. */
+export const FILM_TITLE = 'Took the long way';
+/** Is there anything in it they named or wrote themselves? */
+export const hasOwnWords = (legs: StoryLeg[], stops: StoryStop[]) => legs.some((l) => l.mode === 'flight' && !!l.to?.name) || stops.some((s) => !s.hidden && ((!!s.name && !s.id.startsWith('photos:')) || s.media.some((m) => !!m.caption)));
+export function filmPlan(tl: Timeline, o: { /** what they called the stops and wrote on photos goes in too: only if they said so */ ownWords?: boolean; title: string; hide: Hide; spots: LonLat[]; look: LookId; tz: string; locale?: string; distance: (m: number) => string; minutes: (ms: number) => string; demo?: boolean; motion?: Motion }): Film | null {
   const look = lookOf(o.look), color = (l: StoryLeg) => look.travel[travelOf(l.mode, l.role)];
   const all = tl.items.flatMap((i) => (i.kind === 'move' ? i.pts.map((p) => p.p) : i.kind === 'flight' ? i.line : []));
   const zones: Zone[] = o.hide && all.length ? [all[0], all[all.length - 1], ...o.spots].map((s) => hideZone(s, o.hide)) : [];
   const near = (p: LonLat | null | undefined) => !!p && zones.some((z) => haversine(z.c, p) < z.r);
   const hidden = { stops: 0, photos: 0, line: false }, leftOut = { photos: 0, videos: 0, parts: 0 };
-  const day = (t: number | null, tz: string) => (t == null ? '' : dayLabel(dayAt(t, tz), o.locale)), title = words(o.title) || 'A day out';
+  const day = (t: number | null, tz: string) => (t == null ? '' : dayLabel(dayAt(t, tz), o.locale)), title = words(o.title) || FILM_TITLE;
 
   // ——— the stops that may be shown
   // a stop that doesn't know its own place is still hidden with what is round it: by its time, and by where it falls in the story
@@ -156,7 +160,7 @@ export function filmPlan(tl: Timeline, o: { title: string; hide: Hide; spots: Lo
     leftOut.videos += pics.filter((m) => m.kind === 'video').length; photos += pics.filter((m) => m.kind === 'photo').length;
     // nothing is fetched for a video, so a picture kept on the web isn't in it. A real photo before a still.
     const x = pics.map((m) => ({ m, uri: m.kind === 'video' ? m.poster : m.uri })).filter((q): q is { m: Media; uri: string | number } => q.uri != null && (typeof q.uri === 'number' || !/^https?:/.test(q.uri))).sort((a, b) => Number(a.m.kind === 'video') - Number(b.m.kind === 'video'))[0];
-    stops.push({ at, name: words(stop.name, 40), lonlat: card ? null : p, day: day(stop.start, stop.tz), pic: x ? { uri: x.uri, still: x.m.kind === 'video', credit: [x.m.kind === 'video' ? 'A still from a video' : '', x.m.credit ?? ''].filter(Boolean).join(' · '), caption: words(x.m.caption, 80) } : null });
+    stops.push({ at, name: o.ownWords ? words(stop.name, 40) : '', lonlat: card ? null : p, day: day(stop.start, stop.tz), pic: x ? { uri: x.uri, still: x.m.kind === 'video', credit: [x.m.kind === 'video' ? 'A still from a video' : '', x.m.credit ?? ''].filter(Boolean).join(' · '), caption: o.ownWords ? words(x.m.caption, 80) : '' } : null });
   }
   const chosen = new Set(spread(stops.filter((s) => s.pic), 3)), standing = [...chosen].filter((s) => s.lonlat);
   leftOut.photos = photos - [...chosen].filter((s) => !s.pic!.still).length;
@@ -282,7 +286,7 @@ export function filmPlan(tl: Timeline, o: { title: string; hide: Hide; spots: Lo
         const f = b.flight, { g, at } = wholeView(f.line, 235, 470), cams = [...at.map(round), 0.96, still ? 0 : -2, ...at.map(round), 1, still ? 0 : 2], n = f.line.length - 1, steps = Math.round((T.flight / 1000) * FILM.fps);
         cover(g, cams, PITCH, add);
         scenes.push({ kind: 'map', ms: T.flight, ground: g, cams, pitch: PITCH, lines: [], title: false, pins: [], run: { pts: f.line.flatMap((p, i) => [...onGround(g, p).map(round), r4(i / n)]), color: look.travel.flying, dashed: true, sprite: null, dot: false, foot: false, go: Array.from({ length: steps + 1 }, (_, i) => r4(glide((i / steps) / 0.9))), face: [] },
-          says: [{ from: 0, head: words(f.leg.to?.name ? `Flying to ${f.leg.to.name}` : 'Flying', 34), sub: ['An illustration of the flight, not a track', note].filter(Boolean).join('. ') }] });
+          says: [{ from: 0, head: words(o.ownWords && f.leg.to?.name ? `Flying to ${f.leg.to.name}` : 'Flying', 34), sub: ['An illustration of the flight, not a track', note].filter(Boolean).join('. ') }] });
       } else if (b.photo) {
         const s = b.photo, before = scenes[scenes.length - 1];
         if (s.lonlat) been.push(s);
