@@ -4,6 +4,7 @@
 # and how evenly it moved; film.py looks for blank moments on opening it.
 appId: app.roadlesstravelled
 ---
+- runFlow: fresh.yaml
 - stopApp
 - launchApp
 - runFlow: warm-up.yaml
