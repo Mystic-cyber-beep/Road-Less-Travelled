@@ -1,7 +1,7 @@
 # Before anything is switched on: the whole feature with made-up people, nothing sent
 appId: app.roadlesstravelled
 ---
-- runFlow: warm-up.yaml
+- runFlow: fresh.yaml
 - runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled://live' } }
 - extendedWaitUntil: { visible: 'Share my journey.*', timeout: 20000 }
 - assertVisible: 'Preview: .*'

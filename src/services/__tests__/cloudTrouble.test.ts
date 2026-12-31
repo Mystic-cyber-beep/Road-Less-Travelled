@@ -96,7 +96,7 @@ d('backup in trouble', () => {
     expect((await here(`SELECT COUNT(*) n FROM explored WHERE piece_id LIKE 'work-%' AND synced = 2`)).n).toBe(700);
   });
 
-  test('no photo reaches the server with where it was taken, and copies already there are put right', async () => {
+  test('no photo reaches the server with where it was taken, and photos already kept or backed up are not touched', async () => {
     const FS = require('expo-file-system/legacy'), says = (b?: Buffer) => /GPS|12\.58|xmpmeta/.test(b!.toString('latin1')), HEIC = Buffer.from('ftypheic GPSLatitude 12.58');
     const at = (n: string) => `${FS.documentDirectory}photos/${n}.jpg`, put = (n: string, b: Buffer) => FS.writeAsStringAsync(at(n), b.toString('base64'), { encoding: 'base64' });
     const place = async (photos: unknown[], synced = 0) => { const id = uuid(); await db.runAsync(`INSERT INTO discoveries (id, user_id, title, category, lat, lon, visited_at, photos, shared, created_at, updated_at, synced) VALUES (?, ?, 'Creek', 'other', -34.9, 138.6, 1, ?, 1, 1, 1, ?)`, id, me, JSON.stringify(photos), synced); return id; };
@@ -109,16 +109,17 @@ d('backup in trouble', () => {
     await put('o1', WHERE); await put('o2', HEIC);
     const o1 = await sent('o1', WHERE), o2 = await sent('o2', HEIC), o3 = await sent('o3', WHERE), o4 = await sent('o4', HEIC);
     const old = await place([{ local: at('o1'), remote: o1 }, { local: at('o2'), remote: o2 }, { remote: o3 }, { remote: o4 }], 1);
-    await sync.fullSync(); await sync.fullSync();
+    const was = await row(old);
+    await sync.fullSync(); await require('../photoMend').mendStored(); await sync.fullSync();
     expect(problem()).toBeNull();
     const [a, b] = await row(fresh);
     expect(says(fake.file(a.remote))).toBe(false); expect(b.remote).toBeUndefined();
-    const l = await row(old);
-    expect(says(fake.file(o1))).toBe(false); expect(says(fake.file(o3))).toBe(false); // the same address, nothing said
-    expect(fake.file(o2)).toBeUndefined(); expect(fake.file(o4)).toBeUndefined();
-    expect(l.map((p: any) => !!p.held)).toEqual([false, true, false, true]);
-    for (const p of [l[1], l[3]]) expect(Buffer.from(await FS.readAsStringAsync(p.local, { encoding: 'base64' }), 'base64')).toEqual(HEIC); // never lost
-    expect((await server('select photos from public.discoveries where id = $1', old))[0].photos).toEqual([o1, o3]);
+    // the switch is off (config/release.ts, PHOTO_MEND): every stored photo and every copy is exactly as it was
+    expect(require('../../config/release').PHOTO_MEND).toBe('off');
+    for (const [p, is] of [[o1, WHERE], [o2, HEIC], [o3, WHERE], [o4, HEIC]] as const) expect(fake.file(p)).toEqual(is);
+    for (const [n, is] of [['n1', WHERE], ['n2', HEIC], ['o1', WHERE], ['o2', HEIC]] as const) expect(Buffer.from(await FS.readAsStringAsync(at(n), { encoding: 'base64' }), 'base64')).toEqual(is);
+    expect(await row(old)).toEqual(was); expect((await here("SELECT COUNT(*) n FROM pending_deletes WHERE kind = 'photo'")).n).toBe(0);
+    expect((await FS.getInfoAsync(`${FS.documentDirectory}photos-before/`)).exists).toBe(false);
     expect(store.store.get().cloud.backup?.waiting).toBe(0); // a held photo isn't one still to go
   });
 

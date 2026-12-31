@@ -1,0 +1,8 @@
+# How every part begins: the app closed and opened again, so what went wrong in the part before can't fail this one
+appId: app.roadlesstravelled
+---
+- stopApp
+- launchApp
+- runFlow: { when: { platform: Android, visible: '.*isn.t responding' }, commands: [{ tapOn: 'Wait' }] }
+- extendedWaitUntil: { visible: { id: 'home-map|map-start|rec-finish|rec-not-yet' }, timeout: 90000 }
+- runFlow: warm-up.yaml

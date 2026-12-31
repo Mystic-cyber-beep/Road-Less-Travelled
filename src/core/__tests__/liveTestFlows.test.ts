@@ -55,6 +55,11 @@ for (const f of walk(FLOWS, (n) => n.endsWith('.yaml'))) yaml.loadAll(fs.readFil
 const NOT_OURS = [/^OK$/i, /^Open( in)?$/, /^dismiss popup$/, /^isn.t responding$/, /^Wait$/, /^nothing$/, /^a wait with the screen off$/, /^Back to the map should have left that screen$/,
   /^Open Convoy$/, /^a month$/, /^Close the (photo|video)$/]; // these last are put together as the app runs
 
+test('every part starts from a freshly opened app, so a crash in one can’t fail the next', () => {
+  const late = fs.readdirSync(FLOWS).filter((f) => /^\d.*\.yaml$/.test(f) && f !== '00-setup.yaml').filter((f) => yaml.loadAll(fs.readFileSync(path.join(FLOWS, f), 'utf8'))[1][0].runFlow !== 'fresh.yaml');
+  expect(late).toEqual([]);
+});
+
 test('the walkthroughs were read', () => { expect(looks.length).toBeGreaterThan(200); expect(ids.length).toBeGreaterThan(15); });
 
 test('an id nothing in the app gives is noticed', () => { for (const x of ['start-driver', 'time-bar', 'discover/how-long', 'home-map']) expect(known(x)).toBe(true); for (const x of ['start-zeppelin', 'discover/zeppelin', 'home-mapp', 'time-98765']) expect(known(x)).toBe(false); });

@@ -3,7 +3,7 @@
 # only good for comparing one build with the next; a real phone has the last word.
 appId: app.roadlesstravelled
 ---
-- runFlow: warm-up.yaml
+- runFlow: fresh.yaml
 - runFlow: clear.yaml
 # Home is the opening view: their roads under a painted sky
 - stopApp

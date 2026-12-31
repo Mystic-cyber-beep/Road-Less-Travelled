@@ -16,7 +16,9 @@ def tells(path):
     return [t for t in (b'GPS', b'xmpmeta', b'\xa9xyz', b'12.58') if t in b] + (['GPS block'] if Image.open(path).getexif().get_ifd(0x8825) else [])
 ends = [(n, float(x), float(y)) for n, x, y in (l.strip().split('|') for l in open(f'{D}/ends.txt') if l.strip())]
 say(len(ends) >= 2, f'checking {", ".join(e[0] for e in ends)}')
-if os.path.exists(f'{D}/kept-photo.jpg'): say(not tells(f'{D}/kept-photo.jpg'), 'a photo kept by an earlier version no longer says where it was taken')
+if os.path.exists(f'{D}/kept-photo.jpg'):
+    own = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../test/fixtures/photos/says-where.jpg')
+    say(open(f'{D}/kept-photo.jpg', 'rb').read() == open(own, 'rb').read(), 'the photo already on the phone is exactly as it was, after being sent')
 for side in ('photo', 'map'):
     f = next((p for p in (f'{D}/{side}.jpg', f'{D}/{side}.png') if os.path.exists(p)), None)
     if not f: say(False, f'{side} first: no picture was made'); continue

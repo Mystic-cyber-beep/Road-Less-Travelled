@@ -60,3 +60,12 @@ export const NAVIGATION = !STORE && process.env.EXPO_PUBLIC_NAVIGATION === '1';
  */
 export const LETS_GO = !STORE && process.env.EXPO_PUBLIC_LETS_GO === '1';
 
+
+/**
+ * Going over photos people ALREADY have, on the phone and in their backup, to take out where they were taken
+ * (src/services/photoMend.ts, docs/PHOTO_MEND.md). It changes stored memories and live data, so it is off, everywhere,
+ * until Kara says yes. Off: no stored photo and no backed-up copy is altered or removed. 'undo' puts the originals back.
+ * New photos, and anything leaving the phone, don't depend on this: those checks are always on.
+ */
+const mend = process.env.EXPO_PUBLIC_PHOTO_MEND;
+export const PHOTO_MEND: 'off' | 'on' | 'undo' = mend === 'on' || mend === 'undo' ? mend : 'off';

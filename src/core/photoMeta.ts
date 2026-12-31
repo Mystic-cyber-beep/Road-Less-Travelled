@@ -88,3 +88,50 @@ export function saysNothing(b: Uint8Array): boolean {
   const c = withoutDetails(b);
   return !!c && c.length === b.length && c.every((x, i) => x === b[i]);
 }
+
+/** What there is to see in a picture file: its size in dots, which way up, and the drawing itself exactly as packed. */
+interface Seen { w: number; h: number; up: number; drawing: Uint8Array[]; /** more than one still picture: a clip, a second picture, an HDR layer, frames that move */ more: boolean }
+function seen(b: Uint8Array): Seen | null {
+  if (!withoutDetails(b)) return null; // whole, and a kind this knows
+  const drawing: Uint8Array[] = [];
+  let w = 0, h = 0, up = 1, more = false, i: number;
+  if (b[0] === 0xff) {
+    for (i = 2; !(b[i] === 0xff && b[i + 1] === 0xd9);) {
+      const m = b[i + 1];
+      if (m === 0xff) { i++; continue; }
+      if (m === 0x01 || (m >= 0xd0 && m <= 0xd7)) { i += 2; continue; }
+      let end = i + 2 + ((b[i + 2] << 8) | b[i + 3]);
+      const seg = b.subarray(i, end);
+      if (m >= 0xc0 && m <= 0xcf && m !== 0xc4 && m !== 0xc8 && m !== 0xcc) { h = (seg[5] << 8) | seg[6]; w = (seg[7] << 8) | seg[8]; }
+      if (m === 0xe1 && ascii(b, i + 4, 'Exif') && up === 1) up = wayUp(seg);
+      if (m === 0xe2 && ascii(b, i + 4, 'MPF\0')) more = true;
+      if (m === 0xda) while (!(b[end] === 0xff && b[end + 1] !== 0 && b[end + 1] !== 0xff && !(b[end + 1] >= 0xd0 && b[end + 1] <= 0xd7))) end++;
+      if (needed(b, i, m, seg.length)) drawing.push(b.subarray(i, end));
+      i = end;
+    }
+    i += 2;
+  } else {
+    const n32 = (at: number) => ((b[at] << 24) >>> 0) + (b[at + 1] << 16) + (b[at + 2] << 8) + b[at + 3];
+    w = n32(16); h = n32(20);
+    for (i = 8; ;) {
+      const end = i + 12 + n32(i), kind = String.fromCharCode(...b.subarray(i + 4, i + 8));
+      if (CHUNKS.includes(kind)) drawing.push(b.subarray(i, end));
+      if (kind === 'acTL') more = true;
+      if (kind === 'eXIf') up = wayUp(join([new Uint8Array(10), b.subarray(i + 8, end - 4)]));
+      i = end;
+      if (kind === 'IEND') break;
+    }
+  }
+  for (; i < b.length && !more; i++) if (b[i]) more = true;
+  return w && h ? { w, h, up, drawing, more } : null;
+}
+export const sameBytes = (a: Uint8Array, b: Uint8Array) => a.length === b.length && a.every((x, i) => x === b[i]);
+/**
+ * Is `after` the very same picture as `before`: as many dots each way, the same way up, and the drawing the same to the
+ * last byte, so nothing can look any different? No if there was more in the old file than one still picture, since that
+ * would be lost.
+ */
+export function samePicture(before: Uint8Array, after: Uint8Array): boolean {
+  const a = seen(before), b = seen(after);
+  return !!a && !!b && !a.more && !b.more && a.w === b.w && a.h === b.h && a.up === b.up && a.drawing.length === b.drawing.length && a.drawing.every((d, i) => sameBytes(d, b.drawing[i]));
+}

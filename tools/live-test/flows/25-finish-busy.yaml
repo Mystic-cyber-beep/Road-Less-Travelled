@@ -5,10 +5,7 @@
 # Each time the positions stop coming before Finish is pressed. answers.js judges: 1 second to answer, 2 to be saved.
 appId: app.roadlesstravelled
 ---
-# opened afresh: whatever happened in the part before has nothing to do with this one
-- stopApp
-- launchApp
-- runFlow: warm-up.yaml
+- runFlow: fresh.yaml
 - runFlow: clear.yaml
 - runFlow: { file: finish-busy.yaml, env: { NAME: day, LOOK: gulf, MODE: quick, FROM: '-34.8720', LEAST: '330' } }
 - runFlow: { file: finish-busy.yaml, env: { NAME: dark, LOOK: dark, MODE: quick, FROM: '-34.8720', LEAST: '330' } }
