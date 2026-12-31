@@ -72,7 +72,7 @@ test.each(Object.entries(STARTS))('it adds up: %s', (_, from) => {
       const mine = d.shifts.filter((s) => r.shifts.some((x) => x.id === s.id)), seenIn = (s: Shift) => d.clients.filter((c) => home(c) === s.id), theirs = mine.flatMap(seenIn);
       expect(w.sums.hoursMs).toBe(sum(mine, (s) => s.end - s.start - s.breakMs + (shared === 'each' ? sharedExtra(seenIn(s), [s]) : 0)));
       expect(w.sums.travelMs).toBe(sum(theirs, (c) => ((c.there ?? 0) + (c.home ?? 0)) * M));
-      const legs = d.trips.filter((x) => r.trips.some((y) => y.id === x.row.id) && x.row.activity === 'drive').map((x) => ({ m: x.m.meters, who: x.legs?.[0].mark?.sort === 'home' ? [] : x.legs?.[0].mark?.who ?? [] })), drove = sum(legs, (l) => l.m);
+      const legs = d.trips.filter((x) => r.trips.some((y) => y.id === x.row.id) && x.row.activity === 'drive').map((x) => ({ m: x.m.meters, who: x.legs?.[0].mark?.who ?? [] })), drove = sum(legs, (l) => l.m);
       expect(w.sums.meters).toBeCloseTo(drove, 3); expect(r.totals.meters.driver).toBeCloseTo(drove, 3); // travel time never goes into it
       // the days make the week
       expect(sum(w.sums.days, (x) => x.hoursMs)).toBe(w.sums.hoursMs); expect(sum(w.sums.days, (x) => x.travelMs)).toBe(w.sums.travelMs); expect(sum(w.sums.days, (x) => x.meters)).toBeCloseTo(w.sums.meters, 3);
@@ -121,7 +121,7 @@ test('the week, with travel time on its own beside the drive the phone recorded'
   await fresh();
   const x = await week(), wed = x.w.days.find((d) => d.key === '2027-02-03')!;
   expect(wed).toMatchObject({ day: 'Wed 3 Feb', spans: [{ start: '9:00 am', finish: '4:00 pm' }], hours: '7 h', travel: '2 h', km: '25.1 km' });
-  expect(wed.clients).toEqual([{ who: 'AB', hours: '3 h 45 min', travel: '1 h 30 min', km: '14.0 km' }, { who: 'CD', hours: '5 h 25 min', travel: '30 min', km: '14.0 km' }]);
+  expect(wed.clients).toEqual([{ who: 'AB', hours: '3 h 45 min', travel: '1 h 30 min', km: '21.2 km' }, { who: 'CD', hours: '5 h 25 min', travel: '30 min', km: '14.0 km' }]);
   expect(x.w.notes.join(' ')).toMatch(/isn’t part of the hours, and it isn’t recorded driving/); expect(x.w.notes.join(' ')).toMatch(/counted once\./);
   expect(x.w.missing[0]).toMatch(/Tue 2 Feb and Fri 5 Feb have work but no start and finish/);
   everywhere(x.w, x.r);

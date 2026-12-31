@@ -1,31 +1,39 @@
 import { Ionicons } from '@expo/vector-icons';
 import React, { ReactNode, useState } from 'react';
 import { Pressable, View, useWindowDimensions } from 'react-native';
-import { Week, WeekLine } from '../core/workWeek';
-import { useTheme } from '../theme';
+import { UNSORTED, Week, WeekLine } from '../core/workWeek';
+import { fmtKm, useTheme } from '../theme';
 import { NameNudge } from './WorkForms';
 import { Card, Row, T } from './ui';
 
 /** The week as it will be sent: the same words and figures as the PDF (core/workWeek.ts). Tap a day to change it. */
-export function WeekPage({ week: w, onDay }: { week: Week; onDay: (day: string) => void }) {
+export function WeekPage({ week: w, onDay, onSort }: { week: Week; onDay: (day: string) => void; /** a day, or all of the week */ onSort: (day?: string) => void }) {
   const t = useTheme(), [open, setOpen] = useState(false);
-  const said = (c: WeekLine) => `${c.who}: ${[c.hours ? `hours ${c.hours}` : '', c.travel ? `travel time ${c.travel}` : '', `driven ${c.km}`].filter(Boolean).join(', ')}`;
+  const said = (c: WeekLine) => `${c.who}: ${[c.hours ? `hours ${c.hours}` : '', c.travel ? `travel time ${c.travel}` : '', c.km === UNSORTED ? 'driving not sorted yet' : `driven ${c.km}`].filter(Boolean).join(', ')}`;
+  const sort = (meters: number, day?: string, name?: string) => (meters < 50 ? null : (
+    <Pressable onPress={() => onSort(day)} accessibilityRole="button" accessibilityLabel={`Sort ${fmtKm(meters, 1)} of driving${name ? `, ${name}` : ', all week'}`} style={{ minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+      <Ionicons name="car-sport-outline" size={20} color={t.primary} /><T style={{ flex: 1, fontWeight: '700' }} color={t.primary}>{`Say who ${fmtKm(meters, 1)} was for`}</T><Ionicons name="chevron-forward" size={18} color={t.primary} />
+    </Pressable>
+  ));
   return (
     <View style={{ gap: 12, marginTop: 18 }}>
       <Row gap={8} style={{ alignItems: 'flex-start', flexWrap: 'wrap' }}>
         {w.big.map((b) => <View key={b.label} accessible accessibilityLabel={`${b.value} ${b.label}`} style={{ flexGrow: 1, flexBasis: '28%' }}><T variant="displaySm" cap={1.2} center>{b.value}</T><T variant="small" center cap={1.4}>{b.label}</T></View>)}
       </Row>
       {w.missing.map((m) => <T key={m} color={t.accentText} style={{ fontWeight: '700' }}>{m}</T>)}
-      {w.days.map((d) => (
-        <Card key={d.key} onPress={() => onDay(d.key)} style={{ gap: 6 }} label={[d.day, d.hours, ...d.spans.map((s) => `${s.start} to ${s.finish}`), `Travel time ${d.travel}`, `Driven ${d.km}`, ...d.clients.map(said), ...d.notes, 'Open this day'].join('. ')}>
-          <Row gap={10}><T variant="h2" style={{ flex: 1 }}>{d.day}</T><T variant="h2">{d.hours}</T><Ionicons name="chevron-forward" size={18} color={t.muted} /></Row>
-          {d.spans.map((s) => <T key={s.start}>{`${s.start} to ${s.finish}${d.spans.length > 1 ? ` (${s.hours})` : ''}`}</T>)}
-          <T variant="small">{[d.travel !== 'None' ? `${d.travel} travel time` : '', d.km !== 'None' ? `${d.km} driven` : ''].filter(Boolean).join(' · ') || 'No driving recorded'}</T>
-          {d.clients.length ? <View style={{ paddingTop: 8, borderTopWidth: 1, borderColor: t.border }}><Lines lines={d.clients} said={said} /></View> : null}
-          {d.notes.map((n) => <T key={n} variant="small" color={d.spans.length ? undefined : t.accentText}>{n}</T>)}
+      {w.days.map((d, i) => (
+        <Card key={d.key} style={{ gap: 6 }}>
+          <Pressable onPress={() => onDay(d.key)} accessibilityRole="button" accessibilityLabel={[d.day, d.hours, ...d.spans.map((s) => `${s.start} to ${s.finish}`), `Travel time ${d.travel}`, `Driven ${d.km}`, ...d.clients.map(said), ...d.notes, 'Open this day'].join('. ')} style={({ pressed }) => ({ gap: 6, opacity: pressed ? 0.85 : 1 })}>
+            <Row gap={10}><T variant="h2" style={{ flex: 1 }}>{d.day}</T><T variant="h2">{d.hours}</T><Ionicons name="chevron-forward" size={18} color={t.muted} /></Row>
+            {d.spans.map((s) => <T key={s.start}>{`${s.start} to ${s.finish}${d.spans.length > 1 ? ` (${s.hours})` : ''}`}</T>)}
+            <T variant="small">{[d.travel !== 'None' ? `${d.travel} travel time` : '', d.km !== 'None' ? `${d.km} driven` : ''].filter(Boolean).join(' · ') || 'No driving recorded'}</T>
+            {d.clients.length ? <View style={{ paddingTop: 8, borderTopWidth: 1, borderColor: t.border }}><Lines lines={d.clients} said={said} /></View> : null}
+            {d.notes.map((n) => <T key={n} variant="small" color={d.spans.length ? undefined : t.accentText}>{n}</T>)}
+          </Pressable>
+          {d.clients.length ? sort(w.sums.unsaid[i], d.key, d.day) : null}
         </Card>
       ))}
-      {w.clients.length ? <Card style={{ gap: 6, backgroundColor: t.cardAlt }}><T variant="h2">By client</T><Lines lines={w.clients} said={said} /></Card> : null}
+      {w.clients.length ? <Card style={{ gap: 6, backgroundColor: t.cardAlt }}><T variant="h2">By client</T><Lines lines={w.clients.filter((c) => c.who !== UNSORTED)} said={said} />{sort(w.sums.unsaid.reduce((a, b) => a + b, 0))}</Card> : null}
       {w.clients.map((c) => <NameNudge key={c.who} text={c.who} />)}
       <Pressable onPress={() => setOpen(!open)} accessibilityRole="button" accessibilityState={{ expanded: open }} style={{ minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
         <T style={{ flex: 1, fontWeight: '700' }} color={t.primary}>How this was worked out</T><Ionicons name={open ? 'chevron-up' : 'chevron-down'} size={20} color={t.primary} />

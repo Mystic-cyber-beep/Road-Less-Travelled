@@ -259,7 +259,7 @@ export function totalsOf<X extends Timed>(trips: X[], each?: (x: X, part: number
 /** One trip's kilometres and minutes shared among its drives, so they always add up to the trip however it was cut. */
 function shareOut(m: Measured, legs: NonNullable<TripInput['legs']>, noNames: boolean): ReportTrip['drives'] {
   const sum = (f: (x: Measured) => number) => legs.reduce((t, x) => t + f(x.m), 0), M = sum((x) => x.meters), T = sum((x) => x.movingMs), part = (v: number, all: number) => (all > 0 ? v / all : 1 / legs.length);
-  return legs.map((x) => ({ from: x.from, sort: x.mark?.sort ?? null, who: noNames || x.mark?.sort === 'home' ? [] : x.mark?.who ?? [], meters: m.meters * part(x.m.meters, M), ms: m.movingMs * part(x.m.movingMs, T) }));
+  return legs.map((x) => ({ from: x.from, sort: x.mark?.sort ?? null, who: noNames ? [] : x.mark?.who ?? [], meters: m.meters * part(x.m.meters, M), ms: m.movingMs * part(x.m.movingMs, T) }));
 }
 const SAME_PLACE = 200;
 export function buildReport(kind: ReportKind, period: Period, inputs: TripInput[], prefs: ReportPrefs, tz: string, job: string | null = null, shifts: Shift[] = [], inside: Record<string, InsideInput[]> = {}): Report {

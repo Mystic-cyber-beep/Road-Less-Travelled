@@ -21,6 +21,8 @@ export const CLIENT_RULES = {
   shared: 'once' as SharedRule,
   /** a drive that ended this long before a client's time (or began this long after it) is shown beside the travel time */
   driveNearMs: 2 * 3600_000, driveSlackMs: 20 * 60_000,
+  /** a drive with no client is offered as leading to the next one's time when that starts within this. With somebody on already, only `driveSlackMs` */
+  leadMs: 2 * 3600_000,
   longest: 24 * 3600_000,
 };
 export type SharedRule = 'once' | 'each';
@@ -33,6 +35,8 @@ export interface ClientTime {
   there?: number; home?: number;
   /** when their calendar said it would be. Only for their own screen */
   planned?: [number, number];
+  /** they have looked over which trips were for this time, so it isn't asked again */
+  matched?: boolean;
 }
 export const travelMs = (x: Pick<ClientTime, 'there' | 'home'>) => ((x.there ?? 0) + (x.home ?? 0)) * 60_000;
 
@@ -74,8 +78,10 @@ export function clientProblem(c: Pick<ClientTime, 'who' | 'start' | 'end'> & { i
   return others.some((o) => o.id !== c.id && o.who === c.who.trim() && overlap(o, c) > 0) ? 'overlap' : null;
 }
 
-/** A guess to look over, never used until the person says so: with whoever was on, home at each end of the day, else between. */
+/** A guess to look over, never used until the person says so: with whoever was on, home at each end of the day, else between. A drive that leads to a client's time is theirs too. */
 export function guessSort(drive: Time, times: ClientTime[], end: boolean): Omit<DriveMark, 'span'> {
   const len = Math.max(1, drive.end - drive.start), who = [...new Set(times.filter((c) => overlap(c, drive) / len >= CLIENT_RULES.mostly).map((c) => c.who))].sort();
-  return who.length ? { sort: 'with', who } : { sort: end ? 'home' : 'between' };
+  const reach = who.length ? CLIENT_RULES.driveSlackMs : CLIENT_RULES.leadMs, next = times.filter((c) => !who.includes(c.who) && c.start >= drive.start && c.start - drive.end <= reach), first = Math.min(...next.map((c) => c.start));
+  const lead = [...new Set(next.filter((c) => c.start - first < 60_000).map((c) => c.who))], all = [...who, ...lead].sort();
+  return { sort: who.length ? 'with' : end ? 'home' : 'between', ...(all.length ? { who: all } : {}) };
 }

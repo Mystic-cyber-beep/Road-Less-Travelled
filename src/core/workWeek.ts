@@ -17,7 +17,7 @@ export interface Week {
   total: { hours: string; travel: string; km: string };
   clients: WeekLine[]; note: string; notes: string[]; missing: string[];
   /** the same in plain numbers, for adding up */
-  sums: { hoursMs: number; travelMs: number; meters: number; days: { hoursMs: number; travelMs: number; meters: number }[] };
+  sums: { /** driving nobody has said anything about, by day */ unsaid: number[]; hoursMs: number; travelMs: number; meters: number; days: { hoursMs: number; travelMs: number; meters: number }[] };
 }
 /** The kilometres of each client's drives, and of the drives that were for nobody named. A drive for two is under both. */
 function byClient(trips: Report['trips']) {
@@ -34,13 +34,14 @@ function byClient(trips: Report['trips']) {
   });
   return { who, nobody, two, unsaid, meters: totals.meters.driver };
 }
+export const UNSORTED = 'Not sorted yet';
 const NONE = 'None', unit = () => (unitsAreMiles() ? 'miles' : 'km');
 export const HEAD = () => ['Day', 'Start', 'Finish', 'Hours', 'Travel time', `Driven (${unit()})`];
 const byHead = () => ['Client', 'Hours', 'Travel time', `Driven (${unit()})`];
 
 export function weekOf(r: Report, madeAt: number): Week {
   const tz = r.tz, all = byClient(r.trips), hoursMs = r.shifts.reduce((t, x) => t + x.hoursMs, 0) + r.extraMs, ask = r.days.filter((d) => !d.shifts.length && (d.trips.length || d.clients.length));
-  const km = (m: number) => (m >= 50 ? dist(m) : NONE), long = (ms: number) => (ms ? dur(ms) : NONE);
+  const km = (m: number) => (m >= 50 ? dist(m) : NONE), kmFor = (m: number, unsaid: number) => (m < 50 && unsaid >= 50 ? UNSORTED : km(m)), long = (ms: number) => (ms ? dur(ms) : NONE);
   const days = r.days.map((d): WeekDay => {
     const own = byClient(d.trips), sum = d.shifts.reduce((t, x) => t + x.hoursMs, 0) + d.extraMs, brk = d.shifts.reduce((t, x) => t + x.breakMs, 0), notes: string[] = [];
     if (!d.shifts.length) notes.push('Start and finish not entered.');
@@ -52,11 +53,13 @@ export function weekOf(r: Report, madeAt: number): Week {
     return {
       key: d.day, day: shortDay(d.day), hours: d.shifts.length ? dur(sum) : 'Not entered', travel: long(d.travelMs), km: km(own.meters), notes,
       spans: d.shifts.map((x) => ({ start: timeAt(x.start, tz), finish: `${timeAt(x.end, tz)}${dayAt(x.end, tz) !== d.day ? `, ${shortDay(dayAt(x.end, tz)).split(' ')[0]}` : ''}`, hours: dur(x.hoursMs) })),
-      clients: names.map((who) => { const mine = d.clients.filter((c) => c.who === who), ms = mine.reduce((t, c) => t + c.end - c.start, 0); return { who, hours: long(ms), travel: long(mine.reduce((t, c) => t + ((c.there ?? 0) + (c.home ?? 0)) * 60_000, 0)), km: km(own.who.get(who) ?? 0) }; }),
+      clients: names.map((who) => { const mine = d.clients.filter((c) => c.who === who), ms = mine.reduce((t, c) => t + c.end - c.start, 0); return { who, hours: long(ms), travel: long(mine.reduce((t, c) => t + ((c.there ?? 0) + (c.home ?? 0)) * 60_000, 0)), km: kmFor(own.who.get(who) ?? 0, own.unsaid) }; }),
     };
   });
-  const clients = r.clients.map((c): WeekLine => ({ who: c.who, hours: long(c.ms), travel: long(c.travelMs), km: km(all.who.get(c.who) ?? 0) }));
-  if (clients.length && all.nobody >= 50) clients.push({ who: 'No client', hours: '', travel: '', km: km(all.nobody) });
+  const clients = r.clients.map((c): WeekLine => ({ who: c.who, hours: long(c.ms), travel: long(c.travelMs), km: kmFor(all.who.get(c.who) ?? 0, days.some((d) => d.clients.some((x) => x.who === c.who && x.km === UNSORTED)) ? all.unsaid : 0) }));
+  // driving nobody has spoken for yet isn't "no client": it has its own line until they say
+  if (clients.length && all.nobody - all.unsaid >= 50) clients.push({ who: 'No client', hours: '', travel: '', km: km(all.nobody - all.unsaid) });
+  if (clients.length && all.unsaid >= 50) clients.push({ who: UNSORTED, hours: '', travel: '', km: km(all.unsaid) });
   const missing = ask.length ? [`${both(ask.map((d) => shortDay(d.day)))} ${ask.length === 1 ? 'has' : 'have'} work but no start and finish, so ${ask.length === 1 ? 'it adds' : 'they add'} no hours here.`] : [];
   if (r.unfinished) missing.push('A trip was still being recorded, so it isn’t here.');
   const kilometres = unitsAreMiles() ? 'Miles' : 'Kilometres';
@@ -68,13 +71,13 @@ export function weekOf(r: Report, madeAt: number): Week {
     notes: [
       'Start, finish, breaks, client times and travel time were entered by the worker. Hours run from start to finish, less any unpaid break.',
       ...(r.travelMs ? [`Travel time is a set figure for each client. ${CLIENT_RULES.travelHours === 'inside' ? 'It’s already inside the hours' : 'It isn’t part of the hours'}, and it isn’t recorded driving.`] : []),
-      ...(clients.filter((c) => c.who !== 'No client').length > 1 ? [ruleWords(r.sharedRule)] : []),
+      ...(clients.filter((c) => c.hours).length > 1 ? [ruleWords(r.sharedRule)] : []),
       ...(r.trips.some((x) => x.travel === 'driver') ? [`${kilometres} recorded by the phone, not checked against a trip meter.${all.two >= 50 ? ` ${dist(all.two)} was for more than one client, so it’s under each, and once in the total.` : ''}${clients.length && all.unsaid >= 50 ? ` The worker hasn’t said what ${dist(all.unsaid)} was for.` : ''} Rounding can put a column 0.1 or so out.`] : []),
       ...(r.trips.some((x) => x.m.missingMs >= 60_000 && !x.m.restored) ? ['The phone lost its location for part of a trip. Nothing was added for it.'] : []),
       'A shift past midnight counts on the day it started.',
       `Times are ${both([...new Set([zoneLabel(tz, r.from), zoneLabel(tz, r.to)])])}. Checked by the worker ${timeAt(madeAt, tz)}, ${shortDay(dayAt(madeAt, tz))} ${dayAt(madeAt, tz).slice(0, 4)}. Not payroll, tax or award advice, and not proof of hours worked.`,
     ],
-    sums: { hoursMs, travelMs: r.travelMs, meters: all.meters, days: r.days.map((d) => ({ hoursMs: d.shifts.reduce((t, x) => t + x.hoursMs, 0) + d.extraMs, travelMs: d.travelMs, meters: byClient(d.trips).meters })) },
+    sums: { unsaid: r.days.map((d) => byClient(d.trips).unsaid), hoursMs, travelMs: r.travelMs, meters: all.meters, days: r.days.map((d) => ({ hoursMs: d.shifts.reduce((t, x) => t + x.hoursMs, 0) + d.extraMs, travelMs: d.travelMs, meters: byClient(d.trips).meters })) },
   };
 }
 
@@ -83,7 +86,7 @@ export const weekFits = (w: Week) => pdfCanShow(JSON.stringify(w).replace(/\\n/g
 
 /** One A4 page. A very full week is set smaller, down to a size that can still be read, before it goes onto a second. */
 export function weekPdf(w: Week): string {
-  for (const size of [10.5, 9.5, 8.5, 7.6]) { const d = draw(w, size); if (d.count === 1 || size === 7.6) return finish(d, w); }
+  for (const size of [10.5, 9.5, 8.5, 7.6, 7.3]) { const d = draw(w, size); if (d.count === 1 || size === 7.3) return finish(d, w); }
   return '';
 }
 function finish(d: Pdf, w: Week) {
@@ -91,8 +94,8 @@ function finish(d: Pdf, w: Week) {
   return d.file(`${w.title}, ${w.lines[0]}`);
 }
 function draw(w: Week, S: number): Pdf {
-  const d = new Pdf(), M = 42, W = A4.w - 2 * M, END = A4.h - 34, L = S * 1.36, R = (f: number) => M + W * f;
-  let y = 36;
+  const d = new Pdf(), M = 42, W = A4.w - 2 * M, END = A4.h - 26, L = S * 1.36, R = (f: number) => M + W * f;
+  let y = 30;
   const room = (h: number) => { if (y + h > END) { d.page(); y = M; } };
   const say = (t: string, size: number, o: { bold?: boolean; ink?: typeof C.ink } = {}) => { for (const l of wrap(t, size, W, o.bold)) { room(size * 1.36); y += size * 1.36; d.text(l, M, y - size * 0.34, size, o); } };
   const row = (cells: [string, number, boolean][], o: { bold?: boolean; ink?: typeof C.ink; size?: number; pad?: number } = {}) => {

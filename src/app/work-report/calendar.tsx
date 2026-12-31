@@ -3,13 +3,14 @@ import React, { useCallback, useState } from 'react';
 import { Linking, View } from 'react-native';
 import { KeyboardScroll } from '../../components/KeyboardScroll';
 import { Foot, NameNudge, useSaid } from '../../components/WorkForms';
+import { TripOffer } from '../../components/WorkTrips';
 import { BigRow, BigTitle, Button, Card, Chip, IconButton, Input, Row, Section, T, ToggleRow } from '../../components/ui';
 import { dayAt, isZone, phoneZone, toUtc } from '../../core/tripTime';
 import { CalEvent, initialsFor, notWritten, plannedBeside } from '../../core/workCalendar';
 import { CLIENT_RULES } from '../../core/workClients';
 import { Report, ReportPrefs, mondayOf, shortDay, spanWords } from '../../core/workReport';
 import { CalendarPrefs, OneCalendar, addToCheck, askCalendar, calendarAllowed, calendarPrefs, calendars, checked, dropCheck, eventsIn, hasCalendar, readFrom, stopCalendar, writeTimes, writeTo } from '../../services/workCalendar';
-import { reportPrefs, review, saveClient } from '../../services/workReport';
+import { Offer, offers, reportPrefs, review, saveClient } from '../../services/workReport';
 import { useTheme } from '../../theme';
 
 const plus = (day: string, n: number) => new Date(Date.parse(`${day}T12:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10);
@@ -21,11 +22,13 @@ const plus = (day: string, n: number) => new Date(Date.parse(`${day}T12:00:00Z`)
 export default function WorkCalendar() {
   const { near } = useLocalSearchParams<{ near?: string }>(), t = useTheme();
   const [ok, setOk] = useState<boolean | null>(null), [settings, setSettings] = useState(false), [p, setP] = useState<CalendarPrefs | null>(null), [mine, setMine] = useState<ReportPrefs>({}), [all, setAll] = useState<OneCalendar[]>([]), [picking, setPicking] = useState(false);
-  const [week, setWeek] = useState<string | null>(null), [events, setEvents] = useState<CalEvent[]>([]), [ticks, setTicks] = useState<Record<string, string>>({}), [trips, setTrips] = useState<Report['trips']>([]), [busy, setBusy] = useState(false), [failed, setFailed] = useState(false), [said, say] = useSaid();
+  const [week, setWeek] = useState<string | null>(null), [events, setEvents] = useState<CalEvent[]>([]), [ticks, setTicks] = useState<Record<string, string>>({}), [trips, setTrips] = useState<Report['trips']>([]), [offer, setOffer] = useState<Offer[]>([]), [later, setLater] = useState<string[]>([]), [busy, setBusy] = useState(false), [failed, setFailed] = useState(false), [said, say] = useSaid();
   const load = useCallback(async (to?: string) => {
     try {
       const prefs = await reportPrefs(), tz = isZone(prefs.tz) ? prefs.tz : phoneZone(), w = to ?? week ?? mondayOf(dayAt(Number(near) || Date.now(), tz)), from = toUtc(w, '00:00', tz)!, end = toUtc(plus(w, 7), '00:00', tz)!;
-      setMine(prefs); setWeek(w); setP(await calendarPrefs());
+      const cal = await calendarPrefs();
+      setMine(prefs); setWeek(w); setP(cal);
+      setOffer(await offers((prefs.clients ?? []).filter((c) => c.start >= from && c.start < end).map((c) => c.id), cal.check));
       const r = await review('week', `week:${w}`); setTrips(r?.period.key === `week:${w}` ? r.all.trips : []);
       const yes = await calendarAllowed(); setOk(yes);
       if (yes) { setAll(await calendars()); setEvents(await eventsIn(from, end)); }
@@ -70,6 +73,7 @@ export default function WorkCalendar() {
   const out = notWritten(mine.clients ?? [], p.wrote, from, to), canAdd = all.filter((c) => c.canAdd), into = canAdd.find((c) => c.id === p.write);
   const act = async (fn: () => Promise<unknown>, done?: string) => { setBusy(true); try { await fn(); if (done) say(done); await load(); } catch { say('That didn’t work. Your calendar and your times are as they were.'); } finally { setBusy(false); } };
   const move = (n: number) => { setTicks({}); load(plus(week, n * 7)); };
+  const theirs = offer.filter((o) => !later.includes(o.key));
   return (
     <View style={{ flex: 1, backgroundColor: t.bg }}>
       <KeyboardScroll style={{ flex: 1 }} contentContainerStyle={{ padding: 16, paddingBottom: 32 }} keyboardShouldPersistTaps="handled">
@@ -90,6 +94,11 @@ export default function WorkCalendar() {
               ))}
               <T variant="small">{`Not on your report until you check them.${elsewhere ? ` ${elsewhere === 1 ? 'One more is' : `${elsewhere} more are`} in other weeks.` : ''}`}</T>
             </View>
+          </Section>
+        ) : null}
+        {theirs.length ? (
+          <Section title="Whose trips were they?">
+            <View style={{ gap: 10 }}>{theirs.map((o) => <TripOffer key={`${o.key}|${o.times.map((c) => c.id).join()}|${o.rest.length}`} offer={o} tz={tz} onDone={(words) => { say(words); load(); }} onLater={() => setLater((x) => [...x, o.key])} />)}</View>
           </Section>
         ) : null}
         <Section title="Which were work?">
