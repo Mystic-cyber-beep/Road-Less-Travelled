@@ -1,3 +1,4 @@
+import { Ionicons } from '@expo/vector-icons';
 import React, { ReactNode, memo, useRef, useState } from 'react';
 import { LayoutChangeEvent, Pressable, ScrollView, View } from 'react-native';
 import type { PostCard } from '../../core/communityPosts';
@@ -29,10 +30,10 @@ export function RoadStop({ picture, children, w, onLayout, onWords }: { picture?
   );
 }
 /**
- * A postcard: a big photo with nothing on it, the name with how far away it is, a line written by hand, and the road there at
- * the foot. Under the card, the one button and the four small ones. Every one in the feed is laid out exactly like this.
+ * A postcard: a big photo with nothing on it, the name with how far away it is, a line written by hand, and a few words about the
+ * road there, which open the map. Under the card, one row of what you can do. Every one in the feed is laid out exactly like this.
  */
-export function CardStop({ picture, dots, name, far, line, from, strip, note, children, w, onWords, onUnder }: { picture: ReactNode; dots?: ReactNode; name: string; /** "25 min away" */ far?: string | null; line?: string | null; /** whose it is, when it is somebody's own */ from?: ReactNode; strip?: ReactNode; /** small, under the strip */ note?: string | null; children: ReactNode; w: number; /** how tall what is under the picture is, on the card and below it: with `ROUND.card`, all of it but the picture */ onWords?: (e: LayoutChangeEvent) => void; onUnder?: (e: LayoutChangeEvent) => void }) {
+export function CardStop({ picture, dots, name, far, line, from, road, children, w, onWords, onUnder }: { picture: ReactNode; dots?: ReactNode; name: string; /** "25 min away" */ far?: string | null; line?: string | null; /** whose it is, when it is somebody's own */ from?: ReactNode; /** small, at the foot */ road?: ReactNode; children: ReactNode; w: number; /** how tall what is under the picture is, on the card and below it: with `ROUND.card`, all of it but the picture */ onWords?: (e: LayoutChangeEvent) => void; onUnder?: (e: LayoutChangeEvent) => void }) {
   const t = useTheme(), p = usePage();
   return (
     <View style={{ width: w, paddingTop: 6, paddingBottom: 18 }}>
@@ -40,7 +41,7 @@ export function CardStop({ picture, dots, name, far, line, from, strip, note, ch
         <View style={{ borderRadius: 4, overflow: 'hidden' }}>{picture}</View>
         <View onLayout={onWords}>
         <View style={{ height: 13, alignItems: 'center', justifyContent: 'center' }}>{dots}</View>
-        <View style={{ gap: 5, paddingBottom: strip ? 8 : 4 }}>
+        <View style={{ gap: 5, paddingBottom: road ? 0 : 4 }}>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', justifyContent: 'space-between', columnGap: 12 }}>
             <T variant="display" cap={1.4} color={p.ink} style={{ flexShrink: 1, fontSize: 25, lineHeight: 29 }}>{name}</T>
             {far ? <T cap={1.5} color={p.soft} style={{ fontSize: 16, lineHeight: 21, fontWeight: '700' }}>{far}</T> : null}
@@ -48,11 +49,10 @@ export function CardStop({ picture, dots, name, far, line, from, strip, note, ch
           {line ? <T cap={1.5} color={p.ink} style={{ fontFamily: 'Caveat_700Bold', fontSize: 25, lineHeight: 28 }}>{line}</T> : null}
           {from}
         </View>
-        {strip ? <View style={{ borderRadius: 4, overflow: 'hidden' }}>{strip}</View> : null}
-        {note ? <T cap={1.5} color={p.soft} style={{ fontSize: 14, lineHeight: 18, paddingTop: 6 }}>{note}</T> : null}
+        {road}
         </View>
       </View>
-      <View onLayout={onUnder} style={{ paddingHorizontal: EDGE, paddingTop: 10, gap: 4 }}>{children}</View>
+      <View onLayout={onUnder} style={{ paddingHorizontal: EDGE, paddingTop: 8, gap: 2 }}>{children}</View>
     </View>
   );
 }
@@ -88,7 +88,7 @@ export function Dots({ v }: { v: Showing }) {
   const t = useTheme(), n = v.photos.length + (v.has ? 1 : 0); if (v.photos.length < 2) return null;
   return <View importantForAccessibility="no-hide-descendants" accessibilityElementsHidden style={{ flexDirection: 'row', gap: 6 }}>{Array.from({ length: n }, (_, i) => <View key={i} style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: i === v.at ? t.text : t.border }} />)}</View>;
 }
-/** What goes at the foot of a post: the author's own trip as they shared it, or the real road to a place, ending there. Nothing is made up: with no road it is only the spot. */
+/** The road a post is about: the author's own trip as they shared it, or the real road to a place, ending there. Nothing is made up: with no road it is only the spot. */
 export function footOf(s: Lead): PostCard | null {
   const place = placeOf(s), r = s.road;
   return s.post?.card ?? (place ? { figure: null, tail: null, line: '', way: r ? [r.what === 'in' ? towards(r.line, r.pin) : r.line] : [], fresh: [], at: place.lonlat, by: r?.what === 'walk' ? 'walk' : 'car' } : null);
@@ -103,11 +103,15 @@ export function footWords(card: PostCard | null, lit: boolean | null): string | 
 export const NightRoad = memo(function NightRoad({ card, lit, w, h }: { card: PostCard; lit: boolean; w: number; h: number }) {
   return <TripMapArt look="dark" width={w} height={h} lit={lit} map={{ by: card.by ?? null, way: card.way, fresh: card.fresh, pin: { name: '', lonlat: card.at } }} />;
 });
-/** The road at the foot of a card. Pressing it shows the whole map where the photo is, and again puts the photo back. */
-export function Foot({ s, v, card, lit, w, h }: { s: Lead; v: Showing; card: PostCard; lit: boolean; w: number; h: number }) {
+/** The road there, in a few words. Pressing them shows its map where the photo is, and again puts the photo back. */
+export function RoadWords({ s, v, words }: { s: Lead; v: Showing; words: string | null }) {
+  const p = usePage(), t = useTheme();
+  if (!v.has) return words ? <T cap={1.5} color={p.soft} style={{ fontSize: 15, lineHeight: 20, paddingVertical: 6 }}>{words}</T> : null;
   return (
-    <Pressable onPress={() => v.jump.current(v.map ? 0 : v.photos.length)} accessibilityRole="button" accessibilityLabel={v.map ? `Back to the photo of ${s.name}` : `The ${card.by === 'walk' ? 'path' : 'road'} at ${s.name}. Shows the whole map`} style={({ pressed }) => pressed && { opacity: 0.8 }}>
-      <NightRoad card={card} lit={lit} w={w} h={h} />
+    <Pressable onPress={() => v.jump.current(v.map ? 0 : v.photos.length)} accessibilityRole="button" accessibilityLabel={v.map ? `Back to the photo of ${s.name}` : `${words ? `${words}. ` : ''}Shows ${s.name} on the map`}
+      hitSlop={{ top: 4, bottom: 8 }} style={({ pressed }) => [{ minHeight: 36, flexDirection: 'row', alignItems: 'center', gap: 8 }, pressed && { opacity: 0.6 }]}>
+      <Ionicons name={v.map ? 'image-outline' : 'map-outline'} size={19} color={t.primary} />
+      <T cap={1.5} color={p.soft} style={{ flexShrink: 1, fontSize: 15, lineHeight: 20, fontWeight: '600' }}>{v.map ? 'Back to the photo' : words ?? 'See it on the map'}</T>
     </Pressable>
   );
 }
