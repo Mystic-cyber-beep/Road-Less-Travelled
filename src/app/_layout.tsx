@@ -12,6 +12,7 @@ import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-cont
 import { useDriveNotificationTaps } from '../hooks/useDriveNotificationTaps';
 import { useLiveTracking } from '../hooks/useLiveTracking';
 import { NavSheetHost } from '../components/NavSheet';
+import { PageInFront } from '../components/CloseWithPage';
 import { PageBar } from '../components/PageBar';
 import { ClosedSheetHost } from '../components/ClosedNote';
 import { PinPickerHost } from '../components/PinButton';
@@ -21,6 +22,7 @@ import { TRACING, touchWait, trace, traceStalls } from '../services/trace';
 import { keepPainted, useWantedFooter, useWantedStatusBar } from '../state/statusBar';
 import { setSystemButtons } from '../../modules/rlt-bars';
 import { useApp } from '../state/store';
+import { usesWork } from '../core/purpose';
 import { BIG_FONT, HAND_FONT, cardShadow, useTheme } from '../theme';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
@@ -58,6 +60,7 @@ export default function RootLayout() {
       <StatusBar style={bar} />
       <Touches><AppStack /></Touches>
       <ToastHost />
+      <PageInFront />
       <PinPickerHost />
       <NavSheetHost />
       <ClosedSheetHost />
@@ -115,7 +118,7 @@ export function ErrorBoundary({ error, retry }: { error: Error; retry: () => Pro
 
 /** Screens are drawn edge-to-edge: pad the bottom so nothing sits under the system buttons. */
 function AppStack() {
-  const t = useTheme();
+  const t = useTheme(), work = useApp((s) => usesWork(s.purposePrefs));
   const insets = useSafeAreaInsets();
   const bar = useWantedStatusBar() ?? (t.dark ? 'light' : 'dark');
   const noPad = { contentStyle: { backgroundColor: t.bg } };
@@ -152,7 +155,7 @@ function AppStack() {
       <Stack.Screen name="track" options={{ headerShown: false, animation: 'none' }} />
       <Stack.Screen name="auto-recording" options={{ title: 'Automatic recording' }} />
       <Stack.Screen name="wanderer" options={{ headerShown: false, ...noPad }} />
-      <Stack.Screen name="plan" options={{ title: 'Adventure Planner' }} />
+      <Stack.Screen name="plan" options={{ headerShown: false, ...noPad }} />
       <Stack.Screen name="insights" options={{ title: 'Exploration insights' }} />
       <Stack.Screen name="life" options={SHOW.today ? { headerShown: false, ...noPad } : { title: 'My life mapped' }} />
       <Stack.Screen name="purposes" options={{ title: 'Trip purposes' }} />
@@ -163,8 +166,11 @@ function AppStack() {
       <Stack.Screen name="challenge-new" options={{ title: 'New adventure' }} />
       <Stack.Screen name="gem-nearby" options={{ title: 'Another area, or a 4WD' }} />
       <Stack.Screen name="closer" options={{ headerShown: false, ...noPad }} />
+      <Stack.Screen name="somewhere" options={{ headerShown: false, ...noPad }} />
       <Stack.Screen name="how-long" options={{ headerShown: false, ...noPad }} />
       <Stack.Screen name="new-street" options={{ headerShown: false, ...noPad }} />
+      <Stack.Screen name="unlit" options={{ headerShown: false, ...noPad }} />
+      <Stack.Screen name="lit/[id]" options={{ headerShown: false, animation: 'fade', ...noPad }} />
       <Stack.Screen name="scenic-drives" options={{ headerShown: false, ...noPad }} />
       <Stack.Screen name="place-reports" options={{ title: 'Reported places' }} />
       <Stack.Screen name="place-photos" options={{ title: 'Photos' }} />
@@ -184,7 +190,7 @@ function AppStack() {
         <Stack.Screen name="gems" options={{ title: 'Hidden Gems' }} />
         <Stack.Screen name="gem-submit" options={{ title: 'Suggest a Hidden Gem' }} />
         <Stack.Screen name="photo-add" options={{ title: 'Add your photo' }} />
-        <Stack.Screen name="post-new" options={{ title: 'Create a post' }} />
+        <Stack.Screen name="post-new" options={{ headerShown: false, ...noPad }} />
         <Stack.Screen name="post-tips" />
         <Stack.Screen name="route/[id]" options={{ title: 'Shared adventure' }} />
         <Stack.Screen name="route-draft" options={{ title: 'Create shareable adventure' }} />
@@ -210,11 +216,21 @@ function AppStack() {
       <Stack.Protected guard={LETS_GO}>
         <Stack.Screen name="lets-go" options={{ title: 'Let’s go.' }} />
       </Stack.Protected>
-      <Stack.Protected guard={SHOW.workReport}>
-        <Stack.Screen name="work-report/index" options={{ title: 'Work report' }} />
-        <Stack.Screen name="work-report/trip" options={{ title: 'This trip' }} />
-        <Stack.Screen name="work-report/check" options={{ title: 'Check it, then share' }} />
+      <Stack.Protected guard={SHOW.postcards}>
+        <Stack.Screen name="postcard" options={{ headerShown: false, ...noPad }} />
       </Stack.Protected>
+      <Stack.Protected guard={SHOW.workReport}><Stack.Protected guard={work}>
+        <Stack.Screen name="work-report/index" options={{ title: 'Work report' }} />
+        <Stack.Screen name="work-report/mark" options={{ title: 'Which were work?' }} />
+        <Stack.Screen name="work-report/trip" options={{ title: 'This trip' }} />
+        <Stack.Screen name="work-report/private" options={{ title: 'What was private?' }} />
+        <Stack.Screen name="work-report/hours" options={{ title: 'My hours' }} />
+        <Stack.Screen name="work-report/client" options={{ title: 'Client time' }} />
+        <Stack.Screen name="work-report/drives" options={{ title: 'My driving' }} />
+        <Stack.Screen name="work-report/email" options={{ title: 'Email it' }} />
+        <Stack.Screen name="work-report/setup" options={{ title: 'What it shows' }} />
+        <Stack.Screen name="work-report/check" options={{ title: 'Check and share' }} />
+      </Stack.Protected></Stack.Protected>
       <Stack.Protected guard={NAVIGATION}>
         <Stack.Screen name="nav/preview" options={{ headerShown: false }} />
         <Stack.Screen name="nav/guide" options={{ headerShown: false, gestureEnabled: false }} />
@@ -222,6 +238,7 @@ function AppStack() {
       <Stack.Protected guard={SHOW.testTools}>
         <Stack.Screen name="brand" options={{ title: 'Brand' }} />
         <Stack.Screen name="spotlight-admin" />
+        <Stack.Screen name="social-admin" />
         <Stack.Screen name="test-server" />
       </Stack.Protected>
     </Stack>

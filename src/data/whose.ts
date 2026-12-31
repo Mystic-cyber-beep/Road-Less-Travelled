@@ -13,20 +13,21 @@ export type Whose = 'account' | 'named' | 'drawn' | 'phone';
 /** Settings (`kv`). A name ending in `:` or `_` is the beginning of many. */
 export const SETTINGS: Record<string, Whose> = {
   // where somebody lives and has been
-  'own:places': 'account', mapView: 'account', 'closer:been': 'account', smallSteps: 'account', 'outings:ends': 'account',
+  'own:places': 'account', mapView: 'account', 'closer:been': 'account', smallSteps: 'account', 'outings:ends': 'account', 'home:area': 'account', unlit: 'account', 'discover:dealt': 'account', tripLight: 'account', 'postcard:asked': 'account',
   // who they are
   me: 'account', 'map:look': 'account', 'me:picture': 'named', 'achievements:': 'named', 'contrib:name': 'account', 'gems:age': 'account',
   // My Pins, outings, adventures, work
   'pins:covers': 'account', 'pins:links': 'account', 'pins:pending': 'account', 'pins:closed': 'account', 'pins:lastBoard': 'account', 'pins:wishImported': 'account', 'pins:wishBoard': 'account', 'pins:shapes': 'named',
   'outings:saved': 'account', 'outings:prefs': 'account', 'adventures:saved': 'account', 'adventures:drafts': 'account', 'adventures:leg:': 'account', 'placeref:': 'named',
-  'work:report': 'account', 'purpose:prefs': 'account',
+  'work:report': 'account', 'purpose:prefs': 'account', 'work:addresses': 'account',
   // what they looked at, liked, sent in, and are told
-  'community:feed:scope': 'account', 'feed:places:recent': 'account', 'feed:liked': 'account', 'feed:at': 'account', 'gems:nearby:dismissed': 'account', 'places:reports:v1': 'account',
+  'community:feed:scope': 'account', 'feed:places:recent': 'account', 'feed:liked': 'account', 'feed:at': 'account', 'feed:seen:v1': 'account', 'social:test:v1': 'account', 'gems:nearby:dismissed': 'account', 'places:reports:v1': 'account',
   'contrib:test': 'account', 'gems:test': 'account', 'community:test:v1': 'account', 'community:test:as': 'account', 'community:test:seeded': 'account', 'pins:shared:test:v1': 'account', 'pins:shared:as': 'account', 'spotlight:test:v1': 'account',
   notices: 'account', headback: 'account', 'live:kept': 'account', 'live:preview': 'account', 'live:adult': 'account',
   // the backup
-  lastSync: 'account', 'roads:left': 'account', 'restored:': 'named', 'server:met:': 'named', 'wanderer:entitlement': 'named', 'billing:practice': 'named',
-  // the widgets' maps
+  lastSync: 'account', 'roads:left': 'account', 'restored:': 'named', 'photos:tried:': 'named', 'photos:held': 'account', 'photos:online:v1': 'account', 'photos:left:v1': 'account', 'server:met:': 'named', 'wanderer:entitlement': 'named', 'billing:practice': 'named',
+  // the widgets' maps, and the quick sketch of their roads
+  'roads:light': 'drawn',
   widgetMaps: 'drawn', widgetMapAt: 'drawn',
 
   // one trip's own

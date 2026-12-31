@@ -215,4 +215,20 @@ d('what is a person’s stays with their account', () => {
     const p = await phone(), said = () => { const t = JSON.stringify(p.store.get().toast ?? null); p.store.set({ toast: null } as any); return /What was saved here under another account stays with that account\./.test(t); };
     await up(p, 'm1'); expect(said()).toBe(false); await p.cloud.signOut(); await p.cloud.signIn(mail('m1'), pass); expect(said()).toBe(false); await p.cloud.signOut(); await up(p, 'm2'); expect(said()).toBe(true); await p.cloud.initCloud(); expect(said()).toBe(false);
   });
+
+  test('the new look: what one person has looked at, been shown, approved or marked Work says nothing to the next', async () => {
+    const p = await phone(); await up(p, 'q1'); const light = require('../tripLight') as typeof import('../tripLight'), un = require('../unlit') as typeof import('../unlit');
+    const w = await drive(p, []); await run(p, "UPDATE journeys SET purpose = 'work' WHERE id = ?", w); const J = require('../journal') as typeof import('../journal'), usesWork = (require('../../core/purpose') as any).usesWork; expect(usesWork(await J.settleWork({}))).toBe(true);
+    await p.work.keepAddress('boss@example.com'); p.work.approve({} as any, 'work' as any, 'k'); await p.db.kvSet('social:test:v1', { mine: 1 }); await p.db.kvSet('tripLight', { seen: ['x'] }); await p.db.kvSet('unlit', { no: 'today' });
+    await p.cloud.signOut(); await up(p, 'q2'); expect([p.work.approvedReport(), await p.work.addresses(), usesWork(p.store.get().purposePrefs), usesWork(await J.settleWork({}))]).toEqual([null, [], false, false]);
+    for (const k of ['social:test:v1', 'tripLight', 'unlit', 'work:addresses', 'home:area', 'feed:seen:v1']) expect([k, await p.db.kvGet(k, null)]).toEqual([k, null]);
+    expect(un.shownNow()).toBeNull(); expect(await light.lightDue()).toBeNull();
+    await p.cloud.signOut(); await p.cloud.signIn(mail('q1'), pass); expect([await p.work.addresses(), usesWork(p.store.get().purposePrefs), await p.db.kvGet('tripLight', null)]).toEqual([['boss@example.com'], true, { seen: ['x'] }]);
+  });
+
+  test('deleting everything of one person’s: originals kept beside their photos go, the other’s stay', async () => {
+    const F = require('expo-file-system/legacy'), p = await phone(); await up(p, 'r1'); const dir = `${F.documentDirectory}photos-before/`; await F.makeDirectoryAsync(dir, { intermediates: true }); for (const x of ['r1.jpg', 'on-r1.jpg', 'r2.jpg', 'on-r2.jpg']) await F.writeAsStringAsync(dir + x, 'AAAA', { encoding: 'base64' });
+    const own = async (x: string) => { const t = await drive(p, []); await run(p, 'UPDATE journeys SET photos = ? WHERE id = ?', JSON.stringify([{ local: `${F.documentDirectory}photos/${x}` }]), t); }; await own('r1.jpg'); await p.cloud.signOut(); await up(p, 'r2'); await own('r2.jpg');
+    await p.exp.deleteEverything(); expect((await F.readDirectoryAsync(dir)).sort()).toEqual(['on-r1.jpg', 'r1.jpg']);
+  });
 });

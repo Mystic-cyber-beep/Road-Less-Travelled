@@ -1,8 +1,8 @@
+import { newMetres, newRoadWords } from '../../core/newRoad';
 import { router, useFocusEffect } from 'expo-router';
 import React, { useCallback, useMemo, useRef, useState } from 'react';
 import { RefreshControl, ScrollView, SectionList, View, useWindowDimensions } from 'react-native';
-import { ScreenHeader, StatusShield } from '../../components/brand';
-import { EmptyCard } from '../../components/EmptyCard';
+import { StatusShield } from '../../components/brand';
 import { DayButtons, DayPostcard, DayRow, DaySheet } from '../../components/JourneyDays';
 import { MapRangeSheet } from '../../components/MapRangePicker';
 import { Sheet } from '../../components/PinButton';
@@ -15,16 +15,17 @@ import { sumDriveTime } from '../../core/driveTime';
 import { Day, JourneyRow, MonthJump, earnedDays, keptLine, nextJump, sameDays, sameTrips } from '../../core/journeyDays';
 import { countsInTotals, groupByDay, lifeHeadline, lifeSummary, periodRange, daysOut, daysWords } from '../../core/lifeMapped';
 import { countOnce } from '../../core/overlap';
-import { Purpose, PURPOSES, effectivePurpose, isPurpose } from '../../core/purpose';
+import { Purpose, PURPOSES, effectivePurpose, isPurpose, purposesShown, usesWork } from '../../core/purpose';
 import { WALK_COLOR } from '../../core/walk';
 import { getDb } from '../../data/db';
 import { setPurpose } from '../../services/journal';
 import { processPending } from '../../services/processing';
-import { useTry } from '../../services/tryouts';
-import { RoadsTop } from '../../components/PosterTops';
+import { RoadsTop, SKY_GONE } from '../../components/PosterTops';
 import { useApp } from '../../state/store';
+import { newRoadM } from '../../services/stats';
 import { dateWords, fmtDuration, fmtKm, useTheme, wordedFor } from '../../theme';
 import { perAccount } from '../../components/perAccount';
+import { fmtCount } from '../../core/units';
 
 type Filter = 'all' | Purpose;
 type Activity = 'all' | 'drive' | 'walk';
@@ -36,9 +37,9 @@ function Journeys() {
   const clear = useTabClearance();
   const [calOpen, setCalOpen] = useState(false);
   const mapRange = useApp((s) => s.mapRange);
-  const me = useApp((s) => s.me);
+  const me = useApp((s) => s.me), work = useApp((s) => usesWork(s.purposePrefs));
   const version = useApp((s) => s.dataVersion);
-  const [rows, setRows] = useState<JourneyRow[]>([]), [loaded, setLoaded] = useState(false);
+  const [rows, setRows] = useState<JourneyRow[]>([]), [allNew, setAllNew] = useState(0), [loaded, setLoaded] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [filter, setFilter] = useState<Filter>('all');
   const [activity, setActivity] = useState<Activity>('all');
@@ -49,13 +50,13 @@ function Journeys() {
 
   const worded = useRef('');
   const load = useCallback(async () => {
-    const db = await getDb();
+    const db = await getDb(), lit = await newRoadM(me.id);
     const now = await db.getAllAsync<JourneyRow>('SELECT id, started_at, ended_at, status, role, distance_m, new_m, repeat_m, title, error, route, places, purpose, note, activity, steps, photos, moving_ms, est_ms FROM journeys WHERE user_id = ? ORDER BY started_at DESC', me.id);
     // only what changed is drawn again; all of it when the day, the units or the phone's language has changed
     const words = wordedFor(), same = words === worded.current;
     worded.current = words;
     setRows((before) => (same ? sameTrips(before, now) : now));
-    setLoaded(true);
+    setAllNew(lit); setLoaded(true);
   }, [me.id]);
 
   useFocusEffect(useCallback(() => { load(); }, [load, version]));
@@ -77,13 +78,13 @@ function Journeys() {
   const walks = counted.filter((r) => r.activity === 'walk');
   const driveTime = sumDriveTime(drives);
   const total = countOnce(drives, (r) => r.distance_m).total;
-  const totalNew = drives.reduce((s, r) => s + Math.min(r.new_m, r.distance_m), 0); // matching can credit a little more than was driven
+  const totalNew = filter !== 'all' ? drives.reduce((s, r) => s + newMetres(r), 0) : allNew; // of everything, the figure the Passport has
   const walked = countOnce(walks, (r) => r.distance_m).total;
 
   const cards = useMemo(() => earnedDays(sections.flatMap((s) => s.data)), [sections]), latest = sections[0]?.data[0];
   const w = Math.min(width, 640) - 32, only = activity !== 'all' ? (activity === 'walk' ? 'walks' : 'drives') : filter !== 'all' ? PURPOSES[filter].label.toLowerCase() + ' trips' : '';
-  const line = !rows.length ? 'Everywhere you go, kept for you' : [`${counted.length} ${counted.length === 1 ? 'trip' : 'trips'}`, total >= 500 ? `${fmtKm(total, 0)} driven on ${daysWords(daysOut(drives))}` : '', totalNew >= 500 ? `${fmtKm(totalNew, 0)} of new road` : ''].filter(Boolean).join(', ');
-  const week = useMemo(() => lifeHeadline(lifeSummary(rows, periodRange('week')), 'week', (km) => fmtKm(km * 1000)), [rows]);
+  const line = !rows.length ? 'Everywhere you go, kept for you' : [`${fmtCount(counted.length)} ${counted.length === 1 ? 'trip' : 'trips'}`, total >= 500 ? `${fmtKm(total, 0)} driven on ${daysWords(daysOut(drives))}` : '', totalNew >= 500 ? `${newRoadWords(totalNew)} of new road` : ''].filter(Boolean).join(', ');
+  const week = useMemo(() => lifeHeadline(lifeSummary(rows, periodRange('week')), 'week'), [rows]);
   // a month further down than the list has got to yet: go as far as it reaches, and ask again, until it is there or you take over
   const month = useRef<MonthJump | null>(null);
   const toMonth = (section: number) => { month.current = { section, reached: -1 }; ask(); };
@@ -98,36 +99,34 @@ function Journeys() {
   const away = (f: () => void) => { setMore(false); setTimeout(f, 350); };
   const go = (href: Parameters<typeof router.push>[0]) => { setMore(false); router.push(href); };
 
-  const tryTop = useTry('journeys') === 'roads', roads = useMemo(() => (tryTop ? rows.filter((r) => r.status === 'complete').slice(0, 300).flatMap(keptLine) : []), [tryTop, rows]);
+  const roads = useMemo(() => rows.filter((r) => r.status === 'complete').slice(0, 300).flatMap(keptLine), [rows]), [past, setPast] = useState(false); // scrolled past the sky
   const moreButton = <SquareButton icon="ellipsis-horizontal" label="More: your trips, memories, passport and calendar" testID="journeys-more" onPress={() => setMore(true)} />;
 
   return (
     <View style={{ flex: 1, backgroundColor: t.bg }}>
       <SectionList
-        contentContainerStyle={{ paddingBottom: tryTop && !rows.length ? 0 : clear + 12 }}
+        contentContainerStyle={{ paddingBottom: !rows.length ? 0 : clear + 12 }}
         sections={sections}
         ref={listRef}
         keyExtractor={(g) => g.key}
         onScrollToIndexFailed={notYet}
+        onScroll={(e) => setPast(e.nativeEvent.contentOffset.y > SKY_GONE)} scrollEventThrottle={100}
         onScrollBeginDrag={() => { month.current = null; }}
         windowSize={7} // three screens each way: left to itself it keeps ten, with every day's map
         stickySectionHeadersEnabled={false}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={async () => { setRefreshing(true); await processPending(); await load(); setRefreshing(false); }} />}
         ListHeaderComponent={
           <View>
-            {tryTop && loaded ? <RoadsTop lines={roads} title={rows.length ? 'You’ve been places.' : 'Your first road goes here.'} line={rows.length ? (total >= 500 ? `${fmtKm(total, 0)} driven on ${daysWords(daysOut(drives))}` : line) : 'Walk it, drive it, and it lights up.'} right={moreButton} onPress={() => go('/circle')}>
+            {loaded ? <RoadsTop past={past} lines={roads} title={rows.length ? 'You’ve been places.' : 'Your first road goes here.'} line={rows.length ? (total >= 500 ? `${fmtKm(total, 0)} driven on ${daysWords(daysOut(drives))}` : line) : 'Walk it, drive it, and it lights up.'} right={moreButton} onPress={() => go('/circle')}>
               {rows.length ? null : <Button title="Start an adventure" icon="play" kind="cta" size="xl" onPress={() => router.dismissTo('/')} />}
-            </RoadsTop> : <ScreenHeader plain title="Journeys" subtitle={line} right={moreButton} />}
-            {tryTop ? null : <FirstTimeCard width={Math.min(width, 640)} />}
+            </RoadsTop> : null}
+            {rows.length ? <FirstTimeCard width={Math.min(width, 640)} /> : null}
             {only ? <View style={{ paddingHorizontal: 16, paddingTop: 10, alignItems: 'flex-start' }}><Button title={`Only ${only}. Show everything`} icon="close" kind="secondary" onPress={() => { setFilter('all'); setActivity('all'); }} /></View> : null}
           </View>
         }
         ListEmptyComponent={rows.length ? (
           <View style={{ padding: 32, alignItems: 'center' }}><T center>No {only || 'trips'} yet.</T></View>
-        ) : tryTop ? <View /> : (
-          <EmptyCard icon="footsteps" title="Your first one is waiting" text="A walk round the block, or a long drive to somewhere new. Record it and it lands here as a postcard, with its map and your photos."
-            action={<Button title="Start an adventure" icon="play" kind="cta" size="lg" onPress={() => router.dismissTo('/')} style={{ alignSelf: 'stretch' }} />} />
-        )}
+        ) : undefined}
         renderSectionHeader={({ section }) => (section.data[0] === latest ? null : <T variant="display" style={{ marginTop: 30, marginBottom: 8, marginHorizontal: 20 }}>{section.title}</T>)}
         ItemSeparatorComponent={() => <View style={{ height: 12 }} />}
         renderItem={({ item }) => (
@@ -148,14 +147,14 @@ function Journeys() {
           <BigRow icon="ribbon-outline" title="Adventure Passport" sub="Milestones, stamps and areas explored" onPress={() => go('/stats')} />
           <BigRow icon="pulse-outline" title={SHOW.today ? 'Today, and every day' : 'Your week'} sub={SHOW.today ? 'Your days, weeks and years, each as one picture' : week} onPress={() => go('/life')} />
           <BigRow icon="calendar-outline" title="Pick a day" sub="See any day, or any few, on the map" onPress={() => away(() => setCalOpen(true))} />
-          {SHOW.workReport ? <BigRow icon="document-text-outline" title="Work report" sub="Check your work trips and save a copy" onPress={() => go('/work-report')} /> : null}
+          {SHOW.workReport ? work && <BigRow icon="document-text-outline" title="Work report" sub="Your hours and work trips, on one tidy page to hand in" onPress={() => go('/work-report')} /> : null}
           {rows.length ? (
             <View style={{ gap: 10, paddingTop: 14 }}>
               <T variant="displaySm">Show me</T>
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
                 <Chip big label="Everything" selected={!only} onPress={() => { setFilter('all'); setActivity('all'); setMore(false); }} />
                 {walks.length || activity !== 'all' ? <><Chip big label="Drives" selected={activity === 'drive'} onPress={() => { setFilter('all'); setActivity('drive'); setMore(false); }} /><Chip big label="Walks" color={WALK_COLOR} selected={activity === 'walk'} onPress={() => { setFilter('all'); setActivity('walk'); setMore(false); }} /></> : null}
-                {(['adventure', 'everyday', 'work'] as const).map((p) => <Chip big key={p} label={PURPOSES[p].label} color={PURPOSES[p].color} selected={filter === p} onPress={() => { setActivity('all'); setFilter(p); setMore(false); }} />)}
+                {purposesShown((k) => rows.some((r) => r.purpose === k)).map((p) => <Chip big key={p} label={PURPOSES[p].label} color={PURPOSES[p].color} selected={filter === p} onPress={() => { setActivity('all'); setFilter(p); setMore(false); }} />)}
               </View>
               {sections.length > 1 ? (
                 <>
@@ -177,7 +176,7 @@ function Journeys() {
       </Sheet>
       <PurposeSheet visible={!!tagging} current={tagging && isPurpose(tagging.purpose) ? tagging.purpose : null} onClose={() => setTagging(null)}
         onPick={async (p) => { if (tagging) await setPurpose(tagging.id, p); setTagging(null); }} />
-      {tryTop ? null : <StatusShield plain />}
+      {past ? <StatusShield plain /> : null}
       <MapRangeSheet visible={calOpen} onClose={() => setCalOpen(false)} value={mapRange} onPicked={() => router.dismissTo('/')} />
     </View>
   );

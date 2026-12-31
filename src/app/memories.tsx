@@ -1,13 +1,14 @@
+import { newRoadWords } from '../core/newRoad';
 import { router } from 'expo-router';
 import React, { useMemo, useState } from 'react';
 import { Image, Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Patch, RouteThumb, SceneArt } from '../components/art';
-import { BigStat, ScreenHeader, FooterShield, StatusShield } from '../components/brand';
+import { BigStats, ScreenHeader, FooterShield, StatusShield } from '../components/brand';
 import { EmptyState } from '../components/EmptyState';
 import { SHOW } from '../config/release';
-import { Card, Chip, Row, T } from '../components/ui';
+import { Card, Chip, Row, SquareButton, T } from '../components/ui';
 import { LonLat, decodePolyline } from '../core/geo';
 import { MonthMemory, monthArt } from '../core/memories';
 import { patchOf } from '../core/passport';
@@ -15,11 +16,13 @@ import { PURPOSES } from '../core/purpose';
 import { WALK_COLOR } from '../core/walk';
 import { usePhotoUri, useMemories } from '../services/memories';
 import { openLiveMap } from '../services/placeActions';
-import { deviceLocale, fmtKm, radius, useTheme } from '../theme';
+import { usePanelTheme } from '../components/nightPanels';
+import { deviceLocale, fmtKm, radius } from '../theme';
+import { fmtCount } from '../core/units';
 
 /** Memories: your exploring, month by month, with trip photos, places and patches. */
 export default function Memories() {
-  const t = useTheme();
+  const t = usePanelTheme();
   const insets = useSafeAreaInsets();
   const months = useMemories();
   const years = useMemo(() => [...new Set((months ?? []).map((m) => m.year))], [months]);
@@ -30,11 +33,8 @@ export default function Memories() {
   return (
     <View style={{ flex: 1, backgroundColor: t.bg }}>
     <ScrollView style={{ flex: 1, backgroundColor: t.bg }} contentContainerStyle={{ paddingBottom: insets.bottom + 32 }}>
-      <ScreenHeader eyebrow="Your story so far" title="Memories" seed={41}
-        right={<Pressable onPress={() => router.back()} accessibilityRole="button" accessibilityLabel="Back" hitSlop={10}
-          style={{ width: 48, height: 48, borderRadius: 24, backgroundColor: t.card, alignItems: 'center', justifyContent: 'center' }}>
-          <Ionicons name="close" size={22} color={t.text} />
-        </Pressable>}>
+      <ScreenHeader plain eyebrow="Your story so far" title="Memories" seed={41}
+        right={<SquareButton icon="close" label="Back" onPress={() => (router.canGoBack() ? router.back() : router.dismissTo('/'))} />}>
         {years.length > 1 ? (
           <Row gap={8} style={{ marginTop: 12, flexWrap: 'wrap' }}>
             {years.map((yy) => <Chip key={yy} label={String(yy)} selected={yy === y} onPress={() => setYear(yy)} />)}
@@ -63,14 +63,14 @@ export default function Memories() {
 
       {shown.map((m) => <MonthCard key={m.key} m={m} />)}
     </ScrollView>
-    <StatusShield />
+    <StatusShield plain />
     <FooterShield />
     </View>
   );
 }
 
 function MonthCard({ m }: { m: MonthMemory }) {
-  const t = useTheme();
+  const t = usePanelTheme();
   const { width } = useWindowDimensions();
   const art = monthArt(m.month);
   const name = new Date(m.year, m.month, 1).toLocaleDateString(deviceLocale(), { month: 'long', year: 'numeric' });
@@ -89,11 +89,11 @@ function MonthCard({ m }: { m: MonthMemory }) {
         </Pressable>
       </View>
       <View style={{ padding: 14, gap: 12 }}>
-        <Row gap={10} style={{ alignItems: 'flex-start' }}>
-          <BigStat value={fmtKm(m.newM, 0)} label="new road" color={t.primary} />
-          <BigStat value={String(m.drives.length)} label={m.drives.length === 1 ? 'drive' : 'drives'} />
-          {m.walks.length ? <BigStat value={fmtKm(m.walkedM, 1)} label="walked" color={WALK_COLOR} /> : <BigStat value={String(m.towns.length)} label="places passed" />}
-        </Row>
+        <BigStats gap={10} items={[
+          { value: newRoadWords(m.newM), label: 'new road', color: t.primary },
+          { value: fmtCount(m.drives.length), label: m.drives.length === 1 ? 'drive' : 'drives' },
+          m.walks.length ? { value: fmtKm(m.walkedM, 1), label: 'walked', color: WALK_COLOR } : { value: fmtCount(m.towns.length), label: 'places passed' },
+        ]} />
         {m.photos.length ? (
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6 }}>
             {m.photos.slice(0, 12).map((p, i) => (
@@ -139,7 +139,7 @@ function MonthCard({ m }: { m: MonthMemory }) {
 }
 
 function MemPhoto({ uri }: { uri: string }) {
-  const t = useTheme();
+  const t = usePanelTheme();
   const u = usePhotoUri(uri);
   return u ? <Image source={{ uri: u }} style={{ width: 86, height: 86, borderRadius: radius.md, backgroundColor: t.cardAlt }} />
     : <View style={{ width: 86, height: 86, borderRadius: radius.md, backgroundColor: t.cardAlt }} />;

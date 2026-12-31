@@ -283,6 +283,7 @@ galleries, and groups v2 with per-group sharing.
 
 ## Known gaps and notes
 
+- Older, not fixed: words typed on a full page (a new discovery) are lost when a widget or a link to one of the tabs goes to the map. Sheets are safe since 31 Dec (`src/core/sheetClose.ts`).
 - Achievement descriptions use fixed km goals (e.g. "Explore 100 km"); show them in miles for miles users when achievements are redesigned (Phase 3).
 - The map reopens where it was left (first run: world view; upgrades: the latest explored road).
 - The "Into the Outback" achievement is Australia-specific content.

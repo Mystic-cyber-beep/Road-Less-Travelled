@@ -392,12 +392,15 @@ export interface BoardPlanRequest { minutes: number; pinIds?: string[]; start?: 
  * "Plan from this board": the chosen pins (all by default), the time you have, and where to start
  * (given, the board's own start, your location if it's near the pins, or a pin on the board).
  */
+/** The same minutes as every other page: to its car park, where one is known. */
+export function withEnd(p: Pin): Pin { const { arrivalFor } = require('./curation') as typeof import('./curation'), a = arrivalFor(pinAsPlace(p)); return a ? { ...p, arrival: a.lonlat } : p; }
+
 export async function planBoard(boardId: string, req: BoardPlanRequest): Promise<BoardPlan & { from: LonLat; startName: string } | null> {
   const s = await loadPins();
   const board = s.boards.find((b) => b.id === boardId);
   if (!board) return null;
   const all = boardPins(s, boardId);
-  const pins = req.pinIds ? all.filter((p) => req.pinIds!.includes(p.id)) : all;
+  const pins = (req.pinIds ? all.filter((p) => req.pinIds!.includes(p.id)) : all).map(withEnd);
   const start = req.start ?? chooseStart(board, all, req.here ?? null);
   if (!start) return null;
   const prefs: OutingPrefs = withBudget(normalizePrefs(await kvGet<Partial<OutingPrefs> | null>('outings:prefs', null)), req.minutes);

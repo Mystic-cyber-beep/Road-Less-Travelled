@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useApp } from '../state/store';
-import { exploredLayer, NO_ROADS, walksLayer } from '../services/roadLayer';
+import { exploredLayer, lightLayer, NO_ROADS, walksLayer } from '../services/roadLayer';
 
 /**
  * Explored roads as map data (GeoJSON text), coloured per person. Text, not objects: the map needs
@@ -13,8 +13,10 @@ export function useExploredGeoJSON(): string {
   const version = useApp((s) => s.dataVersion);
   const [data, setData] = useState(NO_ROADS);
   useEffect(() => {
-    let live = true;
-    exploredLayer(mode, me, members, version).then((d) => { if (live) setData(d); }, () => {});
+    let live = true, whole = false;
+    // the first time: last time's roads as a quick sketch, until all of them are ready
+    if (data === NO_ROADS) lightLayer(mode, me).then((d) => { if (live && !whole && d) setData(d); }, () => {});
+    exploredLayer(mode, me, members, version).then((d) => { whole = true; if (live) setData(d); }, () => {});
     return () => { live = false; };
   }, [mode, me.id, me.color, members, version]);
   return data;

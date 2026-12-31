@@ -1,0 +1,59 @@
+import { overlap } from './workShift';
+
+/**
+ * Time with each client, and what each drive was for: all of it said by the person, none of it worked out as pay.
+ * Two clients can be on at once, so each client's time is its own, and wherever they are put together a minute counts
+ * once. The rules nobody has confirmed yet are in CLIENT_RULES, to change in one place. Pure.
+ */
+export const CLIENT_RULES = {
+  /** initials or a nickname: long enough for "Mrs next door", too short for a story */
+  nameMax: 24,
+  /** what a limit on a client's hours is counted over, unless the person says */
+  limitPer: 'week' as LimitPer,
+  /** a drive is offered as "with" a client when at least this much of it was in that client's time */
+  mostly: 0.5,
+  longest: 24 * 3600_000,
+};
+export type LimitPer = 'day' | 'week' | 'month';
+export interface Limit { hours: number; per: LimitPer }
+/** `who`: initials or a nickname, as typed */
+export interface ClientTime { id: string; who: string; start: number; end: number; entered: number; changed?: number }
+
+export type DriveSort = 'with' | 'between' | 'home';
+export const SORTS: { key: DriveSort; label: string }[] = [{ key: 'with', label: 'With a client' }, { key: 'between', label: 'Between clients' }, { key: 'home', label: 'To or from home' }];
+/** What one drive was for. A drive between clients can be for one of them, both or neither: `who` is only what was said. */
+export interface DriveMark { span: [number, number]; sort: DriveSort; who?: string[] }
+
+type Time = { start: number; end: number };
+/** How long it was with every minute counted once. */
+export function onceMs(all: Time[]): number {
+  let sum = 0, at = -Infinity;
+  for (const x of [...all].sort((a, b) => a.start - b.start)) { if (x.end > at) sum += x.end - Math.max(at, x.start); at = Math.max(at, x.end); }
+  return sum;
+}
+export interface Shared extends Time { who: string[] }
+/** Every stretch when two or more different clients were on at once. */
+export function sharedTimes(all: Pick<ClientTime, 'who' | 'start' | 'end'>[]): Shared[] {
+  const cuts = [...new Set(all.flatMap((x) => [x.start, x.end]))].sort((a, b) => a - b), out: Shared[] = [];
+  for (let i = 1; i < cuts.length; i++) {
+    const who = [...new Set(all.filter((x) => x.start <= cuts[i - 1] && x.end >= cuts[i]).map((x) => x.who))].sort(), last = out[out.length - 1];
+    if (who.length < 2) continue;
+    if (last && last.end === cuts[i - 1] && last.who.join() === who.join()) last.end = cuts[i]; else out.push({ start: cuts[i - 1], end: cuts[i], who });
+  }
+  return out;
+}
+
+export type ClientProblem = 'who' | 'order' | 'long' | 'overlap';
+/** Two clients may overlap. The same one twice at once is a slip. */
+export function clientProblem(c: Pick<ClientTime, 'who' | 'start' | 'end'> & { id?: string }, others: ClientTime[]): ClientProblem | null {
+  if (c.end - c.start < 60_000) return 'order';
+  if (c.end - c.start > CLIENT_RULES.longest) return 'long';
+  if (!c.who.trim()) return 'who';
+  return others.some((o) => o.id !== c.id && o.who === c.who.trim() && overlap(o, c) > 0) ? 'overlap' : null;
+}
+
+/** A guess to look over, never used until the person says so: with whoever was on, home at each end of the day, else between. */
+export function guessSort(drive: Time, times: ClientTime[], end: boolean): Omit<DriveMark, 'span'> {
+  const len = Math.max(1, drive.end - drive.start), who = [...new Set(times.filter((c) => overlap(c, drive) / len >= CLIENT_RULES.mostly).map((c) => c.who))].sort();
+  return who.length ? { sort: 'with', who } : { sort: end ? 'home' : 'between' };
+}

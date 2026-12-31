@@ -5,9 +5,11 @@ import { Alert, ScrollView, View } from 'react-native';
 import { Button, Card, Input, Row, Section, T } from '../components/ui';
 import { BUILT_IN, getCloudConfig, setCloudConfig, resetPassword, sendResetCode, signIn, signOut, signUp } from '../services/cloud';
 import { EMAIL_READY } from '../config/server';
-import { deletionsWaiting, fullSync } from '../services/sync';
+import { backupWords } from '../core/backupWords';
+import { countBackup, deletionsWaiting, fullSync } from '../services/sync';
 import { store, useApp } from '../state/store';
 import { fmtDate, useTheme } from '../theme';
+import { fmtCount } from '../core/units';
 
 export default function Account() {
   const t = useTheme();
@@ -24,6 +26,8 @@ export default function Account() {
   const [custom, setCustom] = useState(false);
   const builtIn = !!BUILT_IN && !custom;
 
+  const words = cloud.backup ? backupWords(cloud.backup) : null;
+  useEffect(() => { if (cloud.signedIn) countBackup().catch(() => {}); }, [cloud.signedIn]);
   useEffect(() => {
     getCloudConfig().then((c) => {
       setUrl(c?.url ?? '');
@@ -77,15 +81,16 @@ export default function Account() {
               <T variant="small">
                 {cloud.syncing ? 'Backing up…' : cloud.lastSync ? `Last backed up ${fmtDate(cloud.lastSync, true)}` : 'Not backed up yet'}
               </T>
-              {cloud.backup ? (
+              {cloud.backup && words ? (
                 <T variant="small" color={cloud.backup.waiting ? t.danger : t.muted}>
-                  On this phone: {cloud.backup.journeys} journeys, {cloud.backup.roads} road pieces, {cloud.backup.discoveries} discoveries, {cloud.backup.photos} photos.{' '}
-                  {cloud.backup.waiting ? `${cloud.backup.waiting} not backed up yet.` : 'All backed up.'}
+                  On this phone: {fmtCount(cloud.backup.journeys)} journeys, {fmtCount(cloud.backup.roads)} road pieces, {fmtCount(cloud.backup.discoveries)} discoveries, {fmtCount(cloud.backup.photos)} photos and videos.{' '}{words.line}
                 </T>
               ) : null}
+              {words?.notes.map((n) => <T key={n} style={{ fontWeight: '600' }}>{n}</T>)}
+              {words?.notes.length ? <Button title="Export all my data" icon="download" kind="secondary" onPress={() => router.push('/privacy')} /> : null}
               {cloud.error ? <T variant="small" color={t.danger}>Last attempt: {cloud.error}</T> : null}
               <Row>
-                <Button title="Back up now" icon="cloud-upload" style={{ flex: 1 }} loading={cloud.syncing} onPress={() => fullSync()} />
+                <Button title="Back up now" icon="cloud-upload" style={{ flex: 1 }} loading={cloud.syncing} onPress={() => fullSync({ asked: true })} />
                 <Button title="Sign out" kind="secondary" style={{ flex: 1 }} onPress={askSignOut} />
               </Row>
             </Card>
@@ -116,7 +121,7 @@ export default function Account() {
                   <Button title="Cancel" kind="ghost" size="sm" disabled={busy} onPress={() => setReset(null)} />
                 </View>
               ) : null}
-              <T variant="small">Restoring onto a new phone? Just sign in with the same email — everything comes back.</T>
+              <T variant="small">Restoring onto a new phone? Just sign in with the same email, and what’s in your backup comes back. Pins and trip stories aren’t in it: bring those with Export all my data.</T>
             </Card>
           </Section>
         )

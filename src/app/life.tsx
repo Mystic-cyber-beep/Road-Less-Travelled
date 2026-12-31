@@ -1,3 +1,4 @@
+import { newRoadM } from '../services/stats';
 import { ALL_TIME, periodMapRange } from '../core/mapRange';
 import { openLiveMap } from '../services/placeActions';
 import { Ionicons } from '@expo/vector-icons';
@@ -26,17 +27,18 @@ function LifeMapped() {
   const t = useTheme();
   const me = useApp((s) => s.me);
   const version = useApp((s) => s.dataVersion);
-  const [rows, setRows] = useState<Row_[] | null>(null);
+  const [rows, setRows] = useState<Row_[] | null>(null), [allNew, setAllNew] = useState<number>();
   const [period, setPeriod] = useState<Period>('week');
   const [offset, setOffset] = useState(0);
 
   useFocusEffect(useCallback(() => {
+    newRoadM(me.id).then(setAllNew).catch(() => {});
     getDb().then((db) => db.getAllAsync<Row_>('SELECT id, started_at, ended_at, status, distance_m, new_m, purpose, places, activity, steps, moving_ms, title, role FROM journeys WHERE user_id = ? ORDER BY started_at DESC', me.id))
       .then(setRows).catch(() => setRows([]));
   }, [me.id, version]));
 
   const range = useMemo(() => periodRange(period, Date.now(), offset), [period, offset]);
-  const s = useMemo(() => lifeSummary(rows ?? [], range), [rows, range]);
+  const s = useMemo(() => lifeSummary(rows ?? [], range, allNew), [rows, range, allNew]);
   const inRange = useMemo(() => (rows ?? []).filter((j) => countsInTotals(j) && j.started_at >= range.start && j.started_at < range.end), [rows, range]);
   const days = useMemo(() => groupByDay(inRange), [inRange]);
   const earliest = useMemo(() => (rows ?? []).reduce((m, j) => Math.min(m, j.started_at), Date.now()), [rows]);
@@ -64,7 +66,7 @@ function LifeMapped() {
       <View style={{ backgroundColor: t.card, borderRadius: radius.lg, padding: 18, gap: 12, borderWidth: 1, borderColor: t.border }}>
         {rows == null ? <T variant="small">Loading your journeys…</T> : (
           <>
-            <T style={{ fontFamily: 'Barlow_700Bold', fontSize: 22, lineHeight: 28 }}>{lifeHeadline(s, period, (km) => fmtKm(km * 1000))}</T>
+            <T style={{ fontFamily: 'Barlow_700Bold', fontSize: 22, lineHeight: 28 }}>{lifeHeadline(s, period)}</T>
             {s.trips ? (
               <>
                 <LifeBar s={s} height={16} />

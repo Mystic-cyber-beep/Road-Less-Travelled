@@ -15,12 +15,13 @@ import { BigRow, BigTitle, Button, Row, SquareButton, T } from '../../components
 import { haversine } from '../../core/geo';
 import { fmtDuration } from '../../core/outings';
 import { Board, BoardDay, Pin, centreOf, dayEstimate, itinerary, pinLabel } from '../../core/pins';
-import { PinsState, addDay, assignToDay, boardPins, deleteBoard, deleteDay, moveInItinerary, renameDay, summarise, updateBoard, usePins } from '../../services/pins';
+import { PinsState, addDay, assignToDay, boardPins, deleteBoard, deleteDay, moveInItinerary, renameDay, summarise, updateBoard, usePins, withEnd } from '../../services/pins';
 import { makeTrip } from '../../services/tripStories';
 import { useWallScroll } from '../../services/wallScroll';
 import { mapState } from '../../state/mapState';
 import { store, toast } from '../../state/store';
 import { fmtKm, radius, useTheme } from '../../theme';
+import { useWords } from '../../components/CloseWithPage';
 
 type View_ = 'photos' | 'map' | 'plan';
 
@@ -39,7 +40,7 @@ export default function BoardScreen() {
   const [more, setMore] = useState(false);
   useEffect(() => {
     nav.setOptions({
-      title: board?.name ?? '',
+      title: '', // the board's name is the first thing on the page
       headerRight: board ? () => (
         <Pressable onPress={() => setEditing(true)} accessibilityRole="button" accessibilityLabel="Edit board" hitSlop={10} style={{ padding: 6 }}>
           <Ionicons name="create-outline" size={23} color={t.text} />
@@ -125,6 +126,7 @@ function Itinerary({ s, board, pins, onMenu }: { s: PinsState; board: Board; pin
   const [moving, setMoving] = useState<Pin | null>(null);
   const [naming, setNaming] = useState<BoardDay | null>(null);
   const [label, setLabel] = useState('');
+  useWords(!!naming && label !== naming.label);
   const byId = (id: string) => pins.find((p) => p.id === id)!;
   const row = (pinId: string, i: number, n: number) => {
     const p = byId(pinId);
@@ -147,7 +149,7 @@ function Itinerary({ s, board, pins, onMenu }: { s: PinsState; board: Board; pin
       {board.start ? <Row gap={6}><Ionicons name="home-outline" size={15} color={t.muted} /><T variant="small">{`Days start and end at ${board.start.name}`}</T></Row> : null}
       {it.days.map((g) => {
         const stops = g.entries.map((e) => byId(e.pinId)).filter(Boolean);
-        const est = dayEstimate(stops.map((p) => ({ lonlat: p.place.lonlat, kind: p.place.kind })), board.start?.lonlat ?? null);
+        const est = dayEstimate(stops.map((p) => ({ lonlat: withEnd(p).arrival ?? p.place.lonlat, kind: p.place.kind })), board.start?.lonlat ?? null);
         return (
           <View key={g.day!.id} style={{ gap: 8 }}>
             <Row>
@@ -212,6 +214,7 @@ function EditBoard({ board, pins, visible, onClose }: { board: Board; pins: Pin[
   const [to, setTo] = useState(iso(board.endsAt));
   const [startPin, setStartPin] = useState<string | null>(board.start?.pinId ?? null);
   useEffect(() => { if (visible) { setName(board.name); setRegion(board.region ?? ''); setFrom(iso(board.startsAt)); setTo(iso(board.endsAt)); setStartPin(board.start?.pinId ?? null); } }, [visible]);
+  useWords(visible && (name !== board.name || region !== (board.region ?? '') || from !== iso(board.startsAt) || to !== iso(board.endsAt) || startPin !== (board.start?.pinId ?? null)));
   const parse = (v: string) => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(v.trim()); return m ? Date.UTC(+m[1], +m[2] - 1, +m[3]) : null; };
   const bad = (from && parse(from) == null) || (to && parse(to) == null) || (parse(from) && parse(to) && parse(to)! < parse(from)!);
   const save = async () => {

@@ -18,7 +18,7 @@ const drawn = (f: Film): LonLat[] => {
     if (s.kind === 'photo' || !s.ground) continue;
     const add = (x: number, y: number) => out.push(fromGround(s.ground!, x, y));
     for (const l of s.lines) for (let i = 0; i < l.pts.length; i += 2) add(l.pts[i], l.pts[i + 1]);
-    if (s.kind === 'map') { for (const q of s.pins) add(q.x, q.y); if (s.run) for (let i = 0; i < s.run.pts.length; i += 3) add(s.run.pts[i], s.run.pts[i + 1]); }
+    if (s.kind === 'map') { for (const q of s.pins) add(q.x, q.y); if (s.run) { for (let i = 0; i < s.run.pts.length; i += 3) add(s.run.pts[i], s.run.pts[i + 1]); for (const l of [s.run.lamps ?? [], s.run.feet ?? []]) for (let i = 0; i < l.length; i += 4) add(l[i], l[i + 1]); } }
     if (s.kind === 'end' && s.stamp) { const m = f.maps[s.stamp.map], g = { zoom: m.zoom, origin: [0, 0] as [number, number], lon: m.center[0], cells: [] }, c = onGround(g, m.center), side = FILM.cell + 2 * FILM.bleed; for (const l of s.stamp.lines) for (let i = 0; i < l.pts.length; i += 2) out.push(fromGround(g, c[0] + (l.pts[i] - 0.5) * side, c[1] + (l.pts[i + 1] - 0.5) * side)); }
   }
   return out;
@@ -162,4 +162,23 @@ describe('calm enough to watch', () => {
     const p = outAndBack(60), many = Array.from({ length: 9 }, (_, i) => stop(`S${i}`, [HOME[0], p[60 + i * 150].lat], p[60 + i * 150].t, { media: [photo(`p${i}`)] }));
     for (const f of [plan([leg(p)])!, plan([leg(p)], many)!, plan([leg(p)], many.map((s) => ({ ...s, media: [] })))!]) { expect(f.ms).toBeGreaterThanOrEqual(15_000); expect(f.ms).toBeLessThanOrEqual(30_000); expect(f.ms).toBe(f.scenes.reduce((s, x) => s + x.ms, 0)); expect(f.scenes[0]).toMatchObject({ kind: 'map', title: true }); expect(f.scenes[f.scenes.length - 1].kind).toBe('end'); }
   });
+});
+
+// Kara: "the street lights are off and then the street lights come on as you go … and then at the end it's your little footsteps or the line of your car"
+describe('street lamps and footprints', () => {
+  const walk = (km: number) => leg(outAndBack(km, 1.4), { mode: 'walk' });
+  it('a drive has a few lamps beside the way, in the order they are reached, and no footprints', () => {
+    for (const s of moves(plan([leg(outAndBack(20))])!)) {
+      const l = s.run!.lamps!, at = l.filter((_, i) => i % 4 === 2); expect(at.length).toBeGreaterThan(3); expect(at.length).toBeLessThan(40); expect([...at].sort((a, b) => a - b)).toEqual(at);
+      expect(s.run!.glow).toBeGreaterThan(0); expect(s.run!.feet).toBeUndefined();
+    }
+  });
+  it('a walk ends in footprints, and never one, nor a lamp, inside the hidden circle however it is chosen', () => {
+    const hid = hideZone(HOME, 500);
+    for (const l of [walk(3), leg(outAndBack(8))]) for (const s of moves(plan([l])!)) {
+      if (l.mode === 'walk') expect(s.run!.feet!.length).toBeGreaterThan(8);
+      for (const list of [s.run!.lamps!, s.run!.feet ?? []]) for (let i = 0; i < list.length; i += 4) expect(haversine(fromGround(s.ground, list[i], list[i + 1]), hid.c)).toBeGreaterThan(hid.r - 1);
+    }
+  });
+  it('for a still map they are simply lit; a flight has none', () => { expect(moves(plan([leg(outAndBack(20))], [], { motion: { still: true } })!)[0].run!.glow).toBe(0); });
 });

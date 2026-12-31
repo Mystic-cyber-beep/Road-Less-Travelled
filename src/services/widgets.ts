@@ -4,6 +4,7 @@ import { AppState, Platform } from 'react-native';
 import { Breath, fitRadius, MiniMapBaseRoad, MiniMapRoad, renderMiniMapAsync, toBase64Async } from '../core/miniMap';
 import { MAIN_CLASSES, tileKeyFor, Way } from '../core/roads';
 import { LonLat, haversine } from '../core/geo';
+import { newRoadWords } from '../core/newRoad';
 import { getDb, latestPoint, kvGet, kvSet } from '../data/db';
 import { store } from '../state/store';
 import { deviceLocale, fmtKm, setUnits } from '../theme';
@@ -13,6 +14,7 @@ import { during, notePhase } from './diagnostics';
 import { MapPref, mapIsNight } from './mapStyle';
 import { waysIn } from './roadData';
 import { accountTimes, onAccountChange } from '../state/accountChange';
+import { newRoadM } from './stats';
 
 /**
  * Keeps the home-screen widgets up to date: status, distance, controls and the mini map.
@@ -185,7 +187,7 @@ export const widgetMaps = (m: WidgetMaps | null, pref: MapPref) => ({
 
 export async function widgetProps(given: WidgetMaps | null | (() => WidgetMaps | null)): Promise<RoadWidgetProps> {
   const db = await getDb();
-  const mine = await db.getFirstAsync<{ m: number }>('SELECT COALESCE(SUM(len), 0) AS m FROM explored WHERE user_id = ?', store.get().me.id);
+  const explored = newRoadWords(await newRoadM(store.get().me.id));
   let on: boolean, next: Awaited<ReturnType<typeof ideaFor>>;
   do next = await ideaFor((on = !!store.get().recording)); while (on !== !!store.get().recording); // it began or ended meanwhile
   // The trip is read last, after everything that is waited for. Two updates can overlap (Pause, then Finish): read
@@ -199,7 +201,7 @@ export async function widgetProps(given: WidgetMaps | null | (() => WidgetMaps |
     secondary,
     secondaryUrl,
     ...widgetMaps(maps, s.mapPref),
-    explored: fmtKm(mine?.m ?? 0),
+    explored,
     ...next,
     autoLine: !auto.enabled ? '' : autoOn ? 'Auto on · ready' : auto.pausedUntil
       ? `Auto paused until ${new Date(auto.pausedUntil).toLocaleTimeString(deviceLocale(), { hour: 'numeric', minute: '2-digit' })}` : 'Auto paused',
@@ -222,7 +224,6 @@ export async function widgetProps(given: WidgetMaps | null | (() => WidgetMaps |
       sub: rec.auto ? 'this drive · auto' : 'this drive',
     };
   }
-  const explored = fmtKm(mine?.m ?? 0);
   if (auto.enabled && !autoOn) return { ...base, ...start, mode: 'paused', headline: explored, status: 'Auto paused', sub: 'explored' };
   if (autoOn) return { ...base, ...start, mode: 'auto', headline: explored, status: 'Auto on', sub: 'explored' };
   return { ...base, ...start, mode: 'idle', headline: explored, status: 'Ready', sub: 'explored' };

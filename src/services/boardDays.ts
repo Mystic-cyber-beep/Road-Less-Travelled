@@ -3,7 +3,7 @@ import { DaysMode, DaysPlan, planMyDays, splitIntoDays } from '../core/boardDays
 import { OutingPrefs, normalizePrefs, withBudget } from '../core/outings';
 import { chooseStart } from '../core/pins';
 import { kvGet } from '../data/db';
-import { addDay, assignToDay, boardPins, loadPins } from './pins';
+import { addDay, assignToDay, boardPins, loadPins, withEnd } from './pins';
 
 /**
  * "Plan from this board" as days (a holiday board): split the pins into days, or plan the days you
@@ -27,7 +27,7 @@ export async function planBoardDays(boardId: string, req: DaysRequest): Promise<
   const board = s.boards.find((b) => b.id === boardId);
   if (!board) return null;
   const all = boardPins(s, boardId);
-  const pins = req.pinIds ? all.filter((p) => req.pinIds!.includes(p.id)) : all;
+  const pins = (req.pinIds ? all.filter((p) => req.pinIds!.includes(p.id)) : all).map(withEnd);
   const start = req.start ?? chooseStart(board, all, req.here ?? null);
   if (!start) return null;
   const prefs: OutingPrefs = { ...withBudget(normalizePrefs(await kvGet<Partial<OutingPrefs> | null>('outings:prefs', null)), req.minutes), interests: [] };

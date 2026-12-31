@@ -1,11 +1,12 @@
 import { bigSize } from './bigType';
+import { upToFive } from './driveEstimate';
 import { LonLat } from './geo';
 
 /** "Closer than you think": the words and small rules (services/closer.ts finds the places). */
 
 /** An estimate said as one: rounded up to five minutes, never down. */
 export function driveWords(min: number): string {
-  const m = Math.max(5, Math.ceil(min / 5) * 5);
+  const m = upToFive(min);
   if (m < 60) return `About ${m} minutes’ drive`;
   const h = Math.floor(m / 60), r = m % 60;
   return `About ${h} hour${h > 1 ? 's' : ''}${r ? ` ${r} minutes` : ''}’${h > 1 || r ? '' : 's'} drive`;
@@ -40,6 +41,7 @@ const ISLANDS: Box[][] = ([
   [[115.8, -9.0, 116.75, -8.15]], // Lombok and the Gilis
   [[174.95, -36.87, 175.25, -36.72]], // Waiheke
   [[167.4, -47.35, 168.25, -46.65]], // Rakiura
+  [[137.8, -35.14, 137.86, -35.09]], // Troubridge
   [[16.33, 43.1, 17.22, 43.24]], [[16.0, 42.98, 16.27, 43.1]], [[16.4, 43.25, 16.92, 43.4]], [[16.6, 42.88, 17.2, 42.99]], [[17.3, 42.68, 17.76, 42.81]], // Hvar, Vis, Brač, Korčula, Mljet
   [[14.19, 40.53, 14.27, 40.57]], [[13.85, 40.68, 13.97, 40.77]], // Capri, Ischia
 ] as Box[][]);

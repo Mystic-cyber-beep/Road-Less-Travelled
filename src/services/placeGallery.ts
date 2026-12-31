@@ -5,7 +5,7 @@ import { CuratedPlace, curatedEntryFor } from '../core/curated';
 import { useApp } from '../state/store';
 import { idsOf } from '../core/canonical';
 import { approvedFor } from './contributions';
-import { CataloguePhoto, catalogueSameAs, cataloguePhotos, commonsPage, isLead, onlyHeldPhotos, photoLook } from './catalogue';
+import { CataloguePhoto, catalogueSameAs, cataloguePhotos, commonsPage, isLead, onlyHeldPhotos, photoLook, photoTaste } from './catalogue';
 import { placePhotos } from './placePhotos';
 
 /** One picture of a place, from Wikimedia Commons (verified, licensed) or a person's approved contribution. */
@@ -88,6 +88,17 @@ export function leadPhoto(p: Place): GalleryPhoto | null {
   const { FEED_PHOTOS } = require('../data/feedPhotos.generated') as typeof import('../data/feedPhotos.generated');
   return bundled(FEED_PHOTOS.filter((d) => d.route === p.id))[0] ?? curatedPhoto(p) ?? catalogueGallery(p)[0] ?? null;
 }
+
+/**
+ * The photos that could make somebody want to go, best first, from the ones held with their licence and author: none that
+ * are dull. Empty when there's nothing worth showing: the place's own piece of map is better than a car park.
+ */
+export function goodPhotos(p: Place): GalleryPhoto[] {
+  const own = p.id.startsWith('scenic:') ? drivePhotos(p.id) : [curatedPhoto(p), ...catalogueGallery(p)].filter((x): x is GalleryPhoto => !!x), seen = new Set<string>();
+  const rank = (g: GalleryPhoto) => (photoTaste(photoName(g)) === 'best' ? 0 : g.unseen ? 2 : 1);
+  return own.filter((g) => photoTaste(photoName(g)) !== 'dull' && !seen.has(fileKey(g.key)) && seen.add(fileKey(g.key))).sort((a, b) => rank(a) - rank(b));
+}
+export const photoName = (g: GalleryPhoto) => g.key.replace(/^(curated|drive):/, '');
 
 export async function placeGallery(p: Place): Promise<GalleryPhoto[]> {
   // a contribution saved against any record folded into this card still belongs to it

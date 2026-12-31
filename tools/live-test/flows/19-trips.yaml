@@ -13,7 +13,7 @@ appId: app.roadlesstravelled
 - scrollUntilVisible: { element: { id: 'day-play' }, direction: DOWN, centerElement: true, timeout: 60000 }
 - takeScreenshot: 19-day-heading
 - tapOn: { id: 'day-play' }
-- extendedWaitUntil: { visible: 'More', timeout: 30000 }
+- runFlow: replay-ready.yaml
 - waitForAnimationToEnd: { timeout: 8000 }
 - takeScreenshot: 19-day
 - tapOn: 'More'
@@ -44,7 +44,7 @@ appId: app.roadlesstravelled
 - scrollUntilVisible: { element: 'Play', direction: DOWN, centerElement: true, timeout: 30000 }
 - takeScreenshot: 19-journey-play
 - tapOn: 'Play'
-- extendedWaitUntil: { visible: 'More', timeout: 30000 }
+- runFlow: replay-ready.yaml
 - tapOn: 'More'
 - tapOn: 'Journeys and stops'
 - tapOn: 'A stop.*'
@@ -86,7 +86,8 @@ appId: app.roadlesstravelled
 - tapOn: 'Add journeys you recorded'
 - extendedWaitUntil: { visible: 'Choose some first', timeout: 30000 }
 # below the short journeys earlier parts recorded today
-- scrollUntilVisible: { element: 'Sample hills run, .*', direction: DOWN, centerElement: true, timeout: 60000 }
+# slowly: 120 made-up drives can follow, and a quick swipe went straight past it once
+- scrollUntilVisible: { element: 'Sample hills run, .*', direction: DOWN, speed: 15, timeout: 90000 }
 - tapOn: 'Sample hills run, .*'
 - takeScreenshot: 19-choose-journey
 - tapOn: 'Add 1 journey'
@@ -147,7 +148,7 @@ appId: app.roadlesstravelled
 - scrollUntilVisible: { element: '.*(22 km|14 mi).*', direction: DOWN, timeout: 30000 }
 - takeScreenshot: 19-journey-unchanged
 - runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled://trip/play?id=journey:sample-drive' } }
-- extendedWaitUntil: { visible: 'More', timeout: 30000 }
+- runFlow: replay-ready.yaml
 - tapOn: 'More'
 - tapOn: 'Journeys and stops'
 - extendedWaitUntil: { visible: 'Aldinga.*', timeout: 10000 }
@@ -160,7 +161,7 @@ appId: app.roadlesstravelled
 - extendedWaitUntil: { visible: '.*Made up for testing.*', timeout: 20000 }
 - takeScreenshot: 19-demo
 - tapOn: 'Play this trip'
-- extendedWaitUntil: { visible: 'More', timeout: 30000 }
+- runFlow: replay-ready.yaml
 - waitForAnimationToEnd: { timeout: 8000 } # the map draws
 - takeScreenshot: 19-player
 - repeat: { times: 3, while: { notVisible: 'Speed: 30 times real. Change' }, commands: [{ tapOn: 'Speed: .*' }] }

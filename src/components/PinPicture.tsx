@@ -8,7 +8,7 @@ import { PLACE_KINDS } from '../core/places';
 import { usePinCovers } from '../services/pinCovers';
 import { heroOf, usePlaceGallery } from '../services/placeGallery';
 import { usePlaceMap } from '../services/placeMaps';
-import { useTheme } from '../theme';
+import { usePanelTheme } from './nightPanels';
 import { Topo } from './art';
 
 /** The photo to show for a pin, and who took it: your own, then its post's, then the place's own checked photo. Never a photo of somewhere else. */
@@ -40,7 +40,7 @@ export function PinPicture({ pin, width, height, rounded = 18, onSize }: { pin: 
 
 /** The map around a pin. Until it is drawn (or with no reception): the theme's own colour with contour lines, and the pin. */
 export function SpotMap({ pin, width, height }: { pin: Pin; width: number; height: number }) {
-  const t = useTheme();
+  const t = usePanelTheme();
   const uri = usePlaceMap(pin.place.lonlat);
   const k = PLACE_KINDS[placeKindOf(pin.place.kind)];
   const size = Math.max(34, Math.min(56, width * 0.28));

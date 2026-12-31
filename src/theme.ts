@@ -75,6 +75,9 @@ export interface Theme {
   /** The chosen tab in the floating bar, and its picture */
   tabOn: string;
   tabOnText: string;
+  /** the main button where it sits on a coloured band: the usual one, unless that would be lost there (red on red). A pale line round it keeps its edge plain */
+  onBand: string;
+  onBandText: string;
 }
 
 /** Founder-approved brand palette (docs/brand). Independent of the road colours people choose. */
@@ -90,7 +93,9 @@ export const ON_PHOTO = {
   glass: 'rgba(12,26,21,0.55)', edge: 'rgba(245,240,230,0.28)',
 } as const;
 
-type Tokens = Omit<Theme, 'tabOn' | 'tabOnText'>;
+type Tokens = Omit<Theme, 'tabOn' | 'tabOnText' | 'onBand' | 'onBandText'>;
+/** Two colours nobody would tell apart at a glance. */
+const alike = (a: string, b: string) => Math.hypot(...[1, 3, 5].map((i) => parseInt(a.slice(i, i + 2), 16) - parseInt(b.slice(i, i + 2), 16))) < 90;
 const light: Tokens = {
   dark: false,
   bg: BRAND.ivory,
@@ -239,7 +244,8 @@ export function themeFor(palette: PaletteId | string | undefined, isDark: boolea
   const v = VARIANTS[palette as Exclude<PaletteId, 'forest'>], day = { ...light, ...v?.light };
   const t: Tokens = !night ? day : { ...dark, ...v?.dark, ...(always ? null : { header: day.header, headerText: day.headerText, headerMuted: day.headerMuted, cta: day.cta, ctaText: day.ctaText }) };
   // the chosen tab wears the band's colour, unless that would be lost on a dark bar
-  return { ...t, ...(night && contrast(t.header, t.card) < 1.9 ? { tabOn: t.cta, tabOnText: t.ctaText } : { tabOn: t.header, tabOnText: t.headerText }) };
+  const lost = alike(t.cta, t.header), band = { onBand: lost ? t.headerText : t.cta, onBandText: lost ? t.header : t.ctaText };
+  return { ...t, ...band, ...(night && contrast(t.header, t.card) < 1.9 ? { tabOn: t.cta, tabOnText: t.ctaText } : { tabOn: t.header, tabOnText: t.headerText }) };
 }
 
 /** Light or dark, as chosen. Never chosen is light: the app keeps its look when the phone goes dark. */

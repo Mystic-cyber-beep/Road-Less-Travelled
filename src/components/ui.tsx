@@ -5,7 +5,10 @@ import {
   ActivityIndicator, Platform, Pressable, StyleProp, StyleSheet, Switch, Text, TextInput, TextInputProps, TextStyle, View, ViewStyle, useWindowDimensions,
 } from 'react-native';
 import { PAPER, bigSize } from '../core/bigType';
-import { BIG_FONT, Theme, cardShadow, radius, useTheme } from '../theme';
+import { figureWidth } from '../core/figures';
+import { readable } from '../core/posterMap';
+import { usePanelTheme } from './nightPanels';
+import { BIG_FONT, Theme, cardShadow, radius } from '../theme';
 
 export type IconName = keyof typeof Ionicons.glyphMap;
 
@@ -24,7 +27,7 @@ export function T({ children, style, variant = 'body', color, numberOfLines, cen
   children: ReactNode; style?: StyleProp<TextStyle>; variant?: 'place' | 'hero' | 'title' | 'h2' | 'body' | 'small' | 'label' | 'stat' | 'display' | 'displaySm' | 'displayLg' | 'eyebrow' | 'serifNum';
   color?: string; numberOfLines?: number; center?: boolean;
 }) {
-  const t = useTheme();
+  const t = usePanelTheme();
   const onHeader = useContext(HeaderCtx);
   const v = VARIANTS[variant];
   const muted = onHeader ? t.headerMuted : t.muted;
@@ -66,7 +69,7 @@ const VARIANTS: Record<string, TextStyle> = {
  * breaking a word or running past `lines` lines (core/bigType.ts), at any text size setting.
  */
 export function BigTitle({ children, width, max = 60, min, lines = 3, color, style, label }: { children: string; /** room for the words; the screen less 40 when left out */ width?: number; max?: number; min?: number; lines?: number; color?: string; style?: StyleProp<TextStyle>; label?: string }) {
-  const t = useTheme();
+  const t = usePanelTheme();
   const onHeader = useContext(HeaderCtx);
   const { width: screen, fontScale } = useWindowDimensions();
   const size = bigSize(children, width ?? screen - 40, { max, min, lines, scale: Math.min(fontScale, 1.25) });
@@ -78,7 +81,7 @@ export function BigTitle({ children, width, max = 60, min, lines = 3, color, sty
 
 /** `label`: what a screen reader says for a card that can be pressed, when its own words (and icons) don't make a clear name. */
 export function Card({ children, style, onPress, label }: { children: ReactNode; style?: StyleProp<ViewStyle>; onPress?: () => void; label?: string }) {
-  const t = useTheme();
+  const t = usePanelTheme();
   const base: ViewStyle = { backgroundColor: t.card, borderRadius: radius.lg, padding: 16 };
   if (onPress)
     return (
@@ -91,11 +94,11 @@ export function Card({ children, style, onPress, label }: { children: ReactNode;
 
 const inkOn = (hex: string) => { const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)); return r * 0.299 + g * 0.587 + b * 0.114 > 140 ? '#1B1206' : '#FFFFFF'; };
 
-export function Button({ title, onPress, icon, kind = 'primary', size = 'md', disabled, loading, style, color, testID }: {
-  title: string; onPress?: (e?: any) => void; icon?: IconName; kind?: 'primary' | 'secondary' | 'ghost' | 'danger' | 'accent' | 'cta' | /** solid and light: the main button on a photo or a coloured band */ 'paper';
+export function Button({ title, onPress, icon, kind = 'primary', size = 'md', disabled, loading, style, color, testID, label, hint }: {
+  title: string; /** said instead of the title, where the page has many of the same button */ label?: string; hint?: string; onPress?: (e?: any) => void; icon?: IconName; kind?: 'primary' | 'secondary' | 'ghost' | 'danger' | 'accent' | 'cta' | /** solid and light: the main button on a photo or a coloured band */ 'paper';
   size?: 'md' | 'lg' | 'xl' | 'sm'; disabled?: boolean; loading?: boolean; style?: StyleProp<ViewStyle>; color?: string; /** the phone walkthroughs press it by this, whatever its words say (tools/live-test) */ testID?: string;
 }) {
-  const t = useTheme();
+  const t = usePanelTheme();
   const bg = color ?? { primary: t.primary, secondary: t.cardAlt, ghost: 'transparent', danger: t.danger, accent: t.accent, cta: t.cta, paper: PAPER.bg }[kind];
   const fg = kind === 'paper' ? PAPER.ink : kind === 'secondary' || kind === 'ghost' ? (kind === 'ghost' ? t.primary : t.text) : kind === 'cta' ? t.ctaText : kind === 'primary' && !color ? t.primaryText : kind === 'accent' && !color ? (t.dark || t.accent === t.cta ? t.ctaText : inkOn(t.accent)) : kind === 'danger' && !color && t.dark ? '#1B1206' : '#FFFFFF';
   const h = { sm: 36, md: 48, lg: 60, xl: 72 }[size];
@@ -105,7 +108,8 @@ export function Button({ title, onPress, icon, kind = 'primary', size = 'md', di
       testID={testID}
       hitSlop={size === 'sm' ? { top: 4, bottom: 4 } : undefined}
       accessibilityRole="button"
-      accessibilityLabel={title}
+      accessibilityLabel={label ?? title}
+      accessibilityHint={hint}
       disabled={disabled || loading}
       onPressIn={TRACING ? (e) => { const waited = touchWait(e); trace('press-in', { title, waited }); if (testID) answers.press(testID, waited); } : undefined}
       onPressOut={TRACING ? () => trace('press-out', { title }) : undefined}
@@ -126,7 +130,7 @@ export function Button({ title, onPress, icon, kind = 'primary', size = 'md', di
 export function IconButton({ icon, onPress, label, size = 48, color, bg, style, badge, testID }: {
   testID?: string; icon: IconName; onPress?: () => void; label: string; size?: number; color?: string; bg?: string; style?: StyleProp<ViewStyle>; badge?: boolean;
 }) {
-  const t = useTheme();
+  const t = usePanelTheme();
   return (
     <Pressable
       testID={testID}
@@ -149,7 +153,7 @@ export function IconButton({ icon, onPress, label, size = 48, color, bg, style, 
 
 /** The one next to the main button: a big square with a picture, for the second thing people do here. */
 export function SquareButton({ icon, label, onPress, on, loading, kind = 'secondary', testID }: { testID?: string; icon: IconName; label: string; onPress?: () => void; on?: boolean; loading?: boolean; kind?: 'secondary' | 'paper' }) {
-  const t = useTheme();
+  const t = usePanelTheme();
   const bg = on ? t.text : kind === 'paper' ? PAPER.bg : t.cardAlt, fg = on ? t.bg : kind === 'paper' ? PAPER.ink : t.text;
   return (
     <Pressable testID={testID} onPress={onPress} disabled={loading} accessibilityRole="button" accessibilityLabel={label} accessibilityState={on === undefined ? undefined : { selected: on }}
@@ -161,7 +165,7 @@ export function SquareButton({ icon, label, onPress, on, loading, kind = 'second
 
 /** One way on, in big plain words with a line under it: no box, no border. For menus and "more" sheets. */
 export function BigRow({ title, sub, onPress, icon, right, label, testID }: { testID?: string; title: string; sub?: string; onPress: () => void; icon?: IconName; right?: ReactNode; label?: string }) {
-  const t = useTheme();
+  const t = usePanelTheme();
   const onHeader = useContext(HeaderCtx);
   return (
     <Pressable testID={testID} onPress={onPress} accessibilityRole="button" accessibilityLabel={label ?? (sub ? `${title}, ${sub}` : title)}
@@ -177,7 +181,7 @@ export function BigRow({ title, sub, onPress, icon, right, label, testID }: { te
 }
 
 export function Chip({ label, spoken, selected, onPress, color, icon, dot, big }: { label: string; /** for a screen reader, when the words alone don't say what they are for */ spoken?: string; selected?: boolean; onPress?: () => void; color?: string; icon?: IconName; dot?: string; /** a full 48-point target */ big?: boolean }) {
-  const t = useTheme();
+  const t = usePanelTheme();
   const active = color ?? t.primary;
   return (
     <Pressable
@@ -219,7 +223,7 @@ export function Section({ title, children, right, style }: { title?: string; chi
 
 /** Words most people only need once: one line to tap, and the rest opens under it. Never put a switch or a setting in here. */
 export function Fold({ title, children, open: first = false }: { title: string; children: ReactNode; open?: boolean }) {
-  const t = useTheme();
+  const t = usePanelTheme();
   const [open, setOpen] = useState(first);
   return (
     <View style={{ borderRadius: radius.lg, backgroundColor: t.card, overflow: 'hidden', borderWidth: t.dark ? 1 : 0, borderColor: t.border }}>
@@ -245,7 +249,7 @@ export function ListItem({ icon, iconColor, title, subtitle, right, onPress, dan
   icon?: IconName; iconColor?: string; title: string; subtitle?: string; right?: ReactNode; onPress?: () => void; danger?: boolean; chevron?: boolean;
   /** a row that is one on/off switch */ checked?: boolean;
 }) {
-  const t = useTheme();
+  const t = usePanelTheme();
   const inner = !!right && !!onPress && checked === undefined; // another button at the end of the row
   return (
     <Pressable {...(inner ? holdsButtons : {})} onPress={onPress} disabled={!onPress} accessibilityRole={onPress ? 'button' : undefined} accessibilityLabel={right ? undefined : subtitle ? `${title}, ${subtitle}` : title}
@@ -266,12 +270,12 @@ export function ListItem({ icon, iconColor, title, subtitle, right, onPress, dan
 }
 
 export function Divider() {
-  const t = useTheme();
+  const t = usePanelTheme();
   return <View style={{ height: StyleSheet.hairlineWidth, backgroundColor: t.border }} />;
 }
 
 export function ToggleRow({ title, subtitle, value, onChange, icon }: { title: string; subtitle?: string; value: boolean; onChange: (v: boolean) => void; icon?: IconName }) {
-  const t = useTheme();
+  const t = usePanelTheme();
   return (
     <ListItem
       icon={icon}
@@ -286,7 +290,7 @@ export function ToggleRow({ title, subtitle, value, onChange, icon }: { title: s
 }
 
 export function Input(props: TextInputProps & { label?: string }) {
-  const t = useTheme();
+  const t = usePanelTheme();
   const { label, style, ...rest } = props;
   return (
     <View style={{ gap: 6 }}>
@@ -301,18 +305,18 @@ export function Input(props: TextInputProps & { label?: string }) {
 }
 
 export function Stat({ value, label, color, icon }: { value: string; label: string; color?: string; icon?: IconName }) {
-  const t = useTheme();
+  const t = usePanelTheme(), { fontScale } = useWindowDimensions(); // as wide as its figure: a long one takes the next line whole
   return (
-    <View style={{ flex: 1, minWidth: 140, backgroundColor: t.card, borderRadius: radius.md, padding: 14, gap: 2 }}>
+    <View style={{ flex: 1, minWidth: Math.max(140, Math.ceil(figureWidth(value) * 27 * Math.min(fontScale, 1.4)) + 31), backgroundColor: t.card, borderRadius: radius.md, padding: 14, gap: 2 }}>
       {icon ? <Ionicons name={icon} size={18} color={color ?? t.primary} style={{ marginBottom: 4 }} /> : null}
-      <T variant="stat" color={color}>{value}</T>
+      <T variant="stat" color={color && readable(color, [t.card])}>{value}</T>
       <T variant="small">{label}</T>
     </View>
   );
 }
 
 export function Progress({ value, color, height = 8 }: { value: number; color?: string; height?: number }) {
-  const t = useTheme();
+  const t = usePanelTheme();
   return (
     <View style={{ height, borderRadius: height, backgroundColor: t.cardAlt, overflow: 'hidden' }}>
       <View style={{ width: `${Math.max(0, Math.min(100, value * 100))}%`, height: '100%', borderRadius: height, backgroundColor: color ?? t.primary }} />
@@ -323,7 +327,7 @@ export function Progress({ value, color, height = 8 }: { value: number; color?: 
 export { Avatar } from './Avatar';
 
 export function Empty({ icon, title, text, action }: { icon: IconName; title: string; text: string; action?: ReactNode }) {
-  const t = useTheme();
+  const t = usePanelTheme();
   return (
     <View style={{ alignItems: 'center', padding: 32, gap: 10 }}>
       <View style={{ width: 72, height: 72, borderRadius: 36, backgroundColor: t.primary + '1A', alignItems: 'center', justifyContent: 'center' }}>

@@ -40,6 +40,8 @@ export const SHOW = {
   workReport: testBuild('workReport'),
   /** the poster maps and the chase view (core/posterMap.ts, core/chase.ts): test builds until the phone checks pass */
   posterMaps: testBuild('posterMaps'),
+  /** a finished trip's postcard, with its new roads (src/app/postcard.tsx): test builds until Kara has chosen its look and it is proven on a phone */
+  postcards: testBuild('postcards'),
   /** features listed as "planned" */
   planned: !STORE,
 } as const;
@@ -58,3 +60,12 @@ export const NAVIGATION = !STORE && process.env.EXPO_PUBLIC_NAVIGATION === '1';
  */
 export const LETS_GO = !STORE && process.env.EXPO_PUBLIC_LETS_GO === '1';
 
+
+/**
+ * Going over photos people ALREADY have, on the phone and in their backup, to take out where they were taken
+ * (src/services/photoMend.ts, docs/PHOTO_MEND.md). It changes stored memories and live data, so it is off, everywhere,
+ * until Kara says yes. Off: no stored photo and no backed-up copy is altered or removed. 'undo' puts the originals back.
+ * New photos, and anything leaving the phone, don't depend on this: those checks are always on.
+ */
+const mend = process.env.EXPO_PUBLIC_PHOTO_MEND;
+export const PHOTO_MEND: 'off' | 'on' | 'undo' = mend === 'on' || mend === 'undo' ? mend : 'off';

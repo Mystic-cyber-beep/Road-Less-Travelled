@@ -18,7 +18,7 @@ appId: app.roadlesstravelled
 - extendedWaitUntil: { visible: 'Watching the answers', timeout: 30000 }
 - runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled:///' } }
 - runFlow: to-map.yaml
-- assertVisible: 'Wandering'
+- extendedWaitUntil: { visible: 'Wandering', timeout: 30000 }
 - tapOn: { id: 'map-start', retryTapIfNoChange: false }
 - extendedWaitUntil: { visible: { id: 'start-driver' }, timeout: 30000 }
 - tapOn: { id: 'start-driver', retryTapIfNoChange: false }
@@ -60,5 +60,5 @@ appId: app.roadlesstravelled
 # the road server really was asked (with no reception, nothing can be)
 - runFlow: { when: { true: '${MODE != "none" && AWAY == "no"}' }, commands: [{ runScript: { file: step.js, env: { STEP: roads-are, WANT: 'asked>=1' } } }] }
 - runFlow: { when: { true: '${MODE == "huge"}' }, commands: [{ runScript: { file: step.js, env: { STEP: roads-are, WANT: 'huge=1' } } }] }
-- runScript: { file: answers.js, env: { SAID: '${maestro.copiedText}', WHAT: '${NAME}', FOR: '${LEAST}', AWAY: '${AWAY}' } }
+- runScript: { file: answers.js, env: { SAID: '${maestro.copiedText}', WHAT: '${NAME}', FOR: '${LEAST}' } }
 - runFlow: clear.yaml

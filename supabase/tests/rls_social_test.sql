@@ -1,0 +1,35 @@
+-- 20261231_social_share.sql: a yes is the author's own, for one postcard, taken back at once, and only a moderator marks what was posted. Made-up people.
+\set QUIET on
+set client_min_messages = notice;
+reset role;
+insert into auth.users (id, email) values ('50000000-0000-4000-8000-000000000001', 'soc-a@example.com'), ('50000000-0000-4000-8000-000000000002', 'soc-b@example.com'), ('50000000-0000-4000-8000-0000000000aa', 'soc-m@example.com') on conflict do nothing;
+insert into private.moderators values ('50000000-0000-4000-8000-0000000000aa') on conflict do nothing;
+create or replace function pg_temp.act(n text) returns void language plpgsql as $$ begin perform set_config('request.jwt.claim.sub', '50000000-0000-4000-8000-0000000000' || n, false); end $$;
+create or replace function pg_temp.fails(q text, want text) returns boolean language plpgsql as $$ begin execute q; return false; exception when others then return sqlerrm like want || '%'; end $$;
+create or replace function pg_temp.ok(b boolean, what text) returns void language plpgsql as $$ begin if b is true then raise notice 'ok: %', what; else raise exception 'FAILED: %', what; end if; end $$;
+create temp table w (k text primary key, x uuid); grant all on w to authenticated;
+create or replace function pg_temp.g(n text) returns uuid language sql as $$ select x from w where k = n $$;
+create or replace function pg_temp.yes(n text) returns text language sql as $$ select format('select public.social_say_yes(%L, ''2026-12-31'', ''a1-key'', %s)', pg_temp.g('p'), n) $$;
+set role authenticated;
+select pg_temp.act('01'); insert into explorer_profiles (display_name) values ('Soc A');
+with p as (insert into posts (place_id, place_name, place_kind, lat, lon, caption, photo_path, consent_public) values ('osm:n9', 'Second Valley', 'beach', -35.5, 138.2, 'Clear water by the jetty.', 'posts/00000000-0000-0000-0000-000000000009.jpg', true) returning id) insert into w select 'p', id from p;
+select pg_temp.ok((select count(*) from social_yes) = 0, 'posting never says yes by itself');
+select pg_temp.ok(pg_temp.fails(pg_temp.yes('false'), 'new row%'), 'adults only');
+select pg_temp.ok(pg_temp.fails(pg_temp.yes($$true, 'instagram', 'https://x.example'$$), 'new row%') and pg_temp.fails(pg_temp.yes($$true, 'none', 'Ana'$$), 'new row%'), 'a name is only a name');
+select pg_temp.act('02'); select pg_temp.ok(pg_temp.fails(pg_temp.yes('true'), 'Only the person'), 'nobody says yes for somebody else');
+select pg_temp.act('01'); select public.social_say_yes(pg_temp.g('p'), '2026-12-31', 'a1-key', true, 'first', 'Ana');
+select pg_temp.ok((select count(*) from social_yes where words_version = '2026-12-31' and picture_key = 'a1-key' and agreed_at is not null) = 1, 'the words, the time and the picture are kept');
+insert into w select 'y', id from social_yes;
+select pg_temp.ok(pg_temp.fails($$insert into public.social_yes (words_version, picture_key, adult_confirmed) values ('2026-12-31', 'zzz', true)$$, 'permission denied') and pg_temp.fails($$update public.social_yes set up_at = now()$$, 'permission denied'), 'no way in but the three calls');
+select pg_temp.act('02'); select pg_temp.ok((select count(*) from social_yes) = 0, 'nobody else can read it');
+select pg_temp.ok(pg_temp.fails(format('select public.social_mark(%L, ''up'')', pg_temp.g('y')), 'Only Road'), 'only we mark what was posted');
+select pg_temp.act('aa'); select pg_temp.ok(pg_temp.fails(format('select public.social_mark(%L, ''up'')', pg_temp.g('y')), 'This one'), 'not before it is approved');
+update posts set status = 'approved' where id = pg_temp.g('p'); select public.social_mark(pg_temp.g('y'), 'up');
+select pg_temp.act('01'); select public.social_take_back(pg_temp.g('p'));
+select pg_temp.act('aa'); select pg_temp.ok((select back_at is not null and up_at is not null and down_at is null from social_yes where id = pg_temp.g('y')), 'taken back after we posted it: marked to take down');
+select pg_temp.act('01'); select public.social_say_yes(pg_temp.g('p'), '2026-12-31', 'a2-key', true);
+select pg_temp.ok((select count(*) from social_yes) = 2, 'a changed postcard is a new yes');
+delete from posts where id = pg_temp.g('p');
+select pg_temp.act('aa'); select pg_temp.ok((select count(*) = 1 and bool_and(back_at is not null and shown_name is null and place_name = 'Second Valley') from social_yes), 'the post gone: an unused yes is deleted, a used one is left to take down with no name');
+select public.social_mark(pg_temp.g('y'), 'down'); select pg_temp.ok((select down_at is not null from social_yes where id = pg_temp.g('y')), 'and ticked off');
+reset role; do $$ begin raise notice 'SOCIAL TESTS PASSED'; end $$;

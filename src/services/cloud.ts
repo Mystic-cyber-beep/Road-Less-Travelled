@@ -147,7 +147,8 @@ async function adoptUser(uid: string) {
     await setAside(db, uid); // whoever used the app here before: theirs, and not for this account to see
   });
   if (!other && !known) { store.set({ me: next }); return; }
-  const purposePrefs = { workPrivate: true, ...(await kvGet<PurposePrefs>('purpose:prefs', {})) };
+  const kept: PurposePrefs = { workPrivate: true, ...(await kvGet<PurposePrefs>('purpose:prefs', {})) };
+  const purposePrefs = await (require('./journal') as typeof import('./journal')).settleWork(kept).catch(() => kept);
   applyPurposePrefs(purposePrefs);
   const members = (await db.getAllAsync<any>('SELECT * FROM members')).map((m): Member => ({ userId: m.user_id, name: m.name, color: m.color, emoji: m.emoji, sharing: !!m.sharing }));
   Object.assign(mapState, { center: [10, 25], zoom: 1.2, bounds: null });

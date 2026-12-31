@@ -55,6 +55,11 @@ describe('colour palettes', () => {
     // the tabs, on their plain strip, and the light button on a coloured band
     for (const c of [t.text, t.muted]) expect(contrast(c, dark ? t.bg : t.card)).toBeGreaterThanOrEqual(4.5);
     expect(contrast(PAPER.bg, t.header)).toBeGreaterThanOrEqual(3);
+    // the main button on a band (Pause in a replay): what is on it, the line round it, and never the band's own colour
+    expect(contrast(t.onBandText, t.onBand)).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(t.headerText, t.header)).toBeGreaterThanOrEqual(3);
+    const rgb = (c: string) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16)), [x, y] = [rgb(t.onBand), rgb(t.header)];
+    expect(Math.hypot(...x.map((v, i) => v - y[i]))).toBeGreaterThan(90);
   });
 
   test('the three bold looks joined on 30 Dec: a saved choice still means the same colours', () => {
@@ -71,6 +76,17 @@ describe('colour palettes', () => {
       expect(themeFor(p.id, dark).dark).toBe(isDark);
     }
   });
+});
+
+test('buttons on a coloured band use the colours meant for it, and the distance while recording is never broken in two', () => {
+  const src = (f: string): string => require('fs').readFileSync(require('path').join(__dirname, '../app', f), 'utf8');
+  expect(src('trip/play.tsx')).not.toMatch(/t\.cta\b|t\.ctaText/);
+  expect(src('trip/play.tsx').match(/backgroundColor: t\.onBand, borderWidth: 3, borderColor: t\.headerText/g)).toHaveLength(2);
+  expect(src('new-street.tsx')).toMatch(/backgroundColor: t\.onBand, borderWidth: 2, borderColor: t\.headerText/);
+  // the loop on Find a new street, its key and the arrows on it: red on red couldn't be seen at all
+  for (const f of ['../components/StreetPicture.tsx', 'closer.tsx']) expect(src(f)).not.toMatch(/t\.cta\b|t\.ctaText|kind="cta"/);
+  expect(src('new-street.tsx')).toMatch(/color=\{t\.onBand\} text="The loop"/);
+  expect(src('(tabs)/index.tsx')).toMatch(/variant="stat"[^>]*numberOfLines=\{1\}[^>]*>\{fmtKm\(distance\)\}/);
 });
 
 test('every colour and picture you can choose has its own spoken name, never a code', () => {

@@ -10,7 +10,8 @@ import { IconButton, T } from '../../components/ui';
 import { CloseUp, closeUp } from '../../services/smallSteps';
 import { enableSteps, stepsReady } from '../../services/steps';
 import { useApp } from '../../state/store';
-import { deviceLocale, fmtDuration, fmtKm } from '../../theme';
+import { fmtDuration, fmtKm } from '../../theme';
+import { fmtCount } from '../../core/units';
 
 /** A walk of any size, close up, and played again: the shortest gets as good a picture as the longest. */
 export default function WalkCloseUp() {
@@ -40,12 +41,12 @@ export default function WalkCloseUp() {
       <LittleScene width={width} height={height} marker="walk" color={c.line} horizon={0.5} feet={0.9} />
       <View style={{ position: 'absolute', left: 0, right: 0, top: 0, gap: 8, ...pad }}>
         <T color={c.scene.skyText} style={BIG}>{recording ? 'It’ll keep.' : w ? 'It still counts.' : 'Not here.'}</T>
-        <T color={c.scene.skyText} style={{ fontSize: 18, lineHeight: 26, fontWeight: '600' }}>{recording ? 'Something is being recorded now. Watch this after you finish it.' : w ? `${w.steps ? `${w.steps.toLocaleString(deviceLocale())} steps, ` : ''}${fmtDuration(w.end - w.start)}. The phone had no clear place for this walk, so there’s no map of it.` : 'This walk is no longer on this phone.'}</T>
+        <T color={c.scene.skyText} style={{ fontSize: 18, lineHeight: 26, fontWeight: '600' }}>{recording ? 'Something is being recorded now. Watch this after you finish it.' : w ? `${w.steps ? `${fmtCount(w.steps)} steps, ` : ''}${fmtDuration(w.end - w.start)}. The phone had no clear place for this walk, so there’s no map of it.` : 'This walk is no longer on this phone.'}</T>
       </View>
       {back}
     </View>
   );
-  const time = w.end - w.start < 90_000 ? 'A minute' : fmtDuration(w.end - w.start), steps = w.steps ? `${w.steps.toLocaleString(deviceLocale())} steps` : null;
+  const time = w.end - w.start < 90_000 ? 'A minute' : fmtDuration(w.end - w.start), steps = w.steps ? `${fmtCount(w.steps)} steps` : null;
   const play = () => { if (playing) setPlaying(false); else { if (k >= 1) setK(0); setPlaying(true); } };
   const count = async () => { const r = await enableSteps(); if (r.ok) setAsk(false); else Alert.alert('Step counting', r.reason ?? 'Not available on this phone.'); };
   return (

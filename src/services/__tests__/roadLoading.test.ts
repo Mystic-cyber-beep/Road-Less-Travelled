@@ -53,6 +53,8 @@ const keyOf = (q: string) => {
   return tileKeyFor(Number(mm[2]) + 1e-6, Number(mm[1]) + 1e-6);
 };
 const flush = () => new Promise((r) => setTimeout(r, 20));
+/** A request starts only once the database has been opened and read, which takes as long as a busy computer needs. */
+const until = async (ok: () => boolean) => { while (!ok()) await flush(); await flush(); };
 
 function load() {
   jest.resetModules();
@@ -102,12 +104,13 @@ test('the tile you are in is fetched first, and what you ask for now jumps the b
   expect(around[0]).toBe(kp);
   mod.roads.setRoadFocus(p);
   const bg = mod.roads.ensureTiles(around.slice(4), undefined, 1, false, mod.roads.PRIORITY.background);
-  await flush();
+  await until(() => requests.length >= 2);
   expect(requests).toHaveLength(2); // two at a time
+  const queued = mod.roads.roadDownloadsPending();
   const urgent = mod.roads.ensureTiles(around.slice(0, 1));
-  await flush();
+  await until(() => mod.roads.roadDownloadsPending() > queued);
   requests[0].release();
-  await flush();
+  await until(() => requests.length >= 3);
   expect(keyOf(requests[2].query)).toBe(kp); // the urgent tile goes next
   gated = false;
   requests.forEach((r) => r.release());
@@ -122,7 +125,7 @@ test('background downloads for a view you have left are dropped', async () => {
   gated = true;
   const far = mod.roads.tilesAround(m(12000, 12000), 6000);
   const bg = mod.roads.ensureTiles(far, undefined, 1, false, mod.roads.PRIORITY.background);
-  await flush();
+  await until(() => requests.length >= 2);
   expect(requests).toHaveLength(2);
   mod.roads.cancelBackgroundDownloads();
   requests.forEach((r) => r.release());

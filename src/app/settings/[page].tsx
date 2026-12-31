@@ -6,14 +6,17 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BigFigure } from '../../components/LittleScene';
 import { DayNight, MapChips } from '../../components/PosterPicker';
 import { BrandLockup, ScreenHeader, StatusShield } from '../../components/brand';
-import { Avatar, BigRow, Button, Chip, IconName, Input, ListItem, Row, Section, SquareButton, T, ToggleRow } from '../../components/ui';
+import { Avatar, BigRow, Button, Card, Chip, IconName, Input, ListItem, Row, Section, SquareButton, T, ToggleRow } from '../../components/ui';
 import { LEGAL } from '../../config/legal';
 import { SHOW } from '../../config/release';
+import { WorkChoice } from '../../components/WorkChoice';
 import { Figure, WHO, WHO_LABEL, personId } from '../../core/figure';
 import { NAV_NAME, NavApp } from '../../core/navApps';
 import { WALKERS } from '../../core/vehicleMarkers';
 import { autoTrackLabel } from '../../services/autoTrack';
 import { saveMe, savePrefs } from '../../services/bootstrap';
+import { backupLine, backupWords } from '../../core/backupWords';
+import { countBackup } from '../../services/sync';
 import { appBuildLabel } from '../../services/buildInfo';
 import { setLook, useLook } from '../../services/mapLook';
 import { phone, setNavApp, useNavPref } from '../../services/navigation';
@@ -141,7 +144,8 @@ function Recording() {
     <>
       <ListItem icon="car-sport" title="Automatic recording" subtitle={autoTrackLabel(autoTrack)} onPress={() => router.push('/auto-recording')} />
       <ListItem icon="battery-charging" title="Reliable recording" subtitle={Platform.OS === 'ios' ? 'Location permission and tips' : 'Permissions and Samsung battery settings'} onPress={() => router.push('/tracking-help')} />
-      <ListItem icon="color-palette" title="Trip purposes" subtitle="Adventure, Everyday and Work" onPress={() => router.push('/purposes')} />
+      <ListItem icon="color-palette" title="Trip purposes" subtitle="What each trip was for, and its colour" onPress={() => router.push('/purposes')} />
+      <WorkChoice />
       <ListItem icon="apps" title="Home screen widgets" subtitle="Start and stop from your home screen" onPress={() => router.push('/tracking-help')} />
           <ToggleRow icon="walk" title="Count steps on walks" value={steps}
             subtitle="Uses your phone’s step counter while you record a walk. Steps stay on this phone."
@@ -212,11 +216,13 @@ function Maps() {
 }
 
 function Privacy() {
-  const cloud = useApp((s) => s.cloud);
+  const cloud = useApp((s) => s.cloud), notes = cloud.signedIn && cloud.backup ? backupWords(cloud.backup).notes : [];
+  useFocusEffect(React.useCallback(() => { countBackup().catch(() => {}); }, []));
   return (
     <>
+      {notes.length ? <Card style={{ gap: 8 }}>{notes.map((n) => <T key={n}>{n}</T>)}</Card> : null}
       <ListItem icon="cloud-upload" title="Account and backup" onPress={() => router.push('/account')}
-        subtitle={cloud.signedIn ? `Backed up as ${cloud.email}` : cloud.configured ? 'Not signed in: your data is only on this phone' : 'Set up free cloud backup'} />
+        subtitle={cloud.signedIn ? backupLine(cloud.email, cloud.backup) : cloud.configured ? 'Not signed in: your data is only on this phone' : 'Set up free cloud backup'} />
       <ListItem icon="shield-checkmark" title="Privacy and your data" subtitle="Save a copy, bring one back, delete trips or your account" onPress={() => router.push('/privacy')} />
     </>
   );

@@ -1,13 +1,15 @@
 import { Ionicons } from '@expo/vector-icons';
-import React, { ReactNode } from 'react';
+import React, { ReactNode, useState } from 'react';
 import { useFocusEffect } from 'expo-router';
 import { Platform, Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Purpose, PURPOSES } from '../core/purpose';
-import { bigSize } from '../core/bigType';
+import { FIGURE_CAP, figureRows } from '../core/figures';
+import { readable } from '../core/posterMap';
 import { segmentPlan } from '../core/segments';
 import { BarStyle, askStatusBar } from '../state/statusBar';
+import { usePanelTheme } from './nightPanels';
 import { radius, useTheme } from '../theme';
 import { BigTitle, IconName, OffHeader, OnHeader, Row, T } from './ui';
 
@@ -17,7 +19,7 @@ export const MARK_PIECES = [
   'M0 73 C30 73 62 78 81 86 C106 98 91 109 66 118 C43 127 29 139 22 154 C12 175 25 195 43 213 H0 Z',
 ];
 export function BrandMark({ size = 28, color }: { size?: number; color?: string }) {
-  const t = useTheme();
+  const t = usePanelTheme();
   return (
     <Svg width={size} height={size} viewBox="0 0 213 213" accessibilityLabel="Road Less Travelled">
       {MARK_PIECES.map((d, i) => <Path key={i} d={d} fill={color ?? t.primary} />)}
@@ -27,7 +29,7 @@ export function BrandMark({ size = 28, color }: { size?: number; color?: string 
 
 /** Mark + condensed wordmark, as on the approved board. */
 export function BrandLockup({ color, size = 34, tagline }: { color?: string; size?: number; tagline?: boolean }) {
-  const t = useTheme();
+  const t = usePanelTheme();
   const c = color ?? t.primary;
   return (
     <View accessible accessibilityLabel="Road Less Travelled" style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
@@ -65,7 +67,7 @@ export function ScreenHeader({ eyebrow, title, subtitle, right, plain, children 
   /** said under the name when there is no subtitle */
   eyebrow?: string; title: string; subtitle?: string; right?: ReactNode; seed?: number; children?: ReactNode;
 }) {
-  const t = useTheme();
+  const t = usePanelTheme();
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
   const [taken, setTaken] = React.useState(0);
@@ -88,7 +90,7 @@ export function ScreenHeader({ eyebrow, title, subtitle, right, plain, children 
 
 /** Tabs in a rounded track. Every word shows, whatever the screen or text size (core/segments.ts). */
 export function Segmented<K extends string>({ options, value, onChange }: { options: { key: K; label: string; icon?: IconName; count?: number }[]; value: K; onChange: (k: K) => void }) {
-  const t = useTheme();
+  const t = usePanelTheme();
   const { width: screen, fontScale } = useWindowDimensions();
   const [width, setWidth] = React.useState(screen - 40);
   const words = options.map((o) => `${o.label}${o.count != null ? ` ${o.count}` : ''}`);
@@ -125,7 +127,7 @@ export function PurposePill({ purpose, guessed, onPress, small }: { purpose: Pur
 
 /** Honest labels: what is live, a preview in this test build, or still planned. */
 export function StatusTag({ kind, label }: { kind: 'live' | 'preview' | 'planned' | 'test'; label?: string }) {
-  const t = useTheme();
+  const t = usePanelTheme();
   const m = {
     live: { label: 'Available', color: t.primary },
     preview: { label: 'Test preview', color: t.dark ? '#CDBBFF' : '#6D3FD6' },
@@ -140,7 +142,7 @@ export function StatusTag({ kind, label }: { kind: 'live' | 'preview' | 'planned
 }
 
 export function FilterChips<K extends string>({ options, value, onChange }: { options: { key: K; label: string; color?: string; icon?: IconName }[]; value: K; onChange: (k: K) => void }) {
-  const t = useTheme();
+  const t = usePanelTheme();
   return (
     <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingHorizontal: 16 }}>
       {options.map((o) => {
@@ -158,21 +160,30 @@ export function FilterChips<K extends string>({ options, value, onChange }: { op
   );
 }
 
-/** A big number with a small caption, for headline stats. */
-export function BigStat({ value, label, color, wraps }: { value: string; label: string; color?: string; /** in a Row that wraps: goes to the next line rather than cutting the number short with large text */ wraps?: boolean }) {
-  const { width, fontScale } = useWindowDimensions();
-  const size = bigSize(value.replace(/\s/g, '\u00a0'), (width - 76) / 3, { max: 34, min: 18, lines: 1, scale: Math.min(fontScale, 1.25) }); // three to a row
+/** Big figures with a small caption each: side by side while they fit whole, else on lines of their own (core/figures.ts). Never cut. */
+export function BigStats({ items, gap = 12, max, ink, muted }: { items: { value: string; label: string; color?: string }[]; gap?: number; max?: number; /** on a coloured band */ ink?: string; muted?: string }) {
+  const { width: screen, fontScale } = useWindowDimensions(), t = usePanelTheme(), lit = (c?: string) => (c && !ink ? readable(c, [t.card]) : c ?? ink);
+  const [seen, setSeen] = useState<{ w: number; screen: number } | null>(null);
+  const width = seen?.screen === screen ? seen.w : screen - 64; // a card on a page, until it has been laid out
   return (
-    <View style={{ flex: 1, minWidth: wraps && fontScale > 1.15 ? 78 * fontScale : 0 }}>
-      <T variant="serifNum" color={color} numberOfLines={1} cap={1.25} style={{ fontSize: size }}>{value}</T>
-      <T variant="small" numberOfLines={2}>{label}</T>
+    <View onLayout={(e) => { const w = Math.floor(e.nativeEvent.layout.width); if (w > 0 && (w !== seen?.w || screen !== seen.screen)) setSeen({ w, screen }); }} style={{ gap }}>
+      {figureRows(items, width, gap, fontScale, max).map((row) => (
+        <View key={row[0].i} style={{ flexDirection: 'row', alignItems: 'flex-start', gap }}>
+          {row.map(({ i, size }) => (
+            <View key={i} style={{ flex: 1 }}>
+              <T variant="serifNum" color={lit(items[i].color)} cap={FIGURE_CAP} style={{ fontSize: size, ...(max ? { lineHeight: Math.round(max * 1.12) } : {}) }}>{items[i].value}</T>
+              <T variant="small" color={muted}>{items[i].label}</T>
+            </View>
+          ))}
+        </View>
+      ))}
     </View>
   );
 }
 
 /** Equal-width pills that always fit on one line (no sideways scrolling). */
 export function PillRow<K extends string>({ options, value, onChange }: { options: { key: K; label: string; color?: string }[]; value: K; onChange: (k: K) => void }) {
-  const t = useTheme();
+  const t = usePanelTheme();
   return (
     <View style={{ flexDirection: 'row', gap: 6, paddingHorizontal: 16 }}>
       {options.map((o) => {
@@ -192,14 +203,14 @@ export function PillRow<K extends string>({ options, value, onChange }: { option
 
 /** Keeps scrolled content from showing through behind the status bar. */
 export function StatusShield({ plain }: { plain?: boolean } = {}) {
-  const t = useTheme();
+  const t = usePanelTheme();
   const insets = useSafeAreaInsets();
   return <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, height: insets.top, backgroundColor: plain ? t.bg : t.header, opacity: 0.98 }} />;
 }
 
 /** The strip behind Android's own buttons on screens that scroll to the bottom edge: always plain, so the buttons can be seen. */
 export function FooterShield() {
-  const t = useTheme();
+  const t = usePanelTheme();
   const insets = useSafeAreaInsets();
   if (Platform.OS === 'ios' || !insets.bottom) return null; // an iPhone colours its own line to suit
   return <View pointerEvents="none" style={{ position: 'absolute', bottom: 0, left: 0, right: 0, height: insets.bottom, backgroundColor: t.bg }} />;

@@ -1,6 +1,8 @@
+import { newMetres, newRoadWords } from './newRoad';
 import { sumDriveTime } from './driveTime';
 import { countOnce } from './overlap';
 import { PurposeKey, isPurpose } from './purpose';
+import { fmtCount } from './units';
 
 /**
  * "My life mapped": a private, non-judgemental look at a day, week, month, year or all time,
@@ -90,7 +92,8 @@ export const daysSince = (first: number, now = Date.now()) => {
   return Math.max(1, Math.round((Date.UTC(b.getFullYear(), b.getMonth(), b.getDate()) - Date.UTC(a.getFullYear(), a.getMonth(), a.getDate())) / 86_400_000) + 1);
 };
 
-export function lifeSummary(all: LifeJourney[], r: Range): LifeSummary {
+/** `allNew`: all of their new road in metres (services/stats.ts, newRoadM), for the page of everything. */
+export function lifeSummary(all: LifeJourney[], r: Range, allNew?: number): LifeSummary {
   const js = all.filter((j) => countsInTotals(j) && j.started_at >= r.start && j.started_at < r.end);
   const km: Record<PurposeKey, number> = { adventure: 0, everyday: 0, work: 0, unclassified: 0 };
   let driveKm = 0, walkKm = 0, newKm = 0, movingMs = 0, steps = 0, hasSteps = false, walks = 0;
@@ -101,10 +104,11 @@ export function lifeSummary(all: LifeJourney[], r: Range): LifeSummary {
       walks++;
       if (j.steps != null) { steps += j.steps; hasSteps = true; }
     } else {
-      newKm += Math.min(j.new_m, j.distance_m) / 1000;
+      newKm += newMetres(j) / 1000;
     }
     for (const p of new Set(placesOf(j))) places.set(p, (places.get(p) ?? 0) + 1);
   }
+  if (r.period === 'all' && allNew != null) newKm = allNew / 1000;
   // a trip recorded twice counts once, in every total below
   const drives = js.filter((j) => j.activity !== 'walk');
   driveKm = countOnce(drives, (j) => j.distance_m / 1000).total;
@@ -133,17 +137,15 @@ export function lifeSummary(all: LifeJourney[], r: Range): LifeSummary {
 }
 
 /** A short, confident line from the actual data. No praise, coaching or judgement about a quiet stretch. */
-export function lifeHeadline(s: LifeSummary, period: Period, dist: (km: number) => string = (km) => `${fmt(km)} km`): string {
+export function lifeHeadline(s: LifeSummary, period: Period): string {
   const when = period === 'day' ? 'today' : period === 'week' ? 'this week' : period === 'month' ? 'this month' : period === 'year' ? 'this year' : 'so far';
   if (!s.trips) return period === 'all' ? 'Nothing mapped yet' : `Nothing mapped ${when}`;
   if (s.firstWalk) return 'Your first walk mapped';
   if (s.firstDrive) return 'Your first drive mapped';
-  if (s.newKm >= 1) return `${dist(s.newKm)} of new road ${when}`;
-  if (s.places.length) return `${s.trips} ${s.trips === 1 ? 'journey' : 'journeys'} around ${s.places[0].name}`;
-  return `${s.trips} ${s.trips === 1 ? 'journey' : 'journeys'} ${when}`;
+  if (s.newKm >= 1) return `${newRoadWords(s.newKm * 1000)} of new road ${when}`;
+  if (s.places.length) return `${fmtCount(s.trips)} ${s.trips === 1 ? 'journey' : 'journeys'} around ${s.places[0].name}`;
+  return `${fmtCount(s.trips)} ${s.trips === 1 ? 'journey' : 'journeys'} ${when}`;
 }
-
-const fmt = (km: number) => (km >= 10 ? Math.round(km).toString() : km.toFixed(1));
 
 export interface DayGroup<J extends { started_at: number }> { key: string; start: number; items: J[] }
 

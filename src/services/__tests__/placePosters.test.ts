@@ -89,7 +89,8 @@ test('never more than the limit on the phone, newest kept', async () => {
 });
 test('their own first photo shows on their own phone straight away, and goes when taken back', async () => {
   const p = bare[21]; expect(await ownPhotoFor(p.id)).toBeNull();
-  const [c] = await submitPhotos(p, [picture(500)], { caption: '', creditName: 'Sam' });
+  fs.copyFileSync('test/fixtures/photos/says-where.jpg', `${g.__fsRoot}/cache/own.jpg`);
+  const [c] = await submitPhotos(p, [`file://${g.__fsRoot}/cache/own.jpg`], { caption: '', creditName: 'Sam' });
   if (c) { expect((await ownPhotoFor([p.id]))?.id).toBe(c.id); await withdrawContribution(c.id); }
   expect(await ownPhotoFor(p.id)).toBeNull(); expect(c).toBeTruthy();
 });

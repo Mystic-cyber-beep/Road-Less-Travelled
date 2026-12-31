@@ -8,6 +8,7 @@ import { toast } from '../state/store';
 import { radius, useTheme } from '../theme';
 import { Sheet } from './PinButton';
 import { Button, T } from './ui';
+import { useWords } from './CloseWithPage';
 
 /**
  * "Report wrong place": on every recommended place. Hides it from this person's suggestions at once
@@ -18,6 +19,7 @@ export function ReportPlaceButton({ place, compact }: { place: Place; compact?: 
   const [open, setOpen] = useState(false);
   const [reason, setReason] = useState<ReportReason | null>(null);
   const [note, setNote] = useState('');
+  useWords(open && !!(reason || note.trim()));
   const send = async () => {
     if (!reason) return;
     await reportPlace(place, reason, note);

@@ -1,11 +1,12 @@
-import { router, useLocalSearchParams } from 'expo-router';
+import { router, useIsFocused, useLocalSearchParams } from 'expo-router';
 import React, { useEffect } from 'react';
 import { ActivityIndicator, Alert, View } from 'react-native';
+import { afterFinish } from '../services/afterFinish';
 import { pauseAutoTrack, resumeAutoTrack } from '../services/autoTrack';
-import { processJourney } from '../services/processing';
-import { finishJourney, finishedWithDrive, startJourney } from '../services/tracking';
+import { finishJourney, startJourney } from '../services/tracking';
 import { store, toast } from '../state/store';
 import { useTheme } from '../theme';
+import { afterSheets } from '../core/sheetClose';
 
 /**
  * Quick actions from the home-screen widgets and the "Are you driving?" notification:
@@ -15,13 +16,16 @@ import { useTheme } from '../theme';
 export default function TrackAction() {
   const t = useTheme();
   const { action } = useLocalSearchParams<{ action?: string }>();
+  const front = useIsFocused();
   useEffect(() => {
-    const s = store.get();
-    // straight to the app: the action runs behind it, so a slow phone service can't leave this
-    // empty screen up (the recording card shows what is happening)
-    router.dismissTo(s.onboarded ? '/' : '/onboarding');
-    if (s.onboarded) run(action).catch(() => Alert.alert('That didn’t work', action === 'stop' ? 'Your trip is still recording and nothing is lost. Press Finish on the map to try again.' : 'Please try again.'));
+    if (!action) return;
+    // taken: this screen can still be here when the same button is pressed again, and that is a new press
+    router.setParams({ action: undefined });
+    if (store.get().onboarded) run(action).catch(() => Alert.alert('That didn’t work', action === 'stop' ? 'Your trip is still recording and nothing is lost. Press Finish on the map to try again.' : 'Please try again.'));
   }, [action]);
+  // straight to the app: the action runs behind it, so a slow phone service can't leave this empty screen up (the
+  // recording card shows what is happening). With something unsaved in a sheet that is still up, once that is closed
+  useEffect(() => (front ? afterSheets(() => router.dismissTo(store.get().onboarded ? '/' : '/onboarding')) : undefined), [front]);
   return (
     <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: t.bg }}>
       <ActivityIndicator color={t.primary} />
@@ -36,11 +40,7 @@ async function run(action: string | undefined) {
     else Alert.alert('Can’t start recording', r.reason ?? 'Unknown problem');
   } else if (action === 'stop') {
     const id = await finishJourney();
-    if (id) {
-      const two = finishedWithDrive(id);
-      toast(two ? 'Two trips saved: your drive to where you parked, and your walk from there.' : 'Journey saved', 'checkmark-circle');
-      processJourney(id, { quiet: two }).catch(() => toast('Journey saved — roads will be coloured when you’re online.', 'time'));
-    }
+    if (id) afterFinish(id);
   } else if (action === 'pause') {
     await pauseAutoTrack('hour');
     toast('Automatic recording paused for an hour', 'pause');

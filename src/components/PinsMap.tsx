@@ -6,6 +6,7 @@ import { PLACE_KINDS } from '../core/places';
 import { Pin } from '../core/pins';
 import { useMapStyle } from '../services/mapStyle';
 import { radius, useTheme } from '../theme';
+import { MapCredit } from './Sky';
 
 /**
  * Every pin on the real map (worldwide basemap), fitted to where they are: Adelaide and Bali on
@@ -28,7 +29,7 @@ export function PinsMap({ pins, width, height = Math.round(width * 1.05), onOpen
   if (!pins.length) return null;
   return (
     <View style={{ width, height, borderRadius: radius.lg, overflow: 'hidden', backgroundColor: t.cardAlt }} accessibilityLabel={`Map of your ${pins.length} pins`}>
-      <Map style={{ flex: 1 }} mapStyle={mapStyle} onDidFailLoadingMap={onDidFailLoadingMap} logo={false} attribution attributionPosition={{ bottom: 6, left: 6 }} scaleBar={false} compass={false}>
+      <Map style={{ flex: 1 }} mapStyle={mapStyle} onDidFailLoadingMap={onDidFailLoadingMap} logo={false} attribution={false} scaleBar={false} compass={false}>
         <Camera initialViewState={{ bounds, padding: { top: 40, bottom: 40, left: 40, right: 40 } }} />
         <MapSource id="rlt-pins" data={fc} cluster clusterRadius={36} clusterMaxZoom={11} hitbox={{ top: 12, bottom: 12, left: 12, right: 12 }}
           onPress={(e) => {
@@ -44,7 +45,7 @@ export function PinsMap({ pins, width, height = Math.round(width * 1.05), onOpen
           <Layer id="rlt-pins-dot" type="circle" filter={['!', ['has', 'point_count']] as any}
             paint={{ 'circle-color': ['get', 'color'] as any, 'circle-radius': 10, 'circle-stroke-color': '#fff', 'circle-stroke-width': 3 }} />
         </MapSource>
-      </Map>
+      </Map><MapCredit left bottom={6} />
     </View>
   );
 }

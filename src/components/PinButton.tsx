@@ -18,6 +18,7 @@ import { placeArt } from './artMap';
 import { PinPicture } from './PinPicture';
 import { PrintStack } from './PrintStack';
 import { Button, Row, T } from './ui';
+import { CloseWithPage, useWords } from './CloseWithPage';
 
 export { openPinPicker } from '../services/pins';
 export type { PinSource } from '../core/pins';
@@ -45,15 +46,18 @@ export function PinButton({ source, title, compact, size = 'sm', kind = 'seconda
     return (
       <Pressable onPress={() => openPinPicker(source)} accessibilityRole="button" accessibilityLabel={pinned ? `${name} is saved. Change boards` : `Save ${name} to a board`} hitSlop={8}
         style={({ pressed }) => [{ width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: pinned ? t.cta : onLight ? t.card : '#000000AA' }, pressed && { opacity: 0.8 }, style]}>
-        <Ionicons name={pinned ? 'bookmark' : 'bookmark-outline'} size={20} color={ink ?? (pinned ? t.ctaText : onLight ? t.text : '#fff')} />
+        <Ionicons name={pinned ? 'pin' : 'pin-outline'} size={20} color={ink ?? (pinned ? t.ctaText : onLight ? t.text : '#fff')} />
       </Pressable>
     );
   }
-  return <Button title={pinned ? 'Saved' : title ?? 'Save'} icon={pinned ? 'bookmark' : 'bookmark-outline'} size={size} kind={pinned ? 'cta' : kind} style={style} onPress={() => { if (onBefore) { onBefore(); setTimeout(() => openPinPicker(source), 350); } else openPinPicker(source); }} />;
+  return <Button title={pinned ? 'Saved' : title ?? 'Save'} icon={pinned ? 'pin' : 'pin-outline'} size={size} kind={pinned ? 'cta' : kind} style={style} onPress={() => { if (onBefore) { onBefore(); setTimeout(() => openPinPicker(source), 350); } else openPinPicker(source); }} />;
 }
 
-/** A bottom sheet: dimmed backdrop, rounded card from the bottom, closes on back or outside tap. */
-export function Sheet({ visible, onClose, title = '', subtitle, bare, children }: { visible: boolean; onClose: () => void; title?: string; /** no title row: what is inside starts at the top (a big picture), with Close over it */ bare?: boolean; subtitle?: string; children: ReactNode }) {
+/**
+ * A bottom sheet: dimmed backdrop, rounded card from the bottom, closes on back or outside tap, and when a link or
+ * a notification opens another page under it (CloseWithPage). A box to type in inside one says useWords().
+ */
+export function Sheet({ visible, onClose, title = '', subtitle, bare, everyPage, children }: { visible: boolean; /** it is in the root layout, over whichever page is showing */ everyPage?: boolean; onClose: () => void; title?: string; /** no title row: what is inside starts at the top (a big picture), with Close over it */ bare?: boolean; subtitle?: string; children: ReactNode }) {
   const t = useTheme();
   const insets = useSafeAreaInsets();
   // Android draws edge to edge, so the keyboard covers the sheet unless it's lifted by hand
@@ -64,6 +68,8 @@ export function Sheet({ visible, onClose, title = '', subtitle, bare, children }
   const wasOpen = useRef(false);
   useEffect(() => { if (wasOpen.current && !visible) Keyboard.dismiss(); wasOpen.current = visible; }, [visible]);
   return (
+    <>
+    {visible ? <CloseWithPage onClose={onClose} everyPage={everyPage} /> : null}
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose} statusBarTranslucent>
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
         <Pressable style={{ flex: 1, backgroundColor: '#0000007A' }} onPress={onClose} accessibilityLabel="Close" />
@@ -87,6 +93,7 @@ export function Sheet({ visible, onClose, title = '', subtitle, bare, children }
         </View>
       </KeyboardAvoidingView>
     </Modal>
+    </>
   );
 }
 
@@ -126,6 +133,7 @@ export function PinPickerHost() {
   const s = usePins();
   const t = useTheme();
   const [naming, setNaming] = useState<string | null>(null);
+  useWords(!!source && !!naming?.trim());
   const [busy, setBusy] = useState(false);
   const close = () => { setNaming(null); closePinPicker(); };
   if (!source) return null;
@@ -138,12 +146,12 @@ export function PinPickerHost() {
     try {
       if (on.has(boardId)) {
         const pin = pinFor(source, s);
-        if (pin) { await unpin(boardId, pin.id); toast(`Removed from ${boardName}`, 'bookmark-outline'); }
+        if (pin) { await unpin(boardId, pin.id); toast(`Removed from ${boardName}`, 'pin-outline'); }
       } else {
         thump();
         const from = pickerInstead(), pin = pinFor(source, s);
-        if (from && pin && on.has(from)) { await movePin(pin.id, from, boardId); toast(`Moved to ${boardName}`, 'bookmark'); }
-        else { await pinTo([boardId], source); toast(`Saved to ${boardName}`, 'bookmark'); }
+        if (from && pin && on.has(from)) { await movePin(pin.id, from, boardId); toast(`Moved to ${boardName}`, 'pin'); }
+        else { await pinTo([boardId], source); toast(`Saved to ${boardName}`, 'pin'); }
         usedBoard(boardId);
       }
     } finally { setBusy(false); }
@@ -158,12 +166,12 @@ export function PinPickerHost() {
       const from = pickerInstead(), pin = pinFor(source, s);
       if (from && pin && on.has(from)) await movePin(pin.id, from, b.id); else await pinTo([b.id], source);
       usedBoard(b.id);
-      toast(`Saved to ${b.name}`, 'bookmark');
+      toast(`Saved to ${b.name}`, 'pin');
       setNaming(null);
     } finally { setBusy(false); }
   };
   return (
-    <Sheet visible onClose={close} title="Save to a board" subtitle={`${name}. Only you see your boards`}>
+    <Sheet everyPage visible onClose={close} title="Save to a board" subtitle={`${name}. Only you see your boards`}>
       <ScrollView style={{ maxHeight: 460 }} contentContainerStyle={{ paddingHorizontal: 20, paddingVertical: 6, gap: 2 }} keyboardShouldPersistTaps="handled">
         {boards.map(({ board, count, cover, pins }) => {
           const sel = on.has(board.id);
@@ -181,7 +189,7 @@ export function PinPickerHost() {
           );
         })}
         {!boards.length && naming === null ? ( // the first pin: one tap saves it, no naming needed
-          <Button title={`Save to “${FIRST_BOARD}”`} icon="bookmark" kind="cta" size="lg" loading={busy} onPress={() => create(FIRST_BOARD)} />
+          <Button title={`Save to “${FIRST_BOARD}”`} icon="pin" kind="cta" size="lg" loading={busy} onPress={() => create(FIRST_BOARD)} />
         ) : null}
         {naming === null ? (
           <Pressable onPress={() => setNaming('')} accessibilityRole="button" accessibilityLabel="New board"
@@ -196,7 +204,7 @@ export function PinPickerHost() {
               style={{ fontSize: 18, color: t.text, minHeight: 54, paddingVertical: 10, paddingHorizontal: 14, borderRadius: 16, backgroundColor: t.cardAlt }} />
             <Row gap={8}>
               <Button title="Cancel" kind="ghost" style={{ flex: 1 }} onPress={() => setNaming(null)} />
-              <Button title="Make it" icon="bookmark" kind="cta" style={{ flex: 1.4 }} disabled={!naming.trim()} loading={busy} onPress={() => create()} />
+              <Button title="Make it" icon="pin" kind="cta" style={{ flex: 1.4 }} disabled={!naming.trim()} loading={busy} onPress={() => create()} />
             </Row>
           </View>
         )}

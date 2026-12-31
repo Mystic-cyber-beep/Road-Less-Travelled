@@ -2,6 +2,7 @@ import React, { ReactNode, useMemo } from 'react';
 import { View, StyleProp, ViewStyle } from 'react-native';
 import Svg, { Circle, ClipPath, Defs, G, Line, LinearGradient, Path, Polygon, Rect, Stop } from 'react-native-svg';
 import { LonLat } from '../core/geo';
+import { mix } from '../core/posterMap';
 import { useTheme } from '../theme';
 
 /**
@@ -156,6 +157,10 @@ export const PALETTES = {
   berry: { sky: '#F6D3DA', far: '#D8798D', near: '#9B3550', ground: '#5E1F33', accent: '#FFE3A8', rim: '#9B3550', thread: '#FBE8EC' },
 } satisfies Record<string, PatchPalette>;
 export type PaletteName = keyof typeof PALETTES;
+/** The same drawing after dark: its own colours with the light gone, a warm moon where the sun was. The one that is night already stays as it is. */
+export const nightOf = (p: PatchPalette): PatchPalette => (p === PALETTES.night ? p : {
+  sky: mix(p.near, '#03121A', 0.82), far: mix(p.far, '#0A1C22', 0.66), near: mix(p.near, '#08161C', 0.6), ground: mix(p.ground, '#050E12', 0.55), accent: '#F6E3B0', rim: mix(p.rim, '#08161C', 0.5), thread: mix(p.thread, '#0A1C22', 0.4),
+});
 
 const LOCKED_LIGHT: PatchPalette = { sky: '#E8E3D8', far: '#CFC8B8', near: '#B5AD9B', ground: '#9C9482', accent: '#E8E3D8', rim: '#B5AD9B', thread: '#F6F3EC' };
 const LOCKED_DARK: PatchPalette = { sky: '#2B3530', far: '#36423B', near: '#43504A', ground: '#4E5C55', accent: '#3A4640', rim: '#3A4640', thread: '#5C6A62' };
@@ -268,7 +273,7 @@ export function EmbroideredPatch({ motif, palette = 'forest', shape = 'circle', 
  */
 export function SceneArt({ motif, palette = 'forest', width, height, style, crop }: { motif: Motif; palette?: PaletteName; width: number; height: number; style?: StyleProp<ViewStyle>; crop?: boolean }) {
   const t = useTheme();
-  const p = PALETTES[palette];
+  const p = t.dark ? nightOf(PALETTES[palette]) : PALETTES[palette];
   // crop: fill the box with the middle of the scene; otherwise show all of it, landscape extended
   const k = crop ? Math.max(width, height) / 120 : height / 120;
   const wu = width / k; // width in scene units
@@ -306,6 +311,11 @@ const STAMP_INK: Record<PaletteName, string> = {
   forest: '#173B31', dusk: '#6B3F52', ocean: '#2D5A6B', desert: '#8A4A2A', night: '#2E3D5C', meadow: '#4E6B37', gold: '#8C6414', berry: '#7E3146',
 };
 
+/** The same inks after dark, lit, so a stamp keeps its colour instead of going grey. */
+export const NIGHT_INK: Record<PaletteName, string> = {
+  forest: '#8FD8AE', dusk: '#F3B3C6', ocean: '#8ED2E8', desert: '#F5A87A', night: '#AFC2F5', meadow: '#BCDD8F', gold: '#FFC24A', berry: '#F79DB6',
+};
+
 /**
  * A passport stamp: a single-ink, slightly rotated rubber-stamp of the patch's scene, inside a
  * double ring. Earned stamps are inked; not-yet ones are a faint dashed outline.
@@ -314,7 +324,7 @@ export function Stamp({ motif, palette = 'forest', size = 72, locked, progress, 
   motif: Motif; palette?: PaletteName; size?: number; locked?: boolean; progress?: number; seed?: number;
 }) {
   const t = useTheme();
-  const ink = locked ? (t.dark ? '#5C6A62' : '#B5AD9B') : t.dark ? '#C9D3BE' : STAMP_INK[palette];
+  const ink = locked ? (t.dark ? '#5C6A62' : '#B5AD9B') : t.dark ? NIGHT_INK[palette] : STAMP_INK[palette];
   const paper = t.dark ? '#16211C' : '#FBF8F1';
   const mix = (a: number) => ink + Math.round(a * 255).toString(16).padStart(2, '0');
   const p: PatchPalette = { sky: paper, far: mix(0.32), near: mix(0.62), ground: ink, accent: mix(0.5), rim: ink, thread: paper };

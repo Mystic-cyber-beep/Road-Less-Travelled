@@ -58,7 +58,7 @@ export interface CloudState {
   backup: BackupSummary | null;
 }
 
-export interface BackupSummary { journeys: number; roads: number; discoveries: number; photos: number; waiting: number }
+export interface BackupSummary { journeys: number; roads: number; discoveries: number; photos: number; waiting: number; /** photos that can't be sent without where they were taken */ stuck: number; /** photos and videos the backup has no place for */ onlyHere: number }
 
 export interface AppState {
   ready: boolean;
@@ -91,7 +91,9 @@ export interface AppState {
   /** your recorded walks on the Explore map */
   showWalks: boolean;
   cloud: CloudState;
-  toast: { id: number; text: string; icon?: string } | null;
+  toast: { id: number; text: string; icon?: string; /** an achievement, a finished adventure */ news?: boolean } | null;
+  /** good news kept for the page that has asked for it (`holdNews`); null when no page has */
+  news: { text: string; icon?: string }[] | null;
   settings: { allowUnsealed: boolean; allow4wd: boolean; maxDetour: number; defaultRole: 'driver' | 'passenger'; units: 'auto' | 'km' | 'mi' };
   /** A place chosen in search, shown on the Explore map. */
   destination: { name: string; detail: string; lonlat: [number, number]; bbox?: [number, number, number, number] } | null;
@@ -148,6 +150,7 @@ export const store = new Store<AppState>({
   showUnexplored: true,
   cloud: { configured: false, signedIn: false, email: null, syncing: false, lastSync: null, error: null, familyId: null, familyName: null, inviteCode: null, isFamilyOwner: false, backup: null },
   toast: null,
+  news: null,
   autoTrack: { enabled: false, pausedUntil: null },
   settings: { allowUnsealed: true, allow4wd: false, maxDetour: 0.5, defaultRole: 'driver', units: 'auto' },
   destination: null,
@@ -165,12 +168,28 @@ export function bumpData() {
 }
 
 let toastSeq = 0;
-export function toast(text: string, icon?: string) {
+export function toast(text: string, icon?: string, news?: boolean) {
   const id = ++toastSeq;
-  store.set({ toast: { id, text, icon } });
+  store.set({ toast: { id, text, icon, ...(news ? { news } : {}) } });
   setTimeout(() => {
     if (store.get().toast?.id === id) store.set({ toast: null });
   }, 3500);
+}
+
+/** Good news about a trip: a page showing that trip says it in its own place (`holdNews`); otherwise it drops in at the top like the rest. */
+export function news(text: string, icon?: string) {
+  if (store.get().news) store.set((s) => ({ news: [...(s.news ?? []), { text, icon }] })); else toast(text, icon, true);
+}
+let holding = 0;
+/** This page will say the good news itself, one that has only just dropped in too. Call what it gives back on leaving: whatever wasn't seen drops in after all. */
+export function holdNews(): (seen: boolean) => void {
+  const me = ++holding, t = store.get().toast;
+  store.set({ news: [...(store.get().news ?? []), ...(t?.news ? [{ text: t.text, icon: t.icon }] : [])], ...(t?.news ? { toast: null } : {}) });
+  return (seen) => {
+    if (me !== holding) return; // another page has taken over
+    const left = store.get().news ?? []; store.set({ news: null });
+    if (!seen && left.length) toast(left.map((n) => n.text).join('\n'), left[0].icon, true);
+  };
 }
 
 export function setCloud(patch: Partial<CloudState>) {

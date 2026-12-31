@@ -333,6 +333,55 @@ test.each([[30, 1], [170, 2]] as const)('Finish %s s after walking off says how 
   expect(m.tracking.finishedWithDrive(id!)).toBe(n === 2); expect(over.mock.calls.map((c) => c[0])).toEqual(n === 2 ? [true, false, false] : [true, false]); // all of it as Finish is pressed
 });
 
+describe('Finish after parking and walking off, as the map does it (services/afterFinish.ts)', () => {
+  const MIN = 60_000, TWO = 'Two trips saved: your drive to where you parked, and your walk from there.';
+  const parts = () => ({ after: require('../afterFinish') as typeof import('../afterFinish'), light: require('../tripLight') as typeof import('../tripLight'), work: require('../processing') as typeof import('../processing') });
+  /** The road map gets here (with no roads on it: what is lit is the way gone). */
+  const reception = () => { const R = require('../roadData'), { RoadNetwork } = require('../../core/roads'); jest.spyOn(R, 'ensureTiles').mockImplementation(async () => []); jest.spyOn(R, 'loadNetwork').mockImplementation(async () => new RoadNetwork()); };
+  const words = () => { const said: string[] = []; m.store.subscribe(() => { const t = m.store.get().toast?.text; if (t && said[said.length - 1] !== t) said.push(t); }); return said; };
+  async function finish(byHand = true) {
+    require('react-native').AppState.currentState = 'active';
+    await m.tracking.refreshLive(); const said = words(), line = m.store.get().live.track, walk = m.store.get().recording?.activity === 'walk', id = (await m.tracking.finishJourney())!;
+    const { after, light } = parts(), asked = jest.spyOn(light, 'lightNow'), opens = after.afterFinish(id, byHand ? { line, walk } : undefined);
+    return { id, line, walk, said, asked, opens };
+  }
+  const parkedAndOff = async () => { await phone('android'); await live(600, { v: 14 }); await live(20, { v: 2 }); await live(15); await live(170, { v: 1.3, spm: 108, turn: () => 1 }); expect(m.store.get().recording?.activity).not.toBe('walk'); };
+  /** Asking for the roads takes a few real seconds, more on a busy computer. */
+  const saved = async () => { for (let i = 0; i < 400 && (await rows("SELECT 1 FROM journeys WHERE status = 'processing'")).length; i++) await new Promise((res) => setTimeout(res, 100)); await settle(); };
+  const worked = async () => { await parts().work.processPending(); await saved(); };
+
+  test('it says two trips and opens nothing; both are lit later, as one outing, and once', async () => {
+    await parkedAndOff(); const f = await finish(), { light } = parts();
+    expect(f.opens).toBe(false); expect(f.asked).not.toHaveBeenCalled(); expect(light.lightNow(f.id, f.line, f.walk)).toBe(true); // it would have, had it been one trip
+    await saved(); expect(f.said).toEqual([TWO]); // nothing else is said over it, also with no reception
+    const [d, w] = await trips(); expect([d.activity, w.activity, w.id]).toEqual(['drive', 'walk', f.id]); expect(w.status).toBe('complete');
+    // no reception yet: it waits for the whole of it, however long
+    expect(d.status).toBe('pending'); expect(await light.lightDue(now + 40 * MIN)).toBeNull();
+    reception(); await worked(); expect((await trips()).map((j) => j.status)).toEqual(['complete', 'complete']);
+    // they may be on their way back to the car
+    expect(await light.lightDue(now + 5 * MIN)).toBeNull(); expect(await light.lightDue(now + 31 * MIN)).toBe(w.id);
+    const t = (await light.tripLight(w.id, true))!; expect(t).toMatchObject({ ids: [d.id, w.id], name: 'One outing', wait: null, more: false }); expect(t.scene.foot).toEqual(expect.arrayContaining([false, true]));
+    expect(t.says).toMatch(/ driven, .+ walked\.$/);
+    await light.lightSeen(t); for (const later of [32, 60, 24 * 60]) expect(await light.lightDue(now + later * MIN)).toBeNull();
+    expect(f.said).toEqual([TWO]);
+  });
+  test('back to the car and home, by itself: all three are lit once, when they are home', async () => {
+    await parkedAndOff(); reception(); const f = await finish(), { light } = parts(); await saved(); expect(f.said).toEqual([TWO]);
+    await live(180, { v: 1.3, spm: 108, turn: () => 1 + Math.PI }); // not begun again by hand: whatever it notices is kept
+    await live(600, { v: 14, turn: () => Math.PI }); await live(420); await saved(); await worked();
+    const t = await trips(), last = t[t.length - 1]; expect(last.activity).toBe('drive'); expect(t.length).toBeGreaterThanOrEqual(3); expect(m.store.get().recording).toBeNull();
+    const due = await light.lightDue(now + 31 * MIN); expect(due).toBe(last.id);
+    const all = (await light.tripLight(due!, true))!; expect(all.ids).toEqual(t.map((j) => j.id)); await light.lightSeen(all); expect(await light.lightDue(now + 60 * MIN)).toBeNull();
+  });
+  test('from a shortcut the words are the same; one trip opens its own light-up, and says so only where nothing opens', async () => {
+    await parkedAndOff(); reception(); const f = await finish(false); await saved(); expect(f.opens).toBe(false); expect(f.said).toEqual([TWO]);
+    for (const byHand of [true, false]) {
+      await phone('android'); reception(); await live(600, { v: 14 }); await live(170); const one = await finish(byHand); await saved();
+      expect(await trips()).toHaveLength(1); expect(one.opens).toBe(byHand); expect(one.said[0]).toBe(byHand ? undefined : 'Journey saved'); expect(one.said).not.toContain(TWO);
+    }
+  });
+});
+
 test('sitting in the car first is no part of the walk’s live distance', async () => {
   await phone('android'); await live(600, { v: 14 }); await live(5); await live(170, { off: 12, acc: 14 }); await live(200, { v: 1.3, spm: 108, turn: () => 1 }); while (m.store.get().recording?.activity !== 'walk') await live(10, { v: 1.3, spm: 108 });
   const w = m.store.get().recording!; await m.tracking.refreshLive(); const [{ n }] = await rows('SELECT COUNT(*) AS n FROM points WHERE journey_id = ? AND t >= ?', w.journeyId, w.startedAt); expect(m.store.get().live.fixes).toBe(n);

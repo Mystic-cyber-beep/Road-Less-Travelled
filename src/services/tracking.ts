@@ -1,3 +1,4 @@
+import { newTripPurpose } from '../core/purpose';
 import { newWatch, stepWatch } from '../core/moving';
 import * as Location from 'expo-location';
 import * as TaskManager from 'expo-task-manager';
@@ -463,7 +464,7 @@ export function startAutoCheck(auto: RecordingState['auto'], role: 'driver' | 'p
     try {
       await db.runAsync(
         'INSERT INTO journeys (id, user_id, started_at, status, role, updated_at, purpose) VALUES (?, ?, ?, ?, ?, ?, ?)',
-        id, store.get().me.id, startedAt, 'recording', role, now, store.get().purposePrefs.defaultPurpose ?? null,
+        id, store.get().me.id, startedAt, 'recording', role, now, newTripPurpose(store.get().purposePrefs),
       );
       await setRec({ journeyId: id, state: 'recording', seg: 0, startedAt, role, auto });
       store.set({ live: { distance: 0, fixes: 0, lastFixAt: null, speed: null, fastAt: null, track: [] } });
@@ -501,7 +502,8 @@ export async function startJourney(role: 'driver' | 'passenger', activity: 'driv
       const no = await notAllowed(activity);
       if (no) return no;
     } catch (e: any) {
-      return { ok: false, reason: e?.message ?? 'Could not check location permission.' };
+      note('start-failed', { d: faultKind(e) }); // the technical part, for the problem report only
+      return { ok: false, reason: 'We couldn’t check whether we may use your location. Please try again. If it keeps happening, press Help with recording.' };
     }
   }
   // backed out while the phone was still answering: nothing starts
@@ -563,7 +565,7 @@ async function startJourneyNow(role: 'driver' | 'passenger', activity: 'drive' |
   try {
     await db.runAsync(
       'INSERT INTO journeys (id, user_id, started_at, status, role, updated_at, purpose, activity) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
-      id, me.id, now, 'recording', role, now, store.get().purposePrefs.defaultPurpose ?? null, activity,
+      id, me.id, now, 'recording', role, now, newTripPurpose(store.get().purposePrefs), activity,
     );
     await setRec({ journeyId: id, state: 'recording', seg: 0, startedAt: now, role, stop: newStopWatch(now), ...(activity === 'walk' ? { activity } : {}) });
     store.set({ live: { distance: 0, fixes: 0, lastFixAt: null, speed: null, fastAt: null, track: [] } });
@@ -586,7 +588,7 @@ async function startJourneyNow(role: 'driver' | 'passenger', activity: 'drive' |
 }
 
 const startProblem = (e: any): string =>
-  /storage/.test(faultKind(e)) ? 'Your phone couldn’t save the trip. Check its free storage space, then try again. Don’t clear this app’s data.' : e?.message ?? 'Could not start location updates.';
+  /storage/.test(faultKind(e)) ? 'Your phone couldn’t save the trip. Check its free storage space, then try again. Don’t clear this app’s data.' : 'Recording didn’t start. Check that Location is on, then try again. If it keeps happening, press Help with recording.';
 
 export const pauseJourney = () => pressed(pauseNow, true);
 async function pauseNow() {

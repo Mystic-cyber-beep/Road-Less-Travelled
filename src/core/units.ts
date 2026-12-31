@@ -56,5 +56,8 @@ export function fmtKm(m: number, digits?: number): string {
   return `${way(`n${d}`, (l) => new Intl.NumberFormat(l, { minimumFractionDigits: d, maximumFractionDigits: d })).format(v)} ${useMiles ? 'mi' : 'km'}`;
 }
 
+/** A count, the way the phone writes numbers: 10,599. The one place for it, so no page shows 10599 beside another's 10,599. */
+export const fmtCount = (n: number): string => way('n0', (l) => new Intl.NumberFormat(l, { minimumFractionDigits: 0, maximumFractionDigits: 0 })).format(n);
+
 /** A few metres, or the same in feet for people who use miles. */
 export const fmtShort = (m: number) => (useMiles ? `${Math.round((m * 3.281) / 5) * 5} ft` : `${Math.round(m)} m`);

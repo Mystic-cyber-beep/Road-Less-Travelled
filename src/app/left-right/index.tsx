@@ -21,6 +21,7 @@ import { useLook } from '../../services/mapLook';
 import { askToShowRecording, finishJourney, resumeJourney, startJourney, willAskToShow } from '../../services/tracking';
 import { store, toast, useApp } from '../../state/store';
 import { fmtKm } from '../../theme';
+import { MapCredit } from '../../components/Sky';
 
 type Who = 'passenger' | 'driver' | 'walk';
 const WHO = [['passenger', 'Passenger', 'people'], ['driver', 'Driver', 'car-sport'], ['walk', 'On foot', 'walk']] as const;
@@ -145,14 +146,14 @@ function Going({ walk, driver, paused, done }: { walk: boolean; driver: boolean;
   return (
     <View style={{ flex: 1, backgroundColor: p.look.land }}>
       <View style={{ flex: 1 }} pointerEvents="none" accessible accessibilityRole="image" accessibilityLabel="The road ahead, and the line you’re drawing">
-        <Map style={{ flex: 1 }} mapStyle={poster.mapStyle} onDidFailLoadingMap={poster.onMapFail} logo={false} attribution attributionPosition={{ bottom: foot + 4, left: 8 }} compass={false} scaleBar={false}>
+        <Map style={{ flex: 1 }} mapStyle={poster.mapStyle} onDidFailLoadingMap={poster.onMapFail} logo={false} attribution={false} compass={false} scaleBar={false}>
           <Camera ref={cam} initialViewState={at ? { center: at, zoom, bearing: up, pitch: 55 * p.lean, padding } : { center: [134, -26], zoom: 3 }} />
           <MapSource id="lr-line" data={line}>
             <Layer id="lr-edge" type="line" layout={cap} paint={{ 'line-color': p.edge, 'line-width': 17 }} />
             <Layer id="lr-core" type="line" layout={cap} paint={{ 'line-color': p.line, 'line-width': 11 }} />
           </MapSource>
           {at ? <Marker id="lr-me" lngLat={at} anchor="center"><Figure walk={walk} heading={heading} map={up} walking={walk && !still && (live.speed ?? 0) > 0.4} size={112} /></Marker> : null}
-        </Map>
+        </Map><MapCredit left bottom={foot + 4} />
       </View>
       <Sky width={width} height={head + (wide ? 30 : 90)} />
       <View onLayout={(e) => setHead(Math.round(e.nativeEvent.layout.height))} pointerEvents="none" accessible accessibilityLiveRegion="polite" accessibilityLabel={c && !mine ? callWords(c) : `${title} ${under}`}

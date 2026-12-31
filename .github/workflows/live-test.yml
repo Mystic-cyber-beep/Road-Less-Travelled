@@ -18,6 +18,7 @@ concurrency:
 
 env:
   EXPO_PUBLIC_SAMPLE_DATA: '1'
+  EXPO_PUBLIC_FEED_LOOK: road # as in the copy the owner gets
   # directions inside the app (22-directions): only in test builds, never in the copy for the stores
   EXPO_PUBLIC_NAVIGATION: '1'
   RLT_BUILD_NUMBER: ${{ github.run_number }}
@@ -25,9 +26,11 @@ env:
   # "[trips]": only My Trips, after setting the app up. "[iphone trips]": Home and My Trips, on the iPhone only
   # "[android speed]": only recording with the rest of the app in use, and how quick it is, on Android only (its numbers come from an
   # almost empty phone, so the baseline in speed-limits.json is taken from a full run)
-  # "[directions]": only the drive with directions, on both phones
+  # "[unlit]": only today's unlit road, walked and lit up. "[lit]": only a drive and a walk lighting up once they are over. "[directions]": only the drive with directions, on both phones
+  # "[new look]": the three below with trips and Finish and Save, on both phones, before the new look is offered
+  # "[film]": only a drive played back at fifty times, and (Android) the video the phone makes of it. "[android only] [film]" for the video alone
   # "[iphone store]": only the version for the stores, on the iPhone, when that is all that's left to check
-  ONLY: ${{ contains(github.event.head_commit.message, '[pictures]') && 'pictures' || contains(github.event.head_commit.message, '[iphone store]') && 'store' || contains(github.event.head_commit.message, '[iphone trips]') && '16-home 19-trips' || contains(github.event.head_commit.message, '[android speed]') && '20-recording-busy speed' || contains(github.event.head_commit.message, '[finish]') && '19-trips 25-finish-busy' || contains(github.event.head_commit.message, '[trips]') && '19-trips' || contains(github.event.head_commit.message, '[directions]') && '22-directions' || '' }}
+  ONLY: ${{ contains(github.event.head_commit.message, '[pictures]') && 'pictures' || contains(github.event.head_commit.message, '[iphone store]') && 'store' || contains(github.event.head_commit.message, '[iphone trips]') && '16-home 19-trips' || contains(github.event.head_commit.message, '[android speed]') && '20-recording-busy speed' || contains(github.event.head_commit.message, '[new look]') && '19-trips 25-finish-busy 26-unlit-road 27-light-up 28-replay-film' || contains(github.event.head_commit.message, '[finish]') && '19-trips 25-finish-busy' || contains(github.event.head_commit.message, '[unlit]') && '26-unlit-road' || contains(github.event.head_commit.message, '[lit]') && '27-light-up' || contains(github.event.head_commit.message, '[film]') && '28-replay-film' || contains(github.event.head_commit.message, '[trips]') && '19-trips' || contains(github.event.head_commit.message, '[directions]') && '22-directions' || '' }}
 
 jobs:
   android:
@@ -76,6 +79,8 @@ jobs:
         run: |
           curl -fsSL https://get.maestro.mobile.dev | bash
           echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
+      - name: To look through the films for blank moments (film.py)
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg || true
       - name: Enable KVM for the emulator
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -228,6 +233,7 @@ jobs:
           "$P/pg_ctl" -D "$RUNNER_TEMP/pg" -l "$RUNNER_TEMP/pg.log" -o "-p 5432" -w start
           curl -fsSL https://get.maestro.mobile.dev | bash
           echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
+          command -v ffmpeg > /dev/null || brew install -q ffmpeg || true # film.py
           brew list coreutils > /dev/null 2>&1 || brew install -q coreutils
           echo "$(brew --prefix coreutils)/libexec/gnubin" >> "$GITHUB_PATH"
       - name: Walk through it on an iPhone simulator
