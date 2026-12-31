@@ -37,7 +37,7 @@ appId: app.roadlesstravelled
       - pressKey: Home
       - runScript: { file: step.js, env: { STEP: at, WANT: 'lat>=${AWAY}', TRIES: '320' } }
       - launchApp: { stopApp: false }
-      - runFlow: { when: { true: '${STAY != "no"}' }, commands: [{ runScript: { file: step.js, env: { STEP: at, WANT: 'lat>=${STAY}', TRIES: '120' } } }] }
+      - runFlow: { when: { true: '${STAY != "no"}' }, commands: [{ runScript: { file: step.js, env: { STEP: at, WANT: 'lat>=${STAY}', TRIES: '120' } } }, { takeScreenshot: '25-${NAME}' }] }
 - runFlow:
     when: { true: '${AWAY == "no"}' }
     commands:
