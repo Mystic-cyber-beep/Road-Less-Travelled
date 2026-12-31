@@ -159,6 +159,23 @@ describe('the trip measured again while it goes on', () => {
     expect(now).toMatchObject({ fixes: 3001, lastFixAt: plain.lastFixAt! + 3000, speed: 9 }); expect(now.distance).toBeCloseTo(plain.distance + 42, 6); expect(now.track).toHaveLength(plain.track.length + 1);
     await m.tracking.refreshLive(); expect(m.store.get().live).toEqual(plain); // and measured from what is stored the next time
   });
+  test('asked for again after more was saved, the answer has it, though the first was still being measured', async () => {
+    const t0 = Date.now() - 3000_000; await m.tracking.startJourney('driver'); await send(move(300, 14, 0, t0));
+    const P = require('../pauses') as typeof import('../pauses'); let go = () => {}, first = true; const hold = new Promise<void>((r) => { go = r; }), real = P.inSteps;
+    const steps = jest.spyOn(P, 'inSteps').mockImplementation(async (...a: any[]) => { if (first) { first = false; await hold; } return (real as any)(...a); });
+    const a = m.tracking.refreshLive(); while (first) await new Promise((r) => setTimeout(r, 5));
+    await send(move(2, 14, 4200, t0 + 1000_000)); // no screen is open to count them
+    const b = m.tracking.refreshLive(); go(); await Promise.all([a, b]); steps.mockRestore();
+    expect(m.store.get().live.fixes).toBe(302);
+  });
+  test('a position saved while the trip is being read is counted once: not lost, not twice', async () => {
+    const t0 = Date.now() - 3000_000; await m.tracking.startJourney('driver'); await send(move(300, 14, 0, t0));
+    const off = m.tracking.onLiveFixes((l) => { const x = m.store.get().live; m.store.set({ live: { ...x, fixes: x.fixes + l.length, lastFixAt: l[l.length - 1].timestamp } }); });
+    const db = (await m.db.getDb()) as any, all = db.getAllAsync; let once = true;
+    db.getAllAsync = async function (sql: string, ...a: any[]) { const rows = await all.call(this, sql, ...a); if (once && /SELECT lat, lon, t, acc, speed, seg FROM points/.test(sql)) { once = false; await send(move(1, 14, 4200, t0 + 1000_000)); } return rows; };
+    try { await m.tracking.refreshLive(); } finally { db.getAllAsync = all; off(); }
+    expect(once).toBe(false); expect(m.store.get().live.fixes).toBe(301);
+  });
   test('begun for one trip, it never shows on another that is being recorded by then', async () => {
     await m.tracking.startJourney('driver');
     await send(move(3000, 14, 0, Date.now() - 3000 * 3000));

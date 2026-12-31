@@ -187,8 +187,8 @@ const VARIANTS: Record<Exclude<PaletteId, 'forest'>, { light: Partial<Theme>; da
     dark: { bg: '#1E1512', card: '#2D201B', cardAlt: '#3D2C25', text: '#FFF1DC', muted: '#D9BFAF', tabInactive: '#F2DCC6', border: '#4F3A31', primary: '#FFA17C', primaryText: '#33120A', accent: '#FFB08A', paper: '#2D201B', contour: '#B4775A', header: '#A9361E', headerText: '#FFF3DE', headerMuted: '#FFEBD3', cta: '#FFF1DC', ctaText: '#8E2A14', accentText: '#FFC2A0', sage: '#F5B183', overlay: 'rgba(45,32,27,0.96)' },
   },
   gulf: {
-    light: { bg: '#FFF8E8', card: '#FFFFFF', cardAlt: '#F1E6CB', text: '#0E3438', muted: '#42626A', tabInactive: '#2C4D52', border: '#E3D6B4', primary: '#0A6A75', primaryText: '#FFFFFF', accent: '#D43516', paper: '#F7ECCF', contour: '#7FA9A6', header: '#0A7A87', headerText: '#FFFFFF', headerMuted: '#F2FFFC', cta: '#D43516', ctaText: '#FFFFFF', accentText: '#A92C10', sage: '#BFE6E0', shadow: '#0E3438' },
-    // the same teal bands and red button on a calm, deep blue-green ground. The map has its own night look (core/posterMap.ts)
+    light: { bg: '#FFF8E8', card: '#FFFFFF', cardAlt: '#F1E6CB', text: '#0E3438', muted: '#42626A', tabInactive: '#2C4D52', border: '#E3D6B4', primary: '#0A6A75', primaryText: '#FFFFFF', accent: '#D43516', paper: '#F7ECCF', contour: '#7FA9A6', header: '#0A7A87', headerText: '#FFFFFF', headerMuted: '#F2FFFC', cta: '#FFC94D', ctaText: '#0E3438', accentText: '#A92C10', sage: '#BFE6E0', shadow: '#0E3438' },
+    // the same teal bands and lamp-yellow button on a calm, deep blue-green ground. The map has its own night look (core/posterMap.ts)
     dark: { bg: '#10242A', card: '#19343B', cardAlt: '#22444C', text: '#FFF8E8', muted: '#B4C8C8', tabInactive: '#DCE8E4', border: '#2C525A', primary: '#74CDD3', primaryText: '#06262B', accent: '#FF8A6B', paper: '#17323A', contour: '#5E8F94',
       accentText: '#FFA88F', sage: '#8FCBC5', overlay: 'rgba(25,52,59,0.96)' },
   },
