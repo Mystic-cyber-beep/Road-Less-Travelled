@@ -12,7 +12,7 @@ import { bumpData, DEFAULT_ME, Me, Member, setCloud, store, toast } from '../sta
 import { PurposePrefs, applyPurposePrefs } from '../core/purpose';
 import { changeHands } from '../data/accountThings';
 import { accountChanged } from '../state/accountChange';
-import { mapState } from '../state/mapState';
+import { mapState, openingView } from '../state/mapState';
 
 /**
  * Cloud backup + private family sharing on Supabase (free tier). The server address and
@@ -131,7 +131,9 @@ async function adoptUser(uid: string) {
     if (other) {
       // what the one before saw of this account, as family, is only a copy: left lit, it would undo what was deleted here and not sent
       await setAside(db, me.id);
-      await db.runAsync('DELETE FROM explored WHERE user_id = ?', uid);
+      const copies = await db.runAsync('DELETE FROM explored WHERE user_id = ?', uid);
+      // an older version may have had only the copies left of their own roads: fetched whole again, also if that breaks off now
+      if (copies.changes) await db.runAsync('DELETE FROM kv WHERE k = ?', `restored:${uid}`);
     }
     for (const t of ['journeys', 'discoveries']) await db.runAsync(`UPDATE ${t} SET user_id = ?, synced = 0 WHERE user_id = 'local'`, uid);
     await db.runAsync(`UPDATE OR REPLACE explored SET user_id = ?, synced = 0 WHERE user_id = 'local'`, uid);
@@ -150,15 +152,6 @@ async function adoptUser(uid: string) {
   setCloud({ ...NO_FAMILY, backup: null, error: null, lastSync: await kvGet<number | null>('lastSync', null) });
   await accountChanged();
   bumpData();
-}
-
-/** Where the map opens: where it was left, else near this account's latest explored road. */
-export async function openingView(user: string) {
-  const view = await kvGet<{ center: [number, number]; zoom: number } | null>('mapView', null);
-  if (view && view.zoom >= 5) { Object.assign(mapState, view); return; }
-  // No saved view, or one zoomed out to a continent (+: newest first, not every road sorted).
-  const last = await (await getDb()).getFirstAsync<{ lon1: number; lat1: number }>("SELECT lon1, lat1 FROM explored WHERE +user_id IN (?, 'local') ORDER BY last_at DESC LIMIT 1", user).catch(() => null);
-  if (last) Object.assign(mapState, { center: [last.lon1, last.lat1], zoom: 10.5 });
 }
 
 export async function signUp(email: string, password: string): Promise<{ needsConfirm: boolean }> {
@@ -238,7 +231,7 @@ export async function joinPendingInvite(): Promise<string | null> {
     toast(`You’ve joined ${name ?? 'the family'}`, 'people');
     return name;
   } catch (e: any) {
-    if (!e?.code) return null; // no answer: tried again when the app is next opened or signed in to
+    if (e?.code !== 'P0001') return null; // no answer, or a server in trouble: kept, and tried again another time
     // a wrong or replaced code: drop it so it doesn't fail on every sign-in; the Family screen
     // still lets them type a new one
     await clearPendingInvite();
