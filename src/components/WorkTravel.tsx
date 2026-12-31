@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { CLIENT_RULES, TravelHours, TravelWay } from '../core/workClients';
 import { dur } from '../core/workReport';
 import { radius, useTheme } from '../theme';
+import { CloseWithPage, useWords } from './CloseWithPage';
 import { BigTitle, Button, Chip, Input, Row, T, ToggleRow } from './ui';
 
 export interface Ticks { there?: number; home?: number; whole?: number }
@@ -43,6 +44,7 @@ export function TravelAsk({ who, scopes, value, old, onDone, onSame, onClose }: 
   const [past, setPast] = useState<Step[]>([]), [step, setStep] = useState<Step>(scopes.length > 1 ? 'scope' : 'by'), [scope, setScope] = useState<Scope>(scopes[0]);
   const [by, setBy] = useState<TravelWay['by'] | undefined>(value?.by), [text, setText] = useState(String(had?.min ?? (old || ''))), [per, setPer] = useState(had?.per);
   const min = /^\d{1,3}$/.test(text.trim()) ? Number(text) : NaN, ok = min > 0 && min <= CLIENT_RULES.travelMax;
+  useWords(!!text.trim() && text !== String(had?.min ?? (old || '')));
   const go = (s: Step) => { setPast([...past, step]); setStep(s); }, back = () => { if (!past.length) return onClose(); setStep(past[past.length - 1]); setPast(past.slice(0, -1)); };
   const pick = (k: TravelWay['by']) => { setBy(k); if (k === 'km' || k === 'none') onDone({ by: k }, scope); else go(k === 'set' ? 'min' : 'hours'); };
   const finish = (hours: TravelHours) => onDone(by === 'drove' ? { by, hours } : { by: 'set', min, per: per!, hours }, scope);
@@ -50,6 +52,7 @@ export function TravelAsk({ who, scopes, value, old, onDone, onSame, onClose }: 
   const title = { scope: 'What are you changing?', by: scope === 'all' ? 'How is your travel paid?' : scope === 'who' ? `How is travel for ${who} paid?` : 'How is travel for this visit paid?', min: 'How many minutes?', per: `Are the ${min} minutes each way, or for the whole visit?`, hours: 'Is that on top of your hours, or already in them?' }[step];
   return (
     <Modal visible animationType="slide" onRequestClose={back} statusBarTranslucent>
+      <CloseWithPage onClose={onClose} />
       <View style={{ flex: 1, backgroundColor: t.bg, paddingTop: insets.top }}>
         <Pressable onPress={back} accessibilityRole="button" accessibilityLabel={past.length ? 'Back a question' : 'Close'} style={{ width: 56, height: 56, alignItems: 'center', justifyContent: 'center' }}><Ionicons name={past.length ? 'chevron-back' : 'close'} size={26} color={t.text} /></Pressable>
         <ScrollView keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: insets.bottom + 32, gap: 16 }}>

@@ -64,7 +64,7 @@ export default function Client() {
       <KeyboardScroll style={{ flex: 1 }} contentContainerStyle={{ padding: 16, paddingBottom: 32, gap: 16 }} keyboardShouldPersistTaps="handled">
         <BigTitle max={40}>{good ? `${dur(now.end - now.start)} with ${name}` : 'Who was it?'}</BigTitle>
         <Card style={{ gap: 12 }}>
-          {names.length ? <Row gap={8} style={{ flexWrap: 'wrap' }}>{names.map((n) => <Chip big key={n} label={n} selected={name === n} onPress={() => { setWho(n); setSame(null); known(p, n); if (!id) fresh(p, n); }} />)}</Row> : null}
+          {names.length ? <Row gap={8} style={{ flexWrap: 'wrap' }}>{names.map((n) => <Chip big key={n} label={n} selected={!which.length && name === n} onPress={() => { setWho(n); setSame(null); known(p, n); if (!id) fresh(p, n); }} />)}</Row> : null}
           <Input label="Initials or a nickname" value={who} maxLength={CLIENT_RULES.nameMax} placeholder="e.g. AB" autoCorrect={false} autoCapitalize="characters" style={{ minHeight: 48 }} onChangeText={(v) => { setWho(v); setSame(null); if (p.limits?.[v.trim()]) known(p, v.trim()); if (!id) fresh(p, v.trim()); }} />
           {which.length ? (
             <View accessibilityLiveRegion="polite" style={{ gap: 10, padding: 14, borderRadius: 16, borderWidth: 2, borderColor: t.primary }}>
