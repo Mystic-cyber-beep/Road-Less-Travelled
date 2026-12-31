@@ -58,6 +58,10 @@ export async function setRec(r: RecordingState | null) {
  * location batch must never bring back a trip that was finished, paused or replaced meanwhile.
  */
 let ending: string | null = null; // the trip whose end is being saved right now
+/** The newest change from one trip to the next (splitNow). Only once `to` is really stored did it come about, and only then is `from` over for good. */
+let split: { from: string; to: string } | null = null;
+const followedBy = (journeyId: string) => (split?.from === journeyId ? split.to : '');
+const NOT_FOLLOWED = 'NOT EXISTS (SELECT 1 FROM journeys WHERE id = ?)';
 export async function updateRec(journeyId: string, change: (r: RecordingState) => RecordingState): Promise<boolean> {
   const rec = await currentRec();
   if (!rec || rec.journeyId !== journeyId || ending === journeyId || rec.state !== 'recording') return false;
@@ -591,7 +595,7 @@ async function pauseNow() {
   if (!rec || rec.state !== 'recording') return;
   await setRec({ ...rec, state: 'paused', pausedAt: Date.now() });
   const db = await getDbBeside();
-  await db.runAsync("UPDATE journeys SET status = 'paused', updated_at = ? WHERE id = ? AND ended_at IS NULL", Date.now(), rec.journeyId); // (a change to the next trip can have been saved just before this)
+  await db.runAsync(`UPDATE journeys SET status = 'paused', updated_at = ? WHERE id = ? AND ${NOT_FOLLOWED}`, Date.now(), rec.journeyId, followedBy(rec.journeyId)); // (a change to the next trip can have been saved just before this)
   require('./steps').pauseStepCount(true);
   await bounded(syncUpdates(), 1500);
 }
@@ -610,7 +614,7 @@ async function resumeNow() {
     ...(pausedAt ? { breaks: [...(rec.breaks ?? []), { from: pausedAt, to: now }] } : {}),
   });
   const db = await getDbBeside();
-  await db.runAsync("UPDATE journeys SET status = 'recording', updated_at = ? WHERE id = ? AND ended_at IS NULL", Date.now(), rec.journeyId);
+  await db.runAsync(`UPDATE journeys SET status = 'recording', updated_at = ? WHERE id = ? AND ${NOT_FOLLOWED}`, Date.now(), rec.journeyId, followedBy(rec.journeyId));
   require('./steps').pauseStepCount(false);
   // a check that was paused is still a check (its notification and accuracy stay as they were)
   await syncUpdates();
@@ -760,7 +764,7 @@ export async function splitNow(only: string, cut: { ended: number; from: number 
   const now = Date.now(), id = uuid(), db = await getDb();
   if (ending || asker?.off) return null;
   const next: RecordingState = { journeyId: id, state: 'recording', seg: rec.seg, startedAt: from, role: rec.role, auto, ...(activity === 'walk' ? { activity } : {}) };
-  ending = rec.journeyId;
+  ending = rec.journeyId; split = { from: rec.journeyId, to: id };
   // something else can be saving for a long time (a backup, say). Then it isn't done now, and must never be done later:
   // whoever asked has gone on by then
   const turn: { is: 'waiting' | 'sure' | 'over' } = { is: 'waiting' }, asked = ends, late = () => turn.is === 'over' || asked !== ends || !!asker?.off;
@@ -841,18 +845,29 @@ async function endLate(opts: { only: string; endedAt?: number; own?: boolean }):
 async function saveEnd(journeyId: string, ended: number, settled: boolean, wait = 3000) {
   const write = async (alone = false) => {
     const db = await (alone ? getDbBeside() : getDb());
-    // if it has been ended at the car meanwhile (splitNow), that end stands
-    await db.runAsync("UPDATE journeys SET status = 'processing', own_to = CASE WHEN ended_at IS NULL THEN ? ELSE own_to END, ended_at = COALESCE(ended_at, ?), updated_at = ? WHERE id = ?", settled ? ended : null, ended, Date.now(), journeyId);
+    // ended at the car while this was waiting (splitNow): that end stands. Any other end it has is an earlier Finish that failed
+    await db.runAsync(`UPDATE journeys SET status = 'processing', ended_at = ?, own_to = ?, updated_at = ? WHERE id = ? AND ${NOT_FOLLOWED}`, ended, settled ? ended : null, Date.now(), journeyId, followedBy(journeyId));
     await db.runAsync('DELETE FROM kv WHERE k = ? AND v LIKE ?', REC_KEY, `%${journeyId}%`);
   };
   let direct = false;
-  const r = await bounded(() => inTransaction(async () => { if (!direct) await write(); }), wait);
+  const queued = inTransaction(async () => { if (!direct) await write(); }), r = await bounded(queued, wait);
   if (r.state === 'done') return;
   // another job is holding the queue (a large backup, say): save without waiting for it
   direct = true;
-  const again = await bounded(() => write(true), 5000); // written again if that job fails
+  const beside = write(true), again = await bounded(beside, 5000); // written again if that job fails
   if (again.state === 'done') return;
+  // Finish says that it couldn't. If it lands after all, the trip is still being recorded, and mustn't be stored as over
+  Promise.allSettled([queued, beside]).then(() => transition(() => stillGoing(journeyId))).catch(() => {});
   throw again.state === 'failed' ? again.error : new Error('The phone’s storage isn’t answering');
+}
+
+/** A trip still being recorded never keeps an end: closing the app would make that the last of it. */
+async function stillGoing(journeyId: string) {
+  const rec = await currentRec();
+  if (rec?.journeyId !== journeyId || landing) return;
+  const db = await getDbBeside();
+  await db.runAsync(`UPDATE journeys SET status = ?, ended_at = NULL, own_to = NULL, updated_at = ? WHERE id = ? AND ended_at IS NOT NULL AND ${NOT_FOLLOWED}`, rec.state, Date.now(), journeyId, followedBy(journeyId));
+  await kvSet(REC_KEY, await currentRec()); // (a place may have been added to it meanwhile)
 }
 
 /** Steps arrive when the phone has them (even after the walk was saved); never estimated. */

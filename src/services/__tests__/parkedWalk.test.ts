@@ -331,6 +331,28 @@ describe('storage busy with something else for a long time, as Finish is pressed
   });
 });
 
+describe('Finish can’t save, its save lands after all, and they drive on: all of the drive counts', () => {
+  test.each([['by itself', ''], ['by hand', ''], ['by itself', 'paused'], ['by hand', 'paused'], ['by itself', 'closed'], ['by hand', 'closed']] as const)('started %s, %s in between', async (how, then) => {
+    await phone('android');
+    if (how === 'by hand') expect((await m.tracking.startJourney('driver')).ok).toBe(true);
+    await live(539, { v: 14 }); const id = m.store.get().recording!.journeyId; expect(!!m.store.get().recording!.auto).toBe(how === 'by itself');
+    // the storage answers nobody until after Finish has given up
+    const db = await m.db.getDb() as any, run = db.runAsync; let free!: () => void; const until = new Promise<void>((r) => { free = r; });
+    db.runAsync = async (...a: any[]) => { await until; return run.apply(db, a); };
+    await expect(m.tracking.finishJourney()).rejects.toThrow(/storage/); expect(m.store.get().recording?.journeyId).toBe(id);
+    free(); db.runAsync = run; await new Promise((r) => setTimeout(r, 400));
+    const row = async () => (await rows('SELECT * FROM journeys WHERE id = ?', id))[0];
+    if (then === 'paused') {
+      await m.tracking.pauseJourney(); expect((await row()).status).toBe('paused'); now += 60_000; await m.tracking.resumeJourney(); expect((await row()).status).toBe('recording');
+    }
+    if (then === 'closed') { await live(9, { v: 14 }); open(); await m.auto.loadAutoTrack(); await m.tracking.restoreRecording(); expect(m.store.get().recording?.journeyId).toBe(id); }
+    await live(1200, { v: 14 }); const at = now; expect(m.store.get().recording?.journeyId).toBe(id);
+    expect(await m.tracking.finishJourney()).toBe(id); const j = await row(), n = (await rows(`SELECT COUNT(*) AS n FROM points WHERE journey_id = ?`, id))[0].n, own = (await rows(`SELECT COUNT(*) AS n FROM points WHERE journey_id = ? AND ${m.db.OWN}`, id))[0].n;
+    expect(Math.abs(j.ended_at - at)).toBeLessThan(32_000); expect(n).toBeGreaterThan(540); expect(own).toBeGreaterThan(n - 12); expect(j.ended_at - j.started_at).toBeGreaterThan(1_650_000);
+    expect(await trips()).toHaveLength(1); expect(m.store.get().recording).toBeNull(); expect(await m.db.kvGet('recording', null)).toBeNull();
+  });
+});
+
 test('the app was asleep since they walked off, and is opened: the drive still ends at the car', async () => {
   await phone('ios'); await live(600, { v: 14 }); await live(20, { v: 2 }); const car = now; await live(15); await live(150, { v: 1.3, spm: 108, turn: () => 1 });
   now += 40 * 60_000; await m.auto.checkAutoIdle(); const t = await trips(); expect(Math.abs(t[0].ended_at - car)).toBeLessThan(15_000); expect(t[1]?.activity).toBe('walk');
