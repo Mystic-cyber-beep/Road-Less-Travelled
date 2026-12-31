@@ -6,7 +6,7 @@ import { getDb, kvGet, kvSet, inTransaction } from '../data/db';
 import { bringBack, removeFamilyRoads, setAside } from '../data/otherAccounts';
 import { keepNeededRoads, photosInUse, stopWaiting, waitToDelete, waitingFor } from '../data/waitingDeletes';
 import { BackupSummary, Member, bumpData, setCloud, store } from '../state/store';
-import { cloud, currentUserId, loadFamily, pushProfile } from './cloud';
+import { NO_FAMILY, cloud, currentUserId, loadFamily, pushProfile } from './cloud';
 import { isWorkOnly, piecePurposes } from '../core/purpose';
 
 /**
@@ -28,6 +28,7 @@ export async function cloudCaps(): Promise<{ journal: boolean }> {
   if (caps) return caps;
   const sb = (await cloud())!;
   const { error } = await sb.from('explored_pieces').select('private').limit(1);
+  if (error && !/^(42703|PGRST204)$/.test(String(error.code))) throw error; // only "no such column" says it isn't there; anything else is no answer
   caps = { journal: !error };
   return caps;
 }
@@ -129,6 +130,8 @@ export function fullSync(opts: { restore?: boolean; /** somebody asked: photos t
       retryLater();
     } finally {
       setCloud({ syncing: false });
+      // signed out meanwhile: what it still fetched of the family goes again
+      if (!store.get().cloud.signedIn) store.set((s) => ({ members: [], cloud: { ...s.cloud, ...NO_FAMILY } }));
     }
   })().finally(() => { syncing = null; }); // however it ended, nobody signed in too: left set, the next backup would wait for this one for ever, and the whole app with it
   syncing = job;
@@ -586,6 +589,7 @@ async function pullFamily(uid: string) {
     }
     await db.runAsync('UPDATE members SET synced_at = ?, piece_count = ? WHERE user_id = ?', started, count ?? localCount, m.userId);
   }
+  await stillThem(uid);
   store.set({ members });
 }
 
