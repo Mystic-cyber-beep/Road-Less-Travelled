@@ -144,7 +144,8 @@ async function awayThenFinish(waited: number) {
     for (const k of ['runAsync', 'getAllAsync', 'getFirstAsync', 'execAsync']) { const f = was[k] = D[k]; D[k] = function (this: any, ...a: any[]) { const t = own(); try { return f.apply(this, a); } finally { inDb += own() - t; } }; }
     try {
       expect((await T.startJourney('driver')).ok).toBe(true);
-      T.onLiveFixes((f) => { if (!front) return; const p: [number, number] = [f[0].coords.longitude, f[0].coords.latitude], s = store.get().live; store.set({ live: { ...s, track: [...s.track, p], fixes: s.fixes + 1, lastFixAt: f[0].timestamp } }); onDriveProgress(p); places.cachedPlaces([p[0] - 0.1, p[1] - 0.15, p[0] + 0.1, p[1] + 0.15]); });
+      const gathers = require('../../core/mapPins').gatherer((v: import('../../core/mapPins').MapView) => { places.cachedPlaces(v.bounds); places.loadInView(v.bounds, v.zoom, gathers.again); }) as import('../../core/mapPins').Gatherer<import('../../core/mapPins').MapView>;
+      T.onLiveFixes((f) => { if (!front) return; const p: [number, number] = [f[0].coords.longitude, f[0].coords.latitude], s = store.get().live; store.set({ live: { ...s, track: [...s.track, p], fixes: s.fixes + 1, lastFixAt: f[0].timestamp } }); onDriveProgress(p); for (let i = 0; i < 120; i++) gathers.settled({ bounds: [p[0] - 0.05, p[1] - 0.08, p[0] + 0.05, p[1] + 0.08], zoom: 12.5 }, true); }); // as above, and seen from further out
       let n = 0, going = true;
       const gps = (async () => { while (going) { await g.__tasks.get('rlt-location-recording')({ data: { locations: [{ timestamp: Date.now(), coords: { latitude: -34.872 + (n++ * 28) / 110_900, longitude: WEEK.from[0], accuracy: 6, speed: 14, heading: 0 } }] }, error: null }); await wait(2000 / PHONE); } })();
       turn('background'); await wait((7 * 60_000) / PHONE); expect(n).toBeGreaterThan(150);
@@ -159,7 +160,7 @@ async function awayThenFinish(waited: number) {
       const waiting = async () => (await db.getFirstAsync("SELECT COUNT(*) AS n FROM journeys WHERE status <> 'complete'")).n as number;
       for (const end = real() + 25_000; (await waiting()) && real() < end;) await wait(50);
       expect(await waiting()).toBe(0); // the drive from before as well
-      on = false; await gps;
+      on = false; gathers.stop(); await gps;
       expect((await db.getFirstAsync('SELECT COUNT(*) AS n FROM points WHERE journey_id = ?', id)).n).toBeGreaterThanOrEqual(n - 1);
       return { longest: Math.round(longest * PHONE), saved };
     } finally { Object.assign(D, was); }
