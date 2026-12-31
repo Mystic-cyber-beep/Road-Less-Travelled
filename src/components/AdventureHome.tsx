@@ -48,7 +48,7 @@ export function AdventureHome({ photo, onBack, autoLine, onOpenMap, onPlace }: {
   return (
     <View style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, backgroundColor: t.bg, zIndex: 50, elevation: 50, paddingTop: insets.top, flexDirection: aside ? 'row' : 'column' }}>
       {photo && place ? (
-        <Pressable onPress={() => onPlace(place)} accessibilityRole="button" accessibilityLabel={`Photo of the week: ${whereLine(photo.place)}. Opens the place`} style={{ flex: 1, minHeight: aside ? undefined : height * 0.25, backgroundColor: t.cardAlt }}>
+        <Pressable onPress={() => onPlace(place)} accessibilityRole="button" accessibilityLabel={`Photo of the week: ${whereLine(photo.place)}. Opens the place`} style={{ flex: 1, minHeight: aside ? undefined : height * 0.25, marginBottom: aside ? bottom + 10 : 0 /* the floating bar isn't on the picture either */, backgroundColor: t.cardAlt }}>
           <Image source={photo.asset ?? { uri: photo.uri! }} style={{ flex: 1 }} contentFit="cover" cachePolicy="disk" transition={200} onError={() => photoFailed(photo.postId)} />
         </Pressable>
       ) : null}

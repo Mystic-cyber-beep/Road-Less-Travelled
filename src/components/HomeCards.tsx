@@ -50,7 +50,7 @@ export function HomeCards({ photo, here, fresh, onRoad, short, warn, onPhoto, on
           <Image source={photo.asset ?? { uri: photo.uri! }} style={{ width: 76, height: 64, borderRadius: 13 }} contentFit="cover" cachePolicy="disk" onError={() => photoFailed(photo.postId)} />
           <View style={{ flex: 1 }}>
             <T cap={1.4} color={t.muted} style={{ fontWeight: '700', fontSize: 14, lineHeight: 18 }}>Photo of the week</T>
-            <T cap={1.3} variant="displaySm" numberOfLines={2} style={{ fontSize: 19, lineHeight: 23 }}>{photo.place.name}</T>
+            <T cap={1.3} variant="displaySm" numberOfLines={3} style={{ fontSize: 19, lineHeight: 23 }}>{photo.place.name}</T>
           </View>
           <Ionicons name="chevron-forward" size={20} color={t.muted} />
         </Pressable>

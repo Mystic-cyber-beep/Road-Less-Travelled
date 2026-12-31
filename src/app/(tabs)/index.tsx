@@ -518,16 +518,16 @@ export default function ExploreScreen() {
 
       {poster && !showHome ? <MapHaze look={poster.look} show={!opening && !recording && !driverLocked} /> : null}
       {poster && !showHome && !recording && !driverLocked && (opening || (panel.kind === 'none' && !wander && !layersOpen)) ? <MapGround look={poster.look} height={bottom + (opening ? panelH + 34 : 118)} /> : null}
-      {opening && fresh && view?.you && !showHome ? <YouHere cam={view.cam} at={view.you} look={poster!.look} /> : null}
       {nowhere && !showHome ? <FirstRoad bottom={bottom + panelH} /> : null}
       {poster && !showHome ? <MapSky look={nowhere ? lookOf(printLook(palette)) : poster.look} bare={nowhere} show={opening} up={roadsUp} driven={myKm == null ? null : myKm > 0} dot={stems.find((s) => s.next?.dot)?.name} /> : null}
+      {opening && fresh && view?.you && !showHome ? <YouHere cam={view.cam} at={view.you} look={poster!.look} /> : null}
 
       {/* Top: search, and one button for what the map shows (hidden for a driver on the move, and under Home) */}
       {!driverLocked && !showHome ? (
         <View pointerEvents="box-none" style={{ position: 'absolute', top: insets.top + 10, left: 12, right: 12, gap: 8 }}>
           {opening ? (
             <Row style={{ justifyContent: 'space-between', paddingLeft: 8 }}>
-              <View style={{ marginRight: 'auto' }}><BrandLockup color={poster!.look.skyText} size={34} /></View>
+              <View style={{ marginRight: 'auto' }}><BrandLockup color={(nowhere ? lookOf(printLook(palette)) : poster!.look).skyText} size={34} /></View>
               {roadToday && height < SHORT && featured ? (
                 <Pressable onPress={() => setBigPhoto(true)} accessibilityRole="button" accessibilityLabel={`Photo of the week: ${featured.place.name}. Opens the photo`} style={{ width: 52, height: 52, borderRadius: 26, borderWidth: 3, borderColor: t.card, overflow: 'hidden', marginRight: 8 }}>
                   <Picture source={featured.asset ?? { uri: featured.uri! }} style={{ flex: 1 }} contentFit="cover" cachePolicy="disk" />
