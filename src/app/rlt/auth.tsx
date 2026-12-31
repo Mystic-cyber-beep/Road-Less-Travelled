@@ -11,14 +11,14 @@ import { useTheme } from '../../theme';
 export default function EmailLink() {
   const t = useTheme();
   const p = useLocalSearchParams<{ '#'?: string; access_token?: string; refresh_token?: string }>();
-  const [state, setState] = useState<'working' | 'error'>('working');
+  const [state, setState] = useState<'working' | 'error'>('working'), [why, setWhy] = useState<string | null>(null);
   // straight from the email: details after '#'; via the web page's "Open" button: in the query
   const params: Record<string, string> = { ...fragmentParams(p['#']) };
   if (p.access_token && p.refresh_token) Object.assign(params, { access_token: p.access_token, refresh_token: p.refresh_token });
 
   useEffect(() => {
     (async () => {
-      const r = params.access_token ? await signInFromEmailLink(params).catch(() => 'error' as const) : 'error';
+      const r = params.access_token ? await signInFromEmailLink(params).catch((e) => { setWhy(e?.message ?? null); return 'error' as const; }) : 'error';
       if (r === 'signed-in') router.replace(store.get().onboarded ? '/account' : '/onboarding');
       else setState('error');
     })();
@@ -31,10 +31,7 @@ export default function EmailLink() {
       ) : (
         <>
           <T center>
-            {params.error_description
-              ? `That link didn’t work (${params.error_description}).`
-              : 'That link has expired or was already used.'}{' '}
-            Your email is probably confirmed already: just sign in with your email and password.
+            {why ?? `${params.error_description ? `That link didn’t work (${params.error_description}).` : 'That link has expired or was already used.'} Your email is probably confirmed already: just sign in with your email and password.`}
           </T>
           <Button title="Sign in" icon="log-in" onPress={() => router.replace('/account')} />
         </>
