@@ -53,17 +53,6 @@ for mode in no yes; do
   shot "3-$name-tall" "$TALL"
 done
 
-# recording: press Start the way the widget does
-adb shell cmd uimode night no
-adb shell am start -W -a android.intent.action.VIEW -d "roadlesstravelled://track?action=start" app.roadlesstravelled > /dev/null
-sleep 12
-adb shell input keyevent KEYCODE_HOME
-sleep 6
-shot 4-recording-small "$SMALL"
-shot 4-recording-large "$LARGE"
-adb shell am start -W -a android.intent.action.VIEW -d "roadlesstravelled://track?action=stop" app.roadlesstravelled > /dev/null
-sleep 8
-
 # ---- The app itself: finish first-time setup, then the Explore screen (normal and Wander) ----
 DIR="$(cd "$(dirname "$0")" && pwd)"
 tap() { # tap the first element whose text or accessibility label matches the regex
@@ -114,6 +103,26 @@ if tap "#welcome-go"; then
   sleep 2; tap "#welcome-name" && adb shell input text "Kara"; adb shell input keyevent KEYCODE_BACK; sleep 1
   for k in 1 2 3 4 5 6; do maybe "#welcome-skip" && break; maybe "#welcome-next"; sleep 2; done; sleep 6
 fi
+# The widgets during a real trip: started by their own link (which goes to the welcome page until the app is set up), left, moving,
+# then their own Stop. Up a street at about 14 m/s; what each picture should say is in 4-widgets.txt
+kill $GEO 2>/dev/null || true
+( for i in $(seq 1 400); do adb emu geo fix 138.80 "$(awk "BEGIN{printf \"%.6f\", -35.02 + $i * 0.000126}")" > /dev/null 2>&1; sleep 1; done ) &
+MOVE=$!
+rows() { adb shell "sqlite3 /data/data/app.roadlesstravelled/files/SQLite/roadlesstravelled.db \"select status, round(distance_m), (select count(*) from points where journey_id=id) from journeys order by started_at desc limit 1\"" 2>/dev/null | tr -d '\r'; }
+adb shell am start -W -a android.intent.action.VIEW -d "roadlesstravelled://track?action=start" app.roadlesstravelled > /dev/null
+sleep 15; adb exec-out screencap -p > "$OUT/4-recording-app.png"
+adb shell input keyevent KEYCODE_HOME; sleep 6
+shot 4-recording-small "$SMALL"; shot 4-recording-large "$LARGE"; echo "at first: $(rows)" > "$OUT/4-widgets.txt"
+sleep 100; adb shell cmd uimode night yes; sleep 3
+shot 4-recording-later-small "$SMALL"; shot 4-recording-later-large "$LARGE"; echo "two minutes on, distance should have moved: $(rows)" >> "$OUT/4-widgets.txt"
+adb shell cmd uimode night no; sleep 3; shot 4-recording-stop "RoadTracker:260x90"
+if tap "Stop"; then sleep 12; adb exec-out screencap -p > "$OUT/4-recording-stopped-app.png"; echo "after the widget's own Stop: $(rows)" >> "$OUT/4-widgets.txt"; else echo "NO STOP on the widget" >> "$OUT/4-widgets.txt"; fi
+kill $MOVE 2>/dev/null || true; adb shell input keyevent KEYCODE_HOME; sleep 6
+shot 4-recording-over "$SMALL"; cat "$OUT/4-widgets.txt"
+[ "${WIDGETS_ONLY:-}" = true ] && { adb logcat -d | grep -iE "widget|glance|ReactNativeJS|AndroidRuntime|FATAL" | tail -600 > "$OUT/logcat.txt"; exit 0; }
+( for i in $(seq 1 150); do adb emu geo fix 138.80 -35.02 > /dev/null 2>&1; sleep 2; done ) &
+GEO=$!
+adb shell am start -W -n app.roadlesstravelled/.MainActivity > /dev/null; sleep 5
 # Home: the parked, cold-launch adventure hub (brand masthead, real photo, Explore, your map)
 to_map() { maybe "#home-map" && sleep 3; }
 appshot 4-home 20
