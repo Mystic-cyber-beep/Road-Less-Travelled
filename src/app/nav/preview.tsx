@@ -135,7 +135,7 @@ export default function RoutePreview() {
     <View style={{ flex: 1, backgroundColor: t.bg }}>
       <GuideMap poster={poster} plan={plan} to={trip.to} walk={walk} height={top} under={26} />
       <View style={{ position: 'absolute', top: insets.top + 8, left: 14 }}><IconButton icon="arrow-back" label="Back" size={52} onPress={() => router.back()} /></View>
-      <ScrollView style={{ flex: 1, marginTop: -26, backgroundColor: t.bg, borderTopLeftRadius: 26, borderTopRightRadius: 26 }} contentContainerStyle={{ padding: 20, gap: 14, paddingBottom: insets.bottom + 20 }}>
+      <ScrollView style={{ flex: 1, marginTop: -26, backgroundColor: t.bg, borderTopLeftRadius: 26, borderTopRightRadius: 26 }} contentContainerStyle={{ padding: 20, gap: 14, paddingBottom: route ? 12 : insets.bottom + 20 }}>
         <View accessible accessibilityLabel={`From where you are now, to ${trip.name}${chosen.detail ? `, ${chosen.detail}` : ''}`} style={{ gap: 2 }}>
           <T variant="hero">{trip.name}</T>
           {trip.arrival || chosen.detail ? <T variant="small">{trip.arrival ? `Arriving at: ${trip.arrival}` : chosen.detail}</T> : null}
@@ -156,7 +156,6 @@ export default function RoutePreview() {
         </Row>}
         {prefs.dirt && !walk ? <T variant="small">Dirt can be rough, or closed after rain. The map can’t see today’s surface, so turn back if it doesn’t suit your car.</T> : null}
         {route && !walk ? <ToggleRow title="A passenger has the phone" subtitle={helper ? 'Waze and Google Maps stay one tap away while you’re moving.' : 'Off: nothing can be pressed until the car stops.'} value={helper} onChange={setHelper} /> : null}
-        {route ? <Button title="Start" icon="navigate" size="lg" onPress={() => { startGuidance({ ...trip, prefs, helper: helper && !walk, ...(place ? { place } : {}) }, route, { by, auto }); router.push('/nav/guide'); }} /> : null}
         {route ? (
           <View style={{ gap: 8 }}>
             <Button title={turns ? 'Hide the turns' : `See the ${route.steps.length} steps`} icon="list" size="sm" kind="ghost" onPress={() => setTurns(!turns)} />
@@ -204,6 +203,8 @@ export default function RoutePreview() {
         ].filter(Boolean).map((x) => <T key={x} variant="small">{x}</T>)}</View> : null}
         {shut || instead ? null : <Button title="Open in Waze, Google or Apple" icon="open-outline" kind="secondary" onPress={() => { openDirections(trip.to, { told: true, ask: true, elsewhere: true, walk, names: [trip.name] }); }} />}
       </ScrollView>
+      {/* always in reach, however much there is to read above it */}
+      {route ? <View style={{ paddingHorizontal: 20, paddingTop: 10, paddingBottom: insets.bottom + 12, backgroundColor: t.bg }}><Button title="Start" icon="navigate" size="lg" onPress={() => { startGuidance({ ...trip, prefs, helper: helper && !walk, ...(place ? { place } : {}) }, route, { by, auto }); router.push('/nav/guide'); }} /></View> : null}
     </View>
   );
 }

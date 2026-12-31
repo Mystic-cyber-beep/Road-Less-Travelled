@@ -36,6 +36,8 @@ const LEAN: Partial<Record<Turn, string>> = { 'slight-left': '-35deg', 'slight-r
 export default function Guide() {
   const t = useTheme(), insets = useSafeAreaInsets(), { height, fontScale } = useWindowDimensions(), muted = useMuted();
   const g = useGuidance(), v = g?.view, done = v?.phase === 'arrived', going = !!g && !done, poster = useGuidePoster(g?.trip.to), bar = done || poster.look.night ? 'light' : 'dark';
+  // the map's own room, as measured: a phone's bars aren't always in the height it gives
+  const [room, setRoom] = useState(0);
   useStatusBar(bar, bar);
   useEffect(() => () => { endGuidance(); hush(); }, []);
   useEffect(() => (going ? holdAwake() : undefined), [going]);
@@ -52,6 +54,7 @@ export default function Guide() {
     </View>
   );
   if (done) return <MadeIt g={g} />;
+  const pressable = !g.moving || !!g.trip.helper; // see above: a passenger, or stopped
   const { look } = poster, ink = look.skyText, turning = v.phase === 'following' && !!v.next;
   const words = v.phase === 'off' ? (g.again === 'asking' ? 'Finding a new way' : 'Off the route')
     : v.next ? turnWords(v.next) : v.phase === 'waiting' ? 'Head to the marked route' : 'Follow the marked route';
@@ -72,9 +75,9 @@ export default function Guide() {
           </View>
         </View>
       </Sky>
-      <View style={{ flex: 1 }}>
+      <View style={{ flex: 1 }} onLayout={(e) => setRoom(Math.round(e.nativeEvent.layout.height))}>
         <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" pointerEvents="none">
-          <GuideMap poster={poster} plan={g.plan} to={g.trip.to} walk={!!g.trip.walk} live={{ nav: g.nav, view: v, fix: g.fix }} height={height - sky} under={insets.bottom + 74} />
+          <GuideMap poster={poster} plan={g.plan} to={g.trip.to} walk={!!g.trip.walk} live={{ nav: g.nav, view: v, fix: g.fix }} height={room || height - sky} under={insets.bottom + (pressable ? (canAsk(g) ? 194 : 124) : 74)} />
         </View>
         <View pointerEvents="box-none" style={{ position: 'absolute', top: 0, left: 14, right: 14, bottom: insets.bottom + 14, justifyContent: 'space-between' }}>
           {extra ? <View accessible style={[chip, { alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 8 }]}>{doubt ? <Ionicons name="warning" size={20} color={DARK} /> : null}<T color={DARK} style={{ flexShrink: 1, fontWeight: '800' }}>{extra}</T></View> : <View />}
@@ -88,14 +91,14 @@ export default function Guide() {
                 </View>
               ) : null}
             </Row>
-            {g.moving && !g.trip.helper ? null : (
+            {!pressable ? null : (
               <View style={{ gap: 10 }}>
                 {canAsk(g) ? <Button title="Find a new way from here" icon="refresh" onPress={() => askAgain()} /> : null}
                 {canAsk(g) && !onPhone() ? <View style={chip}><T variant="small" color={DARK}>This tells {g.plan.route.by} where you are now.</T></View> : null}
                 <Row gap={8}>
                   {hasVoice() ? <IconButton icon={muted ? 'volume-mute' : 'volume-high'} label={muted ? 'Voice is off. Turn it on' : 'Voice is on. Turn it off'} size={60} bg={CREAM} color={DARK} onPress={() => setMuted(!muted)} /> : null}
                   {/* one tap: the other app takes over with the place filled in, and this one stops talking. A trip being recorded carries on */}
-                  {mapsAppsFor(g.trip.to, g.trip.walk).map((a) => <View key={a} style={{ flex: 1 }}><Button title={NAV_NAME[a].replace(' Maps', '')} kind="paper" style={{ minHeight: 60, paddingHorizontal: 6 }} onPress={async () => { if (await openIn(a, g.trip.to, { walk: g.trip.walk, name: g.trip.name })) { endGuidance(); hush(); router.back(); } }} /></View>)}
+                  {mapsAppsFor(g.trip.to, g.trip.walk).map((a) => <View key={a} style={{ flex: 1 }}><Button title={NAV_NAME[a].replace(' Maps', '')} kind="paper" size="lg" style={{ paddingHorizontal: 6 }} onPress={async () => { if (await openIn(a, g.trip.to, { walk: g.trip.walk, name: g.trip.name })) { endGuidance(); hush(); router.back(); } }} /></View>)}
                   <IconButton icon="close" label="End" size={60} bg={CREAM} color={DARK} onPress={() => { endGuidance(); router.back(); }} />
                 </Row>
               </View>

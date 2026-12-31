@@ -79,12 +79,14 @@ async function driveThenFinish(roads: 'quick' | 'slow' | 'huge' | 'wanted' | 'no
   for (const m of ['../widgets', '../autoTrack', '../live', '../challenges', '../placeReports', '../recommend', '../closures', '../steps', '../motion', '../placeGallery', '../../core/quality', '../diagnostics', '../incidents']) require(m);
   places.cachedPlaces([138.7, -35, 138.9, -34.8]); await wait(300);
   const roadsKept = async () => (await db.getFirstAsync<{ n: number }>('SELECT MAX(LENGTH(data)) AS n FROM road_tiles'))!.n, before = await roadsKept();
-  const R = require('../roadData') as typeof import('../roadData'); let want: Promise<string[]> | null = null, midway = 0;
+  const R = require('../roadData') as typeof import('../roadData'); let want: Promise<string[]> | null = null, midway = 0, hear: ((x: unknown) => void) | null = null;
   const nav = require('../guidance') as typeof import('../guidance'), P = require('../phoneRoutes') as typeof import('../phoneRoutes'), to: [number, number] = [WEEK.from[0] + 0.03, from + 0.03], seen = { ways: 0, off: 0, said: 0 };
+  require('expo-location').watchPositionAsync = async (_: unknown, f: (x: unknown) => void) => { hear = f; return { remove: () => { hear = null; } }; };
   nav.subscribeGuidance(() => { const x = nav.guidance(); if (x) { seen.said = x.lines; if (x.view.phase === 'off') seen.off++; if (x.again === 'new') seen.ways = Math.max(seen.ways, 2); } });
   const done = watch();
   for (let s = 0; s < secs; s += 2) {
-    await g.__tasks.get('rlt-location-recording')({ data: { locations: [{ timestamp: Date.now(), coords: { latitude: from + s * (25 / 110_900), longitude: WEEK.from[0], accuracy: 6, speed: 25, heading: 0 } }] }, error: null });
+    const here = { timestamp: Date.now(), coords: { latitude: from + s * (25 / 110_900), longitude: WEEK.from[0], accuracy: 6, speed: 25, heading: 0 } };
+    await g.__tasks.get('rlt-location-recording')({ data: { locations: [here] }, error: null }); (hear as any)?.(here); // directions' own ear, beside the recording's
     await wait(2000 / PHONE);
     if (directions && s === 10) P.phoneProvider.route({ from: [WEEK.from[0], from + s * (25 / 110_900)], to }).then((r) => { seen.ways = 1; nav.startGuidance({ name: 'There', to }, r, { by: P.phoneProvider }); P.streetsBeside(r.line).catch(() => {}); }, () => {});
     if (roads === 'wanted' && sent && !want) want = R.ensureTiles([...R.tilesAround([WEEK.from[0], from + s * (25 / 110_900)], 1200)], undefined, 1, false, R.PRIORITY.now);
@@ -122,7 +124,8 @@ const late = async (roads: Case[1], from: number, secs: number, drawn: boolean, 
   const on = { longest: Math.round(r.longest * PHONE), busy: Math.round((r.all * PHONE) / secs / 10), saved: r.saved * PHONE };
   return [on.longest > ANSWER && `no answer for ${on.longest} ms`, on.busy > BUSY[roads] && `busy for ${on.busy}% of the drive`, on.saved > SAVED && `${on.saved} ms to save`].filter(Boolean);
 };
-test.each(CASES)('Finish answers and saves in time: %s', async (_, roads, from, secs, drawn, directions) => {
+test.each(CASES)('Finish answers and saves in time: %s', async (...c) => {
+  const [, roads, from, secs, drawn, directions] = c as Case;
   const first = await late(roads, from, secs, drawn, directions);
   if (first.length) expect({ first, again: await late(roads, from, secs, drawn, directions) }).toEqual({ first, again: [] });
 });

@@ -18,9 +18,10 @@ test('the car is drawn on the road, and only the last stretch behind it is redra
 });
 
 test('street lights come on behind the car, one at a time, and never ahead, on the road or in front of a turn', () => {
-  expect(lampsGone(plan, 60, 0, false)).toEqual([]);
   const at = (along: number, facing = 0) => lampsGone(plan, along, facing, false), ids = (along: number, f = 0) => at(along, f).map((l) => l.id);
-  expect(ids(300)).toEqual([1, 2, 3]); expect(ids(380)).toEqual([1, 2, 3, 4]); expect(at(380)[0]).toEqual(at(300)[0]);
+  expect(lampsGone(plan, 40, 0, false)).toEqual([]);
+  expect(ids(130)).toEqual([1, 2, 3]); expect(ids(160)).toEqual([1, 2, 3, 4]); expect(at(160)[0]).toEqual(at(130)[0]);
+  expect(lampsGone(plan, 900, 0, false, 30).length).toBeGreaterThan(2); expect(toM(lampsGone(plan, 900, 0, false, 30)[1].p)[1] - toM(lampsGone(plan, 900, 0, false, 30)[0].p)[1]).toBeCloseTo(140, -1); // further apart on a fast road
   for (let a = 0; a <= 1990; a += 10) {
     const c = a < 1000 ? 0 : 90, me = toM(placeOn(plan, a)), l = at(a, c);
     expect(l.length).toBeLessThanOrEqual(6);

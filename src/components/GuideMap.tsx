@@ -95,9 +95,9 @@ export const GuideMap = memo(function GuideMap({ poster, plan, to, walk, live, h
   // the street lights come on behind them; the same list again until one more does, so the map isn't handed anything new
   const had = useRef<RoadLamp[]>([]);
   const lamps = useMemo(() => {
-    const now = chase && plan && live!.view.phase === 'following' ? lampsGone(plan, live!.nav.along, turned, walk) : [];
+    const now = chase && plan && live!.view.phase === 'following' ? lampsGone(plan, live!.nav.along, turned, walk, fix?.speed ?? 0) : [];
     return (had.current = now.map((l) => l.id).join() === had.current.map((l) => l.id).join() ? had.current : now);
-  }, [plan, chase, live?.nav.along, live?.view.phase, turned, walk]);
+  }, [plan, chase, live?.nav.along, live?.view.phase, turned, walk, fix?.speed]);
   const turn = live && plan && live.view.phase === 'following' && live.view.next && live.view.next.turn !== 'arrive' ? placeOn(plan, live.view.next.at) : null;
   const dot = useMemo((): GeoJSON.FeatureCollection => (turn ? { type: 'FeatureCollection', features: [{ type: 'Feature', properties: {}, geometry: { type: 'Point', coordinates: turn } }] } : none), [turn?.[0], turn?.[1]]);
   const start = useMemo(() => ({ center: me ?? plan?.route.line[0] ?? to, zoom: live ? 16.5 : 11, bearing: 0, pitch: 0 }), []);
@@ -111,7 +111,7 @@ export const GuideMap = memo(function GuideMap({ poster, plan, to, walk, live, h
             <Layer id="guide-way-line" type="line" beforeId={FIRST_NAME} layout={cap} paint={{ 'line-color': ink, 'line-width': wide(1) }} />
           </MapSource>
           <MapSource id="guide-done" data={done}><Layer id="guide-done-line" type="line" beforeId={FIRST_NAME} layout={cap} paint={{ 'line-color': mix(look.land, look.travelEdge, 0.55), 'line-width': wide(1.02) }} /></MapSource>
-          {chase ? <MapLamps id="guide-lamps" lamps={lamps} night={look.night} bearing={turned} under={FIRST_NAME} /> : null}
+          {chase ? <MapLamps id="guide-lamps" lamps={lamps} night={look.night} bearing={turned} under={FIRST_NAME} over /> : null}
           <MapSource id="guide-turn" data={dot}><Layer id="guide-turn-dot" type="circle" paint={{ 'circle-color': look.travelEdge, 'circle-stroke-color': ink, 'circle-stroke-width': 4, 'circle-radius': 7, 'circle-pitch-alignment': 'map' }} /></MapSource>
           <Marker id="guide-to" lngLat={to} anchor="bottom">
             <View style={{ alignItems: 'center' }}>
