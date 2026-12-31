@@ -162,7 +162,7 @@ d('backup in trouble', () => {
   });
 
   test('photos whose deletion failed are deleted next time', async () => {
-    await db.runAsync(`INSERT INTO pending_deletes (kind, id) VALUES ('photo', ?)`, `${me}/x/old.jpg`);
+    await db.runAsync(`INSERT INTO pending_deletes (kind, id, owners) VALUES ('photo', ?, ?)`, `${me}/x/old.jpg`, `|${me}|`);
     trouble = (url, init) => { if (init?.method === 'DELETE' && /storage/.test(url)) return new Response(JSON.stringify({ statusCode: '500', error: 'busy', message: 'busy' }), { status: 500, headers: { 'content-type': 'application/json' } }); };
     await sync.fullSync();
     expect((await here(`SELECT COUNT(*) n FROM pending_deletes WHERE kind = 'photo'`)).n).toBe(1);

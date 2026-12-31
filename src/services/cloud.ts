@@ -3,6 +3,8 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createClient, SupabaseClient } from '@supabase/supabase-js';
 import { AppState as RNAppState } from 'react-native';
 import { getDb, kvGet, kvSet, inTransaction } from '../data/db';
+import { bringBack, removeFamilyRoads, setAside } from '../data/otherAccounts';
+import { adoptWaiting } from '../data/waitingDeletes';
 import { BUILT_IN_SERVER } from '../config/server';
 import { AUTH_URL, INVITE_URL } from '../config/links';
 import { clearPendingInvite, getPendingInvite } from './invite';
@@ -115,6 +117,9 @@ async function adoptUser(uid: string) {
     for (const t of ['journeys', 'discoveries']) await db.runAsync(`UPDATE ${t} SET user_id = ?, synced = 0 WHERE user_id = 'local'`, uid);
     await db.runAsync(`UPDATE OR REPLACE explored SET user_id = ?, synced = 0 WHERE user_id = 'local'`, uid);
     await db.runAsync(`UPDATE OR REPLACE place_visits SET user_id = ?, synced = 0 WHERE user_id = 'local'`, uid);
+    await adoptWaiting(db, uid);
+    await bringBack(db, uid);
+    await setAside(db, uid); // whoever used the app here before: theirs, and not for this account to see
   });
   const ach = await kvGet<Record<string, number>>('achievements:local', {});
   if (Object.keys(ach).length) await kvSet(`achievements:${uid}`, { ...(await kvGet(`achievements:${uid}`, {})), ...ach });
@@ -235,6 +240,7 @@ export async function pushProfile() {
   const uid = await currentUserId();
   if (!sb || !uid) return;
   const me = store.get().me;
+  if (me.id !== uid) return; // just signed in, and the name here is still the one before's
   const { error } = await sb.from('profiles').upsert({
     id: uid, display_name: me.name || 'Explorer', color: me.color, emoji: me.emoji, share_history: me.shareHistory, updated_at: new Date().toISOString(),
   });
@@ -281,8 +287,10 @@ export async function leaveFamily() {
   const { error } = await sb.from('family_members').delete().eq('user_id', uid);
   if (error) throw error;
   const db = await getDb();
-  await db.runAsync('DELETE FROM explored WHERE user_id <> ?', uid);
-  await db.runAsync('DELETE FROM members');
+  await inTransaction(async () => {
+    await removeFamilyRoads(db, uid);
+    await db.runAsync('DELETE FROM members');
+  });
   store.set({ members: [] });
   await loadFamily();
 }

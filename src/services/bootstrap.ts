@@ -97,8 +97,8 @@ async function hydrate() {
   const view = await kvGet<{ center: [number, number]; zoom: number } | null>('mapView', null);
   if (view && view.zoom >= 5) Object.assign(mapState, view);
   else {
-    // No saved view, or one zoomed out to a continent: start near the latest explored road.
-    const last = await (await getDb()).getFirstAsync<{ lon1: number; lat1: number }>('SELECT lon1, lat1 FROM explored ORDER BY last_at DESC LIMIT 1').catch(() => null);
+    // No saved view, or one zoomed out to a continent: start near this account's latest explored road (+: newest first, not every road sorted).
+    const last = await (await getDb()).getFirstAsync<{ lon1: number; lat1: number }>("SELECT lon1, lat1 FROM explored WHERE +user_id IN (?, 'local') ORDER BY last_at DESC LIMIT 1", me.id).catch(() => null);
     if (last) Object.assign(mapState, { center: [last.lon1, last.lat1], zoom: 10.5 });
   }
   if (store.get().ready) return; // an earlier, slower attempt got there first

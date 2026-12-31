@@ -1,5 +1,6 @@
 import * as FileSystem from 'expo-file-system/legacy';
 import { getDbBeside } from '../data/db';
+import { waitToDelete } from '../data/waitingDeletes';
 import { bumpData } from '../state/store';
 import { keepPhoto } from './discoveries';
 import { Photo } from './sync';
@@ -38,7 +39,7 @@ export async function removeTripPhoto(journeyId: string, photo: TripPhoto) {
   const db = await getDbBeside();
   const left = (await tripPhotos(journeyId)).filter((p) => !(p.local === photo.local && p.remote === photo.remote));
   if (photo.local) await FileSystem.deleteAsync(photo.local, { idempotent: true }).catch(() => {});
-  if (photo.remote) await db.runAsync("INSERT OR IGNORE INTO pending_deletes (kind, id) VALUES ('photo', ?)", photo.remote);
+  if (photo.remote) await waitToDelete(db, 'photo', photo.remote);
   await setTripPhotos(journeyId, left);
 }
 
@@ -51,6 +52,6 @@ export async function forgetPhotos(list: string | null) {
   try { photos = JSON.parse(list || '[]'); } catch { return; }
   for (const p of photos) {
     if (p.local) await FileSystem.deleteAsync(p.local, { idempotent: true }).catch(() => {});
-    if (p.remote) await db.runAsync("INSERT OR IGNORE INTO pending_deletes (kind, id) VALUES ('photo', ?)", p.remote);
+    if (p.remote) await waitToDelete(db, 'photo', p.remote);
   }
 }
