@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from 'react';
 import type { LastTrip } from '../core/meOnMap';
 import { DEFAULT_LOOK, MapLook, readLook } from '../core/vehicleMarkers';
-import { getDb, kvGet, kvSet } from '../data/db';
+import { OWN, getDb, kvGet, kvSet } from '../data/db';
 
 /** Profile › Map appearance: the marker for drives and walks, and the short trail. On this phone only. */
 const KEY = 'map:look';
@@ -30,6 +30,6 @@ export async function lastTrip(): Promise<LastTrip | null> {
   const j = await db.getFirstAsync<{ id: string; ended_at: number; activity: string | null }>(
     "SELECT id, ended_at, activity FROM journeys WHERE status != 'recording' AND ended_at IS NOT NULL ORDER BY ended_at DESC LIMIT 1");
   if (!j) return null;
-  const p = await db.getFirstAsync<{ lat: number; lon: number }>('SELECT lat, lon FROM points WHERE journey_id = ? AND t <= ? ORDER BY t DESC LIMIT 1', j.id, j.ended_at + 60_000);
+  const p = await db.getFirstAsync<{ lat: number; lon: number }>(`SELECT lat, lon FROM points WHERE journey_id = ? AND t <= ? AND ${OWN} ORDER BY t DESC LIMIT 1`, j.id, j.ended_at + 60_000);
   return { as: j.activity === 'walk' ? 'walk' : 'drive', endedAt: j.ended_at, end: p ? [p.lon, p.lat] : null };
 }

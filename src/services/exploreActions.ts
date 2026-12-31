@@ -124,10 +124,10 @@ export interface RoadInfo {
 export async function roadInfoAt(p: LonLat, zoom: number): Promise<RoadInfo | null> {
   const tol = Math.max(8, Math.min(60, 25 * 2 ** (15 - zoom)));
   const dLat = (tol + 60) / 111320, dLon = (tol + 60) / (111320 * Math.cos((p[1] * Math.PI) / 180));
-  const db = await getDb();
+  const db = await getDb(), who = usersForView({ kind: 'family' }, store.get().me.id, store.get().members); // never another account that was used on this phone
   const rows = await db.getAllAsync<any>(
-    'SELECT * FROM explored WHERE lat1 BETWEEN ? AND ? AND lon1 BETWEEN ? AND ?',
-    p[1] - dLat, p[1] + dLat, p[0] - dLon, p[0] + dLon,
+    `SELECT * FROM explored WHERE lat1 BETWEEN ? AND ? AND lon1 BETWEEN ? AND ? AND user_id IN (${who.map(() => '?').join(',')})`,
+    p[1] - dLat, p[1] + dLat, p[0] - dLon, p[0] + dLon, ...who,
   );
   let best: { d: number; row: any } | null = null;
   for (const r of rows) {

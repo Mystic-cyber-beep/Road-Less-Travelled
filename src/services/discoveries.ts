@@ -1,5 +1,6 @@
 import * as FileSystem from 'expo-file-system/legacy';
 import { getDbBeside, uuid } from '../data/db';
+import { waitToDelete } from '../data/waitingDeletes';
 import { bumpData, store, toast } from '../state/store';
 import { HELD_WORDS, keepAt } from './photoSafety';
 import { requestBackup, type Photo } from './sync';
@@ -83,7 +84,7 @@ export async function saveDiscovery(d: Omit<Discovery, 'id' | 'user_id' | 'creat
     for (const ph of before) {
       if (d.photos.some((p) => (p.local && p.local === ph.local) || (p.remote && p.remote === ph.remote))) continue;
       if (ph.local) await FileSystem.deleteAsync(ph.local, { idempotent: true }).catch(() => {});
-      if (ph.remote) await db.runAsync("INSERT OR IGNORE INTO pending_deletes (kind, id) VALUES ('photo', ?)", ph.remote);
+      if (ph.remote) await waitToDelete(db, 'photo', ph.remote);
     }
     await db.runAsync(
       'UPDATE discoveries SET title = ?, note = ?, category = ?, lat = ?, lon = ?, visited_at = ?, photos = ?, shared = ?, wish = ?, updated_at = ?, synced = 0 WHERE id = ?',
@@ -104,14 +105,14 @@ export async function saveDiscovery(d: Omit<Discovery, 'id' | 'user_id' | 'creat
 
 export async function deleteDiscovery(id: string) {
   const db = await getDbBeside();
-  const r = await db.getFirstAsync<{ photos: string }>('SELECT photos FROM discoveries WHERE id = ?', id);
+  const r = await db.getFirstAsync<{ photos: string; user_id: string }>('SELECT photos, user_id FROM discoveries WHERE id = ?', id);
   if (!r) return;
   for (const ph of JSON.parse(r.photos || '[]') as Photo[]) {
     if (ph.local) await FileSystem.deleteAsync(ph.local, { idempotent: true }).catch(() => {});
-    if (ph.remote) await db.runAsync("INSERT OR IGNORE INTO pending_deletes (kind, id) VALUES ('photo', ?)", ph.remote);
+    if (ph.remote) await waitToDelete(db, 'photo', ph.remote);
   }
   await db.runAsync('DELETE FROM discoveries WHERE id = ?', id);
-  await db.runAsync("INSERT OR IGNORE INTO pending_deletes (kind, id) VALUES ('discovery', ?)", id);
+  await waitToDelete(db, 'discovery', id, r.user_id);
   bumpData();
   requestBackup();
 }

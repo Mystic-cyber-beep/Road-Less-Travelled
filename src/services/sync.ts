@@ -3,6 +3,8 @@ import { countOnlyHere } from './onlyHere';
 import { forget, mendOnline } from './photoMend';
 import { fileName, heldPhotos, holdPhoto, letGo, readyForBackup } from './photoSafety';
 import { getDb, kvGet, kvSet, inTransaction } from '../data/db';
+import { bringBack, removeFamilyRoads, setAside } from '../data/otherAccounts';
+import { keepNeededRoads, photosInUse, stopWaiting, waitToDelete, waitingFor } from '../data/waitingDeletes';
 import { BackupSummary, Member, bumpData, setCloud, store } from '../state/store';
 import { cloud, currentUserId, loadFamily, pushProfile } from './cloud';
 import { isWorkOnly, piecePurposes } from '../core/purpose';
@@ -75,6 +77,14 @@ function stopRetrying() {
   retryTimer = null;
 }
 
+/**
+ * After asking the server, and before believing the answer: is it still them? Asked as somebody else, the server finds nothing
+ * of theirs and doesn't say why: a deletion would be ticked off that was never made, and nothing restored called everything.
+ */
+async function stillThem(uid: string) {
+  if ((await currentUserId()) !== uid) throw new Error('The account was changed during the backup. It carries on when you’re signed in again.');
+}
+
 const iso = (ms: number | null | undefined) => (ms == null ? null : new Date(ms).toISOString());
 const ms = (s: string | null) => (s ? Date.parse(s) : null);
 
@@ -91,6 +101,8 @@ export function fullSync(opts: { restore?: boolean; /** somebody asked: photos t
     setCloud({ syncing: true, error: null });
     caps = null; // the server may have been upgraded since the last sync
     try {
+      const db = await getDb();
+      await inTransaction(() => bringBack(db, uid)); // a backup of another account's can have been running as this one came back
       await pushProfile();
       const restored = await kvGet<boolean>(`restored:${uid}`, false);
       if (opts.restore || !restored) {
@@ -109,6 +121,9 @@ export function fullSync(opts: { restore?: boolean; /** somebody asked: photos t
       stopRetrying();
       bumpData();
     } catch (e: any) {
+      // changed over or signed out: nothing to tell whoever is here now, and their own backup begins as they sign in
+      const now = await currentUserId().catch(() => null);
+      if (now !== uid && (now || !store.get().cloud.signedIn)) return;
       setCloud({ error: e?.message ?? String(e) });
       retryLater();
     } finally {
@@ -172,28 +187,56 @@ export function requestBackup(delayMs = 5000) {
 async function pushDeletes(uid: string) {
   const sb = (await cloud())!;
   const db = await getDb();
-  const rows = await db.getAllAsync<{ kind: string; id: string }>('SELECT kind, id FROM pending_deletes');
-  const by = (k: string) => rows.filter((r) => r.kind === k).map((r) => r.id);
-  for (const [kind, table, col] of [['piece', 'explored_pieces', 'piece_id'], ['journey', 'journeys', 'id'], ['discovery', 'discoveries', 'id']] as const) {
-    const ids = by(kind);
-    for (let i = 0; i < ids.length; i += 200) {
-      const chunk = ids.slice(i, i + 200);
-      const { error } = await sb.from(table).delete().eq('user_id', uid).in(col, chunk);
+  // trips first: the roads that go are then those no trip left in the backup has
+  for (const [kind, table] of [['journey', 'journeys'], ['discovery', 'discoveries']] as const) {
+    const all = await waitingFor(db, kind, uid);
+    for (let i = 0; i < all.length; i += 200) {
+      const chunk = all.slice(i, i + 200);
+      const here = await db.getAllAsync<{ id: string }>(`SELECT id FROM ${table} WHERE user_id = ? AND id IN (${chunk.map(() => '?').join(',')})`, uid, ...chunk);
+      const kept = new Set(here.map((r) => r.id)), ids = chunk.filter((x) => !kept.has(x)); // one that is here again stays there too
+      const { error } = ids.length ? await sb.from(table).delete().eq('user_id', uid).in('id', ids) : { error: null };
       if (error) throw error;
-      await db.runAsync(`DELETE FROM pending_deletes WHERE kind = ? AND id IN (${chunk.map(() => '?').join(',')})`, kind, ...chunk);
+      await stillThem(uid);
+      await stopWaiting(db, kind, chunk, uid);
     }
   }
-  // photos of deleted discoveries
-  const photos = by('photo');
-  if (photos.length) {
-    for (let i = 0; i < photos.length; i += 200) {
-      const chunk = photos.slice(i, i + 200);
-      const { error } = await sb.storage.from('photos').remove(chunk);
+  if ((await waitingFor(db, 'piece', uid)).length) {
+    const theirs = await roadsOfOtherPhones(uid);
+    await stillThem(uid);
+    await stopWaiting(db, 'piece', theirs, uid);
+    for (;;) {
+      await inTransaction(() => keepNeededRoads(db, uid)); // each time: a drive can finish on one of them while others are being sent
+      const chunk = (await waitingFor(db, 'piece', uid)).slice(0, 200);
+      if (!chunk.length) break;
+      const { error } = await sb.from('explored_pieces').delete().eq('user_id', uid).in('piece_id', chunk);
       if (error) throw error;
-      await forget(chunk);
-      await db.runAsync(`DELETE FROM pending_deletes WHERE kind = 'photo' AND id IN (${chunk.map(() => '?').join(',')})`, ...chunk);
+      await stillThem(uid);
+      await stopWaiting(db, 'piece', chunk, uid);
     }
   }
+  // photos taken off a trip or a place, or that went with it. One still shown by something here waits until it isn't
+  const all = await waitingFor(db, 'photo', uid), used = all.length ? await photosInUse(db) : new Set<string>(), photos = all.filter((x) => !used.has(x));
+  for (let i = 0; i < photos.length; i += 200) {
+    const chunk = photos.slice(i, i + 200);
+    const { error } = await sb.storage.from('photos').remove(chunk);
+    if (error) throw error;
+    await forget(chunk);
+    await stillThem(uid);
+    await stopWaiting(db, 'photo', chunk, uid);
+  }
+}
+
+/** The roads of trips that are in the backup and not on this phone: recorded on another one since this one was restored. */
+async function roadsOfOtherPhones(uid: string): Promise<string[]> {
+  const sb = (await cloud())!, db = await getDb(), out = new Set<string>();
+  const mine = new Set((await db.getAllAsync<{ id: string }>('SELECT id FROM journeys WHERE user_id = ?', uid)).map((r) => r.id));
+  const others = (await fetchAll<{ id: string }>((a, b) => sb.from('journeys').select('id').eq('user_id', uid).order('id').range(a, b))).map((r) => r.id).filter((x) => !mine.has(x));
+  for (let i = 0; i < others.length; i += 50) {
+    const { data, error } = await sb.from('journeys').select('pieces').eq('user_id', uid).in('id', others.slice(i, i + 50));
+    if (error) throw error;
+    for (const r of data ?? []) for (const p of ((r as { pieces: string | null }).pieces ?? '').split(',')) if (p) out.add(p);
+  }
+  return [...out];
 }
 
 /**
@@ -230,7 +273,7 @@ async function pushExplored(uid: string) {
         ...(journal ? { private: work.has(r.piece_id) } : {}),
       })),
     );
-    if (!error) { await mark(rows.map((r) => r.piece_id), 3, 1); return; }
+    if (!error) { await stillThem(uid); await mark(rows.map((r) => r.piece_id), 3, 1); return; }
     if (!refused(error)) throw error;
     if (rows.length === 1) { refusal ??= error; return; }
     await send(rows.slice(0, rows.length >> 1), work);
@@ -251,7 +294,7 @@ async function pushExplored(uid: string) {
       const { error } = await sb.from('explored_pieces').delete().eq('user_id', uid).in('piece_id', held.slice(i, i + 100));
       if (error) throw error;
     }
-    if (held.length) await mark(held, 3, 2);
+    if (held.length) { await stillThem(uid); await mark(held, 3, 2); }
   }
   if (refusal) throw refusal;
 }
@@ -282,6 +325,7 @@ async function pushJourneys(uid: string) {
       ...(journal ? { purpose: r.purpose ?? null, note: r.note ?? null, activity: r.activity ?? 'drive', steps: r.steps ?? null, photos } : {}),
     });
     if (error) throw error;
+    await stillThem(uid);
     // pending journeys sync again once processed
     await db.runAsync('UPDATE journeys SET synced = ? WHERE id = ? AND synced = 3', r.status === 'complete' ? 1 : 0, r.id);
   });
@@ -295,7 +339,7 @@ async function rememberUploaded(table: 'journeys' | 'discoveries', id: string, s
   const at = new Map(sent.filter((p) => p.local && p.remote).map((p) => [p.local, p.remote]));
   const row = await db.getFirstAsync<{ photos: string | null }>(`SELECT photos FROM ${table} WHERE id = ?`, id);
   // deleted while they were being sent: they go from the server too
-  if (!row) for (const remote of at.values()) if (remote) await db.runAsync("INSERT OR IGNORE INTO pending_deletes (kind, id) VALUES ('photo', ?)", remote);
+  if (!row) for (const remote of at.values()) if (remote) await waitToDelete(db, 'photo', remote);
   if (!row || !at.size) return;
   let now: Photo[] = [];
   try { now = JSON.parse(row.photos || '[]'); } catch { return; }
@@ -372,6 +416,7 @@ async function pushDiscoveries(uid: string) {
       ...((await cloudCaps()).journal ? { wish: !!r.wish } : {}),
     });
     if (error) throw error;
+    await stillThem(uid);
     await rememberUploaded('discoveries', r.id, photos);
     await db.runAsync('UPDATE discoveries SET synced = 1 WHERE id = ? AND synced = 3', r.id);
   });
@@ -385,6 +430,7 @@ async function pushPlaces(uid: string) {
   if (!rows.length) return;
   const { error } = await sb.from('place_visits').upsert(rows.map((r) => ({ user_id: uid, place: r.place, state: r.state, first_at: iso(r.first_at) })));
   if (error) throw error;
+  await stillThem(uid);
   await db.runAsync('UPDATE place_visits SET synced = 1 WHERE user_id = ? AND synced = 3', uid);
 }
 
@@ -404,10 +450,10 @@ async function restoreOwn(uid: string) {
   const sb = (await cloud())!;
   const db = await getDb();
   const pieces = await fetchAll<any>((a, b) => sb.from('explored_pieces').select('*').eq('user_id', uid).order('piece_id').range(a, b));
-  await insertPieces(uid, pieces);
   const journeys = await fetchAll<any>((a, b) => sb.from('journeys').select('*').eq('user_id', uid).order('started_at').range(a, b));
+  await stillThem(uid);
   await inTransaction(async () => {
-    const gone = new Set((await db.getAllAsync<{ id: string }>("SELECT id FROM pending_deletes WHERE kind = 'journey'")).map((r) => r.id));
+    const gone = new Set(await waitingFor(db, 'journey', uid));
     for (const j of journeys) {
       if (gone.has(j.id)) continue; // deleted here, and only not from the server yet
       await db.runAsync(
@@ -423,8 +469,12 @@ async function restoreOwn(uid: string) {
       }
     }
   });
+  await insertPieces(uid, pieces); // after the trips: a road one of them has is lit, also when another trip on it was deleted here
   const discs = await fetchAll<any>((a, b) => sb.from('discoveries').select('*').eq('user_id', uid).range(a, b));
+  await stillThem(uid);
+  const gone = new Set(await waitingFor(db, 'discovery', uid));
   for (const d of discs) {
+    if (gone.has(d.id)) continue;
     await db.runAsync(
       `INSERT OR IGNORE INTO discoveries (id, user_id, title, note, category, lat, lon, visited_at, photos, shared, created_at, updated_at, synced, wish)
        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?)`,
@@ -433,6 +483,7 @@ async function restoreOwn(uid: string) {
     );
   }
   const places = await fetchAll<any>((a, b) => sb.from('place_visits').select('*').eq('user_id', uid).range(a, b));
+  await stillThem(uid);
   for (const p of places) {
     await db.runAsync('INSERT OR IGNORE INTO place_visits (user_id, place, state, first_at, synced) VALUES (?, ?, ?, ?, 1)', uid, p.place, p.state, ms(p.first_at));
   }
@@ -441,13 +492,14 @@ async function restoreOwn(uid: string) {
 async function insertPieces(uid: string, rows: any[]) {
   const db = await getDb();
   await inTransaction(async () => {
-    const gone = new Set((await db.getAllAsync<{ id: string }>("SELECT id FROM pending_deletes WHERE kind = 'piece'")).map((r) => r.id));
+    await keepNeededRoads(db, uid);
+    const gone = new Set(await waitingFor(db, 'piece', uid));
     for (const r of rows) {
-      if (gone.has(r.piece_id)) continue; // its trip was deleted here
+      if (gone.has(r.piece_id)) continue; // the only trip on it was deleted here
       await db.runAsync(
         `INSERT INTO explored (user_id, piece_id, way_id, seq, lon1, lat1, lon2, lat2, len, name, highway, unsealed, first_at, last_at, times, synced)
          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-         ON CONFLICT(user_id, piece_id) DO UPDATE SET times = MAX(times, excluded.times), last_at = MAX(last_at, excluded.last_at), first_at = MIN(first_at, excluded.first_at)`,
+         ON CONFLICT(user_id, piece_id) DO UPDATE SET times = MAX(times, excluded.times), last_at = MAX(last_at, excluded.last_at), first_at = CASE WHEN first_at = 0 THEN excluded.first_at ELSE MIN(first_at, excluded.first_at) END`,
         uid, r.piece_id, r.way_id, r.seq, r.lon1, r.lat1, r.lon2, r.lat2, r.len, r.name, r.highway, r.unsealed ? 1 : 0,
         ms(r.first_at), ms(r.last_at), r.times, 1,
       );
@@ -479,9 +531,12 @@ async function pullFamily(uid: string) {
   const sb = (await cloud())!;
   const db = await getDb();
   const familyId = store.get().cloud.familyId;
+  await stillThem(uid);
   if (!familyId) {
-    await db.runAsync('DELETE FROM explored WHERE user_id <> ? AND user_id <> ?', uid, 'local');
-    await db.runAsync('DELETE FROM members');
+    await inTransaction(async () => {
+      await removeFamilyRoads(db, uid);
+      await db.runAsync('DELETE FROM members');
+    });
     store.set({ members: [] });
     return;
   }
@@ -490,6 +545,7 @@ async function pullFamily(uid: string) {
   const ids = (mem ?? []).map((m: any) => m.user_id as string);
   const { data: profs, error: pErr } = await sb.from('profiles').select('id, display_name, color, emoji, share_history').in('id', ids);
   if (pErr) throw pErr;
+  await stillThem(uid);
   const members: Member[] = ids.map((id) => {
     const p: any = (profs ?? []).find((x: any) => x.id === id);
     return {
@@ -497,10 +553,11 @@ async function pullFamily(uid: string) {
       sharing: id === uid ? store.get().me.shareHistory : !!p?.share_history,
     };
   });
+  await inTransaction(() => setAside(db, uid)); // a member can have used this phone too: only what they share is looked at
   // remove anyone no longer in the family or no longer sharing
   const keep = new Set(members.filter((m) => m.sharing || m.userId === uid).map((m) => m.userId));
   const local = await db.getAllAsync<{ user_id: string; synced_at: number; piece_count: number }>('SELECT user_id, synced_at, piece_count FROM members');
-  for (const l of local) if (!keep.has(l.user_id) && l.user_id !== uid) await db.runAsync('DELETE FROM explored WHERE user_id = ?', l.user_id);
+  for (const l of local) if (!keep.has(l.user_id) && l.user_id !== uid) await inTransaction(() => removeFamilyRoads(db, uid, l.user_id));
   await db.runAsync('DELETE FROM members');
   for (const m of members) {
     const prev = local.find((l) => l.user_id === m.userId);
@@ -515,13 +572,15 @@ async function pullFamily(uid: string) {
     const rows = await fetchAll<any>((a, b) =>
       sb.from('explored_pieces').select(FAMILY_ROAD).eq('user_id', m.userId).gt('updated_at', new Date(since - 60_000).toISOString()).order('updated_at').range(a, b),
     );
+    await stillThem(uid);
     await insertFamilyRoads(m.userId, rows);
     // detect deletions (they deleted a journey): compare counts, refetch fully if different
     const { count } = await sb.from('explored_pieces').select('piece_id', { count: 'exact', head: true }).eq('user_id', m.userId);
     const localCount = (await db.getFirstAsync<{ n: number }>('SELECT COUNT(*) AS n FROM explored WHERE user_id = ?', m.userId))?.n ?? 0;
     if (count != null && count !== localCount) {
       const all = await fetchAll<any>((a, b) => sb.from('explored_pieces').select(FAMILY_ROAD).eq('user_id', m.userId).order('piece_id').range(a, b));
-      await db.runAsync('DELETE FROM explored WHERE user_id = ?', m.userId);
+      await stillThem(uid);
+      await inTransaction(() => removeFamilyRoads(db, uid, m.userId));
       await insertFamilyRoads(m.userId, all);
     }
     await db.runAsync('UPDATE members SET synced_at = ?, piece_count = ? WHERE user_id = ?', started, count ?? localCount, m.userId);

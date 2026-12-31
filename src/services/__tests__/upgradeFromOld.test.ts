@@ -146,9 +146,27 @@ test('from the very first version, switched off at any step of the upgrade itsel
     const { m } = await open();
     expect({ at: `${k}: ${first1.life.last}`, missing: missing(o) }).toEqual({ at: `${k}: ${first1.life.last}`, missing: [] });
     expect(m.store.get()).toMatchObject({ ready: true, onboarded: true, me: { name: 'Test Person' } });
-    expect((raw().prepare('PRAGMA user_version').get() as any).user_version).toBeGreaterThanOrEqual(8);
+    expect((raw().prepare('PRAGMA user_version').get() as any).user_version).toBeGreaterThanOrEqual(9);
   }
-  expect(new Set(steps)).toEqual(new Set([1, 2, 3, 4, 5, 6, 7, 8])); // it really was stopped between, and inside, every step
+  expect(new Set(steps)).toEqual(new Set([1, 2, 3, 4, 5, 6, 7, 8, 9])); // it really was stopped between, and inside, every step
+});
+
+// signed in; never signed in; the setting unreadable; no setting at all
+describe.each(['1.0.119', '1.0.135', '1.0.157'])('deletions waiting when %s is updated', (v) => {
+  test.each([['signed in', '{"id":"one","name":"Test Person"}', '|one|'], ['never signed in', '{"id":"local","name":"Test Person"}', null], ['damaged', '{"id":', null], ['missing', null, null]])('%s: each gets its owner or none, switched off at any write', async (_n, me, owner) => {
+    const base = old(v), kv = base.tables.kv, o: Old = { ...base, tables: { ...base.tables,
+      kv: { cols: kv.cols, rows: [...kv.rows.filter((r) => r[0] !== 'me'), ...(me ? [['me', me]] : [])] },
+      pending_deletes: { cols: ['kind', 'id'], rows: [['piece', 'road-1'], ['journey', 'trip-1'], ['discovery', 'find-1'], ['photo', 'two/trip-1/a.jpg']] } } };
+    const at: number[] = [], D = () => require('../../data/db') as typeof import('../../data/db');
+    for (let k = 1; k < 60; k++) {
+      await putBack(o); now = o.closedAt + 10 * MIN;
+      const first = await open(k); if (first.life.dead) { at.push((raw().prepare('PRAGMA user_version').get() as any).user_version); jest.resetModules(); await D().getDb(); }
+      expect({ k, rows: raw().prepare('SELECT id, owners FROM pending_deletes ORDER BY id').all() }).toEqual({ k, rows: [{ id: 'find-1', owners: owner }, { id: 'road-1', owners: owner }, { id: 'trip-1', owners: owner }, { id: 'two/trip-1/a.jpg', owners: '|two|' }] });
+      expect(raw().prepare('SELECT COUNT(*) n FROM points').get()).toEqual({ n: o.tables.points.rows.length });
+      if (at.filter((x) => x === 9).length > 1 || !first.life.dead) break; // past the upgrade
+    }
+    expect(new Set(at)).toEqual(new Set([6, 7, 8, 9]));
+  });
 });
 
 // 1.0.157 three times: in the middle of a drive; parked, with a Finish that was never answered (Kara, 31 Dec); and just after
