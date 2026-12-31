@@ -27,7 +27,7 @@ test('the map takes every rule of it', () => {
   const t = [false, true].flatMap((walk) => Object.entries(trackPaint('#FF006E', walk)).map(([k, p]) => line(`t${walk}${k}`, p)));
   const r = [false, true].flatMap((whose) => [1, 1.7].flatMap((k) => Object.entries(litPaint(['get', 'color'], k, whose)).map(([n, p]) => line(`r${whose}${k}${n}`, p))));
   const pools = [LAMPS_IN, 14].map((from) => ({ id: `p${from}`, type: 'circle', source: 's', paint: poolPaint(from) }));
-  expect(check([...t, ...r, line('a', RANGE.gold), line('b', { ...RANGE.drive, 'line-color': ['get', 'color'] }), line('c', RANGE.walk), ...pools, { id: 'steps', type: 'symbol', source: 's', ...PRINTS }])).toEqual([]);
+  expect(check([...t, ...r, ...Object.entries(RANGE).map(([k, p]: any) => line(`d${k}`, { 'line-color': ['get', 'color'], ...p })), ...pools, { id: 'steps', type: 'symbol', source: 's', ...PRINTS }])).toEqual([]);
   for (const l of LOOKS) expect(validateStyleMin(JSON.parse(namesBeside(duskOf(l))))).toEqual([]);
 });
 test('dashes lie on the ground: twice the size with every step closer, and their dark edge starts and ends with them', () => {

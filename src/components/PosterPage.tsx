@@ -27,7 +27,7 @@ export interface Page { look: Look; /** the look of a drawn scene (LittleScene),
  * Where the poster maps aren't switched on yet (SHOW.posterMaps) the page keeps its look over the everyday map, lying flat.
  */
 export function usePage(): Page {
-  const t = useTheme(), palette = useApp((s) => s.palette), dark = useMapsDark(), { mapStyle: everyday, onDidFailLoadingMap } = useMapStyle(), id = lookFor(null, 'auto', palette, dark) ?? 'gulf';
+  const t = useTheme(), palette = useApp((s) => s.palette), dark = useMapsDark(), { mapStyle: everyday, onDidFailLoadingMap } = useMapStyle(), id = lookFor(null, palette, dark) ?? 'gulf';
   return useMemo(() => ({ look: posterFor(id, dark).look, scene: skyLook(palette, t.dark), mapStyle: SHOW.posterMaps ? posterFor(id, dark).mapStyle : everyday, onMapFail: onDidFailLoadingMap, lean: SHOW.posterMaps ? 1 : 0, ...PAGE[id], go: t.cta, goInk: t.ctaText, panel: t.bg, ink: t.text, soft: t.cardAlt }), [id, dark, palette, everyday, t]);
 }
 

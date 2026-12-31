@@ -63,6 +63,7 @@ import { mapState } from '../../state/mapState';
 import { directionsTo, savePlaceForLater, showPlaceOnMap } from '../../services/placeActions';
 import { openDirections } from '../../services/navigation';
 import { useMapStyle } from '../../services/mapStyle';
+import { opensWandering } from '../../services/posterMap';
 import { DOTS_FROM } from '../../components/ExploreMap';
 import { MapGround, MapHaze, useOpening, useStems } from '../../components/MapOpening';
 import { MapName, boldness, offRoads } from '../../core/opening';
@@ -268,7 +269,7 @@ function ExploreScreen() {
     if (mapState.zoom < 3) {
       getHere({ ask: false }).then((p) => { if (p && mapState.zoom < 3) { setHere(p); if (!openingRef.current && !following.current) itself.flyTo(p, 12.5); } }).catch(() => {});
     }
-    kvGet('explore:wander', false).then(setWander).catch(() => {});
+    opensWandering().then(setWander).catch(() => {});
     kvGet('explore:cardSmall', false).then(setCardSmall).catch(() => {});
     kvGet('explore:places', true).then(setShowPlaces).catch(() => {});
   }, []);

@@ -55,14 +55,12 @@ export const LOOKS: readonly Look[] = [
 export type MapChoice = LookId | 'plain' | 'auto';
 const FOR_COLOURS: Record<string, LookId> = { earth: 'red', afterdark: 'dark' };
 /**
- * Which poster map to show; null is the everyday one. What somebody picked always wins, and so does a Day or
- * Night map chosen before there were posters. Otherwise it matches the app's colours: Red Earth and After dark
- * have a map of their own, the rest (Gulf too: Kara's choice) get Gulf by day and After dark at night.
+ * Which poster map to show; null is the everyday one. What somebody picked always wins, the everyday map too. Never picked: it matches
+ * the app's colours, Red Earth and After dark with their own, the rest with Gulf by day and After dark at night. A Day or Night saved
+ * by a version from before there were these maps says only how the everyday map looks, so it keeps nobody from the map everyone else has.
  */
-export function lookFor(picked: MapChoice | null, dayOrNight: 'auto' | 'day' | 'night', colours: string, atNight: boolean): LookId | null {
-  const c = picked ?? (dayOrNight === 'auto' ? 'auto' : 'plain');
-  return c === 'plain' ? null : c !== 'auto' ? c : FOR_COLOURS[colours] ?? (atNight ? 'dark' : 'gulf');
-}
+export const lookFor = (picked: MapChoice | null, colours: string, atNight: boolean): LookId | null =>
+  (picked === 'plain' ? null : picked && picked !== 'auto' ? picked : FOR_COLOURS[colours] ?? (atNight ? 'dark' : 'gulf'));
 /**
  * The look of a drawn sky or a picture map: by night when the app is dark, and always with the After dark colours. A postcard and its
  * stamp leave `atNight` out: a card is a thing in the hand, and keeps the look of when the trip was.

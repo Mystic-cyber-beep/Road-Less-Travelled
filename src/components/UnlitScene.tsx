@@ -5,6 +5,7 @@ import { footBeside } from '../core/lampClear';
 import { lightClock } from '../core/lightClock';
 import { Mark, OnWay, band, footprints, roadPaint, smoothWay, spotOn } from '../core/litStreet';
 import { lookOf } from '../core/posterMap';
+import { GOLD } from '../core/litMap';
 import { Scene, Spot, View as Over, flat, lookAlong, runsOf } from '../core/unlit';
 import { frameGaps } from '../services/trace';
 import { useApp } from '../state/store';
@@ -12,9 +13,8 @@ import { Lamp } from './Lamp';
 import { Figure } from './SmallSteps';
 
 /** It is always night here, whatever the app's colours and before and after the lights: gold is what shows where they have been. */
-export const NIGHT = { ...lookOf('dark'), gold: '#FFC24A', goldInk: '#1C2B22', panel: '#0E2922', ink: '#F1F6EA' };
-/** As on the main map (core/litMap.ts): the pale middle, the glow, a dash's dark edge, a footprint. */
-const PALE = '#FFF3CC', GLOW = '#FFB637', EDGE = '#3A2606', FOOT = '#4A3208', LINE = { fill: 'none', strokeLinecap: 'round', strokeLinejoin: 'round' } as const;
+export const NIGHT = { ...lookOf('dark'), gold: GOLD.road, goldInk: '#1C2B22', panel: '#0E2922', ink: '#F1F6EA' };
+const LINE = { fill: 'none', strokeLinecap: 'round', strokeLinejoin: 'round' } as const;
 const xy = (q: { x: number; y: number }) => `${q.x.toFixed(1)} ${q.y.toFixed(1)}`;
 
 /** Lines on the ground as they look from here, in three sizes: near, further, far. */
@@ -85,12 +85,12 @@ const Road = memo(function Road({ l, width, height, k, paint, soft = 6 }: { l: L
       <Path d={all.road} fill="#030D0B" />
       {k < 1 ? <Path d={all.dark} fill="#6E8F82" /> : null}
       {k > 0 ? <G>
-        {(soft < 6 ? [2.4, 2, 1.65, 1.3] : [2.1, 1.9, 1.7, 1.52, 1.36, 1.2]).map((w) => <Path key={w} d={gold(w)} fill={GLOW} fillOpacity={0.54 / soft} />)}
+        {(soft < 6 ? [2.4, 2, 1.65, 1.3] : [2.1, 1.9, 1.7, 1.52, 1.36, 1.2]).map((w) => <Path key={w} d={gold(w)} fill={GOLD.glow} fillOpacity={0.54 / soft} />)}
         <Path d={gold(1)} fill={NIGHT.gold} />
-        <Path d={gold(0.5)} fill={PALE} fillOpacity={0.75} />
-        {dashes.map((x, i) => <Path key={`e${i}`} d={so(x, 'edge')} fill={EDGE} />)}
+        <Path d={gold(0.5)} fill={GOLD.middle} fillOpacity={0.75} />
+        {dashes.map((x, i) => <Path key={`e${i}`} d={so(x, 'edge')} fill={GOLD.edge} />)}
         {dashes.map((x, i) => <Path key={`p${i}`} d={so(x)} fill={paint} />)}
-        {steps.map((x, i) => <Path key={`s${i}`} d={so(x)} fill={FOOT} />)}
+        {steps.map((x, i) => <Path key={`s${i}`} d={so(x)} fill={GOLD.foot} />)}
       </G> : null}
       {l.lamps.slice().reverse().map((p, i) => <Lamp key={i} x={p.foot.x} y={p.foot.y} h={l.wide * l.tall * p.d} lean={p.foot.lean} on={k > 0 ? (to - p.m) / (l.long * 0.05) + 0.25 : 0} day={false} />)}
     </Svg>

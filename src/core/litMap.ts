@@ -58,7 +58,7 @@ export function duskOf(l: Look, k: number = LIT): Look {
  * middle. Where it was driven, a dashed line down the middle like the paint on a road, in the person's own colour with a thin dark
  * edge, so that yellow shows on gold too. Where it was walked, footprints.
  */
-export const GOLD = { road: '#FFC24A', middle: '#FFF3CC', glow: '#FFB637', edge: '#3A2606' };
+export const GOLD = { road: '#FFC24A', middle: '#FFF3CC', glow: '#FFB637', edge: '#3A2606', /** a footprint, as in assets/markers/prints */ foot: '#4A3208' };
 /**
  * The dashes. They double in size with every step closer, as the ground does, so they stay where they are on the road while the map is
  * zoomed instead of crawling along it. Lengths are in widths of the line (the map's own way of saying it), without the round ends.
@@ -91,11 +91,13 @@ export const trackPaint = (color: string, walk: boolean) => ({
   middle: wayMiddle(wayWidth(MIDDLE)),
   dashes: { 'line-color': color, 'line-opacity': walk ? 0 : paintIn(), 'line-width': painted(DASH.width), 'line-dasharray': DASHES },
 }) as any;
-/** A chosen day or time: the same gold, over the names of streets as that map always was. */
+/** A chosen day or time: lit just the same. */
 export const RANGE = {
+  light: { 'line-color': GOLD.glow, 'line-opacity': 0.34, 'line-blur': GLOW_BLUR, 'line-width': GLOW_WIDTH },
   gold: { 'line-color': GOLD.road, 'line-opacity': 1, 'line-blur': z(10, 0.4, 16, 0.8), 'line-width': wayWidth() },
+  middle: wayMiddle(wayWidth(MIDDLE)),
+  edge: { 'line-color': GOLD.edge, 'line-opacity': paintIn(), 'line-width': painted(DASH.width * DASH.edge), 'line-dasharray': DASHES_EDGE },
   drive: { 'line-opacity': paintIn(), 'line-width': painted(DASH.width), 'line-dasharray': DASHES },
-  walk: { 'line-color': '#4A3208', 'line-opacity': paintIn(), 'line-width': painted(DASH.width * 0.8), 'line-dasharray': [0.2, 3] },
 } as any;
 /** The pool of light under a lit lamp. `from`: how close lamps are first shown, where it comes in from nothing. On the map far off, the lamp's own light is enough. */
 export const poolPaint = (from: number) => ({
