@@ -49,17 +49,16 @@ export async function changeHands(db: SQLiteDatabase, from: string, to: string) 
 /** Somebody who used this phone, whose things were kept, signs in where nobody is signed in now (the one between deleted theirs). Inside a transaction. */
 export const hasKept = async (db: SQLiteDatabase, user: string) => !!(await db.getFirstAsync('SELECT 1 AS yes FROM kv WHERE substr(k, 1, ?) = ? LIMIT 1', awayOf(user).length, awayOf(user)));
 export async function comeBack(db: SQLiteDatabase, user: string) {
-  const from = awayOf(user), local = awayOf('local');
-  // chosen since, with nobody signed in: what they had themselves counts, and the other is put aside, not lost
-  await db.runAsync('UPDATE OR REPLACE kv SET k = ? || k WHERE EXISTS (SELECT 1 FROM kv o WHERE o.k = ? || kv.k)', local, from);
+  // what was made since, with nobody signed in, comes along as at a first sign-in; of a thing there can be only one of (home, say), theirs counts
+  await db.runAsync('DELETE FROM kv WHERE EXISTS (SELECT 1 FROM kv o WHERE o.k = ? || kv.k)', awayOf(user));
   await back(db, user);
 }
 
 /** Tables that say whose each row is. */
 const BY_USER = ['journeys', 'discoveries', 'place_visits', 'place_stops', 'challenges'];
 /** Other people's settings, among those put aside. */
-const THEIRS = `substr(k, 1, ${AWAY.length}) = '${AWAY}' AND substr(k, 1, ?) <> ? AND substr(k, 1, ?) <> ?`;
-const theirs = (user: string) => [user, 'local'].flatMap((u) => [awayOf(u).length, awayOf(u)]);
+const THEIRS = `substr(k, 1, ${AWAY.length}) = '${AWAY}' AND substr(k, 1, ?) <> ?`;
+const theirs = (user: string) => [awayOf(user).length, awayOf(user)];
 
 /** Is anything on this phone somebody else's, who signed in on it too? A family's roads are only copies, and don't count. */
 export async function somebodyElses(db: SQLiteDatabase, user: string): Promise<boolean> {

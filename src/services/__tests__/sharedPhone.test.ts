@@ -155,7 +155,8 @@ d('what is a person’s stays with their account', () => {
     const k = signedIn ? 'f' : 'g', p = await phone(), a = await first(p, `${k}1`), kept0 = await rowsOf(p, a.uid);
     const b = await up(p, `${k}2`), own = await fill(p); await run(p, 'UPDATE journeys SET photos = ? WHERE id = ?', await photo(`${k}2-trip.jpg`), own); const others = await rowsOf(p, a.uid); expect((others[4] as unknown[]).length).toBeGreaterThan(0); expect(others.slice(0, 4)).toEqual(kept0.slice(0, 4));
     await p.db.kvSet('near:b:138,-34', 1); await p.db.kvSet('palette', 'earth'); await run(p, "INSERT INTO pending_deletes (kind, id, owners) VALUES ('piece', 'both', ?)", `|${a.uid}|${b}|`); if (!signedIn) await p.cloud.signOut();
-    await p.exp.deleteEverything();
+    const auto = require('../autoTrack') as typeof import('../autoTrack'); await auto.enableAutoTrack('drives').catch(() => {}); p.store.set({ autoTrack: { enabled: true, walks: true, pausedUntil: null } as any });
+    await p.exp.deleteEverything(); expect(auto.isAutoActive()).toBe(false); expect(p.store.get().autoTrack).toMatchObject({ enabled: false, walks: false }); expect(await p.db.kvGet('autoTrack', null)).toBeNull(); // nobody is followed who just left
     expect(await server('select count(*) n from auth.users where id = $1', b)).toBe(signedIn ? 0 : 1);
     expect(await rowsOf(p, a.uid)).toEqual(others); expect(await rowsOf(p, b)).toEqual([[], [], [], [], []]); expect(await count(p, "SELECT COUNT(*) n FROM explored WHERE user_id NOT LIKE 'kept:%'")).toBe(0);
     for (const f of names(`${k}1`)) expect([f, await there(f)]).toEqual([f, true]); expect(await there(`${k}2-trip.jpg`)).toBe(false);
@@ -164,7 +165,7 @@ d('what is a person’s stays with their account', () => {
     expect(await count(p, "SELECT COUNT(*) n FROM pending_deletes WHERE id IN (?, 'both') AND owners = ?", `${k}1-gone`, `|${a.uid}|`)).toBe(2);
     expect(p.store.get().me.id).toBe('local'); await p.own.setOwnPlace('home', { lonlat: [2, 2], detail: 'Nobody’s' }); // somebody looks round before signing in
     await p.cloud.signIn(mail(`${k}1`), pass); offline = true;
-    expect(noFamily(theirs(await all(p)))).toEqual(noFamily(a.was)); expect(p.store.get().me).toMatchObject({ id: a.uid, name: 'Ada' }); expect(await lit(p, `${k}1-`)).toBe(2); expect((await p.own.ownPlaces()).home?.detail).toBe('1 Example Street');
+    expect(noFamily(theirs(await all(p)))).toEqual(noFamily(a.was)); expect(p.store.get().me).toMatchObject({ id: a.uid, name: 'Ada' }); expect(await lit(p, `${k}1-`)).toBe(2); expect((await p.own.ownPlaces()).home?.detail).toBe('1 Example Street'); expect(await count(p, "SELECT COUNT(*) n FROM kv WHERE k LIKE 'kept:%' OR v LIKE '%Nobody%'")).toBe(0); // nothing put away where nobody can see it
     offline = false; await p.sync.fullSync(); expect(await kept(`${k}1-`, a.uid)).toBe(2);
   });
 
@@ -176,11 +177,11 @@ d('what is a person’s stays with their account', () => {
 
   test('closed at any moment of deleting: nothing of the other’s is gone, and doing it again finishes it', async () => {
     const p = await phone(), a = await first(p, 'h1'); await up(p, 'h2'); await fill(p); await p.cloud.signOut();
-    const db = await p.db.getDb(), real = db.runAsync.bind(db), others = await rowsOf(p, a.uid), before = await all(p); let tried = 0;
+    const db = await p.db.getDb(), real = db.runAsync.bind(db), others = await rowsOf(p, a.uid), rest = (x: string) => !x.startsWith('auto'), before = await all(p, rest); let tried = 0;
     for (let at = 0; ; at++) {
-      let k = 0; (db as any).runAsync = async (...x: any[]) => { if (k++ === at) throw new Error('closed'); return (real as any)(...x); };
+      let k = 0; (db as any).runAsync = async (...x: any[]) => { if (k++ >= at) throw new Error('closed'); return (real as any)(...x); };
       const failed = await p.exp.deleteEverything().then(() => false, (e) => /closed/.test(String(e))); (db as any).runAsync = real; if (!failed) break;
-      tried++; expect(await all(p)).toEqual(before); for (const f of names('h1')) expect(await there(f)).toBe(true);
+      tried++; expect(await all(p, rest)).toEqual(before); for (const f of names('h1')) expect(await there(f)).toBe(true);
     }
     expect(tried).toBeGreaterThan(15); expect(await rowsOf(p, a.uid)).toEqual(others);
   });

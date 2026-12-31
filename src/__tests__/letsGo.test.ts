@@ -114,7 +114,7 @@ describe('what the card gives away', () => {
     expect(ideaOf({ id: 'wish:abc', kind: 'beach', name: 'Home', lonlat: [138.6, -34.9], source: 'osm', info: {} }).spot).toBeNull();
     expect(ideaOf({ id: 'gem:abc', kind: 'beach', name: 'My spot', lonlat: [138.6, -34.9], source: 'osm', info: {} }).spot).toBeNull();
     expect(ideaOf({ id: 'osm:n1', kind: 'beach', name: 'A beach', lonlat: [138.6, -34.9], source: 'osm', info: {} }).spot).toEqual([[138.6, -34.9]]);
-    await (await getDb()).runAsync("INSERT INTO discoveries (id, user_id, title, note, category, lat, lon, visited_at, photos, shared, wish, created_at, updated_at, synced) VALUES ('d1', 'u', 'Our spot', NULL, 'gem', -34.9, 138.6, 1, '[{\"local\":\"file:///p.jpg\"}]', 0, 1, 1, 1, 1)");
+    await (await getDb()).runAsync("INSERT INTO discoveries (id, user_id, title, note, category, lat, lon, visited_at, photos, shared, wish, created_at, updated_at, synced) VALUES ('d1', 'local', 'Our spot', NULL, 'gem', -34.9, 138.6, 1, '[{\"local\":\"file:///p.jpg\"}]', 0, 1, 1, 1, 1)");
     const mine = (await ideaFromSaved('d1'))!;
     expect(mine).toMatchObject({ name: 'Our spot', spot: null, own: 'file:///p.jpg' });
     expect(await pictureFor(mine)).toEqual({ src: 'file:///p.jpg', credit: null });
