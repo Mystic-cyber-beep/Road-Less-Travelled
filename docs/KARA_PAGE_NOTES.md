@@ -29,7 +29,7 @@ It is about yourself and what you've done, and helping and inspiring each other.
 
 ## How dark, and the words when a trip lights up
 
-Between the middle and the darkest one, but it mustn't "just look like a night map": the last light after sunset, with real colour, and the lit streets easy to see. When a trip lights up, no huge headline ("it's like you're yelling at them"): the trip's name and how far, small, and the picture does the talking.
+Between the middle and the darkest one, but it mustn't "just look like a night map": the last light after sunset, with real colour, and the lit streets easy to see. **The after-sunset map (blue sea, green parks, a little pink sky, gold streets) is approved: "Yeah, I like the new map. That looks a lot better." Later work on speed mustn't change how it looks.** When a trip lights up, no huge headline ("it's like you're yelling at them"): the trip's name and how far, small, and the picture does the talking.
 
 ## Sharing a spot in the Feed
 
