@@ -11,6 +11,7 @@ import type { RoadWidgetProps } from '../widgets/types';
 import { isAutoActive } from './autoTrack';
 import { during, notePhase } from './diagnostics';
 import { MapPref, mapIsNight } from './mapStyle';
+import { waysIn } from './roadData';
 
 /**
  * Keeps the home-screen widgets up to date: status, distance, controls and the mini map.
@@ -381,7 +382,7 @@ async function baseRoads(center: LonLat, halfM: number, breathe: Breath): Promis
     if (!r) continue;
     let ways: Way[];
     try {
-      ways = JSON.parse(r.data);
+      ways = await waysIn(r.data);
     } catch {
       continue;
     }

@@ -168,3 +168,27 @@ test('Surprise Me makes no downloads once the area was prefetched, and is cancel
   expect(requests.length).toBe(before);
   expect(await mod.explore.surpriseMe(() => {}, false, () => true)).toBeNull();
 });
+
+test('during a trip a very long answer fetched in case is left unread, holds nobody else up, and is read when wanted', async () => {
+  const usual = g.fetch, { store } = require('../../state/store') as typeof import('../../state/store');
+  g.fetch = jest.fn(async (_: string, init: any) => {
+    const query = decodeURIComponent(String(init.body).slice(5)), text = JSON.stringify({ elements: waysIn(query) });
+    requests.push({ query, release: () => {} });
+    return { ok: true, status: 200, text: async () => (query.includes('timeout:40') && requests.length <= 2 ? text + ' '.repeat(1_100_000) : text) };
+  });
+  try {
+    store.set({ recording: { state: 'recording' } as any });
+    const [a, b, c] = mod.roads.tilesAround(here, 2500), { background, now } = mod.roads.PRIORITY;
+    const inCase = [a, b].map((k) => mod.roads.ensureTiles([k], undefined, 1, false, background));
+    await new Promise((r) => setTimeout(r, 200));
+    expect(await mod.roads.missingTiles([a, b])).toEqual([a, b]);
+    expect(await mod.roads.ensureTiles([c], undefined, 1, false, now)).toEqual([]); // both places in the queue were given up
+    expect(await mod.roads.ensureTiles([a], undefined, 1, false, now)).toEqual([]); // wanted now: read at once, not asked for again
+    expect(await inCase[0]).toEqual([]);
+    expect(await mod.roads.missingTiles([a, b])).toEqual([b]);
+    store.set({ recording: null });
+    expect(await inCase[1]).toEqual([]); // the trip is over: a few seconds later
+    expect(requests).toHaveLength(3);
+    expect((await mod.roads.loadNetwork([a])).pieces.length).toBeGreaterThan(100);
+  } finally { g.fetch = usual; store.set({ recording: null }); }
+});
