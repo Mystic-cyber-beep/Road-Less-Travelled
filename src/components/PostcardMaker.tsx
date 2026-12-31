@@ -199,7 +199,7 @@ export function PostcardMaker({ journey, feed, find, lead: first }: { journey?: 
       <View style={{ flex: 1, backgroundColor: t.bg }}>
         {top()}
         <KeyboardScroll key="post" ref={scroll} style={{ flex: 1 }} contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 24, gap: 20 }}>
-          <View style={{ gap: 6 }}><BigTitle max={44} lines={2}>Your post</BigTitle><T>Only you can see it for now. We’re still trying out the Feed, so it stays on this phone.</T></View>
+          <View style={{ gap: 6 }}><BigTitle max={44} lines={2}>Your post</BigTitle>{SHOW.community ? <T>Only you can see it for now. We’re still trying out the Feed, so it stays on this phone.</T> : null}</View>
           <View style={{ flexDirection: 'row', gap: 18, alignItems: 'center' }}>
             <View style={{ transform: [{ rotate: '-2.5deg' }] }}>{art(!place || finding ? 84 : 122)}</View>
             <View style={{ flex: 1, gap: 8 }}>
@@ -258,7 +258,7 @@ export function PostcardMaker({ journey, feed, find, lead: first }: { journey?: 
         )}
       </KeyboardScroll>
       {nothing ? null : foot(feed && canPost ? <><Button title="Next" icon="arrow-forward" kind="cta" size="lg" onPress={() => { setShape('post'); setStep('post'); }} /><Button title="Just send it to someone" kind="ghost" loading={busy} onPress={send} /></>
-        : <><Button title="Send the postcard" icon="paper-plane" kind="cta" size="lg" loading={busy} onPress={send} />{canPost ? <Button title="Post it in the Feed" kind="ghost" onPress={() => { setShape('post'); setStep('post'); }} /> : null}</>)}
+        : <><Button title="Send the postcard" icon="paper-plane" kind="cta" size="lg" loading={busy} onPress={send} />{SHOW.community && canPost ? <Button title="Post it in the Feed" kind="ghost" onPress={() => { setShape('post'); setStep('post'); }} /> : null}</>)}
     </View>
   );
 }
