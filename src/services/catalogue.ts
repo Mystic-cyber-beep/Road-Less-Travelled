@@ -135,6 +135,13 @@ export function photoLook(file: string): 'held' | 'not looked at' | 'fine' {
   const f = norm(file);
   return looks.held.has(f) ? 'held' : looks.not.has(f) ? 'not looked at' : 'fine';
 }
+let taste: { dull: Set<string>; best: Set<string> } | null = null;
+/** Whether somebody thought it makes you want to go (src/data/photoLooks.json). A dull one never leads. */
+export function photoTaste(file: string): 'best' | 'dull' | 'plain' {
+  if (!taste) { const d = require('../data/photoLooks.json') as { dull: Record<string, string>; best: string[] }; taste = { dull: new Set(Object.keys(d.dull).map(norm)), best: new Set(d.best.map(norm)) }; }
+  const f = norm(file);
+  return taste.dull.has(f) ? 'dull' : taste.best.has(f) ? 'best' : 'plain';
+}
 /** The photo chosen to lead this place. */
 export const isLead = (e: CatalogueEntry | null, file: string) => { photoLook(file); return !!e && looks!.lead[e.id] === norm(file); };
 /** Every photo we have of it is held: its piece of map is shown, and no other photo is fetched. */
