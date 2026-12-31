@@ -1,4 +1,5 @@
 import { LonLat } from '../core/geo';
+import { dirtDrives } from './dirtRoads';
 
 /**
  * Scenic drives (South Australia, plus checked drives worldwide). Real, public roads that are worth driving
@@ -31,6 +32,8 @@ export interface ScenicDrive {
   unsealed?: true;
   /** what to check first: surface, closures, seasons, ferries */
   check?: string;
+  /** the day its source was read, where that was written down */
+  checked?: string;
 }
 
 export const SCENIC_DRIVES: ScenicDrive[] = [
@@ -192,4 +195,6 @@ export const SCENIC_DRIVES: ScenicDrive[] = [
     why: 'A winding climb through the foothills from Magill to Norton Summit' },
   { id: 'scenic:coast-glenelg-seacliff', name: 'The coast road, Glenelg to Seacliff', from: [138.5120, -34.9800], to: [138.5170, -35.0330], via: [[138.5150, -35.0170]], km: 7, terrain: 'coast',
     why: 'Follows the seafront past Brighton’s jetty, with the sea beside you most of the way' },
+  // ---- Dirt roads within about 90 minutes of Adelaide (31 Dec): src/data/dirtRoads.ts ----
+  ...dirtDrives(),
 ];

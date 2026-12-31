@@ -1,14 +1,13 @@
-import { useFocusEffect } from 'expo-router';
+import { Ionicons } from '@expo/vector-icons';
+import { useFocusEffect, useNavigation } from 'expo-router';
 import React, { ComponentRef, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { BackHandler, Keyboard, Pressable, ScrollView, TextInput, View, useWindowDimensions } from 'react-native';
+import { BackHandler, FlatList, Keyboard, Platform, Pressable, ScrollView, TextInput, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LonLat, haversine } from '../../core/geo';
 import { usePlaceSearch } from '../../hooks/usePlaceSearch';
-import { Area, Around, KINDS, KindId, Spot, areaOf, around, keepSpots, openWith, spotsFor, viewFor } from '../../services/discoverMap';
+import { Area, Around, KINDS, KindId, Listing, Spot, areaOf, around, boardFor, keepSpots, listed, openWith, viewFor } from '../../services/discoverMap';
 import { getHere, lastKnownPlace, noLocationReason } from '../../services/exploreActions';
 import { feedLookUp } from '../../services/feedPlaces';
-import { openDirections } from '../../services/navigation';
-import { directionsTo } from '../../services/placeActions';
 import { useReports } from '../../services/placeReports';
 import { onForget } from '../../state/forget';
 import { mapState } from '../../state/mapState';
@@ -16,9 +15,11 @@ import { toast, useApp } from '../../state/store';
 import { useTheme } from '../../theme';
 import { PinButton } from '../PinButton';
 import { Go, PAGE_TOP, PageSky, usePage, useSkyClock } from '../PosterPage';
+import { useReduceMotion } from '../TripMap';
 import { useTabClearance } from '../tabBar';
 import { SquareButton, T } from '../ui';
 import { OnePlace } from './OnePlace';
+import { PlaceRow, goTo } from './PlaceRow';
 import { PostcardMap, View4 } from './PostcardMap';
 import { Results, SearchBox } from './SearchBox';
 import { Words } from './parts';
@@ -27,11 +28,12 @@ import { Words } from './parts';
 let last: { near: Around | null; spots: Spot[] } = { near: null, spots: [] };
 /** Emptied, not changed: what is still being worked out for the one before is written in theirs, never in the next one's. */
 onForget(() => { last = { near: null, spots: [] }; });
-const SIDE = 16, LIP = 24;
+const SIDE = 16, LIP = 24, /** how many of the list come at once */ FEW = 6;
 
 /**
- * Discover: one search box, one row of kinds, the map with photos standing on it, and one place to go. It is one screen
- * and doesn't scroll, so it always opens at its top. Everything else is behind the one button beside the search box.
+ * Discover: one search box, one row of kinds, the map with photos standing on it, and one place to go. The words at its foot
+ * say there is more: under them is the list of all the places the map chose from. The search and the kinds stay where they are.
+ * A finger on the map moves the map, one on the place turns to the next, and anywhere else scrolls (the map keeps its own touches).
  */
 export function DiscoverFront({ more }: { more: () => void }) {
   const t = useTheme(), c = usePage(), insets = useSafeAreaInsets(), { width, height, fontScale } = useWindowDimensions(), clear = useTabClearance();
@@ -40,16 +42,25 @@ export function DiscoverFront({ more }: { more: () => void }) {
   const [near, setNear] = useState<Around | null>(last.near), [noNear, setNoNear] = useState(false), [area, setArea] = useState<Area | null>(null), [kind, setKind] = useState<KindId | null>(null);
   const [view, setView] = useState<{ box: View4; zoom: number } | null>(null), [spots, setSpots] = useState<Spot[]>(last.spots), [on, setOn] = useState<string | null>(last.spots[0]?.id ?? null), [round, setRound] = useState(0), [fit, setFit] = useState<LonLat[]>(() => last.spots.map((x) => x.lonlat)), [bad, setBad] = useState<string[]>([]);
   const [opened, setOpened] = useState(!!last.spots.length), [trouble, setTrouble] = useState<'slow' | 'failed' | null>(null), [tries, setTries] = useState(0);
+  const [all, setAll] = useState<{ l: Listing; rows: Spot[]; kind: KindId | null; area: string | null; view: boolean } | null>(null), page = useRef<ComponentRef<typeof FlatList<Spot>>>(null), rowsNow = useRef<Spot[]>([]), asking = useRef(false);
   const [q, setQ] = useState(''), [typing, setTyping] = useState(false), box = useRef<ComponentRef<typeof TextInput>>(null), pager = useRef<ComponentRef<typeof ScrollView>>(null), open = useRef(on), now = useRef(spots), stays = useRef<string[]>(spots.map((x) => x.id)), asked = useRef('|'), nearFor = useRef('');
-  open.current = on; now.current = spots;
+  open.current = on; now.current = spots; rowsNow.current = all?.rows ?? [];
+  // an iPhone's page would scroll under a finger that is moving the map; Android's map says so itself. Every touch settles it anew, so it can't stay stuck
+  const [onMap, setOnMap] = useState(false), onMapNow = useRef(false), touched = useRef(false), ios = Platform.OS === 'ios';
+  const settle = (yes: boolean) => { if (onMapNow.current !== yes) { onMapNow.current = yes; setOnMap(yes); } };
+  const still = useReduceMotion();
   useSkyClock();
+
+  // pressing its button in the bar opens it at its top; coming back from one of its places leaves it where it was
+  const nav = useNavigation(), top = () => page.current?.scrollToOffset({ offset: 0, animated: false });
+  useEffect(() => nav.addListener('tabPress' as any, top), [nav]);
 
   // the map is as tall as the page leaves it. What is under it only ever grows, so the map doesn't jump about from place to place
   const [topH, setTopH] = useState(insets.top + 132), [panelH, setPanelH] = useState(0);
   // on a small phone, or with large text, the reason to go is left to the place's own page, so there is still a map.
   // With both, so is the pin button: it is on that page too
-  const body = height - topH, small = (body - clear) / Math.min(1.4, fontScale) < 400, cardH = Math.round((small ? 92 : 178) * Math.max(1, Math.min(1.4, fontScale)));
-  const mapH = Math.max(90, body - (panelH || clear + cardH + 92) + LIP), size = useMemo(() => ({ width, height: mapH - LIP }), [width, mapH]);
+  const body = height - topH, small = (body - clear) / Math.min(1.4, fontScale) < 400, cardH = small ? 92 /* its photo; longer words make it taller */ : Math.round(152 * Math.max(1, Math.min(1.4, fontScale)));
+  const peek = Math.round(50 * Math.max(1, Math.min(1.4, fontScale))), mapH = Math.max(small ? 114 : 150, body - clear - peek - (panelH || cardH + 104) + LIP), size = useMemo(() => ({ width, height: mapH - LIP }), [width, mapH]);
 
   // where they are: the last place the phone knew at once, then a fresh answer. A small move is no reason to work it all out again
   const moveTo = (p: LonLat | null) => setMe((m) => (p && m && haversine(m, p) < 1500 ? m : p ?? m));
@@ -85,14 +96,21 @@ export function DiscoverFront({ more }: { more: () => void }) {
     const mine = last;
     // what they are looking at stays, and so does the map, when it is only that more is known
     const was = now.current, stay = !fresh && !view && !area && open.current ? [open.current, ...stays.current.filter((x) => x !== open.current)] : undefined;
-    spotsFor({ near: noNear ? null : near, me, area, at, kind, size, stay, ...(stay ? { seen: viewFor(fit, size) } : {}), ...(view ? { view: { ...view, keep: open.current ?? undefined } } : {}) }, () => !live).then((l) => {
+    boardFor({ near: noNear ? null : near, me, area, at, kind, size, stay, ...(stay ? { seen: viewFor(fit, size) } : {}), ...(view ? { view: { ...view, keep: open.current ?? undefined } } : {}) }, () => !live).then(async ({ spots: l, list: under }) => {
       if (!live || (!l.length && was.length)) return; // nothing where they have moved it: what was there stays below
+      // the list under it is ready with it. When it is only that more is known, those already in it keep their places
+      const had = rowsNow.current;
+      if (under && !fresh && !view) { const old = had.map((x) => under.rows.find((y) => y.p.id === x.id)).filter((x): x is Listing['rows'][number] => !!x); under.rows = [...old, ...under.rows.filter((x) => !old.includes(x))]; under.far = under.rows.findIndex((x) => x.far); }
+      const firstFew = under ? await listed(under, 0, fresh || view ? FEW : Math.max(FEW, had.length), () => !live) : [];
+      if (!live) return;
       if (!l.length) { setTrouble('failed'); return; }
       const held = !fresh || !!view, old = held ? was.map((x) => l.find((y) => y.id === x.id)).filter((x): x is Spot => !!x) : [], list = [...old, ...l.filter((x) => !old.includes(x))];
       const kept = held && list.some((x) => x.id === open.current), first = kept ? open.current! : list[0].id;
       asked.current = what; stays.current = list.map((x) => x.id); setTrouble(null);
       if (!area && !kind && !view) { mine.spots = list; const from = me ?? at; if (from) keepSpots(from, [...list].sort((a, b) => Number(b.id === first) - Number(a.id === first))).catch(() => {}); }
       setSpots(list); setOn(first);
+      setAll(under && { l: under, rows: firstFew, kind, area: area?.name ?? null, view: !!view });
+      if (fresh) top();
       const i = list.findIndex((x) => x.id === first);
       if (!kept || i !== was.findIndex((x) => x.id === first)) requestAnimationFrame(() => pager.current?.scrollTo({ x: i * width, animated: false }));
       if (!view && !kept) { setFit(list.map((x) => x.lonlat)); setRound((r) => r + 1); }
@@ -104,8 +122,19 @@ export function DiscoverFront({ more }: { more: () => void }) {
   useEffect(() => { if (!empty || trouble) return; const w = setTimeout(() => setTrouble('slow'), 8000); return () => clearTimeout(w); }, [empty, trouble]);
   const again = () => { setTrouble(null); setView(null); setTries((x) => x + 1); };
   // a photo that won't load: its place stays, as a pin and a piece of map
-  const failed = (id: string) => setBad((b) => (b.includes(id) ? b : [...b, id])), shown = useMemo(() => spots.map((s) => (bad.includes(s.id) ? { ...s, photo: null } : s)), [spots, bad]);
+  const failed = useCallback((id: string) => setBad((b) => (b.includes(id) ? b : [...b, id])), []), shown = useMemo(() => spots.map((s) => (bad.includes(s.id) ? { ...s, photo: null } : s)), [spots, bad]);
   const s = shown.find((x) => x.id === on) ?? shown[0] ?? null;
+
+  const rows = useMemo(() => (all?.rows ?? []).map((x) => (bad.includes(x.id) ? { ...x, photo: null } : x)), [all, bad]);
+  const nextFew = () => {
+    if (!all || asking.current || all.rows.length >= all.l.rows.length) return;
+    asking.current = true;
+    listed(all.l, all.rows.length, FEW).then((l) => setAll((a) => (a === all ? { ...a, rows: [...a.rows, ...l] } : a))).catch(() => {}).finally(() => { asking.current = false; });
+  };
+  const known = KINDS.find((k) => k.id === all?.kind)?.title.toLowerCase(), whole = !!all && all.rows.length >= all.l.rows.length, close = all?.l.near ?? null;
+  // said as it is: how many there are when there are only a few, never made up to look like more
+  const heading = !all ? null : rows.length ? (all.view ? 'More on this map' : known ? `More ${known}` : all.area ? `More around ${all.area}` : 'More near you') : known ? `Only one ${all.view ? 'here' : 'so far'}` : null;
+  const ending = !all || !whole || all.view || close === null ? null : close < 1 ? 'We don’t have any close by yet, so these are the nearest.' : close === 1 ? 'That’s the only one we have around here so far.' : `That’s all ${close} we have around here so far.`;
 
   const search = usePlaceSearch(q, { me, ask: feedLookUp, off: !typing });
   const done = () => { setTyping(false); setQ(''); box.current?.blur(); Keyboard.dismiss(); };
@@ -139,21 +168,39 @@ export function DiscoverFront({ more }: { more: () => void }) {
           ); })}
         </ScrollView>
       </View>
-      <View style={{ flex: 1 }}>
-        <PostcardMap me={me} start={me ? { center: me, zoom: 9 } : { center: mapState.center, zoom: Math.min(9, mapState.zoom) }} spots={shown} on={s?.id ?? null} round={round} fit={fit} held={!!view} size={{ width, height: mapH }} foot={LIP} onPick={pick} onMoved={(b, zoom) => setView({ box: b, zoom })} onFailed={failed} />
-        <View onLayout={(e) => { const h = Math.round(e.nativeEvent.layout.height); setPanelH((was) => Math.max(was, h)); }} style={{ position: 'absolute', left: 0, right: 0, bottom: 0, minHeight: panelH, backgroundColor: t.bg, borderTopLeftRadius: LIP, borderTopRightRadius: LIP, paddingTop: 16, paddingBottom: clear, gap: 12 }}>
-          {s ? <>
-            <ScrollView ref={pager} horizontal pagingEnabled showsHorizontalScrollIndicator={false} scrollEventThrottle={32} onScroll={(e) => { const x = shown[Math.round(e.nativeEvent.contentOffset.x / width)]; if (x && x.id !== open.current) setOn(x.id); }}>
-              {shown.map((x) => <View key={x.id} style={{ width, paddingHorizontal: SIDE }}><OnePlace s={x} width={width - SIDE * 2} small={small} tall={cardH} open={x.id === s.id} onFailed={() => failed(x.id)} /></View>)}
-            </ScrollView>
-            <View style={{ paddingHorizontal: SIDE, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-              <View style={{ flex: 1 }}><Go title={s.shut ? 'See what’s open' : 'Take me there'} icon={s.shut ? 'compass-outline' : s.foot ? 'walk' : 'navigate'} hint={s.shut ? 'Says why it’s closed, with places open near it' : `Opens directions to ${s.name}`} onPress={() => (s.place ? directionsTo(s.place, false, s.foot) : openDirections(s.lonlat, { names: [s.name] }))} /></View>
-              {s.place && !(small && fontScale > 1.4) ? <PinButton compact onLight source={{ kind: 'place', place: s.place }} style={{ width: 60, height: 60, borderRadius: 18, backgroundColor: c.soft }} ink={c.ink} savedInk={t.accentText} /> : null}
+      <View style={{ flex: 1 }} {...(ios ? { onTouchStart: () => { settle(touched.current); touched.current = false; }, onTouchEnd: () => settle(false), onTouchCancel: () => settle(false) } : {})}>
+        <FlatList ref={page} testID="discover-page" scrollEnabled={!onMap} data={rows} keyExtractor={(x) => x.id} style={{ flex: 1 }} contentContainerStyle={{ paddingBottom: clear + 8 }} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled"
+          initialNumToRender={2} maxToRenderPerBatch={2} windowSize={5} removeClippedSubviews={false /* the map in its header is never taken down */} onEndReached={nextFew} onEndReachedThreshold={1.2}
+          ListHeaderComponent={<>
+            <View onTouchStart={ios ? () => { touched.current = true; } : undefined}>
+              <PostcardMap me={me} start={me ? { center: me, zoom: 9 } : { center: mapState.center, zoom: Math.min(9, mapState.zoom) }} spots={shown} on={s?.id ?? null} round={round} fit={fit} held={!!view} size={{ width, height: mapH }} foot={LIP} onPick={pick} onMoved={(b, zoom) => setView({ box: b, zoom })} onFailed={failed} />
             </View>
-          </> : <View style={{ paddingHorizontal: SIDE, minHeight: cardH + 76, justifyContent: 'center', gap: 14 }}>
-            {trouble ? <><Words size={25}>{trouble === 'slow' ? 'This is taking a while' : 'We couldn’t find places just now'}</Words><Go title="Try again" icon="refresh" onPress={again} /></> : null}
-          </View>}
-        </View>
+            <View onLayout={(e) => { const h = Math.round(e.nativeEvent.layout.height); setPanelH((was) => Math.max(was, h)); }} style={{ marginTop: -LIP, minHeight: panelH, backgroundColor: t.bg, borderTopLeftRadius: LIP, borderTopRightRadius: LIP, paddingTop: 16, gap: 12 }}>
+              {s ? <>
+                <ScrollView ref={pager} horizontal pagingEnabled showsHorizontalScrollIndicator={false} scrollEventThrottle={32} onScroll={(e) => { const x = shown[Math.round(e.nativeEvent.contentOffset.x / width)]; if (x && x.id !== open.current) setOn(x.id); }}>
+                  {shown.map((x) => <View key={x.id} style={{ width, paddingHorizontal: SIDE }}><OnePlace s={x} width={width - SIDE * 2} small={small} tall={cardH} open={x.id === s.id} onFailed={() => failed(x.id)} /></View>)}
+                </ScrollView>
+                <View style={{ paddingHorizontal: SIDE, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                  <View style={{ flex: 1 }}><Go title={s.shut ? 'See what’s open' : 'Take me there'} icon={s.shut ? 'compass-outline' : s.foot ? 'walk' : 'navigate'} hint={s.shut ? 'Says why it’s closed, with places open near it' : `Opens directions to ${s.name}`} onPress={() => goTo(s)} /></View>
+                  {s.place && !(small && fontScale > 1.4) ? <PinButton compact onLight source={{ kind: 'place', place: s.place }} style={{ width: 60, height: 60, borderRadius: 18, backgroundColor: c.soft }} ink={c.ink} savedInk={t.accentText} /> : null}
+                </View>
+              </> : <View style={{ paddingHorizontal: SIDE, minHeight: cardH + 76, justifyContent: 'center', gap: 14 }}>
+                {trouble ? <><Words size={25}>{trouble === 'slow' ? 'This is taking a while' : 'We couldn’t find places just now'}</Words><Go title="Try again" icon="refresh" onPress={again} /></> : null}
+              </View>}
+            </View>
+            {heading ? <View style={{ minHeight: peek, paddingHorizontal: SIDE, paddingBottom: 10 }}>
+              <Pressable testID="discover-below" disabled={!rows.length} onPress={() => page.current?.scrollToOffset({ offset: mapH - LIP + panelH, animated: !still })} accessibilityRole="button" accessibilityLabel={heading} accessibilityHint={rows.length ? 'Goes down to the list' : undefined} style={{ minHeight: peek, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                <View style={{ flex: 1 }}><Words size={22} cap={1.4}>{heading}</Words></View>
+                {rows.length ? <Ionicons name="chevron-down" size={24} color={c.ink} /> : null}
+              </Pressable>
+              {all?.kind === 'dirt' ? <T style={{ fontSize: 16, lineHeight: 21, paddingBottom: 6 }}>Dirt roads change with the weather. Check conditions first, and again after rain.</T> : null}
+            </View> : null}
+          </>}
+          renderItem={({ item, index }) => <>
+            {index > 0 && index === all?.l.far ? <T style={{ paddingHorizontal: SIDE, paddingBottom: 18, fontSize: 17, lineHeight: 23, fontWeight: '800' }}>Further away</T> : null}
+            <PlaceRow s={item} width={width - SIDE * 2} onFailed={failed} />
+          </>}
+          ListFooterComponent={ending ? <T color={t.muted} style={{ paddingHorizontal: SIDE, paddingBottom: 12, fontSize: 16, lineHeight: 21 }}>{ending}</T> : undefined} />
         {typing && q.trim().length > 1 ? <Results s={search} me={me} foot={clear} onSpelling={(w) => { setQ(w); search.press(); }} onPick={(p) => { done(); setView(null); setKind(null); setArea(areaOf(p)); }} /> : null}
       </View>
     </View>

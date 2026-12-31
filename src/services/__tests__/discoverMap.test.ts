@@ -3,7 +3,8 @@ import { LonLat, haversine } from '../../core/geo';
 import { getDb } from '../../data/db';
 import { sayBeen } from '../closer';
 import { closureFor } from '../closures';
-import { Area, KINDS, MOST, Spot, areaOf, around, spotsFor, spread, viewFor } from '../discoverMap';
+import { DIRT_ROADS, dirtLine } from '../../data/dirtRoads';
+import { Area, KINDS, MOST, Spot, areaOf, around, boardFor, listed, spotsFor, spread, viewFor } from '../discoverMap';
 
 const ADELAIDE: LonLat = [138.6007, -34.9285], REMOTE: LonLat = [134.755, -29.013], SIZE = { width: 412, height: 330 };
 const NOW = Date.UTC(2026, 11, 15, 23); // half past nine on a December morning in Adelaide
@@ -23,7 +24,38 @@ test('near them: open first, each with a photo, how far, and a reason; and a pla
 test('every kind has somewhere, however far, and only that kind', async () => {
   const near = await around(ADELAIDE, NOW);
   for (const k of KINDS) { const l = await spotsFor({ ...none, near, me: ADELAIDE, kind: k.id }); expect([k.id, l.length > 0]).toEqual([k.id, true]); for (const s of l) expect(k.fits(s.place!)).toBe(true); }
-  const dirt = await spotsFor({ ...none, near, me: ADELAIDE, kind: 'dirt' }); expect(dirt[0].how).toMatch(/^At least/);
+  const dirt = await spotsFor({ ...none, near, me: ADELAIDE, kind: 'dirt' }); // near Adelaide now, with how far and how long
+  for (const s of dirt) { expect(s.how).toMatch(/^\d+ min away, \d+ (km|mi) long$/); expect(dirtLine(s.id)!.length).toBeGreaterThan(20); }
+});
+const minutes = (s: Spot) => Number(/^(\d+) min/.exec(s.how)?.[1] ?? 999);
+test('the list under the map: the same places, those with a photo first, each nearest first, none twice', async () => {
+  const near = await around(ADELAIDE, NOW);
+  for (const kind of [null, ...KINDS.map((k) => k.id)]) {
+    const { spots, list } = await boardFor({ ...none, near, me: ADELAIDE, kind }), all = await listed(list!, 0, 200), ids = all.map((s) => s.id);
+    expect(spots.length).toBeLessThanOrEqual(MOST); expect(new Set(ids).size).toBe(ids.length); expect(ids).not.toContain(spots[0].id); // the first is on the page already
+    for (const s of spots.slice(1)) if (list!.rows.length < 90) expect([kind, s.name, ids.includes(s.id)]).toEqual([kind, s.name, true]);
+    for (const s of all) { expect(s.how).toBeTruthy(); expect(s.why).toBeTruthy(); expect(s.place).toBeTruthy(); if (kind) expect(KINDS.find((k) => k.id === kind)!.fits(s.place!)).toBe(true); }
+    const open = all.slice(0, list!.far < 0 ? undefined : list!.far).filter((s) => !s.shut && !s.foot), photos = open.filter((s) => s.photo);
+    const mins = photos.map(minutes).filter((m) => m < 999); expect(mins).toEqual([...mins].sort((a, b) => a - b));
+    const keys = all.filter((s) => s.photo).map((s) => s.photo!.key); expect(new Set(keys).size).toBe(keys.length); // never one photo for two places
+  }
+});
+test('a few at a time, and they join up', async () => {
+  const { list } = await boardFor({ ...none, near: await around(ADELAIDE, NOW), me: ADELAIDE, kind: 'beach' }), a = await listed(list!, 0, 6), b = await listed(list!, 6, 6);
+  expect(a).toHaveLength(6); expect([...a, ...b].map((s) => s.id)).toEqual((await listed(list!, 0, 12)).map((s) => s.id)); expect(await listed(list!, 5000, 6)).toEqual([]);
+});
+test('dirt roads: every one near Adelaide is there, and how many is said as it is', async () => {
+  const { spots, list } = await boardFor({ ...none, near: await around(ADELAIDE, NOW), me: ADELAIDE, kind: 'dirt' }), all = [spots[0], ...(await listed(list!, 0, 200))];
+  expect(all.map((s) => s.id).sort()).toEqual(DIRT_ROADS.map((d) => `scenic:${d.id}`).sort()); expect(list!.near).toBe(DIRT_ROADS.length); expect(list!.far).toBe(-1);
+});
+test('nothing of a kind near: a few further off, and it says none are close', async () => {
+  const { list } = await boardFor({ ...none, near: await around(REMOTE, NOW), me: REMOTE, kind: 'beach' });
+  expect(list!.near).toBe(0); expect(list!.far).toBe(0);
+});
+test('closed ones are in the list with why, after the open ones, and are not counted as open', async () => {
+  const { spots, list } = await boardFor({ ...none, near: await around(ADELAIDE, NOW), me: ADELAIDE, kind: 'park' }), all = await listed(list!, 0, 200), shut = all.filter((s) => s.shut), first = all.findIndex((s) => s.shut);
+  expect(shut.length).toBeGreaterThan(0); for (const s of shut) { expect(s.shut!.label).toBeTruthy(); expect(s.why.length).toBeGreaterThan(10); expect(closureFor(s.place!)?.hold).toBe(true); }
+  expect(all.slice(first, list!.far < 0 ? undefined : list!.far).every((s) => s.shut)).toBe(true); expect(spots[0].shut).toBeNull(); expect(list!.near).toBe(all.length - shut.length + 1);
 });
 test('few places near: the nearest there are, said to be far', async () => {
   const l = await spotsFor({ ...none, near: await around(REMOTE, NOW), me: REMOTE });

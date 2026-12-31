@@ -30,6 +30,11 @@ appId: app.roadlesstravelled
 - extendedWaitUntil: { visible: { id: 'discover-place' }, timeout: 60000 }
 - waitForAnimationToEnd: { timeout: 6000 }
 - takeScreenshot: 16-discover
+# the list is under the map: its words go down to it
+- extendedWaitUntil: { visible: { id: 'discover-below' }, timeout: 30000 }
+- tapOn: { id: 'discover-below' }
+- extendedWaitUntil: { visible: { id: 'discover-row' }, timeout: 15000 }
+- takeScreenshot: 16-discover-list
 - tapOn: { id: 'tab-home' }
 - extendedWaitUntil: { visible: { id: 'home-map' }, timeout: 30000 }
 # somewhere nearby, with an hour
@@ -50,7 +55,8 @@ appId: app.roadlesstravelled
 - tapOn: { id: 'discover-more' }
 - extendedWaitUntil: { visible: { id: 'discover/scenic-drives' }, timeout: 15000 }
 - tapOn: { id: 'discover/scenic-drives' }
-- extendedWaitUntil: { visible: '.*Onkaparinga Valley Scenic Drive.*', timeout: 60000 }
+# the nearest are first, and there are dirt roads nearer than this one
+- scrollUntilVisible: { element: { text: '.*Onkaparinga Valley Scenic Drive.*' }, direction: DOWN, timeout: 60000 }
 - takeScreenshot: 16-scenic
 # the full list opens when asked for
 - runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled:///discoveries' } }

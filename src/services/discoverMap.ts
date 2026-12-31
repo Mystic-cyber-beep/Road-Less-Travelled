@@ -106,21 +106,41 @@ export interface Ask { near: Around | null; me: LonLat | null; area: Area | null
 export const MOST = 7;
 
 /** The places to show, the one to open with first. Empty only when they moved the map to where there are none. */
-export async function spotsFor(ask: Ask, stopped?: () => boolean): Promise<Spot[]> {
+export const spotsFor = async (ask: Ask, stopped?: () => boolean): Promise<Spot[]> => (await boardFor(ask, stopped)).spots;
+/**
+ * The map and the list under it, from the same places. `spots` stand on the map, never a crowd. `list` is all of them but the
+ * one that opens the page: the near ones first (those with a photo, then the rest, each nearest first), closed ones with
+ * why, and somewhere further off only when next to nothing is near.
+ */
+export async function boardFor(ask: Ask, stopped?: () => boolean): Promise<{ spots: Spot[]; list: Listing | null }> {
   const { near, area, me, at } = ask, r = await inSteps('map places', ranking(ask), stopped);
-  if (!r) return [];
-  // somewhere on their own map is no discovery, unless they asked for it by name
-  const been = await beenNear(area?.lonlat ?? me ?? at ?? near?.me ?? [0, 0], r.ranked.map((x) => x.p));
-  return (await inSteps('map places', standing(ask, r, been), stopped)) ?? [];
+  if (!r) return { spots: [], list: null };
+  const listed = [...r.rows].sort((a, b) => a.order - b.order).slice(0, MOST_LISTED), some = [...new Set([...r.ranked, ...listed])];
+  // somewhere on their own map is no discovery, unless they asked for it by name. A drive has been driven when they have been along it, not past its start
+  const been = await beenNear(area?.lonlat ?? me ?? at ?? near?.me ?? [0, 0], some.map(({ p }) => (p.route ? { ...p, lonlat: p.route.via[0] ?? p.route.to } : p)));
+  if (stopped?.()) return { spots: [], list: null };
+  const spots = (await inSteps('map places', standing(ask, r, been), stopped)) ?? [], shown = new Set<string>();
+  const rows = listed.filter((x) => x.p.id !== spots[0]?.id && !been(x.p)).map((x) => { const k = x.pic.photo && fileKey(x.pic.photo.key), again = !!k && (shown.has(k) || k === (spots[0]?.photo && fileKey(spots[0].photo.key))); if (k) shown.add(k); return again ? { ...x, pic: { ...x.pic, photo: null } } : x; });
+  // somewhere we have nothing about: only the place itself is on the map, so there is no list of others
+  if (area && !area.one && spots[0] && !spots[0].place) return { spots, list: null };
+  const open = listed.filter((x) => !x.far && !x.shut && !been(x.p)).length;
+  return { spots, list: { ask, rows, near: r.rows.length > MOST_LISTED ? null : open, far: rows.findIndex((x) => x.far) } };
 }
-type Row = { p: Place; pic: ReturnType<typeof photoFor>; shut: ClosedInfo | null; own?: { c: Closer; i: number }; key: number };
-function* ranking({ near, me, area, at, view, stay, kind, now = Date.now() }: Ask): Steps<{ ranked: Row[]; close: number; all: Place[] }> {
+/** The list under the map, worked out but not yet said: ask for a few at a time (`listed`). */
+export interface Listing { ask: Ask; rows: Row[]; /** how many open ones are near, the one the page opens with too; null: more than were counted */ near: number | null; /** where the ones further off start, or -1 */ far: number }
+export const MOST_LISTED = 100;
+/** The next few of the list, ready to show. */
+export async function listed(l: Listing, from: number, count: number, stopped?: () => boolean): Promise<Spot[]> {
+  return (await inSteps('map places', (function* () { const out: Spot[] = []; for (const x of l.rows.slice(from, from + count)) { yield; out.push(spotOf(x, l.ask)); } return out; })(), stopped)) ?? [];
+}
+type Row = { p: Place; pic: ReturnType<typeof photoFor>; shut: ClosedInfo | null; own?: { c: Closer; i: number }; key: number; /** its place in the list */ order: number; far: boolean };
+function* ranking({ near, me, area, at, view, stay, kind, now = Date.now() }: Ask): Steps<{ ranked: Row[]; rows: Row[]; close: number; all: Place[] }> {
   const keep = view?.keep, all = yield* checked(), cand: { p: Place; m: number }[] = [];
   const fits = KINDS.find((k) => k.id === kind)?.fits ?? (() => true), from = area?.lonlat ?? me ?? at ?? null;
   const mine = new Map((near?.list ?? []).map((c, i) => [c.place.id, { c, i }])), dealt = !area && !view;
   for (const p of all) {
     yield;
-    if ((!view || inside(p.lonlat, view.box)) && fits(p) && (!near || mine.has(p.id) || !!closureFor(p)?.hold || !handy(near.me, p))) cand.push({ p, m: from ? haversine(from, p.lonlat) : 0 });
+    if ((!view || inside(p.lonlat, view.box)) && fits(p) && (!near || mine.has(p.id) || /* `around` only keeps the drives with a photo */ !!p.route || !!closureFor(p)?.hold || !handy(near.me, p))) cand.push({ p, m: from ? haversine(from, p.lonlat) : 0 });
   }
   cand.sort((a, b) => a.m - b.m);
   // what is close, or inside the state or country they named; when that is next to nothing, the nearest there are, however far
@@ -133,20 +153,21 @@ function* ranking({ near, me, area, at, view, stay, kind, now = Date.now() }: As
     if (!held && (verdictFor(p) !== 'verified' || (!own && hard(p)))) continue;
     const was = held ? -1 : stay?.indexOf(p.id) ?? -1;
     // closed ones come last; then the day's own order; then the best photos, a far one after a near one
-    rows.push({ p, pic, shut: held ? shut : null, own, key: was >= 0 ? was - 100 : p.id === keep ? -1 : (held ? 1e6 : 0) + (far ? 1e4 + (pic.photo ? 0 : 5000) + m / 1000 : dealt && !kind && own ? own.i : 100 + pic.rank * 100 + Math.min(99, m / 2000)) });
+    rows.push({ p, pic, shut: held ? shut : null, own, far, order: (far ? 1e6 : held ? 1e5 : pic.photo ? 0 : 1e4) + m / 1000, key: was >= 0 ? was - 100 : p.id === keep ? -1 : (held ? 1e6 : 0) + (far ? 1e4 + (pic.photo ? 0 : 5000) + m / 1000 : dealt && !kind && own ? own.i : 100 + pic.rank * 100 + Math.min(99, m / 2000)) });
   }
-  return { ranked: rows.sort((a, b) => a.key - b.key).slice(0, 80), close: close.length, all };
+  return { ranked: rows.sort((a, b) => a.key - b.key).slice(0, 80), rows, close: close.length, all };
 }
-function* standing({ near, me, area, view, stay, seen, kind, size }: Ask, { ranked, close, all }: { ranked: Row[]; close: number; all: Place[] }, been: (p: Place) => boolean): Steps<Spot[]> {
-  const used = new Set<string>(), keep = view?.keep, list: Spot[] = [], rows = ranked.filter((x) => !been(x.p) || area?.one?.id === x.p.id || x.p.id === keep).filter((x) => { const k = x.pic.photo && fileKey(x.pic.photo.key); return !k || (!used.has(k) && !!used.add(k)); });
-  for (const x of rows) {
-    yield;
-    const min = x.own?.c.foot, today = near?.night ? null : x.own?.c && 'today' in x.own.c ? (x.own.c as { today: string | null }).today : null;
-    list.push({ id: x.p.id, name: x.p.name!, lonlat: x.p.lonlat, place: x.own?.c.place ?? x.p, photo: x.pic.photo, foot: !!min, shut: x.shut,
-      how: `${min ? `${min} min walk` : howFar(x.p, me, area?.one?.id === x.p.id ? null : area)}${near?.night && x.own && !area ? `. Sun’s up at ${near.night.up}` : ''}`,
-      // the sunset, or that it would be dark, matters more today than the reason to go
-      why: x.shut ? [x.shut.reason, x.shut.when].filter(Boolean).join(' ') : today && /^(Sunset|It’ll be dark)/.test(today) ? today : x.pic.why ?? firstLine(curatedFor(x.p)?.curation.why ?? x.p.info.description ?? whyGo(x.p), 85) });
-  }
+/** What is said about one of them. */
+function spotOf(x: Row, { near, me, area }: Pick<Ask, 'near' | 'me' | 'area'>): Spot {
+  const min = x.own?.c.foot, today = near?.night ? null : x.own?.c && 'today' in x.own.c ? (x.own.c as { today: string | null }).today : null;
+  return { id: x.p.id, name: x.p.name!, lonlat: x.p.lonlat, place: x.own?.c.place ?? x.p, photo: x.pic.photo, foot: !!min, shut: x.shut,
+    how: `${min ? `${min} min walk` : howFar(x.p, me, area?.one?.id === x.p.id ? null : area)}${x.p.route ? `, ${fmtKm(x.p.route.km * 1000, 0)} long` : ''}${near?.night && x.own && !area ? `. Sun’s up at ${near.night.up}` : ''}`,
+    // the sunset, or that it would be dark, matters more today than the reason to go
+    why: x.shut ? [x.shut.reason, x.shut.when].filter(Boolean).join(' ') : today && /^(Sunset|It’ll be dark)/.test(today) ? today : x.pic.why ?? firstLine(curatedFor(x.p)?.curation.why ?? x.p.info.description ?? whyGo(x.p), 85) };
+}
+function* standing(ask: Ask, { ranked, close, all }: { ranked: Row[]; close: number; all: Place[] }, been: (p: Place) => boolean): Steps<Spot[]> {
+  const { me, area, view, stay, seen, kind, size } = ask, used = new Set<string>(), keep = view?.keep, list: Spot[] = [], rows = ranked.filter((x) => !been(x.p) || area?.one?.id === x.p.id || x.p.id === keep).filter((x) => { const k = x.pic.photo && fileKey(x.pic.photo.key); return !k || (!used.has(k) && !!used.add(k)); });
+  for (const x of rows) { yield; list.push(spotOf(x, ask)); }
   const lead = view ? null : area?.one && !kind ? chosen(area.one, list, me, all) : area && !close && !kind ? itself(area, me) : null;
   if (lead) return lead.place ? spread([lead, ...list.filter((s) => s.id !== lead.id)], size, MOST, undefined, 0, me) : spread([lead, ...list.filter((s) => haversine(s.lonlat, lead.lonlat) < NEAR)], size, MOST, undefined, 0, me);
   // the first of them is still there: the map doesn't move, they all stay, and others stand where there is room
@@ -178,11 +199,12 @@ const itself = (a: Pick<Area, 'name' | 'lonlat'>, me: LonLat | null, detail = ''
 
 /** How much room a postcard on the map takes, in points: its photo stands above the place, on its point. */
 export const CARD = { w: 78, h: 90 } as const;
+const PIN = { w: 46, h: 48 };
 /** The strip along the foot of the map where the map's makers are named: no place stands in it. */
 export const CREDIT_ROOM = 22;
 const PAD = 54;
 /** The view that shows all of them, and so where each postcard lands. */
-export const viewFor = (at: LonLat[], size: { width: number; height: number }) => viewOf(at, { width: size.width, height: Math.max(90, size.height - CARD.h - CREDIT_ROOM) }, PAD, 12.5);
+export const viewFor = (at: LonLat[], size: { width: number; height: number }) => viewOf(at, { width: size.width, height: Math.max(30, size.height - CARD.h - CREDIT_ROOM) + 2 * (PAD - 10) /* a postcard's height is already left above, and the open one is a little taller */ }, PAD, 12.5);
 /**
  * The best of them that can stand side by side: no photo on the map covers another, and the first always stays. Closer in
  * there is room between neighbours, further out there are more places, so it tries a few and keeps the fullest map.
@@ -198,15 +220,20 @@ export function spread(list: Spot[], size: { width: number; height: number }, mo
       if (s.shut && on.some((x) => x.shut)) continue;
       const a = xy(s.lonlat, z), you = me && on.length ? xy(me, z) : null;
       if (you && Math.abs(a[0] - you[0]) < CARD.w / 2 + 12 && you[1] < a[1] + 12 && you[1] > a[1] - CARD.h - 12) continue;
-      if (put.some((b) => Math.abs(a[0] - b[0]) < CARD.w && Math.abs(a[1] - b[1]) < CARD.h) || (zoom === undefined && fit([...on, s]) < z - 0.01)) continue;
+      if (put.some((b, i) => over(s, a, on[i], b)) || (zoom === undefined && fit([...on, s]) < z - 0.01)) continue;
       on.push(s); put.push(a);
     }
     return on;
   };
   if (zoom !== undefined) return at(zoom);
   let best: Spot[] = [];
-  for (let z = fit(from.slice(0, 1)), far = fit(from); z > far - 0.4 && best.length < most; z -= 0.4) { const on = at(Math.max(z, far)); if (on.length > best.length) best = on; }
+  for (let z = fit(from.slice(0, 1)), far = fit(from); z > far - 0.2 && best.length < most; z -= 0.2) { const on = at(Math.max(z, far)); if (on.length > best.length) best = on; }
   return best;
+}
+/** One would stand on the other. A plain pin, for a place with no photo, takes less room than a postcard. */
+function over(s: Spot, a: [number, number], o: Spot, b: [number, number]): boolean {
+  const x = s.photo ? CARD : PIN, y = o.photo ? CARD : PIN;
+  return Math.abs(a[0] - b[0]) < (x.w + y.w) / 2 && a[1] - x.h < b[1] && b[1] - y.h < a[1];
 }
 /** What that view shows, with room for the postcards. */
 function boxOf({ center, zoom }: { center: LonLat; zoom: number }, { width, height }: { width: number; height: number }): [number, number, number, number] {
