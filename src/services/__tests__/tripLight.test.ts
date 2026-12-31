@@ -143,16 +143,22 @@ describe('by itself on Home, and once it is open', () => {
   test('nobody waits for the answer: it stops listening', async () => { const a = stillAt(); await jest.advanceTimersByTimeAsync(0); a.stop(); expect(await a.at).toBeNull(); expect(removed).toHaveBeenCalledTimes(1); await jest.advanceTimersByTimeAsync(60_000); });
 
   const open = async (...p: P[]) => { const said: boolean[] = [], stop = watchGoing((x) => said.push(x)); await jest.advanceTimersByTimeAsync(0); await give(...p); stop(); expect(removed).toHaveBeenCalledTimes(1); removed.mockClear(); await give([200, 9999, 30]); t0 = Date.now(); return said; };
-  test('once open, it gives way when they drive off, and not before; back only when they are known to stand still', async () => {
+  test('once open, it gives way when they drive off, and is back after twenty seconds with no new sign of it', async () => {
     expect(await open(...run(0, 90, (s) => s % 5, 0))).toEqual([]); expect(await open(...run(0, 60, (s) => s * 1.2, 1.2))).toEqual([]);
     expect(await open(...run(0, 90, () => 0, 0), [92, 6, 3])).toEqual([true]);
-    for (const speed of [null, 0]) { expect(await open(...run(0, 30, () => 0, speed), ...run(32, 40, (s) => (s - 30) * 5, speed))).toEqual([true]); expect(await open(...run(0, 10, () => 0, speed, 25), ...run(12, 60, (s) => (s - 10) * 2.5, speed, 25))).toEqual([true]); }
-    expect(await open([0, 0, 8], [2, 16, 8], ...run(4, 10, () => 20, 0))).toEqual([true]); expect(await open([0, 0, 8], [2, 16, 8], ...run(4, 24, () => 20, 0))).toEqual([true, false]);
+    for (const speed of [null, 0]) expect(await open(...run(0, 30, () => 0, speed), ...run(32, 90, (s) => (s - 30) * 5, speed))).toEqual([true]); // and stays away all the way
+    expect(await open([0, 0, 8], [2, 16, 8], ...run(4, 20, () => 20, 0))).toEqual([true]); expect(await open([0, 0, 8], [2, 16, 8], ...run(4, 60, () => 20, 0))).toEqual([true, false]);
+    expect(await open(...run(0, 40, (s) => s * 10), ...run(42, 100, () => 400))).toEqual([true, false]); // no speed: the way they came is not taken for a new sign
+  });
+  test('the phone goes quiet: that isn’t stopping, but it doesn’t hide the page for ever', async () => {
+    const said: boolean[] = [], stop = watchGoing((x) => said.push(x)); await jest.advanceTimersByTimeAsync(0); await give([0, 0, 8], [2, 16, 8]);
+    await jest.advanceTimersByTimeAsync(50_000); expect(said).toEqual([true]); await jest.advanceTimersByTimeAsync(12_000); expect(said).toEqual([true, false]);
+    stop(); expect(jest.getTimerCount()).toBe(0);
   });
   test('stopped before the phone had begun: nothing is left listening', async () => { const stop = watchGoing(() => {}); stop(); await jest.advanceTimersByTimeAsync(0); expect(L.watchPositionAsync.mock.calls.length).toBe(removed.mock.calls.length); });
-  test('both pages give way, and only listen while they are open', () => {
+  test('the light-up gives way, and only listens while it is open; a postcard being written is never hidden', () => {
     const read = (f: string) => require('fs').readFileSync(require('path').join(__dirname, '../../', f), 'utf8') as string;
-    expect(read('app/lit/[id].tsx')).toContain('locked = driving || going'); expect(read('app/postcard.tsx')).toContain('going = useGoing()'); expect(read('hooks/useGoing.ts')).toContain('if (!front || !awake) return; setGoing(false); return watchGoing(setGoing);');
+    expect(read('app/lit/[id].tsx')).toContain('locked = driving || going'); expect(read('app/postcard.tsx')).not.toContain('useGoing'); expect(read('hooks/useGoing.ts')).toContain('if (!front || !awake) return; setGoing(false); return watchGoing(setGoing);');
   });
 });
 test('the drive the walkthrough makes (tools/live-test/flows/27-light-up.yaml) is due as soon as it is saved, and has a postcard', async () => {

@@ -1,4 +1,4 @@
-import { Place, movingUntil, newWatch, stepWatch } from '../moving';
+import { Place, droveOff, movingUntil, newWatch, stepWatch } from '../moving';
 
 const T = 1_000_000;
 // [seconds, reported m/s, metres travelled so far]
@@ -29,4 +29,26 @@ test('a parked phone whose position drifts, and a walk, are not driving', () => 
   expect(run(Array.from({ length: 60 }, (_, s) => [s, 0, s % 7 < 3 ? 0 : 18])).some(Boolean)).toBe(false);
   expect(run(Array.from({ length: 60 }, (_, s) => [s, 0, s % 9 < 4 ? 0 : 60]), 45).some(Boolean)).toBe(false); // poor signal decides nothing
   expect(run(Array.from({ length: 60 }, (_, s) => [s, 1.4, s * 1.4])).some(Boolean)).toBe(false);
+});
+
+describe('driven off, with a page open: a place that wobbles as it does indoors', () => {
+  let k = 7; const r = () => (k = (k * 16807) % 2147483647) / 2147483647, g = () => Math.sqrt(-2 * Math.log(r() + 1e-9)) * Math.cos(6.2832 * r());
+  /** Readings drift about their true place, each like the one before it; `tau`: seconds until that is forgotten. */
+  const wobble = (acc: number, tau: number, dt: number) => { const f = acc / 1.5, a = Math.exp(-dt / tau), b = Math.sqrt(1 - a * a); let x = g() * f, y = g() * f; return () => { x = x * a + g() * b * f; y = y * a + g() * b * f; return [x, y]; }; };
+  /** Seconds until it says so in each of 60 tries, soonest first; `most` when it never does. */
+  const tries = (acc: number, tau: number, dt: number, most: number, way: (s: number) => number, from = 0) => Array.from({ length: 60 }, () => {
+    const n = wobble(acc, tau, dt), h: Place[] = [];
+    for (let s = 0; s < most; s += dt) { const [x, y] = n(); h.push({ t: T + s * 1000, lon: 138.6 + (x + way(Math.max(0, s - from))) / 91_290, lat: -34.9 + y / 111_320, speed: null, acc }); if (s >= from && droveOff(h)) return s - from; }
+    return most;
+  }).sort((a, b) => a - b);
+  const away = (u: number) => (u < 9.3 ? 0.75 * u * u : 65 + (u - 9.3) * 14);
+  test('on the sofa for three minutes: next to never', () => { k = 7; for (const acc of [5, 12, 20, 35]) for (const tau of [15, 40]) for (const dt of [1, 4]) expect([acc, tau, dt, tries(acc, tau, dt, 180, () => 0).filter((s) => s < 180).length <= 2]).toEqual([acc, tau, dt, true]); });
+  test('driving off without a speed: soon, also with a reading only every 3 to 5 seconds', () => {
+    k = 7; const got = [5, 12, 20, 40].map((acc) => [1, 3, 5].map((dt) => { const a = tries(acc, 15, dt, 90, away, 30); return [a[30], a[59]]; }));
+    for (const x of got) for (const [half, worst] of x) { expect(half).toBeLessThanOrEqual(25); expect(worst).toBeLessThanOrEqual(35); }
+  });
+  test('a steady crawl without a speed', () => {
+    k = 7; const got = [2.2, 4].map((v) => [5, 12, 20].map((acc) => { const a = tries(acc, 15, 1, 180, (u) => u * v, 30); return [a[30], a[59]]; }));
+    for (const x of got) for (const [half] of x) expect(half).toBeLessThanOrEqual(60);
+  });
 });
