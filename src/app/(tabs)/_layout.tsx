@@ -72,7 +72,7 @@ export default function TabsLayout() {
       <Tabs.Screen name="feed" options={{ tabBarButtonTestID: 'tab-feed', href: SHOW.community ? undefined : null, title: 'Feed', tabBarIcon: icon('images-outline', 'images') }} />
       <Tabs.Screen name="discoveries" options={{ tabBarButtonTestID: 'tab-discover', title: 'Discover', tabBarIcon: icon('diamond-outline', 'diamond') }} />
       {/* My Pins is a first-class tab; the Passport opens from Journeys and Profile */}
-      <Tabs.Screen name="boards" options={{ tabBarButtonTestID: 'tab-pins', title: 'My Pins', tabBarIcon: icon('bookmarks-outline', 'bookmarks') }} />
+      <Tabs.Screen name="boards" options={{ tabBarButtonTestID: 'tab-pins', title: 'My Pins', tabBarIcon: icon('pin-outline', 'pin') }} />
       <Tabs.Screen name="profile" options={{ tabBarButtonTestID: 'tab-profile', title: 'Profile', tabBarIcon: icon('person-circle-outline', 'person-circle') }} />
     </Tabs>
     {SHOW.live ? <LiveStrip /> : null}

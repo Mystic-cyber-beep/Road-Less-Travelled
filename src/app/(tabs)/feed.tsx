@@ -224,7 +224,7 @@ function Feed() {
     <TopBar title={title} sub={under} onTitle={top}>
       {narrow ? <BarIcon icon="close" label="Show everything" onPress={all} /> : null}
       <BarIcon icon="add" label="Post a photo" onPress={() => router.push('/post-new')} />
-      <BarIcon icon="menu" label="Search and choose what to show" onPress={() => setChoosing(true)} />
+      <BarIcon icon="ellipsis-horizontal" label="Search and choose what to show" onPress={() => setChoosing(true)} />
     </TopBar>
   );
 

@@ -4,7 +4,7 @@ import { LayoutChangeEvent, View } from 'react-native';
 import { Look, lateSky, lookOf } from '../core/posterMap';
 import { useMapStyle } from '../services/mapStyle';
 import { usePoster } from '../services/posterMap';
-import { useMapsDark } from '../theme';
+import { CREDIT, useMapsDark } from '../theme';
 import { useStatusBar } from './brand';
 import { T } from './ui';
 
@@ -28,7 +28,7 @@ export function MapCredit({ bottom, left }: { bottom: number; /** in the left co
   const ink = useMapStyle().ink;
   return (
     <View pointerEvents="none" style={{ position: 'absolute', ...(left ? { left: 8 } : { right: 6 }), bottom, borderRadius: 4, paddingHorizontal: 4, backgroundColor: ink.night ? '#0B1F1CD9' : '#FFF8E8D9' }}>
-      <T cap={1.2} style={{ fontSize: 11, lineHeight: 14 }} color={ink.night ? '#F5F0E6' : '#17302F'}>© OpenStreetMap, OpenMapTiles, OpenFreeMap</T>
+      <T cap={1.2} style={CREDIT.map} color={ink.night ? '#F5F0E6' : '#17302F'}>© OpenStreetMap, OpenMapTiles, OpenFreeMap</T>
     </View>
   );
 }

@@ -1,5 +1,5 @@
 import { useColorScheme } from 'react-native';
-import { contrast } from './core/posterMap';
+import { Look, contrast, skyLook } from './core/posterMap';
 import { useApp } from './state/store';
 
 /** Free OpenStreetMap vector maps from OpenFreeMap (no key, worldwide coverage). */
@@ -260,6 +260,9 @@ export const BIG_FONT = 'Overpass_900Black';
 /** Handwriting (Caveat, assets/fonts): the line on a postcard, and nowhere else. */
 export const HAND_FONT = 'Caveat_700Bold';
 
+/** The sky over every page, and the words that stand on it. */
+export const useSky = (): Look => { const palette = useApp((s) => s.palette), dark = useTheme().dark; return skyLook(palette, dark); };
+
 const cache = new Map<string, Theme>();
 export function useTheme(): Theme {
   const pref = useApp((s) => s.themePref);
@@ -282,7 +285,10 @@ export function useMapsDark(): boolean {
   return mapsAreDark(useTheme().dark, sys === 'dark', nightMap);
 }
 
-export const radius = { sm: 12, md: 16, lg: 22, pill: 999 };
+/** `photo`: every photo and picture of a map that lies on a page. A print on paper keeps its paper corners. */
+export const radius = { sm: 12, md: 16, lg: 22, pill: 999, photo: 18 };
+/** Who took a photo, and who made a map: small, and the same on every page. */
+export const CREDIT = { photo: { fontSize: 12, lineHeight: 16 }, map: { fontSize: 11, lineHeight: 14 } } as const;
 export const space = (n: number) => n * 4;
 
 export function cardShadow(t: Theme) {

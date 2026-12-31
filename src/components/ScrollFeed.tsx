@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
-import React, { ReactElement, ReactNode, memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { Children, ReactElement, ReactNode, memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Animated, Easing, FlatList, Platform, Pressable, RefreshControl, ScrollView, View, useWindowDimensions } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -11,39 +11,33 @@ import { MemJourney } from '../core/memories';
 import { decodePolyline } from '../core/geo';
 import { kvGet, kvSet } from '../data/db';
 import { GalleryPhoto } from '../services/placeGallery';
-import { BIG_FONT, ON_PHOTO, deviceLocale, fmtKm, useTheme } from '../theme';
+import { BIG_FONT, ON_PHOTO, deviceLocale, fmtKm, useSky, useTheme } from '../theme';
 import { RouteThumb } from './art';
 import { CardDo, FeedCard, SmallCard, Subject } from './FeedCard';
 import { shapeOf } from '../services/feedShape';
 import { FeedPhoto } from './FeedPhoto';
-import { useThemeStatusBar } from './brand';
+import { BIG, PAGE_TOP, PageSky, useSkyClock, useSkyFoot } from './PosterPage';
 import { useTabClearance } from './tabBar';
-import { BigTitle, Button, IconName, Row, T } from './ui';
+import { BigTitle, Button, IconName, Row, SquareButton, T } from './ui';
 
-// ——— the bar along the top: plain paper, like the rest ———
+// ——— the bar along the top: the sky every page has, with its name on it ———
 export function TopBar({ title, sub, onTitle, children }: { title: string; /** a few small words under it */ sub?: string; onTitle?: () => void; children?: ReactNode }) {
-  const t = useTheme();
-  const insets = useSafeAreaInsets();
-  useThemeStatusBar();
+  const c = useSky(), foot = useSkyFoot(), insets = useSafeAreaInsets(), { width } = useWindowDimensions(), n = Children.toArray(children).length, [h, setH] = useState(50);
+  useSkyClock();
   return (
-    <View style={{ backgroundColor: t.bg, paddingTop: insets.top + 2, paddingLeft: 16, paddingRight: 4, minHeight: insets.top + 56, flexDirection: 'row', alignItems: 'center' }}>
-      <Pressable onPress={onTitle} disabled={!onTitle} accessibilityRole="header" accessibilityLabel={sub ? `${title}, ${sub}` : title} accessibilityHint={onTitle ? 'Goes back to the top' : undefined} style={{ flex: 1, minHeight: 50, justifyContent: 'center' }}>
-        <T variant={title.length > 13 && children ? 'displaySm' : 'display'} cap={1.25} style={{ paddingTop: 4 }}>{title}</T>
-        {sub ? <T cap={1.4} color={t.muted} style={{ fontSize: 14, lineHeight: 18, marginTop: -2 }}>{sub}</T> : null}
-      </Pressable>
-      {children}
+    <View style={{ paddingBottom: foot }}>
+      <PageSky words={insets.top + PAGE_TOP + h} />
+      <View onLayout={(e) => setH(Math.round(e.nativeEvent.layout.height))} style={{ marginTop: insets.top + PAGE_TOP, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'flex-start', gap: 8 }}>
+        <Pressable onPress={onTitle} disabled={!onTitle} accessibilityRole="header" accessibilityLabel={sub ? `${title}, ${sub}` : title} accessibilityHint={onTitle ? 'Goes back to the top' : undefined} style={{ flex: 1, minHeight: 48 }}>
+          {title ? <BigTitle width={width - 32 - n * 56} max={BIG.fontSize} lines={2} color={c.skyText}>{title}</BigTitle> : null}
+          {sub ? <T cap={1.4} color={c.skyText} style={{ fontSize: 14, lineHeight: 18 }}>{sub}</T> : null}
+        </Pressable>
+        {children}
+      </View>
     </View>
   );
 }
-export function BarIcon({ icon, label, onPress, on }: { icon: IconName; label: string; onPress: () => void; on?: boolean }) {
-  const t = useTheme();
-  return (
-    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={label} style={({ pressed }) => [{ width: 48, height: 48, alignItems: 'center', justifyContent: 'center' }, pressed && { opacity: 0.6 }]}>
-      <Ionicons name={icon} size={26} color={t.text} />
-      {on ? <View style={{ position: 'absolute', right: 9, top: 10, width: 11, height: 11, borderRadius: 6, backgroundColor: t.cta, borderWidth: 1.5, borderColor: t.bg }} /> : null}
-    </Pressable>
-  );
-}
+export const BarIcon = ({ icon, label, onPress }: { icon: IconName; label: string; onPress: () => void }) => <SquareButton icon={icon} label={label} onPress={onPress} />;
 
 // ——— today's post ———
 /** A small pile of the day's photos beside the words, and the first one straight underneath. */

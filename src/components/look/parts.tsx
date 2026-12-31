@@ -14,7 +14,7 @@ import { GalleryPhoto } from '../../services/placeGallery';
 import { Spot, publicSpot, sharedLine, useStamp, wideSpot } from '../../services/stamp';
 import { useApp } from '../../state/store';
 import { usePanelTheme } from '../nightPanels';
-import { fmtKm, useTheme } from '../../theme';
+import { CREDIT, fmtKm, radius, useTheme } from '../../theme';
 import { Avatar } from '../Avatar';
 import { Actions, CardDo, Paper, placeOf, usePage } from '../FeedCard';
 import { FeedPhoto } from '../FeedPhoto';
@@ -69,12 +69,12 @@ export function SpotPrint({ pin, w, h }: { pin: Pin; w: number; h: number }) {
   );
 }
 /** The app's one main button. When a place is closed, that is said there instead. */
-export function TakeMe({ name, m, at, from, shut, go, quiet, pill }: { /** one of a list: only the first of them is red */ quiet?: boolean; /** beside other buttons, only as wide as its words */ pill?: boolean; name: string; m: number | null; at?: LonLat; from?: LonLat | null; shut?: string | null; go: () => void }) {
+export function TakeMe({ name, m, at, from, shut, go, quiet, pill }: { /** one of a list: only the first of them is yellow */ quiet?: boolean; /** beside other buttons, only as wide as its words */ pill?: boolean; name: string; m: number | null; at?: LonLat; from?: LonLat | null; shut?: string | null; go: () => void }) {
   const t = usePanelTheme(), { width } = useWindowDimensions(), far = goWords(m, at, from), slim = !!pill && width < 400; // narrower, its words alone, so it is beside the others on every post
   if (shut) return <T cap={1.7} color={t.accentText} style={{ ...lead(17, 22), fontWeight: '800', paddingVertical: pill ? 6 : 14 }}>{shut}</T>;
-  return <Button title="Take me there" icon={slim ? undefined : 'navigate'} kind={quiet ? 'secondary' : 'cta'} size={pill ? 'md' : 'lg'} style={pill ? { minHeight: 48, borderRadius: 24, paddingHorizontal: width < 360 ? 10 : slim ? 13 : 16 } : undefined} onPress={go} label={`Take me there: ${name}${far ? `, ${far}` : ''}`} hint="Directions in your maps app" />;
+  return <Button title="Take me there" icon={slim ? undefined : 'navigate'} kind={quiet ? 'secondary' : 'cta'} size={pill ? 'md' : 'lg'} style={slim ? { paddingHorizontal: width < 360 ? 10 : 14 } : undefined} onPress={go} label={`Take me there: ${name}${far ? `, ${far}` : ''}`} hint="Directions in your maps app" />;
 }
-export const MapBy = ({ p }: { p: Paper }) => <T cap={1.5} color={p.soft} style={lead(12, 16)}>{MAP_BY}</T>;
+export const MapBy = ({ p }: { p: Paper }) => <T cap={1.5} color={p.soft} style={CREDIT.map}>{MAP_BY}</T>;
 
 /** A real person's post: who, when (never closer than the month), and who can see it. */
 export function Whose({ s, p }: { s: Lead; p: Paper }) {
@@ -95,7 +95,7 @@ export function By({ s, g, p }: { s: Lead; g?: GalleryPhoto; p: Paper }) {
   const c = shortCredit(g.short, g.credit);
   return (
     <Pressable onPress={() => router.push({ pathname: '/place-photos', params: { p: JSON.stringify(placeOf(s)) } })} accessibilityRole="button" accessibilityLabel={`${g.credit}. Photo details`} hitSlop={{ top: 2, bottom: 14 }} style={{ alignSelf: 'flex-start', paddingVertical: 2 }}>
-      <T cap={1.6} color={p.soft} style={lead(12.5, 17)}>{c.more ? c.text.replace('© ', 'Photo: ') : c.text}</T>
+      <T cap={1.6} color={p.soft} style={CREDIT.photo}>{c.more ? c.text.replace('© ', 'Photo: ') : c.text}</T>
     </Pressable>
   );
 }
@@ -133,13 +133,13 @@ export function useFirstScreen(clear: number, guess: number, known = 0) {
 /** A place, opened: the same order as on the road, with the map under it. The way there stays at the bottom. */
 export function OpenLead({ s, all, on, still, note, road, onClose, onOpen }: { s: Lead; all: Lead[]; on: CardDo; still: boolean; note?: ReactNode; /** about the road there, under its map: "You’ve been down this road" */ road?: string | null; onClose: () => void; onOpen: (s: Lead) => void }) {
   const t = usePanelTheme(), p = usePage(), { width, height } = useWindowDimensions(), w = Math.min(width, 640), pw = w - 32, insets = useSafeAreaInsets();
-  const g = s.photos[0], place = placeOf(s), ph = Math.round(Math.min(height * 0.56, pw / Math.min(1.5, shapeOf(g)))), round = { borderRadius: 14, overflow: 'hidden' } as const;
+  const g = s.photos[0], place = placeOf(s), ph = Math.round(Math.min(height * 0.56, pw / Math.min(1.5, shapeOf(g)))), round = { borderRadius: radius.photo, overflow: 'hidden' } as const;
   const near = useMemo(() => (place ? all.filter((x) => x.key !== s.key).map((x) => ({ x, d: haversine(place.lonlat, placeOf(x)!.lonlat) })).filter((x) => x.d < 60_000).sort((a, b) => a.d - b.d).slice(0, 3) : []), [s.key, all]);
   return (
     <Modal visible animationType={still ? 'none' : 'slide'} onRequestClose={onClose} statusBarTranslucent navigationBarTranslucent>
       <CloseWithPage onClose={onClose} />
       <View style={{ flex: 1, backgroundColor: t.bg }}>
-        <TopBar title=""><View style={{ flexDirection: 'row' }}><BarIcon icon="close" label="Close" onPress={onClose} /></View></TopBar>
+        <TopBar title=""><BarIcon icon="close" label="Close" onPress={onClose} /></TopBar>
         <ScrollView testID="open-lead" style={{ width: w, alignSelf: 'center' }} contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 28, gap: 14 }}>
           <View style={round}><FeedPhoto photo={g} place={place} name={s.name} width={pw} height={ph} still={still} /></View>
           <View style={{ gap: 8 }}><Why s={s} p={p} size={28} />{goWords(s.m, s.spot, s.from) ? <T cap={1.6} color={p.soft} style={lead(16, 21)}>{`${signFor(s.m, false, s.spot, s.from)}`}</T> : null}{s.who ? <Whose s={s} p={p} /> : <By s={s} g={g} p={p} />}</View>
