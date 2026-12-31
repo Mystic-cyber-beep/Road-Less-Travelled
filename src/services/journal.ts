@@ -2,6 +2,10 @@ import { Purpose, PurposePrefs, applyPurposePrefs } from '../core/purpose';
 import { getDbBeside, kvSet } from '../data/db';
 import { bumpData, store } from '../state/store';
 
+/** One trip, if it belongs to whoever uses the app now: a link can name somebody else's on this phone. */
+export const myJourney = async (id: string) =>
+  (await getDbBeside()).getFirstAsync<any>("SELECT * FROM journeys WHERE id = ? AND user_id IN (?, 'local')", id, store.get().me.id);
+
 /**
  * Journey purpose and journal notes. Saved on this phone; they go to the cloud backup once the
  * backup has the columns for them (see supabase/migrations), and are never shown to family.

@@ -10,7 +10,7 @@ import { AUTH_URL, INVITE_URL } from '../config/links';
 import { clearPendingInvite, getPendingInvite } from './invite';
 import { bumpData, DEFAULT_ME, Me, Member, setCloud, store, toast } from '../state/store';
 import { PurposePrefs, applyPurposePrefs } from '../core/purpose';
-import { changeHands } from '../data/accountThings';
+import { changeHands, comeBack, hasKept } from '../data/accountThings';
 import { accountChanged } from '../state/accountChange';
 import { mapState, openingView } from '../state/mapState';
 
@@ -117,14 +117,15 @@ async function adoptUser(uid: string) {
   const me = store.get().me;
   if (me.id === uid) return;
   const db = await getDb(), other = me.id !== 'local'; // somebody else was signed in here before
+  let known = false; // nobody was, but this person's things were kept from before that
   const read = async <T>(k: string) => { const r = await db.getFirstAsync<{ v: string }>('SELECT v FROM kv WHERE k = ?', k); try { return r && (JSON.parse(r.v) as T); } catch { return null; } };
   const write = (k: string, v: unknown) => db.runAsync('INSERT OR REPLACE INTO kv (k, v) VALUES (?, ?)', k, JSON.stringify(v));
   let next: Me = { ...me, id: uid };
   await inTransaction(async () => {
     if (other) {
       await changeHands(db, me.id, uid);
-      next = { ...DEFAULT_ME, ...(await read<Me>('me')), id: uid };
-    }
+    } else if ((known = await hasKept(db, uid))) await comeBack(db, uid);
+    if (other || known) next = { ...DEFAULT_ME, ...(await read<Me>('me')), id: uid };
     await write('me', next);
     const ach = other ? null : await read<Record<string, number>>('achievements:local'); // the first account's, never the next one's too
     if (ach && Object.keys(ach).length) await write(`achievements:${uid}`, { ...(await read<Record<string, number>>(`achievements:${uid}`)), ...ach });
@@ -142,7 +143,7 @@ async function adoptUser(uid: string) {
     await bringBack(db, uid);
     await setAside(db, uid); // whoever used the app here before: theirs, and not for this account to see
   });
-  if (!other) { store.set({ me: next }); return; }
+  if (!other && !known) { store.set({ me: next }); return; }
   const purposePrefs = { workPrivate: true, ...(await kvGet<PurposePrefs>('purpose:prefs', {})) };
   applyPurposePrefs(purposePrefs);
   const members = (await db.getAllAsync<any>('SELECT * FROM members')).map((m): Member => ({ userId: m.user_id, name: m.name, color: m.color, emoji: m.emoji, sharing: !!m.sharing }));

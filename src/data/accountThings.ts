@@ -1,5 +1,6 @@
 import type { SQLiteDatabase } from 'expo-sqlite';
-import { settingsOf, tablesOf } from './whose';
+import { setAside } from './otherAccounts';
+import { settingsOf, STAYS, tablesOf } from './whose';
 
 /**
  * A phone used by more than one account: what is one person's (whose.ts) is put aside in `kv` when somebody else signs in,
@@ -43,4 +44,62 @@ export async function changeHands(db: SQLiteDatabase, from: string, to: string) 
   const drawn = settingsOf('drawn').one;
   await db.runAsync(`DELETE FROM kv WHERE k IN (${marks(drawn)})`, ...drawn);
   await back(db, to);
+}
+
+/** Somebody who used this phone, whose things were kept, signs in where nobody is signed in now (the one between deleted theirs). Inside a transaction. */
+export const hasKept = async (db: SQLiteDatabase, user: string) => !!(await db.getFirstAsync('SELECT 1 AS yes FROM kv WHERE substr(k, 1, ?) = ? LIMIT 1', awayOf(user).length, awayOf(user)));
+export async function comeBack(db: SQLiteDatabase, user: string) {
+  const from = awayOf(user), local = awayOf('local');
+  // chosen since, with nobody signed in: what they had themselves counts, and the other is put aside, not lost
+  await db.runAsync('UPDATE OR REPLACE kv SET k = ? || k WHERE EXISTS (SELECT 1 FROM kv o WHERE o.k = ? || kv.k)', local, from);
+  await back(db, user);
+}
+
+/** Tables that say whose each row is. */
+const BY_USER = ['journeys', 'discoveries', 'place_visits', 'place_stops', 'challenges'];
+/** Other people's settings, among those put aside. */
+const THEIRS = `substr(k, 1, ${AWAY.length}) = '${AWAY}' AND substr(k, 1, ?) <> ? AND substr(k, 1, ?) <> ?`;
+const theirs = (user: string) => [user, 'local'].flatMap((u) => [awayOf(u).length, awayOf(u)]);
+
+/** Is anything on this phone somebody else's, who signed in on it too? A family's roads are only copies, and don't count. */
+export async function somebodyElses(db: SQLiteDatabase, user: string): Promise<boolean> {
+  for (const t of BY_USER) if (await db.getFirstAsync(`SELECT 1 AS yes FROM ${t} WHERE user_id NOT IN (?, 'local') LIMIT 1`, user)) return true;
+  return !!(await db.getFirstAsync(`SELECT 1 AS yes FROM explored WHERE substr(user_id, 1, ${AWAY.length}) = '${AWAY}' AND user_id <> ? LIMIT 1`, AWAY + user))
+    || !!(await db.getFirstAsync(`SELECT 1 AS yes FROM kv WHERE ${THEIRS} LIMIT 1`, ...theirs(user)));
+}
+
+/** Everything of theirs that can name a photo's file, to look the names up in. */
+export async function theirPhotos(db: SQLiteDatabase, user: string): Promise<string> {
+  const out: string[] = [];
+  for (const t of ['journeys', 'discoveries']) for (const r of await db.getAllAsync<{ v: string | null }>(`SELECT photos AS v FROM ${t} WHERE user_id NOT IN (?, 'local')`, user)) out.push(r.v ?? '');
+  for (const r of await db.getAllAsync<{ v: string }>(`SELECT v FROM kv WHERE ${THEIRS}`, ...theirs(user))) out.push(r.v);
+  out.push(JSON.stringify(await others(db, user)));
+  return out.join('\n');
+}
+async function others(db: SQLiteDatabase, user: string): Promise<Record<string, unknown>> {
+  const r = await db.getFirstAsync<{ v: string }>("SELECT v FROM kv WHERE k = 'me:picture'");
+  try { return Object.fromEntries(Object.entries(JSON.parse(r?.v ?? '{}')).filter(([id]) => id !== user && id !== 'local')); } catch { return {}; }
+}
+
+/**
+ * Everything of this person's goes, and nothing of anybody else's (db.ts, wipePersonalData, is for a phone with one). How the
+ * phone looks stays as it is; what may tell where they have been goes, though it is the phone's. Inside a transaction.
+ */
+export async function wipeOne(db: SQLiteDatabase, user: string) {
+  await setAside(db, user); // before their trips could be asked who they are
+  const me = [user, 'local'];
+  for (const t of ['points', 'journey_pieces']) await db.runAsync(`DELETE FROM ${t} WHERE journey_id NOT IN (SELECT id FROM journeys WHERE user_id NOT IN (?, ?))`, ...me);
+  for (const t of BY_USER) await db.runAsync(`DELETE FROM ${t} WHERE user_id IN (?, ?)`, ...me);
+  await db.runAsync(`DELETE FROM explored WHERE substr(user_id, 1, ${AWAY.length}) <> '${AWAY}' OR user_id = ?`, AWAY + user);
+  for (const u of me) await db.runAsync(`UPDATE pending_deletes SET owners = replace(owners, '|' || ? || '|', '|') WHERE instr(owners, '|' || ? || '|') > 0`, u, u);
+  await db.runAsync("DELETE FROM pending_deletes WHERE owners = '|'");
+  for (const t of tablesOf('account')) if (await has(db, t)) await db.runAsync(`DELETE FROM ${t}`);
+
+  const picture = await others(db, user), stay = STAYS.filter((k) => !k.endsWith(':')), many = STAYS.filter((k) => k.endsWith(':')), byName = ['achievements:', 'restored:', 'server:met:'], byId = ['startGap:', 'startSteps:', 'placeref:'];
+  await db.runAsync(
+    `DELETE FROM kv WHERE NOT (${THEIRS}) AND k NOT IN (${marks(stay)})${many.map(() => ' AND substr(k, 1, ?) <> ?').join('')}
+       AND NOT (${byName.map(() => '(substr(k, 1, ?) = ? AND substr(k, ?) NOT IN (?, ?))').join(' OR ')}
+         OR ${byId.map(() => '(substr(k, 1, ?) = ? AND (EXISTS (SELECT 1 FROM journeys WHERE id = substr(k, ?)) OR EXISTS (SELECT 1 FROM discoveries WHERE id = substr(k, ?))))').join(' OR ')})`,
+    ...theirs(user), ...stay, ...many.flatMap((p) => [p.length, p]), ...byName.flatMap((p) => [p.length, p, p.length + 1, ...me]), ...byId.flatMap((p) => [p.length, p, p.length + 1, p.length + 1]));
+  if (Object.keys(picture).length) await db.runAsync("INSERT OR REPLACE INTO kv (k, v) VALUES ('me:picture', ?)", JSON.stringify(picture));
 }

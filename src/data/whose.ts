@@ -47,6 +47,14 @@ export const SETTINGS: Record<string, Whose> = {
   'sample:seeded': 'phone', 'sample:boards': 'phone', 'try:': 'phone', 'wanderer:preview': 'phone',
 };
 
+/**
+ * The phone's own that stays when one of several people deletes everything of theirs (accountThings.ts, wipeOne): how it looks and
+ * behaves, and what repairs are done. The rest of the phone's goes, because places kept for reception, or where automatic recording
+ * waits, can tell where they live. That is switched off then, as it is on a phone with one account: nobody is followed who just left.
+ */
+export const STAYS: string[] = ['theme', 'theme:nightMap', 'palette', 'look:offer', 'mapPref', 'map:poster', 'settings', 'showUnexplored', 'explore:wander', 'explore:cardSmall', 'explore:places', 'nav:app', 'nav:mute', 'leftRight',
+  'cloudConfig', 'asked:notifications', 'repair:journeyTimes', 'repair:journeyTimes:v1', 'repair:pausedTimes:v1', 'offline:places:'];
+
 export const TABLES: Record<string, Whose> = {
   journeys: 'named', points: 'named', journey_pieces: 'named', explored: 'named', discoveries: 'named', place_visits: 'named', place_stops: 'named', challenges: 'named', pending_deletes: 'named',
   members: 'account',

@@ -10,7 +10,9 @@ import { OWN, getDb, inTransaction, kvGet, wipePersonalData } from '../data/db';
 import { waitToDelete } from '../data/waitingDeletes';
 import { DEFAULT_ME, bumpData, store } from '../state/store';
 import { deleteAccountRemote, signOut } from './cloud';
-import { discardJourney } from './tracking';
+import { discardJourney, finishJourney } from './tracking';
+import { somebodyElses, theirPhotos, wipeOne } from '../data/accountThings';
+import { accountChanged } from '../state/accountChange';
 
 /**
  * Everything that's yours, as one JSON object. `format` 2 added journeyPieces, savedOutings,
@@ -262,6 +264,12 @@ export async function shareJourneyGpx(id: string, title: string) {
   await Sharing.shareAsync(path, { mimeType: 'application/gpx+xml' });
 }
 
+/** The trip being recorded goes with the rest. One that somebody else began on this phone is theirs: that is saved. */
+async function dropRecording(me: string) {
+  const id = store.get().recording?.journeyId, j = id ? await (await getDb()).getFirstAsync<{ user_id: string }>('SELECT user_id FROM journeys WHERE id = ?', id) : null;
+  if (j && j.user_id !== me && j.user_id !== 'local') await finishJourney({ by: 'auto' }); else await discardJourney();
+}
+
 /**
  * Delete every journey and all exploration (keeps profile and discoveries), here and in the backup: also trips their other
  * phones have sent. With no reception that is done later, for what the backup had when this phone last reached it: `reached` false.
@@ -273,7 +281,7 @@ export async function deleteAllJourneys(): Promise<{ reached: boolean }> {
   const before = await lastMet(me);
   if (store.get().cloud.signedIn) await bounded(() => pushProfile(), 8000);
   const by = await lastMet(me), reached = !!by && by !== before;
-  await discardJourney();
+  await dropRecording(me);
   const js = await db.getAllAsync<{ id: string }>('SELECT id FROM journeys WHERE user_id = ?', me);
   const ps = await db.getAllAsync<{ piece_id: string }>('SELECT piece_id FROM explored WHERE user_id = ?', me);
   for (const j of js) { await require('./tripPhotos').forgetTripPhotos(j.id); await require('./tripStories').deleteTrip(`journey:${j.id}`); }
@@ -296,15 +304,20 @@ export async function deleteAllJourneys(): Promise<{ reached: boolean }> {
 
 /** Permanently delete the account (cloud + this phone). */
 export async function deleteEverything() {
-  await discardJourney();
+  const db = await getDb(), me = store.get().me.id, shared = await somebodyElses(db, me);
+  await dropRecording(me);
   if (store.get().cloud.signedIn) await deleteAccountRemote();
   else await signOut().catch(() => {});
   await FileSystem.deleteAsync(`${FileSystem.cacheDirectory}films`, { idempotent: true }).catch(() => {}); // a story's video still being looked at
   const dir = `${FileSystem.documentDirectory}photos/`;
-  await FileSystem.deleteAsync(dir, { idempotent: true }).catch(() => {});
+  if (shared) {
+    const theirs = await theirPhotos(db, me);
+    for (const f of await FileSystem.readDirectoryAsync(dir).catch(() => [] as string[])) if (!theirs.includes(f)) await FileSystem.deleteAsync(dir + f, { idempotent: true }).catch(() => {});
+  } else await FileSystem.deleteAsync(dir, { idempotent: true }).catch(() => {});
   await clearOldExports(0);
-  await wipePersonalData();
+  if (shared) await inTransaction(() => wipeOne(db, me)); else await wipePersonalData();
   (require('./profilePicture') as typeof import('./profilePicture')).forgetPicture();
   store.set({ entitlement: null, wandererPreview: false, me: DEFAULT_ME, members: [], onboarded: false, recording: null });
+  if (shared) await accountChanged(); // the next to sign in may be somebody else
   bumpData();
 }

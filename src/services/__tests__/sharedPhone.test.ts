@@ -134,4 +134,67 @@ d('what is a person’s stays with their account', () => {
     await p.db.kvSet('me', { id: b, name: '', color: '#FF5A5F', emoji: '🚗', shareHistory: true }); p.store.set({ me: (await p.db.kvGet('me', null))! }); await p.cloud.pushProfile();
     expect([p.store.get().me.name, (await fake.pool.query('select display_name from public.profiles where id = $1', [b])).rows[0].display_name]).toEqual(['Bea', 'Bea']);
   });
+
+  const FS = require('expo-file-system/legacy') as typeof import('expo-file-system/legacy'), shots = `${FS.documentDirectory}photos/`;
+  const photo = async (name: string) => { await FS.writeAsStringAsync(shots + name, 'x'); return JSON.stringify([{ local: shots + name, remote: null }]); };
+  const there = async (name: string) => (await FS.getInfoAsync(shots + name)).exists;
+  /** the first person: all of it, a photo of each kind, a road and a deletion not sent yet; then somebody else signs in */
+  const first = async (p: P, k: string) => {
+    const uid = await up(p, k), t = await fill(p); await run(p, 'UPDATE journeys SET photos = ? WHERE id = ?', await photo(`${k}-trip.jpg`), t);
+    await run(p, "INSERT INTO discoveries (id, user_id, title, category, lat, lon, visited_at, photos, created_at, updated_at) VALUES (?, ?, 'Spot', 'beach', 1, 1, 1, ?, 1, 1)", `${k}-spot`, uid, await photo(`${k}-spot.jpg`));
+    await photo(`${k}-film.mp4`); await run(p, "INSERT INTO trip_media (id, board_id, event_id, ord, kind, file, imported_at) VALUES ('m', ?, 'e', 1, 'video', ?, 1)", `journey:${t}`, `${k}-film.mp4`);
+    await photo(`${k}-me.jpg`); await p.db.kvSet('me:picture', { [uid]: { use: 'photo', photo: `${k}-me.jpg` } }); await p.db.kvSet(`startGap:${t}`, 5); await p.db.kvSet(`placeref:${k}-spot`, { id: 'q' });
+    offline = true; await drive(p, [`${k}-1`, `${k}-2`]); await run(p, "INSERT INTO pending_deletes (kind, id, owners) VALUES ('piece', ?, ?)", `${k}-gone`, `|${uid}|`); const was = theirs(await all(p)); await p.cloud.signOut(); offline = false;
+    return { uid, t, was };
+  };
+  const names = (k: string) => ['trip.jpg', 'spot.jpg', 'film.mp4', 'me.jpg'].map((x) => `${k}-${x}`);
+  const rowsOf = async (p: P, uid: string) => { const db = await p.db.getDb(), o: unknown[] = []; for (const t of ['journeys', 'discoveries']) o.push(await db.getAllAsync(`SELECT * FROM ${t} WHERE user_id = ? ORDER BY id`, uid)); for (const t of ['points', 'journey_pieces']) o.push(await db.getAllAsync(`SELECT * FROM ${t} WHERE journey_id IN (SELECT id FROM journeys WHERE user_id = ?) ORDER BY 1, 2`, uid)); o.push(await db.getAllAsync("SELECT * FROM explored WHERE user_id = ? ORDER BY piece_id", `kept:${uid}`)); return o; };
+  const noFamily = (x: Record<string, unknown>) => { const y = { ...x }; for (const k of ['table members', 'community:test:v1', 'spotlight:test:v1', 'pins:shared:test:v1', 'community:test:seeded', 'live:kept', 'me']) delete y[k]; return y; };
+
+  test.each([['the account', true], ['all data, signed out', false]])('deleting %s takes that person’s own, and the other’s is all there when they are back', async (_what, signedIn) => {
+    const k = signedIn ? 'f' : 'g', p = await phone(), a = await first(p, `${k}1`), kept0 = await rowsOf(p, a.uid);
+    const b = await up(p, `${k}2`), own = await fill(p); await run(p, 'UPDATE journeys SET photos = ? WHERE id = ?', await photo(`${k}2-trip.jpg`), own); const others = await rowsOf(p, a.uid); expect((others[4] as unknown[]).length).toBeGreaterThan(0); expect(others.slice(0, 4)).toEqual(kept0.slice(0, 4));
+    await p.db.kvSet('near:b:138,-34', 1); await p.db.kvSet('palette', 'earth'); await run(p, "INSERT INTO pending_deletes (kind, id, owners) VALUES ('piece', 'both', ?)", `|${a.uid}|${b}|`); if (!signedIn) await p.cloud.signOut();
+    await p.exp.deleteEverything();
+    expect(await server('select count(*) n from auth.users where id = $1', b)).toBe(signedIn ? 0 : 1);
+    expect(await rowsOf(p, a.uid)).toEqual(others); expect(await rowsOf(p, b)).toEqual([[], [], [], [], []]); expect(await count(p, "SELECT COUNT(*) n FROM explored WHERE user_id NOT LIKE 'kept:%'")).toBe(0);
+    for (const f of names(`${k}1`)) expect([f, await there(f)]).toEqual([f, true]); expect(await there(`${k}2-trip.jpg`)).toBe(false);
+    expect(Object.keys(theirs(await all(p))).filter((x) => !x.startsWith('table '))).toEqual([]); expect([await p.db.kvGet('near:b:138,-34', null), await p.db.kvGet('palette', null), await p.db.kvGet(`startGap:${a.t}`, null), await p.db.kvGet(`placeref:${k}1-spot`, null)]).toEqual([null, 'earth', 5, { id: 'q' }]);
+    expect(await count(p, "SELECT COUNT(*) n FROM kv WHERE k LIKE '%' || ? || '%' OR v LIKE '%' || ? || '%'", b, b)).toBe(0); expect(await count(p, 'SELECT COUNT(*) n FROM pending_deletes WHERE owners LIKE ?', `%${b}%`)).toBe(0);
+    expect(await count(p, "SELECT COUNT(*) n FROM pending_deletes WHERE id IN (?, 'both') AND owners = ?", `${k}1-gone`, `|${a.uid}|`)).toBe(2);
+    expect(p.store.get().me.id).toBe('local'); await p.own.setOwnPlace('home', { lonlat: [2, 2], detail: 'Nobody’s' }); // somebody looks round before signing in
+    await p.cloud.signIn(mail(`${k}1`), pass); offline = true;
+    expect(noFamily(theirs(await all(p)))).toEqual(noFamily(a.was)); expect(p.store.get().me).toMatchObject({ id: a.uid, name: 'Ada' }); expect(await lit(p, `${k}1-`)).toBe(2); expect((await p.own.ownPlaces()).home?.detail).toBe('1 Example Street');
+    offline = false; await p.sync.fullSync(); expect(await kept(`${k}1-`, a.uid)).toBe(2);
+  });
+
+  test('closed at any moment of deleting: nothing of the other’s is gone, and doing it again finishes it', async () => {
+    const p = await phone(), a = await first(p, 'h1'); await up(p, 'h2'); await fill(p); await p.cloud.signOut();
+    const db = await p.db.getDb(), real = db.runAsync.bind(db), others = await rowsOf(p, a.uid), before = await all(p); let tried = 0;
+    for (let at = 0; ; at++) {
+      let k = 0; (db as any).runAsync = async (...x: any[]) => { if (k++ === at) throw new Error('closed'); return (real as any)(...x); };
+      const failed = await p.exp.deleteEverything().then(() => false, (e) => /closed/.test(String(e))); (db as any).runAsync = real; if (!failed) break;
+      tried++; expect(await all(p)).toEqual(before); for (const f of names('h1')) expect(await there(f)).toBe(true);
+    }
+    expect(tried).toBeGreaterThan(15); expect(await rowsOf(p, a.uid)).toEqual(others);
+  });
+
+  test('one account, or a family’s copies only: everything goes, as before', async () => {
+    const p = await phone(); await up(p, 'i1'); await fill(p); await run(p, "INSERT INTO explored (user_id, piece_id, way_id, seq, lon1, lat1, lon2, lat2, len, first_at, last_at, synced) VALUES ('rel', 'r-1', 1, 0, 1, 1, 1, 1, 1, 0, 0, 1)"); await photo('i1.jpg'); await p.db.kvSet('palette', 'earth');
+    const { somebodyElses } = require('../../data/accountThings') as typeof import('../../data/accountThings'); expect(await somebodyElses(await p.db.getDb(), p.store.get().me.id)).toBe(false);
+    await p.exp.deleteEverything(); const left = await all(p); expect(Object.keys(left).filter((x) => !x.startsWith('table ') && x !== 'theme')).toEqual([]); expect([left['table explored'], left['table journeys'], await there('i1.jpg')]).toEqual([[], [], false]);
+  });
+
+  test('a link to somebody else’s trip, walk or place shows nothing; one’s own is there', async () => {
+    const p = await phone(), a = await first(p, 'j1'), small = require('../smallSteps') as typeof import('../smallSteps'); await run(p, "UPDATE journeys SET activity = 'walk' WHERE id = ?", a.t);
+    expect([(await p.journal.myJourney(a.t))?.id, (await small.closeUp(a.t))?.id, (await p.disc.getDiscovery('j1-spot'))?.id]).toEqual([a.t, a.t, 'j1-spot']); // signed out: still theirs
+    await up(p, 'j2'); expect([await p.journal.myJourney(a.t), await small.closeUp(a.t), await p.disc.getDiscovery('j1-spot')]).toEqual([null, null, null]);
+    const own = await drive(p, []); expect((await p.journal.myJourney(own))?.id).toBe(own);
+  });
+
+  test('deleting while a trip the other began is still being recorded: theirs is saved, not thrown away', async () => {
+    const p = await phone(), a = await up(p, 'k1'), id = p.db.uuid(), at = Date.now() - 60_000; await run(p, "INSERT INTO journeys (id, user_id, started_at, status, role, updated_at) VALUES (?, ?, ?, 'recording', 'driver', ?)", id, a, at, at); await run(p, 'INSERT INTO points (journey_id, seg, t, lat, lon) VALUES (?, 0, ?, 1, 1)', id, at + 5);
+    const rec = { journeyId: id, state: 'recording', startedAt: at, seg: 0 }; await p.db.kvSet('recording', rec); p.store.set({ recording: rec as any }); await p.cloud.signOut(); await up(p, 'k2');
+    await p.exp.deleteAllJourneys(); expect(p.store.get().recording).toBeNull(); expect(await count(p, "SELECT COUNT(*) n FROM journeys WHERE id = ? AND status = 'processing' AND ended_at IS NOT NULL", id)).toBe(1); expect(await count(p, 'SELECT COUNT(*) n FROM points WHERE journey_id = ?', id)).toBe(1);
+  });
 });

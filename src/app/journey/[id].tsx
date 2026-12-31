@@ -17,7 +17,7 @@ import { OutingStops } from '../../components/TripStops';
 import { PurposeSheet } from '../../components/PurposeSheet';
 import { Button, Card, Row, T } from '../../components/ui';
 import { effectivePurpose, isPurpose } from '../../core/purpose';
-import { setJourneyNote, setPurpose } from '../../services/journal';
+import { myJourney, setJourneyNote, setPurpose } from '../../services/journal';
 import { mergeToLines } from '../../core/explore';
 import { LonLat, decodePolyline } from '../../core/geo';
 import { OWN, getDb, kvGet } from '../../data/db';
@@ -34,7 +34,7 @@ export default function JourneyDetail() {
   const me = useApp((s) => s.me);
   const version = useApp((s) => s.dataVersion);
   const mapRef = useRef<ExploreMapHandle>(null);
-  const [j, setJ] = useState<any>(null);
+  const [j, setJ] = useState<any>(null); // null: not read yet; undefined: not a trip of yours
   const [route, setRoute] = useState<LonLat[][]>([]);
   const [newLines, setNewLines] = useState<LonLat[][]>([]);
   const [parts, setParts] = useState<Leg[]>([]);
@@ -51,8 +51,8 @@ export default function JourneyDetail() {
   useEffect(() => {
     (async () => {
       const db = await getDb();
-      const row = await db.getFirstAsync<any>('SELECT * FROM journeys WHERE id = ?', id);
-      setJ(row);
+      const row = await myJourney(id);
+      setJ(row ?? undefined);
       if (!row) return;
       setGap(await kvGet<number>(`${START_GAP}${id}`, 0).catch(() => 0));
       setBefore(row.activity === 'walk' && row.steps != null ? await kvGet<number>(`${START_STEPS}${id}`, 0).catch(() => 0) : 0);
@@ -68,8 +68,9 @@ export default function JourneyDetail() {
       setPausedMs(driveTime(fixes).pausedMs);
       setTimeout(() => mapRef.current?.fitTo(segs.flat(), { top: 40, bottom: 40, left: 40, right: 40 }), 600);
     })();
-  }, [id, version]);
+  }, [id, version, me.id]);
 
+  if (j === undefined) return <View style={{ flex: 1, backgroundColor: t.bg, padding: 24 }}><T>This journey isn’t here.</T></View>;
   if (!j) return <View style={{ flex: 1, backgroundColor: t.bg }} />;
   const dur = j.ended_at ? j.ended_at - j.started_at : 0;
   const purpose = effectivePurpose(j);
