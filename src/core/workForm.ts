@@ -52,35 +52,47 @@ export const low = (s: string) => (/^\p{Lu}[^\p{Lu}]*$/u.test(s) ? s[0].toLowerC
 // ───────────────────────────── what a business may write
 
 // Each is looked for in `flat` words, where dots, dashes and any number of spaces are one space.
-const PEOPLE = '(client|customer|participant|patient|resident|consumer|member|guest|passenger|student|tenant|person|people|kid|child|children|baby|boy|girl|family|parent|mum|mom|dad|mother|father|son|daughter|brother|sister|husband|wife|partner|friend|carer)';
+const PEOPLE = '(service user|client|customer|participant|patient|resident|consumer|member|guest|passenger|student|tenant|person|people|kid|child|children|baby|boy|girl|family|parent|mum|mom|dad|mother|father|son|daughter|brother|sister|husband|wife|partner|friend|carer)';
 /** Things a form must never ask a worker for: the report doesn't show them, so neither can a form. */
 const ASKS = new RegExp(`\\b(address(es)?|homes?|houses?|streets?|suburbs?|towns?|city|post ?codes?|routes?|maps?|gps|locations?|where|places?|destinations?|live|lives|who|whom|whose|surnames?|initials?|nick ?names?|kin|relatives?|relationship|contacts?|names? of|${PEOPLE}\\P{L}{0,3}s?\\P{L}{0,3}names?|born|birth|dob|birthday|age|medicare|passport|licen[cs]e|bank|bsb|account (number|name|details)|(credit|debit|id) card|card number|tfn|password|passcode|pin|diagnos\\p{L}*|disabilit\\p{L}*|medication|medical|health|phone|mobile|e ?mail)\\b|^((the|your|full|first|last|given|family|middle|other) )*names?$|\\b(full|first|last|given|family|middle|preferred) names?\\b`, 'iu');
-/** And in a box to fill in: who it was, or where somebody was picked up. As a word for a client or a visit these are fine. */
-const BOX_ASKS = new RegExp(`\\b(seen|visited|(pick|drop)(ped|ed)? ?(ups?|offs?))\\b|^((the|your|my|new|main|which) )*${PEOPLE}( ?s)?( \\d+)?$`, 'iu');
+/** And in a box to type in: who it was, where they were taken, or how they were. As a word for a client or a visit these are fine. */
+const BOX_ASKS = new RegExp(`\\b(seen|visited|(pick|drop)(ped|ed)? ?(ups?|offs?)|(collected|dropped|picked|taken|drove|driven|trip|travel|travelled|went|moved|delivered|brought) (from|to|at)|(collection|start|starting|end|finish|finishing|meeting) point|collection from|venues?|${PEOPLE}( ?s)? (details?|info|information|ids?|numbers?|no|ref|reference|code)|cared for|looked after|telephone|tel|symptoms?|seizures?|behaviou?rs?)\\b|^(from|to)$|^((the|your|my|new|main|which) )*${PEOPLE}( ?s)?( \\d+)?$`, 'iu');
+/** How somebody is. A van's is fine. */
+const CONDITION = /\bconditions?\b/iu, OF_THINGS = /\b(van|car|ute|truck|vehicle|trailer|tools?|equipment|machine|road|weather|site) conditions?\b/giu;
+/** Somewhere to visit, as the business's word for a visit. */
+const VISIT = /\b(home|house) (visit|call)s?\b/giu;
 /** It says what was worked, never what is owed, and is nothing official. */
-const RECORD = /\b(time ?(sheet|card)s?|pay ?(slip|stub|advice|statement|record|sheet)s?|pay ?roll (record|report)s?|official (record|document|form|copy)s?|certified (hours?|records?|copy|true)|hours certified)\b/iu;
-/** What a business's own name can't say either. "Tax" or "Award" may be in a real one. */
-const NAMED = /\b(claims?|claiming|proofs?|pay ?roll|ndis)\b/iu;
-const PAY = /\b(claims?|claiming|proofs?|rates?|wages?|salary|earnings|award|tax|taxes|paye|payg|super|superannuation|gst|vat|ndis|invoices?|amount|owed|owing|payable|(total|amount|balance) due|(hourly|daily|weekly|fortnightly|monthly|gross|net|total|base|take home) pay|pay ?roll(?! (number|no|id)\b))\b|[$€£¥]/iu;
+const RECORD = /\b(time ?(sheet|card)s?|pay ?(slip|stub|advice|statement|record|sheet)s?|pay ?roll (record|report)s?|(wage|salary) slips?|remittance advices?|tax invoices?|payment summar(y|ies)|statements? of earnings|earnings statements?|official (record|document|form)s?|certified (hours?|records?|copy|true)|hours certified)\b/iu;
+/** What a business's own name can't say either. By the phrase: "Tax", "Award" or "Proof" may be in a real one. */
+const NAMED = /\b(pay ?roll|(ndis )?claims? (forms?|numbers?|records?)|ndis (claim|invoice|record)s?|proofs? of (hours?|work|working|employment|attendance|pay))\b/iu;
+/** All a box to tick can't say, as nothing is typed in one. */
+const TICK = /\b(claim(s|ed|ing)?|proofs? of (hours?|work|working|employment|attendance|pay))\b/iu;
+const PAY = /\b(claim(s|ed|ing)?|bonus(es)?|allowances?|penalt(y|ies)|fees?|prices?|pay(?! (roll|number|no|id|period|week)\b)|proofs?|rates?|wages?|salary|earnings|award|tax|taxes|paye|payg|super|superannuation|gst|vat|ndis|invoices?|amount|owed|owing|payable|(total|amount|balance) due|pay ?roll(?! (number|no|id)\b))\b|[$€£¥]/iu;
+/** Refused words run together ("homeaddress") are taken apart where the whole of it is made of these. */
+const PARTS = 'home|house|street|address|client|customer|participant|patient|person|people|kids?|child|names?|full|first|last|next|of|kin|date|birth|phone|mobile|telephone|email|number|details?|info|id|drop|pick|off|up|point|from|to|at|collected|collection|taken|start|end|who|you|saw|with|where|bank|account|card|health|medical|condition|ndis|claims?|claimed|proof|payroll|pay|roll|records?|slips?|stubs?|advice|statement|summary|payment|remittance|earnings|wages?|salary|tax|invoices?|official|certified|hours?|hourly|rate|total|amount|due|owed|time|sheets?';
+const TOGETHER = new RegExp(`^(?:${PARTS}){2,}$`, 'i'), PART = new RegExp(`(${PARTS})(?=(?:${PARTS})*$)`, 'gi');
+const apart = (w: string) => (w.length > 5 && TOGETHER.test(w) ? (w.match(PART) ?? [w]).join(' ') : w);
 /** Written another way it is still the same word: "Pay.slip", "PaySlip", "P a y s l i p", "N.D.I.S.". */
 const flat = (s: string) => s.normalize('NFKD').replace(/\p{M}/gu, '').replace(/(\p{Ll})(\p{Lu})/gu, '$1 $2').replace(/(\p{L})(\p{N})/gu, '$1 $2').replace(/(\p{N})(\p{L})/gu, '$1 $2')
-  .replace(/[^\p{L}\p{N}$€£¥]+/gu, ' ').trim().split(' ').reduce<string[]>((all, w, i, ws) => { const one = (x?: string) => !!x && /^\p{L}$/u.test(x); if (one(w) && one(ws[i - 1]) && all.length) all[all.length - 1] += w; else all.push(w); return all; }, []).join(' ');
+  .replace(/[^\p{L}\p{N}$€£¥]+/gu, ' ').trim().split(' ').reduce<string[]>((all, w, i, ws) => { const one = (x?: string) => !!x && /^\p{L}$/u.test(x); if (one(w) && one(ws[i - 1]) && all.length) all[all.length - 1] += w; else all.push(w); return all; }, []).map(apart).join(' ');
 const LINK = /:\/\/|\bwww\.|\bjavascript:|\bdata:|@|\b[\p{L}\p{N}-]+\.(com|net|org|au|nz|uk|us|ca|io|co|app|info|biz|ly|me|link|xyz|top|site|online|dev|gov|edu)\b/iu;
 /** letters, numbers and ordinary punctuation: nothing invisible, nothing that turns the writing around, no code */
 const PLAIN = /^[\p{L}\p{M}\p{N}\p{Zs}.,'’‘“”"!?&()+/#:;–—_-]+$/u;
 
 /** Why these words can't go on a form, in plain words, or null when they can. */
-export function wrongWords(s: string, max: number, part: 'name' | 'word' | 'box' = 'word'): string | null {
+export function wrongWords(s: string, max: number, part: 'name' | 'word' | 'box' | 'tick' = 'word'): string | null {
   const x = s.trim();
   if (!x) return 'It’s empty.';
   if (x.length > max) return `Keep it to ${max} letters.`;
   if (LINK.test(x)) return 'No links, websites or email addresses.';
   if (!PLAIN.test(x)) return 'Only letters, numbers and ordinary punctuation.';
   const y = flat(x);
-  if (RECORD.test(y) || /time(?=sheet)|payslip/i.test(y.replace(/ /g, '')) || (part === 'name' && NAMED.test(y))) return 'It can’t be called that. It’s a form for work hours, and nothing more official.';
+  if (RECORD.test(y.replace(/\btime (?=sheet metal\b)/gi, '')) || /time(?=sheet(?!s?metal))|payslip/i.test(y.replace(/ /g, '')) || (part === 'name' && NAMED.test(y))) return 'It can’t be called that. It’s a form for work hours, and nothing more official.';
   if (part === 'name') return null;
+  if (part === 'tick') return TICK.test(y) ? 'It shows what was worked, not claims or proof.' : null;
   if (PAY.test(y)) return 'It shows what was worked, not pay, rates, tax or claims.';
-  return ASKS.test(y) || (part === 'box' && BOX_ASKS.test(y)) ? 'A form can’t ask for this. It isn’t on the worker’s own report.' : null;
+  const z = part === 'word' ? y.replace(VISIT, '') : y;
+  return ASKS.test(z) || (part === 'box' && (BOX_ASKS.test(z) || CONDITION.test(z.replace(OF_THINGS, '')))) ? 'A form can’t ask for this. It isn’t on the worker’s own report.' : null;
 }
 
 const isDay = (s: unknown): s is string => { if (typeof s !== 'string' || !/^20\d\d-\d\d-\d\d$/.test(s)) return false; const d = new Date(`${s}T00:00:00Z`); return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === s; };
@@ -141,7 +153,7 @@ export function openForm(text: string): Opened {
   const boxes: FormBox[] = [];
   for (const b of d.boxes as unknown[]) {
     if (!isObj(b) || !only(b, ['label', 'kind']) || typeof b.label !== 'string' || (b.kind !== 'text' && b.kind !== 'tick')) return no(MORE);
-    const why = wrongWords(b.label, FORM_RULES.box, 'box');
+    const why = wrongWords(b.label, FORM_RULES.box, b.kind === 'tick' ? 'tick' : 'box');
     if (why) return bad(`“${short(b.label)}”`, why);
     if (boxes.some((x) => same(x.label, b.label as string))) return bad(`“${short(b.label)}”`, 'It’s there twice.');
     boxes.push({ label: b.label.trim(), kind: b.kind });

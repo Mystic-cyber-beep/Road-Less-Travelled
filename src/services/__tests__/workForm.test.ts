@@ -65,10 +65,32 @@ describe('what may come in', () => {
   test('a refused word is refused however it is spaced, dotted or dashed, and the business’s name can’t say it is official', () => {
     const REC = ['Time.sheet', 'T imesheet', 'Times-heet', 'TIME--SHEET', 'Time - sheet', 'Time_sheets', 'TimeSheet', 'T i m e s h e e t', 'T.I.M.E.S.H.E.E.T', 'Timesheet2027', 'Pay . slip', 'Pay-advice', 'Pay advice', 'Pay  statement', 'Official record', 'Certified-hours', 'Payroll.record', 'Ｔimesheet', 'Tímesheet'];
     for (const x of REC) for (const part of ['name', 'word', 'box'] as const) expect([x, part, wrongWords(x, 60, part)]).toEqual([x, part, expect.stringMatching(/can’t be called that/)]);
-    for (const x of ['Bluegum NDIS claims', 'N.D.I.S. forms', 'N-D-I-S', 'Claim form', 'Proof of hours', 'Bluegum Payroll', 'Pay-roll']) expect([x, wrongWords(x, 60, 'name')]).toEqual([x, expect.stringMatching(/can’t be called that/)]);
+    for (const x of ['Bluegum NDIS claims', 'N.D.I.S. claim', 'N-D-I-S-claims', 'Claim form', 'Proof of hours', 'Bluegum Payroll', 'Pay-roll']) expect([x, wrongWords(x, 60, 'name')]).toEqual([x, expect.stringMatching(/can’t be called that/)]);
     for (const x of ['Hourly pay', 'Hourly-pay', 'Total due', 'Total.due', 'N.D.I.S', 'n d i s number', 'Hourly.rate', 'G.S.T.', 'Payroll', 'Payroll claim']) for (const part of ['word', 'box'] as const) expect([x, wrongWords(x, 60, part)]).toEqual([x, expect.stringMatching(/not pay/)]);
     // a real business can be called these
-    for (const x of ['Tax & Award Painters', 'Waterproof Roofing', 'Superior Cleaning', 'Acclaim Care', 'Rate Street Electrical', 'St. John’s Home Care', 'Certified Cleaning', 'A. B. & C. Smith', 'Timely Sheets & Linen', 'O’Neill-Jones', 'McDonald Bros']) expect([x, wrongWords(x, 60, 'name')]).toEqual([x, null]);
+    for (const x of ['Tax & Award Painters', 'Waterproof Roofing', 'Superior Cleaning', 'Acclaim Care', 'Rate Street Electrical', 'St. John’s Home Care', 'Certified Cleaning', 'Proof Bakery', 'Real Time Sheet Metal', 'Official Copy Centre', 'Homeaway Care', 'A. B. & C. Smith', 'Timely Sheets & Linen', 'O’Neill-Jones', 'McDonald Bros']) expect([x, wrongWords(x, 60, 'name')]).toEqual([x, null]);
+  });
+
+  test('a paper of another kind by any name, and refused words run together', () => {
+    for (const x of ['Wage slip', 'Salary slips', 'Remittance advice', 'Tax invoice', 'Payment summary', 'Statement of earnings', 'Earnings statement', 'payrollrecord', 'WAGESLIP', 'taxinvoice', 'officialrecord', 'certifiedhours']) for (const part of ['name', 'word', 'box', 'tick'] as const) expect([x, part, wrongWords(x, 60, part)]).toEqual([x, part, expect.stringMatching(/can’t be called that/)]);
+    for (const x of ['ndisclaims', 'NDISclaim', 'proofofhours']) for (const part of ['name', 'word', 'box', 'tick'] as const) expect([x, part, wrongWords(x, 60, part)]).toEqual([x, part, expect.any(String)]);
+    for (const x of ['homeaddress', 'clientname', 'dateofbirth', 'nextofkin', 'phonenumber', 'dropoffpoint']) expect([x, wrongWords(x, 60, 'box')]).toEqual([x, expect.stringMatching(/can’t ask for this/)]);
+  });
+
+  test('a box to tick holds no words, so only official or claim words are refused', () => {
+    const ok = ['Home visit done', 'House keys returned', 'Parcels dropped off', 'Phone charged', 'Health and safety check done', 'Route number', 'Client signed', 'Proof of delivery taken', 'Medication given'];
+    for (const x of ok) { expect([x, wrongWords(x, 60, 'tick')]).toEqual([x, null]); expect(openForm(formFile(form({ boxes: [{ label: x, kind: 'tick' }] }))).ok).toBe(true); }
+    for (const x of ['Timesheet done', 'Kms claimed', 'NDIS claim sent', 'Payroll record checked', 'Certified hours', 'Proof of hours', 'www.a.com']) expect([x, wrongWords(x, 60, 'tick')]).toEqual([x, expect.any(String)]);
+    expect(why(formText(form({ boxes: [{ label: 'Home address', kind: 'text' }] })))).toMatch(/can’t ask/);
+    for (const x of ['Home visit', 'House call', 'Home visits']) expect([x, wrongWords(x, 24)]).toEqual([x, null]); expect(wrongWords('Home address', 24)).toMatch(/can’t ask/);
+  });
+
+  test('a box to type in: nowhere, nobody, no health and no money', () => {
+    for (const x of ['Collected from', 'Collection point', 'Dropped at', 'Taken to', 'Drove to', 'Trip from', 'From', 'To', 'Start point', 'End point', 'Venue', 'Client details', 'Client info', 'Service user name', 'Service user', 'Person cared for', 'Telephone', 'Tel', 'Client ID', 'Client number', 'Customer no.', 'Condition', 'Symptoms', 'Seizures', 'Behaviour', 'Behaviors'])
+      expect([x, wrongWords(x, 60, 'box')]).toEqual([x, expect.stringMatching(/can’t ask for this/)]);
+    for (const x of ['Pay', 'Bonus', 'Allowance', 'Allowances', 'Penalty', 'Fee', 'Price', 'Kms claimed']) for (const part of ['box', 'word'] as const) expect([x, wrongWords(x, 60, part)]).toEqual([x, expect.stringMatching(/not pay/)]);
+    for (const x of ['Van condition', 'Start time agreed', 'Job number', 'Employee ID', 'Total loads', 'Keys returned', 'Telehandler hours']) expect([x, wrongWords(x, 60, 'box')]).toEqual([x, null]);
+    const src = fs.readFileSync(path.join(__dirname, '../../app/work-report/form.tsx'), 'utf8'); expect(src).toContain('Don’t put names, addresses or health details here.'); expect(src).toMatch(/title="Remove it"[^\n]*Alert\.alert\('Remove this note\?'/);
   });
 
   test('a box can’t ask who somebody was, or where they were picked up, and says so kindly', () => {

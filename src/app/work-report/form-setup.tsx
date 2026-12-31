@@ -30,7 +30,8 @@ export default function FormSetup() {
   const setWord = (k: LineKey, word: string) => put({ lines: f.lines.map((l) => (l.key === k ? (word ? { key: k, word } : { key: k }) : l)) });
   const off = LINES.filter((l) => at(l.key) < 0), usual = (k: LineKey) => wordOf({ ...f, lines: f.lines.map((l) => (l.key === k ? { key: k } : l)) }, k);
   const start = startOf(f.period, today), weekday = (new Date(`${f.period.first}T00:00:00Z`).getUTCDay() + 6) % 7, recent = (d: number) => { const m = addDays(mondayOf(today), d); return m > today ? addDays(m, -7) : m; };
-  const why = box.trim() ? wrongWords(box, FORM_RULES.box, 'box') ?? (f.boxes.some((b) => same(b.label, box)) ? 'It’s there already.' : null) : null;
+  const wrong = (part: 'box' | 'tick') => (box.trim() ? wrongWords(box, FORM_RULES.box, part) ?? (f.boxes.some((b) => same(b.label, box)) ? 'It’s there already.' : null) : null);
+  const why = wrong('box'), whyTick = wrong('tick'); // a box to tick holds no words, so it can be called more
   const add = (kind: FormBox['kind']) => { put({ boxes: [...f.boxes, { label: box.trim(), kind }] }); setBox(''); };
   const problem = formProblem(f);
   const logo = async () => { setBusy('logo'); try { const l = await pickLogo(); if (l) put({ logo: l }); } catch { say('That picture didn’t work. Try another one.'); } finally { setBusy(null); } };
@@ -99,10 +100,10 @@ export default function FormSetup() {
             {f.boxes.length < FORM_RULES.boxes ? (
               <View style={{ gap: 8 }}>
                 <Input label="Add a box called" accessibilityLabel="Add a box called" value={box} onChangeText={setBox} maxLength={FORM_RULES.box} placeholder="e.g. Cost code" style={{ minHeight: 48 }} />
-                {why ? <View accessibilityLiveRegion="polite"><T color={t.accentText}>{why}</T></View> : null}
+                {why ? <View accessibilityLiveRegion="polite"><T color={t.accentText}>{why && !whyTick ? `${why} It can be a box to tick.` : why}</T></View> : null}
                 <Row gap={8} style={{ flexWrap: 'wrap' }}>
                   <Button title="To type in" icon="create-outline" kind="secondary" style={{ flexGrow: 1 }} disabled={!box.trim() || !!why} onPress={() => add('text')} />
-                  <Button title="To tick" icon="checkbox-outline" kind="secondary" style={{ flexGrow: 1 }} disabled={!box.trim() || !!why} onPress={() => add('tick')} />
+                  <Button title="To tick" icon="checkbox-outline" kind="secondary" style={{ flexGrow: 1 }} disabled={!box.trim() || !!whyTick} onPress={() => add('tick')} />
                 </Row>
               </View>
             ) : <T variant="small">{`That’s all ${FORM_RULES.boxes} boxes.`}</T>}

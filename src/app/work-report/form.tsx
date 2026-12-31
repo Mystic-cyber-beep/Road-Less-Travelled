@@ -81,7 +81,7 @@ export default function WorkHoursForm() {
           <Card style={{ gap: 14 }}>
             <T variant="h2">For you to fill in</T>
             {f.boxes.map((b) => { const k = boxKey(b), v = a[k]; return b.kind === 'tick' ? <ToggleRow key={k} icon="checkbox-outline" title={b.label} value={v === true} onChange={(x) => answer(k, x)} />
-              : <View key={k} style={{ gap: 6 }}><Input label={b.label} accessibilityLabel={b.label} value={typeof v === 'string' ? v : ''} maxLength={FORM_RULES.answer} autoCorrect={false} style={{ minHeight: 48 }} onChangeText={(x) => answer(k, x)} />{typeof v === 'string' ? <NameNudge text={v} /> : null}</View>; })}
+              : <View key={k} style={{ gap: 6 }}><Input label={b.label} accessibilityLabel={b.label} value={typeof v === 'string' ? v : ''} maxLength={FORM_RULES.answer} autoCorrect={false} style={{ minHeight: 48 }} onChangeText={(x) => answer(k, x)} /><T variant="small">Don’t put names, addresses or health details here.</T>{typeof v === 'string' ? <NameNudge text={v} /> : null}</View>; })}
             <T variant="small">Only put in what you’re happy to send. A box can stay empty.</T>
           </Card>
         ) : null}
@@ -91,7 +91,7 @@ export default function WorkHoursForm() {
           <Card key={n.box} style={{ gap: 10 }}>
             <T style={{ fontWeight: '700' }}>{`You wrote this for ${payTitle(n.days)}`}</T><T>{n.text}</T>
             <T variant="small">The form’s pay period has changed since. It isn’t printed unless you use it here.</T>
-            <Row gap={8} style={{ flexWrap: 'wrap' }}><Button title="Use it here" kind="secondary" style={{ flexGrow: 1 }} onPress={() => bring(n)} /><Button title="Remove it" kind="ghost" onPress={() => keep(without(n.box))} /></Row>
+            <Row gap={8} style={{ flexWrap: 'wrap' }}><Button title="Use it here" kind="secondary" style={{ flexGrow: 1 }} onPress={() => bring(n)} /><Button title="Remove it" kind="ghost" onPress={() => Alert.alert('Remove this note?', 'What you wrote will be gone from this phone.', [{ text: 'Keep it', style: 'cancel' }, { text: 'Remove', style: 'destructive', onPress: () => keep(without(n.box)) }])} /></Row>
           </Card>
         )) : null}
         {page ? (
