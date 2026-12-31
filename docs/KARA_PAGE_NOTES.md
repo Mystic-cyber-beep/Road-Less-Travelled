@@ -21,6 +21,10 @@ Order: these first, then the rest (directions, dirt roads near Adelaide).
 
 The light-up after a walk: the road golden, the little footsteps in it, the street lights, the little person. The main map should feel like the same world.
 
+- **Walked:** the street golden, the street lights on, little footprints along it.
+- **Driven:** the street golden, the street lights on, and a dashed line down the middle, like the paint on a road (line, gap, line), in the person's own colour. Not a big solid line on top of the map.
+- The same in the light app as in the dark one, on every page.
+
 It is about yourself and what you've done, and helping and inspiring each other. Never about taking somebody else's. Somebody might want to light up every street in Adelaide, or all of South Australia, or turn down another street on the way to a friend's just to light it.
 
 ## To think and talk about, not to build yet
