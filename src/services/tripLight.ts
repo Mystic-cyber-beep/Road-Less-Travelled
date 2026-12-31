@@ -88,6 +88,12 @@ export const lightSeen = (t: TripLight) => (saving = saving.catch(() => {}).then
   await kvSet(KEY, { seen: [...seen.filter((x) => x !== t.id), t.id].slice(-10) });
   await kvSet(POSTCARD_ASKED, Math.max(t.end, await kvGet<number>(POSTCARD_ASKED, 0)));
 }));
+/** Is there really something to put on its postcard, once its ends and their home are left out? Asked when the light-up is over: it reads other trips too. */
+export async function hasPostcard(t: TripLight): Promise<boolean> {
+  if (!t.card) return false;
+  const c = await (require('./tripCard') as typeof import('./tripCard')).tripCard(t.id);
+  return !!c && (c.way.length > 0 || c.photos.length > 0);
+}
 /** The streets round about, faintly, if it was a small enough trip and this phone has them. Afterwards: the picture doesn't wait. */
 export async function streetsRound(x: TripLight): Promise<Scene | null> {
   const pts = x.scene.runs!.flat(), xs = pts.map((p) => p[0]), ys = pts.map((p) => p[1]), w = Math.max(...xs) - Math.min(...xs), h = Math.max(...ys) - Math.min(...ys);

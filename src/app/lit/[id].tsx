@@ -10,7 +10,7 @@ import { BigTitle, IconButton, T } from '../../components/ui';
 import type { Scene } from '../../core/unlit';
 import { useDriverLocked } from '../../hooks/useDriverLocked';
 import { useReduceMotion } from '../../services/reduceMotion';
-import { TripLight, lightSeen, streetsRound, tripLight } from '../../services/tripLight';
+import { TripLight, hasPostcard, lightSeen, streetsRound, tripLight } from '../../services/tripLight';
 import { SHOW } from '../../config/release';
 import { useApp } from '../../state/store';
 
@@ -36,6 +36,9 @@ export default function Lit() {
   // until it has been worked out, look again whenever something has been saved; after that it stays as it is
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id, trip && !trip.wait ? 0 : version]);
+  // the one next thing: its postcard, if there is one
+  const [next, setNext] = useState<'card' | 'trip' | null>(null);
+  useEffect(() => { if (show !== 'day' || !trip || next) return; (SHOW.postcards ? hasPostcard(trip) : Promise.resolve(false)).catch(() => false).then((x) => setNext(x ? 'card' : 'trip')); }, [show, trip, next]);
   // most trips are ready in a moment: only a longer wait says they needn't stay
   const [slow, setSlow] = useState(false);
   useEffect(() => { const x = setTimeout(() => setSlow(true), 5000); return () => clearTimeout(x); }, []);
@@ -71,7 +74,7 @@ export default function Lit() {
         {trip === undefined ? <ActivityIndicator color={NIGHT.gold} /> : null}
         <View style={{ paddingHorizontal: 16, gap: 8, width: '100%', maxWidth: 560, alignSelf: 'center' }}>
           {trip?.wait === 'reception' || (trip?.wait && slow) ? <T cap={1.4} center color={ink} style={{ fontSize: 17, lineHeight: 24 }}>You can close this. It’ll light up next time you open the app.</T> : null}
-          {day ? <><Gold red title={SHOW.postcards && trip?.card ? 'See your postcard' : 'See the trip'} onPress={() => (SHOW.postcards && trip?.card ? router.replace({ pathname: '/postcard', params: { journey: id } }) : router.replace(`/journey/${id}`))} />{still ? null : <View style={{ alignSelf: 'center' }}><Quiet title="Light it again" ink="#0B2F34" onPress={light} /></View>}</> : null}
+          {day && next ? <><Gold red title={next === 'card' ? 'See your postcard' : 'See the trip'} onPress={() => (next === 'card' ? router.replace({ pathname: '/postcard', params: { journey: id } }) : router.replace(`/journey/${id}`))} />{still ? null : <View style={{ alignSelf: 'center' }}><Quiet title="Light it again" ink="#0B2F34" onPress={light} /></View>}</> : null}
           <T cap={1.2} center color={ink} style={{ fontSize: 12, lineHeight: 16 }}>{scene?.dim.length || scene?.lit.length ? 'Roads © OpenStreetMap contributors' : ' '}</T>
         </View>
       </ScrollView>

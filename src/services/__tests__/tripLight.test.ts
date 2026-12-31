@@ -5,7 +5,7 @@ import { fmtKm } from '../../core/units';
 import { getDb } from '../../data/db';
 import { store } from '../../state/store';
 import { watchLamps } from '../liveLamps';
-import { canLight, lightDue, lightNow, lightSeen, tripLight } from '../tripLight';
+import { canLight, hasPostcard, lightDue, lightNow, lightSeen, tripLight } from '../tripLight';
 import { kvGet } from '../../data/db';
 import { m } from '../../core/__tests__/helpers';
 
@@ -50,6 +50,8 @@ test('it waits for its roads, then says the one number its page and postcard say
   await db.runAsync("UPDATE journeys SET error = 'Waiting for reception to download road data' WHERE id = 'n'"); expect((await tripLight('n'))!.wait).toBe('reception');
   await db.runAsync("UPDATE journeys SET status = 'complete', distance_m = 7300, new_m = 7900, error = NULL WHERE id = 'n'");
   expect(await tripLight('n')).toMatchObject({ wait: null, says: `${fmtKm(7300)} of new road.`, card: true });
+  expect(await hasPostcard((await tripLight('n'))!)).toBe(false); // all of it is close to where it began: its map stays theirs
+  const far = [...Array(200)].map((_, i) => m(i * 40, 0)); await db.runAsync("UPDATE journeys SET route = ? WHERE id = 'n'", JSON.stringify([encodePolyline(far)])); expect(await hasPostcard((await tripLight('n'))!)).toBe(true);
   await db.runAsync("UPDATE journeys SET new_m = 0 WHERE id = 'n'"); expect(await tripLight('n')).toMatchObject({ says: `${fmtKm(7300)}. Good to be out there.`, card: false });
 });
 test('owed once: the last trip only, watched or two days old it isn’t, never a work trip or during another; the postcard isn’t asked about again', async () => {
