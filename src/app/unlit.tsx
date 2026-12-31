@@ -77,18 +77,18 @@ export default function UnlitRoad() {
     } catch { Alert.alert('It hasn’t started', 'Please try again.'); } finally { setBusy(false); }
   };
   // the land starts below the words, however big they are, and the buttons below where they stand
-  const short = height < 700, top = insets.top + 74, horizon = Math.round(Math.max(height * 0.36, top + words + 6)), base = horizon + (short ? Math.max(170, height * 0.28) : Math.max(200, height * 0.31)), title = lit ? (day ? 'It’s lit.' : pick.name) : pick.name;
+  const top = insets.top + 74, horizon = Math.round(Math.max(height * 0.25, top + words + 4)), base = Math.max(horizon + 170, height - insets.bottom - (lit ? 240 : wait ? 150 : 262));
   const pad = { paddingHorizontal: 20, maxWidth: 640 } as const;
   return (
     <View style={{ flex: 1, backgroundColor: NIGHT.land }}>
       <ScrollView onContentSizeChange={(_, h) => setTall(Math.round(h))} contentContainerStyle={{ flexGrow: 1, justifyContent: 'space-between', paddingTop: top, paddingBottom: insets.bottom + 14 }}>
         <View style={{ position: 'absolute', left: 0, top: 0 }}><UnlitScene pick={pick} width={width} height={Math.max(height, tall)} horizon={horizon} base={base} lit={show === 'now' ? 'now' : !!lit && day} still={still} onLit={done} figure={96} /></View>
-        <View onLayout={(e) => { const h = Math.round(e.nativeEvent.layout.height); setWords((w) => Math.max(w, h)); }} style={{ ...pad, minHeight: words, gap: 4, marginBottom: Math.max(0, base + (lit ? 34 : 8) - top - words) }}>
-          <T cap={1.3} color={ink} style={{ fontWeight: '800', fontSize: 17, lineHeight: 22 }}>{lit ? (day ? pick.name : 'You went down it') : wait ? 'Nearly there' : 'Today’s unlit road'}</T>
-          <BigTitle width={Math.min(width, 640) - 40} max={short ? 40 : 64} lines={2} color={ink}>{title}</BigTitle>
-          <T cap={1.4} color={ink} style={{ fontWeight: '700', fontSize: 18, lineHeight: 25 }}>{lit ? (day ? 'You went. It’s on your map for good.' : ' ') : wait === 'roads' ? 'You went! It lights up once the road map arrives. It needs reception.' : wait ? 'Saving your trip. If it went down here, this road lights up in a moment.' : goWords(pick)}</T>
-          {dark ? <T cap={1.4} color={NIGHT.gold} style={{ fontWeight: '800', fontSize: 17, lineHeight: 24 }}>{walk ? (early ? 'It’s still dark. Nicer once the sun is up.' : 'Dark before you’re back. Nicer in daylight.') : 'It’s dark out. Take it gently.'}</T> : null}
-          {!lit && !dark && !wait && pick.past ? <T cap={1.4} color={ink} style={{ fontSize: 17, lineHeight: 24 }}>{`It goes close by ${pick.past}.`}</T> : null}
+        <View onLayout={(e) => { const h = Math.round(e.nativeEvent.layout.height); setWords((w) => Math.max(w, h)); }} style={{ ...pad, minHeight: words, gap: 2, marginBottom: Math.max(0, base + (lit ? 34 : 8) - top - words) }}>
+          {lit ? null : <T cap={1.3} color={ink} style={{ fontWeight: '700', fontSize: 15, lineHeight: 20 }}>{wait ? 'Nearly there' : 'Today’s unlit road'}</T>}
+          <T header cap={1.3} color={ink} style={{ fontWeight: '800', fontSize: 21, lineHeight: 27 }}>{pick.name}</T>
+          <T cap={1.4} color={ink} style={{ fontWeight: '600', fontSize: 16, lineHeight: 22 }}>{lit ? (day ? 'It’s lit.' : 'You went down it.') : wait === 'roads' ? 'You went! It lights up once the road map arrives. It needs reception.' : wait ? 'Saving your trip. If it went down here, this road lights up in a moment.' : goWords(pick)}</T>
+          {dark ? <T cap={1.4} color={NIGHT.gold} style={{ fontWeight: '700', fontSize: 16, lineHeight: 22 }}>{walk ? (early ? 'It’s still dark. Nicer once the sun is up.' : 'Dark before you’re back. Nicer in daylight.') : 'It’s dark out. Take it gently.'}</T> : null}
+          {!lit && !dark && !wait && pick.past ? <T cap={1.4} color={ink} style={{ fontSize: 16, lineHeight: 22 }}>{`It goes close by ${pick.past}.`}</T> : null}
         </View>
         <View style={{ paddingHorizontal: 16, gap: 8, width: '100%', maxWidth: 560, alignSelf: 'center' }}>
           {lit ? (day ? <><Button size="xl" kind="cta" title="See the trip" onPress={() => router.push(walk ? `/walk/${lit.journeyId}` : `/journey/${lit.journeyId}`)} />{still ? null : <View style={{ alignSelf: 'center' }}><Quiet title="Light it again" ink={ink} onPress={() => setShow('now')} /></View>}</> : null) : wait ? <ActivityIndicator color={NIGHT.gold} accessibilityLabel={wait === 'roads' ? 'Waiting for the road map' : 'Saving your trip'} /> : (

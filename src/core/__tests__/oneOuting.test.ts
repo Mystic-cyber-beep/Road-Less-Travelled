@@ -1,5 +1,5 @@
 import { offerFor } from '../postcardOffer';
-import { farOf, isMixed, outingsOf } from '../oneOuting';
+import { farOf, isMixed, outingsOf, whenName } from '../oneOuting';
 
 const min = 60_000, t0 = Date.UTC(2026, 11, 31, 1);
 const trip = (id: string, from: number, to: number | null, activity: string | null, distance_m = 10_000, more = {}) => ({ id, started_at: t0 + from * min, ended_at: to == null ? null : t0 + to * min, activity, distance_m, status: 'complete', purpose: null as string | null, new_m: 0, photos: 0, ...more });
@@ -30,4 +30,9 @@ test('the day says how far was driven and how far walked, never one figure for b
   const day = (items: object[]) => dayFacts({ key: 'd', start: t0, items: items.map(row) });
   expect(farWords(day([back, walk, there]))).toBe(`${km(20_000)} driven, ${km(2100)} walked, ${km(6000)} of new road`);
   expect(farWords(day([there]))).toBe(`${km(10_000)}, ${km(6000)} of it new`); expect(goneWords(day([walk]))).toBe(km(2100));
+});
+test('without a name of its own it is called the day and the time of day, and after midnight it is still that night', () => {
+  const at = (d: number, h: number) => whenName(new Date(2026, 11, d, h, 30).getTime());
+  expect([at(31, 8), at(31, 14), at(31, 19), at(31, 22)]).toEqual(['Thursday morning', 'Thursday afternoon', 'Thursday evening', 'Thursday night']);
+  expect(new Date(2026, 11, 31).getDay()).toBe(4); expect(at(32, 1)).toBe('Thursday night');
 });

@@ -60,9 +60,9 @@ function lay(pick: Scene, v: Over, width: number, small: boolean): Laid {
     const a = r[Math.max(0, i - 1)], b = r[i], n2 = i ? Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / (v.deep / 40))) : 1;
     for (let k = i ? 1 : 0; k <= (i ? n2 : 0); k++) { const q = v.at(a[0] + ((b[0] - a[0]) * k) / n2, a[1] + ((b[1] - a[1]) * k) / n2); if (q) o.push({ ...q, foot }); }
   } return o; });
-  const across = pick.runs ? width * 0.062 : width * (small ? 0.34 : 0.17), runs = smoothWay(parts, across, !!pick.runs), end = runs[runs.length - 1], m = end[end.length - 1].m;
+  const across = pick.runs ? width * 0.072 : width * (small ? 0.34 : 0.17), runs = smoothWay(parts, across, !!pick.runs), end = runs[runs.length - 1], m = end[end.length - 1].m;
   if (pick.runs) { // a whole trip: a narrower road, and a few lamps along all of it, none standing on another
-    const all = runs.flat(), few = Math.max(2, Math.min(8, Math.round(m / 90))), lamps: Laid['lamps'] = [], wide = across;
+    const all = runs.flat(), few = Math.max(2, Math.min(10, Math.round(m / 80))), lamps: Laid['lamps'] = [], wide = across;
     for (let i = 0; i < few; i++) { const at = (m * (i + 0.5)) / few, q = all.reduce((a, p) => (Math.abs(p.m - at) < Math.abs(a.m - at) ? p : a)); if (!lamps.some((l) => Math.hypot(l.x - q.x, l.y - q.y) < wide * 1.6)) { const foot = footBeside(runs, q, wide, i % 2 ? -1 : 1); if (foot) lamps.push({ ...q, foot }); } }
     return { runs, long: m, lamps: lamps.sort((a, b) => b.y - a.y), wide, tall: 2.6 };
   }
