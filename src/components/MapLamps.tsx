@@ -10,7 +10,7 @@ import { watchLamps } from '../services/liveLamps';
 import { watchResting } from '../services/mapLamps';
 import { poolPaint } from '../core/litMap';
 import { LAMPS_IN } from '../core/mapLamps';
-import { UNDER_PLACES } from '../services/mapStyle';
+import { UNDER_NAMES, UNDER_PLACES } from '../services/mapStyle';
 import { useReduceMotion } from '../services/reduceMotion';
 import { useEye } from '../state/mapState';
 import { ROADS } from './OwnRoads';
@@ -52,9 +52,9 @@ export const LiveLamps = memo(function LiveLamps({ night, pools }: { night: bool
   return <MapLamps id="rlt-lamps" lamps={shown} night={night} bearing={eye.bearing} pools={pools} />;
 });
 
-/** On your own map: lit where you have been, off on the streets close by where you haven't. Draws only itself, and only once the map is still. */
+/** On your own map: lit where you have been, off on the streets close by where you haven't. Draws only itself, and only once the map is still. The names of streets are written over them: there are many, and a name can be read. */
 export const RestingLamps = memo(function RestingLamps({ night, pools }: { night: boolean; pools?: boolean }) {
   const [lamps, setLamps] = useState<RoadLamp[]>([]), eye = useEye();
   useEffect(() => watchResting(setLamps), []);
-  return <MapLamps id="rlt-rest-lamps" lamps={lamps} night={night} bearing={eye.bearing} from={LAMPS_IN} far pools={pools} />;
+  return <MapLamps id="rlt-rest-lamps" lamps={lamps} night={night} bearing={eye.bearing} under={UNDER_NAMES} from={LAMPS_IN} far pools={pools} />;
 });

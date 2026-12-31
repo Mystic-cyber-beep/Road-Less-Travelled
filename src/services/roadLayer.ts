@@ -1,3 +1,4 @@
+import { onceEach } from '../core/once';
 import { purposeColor, dominantPurpose, piecePurposes } from '../core/purpose';
 import { RoadRow, RoadStyle, hotness, roadText } from '../core/roadText';
 import { decodePolyline } from '../core/geo';
@@ -117,7 +118,7 @@ export async function walksLayer(meId: string): Promise<string> {
   const sum = await db.getFirstAsync(`SELECT COUNT(*) AS n, TOTAL(LENGTH(route)) AS l, TOTAL(started_at) AS s ${where}`, meId);
   const key = JSON.stringify([meId, sum]);
   if (keptWalks?.key === key) return keptWalks.data;
-  const parts: string[] = [], ways: Walked[] = [], rest = breather();
+  const parts: string[] = [], ways: Walked[] = [], rest = breather(), once = onceEach();
   let last = '';
   for (;;) {
     const rows: { id: string; route: string | null }[] = await db.getAllAsync(`SELECT id, route ${where} AND id > ? ORDER BY id LIMIT 25`, meId, last);
@@ -126,7 +127,7 @@ export async function walksLayer(meId: string): Promise<string> {
      // laps of a garden: a ring about where they were, not a scribble that looks exact
      const small = softArea(all.flat());
      if (!small) for (const l of all) if (l.length > 1) ways.push(walked(l));
-     for (const coordinates of small ? [ring(small)] : all) {
+     for (const coordinates of small ? [ring(small)] : all.flatMap(once)) {
       if (coordinates.length >= 2) parts.push(JSON.stringify({ type: 'Feature', properties: small ? {} : { icon: 'rlt-m-prints', o: 1 }, geometry: { type: 'LineString', coordinates } }));
      }
      await rest();

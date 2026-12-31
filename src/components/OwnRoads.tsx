@@ -6,6 +6,8 @@ import { DASH, DASHES, DASHES_EDGE, GLOW_BLUR, GLOW_WIDTH, GOLD, MIDDLE, SOLID, 
 import { MapSource } from './MapSource';
 
 const cap = { 'line-cap': 'round', 'line-join': 'round' } as const, hidden = { ...cap, visibility: 'none' } as const;
+/** Light from far off: each road's ends meet instead of lying over each other, which would show as beads along it. */
+const near = { ...cap, 'line-cap': ['step', ['zoom'], 'butt', 13, 'round'] as any } as const;
 const z = (...stops: any[]) => ['interpolate', ['linear'], ['zoom'], ...stops] as any;
 const hot = ['coalesce', ['get', 'hot'], 0] as any, byAge = (old: number, month: number, now: number) => ['match', hot, 2, now, 1, month, old] as any;
 /** The lowest of the layers of their own roads, always there on the main map: light on the ground goes under it. */
@@ -57,7 +59,7 @@ export const OwnRoads = memo(function OwnRoads({ data, look, road, edge, land, b
   const glow = look && !wander ? cap : hidden;
   return (
     <MapSource id="rlt-explored" data={data} tolerance={0.3}>
-      <Layer id="rlt-explored-glow" beforeId={UNDER_NAMES} type="line" layout={glow} paint={paint.light} />
+      <Layer id="rlt-explored-glow" beforeId={UNDER_NAMES} type="line" layout={lit && !wander && look ? near : glow} paint={paint.light} />
       <Layer id="rlt-explored-halo" beforeId={UNDER_NAMES} type="line" filter={lit ? all : isHot} layout={glow} paint={paint.halo} />
       <Layer id="rlt-explored-casing" beforeId={UNDER_NAMES} type="line" layout={cap} paint={paint.edge} />
       <Layer id="rlt-explored-line" beforeId={UNDER_NAMES} type="line" layout={cap} paint={paint.line} />

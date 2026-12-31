@@ -109,7 +109,7 @@ function configureTileCache() {
 const POSTER_LEAN = 45;
 /** A walk on the lit map: a slightly slimmer gold way than a road, coming in softly, with footprints along it from close by. */
 const WALK_LIT = {
-  glow: { 'line-color': GOLD.glow, 'line-opacity': ['interpolate', ['linear'], ['zoom'], 11, 0, 12.5, 0.22, 15, 0.34, 18, 0.36], 'line-blur': ['interpolate', ['linear'], ['zoom'], 11, 6, 13, 9, 15, 18, 16, 28, 18, 64], 'line-width': ['interpolate', ['linear'], ['zoom'], 11, 9, 13, 14, 15, 28, 16, 44, 18, 100] },
+  glow: { 'line-color': GOLD.glow, 'line-opacity': ['interpolate', ['linear'], ['zoom'], 11, 0, 12.5, 0.22, 15, 0.34, 18, 0.36], 'line-blur': ['interpolate', ['linear'], ['zoom'], 11, 6, 13, 9, 15, 16, 16, 23, 18, 52], 'line-width': ['interpolate', ['linear'], ['zoom'], 11, 8, 13, 13, 15, 25, 16, 37, 18, 84] },
   way: { 'line-color': GOLD.road, 'line-opacity': ['interpolate', ['linear'], ['zoom'], 11, 0, 12.5, 1], 'line-width': ['interpolate', ['linear'], ['zoom'], 11, 1.2, 14, 4, 16, 12, 18, 31, 19, 50], 'line-dasharray': SOLID },
   middle: wayMiddle(['interpolate', ['linear'], ['zoom'], 11, 0.7, 14, 2.3, 16, 7, 18, 18, 19, 29]),
 };

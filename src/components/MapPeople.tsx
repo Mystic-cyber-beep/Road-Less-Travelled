@@ -139,7 +139,9 @@ export function TrackLine({ track: given, lit = false }: { track?: LonLat[] | 'l
   const color = useApp((s) => s.me.color), walk = rec?.activity === 'walk';
   // everything is said in both looks, so that changing the look leaves nothing behind
   const on = useMemo(() => trackPaint(color, walk), [color, walk]), paint = (lit ? on.dashes : { ...TRACK.paint, 'line-color': t.record, 'line-opacity': 1 }) as any;
-  const cap = { ...TRACK.layout, visibility: lit ? 'visible' : 'none' } as const, prints = { ...PRINTS.layout, visibility: lit && walk ? 'visible' : 'none' };
+  // a map pays for every layer it shows, an empty one too: with no trip under way, none of these is
+  const some = (track?.length ?? 0) > 1, so = (on: boolean) => (some && on ? 'visible' : 'none') as 'visible' | 'none';
+  const cap = { ...TRACK.layout, visibility: so(lit) }, line = { ...TRACK.layout, visibility: so(true) }, prints = { ...PRINTS.layout, visibility: so(lit && walk) };
   // the light of both pieces first, then what is painted on them, so neither ever falls on the other's dashes
   return (
     <>
@@ -147,14 +149,14 @@ export function TrackLine({ track: given, lit = false }: { track?: LonLat[] | 'l
         <Layer id="rlt-track-light" beforeId={UNDER_NAMES} type="line" layout={cap} paint={on.light} />
         <Layer id="rlt-track-gold" beforeId={UNDER_NAMES} type="line" layout={cap} paint={on.gold} />
         <Layer id="rlt-track-middle" beforeId={UNDER_NAMES} type="line" layout={cap} paint={on.middle} />
-        <Layer id="rlt-track-line" beforeId={UNDER_PLACES} type="line" layout={TRACK.layout} paint={paint} />
+        <Layer id="rlt-track-line" beforeId={UNDER_PLACES} type="line" layout={line} paint={paint} />
         <Layer id="rlt-track-prints" beforeId={UNDER_PLACES} type="symbol" minzoom={DASH.from} layout={prints} paint={PRINTS.paint} />
       </MapSource>
       <MapSource id="rlt-track-now" data={newest as any}>
         <Layer id="rlt-track-now-light" beforeId="rlt-track-gold" type="line" layout={cap} paint={on.light} />
         <Layer id="rlt-track-now-gold" beforeId="rlt-track-middle" type="line" layout={cap} paint={on.gold} />
         <Layer id="rlt-track-now-middle" beforeId={UNDER_NAMES} type="line" layout={cap} paint={on.middle} />
-        <Layer id="rlt-track-now-line" beforeId={UNDER_PLACES} type="line" layout={TRACK.layout} paint={paint} />
+        <Layer id="rlt-track-now-line" beforeId={UNDER_PLACES} type="line" layout={line} paint={paint} />
         <Layer id="rlt-track-now-prints" beforeId={UNDER_PLACES} type="symbol" minzoom={DASH.from} layout={prints} paint={PRINTS.paint} />
       </MapSource>
     </>
