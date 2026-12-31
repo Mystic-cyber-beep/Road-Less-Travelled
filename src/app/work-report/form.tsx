@@ -8,7 +8,7 @@ import { Foot, NameNudge, NoteInput, useSaid } from '../../components/WorkForms'
 import { BigRow, Button, Card, IconButton, Input, Row, T, ToggleRow } from '../../components/ui';
 import { dayAt, isZone, phoneZone } from '../../core/tripTime';
 import { FORM_RULES, WorkForm, payDays } from '../../core/workForm';
-import { Answers, FormPage, boxKey, formFits, formPage, initialsFor, noteBox, payTitle } from '../../core/workFormPage';
+import { Answers, FormPage, boxKey, formFits, formPage, initialsFor, noteBox, oldNotes, payTitle } from '../../core/workFormPage';
 import { sampleReport } from '../../core/workFormSample';
 import { Report } from '../../core/workReport';
 import { PageFormat, keptForms, payReview, removeForm, saveAnswers, sharePage } from '../../services/workForms';
@@ -41,7 +41,11 @@ export default function WorkHoursForm() {
   if (got === undefined) return <View style={{ flex: 1, backgroundColor: t.bg }} />;
   if (!got) return <View style={{ padding: 24, gap: 14 }}><T>That form isn’t on this phone any more, or it couldn’t be read just now.</T><Button title="Try again" icon="refresh" onPress={load} /></View>;
   const { form: f, r } = got, days = r ? payDays(r.period.key) : null, fortnight = f.period.weeks === 2, word = fortnight ? 'fortnight' : 'week';
-  const answer = (k: string, v: string | boolean) => { const next = { ...a, [k]: v }; setA(next); setRead(false); if (!sample) saveAnswers(f.id, next).catch(() => say('That couldn’t be saved.')); };
+  const keep = (next: Answers) => { setA(next); setRead(false); if (!sample) saveAnswers(f.id, next).catch(() => say('That couldn’t be saved.')); };
+  const answer = (k: string, v: string | boolean) => keep({ ...a, [k]: v });
+  const typed = r && typeof a[noteBox(r.period.key)] === 'string' ? (a[noteBox(r.period.key)] as string) : '', stray = r && !sample && f.lines.some((l) => l.key === 'notes') ? oldNotes(a, f.period, r.period.key, r.periods.map((x) => x.key)) : [];
+  const without = (box: string) => Object.fromEntries(Object.entries(a).filter(([k]) => k !== box));
+  const bring = (n: { box: string; text: string }) => { const all = [typed.trim(), n.text].filter(Boolean).join('\n'); if (all.length > FORM_RULES.note) return say('There isn’t room for both. Shorten the note first.'); keep({ ...without(n.box), [noteBox(r!.period.key)]: all }); };
   const go = (to: number) => { if (r?.periods[to]) { key.current = r.periods[to].key; setRead(false); load(); } };
   const tell = async (f: () => Promise<unknown>) => { try { await f(); await load(); } catch { say('That didn’t save. Please try again.'); } };
   const share = async (format: PageFormat) => {
@@ -82,7 +86,14 @@ export default function WorkHoursForm() {
           </Card>
         ) : null}
         {(r?.twins ?? []).map((names) => <Card key={names.join('|')}><TwinAsk names={names} onSame={() => tell(() => samePerson(names))} onApart={() => tell(() => twoPeople(names))} /></Card>)}
-        {page && r && notes ? <NoteInput on="form" label="A note for this form" value={typeof a[noteBox(r.period.key)] === 'string' ? (a[noteBox(r.period.key)] as string) : ''} maxLength={FORM_RULES.note} placeholder="e.g. Swapped a shift" onChangeText={(v) => answer(noteBox(r.period.key), v)} /> : null}
+        {page && r && notes ? <NoteInput on="form" label="A note for this form" value={typed} maxLength={FORM_RULES.note} placeholder="e.g. Swapped a shift" onChangeText={(v) => answer(noteBox(r.period.key), v)} /> : null}
+        {page ? stray.map((n) => (
+          <Card key={n.box} style={{ gap: 10 }}>
+            <T style={{ fontWeight: '700' }}>{`You wrote this for ${payTitle(n.days)}`}</T><T>{n.text}</T>
+            <T variant="small">The form’s pay period has changed since. It isn’t printed unless you use it here.</T>
+            <Row gap={8} style={{ flexWrap: 'wrap' }}><Button title="Use it here" kind="secondary" style={{ flexGrow: 1 }} onPress={() => bring(n)} /><Button title="Remove it" kind="ghost" onPress={() => keep(without(n.box))} /></Row>
+          </Card>
+        )) : null}
         {page ? (
           <>
             {r && (r.noJob || r.noJobHours) ? <T color={t.accentText}>Some work here has no job chosen, so it isn’t on this form. See it under All work.</T> : null}

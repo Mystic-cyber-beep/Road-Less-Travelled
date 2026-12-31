@@ -1,4 +1,4 @@
-import { FORM_RULES, FormLine, COLUMNS, LineKey, USUAL, WorkForm, LINES, low, payDays, wordOf } from './workForm';
+import { FORM_RULES, FormLine, COLUMNS, LineKey, USUAL, WorkForm, LINES, low, payDays, payKey, wordOf } from './workForm';
 import { fromBase64, cleanJpeg } from './jpeg';
 import { calendarName } from './workCalendar';
 import { A4, Pdf, ink, pdfCanShow, textWidth, wrap } from './pdf';
@@ -29,6 +29,15 @@ export interface FormPage {
 export const NOT_THIS = NOT_A.replace('This is not', 'Not');
 /** The note written for one period of one form. The person's own notes on their report never come here. */
 export const noteBox = (period: string) => `note:${period}`;
+/**
+ * Notes for a pay period this form no longer has, because its first day or its length was changed. Each is shown with the
+ * period that touches its days, or with every one when none does, so what was written is never lost. Never printed as it is.
+ */
+export function oldNotes(answers: Answers, p: WorkForm['period'], key: string, all: string[]): { box: string; days: [string, string]; text: string }[] {
+  const meets = (a: [string, string], b: string) => { const [x, y] = payDays(b); return a[0] <= y && a[1] >= x; };
+  return Object.entries(answers).filter(([k, v]) => /^note:week:\d{4}-\d\d-\d\d(\+14)?$/.test(k) && typeof v === 'string' && v.trim()).map(([box, v]) => ({ box, days: payDays(box.slice(5)), text: String(v).trim() }))
+    .filter((n) => noteBox(payKey(p)(n.days[0])) !== n.box && (meets(n.days, key) || !all.some((x) => meets(n.days, x)))).sort((a, b) => a.days[0].localeCompare(b.days[0]));
+}
 export type Answers = Record<string, string | boolean>;
 /** Kept by its words and its kind: a box that says something new starts empty. */
 export const boxKey = (b: { label: string; kind: string }) => `${b.kind}:${b.label.trim().toLowerCase()}`;

@@ -3,7 +3,7 @@ import path from 'node:path';
 import { cleanJpeg, fromBase64, toBase64 } from '../../core/jpeg';
 import { FORM_RULES, LINES, STARTS, WorkForm, formFile, formText, low, newForm, openForm, payDays, payKey, startOf, wrongWords } from '../../core/workForm';
 import { onWhite } from '../../core/pngWhite';
-import { FormPage, NOT_THIS, askedFor, boxKey, formCsv, formFits, formHtml, formPage, formPdf, initialsFor, noteBox, payTitle } from '../../core/workFormPage';
+import { FormPage, NOT_THIS, askedFor, boxKey, formCsv, formFits, formHtml, formPage, formPdf, initialsFor, noteBox, oldNotes, payTitle } from '../../core/workFormPage';
 import { sampleReport } from '../../core/workFormSample';
 import { NOT_A, Report } from '../../core/workReport';
 import { weekOf } from '../../core/workWeek';
@@ -60,6 +60,25 @@ describe('what may come in', () => {
     for (const x of ['Best Payslips', 'Pay slip', 'Timesheet', 'Weekly time sheet', 'Payroll record']) for (const part of ['name', 'word'] as const) expect([x, wrongWords(x, 60, part)]).toEqual([x, expect.stringMatching(/can’t be called that/)]);
     // what this app writes itself passes the same rules
     for (const l of LINES) expect([l.usual, wrongWords(l.usual, FORM_RULES.word)]).toEqual([l.usual, null]);
+  });
+
+  test('a refused word is refused however it is spaced, dotted or dashed, and the business’s name can’t say it is official', () => {
+    const REC = ['Time.sheet', 'T imesheet', 'Times-heet', 'TIME--SHEET', 'Time - sheet', 'Time_sheets', 'TimeSheet', 'T i m e s h e e t', 'T.I.M.E.S.H.E.E.T', 'Timesheet2027', 'Pay . slip', 'Pay-advice', 'Pay advice', 'Pay  statement', 'Official record', 'Certified-hours', 'Payroll.record', 'Ｔimesheet', 'Tímesheet'];
+    for (const x of REC) for (const part of ['name', 'word', 'box'] as const) expect([x, part, wrongWords(x, 60, part)]).toEqual([x, part, expect.stringMatching(/can’t be called that/)]);
+    for (const x of ['Bluegum NDIS claims', 'N.D.I.S. forms', 'N-D-I-S', 'Claim form', 'Proof of hours', 'Bluegum Payroll', 'Pay-roll']) expect([x, wrongWords(x, 60, 'name')]).toEqual([x, expect.stringMatching(/can’t be called that/)]);
+    for (const x of ['Hourly pay', 'Hourly-pay', 'Total due', 'Total.due', 'N.D.I.S', 'n d i s number', 'Hourly.rate', 'G.S.T.', 'Payroll', 'Payroll claim']) for (const part of ['word', 'box'] as const) expect([x, wrongWords(x, 60, part)]).toEqual([x, expect.stringMatching(/not pay/)]);
+    // a real business can be called these
+    for (const x of ['Tax & Award Painters', 'Waterproof Roofing', 'Superior Cleaning', 'Acclaim Care', 'Rate Street Electrical', 'St. John’s Home Care', 'Certified Cleaning', 'A. B. & C. Smith', 'Timely Sheets & Linen', 'O’Neill-Jones', 'McDonald Bros']) expect([x, wrongWords(x, 60, 'name')]).toEqual([x, null]);
+  });
+
+  test('a box can’t ask who somebody was, or where they were picked up, and says so kindly', () => {
+    for (const x of ['Who you saw', 'Who with', 'Who-with', 'Whom', 'Kid name', 'Kids’ names', 'Child’s name', 'Name', 'Name of child', 'First name', 'Nickname', 'Next of kin', 'Next-of-kin', 'Relatives', 'Emergency contact', 'Initials', 'Drop off point', 'Drop-off', 'Dropped off at', 'Pick up from', 'Pickup', 'Pick.up from', 'Picked up', 'Addresses', 'Suburbs', 'HomeAddress', 'Home.address', 'Client', 'Participants', 'Child 1', 'The kids', 'Clients seen', 'People visited', 'Towns'])
+      expect([x, wrongWords(x, 60, 'box')]).toEqual([x, 'A form can’t ask for this. It isn’t on the worker’s own report.']);
+    for (const x of ['Drop off point', 'Kid name', 'Who with']) expect(why(formText(form({ boxes: [{ label: x, kind: 'text' }] })))).toMatch(/can’t ask for this/);
+    for (const x of ['Employee number', 'Payroll number', 'Payroll no.', 'Job name', 'Supervisor name', 'Site', 'Van checked', 'Shift notes are done', 'Vehicle checked', 'Cost code', 'Client notes done', 'Tools returned', 'Whole shift worked']) expect([x, wrongWords(x, 60, 'box')]).toEqual([x, null]);
+    // what a business calls a visit or a client is not a question
+    for (const x of ['Pick up', 'Drop-off', 'Child', 'Participant']) expect([x, wrongWords(x, 24)]).toEqual([x, null]);
+    for (const s of STARTS) for (const b of s.make().boxes) expect([b.label, wrongWords(b.label, FORM_RULES.box, 'box')]).toEqual([b.label, null]);
   });
 
   test('a logo is a small JPEG by its bytes, and only the picture is kept', () => {
@@ -259,7 +278,7 @@ describe('on the phone', () => {
     await phone(); const f = await s.startForm('trade', TZ); await s.saveForm({ ...f, business: 'Ridge' });
     await s.saveAnswers(f.id, { 'text:job number': 'MINE' });
     await s.shareForm((await s.keptForm(f.id))!.form); expect(shared[0].path).toMatch(/work-hours-form-ridge\.json$/); expect(shared[0].text).not.toMatch(/MINE|Pat/);
-    const r = await s.addForm(shared[0].text.replace('Ridge', 'Changed')); expect(r.ok && r.form.id).not.toBe(f.id); expect((await s.keptForm(f.id))!.form.business).toBe('Ridge');
+    const r = await s.addForm(shared[0].text.replace('Ridge', 'Changed')); expect(r.ok).toBe(false); expect((await s.keptForm(f.id))!.form.business).toBe('Ridge');
     for (let i = 0; i < 12; i++) await s.addForm(formFile(form({ id: `another-form-${i}` }))); expect((await s.keptForms()).forms).toHaveLength(FORM_RULES.kept);
   });
 
@@ -280,6 +299,32 @@ describe('on the phone', () => {
     await w.saveShift({ start: Date.parse('2027-02-10T09:00:00+10:30'), end: Date.parse('2027-02-10T15:00:00+10:30'), breakMs: 0 }, NOW);
     await require('../dataExport').deleteAllJourneys(); const { [noteBox('week:2027-01-04+14')]: _, ...left } = typed; expect((await s.keptForms()).answers[f.id]).toEqual(left); expect((await s.payReview(f))!.report.shifts).toHaveLength(1);
     await w.forgetWorkHours(); const k = await s.keptForms(); expect([k.forms.length, k.answers]).toEqual([1, {}]);
+  });
+
+  test('opening the file of a form set up here says it is here, and makes no second one', async () => {
+    await phone(); const f = form({ business: 'Mine' }); await s.saveForm(f);
+    for (const x of [f, { ...f, business: 'An older copy' }]) expect(await s.addForm(formFile(x))).toEqual({ ok: false, why: expect.stringMatching(/It’s here already/) });
+    expect((await s.keptForms()).forms).toEqual([{ form: f, mine: true }]);
+  });
+
+  test('a backup fills in what was typed on a form that is here, only where there is nothing', async () => {
+    await phone(); const f = noted(), num = boxKey(f.boxes[0]), tick = boxKey(f.boxes[1]), n1 = noteBox('week:2027-02-01+14'), n2 = noteBox('week:2027-02-15+14'); await s.saveForm(f); await s.saveAnswers(f.id, { [num]: '0417', [tick]: true, [n1]: 'First', [n2]: 'Second' });
+    const file = JSON.parse(JSON.stringify(await s.formsForExport()));
+    await w.forgetWorkHours(); expect((await s.keptForms()).answers).toEqual({}); await s.restoreForms(file); expect(await s.keptForms()).toEqual(file);
+    await s.saveAnswers(f.id, { [num]: '', [tick]: false, [n1]: 'Mine' }); await s.restoreForms(file); expect((await s.keptForms()).answers[f.id]).toEqual({ [num]: '', [tick]: false, [n1]: 'Mine', [n2]: 'Second' });
+    await s.restoreForms({ ...file, answers: { [f.id]: { [num]: { a: 1 }, x: 'y'.repeat(5000) } } }); expect((await s.keptForms()).answers[f.id][num]).toBe(''); expect((await s.keptForms()).forms).toHaveLength(1);
+  });
+
+  test('a note written before the pay period’s first day changed can still be found, isn’t printed by itself, and lasts as long as the hours', async () => {
+    const was = noteBox('week:2027-02-01+14'), a = { [was]: 'OLD NOTE', 'text:employee number': '1', [noteBox('week:2027-01-18+14')]: ' ' }, now = { weeks: 2 as const, first: '2027-02-08' }, at = (k: string) => payKey(now)(k);
+    const all = [at('2027-01-30'), at('2027-02-10'), at('2027-02-24')];
+    expect(oldNotes(a, { weeks: 2, first: '2027-02-01' }, 'week:2027-02-01+14', ['week:2027-02-01+14'])).toEqual([]); // nothing changed: it is simply there
+    for (const k of all.slice(0, 2)) expect(oldNotes(a, now, k, all)).toEqual([{ box: was, days: ['2027-02-01', '2027-02-14'], text: 'OLD NOTE' }]);
+    expect(oldNotes(a, now, all[2], all)).toEqual([]); expect(oldNotes(a, now, all[2], [all[2]])).toHaveLength(1); // no period left that touches it: it's on every one
+    expect(oldNotes(a, { weeks: 1, first: '2027-02-01' }, 'week:2027-02-08', ['week:2027-02-08'])).toHaveLength(1); // a week in place of a fortnight
+    await phone(two); const f = noted({ period: now }); await s.saveForm(f); await s.saveAnswers(f.id, a); await w.saveShift({ start: Date.parse('2027-02-03T09:00:00+10:30'), end: Date.parse('2027-02-03T15:00:00+10:30'), breakMs: 0 }, NOW);
+    expect(JSON.stringify(formPage((await s.payReview(f))!.report, f, a, NOW))).not.toContain('OLD NOTE');
+    await require('../dataExport').deleteAllJourneys(); expect((await s.keptForms()).answers[f.id][was]).toBe('OLD NOTE');
   });
 
   test('choosing a logo: its clear parts are white before it is a JPEG, and no copy of it is left behind', async () => {

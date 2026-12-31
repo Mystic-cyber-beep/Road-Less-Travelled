@@ -6,7 +6,7 @@ import { onWhite } from '../core/pngWhite';
 import { mondayOf } from '../core/workReport';
 import { dayAt } from '../core/tripTime';
 import { Answers, FormPage, formCsv, formFits, formHtml, formName, formPdf, noteBox } from '../core/workFormPage';
-import { FORM_RULES, Opened, StartKey, WorkForm, formFile, formText, newForm, openForm, payKey, tidy } from '../core/workForm';
+import { FORM_RULES, Opened, StartKey, WorkForm, formFile, formText, newForm, openForm, payDays, payKey, tidy } from '../core/workForm';
 import { DIR, Review, clearCopies, isReady, review } from './workReport';
 
 /**
@@ -26,10 +26,11 @@ export const saveForm = (form: WorkForm) => change((k) => ({ ...k, forms: k.form
 export const removeForm = (id: string) => change((k) => ({ forms: k.forms.filter((x) => x.form.id !== id), answers: Object.fromEntries(Object.entries(k.answers).filter(([i]) => i !== id)) }));
 export const saveAnswers = (id: string, a: Answers) => change((k) => ({ ...k, answers: { ...k.answers, [id]: a } }));
 /** All journeys are being deleted: a form's note goes with a pay period that has no typed hours or client times left. */
-export const forgetFormNotes = (times: { start: number }[], tz: string) => change((k) => ({ ...k, answers: Object.fromEntries(Object.entries(k.answers).map(([id, a]) => {
-  const f = k.forms.find((x) => x.form.id === id)?.form, left = new Set(f ? times.map((x) => noteBox(payKey(f.period)(dayAt(x.start, tz)))) : []);
-  return [id, Object.fromEntries(Object.entries(a).filter(([box]) => !box.startsWith(noteBox('')) || left.has(box)))];
-})) }));
+export const forgetFormNotes = (times: { start: number }[], tz: string) => { const days = times.map((x) => dayAt(x.start, tz)); return change((k) => ({ ...k, answers: Object.fromEntries(Object.entries(k.answers).map(([id, a]) => {
+  // by the days it was written for, which may be from before the form's pay period was changed
+  const left = (box: string) => { const [from, to] = payDays(box.slice(noteBox('').length)); return days.some((d) => d >= from && d <= to); };
+  return [id, Object.fromEntries(Object.entries(a).filter(([box]) => !box.startsWith(noteBox('')) || left(box)))];
+})) })); };
 /** Their hours are being deleted: so is everything typed on a form. The forms themselves stay. */
 export const forgetFormWords = () => change((k) => ({ ...k, answers: {} }));
 export const isFull = (k: Kept) => k.forms.length >= FORM_RULES.kept;
@@ -39,16 +40,16 @@ export async function startForm(start: StartKey, tz: string): Promise<WorkForm> 
   return f;
 }
 
-/** A form that came as text. The same one again takes the old one's place; one set up here is never written over. */
+/** A form that came as text. The same one again takes the old one's place; one set up here stays as it is, and there is never a second of it. */
 export async function addForm(text: string): Promise<Opened & { again?: boolean }> {
   const r = openForm(text);
   if (!r.ok) return r;
   const k = await keptForms(), had = k.forms.find((x) => x.form.id === r.form.id);
+  if (had?.mine) return { ok: false, why: 'You set this form up on this phone. It’s here already.' };
   if (!had && isFull(k)) return { ok: false, why: `You have ${FORM_RULES.kept} forms already. Remove one you don’t use first.` };
-  const form = had?.mine ? { ...r.form, id: uuid() } : r.form;
-  if (had?.mine && isFull(k)) return { ok: false, why: 'That’s a form you set up on this phone. It’s here already.' };
-  await change((x) => ({ ...x, forms: had && !had.mine ? x.forms.map((y) => (y.form.id === form.id ? { form } : y)) : [{ form }, ...x.forms] }));
-  return { ok: true, form, again: !!had && !had.mine };
+  const form = r.form;
+  await change((x) => ({ ...x, forms: had ? x.forms.map((y) => (y.form.id === form.id ? { form } : y)) : [{ form }, ...x.forms] }));
+  return { ok: true, form, again: !!had };
 }
 /** They choose the file in the phone's own picker, which shows us that one file only. Null: changed their mind. */
 export async function openFormFile(): Promise<(Opened & { again?: boolean }) | null> {
@@ -114,7 +115,7 @@ export async function pickLogo(): Promise<string | null> {
 
 /** For the backup file: forms and what was typed in their boxes. */
 export const formsForExport = async () => { const k = await keptForms(); return k.forms.length ? k : null; };
-/** From a backup file: through the same door as any other form, and never over one that is here. */
+/** From a backup file: through the same door as any other form, and never over one that is here: what was typed on that one is filled in only where it has nothing. */
 export async function restoreForms(data: unknown) {
   const d = data as Partial<Kept> | null, list = Array.isArray(d?.forms) ? d!.forms.slice(0, FORM_RULES.kept) : [];
   for (const x of list) {
@@ -125,6 +126,6 @@ export async function restoreForms(data: unknown) {
     if (!r.ok) continue;
     const form = draft ? { ...r.form, business: '' } : r.form, told = (d!.answers as Record<string, unknown> | undefined)?.[form.id];
     const answers = Object.fromEntries(Object.entries(told && typeof told === 'object' ? told : {}).slice(0, 400).filter(([k, v]) => k.length <= FORM_RULES.box + 5 && (typeof v === 'boolean' || typeof v === 'string')).map(([k, v]) => [k, typeof v === 'string' ? v.slice(0, k.startsWith('note:') ? FORM_RULES.note : FORM_RULES.answer) : v])) as Answers;
-    await change((k) => (k.forms.some((y) => y.form.id === form.id) || isFull(k) ? k : { forms: [...k.forms, { form, ...(x.mine === true ? { mine: true } : {}) }], answers: { ...k.answers, [form.id]: answers } }));
+    await change((k) => (k.forms.some((y) => y.form.id === form.id) ? { ...k, answers: { ...k.answers, [form.id]: { ...answers, ...k.answers[form.id] } } } : isFull(k) ? k : { forms: [...k.forms, { form, ...(x.mine === true ? { mine: true } : {}) }], answers: { ...k.answers, [form.id]: answers } }));
   }
 }

@@ -30,7 +30,7 @@ export default function FormSetup() {
   const setWord = (k: LineKey, word: string) => put({ lines: f.lines.map((l) => (l.key === k ? (word ? { key: k, word } : { key: k }) : l)) });
   const off = LINES.filter((l) => at(l.key) < 0), usual = (k: LineKey) => wordOf({ ...f, lines: f.lines.map((l) => (l.key === k ? { key: k } : l)) }, k);
   const start = startOf(f.period, today), weekday = (new Date(`${f.period.first}T00:00:00Z`).getUTCDay() + 6) % 7, recent = (d: number) => { const m = addDays(mondayOf(today), d); return m > today ? addDays(m, -7) : m; };
-  const why = box.trim() ? wrongWords(box, FORM_RULES.box) ?? (f.boxes.some((b) => same(b.label, box)) ? 'It’s there already.' : null) : null;
+  const why = box.trim() ? wrongWords(box, FORM_RULES.box, 'box') ?? (f.boxes.some((b) => same(b.label, box)) ? 'It’s there already.' : null) : null;
   const add = (kind: FormBox['kind']) => { put({ boxes: [...f.boxes, { label: box.trim(), kind }] }); setBox(''); };
   const problem = formProblem(f);
   const logo = async () => { setBusy('logo'); try { const l = await pickLogo(); if (l) put({ logo: l }); } catch { say('That picture didn’t work. Try another one.'); } finally { setBusy(null); } };

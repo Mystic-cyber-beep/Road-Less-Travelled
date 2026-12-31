@@ -51,25 +51,36 @@ export const low = (s: string) => (/^\p{Lu}[^\p{Lu}]*$/u.test(s) ? s[0].toLowerC
 
 // ───────────────────────────── what a business may write
 
+// Each is looked for in `flat` words, where dots, dashes and any number of spaces are one space.
+const PEOPLE = '(client|customer|participant|patient|resident|consumer|member|guest|passenger|student|tenant|person|people|kid|child|children|baby|boy|girl|family|parent|mum|mom|dad|mother|father|son|daughter|brother|sister|husband|wife|partner|friend|carer)';
 /** Things a form must never ask a worker for: the report doesn't show them, so neither can a form. */
-const ASKS = /\b(address|home|house|street|suburb|post ?code|route|map|maps|gps|location|locations|where|place|places|destination|live|lives|surname|full names?|last names?|(client|customer|participant|patient|resident)\P{L}{0,3}s?\P{L}{0,3}names?|names? of|born|birth|dob|birthday|age|medicare|passport|licen[cs]e|bank|bsb|account (number|name|details)|(credit|debit|id) card|card number|tfn|password|passcode|pin|diagnos\p{L}*|disabilit\p{L}*|medication|medical|health|phone|mobile|email|e-mail)\b/iu;
-/** It says what was worked, never what is owed. */
-const RECORD = /\b(time ?-?sheets?|pay ?-?slips?|pay ?-?stubs?|payroll records?)\b/iu, PAY = /\b(claims?|proof|rates?|wages?|salary|earnings|award|tax|taxes|paye|payg|super|superannuation|gst|vat|ndis|invoice|amount|owed|owing)\b|[$€£¥]/iu;
+const ASKS = new RegExp(`\\b(address(es)?|homes?|houses?|streets?|suburbs?|towns?|city|post ?codes?|routes?|maps?|gps|locations?|where|places?|destinations?|live|lives|who|whom|whose|surnames?|initials?|nick ?names?|kin|relatives?|relationship|contacts?|names? of|${PEOPLE}\\P{L}{0,3}s?\\P{L}{0,3}names?|born|birth|dob|birthday|age|medicare|passport|licen[cs]e|bank|bsb|account (number|name|details)|(credit|debit|id) card|card number|tfn|password|passcode|pin|diagnos\\p{L}*|disabilit\\p{L}*|medication|medical|health|phone|mobile|e ?mail)\\b|^((the|your|full|first|last|given|family|middle|other) )*names?$|\\b(full|first|last|given|family|middle|preferred) names?\\b`, 'iu');
+/** And in a box to fill in: who it was, or where somebody was picked up. As a word for a client or a visit these are fine. */
+const BOX_ASKS = new RegExp(`\\b(seen|visited|(pick|drop)(ped|ed)? ?(ups?|offs?))\\b|^((the|your|my|new|main|which) )*${PEOPLE}( ?s)?( \\d+)?$`, 'iu');
+/** It says what was worked, never what is owed, and is nothing official. */
+const RECORD = /\b(time ?(sheet|card)s?|pay ?(slip|stub|advice|statement|record|sheet)s?|pay ?roll (record|report)s?|official (record|document|form|copy)s?|certified (hours?|records?|copy|true)|hours certified)\b/iu;
+/** What a business's own name can't say either. "Tax" or "Award" may be in a real one. */
+const NAMED = /\b(claims?|claiming|proofs?|pay ?roll|ndis)\b/iu;
+const PAY = /\b(claims?|claiming|proofs?|rates?|wages?|salary|earnings|award|tax|taxes|paye|payg|super|superannuation|gst|vat|ndis|invoices?|amount|owed|owing|payable|(total|amount|balance) due|(hourly|daily|weekly|fortnightly|monthly|gross|net|total|base|take home) pay|pay ?roll(?! (number|no|id)\b))\b|[$€£¥]/iu;
+/** Written another way it is still the same word: "Pay.slip", "PaySlip", "P a y s l i p", "N.D.I.S.". */
+const flat = (s: string) => s.normalize('NFKD').replace(/\p{M}/gu, '').replace(/(\p{Ll})(\p{Lu})/gu, '$1 $2').replace(/(\p{L})(\p{N})/gu, '$1 $2').replace(/(\p{N})(\p{L})/gu, '$1 $2')
+  .replace(/[^\p{L}\p{N}$€£¥]+/gu, ' ').trim().split(' ').reduce<string[]>((all, w, i, ws) => { const one = (x?: string) => !!x && /^\p{L}$/u.test(x); if (one(w) && one(ws[i - 1]) && all.length) all[all.length - 1] += w; else all.push(w); return all; }, []).join(' ');
 const LINK = /:\/\/|\bwww\.|\bjavascript:|\bdata:|@|\b[\p{L}\p{N}-]+\.(com|net|org|au|nz|uk|us|ca|io|co|app|info|biz|ly|me|link|xyz|top|site|online|dev|gov|edu)\b/iu;
 /** letters, numbers and ordinary punctuation: nothing invisible, nothing that turns the writing around, no code */
 const PLAIN = /^[\p{L}\p{M}\p{N}\p{Zs}.,'’‘“”"!?&()+/#:;–—_-]+$/u;
 
 /** Why these words can't go on a form, in plain words, or null when they can. */
-export function wrongWords(s: string, max: number, part: 'name' | 'word' = 'word'): string | null {
+export function wrongWords(s: string, max: number, part: 'name' | 'word' | 'box' = 'word'): string | null {
   const x = s.trim();
   if (!x) return 'It’s empty.';
   if (x.length > max) return `Keep it to ${max} letters.`;
   if (LINK.test(x)) return 'No links, websites or email addresses.';
   if (!PLAIN.test(x)) return 'Only letters, numbers and ordinary punctuation.';
-  if (RECORD.test(x)) return 'It can’t be called that. It’s a form for work hours, and nothing more official.';
+  const y = flat(x);
+  if (RECORD.test(y) || /time(?=sheet)|payslip/i.test(y.replace(/ /g, '')) || (part === 'name' && NAMED.test(y))) return 'It can’t be called that. It’s a form for work hours, and nothing more official.';
   if (part === 'name') return null;
-  if (PAY.test(x)) return 'It shows what was worked, not pay, rates, tax or claims.';
-  return ASKS.test(x) ? 'A form can’t ask for this. It isn’t on the worker’s own report.' : null;
+  if (PAY.test(y)) return 'It shows what was worked, not pay, rates, tax or claims.';
+  return ASKS.test(y) || (part === 'box' && BOX_ASKS.test(y)) ? 'A form can’t ask for this. It isn’t on the worker’s own report.' : null;
 }
 
 const isDay = (s: unknown): s is string => { if (typeof s !== 'string' || !/^20\d\d-\d\d-\d\d$/.test(s)) return false; const d = new Date(`${s}T00:00:00Z`); return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === s; };
@@ -130,7 +141,7 @@ export function openForm(text: string): Opened {
   const boxes: FormBox[] = [];
   for (const b of d.boxes as unknown[]) {
     if (!isObj(b) || !only(b, ['label', 'kind']) || typeof b.label !== 'string' || (b.kind !== 'text' && b.kind !== 'tick')) return no(MORE);
-    const why = wrongWords(b.label, FORM_RULES.box);
+    const why = wrongWords(b.label, FORM_RULES.box, 'box');
     if (why) return bad(`“${short(b.label)}”`, why);
     if (boxes.some((x) => same(x.label, b.label as string))) return bad(`“${short(b.label)}”`, 'It’s there twice.');
     boxes.push({ label: b.label.trim(), kind: b.kind });
