@@ -1,6 +1,7 @@
 import React, { memo, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { Animated, Easing, View } from 'react-native';
 import Svg, { Circle, Defs, Ellipse, G, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
+import { footBeside } from '../core/lampClear';
 import { Look, lookOf } from '../core/posterMap';
 import { Scene, Spot, View as Over, flat, lookAlong, runsOf } from '../core/unlit';
 import { TRACING, frameGaps } from '../services/trace';
@@ -49,7 +50,7 @@ const Land = memo(function Land({ pick, v, width, height, horizon, look, night }
 });
 const STARS = [[0.06, 0.1, 1.1], [0.2, 0.06, 0.9], [0.36, 0.12, 1.2], [0.52, 0.05, 0.9], [0.68, 0.15, 1.1], [0.93, 0.32, 1], [0.6, 0.86, 0.8], [0.95, 0.75, 1], [0.76, 0.66, 0.8]];
 
-interface Laid { runs: (Spot & { m: number; foot: boolean })[][]; long: number; lamps: (Spot & { m: number; side: number })[]; wide: number; /** a lamp's height, in widths of the road */ tall: number }
+interface Laid { runs: (Spot & { m: number; foot: boolean })[][]; long: number; lamps: (Spot & { m: number; /** where it stands, beside the road, and which way it leans */ foot: { x: number; y: number; lean: 1 | -1 } })[]; wide: number; /** a lamp's height, in widths of the road */ tall: number }
 /** The unlit road on the picture, in short steps so it narrows as it goes, with a street lamp every so often. */
 function lay(pick: Scene, v: Over, width: number, small: boolean): Laid {
   let m = 0;
@@ -59,11 +60,11 @@ function lay(pick: Scene, v: Over, width: number, small: boolean): Laid {
   } return o; }).filter((r) => r.length > 1);
   if (pick.runs) { // a whole trip: a narrower road, and a few lamps along all of it, none standing on another
     const all = runs.flat(), few = Math.max(2, Math.min(8, Math.round(m / 90))), lamps: Laid['lamps'] = [], wide = width * 0.062;
-    for (let i = 0; i < few; i++) { const at = (m * (i + 0.5)) / few, q = all.reduce((a, p) => (Math.abs(p.m - at) < Math.abs(a.m - at) ? p : a)); if (!lamps.some((l) => Math.hypot(l.x - q.x, l.y - q.y) < wide * 1.6)) lamps.push({ ...q, side: i % 2 ? -1 : 1 }); }
+    for (let i = 0; i < few; i++) { const at = (m * (i + 0.5)) / few, q = all.reduce((a, p) => (Math.abs(p.m - at) < Math.abs(a.m - at) ? p : a)); if (!lamps.some((l) => Math.hypot(l.x - q.x, l.y - q.y) < wide * 1.6)) { const foot = footBeside(runs, q, wide, i % 2 ? -1 : 1); if (foot) lamps.push({ ...q, foot }); } }
     return { runs, long: m, lamps: lamps.sort((a, b) => b.y - a.y), wide, tall: 2.6 };
   }
-  const lamps = (small ? [0.4] : [0.22, 0.52, 0.84]).map((f, i) => { const q = runs[0].reduce((a, p) => (Math.abs(p.m - runs[0][runs[0].length - 1].m * f) < Math.abs(a.m - runs[0][runs[0].length - 1].m * f) ? p : a)); return { ...q, side: i % 2 ? -1 : 1 }; });
-  return { runs, long: m, lamps, wide: width * (small ? 0.34 : 0.17), tall: 1.55 };
+  const broad = width * (small ? 0.34 : 0.17), lamps = (small ? [0.4] : [0.22, 0.52, 0.84]).flatMap((f, i) => { const q = runs[0].reduce((a, p) => (Math.abs(p.m - runs[0][runs[0].length - 1].m * f) < Math.abs(a.m - runs[0][runs[0].length - 1].m * f) ? p : a)); const foot = footBeside(runs, q, broad, i % 2 ? -1 : 1); return foot ? [{ ...q, foot }] : []; });
+  return { runs, long: m, lamps, wide: broad, tall: 1.55 };
 }
 /** A strip along the road up to `to`, `k` times as wide as the road. */
 function strip(l: Laid, to: number, k: number, more = 0): string {
@@ -113,7 +114,7 @@ function Road({ l, width, height, k, day, feet, soft = 6 }: { l: Laid; width: nu
         {day ? null : <Path d={strip(l, to, 0.4)} fill="#FFF3CC" fillOpacity={0.85} />}
       </G> : null}
       {steps.map((s, i) => <G key={`s${i}`} transform={`translate(${s.x.toFixed(1)} ${s.y.toFixed(1)}) rotate(${s.a.toFixed(0)})`}><Ellipse cx={0} cy={-s.r * 0.5} rx={s.r * 0.72} ry={s.r * 1.05} fill="#FFF6E2" /><Circle cx={0} cy={s.r * 1.15} r={s.r * 0.52} fill="#FFF6E2" /></G>)}
-      {l.lamps.slice().reverse().map((p, i) => <Lamp key={i} x={p.x + p.side * l.wide * p.d * 0.85} y={p.y} h={l.wide * l.tall * p.d} lean={p.side > 0 ? -1 : 1} on={k > 0 ? (to - p.m) / (l.long * 0.05) + 0.25 : 0} day={day} />)}
+      {l.lamps.slice().reverse().map((p, i) => <Lamp key={i} x={p.foot.x} y={p.foot.y} h={l.wide * l.tall * p.d} lean={p.foot.lean} on={k > 0 ? (to - p.m) / (l.long * 0.05) + 0.25 : 0} day={day} />)}
     </Svg>
   );
 }

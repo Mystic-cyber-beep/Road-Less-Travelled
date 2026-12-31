@@ -1,4 +1,5 @@
 import { LonLat, bearing, bearingDiff, haversine, lerp, projectToSegment } from './geo';
+import { CLEAR_OF, clearOf } from './lampClear';
 import type { Way } from './roads';
 
 /**
@@ -6,7 +7,7 @@ import type { Way } from './roads';
  * time, further apart the faster the road (so they never flicker past), and worked out from the last one: a new position looks at
  * the four or so ahead and nothing else. Where the road ahead isn't known, one is simply lit beside them now and then.
  */
-export interface RoadLamp { id: number; p: LonLat; /** the way from the lamp to the middle of the road, in degrees: it leans over it */ over: number; lit: boolean; /** 0 is shown from far out, 1 a little closer, 2 only close up: so they are never thick on the map */ rank: number }
+export interface RoadLamp { id: number; p: LonLat; /** the spot on the road it stands beside, where that is known */ on?: LonLat; /** the way from the lamp to the middle of the road, in degrees: it leans over it */ over: number; lit: boolean; /** 0 is shown from far out, 1 a little closer, 2 only close up: so they are never thick on the map */ rank: number }
 export interface LampRun { lamps: RoadLamp[]; /** the road ahead, and how far along it each waiting lamp is */ line: LonLat[] | null; waits: { id: number; m: number }[]; at: LonLat | null; gone: number; last: number; asked: number; n: number }
 export const newRun = (): LampRun => ({ lamps: [], line: null, waits: [], at: null, gone: 0, last: 0, asked: -Infinity, n: 0 });
 /** At most this many lit, the newest, and this many waiting. */
@@ -14,8 +15,20 @@ export const LIT_KEPT = 36, WAITING = 4;
 export const apartAt = (walk: boolean, speed: number | null) => (walk ? 70 : Math.min(500, Math.max(140, (speed ?? 0) * 9)));
 const beside = (p: LonLat, way: number, side: number, m: number): LonLat => { const a = ((way + 90 * side) * Math.PI) / 180; return [p[0] + (Math.sin(a) * m) / (111_320 * Math.cos((p[1] * Math.PI) / 180)), p[1] + (Math.cos(a) * m) / 110_900]; };
 /** One beside the road at `p`, which runs `way`: every other one on the other side. */
-export const lampBeside = (id: number, p: LonLat, way: number, walk: boolean, lit: boolean): RoadLamp => { const side = id % 2 ? -1 : 1; return { id, p: beside(p, way, side, walk ? 7 : 10), over: (way - 90 * side + 360) % 360, lit, rank: walk ? (id % 4 === 0 ? 0 : id % 2 === 0 ? 1 : 2) : id % 2 }; };
+export const lampBeside = (id: number, p: LonLat, way: number, walk: boolean, lit: boolean): RoadLamp => { const side = id % 2 ? -1 : 1; return { id, on: p, p: beside(p, way, side, walk ? 7 : 10), over: (way - 90 * side + 360) % 360, lit, rank: walk ? (id % 4 === 0 ? 0 : id % 2 === 0 ? 1 : 2) : id % 2 }; };
 const lamp = (r: LampRun, p: LonLat, way: number, walk: boolean, lit: boolean) => lampBeside(r.n++, p, way, walk, lit);
+
+/** From further up, seven metres is nothing: each moves out to stand `OUT` points beside the way, on its other side if that is where the way goes on, or not at all. `mpp`: metres a point. */
+export const OUT = 15;
+export function standClear(lamps: RoadLamp[], lines: LonLat[][], mpp: number): RoadLamp[] {
+  if (!lamps.length) return lamps;
+  const off = Math.max(7, mpp * OUT), free = clearOf(lines, off * CLEAR_OF);
+  return lamps.flatMap((l) => {
+    if (!l.on) return [l];
+    for (const over of [l.over, (l.over + 180) % 360]) { const p = beside(l.on, over + 90, 1, off); if (free(p)) return [{ ...l, p, over }]; }
+    return [];
+  });
+}
 
 /** The nearest spot of a line: how far off it, and how far along. */
 function placeOn(line: LonLat[], p: LonLat): { dist: number; m: number } {

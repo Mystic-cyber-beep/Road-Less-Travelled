@@ -115,8 +115,11 @@ export const TILES = 'https://tiles.openfreemap.org/planet', GLYPHS = 'https://t
 export const CREDIT = 'OpenFreeMap © OpenMapTiles Data from OpenStreetMap';
 /** The first name layer. Lines the app draws go under it, so names stay readable. Same name as in the everyday style. */
 export const FIRST_NAME = 'waterway_line_label';
-/** The first name that isn't a road's. A played journey goes over the road names, so its line is never broken, and under these. */
-export const FIRST_PLACE = 'poster-park-name';
+/**
+ * Where the names of places begin, by the same name in every style. The way somebody went goes over the road names, so its line is never broken,
+ * and under the places; the street lamps beside it go here too, after it, so they stand in front of it.
+ */
+export const FIRST_PLACE = 'label_other';
 /** The first road layer. Soft shapes on the ground (how sure a position is) go under it. */
 export const FIRST_ROAD = 'poster-path';
 

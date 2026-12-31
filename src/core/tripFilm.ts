@@ -2,7 +2,7 @@ import { CAMERA, CAR, Turn, calmPlace, glidePlace, longWay, nearWay, turnTo } fr
 import { PITCH, PITCH_SMALL, chaseZoom, isSmall, metresPerPx, pathOf, placeAt } from './chase';
 import { LonLat, bearing, haversine, simplify } from './geo';
 import { CREDIT, LookId, lookOf } from './posterMap';
-import { AHEAD, lampsAlong } from './replayLamps';
+import { AHEAD, lampsAlong, linesOf } from './replayLamps';
 import { Item, MODE_INFO, Media, Mode, MovePoint, StoryLeg, StorySprite, TRAVEL_LABEL, Timeline, howWords, travelOf, viewOf } from './tripStory';
 import { dayAt, dayLabel } from './tripTime';
 
@@ -263,7 +263,7 @@ export function filmPlan(tl: Timeline, o: { title: string; hide: Hide; spots: Lo
         settle(cams, 4, [0, 1], 0.8, true); settle(cams, 4, [3], 0.8); settle(face, 1, [0], 0.4); settle(spot, 2, [0, 1], 0.15, true);
         cover(g, cams, pitch, add);
         // street lamps, each on as they reach it; and a walk leaves footprints. Only along the way as shown, and never one inside a hidden circle
-        const lit = lampsAlong(path, mppOf, [...r.passing.map((p) => p.stop), ...standing].flatMap((s) => (s.lonlat ? [s.lonlat] : [])), { step: mppOf * FILM_APART, from: start - mppOf * 320, to: start + shown + mppOf * FILM_APART * AHEAD }).filter((l) => !near(l.p)).flatMap((l) => [...onGround(g, l.p).map(r2), Math.round((l.m / r.m) * 1e6) / 1e6, r2(l.over)]);
+        const lit = lampsAlong(path, mppOf, [...r.passing.map((p) => p.stop), ...standing].flatMap((s) => (s.lonlat ? [s.lonlat] : [])), { step: mppOf * FILM_APART, from: start - mppOf * 320, to: start + shown + mppOf * FILM_APART * AHEAD, lines: linesOf(tl) }).filter((l) => !near(l.p)).flatMap((l) => [...onGround(g, l.p).map(r2), Math.round((l.m / r.m) * 1e6) / 1e6, r2(l.over)]);
         const feet: number[] = [];
         if (foot) for (let m = Math.max(0, start - mppOf * 320), step = mppOf * 15; m <= start + shown; m += step) feet.push(...onGround(g, placeAt(path, m)).map(r2), Math.round((m / r.m) * 1e6) / 1e6, r2(bearing(placeAt(path, m - step / 2), placeAt(path, m + step / 2))));
         const every = Math.max(1, Math.ceil(r.pts.length / 1500)), some = r.pts.filter((_, i) => i % every === 0 || i === r.pts.length - 1), d = day(r.start, r.leg.startTz);

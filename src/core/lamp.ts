@@ -3,6 +3,8 @@
  * the same lamp can be drawn in a picture, on a map or in something shared. It is decoration: it never says that a street
  * really has lights, or that it is a good idea to walk there at night, and nothing beside it should either.
  */
+import { CLEAR_OF, offLines } from './lampClear';
+
 export type LampPart =
   | { t: 'circle'; x: number; y: number; r: number; fill: string; o: number; stroke?: string; w?: number }
   | { t: 'oval'; x: number; y: number; rx: number; ry: number; fill: string; o: number }
@@ -42,7 +44,7 @@ export interface LampSpot { x: number; y: number; lean: 1 | -1; /** how far alon
  * Where a few lamps stand along a line already on the picture (its points in dots): evenly spaced, on alternate sides, just off the
  * road and leaning over it, never two on top of each other. Never more than `most`, however long the road.
  */
-export function lampSpots(line: [number, number][], { most = 5, apart = 34, off = 7 }: { most?: number; /** at least this far from each other */ apart?: number; /** from the middle of the road */ off?: number } = {}): LampSpot[] {
+export function lampSpots(line: [number, number][], { most = 5, apart = 34, off = 7, lines = [line] }: { most?: number; /** at least this far from each other */ apart?: number; /** from the middle of the road */ off?: number; /** every line on the picture, when there are others: no lamp stands in the middle of any */ lines?: [number, number][][] } = {}): LampSpot[] {
   const along = [0];
   for (let i = 1; i < line.length; i++) along.push(along[i - 1] + Math.hypot(line[i][0] - line[i - 1][0], line[i][1] - line[i - 1][1]));
   const total = along[along.length - 1] ?? 0, n = Math.min(most, Math.floor(total / apart)), out: LampSpot[] = [];
@@ -55,6 +57,7 @@ export function lampSpots(line: [number, number][], { most = 5, apart = 34, off 
     for (const side of k % 2 ? [-1, 1] : [1, -1]) {
       const s: LampSpot = { x: px + nx * off * side, y: py + ny * off * side, lean: nx * side >= 0 ? -1 : 1, at: m / total };
       if (out.some((o) => Math.hypot(o.x - s.x, o.y - s.y) < apart * 0.7)) continue;
+      if (offLines(s.x, s.y, lines) < off * CLEAR_OF) continue;
       out.push(s); break;
     }
   }
