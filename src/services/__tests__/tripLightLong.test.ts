@@ -5,6 +5,7 @@ import { flat } from '../../core/unlit';
 import { getDb } from '../../data/db';
 import { store } from '../../state/store';
 import { lightDue, lightNow, tripLight } from '../tripLight';
+import { longest } from './ownTime';
 
 jest.setTimeout(60_000);
 /** `km` of bends with a position every 15 m, each a few metres out, as a phone records it. */
@@ -14,13 +15,12 @@ const begin = async (id: string, line: LonLat[]) => {
   await db.runAsync("INSERT INTO journeys (id, user_id, started_at, ended_at, status, role, activity, distance_m, updated_at) VALUES (?, ?, 1000, 900000, 'processing', 'driver', 'drive', 1, 1)", id, store.get().me.id);
   expect(lightNow(id, line, false)).toBe(true);
 };
-/** The longest the app was held up while `job` ran. */
-async function held(job: () => Promise<unknown>) { let last = performance.now(), most = 0; const look = () => { const n = performance.now(); most = Math.max(most, n - last); last = n; }, t = setInterval(look, 1); await job(); look(); clearInterval(t); return most; }
 const near = (p: number[], l: number[][]) => Math.min(...l.slice(1).map((b, i) => { const a = l[i], dx = b[0] - a[0], dy = b[1] - a[1], k = Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / (dx * dx + dy * dy || 1))); return Math.hypot(p[0] - a[0] - k * dx, p[1] - a[1] - k * dy); }));
 
 test('a drive of 300 km: the app is held up no longer than a tap can wait, however often it is looked at', async () => {
   const line = drive(300); await tripLight('none'); await begin('far', line);
-  expect(await held(() => Promise.all([tripLight('far'), tripLight('far'), tripLight('far')]))).toBeLessThan(150);
+  expect((await longest(() => Promise.all([tripLight('far'), tripLight('far'), tripLight('far')]))).most).toBeLessThan(150);
+  expect((await longest(async () => { simplify(line, 6); })).most).toBeGreaterThan(150); // thinned in one go, it would be noticed
 });
 test('and the line is the one it always drew, as far as an eye can tell', async () => {
   const line = drive(120); await begin('same', line);
