@@ -192,4 +192,21 @@ describe('a walk first, then a car nobody knew they were walking to', () => {
         expect(got).toBeGreaterThanOrEqual(60_000); expect(got).toBeLessThanOrEqual(147_000); }
     }
   });
+  // a phone that tells of its steps once a minute, from `off` seconds in; Android says nothing more once they stop, an iPhone does
+  const minutely = (end: number, spm: number, off: number, goesOn: boolean) => {
+    const out = [{ t: -90_000 + off * 1000, n: 100 }];
+    for (let s = off - 30; s < end + 260; s += 60) { const n = 100 + Math.round((Math.max(0, Math.min(end, s)) * spm) / 60); if (goesOn || n > out[out.length - 1].n) out.push({ t: s * 1000, n }); }
+    return out;
+  };
+  test.each([['ordinary', 1.35, 105], ['brisk', 1.9, 125], ['a jog', 2.8, 160]])('steps told of once a minute: %s to the car is all left out', (_, v, spm) => {
+    let kept = 0;
+    for (const acc of [3, 8]) for (const goesOn of [true, false]) for (let seed = 1; seed <= 50; seed++) {
+      const r = rng(seed), end = 150 + (seed % 5) * 12, wander = (f: DetectFix) => ({ ...f, lat: f.lat + (gauss(r) * acc * 0.6) / 111_195, lon: f.lon + (gauss(r) * acc * 0.6) / 91_000 });
+      const way = [...Array.from({ length: Math.floor(end / 3) }, (_, i) => at(i * 3, i * 3 * v, acc)), ...Array.from({ length: 6 }, (_, i) => at(end + i * 3, end * v, acc))].map(wander);
+      const off = Array.from({ length: 14 }, (_, i) => ({ ...at(end + 18 + i * 3, end * v + (i + 1) * 36, acc), speed: 12 }));
+      const got = beganDriving([...way.map((f) => ({ ...f, speed: v })), ...off], minutely(end, spm, seed % 60, goesOn), true);
+      if (got == null || got < end * 1000 - 3000) kept++;
+    }
+    expect(kept).toBe(0);
+  });
 });

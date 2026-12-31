@@ -123,21 +123,40 @@ export function beganDriving(fixes: DetectFix[], steps: StepReading[], foot: boo
 /**
  * Slowly out of a car park, round and round perhaps: the way travelled, over a minute at most, is far more than the steps in
  * it. The ride began there, not when it got fast. Only ever earlier than `till`, so it never takes more out of a drive; and
- * only from exact places, because rough ones wander about by themselves.
+ * only from exact places, because rough ones wander about by themselves. A phone that tells of steps once a minute is
+ * believed only about whole reports: where it can't be known how many were taken, nothing is changed.
+ * Still so: if the last minute's steps are never told at all, up to about 113 m of the walk is left in the drive.
  */
 function rodeSlowly(fixes: DetectFix[], steps: StepReading[], till: number): number {
-  const ok: DetectFix[] = [];
+  const ok: DetectFix[] = [], most = mostSteps(steps, fixes[0].t);
   for (const f of fixes) if (f.t <= till && (f.acc ?? 10) <= 12 && (!ok.length || f.t - ok[ok.length - 1].t >= 9000)) ok.push(f);
   for (let j = 1; j < ok.length; j++) {
     let way = 0;
     for (let i = j - 1; i >= 0 && ok[j].t - ok[i].t <= 63_000; i--) {
       const a = ok[i], b = ok[i + 1];
       way += Math.max(0, haversine([a.lon, a.lat], [b.lon, b.lat]) - ((a.acc ?? 10) + (b.acc ?? 10)) / 2);
-      const n = stepsIn(steps, a.t, ok[j].t);
+      const n = most(a.t, ok[j].t);
       if (n != null && way > n * FOOT.stride + 60) return a.t;
     }
   }
   return till;
+}
+
+/**
+ * The most steps that can have been taken between two moments: from the last report before the first to the first report
+ * after the second. Android tells of nothing once somebody stops, so no later report means no more steps only when the
+ * next one is well overdue, going by the longest wait between reports on this trip. Null: not known.
+ */
+function mostSteps(r: StepReading[], since: number): (from: number, to: number) => number | null {
+  const last = r[r.length - 1];
+  let wait = 0;
+  for (let i = 1; i < r.length; i++) if (r[i - 1].t >= since) wait = Math.max(wait, r[i].t - r[i - 1].t);
+  return (from, to) => {
+    let a: StepReading | null = null;
+    for (const x of r) if (x.t <= from) a = x;
+    const b = r.find((x) => x.t >= to) ?? (wait && to >= last.t + wait + 10_000 ? last : null);
+    return a && b ? b.n - a.n : null;
+  };
 }
 
 /** Were they driving already by then, as far as the places too rough for `boarded` can say? Then its start would cut off real driving. */
