@@ -156,14 +156,14 @@ export async function around(start: number, end: number, job: string | null): Pr
   return out;
 }
 
-const COLUMNS = 'id, started_at, ended_at, status, role, activity, distance_m';
+const COLUMNS = 'id, started_at, ended_at, status, role, activity, distance_m, steps';
 /** The only way trips get into a report: marked Work by the person. A guess or an untagged trip never does. */
 const workTrips = async () => (await getDb()).getAllAsync<WorkRow>(`SELECT ${COLUMNS} FROM journeys WHERE user_id = ? AND purpose = 'work' ORDER BY started_at`, store.get().me.id);
 
 const measured = new Map<string, Measured>();
 async function measureTrip(r: WorkRow): Promise<Measured> {
   if (r.ended_at == null) return measure({ ...r, ended_at: r.started_at }, []);
-  const key = `${r.id}|${r.started_at}|${r.ended_at}|${r.status}|${r.activity}|${r.distance_m}`, had = measured.get(key);
+  const key = `${r.id}|${r.started_at}|${r.ended_at}|${r.status}|${r.activity}|${r.distance_m}|${r.steps ?? ''}`, had = measured.get(key);
   if (had) return had;
   const db = await getDb();
   const fixes = await db.getAllAsync<GpsPoint & { seg: number }>(`SELECT seg, t, lat, lon, acc, speed, heading FROM points WHERE journey_id = ? AND t <= ? AND ${OWN} ORDER BY t`, r.id, r.ended_at);
@@ -175,6 +175,14 @@ async function measureTrip(r: WorkRow): Promise<Measured> {
     } catch {}
   }
   const m = measure({ ...r, ended_at: r.ended_at }, fixes, ends);
+  // a walk is as far here as everywhere else in the app, which goes by the steps when the places jump about (indoors)
+  if (r.activity === 'walk' && r.steps && m.meters > 0) {
+    const all = await db.getFirstAsync<WorkRow & { ended_at: number }>(`SELECT ${COLUMNS} FROM journeys WHERE id = ? AND status = 'complete' AND ended_at IS NOT NULL`, r.id);
+    if (all && all.distance_m > 0) {
+      const raw = all.started_at === r.started_at && all.ended_at === r.ended_at ? m.meters : measure(all, await db.getAllAsync<GpsPoint & { seg: number }>(`SELECT seg, t, lat, lon, acc, speed, heading FROM points WHERE journey_id = ? AND t <= ? AND ${OWN} ORDER BY t`, r.id, all.ended_at)).meters;
+      if (raw > 0 && Math.abs(all.distance_m / raw - 1) > 0.1) { m.meters *= all.distance_m / raw; m.bySteps = true; }
+    }
+  }
   if (measured.size > 400) measured.clear();
   measured.set(key, m);
   return m;

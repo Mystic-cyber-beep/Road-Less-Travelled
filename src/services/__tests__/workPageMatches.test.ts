@@ -78,3 +78,12 @@ test('parked and walked in: drive, walk, drive, and nothing counted twice', asyn
   expect(s.noTripMs).toBe(s.end - s.start - trips.reduce((q, y) => q + y.end - y.start, 0));
   expect(dur(s.hoursMs)).toBe('3 h 10 min');
 });
+
+test('a walk indoors is as far in the report as in Journeys, where the steps are believed', async () => {
+  await start(parkedAndWalked(), ['people']);
+  const far = async () => (await same('day:2027-02-09')).trips[1].m, raw = (await far()).meters;
+  await db.runAsync("UPDATE journeys SET steps = 430, distance_m = 301 WHERE id = 'kim-walk'");
+  const m = await far(); expect(m.meters).toBeCloseTo(301, 3); expect(m.bySteps).toBe(true); expect(raw).toBeGreaterThan(600);
+  await db.runAsync("UPDATE journeys SET steps = 950, distance_m = ? WHERE id = 'kim-walk'", raw * 1.02);
+  expect((await far()).bySteps).toBeUndefined();
+});

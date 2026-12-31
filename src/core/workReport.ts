@@ -23,11 +23,13 @@ export type ReportKind = 'shift' | 'day' | 'week' | 'month';
 export type Travel = 'driver' | 'passenger' | 'walk';
 export type Places = 'none' | 'stops' | 'towns' | 'names';
 
-export interface WorkRow { id: string; started_at: number; ended_at: number | null; status: string; role: string; activity: string; distance_m: number }
+export interface WorkRow { id: string; started_at: number; ended_at: number | null; status: string; role: string; activity: string; distance_m: number; steps?: number | null }
 
 /** `straightM`: between the fixes either side of it; null when it is at the start or the end of the trip. */
 export interface Gap { from: number; to: number; straightM: number | null; at: 'start' | 'middle' | 'end' }
 export interface Measured {
+  /** a walk whose places couldn't be believed: the app's own distance, from the steps */
+  bySteps?: boolean;
   meters: number; movingMs: number; stoppedMs: number; pausedMs: number; missingMs: number;
   /** parked for 3 minutes or longer, with travel before and after */
   stops: number;
@@ -365,6 +367,7 @@ export function tripNotes(x: ReportTrip, tz: string): string[] {
   };
   if (!m.restored) list(m.gaps, (g) => `No location from ${at(g.from)} to ${at(g.to)}${zone} (${dur(g.to - g.from)}).${g.straightM ? ` The two ends are ${dist(g.straightM)} apart in a straight line. That isn’t counted.` : ''}`, 'gaps like this');
   list(m.pauses, (g) => `Recording paused from ${at(g.from)} to ${at(g.to)}${zone} (${dur(g.to - g.from)}).`, 'pauses');
+  if (m.bySteps) out.push('The phone’s position jumped about on this walk, as it does indoors, so the distance comes from the steps it counted.');
   if (turned) out.push('The clocks changed during this trip. Its length is the time that really passed.');
   if (m.quietMs >= QUIET) out.push(`No location arrived for ${dur(m.quietMs)} while the phone seemed to stay in one place. That is counted as stopped.`);
   if (x.edited) out.push(`Purpose changed to Work on ${shortDay(dayAt(x.edited, x.startTz))}.`);
