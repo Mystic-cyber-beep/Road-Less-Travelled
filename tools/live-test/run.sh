@@ -34,7 +34,7 @@ else
   DEV=(--device "$SIM")
 fi
 ( while kill -0 $SRV 2>/dev/null; do W=$(curl -s http://127.0.0.1:8788/where); place "$(echo "$W" | sed 's/.*"lat":\([-0-9.]*\).*/\1/')" "$(echo "$W" | sed 's/.*"lon":\([-0-9.]*\).*/\1/')" $(echo "$W" | sed -n 's/.*"knots":\([0-9]*\).*/\1/p')
-  D=$(echo "$W" | sed -n 's/.*"do":"\([a-z-]*\)".*/\1/p'); [ -z "$D" ] || bash "$HERE/directions.sh" "$D" "$OS" "$OUT" "$SIM"
+  D=$(echo "$W" | sed -n 's/.*"do":"\([a-z0-9-]*\)".*/\1/p'); [ -z "$D" ] || bash "$HERE/directions.sh" "$D" "$OS" "$OUT" "$SIM"
   sleep 1; done ) &
 FEED=$!
 
@@ -63,12 +63,14 @@ for f in "$HERE"/flows/[0-9]*.yaml; do
   [[ "${ONLY:-}" = [0-9]* ]] && [ "$n" != 00-setup ] && [[ " $ONLY " != *" $n "* ]] && continue
   [ -n "$FROM" ] && [ "$n" != 00-setup ] && { [ "$FROM" = 17-update ] || [[ "$n" < "$FROM" ]]; } && continue # passed or failed on the first phone
   # My Trips is far the longest part (8 minutes on Android before videos were added; an iPhone takes about three times as long)
-  LIMIT=900; { [ "$n" = 19-trips ] || [ "$n" = 22-directions ]; } && LIMIT=2700; [ "$n" = 25-finish-busy ] && LIMIT=3600
+  LIMIT=900; { [ "$n" = 19-trips ] || [ "$n" = 22-directions ]; } && LIMIT=2700; { [ "$n" = 25-finish-busy ] || [ "$n" = 26-unlit-road ]; } && LIMIT=3600
   T0=$(date +%s); AGAIN=
+  # the road lighting up (26): only when the phone isn't asking for less movement, which "no animations" on a pretend Android phone means
+  ENV=(); [ "$n" = 26-unlit-road ] && { grep -rqs --exclude=UnlitCard.tsx '<UnlitCard' "$HERE"/../../src/app/\(tabs\) "$HERE"/../../src/components && ENV=(-e ROW=1); [ "$OS" = ios ] || adb shell settings put global transition_animation_scale 1; }
   [ "$OS$n" = android20-poster-map ] && adb shell dumpsys gfxinfo $ID reset > /dev/null 2>&1
   for try in 1 2; do
   SEEN=$(cat "$OUT/touches.txt" 2>/dev/null | wc -l)
-  if timeout $LIMIT maestro "${DEV[@]}" test -e SERVER="$SERVER" -e WHO="$WHO" --debug-output "$OUT/debug/$n" "$f" > "$n.txt" 2>&1; then R=PASS; break; fi
+  if timeout $LIMIT maestro "${DEV[@]}" test -e SERVER="$SERVER" -e WHO="$WHO" ${ENV[@]+"${ENV[@]}"} --debug-output "$OUT/debug/$n" "$f" > "$n.txt" 2>&1; then R=PASS; break; fi
   R=FAIL
   # only when the test tool itself went wrong (the log says so), never because of what the app did
   [ $try = 1 ] && [ "$n" != 00-setup ] || break
@@ -86,6 +88,11 @@ for f in "$HERE"/flows/[0-9]*.yaml; do
   if [ "$n" = 20-poster-map ]; then
     { grep -hoE 'map-frames [^}]*}' "$n.txt" || grep -rhoE 'map-frames [^}]*}' "$OUT/debug/$n"; } 2>/dev/null | sort -u | sed 's/^/  /' | tee -a "$OUT/results.txt"
     [ "$OS" = android ] && adb shell dumpsys gfxinfo $ID 2>/dev/null | grep -E 'Total frames|Janky frames:|(50|90|95)th percentile' | sed 's/^/  window: /' | tee -a "$OUT/results.txt"
+  fi
+  if [ "$n" = 26-unlit-road ]; then
+    { grep -hoE 'Unlit: .*' "$n.txt" || grep -rhoE 'Unlit: .*' "$OUT/debug/$n"; } 2>/dev/null | awk '!s[$0]++' | sed 's/^/  /' | tee -a "$OUT/results.txt"
+    [ "$OS" = android ] && { grep -E 'Total frames|Janky frames:|(50|90|95)th percentile' "$OUT/directions/frames.txt" 2>/dev/null | sed 's/^ */  window, lighting up: /' | tee -a "$OUT/results.txt"; adb shell settings put global transition_animation_scale 0; }
+    python3 "$HERE/film.py" "$OUT" 26-film-opening 26-film-lighting | sed 's/^/  /' | tee -a "$OUT/results.txt"; [ "${PIPESTATUS[0]}" = 0 ] || BAD=1
   fi
   [ $R = PASS ] || { tail -30 "$n.txt"; if [ "$OS" = android ]; then adb exec-out screencap -p > "fail-$n.png"; else xcrun simctl io "$SIM" screenshot "fail-$n.png"; fi
     # the app going down is named as that, apart from a step that only didn't find something; asked before anything else is opened
