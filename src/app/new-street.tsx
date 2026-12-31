@@ -82,11 +82,11 @@ export default function NewStreet() {
   // nothing to draw a map of: a street of its own to stand on, still dark by night, so the page is never bare
   const bare = !good || locked;
   if (bare) {
-    const day = !t.dark, ink = day ? '#0B2F34' : NIGHT.ink, top = insets.top + 76, horizon = Math.round(Math.max(height * 0.4, top + tall + 14)), low = answer && !locked;
+    const ink = NIGHT.ink, top = insets.top + 76, horizon = Math.round(Math.max(height * 0.4, top + tall + 14)), low = answer && !locked;
     return (
-      <View style={{ flex: 1, backgroundColor: day ? '#F3E2BD' : NIGHT.land }}>
+      <View style={{ flex: 1, backgroundColor: NIGHT.land }}>
         <ScrollView onContentSizeChange={(_, h) => setLong(Math.round(h))} contentContainerStyle={{ flexGrow: 1, justifyContent: 'space-between', paddingTop: top, paddingBottom: insets.bottom + 16 }}>
-          <View style={{ position: 'absolute', left: 0, top: 0 }}><UnlitScene pick={mode === 'walk' ? ON_FOOT : BY_CAR} width={width} height={Math.max(height, long)} horizon={horizon} base={horizon + Math.max(190, height * 0.3)} lit={day} still figure={96} /></View>
+          <View style={{ position: 'absolute', left: 0, top: 0 }}><UnlitScene pick={mode === 'walk' ? ON_FOOT : BY_CAR} width={width} height={Math.max(height, long)} horizon={horizon} base={horizon + Math.max(190, height * 0.3)} lit={false} still figure={96} /></View>
           <View onLayout={(e) => { const h = Math.round(e.nativeEvent.layout.height); setTall((x) => Math.max(x, h)); }} style={{ paddingHorizontal: 20, gap: 8, maxWidth: 640, marginBottom: Math.max(210, height * 0.33) }}>
             <BigTitle width={Math.min(width, 640) - 40} max={56} lines={2} color={ink}>{title}</BigTitle>
             <T cap={1.4} color={ink} style={{ fontWeight: '700', fontSize: 17, lineHeight: 24 }}>{locked ? 'Find a new street once you’re parked.' : !answer ? busy : answer.ok ? '' : answer.text}</T>

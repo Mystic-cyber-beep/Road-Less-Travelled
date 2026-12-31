@@ -1,5 +1,5 @@
 # Today's unlit road, all the way: its row on Home, its page, Light it up, a walk down it really recorded, saved, and then the
-# road lighting up and the day breaking. Then another whose trip is a while being saved and whose roads come late: it waits, and
+# road lighting up, at night to the end. Then another whose trip is a while being saved and whose roads come late: it waits, and
 # claims nothing. The streets are made up, wherever it is midday (services/unlitPractice.ts). unlit.js judges what the page showed
 # and how evenly it moved; film.py looks for blank moments on opening it.
 appId: app.roadlesstravelled

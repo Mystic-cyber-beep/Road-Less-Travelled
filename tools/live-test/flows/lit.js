@@ -26,12 +26,12 @@ if (WHAT === 'stand') { // on the corner of two of the made-up streets: one ever
     if (says.indexOf('nothing') >= 0 || says.indexOf('locked') >= 0) wrong.push('it said there was nothing to light up, or that they were driving');
     if (last && last.v.news) say(WHAT + ': good news said on the page: ' + last.v.news);
     var dark = WHAT === 'skipped';
-    if (last && (last.v.by !== (dark ? 'save' : 'itself') || !!last.v.night !== dark)) wrong.push('it opened the wrong way, or in the wrong light');
+    if (last && (last.v.by !== (dark ? 'save' : 'itself') || !!last.v.dark !== dark)) wrong.push('it opened the wrong way, or with the wrong app colours');
     var frames = lines.filter(function (l) { return l.what === 'frames'; });
     frames.forEach(function (l) { say(WHAT + ', ' + l.v.what + ': ' + l.v.fps + ' pictures a second, half within ' + l.v.half + ' ms, 95 in 100 within ' + l.v.p95 + ' ms, longest ' + l.v.worst + ' ms, ' + l.v.over50 + ' of ' + l.v.n + ' over 50 ms'); });
     // every time it played, the one with everything else still going just after Save too. A pretend phone draws without a graphics chip, so how even it
     // looks isn't asked: only a floor well under the 5 to 8 a second it manages, that the app never stands still under it, and that it ends
-    (dark ? ['light-up'] : ['light-up', 'daybreak']).forEach(function (w) {
+    ['light-up'].forEach(function (w) {
       var all = frames.filter(function (l) { return l.v.what === w; });
       if (!all.length) wrong.push('the ' + w + ' was never drawn (is the phone asking for less movement?)');
       all.forEach(function (f) {
@@ -48,7 +48,7 @@ if (WHAT === 'stand') { // on the corner of two of the made-up streets: one ever
     // the walk is among the made-up streets, and this phone has them: they are found, and really drawn
     if (dark && !plays.some(function (l) { return l.v.streets === 'there' && l.v.drawn > 0; })) wrong.push('the walk never had its streets round it');
     say('how smooth it looks can only be judged on a real phone');
-    if (dark && frames.some(function (l) { return l.v.what === 'daybreak'; })) wrong.push('the day broke with the app dark');
+    if (frames.some(function (l) { return l.v.what === 'daybreak'; })) wrong.push('the day broke: it is night to the end, whatever the app\u2019s colours');
     if (dark) {
       var skips = lines.map(function (l, i) { return l.what === 'lit-skip' ? { from: l, to: lines.slice(i).filter(function (x) { return x.what === 'lit-page'; })[0] } : null; }).filter(Boolean);
       if (!skips.length) wrong.push('it was over before the tool could press Skip, twice');

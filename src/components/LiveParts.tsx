@@ -124,7 +124,7 @@ export async function sendInvite(s: LiveSession, code: string | undefined) {
   try {
     const c = code ?? (await newInvite(s.id));
     // a live test: the code itself, because the link's web page isn't published and an iPhone would only show an error
-    await Share.share({ message: LIVE_TEST || LIVE_PILOT ? `Live test: in Road Less Travelled open Home → My people → I have an invitation code, and type ${spacedCode(c)}` : inviteText(s.kind, inviteUrl(c), Math.min(s.endsAt, Date.now() + 4 * 3600_000), s.meeting?.name, s.pickup) });
+    await Share.share({ message: LIVE_TEST || LIVE_PILOT ? `Live test: in Road Less Travelled open Profile → My people → I have an invitation code, and type ${spacedCode(c)}` : inviteText(s.kind, inviteUrl(c), Math.min(s.endsAt, Date.now() + 4 * 3600_000), s.meeting?.name, s.pickup) });
   } catch (e) { said(e); }
 }
 

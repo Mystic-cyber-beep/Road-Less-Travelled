@@ -464,12 +464,12 @@ adb shell am force-stop app.roadlesstravelled
 adb shell am start -n app.roadlesstravelled/.MainActivity > /dev/null; sleep 3
 tab_ms "#tab-discover" "Search any place in the world|Everything near you" | tee -a "$OUT/startup-check.txt"
 tab_ms "#tab-journeys" "Watch it again" | tee -a "$OUT/startup-check.txt"
-tab_ms "#tab-home" "Open the map|What the map shows" | tee -a "$OUT/startup-check.txt"
+tab_ms "#tab-home" "Open my map|What the map shows" | tee -a "$OUT/startup-check.txt"
 appshot 58-cold-start-home 2
 adb shell input keyevent KEYCODE_HOME; sleep 20
 adb shell am start -n app.roadlesstravelled/.MainActivity > /dev/null; sleep 1
 tab_ms "#tab-discover" "Search any place in the world|Everything near you" | tee -a "$OUT/startup-check.txt"
-tab_ms "#tab-home" "Open the map|What the map shows" | tee -a "$OUT/startup-check.txt"
+tab_ms "#tab-home" "Open my map|What the map shows" | tee -a "$OUT/startup-check.txt"
 appshot 58-resume-home 3
 open_link tracking-help 6; to_top; appshot 58-preflight 1; maybe "^Show [0-9]+ that" && appshot 58-preflight-all 1
 seek "^Show problem report"; appshot 58-problem-report 3
@@ -480,7 +480,7 @@ map_search() { to_tabs; tap "#tab-home"; sleep 2; to_map; tap "Search a place or
 if map_search Australia && tap "^Go to Australia"; then
   sleep 6; appshot 58-zoomed-out 1
   tab_ms "#tab-discover" "Search any place in the world|Everything near you" "zoomed out: " | tee -a "$OUT/startup-check.txt"
-  tab_ms "#tab-home" "Open the map|What the map shows" "zoomed out: " | tee -a "$OUT/startup-check.txt"
+  tab_ms "#tab-home" "Open my map|What the map shows" "zoomed out: " | tee -a "$OUT/startup-check.txt"
 fi
 
 # ---- The Feed: the made-up posts, one place at a time, tips, reporting one, and the moderator who looks at it ----

@@ -62,7 +62,7 @@ test('order: every line, then the lamps, then whoever is travelling; the names o
   const live = src('ExploreMap.tsx'); before(live, ['id="rlt-route-line"', 'id="rlt-highlight-line"', '<TrackLine', '<LiveLamps', '<MeMarker']); for (const id of ['rlt-range-drive', 'rlt-alt-route-line', 'rlt-route-line', 'rlt-highlight-line']) expect(live).toContain(`id="${id}" beforeId={UNDER_PLACES}`); expect(src('MapPeople.tsx').match(/id="rlt-track(-now)?-line" beforeId=\{UNDER_PLACES\}/g)).toHaveLength(2);
   // the pictures
   before(src('TripCardArt.tsx').slice(src('TripCardArt.tsx').indexOf('function Plan(')), ['<Path d={f} stroke={c.fresh}', 'road?.prints.map', '<Lamp ', '<Me me=']);
-  before(src('UnlitScene.tsx').slice(src('UnlitScene.tsx').indexOf('function Road(')), ['d={all.road}', 'steps : []).map', '<Lamp ', '<Figure ']);
+  before(src('UnlitScene.tsx').slice(src('UnlitScene.tsx').indexOf('function Road(')), ['d={all.road}', 'd={gold(1)}', '{dashes.map', '{steps.map', '<Lamp ', '<Figure ']);
   const kt = fs.readFileSync(path.join(__dirname, '../../../modules/rlt-film/android/src/main/java/app/roadlesstravelled/film/Painter.kt'), 'utf8'), j = kt.slice(kt.indexOf('private fun journey('), kt.indexOf('private fun steps(')); before(j, ['steps(c,', 'lamps(c,', 'rider(c,']);
 });
 test('the trip’s words are never over its map: they are under it, whatever is playing', () => {
