@@ -34,7 +34,7 @@ appId: app.roadlesstravelled
 - assertVisible: 'Play again'
 - waitForAnimationToEnd: { timeout: 6000 }
 - takeScreenshot: 28-replay-end
-# the same bends at two hundred times, from near the beginning: six pictures about a second apart. For looking at: the trail ends under the
+# the same bends at two hundred times (asked for on 1 January), from near the beginning: six pictures about a second apart. For looking at: the trail ends under the
 # car and never in front of it, the lamps come on as it passes, and it turns with the road instead of round and round
 - tapOn: { text: 'Place in the trip', point: '1%, 50%', retryTapIfNoChange: false }
 - repeat: { times: 6, while: { notVisible: 'Speed: 200 times real. Change' }, commands: [{ tapOn: 'Speed: .*' }] }
