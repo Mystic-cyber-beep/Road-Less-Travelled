@@ -11,5 +11,7 @@ for l in sys.stdin:
     if not m: continue
     t = int(m[1]) * 3600 + int(m[2]) * 60 + float(m[3])
     if "backboardd" in l and "canceling paths contacts: [pathIndex" in l: tool.append(t)
-    elif "[rlt-touch] phone CANCELLED" in l: app.append(t)
+    elif "[rlt-touch] phone CANCELLED" in l:
+        late = re.search(r"late (\d+) ms", l)  # heard by the app that much after it happened
+        app.append(t - (int(late[1]) / 1000 if late else 0))
 sys.exit(0 if app and all(any(abs(a - t) < 0.25 for t in tool) for a in app) else 1)'
