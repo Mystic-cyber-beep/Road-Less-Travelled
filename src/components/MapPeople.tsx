@@ -5,7 +5,7 @@ import { AccessibilityInfo, AppState } from 'react-native';
 import { LonLat } from '../core/geo';
 import { LiveMember, LiveSession, memberLine, visible } from '../core/live';
 import { LastTrip, MeRec, QUIET_MS, Seen, WALKED_M, meLook, stepSeen } from '../core/meOnMap';
-import { Marker, Motion, accuracyRing, behind, fadingTrail, metresPerPoint, onFoot, spriteOf, stepMotion, trailMetres, walkerOf } from '../core/vehicleMarkers';
+import { Marker, Motion, accuracyRing, behind, courseOfTrack, fadingTrail, metresPerPoint, onFoot, spriteOf, stepMotion, trailMetres, walkerOf } from '../core/vehicleMarkers';
 import { REACH_M, REACH_PAUSED_M, recent, tripLine, upToThem } from '../core/tripLine';
 import { STEPS } from '../data/markerArt';
 import { Picture, artOf, ready, useFigures } from '../services/figures';
@@ -206,7 +206,7 @@ export function MeMarker({ lit = false, closes = false }: { /** on the map with 
         .map((x) => ({ type: 'Feature', properties: { o: x.o, walk: you.trail === 'steps' ? 1 : 0, icon: 'rlt-m-steps' }, geometry: { type: 'LineString', coordinates: [...x.line].reverse() } })),
     };
   }, [track, you.trail, you.trailMax, eye.zoom, lit]);
-  const heading = m?.heading ?? null;
+  const heading = m?.heading ?? (recording ? courseOfTrack(track) : null);
   const way = lit && closes && !!recording && (track?.length ?? 0) > 1;
   // (one step fewer while it brings the light along, for the one redraw a newly recorded point costs)
   const shown = useGlide(at, still, way ? 11 : 12);

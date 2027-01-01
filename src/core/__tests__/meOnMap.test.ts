@@ -1,6 +1,6 @@
 import { LonLat, haversine } from '../geo';
 import { LastTrip, MeRec, PARKED_MS, QUIET_MS, Seen, meLook, stepSeen } from '../meOnMap';
-import { DEFAULT_LOOK, MapLook, Motion, behind, fadingTrail, stepMotion } from '../vehicleMarkers';
+import { DEFAULT_LOOK, MapLook, Motion, behind, courseOfTrack, fadingTrail, stepMotion } from '../vehicleMarkers';
 
 /** A made-up phone on a made-up straight road (any hillside will do). */
 const T = 1_800_000_000_000;
@@ -132,4 +132,29 @@ test('on the map, routes and trails are drawn before the person, so nothing cros
   const s = src('MapPeople.tsx');
   const me = order(s.slice(s.indexOf('export function MeMarker')), ['id="rlt-me-trail-line"', 'id="rlt-me-steps"', 'id="rlt-me-ring-line"', '<Pad id="rlt-me"', 'id="rlt-me-vehicle"', 'id="rlt-me-walk"']);
   for (const l of [map, me]) expect(l).toEqual([...l].sort((a, b) => a - b));
+});
+
+describe('they face the way they are going, and keep facing it when they stop', () => {
+  const M = 1 / 111_195, E = M / Math.cos((34.92 * Math.PI) / 180);
+  /** a fix every second, west along a road, as a phone that says nothing of direction (or 0) gives them */
+  const west = (v: number, secs: number, say: number | null, x: { speed?: number | null; m?: Motion | null; t?: number; off?: number; acc?: number } = {}) => {
+    let m = x.m ?? null; const t0 = x.t ?? 0;
+    for (let i = 0; i <= secs; i++) m = stepMotion(m, { t: t0 + i * 1000, lat: -34.92, lon: 138.7 - ((x.off ?? 0) + i * v) * E, speed: x.speed === undefined ? v : x.speed, heading: say, acc: x.acc ?? 6 });
+    return m!;
+  };
+  test.each([[14, 5], [5, 5], [1.4, 12]])('at %s m/s with no direction from the phone, it comes from the last few metres', (v, secs) => {
+    for (const say of [null, -1, 0]) { const m = west(v, secs, say); expect(m.moving).toBe(true); expect(Math.abs(m.heading! - 270)).toBeLessThanOrEqual(1); }
+    expect(west(v, secs, null, { speed: null }).heading).toBe(270); // nor any speed
+  });
+  test('a direction the phone does give is the one used', () => expect(west(14, 3, 251).heading).toBe(251));
+  test('stopped it is kept, whatever the phone says then; and a turn is followed on going again', () => {
+    const on = west(5, 10, null), stop = west(0, 90, 0, { m: on, t: 11_000, off: 50 }); expect(stop).toMatchObject({ heading: 270, moving: false });
+    let m = stop; for (let i = 1; i <= 8; i++) m = stepMotion(m, { t: 102_000 + i * 1000, lat: -34.92 + i * 5 * M, lon: 138.7 - 50 * E, speed: 5, heading: null, acc: 6 });
+    expect(Math.min(m.heading!, 360 - m.heading!)).toBeLessThanOrEqual(1);
+  });
+  test('a map opened while they stand still: the way the trip’s last stretch went', () => {
+    const line = [0, 30, 60, 66].map((x): LonLat => [138.7 - x * E, -34.92]); expect(courseOfTrack(line)).toBe(270);
+    expect(courseOfTrack([...line, line[3]])).toBe(270); expect(courseOfTrack(line.slice(0, 1))).toBeNull(); expect(courseOfTrack(null)).toBeNull();
+    expect(require('fs').readFileSync(require('path').join(__dirname, '../../components/MapPeople.tsx'), 'utf8')).toContain('m?.heading ?? (recording ? courseOfTrack(track) : null)');
+  });
 });
