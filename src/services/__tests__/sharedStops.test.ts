@@ -173,7 +173,7 @@ test.each(quiet.flatMap((how) => [2, 3, 5].flatMap((v) => [420, 900].map((s) => 
   expect(near((await made([ate.id])).drive.parts, kerb)).toBeGreaterThan(150);
 });
 test('no signal for a while on the way isn’t a stop', async () => {
-  const l: P[] = []; let t = T; for (let x = -12_000; x <= 12_000; x += 20) { t += 2000; if (!(Math.abs(x) < 240) && !(x > 3000 && x < 3900)) l.push({ t, p: at(x, 0), acc: 5 }); } await put(l); expect((await made()).stops).toEqual([]);
+  const l: P[] = []; let t = T; for (let x = -24_000; x <= 24_000; x += 20) { t += 2000; if (!(Math.abs(x) < 240) && !(x > 3000 && x < 3900)) l.push({ t, p: at(x, 0), acc: 5 }); } await put(l); expect((await made()).stops).toEqual([]);
 });
 test.each([[0, false], [10, false], [30, true], [50, true], [58, true]])('a stop %s m up a driveway: no road there is said %s', async (deep, says) => {
   await drove([[0, 0], [0, deep, 400, 5], [0, 0, 0, 5]]); expect((await made()).stops[0]).toMatchObject({ canShow: true, noRoad: says });
@@ -185,7 +185,7 @@ test.each(quiet.flatMap((how) => [30, 60, 200, 600].flatMap((s) => [150, 250, 70
 });
 test.each(quiet)('%s at a kerb for a minute, and on again 200 m further on: left out, as one', async (how) => { await drove([[0, 0], [100, 4, 60, 5], [400, 0]], [], how, 200); const r = await made(); expect(r.stops).toHaveLength(1); expect(near(r.drive.parts, at(100, 4))).toBeGreaterThan(1000); });
 test('where the signal was lost the line never ends right at it, and it isn’t called a stop', async () => {
-  const l: P[] = []; let t = T; for (let x = -12_000; x <= 12_000; x += 20) { t += 2000; if (!(x > 3000 && x < 3900)) l.push({ t, p: at(x, 0), acc: 5 }); } await put(l); const r = await made(); expect(r).toMatchObject({ stops: [], gaps: true }); expect(near(r.drive.parts, at(3000, 0))).toBeGreaterThan(1000); expect(near(r.drive.parts, at(3900, 0))).toBeGreaterThan(1000);
+  const l: P[] = []; let t = T; for (let x = -24_000; x <= 24_000; x += 20) { t += 2000; if (!(x > 3000 && x < 3900)) l.push({ t, p: at(x, 0), acc: 5 }); } await put(l); const r = await made(); expect(r).toMatchObject({ stops: [], gaps: true }); expect(near(r.drive.parts, at(3000, 0))).toBeGreaterThan(1000); expect(near(r.drive.parts, at(3900, 0))).toBeGreaterThan(1000);
 });
 test('the few words say what is so, and no more', async () => {
   const d = { drive: { parts: [[]] } as never, leftOut: 41_200, past: false, gaps: false };
