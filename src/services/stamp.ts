@@ -40,6 +40,8 @@ const inTime = async (url: string) => {
   const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), 12_000);
   try { const r = await fetch(url, { signal: ctl.signal }); if (!r.ok) throw new Error(`HTTP ${r.status}`); return r; } finally { clearTimeout(timer); }
 };
+/** Where the free map's squares are today, with {z}/{x}/{y} to fill in. Asked once; asked again only if it couldn't be read. */
+export const squaresAt = (): Promise<string> => (address ??= inTime(TILES).then((r) => r.json()).then((j) => { const u = j?.tiles?.[0]; if (!/^https:\/\/tiles\.openfreemap\.org\//.test(u ?? '')) throw new Error('no map'); return u as string; }).catch((e) => { address = null; throw e; }));
 export interface Stamp { view: StampView; map: StampMap }
 const kept = new Map<string, Stamp>(), asking = new Map<string, Promise<Stamp | null>>();
 const keyOf = (v: StampView, s: MapSize) => `stamp:v1:${v.z}:${v.x.toFixed(3)}:${v.y.toFixed(3)}:${v.w.toFixed(3)}${s === STAMP ? '' : `:${s.w}x${s.h}`}`;
@@ -61,7 +63,7 @@ async function read(view: StampView, key: string, size: MapSize): Promise<Stamp 
   const had = await kvGet<StampMap | null>(key, null).catch(() => null);
   if (had) return keep(had);
   try {
-    const at = await (address ??= inTime(TILES).then((r) => r.json()).then((j) => { const u = j?.tiles?.[0]; if (!/^https:\/\/tiles\.openfreemap\.org\//.test(u ?? '')) throw new Error('no map'); return u as string; }));
+    const at = await squaresAt();
     const map = joinMaps(await Promise.all(stampTiles(view).map(async ([x, y]) => {
       const n = 2 ** view.z, r = await inTime(at.replace('{z}', String(view.z)).replace('{x}', String(((x % n) + n) % n)).replace('{y}', String(y)));
       return drawTile(new Uint8Array(await r.arrayBuffer()), [x, y], view, size);
