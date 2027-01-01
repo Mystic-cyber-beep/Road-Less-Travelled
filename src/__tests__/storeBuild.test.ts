@@ -14,8 +14,8 @@ describe('the version for the stores', () => {
       if (was === undefined) delete process.env.EXPO_PUBLIC_STORE; else process.env.EXPO_PUBLIC_STORE = was;
       return m!;
     };
-    expect(Object.values(load('1').SHOW)).toEqual(Array(12).fill(false));
-    expect(Object.values(load().SHOW)).toEqual(Array(12).fill(true));
+    expect(Object.values(load('1').SHOW)).toEqual(Array(13).fill(false));
+    expect(Object.values(load().SHOW)).toEqual(Array(13).fill(true));
   });
 
   it('every screen of an unfinished part is closed off by the router, not only its buttons', () => {
@@ -24,6 +24,7 @@ describe('the version for the stores', () => {
     const screens = fs.readdirSync(path.join(root, 'src/app'), { recursive: true }).map(String).map((f) => f.replace(/\\/g, '/')).filter((f) => f.endsWith('.tsx')).map((f) => f.replace(/\.tsx$/, ''));
     expect(screens.filter((s) => /(^|\/)live(\/|$)/.test(s)).filter((s) => !closed('live').includes(s))).toEqual([]);
     expect(screens.filter((s) => /^(gems|gem-submit|photo-add|post-|route)/.test(s) || s === 'pins/shared').filter((s) => !closed('community').includes(s))).toEqual([]);
+    expect(screens.filter((s) => /^(cool-drive|share-drive)/.test(s)).sort()).toEqual(closed('drives').sort());
     expect(screens.filter((s) => /^trip\//.test(s)).sort()).toEqual(closed('trips').sort());
     expect(read('src/app/(tabs)/journeys.tsx')).toMatch(/SHOW\.trips \? <Button testID="journeys-trips"[^\n]*go\('\/trip'\)/);
     // playing a day, or one journey: every way in, anywhere in the app, is behind the same switch
