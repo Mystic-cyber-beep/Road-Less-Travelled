@@ -30,7 +30,10 @@ appId: app.roadlesstravelled
 - assertNotVisible: 'Community'
 - runFlow: { file: clean.yaml, env: { SHOT: 18-home } }
 - runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled:///journeys', SHOT: 18-journeys } }
-- assertVisible: 'My trips'
+# a new person's one yellow button is the way out of the door, so My trips is under the three dots
+- tapOn: { id: 'journeys-more' }
+- extendedWaitUntil: { visible: { id: 'journeys-trips-first' }, timeout: 15000 }
+- takeScreenshot: 18-more
 - runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled:///trip', SHOT: 18-trips } }
 - assertNotVisible: '(?i).*(demo|not a real trip).*'
 - runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled:///life', SHOT: 18-today } }
