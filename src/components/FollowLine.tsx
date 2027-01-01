@@ -2,6 +2,7 @@ import { Layer } from '@maplibre/maplibre-react-native';
 import React, { useMemo } from 'react';
 import { between } from '../core/followLine';
 import { LonLat } from '../core/geo';
+import { GOLD } from '../core/litMap';
 import { useFollowDrive } from '../services/followDrive';
 import { UNDER_NAMES } from '../services/mapStyle';
 import { MapSource } from './MapSource';
@@ -9,12 +10,13 @@ import { MapSource } from './MapSource';
 const NONE: GeoJSON.FeatureCollection = { type: 'FeatureCollection', features: [] };
 const lines = (ls: LonLat[][], properties = {}): GeoJSON.Feature[] => ls.map((coordinates) => ({ type: 'Feature', properties, geometry: { type: 'LineString', coordinates } }));
 const ROUND = { 'line-cap': 'round', 'line-join': 'round' } as const;
-/** White with a dark edge and arrows the way it goes: on the day map and the night one, like no road, and like nobody's own trail. */
+/** The dark edge of its signs, white inside: where it begins and ends, and the way back to it. */
 export const GUIDE = { line: '#FFFFFF', edge: '#123A5E', back: '#FFFFFF' } as const;
 const W = (a: number, b: number, c: number) => ['interpolate', ['linear'], ['zoom'], 8, a, 14, b, 18, c] as any;
 
 /**
- * The drive being followed, on the main map and under their own trail, which draws over it as they go. All of this layer set is here; the map only
+ * The drive being followed, on the main map and under their own trail, which draws over it as they go. The street still to come is golden with
+ * a dark kerb and arrows the way it goes, but nothing on it is lit yet: its light, its lamps and the line in their own colour come as they drive it. All of this layer set is here; the map only
  * has a place for it. What is done is taken off, and off the line a dotted way points back to it. It never asks the map anything.
  */
 export function FollowLine() {
@@ -26,9 +28,9 @@ export function FollowLine() {
   return (
     <>
       <MapSource id="rlt-follow" data={ahead}>
-        <Layer id="rlt-follow-edge" beforeId={UNDER_NAMES} type="line" layout={on} paint={{ 'line-color': GUIDE.edge, 'line-opacity': 0.9, 'line-width': W(6, 15, 34) }} />
-        <Layer id="rlt-follow-line" beforeId={UNDER_NAMES} type="line" layout={on} paint={{ 'line-color': GUIDE.line, 'line-width': W(3, 9.5, 25) }} />
-        <Layer id="rlt-follow-way" beforeId={UNDER_NAMES} type="symbol" minzoom={10.5} layout={{ 'symbol-placement': 'line', 'symbol-spacing': 70, 'text-max-angle': 90, 'text-field': '>', 'text-font': ['Noto Sans Bold'], 'text-size': W(10, 15, 30), 'text-keep-upright': false, 'text-allow-overlap': true, 'text-ignore-placement': true, 'text-rotation-alignment': 'map', 'text-pitch-alignment': 'map', visibility: on.visibility } as any} paint={{ 'text-color': GUIDE.edge }} />
+        <Layer id="rlt-follow-edge" beforeId={UNDER_NAMES} type="line" layout={on} paint={{ 'line-color': GOLD.edge, 'line-opacity': 0.9, 'line-width': W(6, 13, 34) }} />
+        <Layer id="rlt-follow-line" beforeId={UNDER_NAMES} type="line" layout={on} paint={{ 'line-color': GOLD.road, 'line-width': W(3.4, 9.5, 27) }} />
+        <Layer id="rlt-follow-way" beforeId={UNDER_NAMES} type="symbol" minzoom={10.5} layout={{ 'symbol-placement': 'line', 'symbol-spacing': 70, 'text-max-angle': 90, 'text-field': '>', 'text-font': ['Noto Sans Bold'], 'text-size': W(10, 15, 30), 'text-keep-upright': false, 'text-allow-overlap': true, 'text-ignore-placement': true, 'text-rotation-alignment': 'map', 'text-pitch-alignment': 'map', visibility: on.visibility } as any} paint={{ 'text-color': GOLD.edge }} />
       </MapSource>
       <MapSource id="rlt-follow-back" data={to}>
         <Layer id="rlt-follow-back-edge" beforeId={UNDER_NAMES} type="line" layout={on} paint={{ 'line-color': GUIDE.edge, 'line-width': 8, 'line-dasharray': [0.01, 1.9] }} />
