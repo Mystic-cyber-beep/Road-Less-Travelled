@@ -21,12 +21,24 @@ test('only a ride that no trip and nothing in the log accounts for', () => {
   expect(unrecorded([r], [], [T + 2 * M], T - 1)).toBeNull(); // it looked, and decided
   expect(unrecorded([r], [], [], T)).toBeNull(); // looked at already, or off then
 });
+test('with Location off as they set off, only a trip that began well before the end counts', () => {
+  const r = { from: T, to: T + 20 * M }, off = [{ from: T - 9 * M, to: T + 19 * M }];
+  expect(unrecorded([r], [], [T + 19 * M], T - 1, off)).toEqual(r);
+  expect(unrecorded([r], [{ from: T + 19 * M, to: T + 24 * M }], [], T - 1, off)).toEqual(r);
+  expect(unrecorded([r], [{ from: T + 5 * M, to: T + 20 * M }], [], T - 1, [{ from: T - 9 * M, to: T + 5 * M }])).toBeNull();
+  expect(unrecorded([r], [], [T - 3 * M], T - 1)).toEqual(r); // before it, and about something else
+  expect(unrecorded([r], [], [T + 23 * M], T - 1)).toEqual(r);
+});
 test('when Location was off, also when it still is', () => {
   expect(offSpans([{ t: 5, e: 'location-off' }, { t: 9, e: 'location-on' }, { t: 20, e: 'location-off' }], 30)).toEqual([{ from: 5, to: 9 }, { from: 20, to: 30 }]);
 });
 test('a paused trip: sure of a drive before saying so', () => {
   const at = (s: number, m: number, speed: number | null = null, acc = 40) => ({ t: T + s * 1000, lat: -35 + m / 111_320, lon: 138.6, speed, acc });
-  expect(plainlyDriving([at(0, 0), at(60, 840)])).toBe(true);
+  expect(plainlyDriving([at(0, 0), at(60, 840)])).toBe(false); // it can be a place that jumped
+  expect(plainlyDriving([at(0, 0), at(60, 840), at(120, 1680)])).toBe(true);
+  expect(plainlyDriving([at(0, 0), at(60, 3000), at(120, 3000)])).toBe(false);
+  expect(plainlyDriving([at(0, 0), at(60, 3000), at(120, 0), at(180, 3000)])).toBe(false); // to and fro between two masts
+  expect(plainlyDriving([at(0, 0), at(60, 500), at(120, 1000)])).toBe(true); // through a town
   expect(plainlyDriving([at(0, 0, 14), at(10, 140, 14)])).toBe(true);
   expect(plainlyDriving([at(0, 0, 14)])).toBe(false); // one odd reading
   expect(plainlyDriving([at(0, 0), at(600, 800)])).toBe(false); // walked

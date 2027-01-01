@@ -6,7 +6,7 @@
 # Google Play services really gives with it, or without it where Android is to refuse. A real Samsung's own battery rules aren't here.
 set -u
 APK="$(cd "$(dirname "$1")" && pwd)/$(basename "$1")"; OUT="$(mkdir -p "$2" && cd "$2" && pwd)"
-HERE="$(cd "$(dirname "$0")" && pwd)"; UI="$HERE/../widget-host/ui.py"; ID=app.roadlesstravelled; R="$OUT/results.txt"; BAD=0; X=0; T=0
+HERE="$(cd "$(dirname "$0")" && pwd)"; UI="$HERE/../widget-host/ui.py"; ID=app.roadlesstravelled; R="$OUT/results.txt"; BAD=0; UNTRIED=""; X=0; T=0
 note() { echo "[auto] $(date -u +%H:%M:%S) $*" | tee -a "$R"; }
 pass() { note "PASS $*"; }
 fail() { note "FAIL $*"; BAD=1; adb exec-out screencap -p > "$OUT/fail-$(date +%s).png"; note "  notices: $(shown | sort | uniq -c | tr '\n' ';') service: $(svc) pid: $(adb shell pidof $ID)"; }
@@ -34,6 +34,9 @@ sensed() { [ "${2:-}" = refuse ] || adb shell cmd deviceidle tempwhitelist -d 10
 killed() { adb shell kill -9 "$(adb shell pidof $ID | tr -d '\r')" 2>/dev/null; sleep "${1:-10}"; }
 # closed so that Android doesn't start the service again by itself, as some phones do
 gone() { adb shell am stop-service --user 0 -n $ID/expo.modules.location.services.LocationTaskService > /dev/null 2>&1; sleep 2; killed 15; is "the watch is really gone" "$(svc)" none; }
+# the half hour between two notices of a kind is real: each part begins as if it were long ago (test builds only, MotionReceiver)
+forget() { adb shell am broadcast -a $ID.motion.TEST -n $ID/$ID.motion.MotionReceiver --ei forget 1 > /dev/null 2>&1; sleep 1; }
+part() { note "--- $*"; forget; }
 location() { adb shell cmd location set-location-enabled "$1"; }
 export MAESTRO_CLI_NO_ANALYTICS=1 MAESTRO_CLI_ANALYSIS_NOTIFICATION_DISABLED=true MAESTRO_DRIVER_STARTUP_TIMEOUT=240000
 
@@ -49,46 +52,68 @@ for i in 1 2; do dump; grep -qE 'text="(OK|Allow|Continue|Turn on)"' "$OUT/ui.xm
 home 15; until_is "switched on, and waiting" up 1 15 "Ready for your next drive"
 [ $BAD = 0 ] || { note "nothing can be checked like this"; exit 1; }
 
-note "--- Location off before the drive, and on again"
+part "Location off before the drive, and on again"
 T=$(now); location false
 until_is "one notice says so" up 1 15 "^Location is off$"; is "nothing claims to be ready" "$(up 'Ready for')" 0
 sleep 20; is "still one" "$(up '^Location is off$')" 1; adb exec-out screencap -p > "$OUT/location-off.png"
 location true; until_is "on again: the notice goes" up 0 15 "^Location is off$"; until_is "and it is ready" up 1 10 "Ready for your next drive"
 recorded "Location was off"; over
 
-note "--- Location off while the app is closed"
+part "Location off while the app is closed"
 T=$(now); gone; location false
 until_is "one notice says so" up 1 45 "^Location is off$"
 location true; until_is "on again: the notice goes" up 0 45 "^Location is off$"
 drive 20; sensed 0; recorded "closed with Location off, then on"; over
 
-note "--- closed by the phone, then movement is sensed"
+part "closed by the phone, then movement is sensed"
 T=$(now); gone; drive 20; sensed 0; recorded "closed"; over
 
-note "--- updated over the top"
+part "updated over the top"
 T=$(now); adb install -r -g "$APK" > /dev/null; until_is "it waits again without being opened" up 1 20 "Ready for your next drive"
 recorded "updated"; over
 
-note "--- opened for three seconds"
+part "opened for three seconds"
 gone; adb shell am start -W -n $ID/.MainActivity > /dev/null; sleep 3; home 8; T=$(now)
 is "the watch runs" "$(svc)" running; recorded "opened for three seconds"; over
 
-note "--- updated while a trip was being recorded"
+part "updated while a trip was being recorded"
 link "track?action=start" 8; home 2; T=$(now); drive 30; adb install -r -g "$APK" > /dev/null; sleep 15; T2=$(now); drive 110
 is "one trip" "$(q "SELECT COUNT(*) FROM journeys WHERE status = 'recording'")" 1
 [ "$(q "SELECT COUNT(*) FROM points WHERE t > $T2 AND journey_id = (SELECT id FROM journeys WHERE status = 'recording')")" -ge 5 ] && pass "the same trip carries on" || fail "nothing more was added to it"
 over
 
-note "--- updated with a trip left paused"
+part "updated with a trip left paused"
 link "track?action=start" 8; link "" 4; tap "^Pause$" || fail "Pause wasn't found"; sleep 4; home 4; T=$(now)
 P="SELECT status || ' ' || (SELECT COUNT(*) FROM points WHERE journey_id = journeys.id) FROM journeys ORDER BY started_at DESC LIMIT 1"; WAS=$(q "$P"); N=$(q "SELECT COUNT(*) FROM journeys")
 is "it is paused" "${WAS%% *}" paused
 adb install -r -g "$APK" > /dev/null; sleep 20; is "nothing claims to be ready" "$(up 'Ready for')" 0
-drive 200; is "said once that this drive isn't recorded" "$(up 'this drive isn.t being recorded')" 1
+drive 200; is "said once that they drive on with it paused" "$(up '^Tap to carry on')" 1; is "one notice of a pause, not two" "$(up '^Your trip is paused$')" 1
 is "the paused trip is as it was" "$(q "$P")" "$WAS"; is "and no other was made" "$(q "SELECT COUNT(*) FROM journeys")" "$N"
+over; is "nothing says paused any more" "$(up 'Your trip is paused')" 0
+
+part "Pause bumped while driving, the app alive"
+link "track?action=start" 8; drive 30; link "" 3; tap "^Pause$" || fail "Pause wasn't found"; home 2; WAS=$(q "$P"); N=$(q "SELECT COUNT(*) FROM journeys")
+drive 130; until_is "said within about two minutes" up 1 5 "^Tap to carry on"
+is "the watch's own notice, and only that" "$(up '^Your trip is paused$')" 1; is "the trip is as it was" "$(q "$P")" "$WAS"; is "and no other was made" "$(q "SELECT COUNT(*) FROM journeys")" "$N"
+link "track?action=open" 6; dump; adb exec-out screencap -p > "$OUT/paused-driving.png"
+grep -q "Your trip is paused. Tap to carry on" "$OUT/ui.xml" && pass "the map says it over the trip" || fail "the map doesn't say it"
+grep -q 'text="Resume"' "$OUT/ui.xml" && pass "with Resume there" || fail "no Resume"
+tap "Your trip is paused. Tap to carry on" || fail "the line can't be pressed"; sleep 5; home 3
+is "pressed: it records again" "$(q "SELECT status FROM journeys ORDER BY started_at DESC LIMIT 1")" recording; is "and nothing says paused" "$(up 'Your trip is paused')" 0
+part "Location off during a trip started by hand"
+location false; until_is "the one notice says so" up 1 15 "^Location is off$"; is "nothing says Recording" "$(up '^Recording your')" 0
+location true; until_is "on again: recording" up 1 15 "^Recording your"; is "and nothing else" "$(up '^Location is off$')" 0
 over
 
-note "--- closed, movement sensed, and Android refuses; there and back"
+part "driven with Location off, parked, and on again"
+sleep 150; location false; sleep 8; sensed 0 refuse; for i in 1 2 3; do drive 100; done; sensed 3 refuse; location true; sleep 360 # (it looks round where it is first, and that takes some minutes)
+adb shell am start -W -n $ID/.MainActivity > /dev/null; sleep 15; dump; adb exec-out screencap -p > "$OUT/missed-off.png"
+grep -q "A drive wasn.t recorded" "$OUT/ui.xml" && pass "a card says a drive wasn't recorded" || fail "no card about the drive with Location off"
+grep -q "Location was off" "$OUT/ui.xml" && pass "and why" || fail "not why"
+tap "#missed-drive-close" || tap "Put this away"; over
+
+part "closed, movement sensed, and Android refuses; there and back"
+sleep 150 # the trip before this is well over when the ride begins
 T=$(now); gone; drive 20; for i in 1 2 3; do sensed 0 refuse; drive 30; done
 if [ "$(going)" = 0 ]; then
   is "exactly one notice" "$(up "^Recording didn.t start by itself$")" 1
@@ -96,10 +121,13 @@ if [ "$(going)" = 0 ]; then
   is "still one" "$(up "^Recording didn.t start by itself$")" 1
   adb shell am start -W -n $ID/.MainActivity > /dev/null; sleep 15; dump; adb exec-out screencap -p > "$OUT/missed.png"
   grep -q "A drive wasn.t recorded" "$OUT/ui.xml" && pass "a card says a drive wasn't recorded" || fail "no card about the drive that wasn't recorded"
-else note "Android let another event (the zone) start it, so a refusal couldn't be tried"; is "no notice then" "$(up "^Recording didn.t start by itself$")" 0; fi
+else
+  UNTRIED="the refused start"; note "NOT TESTED $UNTRIED: Android let another event (the zone) start it"; is "no notice then" "$(up "^Recording didn.t start by itself$")" 0
+fi
 
 adb logcat -d -v time | grep -E "RltMotion|ReactNativeJS|AndroidRuntime|FATAL|ANR in|LocationTask|Geofenc|ForegroundService" | tail -800 > "$OUT/app-log.txt"
 ! grep -q "FATAL EXCEPTION" "$OUT/app-log.txt" || fail "the app crashed"
 rm -f "$OUT"/n.db* "$OUT/ui.xml"
-[ $BAD = 0 ] && note "PASS drives start by themselves" || { note "FAILED"; echo "::error::auto drive failed: see results.txt"; }
-exit $BAD
+if [ $BAD != 0 ]; then note "FAILED${UNTRIED:+, and NOT TESTED: $UNTRIED}"; echo "::error::auto drive failed: see results.txt"; exit 1; fi
+if [ -n "$UNTRIED" ]; then note "NOT TESTED: $UNTRIED. The rest passed"; echo "::error::auto drive: $UNTRIED was NOT TESTED, so this is not a pass"; exit 2; fi
+note "PASS drives start by themselves"

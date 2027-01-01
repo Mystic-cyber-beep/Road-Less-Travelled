@@ -13,8 +13,8 @@ class MotionModule : Module() {
 
   override fun definition() = ModuleDefinition {
     Name("RltMotion")
-    // not on the way of anything that is opening
-    OnCreate { appContext.reactContext?.applicationContext?.let { c -> Thread { Watch.begin(c) }.start() } }
+    // read from storage beside what is opening; the rest takes its turn on the main thread
+    OnCreate { appContext.reactContext?.applicationContext?.let { c -> Thread { Watch.wanted(c); Watch.begin(c) }.start() } }
     Function("hasPermission") { Motion.hasPermission(ctx) }
     Function("isOn") { Motion.isOn(ctx) }
     AsyncFunction("start") { promise: Promise -> Motion.start(ctx) { promise.resolve(it) } }
@@ -31,7 +31,8 @@ class MotionModule : Module() {
     AsyncFunction("stepReadings") { promise: Promise -> Steps.readings(ctx) { promise.resolve(it) } }
     Function("watching") { Watch.running() }
     AsyncFunction("bringBack") { promise: Promise -> Watch.wake(ctx, "app", false) { promise.resolve(it) } }
-    Function("watchFor") { drives: Boolean, walks: Boolean, until: Double, say: Boolean -> Watch.want(ctx, drives, walks, until.toLong(), say) }
+    Function("watchFor") { drives: Boolean, walks: Boolean, until: Double, say: Boolean, trip: Boolean -> Watch.want(ctx, drives, walks, until.toLong(), say, trip) }
+    AsyncFunction("tripPaused") { title: String?, body: String?, link: String?, promise: Promise -> Watch.tripPaused(ctx, title, body, link) { promise.resolve(it) } }
     Function("mayTell") { Watch.mayTell(ctx) }
     Function("endNotice") { id: String, ms: Double -> endNotice(ctx, id, ms.toLong()) }
   }
