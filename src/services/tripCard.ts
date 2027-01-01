@@ -2,7 +2,7 @@ import type { Steps } from '../core/bySteps';
 import type { LonLat } from '../core/geo';
 import { keptLine } from '../core/journeyDays';
 import { mergeToLines } from '../core/explore';
-import { TripRow, cutOutSteps, figureOf, holes, longStraight, longest, mayShow, middleTowns, newRoad, thinSteps, tripName, worthACard } from '../core/tripCard';
+import { Hole, TripRow, alongSteps, cutOutSteps, figureOf, holes, longStraight, longest, mayShow, middleTowns, newRoad, oftenSteps, thinSteps, tripName, worthACard } from '../core/tripCard';
 import { measureTrip } from '../core/recordedLines';
 import { OWN, getDb } from '../data/db';
 import { store } from '../state/store';
@@ -12,6 +12,7 @@ import { inSteps } from './pauses';
 import { copyToShare } from './photoSafety';
 import { isPublic } from './stamp';
 import { rowToPiece } from './stats';
+import { endsAndPauses, tripEnds } from './tripEnds';
 
 /**
  * A finished trip as a postcard. Made on the phone when it is looked at, kept nowhere and sent nowhere. Only what
@@ -50,12 +51,6 @@ async function everyStep(id: string, walk: boolean): Promise<LonLat[][] | null> 
   for (const l of segs.values()) { const part = (await inSteps('measuring a trip', measureTrip(l, walk, 4)))!.clean.map((p) => [p.lon, p.lat] as LonLat); if (part.length > 1) out.push(part); }
   return out.length ? out : null;
 }
-/** The first and last position there is of a trip, however poor: its line can begin and end short of them (a walk measured by its steps, times that were mended since). */
-async function firstAndLast(id: string): Promise<LonLat[]> {
-  const db = await getDb(), out: LonLat[] = [];
-  for (const way of ['ASC', 'DESC']) { const p = await db.getFirstAsync<{ lon: number; lat: number }>(`SELECT lon, lat FROM points WHERE ${MINE} ORDER BY t ${way} LIMIT 1`, id); if (p) out.push([p.lon, p.lat]); }
-  return out;
-}
 const endsOf = (l: LonLat[][]): LonLat[] => (l.length ? [l[0][0], l[l.length - 1][l[l.length - 1].length - 1]] : []);
 
 export async function tripCard(id: string): Promise<TripCard | null> {
@@ -63,12 +58,15 @@ export async function tripCard(id: string): Promise<TripCard | null> {
   const r = await db.getFirstAsync<Row>(`SELECT ${COLS} FROM journeys WHERE id = ? AND user_id = ?`, id, me);
   if (!r || !mayShow(r)) return null;
   const line = keptLine(r), own = await ownPlaces(), secret = await hideSecret().catch(() => null); // without it home can't be hidden: no map, and no place, on this one
-  // where other trips began and finished: somewhere they keep coming back to is left out too
-  const rest = await db.getAllAsync<{ route: string | null }>("SELECT route FROM journeys WHERE user_id = ? AND id != ? AND route IS NOT NULL ORDER BY started_at DESC LIMIT 300", me, id);
-  const others = (await inSteps('measuring a trip', (function* (): Steps<LonLat[]> { const out: LonLat[] = []; for (const x of rest) { yield; const l = keptLine(x); if (l.length) out.push(l[0][0], l[l.length - 1][l[l.length - 1].length - 1]); } return out; })()))!;
   const steps = longStraight(line) ? (await everyStep(id, r.activity === 'walk')) ?? line : line;
-  // the ends of all that is drawn, not only of the saved line
-  const hs = secret ? holes({ secret, ends: [...endsOf(line), ...(steps === line ? [] : endsOf(steps)), ...(await firstAndLast(id))], own: [...[own.home, own.work].flatMap((x) => (x ? [x.lonlat] : [])), ...(await (require('./gems') as typeof import('./gems')).myPrivateSpots())], others }) : [];
+  let hs: Hole[] = [];
+  if (secret) {
+    // the ends of all that is drawn, not only of the saved line, and both sides of a long stop. With no positions to tell how long, every break in the line
+    const found = await endsAndPauses(id), ends = [...endsOf(line), ...(steps === line ? [] : endsOf(steps)), ...found.ends, ...found.stood, ...(found.none ? line.flatMap((l) => [l[0], l[l.length - 1]]) : [])];
+    // where other trips began and finished: somewhere they keep coming back to is left out too
+    const all = await tripEnds(), others = all.trips.filter((x) => x.id !== id).slice(0, 300).flatMap((x) => x.ends), usual = (await inSteps('measuring a trip', oftenSteps([...others, ...ends])))!;
+    hs = holes({ secret, ends, own: [...[own.home, own.work].flatMap((x) => (x ? [x.lonlat] : [])), ...all.spots], usual });
+  }
   const pieces = secret && newRoad(r) ? await db.getAllAsync<any>('SELECT * FROM explored WHERE user_id = ? AND first_journey = ?', me, id) : [];
   const seen = await db.getAllAsync<{ place_id: string; name: string | null; kind: string; lat: number | null; lon: number | null }>('SELECT place_id, name, kind, lat, lon FROM place_stops WHERE user_id = ? AND journey_id = ? ORDER BY at', me, id);
   const open = (secret ? seen : []).flatMap((s) => (s.name && s.lat != null && s.lon != null && isPublic({ id: s.place_id }) ? [{ id: s.place_id, name: s.name, kind: s.kind, lonlat: [s.lon, s.lat] as LonLat }] : []))
@@ -79,7 +77,7 @@ export async function tripCard(id: string): Promise<TripCard | null> {
   const says = figureOf(r, r.role === 'passenger', { drives: first?.n ?? 0, days: first?.at ? (r.started_at - first.at) / 86_400_000 : 0 });
   // a long drive's line is cut and thinned a little at a time: this is also asked while its lamps are coming on
   const { way, fresh, kept } = (await inSteps('measuring a trip', (function* (): Steps<Pick<TripCard, 'way' | 'fresh' | 'kept'>> {
-    const way = yield* cutOutSteps(secret ? steps : [], hs), fresh = yield* cutOutSteps(mergeToLines(pieces.map(rowToPiece)), hs, 60);
+    const way = yield* cutOutSteps(secret ? steps : [], hs), fresh = yield* alongSteps(mergeToLines(pieces.map(rowToPiece)), way);
     return { way, fresh, kept: { way: yield* thinSteps(way, hs, 400), fresh: yield* thinSteps(fresh, hs, 400) } };
   })()))!;
   return {

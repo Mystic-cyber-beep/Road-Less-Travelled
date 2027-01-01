@@ -12,6 +12,7 @@ import { myPrivateSpots } from '../../services/gems';
 import { useSteps, useTimeline } from '../../services/longTrip';
 import { usePoster } from '../../services/posterMap';
 import { canMakeFilm, dropFilms, keepFilm, makeFilm, sendFilm, stopFilm } from '../../services/tripFilm';
+import { openStops } from '../../services/tripEnds';
 import { TripStory, useStory } from '../../services/tripStories';
 import { hideSecret } from '../../services/hideSecret';
 import { canPlayVideos } from '../../services/videoPlayer';
@@ -26,6 +27,9 @@ export default function FilmScreen() {
   useEffect(() => { let on = true; hideSecret().then((x) => { if (on) setSecret(x); }, () => { if (on) setSecret(null); }); return () => { on = false; }; }, []);
   const [spots, setSpots] = useState<[number, number][] | null | 'unknown'>(null);
   useEffect(() => { let on = true; myPrivateSpots().then((x) => { if (on) setSpots(x); }, () => { if (on) setSpots('unknown'); }); return () => { on = false; }; }, []);
+  // places everybody knows that they stopped at. Until they are found, or if they can't be, a long stop is hidden like any other
+  const [open, setOpen] = useState<[number, number][]>([]);
+  useEffect(() => { let on = true; if (story) openStops([...new Set(story.legs.flatMap((l) => (l.journeyId ? [l.journeyId] : [])))]).then((x) => { if (on) setOpen(x); }, () => {}); return () => { on = false; }; }, [story]);
   const say = (x: string) => <View style={{ flex: 1, backgroundColor: t.bg, padding: 16 }}><T>{x}</T></View>;
   if (!canMakeFilm()) return say('Saving a video isn’t ready on this phone yet. You can still play the story here.');
   if (failed) return <NotReady again={again} />;
@@ -33,18 +37,18 @@ export default function FilmScreen() {
   if (!story) return say('This story is no longer here.');
   if (!secret) return say('Home couldn’t be hidden just now, so no video can be made. Please close the app, open it and try again.');
   if (recording) return say('You can make a video once the journey being recorded is finished.');
-  return <Maker story={story} secret={secret} spots={spots === 'unknown' ? [] : spots} unsure={spots === 'unknown'} />;
+  return <Maker story={story} open={open} secret={secret} spots={spots === 'unknown' ? [] : spots} unsure={spots === 'unknown'} />;
 }
 
 const HIDE_WORDS: Record<Hide, string> = { 500: '500 m', 1000: '1 km', 2000: '2 km', 0: 'Hide nothing' };
 
-function Maker({ story, spots, unsure, secret }: { secret: string; story: TripStory; spots: [number, number][]; unsure: boolean }) {
+function Maker({ open, story, spots, unsure, secret }: { open: [number, number][]; secret: string; story: TripStory; spots: [number, number][]; unsure: boolean }) {
   const t = useTheme(), clips = useRef(newClips()), w = Math.min(300, useWindowDimensions().width - 32), tall = Math.round((w * FILM.h) / FILM.w);
   const [title, setTitle] = useState(FILM_TITLE), [ownWords, setOwnWords] = useState(false), wrote = !story.demo && hasOwnWords(story.legs, story.stops), [hide, setHide] = useState<Hide>(500), [part, setPart] = useState<number | null>(null), [file, setFile] = useState<string | null>(null), [kept, setKept] = useState(false);
   // the look of the map they are using; Gulf, or After dark at night, when that is the everyday one
   const poster = usePoster(), [picked, setLook] = useState<LookId | null>(null), look = picked ?? poster?.look.id ?? (t.dark ? 'dark' : 'gulf');
   const line = useTimeline(story, () => ({ legs: !!story.outing })), { is: tl, now: told } = line;
-  const cut = useSteps<Film | null>(() => tl && filmSteps(tl, { title, ownWords: ownWords || story.demo, hide, spots, secret, tz: story.info.tz, locale: deviceLocale(), look, distance: (m) => fmtKm(m), minutes: fmtDuration, demo: story.demo }), [story, tl, title, ownWords, hide, spots, look]);
+  const cut = useSteps<Film | null>(() => tl && filmSteps(tl, { title, ownWords: ownWords || story.demo, hide, spots, open, secret, tz: story.info.tz, locale: deviceLocale(), look, distance: (m) => fmtKm(m), minutes: fmtDuration, demo: story.demo }), [story, tl, title, ownWords, hide, open, spots, look]);
   const { is: film, now } = cut, wrong = line.failed || cut.failed;
   const planned = told && now; // what they have just changed is in it
   const alive = useRef(true), making = part != null;

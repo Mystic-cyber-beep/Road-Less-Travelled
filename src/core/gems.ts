@@ -2,7 +2,9 @@
  * Community Hidden Gems: checks a suggestion must pass before anyone else could see it.
  * The same rules are enforced again by the server (see supabase/migrations/*_hidden_gems.sql).
  */
+import { A_FEW, Steps, straight } from './bySteps';
 import { LonLat, haversine } from './geo';
+import { nearIndex } from './nearIndex';
 import type { PlaceKind } from './places';
 
 export const GEM_CATEGORIES: Record<string, PlaceKind> = { beach: 'beach', waterfall: 'waterfall', lookout: 'lookout', picnic: 'picnic', walk: 'reserve', camp: 'camp' };
@@ -27,12 +29,18 @@ export interface GemDraft {
 }
 
 /** Places you often start or finish trips (home, work, school) and every work-trip stop. */
-export function privateSpots(endpoints: { lonlat: LonLat; work: boolean }[], minVisits = 3, within = 200): LonLat[] {
-  const out: LonLat[] = [];
-  for (const e of endpoints) {
-    if (out.some((o) => haversine(o, e.lonlat) < within)) continue;
-    const n = endpoints.filter((x) => haversine(x.lonlat, e.lonlat) < within).length;
-    if (e.work || n >= minVisits) out.push(e.lonlat);
+export const privateSpots = (endpoints: { lonlat: LonLat; work: boolean }[], minVisits = 3, within = 200): LonLat[] => straight(privateSpotsSteps(endpoints, minVisits, within));
+/** The same with places to stop: years of trips have thousands of ends. */
+export function* privateSpotsSteps(endpoints: { lonlat: LonLat; work: boolean }[], minVisits = 3, within = 200): Steps<LonLat[]> {
+  const out: LonLat[] = [], all = nearIndex<LonLat>(within), had = nearIndex<LonLat>(within);
+  let n = 0;
+  for (const e of endpoints) { if (++n % A_FEW === 0) yield; all.add(e.lonlat, e.lonlat); }
+  next: for (const e of endpoints) {
+    if (++n % 5 === 0) yield;
+    for (const o of had.about(e.lonlat)) if (haversine(o, e.lonlat) < within) continue next;
+    let visits = 0;
+    if (!e.work) for (const x of all.about(e.lonlat)) if (haversine(x, e.lonlat) < within && ++visits >= minVisits) break;
+    if (e.work || visits >= minVisits) { out.push(e.lonlat); had.add(e.lonlat, e.lonlat); }
   }
   return out;
 }

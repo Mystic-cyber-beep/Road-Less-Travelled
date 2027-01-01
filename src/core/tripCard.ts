@@ -1,8 +1,9 @@
 import { newMetres, newRoadWords } from './newRoad';
 import { A_FEW, Steps, straight } from './bySteps';
 import { LonLat, haversine, lengthSteps, simplifySteps } from './geo';
-import { JOIN_M, joinedSteps } from './hidden';
-import { apartSteps, clearPartsSteps, homeZones } from './homeArea';
+import { JOIN_M, areaOf, outsideSteps } from './hidden';
+import { apartSteps, homeZones } from './homeArea';
+import { nearIndex } from './nearIndex';
 import { MapSize, StampView } from './postcard';
 import { effectivePurpose } from './purpose';
 import { fmtKm } from './units';
@@ -12,23 +13,26 @@ import { fmtKm } from './units';
  * way a trip's line reaches a card, so a card can't be handed the whole recording.
  *
  * Left out of every card: where the trip began and ended, home, work, and anywhere they often start or finish.
- * The hole that leaves isn't centred on the place itself, is the same hole every time, and a road stops at a line fixed on the
- * ground before it, not at its edge (core/hidden.ts).
+ * The hole that leaves isn't centred on the place itself, is the same hole every time, and every square of the ground it touches is
+ * left out whole; a road that ran into it stops at its last turn before that (core/hidden.ts).
  */
 export const HIDE_M = 1000; // the same rule as everything else shared (core/homeArea.ts), twice as wide
 const SHORTEST_M = 400, SLACK_M = 30; // the drawn line may stray this far from the real one
 export type Hole = { c: LonLat; r: number };
 
 /** Places somebody starts or finishes at again and again (three times or more, within 250 m), whether or not they ever told us they live there. */
-export function often(ends: LonLat[]): LonLat[] {
-  const near: { p: LonLat; n: number }[] = [];
-  for (const p of ends) { const g = near.find((x) => haversine(x.p, p) < 250); if (g) g.n++; else near.push({ p, n: 1 }); }
+export const often = (ends: LonLat[]): LonLat[] => straight(oftenSteps(ends));
+export function* oftenSteps(ends: LonLat[]): Steps<LonLat[]> {
+  const near: { p: LonLat; n: number }[] = [], by = nearIndex<number>(250);
+  let done = 0;
+  for (const p of ends) { if (++done % 20 === 0) yield; let g = Infinity; for (const i of by.about(p)) if (i < g && haversine(near[i].p, p) < 250) g = i; if (g < Infinity) near[g].n++; else { by.add(p, near.length); near.push({ p, n: 1 }); } }
   return near.filter((g) => g.n >= 3).map((g) => g.p);
 }
-export const holes = (o: { /** each recording's first and last point, of this trip */ ends: LonLat[]; /** home and work, when they were set */ own?: LonLat[]; /** the ends of other trips */ others?: LonLat[]; /** this phone's own number (services/hideSecret.ts) */ secret: string }): Hole[] =>
-  homeZones([...o.ends, ...(o.own ?? []), ...often([...(o.others ?? []), ...o.ends])], HIDE_M + SLACK_M, o.secret);
+export const holes = (o: { /** each recording's first and last point, of this trip */ ends: LonLat[]; /** home and work, when they were set */ own?: LonLat[]; /** the ends of other trips */ others?: LonLat[]; /** what `often` said of them all, when it was worked out in steps before */ usual?: LonLat[]; /** this phone's own number (services/hideSecret.ts) */ secret: string }): Hole[] =>
+  homeZones([...o.ends, ...(o.own ?? []), ...(o.usual ?? often([...(o.others ?? []), ...o.ends]))], HIDE_M + SLACK_M, o.secret);
 
-const inside = (p: LonLat, hs: Hole[]) => hs.some((h) => haversine(p, h.c) < h.r);
+const areas = new WeakMap<Hole[], ReturnType<typeof areaOf>>(), areaIn = (hs: Hole[]) => { let a = areas.get(hs); if (!a) areas.set(hs, (a = areaOf(hs))); return a; };
+const inside = (p: LonLat, hs: Hole[]) => areaIn(hs).has(p);
 const lengthOf = (l: LonLat[]) => { let m = 0; for (let i = 1; i < l.length; i++) m += haversine(l[i - 1], l[i]); return m; };
 
 /** A saved line keeps only its bends (services/processing.ts): with a step this long in it, it can't say whether that was a straight road or a gap, and the recorded positions are asked. */
@@ -39,9 +43,30 @@ export const cutOut = (lines: LonLat[][], hs: Hole[], shortest = SHORTEST_M): Lo
 /** The same with places to stop: hours of driving are long to go through. */
 export function* cutOutSteps(lines: LonLat[][], hs: Hole[], shortest = SHORTEST_M): Steps<LonLat[][]> {
   const out: LonLat[][] = [];
-  for (const l of lines) for (const run of yield* joinedSteps(l)) for (const part of yield* apartSteps(yield* simplifySteps(run, 4), hs)) if ((yield* lengthSteps(part)) >= shortest) out.push(yield* simplifySteps(part, 15));
+  for (const part of yield* apartSteps(lines, hs)) if ((yield* lengthSteps(part)) >= shortest) out.push(yield* simplifySteps(part, 15));
   return out;
 }
+/** Of these new roads, only what lies along the way that is drawn: a piece of one beyond the end of it would show which way it came from. */
+export function* alongSteps(fresh: LonLat[][], way: LonLat[][], shortest = 60): Steps<LonLat[][]> {
+  const by = nearIndex<LonLat>(WIDE_M), out: LonLat[][] = [], tips = way.flatMap((l) => [l[0], l[l.length - 1]]);
+  let n = 0;
+  const every = function* (l: LonLat[], step: number): Steps<LonLat[]> { const o = [l[0]]; for (let i = 1; i < l.length; i++) { const a = l[i - 1], b = l[i], k = Math.max(1, Math.ceil(haversine(a, b) / step)); for (let x = 1; x <= k; x++) { if (++n % A_FEW === 0) yield; o.push(x === k ? b : [a[0] + ((b[0] - a[0]) * x) / k, a[1] + ((b[1] - a[1]) * x) / k]); } } return o; };
+  for (const l of way) for (const p of yield* every(l, 25)) by.add(p, p);
+  for (const l of fresh) {
+    let run: LonLat[] = [];
+    const end = function* (): Steps<void> { if (run.length > 1 && (yield* lengthSteps(run)) >= shortest) out.push(yield* simplifySteps(run, 4)); run = []; };
+    for (const p of yield* every(l, 25)) {
+      if (++n % A_FEW === 0) yield;
+      let on = !tips.some((t) => haversine(t, p) < TIP_M);
+      if (on) { on = false; for (const q of by.about(p)) if (haversine(q, p) < WIDE_M) { on = true; break; } }
+      if (on) run.push(p); else yield* end();
+    }
+    yield* end();
+  }
+  return out;
+}
+/** A road as it is on the map lies this near to where the phone was on it, at most. */
+const WIDE_M = 60, TIP_M = 80;
 /**
  * The same lines with no more than `most` points in all, for keeping with a post. Each plainer line is made from the last, so a long one is
  * not gone through whole every time. A plainer line can cut a corner through a hole, so the holes are cut again every time.
@@ -51,7 +76,7 @@ export function* thinSteps(lines: LonLat[][], hs: Hole[], most: number): Steps<L
   let out = lines;
   for (let t = 25; ; t *= 1.6) {
     const next: LonLat[][] = [];
-    for (const l of out) next.push(...yield* clearPartsSteps(yield* simplifySteps(l, t), hs));
+    for (const l of out) next.push(...(yield* outsideSteps(yield* simplifySteps(l, t), areaIn(hs))).map((x) => x.line));
     out = next;
     if (out.reduce((n, l) => n + l.length, 0) <= most || t > 5000) return out;
   }

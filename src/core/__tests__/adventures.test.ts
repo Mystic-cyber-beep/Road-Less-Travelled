@@ -88,7 +88,7 @@ describe('Google Maps legs', () => {
 });
 
 describe('private drafts from a journey', () => {
-  const track: LonLat[] = Array.from({ length: 101 }, (_, i) => metres(i * 50, (i % 10) * 3)); // 5 km
+  const track: LonLat[] = Array.from({ length: 301 }, (_, i) => metres(i * 50, (i % 10) * 3)); // 15 km
 
   test('trimming removes the chosen distance from each end (home and the finish are not shown)', () => {
     const l = draftLine({ secret: HIDE, track, trimStartM: 800, trimEndM: 600 })!;
@@ -104,7 +104,7 @@ describe('private drafts from a journey', () => {
   });
 
   test('too little left to share: no draft', () => {
-    expect(draftLine({ secret: HIDE, track, trimStartM: 2500, trimEndM: 2000 })).toBeNull();
+    expect(draftLine({ secret: HIDE, track, trimStartM: 7500, trimEndM: 7000 })).toBeNull();
     expect(draftLine({ secret: HIDE, track: track.slice(0, 1), trimStartM: 0, trimEndM: 0 })).toBeNull();
   });
 

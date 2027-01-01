@@ -140,8 +140,8 @@ export interface PostDraft {
   rightsConfirmed?: boolean;
 }
 
-/** The way a road is cut now: circles only this phone could undo, ends at lines fixed on the ground, no gap drawn as a road (core/hidden.ts). */
-export const CUT = 2;
+/** The way a road is cut now: circles only this phone could undo, whole squares of the ground left out, a road begun at a turn, no gap drawn as a road, long stops hidden (core/hidden.ts). */
+export const CUT = 3;
 export interface Profile { publicId: string; name: string; bio?: string }
 export interface StoredPost extends Omit<PostDraft, 'consentPublic' | 'consentRoute'> {
   id: string;
@@ -191,6 +191,8 @@ export interface CommunityState {
 }
 export const EMPTY_COMMUNITY: CommunityState = { profiles: {}, posts: [], saves: {}, appreciations: {}, reports: [], blocks: {}, comments: [], commentReports: [], commentTimes: {} };
 
+/** For a list somebody else looks through: without which trip it came from. */
+export function forShowing<P extends StoredPost | null>(p: P): P { if (!p) return p; const { trip, cut, ...rest } = p; return rest as P; }
 /** What a reader sees: no account, no exact time. */
 export interface FeedPost extends Omit<StoredPost, 'account' | 'createdAt' | 'trip' | 'cut'> { month: string; appreciations: number; appreciated: boolean; saved: boolean; mine: boolean; reportedByMe: boolean; tips: number }
 

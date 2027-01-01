@@ -15,6 +15,7 @@ import { OWN, getDb } from '../data/db';
 import { saveDraft } from '../services/adventures';
 import { hideSecret } from '../services/hideSecret';
 import { boxAround, cachedPlaces, nearestPlaces } from '../services/places';
+import { endsAndPauses } from '../services/tripEnds';
 import { store, toast } from '../state/store';
 import { fmtKm, radius, useTheme } from '../theme';
 
@@ -31,6 +32,7 @@ export default function RouteDraftScreen() {
   const { journey } = useLocalSearchParams<{ journey: string }>();
   const [track, setTrack] = useState<LonLat[] | null>(null);
   const [secret, setSecret] = useState('');
+  const [pauses, setPauses] = useState<LonLat[]>([]);
   const [blocked, setBlocked] = useState<string | null>(null);
   const [trimStart, setTrimStart] = useState(500);
   const [trimEnd, setTrimEnd] = useState(500);
@@ -52,13 +54,13 @@ export default function RouteDraftScreen() {
       if (j.purpose === 'work') return setBlocked(workSay('Work trips can’t be made into shareable adventures, to keep where you work private.', 'This trip is private, so it can’t be made into a shareable adventure.'));
       if (j.status !== 'complete') return setBlocked('Wait until this journey has finished processing.');
       const pts = await db.getAllAsync<{ lat: number; lon: number }>(`SELECT lat, lon FROM points WHERE journey_id = ? AND t <= COALESCE((SELECT ended_at FROM journeys WHERE id = journey_id), t) AND ${OWN} ORDER BY t`, journey);
-      setSecret(await hideSecret());
+      setSecret(await hideSecret()); setPauses((await endsAndPauses(journey)).stood);
       setTrack(pts.map((p) => [p.lon, p.lat] as LonLat));
     })().catch(() => setBlocked('Couldn’t load this journey.'));
   }, [journey]);
 
   // never the line of an earlier choice: until this one is ready there is none, so nothing can be shared with it
-  const { is: line, now: cut, failed, again } = useSteps<LonLat[] | null>(() => (track ? draftSteps({ track, trimStartM: trimStart, trimEndM: trimEnd, startPublic: picked.start, endPublic: picked.end, secret }) : null), [track, trimStart, trimEnd, picked.start, picked.end], `${trimStart} ${trimEnd} ${picked.start} ${picked.end}`);
+  const { is: line, now: cut, failed, again } = useSteps<LonLat[] | null>(() => (track ? draftSteps({ track, trimStartM: trimStart, trimEndM: trimEnd, startPublic: picked.start, endPublic: picked.end, secret, pauses }) : null), [track, trimStart, trimEnd, picked.start, picked.end], `${trimStart} ${trimEnd} ${picked.start} ${picked.end}`);
   const total = useSteps(() => (track ? lengthSteps(track) : null), [track]).is ?? 0;
   const suggest = (p: LonLat | undefined) => (p ? nearestPlaces(cachedPlaces(boxAround(p, 1)), p, 3).filter((x) => x.distance < 1000 && x.name) : []);
   const startSuggestions = useMemo(() => suggest(line?.[0]), [line]);

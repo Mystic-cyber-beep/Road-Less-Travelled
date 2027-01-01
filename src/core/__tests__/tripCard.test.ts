@@ -11,14 +11,14 @@ const near = (ls: LonLat[][], p: LonLat) => Math.min(Infinity, ...ls.flatMap((l)
 
 test('the start and the end are never on it, wherever they are', () => {
   for (let i = 0; i < 60; i++) {
-    const a: LonLat = [138.5 + i * 0.0137, -34.9 - i * 0.0113], l = down(a, 9000), out = cutOut([l], holes({ secret: HIDE, ends: [l[0], l[l.length - 1]] }));
+    const a: LonLat = [138.5 + i * 0.0137, -34.9 - i * 0.0113], l = down(a, 18_000), out = cutOut([l], holes({ secret: HIDE, ends: [l[0], l[l.length - 1]] }));
     expect(out.length).toBeGreaterThan(0);
     expect(near(out, l[0])).toBeGreaterThan(HIDE_M);
     expect(near(out, l[l.length - 1])).toBeGreaterThan(HIDE_M);
   }
 });
 test('home is left out of the middle of a trip too, in the middle of a straight road', () => {
-  const l = down([138.6, -34.92], 1336, 290), start: LonLat = [138.6, -34.83], long = [...down(start, 9000), ...l, ...down(l[l.length - 1], 9000)];
+  const l = down([138.6, -34.92], 1336, 290), start: LonLat = [138.6, -34.76], long = [...down(start, 17_800), ...l, ...down(l[l.length - 1], 18_000)];
   expect(near(cutOut([long], holes({ secret: HIDE, ends: [start, long[long.length - 1]] })), HOME)).toBeLessThan(60);
   const out = cutOut([long], holes({ secret: HIDE, ends: [start, long[long.length - 1]], own: [HOME] }));
   expect(near(out, HOME)).toBeGreaterThan(HIDE_M);

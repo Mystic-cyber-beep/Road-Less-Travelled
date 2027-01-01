@@ -20,6 +20,7 @@ test('a yes keeps the words’ version, when, and for which postcard', () => {
   const { c, id } = posted(), s = S.sayYes(S.NO_SOCIAL, c, 'explorer-a', id, none, 500);
   expect(s.yes[0]).toMatchObject({ version: S.SOCIAL_VERSION, at: 500, picture: S.cardKey(c.posts[0]), adult: true });
   expect(S.toShare(s, c, 'moderator').ready).toHaveLength(1);
+  const traced = { ...c, posts: c.posts.map((p) => ({ ...p, trip: 'a-trip-of-mine', cut: 3 })) }, list = JSON.stringify(S.toShare(s, traced, 'moderator')); expect(list).toContain(id); expect(list).not.toMatch(/a-trip-of-mine|"cut"/);
   expect(S.toShare(s, c, 'explorer-a').ready).toEqual([]); // nobody else sees the list
 });
 test('only the author, and only adults', () => {

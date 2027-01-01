@@ -76,10 +76,10 @@ export default function AdventureScreen() {
           <T variant="small" color={t.primary} style={{ fontWeight: '700' }}>{THEME_LABEL[a.theme]} · {REGIONS[regionOf(a.start.lonlat)]}</T>
         </Row>
         <T style={{ fontFamily: 'Barlow_700Bold', fontSize: 26, lineHeight: 32 }}>{a.title}</T>
-        <Row gap={14} style={{ flexWrap: 'wrap' }}>
+        {legs.length ? <Row gap={14} style={{ flexWrap: 'wrap' }}>
           <Row gap={4}><Ionicons name={a.activity === 'walk' ? 'walk-outline' : 'car-outline'} size={15} color={t.muted} /><T variant="small">{a.loop ? 'Loop' : 'One way'} · about {fmtKm(e.km * 1000)}</T></Row>
           <Row gap={4} style={{ flexShrink: 1 }}><Ionicons name="time-outline" size={15} color={t.muted} /><T variant="small" style={{ flexShrink: 1 }}>about {fmtDuration(e.totalMin)} ({fmtDuration(e.moveMin)} {a.activity === 'walk' ? 'walking' : 'driving'}, {fmtDuration(e.stopMin)} at stops)</T></Row>
-        </Row>
+        </Row> : null}
         <T>{a.summary}</T>
         <AdventureMap a={a} skip={skip} width={width - 32} />
         <T variant="small" color={t.muted}>Times and distances are estimates from the route’s shape: real roads, traffic and how long you linger will change them.</T>
@@ -129,7 +129,8 @@ export default function AdventureScreen() {
 
         <Card style={{ gap: 10 }}>
           <T style={{ fontWeight: '800', fontSize: 17 }}>Take me on this adventure</T>
-          <T variant="small">Opens your maps app with the stops and scenic stretches in order (Waze takes them one at a time). It chooses its own roads between them, so it may not follow every bend of the route above.{legs.length > 1 ? ` This route is in ${legs.length} parts: start the next part when you’ve stopped.` : ''} Set it up before you drive, and never use the phone while driving.</T>
+          {legs.length ? <T variant="small">Opens your maps app with the stops and scenic stretches in order (Waze takes them one at a time). It chooses its own roads between them, so it may not follow every bend of the route above.{legs.length > 1 ? ` This route is in ${legs.length} parts: start the next part when you’ve stopped.` : ''} Set it up before you drive, and never use the phone while driving.</T> : null}
+          {!legs.length ? <T variant="small">This draft has no route on it any more. It was made before the app hid the start and the end of a trip as well as it does now, and its trip is gone or too short. Everything else you wrote is still here.</T> : null}
           {legs.map((l, i) => (
             <Button key={i} title={legs.length === 1 ? 'Take me on this adventure' : `${i < leg ? '✓ ' : ''}Part ${i + 1} of ${legs.length}${i === leg ? ' (next)' : ''}`}
               icon="navigate" kind={i === leg ? 'primary' : 'secondary'} onPress={() => openLeg(i)} />

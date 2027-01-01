@@ -64,12 +64,13 @@ test('the drawing is given only what tripCard lets out, and making it sends and 
   expect(read('services/tripCard.ts')).not.toMatch(/fetch\(|INSERT|UPDATE|kvSet|exif\??\.\w*GPS/);
 });
 test('on the picture itself, in its own dots, nothing stands near the start, the end or home, or near where the road stops', async () => {
-  const home = far(9000);
+  const home = far(22_000);
   await require('../ownPlaces').setOwnPlace('home', { lonlat: home, detail: '' });
-  const c = (await cards.tripCard('out'))!;
+  await journey('long', Array.from({ length: 881 }, (_, i) => far(i * 50)), { at: 1_600_000_100_000 });
+  const c = (await cards.tripCard('long'))!;
   let stood = 0;
   for (const win of [{ w: 1428, h: 340 }, { w: 1428, h: 463 }, { w: 1428, h: 1715 }]) for (const by of ['car', 'walk'] as const) {
-    const lie = lieOf(c.way.flat(), win, { top: 110, right: 110, bottom: 70, left: 110 }), at = (p: LonLat) => onLie(lie, p), door = [far(0), far(24_000), home].map(at);
+    const lie = lieOf(c.way.flat(), win, { top: 110, right: 110, bottom: 70, left: 110 }), at = (p: LonLat) => onLie(lie, p), door = [far(0), far(44_000), home].map(at);
     const a = at(far(12_000)), b = at(far(13_000)), dots = Math.hypot(a[0] - b[0], a[1] - b[1]); // a kilometre, on this picture
     const runs = c.way.map((l) => l.map(at)), on = alongRoad(runs, { ...win, by }), ends = runs.flatMap((r) => [r[0], r[r.length - 1]]);
     expect(runs.length).toBeGreaterThan(1);

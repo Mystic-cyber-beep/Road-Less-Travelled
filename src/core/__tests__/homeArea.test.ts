@@ -17,10 +17,10 @@ const way = (...c: [number, number][]): LonLat[] => {
 const nearest = (l: LonLat[]) => Math.min(...l.map((p) => haversine(p, HOME)));
 /** also between the corners, which is what is drawn */
 const dense = (l: LonLat[]) => l.flatMap((p, i) => (i ? Array.from({ length: 50 }, (_, k) => lerp(l[i - 1], p, (k + 1) / 50)) : [p]));
-const outAndBack = way([0, 0], [1500, 0], [1500, 1200], [0, 1200], [0, 0]);
+const outAndBack = way([0, 0], [4500, 0], [4500, 3600], [0, 3600], [0, 0]);
 /** off one way, back past the front gate half way through, and off again */
-const pastTheDoor = way([0, 0], [1400, 0], [1400, 900], [0, 900], [0, 15], [-1500, 15], [-1500, -1300], [0, -1300], [0, 0]);
-const endsAway = way([0, 0], [1400, 0], [1400, 900], [0, 900], [0, 15], [-3000, 15]);
+const pastTheDoor = way([0, 0], [4400, 0], [4400, 2900], [0, 2900], [0, 15], [-4500, 15], [-4500, -3300], [0, -3300], [0, 0]);
+const endsAway = way([0, 0], [4400, 0], [4400, 2900], [0, 2900], [0, 15], [-3000, 15]);
 
 describe('a walk from the front door', () => {
   for (const [name, track] of Object.entries({ outAndBack, pastTheDoor, endsAway })) {
@@ -54,7 +54,7 @@ describe('a walk from the front door', () => {
   }
 
   test('a usual spot in the middle is left out as well, and a phone that lost its signal draws no line across home', () => {
-    const work = m(1500, 600);
+    const work = m(4500, 1800);
     for (const p of awayFromHome(outAndBack, [work], HIDE).flat()) expect(haversine(p, work)).toBeGreaterThan(499);
     const gap = [...way([-6000, 0], [-3000, 0]), ...way([3000, 0], [6000, 0])];
     for (const p of awayFromHome(gap, [HOME], HIDE)) expect(nearest(dense(p))).toBeGreaterThan(499);

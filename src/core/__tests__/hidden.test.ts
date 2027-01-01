@@ -1,8 +1,10 @@
-/** What is hidden round a spot needs this phone's own number, and a cut road never ends at the circle. Made-up spots. */
+/** What is hidden round a spot needs this phone's own number, and what is left out never shows where the circle is. Made-up spots. */
 import { createHash } from 'crypto';
 import { LonLat, haversine } from '../geo';
-import { JOIN_M, crosses, hideZone, sha256 } from '../hidden';
-import { cutOut, holes } from '../tripCard';
+import { straight } from '../bySteps';
+import { privateSpots } from '../gems';
+import { JOIN_M, MOST_ON_M, areaOf, hideZone, pausesSteps, sha256 } from '../hidden';
+import { cutOut, holes, often } from '../tripCard';
 import { HIDE, m } from './helpers';
 
 const key = (i: number) => createHash('sha256').update(`k${i}`).digest('hex').slice(0, 32), KM = 1000;
@@ -29,18 +31,57 @@ test('however big the circle, its middle says no more than another size would', 
     expect(big.c[1] - c.c[1]).toBeCloseTo(q.c[1] - r.c[1], 9);
   }
 });
-test('where a road is cut has nothing to do with where the circle is', () => {
-  const past: number[] = [];
-  for (let i = 0; i < 300; i++) {
-    const home = m(i * 53, i * 31), turn = i * 0.7, l = Array.from({ length: 300 }, (_, k) => [home[0] + (k * 30 * Math.sin(turn)) / 91_000, home[1] + (k * 30 * Math.cos(turn)) / 111_195] as LonLat);
-    const [z] = holes({ secret: key(i % 7), ends: [home] }), out = cutOut([l], [z]);
-    for (const p of out) { past.push(haversine(z.c, p[0]) - z.r); expect(haversine(home, p[0])).toBeGreaterThan(KM); }
+const line = (from: LonLat, turn: number, metres: number, step = 30) => Array.from({ length: Math.ceil(metres / step) }, (_, k) => [from[0] + (k * step * Math.sin(turn)) / 91_000, from[1] + (k * step * Math.cos(turn)) / 111_195] as LonLat);
+test('a road ends the same way for everybody whose home is in the same squares, wherever in them it is and whichever number the phone has', () => {
+  // seven homes some 100 m apart: far fewer different ends than homes, and never at the circle
+  const road = Array.from({ length: 600 }, (_, k) => m(-9000 + k * 30, 40)), ends = new Set<string>(); let near = 0, n = 0;
+  for (let h = 0; h < 7; h++) for (let s = 0; s < 6; s++) {
+    const home = m(h * 15, 0), [z] = holes({ secret: key(s), ends: [home] });
+    for (const p of cutOut([road], [z])) for (const e of [p[0], p[p.length - 1]]) if (haversine(e, home) < 8000) { n++; ends.add(e.map((x) => x.toFixed(4)).join()); if (haversine(e, z.c) - z.r < 100) near++; expect(haversine(e, home)).toBeGreaterThan(KM); }
   }
-  past.sort((a, b) => a - b);
-  expect(past.length).toBeGreaterThan(280); expect(past[0]).toBeGreaterThanOrEqual(-1);
-  expect(past.filter((d) => d < 40).length / past.length).toBeLessThan(0.25); // it was all of them
-  expect(past[Math.floor(past.length * 0.9)]).toBeGreaterThan(300);
-  expect(crosses([138.6001, -34.9001], [138.6002, -34.9002])).toBe(false); expect(crosses([138.6001, -34.8999], [138.6001, -34.9002])).toBe(true);
+  expect(n).toBeGreaterThan(60); expect(ends.size).toBeLessThan(9); expect(near).toBe(0);
+});
+test('everything a circle touches is hidden, in whole squares', () => {
+  for (let i = 0; i < 60; i++) {
+    const z = hideZone(m(i * 731, i * 417), 1030, key(i)), a = areaOf([z]);
+    for (let k = 0; k < 72; k++) for (const f of [0, 0.5, 0.999]) { const t = (k * Math.PI) / 36; expect(a.has([z.c[0] + (z.r * f * Math.sin(t)) / (111_195 * Math.cos((z.c[1] * Math.PI) / 180)), z.c[1] + (z.r * f * Math.cos(t)) / 111_195])).toBe(true); }
+    expect(a.size).toBeLessThan(26);
+  }
+});
+test('a road running straight in begins at its first real turn, and one with none some way on', () => {
+  const home = m(0, 0), out = line(home, 0.4, 4200), bend = line(out[out.length - 1], 1.6, 9000), [z] = holes({ secret: HIDE, ends: [home] }), a = cutOut([[...out, ...bend.slice(1)]], [z]);
+  expect(a).toHaveLength(1);
+  const corner = out[out.length - 1]; expect(haversine(a[0][0], corner)).toBeLessThan(260); // the turn, looked at over 200 m
+  // the first of what is drawn no longer points back at home
+  const q = a[0][Math.min(a[0].length - 1, 2)], back = Math.atan2((a[0][0][0] - q[0]) * 0.82, a[0][0][1] - q[1]), home1 = Math.atan2((home[0] - q[0]) * 0.82, home[1] - q[1]);
+  expect(Math.abs(Math.atan2(Math.sin(back - home1), Math.cos(back - home1)))).toBeGreaterThan(0.3);
+  const straight = cutOut([line(home, 0.4, 14_000)], [z]); expect(haversine(straight[0][0], home)).toBeGreaterThan(z.r + MOST_ON_M - 412);
+  // a gap in it before it turns gives nothing away either
+  const l = line(home, 0.4, 14_000).filter((_, i) => i < 120 || i > 135); for (const p of cutOut([l], [z])) expect(haversine(p[0], home)).toBeGreaterThan(5000);
+});
+test('long stops: half an hour or more, recorded or not; not at a place everybody knows, unless it was a night', () => {
+  const T = 1e12, go = (from: number, to: number, t: number) => Array.from({ length: Math.abs(to - from) / 50 + 1 }, (_, i) => ({ t: t + i * 3000, p: m(from + Math.sign(to - from) * i * 50, 0), acc: 5 })), at = (x: number) => m(x, 0);
+  const stops = (mins: number, still: boolean, open: LonLat[] = []) => { const a = go(0, 5000, T), end = a[a.length - 1].t, wait = still ? Array.from({ length: mins * 2 }, (_, i) => ({ t: end + i * 30_000, p: m(5000 + (i % 3) * 12, (i % 5) * 9), acc: 12 })) : []; return straight(pausesSteps([...a, ...wait, ...go(5000, 9000, end + mins * 60_000)], open)); };
+  for (const still of [true, false]) {
+    expect(stops(25, still)).toEqual([]);
+    const s = stops(40, still); expect(s.length).toBeGreaterThan(0); for (const p of s) expect(haversine(p, at(5000))).toBeLessThan(180);
+    expect(stops(40, still, [at(5060)])).toEqual([]); expect(stops(600, still, [at(5060)]).length).toBeGreaterThan(0);
+  }
+  // no times: every place where one recording ends and the next begins
+  expect(straight(pausesSteps([{ t: null, p: at(0), part: 1 }, { t: null, p: at(900), part: 1 }, { t: null, p: at(1000), part: 2 }]))).toEqual([at(900), at(1000)]);
+});
+test('usual places are the same ones as when every end was compared with every other', () => {
+  let seed = 7; const r = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const spots0 = (l: { lonlat: LonLat; work: boolean }[]) => { const out: LonLat[] = []; for (const e of l) { if (out.some((o) => haversine(o, e.lonlat) < 200)) continue; const n = l.filter((x) => haversine(x.lonlat, e.lonlat) < 200).length; if (e.work || n >= 3) out.push(e.lonlat); } return out; };
+  const often0 = (ends: LonLat[]) => { const near: { p: LonLat; n: number }[] = []; for (const p of ends) { const g = near.find((x) => haversine(x.p, p) < 250); if (g) g.n++; else near.push({ p, n: 1 }); } return near.filter((g) => g.n >= 3).map((g) => g.p); };
+  let some = 0;
+  for (let k = 0; k < 120; k++) {
+    const mid: LonLat = [[138.6, -34.9], [179.9995, -17], [15, 78], [0, 0]][k % 4] as LonLat, wide = [0.01, 0.05, 0.3][k % 3];
+    const l = Array.from({ length: 250 }, () => ({ lonlat: [mid[0] + (r() - 0.5) * wide, mid[1] + (r() - 0.5) * wide].map((x, i) => (i === 0 && x > 180 ? x - 360 : x)) as LonLat, work: r() < 0.03 }));
+    const a = privateSpots(l), e = l.map((x) => x.lonlat); some += a.length;
+    expect(a).toEqual(spots0(l)); expect(often(e)).toEqual(often0(e));
+  }
+  expect(some).toBeGreaterThan(500);
 });
 test('two positions missed at 110 km/h are still a road; more is a gap', () => {
   const l = (gap: number) => [...Array.from({ length: 60 }, (_, i) => m(i * 90, 0)), ...Array.from({ length: 60 }, (_, i) => m(59 * 90 + gap + i * 90, 0))];
