@@ -3,6 +3,7 @@
 # only good for comparing one build with the next; a real phone has the last word.
 appId: app.roadlesstravelled
 ---
+- setLocation: { latitude: -34.9200, longitude: 138.6800 } # alone, nothing else has said where the phone is, and the arrow rightly says so
 - runFlow: fresh.yaml
 - runFlow: clear.yaml
 # Home is a photo and one button; the map is behind it
