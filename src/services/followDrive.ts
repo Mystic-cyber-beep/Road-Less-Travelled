@@ -11,7 +11,7 @@ import { onAccountChange } from '../state/accountChange';
  * readings kept for a recording when there is one. It never starts, stops or changes a recording, and asks nobody anything.
  */
 export interface FollowNow { id: string; drive: SharedDrive; way: Way; is: Following; view: FollowView; here: LonLat | null; /** the car is moving: nothing on the screen can be pressed */ moving: boolean; problem: string | null }
-let now: FollowNow | null = null, watch: Watch = newWatch(), last: { t: number; heading: number | null } | null = null, stopListening: (() => void) | null = null;
+let now: FollowNow | null = null, watch: Watch = newWatch(), last: { t: number; heading: number | null } | null = null, stopListening: (() => void) | null = null, /** when the last good live position came */ heard = 0;
 const subs = new Set<() => void>();
 const set = (x: FollowNow | null) => { now = x; subs.forEach((f) => f()); };
 export const following = () => now;
@@ -21,7 +21,7 @@ export const useFollowDrive = () => useSyncExternalStore(subscribe, following, f
 export function followDrive(id: string, drive: SharedDrive, here: LonLat | null): void {
   stopFollowing();
   const way = wayOf(drive), is = startFollowing(joinAt(way, here, isLoop(drive)));
-  watch = newWatch(); last = null;
+  watch = newWatch(); last = null; heard = 0;
   set({ id, drive, way, is, view: viewFollow(way, is, here), here, moving: false, problem: null });
   listen();
 }
@@ -44,7 +44,12 @@ export function onPosition(t: number, f: Fix): void {
   if (!now || (last && t <= last.t + 500)) return;
   last = { t, heading: f.heading };
   watch = stepWatch(watch, { t, lat: f.lonlat[1], lon: f.lonlat[0], speed: f.speed, acc: f.acc });
-  const is = stepFollow(now.way, now.is, f), good = (f.acc ?? 0) <= 80, here = good ? f.lonlat : now.here;
+  const good = (f.acc ?? 0) <= 80, here = good ? f.lonlat : now.here;
+  // where to join it was worked out from the last place the phone knew, which can be from before they came here: again with the first live
+  // one, and when it leaps further than anything drives. Not because they come nearer: then it would change its mind on the way there
+  const leap = good && (!heard || !now.here || haversine(now.here, f.lonlat) > 300 + (70 * (t - heard)) / 1000);
+  if (good) heard = t;
+  const is = stepFollow(now.way, now.is.phase === 'to' && leap ? startFollowing(joinAt(now.way, f.lonlat, isLoop(now.drive))) : now.is, f);
   set({ ...now, is, here, view: viewFollow(now.way, is, here, (f.speed ?? 0) > 2.5 ? f.heading : null), moving: Date.now() < movingUntil(watch.fastAt, t), problem: null });
 }
 /** Near enough to get onto it without a maps app. */
