@@ -25,7 +25,7 @@ export const JOINS: Record<string, Join> = {
 };
 /** There can be only one: theirs, if they have one. */
 export const ONE = ['mapView', 'outings:ends', 'home:area', 'hide:number', 'discover:last', 'unlit', 'postcard:asked', 'me', 'map:look', 'contrib:name', 'gems:age', 'pins:lastBoard', 'pins:wishBoard', 'outings:prefs', 'adventures:leg:', 'purpose:prefs',
-  'community:feed:scope', 'feed:places:v1:', 'feed:at', 'community:test:as', 'community:test:seeded', 'pins:shared:as', 'notices', 'headback', 'live:adult', 'lastSync', 'ownerless:asked'];
+  'community:feed:scope', 'feed:places:v1:', 'feed:at', 'community:test:as', 'community:test:seeded', 'pins:shared:as', 'notices', 'headback', 'auto:missed', 'live:adult', 'lastSync', 'ownerless:asked'];
 
 type Any = any; // whatever was stored
 const isMap = (x: Any): x is Record<string, Any> => !!x && typeof x === 'object' && !Array.isArray(x);

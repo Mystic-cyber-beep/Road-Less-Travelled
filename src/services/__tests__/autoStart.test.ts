@@ -6,12 +6,13 @@
  */
 import { m as metres } from '../../core/__tests__/helpers';
 const g = globalThis as any;
-const mockNative = { bringBack: jest.fn(async () => false), watchFor: jest.fn(), mayTell: jest.fn(() => true), events: [] as any[] };
+const mockNative = { bringBack: jest.fn(async () => false), watchFor: jest.fn(), mayTell: jest.fn(() => true), events: [] as any[], exits: [] as any[], told: 0, quiet: null as any, tripPaused: jest.fn(async (_: any) => false) };
+const kindly = () => { const first = Date.now() - mockNative.told >= 30 * 60_000; mockNative.told = Date.now(); return first; }; // as Watch.kt
 jest.mock('../buildInfo', () => ({ appBuildLabel: () => 'x' }));
 jest.mock('../../../modules/rlt-motion', () => ({
-  motionAvailable: () => true, motionPermission: () => true, startMotion: async () => 'ok', stopMotion: async () => {}, appExitsRaw: () => '[]', endNotice: () => true,
+  motionAvailable: () => true, motionPermission: () => true, startMotion: async () => 'ok', stopMotion: async () => {}, appExitsRaw: () => JSON.stringify(mockNative.exits), endNotice: () => true,
   motionEventsRaw: () => JSON.stringify(mockNative.events), watching: () => !!(globalThis as any).__loc.running,
-  bringBack: () => mockNative.bringBack(), watchFor: (...a: any[]) => mockNative.watchFor(...a), mayTell: () => mockNative.mayTell(),
+  bringBack: () => mockNative.bringBack(), watchFor: (...a: any[]) => mockNative.watchFor(...a), mayTell: () => mockNative.mayTell(), tripPaused: (w: any) => mockNative.tripPaused(w),
 }));
 jest.setTimeout(60_000);
 g.fetch = jest.fn(async () => ({ ok: false, status: 404, json: async () => ({}) }));
@@ -30,6 +31,9 @@ let m: ReturnType<typeof load>;
 const prompts = () => g.__notifications.filter((n: any) => n.identifier === 'rlt-drive-prompt');
 const title = () => g.__loc.options?.foregroundService?.notificationTitle;
 const count = async (sql: string) => (await (await m.db.getDb()).getFirstAsync<{ n: number }>(sql))!.n;
+const later = (ms = 50) => new Promise((r) => setTimeout(r, ms));
+/** one rough look of the quiet watch: no speed, as from Wi-Fi and the mobile network */
+const rough = (x: number, t: number, acc = 40) => fixes(1, 0, x, t, 0, acc).map((l) => ({ ...l, coords: { ...l.coords, speed: null } }));
 const trips = () => count('SELECT COUNT(*) n FROM journeys');
 const log = async () => (await m.auto.autoLog()).map((x) => x.e);
 const check = async (k: string) => (await m.pre.preflight()).find((c) => c.key === k);
@@ -42,7 +46,9 @@ const restart = async (app: boolean) => {
 beforeEach(async () => {
   require('expo-sqlite').__resetAll(); m = load(); await new Promise((r) => setTimeout(r, 50));
   Object.assign(g.__loc, { started: false, running: false, services: true, options: null, geofence: null, foreground: true, failStart: false, background: true });
-  mockNative.events = []; mockNative.bringBack.mockReset().mockResolvedValue(false); mockNative.mayTell.mockReset().mockReturnValue(true); mockNative.watchFor.mockClear();
+  mockNative.events = []; mockNative.bringBack.mockReset().mockResolvedValue(false); mockNative.told = 0; mockNative.quiet = null; mockNative.exits = []; mockNative.mayTell.mockReset().mockImplementation(kindly);
+  // the watch's own notice says it, when its service is up (Watch.kt)
+  mockNative.tripPaused.mockReset().mockImplementation(async (w: any) => { mockNative.quiet = w && g.__loc.running ? w : null; return !!mockNative.quiet; }); mockNative.watchFor.mockClear();
   require('expo-notifications'); g.__notifications.length = 0;
   await m.auto.loadAutoTrack(); await m.auto.enableAutoTrack();
 });
@@ -50,13 +56,13 @@ afterAll(async () => { delete g.__loc.running; delete g.__loc.services; await ne
 
 describe('Location switched off for the whole phone', () => {
   test('the native side is told what is on, paused, and whether to speak', async () => {
-    expect(mockNative.watchFor).toHaveBeenLastCalledWith(true, false, 0, true);
+    expect(mockNative.watchFor).toHaveBeenLastCalledWith(true, false, 0, true, false);
     await m.auto.pauseAutoTrack('hour'); await new Promise((r) => setTimeout(r, 20));
     expect(mockNative.watchFor.mock.calls.pop()![2]).toBeGreaterThan(Date.now() + 50 * MIN);
     await m.auto.resumeAutoTrack(); await require('../notices').setNotices(false); await new Promise((r) => setTimeout(r, 20));
-    expect(mockNative.watchFor).toHaveBeenLastCalledWith(true, false, 0, false);
+    expect(mockNative.watchFor).toHaveBeenLastCalledWith(true, false, 0, false, false);
     await m.auto.disableAutoTrack(); await new Promise((r) => setTimeout(r, 20));
-    expect(mockNative.watchFor).toHaveBeenLastCalledWith(false, false, 0, false);
+    expect(mockNative.watchFor).toHaveBeenLastCalledWith(false, false, 0, false, false);
   });
   test('Start says why, and so do turning it on, the list, the report and Home', async () => {
     g.__loc.services = false;
@@ -85,13 +91,14 @@ test('1. a trip left paused: never "Ready", plainly in the list and the report, 
   await restart(true); expect(title()).toBe('Your trip is paused'); expect(g.__loc.running).toBe(true);
   g.__loc.foreground = false;
   await deliver(fixes(60, 14, 5000, Date.now() + MIN)); await leaveZone(); await deliver(fixes(60, 14, 9000, Date.now() + 5 * MIN));
-  expect(prompts()).toHaveLength(1); expect(prompts()[0].content.title).toBe('Your trip is paused');
+  expect(prompts()).toHaveLength(0); expect(mockNative.quiet).toMatchObject({ title: 'Your trip is paused', body: 'Tap to carry on.' }); // one notice, not two
+  expect(mockNative.tripPaused).toHaveBeenCalledTimes(1);
   expect((await log()).filter((e) => e === 'trip-paused')).toHaveLength(1);
   expect(await trips()).toBe(before); expect(m.store.store.get().recording).toMatchObject({ journeyId: rec!.journeyId, state: 'paused', pausedAt: rec!.pausedAt });
   expect(await count('SELECT COUNT(*) n FROM points')).toBe(0);
   expect(await check('trip')).toMatchObject({ state: 'fix' }); expect((await verdict()).state).toBe('not-ready');
   expect(await m.pre.problemReport()).toMatch(/Trip open: drive, PAUSED since/);
-  await m.tracking.finishJourney(); expect(title()).toBe('Ready for your next drive');
+  await m.tracking.finishJourney(); await later(); expect(title()).toBe('Ready for your next drive'); expect(mockNative.quiet).toBeNull();
 });
 test('1b. sitting in a café with a paused trip isn’t a drive', async () => {
   await m.tracking.startJourney('driver'); await m.tracking.pauseJourney(); g.__loc.foreground = false;
@@ -182,4 +189,103 @@ test('opened for three seconds: the watch runs before anything else of opening i
   expect(g.__loc.running).toBe(true); expect(title()).toBe('Ready for your next drive'); expect(Date.now() - t).toBeLessThan(1000);
   g.__loc.foreground = false; await m.auto.ensureAutoTrack(); // left already: nothing is undone
   expect(g.__loc.running).toBe(true); expect(await log()).toContain('watch-lost');
+});
+
+describe('the button was bumped: paused, and they drive on', () => {
+  const bump = async () => { const t = Date.now() - 20 * MIN; await m.tracking.startJourney('driver'); await deliver(fixes(60, 14, 0, Date.now() - 180_000));
+    await m.tracking.pauseJourney(); await later(); return Math.max(t, m.store.store.get().recording!.pausedAt!); };
+  test.each([['with the app in front', true], ['with the phone in a pocket', false]])('said once within two minutes, on the notice that is up, %s', async (_, front) => {
+    const t = await bump(), rec = { ...m.store.store.get().recording }, n = await count('SELECT COUNT(*) n FROM points');
+    g.__loc.foreground = front; expect(g.__loc.running).toBe(true); expect(mockNative.quiet).toBeNull();
+    await deliver(rough(2520 + 840, t + MIN)); expect(mockNative.quiet).toBeNull(); expect(m.note.recordingNote().driving).toBe(false);
+    await deliver(rough(2520 + 1680, t + 2 * MIN));
+    expect(mockNative.quiet).toEqual({ title: 'Your trip is paused', body: 'Tap to carry on.', link: 'roadlesstravelled://track?action=open' });
+    expect(m.note.recordingNote().driving).toBe(true); // the map's big line
+    for (let i = 3; i < 9; i++) await deliver(rough(2520 + 840 * i, t + i * MIN));
+    expect(mockNative.tripPaused.mock.calls.filter(([w]) => w)).toHaveLength(1); expect(prompts()).toHaveLength(0);
+    expect(m.store.store.get().recording).toEqual(rec); expect(await count('SELECT COUNT(*) n FROM points')).toBe(n);
+  });
+  test('walking about at a stop, and a place that jumps once, say nothing', async () => {
+    const t = await bump();
+    for (let i = 1; i < 15; i++) await deliver(rough(2520 + 80 * i, t + i * MIN));
+    await deliver(rough(9000, t + 15 * MIN)); await deliver(rough(9000, t + 16 * MIN)); await deliver(rough(3700, t + 17 * MIN)); await leaveZone();
+    expect(mockNative.quiet).toBeNull(); expect(prompts()).toHaveLength(0); expect(m.note.recordingNote().driving).toBe(false);
+  });
+  test.each([['Resume', 'resumeJourney'], ['Finish', 'finishJourney'], ['Discard', 'discardJourney']] as const)('%s takes it away, also one of its own', async (_, how) => {
+    for (const own of [false, true]) {
+      const t = await bump(); if (own) mockNative.tripPaused.mockResolvedValue(false);
+      await deliver(rough(3360, t + MIN)); await deliver(rough(4200, t + 2 * MIN));
+      expect(own ? prompts().length : !!mockNative.quiet).toBeTruthy();
+      await m.tracking[how](); await later();
+      expect(prompts()).toHaveLength(0); expect(mockNative.tripPaused).toHaveBeenLastCalledWith(null); expect(m.note.recordingNote().driving).toBe(false);
+      if (how === 'resumeJourney') await m.tracking.finishJourney(); await later();
+    }
+  });
+  test('with notices off it is only on the map, and isn’t taken to have been said', async () => {
+    await require('../notices').setNotices(false); const t = await bump();
+    await deliver(rough(3360, t + MIN)); await deliver(rough(4200, t + 2 * MIN));
+    expect(mockNative.quiet).toBeNull(); expect(prompts()).toHaveLength(0); expect(m.note.recordingNote().driving).toBe(true);
+    await require('../notices').setNotices(true); await deliver(rough(5040, t + 3 * MIN)); expect(mockNative.quiet).toBeTruthy();
+    expect((await log()).filter((e) => e === 'trip-paused')).toHaveLength(1);
+  });
+  test('a paused trip and a refused start don’t keep each other quiet', async () => {
+    const t = await bump(); await deliver(rough(3360, t + MIN)); await deliver(rough(4200, t + 2 * MIN)); await m.tracking.finishJourney(); await later();
+    await restart(false); g.__loc.failStart = true; await leaveZone();
+    expect(prompts().map((n: any) => n.content.title)).toEqual(['Recording didn’t start by itself']);
+  });
+});
+
+describe('opening, parked somewhere new after a drive nobody saw', () => {
+  const parked = async () => {
+    await later(); await m.db.kvSet('auto:anchor', { lat: -35, lon: 138.5, at: Date.now() - 60 * MIN, acc: 20 }); // where the car stood last
+    m = load(); g.__loc.running = false; g.__loc.foreground = true; await m.auto.loadAutoTrack(); await m.tracking.hydrateRecording();
+  };
+  const here = () => [{ timestamp: Date.now(), coords: { latitude: -34.9, longitude: 138.6, accuracy: 30, speed: 0, heading: null } }];
+  const L = () => require('expo-location');
+  test('the first look starts no trip, and the missed one is still noticed', async () => {
+    await parked(); const l = L(); l.getLastKnownPositionAsync = async () => here()[0];
+    m.auto.watchFromOpening(); const look = deliver(here()), zone = leaveZone(); // both come while it is still opening
+    await later(300); expect(await trips()).toBe(0);
+    await m.tracking.reviveRecording(); await m.auto.ensureAutoTrack(); await look; await zone;
+    expect(await trips()).toBe(0); expect(await log()).toContain('missed'); expect(await log()).not.toContain('checking');
+    await m.auto.ensureAutoTrack(); // and everybody has let go: a real drive starts
+    await deliver(fixes(1, 12, 30_000, Date.now(), 3, 30)); expect(await trips()).toBe(1);
+  });
+  test('a trip started by hand while it is still opening: its positions are saved as they come, not behind a look that waits', async () => {
+    await parked(); m.auto.watchFromOpening(); await later(100);
+    const look = deliver(here()), zone = leaveZone(); await later(100); // both wait to hear whether a trip was missed, and nothing answers
+    expect((await m.tracking.startJourney('driver')).ok).toBe(true); await later(50);
+    const t = Date.now(); await deliver(fixes(5, 14, 0, t)); expect(Date.now() - t).toBeLessThan(2000);
+    expect(await count('SELECT COUNT(*) n FROM points')).toBe(5);
+    await look; await zone; await m.auto.ensureAutoTrack(); // the rest of opening comes later, and leaves the trip alone
+    expect(await trips()).toBe(1); expect(m.store.store.get().recording).toMatchObject({ state: 'recording' }); expect(m.store.store.get().recording!.auto).toBeUndefined();
+  });
+  test('whatever goes wrong while opening, the watch isn’t held for good', async () => {
+    await parked(); m.auto.watchFromOpening(); const l = L(); const was = l.hasStartedGeofencingAsync; l.hasStartedGeofencingAsync = async () => { throw new Error('no'); };
+    await m.auto.ensureAutoTrack().catch(() => {}); l.hasStartedGeofencingAsync = was;
+    g.__loc.foreground = false; const t = Date.now(); await deliver(fixes(1, 12, 30_000, Date.now(), 3, 30)); expect(Date.now() - t).toBeLessThan(5000); expect(await trips()).toBe(1);
+  });
+});
+
+test('driven with Location off, then parked and on again: finding out where it is now doesn’t hide the drive', async () => {
+  const t = Date.now(); await m.db.kvSet('auto:ridesFrom', t - 90 * MIN);
+  mockNative.events = [{ t: t - 60 * MIN, e: 'location-off' }, { t: t - 40 * MIN, e: 'transition', a: 'vehicle', x: 'enter' }, { t: t - 11 * MIN, e: 'location-on' }, { t: t - 10 * MIN, e: 'transition', a: 'vehicle', x: 'exit' }];
+  await m.auto.logAuto('checking', undefined, t - 10.5 * MIN); await m.auto.logAuto('not-drive', undefined, t - 7 * MIN);
+  await restart(true); expect(m.note.recordingNote().missed).toMatchObject({ from: t - 40 * MIN, why: 'location' });
+});
+test('a cause only when it was there as they set off', async () => {
+  const t = Date.now(), ride = [{ t: t - 40 * MIN, e: 'transition', a: 'vehicle', x: 'enter' }, { t: t - 10 * MIN, e: 'transition', a: 'vehicle', x: 'exit' }];
+  await m.db.kvSet('auto:ridesFrom', t - 90 * MIN); mockNative.events = [...ride, { t: t - 20 * MIN, e: 'location-off' }, { t: t - 12 * MIN, e: 'location-on' }]; mockNative.exits = [{ t: t - 15 * MIN, r: 'memory' }];
+  await restart(true); expect(m.note.recordingNote().missed).toMatchObject({ why: null });
+});
+test('a trip started by hand is watched over too, with automatic recording off', async () => {
+  await m.auto.disableAutoTrack(); await m.tracking.startJourney('driver'); await later();
+  expect(mockNative.watchFor).toHaveBeenLastCalledWith(false, false, 0, true, true);
+  await m.tracking.pauseJourney(); await later(); expect(mockNative.watchFor).toHaveBeenLastCalledWith(false, false, 0, true, false);
+});
+test('the card is for the one who drove', async () => {
+  await m.db.kvSet('auto:ridesFrom', Date.now() - 90 * MIN); m.note.showMissed({ from: 1, to: 2, why: null });
+  await require('../../state/accountChange').accountChanged(); expect(m.note.recordingNote().missed).toBeNull();
+  expect(require('../../data/whose').whoseSetting('auto:missed')).toBe('account');
+  expect(await m.db.kvGet<number>('auto:ridesFrom', 0)).toBeGreaterThan(Date.now() - MIN);
 });

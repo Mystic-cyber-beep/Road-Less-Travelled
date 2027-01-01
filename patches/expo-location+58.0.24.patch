@@ -25,10 +25,15 @@ index 342934a..c28c351 100644
        }
  
 diff --git a/node_modules/expo-location/android/src/main/java/expo/modules/location/services/LocationTaskService.kt b/node_modules/expo-location/android/src/main/java/expo/modules/location/services/LocationTaskService.kt
-index 8f13054..1043627 100644
+index 8f13054..6abdcae 100644
 --- a/node_modules/expo-location/android/src/main/java/expo/modules/location/services/LocationTaskService.kt
 +++ b/node_modules/expo-location/android/src/main/java/expo/modules/location/services/LocationTaskService.kt
-@@ -12,6 +12,7 @@ import android.os.Binder
+@@ -8,10 +8,12 @@ import android.app.PendingIntent
+ import android.app.Service
+ import android.content.Intent
+ import android.graphics.Color
++import android.net.Uri
+ import android.os.Binder
  import android.os.Build
  import android.os.Bundle
  import android.os.IBinder
@@ -36,7 +41,7 @@ index 8f13054..1043627 100644
  import android.util.Log
  
  class LocationTaskService : Service() {
-@@ -50,16 +51,27 @@ class LocationTaskService : Service() {
+@@ -50,16 +52,27 @@ class LocationTaskService : Service() {
          }
        }
      }
@@ -64,7 +69,7 @@ index 8f13054..1043627 100644
      super.onDestroy()
    }
  
-@@ -72,17 +84,95 @@ class LocationTaskService : Service() {
+@@ -72,17 +85,102 @@ class LocationTaskService : Service() {
  
    fun startForeground(serviceOptions: Bundle) {
      val notification = buildServiceNotification(serviceOptions)
@@ -104,28 +109,31 @@ index 8f13054..1043627 100644
 +      // With the phone's Location off, Android 14 refuses this to a service that was started from the background, though
 +      // that service stays in front. Giving it up for that would leave nothing to carry on when Location is back.
 +      if (!isPromoted || !isStartRejected(e)) throw e
-+      Log.w(TAG, "The service keeps its old notice for now", e)
++      // The notice itself can still say something else: "Recording your drive" must not stay up after the drive.
++      Log.w(TAG, "The service stays as it is, with new words", e)
 +      mOptions = serviceOptions
-+      mWords = null // asked again next time
++      postAgain()
 +    }
 +  }
 +
 +  /**
-+   * Road Less Travelled: other words on the quiet notice (see insteadOfWaiting), or its own again. Posted over the one that
-+   * is there, which needs no new start of the service. False when no quiet notice is up to carry them.
++   * Road Less Travelled: other words on the notice (see insteadOfWaiting), or its own again. Posted over the one that
++   * is there, which needs no new start of the service. False when there is no notice up that they are meant for.
 +   */
-+  private fun showQuiet(): Boolean {
++  private fun showNow(): Boolean {
 +    val options = mOptions ?: return false
-+    if (!isPromoted || mShownId != mServiceId + QUIET_OFFSET || !isQuiet(options)) return false
++    if (!isPromoted || (sInstead != null && insteadFor(options) == null)) return false
 +    val words = wordsOf(options)
 +    if (words == mWords) return true // said already: one that was swiped away stays away
-+    val aloud = sInstead?.getBoolean("aloud") ?: false
-+    if (aloud || isShown()) {
-+      (getSystemService(NOTIFICATION_SERVICE) as NotificationManager).notify(mShownId, buildServiceNotification(options))
-+      mPostedAt = SystemClock.elapsedRealtime()
-+    }
-+    mWords = words
++    if (sInstead?.getBoolean("aloud") == true || isShown()) postAgain() else mWords = words
 +    return true
++  }
++
++  private fun postAgain() {
++    val options = mOptions ?: return
++    (getSystemService(NOTIFICATION_SERVICE) as NotificationManager).notify(mShownId, buildServiceNotification(options))
++    mPostedAt = SystemClock.elapsedRealtime()
++    mWords = wordsOf(options)
    }
  
    //region private
@@ -136,7 +144,10 @@ index 8f13054..1043627 100644
 +  private var mOptions: Bundle? = null
 +
 +  private fun wordsOf(o: Bundle) = "${o.getString("notificationTitle")}\n${o.getString("notificationBody")}" +
-+    (if (isQuiet(o)) sInstead?.let { "\n${it.getString("title")}" } ?: "" else "")
++    (insteadFor(o)?.let { "\n${it.getString("title")}\n${it.getString(if (isQuiet(o)) "body" else "recording")}" } ?: "")
++
++  /** What is to be said instead is for the quiet notice, and for a recording's only if it says what that is ("recording"). */
++  private fun insteadFor(o: Bundle) = sInstead?.takeIf { isQuiet(o) || it.getString("recording") != null }
 +
 +  /** Road Less Travelled: waiting for a trip, or checking for one. These are asked for without a colour. */
 +  private fun isQuiet(o: Bundle) = o.getString("notificationColor") == null
@@ -156,27 +167,29 @@ index 8f13054..1043627 100644
 -    val title = serviceOptions.getString("notificationTitle")
 -    val body = serviceOptions.getString("notificationBody")
 +    // Quiet ones have their own channel, so they can be turned off without hiding a recording.
-+    val instead = if (isQuiet(serviceOptions)) sInstead else null
-+    val channelId = if (isQuiet(serviceOptions)) instead?.getString("channel") ?: QUIET_CHANNEL else mChannelId
-+    if (channelId == QUIET_CHANNEL) prepareQuietChannel() else if (instead == null) prepareChannel(channelId)
++    val quiet = isQuiet(serviceOptions)
++    val instead = insteadFor(serviceOptions)
++    val channelId = if (quiet) instead?.getString("channel") ?: QUIET_CHANNEL else mChannelId
++    if (channelId == QUIET_CHANNEL) prepareQuietChannel() else if (!quiet) prepareChannel(channelId)
 +    val builder = Notification.Builder(this, channelId)
 +    val title = instead?.getString("title") ?: serviceOptions.getString("notificationTitle")
-+    val body = instead?.getString("body") ?: serviceOptions.getString("notificationBody")
++    val body = instead?.getString(if (quiet) "body" else "recording") ?: serviceOptions.getString("notificationBody")
      val color = colorStringToInteger(serviceOptions.getString("notificationColor"))
  
      title?.let { builder.setContentTitle(title) }
-@@ -104,6 +194,10 @@ class LocationTaskService : Service() {
+@@ -104,6 +202,11 @@ class LocationTaskService : Service() {
        val contentIntent = PendingIntent.getActivity(this, 0, it, PendingIntent.FLAG_UPDATE_CURRENT or mutableFlag)
        builder.setContentIntent(contentIntent)
      }
 +    instead?.getString("opens")?.let {
-+      val open = Intent(it).setFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
++      // a page of the phone's settings, or a place in the app
++      val open = (if (it.contains("://")) Intent(Intent.ACTION_VIEW, Uri.parse(it)).setPackage(packageName) else Intent(it)).setFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
 +      builder.setContentIntent(PendingIntent.getActivity(this, 1, open, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE))
 +    }
  
      val iconsResId = try {
        val ai = packageManager.getApplicationInfo(
-@@ -138,6 +232,16 @@ class LocationTaskService : Service() {
+@@ -138,6 +241,16 @@ class LocationTaskService : Service() {
      }
    }
  
@@ -193,7 +206,7 @@ index 8f13054..1043627 100644
    /**
     * Returns the best available notification icon resource ID.
     * Prefers the `notification_icon` drawable (configured via expo notifications config plugin) over `applicationInfo.icon`. The launcher icon is
-@@ -158,6 +262,32 @@ class LocationTaskService : Service() {
+@@ -158,6 +271,33 @@ class LocationTaskService : Service() {
    } //endregion
  
    companion object {
@@ -205,18 +218,19 @@ index 8f13054..1043627 100644
 +    @Volatile
 +    private var sNow: LocationTaskService? = null
 +
-+    /** What the quiet notice says instead of its own words: title, body, channel, opens (a page of the phone's settings), aloud. */
++    /** What the notice says instead of its own words: title, body, recording (the body while a trip is recorded; none: only for
++     *  the quiet notice), channel, opens (a page of the phone's settings, or a link into the app), aloud (also if it was swiped away). */
 +    @Volatile
 +    private var sInstead: Bundle? = null
 +
 +    /**
-+     * Road Less Travelled: "Ready for your next drive" is not true while the phone's Location is off. Called by rlt-motion
++     * Road Less Travelled: neither "Ready for your next drive" nor "Recording" is true while the phone's Location is off. Called by rlt-motion
 +     * (Watch.kt) with what is true, or null when its own words are right again. A service that starts later says it too.
 +     */
 +    @JvmStatic
 +    fun insteadOfWaiting(words: Bundle?): Boolean {
 +      sInstead = words
-+      return sNow?.showQuiet() ?: false
++      return sNow?.showNow() ?: false
 +    }
 +
 +    /** Also named in src/services/tracking.ts. */

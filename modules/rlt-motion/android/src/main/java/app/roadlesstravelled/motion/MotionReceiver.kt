@@ -37,6 +37,7 @@ class MotionReceiver : BroadcastReceiver() {
       Motion.ACTION_TEST -> {
         if (!testHookEnabled(ctx)) { Log.w(Motion.TAG, "test event ignored: not a test build"); return }
         if (intent.hasExtra("steps")) { Steps.pretend(intent.getIntExtra("steps", 0)); return } // a pretend phone has no step counter
+        if (intent.hasExtra("forget")) { Watch.forget(ctx); return }
         if (intent.hasExtra("sensor")) { Motion.pretend(ctx, intent.getIntExtra("sensor", 0) == 0); return } // nor a movement sensor: 0 gives it one, 1 has it fire
         val a = intent.getIntExtra("activity", DetectedActivity.IN_VEHICLE)
         Motion.record(ctx, "transition", a, ActivityTransition.ACTIVITY_TRANSITION_ENTER, "simulated (test build)")

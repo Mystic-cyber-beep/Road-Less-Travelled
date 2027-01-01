@@ -24,6 +24,8 @@ export const SETTINGS: Record<string, Whose> = {
   'community:feed:scope': 'account', 'feed:places:recent': 'account', 'feed:places:v1:': 'account', 'feed:liked': 'account', 'feed:at': 'account', 'feed:seen:v1': 'account', 'social:test:v1': 'account', 'gems:nearby:dismissed': 'account', 'places:reports:v1': 'account',
   'contrib:test': 'account', 'gems:test': 'account', 'community:test:v1': 'account', 'community:test:as': 'account', 'community:test:seeded': 'account', 'pins:shared:test:v1': 'account', 'pins:shared:as': 'account', 'spotlight:test:v1': 'account',
   'ownerless:asked': 'account', notices: 'account', headback: 'account', 'live:kept': 'account', 'live:preview': 'account', 'live:adult': 'account',
+  // a drive of theirs that wasn't recorded, and when
+  'auto:missed': 'account',
   // the backup
   lastSync: 'account', 'roads:left': 'account', 'restored:': 'named', 'photos:tried:': 'named', 'photos:held': 'account', 'photos:online:v1': 'account', 'photos:left:v1': 'account', 'server:met:': 'named', 'profile:agreed:': 'named', 'wanderer:entitlement': 'named', 'billing:practice': 'named',
   // the widgets' maps, and the quick sketch of their roads
@@ -36,7 +38,7 @@ export const SETTINGS: Record<string, Whose> = {
   theme: 'phone', 'theme:nightMap': 'phone', palette: 'phone', 'look:offer': 'phone', mapPref: 'phone', 'map:poster': 'phone', 'map:lit': 'phone', settings: 'phone', showUnexplored: 'phone',
   'explore:wander': 'phone', 'explore:cardSmall': 'phone', 'explore:places': 'phone', 'nav:app': 'phone', 'nav:mute': 'phone', leftRight: 'phone', onboarded: 'phone',
   // automatic recording and what the phone allows
-  autoTrack: 'phone', autoMisses: 'phone', 'auto:anchor': 'phone', 'auto:log': 'phone', 'auto:zoneLost': 'phone', 'auto:watchSince': 'phone', 'auto:blockedSaid': 'phone', 'auto:motionSeen': 'phone', 'auto:missed': 'phone', 'auto:ridesFrom': 'phone', 'auto:pausedSaid': 'phone',
+  autoTrack: 'phone', autoMisses: 'phone', 'auto:anchor': 'phone', 'auto:log': 'phone', 'auto:zoneLost': 'phone', 'auto:watchSince': 'phone', 'auto:blockedSaid': 'phone', 'auto:motionSeen': 'phone', 'auto:ridesFrom': 'phone', 'auto:pausedSaid': 'phone',
   'asked:notifications': 'phone', 'notices:missed': 'phone', 'walk:steps': 'phone', widgetStatus: 'phone',
   // the server, an invitation opened before anybody signed in, the live test's own sign-in
   cloudConfig: 'phone', pendingInvite: 'phone', 'live:tester': 'phone',

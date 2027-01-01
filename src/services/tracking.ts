@@ -51,6 +51,10 @@ export async function setRec(r: RecordingState | null) {
     throw e;
   }
   store.set({ recording: cachedRec ?? null });
+  // a look that waits for opening to be done would keep this trip's positions waiting behind it, and not yet stored
+  if (r?.state === 'recording' && (before?.journeyId !== r.journeyId || before.state !== 'recording')) require('./autoTrack').letGo();
+  // a trip being recorded needs the phone's Location whoever started it (Watch.kt)
+  if (before?.journeyId !== r?.journeyId || before?.state !== r?.state) Promise.resolve().then(() => require('./autoTrack').tellPhone()).catch(() => {});
   // the widgets only need telling at once when something they show has changed
   if (before?.journeyId !== r?.journeyId || before?.state !== r?.state || before?.auto?.phase !== r?.auto?.phase) require('./widgets').updateWidgetsSoon();
 }
@@ -118,6 +122,7 @@ const modeOf = (rec: RecordingState) =>
 export function syncUpdates(retry = true) {
   return native(async () => {
     const rec = await currentRec();
+    if (rec?.state !== 'paused') require('./autoTrack').pauseOver().catch(() => {});
     if (rec?.state === 'recording') return startUpdates(rec.role, modeOf(rec));
     // over (or paused): back to quietly watching if automatic recording needs it (Android).
     // Switching, rather than stopping and starting again, is what Android allows from the background. Even when it

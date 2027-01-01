@@ -10,7 +10,7 @@ export interface Missed { from: number; to: number; why: WhyMissed | null; /** h
 export interface Span { from: number; to: number }
 
 const MIN = 60_000;
-export const RIDE = { least: 4 * MIN, join: 10 * MIN, near: 5 * MIN, settled: 2 * MIN };
+export const RIDE = { least: 4 * MIN, join: 10 * MIN, near: 2 * MIN, arrival: 5 * MIN, settled: 2 * MIN };
 
 /** Each stretch in a vehicle that is over, oldest first. A short one is a wave of the hand, or a car moved in the drive. */
 export function rides(events: MotionEvent[], now: number): Span[] {
@@ -28,11 +28,18 @@ export function rides(events: MotionEvent[], now: number): Span[] {
   return out.filter((r) => r.to - r.from >= RIDE.least && now - r.to >= RIDE.settled);
 }
 
-/** The latest ride that no trip was there for, and that nothing in the app's own log accounts for either. */
-export function unrecorded(all: Span[], trips: Span[], seen: number[], since: number): Span | null {
-  const open = (r: Span) => r.from > since
-    && !trips.some((t) => t.from <= r.to + RIDE.near && t.to >= r.from - RIDE.near)
-    && !seen.some((t) => t >= r.from - RIDE.near && t <= r.to + RIDE.near);
+/**
+ * The latest ride that no trip was there for, and that nothing the app did during it accounts for either. `off`: when Location
+ * was off. Set off like that, and what the app does as it comes back on is only finding out where the phone is now; "in a
+ * vehicle" ends a few minutes late, so that can seem to be part of the ride.
+ */
+export function unrecorded(all: Span[], trips: Span[], seen: number[], since: number, off: Span[] = []): Span | null {
+  const open = (r: Span) => {
+    const dark = off.some((o) => covers(o, r.from)), end = dark ? r.to - RIDE.arrival : r.to;
+    return r.from > since
+      && !trips.some((t) => t.from <= (dark ? end : end + RIDE.near) && t.to >= r.from - RIDE.near)
+      && !seen.some((t) => t >= r.from && t <= end);
+  };
   return all.filter(open).pop() ?? null;
 }
 
@@ -45,19 +52,32 @@ export function offSpans(sw: { t: number; e: string }[], now: number): Span[] {
   }
   return from != null ? [...out, { from, to: now }] : out;
 }
-export const overlaps = (a: Span, b: Span) => a.from <= b.to && b.from <= a.to;
+export const covers = (s: Span, t: number) => s.from <= t && t <= s.to;
+
+/** What is known about the beginning of a ride. Anything that only happened later on says nothing about why it wasn't recorded. */
+export interface Known { paused: number | null; off: Span[]; /** Android said no */ refused: number[]; /** when it last closed the app before the ride */ closed: { t: number; why: string } | null; /** signs that the app was there */ alive: number[] }
+export function whyNot(r: Span, k: Known): Pick<Missed, 'why' | 'd'> {
+  if (k.paused != null && k.paused <= r.from) return { why: 'paused-trip' };
+  if (k.off.some((o) => covers(o, r.from))) return { why: 'location' };
+  if (k.refused.some((t) => t >= r.from - 2 * MIN && t <= r.from + 5 * MIN)) return { why: 'refused' };
+  const c = k.closed;
+  if (c && c.t <= r.from && !k.alive.some((t) => t > c.t && t <= r.from)) return { why: 'closed', d: c.why };
+  return { why: null };
+}
 
 export interface Seen { t: number; lat: number; lon: number; speed: number | null; acc: number | null }
 /**
- * Driving, by the watch's rough looks: two that say so themselves, or two places too far apart to have walked. Used only to
- * say that a paused trip isn't being recorded, so it waits until it is sure.
+ * Driving, by the watch's rough looks: two that say so themselves, or three places one after the other, each too far from the
+ * last to have walked and further away than it. One odd place (Wi-Fi that has moved house) is never enough. Used only to say
+ * that a paused trip isn't being recorded: about two minutes of driving, and sooner when the phone gives a speed.
  */
 export function plainlyDriving(l: Seen[]): boolean {
-  if (l.filter((x) => (x.speed ?? 0) >= 7 && (x.acc ?? 999) <= 100).length >= 2) return true;
-  return l.some((a, i) => l.slice(i + 1).some((b) => {
-    const s = Math.abs(b.t - a.t) / 1000, m = haversine([a.lon, a.lat], [b.lon, b.lat]) - (a.acc ?? 200) - (b.acc ?? 200);
-    return s > 0 && m >= 600 && m / s >= 5;
-  }));
+  const s = [...l].sort((a, b) => a.t - b.t);
+  const fast = s.filter((x) => (x.speed ?? 0) >= 7 && (x.acc ?? 999) <= 100);
+  if (fast.length && fast[fast.length - 1].t - fast[0].t >= 5000) return true;
+  const far = (a: Seen, b: Seen) => haversine([a.lon, a.lat], [b.lon, b.lat]), blur = (a: Seen, b: Seen) => Math.min(300, Math.hypot(a.acc ?? 200, b.acc ?? 200));
+  const leg = (a: Seen, b: Seen) => { const sec = (b.t - a.t) / 1000, m = far(a, b) - blur(a, b); return (a.acc ?? 200) <= 500 && (b.acc ?? 200) <= 500 && m >= 150 && m / sec >= 4 && m / sec <= 60; };
+  return s.some((a, i) => s.slice(i + 1).some((b, j) => leg(a, b) && s.slice(i + j + 2).some((c) => leg(b, c) && far(a, c) > far(a, b) + 100 && far(a, c) >= 500)));
 }
 
 const WHY: Record<WhyMissed, string> = {

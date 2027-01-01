@@ -130,11 +130,11 @@ jobs:
 
   # Drove off by itself, parked, walked about, drove home (tools/live-test/outing.sh): "[outing]" beside the others, "[outing only]" alone.
   # Two pretend phones at the same time, so that it is over within the hour
-  # "[auto drive]": instead of all that, only drives after something went wrong (tools/live-test/auto-start.sh), about 50 minutes
+  # "[auto drive]": instead of all that, only drives after something went wrong (tools/live-test/auto-start.sh), perhaps an hour and a half
   outing:
     if: ${{ contains(github.event.head_commit.message, '[auto drive]') || contains(github.event.head_commit.message, '[outing]') || contains(github.event.head_commit.message, '[outing only]') }}
     runs-on: ubuntu-latest
-    timeout-minutes: 75
+    timeout-minutes: 120
     strategy:
       fail-fast: false
       matrix: { round: "${{ fromJSON(contains(github.event.head_commit.message, '[auto drive]') && '[\"auto\"]' || '[\"whole\",\"finish\"]') }}" }
