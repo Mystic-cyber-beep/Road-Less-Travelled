@@ -36,6 +36,7 @@ appId: app.roadlesstravelled
 - scrollUntilVisible: { element: { id: 'day-play' }, direction: DOWN, centerElement: true, timeout: 60000 }
 - tapOn: { id: 'day-play' }
 - runFlow: replay-ready.yaml
+- tapOn: 'Play' # that leaves it paused
 - extendedWaitUntil: { visible: 'nothing is called this', timeout: 6000, optional: true }
 - takeScreenshot: 34-9-play-back
 - extendedWaitUntil: { visible: 'nothing is called this', timeout: 8000, optional: true }
