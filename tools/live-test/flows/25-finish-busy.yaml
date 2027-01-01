@@ -13,6 +13,7 @@ appId: app.roadlesstravelled
 - runFlow: { file: finish-busy.yaml, env: { NAME: slow roads, LOOK: dark, MODE: slow, FROM: '-34.8300', LEAST: '150', TO: '-34.7901', MORE: '&waiting=', AWAY: 'no', STAY: 'no' } }
 - runFlow: { file: finish-busy.yaml, env: { NAME: no reception, LOOK: dark, MODE: none, FROM: '-34.8300', LEAST: '150', TO: '-34.7901', MORE: '&waiting=', AWAY: 'no', STAY: 'no' } }
 - runFlow: { file: finish-busy.yaml, env: { NAME: one huge answer, LOOK: gulf, MODE: huge, FROM: '-34.8300', LEAST: '150', TO: '-34.7401', MORE: '&waiting=', AWAY: 'no', STAY: 'no' } }
+# (Run 102 measured one wait of 1,121 ms in this last drive, over the limit of 1,000; measured again before anything is offered.)
 # As in the owner's own log: many places near, a long drive still to be matched to its roads, the app behind another for seven
 # minutes at driving speed (three the second time), opened again, and Finish: a minute later, then at once.
 - runFlow: { file: finish-busy.yaml, env: { NAME: opened again, LOOK: gulf, MODE: quick, FROM: '-34.8720', LEAST: '60', TO: '-34.7400', MORE: '&waiting=1', AWAY: '-34.8190', STAY: '-34.8110' } }
