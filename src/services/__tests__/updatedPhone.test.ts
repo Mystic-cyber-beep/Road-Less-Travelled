@@ -29,6 +29,8 @@ async function open(saved: Record<string, unknown>, phone: 'light' | 'dark' = 'l
 }
 
 const LIGHT = { palette: 'sunset', theme: 'light' };
+jest.setTimeout(60_000);
+afterAll(() => new Promise((r) => setTimeout(r, 12_500))); // the app's own delayed start-up jobs, or they land in the next file's tests
 test('the Sunset colours in a light app, no map ever chosen: the map after sunset, lit, everybody’s roads as they were', async () => {
   for (const phone of ['light', 'dark'] as const) for (const theme of [{}, { theme: 'light' }, { theme: 'light', 'theme:nightMap': true }, { theme: 'system' }, { theme: 'dark' }])
     expect([phone, theme, await open({ palette: 'sunset', ...theme }, phone)]).toMatchObject([phone, theme, { map: 'after sunset', lit: true, picker: 'auto', view: 'me', color: ME.color, wander: false }]);
