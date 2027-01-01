@@ -15,6 +15,8 @@ appId: app.roadlesstravelled
           times: 5
           commands:
             - runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled:///boards' } }
+            - scrollUntilVisible: { element: '.*Open the board', direction: DOWN, timeout: 90000 } # the boards are the front: the newest used is first
+            - tapOn: { text: '.*Open the board', index: 0, retryTapIfNoChange: false }
             - scrollUntilVisible: { element: 'Horsnell Gully(, .*)?', direction: DOWN, centerElement: true, timeout: 90000 }
             - tapOn: { text: 'Horsnell Gully(, .*)?', retryTapIfNoChange: false }
             - extendedWaitUntil: { visible: 'On 1 .*Change boards', timeout: 30000 }

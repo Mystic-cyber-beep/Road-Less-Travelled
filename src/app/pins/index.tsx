@@ -3,7 +3,7 @@ import React, { useCallback, useMemo, useRef, useState } from 'react';
 import { ScrollView, TextInput, View, useWindowDimensions } from 'react-native';
 import { Sheet } from '../../components/PinButton';
 import { PinSheet } from '../../components/PinSheet';
-import { BoardLabels, BoardNote, BoardPage, BoardTop, PaperButton, SIDES, SeaBoard, useBoardInk } from '../../components/PinUp';
+import { BoardLabels, BoardNote, BoardPage, BoardTop, PaperButton, SIDES, SeaBoard, SmallBoards, useBoardInk } from '../../components/PinUp';
 import { asWall } from '../../components/PinWall';
 import { PinsMap } from '../../components/PinsMap';
 import { useTabClearance } from '../../components/tabBar';
@@ -11,13 +11,13 @@ import { BigRow, Button, T } from '../../components/ui';
 import { APP_LABEL } from '../../core/linkImport';
 import type { LonLat } from '../../core/geo';
 import { Pin } from '../../core/pins';
-import { closest } from '../../core/pinWall';
+import { closest, smallBoards } from '../../core/pinWall';
 import { getHere } from '../../services/exploreActions';
 import { quickPin } from '../../services/feedMix';
 import { useHereOrLast } from '../../services/hereOrLast';
 import { useIdeas } from '../../services/leads';
 import { usePendingImports } from '../../services/linkImports';
-import { createBoard, refreshPins, sortBoards, summarise, usePins } from '../../services/pins';
+import { createBoard, refreshPins, sortBoards, usePins } from '../../services/pins';
 import { usePutUp, useWallScroll } from '../../services/wallScroll';
 import { toast } from '../../state/store';
 import { useTheme } from '../../theme';
@@ -26,8 +26,8 @@ import { useWords } from '../../components/CloseWithPage';
 const IDEAS = 6;
 
 /**
- * My Pins: a pin board. Everywhere you want to go is pinned up on it, the newest at the top, and pressing one takes it off to see how far
- * it is and go. Your other boards are the labels along the top. Private to you.
+ * My Pins: your boards, each a small one with a few of its own pins on it, and pressing one opens it. Whatever is on no board has a small
+ * board of its own at the end, so nothing is ever out of sight. With no boards yet, the pins themselves are up, the newest at the top. Private to you.
  */
 export default function PinsScreen({ asTab }: { asTab?: boolean } = {}) {
   const clear = useTabClearance(), { width, height } = useWindowDimensions(), w = Math.min(width, 900) - SIDES * 2, s = usePins(), pending = usePendingImports(), ink = useBoardInk();
@@ -35,7 +35,8 @@ export default function PinsScreen({ asTab }: { asTab?: boolean } = {}) {
   const scroll = useWallScroll(), n = s.pins.length, bare = s.ready && !n;
   useFocusEffect(useCallback(() => { refreshPins().catch(() => {}); }, []));
 
-  const boards = useMemo(() => sortBoards(s).map((b) => summarise(s, b)).map((b) => ({ id: b.board.id, name: b.board.name, count: b.count })), [s.boards, s.pins, s.entries]);
+  const small = useMemo(() => smallBoards(s, sortBoards(s)), [s.boards, s.pins, s.entries]), some = s.boards.length > 0;
+  const boards = useMemo(() => small.slice(0, s.boards.length).map((b) => ({ id: b.id, name: b.name, count: b.pins.length })), [small]), go = useCallback((id: string) => router.push(`/pins/${id}`), []);
   const up = useMemo(() => {
     const when = new Map<string, number>();
     for (const e of s.entries) when.set(e.pinId, Math.max(when.get(e.pinId) ?? 0, e.addedAt));
@@ -59,7 +60,7 @@ export default function PinsScreen({ asTab }: { asTab?: boolean } = {}) {
     finding.current = false;
     if (p) setNear(p); else toast('Your location isn’t available right now', 'locate-outline');
   };
-  const { most, onScroll } = usePutUp(scroll, up.length);
+  const { most, onScroll } = usePutUp(scroll, some && !map ? small.length : up.length);
   const away = (f: () => void) => { setSheet(null); f(); };
 
   return (
@@ -81,8 +82,9 @@ export default function PinsScreen({ asTab }: { asTab?: boolean } = {}) {
       <NewBoardSheet visible={sheet === 'board'} onClose={() => setSheet(null)} />
     </>}>
       <BoardTop title="My Pins" back={!asTab} onAdd={() => setSheet('add')} />
-      {boards.length ? <BoardLabels list={boards} onPress={(id) => router.push(`/pins/${id}`)} first={!n ? undefined : map ? { icon: 'images-outline', label: 'Back to the photos', onPress: () => setMap(false) } : { icon: 'map-outline', label: 'See them on the map', onPress: () => { setNear(null); setMap(true); } }} /> : null}
+      {boards.length ? <BoardLabels list={boards} onPress={go} first={!n ? undefined : map ? { icon: 'images-outline', label: some ? 'Back to your boards' : 'Back to the photos', onPress: () => setMap(false) } : { icon: 'map-outline', label: 'See them on the map', onPress: () => { setNear(null); setMap(true); } }} /> : null}
       {pending.length ? <View style={{ paddingTop: 10 }}><PaperButton icon="location" title={pending.length === 1 ? 'One saved link needs its place' : `${pending.length} saved links need their place`} onPress={() => setSheet('find')} /></View> : null}
+      {s.ready && some && !map ? <View onLayout={scroll.onBox} style={{ paddingTop: 14, paddingBottom: bare ? 24 : 0 }}><SmallBoards list={small.slice(0, most)} width={w} scroll={scroll} onOpen={go} /></View> : null}
       {!s.ready ? null : bare ? (
         <View style={{ paddingTop: 6, gap: 18 }}>
           <T cap={1.5} color={ink.top} style={{ fontSize: 18, lineHeight: 25, fontWeight: '700' }}>Where do you want to go?</T>
@@ -94,7 +96,7 @@ export default function PinsScreen({ asTab }: { asTab?: boolean } = {}) {
           {nearest ? <PaperButton title="Show every pin" icon="map-outline" onPress={() => setNear('all')} /> : <PaperButton title="Near me now" icon="locate" onPress={nearMe} />}
         </View>
         {nearest ? <View onLayout={scroll.onBox} style={{ paddingTop: 14 }}><SeaBoard pins={nearest.slice(0, most)} width={w} scroll={scroll} onOpen={setOpen} /></View> : null}
-      </> : (
+      </> : some ? null : (
         <View onLayout={scroll.onBox} style={{ paddingTop: 14 }}><SeaBoard pins={up.slice(0, most)} width={w} scroll={scroll} onOpen={setOpen} /></View>
       )}
       {s.ready ? <BoardNote /> : null}
