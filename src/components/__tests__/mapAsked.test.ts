@@ -20,3 +20,12 @@ test('the map is asked nothing before it has loaded', () => {
   expect(map).toContain('readyMap = () => (mapReady.current ? mapRef.current : null)');
   expect(map).toMatch(/onDidFinishLoadingMap=\{\(\) => \{ mapReady\.current = true;/);
 });
+
+test('what is drawn is asked only once the picture is finished, and not from before the map, or the app, was left', () => {
+  const map = fs.readFileSync(path.join(__dirname, '../ExploreMap.tsx'), 'utf8');
+  for (const f of files(path.join(__dirname, '../..'))) if (!f.endsWith('ExploreMap.tsx')) expect({ f, asks: /\.queryRenderedFeatures\(/.test(fs.readFileSync(f, 'utf8')) }).toEqual({ f, asks: false });
+  expect(map.match(/queryRenderedFeatures\(/g)).toHaveLength(1);
+  expect(map).toMatch(/if \(!map \|\| !drawn\.current\) return null;\s*const \[found, zoom\] = await Promise\.all\(\[map\.queryRenderedFeatures/);
+  expect(map).toMatch(/front\.current = true; drawn\.current = false;[\s\S]{0,120}'change', \(\) => \{ drawn\.current = false; \}[\s\S]{0,60}front\.current = false; drawn\.current = false;/);
+  expect(map).toMatch(/onDidFinishRenderingFrameFully=\{finished\}/);
+});

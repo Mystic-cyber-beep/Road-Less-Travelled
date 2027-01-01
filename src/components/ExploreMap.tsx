@@ -5,7 +5,8 @@ import { MapCredit } from './Sky';
 import { MapSource } from './MapSource';
 import { Image } from 'expo-image';
 import Svg, { Circle, Line } from 'react-native-svg';
-import React, { forwardRef, memo, useState, useEffect, useImperativeHandle, useMemo, useRef } from 'react';
+import React, { forwardRef, memo, useCallback, useState, useEffect, useImperativeHandle, useMemo, useRef } from 'react';
+import { useFocusEffect } from 'expo-router';
 import { AppState, View } from 'react-native';
 import type { Edges, Spot } from '../core/mapSpot';
 import { LonLat } from '../core/geo';
@@ -167,6 +168,14 @@ export const ExploreMap = forwardRef<ExploreMapHandle, Props>(function ExploreMa
 
   // asked anything before it has loaded, the map library closes the whole app on Android
   const mapReady = useRef(false), readyMap = () => (mapReady.current ? mapRef.current : null);
+  // What is drawn can only be asked once this picture of it is finished. Android throws the picture away whenever the map is left,
+  // or the app is, and asking before the new one is done closes the app too (1 Jan: one time in ten on coming back to the map)
+  const drawn = useRef(false), front = useRef(false), finished = () => { if (front.current && AppState.currentState === 'active') drawn.current = true; };
+  useFocusEffect(useCallback(() => {
+    front.current = true; drawn.current = false;
+    const sub = AppState.addEventListener('change', () => { drawn.current = false; });
+    return () => { front.current = false; drawn.current = false; sub.remove(); };
+  }, []));
   useImperativeHandle(ref, () => ({
     comeCloser: () => setNearer((n) => n + 1),
     flyTo: (c, zoom) => { const up = standUp.current; standUp.current = false; camRef.current?.flyTo({ center: c, zoom: zoom ?? 14, duration: 1200, ...(up ? { pitch: lean } : {}) }); },
@@ -181,7 +190,7 @@ export const ExploreMap = forwardRef<ExploreMapHandle, Props>(function ExploreMa
     zoom: async () => (await readyMap()?.getZoom()) ?? own.current.zoom,
     names: async () => {
       const map = readyMap();
-      if (!map) return null;
+      if (!map || !drawn.current) return null;
       const [found, zoom] = await Promise.all([map.queryRenderedFeatures({ layers: TOWN_NAMES.map((n) => n.layer) }), map.getZoom()]);
       const seen = new Set<string>();
       return (found ?? []).flatMap((f): MapName[] => {
@@ -234,6 +243,8 @@ export const ExploreMap = forwardRef<ExploreMapHandle, Props>(function ExploreMa
       scaleBar={false}
       dragPan={p.interactive !== false}
       onDidFailLoadingMap={onDidFailLoadingMap}
+      onDidFinishRenderingFrameFully={finished}
+      onDidFinishRenderingMapFully={finished}
       onDidFinishLoadingMap={() => { mapReady.current = true; if (held.current) camRef.current?.jumpTo(held.current); p.onReady?.(); }}
       onPress={(e) => { p.onTouched?.(); p.onPress?.(e.nativeEvent.lngLat as LonLat); }}
       onLongPress={(e) => { p.onTouched?.(); p.onLongPress?.(e.nativeEvent.lngLat as LonLat); }}
