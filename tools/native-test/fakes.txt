@@ -101,8 +101,8 @@ package android.provider;
 public class Settings { public static final String ACTION_LOCATION_SOURCE_SETTINGS = "location settings"; public static class Secure { public static android.net.Uri getUriFor(String k) { return android.net.Uri.parse(k); } } }
 //# android/app/AlarmManager.java
 package android.app;
-public class AlarmManager { public static final int RTC = 1; public interface OnAlarmListener { void onAlarm(); }
-  public void set(int type, long at, String tag, OnAlarmListener l, android.os.Handler h) { if (type != RTC) throw new IllegalStateException("would wake the phone"); android.Phone.alarms.put(tag, l::onAlarm); android.Phone.alarmAt.put(tag, at); } }
+public class AlarmManager { public static final int RTC = 1, ELAPSED_REALTIME_WAKEUP = 2; public interface OnAlarmListener { void onAlarm(); }
+  public void set(int type, long at, String tag, OnAlarmListener l, android.os.Handler h) { if (type != RTC && !tag.equals("rlt-ask")) throw new IllegalStateException("would wake the phone"); android.Phone.alarms.put(tag, l::onAlarm); android.Phone.alarmAt.put(tag, at); } }
 //# android/app/PendingIntent.java
 package android.app;
 public class PendingIntent { public static final int FLAG_UPDATE_CURRENT = 1, FLAG_IMMUTABLE = 2, FLAG_MUTABLE = 4; public final android.content.Intent i; PendingIntent(android.content.Intent i) { this.i = i; } public static PendingIntent getActivity(android.content.Context c, int r, android.content.Intent i, int f) { return new PendingIntent(i); } }

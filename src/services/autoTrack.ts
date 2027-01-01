@@ -386,7 +386,7 @@ async function lookForMissed(s: AutoTrackState): Promise<boolean> {
   const M = require('./motion') as typeof import('./motion'), now = Date.now(), from = await kvGet<number>(RIDES_FROM, 0);
   if (!s.enabled || Platform.OS !== 'android') return false;
   if (!from) { await ridesFrom(now); return false; } // the first time: what was missed before this was there isn't known
-  const events = M.motionEvents(), all = rides(events, now).filter((r) => r.from > from);
+  const events = M.motionEvents(), all = rides(events, now, from).filter((r) => r.from > from);
   if (!all.length) return false;
   const rec = await currentRec(), log = await autoLog();
   const rows = await (await getDb()).getAllAsync<{ id: string; started_at: number; ended_at: number | null }>(
@@ -441,6 +441,25 @@ export function guardTrip(rec: { journeyId: string; activity?: string }, l: Loca
   }, 5000));
 }
 
+/**
+ * "Left" the zone, and yet the phone is right there? Android says so for a zone it has just been given, going by a place from
+ * before (after a trip, 5 seconds after: practice phone, build 86). Only a place from the last few seconds, well inside the
+ * zone even if they had driven since, says no; and only while the watch runs, which sees them leave anyway. Else it counts.
+ */
+async function stillThere(): Promise<boolean> {
+  if (Platform.OS !== 'android' || !(await watchRunning())) return false;
+  const a = await kvGet<Parked | null>(ANCHOR_KEY, null), asked = Date.now();
+  if (!a) return false;
+  const inside = (p: Location.LocationObject | null) => !!p && (p.coords.speed ?? 0) < 2 && asked - p.timestamp < 10_000
+    && haversine([a.lon, a.lat], [p.coords.longitude, p.coords.latitude]) + (p.coords.accuracy ?? 999) + Math.max(0, (Date.now() - p.timestamp) / 1000) * 20 < STILL_IN;
+  const known = await bounded(() => Location.getLastKnownPositionAsync({ maxAge: 10_000, requiredAccuracy: 60 }), 1500);
+  if (inside(known.state === 'done' ? known.value : null)) return true;
+  if (asked - a.at > 2 * 60_000) return false; // only a zone this new is worth waiting for a place
+  const fresh = await bounded(() => Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced, mayShowUserSettingsDialog: false }), 4000);
+  return inside(fresh.state === 'done' ? fresh.value : null);
+}
+const STILL_IN = 150;
+
 async function onLeftZone() {
   const s = await loadAutoTrack();
   const rec = await currentRec();
@@ -462,6 +481,7 @@ async function onLeftZone() {
     await bounded(deciding, 25_000);
     if (movedAt >= asked || (await currentRec())) return;
   }
+  if (await stillThere()) return;
   if (s.pausedUntil) {
     if (s.pausedUntil > Date.now()) { await logAuto('paused'); return armHere(); } // paused: just move the zone along
     await ridesFrom(s.pausedUntil);

@@ -292,7 +292,7 @@ index 9deb854..c79c4ef 100644
      private fun getErrorString(errorCode: Int): String {
        return when (errorCode) {
 diff --git a/node_modules/expo-location/android/src/main/java/expo/modules/location/taskConsumers/LocationTaskConsumer.kt b/node_modules/expo-location/android/src/main/java/expo/modules/location/taskConsumers/LocationTaskConsumer.kt
-index cec619a..2d9704b 100644
+index cec619a..ec4d882 100644
 --- a/node_modules/expo-location/android/src/main/java/expo/modules/location/taskConsumers/LocationTaskConsumer.kt
 +++ b/node_modules/expo-location/android/src/main/java/expo/modules/location/taskConsumers/LocationTaskConsumer.kt
 @@ -13,13 +13,17 @@ import android.location.Location
@@ -339,15 +339,23 @@ index cec619a..2d9704b 100644
  
      // Restart location updates
      stopLocationUpdates()
-@@ -87,6 +96,7 @@ class LocationTaskConsumer(context: Context, taskManagerUtils: TaskManagerUtilsI
+@@ -86,7 +95,9 @@ class LocationTaskConsumer(context: Context, taskManagerUtils: TaskManagerUtilsI
+     mTask ?: return
      val result = LocationResult.extractResult(intent)
      if (result != null) {
++      sHeardAt = SystemClock.elapsedRealtime()
        handleLocationUpdate(result.locations)
 +      if (mQuickUntil != 0L && SystemClock.elapsedRealtime() > mQuickUntil) endQuick(true)
      } else {
        try {
          mLocationClient.lastLocation
-@@ -176,6 +186,58 @@ class LocationTaskConsumer(context: Context, taskManagerUtils: TaskManagerUtilsI
+@@ -171,11 +182,64 @@ class LocationTaskConsumer(context: Context, taskManagerUtils: TaskManagerUtilsI
+ 
+     try {
+       mLocationClient.requestLocationUpdates(locationRequest, intent)
++      sAskedAt = SystemClock.elapsedRealtime()
+     } catch (e: SecurityException) {
+       Log.w(TAG, "Location request has been rejected.", e)
      }
    }
  
@@ -406,7 +414,7 @@ index cec619a..2d9704b 100644
    private fun stopLocationUpdates() {
      mPendingIntent?.let {
        mLocationClient.removeLocationUpdates(it)
-@@ -188,9 +250,11 @@ class LocationTaskConsumer(context: Context, taskManagerUtils: TaskManagerUtilsI
+@@ -188,9 +252,11 @@ class LocationTaskConsumer(context: Context, taskManagerUtils: TaskManagerUtilsI
      if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {
        return
      }
@@ -421,7 +429,7 @@ index cec619a..2d9704b 100644
      }
      val task = mTask ?: run {
        Log.w(TAG, "Location task is null")
-@@ -258,7 +322,7 @@ class LocationTaskConsumer(context: Context, taskManagerUtils: TaskManagerUtilsI
+@@ -258,7 +324,7 @@ class LocationTaskConsumer(context: Context, taskManagerUtils: TaskManagerUtilsI
      } else {
        // Restart the service with new service options.
        try {
@@ -430,7 +438,7 @@ index cec619a..2d9704b 100644
        } catch (e: RuntimeException) {
          if (!LocationTaskService.isStartRejected(e)) {
            throw e
-@@ -420,6 +484,55 @@ class LocationTaskConsumer(context: Context, taskManagerUtils: TaskManagerUtilsI
+@@ -420,9 +486,70 @@ class LocationTaskConsumer(context: Context, taskManagerUtils: TaskManagerUtilsI
    } //endregion
  
    companion object {
@@ -469,6 +477,16 @@ index cec619a..2d9704b 100644
 +      }
 +    }
 +
++    /**
++     * Road Less Travelled: how long ago positions were last asked for or came, whichever is later. `sinceAsked`: null once one has
++     * come since they were asked for. Play services can lose a request made while the app is being updated, and never says so.
++     */
++    @JvmStatic
++    fun silentFor(sinceAsked: Boolean): Long? = when {
++      sAskedAt == 0L || (sinceAsked && sHeardAt > sAskedAt) -> null
++      else -> SystemClock.elapsedRealtime() - maxOf(sAskedAt, sHeardAt)
++    }
++
 +    /** Road Less Travelled: closer looks for the quiet watch, for at most this long. False when it isn't watching. */
 +    @JvmStatic
 +    fun quickLooks(ms: Long, gps: Boolean, done: Runnable): Boolean {
@@ -486,3 +504,8 @@ index cec619a..2d9704b 100644
      private const val TAG = "LocationTaskConsumer"
      private const val FOREGROUND_SERVICE_KEY = "foregroundService"
      private var sLastTimestamp: Long = 0
++    @Volatile private var sAskedAt = 0L
++    @Volatile private var sHeardAt = 0L
+     fun shouldUseForegroundService(options: Map<String?, Any?>): Boolean {
+       return options.containsKey(FOREGROUND_SERVICE_KEY)
+     }

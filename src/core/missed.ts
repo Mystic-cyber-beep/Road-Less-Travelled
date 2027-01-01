@@ -12,8 +12,11 @@ export interface Span { from: number; to: number }
 const MIN = 60_000;
 export const RIDE = { least: 4 * MIN, join: 10 * MIN, near: 2 * MIN, arrival: 5 * MIN, settled: 2 * MIN };
 
-/** Each stretch in a vehicle that is over, oldest first. A short one is a wave of the hand, or a car moved in the drive. */
-export function rides(events: MotionEvent[], now: number): Span[] {
+/**
+ * Each stretch in a vehicle that is over, oldest first. A short one is a wave of the hand, or a car moved in the drive. Two close
+ * together are one drive, but one from before `since` has been dealt with: it doesn't take the next one with it.
+ */
+export function rides(events: MotionEvent[], now: number, since = 0): Span[] {
   const out: Span[] = []; let from: number | null = null;
   for (const e of [...events].sort((a, b) => a.t - b.t)) {
     if (e.e !== 'transition') continue;
@@ -21,7 +24,7 @@ export function rides(events: MotionEvent[], now: number): Span[] {
     if (e.a === 'vehicle' && enter) from ??= e.t;
     else if (from != null && (e.a === 'vehicle' || enter)) {
       const last = out[out.length - 1];
-      if (last && from - last.to < RIDE.join) last.to = e.t; else out.push({ from, to: e.t });
+      if (last && last.to > since && from - last.to < RIDE.join) last.to = e.t; else out.push({ from, to: e.t });
       from = null;
     }
   }

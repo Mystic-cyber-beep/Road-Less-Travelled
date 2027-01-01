@@ -74,5 +74,14 @@ fun main() {
     want(); Thread { Watch.begin(ctx); Watch.wake(ctx, "app", false) {} }.apply { start(); join() }; Phone.run()
     is_("the task list is made on the main one", RUNS.toList(), listOf(Phone.main))
   }
+  val gps = expo.modules.location.taskConsumers.LocationTaskConsumer
+  case("updated, and Play services loses the request for positions without a word (build 86)") {
+    want(trip = true); gps.asked = 0; gps.lost = true; Watch.wake(ctx, "boot", false) {}; start(driving); Phone.alarms(); is_("asked again once the update is over", gps.asked, 1)
+    Phone.alarms(); is_("none came: again", gps.asked, 2); gps.lost = false; Phone.alarms(); Phone.alarms(); is_("one came: left alone", gps.asked, 2); is_("and nothing more is planned", Phone.alarms.size, 0)
+  }
+  case("in front, and nothing heard: asked again when the phone senses a ride, and only then") {
+    want(); start(ready); gps.asked = 0; gps.silent = 60_000; Watch.wake(ctx, "transition", true) {}; is_("a minute is nothing", gps.asked, 0)
+    gps.silent = 200_000; Watch.wake(ctx, "transition", true) {}; is_("three are", gps.asked, 1); gps.silent = 0
+  }
   println(if (bad == 0) "PASS" else "$bad FAILED"); kotlin.system.exitProcess(if (bad == 0) 0 else 1)
 }

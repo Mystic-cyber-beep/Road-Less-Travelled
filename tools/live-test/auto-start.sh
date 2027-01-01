@@ -2,12 +2,12 @@
 # Does a drive start by itself when something has gone wrong first? "[auto drive]" in the commit message runs only this (Android 14 (Run 86: everything again, after the fixes.)
 # with its real rules). In every part the app is NOT opened between what went wrong and the drive: a phone in a pocket opens nothing.
 #   auto-start.sh <app.apk> <out>     (from outing.sh, round "auto")
-#   PARTS="paused dark" auto-start.sh ...   only those (the word after each `part` below); "short": the ones that failed in build 85,
-#                                           about 40 minutes. "[auto drive] [auto short]" in the commit message
+#   PARTS="paused dark" auto-start.sh ...   only those (the word after each `part` below); "short": the ones that failed in builds 85 and 86,
+#                                           about 45 minutes. "[auto drive] [auto short]" in the commit message
 # A pretend phone has no movement to sense: the test build is told "in a vehicle" (MotionReceiver), with the short permission that
 # Google Play services really gives with it, or without it where Android is to refuse. A real Samsung's own battery rules aren't here.
 set -u
-PARTS="${PARTS:-}"; [ "$PARTS" != short ] || PARTS="off paused hand dark refused"
+PARTS="${PARTS:-}"; [ "$PARTS" != short ] || PARTS="off updated-trip paused hand dark refused"
 for p in $PARTS; do grep -qE "^if part $p " "$0" || { echo "no part is called $p"; exit 1; }; done
 APK="$(cd "$(dirname "$1")" && pwd)/$(basename "$1")"; OUT="$(mkdir -p "$2" && cd "$2" && pwd)"
 HERE="$(cd "$(dirname "$0")" && pwd)"; UI="$HERE/../widget-host/ui.py"; ID=app.roadlesstravelled; R="$OUT/results.txt"; BAD=0; UNTRIED=""; X=0; T=0
@@ -35,6 +35,7 @@ q() { # one answer from a copy of what the app has stored
 told() {
   note "  the app's own log: $(q "SELECT v FROM kv WHERE k = 'auto:log'" | python3 -c 'import json, sys, time; print("; ".join(time.strftime("%H:%M:%S ", time.gmtime(x["t"] / 1000)) + x["e"] + (" (" + x["d"] + ")" if x.get("d") else "") for x in json.loads(sys.stdin.read() or "[]")[-14:]))' 2>/dev/null)"
   note "  trips (status, start, end, places): $(q "SELECT group_concat(x, '; ') FROM (SELECT status || ' ' || time(started_at / 1000, 'unixepoch') || ' ' || COALESCE(time(ended_at / 1000, 'unixepoch'), '-') || ' ' || (SELECT COUNT(*) FROM points WHERE journey_id = journeys.id) AS x FROM journeys ORDER BY started_at DESC LIMIT 4)")"
+  note "  who asks for positions: $(adb shell dumpsys location 2>/dev/null | tr -d '\r' | grep -iE "Request\[" | grep -E "gms|$ID" | sort | uniq -c | head -6 | cut -c1-200 | tr '\n' ';')"
 }
 going() { q "SELECT COUNT(*) FROM journeys WHERE status = 'recording' AND started_at >= $((T - 60000)) AND (SELECT COUNT(*) FROM points WHERE journey_id = journeys.id) >= 5"; }
 recorded() { drive 110; is "$1: the drive is being recorded" "$(going)" 1; } # from what went wrong to here nobody has opened the app

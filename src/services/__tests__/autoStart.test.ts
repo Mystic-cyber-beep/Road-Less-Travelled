@@ -362,6 +362,37 @@ describe('the practice phone, build 85', () => {
     await deliver(fixes(40, 14, 5040, Date.now() + 3000)); expect(rec()?.auto?.phase).toBe('driving'); expect(m.note.onATrip(rec())).toBe(true);
   });
 });
+/** What its second run showed (build 86). */
+describe('the practice phone, build 86', () => {
+  const L = () => require('expo-location');
+  const place = (x: number, age = 0, speed: number | null = 0) => { const l = fixes(1, 0, x, Date.now() - age, 0, 10)[0]; return { ...l, coords: { ...l.coords, speed } }; };
+  /** it waits at 0, the watch runs, and the app is not open */
+  const waiting = async (since = 5000) => { const [lon, lat] = metres(0, 0); await m.auto.ensureAutoTrack(); await later(100); await m.db.kvSet('auto:anchor', { lat, lon, at: Date.now() - since, acc: 10 }); g.__loc.foreground = false; g.__loc.running = true; };
+  const answers = (known: any, fresh: any) => { L().getLastKnownPositionAsync = async () => known; L().getCurrentPositionAsync = async () => fresh ?? new Promise(() => {}); };
+  const phase = () => m.store.store.get().recording?.auto?.phase;
+
+  test('“left”, seconds after the zone was set, and the phone is right there: nothing is checked', async () => {
+    await waiting(); answers(place(4), null); await leaveZone(); expect(phase()).toBeUndefined(); // it knows
+    answers(null, place(4)); await leaveZone(); expect(phase()).toBeUndefined(); // it looks
+    expect(title()).toBe('Ready for your next drive');
+  });
+  test.each<[string, () => any, () => any]>([
+    ['far off', () => place(400, 0, 14), () => null], ['a place from before they left', () => place(0, 9000), () => place(260, 0, 14)], ['driving off, still near', () => place(60, 0, 9), () => place(90, 0, 11)], ['no place to be had', () => null, () => null],
+  ])('really leaving, %s: checked as ever', async (_, known, fresh) => { await waiting(); answers(known(), fresh()); await leaveZone(); expect(phase()).toBe('checking'); });
+  test('the watch not running: “left” always counts', async () => { await waiting(); g.__loc.running = false; answers(place(4), place(4)); mockNative.bringBack.mockResolvedValue(true); await leaveZone(); expect([phase(), (await log()).some((e) => e === 'checking' || e === 'zone-deferred' || e === 'blocked')]).not.toEqual([undefined, false]); });
+  test('a ride less than ten minutes after one that was told of: its card is there too, and nothing is checked', async () => {
+    const t = Date.now(); await later(); const at = (min: number, a: string) => ({ t: t - min * MIN, e: 'transition', a, x: 'enter' }); const [lon, lat] = metres(0, 0);
+    await m.db.kvSet('auto:ridesFrom', t - 17 * MIN); await m.db.kvSet('auto:anchor', { lat, lon, at: t - 16 * MIN, acc: 10 });
+    mockNative.events = [at(22, 'vehicle'), at(17, 'still'), at(7.2, 'vehicle'), { t: t - 7 * MIN, e: 'wake-failed', d: 'refused' }, at(2.6, 'still')];
+    m = load(); g.__loc.running = false; g.__loc.foreground = true; answers(null, place(900));
+    await m.auto.loadAutoTrack(); await m.tracking.hydrateRecording(); m.auto.watchFromOpening(); await m.auto.ensureAutoTrack(); answers(place(900), null); await leaveZone();
+    expect(m.note.recordingNote().missed).toMatchObject({ from: t - 7.2 * MIN, to: t - 2.6 * MIN, why: 'refused' }); expect(phase()).toBeUndefined();
+  });
+  test('two stretches of one drive are still one', () => {
+    const { rides } = require('../../core/missed') as typeof import('../../core/missed'), t = Date.now(), at = (min: number, a: string) => ({ t: t - min * MIN, e: 'transition', a, x: 'enter' }) as any;
+    expect((rides as any)([at(40, 'vehicle'), at(30, 'still'), at(25, 'vehicle'), at(10, 'still')], t, t - 90 * MIN)).toEqual([{ from: t - 40 * MIN, to: t - 10 * MIN }]);
+  });
+});
 /** Build 85, 08:26 to 08:41: why the drive with Location off had no card. */
 test('a false check still going when Location goes off turns the gap into a drive of its own', () => {
   const D = require('../../core/driveDetect') as typeof import('../../core/driveDetect'), t = Date.UTC(2027, 0, 1, 8, 26, 30);
