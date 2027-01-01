@@ -81,3 +81,6 @@ What had gone wrong: starting, finishing and the mood were still in the app, on 
 - **Street lights by day are blue,** popping up as you drive past; at night they turn the yellowy gold.
 - **Cool drives:** share a drive, and other people can open it and follow exactly where it went.
 
+- **Pinch to zoom out and the map keeps following the car,** from behind, the way it's going, at the height they chose, so they can see what's ahead without touching the phone again.
+- **Playing a trip back shows the blue street lights coming on as it goes** when the trip was by day (gold when it was at night).
+- They like seeing their kilometres, that it is recording, and the little roads they could turn down.
