@@ -22,7 +22,7 @@
 <div class="card"><p><b>Photos you add</b> (resized before backup; we don't read a photo's location data)</p><p><small>When</small><br>When you attach them</p><p><small>Why</small><br>Your memories</p><p><small>Where it's kept</small><br>Your phone; private storage on our server if you're signed in</p></div>
 <div class="card"><p><b>Account</b>: email address, display name, map colour, emoji</p><p><small>When</small><br>When you sign up</p><p><small>Why</small><br>Signing in, backup and restore, identifying you to your groups</p><p><small>Where it's kept</small><br>Our server</p></div>
 <div class="card"><p><b>Group membership</b> and what you've chosen to share</p><p><small>When</small><br>When you join a group</p><p><small>Why</small><br>Family sharing</p><p><small>Where it's kept</small><br>Our server</p></div>
-<div class="card"><p><b>Steps</b> on a walk</p><p><small>When</small><br>Only if you turn on step counting</p><p><small>Why</small><br>Showing the steps for that walk</p><p><small>Where it's kept</small><br>Your phone</p></div>
+<div class="card"><p><b>Steps</b>: each day's total, and the steps on a walk</p><p><small>When</small><br>Only if you turn on "Count my steps"</p><p><small>Why</small><br>Showing your steps for a day and for a walk</p><p><small>Where it's kept</small><br>Your phone</p></div>
 <div class="card"><p><b>Subscription status</b> (nothing is on sale yet)</p><p><small>When</small><br>If you subscribe, once Wanderer is on sale</p><p><small>Why</small><br>Turning on Wanderer</p><p><small>Where it's kept</small><br>Apple or Google, and RevenueCat, which checks purchases for us. RevenueCat gets a random account number and the purchase, never your name, email or location</p></div>
 <p>The app doesn't send us crash reports or usage statistics. Google and Apple may give us anonymous crash
 figures if you've allowed that in your phone's own settings.</p>
@@ -42,6 +42,10 @@ still works while its background notification is running.</p>
 <p>If you also turn on automatic walks, the phone's own step counter tells the app when you walk away from where you were, so
 the walk begins near the door. Those readings stay in the phone's memory for half an hour. The steps that belong to a walk are saved with it, like the rest of the walk; the others are thrown away.
 It is also read during an automatic drive, so the app can tell that you parked and walked away and end the drive at the car. On iPhone that happens only if you turned on step counting.</p>
+<p>If you turn on "Count my steps", the app also keeps how many steps you took each day. Your phone does the counting, also while the app is closed:
+on Android, Google Play services keeps the count on the phone for up to ten days, without a Google account; an iPhone keeps its own for about a week
+(so its last few days can appear as soon as you turn this on). The app writes down each day's total on your phone. It isn't in your backup, isn't shared with anyone and isn't on postcards.
+It is in the file you can make of your own data, and "Delete everything" deletes it. Turn it off and no more is counted; the days already written down stay until you delete everything.</p>
 <h2>Services that receive data to make the app work</h2>
 <p>The app asks these services directly for maps, roads and place names. <b>None of them receives your name, email or
 account.</b> Some do receive locations, and your internet (IP) address goes with every request. We don't have contracts

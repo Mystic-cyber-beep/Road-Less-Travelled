@@ -58,6 +58,7 @@ export async function exportData() {
     // My Pins: boards, pins, which board each pin is on, itinerary days
     // links each pin was saved from (kept privately), and shared posts still waiting for a place
     ownPlaces: await kvGet<Record<string, unknown>>('own:places', {}), // home and work, when saved for "take me home"
+    stepDays: await (require('./stepDays') as typeof import('./stepDays')).stepDays(), // steps on each day, kept only on this phone
     hideNumber: await (require('./hideSecret') as typeof import('./hideSecret')).hideSecretForExport(), // so what is shared after restoring hides the same circles as before (core/hidden.ts)
     pinSourceLinks: await kvGet<Record<string, unknown>>('pins:links', {}),
     pinsToFind: await kvGet<unknown[]>('pins:pending', []),
@@ -345,6 +346,7 @@ export async function deleteEverything(waiting?: (kept: boolean) => void): Promi
     const auto = require('./autoTrack') as typeof import('./autoTrack');
     await Promise.all([
       bounded(async () => { await auto.disableAutoTrack('walks'); await auto.disableAutoTrack('drives'); }, 8000),
+      bounded(() => (require('./stepDays') as typeof import('./stepDays')).stopStepDays(), 8000), // the phone isn't asked to count steps any more
       bounded(() => (require('./sync') as typeof import('./sync')).backupDone(), 8000), // one still running would write down, after this, that everything is here
     ]);
     await FileSystem.deleteAsync(`${FileSystem.cacheDirectory}films`, { idempotent: true }).catch(() => {}); // a story's video still being looked at

@@ -8,8 +8,19 @@ import { noticesOn, setNotices } from '../services/notices';
 import { savePrefs } from '../services/bootstrap';
 import { Preflight } from '../components/Preflight';
 import { openBatterySettings, openWaitingNotice } from '../services/tracking';
+import { enableSteps, stepsReady } from '../services/steps';
 import { useApp } from '../state/store';
 import { deviceLocale, useTheme } from '../theme';
+
+/** Walks were just switched on, and steps aren't counted: asked in the same go, and only switched on by a yes. */
+async function offerSteps() {
+  const now = await stepsReady().catch(() => 'none');
+  if (now !== 'off') return;
+  Alert.alert('Count your steps too?', 'Your phone already counts them. Road Less Travelled can show your steps for each day in Journeys, and on each walk. It also helps keep short walks.\n\nThey stay on this phone. You can switch it off any time in Profile, under Recording.', [
+    { text: 'Not now', style: 'cancel' },
+    { text: 'Count my steps', onPress: () => { enableSteps().then((r) => { if (!r.ok) Alert.alert('Count my steps', r.reason ?? 'Not available on this phone.'); }).catch(() => {}); } },
+  ]);
+}
 
 /** Settings for automatic journey recording, including the privacy pause. */
 export default function AutoRecording() {
@@ -25,6 +36,7 @@ export default function AutoRecording() {
       if (on) {
         const r = await enableAutoTrack(which);
         if (!r.ok) Alert.alert('Automatic recording', r.reason ?? 'Something went wrong.', [{ text: 'Help', onPress: () => router.push('/tracking-help') }, { text: 'OK' }]);
+        else if (which === 'walks') await offerSteps();
       } else await disableAutoTrack(which);
     } finally {
       setBusy(false);

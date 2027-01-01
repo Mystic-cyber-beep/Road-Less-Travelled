@@ -2,7 +2,7 @@
  * Android activity transitions (see android/…/Motion.kt). On iPhone, in tests, or in a build
  * without the module, every call is a harmless no-op.
  */
-type Native = { hasPermission(): boolean; isOn(): boolean; start(): Promise<string>; stop(): Promise<void>; events(): string; exits?(): string; endNotice?(id: string, ms: number): boolean; watching?(): boolean | null; bringBack?(): Promise<boolean>; watchFor?(drives: boolean, walks: boolean, until: number, say: boolean, trip: boolean): void; tripPaused?(title: string | null, body: string | null, link: string | null): Promise<boolean>; mayTell?(): boolean; quickLooks?(on: boolean): string; quickNow?(): string; calm?(restMs: number): void; sensorLog?(): string; sensorDay?(): string; closerOnFoot?(): void; stepWatch?(on: boolean): string; stepReadings?(): Promise<string> };
+type Native = { hasPermission(): boolean; isOn(): boolean; start(): Promise<string>; stop(): Promise<void>; events(): string; exits?(): string; endNotice?(id: string, ms: number): boolean; watching?(): boolean | null; bringBack?(): Promise<boolean>; watchFor?(drives: boolean, walks: boolean, until: number, say: boolean, trip: boolean): void; tripPaused?(title: string | null, body: string | null, link: string | null): Promise<boolean>; mayTell?(): boolean; quickLooks?(on: boolean): string; quickNow?(): string; calm?(restMs: number): void; sensorLog?(): string; sensorDay?(): string; closerOnFoot?(): void; stepWatch?(on: boolean): string; stepReadings?(): Promise<string>; daySteps?(on: boolean): Promise<string>; dayStepsIn?(spans: string): Promise<string> };
 let native: Native | null = null;
 try {
   // eslint-disable-next-line @typescript-eslint/no-var-requires
@@ -32,6 +32,15 @@ export function stepWatch(on: boolean): string { try { return native?.stepWatch?
 /** The counter's totals since it was last asked to listen: when each was reached. Half an hour of them, and one from before. */
 export async function stepReadings(): Promise<{ t: number; n: number }[]> {
   try { const r = JSON.parse((await native?.stepReadings?.()) || '[]'); return Array.isArray(r) ? r.filter((x) => typeof x?.t === 'number' && typeof x?.n === 'number') : []; } catch { return []; }
+}
+/**
+ * Have Google Play services keep the phone's steps for us, also while the app is closed (DaySteps.kt): "ok", "old" when it is
+ * missing or has to be updated, "no-permission", or what went wrong. On the phone only, and no account is needed.
+ */
+export async function daySteps(on: boolean): Promise<string> { try { return (await native?.daySteps?.(on)) ?? 'unavailable'; } catch { return 'unavailable'; } }
+/** Steps in each of these stretches of time; null where it couldn't say. */
+export async function dayStepsIn(spans: [number, number][]): Promise<(number | null)[]> {
+  try { const r = JSON.parse((await native?.dayStepsIn?.(JSON.stringify(spans))) || '[]'); return spans.map((_, i) => (typeof r?.[i] === 'number' ? r[i] : null)); } catch { return spans.map(() => null); }
 }
 /** What the movement sensor did lately: fixed words and times (Motion.kt). */
 export function sensorLogRaw(): string { try { return native?.sensorLog?.() ?? '[]'; } catch { return '[]'; } }

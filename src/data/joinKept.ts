@@ -13,7 +13,7 @@
  */
 export type Join = 'list' | 'set' | 'map' | 'lists' | 'all' | 'words' | 'noted' | 'theirs' | { [part: string]: Join };
 export const JOINS: Record<string, Join> = {
-  'own:places': 'map', 'closer:been': 'set', smallSteps: { said: 'set', streets: 'map' }, 'discover:dealt': 'set', tripLight: { seen: 'set' },
+  'own:places': 'map', 'steps:days': { days: 'map' }, 'closer:been': 'set', smallSteps: { said: 'set', streets: 'map' }, 'discover:dealt': 'set', tripLight: { seen: 'set' },
   'pins:covers': 'map', 'pins:links': 'lists', 'pins:pending': 'list', 'pins:closed': 'map', 'pins:wishImported': 'set',
   'outings:saved': 'list', 'adventures:saved': 'list', 'adventures:drafts': 'list',
   'work:report': { clients: 'set', shifts: 'set', limits: 'map', trips: 'noted', notes: 'words', travelFor: 'map', travel: 'map', apart: 'set', initials: 'theirs', places: 'theirs', noClients: 'theirs', shared: 'theirs', homePaid: 'theirs', travelPaid: 'theirs' }, // client and job numbers are theirs; everybody else is given the next one (core/workReport.ts, numbered)

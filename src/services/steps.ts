@@ -46,18 +46,21 @@ export async function stepsReady(): Promise<'on' | 'off' | 'blocked' | 'none'> {
   return r && !r.granted ? 'blocked' : 'on';
 }
 
-/** Ask for permission and turn step counting on. */
+/** Ask for permission and turn step counting on: for the walks recorded, and for each whole day (services/stepDays.ts). */
 export async function enableSteps(): Promise<{ ok: boolean; reason?: string }> {
   const P = pedometer();
   if (!P || !(await P.isAvailableAsync().catch(() => false))) return { ok: false, reason: 'This phone doesn’t have a step counter Road Less Travelled can read.' };
   const r = await P.requestPermissionsAsync().catch(() => null);
   if (!r?.granted) return { ok: false, reason: 'Permission to count steps wasn’t given. You can allow “Physical activity” for Road Less Travelled in your phone’s settings.' };
   await kvSet('walk:steps', true);
+  await require('./stepDays').syncStepDays();
   return { ok: true };
 }
 
 export async function disableSteps() {
+  await require('./stepDays').syncStepDays(); // what was counted until now is kept
   await kvSet('walk:steps', false);
+  await require('./stepDays').stopStepDays();
 }
 
 /** `held`: what the counter said before this, for a walk that had begun already. The counter never stops, so the two join up exactly. */

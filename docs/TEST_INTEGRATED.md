@@ -23,7 +23,7 @@ pass or fail, and add a note when something looks or feels wrong.
 |---|---|---|---|
 | B1 | **Start adventure** | Three choices: I'm driving, Passenger, **Walking** | |
 | B2 | Choose **Walking** and walk 5–10 minutes, then **Finish** | The notification said "Recording your walk". The walk is in Journeys with a green dashed line, the distance and "WALK". It coloured **no** roads and didn't change your km explored | |
-| B3 | **Profile › Recording › Count steps on walks**, allow it, walk again | The walk shows a step count. With it off, it says "steps not counted" (never a guess) | |
+| B3 | **Profile › Recording › Count my steps**, allow it, walk again | The walk shows a step count. With it off, it says "steps not counted" (never a guess) | |
 | B4 | **Journeys** › the **Walks** filter; **Passport** | Walks are listed apart; the Passport's "On foot" section shows walks and distance; driving totals didn't change | |
 | B5 | **Layers › My walks** off and on | The dashed walk lines hide and show on the map | |
 
