@@ -104,3 +104,8 @@ What had gone wrong: starting, finishing and the mood were still in the app, on 
 - **Everyone can pick** the day map or the night map whenever they like (layers button on the map; the three dots in a playback).
 - **The tidier lights in a playback: yes** ("sooo much better"): smaller posts at the road's edge, a soft yellow glow under the trail, nothing ahead of the car, each popping on as it goes past. The main map while recording stays as it is.
 - **My Pins: number 2,** the small boards without the row of names along the top; the map button stays.
+
+## Steps and walks (1 January 2027, evening)
+
+- Kara: steps should work like Google Health, counted all day, not only once a walk has been noticed. "Its not picking up my steps. I think I have to walk quite a while b4 it picks anything up."
+- Being built (team/steps-all-day): the phone's own day count beside a day's kilometres, one switch, and walks noticed sooner. Steps stay on the phone.
