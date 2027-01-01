@@ -168,7 +168,7 @@ export function DiscoverFront({ more }: { more: () => void }) {
         <Pressable testID="discover-find" onPress={() => { done(); router.push('/find'); }} accessibilityRole="button" accessibilityLabel="Find somewhere to go" accessibilityHint="How long, from where, whereabouts and what"
           style={({ pressed }) => ({ marginHorizontal: SIDE, minHeight: 50, borderRadius: 16, paddingHorizontal: 14, paddingVertical: 6, flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: t.primary, opacity: pressed ? 0.85 : 1 })}>
           <Ionicons name="compass" size={22} color={t.primaryText} />
-          <T cap={1.4} color={t.primaryText} style={{ flex: 1, fontSize: 18, lineHeight: 23, fontWeight: '800' }}>Find somewhere to go</T>
+          <T cap={1.2} color={t.primaryText} numberOfLines={1} style={{ flex: 1, fontSize: 18, lineHeight: 23, fontWeight: '800' }}>Find somewhere to go</T>
           <Ionicons name="chevron-forward" size={20} color={t.primaryText} />
         </Pressable>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingHorizontal: SIDE, gap: 8 }}>

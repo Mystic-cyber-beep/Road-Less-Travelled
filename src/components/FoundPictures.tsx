@@ -39,8 +39,15 @@ export function FoundTogether({ list, start, finish, width, onPick }: { list: Fo
     const lines = list.map((x) => lineOf(x.spot)), f = frameOf([start, ...(finish ? [finish] : []), ...list.flatMap((x, i) => lines[i] ?? [x.spot.lonlat])], width, height, 30);
     const first = list.map((x, i): LonLat => { const s = x.outing.stops[0], l = lines[i]; return s.place.route ? (s.reversed ? (l?.at(-1) ?? s.place.route.to) : (l?.[0] ?? s.place.lonlat)) : s.place.lonlat; });
     // a number stands just off the near end of its road, not on it; those that would stand on one another step apart
-    const put: [number, number][] = [];
-    for (const [i, p] of first.entries()) { let [x, y] = f.at(p); const l = lines[i]; if (l) { const [mx, my] = f.at(l[l.length >> 1]), d = Math.hypot(x - mx, y - my) || 1; x += (20 * (x - mx)) / d; y += (20 * (y - my)) / d; } for (let k = 0; k < 12; k++) { const hit = put.find((q) => Math.hypot(q[0] - x, q[1] - y) < 31); if (!hit) break; const a = (k * Math.PI) / 3; x = hit[0] + 33 * Math.cos(a); y = hit[1] + 33 * Math.sin(a); } put.push([Math.max(18, Math.min(width - 18, x)), Math.max(18, Math.min(height - 34, y))]); }
+    const inside = ([x, y]: [number, number]): [number, number] => [Math.max(18, Math.min(width - 18, x)), Math.max(18, Math.min(height - 18, y))], put: [number, number][] = [f.at(start)];
+    for (const [i, p] of first.entries()) {
+      let [x, y] = f.at(p); const l = lines[i];
+      if (l) { const [mx, my] = f.at(l[l.length >> 1]), d = Math.hypot(x - mx, y - my) || 1; x += (20 * (x - mx)) / d; y += (20 * (y - my)) / d; }
+      let at = inside([x, y]);
+      for (let k = 0; k < 48 && put.some((q) => Math.hypot(q[0] - at[0], q[1] - at[1]) < 33); k++) { const a = (k * Math.PI) / 6, far = 18 * (1 + Math.floor(k / 12)); at = inside([x + far * Math.cos(a), y + far * Math.sin(a)]); }
+      put.push(at);
+    }
+    put.shift();
     return { f, roads: list.map((x, i) => ({ line: lines[i], been: x.been })).filter((x): x is { line: LonLat[]; been: boolean } => !!x.line), pins: put, legs: first.map((p) => [start, p]) };
   }, [list, start, finish, width, height]);
   const map = useDuskMap(`together${f.center.map((x) => x.toFixed(4))}${f.zoom}`, name, mapStyle, { center: f.center, zoom: f.zoom }, [], width, height);

@@ -1,6 +1,6 @@
-import { router } from 'expo-router';
+import { router, useFocusEffect } from 'expo-router';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Platform, View, useWindowDimensions } from 'react-native';
+import { ActivityIndicator, Platform, View, useWindowDimensions } from 'react-native';
 import { AreaMap } from '../components/AreaMap';
 import { DurationScale, ScaleBar } from '../components/DurationScale';
 import { PageScroll, PlainPage } from '../components/PlainPage';
@@ -17,7 +17,7 @@ import { SCENIC_DRIVES } from '../data/scenicDrives';
 import { useDriverLocked } from '../hooks/useDriverLocked';
 import type { Spot } from '../services/discoverMap';
 import { getHere, lastKnownPlace, noLocationReason } from '../services/exploreActions';
-import { Answer, Found, WANTS, Wish, findSomewhere, nothingWords, reachOf, wayFor } from '../services/findSomewhere';
+import { Answer, Found, WANTS, Wish, findSomewhere, lookedWords, nothingWords, reachOf, wayFor } from '../services/findSomewhere';
 import { openDirections } from '../services/navigation';
 import { rememberPlans } from '../services/outings';
 import { directionsTo } from '../services/placeActions';
@@ -35,16 +35,19 @@ const FEW = 6, AFTER = 3;
 export default function Find() {
   const t = useTheme(), { width, height } = useWindowDimensions(), w = width - 40, locked = useDriverLocked();
   const [wish, setWish] = useState(kept), [here, setHere] = useState<LonLat | null>(() => mapState.userPos);
-  const [busy, setBusy] = useState(false), [answer, setAnswer] = useState<Answer | null>(null), [trouble, setTrouble] = useState<string | null>(null), [from, setFrom] = useState(0), [bad, setBad] = useState<string[]>([]);
+  const [busy, setBusy] = useState(false), [answer, setAnswer] = useState<Answer | null>(null), [trouble, setTrouble] = useState<string | null>(null), [from, setFrom] = useState(0), seen = useRef(0), [cut, setCut] = useState(false), [bad, setBad] = useState<string[]>([]);
   const [pointing, setPointing] = useState<'start' | 'finish' | null>(null), [searching, setSearching] = useState(false), [onMap, setOnMap] = useState(false), touched = useRef(false);
+  seen.current = from;
   const page = useRef<PageScroll>(null), at = useRef({ map: 0, found: 0 }), job = useRef<AbortController | null>(null), come = useRef(false), tops = useRef<[number, number][]>([]), blocks = useRef([0, 0]);
   const rows = useMemo(() => (answer?.found ?? []).slice(from, from + FEW), [answer, from]);
 
+  // leaving it, for one of them too, stops the looking. What was found stays
+  useFocusEffect(useCallback(() => () => { if (!job.current) return; job.current.abort(); job.current = null; setBusy(false); setCut(true); setAnswer((a) => (a?.looking ? { ...a, looking: false } : a)); }, []));
   useEffect(() => {
     let live = true;
     if (!mapState.userPos) lastKnownPlace().then((p) => { if (live && p) setHere((h) => h ?? p); }).catch(() => {});
     getHere({ ask: false }).then((p) => { if (live && p) setHere((h) => (h && haversine(h, p) < 300 ? h : p)); }).catch(() => {});
-    return () => { live = false; job.current?.abort(); };
+    return () => { live = false; };
   }, []);
 
   /** Anything changed: what was found was for something else. */
@@ -52,18 +55,27 @@ export default function Find() {
   const find = async (ask: Wish) => {
     job.current?.abort();
     const mine = (job.current = new AbortController());
-    setBusy(true); setTrouble(null); setAnswer(null); setFrom(0); come.current = true;
+    setBusy(true); setTrouble(null); setAnswer(null); setFrom(0); setCut(false); come.current = true;
     try {
       let from = here;
       if (!ask.start && !from) { from = await getHere().catch(() => null); if (from) setHere(from); }
       if (mine.signal.aborted) return;
       if (!ask.start && !from) { setTrouble(`${await noLocationReason()} Or choose where you start.`); return; }
-      const a = await findSomewhere(ask, from, mine.signal);
+      // what is known at once is held back a moment, so the page doesn't change under a finger as soon as it is there
+      const wait = new Promise((ok) => setTimeout(ok, 2500)); let soon: Answer | null = null;
+      wait.then(() => { if (soon && !mine.signal.aborted && job.current === mine) show(soon); });
+      const a = await findSomewhere(ask, from, mine.signal, (part) => { if (soon || part.looked) { soon = null; show(part); } else soon = part; });
       if (mine.signal.aborted) return;
-      if (a) setAnswer(a);
+      soon = null;
+      if (a) show(a);
     } catch { if (!mine.signal.aborted) setTrouble('That didn’t work just now. Please try again.'); }
-    finally { if (job.current === mine) setBusy(false); }
+    finally { if (job.current === mine) { job.current = null; setBusy(false); } }
   };
+  /** More was found: the ones they can see stay where they are, and the new ones come after them. */
+  const show = (a: Answer) => setAnswer((was) => {
+    const old = (was?.found ?? []).slice(0, seen.current + FEW).map((f) => a.found.find((x) => x.spot.id === f.spot.id)).filter((x): x is Found => !!x);
+    return { ...a, found: [...old, ...a.found.filter((f) => !old.includes(f))] };
+  });
   const again = (w: Partial<Wish>) => find(change(w));
 
   const start = wish.start?.lonlat ?? here, finish = wish.finish?.lonlat ?? null;
@@ -77,7 +89,7 @@ export default function Find() {
   const openPlan = (o: Outing, a: Answer) => { rememberPlans(a.ask.start, [o]); router.push({ pathname: '/outing', params: { plan: o.id } }); };
   const open = (f: Found, a: Answer) => (f.spot.place!.route && !SCENIC_DRIVES.some((d) => d.id === f.spot.id) ? openPlan(f.outing, a) : openSpot(f.spot));
   const drawn = (l: Found[], first: number) => <View style={{ marginHorizontal: -16 }}>{l.map((f, i) => <View key={f.spot.id} onLayout={(e) => { tops.current[first + i] = [first, e.nativeEvent.layout.y]; }}><PlaceRow s={bad.includes(f.spot.id) ? { ...f.spot, photo: null } : f.spot} width={w} onFailed={lost} onOpen={() => open(f, answer!)} onGo={() => goThere(f, answer!)} picture={<FoundPicture s={f.spot} been={f.been} />} note={f.note} n={<Num n={first + i + 1} />} /></View>)}</View>;
-  const none = answer && !answer.found.length ? nothingWords(answer) : null, dirt = rows.some((f) => f.spot.place?.route?.sealed === false);
+  const none = answer && !answer.found.length ? nothingWords(answer) : null, far = !answer || answer.looking ? null : cut ? 'We stopped looking for dirt roads when you left the page. Press Find somewhere to look for the rest.' : lookedWords(answer), dirt = rows.some((f) => f.spot.place?.route?.sealed === false);
   const km = Math.max(0, KM_STEPS.indexOf(wish.area?.km ?? FIRST_KM)), said = (k: number) => fmtKm(k * 1000, 0);
   // an iPhone's page would scroll under a finger that is moving the map (Android's map says so itself). Every touch settles it anew
   const settle = (yes: boolean) => setOnMap(yes), hands = Platform.OS === 'ios' ? { onTouchStart: () => { settle(touched.current); touched.current = false; }, onTouchEnd: () => settle(false), onTouchCancel: () => settle(false) } : {};
@@ -114,8 +126,10 @@ export default function Find() {
 
       <View accessibilityLiveRegion="polite" onLayout={(e) => { at.current.found = e.nativeEvent.layout.y; if (come.current && (answer || trouble)) { come.current = false; page.current?.to(at.current.found); } }} style={{ marginTop: 26, minHeight: answer || trouble ? height * 0.5 : 0 }}>
         {trouble ? <T style={{ fontSize: 17, lineHeight: 24 }}>{trouble}</T> : null}
-        {none ? <View testID="find-none" style={{ gap: 14 }}>
+        {answer?.looking || (busy && wish.wants.includes('dirt')) ? <Row style={{ alignItems: 'center', marginBottom: 14 }}><ActivityIndicator color={t.primary} /><T style={{ flex: 1, fontSize: 17, lineHeight: 24 }}>{answer?.found.length ? 'Still looking for more dirt roads' : 'Looking for dirt roads'}</T></Row> : null}
+        {none && !answer!.looking ? <View testID="find-none" style={{ gap: 14 }}>
           <T style={{ fontSize: 17, lineHeight: 24 }}>{none.line}</T>
+          {far ? <T>{far}</T> : null}
           {none.go ? <Button title={none.go} icon={answer!.next ? 'add-circle-outline' : 'pin-outline'} kind="secondary" size="lg" onPress={() => { const n = answer!.next, a = wish.area; if (n) again({ minutes: n.minutes, ...(a && n.km ? { area: { ...a, km: n.km } } : {}) }); else if (a) again({ start: { lonlat: a.center, name: a.name ?? 'Your pin', kind: 'map' } }); }} /> : null}
           {answer!.been ? <Button title="Show ones I’ve been to" kind="secondary" size="lg" onPress={() => again({ newOnly: false })} /> : null}
         </View> : null}
@@ -123,6 +137,7 @@ export default function Find() {
           <View style={{ marginBottom: 14, gap: 6 }}>
             <BigTitle max={28} lines={2}>{answer.found.length >= 60 ? 'Plenty to choose from' : answer.found.length === 1 ? 'We found one' : `We found ${answer.found.length}`}</BigTitle>
             {dirt ? <T style={{ fontSize: 16, lineHeight: 21 }}>Dirt roads change with the weather. Check conditions first, and again after rain.</T> : null}
+            {far ? <T color={t.muted} style={{ fontSize: 16, lineHeight: 21 }}>{far}</T> : null}
           </View>
           {rows.length > 1 ? <FoundTogether list={rows} start={answer.ask.start} finish={finish} width={w} onPick={jump} /> : null}
           <View onLayout={(e) => { blocks.current[0] = e.nativeEvent.layout.y; }}>{drawn(rows.slice(0, AFTER), 0)}</View>

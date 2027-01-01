@@ -33,7 +33,7 @@ export function PlanEndsPicker({ ends, onChange, here, budget, onMap }: { /** th
       </View>
       <View style={{ flex: 1, minWidth: 0 }}>
         <T variant="label">{label}</T>
-        <T style={{ fontWeight: '800' }} numberOfLines={2}>{value}</T>
+        <T style={{ fontWeight: '800' }} numberOfLines={3}>{value}</T>
       </View>
       <T style={{ fontWeight: '800', color: t.primary }}>Change</T>
     </Pressable>

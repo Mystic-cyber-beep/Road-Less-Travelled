@@ -1,3 +1,4 @@
+import { circle } from './comeGetMe';
 import { LonLat, haversine } from './geo';
 import { ALLOWANCE_PER_STOP, BUDGET_STEPS, Outing, OutingCandidate, OutingPrefs, OutingStop, arrivalOf, bestOrder, budgetShapeAt, cautionsFor, legEstimate, recompute, sameStop, scenicMin, stayFor, whyGo } from './outings';
 import { Steps } from './bySteps';
@@ -36,7 +37,7 @@ export interface Fitting extends Candidate { totalMin: number; /** to where it s
 export interface Nearest { name: string; minutes: number; /** how far out, when there is an area */ km: number | null; /** which of the two has to change */ longer: boolean; wider: boolean }
 
 /**
- * Everything that fits, best first. `drives`: a dirt road was asked for, so roads come before places. Otherwise what answers
+ * Everything that fits, best first. `drives`: a dirt road was asked for, so roads come before places on every page of six. Otherwise what answers
  * more of what was asked, then the better ones that make good use of the time, and never three of a kind in a row.
  */
 export function* thatFit(all: Candidate[], ask: Ask, drives: boolean): Steps<Fitting[]> {
@@ -46,11 +47,48 @@ export function* thatFit(all: Candidate[], ask: Ask, drives: boolean): Steps<Fit
     if (!inArea(c, ask.area) || quickest(c, ask) > ask.minutes) continue;
     const r = recompute(ask.start, [stopOf(c.place, true, ask.minutes)], ask.finish);
     if (r.totalMin > ask.minutes) continue;
-    const good = Math.min(ask.minutes, 420) * 0.66;
-    fits.push({ ...c, totalMin: r.totalMin, thereMin: r.stops[0].legMin, score: c.rank + Math.abs(r.totalMin - good) / Math.max(60, good) - c.hits * 1.5 });
+    const good = Math.min(ask.minutes, 420) * 0.66, used = Math.abs(r.totalMin - good) / Math.max(60, good);
+    fits.push({ ...c, totalMin: r.totalMin, thereMin: r.stops[0].legMin, score: c.rank + (c.place.route ? used / 2 : used) /* which road it is matters more than the minutes */ - c.hits * 1.5 });
   }
   const sorted = fits.sort((a, b) => a.score - b.score || a.totalMin - b.totalMin), roads = (x: Fitting) => !!x.place.route;
-  return drives ? [...sorted.filter(roads), ...mixed(sorted.filter((x) => !roads(x)))] : mixed(sorted);
+  if (!drives) return mixed(sorted);
+  // a page of them at a time (six): roads first, and room for the other things they asked for
+  const first = yield* spreadOut(sorted.filter(roads)), then = mixed(sorted.filter((x) => !roads(x))), out: Fitting[] = [];
+  while (first.length && then.length) out.push(...first.splice(0, 4), ...then.splice(0, 2));
+  return [...out, ...first, ...then];
+}
+/** Roads side by side are one idea: the next is the best that isn't next door to those before it. */
+export function* spreadOut(list: Fitting[]): Steps<Fitting[]> {
+  const left = list.slice(0, 80).map((x, i) => ({ x, i, mid: x.on[x.on.length >> 1], near: Infinity })), out: Fitting[] = [];
+  while (left.length) {
+    yield;
+    const cost = (c: (typeof left)[number]) => c.i * 0.12 + Math.max(0, 1 - c.near / 12_000) * 1.2;
+    const k = left.reduce((b, c, i) => (cost(c) < cost(left[b]) ? i : b), 0), [got] = left.splice(k, 1);
+    out.push(got.x);
+    for (const c of left) c.near = Math.min(c.near, haversine(c.mid, got.mid));
+  }
+  return [...out, ...list.slice(80)];
+}
+/** A road to look forward to, from 0 (best): long, with plenty of bends, and new to them. */
+export function roadRank(line: LonLat[], km: number, newPct: number | null): number {
+  const pts = line.filter((p, i) => !i || haversine(line[i - 1], p) > 5), to = (a: LonLat, b: LonLat) => Math.atan2(b[1] - a[1], (b[0] - a[0]) * Math.cos((a[1] * Math.PI) / 180));
+  let turned = 0;
+  for (let i = 2; i < pts.length; i++) { const d = Math.abs(to(pts[i - 1], pts[i]) - to(pts[i - 2], pts[i - 1])); turned += (Math.min(d, 2 * Math.PI - d) * 180) / Math.PI; }
+  return 0.6 * (1 - Math.min(1, km / 12)) + 0.5 * (1 - Math.min(1, turned / Math.max(1, km) / 200)) + (newPct == null ? 0 : (1 - newPct / 100) * 0.5);
+}
+/** How far one look for dirt roads goes, in km. */
+export const LOOK_KM = 25;
+/**
+ * Where to look for dirt roads with no area chosen: what the time reaches is far more than one look can cover. Close by, round the
+ * start. Else up to three places well out from it, where there is most to see (`spots`); with another finish, along the way there.
+ */
+export function looksFor(a: Ask, reach: Area, spots: LonLat[]): Area[] {
+  const far = haversine(a.start, a.finish) / 1000;
+  if (far > 15) { const n = Math.min(3, Math.max(1, Math.round(far / 35))), km = Math.min(LOOK_KM, reach.km); return Array.from({ length: n }, (_, i) => { const f = (i + 1) / (n + 1); return { center: [a.start[0] + (a.finish[0] - a.start[0]) * f, a.start[1] + (a.finish[1] - a.start[1]) * f] as LonLat, km }; }); }
+  if (reach.km <= LOOK_KM * 1.4) return [reach];
+  const ring = circle(a.start, reach.km * 550, 8).slice(0, 8).map((center) => ({ center, n: spots.filter((p) => haversine(p, center) < LOOK_KM * 1000).length })).filter((x) => x.n).sort((x, y) => y.n - x.n), out: Area[] = [];
+  for (const { center } of ring) if (out.length < 3 && out.every((o) => haversine(o.center, center) > LOOK_KM * 1200)) out.push({ center, km: LOOK_KM });
+  return out.length ? out : [{ center: a.start, km: LOOK_KM }];
 }
 /** Two of a kind, then the others have a turn. */
 function mixed<T extends Candidate>(list: T[]): T[] {

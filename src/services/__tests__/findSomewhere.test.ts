@@ -5,6 +5,8 @@ import { DIRT_ROADS, dirtLine } from '../../data/dirtRoads';
 import { Answer, Wish, findSomewhere, nothingWords, wayFor } from '../findSomewhere';
 import { PlanEnd } from '../outings';
 
+// no reception: only what is in the app
+(globalThis as any).fetch = jest.fn(async () => { throw new Error('no reception'); });
 const TOWN: LonLat = [138.6, -34.93], YANKALILLA: LonLat = [138.35, -35.46], VICTOR: LonLat = [138.62, -35.55];
 const at = (lonlat: LonLat, name: string): PlanEnd => ({ lonlat, name, kind: 'place' });
 const wish = (w: Partial<Wish>): Wish => ({ minutes: 240, start: null, finish: null, area: null, wants: [], newOnly: false, ...w });
@@ -61,9 +63,8 @@ test('from Adelaide, even with all day, nothing from another state or country', 
 });
 
 test('a dirt road asked for with something else: the roads come first', async () => {
-  const roads = (await ask({ wants: ['walk', 'dirt'], minutes: 300 })).found.map((f) => !!f.spot.place!.route);
-  expect(roads[0]).toBe(true); expect(roads.at(-1)).toBe(false);
-  expect(roads.lastIndexOf(true)).toBeLessThan(roads.indexOf(false));
+  const roads = (await ask({ wants: ['walk', 'dirt'], minutes: 300 })).found.map((f) => !!f.spot.place!.route), six = roads.slice(0, 6);
+  expect(six).toEqual([true, true, true, true, false, false]);
 });
 
 test('nothing found: one line says why, names the nearest, and doing what it says finds it', async () => {
