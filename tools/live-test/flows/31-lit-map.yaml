@@ -1,0 +1,41 @@
+# The map that lights up: Wander on and off, and the Everyday map and back. A phone keeps the last thing each part of the map was
+# told, so what is hidden for one of these has to be shown again after it: the first, third and fifth pictures should be the same map.
+appId: app.roadlesstravelled
+---
+- runFlow: fresh.yaml
+- runFlow: clear.yaml
+# a few roads to be gold
+- runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled://test-server?golden=1' } }
+- extendedWaitUntil: { visible: 'Golden roads ready', timeout: 60000 }
+- runFlow: clear.yaml
+- runFlow: to-map.yaml
+- extendedWaitUntil: { visible: { id: 'map-follow' }, timeout: 30000 }
+- waitForAnimationToEnd: { timeout: 8000 }
+- takeScreenshot: 31-1-lit
+- tapOn: 'What the map shows.*'
+- extendedWaitUntil: { visible: 'Wander', timeout: 15000 }
+- tapOn: { text: 'Wander', retryTapIfNoChange: false }
+- extendedWaitUntil: { visible: 'Stop wandering', timeout: 15000 }
+- runFlow: { when: { visible: 'On the map' }, commands: [{ tapOn: 'What the map shows.*' }] }
+- waitForAnimationToEnd: { timeout: 8000 }
+- takeScreenshot: 31-2-wander
+- tapOn: { text: 'Stop wandering', index: 0, retryTapIfNoChange: false }
+- extendedWaitUntil: { notVisible: 'Stop wandering', timeout: 15000 }
+- waitForAnimationToEnd: { timeout: 8000 }
+- takeScreenshot: 31-3-wander-off
+- tapOn: 'What the map shows.*'
+- scrollUntilVisible: { element: 'Map: Everyday map', direction: DOWN, timeout: 20000 }
+- tapOn: 'Map: Everyday map'
+- tapOn: 'What the map shows.*'
+- extendedWaitUntil: { visible: { id: 'map-follow' }, timeout: 20000 }
+- waitForAnimationToEnd: { timeout: 8000 }
+- takeScreenshot: 31-4-everyday
+- tapOn: 'What the map shows.*'
+- scrollUntilVisible: { element: 'Map: Match my colours', direction: DOWN, timeout: 20000 }
+- tapOn: 'Map: Match my colours'
+- tapOn: 'What the map shows.*'
+- extendedWaitUntil: { visible: { id: 'map-follow' }, timeout: 20000 }
+- waitForAnimationToEnd: { timeout: 8000 }
+- takeScreenshot: 31-5-back
+- tapOn: { id: 'map-follow' } # still a working map
+- runFlow: clear.yaml

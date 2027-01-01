@@ -6,6 +6,7 @@ import { wayAroundSteps } from '../core/posterMap';
 import { Told, Timeline, Totals, StoryLeg, StoryStop, timelineSteps, totalsSteps } from '../core/tripStory';
 import { onForget } from '../state/forget';
 import { store } from '../state/store';
+import type { Job } from './busy';
 import { inSteps } from './pauses';
 
 /**
@@ -56,13 +57,13 @@ export const wayOf = (tl: Timeline): GeoJSON.MultiPolygon | null => ways.get(tl)
 export const totalsOf = (legs: StoryLeg[], stopped?: () => boolean): Promise<Totals | null> => inSteps('measuring a trip', totalsSteps(legs), stopped);
 
 /** Long work for a page, which is told how it went: also when it can't be done, or can't even be begun. Gives back what lets go of it, and then nothing is said. */
-export function runSteps<R>(make: () => Steps<R> | null, say: (is: R | null, failed: boolean) => void): () => void {
+export function runSteps<R>(make: () => Steps<R> | null, say: (is: R | null, failed: boolean) => void, job: Job = 'measuring a trip'): () => void {
   let live = true;
   const no = () => { if (live) say(null, true); };
   try {
     const work = make();
     if (!work) say(null, false);
-    else inSteps('measuring a trip', work, () => !live).then((is) => { if (live) say(is, false); }).catch(no);
+    else inSteps(job, work, () => !live).then((is) => { if (live) say(is, false); }).catch(no);
   } catch { no(); }
   return () => { live = false; };
 }

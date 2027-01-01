@@ -1,5 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { fmtDuration } from '../core/outings';
 import { ALL_TIME, MapRange, dayRange, daysRange, rangeFor } from '../core/mapRange';
@@ -21,7 +21,7 @@ export function MapRangeSheet({ visible, onClose, value, onPicked }: { visible: 
   const [month, setMonth] = useState(() => { const d = new Date(value.kind === 'range' ? value.start : now); return new Date(d.getFullYear(), d.getMonth(), 1).getTime(); });
   const [first, setFirst] = useState<number | null>(null);
   const [recorded, setRecorded] = useState<Set<string>>(new Set());
-  const m = new Date(month);
+  const m = new Date(month), opened = useRef(false);
   // which days of this month have a recording (a dot under the date)
   useEffect(() => {
     if (!visible) return;
@@ -49,6 +49,8 @@ export function MapRangeSheet({ visible, onClose, value, onPicked }: { visible: 
     { label: 'This week', r: rangeFor('week') }, { label: 'This month', r: rangeFor('month') }, { label: 'This year', r: rangeFor('year') },
     { label: 'All time', r: ALL_TIME },
   ];
+  opened.current ||= visible;
+  if (!opened.current) return null; // a month of days is not made ready with the map, only once somebody asks for it
   return (
     <Sheet visible={visible} onClose={() => { setFirst(null); onClose(); }} title="Show on the map" subtitle="Only the routes you recorded in that time. Your explored roads and history don’t change.">
       <View style={{ paddingHorizontal: 20, gap: 12 }}>
