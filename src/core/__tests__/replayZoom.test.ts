@@ -1,9 +1,9 @@
 import fs from 'fs';
 import path from 'path';
-import { Steering, calmAt, facing, paceNow, replayCar, steer } from '../calm';
-import { GLIDE, Moving, MoveItem, TICK, behind, calmCam, metresPerPx, pathOf, placeAt, runAt, tickOf } from '../chase';
+import { Steering, calmAt, facing, paceNow, replayCar, steer, trailAt } from '../calm';
+import { ARRIVE, Moving, MoveItem, TICK, behind, calmCam, chaseZoom, glideOf, metresPerPx, pathOf, placeAt, runAt, stepMs, tickOf } from '../chase';
 import { bearing, haversine } from '../geo';
-import { Item, SPEEDS, Speed, StoryLeg, StoryStop, TrackPoint, advance, buildTimeline, firstSpeed, frameAt, resume, seek, watchMs } from '../tripStory';
+import { Item, SPEEDS, Speed, StoryLeg, StoryStop, TrackPoint, advance, arrives, buildTimeline, firstSpeed, frameAt, resume, seek, watchMs } from '../tripStory';
 
 /** Kara, watching a real drive in the hills: fifty looked like thirty, and the car "literally does circles as it's turning a corner". */
 const M = 1 / 111_320, LAT = -34.98, LON = 138.7, E = M / Math.cos((LAT * Math.PI) / 180), T0 = Date.UTC(2026, 5, 1);
@@ -27,11 +27,11 @@ const PTS = points(hills(110)), TL = buildTimeline([leg(PTS)], [stopAt(PTS, 700)
 
 /** As the page does it: a step four times a second, stops shown and left, gentle starts. */
 function watch(speed: Speed) {
-  const step = tickOf(speed), q = TICK / step; let s = seek(TL, 0), cam: Moving | null = null, car: Steering | null = null, n = 0, work = 0, was = 0; const turn: number[] = [], own: number[] = [], map: number[] = [], off: number[] = [], px: number[] = [];
+  const step = tickOf(speed), q = Math.ceil(TICK / step); let s = seek(TL, 0), cam: Moving | null = null, car: Steering | null = null, n = 0, work = 0, was = 0; const turn: number[] = [], own: number[] = [], map: number[] = [], off: number[] = [], px: number[] = [];
   while (s.pos < TL.total) {
     if (s.stop != null) { s = resume(s); continue; }
     const item = TL.items.find((i) => s.pos >= i.at && s.pos < i.at + i.len) as MoveItem, p = pathOf(item), t0 = performance.now();
-    const ahead = advance(TL, s, GLIDE * paceNow(TL, s, speed), speed), m = runAt(p, calmAt(p, Math.min(item.len, ahead.pos - item.at), speed));
+    const ahead = advance(TL, s, glideOf(speed) * paceNow(TL, s, speed), speed), m = runAt(p, calmAt(p, Math.min(item.len, ahead.pos - item.at), speed));
     cam = calmCam(p, m, speed, 390, cam, step, (TL.stops[s.next]?.at ?? TL.total) - s.pos < 2200 * speed); car = steer(car, p, m, cam.zoom, speed, step); behind(p, s.pos - item.at);
     work = Math.max(work, performance.now() - t0);
     const mpp = metresPerPx(cam.zoom, LAT), a = placeAt(p, m - 30 * mpp), b = placeAt(p, m + 30 * mpp);
@@ -40,7 +40,7 @@ function watch(speed: Speed) {
     if (m >= was) px.push((m - was) / mpp); was = m; n++;
     s = advance(TL, s, step * paceNow(TL, s, speed), speed);
   }
-  const secs = (n * step) / 1000, most = (v: number[]) => Math.max(...v.map((x, i) => (i < q ? 0 : Math.abs(x - v[i - q]))));
+  const secs = (n * step) / 1000, most = (v: number[]) => Math.max(...v.map((x, i) => (i < q ? 0 : Math.abs(x - v[i - q])))) * (TICK / step / q);
   return { secs, pace: sum(px) / secs, turning: sum(steps(turn)) / secs, most: most(turn), own: sum(steps(own)) / secs, map: sum(steps(map)) / secs, mapMost: most(map), off: sum(off) / off.length, back: off.filter((x) => x > 90).length / off.length, work };
 }
 const seen = Object.fromEntries(SPEEDS.map((s) => [s, watch(s)])) as Record<Speed, ReturnType<typeof watch>>;
@@ -93,9 +93,37 @@ test('at twice and ten times it stays true to a corner', () => {
   for (const speed of [2, 10] as Speed[]) { let car: Steering | null = null; const at: Record<number, number> = {}; for (let m = 600; m < 1800; m += 10 * speed * 0.25) { car = steer(car, p, m, 15.5, speed, TICK); at[Math.round(m / 100) * 100] = car.deg; } expect(Math.abs(wrap(at[1000]))).toBeLessThan(3); expect(Math.abs(wrap(at[1400] - 90))).toBeLessThan(3); }
 });
 test('smaller in the replay than in a video, and smallest at fifty times and up', () => {
-  expect(SPEEDS.map((s) => replayCar(s))).toEqual([25, 25, 25, 20, 20, 20]); expect(SPEEDS.every((s) => replayCar(s, false) < 58)).toBe(true);
+  expect(SPEEDS.map((s) => replayCar(s))).toEqual([26, 26, 26, 24, 24, 24]); expect(SPEEDS.map((s) => replayCar(s, false))).toEqual([50, 50, 50, 46, 46, 46]);
   const src = fs.readFileSync(path.join(__dirname, '../../components/PosterTripMap.tsx'), 'utf8'); expect(src).toMatch(/replayCar\(speed\)/); expect(src).toMatch(/steer\(steady \? car\.current : null/); expect(src).not.toMatch(/nearWay|CAR\)/);
 });
 test('no step of it is long work, the first one on a long day’s drive neither', () => {
   for (const s of SPEEDS) expect(seen[s].work).toBeLessThan(50);
+});
+
+test('the trail is never seen in front of the car, nor further behind than it hides, however late the steps come', () => {
+  let r = 11; const rnd = () => (r = (r * 16807) % 2147483647) / 2147483647;
+  for (const speed of [30, 50, 100, 200] as Speed[]) {
+    const L = glideOf(speed); let s = seek(TL, 0), drawn = 0, was: unknown = null, ahead = -Infinity, late = -Infinity;
+    while (s.pos < TL.total) {
+      if (s.stop != null) { s = resume(s); continue; }
+      const item = TL.items.find((i) => s.pos >= i.at && s.pos < i.at + i.len) as MoveItem, p = pathOf(item), run = (pos: number) => runAt(p, calmAt(p, Math.max(0, Math.min(item.len, pos - item.at)), speed)), pace = paceNow(TL, s, speed);
+      if (was !== item) { was = item; drawn = 0; }
+      const mpp = metresPerPx(chaseZoom(p, speed, 390), LAT), tip = run(trailAt(TL, s, speed)), to = run(advance(TL, s, L * pace, speed).pos);
+      // the glide begins a frame or so after the step, and lasts until the next one: one, two or four times as long as it should be
+      const took = tickOf(speed) * [1, 2, 4][Math.floor(rnd() * 3)], begins = rnd() * 32, end = drawn + (to - drawn) * Math.max(0, Math.min(1, (took - begins) / L));
+      ahead = Math.max(ahead, (tip - drawn) / mpp); late = Math.max(late, (end - tip) / mpp); drawn = end;
+      s = advance(TL, s, stepMs(took, speed) * pace, speed);
+    }
+    if (process.env.ZOOM_NOTE) fs.appendFileSync(process.env.ZOOM_NOTE, `\ntrail ${speed}x ahead ${ahead.toFixed(1)} behind ${late.toFixed(1)}`);
+    expect([speed, ahead <= 2, late <= 17]).toEqual([speed, true, true]);
+  }
+  const src = fs.readFileSync(path.join(__dirname, '../../components/PosterTripMap.tsx'), 'utf8'); expect(src).toMatch(/const tip = path && p\.on \? calm\(trailAt\(/);
+});
+test('after a gap everything waits at the very start of the next road', () => {
+  const a = points(hills(10)), b = a.map((x) => ({ ...x, t: x.t + 1_800_000, lat: x.lat + 0.03, seg: 1 })), tl = buildTimeline([leg([...a, ...b])], [], { legs: true, fine: true, open: true }), k = tl.items.findIndex((i, n) => n > 0 && i.kind === 'move' && tl.items[n - 1].kind === 'gap');
+  expect(k).toBeGreaterThan(0); const was = { ...seek(tl, tl.items[k].at - 5) };
+  const next = advance(tl, was, 145, 200); expect(next.pos).toBeGreaterThan(tl.items[k].at); expect(arrives(tl, was, next)!.pos).toBe(tl.items[k].at);
+  expect(arrives(tl, seek(tl, 10), advance(tl, seek(tl, 10), 145, 200))).toBeNull(); expect(ARRIVE).toBeGreaterThan(500);
+  const page = fs.readFileSync(path.join(__dirname, '../../app/trip/play.tsx'), 'utf8'); expect(page).toMatch(/if \(now >= wait\) setS/); expect(page).toMatch(/arrives\(tl, x, next\)/); expect(page).toMatch(/=== 'move' \? stepMs\(ms, speed\) : ms/);
+  const map = fs.readFileSync(path.join(__dirname, '../../components/PosterTripMap.tsx'), 'utf8'); expect(map).toMatch(/road && lampsSteps\(road/); expect(map).toMatch(/late: arriving \? ARRIVE : 0/); // its lamps are ready before it, and the car is shown once the view is there
 });

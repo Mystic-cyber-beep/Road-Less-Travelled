@@ -17,10 +17,10 @@ import { Sheet } from '../../components/PinButton';
 import { BigRow, Button, IconButton, OnHeader, Row, SquareButton, T } from '../../components/ui';
 import { PAPER } from '../../core/bigType';
 import {
-  Chapter, Item, MODE_INFO, Play, SPEEDS, START, Speed, Timeline, advance, centreFor, chapterFrom, ended, firstSpeed, followZoom, frameAt, goTo, howWords, itemAt, openStop, resume, seek, viewOf,
+  Chapter, Item, MODE_INFO, Play, SPEEDS, START, Speed, Timeline, advance, arrives, centreFor, chapterFrom, ended, firstSpeed, followZoom, frameAt, goTo, howWords, itemAt, openStop, resume, seek, viewOf,
 } from '../../core/tripStory';
 import { facing, paceNow } from '../../core/calm';
-import { tickOf, captionOf, pathOf, soFar, unsureAt, walkedThrough } from '../../core/chase';
+import { ARRIVE, captionOf, pathOf, soFar, stepMs, tickOf, unsureAt, walkedThrough } from '../../core/chase';
 import { clockAt, dayAt, dayLabel, zoneLabel } from '../../core/tripTime';
 import { mediaWords } from '../../core/tripVideo';
 import { holdAwake } from '../../services/keepAwake';
@@ -129,7 +129,14 @@ function Player({ id, tl, name, demo, outing, work, onWork }: { id: string; tl: 
   useEffect(() => {
     if (!on) return;
     let last = Date.now();
-    const id = setInterval(() => { const now = Date.now(), ms = Math.min(1500, now - last); last = now; setS((x) => advance(tl, x, poster && !still ? ms * paceNow(tl, x, speed) : ms, speed)); }, still ? 1000 : poster ? tickOf(speed) : 50); // the poster map glides between by itself
+    let wait = 0; // onto a road again after a gap: the view comes to it first
+    const go = (x: Play, ms: number) => {
+      if (!poster || still) return advance(tl, x, ms, speed);
+      const next = advance(tl, x, (tl.items[itemAt(tl, x.pos)]?.kind === 'move' ? stepMs(ms, speed) : ms /* a gap has its own time */) * paceNow(tl, x, speed), speed), start = arrives(tl, x, next);
+      if (start) wait = last + ARRIVE;
+      return start ?? next;
+    };
+    const id = setInterval(() => { const now = Date.now(), ms = Math.min(1500, now - last); last = now; if (now >= wait) setS((x) => go(x, ms)); }, still ? 1000 : poster ? tickOf(speed) : 50); // the poster map glides between by itself
     return () => clearInterval(id);
   }, [on, speed, tl, still, !poster]);
   // it starts by itself once the map has had a moment to draw: they already pressed "Watch it again". Not where less movement is asked for

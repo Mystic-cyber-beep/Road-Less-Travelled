@@ -533,6 +533,11 @@ export function advance(tl: Timeline, s: Play, ms: number, speed: Speed): Play {
   }
   return halt && pos >= halt.at ? { pos: halt.at, stop: s.next, next: s.next } : { ...s, pos: Math.min(pos, tl.total) };
 }
+/** When a step has come out of a gap or a flight onto a road: the very start of that road. Else null. */
+export function arrives(tl: Timeline, was: Play, now: Play): Play | null {
+  const a = itemAt(tl, was.pos), b = itemAt(tl, now.pos);
+  return b > a && now.stop == null && tl.items[b].kind === 'move' && tl.items[b - 1].kind !== 'move' ? { ...now, pos: tl.items[b].at } : null;
+}
 export const resume = (s: Play): Play => (s.stop == null ? s : { pos: s.pos, stop: null, next: s.stop + 1 });
 export function seek(tl: Timeline, pos: number): Play {
   const p = Math.max(0, Math.min(tl.total, pos)), n = tl.stops.findIndex((x) => x.at >= p);

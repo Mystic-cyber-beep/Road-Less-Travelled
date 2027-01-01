@@ -11,7 +11,7 @@ appId: app.roadlesstravelled
 - extendedWaitUntil: { visible: 'Sample drive ready', timeout: 60000 }
 - runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled://trip/play?id=journey:sample-drive' } }
 - runFlow: replay-ready.yaml
-- repeat: { times: 4, while: { notVisible: 'Speed: 50 times real. Change' }, commands: [{ tapOn: 'Speed: .*' }] }
+- repeat: { times: 6, while: { notVisible: 'Speed: 50 times real. Change' }, commands: [{ tapOn: 'Speed: .*' }] }
 - assertVisible: 'Speed: 50 times real. Change'
 - waitForAnimationToEnd: { timeout: 6000 }
 - takeScreenshot: 28-replay-ready
@@ -34,6 +34,26 @@ appId: app.roadlesstravelled
 - assertVisible: 'Play again'
 - waitForAnimationToEnd: { timeout: 6000 }
 - takeScreenshot: 28-replay-end
+# the same bends at two hundred times, from near the beginning: six pictures about a second apart. For looking at: the trail ends under the
+# car and never in front of it, the lamps come on as it passes, and it turns with the road instead of round and round
+- tapOn: { text: 'Place in the trip', point: '1%, 50%', retryTapIfNoChange: false }
+- repeat: { times: 6, while: { notVisible: 'Speed: 200 times real. Change' }, commands: [{ tapOn: 'Speed: .*' }] }
+- assertVisible: 'Speed: 200 times real. Change'
+- tapOn: { text: 'Play', retryTapIfNoChange: false }
+- waitForAnimationToEnd: { timeout: 700 }
+- takeScreenshot: 28-fast-1
+- waitForAnimationToEnd: { timeout: 700 }
+- takeScreenshot: 28-fast-2
+- runFlow: { when: { visible: 'Carry on' }, commands: [{ tapOn: { text: 'Carry on', retryTapIfNoChange: false, optional: true } }] }
+- waitForAnimationToEnd: { timeout: 700 }
+- takeScreenshot: 28-fast-3
+- waitForAnimationToEnd: { timeout: 700 }
+- takeScreenshot: 28-fast-4
+- runFlow: { when: { visible: 'Carry on' }, commands: [{ tapOn: { text: 'Carry on', retryTapIfNoChange: false, optional: true } }] }
+- waitForAnimationToEnd: { timeout: 700 }
+- takeScreenshot: 28-fast-5
+- waitForAnimationToEnd: { timeout: 700 }
+- takeScreenshot: 28-fast-6
 - runFlow:
     when: { platform: Android }
     commands:

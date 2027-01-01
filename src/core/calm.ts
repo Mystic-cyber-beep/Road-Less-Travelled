@@ -18,7 +18,7 @@ export const GUIDE: Limits = { most: 40, gain: 60, ease: 0.9 };
 /** The car in the first chase view was 92 points long: far too much. Then 37, and Kara asked for "just that little bit smaller". */
 export const CAR_SIZE = 29;
 /** In the replay it is smaller again, and smallest when it zooms: "just like a little car, like zooming around". `near`: on the map that leans back; else on the flat one. */
-export const replayCar = (speed: Speed, near = true): number => (near ? (speed >= 50 ? 20 : 25) : speed >= 50 ? 40 : 48);
+export const replayCar = (speed: Speed, near = true): number => (near ? (speed >= 50 ? 24 : 26) : speed >= 50 ? 46 : 50);
 
 const STEP = 0.05;
 /**
@@ -146,4 +146,9 @@ export function paceNow(tl: Timeline, s: Play, speed: Speed): number {
   const from = Math.max(tl.stops[s.next - 1]?.at ?? 0, tl.items[i - 1]?.kind === 'move' ? 0 : it.at);
   const to = Math.min(tl.stops[s.next]?.at ?? tl.total, tl.items[i + 1]?.kind === 'move' ? Infinity : it.at + it.len);
   return easedRate(s.pos - from, to - from, speed);
+}
+/** Where the trail ends while it plays. The phone takes a frame or two to begin each glide, and that is allowed for: a little short, under the vehicle, rather than ever in front of it. */
+export function trailAt(tl: Timeline, s: Play, speed: Speed): number {
+  const it = tl.items.find((x) => s.pos >= x.at && s.pos < x.at + x.len);
+  return it?.kind === 'move' ? Math.max(it.at, s.pos - (speed >= 200 ? 44 : 22) * speed * paceNow(tl, s, speed)) : s.pos;
 }
