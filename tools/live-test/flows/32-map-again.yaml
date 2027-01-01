@@ -1,4 +1,4 @@
-# One saved place shown on the map again and again, each time with the app opened fresh: it once closed the app, one time in two
+# One saved place shown on the map 35 times, over seven openings of the app: one time in ten it closed the app
 appId: app.roadlesstravelled
 ---
 - runFlow: fresh.yaml
@@ -8,15 +8,18 @@ appId: app.roadlesstravelled
 - tapOn: { text: 'Save .* to your pins', retryTapIfNoChange: false }
 - extendedWaitUntil: { visible: '.* is pinned. Change boards', timeout: 30000 }
 - repeat:
-    times: 12
+    times: 7
     commands:
       - runFlow: fresh.yaml
-      - runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled:///boards' } }
-      - scrollUntilVisible: { element: 'Horsnell Gully(, .*)?', direction: DOWN, centerElement: true, timeout: 90000 }
-      - tapOn: { text: 'Horsnell Gully(, .*)?', retryTapIfNoChange: false }
-      - extendedWaitUntil: { visible: 'On 1 .*Change boards', timeout: 30000 }
-      - scrollUntilVisible: { element: 'Show it on the map', direction: DOWN, timeout: 30000 }
-      - tapOn: { text: 'Show it on the map', retryTapIfNoChange: false }
-      - extendedWaitUntil: { visible: { id: 'card-osm:w56255423' }, timeout: 60000 }
-      - waitForAnimationToEnd: { timeout: 5000 }
+      - repeat:
+          times: 5
+          commands:
+            - runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled:///boards' } }
+            - scrollUntilVisible: { element: 'Horsnell Gully(, .*)?', direction: DOWN, centerElement: true, timeout: 90000 }
+            - tapOn: { text: 'Horsnell Gully(, .*)?', retryTapIfNoChange: false }
+            - extendedWaitUntil: { visible: 'On 1 .*Change boards', timeout: 30000 }
+            - scrollUntilVisible: { element: 'Show it on the map', direction: DOWN, timeout: 30000 }
+            - tapOn: { text: 'Show it on the map', retryTapIfNoChange: false }
+            - extendedWaitUntil: { visible: { id: 'card-osm:w56255423' }, timeout: 60000 }
+            - waitForAnimationToEnd: { timeout: 4000 }
 - takeScreenshot: 32-map-again
