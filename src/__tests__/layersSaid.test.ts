@@ -2,7 +2,8 @@ jest.mock('@maplibre/maplibre-react-native', () => ({ Layer: 'Layer', Images: 'I
 jest.mock('react', () => ({ ...jest.requireActual('react'), useMemo: (f: () => unknown) => f() }));
 import { OwnRoads } from '../components/OwnRoads';
 import { lookOf } from '../core/posterMap';
-import { duskOf } from '../core/litMap';
+import { GOLD, duskOf } from '../core/litMap';
+import { WANDER } from '../theme';
 
 /**
  * A phone changes only what a layer is told; it never puts back what is no longer mentioned (both MLRNLayer.kt and MLRNLayer.m go through
@@ -20,8 +21,17 @@ test('their roads: every setting is said in every look, so none hidden once (in 
     expect(JSON.stringify([l.paint, l.layout], (_, v) => (v === undefined ? 'MISSING' : v))).not.toMatch(/MISSING|null/);
   });
 });
-test('back from Wander the gold and its light are shown again', () => {
-  const on = (wander: boolean) => layers({ lit: 'mine', wander, look: duskOf(lookOf('gulf')) }).map((l) => l.layout.visibility);
-  expect(on(true)).toEqual(['none', 'none', 'visible', 'visible', 'none']);
-  expect(on(false)).toEqual(Array(5).fill('visible'));
+test('on the lit map their roads are as golden in Wander as out of it; on the everyday map they are a plain line, and light up again after it', () => {
+  const on = (o: any) => layers({ lit: 'mine', wander: false, look: duskOf(lookOf('gulf')), ...o });
+  expect(on({ wander: true })).toEqual(on({}));
+  expect(on({}).map((l) => l.layout.visibility)).toEqual(Array(5).fill('visible'));
+  expect(on({ lit: false, look: null }).map((l) => l.layout.visibility)).toEqual(['none', 'none', 'visible', 'visible', 'none']);
+});
+test('a road never driven can’t be taken for a golden one, also by eyes that don’t tell red from green', () => {
+  const rgb = (h: string) => [1, 3, 5].map((i) => { const c = parseInt(h.slice(i, i + 2), 16) / 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; });
+  const lab = ([r, g, b]: number[]) => { const f = (t: number) => (t > 0.008856 ? Math.cbrt(t) : 7.787 * t + 16 / 116), x = f((0.4124 * r + 0.3576 * g + 0.1805 * b) / 0.9505), y = f(0.2126 * r + 0.7152 * g + 0.0722 * b), z = f((0.0193 * r + 0.1192 * g + 0.9505 * b) / 1.089); return [116 * y - 16, 500 * (x - y), 200 * (y - z)]; };
+  const eyes = [(c: number[]) => c, ([r, g, b]: number[]) => [0.367 * r + 0.861 * g - 0.228 * b, 0.28 * r + 0.673 * g + 0.047 * b, -0.012 * r + 0.043 * g + 0.969 * b], ([r, g, b]: number[]) => [0.152 * r + 1.053 * g - 0.205 * b, 0.115 * r + 0.786 * g + 0.099 * b, -0.004 * r - 0.048 * g + 1.052 * b]];
+  const apart = (a: string, b: string) => Math.min(...eyes.map((e) => Math.hypot(...lab(e(rgb(a)).map((v) => Math.min(1, Math.max(0, v)))).map((v, i) => v - lab(e(rgb(b)).map((w) => Math.min(1, Math.max(0, w))))[i]))));
+  expect(apart('#E8902A', GOLD.road)).toBeLessThan(25); // the amber it was
+  expect(apart(WANDER.night, GOLD.road)).toBeGreaterThan(50);
 });

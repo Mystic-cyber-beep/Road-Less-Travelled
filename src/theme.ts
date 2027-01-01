@@ -37,8 +37,10 @@ export const EMOJI_NAMES: Record<string, string> = {
 export const PROFILE_EMOJI = ['🚗', '🚙', '🛻', '🚐', '🏍️', '🦘', '🐨', '🌵', '🌊', '⛰️', '🌻', '🦋', '🐬', '🦉', '🌈', '⭐'];
 
 export const UNEXPLORED_GREEN = '#22C55E';
-/** Wander mode: roads you've never driven, in a warm amber that reads well on both map styles. */
-export const WANDER_AMBER = '#E8902A';
+/** A warm amber, for the little stars beside discoveries kept for offline. */
+export const STAR_AMBER = '#E8902A';
+/** Wander: roads you've never driven, in the pink of the sky after sunset. Your own are gold, so never anything near gold; the pages say "pink". */
+export const WANDER = { /** on a dark map */ night: '#FF7EA8', /** on a light one, and under white words */ day: '#C2255C' } as const;
 
 export interface Theme {
   dark: boolean;
