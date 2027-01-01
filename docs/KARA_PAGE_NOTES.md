@@ -58,3 +58,19 @@ Challenges with friends or family in Wanderer (how many different streets walked
 **To talk about, not to build yet (1 January, a thought from Kara):** some people love driving with no destination: dirt roads, hills, forest, away from people, getting lost on purpose, and maybe ending at a really good walk. Kara feels the app should have something for that and doesn't know what yet. Wander (pink roads never driven) and the dirt roads in Discover are the nearest we have. Ask before making anything.
 
 **Where can I eat? (1 January, Kara and a tester who is a friend of the app):** on the map, ask for somewhere good to eat or a good café, on a road trip or a day out, and see where. What somebody can and can't eat is asked once when setting up, and from then on only places that can do it are shown. Every other map app is bad at this. Comes with using the app as the map (step 2). What is there already: the map search knows places to eat, cafés, toilets and petrol; the Adventure Planner can keep to cafés marked vegan, vegetarian or gluten-free. Missing: the question at setup, more than one need at once, and restaurants. Rules: what somebody eats stays on their phone; "gluten-free options" is never called safe for coeliacs; a place nobody has marked is said to be unknown, not left out silently.
+
+## Finding somewhere to go (1 January 2027, after using it on a real day out): what is there now isn't good enough
+
+**How to hear Kara:** asked to alter one thing, alter that one thing. Everything else on the page stays. Nothing else is taken away, moved or hidden without saying so first.
+
+What Kara asked for, all in ONE place, on Discover, in plain sight (not behind "More", three dots or another page):
+- **How long:** scroll for how long you've got. No "back by" time.
+- **Where I'm starting:** not always home, and not always where I am now: it might be the next stop, looked up ahead of time.
+- **Where I'm finishing.**
+- **Whereabouts I want to go:** put a pin on the map, and choose how many kilometres out from it.
+- **What I want to find:** a dirt road, a walk, the coast, the hills...
+- **Roads I haven't been on.** Ending up on roads already driven is the most disappointing part.
+- Never a drive in another state or country, unless that is the area chosen.
+
+What had gone wrong: starting, finishing and the mood were still in the app, on "Plan a day out", but behind "More"; the time page had none of them; the newest version moved that page off Discover altogether; and Scenic drives listed the whole world.
+
