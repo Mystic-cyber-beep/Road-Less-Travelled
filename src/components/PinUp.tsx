@@ -2,16 +2,17 @@ import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
 import React, { ReactNode, memo, useCallback, useMemo, useRef, useState, useSyncExternalStore } from 'react';
-import { Pressable, ScrollView, StyleProp, View, ViewStyle, useWindowDimensions } from 'react-native';
+import { LayoutChangeEvent, Pressable, ScrollView, StyleProp, View, ViewStyle, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle, Ellipse } from 'react-native-svg';
 import { MAP_BY } from '../core/bigFeed';
 import { Pin, pinAsPlace, pinLabel } from '../core/pins';
 import { KEPT, isSecret } from '../core/postWords';
-import { nearScreen, wallColumns } from '../core/pinWall';
+import { SmallBoard, nearScreen, onSmall, wallColumns } from '../core/pinWall';
 import { closureFor } from '../services/closures';
 import { useOpenAgain } from '../services/openAgain';
 import { usePinCovers } from '../services/pinCovers';
+import { hasKnownPhoto } from '../services/placeGallery';
 import { learnPinShape, pinShape, usePinShapes } from '../services/pinShapes';
 import { WallScroll } from '../services/wallScroll';
 import { Look, mix } from '../core/posterMap';
@@ -67,12 +68,17 @@ export const PinnedPrint = memo(function PinnedPrint({ pin, width, by, onPress, 
     </Pressable>
   );
 });
-/** Kept at its place down the page, so its picture is only there while it is on the screen or near it. */
-const Hung = memo(function Hung({ scroll, top, first, at, ...x }: React.ComponentProps<typeof PinnedPrint> & { scroll?: WallScroll; top: React.RefObject<number>; /** one of the few at the top, there before anything is measured */ first: boolean; at: StyleProp<ViewStyle> }) {
+/** Whether something down the page is on the screen or near it, and what to give its box so that is known. */
+function useNear(scroll: WallScroll | undefined, top: React.RefObject<number>, first: boolean) {
   const mine = useRef<{ y: number; h: number } | null>(null);
   const near = useSyncExternalStore(useCallback((f: () => void) => scroll?.listen(f) ?? (() => {}), [scroll]),
     () => !scroll || (mine.current && scroll.screen.h ? nearScreen({ y: scroll.box + top.current + mine.current.y, h: mine.current.h }, scroll.screen) : first));
-  return <View onLayout={scroll ? (e) => { const l = e.nativeEvent.layout; mine.current = { y: l.y, h: l.height }; scroll.tell(); } : undefined} style={at}><PinnedPrint {...x} away={!near} /></View>;
+  return { near, onLayout: scroll ? (e: LayoutChangeEvent) => { const l = e.nativeEvent.layout; mine.current = { y: l.y, h: l.height }; scroll.tell(); } : undefined };
+}
+/** Kept at its place down the page, so its picture is only there while it is on the screen or near it. */
+const Hung = memo(function Hung({ scroll, top, first, at, ...x }: React.ComponentProps<typeof PinnedPrint> & { scroll?: WallScroll; top: React.RefObject<number>; /** one of the few at the top, there before anything is measured */ first: boolean; at: StyleProp<ViewStyle> }) {
+  const { near, onLayout } = useNear(scroll, top, first);
+  return <View onLayout={onLayout} style={at}><PinnedPrint {...x} away={!near} /></View>;
 });
 
 const FEW = 4, SIDE = ['center', 'flex-start', 'flex-end'] as const;
@@ -93,6 +99,46 @@ export function SeaBoard({ pins, width, by, onOpen, scroll, loose, hint }: { pin
           {l.map(({ pin }, i) => { const s = seed(pin.id) % 3; return <Hung key={pin.id} scroll={scroll} top={top} first={i < 4} at={{ alignSelf: few ? (n === 1 ? 'center' : i % 2 ? 'flex-end' : 'flex-start') : SIDE[s] }} pin={pin} width={few ? fewW : col - s * 9} own={!!covers[pin.id]} by={by?.(pin)} big={few} loose={loose} hint={hint} state={state(pin)} onPress={onOpen} />; })}
         </View>
       ))}
+    </View>
+  );
+}
+/** Where the tiny prints hang on a small board, by how many there are: how far across and down the middle of each is, and how wide, all as a part of the board. */
+const HANG: [number, number, number][][] = [[], [[0.5, 0.52, 0.6]], [[0.3, 0.4, 0.46], [0.69, 0.62, 0.46]], [[0.28, 0.31, 0.42], [0.72, 0.38, 0.42], [0.46, 0.75, 0.42]], [[0.27, 0.29, 0.42], [0.73, 0.33, 0.42], [0.29, 0.73, 0.42], [0.74, 0.75, 0.42]]];
+const TINY = 0.78; // how tall a tiny photo is, for its width
+/** One of your boards, seen from a step back: the same board, paper and pins, with a few of its own photos on it, its name by hand and how many are there. */
+const Small = memo(function Small({ b, width, photo, onOpen, scroll, top, first }: { b: SmallBoard; width: number; photo: (p: Pin) => boolean; onOpen: (id: string) => void; scroll?: WallScroll; top: React.RefObject<number>; first: boolean }) {
+  const { fontScale } = useWindowDimensions(), sky = useSky(), { near, onLayout } = useNear(scroll, top, first);
+  const edge = 6, w = width - edge * 2, h = Math.round(w * 0.86), n = b.pins.length, up = useMemo(() => onSmall(b, photo), [b, photo]), hang = HANG[up.length], size = nameSize(b.name, w, fontScale, 24), count = n ? `${n} pin${n === 1 ? '' : 's'}` : 'Empty for now';
+  return (
+    <View onLayout={onLayout} style={{ width }}>
+      <Pressable onPress={() => onOpen(b.id)} accessibilityRole="button" accessibilityLabel={`${b.name}, ${count.toLowerCase()}. Open the board`}
+        style={({ pressed }) => [{ paddingTop: edge, paddingHorizontal: edge, ...paper, transform: pressed ? [{ rotate: '0deg' }, { scale: 1.03 }] : [{ rotate: `${lean(b.id) * 0.5}deg` }] }, pressed && { shadowRadius: 14, shadowOffset: { width: 2, height: 12 }, elevation: 12 }]}>
+        <LinearGradient colors={boardOf(sky)} locations={[0, 0.34, 1]} style={{ width: w, height: h, borderRadius: 1, overflow: 'hidden' }}>
+          {up.map((p, i) => {
+            const [x, y, part] = hang[i], pw = Math.round(w * part), iw = pw - 6, ih = Math.round(iw * TINY), ph = ih + 12, head = Math.max(11, Math.round(w * 0.085));
+            return (
+              <View key={p.id} style={{ position: 'absolute', left: Math.round(x * w - pw / 2), top: Math.round(y * h - ph / 2), width: pw, height: ph, paddingTop: 7, paddingHorizontal: 3, ...paper, borderRadius: 1, shadowRadius: 3, shadowOffset: { width: 0, height: 2 }, elevation: 2, transform: [{ rotate: `${lean(p.id) * 1.4}deg` }] }}>
+                {near ? <PinPicture pin={p} width={iw} height={ih} rounded={1} /> : <View style={{ width: iw, height: ih, backgroundColor: '#D9E6E2' }} />}
+                <View style={{ position: 'absolute', top: -head * 0.3, left: pw / 2 - head / 2 }}><PinHead color={ME.color} size={head} /></View>
+              </View>
+            );
+          })}
+        </LinearGradient>
+        <View style={{ paddingTop: 5, paddingBottom: 9 }}>
+          <T cap={1.3} center color={INK} style={{ fontFamily: HAND, fontSize: size, lineHeight: Math.round(size * 1.07) }}>{b.name}</T>
+          <T cap={1.5} center color={SOFT} style={{ fontSize: 14, lineHeight: 18 }}>{count}</T>
+        </View>
+      </Pressable>
+    </View>
+  );
+});
+/** All of your boards, small, side by side in the order given. Press one and it opens. */
+export function SmallBoards({ list, width, onOpen, scroll }: { list: SmallBoard[]; width: number; onOpen: (id: string) => void; scroll?: WallScroll }) {
+  const covers = usePinCovers(), top = useRef(0), gap = 14, one = list.length === 1, cols = width >= 640 ? 3 : 2, col = one ? Math.round(Math.min(width * 0.74, 420)) : Math.floor((width - gap * (cols - 1)) / cols); // the only one is put up big
+  const photo = useCallback((p: Pin) => !!covers[p.id] || !!p.photo || hasKnownPhoto(pinAsPlace(p)), [covers]);
+  return (
+    <View onLayout={(e) => { top.current = e.nativeEvent.layout.y; scroll?.tell(); }} style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-start', justifyContent: one ? 'center' : 'flex-start', columnGap: gap, rowGap: 22 }}>
+      {list.map((b, i) => <Small key={b.id} b={b} width={col} photo={photo} onOpen={onOpen} scroll={scroll} top={top} first={i < 8} />)}
     </View>
   );
 }

@@ -6,6 +6,7 @@
 
 ## Where things stand
 
+- **1 Jan, team/pin-boards, My Pins opens on the boards** ☑️ in tests and the web build, not on a phone. Each board is a small one with up to four of its own photos pinned on it, its name by hand and how many pins; a press opens it as before, back comes back. Empty boards show and say so. Pins on no board get a last small one, “Not on a board yet” (the app already moves such pins to “Places to go” when it opens, so this is a safety net). No boards: the pins as before. No database change. Kara picked the small boards without the row of names: only its map button is left there (on the map, where the boards aren’t seen, the names are still along the top).
 - **1 Jan 2027: build to `PAGE_PLAN.md`** (Kara said yes: one job, layout and honest state per page, nine layout rules, one team per page).
 
 - **Released to the family (main):** 1.0.12 (Android APK, GitHub release `android-latest`).
@@ -14,6 +15,7 @@
 - **Current phase:** Phase 1 (secure foundations and worldwide basics).
 
 ## Done (newest first)
+- **1 Jan, 17:50, 1.0.177 offered to Kara** ☑️ (1f2c93f; 3,517 tests pass here, the build's own too). Practice phone run 82: 34, 35, 36 and the update pass. Yellow lamps, night from six (`core/tripSun.ts`, `services/sunMap.ts`), day or night chosen (`map:light`), 100× and 200×. The pictures showed the trail behind the car at 200× on the slow phone: fixed for the next version (`core/trailPace.ts`, d901853), with the boards on My Pins and the tidier lights; run 84 is testing them.
 - **1 Jan, 16:15, 1.0.176 offered to Kara** ☑️ (352c1cc; 3,492 tests pass). Practice phone runs 77 and 79: trail red on coming back, map turned with the car, two pinches kept their height (`pinch-check.py`; the pretend fingers had to be as quick as a person's: `pinch.c`), 120 old trips kept on updating. Not on a real phone yet. Next: `team/replay-zoom`, then `team/after-pages-3` (auto-start, joined with this), then `team/cool-drives` once its privacy check says yes.
 - **1 Jan, 15:10, the drive map from Kara's own drive** 🟡 1.0.175 (9f0a92e, 3,484 tests pass) is built but not to be installed. Practice phone run 53085122091 passed every step, yet its pictures showed two faults: the trail's red lay under its white strip when the map was put up again (fixed, 147abcc on `team/today-2`, `tripLine.test`), and following turned north-up on positions without a heading (being changed: the app moves the camera itself). Its pinch proved nothing: the fingers went to a spare touchscreen. Lesson: a green run is not enough, look at the pictures, and a check must be able to fail. Next: both on the practice phone, then a version for Kara. Waiting: `team/auto-start` (reviewed), `team/cool-drives` (privacy check open).
 - **1 Jan, team/auto-start, a drive that doesn't record says so** ☑️ in tests (36, and 10 cases of the Android code itself on a pretend phone: `tools/native-test/run.sh`, by hand, not in CI), not on a phone; the practice-phone part (`[auto drive]`, `tools/live-test/auto-start.sh`) hasn't been run. Cause of Kara's missed drive: the phone's Location was off, and the app said nothing.

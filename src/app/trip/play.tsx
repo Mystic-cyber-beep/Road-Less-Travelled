@@ -27,6 +27,7 @@ import { holdAwake } from '../../services/keepAwake';
 import { canMakeFilm } from '../../services/tripFilm';
 import { useTimeline } from '../../services/longTrip';
 import { usePoster, useTripPoster } from '../../services/posterMap';
+import { MapLightChips } from '../../components/PosterPicker';
 import { useTurning } from '../../services/turning';
 import { luminance } from '../../core/posterMap';
 import { darkAt, sunTurns } from '../../core/tripSun';
@@ -90,7 +91,7 @@ function Player({ id, tl, name, demo, outing, work, onWork }: { id: string; tl: 
   const { width, height, fontScale } = useWindowDimensions();
   const wide = width > height, nav = useNavigation(), still = useReduceMotion();
   const [s, setS] = useState<Play>(START);
-  // by day on the daytime map with blue lamps, after sunset on the lit one with gold ones; a trip that runs through sunset turns from one to the other there
+  // by day on the daytime map, from six in the evening on the lit one; a trip that runs into the evening turns from one to the other there
   const turns = useMemo(() => sunTurns(tl), [tl]), light = useTripPoster(darkAt(turns, s.pos)), { shown: poster, veil, veilColor } = useTurning(light.now, still), turnsTo = turns.length > 1 ? (poster === light.now ? light.other : light.now) : null;
   const [playing, setPlaying] = useState(false);
   const [speed, setSpeed] = useState<Speed>(() => firstSpeed(tl));
@@ -293,6 +294,7 @@ function Player({ id, tl, name, demo, outing, work, onWork }: { id: string; tl: 
             <Button title="Next stop" icon="play-skip-forward" kind="secondary" onPress={then(next)} style={{ flex: 1, paddingHorizontal: 8 }} />
           </Row>
           {tl.quick ? <T variant="small" style={{ marginBottom: 6 }}>Long open roads go by up to twice as fast as the speed you choose.</T> : null}
+          <View style={{ paddingVertical: 8 }}><MapLightChips /></View>
           <BigRow icon="list" title={outing ? 'Journeys and stops' : 'Days and stops'} onPress={then(() => setList(true))} />
           <BigRow icon="tv-outline" title="TV view" sub="Big words, nothing else on the screen" onPress={then(toTv)} />
           <BigRow icon={full ? 'contract' : 'expand'} title={full ? 'Leave full screen' : 'Full screen'} onPress={then(() => setFull((x) => !x))} />

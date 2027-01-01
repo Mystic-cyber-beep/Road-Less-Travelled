@@ -117,7 +117,7 @@ test('the trail is never seen in front of the car, nor further behind than it hi
     if (process.env.ZOOM_NOTE) fs.appendFileSync(process.env.ZOOM_NOTE, `\ntrail ${speed}x ahead ${ahead.toFixed(1)} behind ${late.toFixed(1)}`);
     expect([speed, ahead <= 2, late <= 17]).toEqual([speed, true, true]);
   }
-  const src = fs.readFileSync(path.join(__dirname, '../../components/PosterTripMap.tsx'), 'utf8'); expect(src).toMatch(/const tip = path && p\.on \? calm\(trailAt\(/);
+  const src = fs.readFileSync(path.join(__dirname, '../../components/PosterTripMap.tsx'), 'utf8'); expect(src).toMatch(/const due = path && p\.on \? calm\(trailAt\(/);
 });
 test('after a gap everything waits at the very start of the next road', () => {
   const a = points(hills(10)), b = a.map((x) => ({ ...x, t: x.t + 1_800_000, lat: x.lat + 0.03, seg: 1 })), tl = buildTimeline([leg([...a, ...b])], [], { legs: true, fine: true, open: true }), k = tl.items.findIndex((i, n) => n > 0 && i.kind === 'move' && tl.items[n - 1].kind === 'gap');
@@ -125,5 +125,5 @@ test('after a gap everything waits at the very start of the next road', () => {
   const next = advance(tl, was, 145, 200); expect(next.pos).toBeGreaterThan(tl.items[k].at); expect(arrives(tl, was, next)!.pos).toBe(tl.items[k].at);
   expect(arrives(tl, seek(tl, 10), advance(tl, seek(tl, 10), 145, 200))).toBeNull(); expect(ARRIVE).toBeGreaterThan(500);
   const page = fs.readFileSync(path.join(__dirname, '../../app/trip/play.tsx'), 'utf8'); expect(page).toMatch(/if \(now >= wait\) setS/); expect(page).toMatch(/arrives\(tl, x, next\)/); expect(page).toMatch(/=== 'move' \? stepMs\(ms, speed\) : ms/);
-  const map = fs.readFileSync(path.join(__dirname, '../../components/PosterTripMap.tsx'), 'utf8'); expect(map).toMatch(/road && lampsSteps\(road/); expect(map).toMatch(/late: arriving \? ARRIVE : 0/); // its lamps are ready before it, and the car is shown once the view is there
+  const map = fs.readFileSync(path.join(__dirname, '../../components/PosterTripMap.tsx'), 'utf8'); expect(map).toMatch(/road && standSteps\(road/); expect(map).toMatch(/late: arriving \? ARRIVE : 0/); // its lamps are ready before it, and the car is shown once the view is there
 });

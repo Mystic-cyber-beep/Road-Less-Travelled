@@ -25,5 +25,5 @@ test('sun up: the same minute as sunrise and sunset, and right where there is ne
     expect([sunUp([lon, lat], min(s.rise, -6)), sunUp([lon, lat], min(s.rise, 6)), sunUp([lon, lat], min(s.set, -6)), sunUp([lon, lat], min(s.set, 6))]).toEqual([false, true, true, false]);
   }
   for (let h = 0; h < 24; h++) { const t = (m: number) => new Date(Date.UTC(2026, m, 21, h)); expect(sunUp([18.9, 69.6], t(5))).toBe(true); expect(sunUp([18.9, 69.6], t(11))).toBe(false); }
-  expect([2, 6, 12, 18, 19, 23].map((h) => upByClock(new Date(2026, 0, 1, h)))).toEqual([false, true, true, true, false, false]);
+  expect([2, 6, 12, 18, 19, 23].map((h) => upByClock(new Date(2026, 0, 1, h)))).toEqual([false, true, true, false, false, false]);
 });
