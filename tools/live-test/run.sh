@@ -61,11 +61,12 @@ if [ "${ONLY:-}" != pictures ]; then
 for f in "$HERE"/flows/[0-9]*.yaml; do
   n=$(basename "$f" .yaml)
   [ "${ONLY:-}" = store ] && break
+  [ "$n" = 32-map-again ] && [[ " ${ONLY:-} " != *" $n "* ]] && continue # only when asked for
   [ "$n" = 30-deleted ] && [[ " ${ONLY:-} " != *" $n "* ]] && continue # it empties the phone, and speed.sh needs it filled: only when asked for
   [[ "${ONLY:-}" = [0-9]* ]] && [ "$n" != 00-setup ] && [[ " $ONLY " != *" $n "* ]] && continue
   [ -n "$FROM" ] && [ "$n" != 00-setup ] && { [ "$FROM" = 17-update ] || [[ "$n" < "$FROM" ]]; } && continue # passed or failed on the first phone
   # My Trips is far the longest part (8 minutes on Android before videos were added; an iPhone takes about three times as long)
-  LIMIT=900; { [ "$n" = 19-trips ] || [ "$n" = 22-directions ] || [ "$n" = 28-replay-film ] || [ "$n" = 29-pins-stay ]; } && LIMIT=2700; { [ "$n" = 25-finish-busy ] || [ "$n" = 30-deleted ]; } && LIMIT=4800; { [ "$n" = 26-unlit-road ] || [ "$n" = 27-light-up ]; } && LIMIT=3600
+  LIMIT=900; { [ "$n" = 32-map-again ] || [ "$n" = 19-trips ] || [ "$n" = 22-directions ] || [ "$n" = 28-replay-film ] || [ "$n" = 29-pins-stay ]; } && LIMIT=2700; { [ "$n" = 25-finish-busy ] || [ "$n" = 30-deleted ]; } && LIMIT=4800; { [ "$n" = 26-unlit-road ] || [ "$n" = 27-light-up ]; } && LIMIT=3600
   T0=$(date +%s); AGAIN=
   # the road lighting up (26): only when the phone isn't asking for less movement, which "no animations" on a pretend Android phone means
   ENV=(); [ "$n" = 26-unlit-road ] && { grep -rqs --exclude=UnlitCard.tsx '<UnlitCard' "$HERE"/../../src/app/\(tabs\) "$HERE"/../../src/components && ENV=(-e ROW=1); [ "$OS" = ios ] || adb shell settings put global transition_animation_scale 1; }
@@ -118,7 +119,7 @@ for f in "$HERE"/flows/[0-9]*.yaml; do
   { cat "$n.txt"; grep -rhoE 'map-gather [^}]*}' "$OUT/debug/$n"; } 2>/dev/null | grep -oE 'map-gather [^}]*"following":true[^}]*}' | sort -u | awk '{ match($0,/"waiting":[0-9]+/); w=substr($0,RSTART+10,RLENGTH-10); match($0,/"after":[0-9]+/); a=substr($0,RSTART+8,RLENGTH-8); match($0,/"ms":[0-9]+/); m=substr($0,RSTART+5,RLENGTH-5); if (a > 0 && a < 60000) { W+=w; A+=a; G++; if (w*1000/a > P) P=w*1000/a; if (m+0 > M) M=m+0 } } END { if (G) printf "  map while following: at rest %.1f times a second (most %.0f), places gathered %d times in %d s, the longest %d ms\n", W*1000/A, P, G, A/1000, M }' | tee -a "$OUT/results.txt"
   # and that it really kept to the car: how far the middle of the map was from the trip's newest position, and the furthest out it was seen from
   { cat "$n.txt"; grep -rhoE 'map-gather [^}]*}' "$OUT/debug/$n"; } 2>/dev/null | grep -oE 'map-gather [^}]*"following":true[^}]*}' | sort -u | awk '{ if (!match($0,/"off":[0-9]+/)) next; o=substr($0,RSTART+6,RLENGTH-6)+0; match($0,/"zoom":[0-9]+/); z=substr($0,RSTART+7,RLENGTH-7)+0; N++; if (o>O) O=o; if (N==1||z<Z) Z=z } END { if (N) printf "  map while following: at most %d m from the newest position, never further out than zoom %d (%d looks)\n", O, Z, N }' | tee -a "$OUT/results.txt"
-  [ $R = PASS ] || { tail -30 "$n.txt"; if [ "$OS" = android ]; then adb exec-out screencap -p > "fail-$n.png"; else xcrun simctl io "$SIM" screenshot "fail-$n.png"; fi
+  [ $R = PASS ] || { tail -30 "$n.txt"; if [ "$OS" = android ]; then { adb logcat -b crash -d -t 400; adb logcat -b events -d | grep -E 'am_crash|am_kill|am_proc_died|am_low_memory' | tail -12; } > "$n-why.txt" 2>&1; grep -aE 'signal [0-9]+|Abort message|Cause:|FATAL|#[01][0-9] pc|am_(crash|kill|proc_died).*roadless' "$n-why.txt" | cut -c1-230 | head -40 | sed 's/^/  why: /'; adb exec-out screencap -p > "fail-$n.png"; else xcrun simctl io "$SIM" screenshot "fail-$n.png"; fi
     # the app going down is named as that, apart from a step that only didn't find something; asked before anything else is opened
     crashed "$n" | tee -a "$OUT/results.txt"
     timeout 200 maestro "${DEV[@]}" test -e WHAT="$n" --debug-output "$OUT/debug/$n-report" "$HERE/flows/report.yaml" > "$n-report.txt" 2>&1; grep -h "after $n" "$n-report.txt" || grep -rhoE "after $n Timings.*" "$OUT/debug/$n-report" | head -1; }

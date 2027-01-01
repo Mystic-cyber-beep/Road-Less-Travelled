@@ -15,6 +15,7 @@ appId: app.roadlesstravelled
 - tapOn: 'What the map shows.*'
 - extendedWaitUntil: { visible: 'Wander', timeout: 15000 }
 - tapOn: { text: 'Wander', retryTapIfNoChange: false }
+- tapOn: 'What the map shows.*' # the choices cover it
 - extendedWaitUntil: { visible: 'Stop wandering', timeout: 15000 }
 - runFlow: { when: { visible: 'On the map' }, commands: [{ tapOn: 'What the map shows.*' }] }
 - waitForAnimationToEnd: { timeout: 8000 }
