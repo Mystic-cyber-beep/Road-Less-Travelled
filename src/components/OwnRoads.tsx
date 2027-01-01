@@ -1,7 +1,8 @@
 import { Layer } from '@maplibre/maplibre-react-native';
 import React, { memo, useMemo } from 'react';
-import { Look, glowOf, roadEdge } from '../core/posterMap';
+import { Look, glowOf, quietRoads, roadEdge } from '../core/posterMap';
 import { UNDER_NAMES } from '../services/mapStyle';
+import { ROAD_COLORS } from '../theme';
 import { DASH, DASHES, DASHES_EDGE, GLOW_BLUR, GLOW_WIDTH, GOLD, MIDDLE, SOLID, paintIn, painted, wayMiddle, wayWidth } from '../core/litMap';
 import { MapSource } from './MapSource';
 
@@ -35,16 +36,34 @@ export function litPaint(road: any, k: number, whose: boolean) {
   };
 }
 
+const beside = z(6, ['*', ['get', 'slot'], 1.2], 10, ['*', ['get', 'slot'], 2.2], 14, ['*', ['get', 'slot'], 4.2], 18, ['*', ['get', 'slot'], 8.5]);
+/**
+ * The main map by day: the daytime map of version 1.0.169, which its owner drove with and loved, with the roads of other days quieter than they
+ * were there: thinner, softened into the ground, and with an edge only from close by. The trip being recorded is the strongest line there is (MapPeople.tsx TrackLine).
+ */
+export function dayPaint(look: Look, land: string, bold: number, wander: boolean) {
+  const light = look.travelEdge, road = quietRoads(look, ROAD_COLORS), k = Math.min(bold, 1.3);
+  return {
+    light: { 'line-color': light, 'line-opacity': look.night ? 0.3 : 0.55, 'line-blur': z(6, 3, 14, 8), 'line-width': z(6, 5, 10, 8, 14, 14, 18, 24) },
+    edge: { 'line-color': wander ? land : roadEdge(look), 'line-opacity': wander ? 0.95 : z(13, 0, 15, 0.45), 'line-blur': 0, 'line-width': wander ? z(6, 2.6, 10, 5, 12, 11, 14, 17, 18, 30) : z(13, 4.5, 16, 7, 18, 12) },
+    line: { 'line-color': road, 'line-opacity': 1, 'line-blur': 0, 'line-width': z(6, 1.1 * k, 10, 1.9 * k, 14, 3.2 * k, 16, 4.8, 18, 8.5), 'line-offset': beside, 'line-dasharray': SOLID },
+    // (not shown by day, but said: a phone keeps what it was last told)
+    halo: { 'line-color': light, 'line-opacity': 0, 'line-blur': 0, 'line-width': 1 },
+    core: { 'line-color': road, 'line-opacity': 0, 'line-blur': 0, 'line-width': 1, 'line-offset': beside, 'line-dasharray': SOLID },
+  };
+}
+
 /**
  * The roads somebody has driven. On a poster map they glow: a soft light on the ground around them and a bright middle, strongest on
  * the last few days out. It is all in how the map draws the lines, so there is nothing to run and nothing to redraw: only new roads,
  * another look or another colour change it. Kept apart from the map itself, so a position arriving never touches it.
  */
-export const OwnRoads = memo(function OwnRoads({ data, look, road, edge, land, bold: k, wander, lit = false }: {
-  data: string; /** null: the everyday map */ look: Look | null; /** the colour of each road */ road: any; edge: string; land: string; bold: number; wander: boolean; /** the main map at dusk: their roads are lit, in Wander too. 'whose': their colours say whose they are, or what they were for */ lit?: false | 'mine' | 'whose';
+export const OwnRoads = memo(function OwnRoads({ data, look, road, edge, land, bold: k, wander, lit = false, day = false }: {
+  data: string; /** null: the everyday map */ look: Look | null; /** the colour of each road */ road: any; edge: string; land: string; bold: number; wander: boolean; /** the main map at dusk: their roads are lit, in Wander too. 'whose': their colours say whose they are, or what they were for */ lit?: false | 'mine' | 'whose'; /** the main map by day (dayPaint) */ day?: boolean;
 }) {
   const paint = useMemo(() => {
     if (lit && look) return litPaint(road, k, lit === 'whose');
+    if (day && look) return dayPaint(look, land, k, wander);
     const g = look && glowOf(look), side = ['interpolate', ['linear'], ['zoom'], 6, ['*', ['get', 'slot'], 1.2], 10, ['*', ['get', 'slot'], 2.2], 14, ['*', ['get', 'slot'], 4.2], 18, ['*', ['get', 'slot'], 8.5]] as any;
     return {
       // light on the ground: every road a little, the newest a lot
@@ -59,15 +78,15 @@ export const OwnRoads = memo(function OwnRoads({ data, look, road, edge, land, b
       line: { 'line-color': road, 'line-opacity': 1, 'line-blur': 0, 'line-width': z(6, 1.6 * k, 10, (look ? 3.8 : 2.8) * k, 14, 5.5 * k, 18, 10.5), 'line-offset': side, 'line-dasharray': SOLID },
       core: { 'line-color': g?.core ?? '#FFFFFF', 'line-opacity': byAge(0, 0.5, 0.95), 'line-blur': z(6, 0.4, 14, 1.2), 'line-width': z(6, 0.5 * k, 10, 1.1 * k, 14, 1.8 * k, 18, 3.4), 'line-offset': side, 'line-dasharray': SOLID },
     };
-  }, [look, road, edge, land, k, wander, lit]);
-  const glow = look && (lit || !wander) ? cap : hidden;
+  }, [look, road, edge, land, k, wander, lit, day]);
+  const glow = look && (lit || !wander) ? cap : hidden, newest = day && !lit ? hidden : glow;
   return (
     <MapSource id="rlt-explored" data={data} tolerance={0.3}>
       <Layer id="rlt-explored-glow" beforeId={UNDER_NAMES} type="line" layout={lit && look ? near : glow} paint={paint.light} />
-      <Layer id="rlt-explored-halo" beforeId={UNDER_NAMES} type="line" filter={lit ? all : isHot} layout={glow} paint={paint.halo} />
+      <Layer id="rlt-explored-halo" beforeId={UNDER_NAMES} type="line" filter={lit ? all : isHot} layout={newest} paint={paint.halo} />
       <Layer id="rlt-explored-casing" beforeId={UNDER_NAMES} type="line" layout={cap} paint={paint.edge} />
       <Layer id="rlt-explored-line" beforeId={UNDER_NAMES} type="line" layout={cap} paint={paint.line} />
-      <Layer id="rlt-explored-core" beforeId={UNDER_NAMES} type="line" filter={lit ? all : isHot} layout={glow} paint={paint.core} />
+      <Layer id="rlt-explored-core" beforeId={UNDER_NAMES} type="line" filter={lit ? all : isHot} layout={newest} paint={paint.core} />
     </MapSource>
   );
 });

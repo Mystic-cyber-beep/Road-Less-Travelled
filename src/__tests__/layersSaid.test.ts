@@ -1,7 +1,7 @@
 jest.mock('@maplibre/maplibre-react-native', () => ({ Layer: 'Layer', Images: 'Images', GeoJSONSource: 'GeoJSONSource' }));
 jest.mock('react', () => ({ ...jest.requireActual('react'), useMemo: (f: () => unknown) => f() }));
 import { OwnRoads } from '../components/OwnRoads';
-import { lookOf } from '../core/posterMap';
+import { contrast, lookOf } from '../core/posterMap';
 import { GOLD, duskOf } from '../core/litMap';
 import { WANDER } from '../theme';
 
@@ -9,7 +9,7 @@ import { WANDER } from '../theme';
  * A phone changes only what a layer is told; it never puts back what is no longer mentioned (both MLRNLayer.kt and MLRNLayer.m go through
  * the settings given, and leave the rest). The web map is the same. So every layer that stays while the look changes says the same settings each time.
  */
-const ways = [false, 'mine', 'whose'].flatMap((lit) => [true, false].flatMap((wander) => [null, lookOf('gulf'), duskOf(lookOf('gulf'))].map((look) => ({ lit, wander, look }))));
+const ways = [false, 'mine', 'whose', 'day'].flatMap((x) => [true, false].flatMap((wander) => [null, lookOf('gulf'), lookOf('dark'), duskOf(lookOf('gulf'))].map((look) => ({ lit: x === 'day' ? false : x, day: x === 'day', wander, look }))));
 const layers = (w: any) => ((OwnRoads as any).type({ data: '', road: '#112233', edge: '#000000', land: '#ffffff', bold: 1, ...w }).props.children as any[]).map((c) => c.props);
 
 test('their roads: every setting is said in every look, so none hidden once (in Wander) stays hidden', () => {
@@ -26,6 +26,17 @@ test('on the lit map their roads are as golden in Wander as out of it; on the ev
   expect(on({ wander: true })).toEqual(on({}));
   expect(on({}).map((l) => l.layout.visibility)).toEqual(Array(5).fill('visible'));
   expect(on({ lit: false, look: null }).map((l) => l.layout.visibility)).toEqual(['none', 'none', 'visible', 'visible', 'none']);
+});
+test('the main map by day: roads of other days are one soft line, always quieter than the trip being recorded, with no edge from far off', () => {
+  const on = (o: any) => layers({ lit: false, day: true, wander: false, look: lookOf('gulf'), bold: 2, ...o }), [glow, halo, casing, line, core] = on({});
+  expect([glow, halo, casing, line, core].map((l) => l.layout.visibility)).toEqual(['visible', 'none', 'visible', 'visible', 'none']);
+  const wide = (e: any[], zoom: number) => { const i = e.findIndex((v, k) => k >= 3 && k % 2 === 1 && v >= zoom); return e[i + 1]; };
+  const trail = (require('fs').readFileSync(require('path').join(__dirname, '../components/MapPeople.tsx'), 'utf8').match(/const WIDE = \[([^\]]+)\]/)![1] as string).split(',').map(Number);
+  for (const zoom of [6, 10, 14, 16]) expect(wide(line.paint['line-width'], zoom) * 1.3).toBeLessThan(trail[trail.indexOf(zoom) + 1]);
+  expect(casing.paint['line-opacity'].slice(3)).toEqual([13, 0, 15, 0.45]);
+  const own = line.paint['line-color']; expect(contrast(own[own.indexOf('#FF5A5F') + 1], lookOf('gulf').land)).toBeLessThan(contrast(lookOf('gulf').travel.driving, lookOf('gulf').land));
+  expect(on({ wander: true }).map((l) => l.layout.visibility)).toEqual(['none', 'none', 'visible', 'visible', 'none']);
+  expect(on({ wander: true })[2].paint['line-color']).toBe('#ffffff'); // the land's own, so no pink beside them
 });
 test('a road never driven can’t be taken for a golden one, also by eyes that don’t tell red from green', () => {
   const rgb = (h: string) => [1, 3, 5].map((i) => { const c = parseInt(h.slice(i, i + 2), 16) / 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; });

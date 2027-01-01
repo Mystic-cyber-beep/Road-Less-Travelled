@@ -44,3 +44,4 @@ appId: app.roadlesstravelled
       - scrollUntilVisible: { element: { id: 'find-go' }, direction: DOWN, timeout: 30000 }
       - tapOn: { id: 'find-go' }
 - runFlow: clear.yaml
+# practice phone: somewhere to go, 03:01

@@ -25,7 +25,7 @@ test('turning off: those ahead go without ever being lit, and it looks again at 
 });
 test('no road known: lit beside them now and then; few on a fast road; never more than so many', () => {
   let r = newRun(); for (let x = 0; x < 3000; x += 10) r = stepLamps(r, m(x, 0), D).run;
-  expect(lit(r)).toBeGreaterThan(15); expect(lit(r)).toBeLessThanOrEqual(3000 / 140); expect(apartAt(false, 30)).toBeGreaterThan(250); expect(apartAt(false, 999)).toBe(500);
+  expect(lit(r)).toBeGreaterThan(15); expect(lit(r)).toBeLessThanOrEqual(3000 / 72); expect(apartAt(false, 30)).toBeGreaterThan(140); expect(apartAt(false, 999)).toBe(300);
   for (let x = 3000; x < 12_000; x += 10) r = stepLamps(r, m(x, 0), D).run; expect(lit(r)).toBe(LIT_KEPT);
   const b = lampsBehind(Array.from({ length: 5000 }, (_, i) => m(i * 12, 0)), D); expect(lit(b)).toBeGreaterThan(20); expect(lit(b)).toBeLessThanOrEqual(LIT_KEPT);
 });

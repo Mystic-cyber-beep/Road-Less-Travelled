@@ -1,0 +1,49 @@
+/** The main map goes by the sun where the phone is: the daytime map until it sets, the lit one after. */
+let front = 'active'; const hears = new Set<(s: string) => void>();
+jest.mock('react-native', () => ({ Platform: { OS: 'android', select: (o: any) => o.android }, useColorScheme: () => 'light', StyleSheet: { create: (x: any) => x }, AppState: { get currentState() { return front; }, addEventListener: (_: string, f: any) => { hears.add(f); return { remove: () => hears.delete(f) }; } } }));
+let sync: { sub: (f: () => void) => () => void; get: () => unknown }[] = [];
+jest.mock('react', () => ({ ...jest.requireActual('react'), useSyncExternalStore: (sub: any, get: any) => { sync.push({ sub, get }); return get(); } }));
+let last: [number, number] | null = null; const lastKnownPlace = jest.fn(async () => last);
+jest.mock('../exploreActions', () => ({ lastKnownPlace }));
+jest.mock('../../config/release', () => ({ SHOW: { posterMaps: true } }));
+jest.mock('../../data/db', () => ({ kvGet: async (_: string, d: unknown) => d, kvSet: async () => {} }));
+const ADELAIDE: [number, number] = [138.6, -34.93], LONDON: [number, number] = [-0.12, 51.5];
+const load = () => ({ sun: require('../sunMap') as typeof import('../sunMap'), map: require('../../state/mapState') as typeof import('../../state/mapState'), poster: require('../posterMap') as typeof import('../posterMap') });
+beforeEach(() => { jest.resetModules(); jest.useFakeTimers(); front = 'active'; hears.clear(); sync = []; last = null; lastKnownPlace.mockClear(); });
+afterEach(() => jest.useRealTimers());
+const noon = '2026-12-31T02:30:00Z', evening = '2026-12-31T10:10:00Z'; // in Adelaide: one o'clock, and twenty to nine, just after sunset
+
+test('it turns by itself at sunset and again at sunrise, with the map open all along', async () => {
+  const { sun, map } = load(); map.mapState.userPos = ADELAIDE; jest.setSystemTime(new Date('2026-12-31T09:50:00Z'));
+  expect(sun.useSunDown(true)).toBe(false); const turned: unknown[] = [], off = sync[0].sub(() => turned.push(sync[0].get()));
+  await jest.advanceTimersByTimeAsync(30 * 60_000); expect(turned).toEqual([true]);
+  await jest.advanceTimersByTimeAsync(11 * 3_600_000); expect(turned).toEqual([true, false]);
+  off(); expect(jest.getTimerCount()).toBe(0);
+});
+test('coming back to the app after sunset, it has turned at once', async () => {
+  const { sun, map } = load(); map.mapState.userPos = ADELAIDE; jest.setSystemTime(new Date(noon)); sun.useSunDown(true); let n = 0; sync[0].sub(() => n++);
+  jest.setSystemTime(new Date(evening)); hears.forEach((f) => f('active')); await jest.advanceTimersByTimeAsync(0); expect(sync[0].get()).toBe(true); expect(n).toBe(1);
+});
+test('no position yet: the last one the phone knew, and before that, or with none, its clock', async () => {
+  const { sun } = load(); jest.setSystemTime(new Date(noon)); last = LONDON; // the phone's clock is set to somewhere else
+  const first = sun.useSunDown(true); expect(first).toBe(!require('../../core/sun').upByClock(new Date()));
+  sync[0].sub(() => {}); await jest.advanceTimersByTimeAsync(0); expect(sync[0].get()).toBe(true); // half past two at night in London
+  expect(lastKnownPlace).toHaveBeenCalledTimes(1);
+});
+test('a map that isn’t the main one asks nothing and watches nothing', () => { const { sun } = load(); expect(sun.useSunDown(false)).toBe(false); sync[0].sub(() => {}); expect(jest.getTimerCount()).toBe(0); expect(lastKnownPlace).not.toHaveBeenCalled(); });
+test('something to do first is waited for, but never for long', async () => {
+  const { sun, map } = load(); map.mapState.userPos = ADELAIDE; jest.setSystemTime(new Date(noon)); sun.useSunDown(true); sync[0].sub(() => {});
+  const undo = sun.beforeTurning(() => new Promise(() => {})); jest.setSystemTime(new Date(evening)); sun.lookAtSun();
+  await jest.advanceTimersByTimeAsync(5000); expect(sync[0].get()).toBe(false); await jest.advanceTimersByTimeAsync(20_000); expect(sync[0].get()).toBe(true); undo();
+});
+test('which map: day by day in the colours they have, also with the app dark; lit after sunset; and what was picked by hand stays', () => {
+  const { posterOf, posterFor, litPoster } = load().poster, at = (picked: any, colours: string, dark: boolean, down: boolean) => posterOf(picked, colours, dark, 'sun', down);
+  for (const none of [null, 'auto']) for (const dark of [false, true]) {
+    expect(at(none, 'gulf', dark, false)).toBe(posterFor('gulf')); expect(at(none, 'earth', dark, false)).toBe(posterFor('red'));
+    expect(at(none, 'gulf', dark, true)).toBe(litPoster(posterFor('gulf'))); expect(at(none, 'afterdark', dark, false)).toBe(litPoster(posterFor('dark')));
+  }
+  expect(at(null, 'earth', true, true)).toBe(litPoster(posterFor('red', true))); // as it was
+  for (const down of [false, true]) { expect(at('gulf', 'earth', true, down)).toBe(posterFor('gulf')); expect(at('dark', 'gulf', false, down)).toBe(litPoster(posterFor('dark'))); expect(at('plain', 'gulf', false, down)).toBeNull(); }
+  // every other map is as it was, whatever the sun does
+  for (const down of [false, true]) { expect(posterOf(null, 'gulf', true, false, down)).toBe(posterFor('dark')); expect(posterOf(null, 'gulf', true, true, down)).toBe(litPoster(posterFor('gulf'))); }
+});
