@@ -1,0 +1,31 @@
+diff --git a/node_modules/@maplibre/maplibre-react-native/android/src/main/java/org/maplibre/reactnative/components/annotations/markerview/MLRNMarkerViewContent.kt b/node_modules/@maplibre/maplibre-react-native/android/src/main/java/org/maplibre/reactnative/components/annotations/markerview/MLRNMarkerViewContent.kt
+index b0655a5..949eadd 100644
+--- a/node_modules/@maplibre/maplibre-react-native/android/src/main/java/org/maplibre/reactnative/components/annotations/markerview/MLRNMarkerViewContent.kt
++++ b/node_modules/@maplibre/maplibre-react-native/android/src/main/java/org/maplibre/reactnative/components/annotations/markerview/MLRNMarkerViewContent.kt
+@@ -1,7 +1,10 @@
+ package org.maplibre.reactnative.components.annotations.markerview
+ 
+ import android.content.Context
++import android.view.MotionEvent
+ import android.view.ViewGroup
++import com.facebook.react.uimanager.PointerEvents
++import com.facebook.react.uimanager.ReactPointerEventsView
+ import com.facebook.react.views.view.ReactViewGroup
+ 
+ /**
+@@ -20,6 +23,15 @@ class MLRNMarkerViewContent(
+         configureParentClipping()
+     }
+ 
++    // Road Less Travelled: once Android has given this box a size, it and the one Marker.tsx puts inside it would take every
++    // touch on them, whatever the app's own view says. Where that view has pointerEvents "none", the touch is always the
++    // map's, so it can be dragged and pinched from there: it tells a tap on the marker by itself (MLRNMapView.onMapClick).
++    override fun dispatchTouchEvent(ev: MotionEvent): Boolean {
++        val own = (getChildAt(0) as? ViewGroup)?.getChildAt(0)
++        if (own is ReactPointerEventsView && own.pointerEvents == PointerEvents.NONE) return false
++        return super.dispatchTouchEvent(ev)
++    }
++
+     private fun configureParentClipping() {
+         val parent = parent
+         if (parent is ViewGroup) {
