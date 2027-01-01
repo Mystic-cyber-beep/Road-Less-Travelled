@@ -30,6 +30,12 @@ appId: app.roadlesstravelled
 - tapOn: { id: 'map-follow' }
 - runScript: { file: wait.js, env: { MS: '8000' } }
 - takeScreenshot: 34-8-arrow
+# away to another page and back: the trail is still red on its white strip
+- tapOn: { id: 'tab-journeys' }
+- runScript: { file: wait.js, env: { MS: '4000' } }
+- tapOn: { id: 'tab-home' }
+- runScript: { file: wait.js, env: { MS: '6000' } }
+- takeScreenshot: 34-8b-back-again
 - runFlow: finish.yaml
 - runFlow: clear.yaml
 - runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled:///journeys' } }

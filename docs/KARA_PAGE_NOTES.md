@@ -87,3 +87,9 @@ What had gone wrong: starting, finishing and the mood were still in the app, on 
 - **Battery (standing):** people must never feel the app drains their phone. On this drive the phone fell to about 6% while on charge, with the map open, Google Maps on the car screen and this chat open too; which of them used it isn't known.
   After today's version: measure a one-hour drive with the map open against the screen off, then cut what the map does while the car is moving (how often it redraws, little animations, how often the clock refreshes) and positions when parked, without losing any of the trail.
 - **Our map on the car's screen** (Android Auto and CarPlay): wanted. Both only let an app show its own map there as a navigation app with turn-by-turn directions, so directions come first; then Google's car checks, and Apple's own permission.
+
+**After watching the drive played back (1 Jan, 3:30 pm):** only these, the rest of the playback stays as it is.
+
+- **Faster:** 50× still feels slow, and hardly different from 30×. "Like a little car, zooming around."
+- **The car a little smaller.**
+- **No spinning:** on corners the car goes round and round, which is disorientating to watch.
