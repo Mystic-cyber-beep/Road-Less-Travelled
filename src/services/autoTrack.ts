@@ -303,6 +303,8 @@ function hold(): () => void {
   return go;
 }
 const HOLD = 45_000;
+/** A trip has begun (tracking.ts, setRec): there is nothing left to wait for, and what was waiting sees the trip and leaves it alone. */
+export function letGo() { holds.clear(); deciding = null; decided(); }
 
 /** Android didn't let a drive start by itself since the app was last open: said here too, once. */
 const BLOCKED_SAID = 'auto:blockedSaid';

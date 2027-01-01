@@ -251,6 +251,15 @@ describe('opening, parked somewhere new after a drive nobody saw', () => {
     await m.auto.ensureAutoTrack(); // and everybody has let go: a real drive starts
     await deliver(fixes(1, 12, 30_000, Date.now(), 3, 30)); expect(await trips()).toBe(1);
   });
+  test('a trip started by hand while it is still opening: its positions are saved as they come, not behind a look that waits', async () => {
+    await parked(); m.auto.watchFromOpening(); await later(100);
+    const look = deliver(here()), zone = leaveZone(); await later(100); // both wait to hear whether a trip was missed, and nothing answers
+    expect((await m.tracking.startJourney('driver')).ok).toBe(true); await later(50);
+    const t = Date.now(); await deliver(fixes(5, 14, 0, t)); expect(Date.now() - t).toBeLessThan(2000);
+    expect(await count('SELECT COUNT(*) n FROM points')).toBe(5);
+    await look; await zone; await m.auto.ensureAutoTrack(); // the rest of opening comes later, and leaves the trip alone
+    expect(await trips()).toBe(1); expect(m.store.store.get().recording).toMatchObject({ state: 'recording' }); expect(m.store.store.get().recording!.auto).toBeUndefined();
+  });
   test('whatever goes wrong while opening, the watch isn’t held for good', async () => {
     await parked(); m.auto.watchFromOpening(); const l = L(); const was = l.hasStartedGeofencingAsync; l.hasStartedGeofencingAsync = async () => { throw new Error('no'); };
     await m.auto.ensureAutoTrack().catch(() => {}); l.hasStartedGeofencingAsync = was;
