@@ -93,3 +93,9 @@ What had gone wrong: starting, finishing and the mood were still in the app, on 
 - **Faster:** 50× still feels slow, and hardly different from 30×. "Like a little car, zooming around."
 - **The car a little smaller.**
 - **No spinning:** on corners the car goes round and round, which is disorientating to watch.
+
+**With 1.0.176 on the phone (1 Jan, 4:25 pm):**
+
+- **My Pins opens on the boards,** not on every pin mixed together: each a small board with its own little pins on it, and a press opens it. The rest of the page stays as it is.
+- **Playback needs 100× and 200×** (built, being tested).
+- **Street lights:** liked, but they must look elegant and cute, never messy. Seen from high up in a playback they may be: pictures first, Kara picks.
