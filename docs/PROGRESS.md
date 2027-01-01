@@ -6,6 +6,7 @@
 
 ## Where things stand
 
+- **1 Jan, team/pin-boards, My Pins opens on the boards** ☑️ in tests and the web build, not on a phone. Each board is a small one with up to four of its own photos pinned on it, its name by hand and how many pins; a press opens it as before, back comes back. Empty boards show and say so. Pins on no board get a last small one, “Not on a board yet” (the app already moves such pins to “Places to go” when it opens, so this is a safety net). No boards: the pins as before. No database change. Kara picked the small boards without the row of names: only its map button is left there (on the map, where the boards aren’t seen, the names are still along the top).
 - **1 Jan 2027: build to `PAGE_PLAN.md`** (Kara said yes: one job, layout and honest state per page, nine layout rules, one team per page).
 
 - **Released to the family (main):** 1.0.12 (Android APK, GitHub release `android-latest`).

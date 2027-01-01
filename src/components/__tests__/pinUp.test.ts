@@ -7,12 +7,13 @@ jest.mock('../PinPicture', () => ({ PinPicture: 'PinPicture' })); jest.mock('../
 jest.mock('../../theme', () => ({ useTheme: () => ({ dark: false }), useSky: () => ({ id: 'gulf', sky: ['#5FBDBE', '#A9D9CE', '#FFEFC9'], skyText: '#0B2F34', sea: '#0B7F8C' }), CREDIT: { photo: {}, map: {} } }));
 const mockShapes: Record<string, number> = {};
 jest.mock('../../services/pinShapes', () => ({ usePinShapes: () => true, pinShape: (p: any) => mockShapes[p.id] ?? 1.3, learnPinShape: () => false })); jest.mock('../../services/pinCovers', () => ({ usePinCovers: () => ({}) })); jest.mock('../../services/beenDays', () => ({ useBeenDays: () => ({}) }));
+jest.mock('../../services/placeGallery', () => ({ hasKnownPhoto: (p: any) => p.id !== 'made-up:0' }));
 jest.mock('../../services/openAgain', () => ({ useOpenAgain: () => new Set() })); jest.mock('../../services/closures', () => ({ closureFor: (p: any) => (p.id === 'made-up:3' ? { label: 'Closed for now' } : null) }));
 import * as React from 'react';
 import { newPin } from '../../core/pins';
 import { makeWallScroll } from '../../services/wallScroll';
-import { around, closest } from '../../core/pinWall';
-import { ME, SeaBoard, lean, nameSize } from '../PinUp';
+import { LOOSE, around, closest, smallBoards } from '../../core/pinWall';
+import { ME, SeaBoard, SmallBoards, lean, nameSize } from '../PinUp';
 
 /** Runs a component once, the way React would for its first drawing. */
 const inside = (React as any).__CLIENT_INTERNALS_DO_NOT_USE_OR_WARN_USERS_THEY_CANNOT_UPGRADE;
@@ -81,6 +82,34 @@ test('a photo stays in its column when shapes are learned and more go up', () =>
     expect(last.flat()).toHaveLength(48);
     refs.length = 0; expect(draw(16)).not.toEqual(first); // dealt afresh, those shapes do land differently: the memory is what holds them
   } finally { for (const k of Object.keys(mockShapes)) delete mockShapes[k]; }
+});
+
+describe('the front of My Pins: every board, small', () => {
+  const state = (boards: Record<string, number[]>, n: number) => ({ boards: Object.keys(boards).map((id) => ({ id, name: `Board ${id}`, createdAt: 1, updatedAt: 1 })), days: [], pins: Array.from({ length: n }, (_, i) => pin(i)),
+    entries: Object.entries(boards).flatMap(([boardId, l]) => l.map((i) => ({ boardId, pinId: `p${i}`, addedAt: i, dayId: null, ord: 0 }))) }) as any;
+  const small = (s: any, onOpen = (_: string) => {}) => { const was = inside.H; inside.H = hooks; try { return drawn(React.createElement(SmallBoards, { list: smallBoards(s), width: 354, onOpen, scroll: makeWallScroll() })); } finally { inside.H = was; } };
+  test('nothing is lost: a pin on two boards is on both, and what is on none has the last one, only when there is any', () => {
+    const s = state({ a: [0, 1, 2], b: [2, 3], c: [] }, 7), all = smallBoards(s);
+    expect(all.map((b) => [b.id, b.pins.map((p) => p.id)])).toEqual([['a', ['p2', 'p1', 'p0']], ['b', ['p3', 'p2']], ['c', []], [LOOSE, ['p4', 'p5', 'p6']]]);
+    expect(new Set(all.flatMap((b) => b.pins.map((p) => p.id))).size).toBe(7);
+    expect(smallBoards(state({ a: [0, 1] }, 2)).map((b) => b.id)).toEqual(['a']);
+    // still listed on a board that has since been deleted: it is on none
+    const gone = state({ a: [0], x: [1] }, 2); gone.boards.pop(); expect(smallBoards(gone).map((b) => b.pins.length)).toEqual([1, 1]);
+  });
+  test('each has its name, how many, and up to four of its own, with your pin in each; an empty one says so', () => {
+    const opened: string[] = [], xs = small(state({ a: [0, 1, 2, 3, 4, 5], b: [6], c: [] }, 8), (id) => opened.push(id));
+    expect(words(xs)).toEqual(['Board a', '6 pins', 'Board b', '1 pin', 'Board c', 'Empty for now', 'Not on a board yet', '1 pin']);
+    expect(has(xs, 'PinPicture').map((x) => x.props.pin.id)).toEqual(['p5', 'p4', 'p3', 'p2', 'p6', 'p7']); expect(pinsIn(xs, ME.color)).toBe(6);
+    expect(prints(xs).map((x) => x.props.accessibilityLabel)).toEqual(['Board a, 6 pins. Open the board', 'Board b, 1 pin. Open the board', 'Board c, empty for now. Open the board', 'Not on a board yet, 1 pin. Open the board']);
+    prints(xs).forEach((x) => x.props.onPress()); expect(opened).toEqual(['a', 'b', 'c', LOOSE]);
+  });
+  test('the board’s own cover is always one of them, and photos come before pieces of map', () => {
+    const s = state({ a: [0, 1, 2, 3, 4, 5] }, 6); s.boards[0].coverPinId = 'p1'; expect(has(small(s), 'PinPicture').map((x) => x.props.pin.id)).toEqual(['p1', 'p5', 'p4', 'p3']);
+    expect(has(small(state({ a: [0, 1] }, 2)), 'PinPicture').map((x) => x.props.pin.id)).toEqual(['p1', 'p0']);
+  });
+  test('forty boards: only the few at the top have pictures until it is known where the rest are', () => {
+    const xs = small(state(Object.fromEntries(Array.from({ length: 40 }, (_, k) => [`b${k}`, [1, 2, 3, 4, 5]])), 6)); expect(prints(xs)).toHaveLength(41); expect(has(xs, 'PinPicture')).toHaveLength(32);
+  });
 });
 
 const page = (f: string) => require('fs').readFileSync(require('path').join(__dirname, f), 'utf8') as string;

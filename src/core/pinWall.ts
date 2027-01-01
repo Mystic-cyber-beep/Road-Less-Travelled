@@ -1,5 +1,5 @@
 import { LonLat, haversine } from './geo';
-import { Pin } from './pins';
+import { Board, BoardEntry, Pin } from './pins';
 
 /** Tall, short, square: the same pin always has the same shape, so the wall doesn't jump about when one is added. */
 const SHAPES = [1.42, 1.0, 1.62, 1.18, 0.86, 1.3];
@@ -56,3 +56,29 @@ export const nearScreen = (print: { y: number; h: number }, screen: { y: number;
 /** The same for one tall picture under the other, where a whole page of them is put up at once: before it is known where each of them is, only the first few have a picture. */
 export const FIRST_UP = 3;
 export const pictureUp = (i: number, at: { y: number; h: number } | null, screen: { y: number; h: number }): boolean => (at && screen.h ? nearScreen(at, screen) : i < FIRST_UP);
+
+// ——— the front of My Pins: every board, small ———
+/** The one for pins that are on no board. Never a real board's id: those are made by the phone. */
+export const LOOSE = 'loose';
+export interface SmallBoard { id: string; name: string; pins: Pin[]; cover?: string | null }
+/** Newest on the board first. */
+const byAdded = (a: BoardEntry, b: BoardEntry) => b.addedAt - a.addedAt;
+/** Pins on no board at all, newest first. */
+export function loosePins(s: { pins: Pin[]; entries: BoardEntry[]; boards: Board[] }): Pin[] {
+  const real = new Set(s.boards.map((b) => b.id)), on = new Set(s.entries.filter((e) => real.has(e.boardId)).map((e) => e.pinId));
+  return s.pins.filter((p) => !on.has(p.id)).sort((a, b) => b.createdAt - a.createdAt);
+}
+/** Every board in the order given, also an empty one, then one for what is on none of them. A pin on two boards is on both. Every pin is on one of these, always. */
+export function smallBoards(s: { pins: Pin[]; entries: BoardEntry[]; boards: Board[] }, boards: Board[] = s.boards): SmallBoard[] {
+  const pin = new Map(s.pins.map((p) => [p.id, p])), on = new Map<string, BoardEntry[]>();
+  for (const e of s.entries) { const l = on.get(e.boardId); if (l) l.push(e); else on.set(e.boardId, [e]); }
+  const loose = loosePins(s);
+  return [...boards.map((b) => ({ id: b.id, name: b.name, cover: b.coverPinId, pins: (on.get(b.id) ?? []).sort(byAdded).flatMap((e) => pin.get(e.pinId) ?? []) })), ...(loose.length ? [{ id: LOOSE, name: 'Not on a board yet', pins: loose }] : [])];
+}
+/** The few that are seen on a small board: its cover first, then the newest that have a photo, then the newest of the rest. */
+export function onSmall(b: Pick<SmallBoard, 'pins' | 'cover'>, photo: (p: Pin) => boolean, most = 4): Pin[] {
+  const out = b.pins.filter((p) => p.id === b.cover).slice(0, 1);
+  for (const p of b.pins) { if (out.length >= most) break; if (!out.includes(p) && photo(p)) out.push(p); }
+  for (const p of b.pins) { if (out.length >= most) break; if (!out.includes(p)) out.push(p); }
+  return out;
+}
