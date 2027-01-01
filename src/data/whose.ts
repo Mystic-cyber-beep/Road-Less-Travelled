@@ -18,7 +18,7 @@ export const SETTINGS: Record<string, Whose> = {
   me: 'account', 'map:look': 'account', 'me:picture': 'named', 'achievements:': 'named', 'contrib:name': 'account', 'gems:age': 'account',
   // My Pins, outings, adventures, work
   'pins:covers': 'account', 'pins:links': 'account', 'pins:pending': 'account', 'pins:closed': 'account', 'pins:lastBoard': 'account', 'pins:wishImported': 'account', 'pins:wishBoard': 'account', 'pins:shapes': 'named',
-  'outings:saved': 'account', 'outings:prefs': 'account', 'adventures:saved': 'account', 'adventures:drafts': 'account', 'adventures:leg:': 'account', 'placeref:': 'named',
+  'outings:saved': 'account', 'outings:prefs': 'account', 'adventures:saved': 'account', 'adventures:drafts': 'account', 'adventures:leg:': 'account', 'drives:kept': 'account', 'drives:photo:': 'account', 'placeref:': 'named',
   'work:report': 'account', 'purpose:prefs': 'account', 'work:addresses': 'account', 'work:forms': 'account', 'work:calendar': 'account',
   // what they looked at, liked, sent in, and are told
   'community:feed:scope': 'account', 'feed:places:recent': 'account', 'feed:places:v1:': 'account', 'feed:liked': 'account', 'feed:at': 'account', 'feed:seen:v1': 'account', 'social:test:v1': 'account', 'gems:nearby:dismissed': 'account', 'places:reports:v1': 'account',

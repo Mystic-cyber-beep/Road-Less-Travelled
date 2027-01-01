@@ -110,6 +110,15 @@ export function* standWholeSteps(tl: Timeline, view: View, lines: LonLat[][], mo
   for (const i of tl.items) if (i.kind === 'move' && i.pts.length > 1) out.push(...(yield* standSteps(yield* pathSteps(i as MoveItem), view, { stops, placed: out.slice(), ground })));
   return (out.length <= most ? out : Array.from({ length: most }, (_, k) => out[Math.round((k * (out.length - 1)) / (most - 1))])).map((l, id) => ({ ...l, id }));
 }
+/** Along a drive looked at by itself: the same, over all of it that is in sight (west, south, east, north; a little past the edges, so a small move finds them standing). */
+export function* standAlongSteps(parts: LonLat[][], zoom: number, sight: readonly number[] | null, most = 18): Steps<StandingLamp[]> {
+  const lines: LonLat[][] = []; let n = 0;
+  const [W, S, E, N] = sight ?? [-Infinity, -Infinity, Infinity, Infinity], wide = sight ? (E - W) / 4 : 0, high = sight ? (N - S) / 4 : 0;
+  const near = (a: LonLat, b: LonLat) => Math.max(a[0], b[0]) > W - wide && Math.min(a[0], b[0]) < E + wide && Math.max(a[1], b[1]) > S - high && Math.min(a[1], b[1]) < N + high;
+  for (const l of parts) { let run: LonLat[] = []; for (let i = 1; i < l.length; i++) { if (++n % A_FEW === 0) yield; if (near(l[i - 1], l[i])) { if (!run.length) lines.push((run = [l[i - 1]])); run.push(l[i]); } else run = []; } }
+  const items = lines.map((l) => ({ kind: 'move', leg: { mode: 'car' }, pts: l.map((p, o) => ({ o, t: o, p, acc: null })) }));
+  return yield* standWholeSteps({ items, stops: [] } as unknown as Timeline, { zoom, pitch: 0, facing: () => 0 }, lines, most);
+}
 /** How far past one they are as it comes on, in metres: it pops up beside them, never in front. */
 export const passedBy = (zoom: number, mpp: number) => tall(zoom) * 0.7 * mpp;
 

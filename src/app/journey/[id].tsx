@@ -206,6 +206,10 @@ export default function JourneyDetail() {
         <T variant="small">Private to you. Never shown to family.</T>
       </Card>
       <TripPhotosCard journeyId={id} />
+      {SHOW.drives && !walk && j.status === 'complete' && effectivePurpose(j).purpose !== 'work' ? (
+        <Button testID="share-this-drive" title="Share this drive" icon="share-social-outline" kind="secondary"
+          onPress={() => router.push({ pathname: '/share-drive', params: { journey: id } })} />
+      ) : null}
       {SHOW.community && j.status === 'complete' && effectivePurpose(j).purpose !== 'work' ? (
         <Button title="Create shareable adventure" icon="git-branch-outline" kind="secondary"
           onPress={() => router.push({ pathname: '/route-draft', params: { journey: id } })} />

@@ -175,12 +175,18 @@ function AppStack() {
       <Stack.Screen name="unlit" options={{ headerShown: false, ...noPad }} />
       <Stack.Screen name="lit/[id]" options={{ headerShown: false, animation: 'fade', ...noPad }} />
       <Stack.Screen name="scenic-drives" options={{ headerShown: false, ...noPad }} />
+      <Stack.Protected guard={SHOW.drives}>
+        <Stack.Screen name="cool-drives" options={{ headerShown: false, ...noPad }} />
+        <Stack.Screen name="cool-drive" options={{ headerShown: false, ...noPad }} />
+        <Stack.Screen name="share-drive" options={{ headerShown: false, ...noPad }} />
+      </Stack.Protected>
       <Stack.Screen name="place-reports" options={{ title: 'Reported places' }} />
       <Stack.Screen name="place-photos" options={{ title: 'Photos' }} />
       <Stack.Screen name="outing" options={{ headerShown: false, ...noPad }} />
       <Stack.Screen name="catalogue" options={{ title: 'Every place we know' }} />
       <Stack.Screen name="recap" options={{ headerShown: false, animation: 'fade', ...noPad }} />
       <Stack.Screen name="rlt/join" options={{ headerShown: false }} />
+      <Stack.Screen name="rlt/drive" options={{ headerShown: false }} />
       <Stack.Screen name="settings/[page]" options={{ headerShown: false, ...noPad }} />
       <Stack.Screen name="picture" options={{ title: 'Your picture' }} />
       <Stack.Screen name="map-look" options={{ title: 'Map appearance' }} />

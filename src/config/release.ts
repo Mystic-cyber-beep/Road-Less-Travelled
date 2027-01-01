@@ -52,6 +52,8 @@ export const SHOW = {
   posterMaps: testBuild('posterMaps'),
   /** a finished trip's postcard, with its new roads (src/app/postcard.tsx): test builds until Kara has chosen its look and it is proven on a phone */
   postcards: testBuild('postcards'),
+  /** passing on a drive, opening one and following it (src/app/cool-drives.tsx): test builds until it is proven on a phone and a road */
+  drives: testBuild('drives'),
   /** features listed as "planned" */
   planned: !STORE,
 } as const;

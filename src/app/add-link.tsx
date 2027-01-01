@@ -1,5 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
-import { router, useLocalSearchParams } from 'expo-router';
+import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Keyboard, Linking, Pressable, ScrollView, TextInput, View } from 'react-native';
 import { placesFirst } from '../components/PlanEndsPicker';
@@ -8,6 +8,7 @@ import { LonLat, haversine } from '../core/geo';
 import { APP_LABEL, SharedLink, parseShared, searchTextFor } from '../core/linkImport';
 import { SearchHelp } from '../components/SearchHelp';
 import { usePlaceSearch } from '../hooks/usePlaceSearch';
+import { driveHref } from '../services/driveLinks';
 import { asPlace, catalogueEntryFor } from '../services/catalogue';
 import { FoundPlace, whereIs } from '../services/placeSearch';
 import { foldName } from '../core/placeMatch';
@@ -30,6 +31,10 @@ const savedAs = (r: FoundPlace) => { const e = r.ours ? catalogueEntryFor(r) : n
  * from the link and nothing is shared: it's a private pin.
  */
 export default function AddLink() {
+  const { text } = useLocalSearchParams<{ text?: string }>(), drive = useMemo(() => (text ? driveHref(String(text)) : null), [text]); // a drive shared into the app isn't a place to pin
+  return drive ? <Redirect href={drive as never} /> : <SaveLink />;
+}
+function SaveLink() {
   const t = useTheme();
   const params = useLocalSearchParams<{ text?: string; pending?: string; board?: string }>();
   const pins = usePins();

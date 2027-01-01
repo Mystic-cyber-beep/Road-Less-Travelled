@@ -15,3 +15,8 @@ export const AUTH_URL = `${WEB_BASE}/auth`;
 export const LIVE_URL = `${WEB_BASE}/live`;
 /** The page is written and tested but not published yet: until it is, the app doesn't offer it. */
 export const LIVE_WEB_READY = false;
+
+/** A drive somebody passes on: all of it is after the # (core/sharedDrive.ts). The app opens these itself on Android; the page for everybody else is site/rlt/drive. */
+export const DRIVE_URL = `${WEB_BASE}/drive`;
+/** That page is written but not published: until it is, the words sent with a link say how to open it without one. */
+export const DRIVE_WEB_READY = false;

@@ -1,7 +1,7 @@
 // "Share → Road Less Travelled" on Android: the app appears in the share sheet for text and links
 // (a Google Maps place, an Instagram reel, a blog). The shared text arrives as the deep link
 // roadlesstravelled://add-link?text=…, which the Save to Road Less Travelled screen reads. Nothing
-// is fetched from the link; the text is capped at 2,000 characters.
+// is fetched from the link; the text is capped at 12,000 characters (a whole drive can be inside a link: src/core/sharedDrive.ts).
 const { withAndroidManifest, withMainActivity } = require('expo/config-plugins');
 
 const MARK = '// rlt-share-intent';
@@ -29,7 +29,7 @@ const KOTLIN_HELPER = `
   private fun rltShareToView(i: android.content.Intent?): android.content.Intent? {
     if (i == null || i.action != android.content.Intent.ACTION_SEND) return i
     val text = listOfNotNull(i.getStringExtra(android.content.Intent.EXTRA_TEXT), i.getStringExtra(android.content.Intent.EXTRA_SUBJECT))
-      .joinToString("\\n").trim().take(2000)
+      .joinToString("\\n").trim().take(12000)
     if (text.isEmpty()) return i
     val uri = android.net.Uri.parse("roadlesstravelled://add-link").buildUpon().appendQueryParameter("text", text).build()
     return android.content.Intent(android.content.Intent.ACTION_VIEW, uri).setPackage(packageName)

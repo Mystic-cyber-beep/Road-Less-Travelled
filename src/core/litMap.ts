@@ -99,6 +99,20 @@ export const RANGE = {
   edge: { 'line-color': GOLD.edge, 'line-opacity': paintIn(), 'line-width': painted(DASH.width * DASH.edge), 'line-dasharray': DASHES_EDGE },
   drive: { 'line-opacity': paintIn(), 'line-width': painted(DASH.width), 'line-dasharray': DASHES },
 } as any;
+/**
+ * The same street when one drive is looked at by itself (a trip watched again, a drive passed on): never so thin from far out that the way is
+ * lost, and its paint seen from a little further up, because most of them are looked at from about 14, where the big map's would be a hair. By
+ * day it is line, gap, line in their own colour on a strip that keeps it whole and clear of the ground, as the main map draws a trip.
+ */
+export const ONE = {
+  marks: 13.4,
+  street: (k = 1) => z(4, 2.6 * k, 10, 4.4 * k, 13, 6.4 * k, 14, 8 * k, 16, 13 * k, 18, 34 * k, 19, 54 * k),
+  paint: (k = 1) => ['interpolate', ['exponential', 2], ['zoom'], 14, 1.9 * k, 16, DASH.width * k, 19, DASH.width * k * 8] as any,
+  glow: { 'line-color': GOLD.glow, 'line-opacity': 0.32, 'line-blur': z(4, 5, 13, 11, 15, 18, 16, 26, 18, 60), 'line-width': z(4, 9, 13, 21, 15, 32, 16, 45, 18, 106) },
+  middle: { 'line-color': GOLD.middle, 'line-opacity': z(4, 0.6, 13, 0.7, 15, 0.85), 'line-blur': z(6, 0.3, 14, 0.7, 16, 1.2, 18, 3) },
+  /** by day: how wide at each height, the strip that much wider, and its dashes */
+  day: [6, 3.2, 10, 4.2, 14, 5.6, 16, 7, 18, 10], strip: 3.4, dashes: [1.9, 2],
+};
 /** The pool of light under a lit lamp. `from`: how close lamps are first shown, where it comes in from nothing. On the map far off, the lamp's own light is enough. */
 export const poolPaint = (from: number) => ({
   'circle-color': GOLD.glow, 'circle-pitch-alignment': 'map', 'circle-blur': 1,

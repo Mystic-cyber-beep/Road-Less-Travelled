@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self'; script-src 'self'; img-src 'self' data:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<meta property="og:title" content="A drive to follow on Road Less Travelled">
+<meta property="og:description" content="Tap to see it on your own map. It opens the app, or shows how to get it.">
+<title>A drive · Road Less Travelled</title><link rel="stylesheet" href="../style.css"><link rel="icon" href="../icon.png"><link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<script src="../common.js"></script><script src="drive.js"></script>
+</head><body><main>
+  <img class="logo" src="../icon.png" alt="" width="72" height="72">
+  <h1>Somebody sent you a drive</h1>
+  <p class="lead">Open it in Road Less Travelled to see the way on a map and follow the same roads.</p>
+  <div class="card hidden" id="not-phone"><b>Open this link on your phone.</b> Road Less Travelled is a phone app for Android and iPhone.</div>
+  <div class="card hidden" id="broken"><b>This link is cut short.</b> Ask for it again, and open the whole of it.</div>
+
+  <a class="btn" id="open" href="#">Open the drive in the app</a>
+
+  <h2 id="install">Don’t have the app yet?</h2>
+  <div class="card" data-os="android">
+      <ol>
+        <li>Tap <b>Download the app</b> below. If Chrome warns about the file, tap <b>Download anyway</b>.</li>
+        <li>When it has downloaded, tap <b>Open</b>. If your phone says it can’t install apps from Chrome, tap <b>Settings</b>, turn on <b>Allow from this source</b>, then go back.</li>
+        <li>Tap <b>Install</b>, then open <b>Road Less Travelled</b>.</li>
+      </ol>
+      <p class="after">Then come back to the message and tap the link again.</p>
+  </div>
+  <div class="card" data-os="ios">
+    <p><b>On iPhone:</b> the app is shared privately for now, so it’s installed with a link from whoever sent you this. Ask them for it, then come back and tap the drive again.</p>
+  </div>
+  <a class="btn secondary" data-apk data-os="android" href="#">Download the app</a>
+  <p><small>The whole drive is inside the link itself. This page doesn’t keep it or send it anywhere. Where the drive really began and ended was left out before it was sent.</small></p>
+</main></body></html>

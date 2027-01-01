@@ -17,7 +17,8 @@ import { fmtKm } from './units';
  * left out whole; a road that ran into it stops at its last turn before that (core/hidden.ts).
  */
 export const HIDE_M = 1000; // the same rule as everything else shared (core/homeArea.ts), twice as wide
-const SHORTEST_M = 400, SLACK_M = 30; // the drawn line may stray this far from the real one
+export const SLACK_M = 30;
+const SHORTEST_M = 400; // the drawn line may stray this far from the real one
 export type Hole = { c: LonLat; r: number };
 
 /** Places somebody starts or finishes at again and again (three times or more, within 250 m), whether or not they ever told us they live there. */
