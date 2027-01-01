@@ -6,6 +6,7 @@ import { LetsGoButton } from '../../components/LetsGoButton';
 import { EmptyState } from '../../components/EmptyState';
 import { Button, Input, T } from '../../components/ui';
 import { phoneZone } from '../../core/tripTime';
+import { SHOW } from '../../config/release';
 import { DEMO_NAME } from '../../data/tripDemo';
 import { boardWhen } from '../../components/PinBoard';
 import { createBoard, usePins } from '../../services/pins';
@@ -44,7 +45,7 @@ export default function Trips() {
       {boards.length ? <T variant="label" style={{ marginTop: 10 }}>Or start from a board you have</T> : null}
       {boards.map((b) => row(b.id, 'albums-outline', b.name, 'Make this board a trip', () => from(b.id)))}
       <T variant="label" style={{ marginTop: 10 }}>For testing</T>
-      {row('demo', 'film-outline', DEMO_NAME, 'Not a real trip. Shows how the player works.', () => open(DEMO_ID))}
+      {SHOW.testTools ? row('demo', 'film-outline', DEMO_NAME, 'Not a real trip. Shows how the player works.', () => open(DEMO_ID)) : null}
     </ScrollView>
   );
 }

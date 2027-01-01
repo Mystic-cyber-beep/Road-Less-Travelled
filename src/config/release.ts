@@ -18,7 +18,15 @@ export const LIVE_PILOT = process.env.EXPO_PUBLIC_LIVE_PILOT === '1';
 
 /** Named here, a part is left out of a test build too: EXPO_PUBLIC_LEAVE_OUT="posterMaps films" (android.yml, `leave_out`). */
 const LEFT_OUT = (process.env.EXPO_PUBLIC_LEAVE_OUT ?? '').split(/[\s,]+/);
-const testBuild = (part: string) => !STORE && !LEFT_OUT.includes(part);
+
+/**
+ * The other way round, for the family's private iPhone version only (ios.yml, `family_look`): these parts go in although
+ * everything else is as the stores get it. Only what is real on the person's own phone can be named: never the Feed, live
+ * sharing, test tools or anything with made-up people. Empty in every version that goes on sale.
+ */
+const MAY_GO_IN = ['trips', 'today', 'posterMaps', 'postcards'];
+const PUT_IN = (process.env.EXPO_PUBLIC_PUT_IN ?? '').split(/[\s,]+/).filter((part: string) => MAY_GO_IN.includes(part));
+const testBuild = (part: string) => (STORE ? PUT_IN.includes(part) : !LEFT_OUT.includes(part));
 
 export const SHOW = {
   /** Feed, Inspiration, Hidden Gem and photo submissions, shared boards, shareable routes: sample or on-phone only */

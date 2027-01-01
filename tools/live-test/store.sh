@@ -10,9 +10,11 @@ new_phone() {
 }
 cd "$OUT" || exit 1
 for f in "$HERE"/flows/store/[0-9]*.yaml; do
+  # FAMILY=1: the family's private version, which has the new look, in place of the first walk through the shops' one
+  [ "$(basename "$f")" = "$([ -n "${FAMILY:-}" ] && echo 18-store.yaml || echo 18-family.yaml)" ] && continue
   n=$(basename "$f" .yaml); T0=$(date +%s); AGAIN=
   for try in 1 2; do
-    [ "$n" = 18-store ] && new_phone
+    [[ "$n" = 18-* ]] && new_phone
     SEEN=$(cat touches.txt 2>/dev/null | wc -l); R=PASS
     timeout 900 maestro "${DEV[@]}" test --debug-output "$OUT/debug/$n" "$f" > "$n.txt" 2>&1 && break
     R=FAIL

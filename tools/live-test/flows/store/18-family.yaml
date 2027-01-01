@@ -1,0 +1,62 @@
+# The family's private iPhone version (ios.yml, family_look): the new look is there, and nothing made up is
+appId: app.roadlesstravelled
+---
+- launchApp
+- extendedWaitUntil: { visible: { id: 'welcome-go' }, timeout: 90000 }
+- runFlow: ../warm-up.yaml
+- runFlow: { file: clean.yaml, env: { SHOT: 18-welcome } }
+- tapOn: { id: 'welcome-go' }
+# the simulator itself once took 30 s to say what was on the screen, Apple's own status bar included
+- extendedWaitUntil: { visible: { id: 'welcome-name' }, timeout: 90000 }
+- tapOn: { id: 'welcome-name' }
+- inputText: Sam
+- runFlow: { when: { platform: Android }, commands: [hideKeyboard] }
+- runFlow: { when: { platform: iOS }, commands: [{ pressKey: Enter }] }
+- takeScreenshot: 18-person
+- tapOn: { id: 'welcome-next' }
+- extendedWaitUntil: { visible: 'How do you get about.*', timeout: 20000 }
+- takeScreenshot: 18-wheels
+- tapOn: { id: 'welcome-next' }
+# nothing is asked of the phone until one of the two is pressed. Google's words about location "even when the app
+# is closed" come up where that is asked for: turning on automatic recording (services/tracking.ts, tested there)
+- extendedWaitUntil: { visible: 'Show me somewhere close', timeout: 20000 }
+- assertVisible: 'Just start from here'
+- takeScreenshot: 18-where-first
+- tapOn: { id: 'welcome-skip' }
+- extendedWaitUntil: { visible: { id: 'home-map' }, timeout: 60000 }
+- assertNotVisible: 'Feed'
+- assertNotVisible: 'Share live'
+- assertNotVisible: 'My people'
+- assertNotVisible: 'Community'
+- runFlow: { file: clean.yaml, env: { SHOT: 18-home } }
+- runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled:///journeys', SHOT: 18-journeys } }
+- assertVisible: 'My trips'
+- runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled:///trip', SHOT: 18-trips } }
+- assertNotVisible: '(?i).*(demo|not a real trip).*'
+- runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled:///life', SHOT: 18-today } }
+- runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled:///map-look', SHOT: 18-map-look } }
+- assertVisible: '(?i)Map look'
+- runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled:///auto-recording', SHOT: 18-auto } }
+- assertVisible: 'Record my walks automatically.*'
+- runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled:///discoveries', SHOT: 18-discover } }
+- assertNotVisible: 'Inspiration'
+- runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled:///discoveries?tab=community', SHOT: 18-discover-link } }
+- assertNotVisible: 'Shared adventures'
+- runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled:///boards', SHOT: 18-pins } }
+- assertNotVisible: 'Add a friend'
+- runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled:///scenic-drives', SHOT: 18-scenic } }
+- runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled:///stats', SHOT: 18-passport } }
+- runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled:///plan', SHOT: 18-plan } }
+- runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled:///insights', SHOT: 18-insights } }
+- runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled:///adventures', SHOT: 18-challenges } }
+- runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled:///offline', SHOT: 18-offline } }
+- runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled:///privacy', SHOT: 18-privacy } }
+- assertVisible: 'Privacy policy.*'
+- runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled:///account', SHOT: 18-account } }
+- assertNotVisible: '.*different server.*'
+- runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled:///profile', SHOT: 18-profile } }
+- assertNotVisible: 'My people'
+# nothing is on sale, so nothing is locked and nothing can be bought
+- runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled:///wanderer', SHOT: 18-wanderer } }
+- assertVisible: 'Included for now'
+- assertNotVisible: 'Restore purchases'

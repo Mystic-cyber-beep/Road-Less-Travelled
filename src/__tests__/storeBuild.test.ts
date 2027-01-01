@@ -16,6 +16,16 @@ describe('the version for the stores', () => {
     };
     expect(Object.values(load('1').SHOW)).toEqual(Array(12).fill(false));
     expect(Object.values(load().SHOW)).toEqual(Array(12).fill(true));
+    // the family's private iPhone version: four named parts go in, and nothing else can, even when it is asked for
+    process.env.EXPO_PUBLIC_PUT_IN = 'posterMaps today trips postcards community live testTools come workReport films planned';
+    const family = load('1').SHOW;
+    delete process.env.EXPO_PUBLIC_PUT_IN;
+    expect(Object.entries(family).filter(([, on]) => on).map(([part]) => part).sort()).toEqual(['postcards', 'posterMaps', 'today', 'trips']);
+    // and only when somebody ticks it: no version for a shop names it
+    expect(read('.github/workflows/android.yml')).not.toContain('PUT_IN');
+    expect(read('.github/workflows/ios.yml').match(/PUT_IN[^\n]*/g)).toEqual(["PUT_IN: ${{ inputs.family_look && 'posterMaps today trips postcards' || '' }}"]);
+    // the made-up trip stays with the test tools
+    expect(read('src/app/trip/index.tsx')).toMatch(/SHOW\.testTools \? row\('demo'/);
   });
 
   it('every screen of an unfinished part is closed off by the router, not only its buttons', () => {
