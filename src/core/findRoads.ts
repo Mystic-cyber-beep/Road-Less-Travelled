@@ -8,8 +8,9 @@ import { Reader, zig } from './postcard';
  *
  * What a square at zoom 12 holds, checked against zoom 13 and 14 on 1 January 2027: every road up to "minor" (the map's word for
  * unclassified and residential), paved or unpaved where somebody has marked it, and "no" where people are kept out. Road names are in a
- * layer of their own with lines of their own, so each named line is walked and asks the road under it. Tracks, driveways and service
- * roads are not in these squares at all: they can't be found by mistake, and can't be counted either.
+ * layer of their own with lines of their own, so each named line is walked and asks the road under it. Zoom 12 leaves out the names of
+ * short stretches (about half the dirt roads of 1 to 3 km), so it is used to see where the dirt is, a sixteenth of the squares zoom 14
+ * needs; where much of it has no name, the four squares of zoom 13 are read instead. Only those hold tracks, which are counted, never given.
  * It never says what it can't know: whether a road is open, steep, rough, gated, or fine for an ordinary car.
  */
 export const ZOOM = 12;
@@ -24,9 +25,11 @@ export interface FoundRoad { id: string; name: string; lonlats: LonLat[]; km: nu
 // ——— squares ———
 export type Square = [x: number, y: number];
 const N = 2 ** ZOOM;
+/** The four closer squares of one. */
+export const closer = ([x, y]: Square): Square[] => [[2 * x, 2 * y], [2 * x + 1, 2 * y], [2 * x, 2 * y + 1], [2 * x + 1, 2 * y + 1]];
 export const squareX = (lon: number) => ((lon + 180) / 360) * N;
 export const squareY = (lat: number) => { const s = Math.sin((Math.max(-85, Math.min(85, lat)) * Math.PI) / 180); return (0.5 - Math.log((1 + s) / (1 - s)) / (4 * Math.PI)) * N; };
-const lonOf = (x: number) => (x / N) * 360 - 180, latOf = (y: number) => (Math.atan(Math.sinh(Math.PI * (1 - (2 * y) / N))) * 180) / Math.PI;
+const lonOf = (x: number, n = N) => (x / n) * 360 - 180, latOf = (y: number, n = N) => (Math.atan(Math.sinh(Math.PI * (1 - (2 * y) / n))) * 180) / Math.PI;
 /** How long the side of a square is there, in km: about 8 at Adelaide, 10 at the equator, 5 in Norway. */
 export const squareKm = (lat: number) => (40_075 * Math.cos((Math.min(85, Math.abs(lat)) * Math.PI) / 180)) / N;
 /**
@@ -48,8 +51,9 @@ export function squaresAround(center: LonLat, km: number): { at: Square; /** how
 export type Mark = 'd' | 'p' | 'u' | 'x';
 /** A named stretch of road within one square. */
 export interface Piece { n: string; /** its line (core/geo.ts encodePolyline) */ l: string; m: string }
-/** What is kept of a square. `t`: its towns. */
-export interface SquareRoads { v: 1; r: Piece[]; t: [lon: number, lat: number, big: 0 | 1][] }
+/** What is kept of a square. `t`: its towns. `d`: metres of dirt road in it with no name, and `g`: those stretches, which may be what is missing between two with the same name. `k`: names of tracks. */
+export interface SquareRoads { v: 1; r: Piece[]; t: [lon: number, lat: number, big: 0 | 1][]; d: number; g: string[]; k: string[] }
+export const joinSquares = (xs: SquareRoads[]): SquareRoads => ({ v: 1, r: xs.flatMap((x) => x.r), t: xs.flatMap((x) => x.t), d: xs.reduce((n, x) => n + x.d, 0), g: xs.flatMap((x) => x.g), k: [...new Set(xs.flatMap((x) => x.k))] });
 
 type Lines = number[][]; // x, y, x, y … in the square's own units
 interface Feature { tags: [number, number][]; kind: number; lines: Lines }
@@ -123,73 +127,111 @@ class Under {
   }
 }
 
+/** What is under a line, one letter for each STEP of it. */
+function* walk(line: number[], unit: number, under: Under): Steps<string> {
+  let long = 0; for (let i = 2; i < line.length; i += 2) long += Math.hypot(line[i] - line[i - 2], line[i + 1] - line[i - 1]);
+  const count = Math.max(1, Math.round(long / unit / STEP)), step = long / count; let m = '', i = 2, before = 0;
+  for (let k = 0; k < count; k++) {
+    if (k % 20 === 0) yield;
+    const want = (k + 0.5) * step;
+    let dx = line[i] - line[i - 2], dy = line[i + 1] - line[i - 1], s = Math.hypot(dx, dy);
+    while (before + s < want && i + 2 < line.length) { before += s; i += 2; dx = line[i] - line[i - 2]; dy = line[i + 1] - line[i - 1]; s = Math.hypot(dx, dy); }
+    const u = s ? (want - before) / s : 0;
+    m += under.at(line[i - 2] + dx * u, line[i - 1] + dy * u, dx, dy, 20 * unit);
+  }
+  return m;
+}
+
 /** Named roads and towns in one square. Anything that isn't a right square throws. */
-export function* readSquare(bytes: Uint8Array, [sx, sy]: Square): Steps<SquareRoads> {
-  const r = new Reader(bytes), layers: Layer[] = [];
+export function* readSquare(bytes: Uint8Array, [sx, sy]: Square, zoom = ZOOM): Steps<SquareRoads> {
+  const n = 2 ** zoom, side = (squareKm(latOf(sy + 0.5, n)) * N * 1000) / n, r = new Reader(bytes), layers: Layer[] = [];
   while (r.more) { const [f, t] = r.field(); if (f === 3) layers.push(yield* layerOf(r.sub())); else r.skip(t); }
-  const out: SquareRoads = { v: 1, r: [], t: [] }, perMetre = (extent: number) => extent / (squareKm(latOf(sy + 0.5)) * 1000);
+  if (r.i > bytes.length) throw new Error('cut short'); // part of a square would be kept as if it were all of it
+  const out: SquareRoads = { v: 1, r: [], t: [], d: 0, g: [], k: [] }, tracks = new Set<string>();
   const of = (name: string) => layers.filter((l) => l.name === name);
   const tag = (l: Layer, tags: [number, number][], key: string) => { for (const [k, v] of tags) if (l.keys[k] === key) return l.value(v); return ''; };
   for (const l of of('place')) for (const q of l.feats) {
     yield; let big: 0 | 1 = 0;
     const f = yield* featureOf(q, (t) => { const c = tag(l, t, 'class'); big = c === 'city' ? 1 : 0; return c === 'city' || c === 'town' || c === 'suburb'; }), p = f?.lines[0];
-    if (p && p[0] >= 0 && p[1] >= 0 && p[0] < l.extent && p[1] < l.extent) out.t.push([+lonOf(sx + p[0] / l.extent).toFixed(4), +latOf(sy + p[1] / l.extent).toFixed(4), big]);
+    if (p && p[0] >= 0 && p[1] >= 0 && p[0] < l.extent && p[1] < l.extent) out.t.push([+lonOf(sx + p[0] / l.extent, n).toFixed(4), +latOf(sy + p[1] / l.extent, n).toFixed(4), big]);
   }
   const names = of('transportation_name');
   if (!names.length) return out;
-  const unit = perMetre(names[0].extent), under = new Under(Math.max(1, 25 * unit));
+  const unit = names[0].extent / side, under = new Under(Math.max(1, 25 * unit)), named = new Under(Math.max(1, 25 * unit)), dirt: Lines = [];
+  const place = (x: number, y: number): LonLat => [lonOf(sx + x / names[0].extent, n), latOf(sy + y / names[0].extent, n)];
   for (const l of of('transportation')) for (const q of l.feats) {
-    yield; let what: Mark = 'u';
+    yield; let what = 'u' as Mark;
     const f = yield* featureOf(q, (t) => {
       if (!ROADS.has(tag(l, t, 'class'))) return false;
       const s = tag(l, t, 'surface'), a = tag(l, t, 'access');
       what = a === 'no' || a === 'private' ? 'x' : s === 'unpaved' ? 'd' : s === 'paved' ? 'p' : 'u';
       return true;
     });
-    if (f?.kind === 2) { const k = names[0].extent / l.extent; for (const line of f.lines) { yield; yield* under.add(k === 1 ? line : line.map((v) => v * k), what); } }
+    if (f?.kind === 2) { const k = names[0].extent / l.extent; for (const raw of f.lines) {
+      yield; const line = k === 1 ? raw : raw.map((v) => v * k); yield* under.add(line, what);
+      if (what === 'd') dirt.push(...inside(line, names[0].extent));
+    } }
   }
   for (const l of names) for (const q of l.feats) {
-    yield; let name = '';
+    yield; let name = '', track = false;
     // the name in letters this phone's owner can read where the map has one, else as it is on the signs
-    const f = yield* featureOf(q, (t) => ROADS.has(tag(l, t, 'class')) && !!(name = (tag(l, t, 'name:latin') || tag(l, t, 'name') || tag(l, t, 'ref')).trim().slice(0, 90)));
+    const f = yield* featureOf(q, (t) => { const c = tag(l, t, 'class'); track = c === 'track'; return (track || ROADS.has(c)) && !!(name = (tag(l, t, 'name:latin') || tag(l, t, 'name') || tag(l, t, 'ref')).trim().slice(0, 90)); });
     if (f?.kind !== 2) continue;
+    if (track) { tracks.add(name); continue; }
     for (const whole of f.lines) for (const line of inside(whole, l.extent)) {
-      let long = 0; for (let i = 2; i < line.length; i += 2) long += Math.hypot(line[i] - line[i - 2], line[i + 1] - line[i - 1]);
-      const n = Math.max(1, Math.round(long / unit / STEP)), step = long / n; let m = '', i = 2, before = 0;
-      for (let k = 0; k < n; k++) {
-        if (k % 20 === 0) yield;
-        const want = (k + 0.5) * step;
-        let dx = line[i] - line[i - 2], dy = line[i + 1] - line[i - 1], s = Math.hypot(dx, dy);
-        while (before + s < want && i + 2 < line.length) { before += s; i += 2; dx = line[i] - line[i - 2]; dy = line[i + 1] - line[i - 1]; s = Math.hypot(dx, dy); }
-        const u = s ? (want - before) / s : 0;
-        m += under.at(line[i - 2] + dx * u, line[i - 1] + dy * u, dx, dy, 20 * unit);
-      }
+      const m = yield* walk(line, unit, under), count = m.length; yield* named.add(line, 'p');
       // short bits of town street that are sealed end to end can't be part of a dirt road's story
-      if (!m.includes('d') && !m.includes('x') && n * STEP < 300) continue;
-      const pts: LonLat[] = []; for (let j = 0; j < line.length; j += 2) pts.push([lonOf(sx + line[j] / l.extent), latOf(sy + line[j + 1] / l.extent)]);
+      if (!m.includes('d') && !m.includes('x') && count * STEP < 300) continue;
+      const pts: LonLat[] = []; for (let j = 0; j < line.length; j += 2) pts.push(place(line[j], line[j + 1]));
       out.r.push({ n: name, l: encodePolyline(pts), m });
     }
   }
+  for (const line of dirt) {
+    yield; const m = yield* walk(line, unit, named), pts: LonLat[] = []; if (!m.includes('u')) continue;
+    for (let j = 0; j < line.length; j += 2) pts.push(place(line[j], line[j + 1]));
+    const each = lineLength(pts) / m.length;
+    for (let i = 0; i < m.length;) { let j = i; while (j < m.length && m[j] === m[i]) j++; if (m[i] === 'u') { out.d += (j - i) * each; const c = cutLine(pts, i * each, j * each); if (c.length > 1) out.g.push(encodePolyline(c)); } i = j; }
+  }
+  out.d = Math.round(out.d); out.k = [...tracks];
   return out;
 }
 /** Something kept from before, if it is right in every part. */
-export const squareOk = (q: any): q is SquareRoads => q?.v === 1 && Array.isArray(q.r) && Array.isArray(q.t) && q.r.every((p: any) => typeof p?.n === 'string' && typeof p.l === 'string' && typeof p.m === 'string') && q.t.every((t: any) => Array.isArray(t) && t.length === 3 && t.every(Number.isFinite));
+export const squareOk = (q: any): q is SquareRoads => q?.v === 1 && Array.isArray(q.r) && Array.isArray(q.t) && Number.isFinite(q.d) && Array.isArray(q.k) && Array.isArray(q.g) && q.g.every((g: any) => typeof g === 'string') && q.r.every((p: any) => typeof p?.n === 'string' && typeof p.l === 'string' && typeof p.m === 'string') && q.t.every((t: any) => Array.isArray(t) && t.length === 3 && t.every(Number.isFinite));
 
 // ——— joined up ———
 /** One road, or the dirt part of a longer one: sealed stretches at its two ends are cut off, those in between are not. */
-export interface Joined { name: string; line: LonLat[]; marks: string; km: number; dirtKm: number; /** percent */ dirt: number; unsaid: number; /** degrees of turning in each km */ bends: number; score: number; /** squares not looked in yet that it runs on into */ on: Square[] }
-export interface Dropped { /** roads people are kept out of somewhere along them */ private: number; /** roads with no more than bits of dirt marked, and 2 km or more with no surface marked at all */ notKnown: number }
-const JOIN_M = 60;
+export interface Joined { name: string; line: LonLat[]; marks: string; km: number; dirtKm: number; /** percent */ dirt: number; unsaid: number; /** degrees of turning in each km */ bends: number; score: number; /** squares not looked in yet that it runs on into */ on: Square[]; /** squares one of its ends is in, or stops at the edge of: a name left out there may be all that stops it */ ends: Square[] }
+export interface Dropped { /** roads people are kept out of somewhere along them */ private: number; /** named tracks, which may be gated or need a four-wheel drive; only counted where the map was read closely, so there are more */ tracks: number; /** roads with no more than bits of dirt marked, and 2 km or more with no surface marked at all */ notKnown: number; /** inside somewhere an official page says is closed (services/closures.ts) */ closed: number }
+/** Two ends this near are one road: a crossing where it jogs along another road for a moment. */
+const JOIN_M = 130, GAP_M = 90;
+/** A longer bit than this with no name, or a way round, may well be another road. */
+const MOST_GAP_M = 2500;
+/** The dirt with no name, by where it goes. */
+class Nameless {
+  private cells = new Map<string, { l: LonLat[]; p: LonLat; d: number }[]>();
+  private cell = (p: LonLat) => [Math.floor(p[0] * 200), Math.floor(p[1] * 200)];
+  add(l: LonLat[]) { const n = Math.max(1, Math.ceil(lineLength(l) / 40)), all = lineLength(l); dots(l, all / n).forEach((p, i) => { const k = this.cell(p).join(), g = this.cells.get(k), x = { l, p, d: Math.min(all, (i * all) / n) }; if (g) g.push(x); else this.cells.set(k, [x]); }); }
+  /** the stretches that come by, and how far along each is nearest */
+  at(p: LonLat): Map<LonLat[], { d: number; m: number }> {
+    const [x, y] = this.cell(p), out = new Map<LonLat[], { d: number; m: number }>();
+    for (let i = x - 1; i <= x + 1; i++) for (let j = y - 1; j <= y + 1; j++) for (const q of this.cells.get(`${i},${j}`) ?? []) { const m = haversine(p, q.p); if (m <= GAP_M && m < (out.get(q.l)?.m ?? Infinity)) out.set(q.l, { d: q.d, m }); }
+    return out;
+  }
+}
 const key = (q: Square) => `${q[0]}_${q[1]}`;
 const worth = (m: string) => { let w = 0; for (const c of m) w += c === 'd' ? 1 : c === 'u' ? 0.5 : 0.3; return w; };
 const flip = (s: string) => [...s].reverse().join('');
 
 interface Edge { a: number; b: number; line: LonLat[]; m: string }
 /** The stretches of one name that touch, end to end, as their longest way through. */
-function* chains(pieces: { line: LonLat[]; m: string }[]): Steps<{ line: LonLat[]; marks: string }[]> {
+function* chains(pieces: { line: LonLat[]; m: string }[], nameless: Nameless): Steps<{ line: LonLat[]; marks: string }[]> {
   const nodes: LonLat[] = [], edges: Edge[] = [];
-  const node = (p: LonLat) => { const i = nodes.findIndex((q) => Math.abs(q[1] - p[1]) < 0.001 && haversine(p, q) <= JOIN_M); return i >= 0 ? i : nodes.push(p) - 1; };
+  const node = (p: LonLat) => { const i = nodes.findIndex((q) => Math.abs(q[1] - p[1]) < 0.0015 && haversine(p, q) <= JOIN_M); return i >= 0 ? i : nodes.push(p) - 1; };
   for (const p of pieces) { yield; edges.push({ a: node(p.line[0]), b: node(p.line[p.line.length - 1]), line: p.line, m: p.m }); }
+  // where the map left the name out for a bit: dirt with no name that goes from one end of this name to another
+  const touch = new Map<LonLat[], { i: number; d: number }[]>();
+  for (let i = 0; i < nodes.length; i++) { yield; for (const [g, { d }] of nameless.at(nodes[i])) { const t = touch.get(g); if (t) t.push({ i, d }); else touch.set(g, [{ i, d }]); } }
+  for (const [g, t] of touch) { yield; t.sort((a, b) => a.d - b.d); for (let k = 1; k < t.length; k++) { const a = t[k - 1], b = t[k], long = b.d - a.d, line = long > 1 && long <= MOST_GAP_M && long <= 3 * haversine(nodes[a.i], nodes[b.i]) + 2 * GAP_M ? cutLine(g, a.d, b.d) : []; if (line.length > 1) edges.push({ a: a.i, b: b.i, line, m: 'd'.repeat(Math.max(1, Math.round((b.d - a.d) / STEP))) }); } }
   const out: { line: LonLat[]; marks: string }[] = [], at: Edge[][] = nodes.map(() => []);
   for (const e of edges) { at[e.a].push(e); if (e.b !== e.a) at[e.b].push(e); }
   const seen = new Set<number>();
@@ -248,14 +290,15 @@ function bendsOf(line: LonLat[], km: number): number {
 /** Every dirt road of 2 km or more in these squares, best first: mostly dirt, long, winding, and away from towns. */
 export function* joinRoads(squares: { at: Square; q: SquareRoads }[], min = MIN_DIRT_KM): Steps<{ roads: Joined[]; dropped: Dropped }> {
   const names = new Map<string, { name: string; list: { line: LonLat[]; m: string }[]; d: number; x: boolean; u: number }>(), had = new Set(squares.map((s) => key(s.at))), towns = squares.flatMap((s) => s.q.t);
+  const nameless = new Nameless(); for (const s of squares) for (const g of s.q.g) { yield; const l = decodePolyline(g); if (l.length > 1) nameless.add(l); }
   for (const s of squares) { yield; for (const p of s.q.r) { const k = p.n.toLowerCase(); let g = names.get(k); if (!g) names.set(k, (g = { name: p.n, list: [], d: 0, x: false, u: 0 })); g.list.push({ line: [], m: p.m }); (g.list[g.list.length - 1] as any).l = p.l; for (const c of p.m) if (c === 'd') g.d++; else if (c === 'x') g.x = true; else if (c === 'u') g.u++; } }
-  const roads: Joined[] = [], dropped: Dropped = { private: 0, notKnown: 0 };
+  const roads: Joined[] = [], dropped: Dropped = { private: 0, tracks: new Set(squares.flatMap((s) => s.q.k)).size, notKnown: 0, closed: 0 };
   for (const g of names.values()) {
     yield;
     if (g.d * STEP < min * 1000 * 0.9) { if (g.u * STEP >= min * 1000) dropped.notKnown++; continue; }
     for (const p of g.list) { yield; p.line = decodePolyline((p as any).l); }
     const own: Joined[] = [];
-    for (const c of yield* chains(g.list.filter((p) => p.line.length > 1))) {
+    for (const c of yield* chains(g.list.filter((p) => p.line.length > 1), nameless)) {
       yield;
       const [from, to] = dirtRun(c.marks), marks = c.marks.slice(from, to); if ((to - from) * STEP < min * 900) continue;
       const all = lineLength(c.line), each = all / c.marks.length, line = cutLine(c.line, from * each, to * each), km = lineLength(line) / 1000;
@@ -263,24 +306,30 @@ export function* joinRoads(squares: { at: Square; q: SquareRoads }[], min = MIN_
       if (dirtKm < min || line.length < 2) continue;
       if (c.marks.split('x').length > 2) { dropped.private++; continue; }
       const on = [from === 0 ? beyond(c.line[0], had) : null, to === c.marks.length ? beyond(c.line[c.line.length - 1], had) : null].filter((q): q is Square => !!q);
+      const ends = [from === 0 ? c.line[0] : null, to === c.marks.length ? c.line[c.line.length - 1] : null].flatMap((p) => (p ? squaresAt(p) : []));
       const bends = bendsOf(line, km), mid = line[Math.floor(line.length / 2)];
       let town = 1; for (const [lon, lat, big] of towns) town = Math.min(town, haversine(mid, [lon, lat]) / (big ? 15_000 : 6000));
-      const dirt = Math.round((100 * count('d')) / marks.length), score = (0.35 * dirt) / 100 + 0.25 * Math.min(1, km / 12) + 0.25 * Math.min(1, bends / 250) + 0.15 * town;
-      own.push({ name: g.name, line, marks, km, dirtKm, dirt, unsaid: Math.round((100 * count('u')) / marks.length), bends, score, on });
+      const dirt = Math.round((100 * count('d')) / marks.length), score = (0.3 * dirt) / 100 + 0.35 * Math.min(1, km / 10) + 0.2 * Math.min(1, bends / 200) + 0.15 * town;
+      own.push({ name: g.name, line, marks, km, dirtKm, dirt, unsaid: Math.round((100 * count('u')) / marks.length), bends, score, on, ends });
     }
-    // two stretches of one name side by side or nearly touching are one road to anybody reading the list
+    // two stretches of one name within 10 km are one road to anybody reading the list: the better one stands for it
     own.sort((a, b) => b.score - a.score);
-    for (const r of own) { yield; if (!roads.some((o) => o.name === r.name && near(o.line, r.line, 1500))) roads.push(r); }
+    for (const r of own) { yield; if (!roads.some((o) => o.name === r.name && haversine(middle(o.line), middle(r.line)) < 10_000)) roads.push(r); }
   }
   return { roads: roads.sort((a, b) => b.score - a.score || (a.name < b.name ? -1 : 1)), dropped };
 }
+/** The square a point is in, and the one it is at the very edge of. */
+function squaresAt(p: LonLat): Square[] {
+  const x = squareX(p[0]), y = squareY(p[1]), e = 0.0015, out = new Map<string, Square>();
+  for (const [dx, dy] of [[0, 0], [-e, 0], [e, 0], [0, -e], [0, e]]) { const q: Square = [(Math.floor(x + dx) + N) % N, Math.floor(y + dy)]; out.set(key(q), q); }
+  return [...out.values()];
+}
 /** The square a road goes on into, if it stops right at an edge and that one hasn't been looked in. */
 function beyond(p: LonLat, had: Set<string>): Square | null {
-  const x = squareX(p[0]), y = squareY(p[1]), e = 0.0015;
-  for (const [dx, dy] of [[-e, 0], [e, 0], [0, -e], [0, e]]) { const q: Square = [(Math.floor(x + dx) + N) % N, Math.floor(y + dy)]; if (q[1] >= 0 && q[1] < N && !had.has(key(q))) return q; }
+  for (const q of squaresAt(p)) if (q[1] >= 0 && q[1] < N && !had.has(key(q))) return q;
   return null;
 }
-const near = (a: LonLat[], b: LonLat[], m: number) => [b[0], b[b.length - 1]].some((p) => [a[0], a[a.length - 1]].some((q) => haversine(p, q) < m));
+const middle = (l: LonLat[]) => l[Math.floor(l.length / 2)];
 
 // ——— where it is, and what it is like for this person ———
 /** Points along a line, about every `m` metres, with both ends. */
