@@ -14,6 +14,7 @@ import { centreFor, viewOf } from '../core/tripStory';
 import { WALK_COLOR } from '../core/walk';
 import { LifeDay, LifeRoute, countPhotos, loadLifeDay, loadLifeRoutes, loadLifeRows, loadNewRoads } from '../services/today';
 import { useLook as useMyLook } from '../services/mapLook';
+import { walkerOf } from '../core/vehicleMarkers';
 import { openLiveMap } from '../services/placeActions';
 import { store, useApp } from '../state/store';
 import { BIG_FONT, cardShadow, deviceLocale, fmtDuration, useTheme } from '../theme';
@@ -115,7 +116,7 @@ export function TodayPage() {
   const chips = useMemo(() => (isDay ? [] : recordedIn(mine, range)), [isDay, mine, range]);
   const order = useMemo(() => (isDay ? inTheOrder([...here], facts.stops) : []), [isDay, here, facts]);
   const time = (x: number) => new Date(x).toLocaleTimeString(deviceLocale(), { hour: 'numeric', minute: '2-digit' });
-  const walker = useMyLook().walk, look = useLook(), ink = look.skyText;
+  const walker = walkerOf(useMyLook()), look = useLook(), ink = look.skyText;
 
   return (
     <View style={{ flex: 1, backgroundColor: t.bg }}>

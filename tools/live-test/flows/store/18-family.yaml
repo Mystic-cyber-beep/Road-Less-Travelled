@@ -35,10 +35,11 @@ appId: app.roadlesstravelled
 - extendedWaitUntil: { visible: { id: 'journeys-trips-first' }, timeout: 15000 }
 - takeScreenshot: 18-more
 - runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled:///trip', SHOT: 18-trips } }
-- assertNotVisible: '(?i).*(demo|not a real trip).*'
+- assertNotVisible: '(?i).*(demo|not a real trip|for testing).*'
 - runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled:///life', SHOT: 18-today } }
 - runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled:///map-look', SHOT: 18-map-look } }
-- assertVisible: '(?i)Map look'
+- scrollUntilVisible: { element: 'Map look', direction: DOWN, timeout: 60000, speed: 60 }
+- takeScreenshot: 18-map-look-2
 - runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled:///auto-recording', SHOT: 18-auto } }
 - assertVisible: 'Record my walks automatically.*'
 - runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled:///discoveries', SHOT: 18-discover } }

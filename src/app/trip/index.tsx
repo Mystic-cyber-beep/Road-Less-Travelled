@@ -44,7 +44,7 @@ export default function Trips() {
       </View>
       {boards.length ? <T variant="label" style={{ marginTop: 10 }}>Or start from a board you have</T> : null}
       {boards.map((b) => row(b.id, 'albums-outline', b.name, 'Make this board a trip', () => from(b.id)))}
-      <T variant="label" style={{ marginTop: 10 }}>For testing</T>
+      {SHOW.testTools ? <T variant="label" style={{ marginTop: 10 }}>For testing</T> : null}
       {SHOW.testTools ? row('demo', 'film-outline', DEMO_NAME, 'Not a real trip. Shows how the player works.', () => open(DEMO_ID)) : null}
     </ScrollView>
   );
