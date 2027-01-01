@@ -147,17 +147,18 @@ export function TrackLine({ track: given, lit = false, edge = '#FFFFFF' }: { tra
   // a map pays for every layer it shows, an empty one too: with no trip under way, none of these is
   const some = (track?.length ?? 0) > 1, so = (on: boolean) => (some && on ? 'visible' : 'none') as 'visible' | 'none';
   const cap = { ...TRACK.layout, visibility: so(lit) }, line = { ...TRACK.layout, visibility: so(!lit) }, prints = { ...PRINTS.layout, visibility: so(lit && walk) };
-  // the light of both pieces first, then what is painted on them, so neither ever falls on the other's dashes
+  // the light of both pieces first, then what is painted on them, so neither ever falls on the other's dashes. Each says which one it goes
+  // just under, and waits for it: a phone may put up either piece first, and the strip once came out on top of its own dashes
   return (
     <>
       <MapSource id="rlt-track" data={older as any}>
-        <Layer id="rlt-track-light" beforeId={UNDER_NAMES} type="line" layout={cap} paint={on.light} />
-        <Layer id="rlt-track-gold" beforeId={UNDER_NAMES} type="line" layout={cap} paint={on.gold} />
-        <Layer id="rlt-track-middle" beforeId={UNDER_NAMES} type="line" layout={cap} paint={on.middle} />
+        <Layer id="rlt-track-light" beforeId="rlt-track-now-light" type="line" layout={cap} paint={on.light} />
+        <Layer id="rlt-track-gold" beforeId="rlt-track-now-gold" type="line" layout={cap} paint={on.gold} />
+        <Layer id="rlt-track-middle" beforeId="rlt-track-now-middle" type="line" layout={cap} paint={on.middle} />
         <Layer id="rlt-track-line" beforeId={UNDER_PLACES} type="line" layout={cap} paint={paint} />
         <Layer id="rlt-track-prints" beforeId={UNDER_PLACES} type="symbol" minzoom={DASH.from} layout={prints} paint={PRINTS.paint} />
-        <Layer id="rlt-track-strip" beforeId={UNDER_PLACES} type="line" layout={line} paint={strip} />
-        <Layer id="rlt-track-red" beforeId={UNDER_PLACES} type="line" layout={line} paint={red} />
+        <Layer id="rlt-track-strip" beforeId="rlt-track-now-strip" type="line" layout={line} paint={strip} />
+        <Layer id="rlt-track-red" beforeId="rlt-track-now-red" type="line" layout={line} paint={red} />
       </MapSource>
       <MapSource id="rlt-track-now" data={newest as any}>
         <Layer id="rlt-track-now-light" beforeId="rlt-track-gold" type="line" layout={cap} paint={on.light} />

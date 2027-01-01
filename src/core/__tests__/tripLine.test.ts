@@ -95,3 +95,23 @@ describe('the light comes right up to them (the trip’s line stops a whole step
     expect(s).toContain("const end = lit ? 'way' : left && eye.zoom >= 13 ? 'steps' : 'red'"); for (const p of ['red', 'steps']) expect(me).toContain(`filter={isPart('${p}')}`);
   });
 });
+
+/** The map puts a layer just under the one it names, and keeps it waiting until that one is there (MLRNMapView.waitForLayer, on both phones). */
+test('the trail is stacked the same whichever of its two pieces a phone puts up first', () => {
+  const src: string = require('fs').readFileSync(require('path').join(__dirname, '../../components/MapPeople.tsx'), 'utf8'), all = [...src.matchAll(/<Layer id="(rlt-track[^"]*)" beforeId=(?:"([^"]+)"|\{(\w+)\})/g)].map((m) => ({ id: m[1], under: m[2] ?? m[3] }));
+  const old = all.filter((l) => !l.id.startsWith('rlt-track-now')), now = all.filter((l) => l.id.startsWith('rlt-track-now'));
+  const stack = (given: typeof all) => {
+    const up = ['UNDER_NAMES', 'UNDER_PLACES'], waits = new Map<string, typeof all>();
+    const put = (l: (typeof all)[number]) => {
+      const i = up.indexOf(l.under);
+      if (i < 0) { waits.set(l.under, [...(waits.get(l.under) ?? []), l]); return; }
+      up.splice(i, 0, l.id); const w = waits.get(l.id) ?? []; waits.delete(l.id); w.forEach(put);
+    };
+    given.forEach(put); expect(waits.size).toBe(0); return up;
+  };
+  const a = stack([...old, ...now]), b = stack([...now, ...old]), over = (x: string, y: string) => expect(a.indexOf(x)).toBeGreaterThan(a.indexOf(y));
+  const lines = (x: string[]) => x.filter((id) => !/-(line|prints)$/.test(id)); // these are never over one another
+  expect(lines(b)).toEqual(lines(a)); expect(all).toHaveLength(14);
+  for (const red of ['rlt-track-red', 'rlt-track-now-red']) for (const strip of ['rlt-track-strip', 'rlt-track-now-strip']) over(red, strip);
+  for (const g of ['rlt-track-gold', 'rlt-track-now-gold']) { over('rlt-track-middle', g); over('rlt-track-now-middle', g); over(g, 'rlt-track-light'); over(g, 'rlt-track-now-light'); }
+});
