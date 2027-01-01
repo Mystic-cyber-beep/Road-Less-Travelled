@@ -13,6 +13,7 @@ import { liveState, useLive } from '../../services/live';
 import { useNow } from '../../services/liveUi';
 import { LetsGoButton } from '../../components/LetsGoButton';
 import { useSpotlight } from '../../services/spotlight';
+import { FollowBar } from '../../components/FollowBar';
 import { Home } from '../../components/home/Home';
 import { PinButton, Sheet } from '../../components/PinButton';
 import { MapRangeSheet, MapRangeSummary } from '../../components/MapRangePicker';
@@ -739,6 +740,9 @@ function ExploreScreen() {
         {/* a panel's colour goes on down to the screen's edge, under the floating bar */}
         {recording || panel.kind !== 'none' || !poster || wander ? <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: '100%', height: bottom, backgroundColor: recording || panel.kind !== 'none' ? t.card : t.header }} /> : null}
       </View> : null}
+
+      {/* a drive somebody passed on, being followed (services/followDrive.ts) */}
+      {!atHome && !layersOpen ? <FollowBar top={insets.top + (driverLocked ? 10 : wander || spot?.title || rangeMap.range.kind === 'range' ? 138 : 76)} onStart={(see) => { if (!see) { setFollow(true); return; } setFollow(false); go.fitTo(see, { top: insets.top + 230, bottom: 300, left: 50, right: 50 }); }} /> : null}
 
       {atHome ? <Home photo={featured} looking={photoLooking} onOpenMap={() => toMap()} onPlace={setAbout} /> : null}
       {/* the place in Home's photo, read without leaving Home */}

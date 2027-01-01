@@ -1,0 +1,16 @@
+import { fmtDuration } from './outings';
+import { SharedDrive, driveLength, driveMinutes, isLoop } from './sharedDrive';
+
+const km = (m: number) => `${Math.round(m / 1000)} km`;
+/**
+ * "84 km, about 1 h 45 min, at least 30% dirt, a loop". The time is ours, from the road alone. `dirt` is what the map marks as dirt: a road it says
+ * nothing about is counted as sealed on this phone (core/roads.ts, `us`), so the true share can be more and never less.
+ */
+export function driveWords(d: SharedDrive): string {
+  return [km(driveLength(d)), `about ${fmtDuration(driveMinutes(d))}`, ...(d.dirt == null || d.dirt < 5 ? [] : [d.dirt >= 97 ? 'dirt all the way' : `at least ${d.dirt}% dirt`]), ...(isLoop(d) ? ['a loop'] : [])].join(', ');
+}
+export const startWords = (d: SharedDrive): string | null => { const s = d.turns.find((t) => t.turn === 'start'); return s ? `Starts on ${s.road}.` : null; };
+export const partsWords = (d: SharedDrive): string | null => (d.parts.length > 1 ? `It’s in ${d.parts.length} pieces, where something in between was left out.` : null);
+/** Nobody has checked it: it is somebody's word that it is good. */
+export const beforeWords = (): string => 'Somebody’s own drive, not checked by us. Dirt and turns are by the map, which can be wrong. See that the roads are open, and go by the signs.';
+export const dirtWords = (d: SharedDrive): string | null => (d.dirt ? 'Dirt roads can close or turn to mud after rain.' : null);

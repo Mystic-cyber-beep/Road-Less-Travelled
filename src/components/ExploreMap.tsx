@@ -2,6 +2,7 @@ import { WALK_COLOR } from '../core/walk';
 import { Ionicons } from '@expo/vector-icons';
 import { Camera, CameraRef, Layer, Map, MapRef, Marker, OfflineManager } from '@maplibre/maplibre-react-native';
 import { MapCredit } from './Sky';
+import { FollowLine } from './FollowLine';
 import { MapSource } from './MapSource';
 import { Image } from 'expo-image';
 import Svg, { Circle, Line } from 'react-native-svg';
@@ -365,6 +366,7 @@ export const ExploreMap = forwardRef<ExploreMapHandle, Props>(function ExploreMa
         <Layer id="rlt-highlight-line" beforeId={UNDER_PLACES} type="line" layout={{ 'line-cap': 'round', 'line-join': 'round' }}
           paint={{ 'line-color': p.highlightColor ?? t.accent, 'line-width': 5 }} />
       </MapSource>
+      {ownMap ? <FollowLine /> : null /* somebody's drive being followed, under their own trail */}
       <TrackLine track={p.track} lit={litMap} />
       {p.track === 'live' ? <LiveLamps night={ink.night || litMap} pools={litMap} /> : ownLamps ? <RestingLamps night={ink.night || litMap} pools={!!poster} /> : null}
 

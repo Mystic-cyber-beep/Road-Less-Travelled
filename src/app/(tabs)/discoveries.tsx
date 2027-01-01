@@ -137,7 +137,7 @@ function Discoveries() {
   const TITLES: Record<Tab, string> = { nearby: 'Everything near you', community: 'Inspiration', wish: 'Want to go', been: 'Been there', family: 'Family' };
   const list = (k: Tab) => { setMore(false); setTab(k); };
   const home = () => { setTab('nearby'); setBrowse(false); router.setParams({ tab: undefined }); };
-  const go = (path: '/how-long' | '/plan' | '/new-street' | '/scenic-drives' | '/gems') => { setMore(false); router.push(path); };
+  const go = (path: '/how-long' | '/plan' | '/new-street' | '/scenic-drives' | '/cool-drives' | '/gems') => { setMore(false); router.push(path); };
 
   return (
     <View style={{ flex: 1, backgroundColor: t.bg }}>
@@ -215,6 +215,7 @@ function Discoveries() {
           <BigRow testID="discover/plan" icon="flag-outline" title="Plan a day out" onPress={() => go('/plan')} />
           <BigRow testID="discover/new-street" icon="footsteps-outline" title="A street you’ve never been down" onPress={() => go('/new-street')} />
           <BigRow testID="discover/scenic-drives" icon="car-sport-outline" title="Scenic drives" onPress={() => go('/scenic-drives')} />
+          {SHOW.drives ? <BigRow testID="discover/cool-drives" icon="trail-sign-outline" title="Cool drives" sub="Ones you’ve been sent or saved" onPress={() => go('/cool-drives')} /> : null}
           <BigRow testID="discover-wanderer" icon="compass-outline" title="Wanderer" sub="Plan whole days, see more of your map" onPress={() => { setMore(false); router.push('/wanderer'); }} />
           <BigRow icon="add-circle-outline" title="Save a place" onPress={() => { setMore(false); addHere(); }} />
           <BigRow icon="diamond-outline" title="Been there" sub={been.length ? `${been.length} kept` : undefined} onPress={() => list('been')} />

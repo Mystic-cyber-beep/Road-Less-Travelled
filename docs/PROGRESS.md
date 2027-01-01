@@ -14,6 +14,9 @@
 - **Current phase:** Phase 1 (secure foundations and worldwide basics).
 
 ## Done (newest first)
+- **1 Jan, team/cool-drives, pass on a drive and follow one** ☑️ in tests and the web build, not on a phone or a road (test builds, `SHOW.drives`). "Share this drive" on a finished drive (`src/app/share-drive.tsx`) → a link with the whole drive inside it (`core/sharedDrive.ts`; about 25 to 50 letters a km, up to some 180 km; longer goes as a file) → `src/app/cool-drive.tsx` → Follow on the main map (`core/followLine.ts`, `services/followDrive.ts`, `components/FollowLine.tsx`, `FollowBar.tsx`). Cut by the postcard's own rule (`services/tripCard.ts`, `wayToShare`). Nothing goes on a server.
+  - Discover → More → Cool drives: kept, sent, or paste one. Needs a new Android build for the link filter (`app.json`) and longer shared text. 📋 `site/rlt/drive` is written, not published (`DRIVE_WEB_READY`): until then, and always on iPhone, a tapped link opens a web page that isn't there.
+  - 📋 A feed of everybody's drives needs the server and Kara's yes.
 - **1 Jan, team/auto-start, a drive that doesn't record says so** ☑️ in tests (21 new), not on a phone; the practice-phone part (`[auto drive]`, `tools/live-test/auto-start.sh`) hasn't been run. Cause of Kara's missed drive: the phone's Location was off, and the app said nothing.
   - Location off: one quiet notice that opens the phone's Location settings, in place of "Ready for your next drive"; it goes when Location is back and the watch asks for positions again by itself. One line on Home and the map. Start says why.
   - Native: `Watch.kt` (new) and the expo-location patch. Android tells only a running app about the switch, so a job on the setting covers an app that was closed. If Android also took the watch's service away, it usually can't start again until movement, leaving the zone or opening the app.
