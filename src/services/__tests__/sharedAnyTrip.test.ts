@@ -13,7 +13,7 @@ let S = 1; const R = () => { S = (S + 0x6d2b79f5) >>> 0; let t = S; t = Math.imu
 const g = () => Math.sqrt(-2 * Math.log(R() || 1e-9)) * Math.cos(2 * P * R()), pick = <X,>(l: readonly X[]): X => l[Math.floor(R() * l.length)], from = (a: number, b: number) => a + R() * (b - a);
 /** a corner of the way, with seconds stood there, and metres a second going to it */
 type V = { p: XY; s?: number; v?: number; /** standing there */ how?: How; /** heard again only this many metres further on */ gap?: number };
-/** heard all the while, or nothing: the recording paused by hand (on again in a part of its own), or the phone asleep; `left` and `closed`: the same two, and on again only 100 to 1000 m further on */
+/** heard all the while, or nothing: the recording paused by hand (on again in a part of its own), or the phone asleep; `left` and `closed`: the same two, and on again only 15 to 1000 m further on */
 type How = 'heard' | 'paused' | 'asleep' | 'left' | 'closed';
 /** Somewhere they stood or turned. `own`: the way off the road to it. `plain`: at the road, or so short a way off it that it must look like driving past. */
 interface Place { what: string; p: XY; s: number; plain: boolean; own: XY[][]; road: string | null; /** nothing was recorded there */ unheard?: boolean }
@@ -45,7 +45,7 @@ function trip(n: number): Trip {
     }
     says.push(`${what} at ${Math.round(o[0])} ${s}s`); go(x + pick([60, 100, 150, 250, 400, 700]));
   }
-  go(side); for (const w of way) if (w.s) { w.how = pick(hows); if (w.s < 30 && (w.how === 'left' || w.how === 'closed')) w.how = 'heard'; if (w.how === 'left' || w.how === 'closed') w.gap = Math.round(from(100, 1000)); if (w.how !== 'heard') says.push(`${w.how} for ${w.s}s${w.gap ? `, on again after ${w.gap} m` : ''}`); }
+  go(side); for (const w of way) if (w.s) { w.how = pick(hows); if (w.s < 30 && (w.how === 'left' || w.how === 'closed')) w.how = 'heard'; if (w.how === 'left' || w.how === 'closed') w.gap = Math.round(R() < 0.5 ? from(15, 80) : from(100, 1000)); if (w.how !== 'heard') says.push(`${w.how} for ${w.s}s${w.gap ? `, on again after ${w.gap} m` : ''}`); }
   if (known !== 'none') roads.push({ name: 'Long Road', way: main });
   return { says: `${n}: ${says.join(', ')}; roads ${known}, noise ${noise}, wander ${wander}, bend ${bend}`, way, main, roads, places, through, noise, wander, backs: [] };
 }
@@ -71,7 +71,7 @@ function wrong(t: Trip, r: import('../sharedDrives').Ready): string[] {
   for (const p of shut) {
     if (p.unheard && !p.s) continue; // they turned round there and the phone never knew
     const hide = p.s >= 300 || !p.plain, near = pts.filter((q) => haversine(q, at(p.p)) < 300);
-    if (hide && !is(p) && !p.unheard && !(p.s === 0 && t.backs.some((b) => Math.hypot(b[0] - p.p[0], b[1] - p.p[1]) < 100)) /* on again right by where they turned: one with where they paused */) out.push(`${p.what} ${p.s}s isn’t listed`);
+    if (hide && !is(p) && !p.unheard && !(p.s === 0 && t.backs.some((b) => Math.hypot(b[0] - p.p[0], b[1] - p.p[1]) < 100)) /* on again right by where they turned: one with where they paused */ && !(t.backs.some((b) => Math.hypot(b[0] - p.p[0], b[1] - p.p[1]) < 100) && r.stops.some((s) => haversine(s.at, at(p.p)) < 100)) /* only part of the way to it was heard: listed, and not quite at the spot */) out.push(`${p.what} ${p.s}s isn’t listed`);
     if (hide && near.length) out.push(`${p.what} ${p.s}s: comes within ${Math.round(Math.min(...near.map((q) => haversine(q, at(p.p)))))} m`);
     // (by a stop they show, each point of the line is on its way in or on the road, and from one to the next it may cut the corner)
     // a moment at the road or just off it: only the road itself may be there, as true as there was room for in a link

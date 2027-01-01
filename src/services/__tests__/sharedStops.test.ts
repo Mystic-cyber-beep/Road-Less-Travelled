@@ -1,6 +1,7 @@
 /** Where somebody stopped on a drive they share: always left out until they say otherwise, and some of it always. Made-up trips, doors and places. */
 import { LonLat, encodePolyline, haversine, projectToSegment } from '../../core/geo';
 import { leftWords } from '../../core/sharedDriveWords';
+import { setUnits } from '../../core/units';
 
 jest.mock('../sync', () => ({ photoUrl: async () => null, requestBackup: () => {} }));
 jest.setTimeout(120_000);
@@ -188,8 +189,19 @@ test('where the signal was lost the line never ends right at it, and it isn’t 
   const l: P[] = []; let t = T; for (let x = -24_000; x <= 24_000; x += 20) { t += 2000; if (!(x > 3000 && x < 3900)) l.push({ t, p: at(x, 0), acc: 5 }); } await put(l); const r = await made(); expect(r).toMatchObject({ stops: [], gaps: true }); expect(near(r.drive.parts, at(3000, 0))).toBeGreaterThan(1000); expect(near(r.drive.parts, at(3900, 0))).toBeGreaterThan(1000);
 });
 test('the few words say what is so, and no more', async () => {
-  const d = { drive: { parts: [[]] } as never, leftOut: 41_200, past: false, gaps: false };
+  setUnits('km'); const d = { drive: { parts: [[]] } as never, leftOut: 41_200, past: false, gaps: false };
   expect(leftWords({ ...d, stops: [] })).toBe('Left out (41 km): where you started and finished.'); expect(leftWords({ ...d, stops: [{ canShow: false }] })).toBe('Left out (41 km): where you started and finished, and your stops.');
   expect(leftWords({ drive: { parts: [[], []] } as never, leftOut: 900, past: true, gaps: true, stops: [{ canShow: true }] })).toBe('Left out: where you started and finished, where nothing was recorded, and your stops unless you show them. A short stop at the roadside isn’t: the line goes past it. It’s in 2 pieces.');
   await drove([[0, 0], [0, 4, 60, 5], [1, 0]]); expect(await made()).toMatchObject({ past: true, stops: [] });
+});
+test.each(quiet.flatMap((how) => [45, 50, 55, 60].flatMap((d) => [d, d - 9].map((on) => [how, d, on] as const))))('%s %s m up a side street and on again %s m further on: a stop off the road, whichever side is looked at', async (how, d, on) => {
+  await drove([[0, 0], [0, d, 120, 9], [0, 0], [400, 0]], [{ name: 'Secret Court', way: [[0, 0], [0, 200]] }], how, on); const there = at(0, d), r = await made();
+  expect(r.stops).toHaveLength(1); expect(r.stops[0]).toMatchObject({ shown: false }); expect(near(r.drive.parts, there)).toBeGreaterThan(1000); expect(said(r)).not.toContain('Secret');
+});
+test('quiet between a café and somewhere beside it: it isn’t called by the café’s name, and no road to either side is said', async () => {
+  await drove([[0, 0], [0, 50, 400, 9], [0, 0], [400, 0]], [], 'paused', 45); cafe(0, 25); const [s] = (await made()).stops; expect(s).toMatchObject({ name: null, noRoad: true });
+});
+test('the page speaks miles where the phone does', () => {
+  const { setUnits } = require('../../core/units'), words = require('../../core/sharedDriveWords'), d = { name: 'x', dirt: null, turns: [], parts: [[at(0, 0), at(16_093, 0)]] }; 
+  try { setUnits('mi'); expect(words.driveWords(d)).toMatch(/^10 mi, /); expect(words.leftWords({ drive: d, leftOut: 32_187, stops: [], past: false, gaps: false })).toContain('(20 mi)'); setUnits('km'); expect(words.driveWords(d)).toMatch(/^16 km, /); } finally { setUnits('auto'); }
 });

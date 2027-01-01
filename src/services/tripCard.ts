@@ -113,7 +113,7 @@ export async function wayToShare(id: string, show: string[] = []): Promise<Share
   const { stops: found, past } = (await inSteps('measuring a trip', shareStopsSteps(rows.map((x) => ({ t: x.t, p: at(x), acc: x.acc, seg: x.seg })), ends, always, bits, broken)))!;
   const round = (l: typeof found) => homeZones(l.flatMap((s) => s.spots), HIDE_M + SLACK_M, secret);
   // one that lies inside what is always left out could never be seen on the line, so nobody is asked about it
-  const never = areaOf([...hs, ...round(found.filter((s) => !s.canShow))]), may = new Set(found.filter((s) => s.canShow && !never.has(s.at)).map((s) => s.id));
+  const never = areaOf([...hs, ...round(found.filter((s) => !s.canShow))]), may = new Set(found.filter((s) => s.canShow && ![s.at, ...s.sides].some((p) => never.has(p))).map((s) => s.id));
   const shown = new Set(show.filter((x) => may.has(x))), hidden = [...hs, ...round(found.filter((s) => !shown.has(s.id)))], own = endsOf(steps);
   const parts = (await inSteps('measuring a trip', (function* (): Steps<LonLat[][]> {
     return yield* apartSteps(yield* wayDrivenSteps(each, bits, found.flatMap((s) => s.times), found.filter((s) => s.deep && shown.has(s.id)).map((s) => s.at)), hidden);
@@ -121,7 +121,7 @@ export async function wayToShare(id: string, show: string[] = []): Promise<Share
   const stops: Stopped[] = [];
   for (const s of found) if (!s.gap && !own.some((p) => haversine(p, s.at) < AT_M)) {
     const canShow = may.has(s.id), on = shown.has(s.id), seen = on && parts.some((l) => l.some((p, i) => i > 0 && projectToSegment(s.at, l[i - 1], p).dist < 150));
-    stops.push({ id: s.id, at: s.at, minutes: Math.round(s.ms / 60_000), along: s.along, canShow, shown: on, still: on && !seen, noRoad: canShow && !bits.some((b) => projectToSegment(s.at, b.a, b.b).dist <= ROAD_M), ...(canShow ? await placeAt(s.at) : { name: null, near: null }) });
+    stops.push({ id: s.id, at: s.at, minutes: Math.round(s.ms / 60_000), along: s.along, canShow, shown: on, still: on && !seen, noRoad: canShow && [s.at, ...s.sides].some((p) => !bits.some((b) => projectToSegment(p, b.a, b.b).dist <= ROAD_M)), ...(canShow ? await placeAt(s.at, s.sides) : { name: null, near: null }) });
   }
   return { parts, metres: r.distance_m, hidden, photos: photosOf(r), stops, past: past.some((p) => parts.some((l) => l.some((q, i) => i > 0 && projectToSegment(p, l[i - 1], q).dist < 60))), gaps: found.some((x) => x.gap), bits };
 }
@@ -133,9 +133,9 @@ async function unsorted(me: string, but: string): Promise<LonLat[]> {
 }
 /** What is there by what this phone already has. Nobody is asked. It is called by a place's name only when they were right at it and nothing is nearer: the house next door to a café isn't the café. */
 const AT_PLACE_M = 25, NEAR_PLACE_M = 200;
-async function placeAt(p: LonLat): Promise<{ name: string | null; near: string | null }> {
+async function placeAt(p: LonLat, sides: LonLat[]): Promise<{ name: string | null; near: string | null }> {
   const all = cachedPlaces(boxAround(p, 0.3), true).map((x) => ({ x, d: haversine(x.lonlat, p) })).filter((y) => y.d <= NEAR_PLACE_M).sort((a, b) => a.d - b.d), open = all.find((y) => y.x.name && isPublic(y.x));
-  if (open && open === all[0] && open.d <= AT_PLACE_M) return { name: open.x.name, near: null };
+  if (open && open === all[0] && [p, ...sides].every((q) => haversine(open.x.lonlat, q) <= AT_PLACE_M)) return { name: open.x.name, near: null };
   return { name: null, near: open?.x.name ?? (await knownPlaceName(p).catch(() => null)) };
 }
 

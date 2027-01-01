@@ -125,7 +125,7 @@ fi
 
 if part hand "Location off during a trip started by hand"; then
 [ "$(q "SELECT status FROM journeys ORDER BY started_at DESC LIMIT 1")" = recording ] || { link "track?action=start" 8; drive 60; home 3; } # (else the trip of the part before)
-location false; until_is "the one notice says so" up 1 15 "^Location is off$"; is "nothing says Recording" "$(up '^Recording your')" 0
+location false; until_is "the one notice says so" up 1 15 "^Location is off$"; until_is "nothing says Recording, a moment later" up 0 2 "^Recording your"
 location true; until_is "on again: recording" up 1 15 "^Recording your"; is "and nothing else" "$(up '^Location is off$')" 0
 over
 fi

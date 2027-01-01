@@ -1,7 +1,8 @@
 import { fmtDuration } from './outings';
+import { fmtKm } from './units';
 import { SharedDrive, driveLength, driveMinutes, isLoop } from './sharedDrive';
 
-const km = (m: number) => `${Math.round(m / 1000)} km`;
+const km = (m: number) => fmtKm(m, 0);
 /**
  * "84 km, about 1 h 45 min, at least 30% dirt, a loop". The time is ours, from the road alone. `dirt` is what the map marks as dirt: a road it says
  * nothing about is counted as sealed on this phone (core/roads.ts, `us`), so the true share can be more and never less.

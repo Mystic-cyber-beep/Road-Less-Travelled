@@ -1,4 +1,5 @@
 /** A drive inside a link: there and back, hostile links, and following the exact line. Made-up shapes only. */
+import { setUnits } from '../units';
 import { straight } from '../bySteps';
 import { turnsSteps } from '../driveTurns';
 import { Fix, Following, between, joinAt, pointAt, startFollowing, stepFollow, viewFollow, wayOf } from '../followLine';
@@ -62,7 +63,7 @@ describe('hostile links', () => {
 
 test('words: our own time, never theirs; dirt; a loop; and a warning that nobody checked it', () => {
   const d = drive([path([0, 0], [30_000, 0], [30_000, 20_000], [0, 20_000], [0, 400])]);
-  expect(isLoop(d)).toBe(true); expect(driveLength(d) / 1000).toBeCloseTo(99.6, 0); expect(driveMinutes(d) % 5).toBe(0); expect(driveWords(d)).toMatch(/^100 km, about .*, at least 30% dirt, a loop$/); expect(beforeWords()).toMatch(/not checked by us/);
+  expect(isLoop(d)).toBe(true); expect(driveLength(d) / 1000).toBeCloseTo(99.6, 0); expect(driveMinutes(d) % 5).toBe(0); setUnits('km'); expect(driveWords(d)).toMatch(/^100 km, about .*, at least 30% dirt, a loop$/); expect(beforeWords()).toMatch(/not checked by us/);
 });
 
 describe('turns', () => {
