@@ -13,7 +13,7 @@ permissions:
 
 concurrency:
   # "[android only]" never stops the iPhone walkthrough of an earlier commit
-  group: live-test-${{ github.ref }}${{ (contains(github.event.head_commit.message, '[android only]') || contains(github.event.head_commit.message, '[android speed]')) && '-android' || '' }}${{ contains(github.event.head_commit.message, '[outing only]') && '-outing' || '' }}
+  group: live-test-${{ github.ref }}${{ (contains(github.event.head_commit.message, '[android only]') || contains(github.event.head_commit.message, '[android speed]')) && '-android' || '' }}${{ contains(github.event.head_commit.message, '[outing only]') && '-outing' || '' }}${{ contains(github.event.head_commit.message, '[auto drive]') && '-auto' || '' }}
   cancel-in-progress: true
 
 env:
@@ -37,7 +37,7 @@ env:
 
 jobs:
   android:
-    if: ${{ !contains(github.event.head_commit.message, '[outing only]') && !contains(github.event.head_commit.message, '[iphone store]') && !contains(github.event.head_commit.message, '[iphone trips]') }}
+    if: ${{ !contains(github.event.head_commit.message, '[auto drive]') && !contains(github.event.head_commit.message, '[outing only]') && !contains(github.event.head_commit.message, '[iphone store]') && !contains(github.event.head_commit.message, '[iphone trips]') }}
     runs-on: ubuntu-latest
     timeout-minutes: 215
     services:
@@ -130,13 +130,14 @@ jobs:
 
   # Drove off by itself, parked, walked about, drove home (tools/live-test/outing.sh): "[outing]" beside the others, "[outing only]" alone.
   # Two pretend phones at the same time, so that it is over within the hour
+  # "[auto drive]": instead of all that, only drives after something went wrong (tools/live-test/auto-start.sh), about 50 minutes
   outing:
-    if: ${{ contains(github.event.head_commit.message, '[outing]') || contains(github.event.head_commit.message, '[outing only]') }}
+    if: ${{ contains(github.event.head_commit.message, '[auto drive]') || contains(github.event.head_commit.message, '[outing]') || contains(github.event.head_commit.message, '[outing only]') }}
     runs-on: ubuntu-latest
     timeout-minutes: 75
     strategy:
       fail-fast: false
-      matrix: { round: [whole, finish] }
+      matrix: { round: "${{ fromJSON(contains(github.event.head_commit.message, '[auto drive]') && '[\"auto\"]' || '[\"whole\",\"finish\"]') }}" }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -166,7 +167,7 @@ jobs:
           for i in 1 2 3; do ./gradlew assembleRelease --no-daemon -PreactNativeArchitectures=x86_64 && break; [ $i = 3 ] && exit 1; for n in "$ANDROID_HOME"/ndk/*; do [ -f "$n/source.properties" ] || sudo rm -rf "$n"; done; sleep 90; done
           mkdir -p ../apk && cp app/build/outputs/apk/release/*.apk ../apk/
       - uses: actions/cache/save@v4
-        if: steps.build.outcome == 'success' && matrix.round == 'whole'
+        if: steps.build.outcome == 'success' && matrix.round != 'finish'
         with: { path: apk, key: 'outing-apk-${{ steps.key.outputs.k }}' }
       - run: |
           curl -fsSL https://get.maestro.mobile.dev | bash
@@ -187,7 +188,7 @@ jobs:
         run: bash tools/live-test/publish.sh "outing-${{ matrix.round }}" "${{ github.run_number }}"
 
   iphone:
-    if: ${{ !contains(github.event.head_commit.message, '[outing only]') && !contains(github.event.head_commit.message, '[android only]') && !contains(github.event.head_commit.message, '[android speed]') }}
+    if: ${{ !contains(github.event.head_commit.message, '[auto drive]') && !contains(github.event.head_commit.message, '[outing only]') && !contains(github.event.head_commit.message, '[android only]') && !contains(github.event.head_commit.message, '[android speed]') }}
     runs-on: macos-26
     timeout-minutes: 250
     steps:

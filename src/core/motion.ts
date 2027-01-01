@@ -3,7 +3,7 @@ import { haversine } from './geo';
  * What the phone's movement sensing did while the app was closed (Android activity transitions).
  * Kept on the phone: the kind of movement and when, never where.
  */
-export type MotionEvent = { t: number; e: 'registered' | 'transition' | 'woke' | 'wake-failed' | 'boot' | 'updated' | 'register-failed'; a?: string; x?: 'enter' | 'exit'; d?: string };
+export type MotionEvent = { t: number; e: 'registered' | 'transition' | 'woke' | 'wake-failed' | 'boot' | 'updated' | 'register-failed' | 'not-back' | 'location-off' | 'location-on'; a?: string; x?: 'enter' | 'exit'; d?: string };
 
 export function parseMotionEvents(raw: string): MotionEvent[] {
   try {
@@ -20,6 +20,10 @@ export function newWakeUps(events: MotionEvent[], since: number): { t: number; w
     .filter((x) => x.t > since && (x.e === 'woke' || x.e === 'wake-failed'))
     .map((x) => ({ t: x.t, why: x.e === 'wake-failed' ? `failed${x.d ? `: ${x.d}` : ''}` : x.d === 'boot' ? 'after the phone restarted' : x.d === 'test' ? 'simulated (test build)' : 'movement sensed', ok: x.e === 'woke' }));
 }
+
+/** When the phone's Location was turned off and on again, newer than `since`. */
+export const newSwitches = (events: MotionEvent[], since: number) =>
+  events.filter((x) => x.t > since && (x.e === 'location-off' || x.e === 'location-on')).map((x) => ({ t: x.t, e: x.e as 'location-off' | 'location-on' }));
 
 /** Why Android says it ended the app (its own record, Android 11 and later), in plain words. Anything unclear is left unsaid. */
 const EXIT_WORDS: Record<string, string> = {

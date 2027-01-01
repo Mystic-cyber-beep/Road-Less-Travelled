@@ -4,8 +4,6 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
-import android.os.Handler
-import android.os.Looper
 import android.util.Log
 import com.google.android.gms.location.ActivityTransition
 import com.google.android.gms.location.ActivityTransitionResult
@@ -23,14 +21,17 @@ class MotionReceiver : BroadcastReceiver() {
     val ctx = context.applicationContext
     when (intent.action) {
       Intent.ACTION_BOOT_COMPLETED, Intent.ACTION_MY_PACKAGE_REPLACED -> {
-        if (!Motion.isOn(ctx)) return
+        // without "Physical activity" too: Android allows the watch to start again now, and nothing later would bring it back
+        if (!Motion.isOn(ctx) && !Watch.wanted(ctx)) return
+        Watch.begin(ctx)
         Motion.record(ctx, if (intent.action == Intent.ACTION_BOOT_COMPLETED) "boot" else "updated", -1, -1)
         // transition requests don't survive a restart or an update: ask again, and bring the
         // watcher back now, while Android allows it
         val pending = goAsync()
+        if (!Motion.isOn(ctx)) { Watch.wake(ctx, "boot", false) { pending.finish() }; return }
         Motion.start(ctx) { result ->
           if (result != "ok") Motion.record(ctx, "register-failed", -1, -1, result)
-          wake(ctx, "boot") { pending.finish() }
+          Watch.wake(ctx, "boot", false) { pending.finish() }
         }
       }
       Motion.ACTION_TEST -> {
@@ -41,7 +42,8 @@ class MotionReceiver : BroadcastReceiver() {
         Motion.record(ctx, "transition", a, ActivityTransition.ACTIVITY_TRANSITION_ENTER, "simulated (test build)")
         if (Motion.isOn(ctx)) {
           val pending = goAsync()
-          wake(ctx, "test") { pending.finish() }
+          Watch.begin(ctx)
+          Watch.wake(ctx, "test", a == DetectedActivity.IN_VEHICLE) { pending.finish() }
           if (a == DetectedActivity.WALKING) Motion.walking(ctx) else Motion.hint(ctx, a == DetectedActivity.IN_VEHICLE)
         }
       }
@@ -50,6 +52,7 @@ class MotionReceiver : BroadcastReceiver() {
         val result = ActivityTransitionResult.extractResult(intent) ?: return
         var moving = false
         var riding = false
+        var driving = false
         var still = false
         for (ev in result.transitionEvents) {
           Motion.record(ctx, "transition", ev.activityType, ev.transitionType)
@@ -57,6 +60,7 @@ class MotionReceiver : BroadcastReceiver() {
             ev.activityType in setOf(DetectedActivity.IN_VEHICLE, DetectedActivity.ON_BICYCLE, DetectedActivity.WALKING, DetectedActivity.RUNNING)
           ) {
             moving = true
+            if (ev.activityType == DetectedActivity.IN_VEHICLE) driving = true
             if (ev.activityType == DetectedActivity.IN_VEHICLE || ev.activityType == DetectedActivity.ON_BICYCLE) riding = true
           }
           if (ev.transitionType == ActivityTransition.ACTIVITY_TRANSITION_ENTER && ev.activityType == DetectedActivity.STILL) still = true
@@ -65,47 +69,13 @@ class MotionReceiver : BroadcastReceiver() {
         if (still && Motion.isOn(ctx)) Motion.arm(ctx)
         if (moving && Motion.isOn(ctx)) {
           val pending = goAsync()
-          wake(ctx, "transition") { pending.finish() }
+          Watch.begin(ctx)
+          Watch.wake(ctx, "transition", driving) { pending.finish() }
           if (riding) Motion.hint(ctx, true) else Motion.walking(ctx) // already watching: look more closely now, not in a minute
         }
       }
     }
   }
-
-  /**
-   * The movement sensor is asked again as well: a request to it dies with the app's process, and after a restart or an
-   * update nothing else would ask before the app is opened. (Not when it isn't wanted: paused, turned off, recording.)
-   * Restore the app's location tasks in this process, then start the watcher's service. Whether Android
-   * allowed it is only known a moment later, so what is written down is what then turned out to be true.
-   */
-  private fun wake(ctx: Context, why: String, done: () -> Unit) {
-    Motion.arm(ctx)
-    try {
-      if (serviceRunning() == true) { Log.i(Motion.TAG, "[motion] already watching ($why)"); done(); return }
-      // expo-task-manager and expo-location are prebuilt libraries in this app, so they are
-      // reached at run time: TaskService restores the registered location tasks if this process
-      // has just started; promoteFromBackgroundEvent (our patch to expo-location) starts the
-      // watcher's foreground service while Android allows it.
-      Class.forName("expo.modules.taskmanager.TaskService").getConstructor(Context::class.java).newInstance(ctx)
-      Class.forName("expo.modules.location.taskConsumers.LocationTaskConsumer").getMethod("promoteFromBackgroundEvent").invoke(null)
-      Handler(Looper.getMainLooper()).postDelayed({
-        try {
-          if (serviceRunning() == false) Motion.record(ctx, "wake-failed", -1, -1, "refused") else Motion.record(ctx, "woke", -1, -1, why)
-        } finally { done() }
-      }, 3000)
-    } catch (e: Throwable) {
-      val cause = (e as? java.lang.reflect.InvocationTargetException)?.targetException ?: e
-      Log.w(Motion.TAG, "could not wake the location watcher", cause)
-      Motion.record(ctx, "wake-failed", -1, -1, cause.javaClass.simpleName)
-      done()
-    }
-  }
-
-  /** Is the location service in front right now (our patch to expo-location keeps this)? Null if it can't be told. */
-  private fun serviceRunning(): Boolean? = try {
-    val companion = Class.forName("expo.modules.location.services.LocationTaskService").getField("Companion").get(null)!!
-    companion.javaClass.getMethod("isAnyPromoted").invoke(companion) as Boolean
-  } catch (e: Throwable) { null }
 
   private fun testHookEnabled(ctx: Context): Boolean = try {
     val ai = ctx.packageManager.getApplicationInfo(ctx.packageName, PackageManager.GET_META_DATA)

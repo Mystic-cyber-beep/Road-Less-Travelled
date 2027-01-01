@@ -2,7 +2,7 @@
  * Android activity transitions (see android/…/Motion.kt). On iPhone, in tests, or in a build
  * without the module, every call is a harmless no-op.
  */
-type Native = { hasPermission(): boolean; isOn(): boolean; start(): Promise<string>; stop(): Promise<void>; events(): string; exits?(): string; endNotice?(id: string, ms: number): boolean; quickLooks?(on: boolean): string; quickNow?(): string; calm?(restMs: number): void; sensorLog?(): string; sensorDay?(): string; closerOnFoot?(): void; stepWatch?(on: boolean): string; stepReadings?(): Promise<string> };
+type Native = { hasPermission(): boolean; isOn(): boolean; start(): Promise<string>; stop(): Promise<void>; events(): string; exits?(): string; endNotice?(id: string, ms: number): boolean; watching?(): boolean | null; bringBack?(): Promise<boolean>; watchFor?(drives: boolean, walks: boolean, until: number, say: boolean): void; mayTell?(): boolean; quickLooks?(on: boolean): string; quickNow?(): string; calm?(restMs: number): void; sensorLog?(): string; sensorDay?(): string; closerOnFoot?(): void; stepWatch?(on: boolean): string; stepReadings?(): Promise<string> };
 let native: Native | null = null;
 try {
   // eslint-disable-next-line @typescript-eslint/no-var-requires
@@ -39,5 +39,13 @@ export function sensorLogRaw(): string { try { return native?.sensorLog?.() ?? '
 export function sensorDayRaw(): string | null { try { return native?.sensorDay?.() ?? null; } catch { return null; } }
 /** Nobody has gone anywhere: back to the slow looks, and wait for the next hint, after a rest. */
 export function calm(restMs = 0): void { try { native?.calm?.(restMs); } catch { /* it stops by itself within two minutes */ } }
+/** Is the watch's service really running? Registered with the phone isn't the same. Null: it can't be told. */
+export function watching(): boolean | null { try { return native?.watching?.() ?? null; } catch { return null; } }
+/** Try to have the watch's service running again, from wherever the app is. Takes about three seconds; Android often says no from the background. */
+export async function bringBack(): Promise<boolean> { try { return (await native?.bringBack?.()) ?? false; } catch { return false; } }
+/** What is switched on, for Watch.kt, which notices the phone's Location being turned off also when nothing else of the app runs. */
+export function watchFor(drives: boolean, walks: boolean, until: number, say: boolean): void { try { native?.watchFor?.(drives, walks, until, say); } catch { /* the app says it when it is open */ } }
+/** May a missed drive be told of now? One notice for each drive, whether Watch.kt or the app notices first. Asking counts as telling. */
+export function mayTell(): boolean { try { return native?.mayTell?.() ?? true; } catch { return true; } }
 /** One of this app's own notices that is up now is taken away by Android after `ms`. True once done, or when it can't be. */
 export function endNotice(id: string, ms: number): boolean { try { return native?.endNotice ? native.endNotice(id, ms) : true; } catch { return true; } }

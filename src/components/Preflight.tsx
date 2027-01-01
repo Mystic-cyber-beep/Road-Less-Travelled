@@ -1,10 +1,10 @@
 import { Ionicons } from '@expo/vector-icons';
-import { useFocusEffect } from 'expo-router';
+import { router, useFocusEffect, usePathname } from 'expo-router';
 import React, { useCallback, useEffect, useState } from 'react';
 import { AppState, Linking, Platform, Pressable, Share, View } from 'react-native';
 import { armNow } from '../services/autoTrack';
 import { Check, CheckFix, preflight, problemReport, settling, verdict } from '../services/preflight';
-import { askAllTheTime, openBatterySettings } from '../services/tracking';
+import { askAllTheTime, openBatterySettings, openLocationSettings } from '../services/tracking';
 import { useTheme } from '../theme';
 import { Button, Card, Row, T } from './ui';
 
@@ -21,13 +21,15 @@ async function fixIt(fix: CheckFix) {
   else if (fix === 'arm') await armNow();
   else if (fix === 'motion') { const M = require('../services/motion'); if (await M.requestMotion()) await M.ensureMotion(); else await Linking.openSettings(); }
   else if (fix === 'storage' && Platform.OS === 'android') await open('android.settings.INTERNAL_STORAGE_SETTINGS');
-  else if (fix === 'location-settings' && Platform.OS === 'android') await open('android.settings.LOCATION_SOURCE_SETTINGS');
+  else if (fix === 'location-settings') await openLocationSettings();
+  else if (fix === 'trip') router.dismissTo('/');
+  else if (fix === 'auto') router.navigate('/auto-recording');
   else await Linking.openSettings();
 }
 
 /** Everything that decides whether the next trip is recorded, in one list, with what to do about it. */
 export function Preflight() {
-  const t = useTheme();
+  const t = useTheme(), here = usePathname();
   const [checks, setChecks] = useState<Check[] | null>(null);
   const [busy, setBusy] = useState(false);
   const [all, setAll] = useState(false);
@@ -55,7 +57,7 @@ export function Preflight() {
   if (!checks || (watching && again < 3)) return <Card><T>Checking your phone…</T></Card>;
   if (!checks.length) return <Card style={{ gap: 10 }}><T>The check didn’t finish.</T><Button title="Check again" icon="refresh" kind="secondary" size="sm" loading={busy} onPress={run} /></Card>;
   const v = verdict(checks);
-  const look = { ok: ['checkmark-circle', t.primary, 'OK'], fix: ['close-circle', t.danger, 'Needs fixing'], warn: ['alert-circle', t.accent, 'At risk'], unknown: ['help-circle', t.muted, 'Not known'] } as const;
+  const look = { ok: ['checkmark-circle', t.primary, 'OK'], fix: ['close-circle', t.danger, 'Needs fixing'], warn: ['alert-circle', t.accent, 'At risk'], unknown: ['help-circle', t.muted, 'Not known'], note: ['information-circle', t.muted, 'As you chose'] } as const;
   const open_ = checks.filter((c) => c.state !== 'ok');
   const fine = checks.length - open_.length;
   return (
@@ -74,7 +76,7 @@ export function Preflight() {
             <T style={{ fontWeight: '700' }}>{c.title}</T>
             <T variant="small">{c.text}</T>
           </View>
-          {c.fix && c.state !== 'ok' ? <Button title={c.state === 'fix' ? 'Fix' : 'Open'} size="sm" kind="secondary" onPress={() => { fixIt(c.fix!).catch(() => {}).finally(() => setTimeout(run, 800)); }} /> : null}
+          {c.fix && c.state !== 'ok' && !(c.fix === 'auto' && here === '/auto-recording') ? <Button title={c.state === 'fix' ? 'Fix' : 'Open'} size="sm" kind="secondary" onPress={() => { fixIt(c.fix!).catch(() => {}).finally(() => setTimeout(run, 800)); }} /> : null}
         </Row>
       ))}
       <Row gap={10} style={{ justifyContent: 'space-between' }}>

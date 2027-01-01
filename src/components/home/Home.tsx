@@ -10,6 +10,7 @@ import { photoFailed } from '../../services/spotlight';
 import { trace } from '../../services/trace';
 import { CREDIT, cardShadow, useSky, useTheme } from '../../theme';
 import { Lamp } from '../Lamp';
+import { RecordingNote } from '../RecordingNote';
 import { INK, PAPER_WHITE } from '../PostcardArt';
 import { PAGE_TOP, PageSky } from '../PosterPage';
 import { useTabClearance } from '../tabBar';
@@ -24,7 +25,8 @@ const bigger = (uri: string) => uri.replace(/(\/thumb\/.+\/)960px-/, '$11920px-'
 
 /**
  * Home, as Kara asked for it (docs/KARA_PAGE_NOTES.md): the photo of the week as one big postcard with nothing on it, where it is
- * and who took it, and one button to the map. Nothing else goes here unless she asks. The photo has all the room the rest leaves;
+ * and who took it, and one button to the map. Nothing else goes here unless she asks. (RecordingNote: she asked to be told when
+ * trips can't be recorded. It is there only then.) The photo has all the room the rest leaves;
  * where big letters leave it too little, the page scrolls.
  */
 export function Home({ photo, looking, onOpenMap, onPlace }: { /** null: none yet, or none that would load */ photo: Spotlight | null; /** still finding this week's */ looking: boolean; onOpenMap: () => void; onPlace: (p: Place) => void }) {
@@ -35,6 +37,7 @@ export function Home({ photo, looking, onOpenMap, onPlace }: { /** null: none ye
     <View testID="home" style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, zIndex: 50, elevation: 50, backgroundColor: scene.sea }}>
       <PageSky words={Math.round(height * 0.3)} fade={Math.round(height * 0.62)} ground={scene.sea} />
       <ScrollView alwaysBounceVertical={false} showsVerticalScrollIndicator={false} contentContainerStyle={{ flexGrow: 1, paddingTop: insets.top + PAGE_TOP, paddingBottom: clear, paddingLeft: SIDE + insets.left, paddingRight: SIDE + insets.right, gap: GAP + 4, flexDirection: aside ? 'row' : 'column' }}>
+        <RecordingNote />
         <Postcard photo={photo} looking={looking} onPlace={onPlace} least={aside ? 90 : Math.min(width * 0.72, height * 0.27)} />
         <View style={aside ? { flex: 0.5, justifyContent: 'center' } : null}><Button testID="home-map" title="Open my map" icon="map" kind="cta" size="lg" onPress={onOpenMap} /></View>
       </ScrollView>

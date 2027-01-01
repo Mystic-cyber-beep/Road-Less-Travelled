@@ -1,5 +1,6 @@
 import { SHOW } from '../../config/release';
 import { PostcardOffer } from '../../components/PostcardOffer';
+import { RecordingNote } from '../../components/RecordingNote';
 import { LiveMember, LiveSession, visible } from '../../core/live';
 import { Gatherer, MapView, gatherer } from '../../core/mapPins';
 import { busy, busyAbout } from '../../services/busy';
@@ -719,6 +720,7 @@ function ExploreScreen() {
 
         {!driverLocked ? <PanelView panel={panel} setPanel={setPanel} destination={destination} wander={wander} onSurprise={doSurprise} onExploreRoute={doExploreRoute} routeLoading={loading?.what === 'route'} here={here} onSavePlace={savePlace} /> : null}
 
+        {!driverLocked && panel.kind === 'none' ? <RecordingNote style={{ marginHorizontal: 12 }} /> : null}
         {!recording && !driverLocked && panel.kind === 'none' ? <PostcardOffer /> : null}
         {recording ? (
           <RecordingBar locked={driverLocked}
@@ -1194,12 +1196,18 @@ function useAutoReady(): boolean | null {
   const [ready, setReady] = React.useState<boolean | null>(null);
   useFocusEffect(React.useCallback(() => {
     if (!watching) { setReady(null); return; }
-    let live = true;
-    const look = () => { autoReadiness().then((items) => { if (live) setReady(!items.some((i) => i.ok === false && i.key !== 'pause')); }).catch(() => { if (live) setReady(null); }); };
+    let live = true, again: ReturnType<typeof setTimeout> | undefined;
+    // the watch itself can still be on its way up just after opening: only that is asked once more before anything is said
+    const look = (last = false) => { autoReadiness().then((items) => {
+      if (!live) return;
+      const bad = items.filter((i) => i.ok === false && i.key !== 'pause');
+      if (!last && bad.length && bad.every((i) => i.key === 'watching')) { clearTimeout(again); again = setTimeout(() => look(true), 4000); return; }
+      setReady(!bad.length);
+    }).catch(() => { if (live) setReady(null); }); };
     look();
     // put right in the phone's own settings: looked at again as soon as they are back
     const sub = AppState.addEventListener('change', (s) => { if (s === 'active') look(); });
-    return () => { live = false; sub.remove(); };
+    return () => { live = false; clearTimeout(again); sub.remove(); };
   }, [watching, auto.pausedUntil]));
   return ready;
 }
