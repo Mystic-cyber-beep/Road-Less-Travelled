@@ -500,21 +500,21 @@ function chaptersOf(items: Item[], marks: StopMark[], byLeg: boolean): Chapter[]
 }
 
 // ───────────────────────── playing it
-export const SPEEDS = [2, 10, 30, 50] as const;
+export const SPEEDS = [2, 10, 30, 50, 100, 200] as const;
 export type Speed = (typeof SPEEDS)[number];
 /** `stop`: the stop whose card is open; `next`: the first stop still to come. Nothing else is needed to carry on exactly. */
 export interface Play { pos: number; stop: number | null; next: number }
 export const START: Play = { pos: 0, stop: null, next: 0 };
 /** How long a flight or a gap takes to watch: these have no real speed to multiply. */
-const WATCH = { flight: { 2: 12_000, 10: 8_000, 30: 5_000, 50: 4_000 }, gap: { 2: 3_500, 10: 2_500, 30: 1_800, 50: 1_500 } };
+const WATCH = { flight: { 2: 12_000, 10: 8_000, 30: 5_000, 50: 4_000, 100: 3_200, 200: 2_600 }, gap: { 2: 3_500, 10: 2_500, 30: 1_800, 50: 1_500, 100: 1_400, 200: 1_300 /* still long enough to read what isn't known */ } };
 /** How long it takes to watch at this speed, not counting the stops. */
 export const watchMs = (tl: Timeline, speed: Speed): number => tl.items.reduce((s, i) => s + (i.kind === 'move' ? i.len / speed : WATCH[i.kind][speed]), 0);
 /**
  * About as long as a song: a journey somebody will sit through without touching the speed. A few minutes on
- * foot stay at twice real time, and only a drive of over an hour starts at the fastest.
+ * foot stay at twice real time, and only a drive of over an hour starts at fifty. Nothing starts faster than that: those are for asking for.
  */
 export const SITTING = 150_000;
-export const firstSpeed = (tl: Timeline): Speed => SPEEDS.find((s) => watchMs(tl, s) <= SITTING) ?? SPEEDS[SPEEDS.length - 1];
+export const firstSpeed = (tl: Timeline): Speed => SPEEDS.find((s) => s <= 50 && watchMs(tl, s) <= SITTING) ?? 50;
 export const itemAt = (tl: Timeline, pos: number): number => {
   let a = 0, b = tl.items.length - 1;
   while (a < b) { const m = (a + b + 1) >> 1; if (tl.items[m].at <= pos) a = m; else b = m - 1; }
@@ -532,6 +532,11 @@ export function advance(tl: Timeline, s: Play, ms: number, speed: Speed): Play {
     if (need > left) { pos += left * rate; left = 0; } else { pos = end; left -= need; }
   }
   return halt && pos >= halt.at ? { pos: halt.at, stop: s.next, next: s.next } : { ...s, pos: Math.min(pos, tl.total) };
+}
+/** When a step has come out of a gap or a flight onto a road: the very start of that road. Else null. */
+export function arrives(tl: Timeline, was: Play, now: Play): Play | null {
+  const a = itemAt(tl, was.pos), b = itemAt(tl, now.pos);
+  return b > a && now.stop == null && tl.items[b].kind === 'move' && tl.items[b - 1].kind !== 'move' ? { ...now, pos: tl.items[b].at } : null;
 }
 export const resume = (s: Play): Play => (s.stop == null ? s : { pos: s.pos, stop: null, next: s.stop + 1 });
 export function seek(tl: Timeline, pos: number): Play {
@@ -575,6 +580,8 @@ export function playedOf(item: Extract<Item, { kind: 'move' }>, pos: number, her
   while (a < b) { const m = (a + b) >> 1; if (item.pts[m].o <= o) a = m + 1; else b = m; }
   return [...item.pts.slice(0, a).map((x) => x.p), here];
 }
+/** How fast the road goes by on the screen, in points a second, on a drive. With the height it is seen from it has to grow: when it was the same at every speed, fifty times looked just like thirty. */
+export const onScreenPace = (speed: Speed): number => ({ 2: 46, 10: 46, 30: 46, 50: 56, 100: 76, 200: 104 })[speed];
 /** How close to look, so the miniature crosses the screen at a pace the eye can follow at this speed. */
 export function followZoom(item: Item, speed: Speed): number {
   if (item.kind !== 'move') return 12;
@@ -582,7 +589,7 @@ export function followZoom(item: Item, speed: Speed): number {
   if (m == null) far.set(item, (m = straight(lengthSteps(item.pts.map((x) => x.p)))));
   const v = (m / Math.max(1, item.len / 1000)) * speed, lat = item.pts[0].p[1];
   return Math.max(9.5, Math.min(item.leg.mode === 'walk' ? 18 : 16, // close enough to see laps of a garden
-    Math.log2((78_271.5 * Math.cos((lat * Math.PI) / 180) * 55) / Math.max(0.5, v))));
+    Math.log2((78_271.5 * Math.cos((lat * Math.PI) / 180) * 55 * (onScreenPace(speed) / 46)) / Math.max(0.5, v))));
 }
 
 // ───────────────────────── photos and stops
