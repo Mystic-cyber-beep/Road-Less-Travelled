@@ -1,7 +1,7 @@
 /** What leaves the phone hides the ends of all that is drawn, with a number that never leaves it. From the database up; made-up trips and spots. */
 import * as fs from 'fs';
 import * as path from 'path';
-import { LonLat, encodePolyline, projectToSegment } from '../../core/geo';
+import { LonLat, encodePolyline, projectToSegment, simplify } from '../../core/geo';
 import { HIDE_M } from '../../core/tripCard';
 
 jest.mock('../sync', () => ({ photoUrl: async () => null, requestBackup: () => {} }));
@@ -129,15 +129,56 @@ test('several days in one trip: every door slept behind is hidden like an end of
   await secrets.hideSecret();
   const c = (await cards.tripCard('days'))!; expect(c.way.length).toBeGreaterThan(1);
   for (const ls of [c.way, c.kept.way]) for (const p of doors) expect(near(ls, p)).toBeGreaterThan(HIDE_M);
-  // a public place next door makes no difference to a night; it does to an hour
-  await db.runAsync("INSERT INTO place_stops (user_id, place_id, kind, name, at, journey_id, lat, lon) VALUES ('u1', 'osm:x', 'beach', 'A Beach', 0, 'days', ?, ?)", at(24_000)[1], at(24_000)[0]);
-  expect(near((await cards.tripCard('days'))!.way, at(24_000))).toBeGreaterThan(HIDE_M);
   const ends = require('../tripEnds') as typeof import('../tripEnds'), { draftLine } = require('../../core/adventures'), secret = await secrets.hideSecret(), stood = (await ends.endsAndPauses('days')).stood;
   const route = draftLine({ track: days.flat(), trimStartM: 500, trimEndM: 500, secret, pauses: stood }); expect(route).not.toBeNull(); for (const p of doors) expect(near([route], p)).toBeGreaterThan(500);
-  await db.runAsync('DELETE FROM points WHERE seg = 2'); await db.runAsync('UPDATE points SET t = t - ? WHERE seg = 1', NIGHT - 3600_000); // now one hour, at the beach
-  expect((await ends.endsAndPauses('days')).stood).toEqual([]);
-  // the positions gone from this phone: it can't be told how long it stood anywhere, so every break in the line counts
-  await db.runAsync('DELETE FROM points'); const g = (await cards.tripCard('days'))!; expect(g.way.length).toBeGreaterThan(0); for (const p of doors) expect(near(g.way, p)).toBeGreaterThan(HIDE_M);
+  // the positions gone from this phone, and it took days: it stood somewhere, and where can't be told
+  await db.runAsync('DELETE FROM points'); expect((await cards.tripCard('days'))!.way).toEqual([]); expect(await ends.endsAndPauses('days')).toMatchObject({ none: true, unsure: true });
+  // no longer than it takes to go that far: every break in the line counts, in case
+  await db.runAsync('UPDATE journeys SET ended_at = started_at + 3600000');
+  const g = (await cards.tripCard('days'))!;expect(g.way.length).toBeGreaterThan(0); for (const p of doors) expect(near(g.way, p)).toBeGreaterThan(HIDE_M);
+});
+/** A trip of these positions, and everything that can be drawn of it: its postcard, what a post keeps, a route draft and a film. */
+type Pt = { t: number; p: LonLat; acc: number };
+async function shared(id: string, l: Pt[]): Promise<Record<'card' | 'draft' | 'film', LonLat[][]>> {
+  await db.execAsync('BEGIN'); for (const x of l) await db.runAsync('INSERT INTO points (journey_id, seg, t, lat, lon, acc, speed) VALUES (?, 0, ?, ?, ?, ?, 20)', id, x.t, x.p[1], x.p[0], x.acc); await db.execAsync('COMMIT');
+  await db.runAsync("INSERT INTO journeys (id, user_id, started_at, ended_at, status, role, distance_m, new_m, activity, route, places, photos, title, updated_at) VALUES (?, 'u1', ?, ?, 'complete', 'driver', 40000, 0, 'drive', ?, '[]', '[]', 't', 0)", id, l[0].t, l[l.length - 1].t, JSON.stringify([encodePolyline(simplify(l.filter((x) => x.acc < 50).map((x) => x.p), 4))]));
+  const secret = (await secrets.hideSecret())!, c = (await cards.tripCard(id))!, E = require('../tripEnds') as typeof import('../tripEnds'), F = require('../../core/tripFilm') as typeof import('../../core/tripFilm'), pauses = await E.storyPauses([id]);
+  const draft = require('../../core/adventures').draftLine({ track: l.map((x) => x.p), trimStartM: 500, trimEndM: 500, secret, pauses: pauses.stood });
+  const points = l.map((x) => ({ seg: 0, t: x.t, lon: x.p[0], lat: x.p[1], acc: x.acc })), tl = require('../../core/tripStory').buildTimeline([{ id: 'l', ord: 0, source: 'recorded', status: 'completed', mode: 'car', role: 'driver', title: 'W', start: l[0].t, end: l[l.length - 1].t, startTz: 'UTC', endTz: 'UTC', points, meters: 1, movingMs: 1, journeyId: id }], []);
+  const f = F.filmPlan(tl, { title: 'A', hide: 500, secret, spots: [], ...pauses, look: 'gulf', tz: 'UTC', locale: 'en-AU', distance: String, minutes: String }), film: LonLat[][] = [];
+  const back = (g: any, v: number[], n: number) => Array.from({ length: v.length / n }, (_, i) => F.fromGround(g, v[i * n], v[i * n + 1]));
+  for (const s of (f?.scenes ?? []) as any[]) if (s.ground) { for (const x of s.lines) film.push(back(s.ground, x.pts, 2)); if (s.run) film.push(back(s.ground, s.run.pts, 3)); }
+  return { card: [...c.way, ...c.kept.way], draft: draft ? [draft] : [], film };
+}
+const along = (from: number, to: number, t: number, v = 25): Pt[] => Array.from({ length: Math.floor(Math.abs(to - from) / (v * 2)) + 1 }, (_, i) => ({ t: t + i * 2000, p: at(from + Math.sign(to - from) * i * v * 2), acc: 5 }));
+const spot = (off: LonLat, e: number, n: number): LonLat => [off[0] + e / 93_300, off[1] + n / 111_320], after = (l: Pt[]) => l[l.length - 1].t + 2000;
+let sd = 11; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+test.each(['indoors, poor positions that jump', 'at a beach everybody knows', 'two visits of twenty minutes', 'two hours about a farm'])('a stop on the way is hidden on the card, in a post, in a draft and in a film: %s', async (how) => {
+  const door = at(25_000), l = along(0, 25_000, T), sit = (mins: number, f: (i: number) => [LonLat, number]) => { const t = after(l); for (let i = 0; i < mins * 30; i++) { const [p, acc] = f(i); l.push({ t: t + i * 2000, p, acc }); } }, still = (): [LonLat, number] => [spot(door, rnd() * 16 - 8, rnd() * 16 - 8), 8];
+  let job: LonLat = door;
+  if (how.startsWith('indoors')) sit(45, () => { const ok = rnd() < 0.1, far = ok && rnd() < 0.05 ? 300 : ok ? 20 : 90, w = rnd() * 6.28; return [spot(door, far * Math.cos(w), far * Math.sin(w)), ok ? 30 : 90]; });
+  else if (how.startsWith('two visits')) { sit(20, still); l.push(...along(25_000, 29_000, after(l))); l.push(...along(29_000, 25_000, after(l), 14)); sit(20, still); }
+  else if (how.startsWith('two hours')) sit(125, (i) => { if (i % 90 === 0) { const w = rnd() * 6.28, d = 240 * Math.sqrt(rnd()); job = spot(door, d * Math.cos(w), d * Math.sin(w)); } return [job, 8]; });
+  else { sit(35, still); await db.runAsync("INSERT INTO place_stops (user_id, place_id, kind, name, at, journey_id, lat, lon) VALUES ('u1', 'osm:x', 'beach', 'A Beach', 0, 'd', ?, ?)", door[1], door[0]); }
+  l.push(...along(25_000, 50_000, after(l)));
+  const all = await shared('d', l);
+  for (const [k, least] of [['card', HIDE_M], ['draft', 900], ['film', 400]] as const) { expect(all[k].length).toBeGreaterThan(0); expect([k, near(all[k], door) > least]).toEqual([k, true]); }
+});
+test('the same drive without the stop keeps that part of the road, and its film with no answer about its stops isn’t made', async () => {
+  const all = await shared('d', along(0, 50_000, T)); for (const k of ['card', 'draft', 'film'] as const) expect(near(all[k], at(25_000))).toBeLessThan(60);
+  await db.runAsync('DELETE FROM points'); await db.runAsync('UPDATE journeys SET ended_at = started_at + 4 * 3600000'); // gone, and four hours for 40 km
+  expect((await cards.tripCard('d'))!.way).toEqual([]); expect(await (require('../tripEnds') as typeof import('../tripEnds')).storyPauses(['d'])).toEqual({ stood: [], unsure: true });
+});
+test('nine hours of driving: its stops, its card, its draft and its film are made ready without holding the app up', async () => {
+  const { longest, notOurs } = require('./ownTime') as typeof import('./ownTime'), { inSteps } = require('../pauses') as typeof import('../pauses'), l = Array.from({ length: 16_200 }, (_, i): Pt => ({ t: T + i * 2000, p: at(i * 45), acc: 5 }));
+  await shared('d', l); await db.runAsync("UPDATE journeys SET new_m = 30000"); for (let i = 0; i < 600; i++) await db.runAsync("INSERT INTO explored (user_id, piece_id, way_id, seq, lon1, lat1, lon2, lat2, len, first_at, last_at, first_journey) VALUES ('u1', ?, 1, ?, ?, ?, ?, ?, 45, 0, 0, 'd')", `p${i}`, i, ...at(300_000 + i * 45), ...at(300_045 + i * 45));
+  const E = require('../tripEnds') as typeof import('../tripEnds'), secret = (await secrets.hideSecret())!, { stood } = await E.endsAndPauses('d'), track = l.map((x) => x.p);
+  for (const f of ['getAllAsync', 'getFirstAsync']) { const real = db[f].bind(db); jest.spyOn(db, f).mockImplementation(async (...a: any[]) => { const r = await real(...a); notOurs(); return r; }); } // reading them isn't the app's own time on a phone
+  const most: Record<string, number> = {}; for (const [k, job] of Object.entries<() => Promise<unknown>>({ card: () => cards.tripCard('d'), stops: () => E.endsAndPauses('d'), draft: () => inSteps('measuring a trip', require('../../core/adventures').draftSteps({ track, trimStartM: 500, trimEndM: 500, secret, pauses: stood }) as any), found: () => inSteps('measuring a trip', require('../../core/hidden').pausesSteps(l) as any) })) most[k] = Math.round((await longest(job)).most);
+  if (process.env.SAY) process.stderr.write(`longest ${JSON.stringify(most)}\n`);
+  expect((await cards.tripCard('d'))!.fresh.length).toBeGreaterThan(0);
+  for (const k of Object.keys(most)) expect([k, most[k] < 100]).toEqual([k, true]);
+  jest.restoreAllMocks();
 });
 test('drafts of a route made the old way get a new line from their trip, or keep everything but the line; one is never shown as it was', async () => {
   await trip('j', [at(0), at(20_000)], road(0, 20_000));

@@ -1,12 +1,11 @@
 import type { Steps } from '../core/bySteps';
 import { privateSpotsSteps } from '../core/gems';
 import { LonLat, decodePolyline } from '../core/geo';
-import { pausesSteps } from '../core/hidden';
+import { pausesSteps, stoodSomewhere } from '../core/hidden';
 import { effectivePurpose } from '../core/purpose';
 import { getDb } from '../data/db';
 import { store } from '../state/store';
-import { inSteps } from './pauses';
-import { isPublic } from './stamp';
+import { inSteps, yieldToUI } from './pauses';
 
 /** Where every trip began and ended, and the places they keep coming back to: worked out once, in small steps, and kept until a trip changes. */
 export interface TripEnds { /** newest first */ trips: { id: string; ends: LonLat[] }[]; spots: LonLat[] }
@@ -51,21 +50,26 @@ async function work(): Promise<TripEnds> {
   return { trips, spots: (await inSteps('measuring a trip', privateSpotsSteps(all.reverse().flat())))! };
 }
 
-/** Places everybody knows that they stopped at on these trips. */
-export async function openStops(ids: string[]): Promise<LonLat[]> {
-  const out: LonLat[] = [], db = await getDb();
-  for (const id of ids) for (const s of await db.getAllAsync<{ place_id: string; lat: number | null; lon: number | null }>('SELECT place_id, lat, lon FROM place_stops WHERE user_id = ? AND journey_id = ?', store.get().me.id, id)) if (s.lat != null && s.lon != null && isPublic({ id: s.place_id })) out.push([s.lon, s.lat]);
-  return out;
-}
-/** The first and last position there is of a trip, however poor, and both sides of every long stop in it (core/hidden.ts). `none`: its positions aren't on this phone. */
-export async function endsAndPauses(id: string): Promise<{ ends: LonLat[]; stood: LonLat[]; none: boolean }> {
+/**
+ * The first and last position there is of a trip, however poor, and both sides of every long stop in it (core/hidden.ts). `none`: its
+ * positions aren't on this phone; `unsure`: and it took so long that it stood somewhere, so nothing of its way may be shown.
+ */
+export async function endsAndPauses(id: string): Promise<{ ends: LonLat[]; stood: LonLat[]; none: boolean; unsure: boolean }> {
   type P = { t: number; lat: number; lon: number; acc: number | null };
-  const db = await getDb(), j = await db.getFirstAsync<{ a: number | null; b: number | null }>('SELECT MAX(COALESCE(own_from, 0), 0) AS a, MIN(COALESCE(ended_at, 9e15), COALESCE(own_to, 9e15)) AS b FROM journeys WHERE id = ?', id);
-  // the first and the last of every minute: what is on either side of a gap is always one of them
-  const rows: P[] = [];
-  for (const which of ['MIN', 'MAX']) rows.push(...(await db.getAllAsync<P>(`SELECT ${which}(t) AS t, lat, lon, acc FROM points WHERE journey_id = ? AND t >= ? AND t <= ? GROUP BY t / 60000`, id, j?.a ?? 0, j?.b ?? 9e15)));
-  rows.sort((a, b) => a.t - b.t);
-  if (!rows.length) return { ends: [], stood: [], none: true };
-  const l = rows.map((r) => ({ t: r.t, p: [r.lon, r.lat] as LonLat, acc: r.acc })), stood = (await inSteps('measuring a trip', pausesSteps(l, await openStops([id]))))!;
-  return { ends: [l[0].p, l[l.length - 1].p], stood, none: false };
+  const db = await getDb(), j = await db.getFirstAsync<{ a: number | null; b: number | null; started_at: number; ended_at: number | null; distance_m: number; activity: string | null }>('SELECT MAX(COALESCE(own_from, 0), 0) AS a, MIN(COALESCE(ended_at, 9e15), COALESCE(own_to, 9e15)) AS b, started_at, ended_at, distance_m, activity FROM journeys WHERE id = ?', id);
+  // of every minute its first and last position, its first and last good one, and the middle of it: small to read, however long the trip
+  const mine = [id, j?.a ?? 0, j?.b ?? 9e15], of = 'FROM points WHERE journey_id = ? AND t >= ? AND t <= ?', rows = new Map<number, P>();
+  for (const good of ['', ' AND COALESCE(acc, 0) <= 60']) for (const which of ['MIN', 'MAX']) { for (const r of await db.getAllAsync<P>(`SELECT ${which}(t) AS t, lat, lon, acc ${of}${good} GROUP BY t / 60000`, ...mine)) rows.set(r.t, r); await yieldToUI(); }
+  if (!rows.size) return { ends: [], stood: [], none: true, unsure: !!j && stoodSomewhere(j.distance_m, (j.ended_at ?? j.started_at) - j.started_at, j.activity === 'walk') };
+  const middles = await db.getAllAsync<P>(`WITH a AS (SELECT t / 60000 AS m, t, lat, lon, COALESCE(acc, 0) <= 60 AS good ${of}), b AS (SELECT *, MAX(good) OVER (PARTITION BY m) AS best FROM a),
+    c AS (SELECT *, COUNT(*) OVER (PARTITION BY m) AS n, ROW_NUMBER() OVER (PARTITION BY m ORDER BY lat) AS i, ROW_NUMBER() OVER (PARTITION BY m ORDER BY lon) AS k FROM b WHERE good = best)
+    SELECT CAST(AVG(t) AS INTEGER) AS t, MAX(CASE WHEN i = n / 2 + 1 THEN lat END) AS lat, MAX(CASE WHEN k = n / 2 + 1 THEN lon END) AS lon FROM c GROUP BY m ORDER BY m`, ...mine);
+  await yieldToUI();
+  const l = [...rows.values()].sort((a, b) => a.t - b.t).map((r) => ({ t: r.t, p: [r.lon, r.lat] as LonLat, acc: r.acc }));
+  return { ends: [l[0].p, l[l.length - 1].p], stood: (await inSteps('measuring a trip', pausesSteps(l, middles.map((r) => ({ t: r.t, p: [r.lon, r.lat] as LonLat })))))!, none: false, unsure: false };
+}
+/** The same for a whole story: every long stop of its trips, and whether one of them can't be told. */
+export async function storyPauses(ids: string[]): Promise<{ stood: LonLat[]; unsure: boolean }> {
+  const all = []; for (const id of ids) all.push(await endsAndPauses(id));
+  return { stood: all.flatMap((x) => x.stood), unsure: all.some((x) => x.unsure) };
 }

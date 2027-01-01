@@ -1,5 +1,6 @@
 import { A_FEW, Steps } from './bySteps';
 import { LonLat, haversine } from './geo';
+import { nearIndex } from './nearIndex';
 
 /**
  * What is hidden round a private spot on anything that leaves the phone, and where a road that runs into it ends.
@@ -146,34 +147,75 @@ export function* turnedBy<T>(all: Stretch<T[]>[], turned: (line: T[]) => Steps<T
 // ───────────────────────── long stops inside a trip
 /** Stopped for this long, it may have been at somebody's door: both sides are hidden, as the ends of a trip are. */
 export const PAUSE_MS = 30 * 60_000;
-/** Longer than this it may have been a night, and a place everybody knows next door says nothing about it. */
-const NIGHT_MS = 3 * 3600_000, STAY_M = 150, OPEN_M = 200;
+const STAY_M = 150, POOR_M = 60, MIN = 60_000;
+/** Time near one spot is added up over the whole trip: this near it, for this long altogether, in visits long enough that it wasn't just passed. The second is for wandering about one place, as on a farm. */
+const ABOUT = [{ m: STAY_M, all: PAUSE_MS, visit: 8 * MIN }, { m: 300, all: 105 * MIN, visit: 12 * MIN }], WIDEST = 300, AWAY_MS = 3.5 * MIN;
 export interface Moment { t: number | null; p: LonLat; acc?: number | null }
+type Timed = Moment & { t: number };
+const isGood = (x: Moment) => (x.acc ?? 0) <= POOR_M;
 /**
- * Where a trip stood still for half an hour or more, or wasn't recorded for as long: the places on both sides of it. `open`: places
- * everybody knows that they stopped at; a stop there isn't hidden, unless it was as long as a night. In the order they were recorded; with no
- * times, every place where one recording ends and the next begins (`part`) counts.
+ * Where a trip stood still for half an hour or more, or wasn't recorded for as long: the places on both sides of it, whatever is nearby.
+ * In the order they were recorded; with no times, every place where one recording ends and the next begins (`part`) counts.
+ * `minutes`: where each minute was spent, when that has been worked out already (services/tripEnds.ts); `l` may then be only the first and last of each.
  */
-export function* pausesSteps(l: (Moment & { part?: unknown })[], open: LonLat[] = []): Steps<LonLat[]> {
-  const out: LonLat[] = [], known = (p: LonLat) => open.some((o) => haversine(o, p) < OPEN_M);
-  const add = (ms: number, ps: LonLat[], at?: LonLat) => { for (const p of ps) if ((ms >= NIGHT_MS || !known(at ?? p)) && !out.some((q) => haversine(p, q) < 5)) out.push(p); };
-  for (let i = 1; i < l.length; i++) {
+export function* pausesSteps(l: (Moment & { part?: unknown })[], minutes?: Timed[]): Steps<LonLat[]> {
+  const out: LonLat[] = [], add = (ps: LonLat[], apart = 5) => { for (const p of ps) if (!out.some((q) => haversine(p, q) < apart)) out.push(p); };
+  const timed = l.filter((x): x is Timed => x.t != null), good = timed.filter(isGood), each = minutes ?? (yield* minutesSteps(timed));
+  for (const some of [l, good] as (Moment & { part?: unknown })[][]) for (let i = 1; i < some.length; i++) {
     if (i % A_FEW === 0) yield;
-    const a = l[i - 1], b = l[i];
-    if (a.t == null || b.t == null) { if (a.part !== b.part) add(NIGHT_MS, [a.p, b.p]); } else if (b.t - a.t >= PAUSE_MS) add(b.t - a.t, [a.p, b.p]);
+    const a = some[i - 1], b = some[i];
+    if (a.t == null || b.t == null ? a.part !== b.part : b.t - a.t >= PAUSE_MS) add([a.p, b.p]);
   }
-  // standing there with the recording going: poor positions jump about, and are left out of this
-  const good = l.filter((x) => x.t != null && (x.acc ?? 0) <= 60) as (Moment & { t: number })[];
-  let s = 0, held: { from: number; to: number } | null = null;
-  const done = () => { if (held) { const a = good[held.from], b = good[held.to], mid = good[(held.from + held.to) >> 1].p; add(b.t - a.t, [a.p, mid, b.p], mid); } held = null; };
-  for (let i = 0, n = 0; i < good.length; i++) {
-    if (i % A_FEW === 0) yield;
-    while (haversine(good[s].p, good[i].p) > STAY_M) { s++; if (++n % A_FEW === 0) yield; }
-    if (good[i].t - good[s].t >= PAUSE_MS) { if (held && s <= held.to) held.to = i; else { done(); held = { from: s, to: i }; } }
+  // standing there with the recording going: by the good positions alone, and again by where each minute was spent, which one that jumps away doesn't change
+  yield* stoodSteps(good, add);
+  yield* stoodSteps(each, add);
+  const about = nearIndex<number>(WIDEST), tried = nearIndex<LonLat>(15), there = new Uint8Array(each.length);
+  for (const [i, x] of each.entries()) { if (i % A_FEW === 0) yield; about.add(x.p, i); }
+  for (const x of each) {
+    yield;
+    if ([...tried.about(x.p)].some((p) => haversine(p, x.p) < 15)) continue;
+    tried.add(x.p, x.p);
+    const close = [...about.about(x.p)].map((k) => ({ k, d: haversine(each[k].p, x.p) })).sort((a, b) => a.k - b.k);
+    for (const rule of ABOUT) {
+      const visits: { from: number; to: number }[] = [];
+      for (const { k, d } of close) {
+        if (d > rule.m) continue;
+        const v = visits[visits.length - 1];
+        // with nothing recorded between the two it never left
+        if (v && (k === v.to + 1 || each[k].t - each[v.to].t <= AWAY_MS)) v.to = k; else visits.push({ from: k, to: k });
+      }
+      const long = visits.filter((v) => each[v.to].t - each[v.from].t + MIN >= rule.visit);
+      if (long.reduce((n, v) => n + each[v.to].t - each[v.from].t + MIN, 0) < rule.all) continue;
+      for (const v of long) for (let k = v.from; k <= v.to; k++) there[k] = 1;
+    }
   }
-  done();
+  for (const [i, x] of each.entries()) if (there[i]) { if (i % A_FEW === 0) yield; add([x.p], 60); }
   return out;
 }
+/** Where each minute was spent: the middle of its good positions, or of the poor ones when it has no other. */
+function* minutesSteps(l: Timed[]): Steps<Timed[]> {
+  const out: Timed[] = [], middle = (v: number[]) => v.sort((a, b) => a - b)[v.length >> 1];
+  for (let i = 0, j = 0; i < l.length; i = j) {
+    const minute = Math.floor(l[i].t / MIN);
+    while (j < l.length && Math.floor(l[j].t / MIN) === minute) { if (++j % A_FEW === 0) yield; }
+    const all = l.slice(i, j), good = all.filter(isGood), some = good.length ? good : all;
+    out.push({ t: some[some.length >> 1].t, p: [middle(some.map((x) => x.p[0])), middle(some.map((x) => x.p[1]))] });
+  }
+  return out;
+}
+/** Half an hour or more without leaving the same spot. */
+function* stoodSteps(l: Timed[], add: (ps: LonLat[]) => void): Steps<void> {
+  let s = 0, held: { from: number; to: number } | null = null;
+  const done = () => { if (held) add([l[held.from].p, l[(held.from + held.to) >> 1].p, l[held.to].p]); held = null; };
+  for (let i = 0, n = 0; i < l.length; i++) {
+    if (i % A_FEW === 0) yield;
+    while (haversine(l[s].p, l[i].p) > STAY_M) { s++; if (++n % A_FEW === 0) yield; }
+    if (l[i].t - l[s].t >= PAUSE_MS) { if (held && s <= held.to) held.to = i; else { done(); held = { from: s, to: i }; } }
+  }
+  done();
+}
+/** With only the line and the times of a trip left: did it take much longer than going that far does? Then it stood somewhere, and where can't be told. */
+export const stoodSomewhere = (metres: number, ms: number, walk: boolean) => ms > 20 * MIN + 3600_000 * (walk ? metres / 4000 : Math.min(metres, 20_000) / 50_000 + Math.max(0, metres - 20_000) / 90_000);
 
 // ───────────────────────── SHA-256 (FIPS 180-4), at once: the phone's own only answers later, and circles are worked out inside small steps
 const K: number[] = [], H: number[] = [];

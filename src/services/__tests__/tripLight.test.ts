@@ -63,7 +63,7 @@ test('it waits for its roads, then says how far it was, new road or not', async 
   await db.runAsync("UPDATE journeys SET status = 'complete', distance_m = 7300, new_m = 7900, error = NULL WHERE id = 'n'");
   expect(await tripLight('n')).toMatchObject({ wait: null, says: `${fmtKm(7300)} driven`, card: 'n' });
   expect(await hasPostcard((await tripLight('n'))!)).toBe(false); // all of it is close to where it began: its map stays theirs
-  const far = [...Array(400)].map((_, i) => m(i * 40, 0)); await db.runAsync("UPDATE journeys SET route = ? WHERE id = 'n'", JSON.stringify([encodePolyline(far)])); expect(await hasPostcard((await tripLight('n'))!)).toBe(true);
+  const far = [...Array(400)].map((_, i) => m(i * 40, 0)); await db.runAsync("UPDATE journeys SET started_at = ended_at - 800000, route = ? WHERE id = 'n'", JSON.stringify([encodePolyline(far)])); expect(await hasPostcard((await tripLight('n'))!)).toBe(true);
   await db.runAsync("UPDATE journeys SET new_m = 0 WHERE id = 'n'"); expect(await tripLight('n')).toMatchObject({ says: `${fmtKm(7300)} driven`, card: null });
 });
 test('owed once: the last trip only, watched or two days old it isn’t, never a work trip or during another; the postcard isn’t asked about again', async () => {
@@ -165,7 +165,7 @@ describe('by itself on Home, and once it is open', () => {
 test('the drive the walkthrough makes (tools/live-test/flows/27-light-up.yaml) is due as soon as it is saved, and has a postcard', async () => {
   const db = await getDb(), now = Date.now(), c: LonLat[] = [[0, 0], [0, 0.03], [0.012, 0.03], [0.012, 0], [-0.001, 0]]; await db.runAsync("DELETE FROM kv WHERE k = 'tripLight'");
   const line = c.slice(1).flatMap((b, i) => [...Array(60)].map((_, k): LonLat => [10.02 + c[i][0] + ((b[0] - c[i][0]) * k) / 60, -29.98 + c[i][1] + ((b[1] - c[i][1]) * k) / 60]));
-  await save('loop', false, [line], now - 1000); await db.runAsync("UPDATE journeys SET status = 'complete', distance_m = 9000, new_m = 9000");
+  await save('loop', false, [line], now - 1000); await db.runAsync("UPDATE journeys SET started_at = ended_at - 800000, status = 'complete', distance_m = 9000, new_m = 9000");
   expect(await lightDue(now)).toBe('loop');
   // whichever number the phone has to hide home with (services/hideSecret.ts)
   for (let i = 0; i < 60; i++) { await db.runAsync("INSERT OR REPLACE INTO kv (k, v) VALUES ('hide:number', ?)", JSON.stringify((i * 7919 + 1).toString(16).padStart(8, '0').repeat(4))); expect(await hasPostcard((await tripLight('loop', true))!)).toBe(true); }

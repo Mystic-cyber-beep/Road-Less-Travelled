@@ -13,7 +13,7 @@ let cards: typeof import('../tripCard'), db: any;
 async function journey(id: string, l: LonLat[], o: { new_m?: number; status?: string; purpose?: string | null; photos?: string; at?: number } = {}) {
   const at = o.at ?? 1_800_000_000_000;
   await db.runAsync(`INSERT INTO journeys (id, user_id, started_at, ended_at, status, role, distance_m, new_m, purpose, activity, route, places, photos, title, updated_at) VALUES (?, 'u1', ?, ?, ?, 'driver', 24000, ?, ?, 'drive', ?, ?, ?, 'Semaphore to Noarlunga', 0)`,
-    id, at, at + 3600_000, o.status ?? 'complete', o.new_m ?? 11_240, o.purpose ?? null, JSON.stringify([encodePolyline(l)]), '["Semaphore","Brighton","Noarlunga"]', o.photos ?? '[]');
+    id, at, at + 2400_000, o.status ?? 'complete', o.new_m ?? 11_240, o.purpose ?? null, JSON.stringify([encodePolyline(l)]), '["Semaphore","Brighton","Noarlunga"]', o.photos ?? '[]');
   for (let i = 1; i < l.length; i++) await db.runAsync("INSERT INTO explored (user_id, piece_id, way_id, seq, lon1, lat1, lon2, lat2, len, first_at, last_at, first_journey) VALUES ('u1', ?, 1, ?, ?, ?, ?, ?, 50, 0, 0, ?)", `${id}-${i}`, i, ...l[i - 1], ...l[i], id);
 }
 const nearest = (ls: LonLat[][], p: LonLat) => Math.min(Infinity, ...ls.flatMap((l) => l.slice(1).map((b, i) => projectToSegment(p, l[i], b).dist))); // to the drawn line, not only its corners

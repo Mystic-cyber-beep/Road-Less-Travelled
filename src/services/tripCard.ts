@@ -8,7 +8,7 @@ import { OWN, getDb } from '../data/db';
 import { store } from '../state/store';
 import { hideSecret } from './hideSecret';
 import { ownPlaces } from './ownPlaces';
-import { inSteps } from './pauses';
+import { inSteps, yieldToUI } from './pauses';
 import { copyToShare } from './photoSafety';
 import { isPublic } from './stamp';
 import { rowToPiece } from './stats';
@@ -47,8 +47,9 @@ const MINE = `journey_id = ? AND t <= COALESCE((SELECT ended_at FROM journeys WH
 async function everyStep(id: string, walk: boolean): Promise<LonLat[][] | null> {
   const rows = await (await getDb()).getAllAsync<{ seg: number; t: number; lat: number; lon: number; acc: number | null; speed: number | null; heading: number | null }>(`SELECT seg, t, lat, lon, acc, speed, heading FROM points WHERE ${MINE} ORDER BY t`, id);
   const segs = new Map<number, typeof rows>(), out: LonLat[][] = [];
+  await yieldToUI();
   for (const r of rows) { const l = segs.get(r.seg); if (l) l.push(r); else segs.set(r.seg, [r]); }
-  for (const l of segs.values()) { const part = (await inSteps('measuring a trip', measureTrip(l, walk, 4)))!.clean.map((p) => [p.lon, p.lat] as LonLat); if (part.length > 1) out.push(part); }
+  for (const l of segs.values()) { await yieldToUI(); const part = (await inSteps('measuring a trip', measureTrip(l, walk, 4)))!.clean.map((p) => [p.lon, p.lat] as LonLat); if (part.length > 1) out.push(part); }
   return out.length ? out : null;
 }
 const endsOf = (l: LonLat[][]): LonLat[] => (l.length ? [l[0][0], l[l.length - 1][l[l.length - 1].length - 1]] : []);
@@ -59,10 +60,11 @@ export async function tripCard(id: string): Promise<TripCard | null> {
   if (!r || !mayShow(r)) return null;
   const line = keptLine(r), own = await ownPlaces(), secret = await hideSecret().catch(() => null); // without it home can't be hidden: no map, and no place, on this one
   const steps = longStraight(line) ? (await everyStep(id, r.activity === 'walk')) ?? line : line;
-  let hs: Hole[] = [];
+  let hs: Hole[] = [], unsure = false;
   if (secret) {
     // the ends of all that is drawn, not only of the saved line, and both sides of a long stop. With no positions to tell how long, every break in the line
     const found = await endsAndPauses(id), ends = [...endsOf(line), ...(steps === line ? [] : endsOf(steps)), ...found.ends, ...found.stood, ...(found.none ? line.flatMap((l) => [l[0], l[l.length - 1]]) : [])];
+    unsure = found.unsure; // it stood somewhere on the way, and where can't be told any more: no map
     // where other trips began and finished: somewhere they keep coming back to is left out too
     const all = await tripEnds(), others = all.trips.filter((x) => x.id !== id).slice(0, 300).flatMap((x) => x.ends), usual = (await inSteps('measuring a trip', oftenSteps([...others, ...ends])))!;
     hs = holes({ secret, ends, own: [...[own.home, own.work].flatMap((x) => (x ? [x.lonlat] : [])), ...all.spots], usual });
@@ -77,7 +79,7 @@ export async function tripCard(id: string): Promise<TripCard | null> {
   const says = figureOf(r, r.role === 'passenger', { drives: first?.n ?? 0, days: first?.at ? (r.started_at - first.at) / 86_400_000 : 0 });
   // a long drive's line is cut and thinned a little at a time: this is also asked while its lamps are coming on
   const { way, fresh, kept } = (await inSteps('measuring a trip', (function* (): Steps<Pick<TripCard, 'way' | 'fresh' | 'kept'>> {
-    const way = yield* cutOutSteps(secret ? steps : [], hs), fresh = yield* alongSteps(mergeToLines(pieces.map(rowToPiece)), way);
+    const way = yield* cutOutSteps(secret && !unsure ? steps : [], hs), fresh = yield* alongSteps(mergeToLines(pieces.map(rowToPiece)), way);
     return { way, fresh, kept: { way: yield* thinSteps(way, hs, 400), fresh: yield* thinSteps(fresh, hs, 400) } };
   })()))!;
   return {

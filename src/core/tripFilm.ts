@@ -132,12 +132,12 @@ export const FILM_TITLE = 'Took the long way';
 export const hasOwnWords = (legs: StoryLeg[], stops: StoryStop[]) => legs.some((l) => l.mode === 'flight' && !!l.to?.name) || stops.some((s) => !s.hidden && ((!!s.name && !s.id.startsWith('photos:')) || s.media.some((m) => !!m.caption)));
 export const filmPlan = (...a: Parameters<typeof filmSteps>): Film | null => straight(filmSteps(...a));
 /** The same with places to stop: for hours of driving, planning it is long (services/longTrip.ts). */
-export function* filmSteps(tl: Timeline, o: { /** what they called the stops and wrote on photos goes in too: only if they said so */ ownWords?: boolean; title: string; hide: Hide; spots: LonLat[]; /** places everybody knows that they stopped at: a long stop there isn't hidden (core/hidden.ts) */ open?: LonLat[]; /** this phone's own number (services/hideSecret.ts). With something to hide and none, there is no film */ secret: string | null; look: LookId; tz: string; locale?: string; distance: (m: number) => string; minutes: (ms: number) => string; demo?: boolean; motion?: Motion }): Steps<Film | null> {
+export function* filmSteps(tl: Timeline, o: { /** what they called the stops and wrote on photos goes in too: only if they said so */ ownWords?: boolean; title: string; hide: Hide; spots: LonLat[]; /** both sides of every long stop, found from all that was recorded (services/tripEnds.ts) */ stood?: LonLat[]; /** one of its trips stood somewhere, and where can't be told */ unsure?: boolean; /** this phone's own number (services/hideSecret.ts). With something to hide and none, there is no film */ secret: string | null; look: LookId; tz: string; locale?: string; distance: (m: number) => string; minutes: (ms: number) => string; demo?: boolean; motion?: Motion }): Steps<Film | null> {
   const look = lookOf(o.look), color = (l: StoryLeg) => look.travel[travelOf(l.mode, l.role)];
   const all = tl.items.flatMap((i) => (i.kind === 'move' ? i.pts.map((p) => p.p) : i.kind === 'flight' ? i.line : []));
-  if (o.hide && !o.secret) return null;
+  if (o.hide && (!o.secret || o.unsure)) return null;
   const hole = (s: LonLat): Zone => hideZone(s, o.hide, o.secret!), usual: Zone[] = o.hide ? o.spots.map(hole) : [];
-  const stood = o.hide ? yield* pausesSteps(tl.items.flatMap((i) => (i.kind === 'move' ? i.pts.map((x) => ({ t: x.t, p: x.p, acc: x.acc, part: i })) : [])), o.open) : [];
+  const stood = o.hide ? [...(o.stood ?? []), ...(yield* pausesSteps(tl.items.flatMap((i) => (i.kind === 'move' ? i.pts.map((x) => ({ t: x.t, p: x.p, acc: x.acc, part: i })) : []))))] : [];
   const zones: Zone[] = o.hide && all.length ? [hole(all[0]), hole(all[all.length - 1]), ...stood.map(hole), ...usual] : [], area = areaOf(zones);
   const near = (p: LonLat | null | undefined) => !!p && area.has(p);
   const hidden = { stops: 0, photos: 0, line: false }, leftOut = { photos: 0, videos: 0, parts: 0 };

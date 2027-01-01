@@ -59,16 +59,43 @@ test('a road running straight in begins at its first real turn, and one with non
   // a gap in it before it turns gives nothing away either
   const l = line(home, 0.4, 14_000).filter((_, i) => i < 120 || i > 135); for (const p of cutOut([l], [z])) expect(haversine(p[0], home)).toBeGreaterThan(5000);
 });
-test('long stops: half an hour or more, recorded or not; not at a place everybody knows, unless it was a night', () => {
-  const T = 1e12, go = (from: number, to: number, t: number) => Array.from({ length: Math.abs(to - from) / 50 + 1 }, (_, i) => ({ t: t + i * 3000, p: m(from + Math.sign(to - from) * i * 50, 0), acc: 5 })), at = (x: number) => m(x, 0);
-  const stops = (mins: number, still: boolean, open: LonLat[] = []) => { const a = go(0, 5000, T), end = a[a.length - 1].t, wait = still ? Array.from({ length: mins * 2 }, (_, i) => ({ t: end + i * 30_000, p: m(5000 + (i % 3) * 12, (i % 5) * 9), acc: 12 })) : []; return straight(pausesSteps([...a, ...wait, ...go(5000, 9000, end + mins * 60_000)], open)); };
-  for (const still of [true, false]) {
-    expect(stops(25, still)).toEqual([]);
-    const s = stops(40, still); expect(s.length).toBeGreaterThan(0); for (const p of s) expect(haversine(p, at(5000))).toBeLessThan(180);
-    expect(stops(40, still, [at(5060)])).toEqual([]); expect(stops(600, still, [at(5060)]).length).toBeGreaterThan(0);
+const T = 1e12;
+type Pt = { t: number; p: LonLat; acc: number };
+/** Along the road, 25 m a second unless told otherwise, and standing (or wandering) somewhere. */
+const go = (from: number, to: number, t: number, v = 25): Pt[] => Array.from({ length: Math.floor(Math.abs(to - from) / (v * 2)) + 1 }, (_, i) => ({ t: t + i * 2000, p: m(from + Math.sign(to - from) * i * v * 2, 0), acc: 5 }));
+const stay = (mins: number, t: number, where: (i: number) => LonLat, acc: (i: number) => number = () => 12): Pt[] => Array.from({ length: mins * 30 }, (_, i) => ({ t: t + i * 2000, p: where(i), acc: acc(i) }));
+const end = (l: Pt[]) => l[l.length - 1].t + 2000, trip = (...parts: ((t: number) => Pt[])[]) => { let l: Pt[] = []; for (const p of parts) l = [...l, ...p(l.length ? end(l) : T)]; return l; };
+const found = (l: Pt[]) => straight(pausesSteps(l));
+let seed = 3; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647, bell = () => rnd() + rnd() + rnd() + rnd() - 2;
+test('long stops: half an hour or more, recorded or not, whatever is nearby', () => {
+  for (const mins of [25, 40, 600]) for (const still of [true, false]) {
+    const a = go(0, 5000, T), s = found([...a, ...(still ? stay(mins, end(a), (i) => m(5000 + (i % 3) * 12, (i % 5) * 9)) : []), ...go(5000, 9000, end(a) + mins * 60_000)]);
+    if (mins === 25) expect(s).toEqual([]); else { expect(s.length).toBeGreaterThan(0); for (const p of s) expect(haversine(p, m(5000, 0))).toBeLessThan(400); }
   }
+  expect(pausesSteps.length).toBe(2); // nothing can be handed to it that excuses a stop
   // no times: every place where one recording ends and the next begins
-  expect(straight(pausesSteps([{ t: null, p: at(0), part: 1 }, { t: null, p: at(900), part: 1 }, { t: null, p: at(1000), part: 2 }]))).toEqual([at(900), at(1000)]);
+  expect(straight(pausesSteps([{ t: null, p: m(0, 0), part: 1 }, { t: null, p: m(900, 0), part: 1 }, { t: null, p: m(1000, 0), part: 2 }]))).toEqual([m(900, 0), m(1000, 0)]);
+});
+test('a stop indoors is found however poor the positions, and however often one jumps away', () => {
+  for (const mins of [45, 120]) for (const [good, stray] of [[0, 0], [0.05, 0], [0.3, 0], [1, 0.01], [0.3, 0.03]]) for (let n = 0; n < 12; n++) {
+    const acc: number[] = [], where = () => { const ok = rnd() < good, off = ok && rnd() < stray, w = rnd() * 6.28, d = off ? 160 + rnd() * 240 : Math.abs(bell()) * (ok ? 30 : 100); acc.push(ok ? 15 + rnd() * 40 : 65 + rnd() * 80); return m(5000 + d * Math.cos(w), d * Math.sin(w)); };
+    const s = found(trip((t) => go(0, 5000, t), (t) => stay(mins, t, where, (i) => acc[i]), (t) => go(5000, 0, t)));
+    expect(Math.min(...s.map((p) => haversine(p, m(5000, 0))))).toBeLessThan(200);
+  }
+});
+test('two visits to one door add up, passing it again and again doesn’t', () => {
+  const door = (i: number) => m(5000 + (i % 3) * 8, 0), twice = (mins: number) => trip((t) => go(0, 5000, t), (t) => stay(mins, t, door), (t) => go(5000, 9000, t), (t) => go(9000, 5000, t, 13), (t) => stay(mins, t, door), (t) => go(5000, 0, t));
+  expect(Math.min(...found(twice(20)).map((p) => haversine(p, m(5000, 0))))).toBeLessThan(60); expect(found(twice(10))).toEqual([]);
+  expect(found(trip(...Array.from({ length: 12 }, (_, i) => (t: number) => go(i % 2 ? 9000 : 0, i % 2 ? 0 : 9000, t))))).toEqual([]);
+});
+test('two hours about one place counts as a stop there; a walk, or an hour of a park’s paths, doesn’t', () => {
+  let at = m(5000, 0); const x = { e: 5000, n: 0 }; // from job to job, resting between
+  const farm = (i: number) => { if (i % 90 === 0) { const w = rnd() * 6.28, d = 240 * Math.sqrt(rnd()); x.e = 5000 + d * Math.cos(w); x.n = d * Math.sin(w); } at = m(x.e, x.n); return at; };
+  const day = trip((t) => go(0, 5000, t), (t) => stay(125, t, farm), (t) => go(5000, 0, t)), s = found(day);
+  for (let w = 0; w < 6.28; w += 0.5) expect(Math.min(...s.map((p) => haversine(p, m(5000 + 200 * Math.cos(w), 200 * Math.sin(w)))))).toBeLessThan(200);
+  const lap = (r: number) => (i: number) => m(5000 + r * Math.cos((i * 2.6) / r), r * Math.sin((i * 2.6) / r));
+  expect(found(trip((t) => go(0, 5000, t, 1.3), (t) => stay(60, t, lap(220)), (t) => go(5000, 0, t, 1.3)))).toEqual([]);
+  expect(found(trip((t) => go(0, 9000, t, 1.2), (t) => go(9000, 0, t, 1.2)))).toEqual([]);
 });
 test('usual places are the same ones as when every end was compared with every other', () => {
   let seed = 7; const r = () => (seed = (seed * 16807) % 2147483647) / 2147483647;

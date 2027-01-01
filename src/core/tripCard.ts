@@ -49,9 +49,10 @@ export function* cutOutSteps(lines: LonLat[][], hs: Hole[], shortest = SHORTEST_
 /** Of these new roads, only what lies along the way that is drawn: a piece of one beyond the end of it would show which way it came from. */
 export function* alongSteps(fresh: LonLat[][], way: LonLat[][], shortest = 60): Steps<LonLat[][]> {
   const by = nearIndex<LonLat>(WIDE_M), out: LonLat[][] = [], tips = way.flatMap((l) => [l[0], l[l.length - 1]]);
+  if (!fresh.length) return out;
   let n = 0;
   const every = function* (l: LonLat[], step: number): Steps<LonLat[]> { const o = [l[0]]; for (let i = 1; i < l.length; i++) { const a = l[i - 1], b = l[i], k = Math.max(1, Math.ceil(haversine(a, b) / step)); for (let x = 1; x <= k; x++) { if (++n % A_FEW === 0) yield; o.push(x === k ? b : [a[0] + ((b[0] - a[0]) * x) / k, a[1] + ((b[1] - a[1]) * x) / k]); } } return o; };
-  for (const l of way) for (const p of yield* every(l, 25)) by.add(p, p);
+  for (const l of way) for (const p of yield* every(l, 25)) { if (++n % A_FEW === 0) yield; by.add(p, p); }
   for (const l of fresh) {
     let run: LonLat[] = [];
     const end = function* (): Steps<void> { if (run.length > 1 && (yield* lengthSteps(run)) >= shortest) out.push(yield* simplifySteps(run, 4)); run = []; };
