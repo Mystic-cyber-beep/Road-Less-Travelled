@@ -2,10 +2,12 @@
 # A pretend Android phone sets off by itself, parks, walks about and drives home, with nobody touching the app: is that kept as a
 # drive, a walk and a drive? "[outing]" in the commit message runs it beside the others, "[outing only]" by itself.
 #   outing.sh <app.apk> <out> whole     drive, park, walk 15 minutes with steps, drive home. The app isn't opened until it is over
+#   outing.sh <app.apk> <out> auto      something goes wrong before a drive (auto-start.sh)
 #   outing.sh <app.apk> <out> finish    drive, park, walk off, and Finish pressed while the app says "Parked? Still checking"
 # A pretend phone has no step counter: the test build is told its steps (MotionReceiver). From there on the app keeps and uses them
 # as it does real ones, but Android's own sensor, and how late a real one speaks, isn't tried here.
 set -u
+[ "$3" != auto ] || exec bash "$(dirname "$0")/auto-start.sh" "$1" "$2"
 APK="$(cd "$(dirname "$1")" && pwd)/$(basename "$1")"; OUT="$(mkdir -p "$2" && cd "$2" && pwd)"; WHAT="$3"
 HERE="$(cd "$(dirname "$0")" && pwd)"; UI="$HERE/../widget-host/ui.py"; ID=app.roadlesstravelled; R="$OUT/results.txt"; BAD=0; FEED=
 note() { echo "[outing] $(date -u +%H:%M:%S) $*" | tee -a "$R"; }

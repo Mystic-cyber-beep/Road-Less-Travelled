@@ -116,6 +116,7 @@ async function hydrate() {
   await loadAutoTrack();
   phase('checking for a trip in progress');
   await hydrateRecording();
+  (require('./autoTrack') as typeof import('./autoTrack')).watchFromOpening(); // not waited for: nothing here depends on it
   if (store.get().ready) return;
   store.set({ ready: true, boot: { phase: 'ready', error: null } });
   notePhase('ready (tabs shown)');

@@ -5,23 +5,24 @@ import { bounded } from '../core/bounded';
 import { describeSensor, describeStart } from '../core/startNotes';
 import { getDb } from '../data/db';
 import { store, toast } from '../state/store';
-import { AutoLogEntry, autoLog, isAutoActive, proven, startNotes, wantsWatcher } from './autoTrack';
+import { AutoLogEntry, autoLog, autoTrackLabel, isAutoActive, proven, startNotes, wantsWatcher, watchRunning, watchingOn } from './autoTrack';
 import { appBuildLabel } from './buildInfo';
 import { describeLaunch, recentLaunches } from './diagnostics';
 import { describeIncidents, incidents, note, redact } from './incidents';
-import { LOCATION_TASK, permissionStatus } from './tracking';
+import { permissionStatus } from './tracking';
 
 /**
  * "Will the next trip be recorded?", answered in one place from what the phone reports right now.
  * Each check is independent and has its own time limit: one the phone doesn't answer is shown as
  * unknown, never as fine, and never holds up the others.
  */
-export type CheckKey = 'saving' | 'space' | 'location' | 'services' | 'background' | 'precise' | 'notify' | 'battery' | 'saver' | 'motion' | 'steps' | 'watching' | 'proven';
-export type CheckFix = 'permissions' | 'settings' | 'location-settings' | 'battery' | 'motion' | 'steps' | 'arm' | 'storage';
+export type CheckKey = 'saving' | 'space' | 'location' | 'services' | 'background' | 'precise' | 'notify' | 'battery' | 'saver' | 'motion' | 'steps' | 'watching' | 'proven' | 'auto' | 'trip';
+export type CheckFix = 'permissions' | 'settings' | 'location-settings' | 'battery' | 'motion' | 'steps' | 'arm' | 'storage' | 'auto' | 'trip';
 export interface Check {
   key: CheckKey;
-  /** ok: fine · fix: recording won't work properly until it's changed · warn: works, but at risk · unknown: the phone didn't say */
-  state: 'ok' | 'fix' | 'warn' | 'unknown';
+  /** ok: fine · fix: recording won't work properly until it's changed · warn: works, but at risk · unknown: the phone didn't say ·
+   *  note: as somebody chose it, and worth knowing all the same */
+  state: 'ok' | 'fix' | 'warn' | 'unknown' | 'note';
   title: string;
   text: string;
   fix?: CheckFix;
@@ -90,7 +91,7 @@ export async function preflight(): Promise<Check[]> {
     battery ? ask(() => battery.isLowPowerModeEnabledAsync()) : undefined,
     ask(async () => { const M = require('./motion'); return M.motionSupported() ? !!M.motionAllowed() : null; }),
     ask(() => require('./steps').stepsReady() as Promise<'on' | 'off' | 'blocked' | 'none'>),
-    ask(() => (android ? Location.hasStartedLocationUpdatesAsync(LOCATION_TASK) : require('./autoTrack').zoneRunning())) as Promise<boolean | undefined>,
+    ask(() => (android ? watchRunning() : require('./autoTrack').zoneRunning())) as Promise<boolean | undefined>,
     ask(autoLog),
   ]);
   const yes = (v: boolean | undefined, good: string, bad: string, fix: CheckFix, key: CheckKey, title: string, bad_: 'fix' | 'warn' = 'fix'): Check =>
@@ -101,11 +102,11 @@ export async function preflight(): Promise<Check[]> {
     spaceCheck(free),
     yes(perms?.servicesEnabled, 'Your phone’s Location is on.', 'Your phone’s Location is turned off.', 'location-settings', 'services', 'Phone location'),
     yes(perms?.foreground, 'Allowed.', 'Needed to record trips.', 'permissions', 'location', 'Location permission'),
-    yes(perms?.background, 'Recording carries on with the screen locked or another app open.', `Trips you start by hand are recorded, but stop if the phone closes the app, and automatic recording can’t work. Choose “${always}” to be safe.`, 'permissions', 'background', `Location: ${always}`, 'warn'),
+    yes(perms?.background, 'Recording carries on with the screen locked or another app open.', `Trips you start by hand are recorded, but stop if the phone closes the app, and automatic recording doesn’t work. Choose “${always}” to be safe.`, 'permissions', 'background', `Location: ${always}`, watchingOn(s.autoTrack) ? 'fix' : 'warn'),
     yes(accuracy, 'On.', 'Turn on Precise location: without it, roads and walks can’t be measured.', 'settings', 'precise', 'Precise location'),
   ];
   if (android) {
-    out.push(yes(perms?.notifications, 'Allowed, so you can see when you’re being recorded.', 'Allow notifications, so you can see when you’re being recorded.', 'settings', 'notify', 'Notifications', 'warn'));
+    out.push(yes(perms?.notifications, 'Allowed, so you can see when you’re being recorded.', 'Allow notifications, so you can see when you’re being recorded, and be told if a drive can’t be.', 'settings', 'notify', 'Notifications', 'warn'));
     out.push(restricted == null
       ? { key: 'battery', title: 'Battery use', state: 'unknown', fix: 'battery', text: 'Check that Road Less Travelled is set to “Unrestricted”, so the phone doesn’t put it to sleep.' }
       : restricted
@@ -116,10 +117,16 @@ export async function preflight(): Promise<Check[]> {
   }
   if (steps === 'on') out.push({ key: 'steps', title: 'Step counting', state: 'ok', text: 'On for walks.' });
   if (steps === 'blocked') out.push({ key: 'steps', title: 'Step counting', state: 'warn', fix: 'steps', text: 'Turned on in the app, but the phone isn’t allowing it. Walks won’t show steps.' });
+  const a = s.autoTrack, active = isAutoActive(a);
+  // left paused, perhaps days ago: nothing else is recorded meanwhile, by itself or by hand
+  if (s.recording?.state === 'paused') out.push({ key: 'trip', title: 'A trip is paused', state: 'fix', fix: 'trip', text: 'Nothing is recorded until you press Resume or Finish on the map.' });
+  if (!watchingOn(a)) out.push({ key: 'auto', title: 'Automatic recording', state: 'note', fix: 'auto', text: 'Off. Trips are recorded only when you press Start.' });
+  else if (!active) out.push({ key: 'auto', title: 'Automatic recording', state: 'note', fix: 'auto', text: `${autoTrackLabel(a)}. Until then, only trips you start yourself are recorded.` });
+  else if (!a.enabled) out.push({ key: 'auto', title: 'Automatic recording', state: 'note', fix: 'auto', text: 'Only for walks. Drives are recorded only when you press Start.' });
   if (wantsWatcher(s.autoTrack) || (!android && (s.autoTrack.enabled || s.autoTrack.walks) && isAutoActive(s.autoTrack))) {
-    if (!s.recording) out.push(yes(watching, 'Watching for your next trip.', 'Not watching for your next trip yet.', 'arm', 'watching', 'Automatic recording'));
+    if (!s.recording && active) out.push(yes(watching, 'Watching for your next trip.', 'Not watching for your next trip yet.', 'arm', 'watching', 'Watching for trips'));
     const p = proven((log ?? []) as AutoLogEntry[]);
-    out.push({ key: 'proven', title: 'Starting by itself', state: p.ok === true ? 'ok' : p.ok === false ? 'warn' : 'unknown', text: `${p.text}.` });
+    if (active) out.push({ key: 'proven', title: 'Starting by itself', state: p.ok === true ? 'ok' : p.ok === false ? 'warn' : 'unknown', text: `${p.text}.` });
   }
   return out;
 }
@@ -131,6 +138,8 @@ export function verdict(checks: Check[]): Verdict {
   if (n('fix')) return { state: 'not-ready', title: 'Not ready to record', text: `${things(n('fix'))} to fix first.` };
   const risk = n('warn') + checks.filter((c) => c.state === 'unknown' && c.key !== 'proven').length;
   if (risk) return { state: 'risk', title: 'Ready, with a risk', text: `Recording will work, but ${things(risk)} could affect it.` };
+  const only = checks.find((c) => c.key === 'auto' && c.state === 'note');
+  if (only) return { state: 'ready', title: 'Ready when you press Start', text: only.text.startsWith('Only') ? 'Drives aren’t recorded by themselves.' : 'Nothing is recorded by itself right now.' };
   return { state: 'ready', title: 'Ready to record', text: 'Your phone is set up. Accuracy still depends on the GPS signal where you are.' };
 }
 
@@ -140,6 +149,18 @@ export async function warnIfFull(): Promise<void> {
   if (c.state !== 'fix' && c.state !== 'warn') return;
   note('storage-low', { d: c.state === 'fix' ? 'under 100 MB' : 'under 500 MB' });
   if (c.state === 'fix') toast('Your phone is almost full. Free some space so this trip can be saved.', 'alert-circle');
+}
+
+/** How automatic recording stands, whether or not anything is wrong with it: fixed words, and times. */
+function autoLines(c: Check[]): string[] {
+  const s = store.get(), a = s.autoTrack, at = (t: number) => new Date(t).toISOString().slice(0, 16).replace('T', ' '), is = (k: CheckKey) => c.find((x) => x.key === k)?.state;
+  const r = s.recording;
+  return [
+    `By itself: drives ${a.enabled ? 'on' : 'off'}, walks ${a.walks ? 'on' : 'off'}${a.pausedUntil && a.pausedUntil > Date.now() ? `, PAUSED until ${at(a.pausedUntil)}` : ''}`,
+    `Phone location: ${is('services') === 'ok' ? 'on' : is('services') === 'unknown' ? 'unknown' : 'OFF'}`,
+    ...(watchingOn(a) && !r ? [`Watching: ${is('watching') === 'ok' ? 'yes' : is('watching') === 'unknown' ? 'unknown' : is('watching') ? 'NO' : 'not while paused'}`] : []),
+    r ? `Trip open: ${r.activity ?? 'drive'}, ${r.state === 'paused' ? `PAUSED since ${r.pausedAt ? at(r.pausedAt) : 'unknown'}` : 'recording'}, ${r.auto ? 'began by itself' : 'started by hand'} ${at(r.startedAt)}` : 'Trip open: none',
+  ];
 }
 
 /** The report someone can read and then choose to share. Fixed words, times and counts only. */
@@ -159,7 +180,8 @@ export async function problemReport(checks?: Check[]): Promise<string> {
     'Times are UTC. No places, routes, names or account details.',
     '',
     `Check: ${verdict(c).title}`,
-    ...c.filter((x) => x.state !== 'ok').map((x) => `- ${x.title}: ${x.state === 'fix' ? 'needs fixing' : x.state === 'warn' ? 'at risk' : 'unknown'}`),
+    ...c.filter((x) => x.state !== 'ok').map((x) => `- ${x.title}: ${x.state === 'fix' ? 'needs fixing' : x.state === 'warn' ? 'at risk' : x.state === 'note' ? 'as chosen' : 'unknown'}`),
+    ...autoLines(c),
     ...(counts ? [`Stored: ${counts.trips} trips, ${counts.points} points, ${counts.waiting} waiting for road matching`] : []),
     ...(left ? [`Road records left from deleted trips: ${left.n}`] : []),
     '',

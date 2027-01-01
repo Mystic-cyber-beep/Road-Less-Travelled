@@ -1,5 +1,5 @@
 diff --git a/node_modules/expo-location/android/src/main/java/expo/modules/location/LocationModule.kt b/node_modules/expo-location/android/src/main/java/expo/modules/location/LocationModule.kt
-index 342934a..a884f88 100644
+index 342934a..c28c351 100644
 --- a/node_modules/expo-location/android/src/main/java/expo/modules/location/LocationModule.kt
 +++ b/node_modules/expo-location/android/src/main/java/expo/modules/location/LocationModule.kt
 @@ -1,5 +1,7 @@
@@ -10,18 +10,22 @@ index 342934a..a884f88 100644
  import android.Manifest
  import android.app.Activity
  import android.app.PendingIntent
-@@ -325,7 +327,8 @@ class LocationModule : Module(), SensorEventListener, ActivityEventListener {
+@@ -325,7 +327,12 @@ class LocationModule : Module(), SensorEventListener, ActivityEventListener {
        if (!shouldUseForegroundService && isMissingBackgroundPermissions()) {
          throw LocationBackgroundUnauthorizedException()
        }
 -      if (!AppForegroundedSingleton.isForegrounded && options.foregroundService != null) {
-+      // Road Less Travelled: changing a running foreground service from the background is allowed
-+      if (!AppForegroundedSingleton.isForegrounded && options.foregroundService != null && !LocationTaskService.isAnyPromoted) {
++      // Road Less Travelled: changing a running foreground service from the background is allowed. So is going back to
++      // the quiet watch (slow, low-power looks) when Android has taken the service away: a trip that ends then would
++      // otherwise leave its own GPS request behind, or nothing at all that could ever bring the watch back.
++      val backToWatching = (options.timeInterval ?: 0L) >= LocationTaskConsumer.WATCH_INTERVAL &&
++        mTaskManager.taskHasConsumerOfClass(taskName, LocationTaskConsumer::class.java)
++      if (!AppForegroundedSingleton.isForegrounded && options.foregroundService != null && !LocationTaskService.isAnyPromoted && !backToWatching) {
          throw ForegroundServiceStartNotAllowedException()
        }
  
 diff --git a/node_modules/expo-location/android/src/main/java/expo/modules/location/services/LocationTaskService.kt b/node_modules/expo-location/android/src/main/java/expo/modules/location/services/LocationTaskService.kt
-index 8f13054..1be48a8 100644
+index 8f13054..1043627 100644
 --- a/node_modules/expo-location/android/src/main/java/expo/modules/location/services/LocationTaskService.kt
 +++ b/node_modules/expo-location/android/src/main/java/expo/modules/location/services/LocationTaskService.kt
 @@ -12,6 +12,7 @@ import android.os.Binder
@@ -32,7 +36,18 @@ index 8f13054..1be48a8 100644
  import android.util.Log
  
  class LocationTaskService : Service() {
-@@ -54,12 +55,15 @@ class LocationTaskService : Service() {
+@@ -50,16 +51,27 @@ class LocationTaskService : Service() {
+         }
+       }
+     }
++    // Road Less Travelled: Android can start this service again in a process where nothing else of the app runs. The part that
++    // knows whether the phone's Location is on has to run there too (modules/rlt-motion, Watch.kt).
++    try {
++      Class.forName("app.roadlesstravelled.motion.Watch").getMethod("serviceStarted", android.content.Context::class.java).invoke(null, this)
++    } catch (e: Exception) {
++      Log.w(TAG, "Nobody listens for the Location switch", e)
++    }
+     return START_REDELIVER_INTENT
    }
  
    fun stop() {
@@ -45,10 +60,11 @@ index 8f13054..1be48a8 100644
    override fun onDestroy() {
      isPromoted = false
 +    isAnyPromoted = false
++    if (sNow === this) sNow = null
      super.onDestroy()
    }
  
-@@ -72,15 +76,59 @@ class LocationTaskService : Service() {
+@@ -72,17 +84,95 @@ class LocationTaskService : Service() {
  
    fun startForeground(serviceOptions: Bundle) {
      val notification = buildServiceNotification(serviceOptions)
@@ -59,7 +75,9 @@ index 8f13054..1be48a8 100644
 +    startForeground(id, notification)
 +    mShownId = id
 +    mPostedAt = SystemClock.elapsedRealtime()
++    mOptions = serviceOptions
 +    mWords = wordsOf(serviceOptions)
++    sNow = this
      isPromoted = true
 +    isAnyPromoted = true
 +  }
@@ -75,11 +93,39 @@ index 8f13054..1be48a8 100644
 +      // Only a quiet one stays away for a quiet one: a recording's is always replaced, or it could be left behind.
 +      // Android may hold a service's notification back for 10 seconds, which looks the same as a swipe.
 +      if (isQuiet(serviceOptions) && mShownId == mServiceId + QUIET_OFFSET && SystemClock.elapsedRealtime() - mPostedAt > 15_000 && !isShown()) {
++        mOptions = serviceOptions
 +        mWords = wordsOf(serviceOptions) // so the next recording counts as something new
 +        return
 +      }
 +    }
-+    startForeground(serviceOptions)
++    try {
++      startForeground(serviceOptions)
++    } catch (e: RuntimeException) {
++      // With the phone's Location off, Android 14 refuses this to a service that was started from the background, though
++      // that service stays in front. Giving it up for that would leave nothing to carry on when Location is back.
++      if (!isPromoted || !isStartRejected(e)) throw e
++      Log.w(TAG, "The service keeps its old notice for now", e)
++      mOptions = serviceOptions
++      mWords = null // asked again next time
++    }
++  }
++
++  /**
++   * Road Less Travelled: other words on the quiet notice (see insteadOfWaiting), or its own again. Posted over the one that
++   * is there, which needs no new start of the service. False when no quiet notice is up to carry them.
++   */
++  private fun showQuiet(): Boolean {
++    val options = mOptions ?: return false
++    if (!isPromoted || mShownId != mServiceId + QUIET_OFFSET || !isQuiet(options)) return false
++    val words = wordsOf(options)
++    if (words == mWords) return true // said already: one that was swiped away stays away
++    val aloud = sInstead?.getBoolean("aloud") ?: false
++    if (aloud || isShown()) {
++      (getSystemService(NOTIFICATION_SERVICE) as NotificationManager).notify(mShownId, buildServiceNotification(options))
++      mPostedAt = SystemClock.elapsedRealtime()
++    }
++    mWords = words
++    return true
    }
  
    //region private
@@ -87,7 +133,10 @@ index 8f13054..1be48a8 100644
 +  private var mPostedAt = 0L
 +  private var mShownId = mServiceId
 +
-+  private fun wordsOf(o: Bundle) = "${o.getString("notificationTitle")}\n${o.getString("notificationBody")}"
++  private var mOptions: Bundle? = null
++
++  private fun wordsOf(o: Bundle) = "${o.getString("notificationTitle")}\n${o.getString("notificationBody")}" +
++    (if (isQuiet(o)) sInstead?.let { "\n${it.getString("title")}" } ?: "" else "")
 +
 +  /** Road Less Travelled: waiting for a trip, or checking for one. These are asked for without a colour. */
 +  private fun isQuiet(o: Bundle) = o.getString("notificationColor") == null
@@ -104,14 +153,30 @@ index 8f13054..1be48a8 100644
    private fun buildServiceNotification(serviceOptions: Bundle): Notification {
 -    prepareChannel(mChannelId)
 -    val builder = Notification.Builder(this, mChannelId)
+-    val title = serviceOptions.getString("notificationTitle")
+-    val body = serviceOptions.getString("notificationBody")
 +    // Quiet ones have their own channel, so they can be turned off without hiding a recording.
-+    val channelId = if (isQuiet(serviceOptions)) QUIET_CHANNEL else mChannelId
-+    if (channelId == QUIET_CHANNEL) prepareQuietChannel() else prepareChannel(channelId)
++    val instead = if (isQuiet(serviceOptions)) sInstead else null
++    val channelId = if (isQuiet(serviceOptions)) instead?.getString("channel") ?: QUIET_CHANNEL else mChannelId
++    if (channelId == QUIET_CHANNEL) prepareQuietChannel() else if (instead == null) prepareChannel(channelId)
 +    val builder = Notification.Builder(this, channelId)
-     val title = serviceOptions.getString("notificationTitle")
-     val body = serviceOptions.getString("notificationBody")
++    val title = instead?.getString("title") ?: serviceOptions.getString("notificationTitle")
++    val body = instead?.getString("body") ?: serviceOptions.getString("notificationBody")
      val color = colorStringToInteger(serviceOptions.getString("notificationColor"))
-@@ -138,6 +186,16 @@ class LocationTaskService : Service() {
+ 
+     title?.let { builder.setContentTitle(title) }
+@@ -104,6 +194,10 @@ class LocationTaskService : Service() {
+       val contentIntent = PendingIntent.getActivity(this, 0, it, PendingIntent.FLAG_UPDATE_CURRENT or mutableFlag)
+       builder.setContentIntent(contentIntent)
+     }
++    instead?.getString("opens")?.let {
++      val open = Intent(it).setFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
++      builder.setContentIntent(PendingIntent.getActivity(this, 1, open, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE))
++    }
+ 
+     val iconsResId = try {
+       val ai = packageManager.getApplicationInfo(
+@@ -138,6 +232,16 @@ class LocationTaskService : Service() {
      }
    }
  
@@ -128,7 +193,7 @@ index 8f13054..1be48a8 100644
    /**
     * Returns the best available notification icon resource ID.
     * Prefers the `notification_icon` drawable (configured via expo notifications config plugin) over `applicationInfo.icon`. The launcher icon is
-@@ -158,6 +216,15 @@ class LocationTaskService : Service() {
+@@ -158,6 +262,32 @@ class LocationTaskService : Service() {
    } //endregion
  
    companion object {
@@ -136,6 +201,23 @@ index 8f13054..1be48a8 100644
 +    // (accuracy, notification) can be changed while the app is in the background.
 +    @Volatile
 +    var isAnyPromoted = false
++
++    @Volatile
++    private var sNow: LocationTaskService? = null
++
++    /** What the quiet notice says instead of its own words: title, body, channel, opens (a page of the phone's settings), aloud. */
++    @Volatile
++    private var sInstead: Bundle? = null
++
++    /**
++     * Road Less Travelled: "Ready for your next drive" is not true while the phone's Location is off. Called by rlt-motion
++     * (Watch.kt) with what is true, or null when its own words are right again. A service that starts later says it too.
++     */
++    @JvmStatic
++    fun insteadOfWaiting(words: Bundle?): Boolean {
++      sInstead = words
++      return sNow?.showQuiet() ?: false
++    }
 +
 +    /** Also named in src/services/tracking.ts. */
 +    private const val QUIET_CHANNEL = "rlt-waiting"
@@ -145,10 +227,23 @@ index 8f13054..1be48a8 100644
      private var sServiceId = 481756
      const val META_DATA_FOREGROUND_SERVICE_ICON_KEY: String =
 diff --git a/node_modules/expo-location/android/src/main/java/expo/modules/location/taskConsumers/GeofencingTaskConsumer.kt b/node_modules/expo-location/android/src/main/java/expo/modules/location/taskConsumers/GeofencingTaskConsumer.kt
-index 9deb854..1b316b0 100644
+index 9deb854..c79c4ef 100644
 --- a/node_modules/expo-location/android/src/main/java/expo/modules/location/taskConsumers/GeofencingTaskConsumer.kt
 +++ b/node_modules/expo-location/android/src/main/java/expo/modules/location/taskConsumers/GeofencingTaskConsumer.kt
-@@ -76,6 +76,13 @@ class GeofencingTaskConsumer(context: Context, taskManagerUtils: TaskManagerUtil
+@@ -39,10 +39,12 @@ class GeofencingTaskConsumer(context: Context, taskManagerUtils: TaskManagerUtil
+ 
+   override fun didRegister(task: TaskInterface) {
+     mTask = task
++    synchronized(sLive) { sLive.add(this) }
+     startGeofencing()
+   }
+ 
+   override fun didUnregister() {
++    synchronized(sLive) { sLive.remove(this) }
+     stopGeofencing()
+     mTask = null
+     mPendingIntent = null
+@@ -76,6 +78,13 @@ class GeofencingTaskConsumer(context: Context, taskManagerUtils: TaskManagerUtil
      val eventType = eventTypeFromTransitionType(geofenceTransition)
      val triggeringGeofences = event.triggeringGeofences ?: return
  
@@ -162,8 +257,28 @@ index 9deb854..1b316b0 100644
      for (geofence in triggeringGeofences) {
        mRegions[geofence.requestId]?.let {
          val data = PersistableBundle()
+@@ -242,6 +251,19 @@ class GeofencingTaskConsumer(context: Context, taskManagerUtils: TaskManagerUtil
+ 
+   companion object {
+     private const val TAG = "GeofencingTaskConsumer"
++    private val sLive: MutableSet<GeofencingTaskConsumer> = java.util.Collections.newSetFromMap(java.util.WeakHashMap())
++
++    /** Road Less Travelled: Android forgets every zone when Location is turned off. It is back on: set them again. */
++    @JvmStatic
++    fun askAgain() {
++      for (c in synchronized(sLive) { sLive.toList() }) {
++        try {
++          if (c.mTask != null) c.startGeofencing()
++        } catch (e: Exception) {
++          Log.w(TAG, "Could not set the zone again", e)
++        }
++      }
++    }
+ 
+     private fun getErrorString(errorCode: Int): String {
+       return when (errorCode) {
 diff --git a/node_modules/expo-location/android/src/main/java/expo/modules/location/taskConsumers/LocationTaskConsumer.kt b/node_modules/expo-location/android/src/main/java/expo/modules/location/taskConsumers/LocationTaskConsumer.kt
-index cec619a..014a4e3 100644
+index cec619a..2d9704b 100644
 --- a/node_modules/expo-location/android/src/main/java/expo/modules/location/taskConsumers/LocationTaskConsumer.kt
 +++ b/node_modules/expo-location/android/src/main/java/expo/modules/location/taskConsumers/LocationTaskConsumer.kt
 @@ -13,13 +13,17 @@ import android.location.Location
@@ -199,7 +314,9 @@ index cec619a..014a4e3 100644
      stopLocationUpdates()
      stopForegroundService()
      mTask = null
-@@ -73,6 +80,8 @@ class LocationTaskConsumer(context: Context, taskManagerUtils: TaskManagerUtilsI
+@@ -71,8 +78,10 @@ class LocationTaskConsumer(context: Context, taskManagerUtils: TaskManagerUtilsI
+     mLocationRequest = null
+   }
  
 +  @Synchronized // not in the middle of `quick`, which could put its looks in a recording's place
    override fun setOptions(options: Map<String, Any>) {
@@ -216,7 +333,7 @@ index cec619a..014a4e3 100644
      } else {
        try {
          mLocationClient.lastLocation
-@@ -176,6 +186,52 @@ class LocationTaskConsumer(context: Context, taskManagerUtils: TaskManagerUtilsI
+@@ -176,6 +186,58 @@ class LocationTaskConsumer(context: Context, taskManagerUtils: TaskManagerUtilsI
      }
    }
  
@@ -266,10 +383,16 @@ index cec619a..014a4e3 100644
 +    mQuickDone = null
 +  }
 +
++  @Synchronized
++  private fun again() {
++    endQuick(false)
++    startLocationUpdates()
++  }
++
    private fun stopLocationUpdates() {
      mPendingIntent?.let {
        mLocationClient.removeLocationUpdates(it)
-@@ -188,9 +244,11 @@ class LocationTaskConsumer(context: Context, taskManagerUtils: TaskManagerUtilsI
+@@ -188,9 +250,11 @@ class LocationTaskConsumer(context: Context, taskManagerUtils: TaskManagerUtilsI
      if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {
        return
      }
@@ -284,7 +407,7 @@ index cec619a..014a4e3 100644
      }
      val task = mTask ?: run {
        Log.w(TAG, "Location task is null")
-@@ -258,7 +316,7 @@ class LocationTaskConsumer(context: Context, taskManagerUtils: TaskManagerUtilsI
+@@ -258,7 +322,7 @@ class LocationTaskConsumer(context: Context, taskManagerUtils: TaskManagerUtilsI
      } else {
        // Restart the service with new service options.
        try {
@@ -293,7 +416,7 @@ index cec619a..014a4e3 100644
        } catch (e: RuntimeException) {
          if (!LocationTaskService.isStartRejected(e)) {
            throw e
-@@ -420,6 +478,39 @@ class LocationTaskConsumer(context: Context, taskManagerUtils: TaskManagerUtilsI
+@@ -420,6 +484,55 @@ class LocationTaskConsumer(context: Context, taskManagerUtils: TaskManagerUtilsI
    } //endregion
  
    companion object {
@@ -316,6 +439,22 @@ index cec619a..014a4e3 100644
 +      }
 +    }
 +
++    /**
++     * Road Less Travelled: the phone's Location is back on. Tasks that were registered or restored while it was off
++     * never asked for positions (startLocationUpdates gives up without a provider), so all of them ask again. The same
++     * intent takes an earlier request's place: nothing is asked for twice.
++     */
++    @JvmStatic
++    fun askAgain() {
++      for (c in synchronized(sLive) { sLive.toList() }) {
++        try {
++          c.again()
++        } catch (e: RuntimeException) {
++          Log.w(TAG, "Could not ask for positions again", e)
++        }
++      }
++    }
++
 +    /** Road Less Travelled: closer looks for the quiet watch, for at most this long. False when it isn't watching. */
 +    @JvmStatic
 +    fun quickLooks(ms: Long, gps: Boolean, done: Runnable): Boolean {
@@ -328,7 +467,7 @@ index cec619a..014a4e3 100644
 +      for (c in synchronized(sLive) { sLive.toList() }) c.endQuick(true)
 +    }
 +
-+    private const val WATCH_INTERVAL = 60_000L
++    internal const val WATCH_INTERVAL = 60_000L
 +    private const val QUICK_INTERVAL = 10_000L
      private const val TAG = "LocationTaskConsumer"
      private const val FOREGROUND_SERVICE_KEY = "foregroundService"

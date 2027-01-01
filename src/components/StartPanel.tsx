@@ -4,7 +4,7 @@ import { ActivityIndicator, BackHandler, GestureResponderEvent, Platform, Pressa
 import { router } from 'expo-router';
 import { willAsk } from '../core/firstRun';
 import { StartChoice, closeStart, startSaved, startShown, useStart } from '../services/startTrip';
-import { askToShowRecording, permissionStatus, willAskToShow } from '../services/tracking';
+import { LOCATION_OFF, askToShowRecording, openLocationSettings, permissionStatus, willAskToShow } from '../services/tracking';
 import { touchWait } from '../services/trace';
 import { useApp } from '../state/store';
 import { BIG_FONT, radius, useTheme } from '../theme';
@@ -67,6 +67,7 @@ export function StartPanel({ bottom, onStart }: { bottom: number; onStart: (c: S
         {s.problem ? (
           <View accessibilityLiveRegion="polite" style={{ backgroundColor: t.danger + '18', padding: 14, borderRadius: radius.sm, gap: 10 }}>
             <T variant="small">{s.problem}</T>
+            {s.problem === LOCATION_OFF ? <Button title="Open Location settings" icon="location" size="sm" onPress={() => { openLocationSettings().catch(() => {}); }} /> : null}
             <Button title="Help with recording" kind="secondary" size="sm" onPress={() => { closeStart(); router.push('/tracking-help'); }} />
           </View>
         ) : busy && s.slow ? (

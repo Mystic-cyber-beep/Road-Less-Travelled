@@ -98,7 +98,7 @@ export default function AutoRecording() {
               <T>Location must be set to <T style={{ fontWeight: '700' }}>Allow all the time</T>.</T>
               <T>Samsung phones: set battery use for Road Less Travelled to <T style={{ fontWeight: '700' }}>Unrestricted</T> so it isn’t put to sleep.</T>
               <T>Android makes us show a quiet “Ready for your next drive” notice. Swipe it away and it stays away until after your next trip (it can come back if your phone restarts or closes the app). Or turn it off for good: trips still record by themselves, and you’ll still see when one is recording. Until you move it uses low-power location (Wi-Fi and mobile network), not GPS.</T>
-              <T>After restarting your phone, open the app once so it can start watching again.</T>
+              <T>After your phone restarts it starts watching again by itself. If that notice hasn’t come back a few minutes later, open the app once.</T>
               <Button title="Turn that notice off" icon="notifications-off" kind="secondary" size="sm" onPress={openWaitingNotice} />
               <NoticeSwitch />
               <Button title="Battery settings" icon="battery-charging" kind="secondary" size="sm" onPress={openBatterySettings} />
@@ -115,7 +115,7 @@ function NoticeSwitch() {
   useFocusEffect(useCallback(() => { noticesOn().then(setOn).catch(() => {}); }, []));
   if (on == null) return null;
   return (
-    <ToggleRow icon="notifications" title="Tell me if a drive didn’t record" subtitle="At most once a day, never between 9 pm and 8 am" value={on}
+    <ToggleRow icon="notifications" title="Tell me if a drive didn’t record" subtitle="One quiet notice for a drive that can’t be recorded, or when your phone’s Location is off. No sound, day or night" value={on}
       onChange={(v) => { setOn(v); setNotices(v).catch(() => setOn(!v)); }} />
   );
 }

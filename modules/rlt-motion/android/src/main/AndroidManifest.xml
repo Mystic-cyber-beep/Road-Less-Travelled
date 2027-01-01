@@ -10,5 +10,7 @@
         <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
       </intent-filter>
     </receiver>
+    <!-- The phone's Location switched on or off while the app is closed (Watch.kt). -->
+    <service android:name="app.roadlesstravelled.motion.WatchJob" android:exported="false" android:permission="android.permission.BIND_JOB_SERVICE" />
   </application>
 </manifest>

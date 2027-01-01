@@ -120,7 +120,9 @@ export function syncUpdates(retry = true) {
     const rec = await currentRec();
     if (rec?.state === 'recording') return startUpdates(rec.role, modeOf(rec));
     // over (or paused): back to quietly watching if automatic recording needs it (Android).
-    // Switching, rather than stopping and starting again, is what Android allows from the background.
+    // Switching, rather than stopping and starting again, is what Android allows from the background. Even when it
+    // has taken the service away, the watch stays registered (patches/expo-location): "in a vehicle", leaving the zone, a
+    // restart or an update can only bring back something that is. Unregistered below only when that is refused too.
     if (require('./autoTrack').wantsWatcher()) {
       try { return await startUpdates('driver', 'watch'); } catch {}
     }
@@ -201,7 +203,7 @@ async function handleFixes(all: Location.LocationObject[]) {
     await require('./autoTrack').onWatchFixes(locations).catch(() => {});
     return;
   }
-  if (rec.state !== 'recording') return;
+  if (rec.state !== 'recording') return require('./autoTrack').onPausedFixes(locations).catch(() => {});
   batch++; // saved and counted on the screen are one step for refreshLive
   try {
     await writeFixes(rec.journeyId, rec.seg, locations);
@@ -356,6 +358,14 @@ export async function openWaitingNotice() {
   }
 }
 
+/** The phone's own Location switch. An iPhone has no way straight to it: the app's settings are the nearest. */
+export async function openLocationSettings() {
+  if (Platform.OS !== 'android') return Linking.openSettings();
+  try { await require('expo-intent-launcher').startActivityAsync('android.settings.LOCATION_SOURCE_SETTINGS'); } catch { await Linking.openSettings(); }
+}
+/** Said wherever somebody presses Start, or turns automatic recording on, with Location off. */
+export const LOCATION_OFF = 'Your phone’s Location is off, so nothing can be recorded. Turn it on, then try again.';
+
 /** Opens Android's battery settings for this app so Samsung doesn't put it to sleep. */
 export async function openBatterySettings() {
   if (Platform.OS !== 'android') return Linking.openSettings();
@@ -381,7 +391,7 @@ export async function startUpdates(role: 'driver' | 'passenger', mode: 'manual' 
     // Android, automatic recording on and nothing recording: low-power location (Wi-Fi and mobile
     // network, not GPS), only when the phone has moved. Keeping this one service running is what
     // lets recording start by itself: Android won't let an app start one from the background.
-    const { title, body } = require('./autoTrack').watchNotice();
+    const { title, body } = auto.watchNotice(undefined, undefined, (await currentRec())?.state === 'paused');
     await Location.startLocationUpdatesAsync(LOCATION_TASK, {
       // the emulator test build only simulates GPS, so it watches with GPS (phones never do)
       accuracy: process.env.EXPO_PUBLIC_SAMPLE_DATA === '1' ? Location.Accuracy.High : Location.Accuracy.Balanced,
@@ -534,7 +544,7 @@ async function notAllowed(activity: 'drive' | 'walk'): Promise<{ ok: false; reas
   let perms = await permissionStatus();
   if (!perms.foreground) perms = await requestTrackingPermissions(false);
   if (!perms.foreground) return { ok: false, reason: `Location permission is needed to record ${activity === 'walk' ? 'walks' : 'drives'}.` };
-  if (!perms.servicesEnabled) return { ok: false, reason: 'Turn on Location in your phone settings first.' };
+  if (!perms.servicesEnabled) return { ok: false, reason: LOCATION_OFF };
   onlyWhileUsing = !perms.background;
   return null;
 }
@@ -990,7 +1000,7 @@ export async function reviveRecording() {
   await refreshLive();
   // an automatic check or journey may have run out while nothing was arriving
   if (rec.auto && (await require('./autoTrack').checkAutoIdle())) return;
-  const on = await bounded(() => Location.hasStartedLocationUpdatesAsync(LOCATION_TASK), 3000);
+  const on = await bounded(() => (require('./autoTrack') as typeof import('./autoTrack')).watchRunning(), 3000);
   if (rec.state === 'recording' && !(on.state === 'done' && on.value)) await syncUpdates();
 }
 

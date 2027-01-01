@@ -4,10 +4,13 @@
  *   Recording your drive / walk      while a trip is recorded (Android requires it, and people should see it)
  *   Ready for your next… / Checking  Android's own rule while automatic recording is on. Quiet; stays away once
  *                                    swiped, can be turned off (patches/expo-location, openWaitingNotice)
- *   Recording didn't start by itself through `notifyMissed`: a drive isn't being recorded, so it can't wait for
- *                                    the morning. No sound, one for each drive, gone by itself after two hours
+ *   Recording didn't start by itself a drive isn't being recorded, so it can't wait for the morning. No sound, one for
+ *   / Your trip is paused            each drive, gone by itself after two hours. Through `notifyMissed`, or from Android's
+ *                                    side when the app itself isn't running (modules/rlt-motion, Watch.kt)
+ *   Location is off                  in place of "Ready for your next…", or by itself when that isn't up (Watch.kt). Once,
+ *                                    until Location is on again; then it goes
  *   Head back by…                   only when the person switches it on, once, at the time they chose (howLong.ts)
- * iPhone shows none of the first three, and nothing is ever pushed from a server.
+ * iPhone shows none of the first two and no "Location is off", and nothing is ever pushed from a server.
  */
 import { Platform } from 'react-native';
 import { kvGet, kvSet } from '../data/db';
@@ -22,6 +25,7 @@ const kept = () => kvGet<Kept>(KEY, {});
 export const noticesOn = async () => !(await kept()).off;
 export async function setNotices(on: boolean) {
   await kvSet(KEY, { ...(await kept()), off: !on });
+  (require('./autoTrack') as typeof import('./autoTrack')).tellPhone().catch(() => {});
   if (!on) for (const id of await shown()) await N().dismissNotificationAsync(id).catch(() => {});
 }
 
@@ -64,8 +68,9 @@ export function notifyMissed(id: string, title: string, body: string, url: strin
     if (Platform.OS === 'android') await leaveOldChannel();
     const now = Date.now(), last = await kvGet<number>(MISSED_KEY, 0);
     await kvSet(MISSED_KEY, now); // counted from the latest failed start: a long drive fails again and again
-    if ((await kept()).off || (last <= now && now - last < MISSED.quietGap)) return false;
-    if (Platform.OS === 'android') await N().setNotificationChannelAsync(MISSED_CHANNEL, { name: 'A drive isn’t being recorded', description: 'Only when Android stops one from starting. No sound.', importance: N().AndroidImportance.LOW, showBadge: false });
+    const first = Platform.OS !== 'android' || (motion().mayTell?.() ?? true); // Watch.kt may have said it already
+    if ((await kept()).off || !first || (last <= now && now - last < MISSED.quietGap)) return false;
+    if (Platform.OS === 'android') await N().setNotificationChannelAsync(MISSED_CHANNEL, { name: 'A drive isn’t being recorded', description: 'When Location is off, or Android stops one from starting. No sound.', importance: N().AndroidImportance.LOW, showBadge: false });
     await N().scheduleNotificationAsync({ identifier: id, content: { title, body, data: { url }, interruptionLevel: 'passive' }, trigger: Platform.OS === 'android' ? { channelId: MISSED_CHANNEL } : null });
     if (Platform.OS === 'android') await goesAfter(id, MISSED.goneAfter);
     return true;
@@ -73,9 +78,10 @@ export function notifyMissed(id: string, title: string, body: string, url: strin
   turn = mine.catch(() => {});
   return mine;
 }
+const motion = () => require('../../modules/rlt-motion') as typeof import('../../modules/rlt-motion');
 /** Android takes it away by itself. It can be a moment before the phone has it up. */
 async function goesAfter(id: string, ms: number) {
-  const { endNotice } = require('../../modules/rlt-motion') as typeof import('../../modules/rlt-motion');
+  const { endNotice } = motion();
   for (let i = 0; i < 4 && !endNotice?.(id, ms); i++) await new Promise((r) => setTimeout(r, 250));
 }
 

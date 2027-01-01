@@ -1,4 +1,8 @@
-/** Fake expo-location: permissions granted, updates tracked, no real GPS. */
+/**
+ * Fake expo-location: permissions granted, updates tracked, no real GPS.
+ * `started`: registered with the phone, which outlives the app. `running`: its service is really in front (rlt-motion's
+ * `watching`). Left undefined they are the same thing, as tests before 1.0.170 took them to be. `services`: the phone's Location switch.
+ */
 const g = globalThis as any;
 g.__loc ??= { started: false, starts: 0, options: null as any, background: true, geofence: null as any, failStart: false, foreground: true };
 export const Accuracy = { Lowest: 1, Low: 2, Balanced: 3, High: 4, Highest: 5, BestForNavigation: 6 };
@@ -8,12 +12,16 @@ export const getForegroundPermissionsAsync = async () => perm(true);
 export const requestForegroundPermissionsAsync = async () => perm(true);
 export const getBackgroundPermissionsAsync = async () => perm(g.__loc.background);
 export const requestBackgroundPermissionsAsync = async () => perm(g.__loc.background);
-export const hasServicesEnabledAsync = async () => true;
+export const hasServicesEnabledAsync = async () => g.__loc.services !== false;
+const up = () => (g.__loc.running ?? g.__loc.started) && !!g.__loc.options?.foregroundService;
 export const startLocationUpdatesAsync = async (_task: string, options: any) => {
+  // going back to the quiet watch is taken from the background too, service or not (patches/expo-location); it doesn't start one
+  if (g.__loc.running === false && g.__loc.started && (g.__loc.foreground === false || g.__loc.failStart) && options.timeInterval >= 60_000) { g.__loc.options = options; return; }
   // Android can refuse to start a foreground service from the background
   if (g.__loc.failStart) throw new Error('ForegroundServiceStartNotAllowedException');
   // as on Android (with the app's patch): from the background, only a running service can be changed
-  if (g.__loc.foreground === false && !(g.__loc.started && g.__loc.options?.foregroundService)) throw new Error('ForegroundServiceStartNotAllowedException');
+  if (g.__loc.foreground === false && !up()) throw new Error('ForegroundServiceStartNotAllowedException');
+  if (g.__loc.running !== undefined) g.__loc.running = true;
   g.__loc.started = true; g.__loc.starts++; g.__loc.options = options;
 };
 export const GeofencingEventType = { Enter: 1, Exit: 2 };
@@ -21,7 +29,7 @@ export const startGeofencingAsync = async (task: string, regions: any[]) => { g.
 export const stopGeofencingAsync = async () => { g.__loc.geofence = null; };
 export const hasStartedGeofencingAsync = async () => !!g.__loc.geofence;
 export type LocationRegion = { identifier?: string; latitude: number; longitude: number; radius: number };
-export const stopLocationUpdatesAsync = async () => { g.__loc.started = false; };
+export const stopLocationUpdatesAsync = async () => { g.__loc.started = false; if (g.__loc.running !== undefined) g.__loc.running = false; };
 export const hasStartedLocationUpdatesAsync = async () => g.__loc.started;
 export const getLastKnownPositionAsync = async () => null;
 export const getCurrentPositionAsync = async () => ({ coords: { latitude: -34.92, longitude: 138.6 } });

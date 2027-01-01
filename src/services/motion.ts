@@ -2,7 +2,7 @@ import { Platform, PermissionsAndroid } from 'react-native';
 import * as Native from '../../modules/rlt-motion';
 import { motionAvailable, motionPermission, startMotion, stopMotion, motionEventsRaw, appExitsRaw } from '../../modules/rlt-motion';
 import { SensorEvent, describeSensorDay, parseSensorLog } from '../core/startNotes';
-import { exitReason, parseMotionEvents, newWakeUps, lastMovementStart, MotionEvent } from '../core/motion';
+import { exitReason, parseMotionEvents, newSwitches, newWakeUps, lastMovementStart, MotionEvent } from '../core/motion';
 import { kvGet, kvSet } from '../data/db';
 
 /**
@@ -59,11 +59,21 @@ const SEEN = 'auto:motionSeen';
 /** Native wake-ups since the app last looked, to show in the automatic-recording log. */
 export async function takeWakeUps(): Promise<{ t: number; why: string; ok: boolean }[]> {
   if (!motionSupported()) return [];
-  const since = await kvGet<number>(SEEN, 0);
-  const xs = newWakeUps(motionEvents(), since);
-  if (xs.length) await kvSet(SEEN, xs[xs.length - 1].t);
+  const since = await kvGet<number>(SEEN, 0), all = motionEvents();
+  const xs = newWakeUps(all, since), sw = newSwitches(all, since);
+  switches = sw;
+  if (xs.length || sw.length) await kvSet(SEEN, Math.max(...xs.map((x) => x.t), ...sw.map((x) => x.t)));
   return xs;
 }
+/** Location turned off and on, as found by the last `takeWakeUps`; taken once. */
+let switches: { t: number; e: 'location-off' | 'location-on' }[] = [];
+export function takeSwitches() { const s = switches; switches = []; return s; }
+
+/** Is the watch's service really running? Null: the phone can't say (an iPhone, which needs nothing running). */
+export const watching = (): boolean | null => (Platform.OS === 'android' ? Native.watching?.() ?? null : null);
+export const bringBack = async (): Promise<boolean> => (Platform.OS === 'android' ? (await Native.bringBack?.()) ?? false : false);
+/** What is switched on, for the part that listens while the app is closed (Watch.kt). */
+export const watchFor = (drives: boolean, walks: boolean, until: number, say: boolean) => { if (Platform.OS === 'android') Native.watchFor?.(drives, walks, until, say); };
 
 /** When and why Android last ended the app in a stretch of time, if it says. */
 export const closedBetween = (from: number, to: number) => (Platform.OS === 'android' ? exitReason(appExitsRaw(), from, to) : null);
