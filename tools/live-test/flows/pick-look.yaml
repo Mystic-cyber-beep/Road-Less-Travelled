@@ -1,0 +1,13 @@
+# On the map: another look, from the menu of what the map shows. The menu scrolls, and on an iPhone its last rows begin below its edge,
+# where the test tool still calls them visible and presses what is underneath: so it is scrolled first, and the choice has to say it is the chosen one.
+appId: app.roadlesstravelled
+---
+- tapOn: 'What the map shows.*'
+- extendedWaitUntil: { visible: 'Map: Match my colours', timeout: 15000, optional: true }
+- swipe: { start: '50%, 72%', end: '50%, 36%', duration: 500 }
+- scrollUntilVisible: { element: 'Map: ${LOOK}', direction: DOWN, timeout: 20000 }
+- tapOn: 'Map: ${LOOK}'
+- extendedWaitUntil: { visible: { text: 'Map: ${LOOK}', selected: true }, timeout: 10000 }
+- tapOn: 'What the map shows.*'
+- extendedWaitUntil: { visible: { id: 'map-follow' }, timeout: 20000 }
+- waitForAnimationToEnd: { timeout: 8000 }

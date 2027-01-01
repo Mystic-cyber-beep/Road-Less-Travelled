@@ -4,59 +4,36 @@
 appId: app.roadlesstravelled
 ---
 - runFlow: fresh.yaml
+- setLocation: { latitude: -34.9200, longitude: 138.6800 } # alone, nothing else has said where the phone is, and the arrow rightly says so
 - runFlow: clear.yaml
-# Home is the opening view: their roads under a painted sky
+# Home is a photo and one button; the map is behind it
 - stopApp
 - launchApp
 - extendedWaitUntil: { visible: { id: 'home-map|rec-finish' }, timeout: 90000 }
 - runFlow: warm-up.yaml
 - waitForAnimationToEnd: { timeout: 8000 }
 - takeScreenshot: 20-opening
-- assertVisible: '(Where haven.t you been|Where to first)\?'
 - assertVisible: { id: 'home-map' }
-# the first touch: the sky and its words leave, the map stays
+- runFlow: to-map.yaml
+- waitForAnimationToEnd: { timeout: 8000 }
+- runFlow: wander-off.yaml
+# the first touch
 - swipe: { start: '50%, 60%', end: '40%, 50%', duration: 600 }
-- extendedWaitUntil: { notVisible: '(Where haven.t you been|Where to first)\?', timeout: 10000 }
 - waitForAnimationToEnd: { timeout: 6000 }
 - takeScreenshot: 20-working
 - tapOn: { id: 'map-follow' }
 - waitForAnimationToEnd: { timeout: 8000 }
 - takeScreenshot: 20-street
 # another look, with the map open: every one of them, and back
-- tapOn: 'What the map shows.*'
-- scrollUntilVisible: { element: 'Map: Red Earth', direction: DOWN, timeout: 20000 }
-- tapOn: 'Map: Red Earth'
-- tapOn: 'What the map shows.*'
-- extendedWaitUntil: { visible: { id: 'map-follow' }, timeout: 20000 }
-- waitForAnimationToEnd: { timeout: 8000 }
+- runFlow: { file: pick-look.yaml, env: { LOOK: 'Red Earth' } }
 - takeScreenshot: 20-look-red
-- tapOn: 'What the map shows.*'
-- scrollUntilVisible: { element: 'Map: After dark', direction: DOWN, timeout: 20000 }
-- tapOn: 'Map: After dark'
-- tapOn: 'What the map shows.*'
-- extendedWaitUntil: { visible: { id: 'map-follow' }, timeout: 20000 }
-- waitForAnimationToEnd: { timeout: 8000 }
+- runFlow: { file: pick-look.yaml, env: { LOOK: 'After dark' } }
 - takeScreenshot: 20-look-dark
-- tapOn: 'What the map shows.*'
-- scrollUntilVisible: { element: 'Map: Everyday map', direction: DOWN, timeout: 20000 }
-- tapOn: 'Map: Everyday map'
-- tapOn: 'What the map shows.*'
-- extendedWaitUntil: { visible: { id: 'map-follow' }, timeout: 20000 }
-- waitForAnimationToEnd: { timeout: 8000 }
+- runFlow: { file: pick-look.yaml, env: { LOOK: 'Everyday map' } }
 - takeScreenshot: 20-look-everyday
-- tapOn: 'What the map shows.*'
-- scrollUntilVisible: { element: 'Map: Gulf', direction: DOWN, timeout: 20000 }
-- tapOn: 'Map: Gulf'
-- tapOn: 'What the map shows.*'
-- extendedWaitUntil: { visible: { id: 'map-follow' }, timeout: 20000 }
-- waitForAnimationToEnd: { timeout: 8000 }
+- runFlow: { file: pick-look.yaml, env: { LOOK: 'Gulf' } }
 - takeScreenshot: 20-look-gulf
-- tapOn: 'What the map shows.*'
-- scrollUntilVisible: { element: 'Map: Match my colours', direction: DOWN, timeout: 20000 }
-- tapOn: 'Map: Match my colours'
-- tapOn: 'What the map shows.*'
-- extendedWaitUntil: { visible: { id: 'map-follow' }, timeout: 20000 }
-- waitForAnimationToEnd: { timeout: 8000 }
+- runFlow: { file: pick-look.yaml, env: { LOOK: 'Match my colours' } }
 - takeScreenshot: 20-look-match
 - tapOn: { id: 'map-follow' } # still a working map
 # a real-length drive at 30x

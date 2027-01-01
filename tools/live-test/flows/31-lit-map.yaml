@@ -9,6 +9,8 @@ appId: app.roadlesstravelled
 - extendedWaitUntil: { visible: 'Golden roads ready', timeout: 60000 }
 - runFlow: clear.yaml
 - runFlow: to-map.yaml
+- waitForAnimationToEnd: { timeout: 8000 } # it says it is on a moment after the map opens
+- runFlow: wander-off.yaml
 - extendedWaitUntil: { visible: { id: 'map-follow' }, timeout: 30000 }
 - waitForAnimationToEnd: { timeout: 8000 }
 - takeScreenshot: 31-1-lit
@@ -24,19 +26,9 @@ appId: app.roadlesstravelled
 - extendedWaitUntil: { notVisible: 'Stop wandering', timeout: 15000 }
 - waitForAnimationToEnd: { timeout: 8000 }
 - takeScreenshot: 31-3-wander-off
-- tapOn: 'What the map shows.*'
-- scrollUntilVisible: { element: 'Map: Everyday map', direction: DOWN, timeout: 20000 }
-- tapOn: 'Map: Everyday map'
-- tapOn: 'What the map shows.*'
-- extendedWaitUntil: { visible: { id: 'map-follow' }, timeout: 20000 }
-- waitForAnimationToEnd: { timeout: 8000 }
+- runFlow: { file: pick-look.yaml, env: { LOOK: 'Everyday map' } }
 - takeScreenshot: 31-4-everyday
-- tapOn: 'What the map shows.*'
-- scrollUntilVisible: { element: 'Map: Match my colours', direction: DOWN, timeout: 20000 }
-- tapOn: 'Map: Match my colours'
-- tapOn: 'What the map shows.*'
-- extendedWaitUntil: { visible: { id: 'map-follow' }, timeout: 20000 }
-- waitForAnimationToEnd: { timeout: 8000 }
+- runFlow: { file: pick-look.yaml, env: { LOOK: 'Match my colours' } }
 - takeScreenshot: 31-5-back
 - tapOn: { id: 'map-follow' } # still a working map
 - runFlow: clear.yaml
