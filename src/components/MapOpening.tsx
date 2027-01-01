@@ -11,7 +11,8 @@ import { Look } from '../core/posterMap';
 import { getDb, kvGet, kvSet } from '../data/db';
 import { Discovery } from '../services/discoveries';
 import { getHere } from '../services/exploreActions';
-import { Stem, ownStems, placeStems } from '../services/stems';
+import { runSteps } from '../services/longTrip';
+import { Stem, ownStems, placeStems, stemSteps, stemsKnown } from '../services/stems';
 import { PhotoStop, photoStops } from '../services/tripStories';
 import { mapState } from '../state/mapState';
 import { useApp } from '../state/store';
@@ -93,11 +94,20 @@ export function useStems(cam: Cam | null, free: Free, pins: Discovery[], /** the
   useEffect(() => { let live = true; photoStops().then((s) => { if (live) setStops(s); }, () => {}); return () => { live = false; }; }, [version]);
   const own = useMemo(() => ownStems(pins, stops), [pins, stops]);
   const key = cam ? [cam.center[0].toFixed(3), cam.center[1].toFixed(3), cam.zoom.toFixed(1), Math.round(cam.bearing), cam.pitch, width, height, free.top, free.bottom].join() : '';
-  const stems = useMemo(() => {
-    if (!cam || !names || cells === null) { before.current = []; return NONE; }
+  const bounds = useMemo((): [number, number, number, number] | null => {
+    if (!cam) return null;
     const half = (360 / 2 ** cam.zoom) * (Math.max(width, height) / 512) * 1.1, tall = half * Math.cos((cam.center[1] * Math.PI) / 180);
+    return [cam.center[0] - half, cam.center[1] - tall, cam.center[0] + half, cam.center[1] + tall];
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [key]);
+  // the places here are each looked at once, a few at a time; until then what stood there stays
+  const [looked, setLooked] = useState(0), known = useMemo(() => !bounds || stemsKnown(bounds), [bounds, looked]), last = useRef<Stem[]>(NONE);
+  useEffect(() => (known || !bounds ? undefined : runSteps(() => stemSteps(bounds), () => setLooked((n) => n + 1), 'map places')), [known, bounds]);
+  const stems = useMemo(() => {
+    if (!cam || !names || !bounds || cells === null) { before.current = []; return NONE; }
+    if (!known) return last.current;
     const size = { width, height }, blocks = [...covered(cells ?? [], names, cam, size), ...(you ? [figureBox(onTo(cam, size, you))] : [])], open = (s: Stem) => !missing.has(s.id) && standsClear(s.lonlat, cam, size, blocks);
-    const places = placeStems([cam.center[0] - half, cam.center[1] - tall, cam.center[0] + half, cam.center[1] + tall]), mine = own.slice(0, 40).filter(open);
+    const places = placeStems(bounds), mine = own.slice(0, 40).filter(open);
     if (!cells?.length) {
       const got = standing([...mine, ...places.filter(open)], cam, size, free, before.current);
       before.current = got.map((g) => g.id);
@@ -120,7 +130,8 @@ export function useStems(cam: Cam | null, free: Free, pins: Discovery[], /** the
     before.current = got.map((g) => g.id);
     return next ? [...got, next] : got;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [key, own, missing, cells, names, inUse, fontScale, you]);
+  }, [key, own, missing, cells, names, inUse, fontScale, you, known]);
+  last.current = stems;
   return { stems, onGone };
 }
 const NONE: Stem[] = [], NOTHING: ReadonlySet<string> = new Set();

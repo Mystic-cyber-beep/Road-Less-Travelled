@@ -7,7 +7,7 @@ import path from 'path';
 import { segmentPlan } from '../core/segments';
 import { UNDER_NAMES, asMapPref, dayStyle, mapInk, mapIsNight, nightStyle, styleFor } from '../services/mapStyle';
 import { askStatusBar, wantedFooter, wantedStatusBar } from '../state/statusBar';
-import { ALWAYS_DARK, MAP_STYLE_FALLBACK, PALETTES, ROAD_COLORS, UNEXPLORED_GREEN, WANDER_AMBER, themeFor } from '../theme';
+import { ALWAYS_DARK, MAP_STYLE_FALLBACK, PALETTES, ROAD_COLORS, UNEXPLORED_GREEN, WANDER, themeFor } from '../theme';
 
 jest.mock('@react-native-community/netinfo', () => ({ fetch: async () => ({ isConnected: true, isInternetReachable: true }), addEventListener: () => () => {} }));
 jest.mock('@maplibre/maplibre-react-native', () => ({ OfflineManager: {} }));
@@ -109,8 +109,8 @@ describe('the night map', () => {
     expect(contrast(NIGHT.buildingLine, NIGHT.land)).toBeGreaterThanOrEqual(1.8);
   });
 
-  test('your roads, green for unexplored and Wander’s amber never look like the map’s own roads', () => {
-    for (const mine of [...ROAD_COLORS, UNEXPLORED_GREEN, WANDER_AMBER]) {
+  test('your roads, green for unexplored and Wander’s pink never look like the map’s own roads', () => {
+    for (const mine of [...ROAD_COLORS, UNEXPLORED_GREEN, WANDER.night]) {
       for (const r of [NIGHT.minor, NIGHT.secondary, NIGHT.trunk, NIGHT.motorway, NIGHT.land]) expect([mine, r, apart(mine, r) > 25]).toEqual([mine, r, true]);
       expect(contrast(mine, mapInk(true).casing)).toBeGreaterThanOrEqual(3);
     }

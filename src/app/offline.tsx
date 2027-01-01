@@ -8,7 +8,7 @@ import { OfflineRegion, deleteRegion, downloadRegion, listRegions, onOfflineChan
 import { openLiveMap } from '../services/placeActions';
 import { useWanderer } from '../services/wanderer';
 import { mapState } from '../state/mapState';
-import { WANDER_AMBER, fmtDate, useTheme } from '../theme';
+import { STAR_AMBER, fmtDate, useTheme } from '../theme';
 
 export default function Offline() {
   const t = useTheme();
@@ -44,7 +44,7 @@ export default function Offline() {
       <T color={t.muted} style={{ marginTop: 6 }}>Your trips are always recorded without reception. Their roads light up once you’re back online.</T>
       <Card style={{ marginTop: 14, gap: 6 }}>
         <Row style={{ justifyContent: 'space-between' }}>
-          <Row gap={8}><Ionicons name="sparkles" size={16} color={WANDER_AMBER} /><T style={{ fontWeight: '800' }}>Offline discovery packs</T></Row>
+          <Row gap={8}><Ionicons name="sparkles" size={16} color={STAR_AMBER} /><T style={{ fontWeight: '800' }}>Offline discovery packs</T></Row>
           <T variant="small" style={{ fontWeight: '800' }}>{wanderer ? 'On' : 'Wanderer'}</T>
         </Row>
         <T variant="small">{wanderer ? 'Downloads also save the places worth exploring in the area, so Nearby and place pins work without reception.' : 'With Wanderer, downloads also save places worth exploring for the whole area.'}</T>
@@ -94,7 +94,7 @@ export default function Offline() {
                     <T variant="small">Roads {Math.round(roadPct * 100)}%</T>
                     <Progress value={roadPct} color={t.accent} />
                     {packs[r.id] ? (
-                      <Row gap={6}><Ionicons name="sparkles" size={14} color={WANDER_AMBER} />
+                      <Row gap={6}><Ionicons name="sparkles" size={14} color={STAR_AMBER} />
                         <T variant="small">{packs[r.id]!.status === 'ready' ? `${packs[r.id]!.places} places worth exploring saved` : packs[r.id]!.status === 'downloading' ? 'Saving places worth exploring…' : packs[r.id]!.status === 'partial' ? `${packs[r.id]!.places} places saved (some squares failed)` : 'Places download failed'}</T>
                       </Row>
                     ) : null}

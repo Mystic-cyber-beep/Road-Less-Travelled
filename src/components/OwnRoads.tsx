@@ -5,7 +5,8 @@ import { UNDER_NAMES } from '../services/mapStyle';
 import { DASH, DASHES, DASHES_EDGE, GLOW_BLUR, GLOW_WIDTH, GOLD, MIDDLE, SOLID, paintIn, painted, wayMiddle, wayWidth } from '../core/litMap';
 import { MapSource } from './MapSource';
 
-const cap = { 'line-cap': 'round', 'line-join': 'round' } as const, hidden = { ...cap, visibility: 'none' } as const;
+// 'visible' is said out loud: a phone keeps the last thing it was told, so a layer once hidden (in Wander, or on the everyday map) would never come back
+const cap = { 'line-cap': 'round', 'line-join': 'round', visibility: 'visible' } as const, hidden = { ...cap, visibility: 'none' } as const;
 /** Light from far off: each road's ends meet instead of lying over each other, which would show as beads along it. */
 const near = { ...cap, 'line-cap': ['step', ['zoom'], 'butt', 13, 'round'] as any } as const;
 const z = (...stops: any[]) => ['interpolate', ['linear'], ['zoom'], ...stops] as any;
@@ -17,17 +18,20 @@ const isHot = ['>=', hot, 1] as any, all = ['has', 'color'] as any;
 /**
  * A road somebody has been down, as it lights up after a trip: gold, pale down its middle, with lamplight on the ground and the houses
  * either side, and from close by a dashed line down it in the person's own colour. Where the colours say whose road it is or what it
- * was for, its middle is that colour from further out too. Every width and strength runs smoothly from one height to the next. The
+ * was for, the road is as golden, a little wider, and the dashes show from much further out. Every width and strength runs smoothly from one height to the next. The
  * light stays close to its road, so a suburb with every street lit is still streets with dark blocks between them, not a yellow blur.
  */
 export function litPaint(road: any, k: number, whose: boolean) {
-  const more = (n: number) => byAge(n, n + 0.05, n + 0.11), side = painted(3.4, ['get', 'slot']), dashIn = paintIn();
+  const more = (n: number) => byAge(n, n + 0.05, n + 0.11), way = whose ? 1.4 : 1;
+  // whose it is has to be told from a suburb away: there the dashes come in from further out, and side by side where several have been
+  const wide = (by = 1) => (whose ? z(9, 1.3 * by, 12, 2 * by, 14, 3.1 * by, 16, 3.8 * by, 17, 6.8 * by, 18, 13.6 * by, 19, 27.2 * by) : painted(DASH.width * by));
+  const side = whose ? z(...[[9, 1.3], [12, 2], [14, 3.4], [16, 5], [17, 10], [18, 20], [19, 40]].flatMap(([q, n]) => [q, ['*', ['get', 'slot'], n]])) : painted(3.4, ['get', 'slot']), dashIn = whose ? z(8, 0, 10, 1) : paintIn();
   return {
     light: { 'line-color': GOLD.glow, 'line-opacity': z(4, more(0.27), 10, more(0.2), 13, more(0.21), 15, more(0.32), 18, more(0.32)), 'line-blur': GLOW_BLUR, 'line-width': GLOW_WIDTH },
-    halo: { 'line-color': GOLD.road, 'line-opacity': 1, 'line-blur': z(10, 0.4, 16, 0.8), 'line-width': wayWidth(1, k) },
-    edge: whose ? { ...wayMiddle(wayWidth(0.62, k)), 'line-color': z(14.6, road, 15.6, GOLD.middle), 'line-opacity': z(14.6, 0.95, 15.6, 0.85) } : wayMiddle(wayWidth(MIDDLE, k)),
-    line: { 'line-color': GOLD.edge, 'line-opacity': dashIn, 'line-blur': 0, 'line-width': painted(DASH.width * DASH.edge), 'line-offset': side, 'line-dasharray': DASHES_EDGE },
-    core: { 'line-color': road, 'line-opacity': dashIn, 'line-blur': 0, 'line-width': painted(DASH.width), 'line-offset': side, 'line-dasharray': DASHES },
+    halo: { 'line-color': GOLD.road, 'line-opacity': 1, 'line-blur': z(10, 0.4, 16, 0.8), 'line-width': wayWidth(way, k) },
+    edge: wayMiddle(wayWidth(MIDDLE * way, k)),
+    line: { 'line-color': GOLD.edge, 'line-opacity': whose ? z(12, 0, 14, 0.6, 15.5, 1) : dashIn, 'line-blur': 0, 'line-width': wide(DASH.edge), 'line-offset': side, 'line-dasharray': DASHES_EDGE },
+    core: { 'line-color': road, 'line-opacity': dashIn, 'line-blur': 0, 'line-width': wide(), 'line-offset': side, 'line-dasharray': DASHES },
   };
 }
 
@@ -37,18 +41,18 @@ export function litPaint(road: any, k: number, whose: boolean) {
  * another look or another colour change it. Kept apart from the map itself, so a position arriving never touches it.
  */
 export const OwnRoads = memo(function OwnRoads({ data, look, road, edge, land, bold: k, wander, lit = false }: {
-  data: string; /** null: the everyday map */ look: Look | null; /** the colour of each road */ road: any; edge: string; land: string; bold: number; wander: boolean; /** the main map at dusk: their roads are lit. 'whose': their colours say whose they are, or what they were for */ lit?: false | 'mine' | 'whose';
+  data: string; /** null: the everyday map */ look: Look | null; /** the colour of each road */ road: any; edge: string; land: string; bold: number; wander: boolean; /** the main map at dusk: their roads are lit, in Wander too. 'whose': their colours say whose they are, or what they were for */ lit?: false | 'mine' | 'whose';
 }) {
   const paint = useMemo(() => {
-    if (lit && look && !wander) return litPaint(road, k, lit === 'whose');
+    if (lit && look) return litPaint(road, k, lit === 'whose');
     const g = look && glowOf(look), side = ['interpolate', ['linear'], ['zoom'], 6, ['*', ['get', 'slot'], 1.2], 10, ['*', ['get', 'slot'], 2.2], 14, ['*', ['get', 'slot'], 4.2], 18, ['*', ['get', 'slot'], 8.5]] as any;
     return {
       // light on the ground: every road a little, the newest a lot
       light: { 'line-color': g?.light ?? '#FFFFFF', 'line-opacity': byAge(0.55, 0.75, 0.95), 'line-blur': z(6, 4, 10, 8, 14, 14), 'line-width': z(6, 8, 10, 17, 14, 28, 18, 38) },
       halo: { 'line-color': g?.tint ?? road, 'line-opacity': byAge(0, g?.halo[0] ?? 0, g?.halo[1] ?? 0), 'line-blur': z(6, 7, 10, 13, 14, 18), 'line-width': z(6, 13 * k, 10, 25 * k, 14, 36, 18, 48) },
       edge: {
-        // in Wander: the map's own land colour, so the amber beside your road simply disappears, and wider, so the
-        // other half of a divided road (mapped as two lines) doesn't show amber beside it
+        // in Wander: the map's own land colour, so the pink beside your road simply disappears, and wider, so the
+        // other half of a divided road (mapped as two lines) doesn't show pink beside it
         'line-color': wander ? land : look ? roadEdge(look) : edge, 'line-opacity': wander || !look ? 0.95 : z(8, 0.35, 12, 0.95), 'line-blur': 0,
         'line-width': wander ? z(6, 2.6, 10, 5, 12, 11, 14, 17, 18, 30) : look ? z(6, 2.2 * k, 10, 5 * k, 14, 8.5 * k, 18, 16) : z(6, 2.6, 10, 4.2, 14, 8.5, 18, 16),
       },
@@ -56,10 +60,10 @@ export const OwnRoads = memo(function OwnRoads({ data, look, road, edge, land, b
       core: { 'line-color': g?.core ?? '#FFFFFF', 'line-opacity': byAge(0, 0.5, 0.95), 'line-blur': z(6, 0.4, 14, 1.2), 'line-width': z(6, 0.5 * k, 10, 1.1 * k, 14, 1.8 * k, 18, 3.4), 'line-offset': side, 'line-dasharray': SOLID },
     };
   }, [look, road, edge, land, k, wander, lit]);
-  const glow = look && !wander ? cap : hidden;
+  const glow = look && (lit || !wander) ? cap : hidden;
   return (
     <MapSource id="rlt-explored" data={data} tolerance={0.3}>
-      <Layer id="rlt-explored-glow" beforeId={UNDER_NAMES} type="line" layout={lit && !wander && look ? near : glow} paint={paint.light} />
+      <Layer id="rlt-explored-glow" beforeId={UNDER_NAMES} type="line" layout={lit && look ? near : glow} paint={paint.light} />
       <Layer id="rlt-explored-halo" beforeId={UNDER_NAMES} type="line" filter={lit ? all : isHot} layout={glow} paint={paint.halo} />
       <Layer id="rlt-explored-casing" beforeId={UNDER_NAMES} type="line" layout={cap} paint={paint.edge} />
       <Layer id="rlt-explored-line" beforeId={UNDER_NAMES} type="line" layout={cap} paint={paint.line} />

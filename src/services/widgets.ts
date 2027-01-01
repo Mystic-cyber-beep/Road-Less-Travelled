@@ -288,7 +288,7 @@ export async function whereNext(): Promise<{ idea: string; ideaSub: string; idea
     } catch {}
     return { idea: 'Find a new road', ideaSub: 'Wander shows new roads', ideaUrl: 'roadlesstravelled://' };
   }
-  return { idea: 'Drive a new road', ideaSub: 'Wander shows them in amber', ideaUrl: 'roadlesstravelled://' };
+  return { idea: 'Drive a new road', ideaSub: 'Wander shows them in pink', ideaUrl: 'roadlesstravelled://' };
 }
 
 /** Draw the mini maps (wide and square, light and dark) into the folder the widgets can read. */

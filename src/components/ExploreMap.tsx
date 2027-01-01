@@ -30,7 +30,7 @@ import { NO_ROADS } from '../services/roadLayer';
 import { OwnRoads, ROADS } from './OwnRoads';
 import { UNDER_NAMES, UNDER_PLACES, useMapStyle } from '../services/mapStyle';
 import { useReduceMotion } from './TripMap';
-import { WANDER_AMBER, useTheme } from '../theme';
+import { WANDER, useTheme } from '../theme';
 import { T } from './ui';
 
 export interface MapPin { id: string; lonlat: LonLat; category: string; ring?: string; onPress?: () => void }
@@ -73,7 +73,7 @@ interface Props {
   initial?: { center: LonLat; zoom: number };
   /** Download road data for the area in view once the map settles (main map only). */
   prefetchRoads?: boolean;
-  /** Wander mode: unfamiliar roads stand out in warm amber at junction-level zoom. */
+  /** Wander mode: unfamiliar roads stand out in pink at junction-level zoom. */
   wander?: boolean;
   /** Places worth exploring, drawn as clustered category pins. */
   places?: Place[];
@@ -193,9 +193,9 @@ export const ExploreMap = forwardRef<ExploreMapHandle, Props>(function ExploreMa
     },
   }));
 
-  // lamps on your own map, and only there: not over the picture behind Home, a chosen day, somebody else's roads or Wander's amber
-  const mine = useApp((s) => s.viewMode.kind === 'me'), ownLamps = ownMap && mine && !opening && p.showExplored !== false && !p.rangeLines && !p.wander;
-  const litMap = ownMap && !!poster, goldWalk = litMap && !p.wander, casing = ink.casing, k = poster ? p.bold ?? 1 : 1;
+  // lamps on your own map, and only there: not over the picture behind Home, a chosen day, somebody else's roads, or the everyday map in Wander
+  const mine = useApp((s) => s.viewMode.kind === 'me'), ownLamps = ownMap && mine && !opening && p.showExplored !== false && !p.rangeLines && (!!poster || !p.wander);
+  const litMap = ownMap && !!poster, goldWalk = litMap, casing = ink.casing, k = poster ? p.bold ?? 1 : 1;
   const routeFC = useMemo(() => (p.route ? lines([p.route]) : emptyFC), [p.route]);
   const altFC = useMemo(() => {
     const a = p.altRoute;
@@ -213,6 +213,8 @@ export const ExploreMap = forwardRef<ExploreMapHandle, Props>(function ExploreMa
       geometry: { type: 'Point', coordinates: x.lonlat },
     })),
   }), [p.places, p.spots]);
+  /** a chosen day's own layers: none of them is shown, or paid for, until there is one */
+  const day = (on: boolean) => ({ 'line-cap': 'round', 'line-join': 'round', visibility: p.rangeLines && on ? 'visible' : 'none' }) as const;
   const showRoadsToExplore = (showUnexplored || !!p.wander) && p.showExplored !== false;
   const placeHalo = ink.halo;
   const roomFC = useMemo((): GeoJSON.FeatureCollection => (p.stems?.length ? { type: 'FeatureCollection', features: p.stems.filter((s) => !s.next).map((s) => ({ at: s.lonlat, size: 3.4 })).map(({ at: coordinates, size }) => ({ type: 'Feature', properties: { icon: 'rlt-m-nib', o: 0.01, size }, geometry: { type: 'Point', coordinates } })) } : emptyFC), [p.stems]);
@@ -266,7 +268,7 @@ export const ExploreMap = forwardRef<ExploreMapHandle, Props>(function ExploreMa
       />
 
       {/* Always mounted, shown or hidden by visibility: a layer added later (e.g. on turning Wander
-          on) would be drawn on top of your explored roads, covering them in amber */}
+          on) would be drawn on top of your explored roads, covering them in pink */}
       {(
         <Layer
           id="rlt-unexplored-glow"
@@ -279,7 +281,7 @@ export const ExploreMap = forwardRef<ExploreMapHandle, Props>(function ExploreMa
           layout={{ 'line-cap': 'round', 'line-join': 'round', visibility: showRoadsToExplore && p.wander ? 'visible' : 'none' }}
           paint={{
             // a soft halo on the bigger unfamiliar roads only, so dense suburbs stay readable
-            'line-color': WANDER_AMBER,
+            'line-color': ink.night ? WANDER.night : WANDER.day,
             'line-opacity': ink.night ? 0.18 : 0.14,
             'line-blur': 3,
             'line-width': ['interpolate', ['linear'], ['zoom'], 11, 3, 14, 7, 17, 12] as any,
@@ -293,22 +295,22 @@ export const ExploreMap = forwardRef<ExploreMapHandle, Props>(function ExploreMa
           type="line"
           source="openmaptiles"
           source-layer="transportation"
-          // Wander's amber starts at suburb level: zoomed out it crowded the explored roads
+          // Wander's pink starts at suburb level: zoomed out it crowded the explored roads
           minzoom={p.wander ? 11.5 : 9}
           filter={['all', ['==', ['geometry-type'], 'LineString'], ['match', ['get', 'class'], ['motorway', 'trunk', 'primary', 'secondary', 'tertiary', 'minor', 'track'], true, false]] as any}
           layout={{ 'line-cap': 'round', 'line-join': 'round', visibility: showRoadsToExplore ? 'visible' : 'none' }}
           paint={{
-            'line-color': p.wander ? WANDER_AMBER : ink.toExplore,
-            // Wander: main roads stand out, side streets are a quieter amber so junctions stay readable
+            'line-color': p.wander ? (ink.night ? WANDER.night : WANDER.day) : ink.toExplore,
+            // Wander: main roads stand out, side streets are a quieter pink so junctions stay readable
             'line-opacity': (p.wander
-              ? ['match', ['get', 'class'], ['minor', 'track'], ink.night ? 0.6 : 0.55, ink.night ? 0.85 : 0.8]
+              ? ['match', ['get', 'class'], ['minor', 'track'], ink.night ? 0.7 : 0.55, ink.night ? 0.95 : 0.8]
               : ink.night ? 0.45 : 0.5) as any,
             'line-width': (p.wander
               ? ['interpolate', ['linear'], ['zoom'],
                 9, 0.6,
                 12, ['match', ['get', 'class'], ['minor', 'track'], 1.0, 2.0],
-                15, ['match', ['get', 'class'], ['minor', 'track'], 2.0, 3.6],
-                18, ['match', ['get', 'class'], ['minor', 'track'], 4.0, 7]]
+                15, ['match', ['get', 'class'], ['minor', 'track'], 2.4, 5],
+                18, ['match', ['get', 'class'], ['minor', 'track'], 12, 22]]
               : ['interpolate', ['linear'], ['zoom'], 9, 0.6, 12, 1.6, 15, 3.5, 18, 7]) as any,
           }}
         />
@@ -326,12 +328,16 @@ export const ExploreMap = forwardRef<ExploreMapHandle, Props>(function ExploreMa
       </MapSource>
 
       <MapSource id="rlt-range" data={p.rangeLines ?? emptyFC} tolerance={0.4}>
-        <Layer id="rlt-range-casing" beforeId={UNDER_PLACES} type="line" layout={{ 'line-cap': 'round', 'line-join': 'round' }}
+        <Layer id="rlt-range-light" beforeId={UNDER_NAMES} type="line" layout={day(litMap)} paint={RANGE.light} />
+        <Layer id="rlt-range-casing" beforeId={UNDER_NAMES} type="line" layout={day(true)}
           paint={litMap ? RANGE.gold : { 'line-color': casing, 'line-opacity': 0.95, 'line-blur': 0, 'line-width': ['interpolate', ['linear'], ['zoom'], 6, 3, 10, 5, 14, 9, 18, 16] as any }} />
-        <Layer id="rlt-range-drive" beforeId={UNDER_PLACES} type="line" filter={['==', ['get', 'walk'], 0] as any} layout={{ 'line-cap': 'round', 'line-join': 'round' }}
+        <Layer id="rlt-range-middle" beforeId={UNDER_NAMES} type="line" layout={day(litMap)} paint={RANGE.middle} />
+        <Layer id="rlt-range-edge" beforeId={UNDER_NAMES} type="line" filter={['==', ['get', 'walk'], 0] as any} layout={day(litMap)} paint={RANGE.edge} />
+        <Layer id="rlt-range-drive" beforeId={UNDER_NAMES} type="line" filter={['==', ['get', 'walk'], 0] as any} layout={day(true)}
           paint={litMap ? { ...RANGE.drive, 'line-color': ink.road } : { 'line-color': ink.road, 'line-opacity': 1, 'line-width': ['interpolate', ['linear'], ['zoom'], 6, 2, 10, 3.2, 14, 6, 18, 11] as any, 'line-dasharray': SOLID }} />
-        <Layer id="rlt-range-walk" beforeId={UNDER_PLACES} type="line" filter={['==', ['get', 'walk'], 1] as any} layout={{ 'line-cap': 'round', 'line-join': 'round' }}
-          paint={litMap ? RANGE.walk : { 'line-color': ink.road, 'line-opacity': 1, 'line-width': ['interpolate', ['linear'], ['zoom'], 6, 1.8, 14, 4, 18, 6] as any, 'line-dasharray': [1.2, 1.4] }} />
+        <Layer id="rlt-range-walk" beforeId={UNDER_NAMES} type="line" filter={['==', ['get', 'walk'], 1] as any} layout={day(!litMap)}
+          paint={{ 'line-color': ink.road, 'line-width': ['interpolate', ['linear'], ['zoom'], 6, 1.8, 14, 4, 18, 6] as any, 'line-dasharray': [1.2, 1.4] }} />
+        <Layer id="rlt-range-steps" beforeId={UNDER_NAMES} type="symbol" minzoom={DASH.from} filter={['==', ['get', 'walk'], 1] as any} layout={{ ...PRINTS.layout, visibility: day(litMap).visibility }} paint={PRINTS.paint} />
       </MapSource>
 
       <MapSource id="rlt-alt-route" data={altFC}>
