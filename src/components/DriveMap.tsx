@@ -11,7 +11,7 @@ import { MapCredit } from './Sky';
 
 /** A shared drive on a map to look round on: the same white line as when it is followed, with arrows the way it goes, where it begins and where it ends. */
 export const DriveMap = memo(function DriveMap({ parts, width, height, label }: { parts: LonLat[][]; width: number; height: number; label: string }) {
-  const { mapStyle, onDidFailLoadingMap, ink } = useMapStyle(true), flat = useMemo(() => parts.flat(), [parts]);
+  const { mapStyle, onDidFailLoadingMap, ink } = useMapStyle('sun'), flat = useMemo(() => parts.flat(), [parts]);
   const first = useRef(viewOf(flat, { width, height }, 34, 15) ?? { center: flat[0], zoom: 10 });
   const data = useMemo((): GeoJSON.FeatureCollection => ({ type: 'FeatureCollection', features: parts.map((coordinates) => ({ type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates } })) }), [parts]);
   const a = flat[0], b = flat[flat.length - 1], dot = (id: string, at: LonLat, icon: 'flag' | 'play') => (

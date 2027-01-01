@@ -140,7 +140,7 @@ export const ExploreMap = forwardRef<ExploreMapHandle, Props>(function ExploreMa
   const walks = useWalksGeoJSON();
   const has = explored !== NO_ROADS && p.showExplored !== false;
   const ownMap = p.prefetchRoads !== false && p.interactive !== false; // the main map: only here is it dusk, and are there lamps
-  const { mapStyle, onDidFailLoadingMap, ink, poster } = useMapStyle(ownMap), still = useReduceMotion();
+  const { mapStyle, onDidFailLoadingMap, ink, poster } = useMapStyle(ownMap && 'sun'), still = useReduceMotion();
   // the main map leans back a little on a poster map; flat for anyone who asked for less movement
   const lean = poster && !still && ownMap ? POSTER_LEAN : 0, leant = useRef(lean), tilted = useRef(0);
   // the opening view is put in place at once (Home is still over the map) and stands up into the working
@@ -172,6 +172,7 @@ export const ExploreMap = forwardRef<ExploreMapHandle, Props>(function ExploreMa
   // What is drawn can only be asked once this picture of it is finished. Android throws the picture away whenever the map is left,
   // or the app is, and asking before the new one is done closes the app too (1 Jan: one time in ten on coming back to the map)
   const drawn = useRef(false), front = useRef(false), finished = () => { if (front.current && AppState.currentState === 'active') drawn.current = true; };
+  const shown = useRef(mapStyle); if (shown.current !== mapStyle) { shown.current = mapStyle; drawn.current = false; } // another map is put in its place (sunset): not drawn yet either
   useFocusEffect(useCallback(() => {
     front.current = true; drawn.current = false;
     const sub = AppState.addEventListener('change', () => { drawn.current = false; });
@@ -205,7 +206,9 @@ export const ExploreMap = forwardRef<ExploreMapHandle, Props>(function ExploreMa
 
   // lamps on your own map, and only there: not over the picture behind Home, a chosen day, somebody else's roads, or the everyday map in Wander
   const mine = useApp((s) => s.viewMode.kind === 'me'), ownLamps = ownMap && mine && !opening && p.showExplored !== false && !p.rangeLines && (!!poster || !p.wander);
-  const litMap = ownMap && !!poster, goldWalk = litMap, casing = ink.casing, k = poster ? p.bold ?? 1 : 1;
+  const litMap = ownMap && !!poster?.lit, // by day it is the daytime map, as it was before there was a lit one
+     goldWalk = litMap, casing = ink.casing, k = poster ? p.bold ?? 1 : 1;
+  const edge = !poster ? casing : poster.look.night ? poster.look.edge : poster.look.travelEdge; // what sets the trip being recorded off from the ground by day
   const routeFC = useMemo(() => (p.route ? lines([p.route]) : emptyFC), [p.route]);
   const altFC = useMemo(() => {
     const a = p.altRoute;
@@ -328,7 +331,7 @@ export const ExploreMap = forwardRef<ExploreMapHandle, Props>(function ExploreMa
         />
       )}
 
-      <OwnRoads data={p.showExplored === false ? NO_ROADS : explored} look={poster?.look ?? null} road={ink.road} edge={casing} land={ink.land} bold={k} wander={!!p.wander} lit={litMap && (mine ? 'mine' : 'whose')} />
+      <OwnRoads data={p.showExplored === false ? NO_ROADS : explored} look={poster?.look ?? null} road={ink.road} edge={casing} land={ink.land} bold={k} wander={!!p.wander} lit={litMap && (mine ? 'mine' : 'whose')} day={ownMap && !litMap} />
 
       {/* where they walked: the way under the roads, so a street they drove too keeps its dashes, and the footprints over them, one foot each side. Everything is said in both looks, so changing the look leaves nothing behind */}
       <MapSource id="rlt-walks" data={p.showExplored === false ? emptyFC : walks} tolerance={0.5}>
@@ -367,8 +370,8 @@ export const ExploreMap = forwardRef<ExploreMapHandle, Props>(function ExploreMa
           paint={{ 'line-color': p.highlightColor ?? t.accent, 'line-width': 5 }} />
       </MapSource>
       {ownMap ? <FollowLine /> : null /* somebody's drive being followed, under their own trail */}
-      <TrackLine track={p.track} lit={litMap} />
-      {p.track === 'live' ? <LiveLamps night={ink.night || litMap} pools={litMap} /> : ownLamps ? <RestingLamps night={ink.night || litMap} pools={!!poster} /> : null}
+      <TrackLine track={p.track} lit={litMap} edge={edge} />
+      {p.track === 'live' ? <LiveLamps night={poster ? litMap : ink.night} pools={litMap} blue /> : ownLamps ? <RestingLamps night={poster ? litMap : ink.night} pools={litMap} blue /> : null}
 
       <MapSource id="rlt-world" data={p.world ?? emptyFC} hitbox={{ top: 16, bottom: 16, left: 16, right: 16 }}
         onPress={(e) => {
@@ -475,7 +478,7 @@ export const ExploreMap = forwardRef<ExploreMapHandle, Props>(function ExploreMa
 
       <MarkerImages sessions={p.people?.sessions ?? NOBODY} />
       <PeopleLayers sessions={p.people?.sessions ?? NOBODY} now={p.people?.now ?? 0} onPress={p.people?.onPress} />
-      <MeMarker lit={litMap} closes={p.track === 'live'} />
+      <MeMarker lit={litMap} closes={p.track === 'live'} edge={edge} />
     </Map>{opening ? null /* Home covers the whole map */ : <MapCredit left bottom={(p.bottomInset ?? 0) + 8} />}</>
   );
 });
