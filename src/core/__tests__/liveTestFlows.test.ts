@@ -55,6 +55,11 @@ for (const f of walk(FLOWS, (n) => n.endsWith('.yaml'))) yaml.loadAll(fs.readFil
 const NOT_OURS = [/^OK$/i, /^Open( in)?$/, /^dismiss popup$/, /^isn.t responding$/, /^Wait$/, /^nothing$/, /^a wait with the screen off$/, /^Back to the map should have left that screen$/,
   /^Open Convoy$/, /^a month$/, /^Close the (photo|video)$/]; // these last are put together as the app runs
 
+test('a drag is written in numbers: the test tool reads it before anything is worked out, and stops the whole part (run 106)', () => {
+  const dir = path.join(__dirname, '../../../tools/live-test/flows'), bad = (t: string) => [...t.matchAll(/\bswipe: \{[^\n]*?\b(?:start|end): '([^']*)'/g)].filter((m) => !/^\d+%?, ?\d+%?$/.test(m[1])).length;
+  expect(bad("- swipe: { start: '${output.from}', end: '10, 20' }")).toBe(1); expect(bad("- swipe: { start: '50%, 60%', end: '40%, 50%' }")).toBe(0);
+  for (const f of fs.readdirSync(dir).filter((f: string) => f.endsWith('.yaml'))) expect([f, bad(fs.readFileSync(path.join(dir, f), 'utf8'))]).toEqual([f, 0]);
+});
 test('every part starts from a freshly opened app, so a crash in one can’t fail the next', () => {
   const late = fs.readdirSync(FLOWS).filter((f) => /^\d.*\.yaml$/.test(f) && f !== '00-setup.yaml').filter((f) => yaml.loadAll(fs.readFileSync(path.join(FLOWS, f), 'utf8'))[1][0].runFlow !== 'fresh.yaml');
   expect(late).toEqual([]);

@@ -1,7 +1,7 @@
 # Discover's map under a finger that begins on a photo: a tap opens that place, a drag moves the map and opens nothing, and it stays. Two fingers zoom it out
-# (Android only). The button brings it back, and a finger on the place under the map scrolls the page. What stands on the map isn't among the things the
-# test tool sees, so where to press comes from what the app says of its map: on Android the computer does it (pinch.sh, judged by discover-check.py), on an
-# iPhone this does (discover-where.js, discover-moved.js). Only when asked for: "[discover map]".
+# (Android only). The button brings it back, and a finger on the place under the map scrolls the page. On Android what
+# stands on the map isn't among the things the test tool sees, so the computer presses where the app says they are (pinch.sh, judged by discover-check.py).
+# On an iPhone it is (judged by discover-moved.js). Only when asked for: "[discover map]".
 appId: app.roadlesstravelled
 ---
 - runFlow: fresh.yaml
@@ -36,19 +36,11 @@ appId: app.roadlesstravelled
 - runFlow:
     when: { platform: iOS }
     commands:
-      - runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled://test-server?report=2' } }
-      - extendedWaitUntil: { visible: 'Timings.*map-discover.*', timeout: 30000 }
-      - copyTextFrom: 'Timings.*map-discover.*'
-      - runScript: { file: discover-where.js, env: { SAID: '${maestro.copiedText}' } }
-      - runFlow: clear.yaml
-      - tapOn: { id: 'tab-discover' }
-      - extendedWaitUntil: { visible: { id: 'discover-place' }, timeout: 60000 }
-      - runScript: { file: wait.js, env: { MS: '8000' } }
-      - tapOn: { point: '${output.tap}' }
+      - tapOn: { id: 'discover-photo', selected: false, index: 0 }
       - runScript: { file: wait.js, env: { MS: '4000' } }
       - takeScreenshot: 38-2-another-open
-      # a finger drawn up the map, the way the page would scroll
-      - swipe: { start: '${output.from}', end: '${output.to}', duration: 700 }
+      # a finger drawn up the map from on top of a photo, the way the page would scroll
+      - swipe: { from: { id: 'discover-photo', index: 0 }, direction: UP, duration: 700 }
       - runScript: { file: wait.js, env: { MS: '8000' } }
       - takeScreenshot: 38-4-dragged
 - assertVisible: { id: 'discover-place' }
@@ -59,7 +51,7 @@ appId: app.roadlesstravelled
 - runFlow:
     when: { platform: iOS }
     commands:
-      - runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled://test-server?report=3' } }
+      - runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled://test-server?report=2' } }
       - extendedWaitUntil: { visible: 'Timings.*map-discover.*', timeout: 30000 }
       - copyTextFrom: 'Timings.*map-discover.*'
       - runScript: { file: discover-moved.js, env: { SAID: '${maestro.copiedText}' } }

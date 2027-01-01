@@ -3,7 +3,7 @@
 Prints whose photo it is, then x1 y1 x2 y2 in parts of the screen, from what the app last said of its map (PostcardMap.tsx, live test
 only: what stands on the map isn't in the list of things on the screen that Android gives the test tool). Nothing, when there is none.
 tap: a photo that isn't the open one. drag: from a photo, up. photo: the first finger on a photo, the second across the map from it.
-down: one above the other. (flows/discover-where.js does the first two for the iPhone.)"""
+down: one above the other."""
 import json, math, re, sys
 def where(lines, how):
     last = {}
