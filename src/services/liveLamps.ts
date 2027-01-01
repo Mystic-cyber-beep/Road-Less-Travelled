@@ -34,14 +34,18 @@ export function watchLamps(changed: (r: LampRun) => void): () => void {
     let wants = false;
     if (!run.at ? t.length > 1 : haversine(run.at, p) > 250 || (was && t.length < was.length)) { run = lampsBehind(t, o); wants = true; }
     else ({ run, wants } = stepLamps(run, p, o));
-    if (run.lamps !== before.lamps) changed(run);
-    if (!wants || looking || t.length < 2) return;
+    let due = run.lamps !== before.lamps;
+    const say = () => { if (due && on) { due = false; changed(run); } };
+    if (!wants || looking || t.length < 2) return say();
     let k = t.length - 2; while (k > 0 && haversine(t[k], p) < 12) k--;
     looking = true;
     lookAhead(p, bearing(t[k], p), o.walk, o.speed).then((line) => {
       if (!on || !line || !run.at || store.get().recording?.journeyId !== id) return;
-      run = addAhead(run, line, o); changed(run);
-    }).catch(() => {}).finally(() => { looking = false; });
+      const had = run, next = run.waits[0]?.id;
+      run = addAhead(run, line, o);
+      // while one is still to come on, those put up beyond it are drawn along with it: one drawing of the map, not two
+      if (run.lamps !== had.lamps && (next === undefined || had.waits.some((w) => !run.waits.some((x) => x.id === w.id)))) due = true;
+    }).catch(() => {}).finally(() => { looking = false; say(); }); // one that has just come on, and those put up beyond, at the same time
   };
   const off = store.subscribe(look), sub = AppState.addEventListener('change', look);
   look();
