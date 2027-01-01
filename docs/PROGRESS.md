@@ -15,6 +15,7 @@
 - **Current phase:** Phase 1 (secure foundations and worldwide basics).
 
 ## Done (newest first)
+- **2 Jan, 02:10, iPhone 1.0.150 with Apple** ☑️ (90522af, `testflight` and `family_look`; live pilot off). Map looks passed on the practice iPhone (run 97), then uploaded; outside testing says WAITING_FOR_BETA_REVIEW. The approved upload is used: another needs Kara's yes. Check with ios.yml `check_key`.
 - **2 Jan, 01:15, 1.0.180 offered to Kara** ☑️ (396345d; same app code as 51e766c, 3,627 tests pass). Practice Samsung: run 94 (trips, recording, Finish, film, pins, drive, evening, update), run 95 (lit map), runs 96 and 97 (poster map and looks), drives in runs 91 and 93. **Quick fixes for Kara are now based on 396345d.** Same key and permissions as 1.0.178; new service `WatchJob`. Not on a real phone.
   - Test faults found on the way, not app faults: Wander left on by 25's keen week; 20-poster-map looked for words Kara had taken off Home; on an iPhone the menu's last rows lie below its edge and the tool pressed the map under them, so a look now has to say it is chosen (`pick-look.yaml`); a notice check looked a second too soon.
   - **Run the flow tests before pushing a flow:** 1.0.179's build stopped on `liveTestFlows.test`.
