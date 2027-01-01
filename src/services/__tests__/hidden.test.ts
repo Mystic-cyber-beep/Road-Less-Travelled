@@ -7,6 +7,8 @@ import { HIDE_M } from '../../core/tripCard';
 jest.mock('../sync', () => ({ photoUrl: async () => null, requestBackup: () => {} }));
 const T = 1_710_000_000_000, at = (m: number): LonLat => [139.5, -33 - m / 111_320];
 const near = (ls: LonLat[][], p: LonLat) => Math.min(Infinity, ...ls.flatMap((l) => l.slice(1).map((b, i) => projectToSegment(p, l[i], b).dist)));
+// no reception: a walk being sorted out asks a map server for roads, and a slow one stopped a whole build (1 Jan)
+const realFetch = global.fetch; beforeAll(() => { global.fetch = (async () => { throw new TypeError('Network request failed'); }) as any; }); afterAll(() => { global.fetch = realFetch; });
 let db: any, cards: typeof import('../tripCard'), secrets: typeof import('../hideSecret'), kv: typeof import('../../data/db');
 const load = async () => {
   jest.resetModules(); cards = require('../tripCard'); secrets = require('../hideSecret'); kv = require('../../data/db');
