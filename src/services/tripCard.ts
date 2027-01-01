@@ -7,7 +7,7 @@ import { areaOf, joinedSteps } from '../core/hidden';
 import { apartSteps, homeZones } from '../core/homeArea';
 import { AT_M, shareStopsSteps } from '../core/shareStops';
 import { HIDE_M, Hole, SLACK_M, TripRow, alongSteps, cutOutSteps, figureOf, holes, longStraight, longest, mayShow, middleTowns, newRoad, oftenSteps, thinSteps, tripName, worthACard } from '../core/tripCard';
-import { Fix, IN_OUT_M, wayDrivenSteps } from '../core/wayDriven';
+import { Fix, wayDrivenSteps } from '../core/wayDriven';
 import { measureTrip } from '../core/recordedLines';
 import { OWN, getDb } from '../data/db';
 import { store } from '../state/store';
@@ -78,6 +78,8 @@ async function whatToHide(r: Row, every = false): Promise<{ secret: string | nul
   }
   return { secret, steps, hs, unsure, always, here };
 }
+/** Paused and on again within this; and a road is at a stop when it is as near as this. */
+const PAUSED_M = 150, ROAD_M = 15;
 /** A stop on a drive being passed on, as it is listed for the person themselves. None of this is sent. */
 export interface Stopped { id: string; at: LonLat; /** the public place they were at; null when this phone doesn't know */ name: string | null; /** the public place or the town nearby */ near: string | null; minutes: number; /** metres along the trip */ along: number; canShow: boolean; shown: boolean; /** pressed to be shown, and left out all the same: too near another one */ still: boolean; /** there is no road to it on the map, so showing it shows their own way in */ noRoad: boolean }
 export interface SharedWay { parts: LonLat[][]; /** of the whole trip */ metres: number; hidden: Hole[]; photos: string[]; stops: Stopped[]; /** the map's roads it was on */ bits: RoadBit[] }
@@ -106,13 +108,16 @@ export async function wayToShare(id: string, show: string[] = []): Promise<Share
   const shown = new Set(show.filter((x) => may.has(x))), hidden = [...hs, ...round(found.filter((s) => !shown.has(s.id)))], own = endsOf(steps);
   const runs = (await everyFix(id, false)) ?? [];
   const parts = (await inSteps('measuring a trip', (function* (): Steps<LonLat[][]> {
-    const each: Fix[][] = []; for (const l of runs) { let n = 0; for (const part of yield* joinedSteps(l.map((x) => x.p))) { each.push(l.slice(n, n + part.length)); n += part.length; } }
+    const each: Fix[][] = [], all: Fix[][] = [];
+    // paused and on again from about there is one way: where it broke off would say where they stood
+    for (const l of runs) { const was = all[all.length - 1]; if (was && haversine(was[was.length - 1].p, l[0].p) <= PAUSED_M) was.push(...l); else all.push(l.slice()); }
+    for (const l of all) { let n = 0; for (const part of yield* joinedSteps(l.map((x) => x.p))) { each.push(l.slice(n, n + part.length)); n += part.length; } }
     return yield* apartSteps(yield* wayDrivenSteps(each, bits, found.flatMap((s) => s.times), found.filter((s) => s.deep && shown.has(s.id)).map((s) => s.at)), hidden);
   })()))!;
   const stops: Stopped[] = [];
   for (const s of found) if (!own.some((p) => haversine(p, s.at) < AT_M)) {
     const canShow = may.has(s.id), on = shown.has(s.id), seen = on && parts.some((l) => l.some((p, i) => i > 0 && projectToSegment(s.at, l[i - 1], p).dist < 150));
-    stops.push({ id: s.id, at: s.at, minutes: Math.round(s.ms / 60_000), along: s.along, canShow, shown: on, still: on && !seen, noRoad: canShow && !bits.some((b) => projectToSegment(s.at, b.a, b.b).dist <= IN_OUT_M), ...(canShow ? await placeAt(s.at) : { name: null, near: null }) });
+    stops.push({ id: s.id, at: s.at, minutes: Math.round(s.ms / 60_000), along: s.along, canShow, shown: on, still: on && !seen, noRoad: canShow && !bits.some((b) => projectToSegment(s.at, b.a, b.b).dist <= ROAD_M), ...(canShow ? await placeAt(s.at) : { name: null, near: null }) });
   }
   return { parts, metres: r.distance_m, hidden, photos: photosOf(r), stops, bits };
 }

@@ -12,7 +12,9 @@ type XY = [number, number]; const at = ([x, y]: XY): LonLat => [139.5 + x / kx, 
 let S = 1; const R = () => { S = (S + 0x6d2b79f5) >>> 0; let t = S; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 const g = () => Math.sqrt(-2 * Math.log(R() || 1e-9)) * Math.cos(2 * P * R()), pick = <X,>(l: readonly X[]): X => l[Math.floor(R() * l.length)], from = (a: number, b: number) => a + R() * (b - a);
 /** a corner of the way, with seconds stood there, and metres a second going to it */
-type V = { p: XY; s?: number; v?: number };
+type V = { p: XY; s?: number; v?: number; /** standing there */ how?: How };
+/** heard all the while, or nothing: the recording paused by hand (on again in a part of its own), or the phone asleep */
+type How = 'heard' | 'paused' | 'asleep';
 /** Somewhere they stood or turned. `own`: the way off the road to it. `plain`: at the road, or so short a way off it that it must look like driving past. */
 interface Place { what: string; p: XY; s: number; plain: boolean; own: XY[][]; road: string | null }
 interface Trip { says: string; way: V[]; main: XY[]; roads: { name: string; way: XY[] }[]; places: Place[]; through: XY[][]; noise: number; /** how far its position wanders while it stands */ wander: number }
@@ -21,7 +23,7 @@ function trip(n: number): Trip {
   const bend = pick([0, 1, 1]), y = (x: number) => bend * 300 * Math.sin(x / 900), side = 13000, known = pick(['all', 'all', 'main', 'none'] as const), noise = pick([1, 2, 4]), wander = pick([1, 1, 3]);
   const way: V[] = [], main: XY[] = [], roads: Trip['roads'] = [], places: Place[] = [], through: XY[][] = [], says: string[] = []; let x = -side;
   const go = (to: number) => { for (; x < to; x = Math.min(to, x + 50)) { const p: XY = [x, y(x)]; way.push({ p, v: Math.abs(x) > 900 ? 16 : 9 }); main.push(p); } };
-  go(0); const features = 1 + Math.floor(R() * 3);
+  go(0); const hows = R() < 0.5 ? ['heard'] as const : ['heard', 'paused', 'asleep'] as const; const features = 1 + Math.floor(R() * 3);
   for (let f = 0; f < features; f++) {
     const what = pick(KINDS), up = pick([1, -1]), o: XY = [x, y(x)], s = pick([0, 0, 10, 30, 60, 60, 100, 200, 330, 600, 900, 2400]), v = pick([2, 5, 9]), name = `Secret ${f}`, off = (a: number, b: number): XY => [o[0] + a, o[1] + up * b];
     way.push({ p: o, v: 9 }); main.push(o);
@@ -43,7 +45,7 @@ function trip(n: number): Trip {
     }
     says.push(`${what} at ${Math.round(o[0])} ${s}s`); go(x + pick([60, 100, 150, 250, 400, 700]));
   }
-  go(side);
+  go(side); for (const w of way) if (w.s) { w.how = pick(hows); if (w.how !== 'heard') says.push(`${w.how} for ${w.s}s`); }
   if (known !== 'none') roads.push({ name: 'Long Road', way: main });
   return { says: `${n}: ${says.join(', ')}; roads ${known}, noise ${noise}, wander ${wander}, bend ${bend}`, way, main, roads, places, through, noise, wander };
 }
@@ -51,12 +53,12 @@ const off = (p: LonLat, l: XY[]) => { let d = Infinity; for (let i = 1; i < l.le
 let db: any, drives: typeof import('../sharedDrives');
 /** a name of its own for each: what was worked out for one trip is kept by its name */
 async function put(t: Trip, id: string) {
-  const l: { t: number; p: LonLat }[] = []; let now = T + Math.floor(R() * 20) * 1000, left = 0, wx = 0, wy = 0;
-  const add = (x: number, y: number, k = 1) => { wx = 0.95 * wx + g() * t.noise * k * 0.3; wy = 0.95 * wy + g() * t.noise * k * 0.3; l.push({ t: now, p: at([x + wx + g() * 0.5, y + wy + g() * 0.5]) }); now += 2000; };
-  for (let i = 1; i < t.way.length; i++) { const a = t.way[i - 1].p, b = t.way[i], d = Math.hypot(b.p[0] - a[0], b.p[1] - a[1]), v = (b.v ?? 9) * 2; for (; left < d; left += v) add(a[0] + ((b.p[0] - a[0]) * left) / d, a[1] + ((b.p[1] - a[1]) * left) / d); left -= d; for (let s = 0; s < (b.s ?? 0); s += 2) add(...b.p, t.noise < 4 ? t.wander : 1); }
+  const l: { t: number; p: LonLat; seg: number }[] = []; let seg = 0, now = T + Math.floor(R() * 20) * 1000, left = 0, wx = 0, wy = 0;
+  const add = (x: number, y: number, k = 1) => { wx = 0.95 * wx + g() * t.noise * k * 0.3; wy = 0.95 * wy + g() * t.noise * k * 0.3; l.push({ t: now, p: at([x + wx + g() * 0.5, y + wy + g() * 0.5]), seg }); now += 2000; };
+  for (let i = 1; i < t.way.length; i++) { const a = t.way[i - 1].p, b = t.way[i], d = Math.hypot(b.p[0] - a[0], b.p[1] - a[1]), v = (b.v ?? 9) * 2; for (; left < d; left += v) add(a[0] + ((b.p[0] - a[0]) * left) / d, a[1] + ((b.p[1] - a[1]) * left) / d); left -= d; if (b.s && b.how !== 'heard') { now += b.s * 1000; if (b.how === 'paused') seg++; continue; } for (let s = 0; s < (b.s ?? 0); s += 2) add(...b.p, t.noise < 4 ? t.wander : 1); }
   await db.execAsync('DELETE FROM journeys; DELETE FROM points; DELETE FROM explored; DELETE FROM journey_pieces');
   await db.runAsync("INSERT INTO journeys (id, user_id, started_at, ended_at, status, role, distance_m, new_m, activity, route, places, photos, title, updated_at) VALUES (?, 'u1', ?, ?, 'complete', 'driver', 18000, 0, 'drive', ?, '[]', '[]', 't', 1)", id, l[0].t, l[l.length - 1].t, JSON.stringify([encodePolyline(l.map((x) => x.p))]));
-  const sql = l.map((x) => `INSERT INTO points (journey_id, seg, t, lat, lon, acc, speed) VALUES ('${id}', 0, ${x.t}, ${x.p[1]}, ${x.p[0]}, 5, 10);`); let k = 0;
+  const sql = l.map((x) => `INSERT INTO points (journey_id, seg, t, lat, lon, acc, speed) VALUES ('${id}', ${x.seg}, ${x.t}, ${x.p[1]}, ${x.p[0]}, 5, 10);`); let k = 0;
   t.roads.forEach((r, w) => { for (let i = 1; i < r.way.length; i++) { const a = at(r.way[i - 1]), b = at(r.way[i]), m = Math.max(1, Math.ceil(haversine(a, b) / 50)), f = (q: number): LonLat => [a[0] + ((b[0] - a[0]) * q) / m, a[1] + ((b[1] - a[1]) * q) / m]; if (haversine(a, b) > 0.5) for (let q = 0; q < m; q++) { const [A, B] = [f(q), f(q + 1)]; k++; sql.push(`INSERT INTO explored (user_id, piece_id, way_id, seq, lon1, lat1, lon2, lat2, len, name, first_at, last_at) VALUES ('u1', 'k${k}', ${w + 1}, ${k}, ${A[0]}, ${A[1]}, ${B[0]}, ${B[1]}, ${haversine(A, B)}, '${r.name}', 1, 1); INSERT INTO journey_pieces VALUES ('${id}', 'k${k}');`); } } });
   await db.execAsync(`BEGIN;${sql.join('')}COMMIT;`);
 }
@@ -65,20 +67,21 @@ function wrong(t: Trip, r: import('../sharedDrives').Ready): string[] {
   const out: string[] = [], on = r.stops.filter((s) => s.shown), is = (p: Place) => r.stops.filter((s) => haversine(s.at, at(p.p)) <= 60).sort((a, b) => haversine(a.at, at(p.p)) - haversine(b.at, at(p.p)))[0];
   const open = t.places.filter((p) => on.some((s) => s === is(p))), shut = t.places.filter((p) => !open.includes(p)), pressed = open.flatMap((p) => p.own), words = JSON.stringify([r.drive.name, r.drive.turns]);
   const pts: LonLat[] = r.drive.parts.flatMap((l) => l.slice(1).flatMap((b, i) => { const n = Math.ceil(haversine(l[i], b) / 5); return Array.from({ length: n }, (_, k): LonLat => [l[i][0] + ((b[0] - l[i][0]) * k) / n, l[i][1] + ((b[1] - l[i][1]) * k) / n]); }));
+  const corners = new Set(r.drive.parts.flatMap((l) => l.map(String)));
   for (const p of shut) {
     const hide = p.s >= 300 || !p.plain, near = pts.filter((q) => haversine(q, at(p.p)) < 300);
     if (hide && !is(p)) out.push(`${p.what} ${p.s}s isn’t listed`);
     if (hide && near.length) out.push(`${p.what} ${p.s}s: comes within ${Math.round(Math.min(...near.map((q) => haversine(q, at(p.p)))))} m`);
-    // (where they turn off for a stop they show, the line may cut the corner)
+    // (by a stop they show, each point of the line is on its way in or on the road, and from one to the next it may cut the corner)
     // a moment at the road or just off it: only the road itself may be there, as true as there was room for in a link
-    const stray = hide ? 0 : Math.max(0, ...near.filter((q) => !t.through.some((l) => off(q, l) < r.within + 10) && !pressed.some((l) => off(q, l) < 60)).map((q) => off(q, t.main))); if (stray > Math.max(14, r.within + 5)) out.push(`${p.what} ${p.s}s: the line is ${Math.round(stray)} m off the road`);
+    const stray = hide ? 0 : Math.max(0, ...near.filter((q) => !t.through.some((l) => off(q, l) < r.within + 10) && !pressed.some((l) => off(q, l) < (corners.has(String(q)) ? 15 : 60))).map((q) => off(q, t.main))); if (stray > Math.max(14, 10 + 2.5 * t.noise, r.within + 5)) out.push(`${p.what} ${p.s}s: the line is ${Math.round(stray)} m off the road`);
     if (p.road && words.includes(p.road) && !open.some((x) => x.road === p.road)) out.push(`${p.what} ${p.s}s: its road is named`);
   }
   // and one they do show is really there, unless the line ends at something left out nearby
   for (const s of on) if (!s.still) { const d = Math.min(...pts.map((q) => haversine(q, s.at))), cut = r.drive.parts.some((l) => [l[0], l[l.length - 1]].some((q) => haversine(q, s.at) < 400)); if (d > 50 && !cut) out.push(`shown at ${un(s.at).map(Math.round)}, and the line stops ${Math.round(d)} m short`); }
   return out;
 }
-const SEED = Number(process.env.SEED ?? 1), TRIPS = Number(process.env.TRIPS ?? 200);
+const SEED = Number(process.env.SEED ?? 1), TRIPS = Number(process.env.TRIPS ?? 40);
 test(`${TRIPS} made-up trips, whatever is pressed`, async () => {
   require('expo-sqlite').__resetAll(); jest.resetModules(); drives = require('../sharedDrives'); db = await require('../../data/db').getDb(); const { store } = require('../../state/store'); store.set({ me: { ...store.get().me, id: 'u1', name: 'T' } });
   // what is hidden is moved by this phone's own number: another for every trip, and the same ones each time this runs

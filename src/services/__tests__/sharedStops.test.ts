@@ -12,7 +12,7 @@ beforeEach(async () => {
   const { store } = require('../../state/store'); store.set({ me: { ...store.get().me, id: 'u1', name: 'T' } }); db = await kv.getDb();
 });
 let S = 5; const R = () => { S = (S * 16807) % 2147483647; return S / 2147483647; }, door = at(0, 700), main = (x: number): [number, number] => [x, 600 * Math.sin(x / 1800)];
-type P = { t: number; p: LonLat; acc: number };
+type P = { t: number; p: LonLat; acc: number; seg?: number };
 /** 25 km along a road, 700 m up a side street to a door, `stay` there, back out, and 25 km on. */
 function build(stay: (push: (x: number, y: number, ms: number, acc?: number) => void) => void, o: { deep?: number; side?: number } = {}): P[] {
   const l: P[] = [], deep = o.deep ?? 700, side = o.side ?? 25_000; let t = T; const push = (x: number, y: number, ms: number, acc = 5) => { t += ms; l.push({ t, p: at(x + (R() - 0.5) * 6, y + (R() - 0.5) * 6), acc }); };
@@ -27,7 +27,7 @@ const still = (mins: number) => (push: (x: number, y: number, ms: number, acc?: 
 const asleep = (mins: number) => (push: (x: number, y: number, ms: number) => void) => { push(0, 700, mins * MIN); }; // the phone said nothing meanwhile
 async function put(l: P[], o: { points?: boolean; places?: string[] } = {}) {
   await db.runAsync("INSERT INTO journeys (id, user_id, started_at, ended_at, status, role, distance_m, new_m, activity, route, places, photos, title, updated_at) VALUES ('j', 'u1', ?, ?, 'complete', 'driver', ?, 0, 'drive', ?, ?, '[]', 't', 1)", l[0].t, l[l.length - 1].t, l.slice(1).reduce((n, x, i) => n + haversine(l[i].p, x.p), 0), JSON.stringify([encodePolyline(l.map((x) => x.p))]), JSON.stringify(o.places ?? []));
-  if (o.points !== false) await db.execAsync(`BEGIN;${l.map((x) => `INSERT INTO points (journey_id, seg, t, lat, lon, acc, speed) VALUES ('j', 0, ${x.t}, ${x.p[1]}, ${x.p[0]}, ${x.acc}, 10);`).join('')}COMMIT;`);
+  if (o.points !== false) await db.execAsync(`BEGIN;${l.map((x) => `INSERT INTO points (journey_id, seg, t, lat, lon, acc, speed) VALUES ('j', ${x.seg ?? 0}, ${x.t}, ${x.p[1]}, ${x.p[0]}, ${x.acc}, 10);`).join('')}COMMIT;`);
 }
 const earlier = (id: string, pts: LonLat[]) => db.runAsync("INSERT INTO journeys (id, user_id, started_at, ended_at, status, role, distance_m, new_m, activity, route, places, photos, title, updated_at) VALUES (?, 'u1', ?, ?, 'complete', 'driver', 9000, 0, 'drive', ?, '[]', '[]', 't', 1)", id, T - 9e7, T - 8.9e7, JSON.stringify([encodePolyline(pts)]));
 const made = async (show: string[] = []) => { const r = await drives.driveFromTrip('j', undefined, show); if (!r || 'why' in r) throw new Error(r ? r.why : 'nothing'); return r; };
@@ -126,9 +126,9 @@ test('a stop at a public place says its name, to them only', async () => {
 
 /** A straight road, driven along these corners: metres, seconds stood there and metres a second going to it. `roads`: what the map has. */
 const MAIN: [number, number][] = [[-12_000, 0], [12_000, 0]];
-async function drove(mid: [number, number, number?, number?][], roads: { name: string; way: [number, number][] }[] = []) {
-  const l: P[] = []; let t = T; const push = (x: number, y: number) => { l.push({ t, p: at(x + (R() - 0.5) * 3, y + (R() - 0.5) * 3), acc: 5 }); t += 2000; }; let was: [number, number] = [-12_000, 0];
-  for (const [x, y, s = 0, v = 9] of [...mid, [12_000, 0, 0, 16]] as [number, number, number?, number?][]) { const n = Math.max(1, Math.round(Math.hypot(x - was[0], y - was[1]) / v / 2)); for (let i = 1; i <= n; i++) push(was[0] + ((x - was[0]) * i) / n, was[1] + ((y - was[1]) * i) / n); for (let i = 0; i < s; i += 2) push(x, y); was = [x, y]; }
+async function drove(mid: [number, number, number?, number?][], roads: { name: string; way: [number, number][] }[] = [], how: 'heard' | 'paused' | 'asleep' = 'heard') {
+  const l: P[] = []; let t = T, seg = 0; const push = (x: number, y: number) => { l.push({ seg, t, p: at(x + (R() - 0.5) * 3, y + (R() - 0.5) * 3), acc: 5 }); t += 2000; }; let was: [number, number] = [-12_000, 0];
+  for (const [x, y, s = 0, v = 9] of [...mid, [12_000, 0, 0, 16]] as [number, number, number?, number?][]) { const n = Math.max(1, Math.round(Math.hypot(x - was[0], y - was[1]) / v / 2)); for (let i = 1; i <= n; i++) push(was[0] + ((x - was[0]) * i) / n, was[1] + ((y - was[1]) * i) / n); if (s && how !== 'heard') { t += s * 1000; if (how === 'paused') seg++; } else for (let i = 0; i < s; i += 2) push(x, y); was = [x, y]; }
   await put(l); let k = 0;
   for (const [w, r] of [{ name: 'Long Road', way: MAIN }, ...roads].entries()) for (let i = 1; i < r.way.length; i++) { const [a, b] = [r.way[i - 1], r.way[i]], n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 60)), f = (q: number) => at(a[0] + ((b[0] - a[0]) * q) / n, a[1] + ((b[1] - a[1]) * q) / n);
     await db.execAsync(Array.from({ length: n }, (_, q) => { const [A, B] = [f(q), f(q + 1)]; k++; return `INSERT INTO explored (user_id, piece_id, way_id, seq, lon1, lat1, lon2, lat2, len, name, first_at, last_at) VALUES ('u1', 'k${k}', ${w + 1}, ${k}, ${A[0]}, ${A[1]}, ${B[0]}, ${B[1]}, ${haversine(A, B)}, '${r.name}', 1, 1); INSERT INTO journey_pieces VALUES ('j', 'k${k}');`; }).join('')); }
@@ -158,3 +158,22 @@ test.each([[6, 12], [15, 14], [30, 14]])('a short court, %s m in to a %s m turni
   const x = await made(); expect(said(x)).not.toContain('Secret'); expect(Math.max(0, ...x.drive.parts.flat().map((p) => near([[at(-12_000, 0), at(12_000, 0)]], p)))).toBeLessThan(14);
 });
 test('no road to it on the map: it is said that showing it shows the way in', async () => { await drove([[0, 0], [0, 200, 400, 6], [0, 0, 0, 6]]); expect((await made()).stops[0]).toMatchObject({ canShow: true, noRoad: true }); });
+
+/** nothing recorded while they stood, and slow either side of it, which by itself looks like driving */
+const quiet = ['paused', 'asleep'] as const;
+test.each(quiet.flatMap((how) => [2, 3, 4, 5, 8].flatMap((v) => [30, 90].map((s) => [how, v, s] as const))))('%s at a door on a crescent, slowly at %s m/s, for %s s: left out, listed and not named', async (how, v, s) => {
+  for (const [w, d] of [[150, 110], [350, 200]]) {
+    await db.execAsync('DELETE FROM journeys; DELETE FROM points; DELETE FROM explored; DELETE FROM journey_pieces'); await drove([[0, 0], [0, d, 0, v], [w / 2, d, s, v], [w, d, 0, v], [w, 0, 0, v]], [{ name: 'Secret Crescent', way: [[0, 0], [0, d], [w, d], [w, 0]] }], how);
+    const there = at(w / 2, d), r = await made(); expect(listed(r, there)).toMatchObject({ shown: false }); expect(near(r.drive.parts, there)).toBeGreaterThan(1000); expect(said(r)).not.toContain('Secret');
+  }
+});
+test.each(quiet.flatMap((how) => [2, 3, 5].flatMap((v) => [420, 900].map((s) => [how, v, s] as const))))('a café, then %s at a friend’s kerb 200 m on, slowly at %s m/s, for %s s: a stop of its own, and showing the café doesn’t pass it', async (how, v, s) => {
+  await drove([[0, 0], [0, 8, 900, 5], [0, 0, 0, 5], [200, 4, s, v], [400, 0, 0, v]], [], how); const kerb = at(200, 4), r = await made(), ate = listed(r, at(0, 8)); expect(listed(r, kerb)).toMatchObject({ shown: false }); expect(ate).toMatchObject({ shown: false });
+  expect(near((await made([ate.id])).drive.parts, kerb)).toBeGreaterThan(150);
+});
+test('no signal for a while on the way isn’t a stop', async () => {
+  const l: P[] = []; let t = T; for (let x = -12_000; x <= 12_000; x += 20) { t += 2000; if (!(Math.abs(x) < 240) && !(x > 3000 && x < 3900)) l.push({ t, p: at(x, 0), acc: 5 }); } await put(l); expect((await made()).stops).toEqual([]);
+});
+test.each([[0, false], [10, false], [30, true], [50, true], [58, true]])('a stop %s m up a driveway: no road there is said %s', async (deep, says) => {
+  await drove([[0, 0], [0, deep, 400, 5], [0, 0, 0, 5]]); expect((await made()).stops[0]).toMatchObject({ canShow: true, noRoad: says });
+});

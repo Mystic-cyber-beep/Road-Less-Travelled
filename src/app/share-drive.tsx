@@ -75,7 +75,7 @@ export default function ShareDrive() {
         <View style={{ gap: 4 }}>
           <T style={{ fontSize: 19, lineHeight: 26, fontWeight: '800' }}>{driveWords(ready.drive)}</T>
           {startWords(ready.drive) ? <T style={{ fontSize: 17, lineHeight: 24 }}>{startWords(ready.drive)}</T> : null}
-          <T style={{ fontSize: 17, lineHeight: 24 }}>This white line is all they get. Where you started and finished is left out, and where you stopped{ready.leftOut >= 1000 ? ` (${fmtKm(ready.leftOut, 0)})` : ''}. So are your times, your speed and your name.</T>
+          <T style={{ fontSize: 17, lineHeight: 24 }}>They get this line, the name, the roads and turns along it, and how much is dirt. Where you started and finished is left out. Stops are left out unless you show them. For a few minutes at the roadside, the line just goes past.{ready.leftOut >= 1000 ? ` ${fmtKm(ready.leftOut, 0)} is left out in all.` : ''} Your times, your speed and your own name aren’t in it.</T>
           {partsWords(ready.drive) ? <T style={{ fontSize: 17, lineHeight: 24 }}>{partsWords(ready.drive)}</T> : null}
         </View>
         {list}

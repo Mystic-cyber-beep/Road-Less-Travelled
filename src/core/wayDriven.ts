@@ -10,6 +10,8 @@ import { nearIndex } from './nearIndex';
  * hadn't been. Where the map has no road it is their own line, without those and with its points evenly spaced: by distance, never by time.
  */
 export interface Fix { t: number; p: LonLat }
+/** When they stood somewhere. `jumps`: with positions that jump about. */
+export interface Stood { from: number; to: number; jumps?: boolean }
 const STILL = { ms: 8000, m: 20 }, SLOW = { ms: 20_000, m: 25 }, STEP = 6, NEAR = 30, TURNED = 40;
 /** In and out again within this is left out. */
 export const IN_OUT_M = 60;
@@ -24,9 +26,12 @@ const along = (a: number, b: number) => { const d = off(a, b); return Math.min(d
 const mid = (a: LonLat, b: LonLat, f: number): LonLat => [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f];
 const middle = (v: number[]) => v.sort((a, b) => a - b)[v.length >> 1];
 
+/** Nothing recorded for a while, and then still about there: paused, or the phone slept while they stood. With no signal on the way they are further on by then. */
+export const silent = (a: Fix, b: Fix) => b.t - a.t >= SLOW.ms && haversine(a.p, b.p) <= IN_OUT_M;
 /** Driving, whatever its middle says: up a dead end and back has its middle in one place for a good while. Positions that jump about don't go on the same way. */
 export function goes(l: Fix[]): boolean {
   let on = 0, n = 0; const fast: number[] = [];
+  for (let i = 1; i < l.length; i++) if (silent(l[i - 1], l[i])) return false;
   for (let i = 1; i < l.length; i++) { const d = haversine(l[i - 1].p, l[i].p), s = (l[i].t - l[i - 1].t) / 1000; fast.push(s > 0 ? d / s : 0); if (i > 1) { n++; if (d > 2 && haversine(l[i - 2].p, l[i - 1].p) > 2) on += Math.cos((off(bearing(l[i - 2].p, l[i - 1].p), bearing(l[i - 1].p, l[i].p)) * Math.PI) / 180); } }
   return n > 0 && fast.sort((a, b) => a - b)[fast.length >> 1] >= 1.2 && on / n > 0.5;
 }
@@ -45,7 +50,7 @@ function* evenSteps(l: LonLat[], every: number): Steps<LonLat[]> {
 }
 
 /** Without the positions of standing still, and where that was. `at`: times they are known to have stood somewhere. */
-function* goingSteps(l: Fix[], at: { from: number; to: number }[], shown: LonLat[]): Steps<{ line: LonLat[]; stood: LonLat[] }> {
+function* goingSteps(l: Fix[], at: Stood[], shown: LonLat[]): Steps<{ line: LonLat[]; stood: LonLat[] }> {
   const gone = new Uint8Array(l.length), stood: LonLat[] = [];
   const drop = (a: number, b: number) => { stood.push([middle(l.slice(a, b + 1).map((x) => x.p[0])), middle(l.slice(a, b + 1).map((x) => x.p[1]))]); gone.fill(1, a, b + 1); };
   // slowly along the way up to a stop they show isn't standing still
@@ -78,7 +83,7 @@ function* goingSteps(l: Fix[], at: { from: number; to: number }[], shown: LonLat
     let a = -1, b = -1; for (let i = 0; i < l.length; i++) { if (i % A_FEW === 0) yield; if (l[i].t >= s.from - 2000 && l[i].t <= s.to + 2000) { if (a < 0) a = i; b = i; } } if (a < 0) continue;
     let p: LonLat = [middle(l.slice(a, b + 1).map((x) => x.p[0])), middle(l.slice(a, b + 1).map((x) => x.p[1]))], m = IN_OUT_M;
     // one they show: only the standing itself, so that the way in and out is still there
-    const from = p; for (const q of shown.slice().sort((x, y) => haversine(x, from) - haversine(y, from))) { let c = a; for (let i = a; i <= b; i++) { if (i % A_FEW === 0) yield; if (haversine(l[i].p, q) < haversine(l[c].p, q)) c = i; } if (haversine(l[c].p, q) > 20) continue; p = q; m = middle(l.slice(a, b + 1).map((x) => haversine(x.p, q))) > 12 ? WANDER_M : SLOW.m; if (m === WANDER_M) jumpy.add(q); while (a < c && haversine(l[a].p, q) > m) a++; while (b > c && haversine(l[b].p, q) > m) b--; break; }
+    const from = p; for (const q of shown.slice().sort((x, y) => haversine(x, from) - haversine(y, from))) { let c = a; for (let i = a; i <= b; i++) { if (i % A_FEW === 0) yield; if (haversine(l[i].p, q) < haversine(l[c].p, q)) c = i; } if (haversine(l[c].p, q) > 20) continue; p = q; m = s.jumps ? WANDER_M : SLOW.m; if (m === WANDER_M) jumpy.add(q); while (a < c && haversine(l[a].p, q) > m) a++; while (b > c && haversine(l[b].p, q) > m) b--; break; }
     // and the last metres there and the first away
     const ms = m === WANDER_M ? SLOW.ms * 3 : SLOW.ms;
     while (a > 0 && l[a - 1].t >= s.from - ms && haversine(l[a - 1].p, p) <= m) a--; while (b + 1 < l.length && l[b + 1].t <= s.to + ms && haversine(l[b + 1].p, p) <= m) b++;
@@ -229,7 +234,7 @@ function* onRoadsSteps(l: LonLat[], roads: Roads, stood: LonLat[], shown: LonLat
 }
 
 /** `runs`: the positions, each stretch recorded without a gap by itself. `at`: when they are known to have stood somewhere. `shown`: stops off the road whose way in is wanted. */
-export function* wayDrivenSteps(runs: Fix[][], bits: RoadBit[], at: { from: number; to: number }[] = [], shown: LonLat[] = []): Steps<LonLat[][]> {
+export function* wayDrivenSteps(runs: Fix[][], bits: RoadBit[], at: Stood[] = [], shown: LonLat[] = []): Steps<LonLat[][]> {
   const roads = yield* roadsSteps(bits), out: LonLat[][] = [];
   for (const l of runs) {
     const { line, stood } = yield* goingSteps(l, at, shown);
@@ -239,4 +244,4 @@ export function* wayDrivenSteps(runs: Fix[][], bits: RoadBit[], at: { from: numb
   }
   return out;
 }
-export const wayDriven = (runs: Fix[][], bits: RoadBit[], at?: { from: number; to: number }[]) => straight(wayDrivenSteps(runs, bits, at));
+export const wayDriven = (runs: Fix[][], bits: RoadBit[], at?: Stood[]) => straight(wayDrivenSteps(runs, bits, at));

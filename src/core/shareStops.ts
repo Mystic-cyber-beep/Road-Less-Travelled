@@ -3,7 +3,7 @@ import type { RoadBit } from './driveTurns';
 import { LonLat, bearing, haversine, projectToSegment } from './geo';
 import { Moment, pausesSteps } from './hidden';
 import { nearIndex } from './nearIndex';
-import { goes } from './wayDriven';
+import { Stood, goes, silent } from './wayDriven';
 
 /**
  * Where somebody stopped on a drive they want to pass on. The phone doesn't always know a home for what it is (a new phone, a friend's door), so
@@ -15,8 +15,8 @@ const MIN = 60_000;
 const STOP = { pause: 4.5 * MIN, stay: 200, about: [{ m: 150, all: 4.5 * MIN, visit: 2 * MIN }] };
 /** As near as this to a place is at it: a phone that woke up late begins a trip some way from the door. */
 export const AT_M = 300;
-const JOINED_M = 400, GOOD_M = 60;
-export interface ShareStop { /** the same on every look at the trip */ id: string; at: LonLat; spots: LonLat[]; /** spent there, in all */ ms: number; /** metres from where the trip began, as driven */ along: number; /** false: always left out */ canShow: boolean; /** off the road, and not only just: to show it is to show the way in */ deep: boolean; /** when they stood there. Never leaves the phone */ times: { from: number; to: number }[] }
+const JOINED_M = 400 /* of one stop where they wandered about */, GOOD_M = 60;
+export interface ShareStop { /** the same on every look at the trip */ id: string; at: LonLat; spots: LonLat[]; /** spent there, in all */ ms: number; /** metres from where the trip began, as driven */ along: number; /** false: always left out */ canShow: boolean; /** off the road, and not only just: to show it is to show the way in */ deep: boolean; /** when they stood there. Never leaves the phone */ times: Stood[] }
 type Timed = Moment & { t: number };
 
 /** The way they went, a point every ten metres: each time they stood still is one point of it. `src`: which position each came from. */
@@ -163,10 +163,15 @@ function* standsSteps(l: Timed[]): Steps<Stand[]> {
     for (j = i; j + 1 < l.length && haversine(l[i].p, l[j + 1].p) <= 20; ) j++;
     if (l[j].t - l[i].t >= STAND.least - 2000 && !goes(l.slice(i, j + 1))) add([middle(l.slice(i, j + 1).map((x) => x.p[0])), middle(l.slice(i, j + 1).map((x) => x.p[1]))], l[i].t, l[j].t); else j = i;
   }
+  // and every silence: what was heard either side of it may be slow driving, and isn't what they did meanwhile
+  for (let i = 1; i < l.length; i++) {
+    if (i % A_FEW === 0) yield; const a = l[i - 1], b = l[i];
+    if (silent(a, b)) add([(a.p[0] + b.p[0]) / 2, (a.p[1] + b.p[1]) / 2], a.t, b.t);
+  }
   // positions that jumped about in between, and never went anywhere, are the same visit
   const index = (t: number) => { let a = 0, b = l.length - 1; while (a < b) { const m = (a + b) >> 1; if (l[m].t < t) a = m + 1; else b = m; } return a; };
   for (const s of out) {
-    yield; s.visits.sort((a, b) => a.from - b.from); const v = [s.visits[0]], there = s.visits.flatMap((x) => l.slice(index(x.from), index(x.to) + 1)).map((y) => haversine(y.p, s.p)), jumps = middle(there) > JUMPS_M;
+    yield; s.visits.sort((a, b) => a.from - b.from); const v = [s.visits[0]], there = s.visits.flatMap((x) => l.slice(index(x.from), index(x.to) + 1)).map((y) => haversine(y.p, s.p)), jumps = there.length > 7 /* a few either side of a silence say nothing */ && middle(there) > JUMPS_M;
     for (const x of s.visits.slice(1)) { const was = v[v.length - 1], mid = l.slice(index(was.to) + 1, index(x.from)); if (jumps && mid.length < 300 && mid.every((y) => haversine(y.p, s.p) <= 90) && !goes(mid)) { s.ms += x.from - was.to; was.to = x.to; } else v.push(x); }
     s.visits = v; s.from = v[0].from; s.jumps = jumps;
   }
@@ -211,11 +216,13 @@ export function* shareStopsSteps(l: Timed[], ends: LonLat[], always: LonLat[], b
   const oneWay = (a: LonLat, b: LonLat) => asides.some((x) => [a, b].some((p) => near(p, x.tip, 1)) && [a, b].some((p) => places.some((y) => y.s.p === p && y.k >= x.from && y.k <= x.to)));
   for (const p of short) { const e = list.find((x) => near(x.at, p, STAND.blur)); if (e) e.spots.push(p); else list.push({ at: p, spots: [p], stand: null, unsure: true, deep: false }); }
   for (const a of list) for (const b of list) if (a !== b && near(a.at, b.at, a.stand && b.stand || !oneWay(a.at, b.at) ? STAND.blur : STAND.end)) a.unsure = true;
-  // what is left is only somewhere on the way to a stop, and goes with it; or they wandered about, and it is a stop of its own with what is round it
+  // what is left is at a stop already listed; or they stood there, and it is one of its own; or nobody stood there and it is only the last of the way to one; or they wandered about, and it is a stop of its own with what is round it
   const rest: LonLat[][] = [], own = list.length;
   for (const p of stays) {
     yield;
     const by = list.slice(0, own).map((e) => ({ e, d: haversine(e.at, p) })).sort((a, b) => a.d - b.d)[0];
+    const s = by && by.d > STAND.blur ? stands.filter((x) => near(x.p, p, STAND.blur)).sort((x, y) => haversine(x.p, p) - haversine(y.p, p))[0] : null;
+    if (s) { const e = list.slice(own).find((x) => x.stand === s); if (e) e.spots.push(p); else list.push({ at: s.p, spots: [s.p, p], stand: s, unsure: list.some((x) => near(x.at, s.p, STAND.blur)), deep: false }); continue; }
     if (by && by.d < JOINED_M) { by.e.spots.push(p); continue; }
     const with_ = rest.filter((g) => g.some((q) => near(p, q, JOINED_M)));
     if (!with_.length) { rest.push([p]); continue; }
@@ -236,7 +243,7 @@ export function* shareStopsSteps(l: Timed[], ends: LonLat[], always: LonLat[], b
       if (first === Infinity) { first = some[i].t; along = gone[i]; } ms += i + 1 < some.length ? some[i + 1].t - some[i].t : 0;
     }
     const never = e.spots.some((p) => { for (const q of by.about(p)) if (near(p, q, AT_M)) return true; return false; });
-    out.push({ id: `${e.at[0].toFixed(5)},${e.at[1].toFixed(5)}`, at: e.at, spots: e.spots, ms, along, canShow: !never && !e.unsure, deep: e.deep, times: e.stand?.visits ?? [], first });
+    out.push({ id: `${e.at[0].toFixed(5)},${e.at[1].toFixed(5)}`, at: e.at, spots: e.spots, ms, along, canShow: !never && !e.unsure, deep: e.deep, times: e.stand?.visits.map((v) => ({ ...v, jumps: e.stand!.jumps })) ?? [], first });
   }
   return out.sort((a, b) => a.first - b.first).map(({ first: _, ...s }) => s);
 }
