@@ -1,0 +1,5 @@
+# On the map, with Wander off: a part before (the keen week in 25) can have left it on, and a phone keeps it as it was left
+appId: app.roadlesstravelled
+---
+- runFlow: { when: { visible: 'Stop wandering' }, commands: [{ tapOn: { text: 'Stop wandering', index: 0, retryTapIfNoChange: false } }] }
+- extendedWaitUntil: { notVisible: 'Stop wandering', timeout: 15000 }

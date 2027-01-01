@@ -9,6 +9,8 @@ appId: app.roadlesstravelled
 - extendedWaitUntil: { visible: 'Golden roads ready', timeout: 60000 }
 - runFlow: clear.yaml
 - runFlow: to-map.yaml
+- waitForAnimationToEnd: { timeout: 8000 } # it says it is on a moment after the map opens
+- runFlow: wander-off.yaml
 - extendedWaitUntil: { visible: { id: 'map-follow' }, timeout: 30000 }
 - waitForAnimationToEnd: { timeout: 8000 }
 - takeScreenshot: 31-1-lit
