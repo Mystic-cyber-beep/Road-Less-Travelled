@@ -84,3 +84,6 @@ What had gone wrong: starting, finishing and the mood were still in the app, on 
 - **Pinch to zoom out and the map keeps following the car,** from behind, the way it's going, at the height they chose, so they can see what's ahead without touching the phone again.
 - **Playing a trip back shows the blue street lights coming on as it goes** when the trip was by day (gold when it was at night).
 - They like seeing their kilometres, that it is recording, and the little roads they could turn down.
+- **Battery (standing):** people must never feel the app drains their phone. On this drive the phone fell to about 6% while on charge, with the map open, Google Maps on the car screen and this chat open too; which of them used it isn't known.
+  After today's version: measure a one-hour drive with the map open against the screen off, then cut what the map does while the car is moving (how often it redraws, little animations, how often the clock refreshes) and positions when parked, without losing any of the trail.
+- **Our map on the car's screen** (Android Auto and CarPlay): wanted. Both only let an app show its own map there as a navigation app with turn-by-turn directions, so directions come first; then Google's car checks, and Apple's own permission.
