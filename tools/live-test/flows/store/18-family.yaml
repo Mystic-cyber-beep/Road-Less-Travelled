@@ -42,6 +42,8 @@ appId: app.roadlesstravelled
 - takeScreenshot: 18-map-look-2
 - runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled:///auto-recording', SHOT: 18-auto } }
 - assertVisible: 'Record my walks automatically.*'
+- runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled:///settings/recording', SHOT: 18-recording } }
+- assertVisible: 'Count my steps.*'
 - runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled:///discoveries', SHOT: 18-discover } }
 - assertNotVisible: 'Inspiration'
 - runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled:///discoveries?tab=community', SHOT: 18-discover-link } }

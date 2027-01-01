@@ -1,16 +1,20 @@
-Thanks for testing Road Less Travelled. It records your drives and walks and colours in the roads you've explored.
+Thanks for testing Road Less Travelled. It records your drives and walks and lights up the roads you've explored.
 
-New: a simpler Home, a clearer Discover page, miniature vehicles and walkers, and four brighter colour themes.
+New: new maps with yellow street lights and a night map after 6 pm, your days as pictures, My trips, postcards, small boards in My Pins, playback up to 200 times, your steps for each day, and walks noticed sooner.
+
+If you're updating, install it over the top. Don't delete the app or sign out.
+
+For walks to record by themselves:
+1. Profile, Recording, Automatic recording: turn on "Record my walks automatically", and say yes to counting your steps.
+2. iPhone Settings, Road Less Travelled, Location: Always, with Precise Location on.
 
 Please try:
-1. On Home, tap Explore to open the map.
-2. While parked, tap Start recording and choose who's exploring. Lock your phone, take a short trip, then finish and save when parked. Is the route right?
-3. Record a short walk. Does your walker face the way you're going?
-4. In Discover, try Find somewhere nearby, Scenic drives and Plan an outing.
-5. In Profile, open Map appearance to choose your vehicle and walker, and pick new Colours.
-6. Close and reopen the app. Are your journeys still there?
+1. Open Journeys. Are your earlier trips, pins and photos all still there?
+2. Go for a walk of 10 minutes or more with your phone locked. Is it there afterwards, and how far along did it start?
+3. Look at your steps in Journeys. Are they close to what the Health app says?
+4. Open a trip, press play, and try day and night from the three dots.
 
-If you're updating, please check your earlier journeys, saved places and photos are still there. Feed and live-sharing previews aren't in this version.
+Feed and live sharing aren't in this version.
 
 Please don't use the app while driving. Set it up when parked, or ask a passenger.
 
