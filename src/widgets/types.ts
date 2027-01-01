@@ -45,7 +45,7 @@ export const EMPTY_WIDGET: RoadWidgetProps = {
   mapLightSquare: null,
   mapDarkSquare: null,
   idea: 'Drive a new road',
-  ideaSub: 'Wander shows them in amber',
+  ideaSub: 'Wander shows them in pink',
   ideaUrl: 'roadlesstravelled://',
   autoLine: '',
 };

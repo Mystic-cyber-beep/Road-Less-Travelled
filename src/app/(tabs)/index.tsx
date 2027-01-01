@@ -75,7 +75,7 @@ import { store, toast, useApp } from '../../state/store';
 import { useTripShape } from '../../state/trip';
 import { followed, follower } from '../../services/followMe';
 import { usePanelTheme } from '../../components/nightPanels';
-import { WANDER_AMBER, fmtClock, fmtDate, fmtDuration, fmtKm, radius, useTheme } from '../../theme';
+import { WANDER, fmtClock, fmtDate, fmtDuration, fmtKm, radius, useTheme } from '../../theme';
 import { usePanelBottom, useTabClearance } from '../../components/tabBar';
 import { readStopWatch } from '../../core/stopWatch';
 import { perAccount } from '../../components/perAccount';
@@ -150,7 +150,7 @@ function ExploreScreen() {
   const [showPlaces, setShowPlaces] = useState(true);
   const [places, setPlaces] = useState<Place[]>([]);
   const [here, setHere] = useState<LonLat | null>(null);
-  const [zoomedOut, setZoomedOut] = useState(false); // Wander's amber shows from suburb level
+  const [zoomedOut, setZoomedOut] = useState(false); // Wander's pink shows from suburb level
   const [myKm, setMyKm] = useState<number | null>(null); // null while loading: never show a false zero
   const [week, setWeek] = useState<LifeSummary | null>(null);
   const autoTrack = useApp((s) => s.autoTrack);
@@ -624,7 +624,7 @@ function ExploreScreen() {
           </Row>
           {/* wandering changes the whole map, so it says so and turns off with one press */}
           {wander && !layersOpen && panel.kind !== 'place' ? (
-            <Pressable onPress={toggleWander} accessibilityRole="button" accessibilityLabel="Stop wandering" style={{ alignSelf: 'flex-start', minHeight: 48, borderRadius: 14, backgroundColor: WANDER_AMBER, flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 14 }}>
+            <Pressable onPress={toggleWander} accessibilityRole="button" accessibilityLabel="Stop wandering" style={{ alignSelf: 'flex-start', minHeight: 48, borderRadius: 14, backgroundColor: WANDER.night, flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 14 }}>
               <Ionicons name="compass" size={20} color="#1B1206" /><T cap={1.4} color="#1B1206" style={{ fontWeight: '700' }}>Wandering</T><Ionicons name="close" size={20} color="#1B1206" />
             </Pressable>
           ) : null}
@@ -639,7 +639,7 @@ function ExploreScreen() {
             <ScrollView style={{ backgroundColor: t.card, borderRadius: 22, flexGrow: 0, maxHeight: height - insets.top - bottom - (recording ? 330 : 96) }} contentContainerStyle={{ padding: 18, gap: 12 }}>
               <T variant="displaySm">On the map</T>
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-                <Chip label="Wander" icon="compass" selected={wander} color={WANDER_AMBER} onPress={toggleWander} />
+                <Chip label="Wander" icon="compass" selected={wander} color={WANDER.day} onPress={toggleWander} />
                 <Chip label="Places" icon="location" selected={showPlaces || wander} onPress={wander ? undefined : toggleShowPlaces} />
                 {/* when: all time, or one day / period (Wander needs every road, so it's all time there) */}
                 {!wander ? <Chip label={rangeMap.range.kind === 'range' ? rangeMap.range.label : 'All time'} spoken={`When: ${rangeMap.range.kind === 'range' ? rangeMap.range.label : 'All time'}. Change`} icon="calendar" selected={rangeMap.range.kind === 'range'} onPress={() => { setLayersOpen(false); setRangeOpen(true); }} /> : null}
@@ -870,7 +870,7 @@ function PanelView({ panel: asked, setPanel, destination, wander, onSurprise, on
               {destination.detail ? <T variant="small" numberOfLines={2}>{destination.detail}</T> : null}
               <T variant="small" style={{ marginTop: 4 }}>
                 {wander
-                  ? <><T variant="small" color={t.accentText}>Amber</T> roads are new to you · coloured roads are explored</>
+                  ? <><T variant="small" color={t.dark ? WANDER.night : WANDER.day}>Pink</T> roads are new to you</>
                   : <><T variant="small" color={t.dark ? '#4ADE80' : '#15803D'}>Green</T> roads are unexplored · coloured roads are explored</>}
               </T>
             </View>
@@ -932,14 +932,14 @@ function MapLegend({ wander, mine, purpose }: { wander: boolean; mine: string; p
         <T variant="small" style={{ fontSize: 12 }}>
           Your roads in the colour of why you drove them. A road driven for several purposes shows the most adventurous. Only you see this view; work-only roads are never shown to family.
         </T>
-        {wander ? <Row gap={6}>{swatch(WANDER_AMBER, 4, 0.85)}<T variant="small" style={{ fontSize: 12 }}>Never driven</T></Row> : null}
+        {wander ? <Row gap={6}>{swatch(WANDER.night, 4)}<T variant="small" style={{ fontSize: 12 }}>Never driven</T></Row> : null}
       </View>
     );
   }
   return (
     <Row gap={14} style={{ flexWrap: 'wrap' }}>
       <Row gap={6}>{swatch(mine)}<T variant="small" style={{ fontSize: 12 }}>Your roads</T></Row>
-      {wander ? <Row gap={6}>{swatch(WANDER_AMBER, 4, 0.85)}<T variant="small" style={{ fontSize: 12 }}>Never driven</T></Row> : null}
+      {wander ? <Row gap={6}>{swatch(WANDER.night, 4)}<T variant="small" style={{ fontSize: 12 }}>Never driven</T></Row> : null}
       <Row gap={6}><View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: '#7A5AA6' }} /><T variant="small" style={{ fontSize: 12 }}>Places</T></Row>
     </Row>
   );
@@ -968,7 +968,7 @@ function MapPanel({ bare, wander, attention, zoomedOut, km, small, nearby, showD
 }) {
   const t = usePanelTheme();
   const { width } = useWindowDimensions();
-  const words = wander ? (zoomedOut ? 'Zoom in and they show up.' : 'You’ve never driven the amber ones. Pick any that look inviting.')
+  const words = wander ? (zoomedOut ? 'Zoom in and they show up.' : 'You’ve never driven the pink ones. Pick any that look inviting.')
     : km == null ? 'Finding your roads…' : km > 0 ? `${newRoadWords(km)} of roads are yours. Go light up more.` : 'Every road you take lights up here.';
   const actions = (
     <Row gap={10}>
@@ -992,7 +992,7 @@ function MapPanel({ bare, wander, attention, zoomedOut, km, small, nearby, showD
         {small ? null : (
           <Row style={{ alignItems: 'flex-start' }} gap={6}>
             <View style={{ flex: 1 }}>
-              <BigTitle width={width - 92} max={42} lines={2}>{wander ? 'Follow the amber roads' : 'Where haven’t you been?'}</BigTitle>
+              <BigTitle width={width - 92} max={42} lines={2}>{wander ? 'Follow the pink\u00a0roads' : 'Where haven’t you been?'}</BigTitle>
               <T color={t.headerText} style={{ fontWeight: '700' }}>{words}</T>
             </View>
             <Pressable onPress={onToggleSmall} accessibilityRole="button" accessibilityLabel="Make the card smaller" style={{ width: 48, height: 48, marginRight: -12, marginTop: -4, alignItems: 'center', justifyContent: 'center' }}>
@@ -1036,7 +1036,7 @@ function MoreSheet({ visible, onClose, featured, showDistance, km, week, wander,
           </View>
         ) : null}
         <BigRow icon="diamond" title="Find an adventure" sub={wanderer ? 'A day out, made for you' : 'Good places near you'} onPress={go(() => (wanderer ? router.push('/plan') : router.dismissTo('/(tabs)/discoveries')))} />
-        <BigRow icon="compass" title={wander ? 'Stop wandering' : 'Just wander'} sub={wander ? 'Back to the everyday map' : 'Roads you’ve never driven stand out in amber'} onPress={go(onWander)} />
+        <BigRow icon="compass" title={wander ? 'Stop wandering' : 'Just wander'} sub={wander ? 'Back to the everyday map' : 'Roads you’ve never driven stand out in pink'} onPress={go(onWander)} />
         <BigRow icon="dice" title={surpriseLoading ? 'Finding…' : 'Surprise me'} sub="One new road, picked for you" onPress={go(onSurprise)} />
         <BigRow icon="bulb" title="Today’s unlit road" sub="One near you, to light up" onPress={go(() => router.push('/unlit'))} />
         {onWatch ? <BigRow icon="film" title="Watch a day out" sub="Your last one, played on the map" onPress={go(onWatch)} /> : null}

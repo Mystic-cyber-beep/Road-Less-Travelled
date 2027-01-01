@@ -47,7 +47,7 @@ export type PurposeKey = Purpose | 'unclassified';
 export const PURPOSE_KEYS: PurposeKey[] = ['adventure', 'everyday', 'work', 'unclassified'];
 export const UNCLASSIFIED = { label: 'Unclassified', color: '#9A9384' };
 
-/** Colours people can choose from for each purpose (kept apart from amber "never driven" roads). */
+/** Colours people can choose from for each purpose (on the lit map only the dashes on gold). */
 export const PURPOSE_COLOR_CHOICES = ['#D9622B', '#C2410C', '#B5485F', '#3F7FA6', '#2A9D8F', '#4C9A2A', '#6E7391', '#7A5C99', '#8D6E4E', '#1F6F5C'];
 /** What a screen reader says for each choice, instead of its code. */
 export const PURPOSE_COLOR_NAMES: Record<string, string> = {

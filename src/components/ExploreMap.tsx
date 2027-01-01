@@ -30,7 +30,7 @@ import { NO_ROADS } from '../services/roadLayer';
 import { OwnRoads, ROADS } from './OwnRoads';
 import { UNDER_NAMES, UNDER_PLACES, useMapStyle } from '../services/mapStyle';
 import { useReduceMotion } from './TripMap';
-import { WANDER_AMBER, useTheme } from '../theme';
+import { WANDER, useTheme } from '../theme';
 import { T } from './ui';
 
 export interface MapPin { id: string; lonlat: LonLat; category: string; ring?: string; onPress?: () => void }
@@ -73,7 +73,7 @@ interface Props {
   initial?: { center: LonLat; zoom: number };
   /** Download road data for the area in view once the map settles (main map only). */
   prefetchRoads?: boolean;
-  /** Wander mode: unfamiliar roads stand out in warm amber at junction-level zoom. */
+  /** Wander mode: unfamiliar roads stand out in pink at junction-level zoom. */
   wander?: boolean;
   /** Places worth exploring, drawn as clustered category pins. */
   places?: Place[];
@@ -193,9 +193,9 @@ export const ExploreMap = forwardRef<ExploreMapHandle, Props>(function ExploreMa
     },
   }));
 
-  // lamps on your own map, and only there: not over the picture behind Home, a chosen day, somebody else's roads or Wander's amber
-  const mine = useApp((s) => s.viewMode.kind === 'me'), ownLamps = ownMap && mine && !opening && p.showExplored !== false && !p.rangeLines && !p.wander;
-  const litMap = ownMap && !!poster, goldWalk = litMap && !p.wander, casing = ink.casing, k = poster ? p.bold ?? 1 : 1;
+  // lamps on your own map, and only there: not over the picture behind Home, a chosen day, somebody else's roads, or the everyday map in Wander
+  const mine = useApp((s) => s.viewMode.kind === 'me'), ownLamps = ownMap && mine && !opening && p.showExplored !== false && !p.rangeLines && (!!poster || !p.wander);
+  const litMap = ownMap && !!poster, goldWalk = litMap, casing = ink.casing, k = poster ? p.bold ?? 1 : 1;
   const routeFC = useMemo(() => (p.route ? lines([p.route]) : emptyFC), [p.route]);
   const altFC = useMemo(() => {
     const a = p.altRoute;
@@ -268,7 +268,7 @@ export const ExploreMap = forwardRef<ExploreMapHandle, Props>(function ExploreMa
       />
 
       {/* Always mounted, shown or hidden by visibility: a layer added later (e.g. on turning Wander
-          on) would be drawn on top of your explored roads, covering them in amber */}
+          on) would be drawn on top of your explored roads, covering them in pink */}
       {(
         <Layer
           id="rlt-unexplored-glow"
@@ -281,7 +281,7 @@ export const ExploreMap = forwardRef<ExploreMapHandle, Props>(function ExploreMa
           layout={{ 'line-cap': 'round', 'line-join': 'round', visibility: showRoadsToExplore && p.wander ? 'visible' : 'none' }}
           paint={{
             // a soft halo on the bigger unfamiliar roads only, so dense suburbs stay readable
-            'line-color': WANDER_AMBER,
+            'line-color': ink.night ? WANDER.night : WANDER.day,
             'line-opacity': ink.night ? 0.18 : 0.14,
             'line-blur': 3,
             'line-width': ['interpolate', ['linear'], ['zoom'], 11, 3, 14, 7, 17, 12] as any,
@@ -295,22 +295,22 @@ export const ExploreMap = forwardRef<ExploreMapHandle, Props>(function ExploreMa
           type="line"
           source="openmaptiles"
           source-layer="transportation"
-          // Wander's amber starts at suburb level: zoomed out it crowded the explored roads
+          // Wander's pink starts at suburb level: zoomed out it crowded the explored roads
           minzoom={p.wander ? 11.5 : 9}
           filter={['all', ['==', ['geometry-type'], 'LineString'], ['match', ['get', 'class'], ['motorway', 'trunk', 'primary', 'secondary', 'tertiary', 'minor', 'track'], true, false]] as any}
           layout={{ 'line-cap': 'round', 'line-join': 'round', visibility: showRoadsToExplore ? 'visible' : 'none' }}
           paint={{
-            'line-color': p.wander ? WANDER_AMBER : ink.toExplore,
-            // Wander: main roads stand out, side streets are a quieter amber so junctions stay readable
+            'line-color': p.wander ? (ink.night ? WANDER.night : WANDER.day) : ink.toExplore,
+            // Wander: main roads stand out, side streets are a quieter pink so junctions stay readable
             'line-opacity': (p.wander
-              ? ['match', ['get', 'class'], ['minor', 'track'], ink.night ? 0.6 : 0.55, ink.night ? 0.85 : 0.8]
+              ? ['match', ['get', 'class'], ['minor', 'track'], ink.night ? 0.7 : 0.55, ink.night ? 0.95 : 0.8]
               : ink.night ? 0.45 : 0.5) as any,
             'line-width': (p.wander
               ? ['interpolate', ['linear'], ['zoom'],
                 9, 0.6,
                 12, ['match', ['get', 'class'], ['minor', 'track'], 1.0, 2.0],
-                15, ['match', ['get', 'class'], ['minor', 'track'], 2.0, 3.6],
-                18, ['match', ['get', 'class'], ['minor', 'track'], 4.0, 7]]
+                15, ['match', ['get', 'class'], ['minor', 'track'], 2.4, 5],
+                18, ['match', ['get', 'class'], ['minor', 'track'], 12, 22]]
               : ['interpolate', ['linear'], ['zoom'], 9, 0.6, 12, 1.6, 15, 3.5, 18, 7]) as any,
           }}
         />
