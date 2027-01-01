@@ -61,7 +61,7 @@ export default function ShareDrive() {
       <View key={s.id} testID={`share-stop-${i}`} style={{ gap: 10, paddingVertical: 10 }}>
         {s.canShow ? <StopMap at={s.at} width={width} height={big ? 170 : 140} label={`Small map of where ${name} is`} /> : null}
         <View style={{ flexDirection: big ? 'column' : 'row', alignItems: big ? 'flex-start' : 'center', gap: 10 }}>
-        <View style={{ flex: big ? undefined : 1 }}><T style={{ fontSize: 18, lineHeight: 24, fontWeight: '700' }}>{name}</T><T style={{ fontSize: 16, lineHeight: 22 }}>{`${long}, ${fmtKm(s.along, 0)} in. ${s.still ? 'Still left out: another stop or place that’s left out is too near' : s.shown ? 'Shown' : s.canShow ? 'Left out' : 'Always left out'}`}</T></View>
+        <View style={{ flex: big ? undefined : 1 }}><T style={{ fontSize: 18, lineHeight: 24, fontWeight: '700' }}>{name}</T><T style={{ fontSize: 16, lineHeight: 22 }}>{`${long}, ${fmtKm(s.along, 0)} in. ${s.still ? 'Still left out: another stop or place that’s left out is too near' : s.shown ? 'Shown' : s.canShow ? 'Left out' : 'Always left out'}`}</T>{s.canShow && s.noRoad ? <T style={{ fontSize: 16, lineHeight: 22 }}>This shows the way right up to where you stopped.</T> : null}</View>
         {s.canShow ? <Button testID={`share-stop-show-${i}`} size="sm" kind="secondary" title={s.shown ? 'Leave it out' : 'Show this stop'} label={`${s.shown ? 'Leave out' : 'Show'} ${name}, ${long}`} disabled={working || busy} onPress={() => setShow((l) => (l.includes(s.id) ? l.filter((x) => x !== s.id) : [...l, s.id]))} /> : null}
         </View>
       </View>); })}

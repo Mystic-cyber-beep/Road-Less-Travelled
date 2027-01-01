@@ -115,11 +115,46 @@ test.each([['a minute', 1, 0], ['three minutes', 3, 0], ['a minute up a 15 m dri
   const past = await code(() => {}, true), stood = await code(visit, true); expect(stood.stops).toEqual([]); expect(stood.code).toBe(past.code);
   const own = await code(visit, false); expect(about(own.drive.parts, at(0, deep))).toBeLessThanOrEqual(3); expect(near(own.drive.parts, at(0, deep))).toBeGreaterThan(deep - 8);
 });
-test('a stop that is shown doesn’t say how long it was', async () => {
-  const n: number[] = []; for (const m of [6, 12, 25]) { await db.execAsync('DELETE FROM journeys; DELETE FROM points'); await put(build((push) => { for (let i = 0; i < m * 30; i++) push((R() + R() + R() - 1.5) * 40, 700 + (R() + R() + R() - 1.5) * 40, 2000, 30); })); const r = await made(); n.push(about((await made(r.stops.map((s) => s.id))).drive.parts, door, 60)); }
+test.each([0, 1, 7, 12, 29])('a stop that is shown doesn’t say how long it was, however its positions jump (%s)', async (k) => {
+  const n: number[] = []; for (let i = 0; i < k * 7; i++) R(); for (const m of [6, 12, 25]) { await db.execAsync('DELETE FROM journeys; DELETE FROM points'); await put(build((push) => { for (let i = 0; i < m * 30; i++) push((R() + R() + R() - 1.5) * 40, 700 + (R() + R() + R() - 1.5) * 40, 2000, 30); })); const r = await made(); n.push(about((await made(r.stops.map((s) => s.id))).drive.parts, door, 60)); }
   expect(Math.max(...n)).toBeLessThanOrEqual(4);
 });
 test('a stop at a public place says its name, to them only', async () => {
   const places = require('../places'); jest.spyOn(places, 'cachedPlaces').mockReturnValue([{ id: 'osm:n1', kind: 'lookout', name: 'Made-up Lookout', lonlat: door }, { id: 'own:1', kind: 'cafe', name: 'My secret', lonlat: door }] as never);
   await put(build(still(12))); const r = await made(); expect(r.stops[0].name).toBe('Made-up Lookout'); expect(JSON.stringify(r.drive)).not.toMatch(/stops|Lookout/); expect(drives.messageFor(r)).not.toMatch(/Lookout/);
 });
+
+/** A straight road, driven along these corners: metres, seconds stood there and metres a second going to it. `roads`: what the map has. */
+const MAIN: [number, number][] = [[-12_000, 0], [12_000, 0]];
+async function drove(mid: [number, number, number?, number?][], roads: { name: string; way: [number, number][] }[] = []) {
+  const l: P[] = []; let t = T; const push = (x: number, y: number) => { l.push({ t, p: at(x + (R() - 0.5) * 3, y + (R() - 0.5) * 3), acc: 5 }); t += 2000; }; let was: [number, number] = [-12_000, 0];
+  for (const [x, y, s = 0, v = 9] of [...mid, [12_000, 0, 0, 16]] as [number, number, number?, number?][]) { const n = Math.max(1, Math.round(Math.hypot(x - was[0], y - was[1]) / v / 2)); for (let i = 1; i <= n; i++) push(was[0] + ((x - was[0]) * i) / n, was[1] + ((y - was[1]) * i) / n); for (let i = 0; i < s; i += 2) push(x, y); was = [x, y]; }
+  await put(l); let k = 0;
+  for (const [w, r] of [{ name: 'Long Road', way: MAIN }, ...roads].entries()) for (let i = 1; i < r.way.length; i++) { const [a, b] = [r.way[i - 1], r.way[i]], n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 60)), f = (q: number) => at(a[0] + ((b[0] - a[0]) * q) / n, a[1] + ((b[1] - a[1]) * q) / n);
+    await db.execAsync(Array.from({ length: n }, (_, q) => { const [A, B] = [f(q), f(q + 1)]; k++; return `INSERT INTO explored (user_id, piece_id, way_id, seq, lon1, lat1, lon2, lat2, len, name, first_at, last_at) VALUES ('u1', 'k${k}', ${w + 1}, ${k}, ${A[0]}, ${A[1]}, ${B[0]}, ${B[1]}, ${haversine(A, B)}, '${r.name}', 1, 1); INSERT INTO journey_pieces VALUES ('j', 'k${k}');`; }).join('')); }
+}
+const said = (r: { drive: { name: string; turns: unknown } }) => JSON.stringify([r.drive.name, r.drive.turns]), listed = <X extends { at: LonLat }>(r: { stops: X[] }, p: LonLat) => r.stops.filter((s) => haversine(s.at, p) < 60).sort((a, b) => haversine(a.at, p) - haversine(b.at, p))[0];
+test.each([10, 30, 60, 80].flatMap((s) => [100, 250, 390].flatMap((gap) => [[s, gap, 'after'], [s, gap, 'before']] as const)))('%s s up a dead end, %s m %s a café: showing the café doesn’t show it', async (s, gap, when) => {
+  const x = when === 'after' ? gap : -gap, up: [number, number, number?, number?][] = [[x, 0], [x, 150, s, 6], [x, 0, 0, 6]], eat: [number, number, number?, number?][] = [[0, 8, 900, 6]];
+  await drove(when === 'after' ? [...eat, ...up] : [...up, ...eat], [{ name: 'Secret Court', way: [[x, 0], [x, 150]] }]);
+  const r = await made(), end = at(x, 150), ate = listed(r, at(0, 8)); expect(listed(r, end)).toMatchObject({ shown: false }); expect(ate.canShow).toBe(true);
+  const open = await made([ate.id]); expect(near(open.drive.parts, end)).toBeGreaterThan(1000); expect(said(open)).not.toContain('Secret');
+});
+test.each([60, 150, 300])('a café at the end of its own dead end, %s m up it: one stop, and it can be shown', async (deep) => {
+  await drove([[0, 0], [0, deep, 900, 6], [0, 0, 0, 6]], [{ name: 'Café Lane', way: [[0, 0], [0, deep]] }]);
+  const r = await made(); expect(r.stops).toHaveLength(1); expect(r.stops[0]).toMatchObject({ canShow: true, noRoad: false }); expect(near((await made([r.stops[0].id])).drive.parts, at(0, deep))).toBeLessThan(30);
+});
+const crescent = (w: number, d: number, s: number): [number, number, number?, number?][] => [[0, 0], [0, d, 0, 7], [w / 2, d, s, 7], [w, d, 0, 7], [w, 0, 0, 7]];
+test.each([[120, 90, 30], [120, 90, 60], [200, 150, 200], [400, 250, 60], [400, 250, 200]])('off the road round a %s by %s m crescent with %s s on it: left out, listed, and shown when pressed', async (w, d, s) => {
+  for (const known of [true, false]) {
+    await db.execAsync('DELETE FROM journeys; DELETE FROM points; DELETE FROM explored; DELETE FROM journey_pieces'); await drove(crescent(w, d, s), known ? [{ name: 'Secret Crescent', way: [[0, 0], [0, d], [w, d], [w, 0]] }] : []);
+    const there = at(w / 2, d), r = await made(), e = listed(r, there); expect(near(r.drive.parts, there)).toBeGreaterThan(1000); expect(said(r)).not.toContain('Secret'); expect(e).toMatchObject({ canShow: true, shown: false });
+    expect(near((await made([e.id])).drive.parts, there)).toBeLessThan(30);
+  }
+});
+test('the same crescent without stopping on it is as they drove it', async () => { await drove(crescent(200, 150, 0), [{ name: 'Round Crescent', way: [[0, 0], [0, 150], [200, 150], [200, 0]] }]); const r = await made(); expect(r.stops).toEqual([]); expect(near(r.drive.parts, at(100, 150))).toBeLessThan(15); });
+test.each([[6, 12], [15, 14], [30, 14]])('a short court, %s m in to a %s m turning circle, without stopping: as if they drove past', async (deep, r) => {
+  const ring = Array.from({ length: 13 }, (_, i): [number, number] => [r * Math.sin((i * Math.PI) / 6), deep + r - r * Math.cos((i * Math.PI) / 6)]); await drove([[0, 0], ...ring.map(([x, y]): [number, number, number, number] => [x, y, 0, 5]), [1, 0, 0, 5]], [{ name: 'Secret Court', way: [[0, 0], ...ring] }]);
+  const x = await made(); expect(said(x)).not.toContain('Secret'); expect(Math.max(0, ...x.drive.parts.flat().map((p) => near([[at(-12_000, 0), at(12_000, 0)]], p)))).toBeLessThan(14);
+});
+test('no road to it on the map: it is said that showing it shows the way in', async () => { await drove([[0, 0], [0, 200, 400, 6], [0, 0, 0, 6]]); expect((await made()).stops[0]).toMatchObject({ canShow: true, noRoad: true }); });
