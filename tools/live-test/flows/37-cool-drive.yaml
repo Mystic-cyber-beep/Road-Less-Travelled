@@ -136,6 +136,7 @@ appId: app.roadlesstravelled
 - extendedWaitUntil: { visible: { id: 'follow-bar' }, timeout: 60000 }
 - extendedWaitUntil: { visible: { id: 'rec-finish' }, timeout: 60000 }
 - extendedWaitUntil: { visible: 'Join the drive\..*', timeout: 30000 }
+- takeScreenshot: 37-7b-join
 - assertVisible: { id: 'follow-stop' }
 - runFlow: { file: cool-leg.yaml, env: { LEG: toCorner, NAME: 8-follow-day } }
 - extendedWaitUntil: { visible: 'Left onto Ridgeback Road\..*', timeout: 30000 }
