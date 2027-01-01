@@ -99,3 +99,40 @@ test('no movement of the app’s own ends the following by accident: each one ei
   expect(m).toMatch(/if \(props\.cluster\) \{\s*p\.onFollowChange\?\.\(false\);/);
   expect(s).toMatch(/setFollow\(false\);\s*go\.fitTo\(plan\.explore/); expect(s).toMatch(/if \(c\) \{ setFollow\(false\); go\./); expect(s).toMatch(/if \(!openingRef\.current && !following\.current\) itself\./); expect(s).toMatch(/!hold\.shown\(\) \|\| following\.current\) return;/);
 });
+describe('a hand on the map while it follows', () => {
+  const { hands, HANDS } = require('../followMe') as typeof import('../followMe');
+  const set = () => { const s = { zoom: 16, did: [] as any[] }, h = hands({ zoom: () => s.zoom, drag: () => s.did.push('drag'), pinch: (z) => s.did.push(z) }); return { s, h }; };
+  test('two fingers, however much they slide: it keeps following, from the height they pinched to, known when they are off and it is at rest', () => {
+    const { s, h } = set(); h.touch(1); h.moves(); h.touch(2); h.moves(); h.rests(); h.touch(1); h.moves(); expect(s.did).toEqual([]); h.touch(0); expect(h.on()).toBe(true); s.zoom = 11.3; h.rests(); expect(s.did).toEqual([11.3]); expect(h.on()).toBe(false);
+    jest.advanceTimersByTime(LONG); h.rests(); expect(s.did).toEqual([11.3]); expect(jest.getTimerCount()).toBe(0);
+  });
+  test('two fingers that only slide are still not a drag', () => { const { s, h } = set(); h.touch(2); h.moves(); h.touch(0); jest.advanceTimersByTime(HANDS.rest); expect(s.did).toEqual([16]); });
+  test('one finger dragging it away lets go, once, also when the map goes on gliding', () => { const { s, h } = set(); h.touch(1); h.moves(); h.touch(0); h.moves(); jest.advanceTimersByTime(HANDS.rest); h.moves(); jest.advanceTimersByTime(LONG); h.rests(); expect(s.did).toEqual(['drag']); });
+  test('a tap is neither; a double tap that comes closer, or one finger that changes the height, is a new height', () => {
+    const a = set(); a.h.touch(1); a.h.touch(0); jest.advanceTimersByTime(LONG); a.h.rests(); expect(a.s.did).toEqual([]);
+    a.h.touch(1); a.h.touch(0); a.h.moves(); a.h.rests(); expect(a.s.did).toEqual([]); a.h.touch(1); a.h.touch(0); a.h.moves(); a.s.zoom = 17; a.h.rests(); expect(a.s.did).toEqual([17]);
+    const b = set(); b.h.touch(1); b.h.moves(); b.h.touch(0); b.s.zoom = 15; b.h.rests(); expect(b.s.did).toEqual([15]);
+  });
+  test('one right after another: a tap doesn’t undo a pinch, a drag after it lets go', () => {
+    const a = set(); a.h.touch(2); a.h.moves(); a.h.touch(0); a.h.touch(1); a.h.rests(); expect(a.s.did).toEqual([]); a.h.touch(0); a.s.zoom = 12; a.h.rests(); expect(a.s.did).toEqual([12]);
+    const b = set(); b.h.touch(2); b.h.moves(); b.h.touch(0); b.s.zoom = 12; b.h.touch(1); b.h.moves(); b.h.touch(0); b.h.rests(); expect(b.s.did).toEqual(['drag']);
+  });
+  test('no touches are ever reported: a change of height keeps it, anything else lets go', () => {
+    const a = set(); a.h.moves(); a.s.zoom = 13; a.h.rests(); expect(a.s.did).toEqual([13]); const b = set(); b.h.moves(); b.h.rests(); expect(b.s.did).toEqual(['drag']);
+  });
+  test('day doesn’t turn to night under the fingers', async () => { const { h } = set(); let f = 0; await h.free(); h.touch(2); h.moves(); h.free().then(() => f++); await Promise.resolve(); expect(f).toBe(0); h.touch(0); h.rests(); await Promise.resolve(); expect(f).toBe(1); });
+});
+test('the follow button goes back to the height they chose, near or far; the first time in a trip, to the street', () => {
+  for (const [from, chosen, to] of [[16, 10.4, 10.4], [9, 12, 12], [9, null, FOLLOW.to]] as const) {
+    const m = { zoom: from as number, did: [] as string[] };
+    beginFollow({ zoom: () => m.zoom, chosen: () => chosen, live: () => here, find: async () => null, front: () => true, whenFront: () => () => {}, go: () => { m.did.push('go'); setTimeout(() => { m.zoom = chosen ?? FOLLOW.to; }, FOLLOW.ms); }, track: () => m.did.push('follow') });
+    jest.advanceTimersByTime(LONG); expect(m).toEqual({ zoom: to, did: ['go', 'follow'] });
+  }
+  const did: string[] = []; beginFollow({ zoom: () => 10.4, chosen: () => 10.4, live: () => here, find: async () => null, front: () => true, whenFront: () => () => {}, go: () => did.push('go'), track: () => did.push('follow') }); expect(did).toEqual(['follow']);
+});
+
+test('the car stays clear of the trip panel, low on the map you can see; on an ordinary phone nothing has to be said', () => {
+  const { clearOfPanel } = require('../followMe') as typeof import('../followMe');
+  for (const [screen, panel] of [[844, 320], [915, 320], [800, 320], [844, 337]]) expect(clearOfPanel(screen, panel)).toBe(0);
+  for (const [screen, panel] of [[640, 339], [667, 339], [844, 460]]) { const at = (screen - clearOfPanel(screen, panel)) / 2, top = screen - panel; expect(at).toBeLessThanOrEqual(top - 70); expect(at).toBeGreaterThan(top - 85); }
+});
