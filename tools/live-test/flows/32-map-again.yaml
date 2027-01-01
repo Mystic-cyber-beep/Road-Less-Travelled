@@ -4,8 +4,8 @@ appId: app.roadlesstravelled
 - runFlow: fresh.yaml
 - runFlow: clear.yaml
 - runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled:///feed?post=test-seed-left-or-right' } }
-- scrollUntilVisible: { element: 'Save .* to your pins', direction: DOWN, centerElement: true, timeout: 60000 }
-- tapOn: { text: 'Save .* to your pins', retryTapIfNoChange: false }
+- scrollUntilVisible: { element: '(Save .* to your pins|.* is pinned. Change boards)', direction: DOWN, centerElement: true, timeout: 60000 }
+- runFlow: { when: { visible: 'Save .* to your pins' }, commands: [{ tapOn: { text: 'Save .* to your pins', retryTapIfNoChange: false } }] } # or saved by 29 before it
 - extendedWaitUntil: { visible: '.* is pinned. Change boards', timeout: 30000 }
 - repeat:
     times: 7
