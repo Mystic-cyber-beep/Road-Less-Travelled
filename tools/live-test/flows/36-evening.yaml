@@ -21,10 +21,10 @@ appId: app.roadlesstravelled
 - tapOn: 'Close'
 - waitForAnimationToEnd: { timeout: 6000 }
 - takeScreenshot: 36-3-night
-- tapOn: { text: 'Play', retryTapIfNoChange: false }
-- runScript: { file: wait.js, env: { MS: '1500' } }
-- takeScreenshot: 36-4-night-fast
-- takeScreenshot: 36-5-night-fast
+- tapOn: { text: 'Place in the trip', point: '1%, 50%', retryTapIfNoChange: false }
+- tapOn: { text: 'Play', retryTapIfNoChange: false } # (over in ten seconds or so: run.sh films it)
+- runScript: { file: wait.js, env: { MS: '9000' } }
+- takeScreenshot: 36-4-night-over
 - runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled://trip/play?id=journey:sample-drive' } }
 - runFlow: replay-ready.yaml
 - tapOn: { text: 'Place in the trip', point: '30%, 50%', retryTapIfNoChange: false }
@@ -34,10 +34,10 @@ appId: app.roadlesstravelled
 - tapOn: 'Close'
 - waitForAnimationToEnd: { timeout: 6000 }
 - takeScreenshot: 36-6-day
-- tapOn: { text: 'Play', retryTapIfNoChange: false }
-- runScript: { file: wait.js, env: { MS: '1500' } }
-- takeScreenshot: 36-7-day-fast
-- takeScreenshot: 36-8-day-fast
+- tapOn: { text: 'Place in the trip', point: '1%, 50%', retryTapIfNoChange: false }
+- tapOn: { text: 'Play', retryTapIfNoChange: false } # (over in ten seconds or so: run.sh films it)
+- runScript: { file: wait.js, env: { MS: '9000' } }
+- takeScreenshot: 36-7-day-over
 - runFlow: clear.yaml
 - runFlow: to-map.yaml
 - tapOn: 'What the map shows.*'
