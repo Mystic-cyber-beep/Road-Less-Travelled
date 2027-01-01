@@ -17,10 +17,11 @@ import { COUNTRIES } from '../core/postRegions';
 import { fmtClock, sunTimes, zoneOf } from '../core/sun';
 import { dirtLine } from '../data/dirtRoads';
 import { SCENIC_DRIVES, ScenicDrive } from '../data/scenicDrives';
-import { getHere } from '../services/exploreActions';
+import { getHere, lastKnownPlace } from '../services/exploreActions';
 import { openDirections } from '../services/navigation';
 import { showPlaceOnMap } from '../services/placeActions';
 import { heroOf, usePlaceGallery } from '../services/placeGallery';
+import { mapState } from '../state/mapState';
 import { fmtKm, radius } from '../theme';
 
 /**
@@ -43,6 +44,14 @@ const whereOf = (d: ScenicDrive) => { const c = COUNTRIES[d.country ?? 'AU']; re
 const factsOf = (d: ScenicDrive, section: boolean) => { const l = legOf(d, section); return `${fmtKm(l.km * 1000, 0)}, about ${fmtDuration(Math.ceil(driveMinutes(l.km, l.via.length) / 5) * 5)}`; };
 const wordsOf = (d: ScenicDrive) => [d.unsealed ? 'Unsealed road.' : null, d.check];
 
+/** Which state or country a drive is in, and which they are in: South Australia by its straight borders, anywhere else by the nearest drive. */
+export const stateOf = (d: ScenicDrive): string => (d.country && d.country !== 'AU' ? d.country : /(NSW|Victoria|Tasmania|Western Australia|Queensland)$/.exec(d.region ?? '')?.[1] ?? 'SA');
+export function stateAt(p: LonLat): string | null {
+  if (p[0] >= 129 && p[0] <= 141 && p[1] <= -26 && p[1] >= -38.1) return 'SA';
+  const near = [...SCENIC_DRIVES].sort((a, b) => haversine(p, a.from) - haversine(p, b.from))[0];
+  return haversine(p, near.from) < 400_000 ? stateOf(near) : null;
+}
+
 export default function ScenicDrives() {
   const { drive, short } = useLocalSearchParams<{ drive?: string; short?: string }>();
   const d = drive ? SCENIC_DRIVES.find((x) => x.id === drive) : null;
@@ -51,16 +60,27 @@ export default function ScenicDrives() {
 
 function Drives() {
   const { width } = useWindowDimensions();
-  const [filter, setFilter] = useState<Filter>('all');
+  const [filter, setFilter] = useState<Filter>('near');
   const [time, setTime] = useState(0);
-  const [here, setHere] = useState<LonLat | null>(null);
-  useEffect(() => { getHere({ ask: false }).then((h) => h && setHere(h)).catch(() => {}); }, []);
+  const [here, setHere] = useState<LonLat | null>(() => mapState.userPos), [looked, setLooked] = useState(!!here);
+  useEffect(() => {
+    let live = true;
+    (async () => {
+      const was = here ? null : await lastKnownPlace().catch(() => null);
+      if (live && was) { setHere((h) => h ?? was); setLooked(true); }
+      const now = await getHere({ ask: false }).catch(() => null);
+      if (live) { if (now) setHere(now); setLooked(true); }
+    })();
+    return () => { live = false; };
+  }, []);
 
   const list = useMemo(() => {
-    const out: { d: ScenicDrive; section: boolean }[] = [];
+    const out: { d: ScenicDrive; section: boolean }[] = [], home = here && stateAt(here);
     for (const d of SCENIC_DRIVES) {
       if (filter !== 'all' && filter !== 'near' && d.terrain !== filter) continue;
-      if (filter === 'near' && (!here || haversine(here, d.from) > 150000)) continue;
+      // another state or country is only ever shown by pressing All
+      if (filter !== 'all' && (!here || (filter !== 'near' && stateOf(d) !== home))) continue;
+      if (filter === 'near' && haversine(here!, d.from) > 150000) continue;
       if (!time || driveMinutes(d.km, d.via.length) <= time) { out.push({ d, section: false }); continue; }
       // too long for the time you have: the worthwhile shorter section, when there is one
       if (d.section && driveMinutes(d.section.km, d.section.via.length) <= time) out.push({ d, section: true });
@@ -78,7 +98,7 @@ function Drives() {
           {TIMES.map((x) => <Chip key={x.min} big label={x.label} spoken={`Time: ${x.label}`} selected={time === x.min} onPress={() => setTime(x.min)} />)}
         </ScrollView>
       </View>
-      {filter === 'near' && !here ? <T>Your location isn’t here yet. If it doesn’t come, check that location is allowed, or look through All.</T>
+      {filter !== 'all' && !here ? (looked ? <T>Your location isn’t here yet. If it doesn’t come, check that location is allowed, or look through All.</T> : null)
         : !list.length ? <T>{time ? 'Nothing here fits that time yet. Try a bit longer, or All.' : 'No drives picked around here yet.'}</T> : null}
       {list.map(({ d, section }) => <DriveCard key={`${d.id}${section}`} d={d} section={section} width={width - 40} />)}
     </PlainPage>

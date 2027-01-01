@@ -3,7 +3,7 @@
  * problem report (services/diagnostics.ts) says what ran in that pause, how often and for how long. The names are a
  * fixed list and the rest is whole numbers: never where, whose or which trip. Nothing is kept here for longer than that.
  */
-export type Job = 'street lamps' | 'map places' | 'matching a trip' | 'measuring a trip' | 'building the road map' | 'new positions' | 'reading the trip again' | 'storing roads' | 'widget maps';
+export type Job = 'street lamps' | 'map places' | 'matching a trip' | 'measuring a trip' | 'building the road map' | 'new positions' | 'reading the trip again' | 'storing roads' | 'widget maps' | 'finding roads';
 export interface About { /** how many of the same were waiting for this one */ waiting?: number; /** how many things it went through */ things?: number; zoom?: number }
 type Total = About & { ms: number; times: number };
 let totals = new Map<Job, Total>();
