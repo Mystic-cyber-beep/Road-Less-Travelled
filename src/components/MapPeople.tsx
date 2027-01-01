@@ -65,7 +65,7 @@ const FAR = 10; // zoomed out past this, everyone is a small dot
 const SIZE = z(10, 0.55, 13, 0.8, 16, 1, 18, 1.15);
 const PERSON = z(10, 0.7, 13, 0.95, 16, 1.2, 18, 1.35);
 const isDot = ['==', ['get', 'icon'], ''] as any;
-const isPart = (p: 'me' | 'way' | 'gold') => ['==', ['get', 'part'], p] as any; // you, and the light up to you, share a source
+const isPart = (p: 'me' | 'way' | 'gold' | 'red' | 'steps') => ['==', ['get', 'part'], p] as any; // you, and the light up to you, share a source
 const DOTS = [0.01, 2.6];
 const HEARD_M = 50; // a position less sure than this isn't added to the trip (hooks/useLiveTracking.ts), so no light goes to it either
 const NIB_AT = z(10, 0.6, 13, 1, 17, 1.15);
@@ -120,13 +120,16 @@ function useLiveTrack(on = true): LonLat[] | null {
   return track;
 }
 
-/** Opaque, and the same for both pieces: where they meet nothing shows. */
-const TRACK = { layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-width': 3, 'line-dasharray': [2, 1.2] } } as const;
+/** On foot, as far as the trip's line is concerned: a walk, or a drive whose driver has parked and walked on. */
+const afoot = (r: { journeyId: string; activity?: 'walk' }) => r.activity === 'walk' || (seen?.key === r.journeyId && seen.travel.as === 'walk');
+/** Opaque, and the same for both pieces: where they meet nothing shows. By day it is the strongest line on the map from every height: bold dashes, on a strip that sets it off from the road and from the roads of other days. */
+const WIDE = [6, 3.2, 10, 4.2, 14, 5.6, 16, 7, 18, 10];
+const TRACK = { layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-width': z(...WIDE), 'line-dasharray': [1.9, 2] }, strip: z(...WIDE.map((n, i) => (i % 2 ? n + 3.4 : n))) } as const;
 /**
- * The line of the trip so far. It hands over to the puffs or footsteps before it reaches you, so they are never drawn on top of each other.
+ * The line of the trip so far. By day it is the red one, over the names too, so nothing breaks it; on the lit map it is gold. By day, on foot, it hands over to the footsteps before it reaches you, so they are never drawn on top of each other.
  * What is further back is a piece of its own, left alone for a hundred positions at a time (core/tripLine.ts).
  */
-export function TrackLine({ track: given, lit = false }: { track?: LonLat[] | 'live' | null; /** on the map with their roads lit: the light comes on behind them, right up to where they are */ lit?: boolean }) {
+export function TrackLine({ track: given, lit = false, edge = '#FFFFFF' }: { track?: LonLat[] | 'live' | null; /** on the map with their roads lit: the light comes on behind them, right up to where they are */ lit?: boolean; /** what sets the day's line off from the ground */ edge?: string }) {
   const growing = useLiveTrack(given === 'live'), track = given === 'live' ? growing : given;
   const t = useTheme();
   const { trail } = useLook();
@@ -134,16 +137,16 @@ export function TrackLine({ track: given, lit = false }: { track?: LonLat[] | 'l
   const rec = useTripShape();
   const pieces = useRef(tripLine()).current;
   const { older, newest } = useMemo(() => {
-    const lat = track?.[track.length - 1]?.[1] ?? 0, onFootNow = !!rec && rec.activity !== 'walk' && seen?.key === rec.journeyId && seen.travel.as === 'walk';
-    const more = !lit && trail && rec?.state === 'recording' && zoom >= 13 ? Math.min(trailMetres(zoom, lat), onFootNow ? WALKED_M : Infinity) : 0;
-    return pieces.draw(rec?.journeyId ?? '', track ?? [], lit ? 0 : BODY * metresPerPoint(zoom, lat), more); // lit: MeMarker brings the rest of it right up to them
+    const lat = track?.[track.length - 1]?.[1] ?? 0, got = !!rec && afoot(rec);
+    const more = !lit && trail && got && rec?.state === 'recording' && zoom >= 13 ? Math.min(trailMetres(zoom, lat), rec.activity === 'walk' ? Infinity : WALKED_M) : 0;
+    return pieces.draw(rec?.journeyId ?? '', track ?? [], 0, more); // MeMarker brings the rest of it right up to them
   }, [track, trail, rec?.journeyId, rec?.state, rec?.activity, zoom, lit]);
   const color = useApp((s) => s.me.color), walk = rec?.activity === 'walk';
   // everything is said in both looks, so that changing the look leaves nothing behind
-  const on = useMemo(() => trackPaint(color, walk), [color, walk]), paint = (lit ? on.dashes : { ...TRACK.paint, 'line-color': t.record, 'line-opacity': 1 }) as any;
+  const on = useMemo(() => trackPaint(color, walk), [color, walk]), paint = on.dashes, red = { ...TRACK.paint, 'line-color': t.record } as any, strip = { 'line-color': edge, 'line-opacity': 1, 'line-width': TRACK.strip };
   // a map pays for every layer it shows, an empty one too: with no trip under way, none of these is
   const some = (track?.length ?? 0) > 1, so = (on: boolean) => (some && on ? 'visible' : 'none') as 'visible' | 'none';
-  const cap = { ...TRACK.layout, visibility: so(lit) }, line = { ...TRACK.layout, visibility: so(true) }, prints = { ...PRINTS.layout, visibility: so(lit && walk) };
+  const cap = { ...TRACK.layout, visibility: so(lit) }, line = { ...TRACK.layout, visibility: so(!lit) }, prints = { ...PRINTS.layout, visibility: so(lit && walk) };
   // the light of both pieces first, then what is painted on them, so neither ever falls on the other's dashes
   return (
     <>
@@ -151,23 +154,27 @@ export function TrackLine({ track: given, lit = false }: { track?: LonLat[] | 'l
         <Layer id="rlt-track-light" beforeId={UNDER_NAMES} type="line" layout={cap} paint={on.light} />
         <Layer id="rlt-track-gold" beforeId={UNDER_NAMES} type="line" layout={cap} paint={on.gold} />
         <Layer id="rlt-track-middle" beforeId={UNDER_NAMES} type="line" layout={cap} paint={on.middle} />
-        <Layer id="rlt-track-line" beforeId={UNDER_PLACES} type="line" layout={line} paint={paint} />
+        <Layer id="rlt-track-line" beforeId={UNDER_PLACES} type="line" layout={cap} paint={paint} />
         <Layer id="rlt-track-prints" beforeId={UNDER_PLACES} type="symbol" minzoom={DASH.from} layout={prints} paint={PRINTS.paint} />
+        <Layer id="rlt-track-strip" beforeId={UNDER_PLACES} type="line" layout={line} paint={strip} />
+        <Layer id="rlt-track-red" beforeId={UNDER_PLACES} type="line" layout={line} paint={red} />
       </MapSource>
       <MapSource id="rlt-track-now" data={newest as any}>
         <Layer id="rlt-track-now-light" beforeId="rlt-track-gold" type="line" layout={cap} paint={on.light} />
         <Layer id="rlt-track-now-gold" beforeId="rlt-track-middle" type="line" layout={cap} paint={on.gold} />
         <Layer id="rlt-track-now-middle" beforeId={UNDER_NAMES} type="line" layout={cap} paint={on.middle} />
-        <Layer id="rlt-track-now-line" beforeId={UNDER_PLACES} type="line" layout={line} paint={paint} />
+        <Layer id="rlt-track-now-line" beforeId={UNDER_PLACES} type="line" layout={cap} paint={paint} />
         <Layer id="rlt-track-now-prints" beforeId={UNDER_PLACES} type="symbol" minzoom={DASH.from} layout={prints} paint={PRINTS.paint} />
+        <Layer id="rlt-track-now-strip" beforeId="rlt-track-red" type="line" layout={line} paint={strip} />
+        <Layer id="rlt-track-now-red" beforeId={UNDER_PLACES} type="line" layout={line} paint={red} />
       </MapSource>
     </>
   );
 }
 
 /** You: your vehicle or walker facing your direction, how sure the GPS is, and puffs or footsteps along the road just travelled. */
-export function MeMarker({ lit = false, closes = false }: { /** on the map with their roads lit */ lit?: boolean; /** the trip being recorded is on this map (TrackLine): its light comes right up to them */ closes?: boolean }) {
-  const look = useLook();
+export function MeMarker({ lit = false, closes = false, edge = '#FFFFFF' }: { /** as TrackLine's */ edge?: string; /** on the map with their roads lit */ lit?: boolean; /** the trip being recorded is on this map (TrackLine): its light comes right up to them */ closes?: boolean }) {
+  const look = useLook(), t = useTheme();
   const me = useApp((s) => s.me);
   const recording = useTripShape();
   const live = useLive();
@@ -198,16 +205,18 @@ export function MeMarker({ lit = false, closes = false }: { /** on the map with 
   const you = meLook(look, { rec, seen, motion: m, now: Date.now(), shared: sharing ? live.travel : null });
   const id = ready(you.id);
   useFigures(you.id);
+  // on the main map the trip's own line goes right up to them, and only on foot, for the footsteps, does it stop short (TrackLine): said by the same rule, so there is never a hole
+  const left = !closes ? you.trail : look.trail && recording?.state === 'recording' && afoot(recording) ? 'steps' : null;
   const trail = useMemo((): GeoJSON.FeatureCollection => {
     const lat = track?.[track.length - 1]?.[1] ?? 0;
     return {
       type: 'FeatureCollection',
-      features: lit /* the light is behind them already */ || !you.trail || !track ? [] : fadingTrail(behind(recent(track, Math.max(120, BODY * metresPerPoint(eye.zoom, lat)) + trailMetres(eye.zoom, lat)), BODY * metresPerPoint(eye.zoom, lat)), Math.min(you.trailMax, trailMetres(eye.zoom, lat)))
-        .map((x) => ({ type: 'Feature', properties: { o: x.o, walk: you.trail === 'steps' ? 1 : 0, icon: 'rlt-m-steps' }, geometry: { type: 'LineString', coordinates: [...x.line].reverse() } })),
+      features: lit /* the light is behind them already */ || !left || !track ? [] : fadingTrail(behind(recent(track, Math.max(120, BODY * metresPerPoint(eye.zoom, lat)) + trailMetres(eye.zoom, lat)), closes ? 0 : BODY * metresPerPoint(eye.zoom, lat)), Math.min(closes && recording?.activity !== 'walk' ? WALKED_M : you.trailMax, trailMetres(eye.zoom, lat)))
+        .map((x) => ({ type: 'Feature', properties: { o: x.o, walk: left === 'steps' ? 1 : 0, icon: 'rlt-m-steps' }, geometry: { type: 'LineString', coordinates: [...x.line].reverse() } })),
     };
-  }, [track, you.trail, you.trailMax, eye.zoom, lit]);
+  }, [track, left, you.trailMax, eye.zoom, lit, closes]);
   const heading = m?.heading ?? (recording ? courseOfTrack(track) : null);
-  const way = lit && closes && !!recording && (track?.length ?? 0) > 1;
+  const way = closes && !!recording && (track?.length ?? 0) > 1;
   // (one step fewer while it brings the light along, for the one redraw a newly recorded point costs)
   const shown = useGlide(at, still, way ? 11 : 12);
   const stride = useStride(you.stride && !still);
@@ -217,18 +226,19 @@ export function MeMarker({ lit = false, closes = false }: { /** on the map with 
   // Android emulator draws nothing at all (seen in two walkthroughs), so no layer here fixes them
   const room = eye.zoom < FAR || (lit && !recording) ? 'rlt-m-nib' : '';
   const reach = (c?.accuracy ?? 0) > HEARD_M ? 0 : recording?.state === 'recording' ? REACH_M : REACH_PAUSED_M;
+  const end = lit ? 'way' : left && eye.zoom >= 13 ? 'steps' : 'red';
   const light = useMemo((): GeoJSON.Feature[] => {
     if (!way || !shown || !track) return [];
-    const x = upToThem(track, shown, reach), none = { o: 0, room: '', faint: 0, color: me.color, icon: '', walk: 0, turn: 0, nib: '' };
-    return ([['way', x.way], ['gold', x.gold]] as const).filter(([, l]) => l.length > 1).map(([part, coordinates]) => ({ type: 'Feature', geometry: { type: 'LineString', coordinates }, properties: { ...none, part } }));
-  }, [way, track, shown?.[0], shown?.[1], reach, me.color]);
+    const x = upToThem(track, shown, reach), none = { o: 0, room: '', faint: 0, color: me.color, icon: '', walk: 0, turn: 0, nib: '', print: 'rlt-m-steps' };
+    return ([[end, x.way], ['gold', end === 'way' ? x.gold : []]] as const).filter(([, l]) => l.length > 1).map(([part, coordinates]) => ({ type: 'Feature', geometry: { type: 'LineString', coordinates }, properties: { ...none, part } }));
+  }, [way, end, track, shown?.[0], shown?.[1], reach, me.color]);
   // one source for both, so the light costs the map no redraw of its own: it moves as they do
   const point = useMemo((): GeoJSON.FeatureCollection => (!shown ? emptyFC : {
     type: 'FeatureCollection',
     features: [...light, { type: 'Feature', geometry: { type: 'Point', coordinates: shown }, properties: { part: 'me', o: 1, room, faint: 0.01, color: me.color, icon: id === 'dot' ? '' : imageName(id, pic!.n), walk: onFoot(id) ? 1 : 0, turn: pic?.turn ?? heading ?? 0, nib: id === 'dot' && arrow ? 'rlt-m-nib' : '' } }],
   }), [light, shown?.[0], shown?.[1], me.color, id, heading, arrow, pic?.n, pic?.turn, room]);
   const on = useMemo(() => trackPaint(me.color, recording?.activity === 'walk'), [me.color, recording?.activity]);
-  const cap = { ...TRACK.layout, visibility: (way ? 'visible' : 'none') as 'visible' | 'none' };
+  const so = (on: boolean) => ({ ...TRACK.layout, visibility: (way && on ? 'visible' : 'none') as 'visible' | 'none' }), cap = so(lit), red = so(!lit);
   return (
     <>
       <MapSource id="rlt-me-trail" data={trail}>
@@ -236,7 +246,7 @@ export function MeMarker({ lit = false, closes = false }: { /** on the map with 
           paint={{ 'line-color': '#6F675A', 'line-opacity': ['get', 'o'] as any, 'line-width': 7.5, 'line-dasharray': [0.01, 2.08] }} />
         <Layer id="rlt-me-trail-line" type="line" minzoom={12} filter={['==', ['get', 'walk'], 0] as any} layout={{ 'line-cap': 'round' }}
           paint={{ 'line-color': '#FFFFFF', 'line-opacity': ['get', 'o'] as any, 'line-width': 6, 'line-dasharray': DOTS }} />
-        <Layer id="rlt-me-steps" type="symbol" minzoom={13} filter={['==', ['get', 'walk'], 1] as any}
+        <Layer id="rlt-me-steps" type="symbol" minzoom={12} filter={['==', ['get', 'walk'], 1] as any}
           layout={{ 'symbol-placement': 'line', 'symbol-spacing': 24, 'icon-image': ['get', 'icon'] as any, 'icon-size': 1, 'icon-allow-overlap': true, 'icon-ignore-placement': true }} paint={{ 'icon-opacity': ['get', 'o'] as any }} />
       </MapSource>
       <MapSource id="rlt-me-ring" data={ring}>
@@ -250,6 +260,11 @@ export function MeMarker({ lit = false, closes = false }: { /** on the map with 
         <Layer id="rlt-me-way-gold" beforeId="rlt-track-middle" type="line" filter={isPart('gold')} layout={cap} paint={on.gold} />
         <Layer id="rlt-me-way-middle" beforeId={UNDER_NAMES} type="line" filter={isPart('way')} layout={cap} paint={on.middle} />
         <Layer id="rlt-me-way-line" beforeId={UNDER_PLACES} type="line" filter={isPart('way')} layout={cap} paint={on.dashes} />
+        {/* by day: what the trail behind them is made of, on up to them */}
+        <Layer id="rlt-me-way-strip" beforeId="rlt-track-red" type="line" filter={isPart('red')} layout={red} paint={{ 'line-color': edge, 'line-opacity': 1, 'line-width': TRACK.strip }} />
+        <Layer id="rlt-me-way-red" beforeId={UNDER_PLACES} type="line" filter={isPart('red')} layout={red} paint={{ ...TRACK.paint, 'line-color': t.record } as any} />
+        <Layer id="rlt-me-way-steps" type="symbol" minzoom={12} filter={isPart('steps')}
+          layout={{ 'symbol-placement': 'line', 'symbol-spacing': 24, 'icon-image': ['get', 'print'] as any, 'icon-size': 1, 'icon-allow-overlap': true, 'icon-ignore-placement': true, visibility: red.visibility }} paint={{ 'icon-opacity': 0.85 }} />
         <Layer id="rlt-me-far" type="circle" maxzoom={FAR} filter={isPart('me')} paint={{ 'circle-color': ['get', 'color'] as any, 'circle-opacity': ['get', 'o'] as any, 'circle-radius': DISC, 'circle-stroke-color': '#FFFFFF', 'circle-stroke-width': 2.5 }} />
         {/* a mark too faint to see that takes the space, so a town's name steps aside for the dot, and on the lit map a street's for the person standing there */}
         <Layer id="rlt-me-room" type="symbol" filter={['!=', ['get', 'room'], ''] as any} layout={{ 'icon-image': ['get', 'room'] as any, 'icon-size': 1.2, 'icon-allow-overlap': true, 'icon-ignore-placement': false }} paint={{ 'icon-opacity': ['get', 'faint'] as any }} />

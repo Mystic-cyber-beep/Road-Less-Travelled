@@ -12,7 +12,7 @@ export interface LampRun { lamps: RoadLamp[]; /** the road ahead, and how far al
 export const newRun = (): LampRun => ({ lamps: [], line: null, waits: [], at: null, gone: 0, last: 0, asked: -Infinity, n: 0 });
 /** At most this many lit, the newest, and this many waiting. */
 export const LIT_KEPT = 36, WAITING = 4;
-export const apartAt = (walk: boolean, speed: number | null) => (walk ? 70 : Math.min(500, Math.max(140, (speed ?? 0) * 9)));
+export const apartAt = (walk: boolean, speed: number | null) => (walk ? 70 : Math.min(300, Math.max(75, (speed ?? 0) * 5.2)));
 const beside = (p: LonLat, way: number, side: number, m: number): LonLat => { const a = ((way + 90 * side) * Math.PI) / 180; return [p[0] + (Math.sin(a) * m) / (111_320 * Math.cos((p[1] * Math.PI) / 180)), p[1] + (Math.cos(a) * m) / 110_900]; };
 /** One beside the road at `p`, which runs `way`: every other one on the other side. */
 export const lampBeside = (id: number, p: LonLat, way: number, walk: boolean, lit: boolean): RoadLamp => { const side = id % 2 ? -1 : 1; return { id, on: p, p: beside(p, way, side, walk ? 7 : 10), over: (way - 90 * side + 360) % 360, lit, rank: walk ? (id % 4 === 0 ? 0 : id % 2 === 0 ? 1 : 2) : id % 2 }; };
