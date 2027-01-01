@@ -1,5 +1,5 @@
 import { ACHIEVEMENTS, OUTBACK_LAT, StatsSnapshot } from '../core/achievements';
-import { ExploredPiece, roadKey, totals } from '../core/explore';
+import { ExploredPiece, roadKey } from '../core/explore';
 import { LonLat, pointInGeometry } from '../core/geo';
 import { getDb, kvGet, kvSet } from '../data/db';
 import { sumDriveTime } from '../core/driveTime';
@@ -32,11 +32,25 @@ export const rowToPiece = (r: ExploredRow): ExploredPiece => ({
   id: r.piece_id, wayId: r.way_id, seq: r.seq, a: [r.lon1, r.lat1], b: [r.lon2, r.lat2], len: r.len, name: r.name, highway: r.highway, unsealed: !!r.unsealed,
 });
 
-export async function exploredFor(userIds: string[]): Promise<ExploredRow[]> {
+/** One road of somebody's: a name within its square of a fifth of a degree, or the way itself where it has none. The same as core/explore.ts `roadKey`. */
+interface RoadSum { user_id: string; name: string | null; x: number; y: number; way_id: number; len: number; us: number }
+const down = (c: string) => `CAST(${c} * 5 AS INTEGER) - (${c} * 5 < CAST(${c} * 5 AS INTEGER))`; // Math.floor: SQLite only cuts off
+const sumKey = (r: RoadSum) => roadKey({ name: r.name, wayId: r.way_id, a: [(r.x + 0.5) / 5, (r.y + 0.5) / 5] });
+/**
+ * Their roads, already added up by the database, which works beside the app on a phone. Every piece of every road ever driven used to be read
+ * and made into an object in one go, after each trip: the app stood still meanwhile, and longer the more somebody had driven.
+ * `once`: a piece that several of them have counts once.
+ */
+async function roadSums(userIds: string[], once = false): Promise<RoadSum[]> {
   if (!userIds.length) return [];
-  const db = await getDb();
-  return db.getAllAsync<ExploredRow>(`SELECT * FROM explored WHERE user_id IN (${userIds.map(() => '?').join(',')})`, ...userIds);
+  const db = await getDb(), who = `user_id IN (${userIds.map(() => '?').join(',')})`;
+  // with MAX(user_id) SQLite takes the other columns from that same row
+  const from = once ? `(SELECT MAX(user_id) AS user_id, piece_id, way_id, lon1, lat1, len, name, highway, unsealed FROM explored WHERE ${who} GROUP BY piece_id)` : `explored WHERE ${who}`;
+  return db.getAllAsync<RoadSum>(
+    `SELECT ${once ? "'' AS user_id" : 'user_id'}, name, ${down('lon1')} AS x, ${down('lat1')} AS y, way_id, SUM(len) AS len, SUM(CASE WHEN unsealed <> 0 OR highway = 'track' THEN len ELSE 0 END) AS us
+     FROM ${from} GROUP BY ${once ? '' : 'user_id, '}name, x, y, CASE WHEN COALESCE(name, '') = '' THEN way_id END`, ...userIds);
 }
+const totalOf = (rows: RoadSum[]) => ({ uniqueKm: rows.reduce((m, r) => m + r.len, 0) / 1000, uniqueRoads: new Set(rows.map(sumKey)).size, unsealedKm: rows.reduce((m, r) => m + r.us, 0) / 1000 });
 
 export async function exploredIdSet(userIds: string[]): Promise<Set<string>> {
   if (!userIds.length) return new Set();
@@ -75,8 +89,7 @@ export async function newRoadM(userId: string, lit?: number): Promise<number> {
 
 export async function personStats(userId: string): Promise<PersonStats> {
   const db = await getDb();
-  const rows = await exploredFor([userId]);
-  const t = totals(rows.map(rowToPiece));
+  const t = totalOf(await roadSums([userId]));
   // a trip recorded twice counts once
   const js = await db.getAllAsync<{ started_at: number; ended_at: number | null; distance_m: number; moving_ms: number | null; est_ms: number | null }>("SELECT started_at, ended_at, distance_m, moving_ms, est_ms FROM journeys WHERE user_id = ? AND status <> 'recording' AND activity = 'drive'", userId);
   const pl = await db.getFirstAsync<{ n: number }>('SELECT COUNT(*) AS n FROM place_visits WHERE user_id = ?', userId);
@@ -88,17 +101,14 @@ export async function personStats(userId: string): Promise<PersonStats> {
 
 /** Combined family exploration: a road counts once however many of you have driven it. */
 export async function familyStats(userIds: string[]) {
-  const rows = await exploredFor(userIds);
-  const byPiece = new Map<string, ExploredRow>();
+  const rows = await roadSums(userIds);
   const who = new Map<string, Set<string>>(), lit = new Map<string, number>();
   for (const r of rows) {
     lit.set(r.user_id, (lit.get(r.user_id) ?? 0) + r.len / 1000);
-    byPiece.set(r.piece_id, r);
-    let s = who.get(roadKey(rowToPiece(r)));
-    if (!s) who.set(roadKey(rowToPiece(r)), (s = new Set()));
-    s.add(r.user_id);
+    const k = sumKey(r), s = who.get(k);
+    if (s) s.add(r.user_id); else who.set(k, new Set([r.user_id]));
   }
-  const t = totals([...byPiece.values()].map(rowToPiece));
+  const t = totalOf(await roadSums(userIds, true));
   const sharedRoads = [...who.values()].filter((s) => s.size >= 2).length;
   // what is taken off one person's own figure is taken off here too, and together is never less than any one of them
   let off = 0, most = 0;
