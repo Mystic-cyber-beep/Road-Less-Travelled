@@ -346,7 +346,6 @@ export async function deleteEverything(waiting?: (kept: boolean) => void): Promi
     const auto = require('./autoTrack') as typeof import('./autoTrack');
     await Promise.all([
       bounded(async () => { await auto.disableAutoTrack('walks'); await auto.disableAutoTrack('drives'); }, 8000),
-      bounded(() => (require('./stepDays') as typeof import('./stepDays')).stopStepDays(), 8000), // the phone isn't asked to count steps any more
       bounded(() => (require('./sync') as typeof import('./sync')).backupDone(), 8000), // one still running would write down, after this, that everything is here
     ]);
     await FileSystem.deleteAsync(`${FileSystem.cacheDirectory}films`, { idempotent: true }).catch(() => {}); // a story's video still being looked at
@@ -367,6 +366,8 @@ export async function deleteEverything(waiting?: (kept: boolean) => void): Promi
     setDeleting(false); // what is made from here on is new
     require('./howLong'); // a "Head back" reminder set when the app was last open would still come, and name the place
     await bounded(accountChanged, 2000); // whatever still has theirs in memory forgets it, or would write it down again
+    // the phone isn't asked to count steps any more. Only now: a deletion that can't be finished changes nothing, and the days are gone already
+    await bounded(() => (require('./stepDays') as typeof import('./stepDays')).stopStepDays(), 5000);
     bumpData();
     pins.refreshPins().catch(() => {}); // not waited for
     return photosLeft;
