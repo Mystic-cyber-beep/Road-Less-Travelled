@@ -34,7 +34,9 @@ for a, b, how, who in felt:
     if how == 'drag':
         dx, dy = far(was, now, was['zoom']); check(dy < -80, f'drag: the map went {-dy:.0f} points up with the finger'); check(abs(now['zoom'] - was['zoom']) < .2, 'drag: at the same height')
     else: check(was['zoom'] - now['zoom'] >= 1, f"{how}: from {was['zoom']} out to {now['zoom']}, and still there after it")
-    check(all(x['hand'] for x in after), f'{how}: nothing but the fingers moved it')
+    # said again in the same place is no move: only the map's height changed, with the words under it
+    hand = [i for i, x in enumerate(after) if x['hand']]; rest = [(after[i - 1], x) for i, x in enumerate(after) if i and not x['hand'] and i > hand[0]]
+    check(hand[0] == 0 and all(math.hypot(*far(p, x, p['zoom'])) < 20 and abs(x['zoom'] - p['zoom']) < .1 for p, x in rest), f'{how}: nothing but the fingers moved it')
 if felt and start:
     end = said[-1][1]; dx, dy = far(start, end, start['zoom'])
     check(said[-1][0] > secs(felt[-1][1]) + 12 and not end['hand'] and abs(end['zoom'] - start['zoom']) < 2 and math.hypot(dx, dy) < 300, f"the button brought it back: zoom {end['zoom']}, {math.hypot(dx, dy):.0f} points from where it began")

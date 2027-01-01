@@ -43,7 +43,9 @@ export function PostcardMap({ me, start, spots, on, round, fit, held, size, foot
     const all = Dimensions.get('screen'); box.current?.measureInWindow((x, y, w, h) => trace('map-box', { x, y, w, h, foot, W: all.width, H: all.height }));
   };
   useEffect(() => { if (TRACING) trace('map-photos', { open: on && encodeURIComponent(on), where: spots.filter((s) => s.photo).map((s) => [encodeURIComponent(s.id), ...s.lonlat.map((n) => n.toFixed(5))].join()).join(' ') }); }, [spots, on]);
-  const pick = (id: string | null, by: string) => { if (!id) return; trace('map-pick', { id, was: on, by }); onPick(id); };
+  // an iPhone says a tap on a photo twice, as the photo's and as the map's: the second is the same finger
+  const picked = useRef(0);
+  const pick = (id: string | null, by: string) => { if (!id || Date.now() - picked.current < 300) return; picked.current = Date.now(); trace('map-pick', { id, was: on, by }); onPick(id); };
   /** Android's map says where the finger was; an iPhone's says which photo it was on. */
   const tap = (at: LonLat, id: string | null) => pick((Platform.OS === 'ios' ? id : null) ?? pickAt(spots, on, room.height, zoom.current, at) ?? id, 'tap');
   return (

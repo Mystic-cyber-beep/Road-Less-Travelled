@@ -15,7 +15,9 @@ else {
   if (went.y > -80) wrong.push('a finger drawn up the map from a photo should move it by more than 80 points, as it did not: ' + Math.round(went.y));
   if (Math.abs(now.zoom - was.zoom) > 0.2) wrong.push('one finger zoomed it: ' + was.zoom + ' to ' + now.zoom);
   var hands = maps.filter(function (l) { return l.v.hand; }), last = hands[hands.length - 1], after = maps[maps.indexOf(last) + 1], sec = function (l) { return Number(l.v.at.slice(0, 2)) + Number(l.v.at.slice(3)) / 1000; };
-  if (after && (sec(after) - sec(last) + 60) % 60 < 5) wrong.push('it moved by itself after the finger');
+  // (said again in the same place: only the map's height changed with the words under it)
+  var slid = after ? far(last.v, after.v, last.v.zoom) : { x: 0, y: 0 };
+  if (after && (sec(after) - sec(last) + 60) % 60 < 5 && (Math.abs(slid.x) > 20 || Math.abs(slid.y) > 20 || Math.abs(after.v.zoom - last.v.zoom) > 0.1)) wrong.push('it moved by itself after the finger');
   if (end.hand || Math.abs(end.zoom - was.zoom) > 2 || Math.abs(back.x) > 250 || Math.abs(back.y) > 250) wrong.push('the button should bring it back: it was ' + JSON.stringify(was) + ', it ended at ' + JSON.stringify(end));
 }
 if (wrong.length) throw new Error('Discover’s map: ' + wrong.join('; '));
