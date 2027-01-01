@@ -91,6 +91,7 @@ for f in "$HERE"/flows/[0-9]*.yaml; do
   AGAIN=" (second try: $W the first time)"; mv "$n.txt" "$n-try1.txt"; mv "$OUT/debug/$n" "$OUT/debug/$n-try1"; sleep 10
   done
   [ -z "$PINCH" ] || { kill $PINCH 2>/dev/null; sed 's/^/  pinch: /' "$OUT/pinch.txt" | tail -5 | tee -a "$OUT/results.txt"; }
+  [ "$OS$n" != android34-day-drive ] || { python3 "$HERE/pinch-check.py" "$OUT/logcat.txt" "$OUT/pinch.txt" 2>&1 | sed 's/^/  pinch: /' | tee -a "$OUT/results.txt"; [ "${PIPESTATUS[0]}" = 0 ] || { R=FAIL; echo "  FAIL pinch" | tee -a "$OUT/results.txt"; }; }
   [ "$OS$n" = android35-after-sunset ] && { adb shell "date -u $(date -u +%m%d%H%M%Y.%S)" > /dev/null; adb shell settings put global auto_time 1; }
   [ $R = PASS ] || ! gone || stopped "$n"
   [ $R = PASS ] || BAD=1
