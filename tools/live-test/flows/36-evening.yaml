@@ -59,3 +59,18 @@ appId: app.roadlesstravelled
 - waitForAnimationToEnd: { timeout: 8000 }
 - takeScreenshot: 36-c-by-itself
 - runFlow: clear.yaml
+# My Pins opens on the boards, one opens, and the phone's own back button goes back to them
+- runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled:///boards' } }
+- waitForAnimationToEnd: { timeout: 8000 }
+- takeScreenshot: 36-d-boards
+- tapOn: { text: '.*Open the board', index: 0 }
+- waitForAnimationToEnd: { timeout: 6000 }
+- takeScreenshot: 36-e-one-board
+- runFlow:
+    when: { platform: Android }
+    commands:
+      - back
+      - waitForAnimationToEnd: { timeout: 6000 }
+      - extendedWaitUntil: { visible: '.*Open the board', timeout: 15000 }
+      - takeScreenshot: 36-f-back-to-boards
+- runFlow: clear.yaml
