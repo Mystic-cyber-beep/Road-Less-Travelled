@@ -83,8 +83,8 @@ export function watchLooks(before: Look[], batch: Look[], parked: Parked, radius
     const told = (l.speed ?? 0) >= 5 && acc <= 100 && d >= 100;
     // no speed (Wi-Fi and mobile network give none): two steps in a row, each further out, faster than running
     const seen = k - from >= 2 && acc <= 100 && d >= 100 && dist(first, l) - accOf(first) - acc >= QUICK.sure * ((l.t - first.t) / 1000);
-    if (foot && !told && !seen && k > 0 && foot.misses < FOOT.giveUp
-      && leftOnFoot(foot.steps, { ...looks[k - 1], d: dist(parked, looks[k - 1]) }, { ...l, d }, foot.misses >= 2 ? FOOT.awayLater : FOOT.away))
+    if (foot && !told && !seen && k > 0
+      && leftOnFoot(foot.steps, { ...looks[k - 1], d: dist(parked, looks[k - 1]) }, { ...l, d }, foot.misses >= FOOT.giveUp ? FOOT.awayLast : foot.misses >= 2 ? FOOT.awayLater : FOOT.away))
       return { looks: [], go: looks.slice(wayOut(parked, looks, k, true)), calm: false, onFoot: true };
     if (told || seen || d >= Math.max(300, 2 * acc, radius)) {
       const feet = !!foot && !told && !seen && (setOff(foot.steps, l.t, d)?.steps ?? 0) >= Math.max(50, (d - acc) / FOOT.stride / 2);

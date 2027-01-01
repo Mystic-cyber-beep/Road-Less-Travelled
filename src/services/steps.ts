@@ -204,6 +204,19 @@ export async function stepsBetween(journeyId: string, from: number, to: number):
   return Math.max(0, by(to) - by(from));
 }
 
+/** An iPhone's steps of the last ten minutes, a quarter of a minute at a time: when a walk it has only now noticed really began. */
+export async function stepsLately(now = Date.now(), ms = 10 * 60_000): Promise<StepReading[]> {
+  const P = pedometer();
+  if (Platform.OS !== 'ios' || !P || !(await stepsEnabled())) return [];
+  const from = now - ms, parts = Array.from({ length: Math.round(ms / 15_000) }, (_, i) => from + i * 15_000);
+  const n = await Promise.all(parts.map((t) => P.getStepCountAsync(new Date(t), new Date(t + 15_000)).then((x: { steps: number }) => x.steps).catch(() => null)));
+  if (n.some((x) => x == null)) return [];
+  const out: StepReading[] = [{ t: from, n: 0 }];
+  // as on Android: a reading only when there were steps, and when the last of them was taken
+  n.forEach((x, i) => { if (x) out.push({ t: parts[i] + 15_000, n: out[out.length - 1].n + x }); });
+  return out;
+}
+
 /**
  * Steps during a drive that is recorded by itself, to see that they have parked and walked away. Null when the phone can't
  * say. Android's are already in memory (services/motion.ts); an iPhone is asked for the minutes since the last time.
