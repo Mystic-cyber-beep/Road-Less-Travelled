@@ -5,7 +5,7 @@ jest.mock('@maplibre/maplibre-react-native', () => ({ OfflineManager: {} }), { v
 import { mergeToLines } from '../../core/explore';
 const dbm = require('../../data/db') as typeof import('../../data/db');
 const { exploredLayer, lightLayer, walksLayer, NO_ROADS } = require('../roadLayer') as typeof import('../roadLayer');
-const { exploredFor, rowToPiece } = require('../stats') as typeof import('../stats');
+const { rowToPiece } = require('../stats') as typeof import('../stats');
 const { encodePolyline } = require('../../core/geo') as typeof import('../../core/geo');
 const me = { id: 'local', color: '#112233' }, sam = { userId: 'sam', name: 'Sam', color: '#445566', sharing: true } as any;
 const ME = { kind: 'me' } as const;
@@ -27,7 +27,7 @@ beforeAll(async () => {
 });
 
 test('the same lines as joining everything at once, across every page', async () => {
-  const want = mergeToLines((await exploredFor(['local'])).map(rowToPiece)).map(round).sort((a, b) => a[0][0] - b[0][0]);
+  const want = mergeToLines((await (await getDb()).getAllAsync<import('../stats').ExploredRow>("SELECT * FROM explored WHERE user_id = 'local'")).map(rowToPiece)).map(round).sort((a, b) => a[0][0] - b[0][0]);
   expect(want.length).toBeGreaterThan(300);
   const text = await exploredLayer(ME, me, [], 1);
   expect(lines(text)).toEqual(want);
