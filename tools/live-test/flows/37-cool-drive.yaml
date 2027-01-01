@@ -1,6 +1,6 @@
 # A drive passed on and followed, all of it made up (services/coolPractice.ts): shared from Journeys with one stop shown, by day and by night; the phone's
 # own share sheet; the very link opened as if somebody had sent it; saved, found in Discover, and followed round two corners and off the line while the trip
-# records. Only when asked for ("[cool]"). cool-check.py looks at its pictures afterwards.
+# records. Only when asked for ("[cool]"). cool-check.py looks at its pictures afterwards. First run: 2 January 2027.
 appId: app.roadlesstravelled
 ---
 - runFlow: fresh.yaml
