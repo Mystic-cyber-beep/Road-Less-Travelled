@@ -10,6 +10,8 @@ appId: app.roadlesstravelled
 # closed completely, and opened again
 - runFlow: fresh.yaml
 - runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled:///boards' } }
+- scrollUntilVisible: { element: '.*Open the board', direction: DOWN, timeout: 90000 } # the boards are the front: the newest used is first
+- tapOn: { text: '.*Open the board', index: 0, retryTapIfNoChange: false }
 - scrollUntilVisible: { element: '${NAME}(, .*)?', direction: DOWN, centerElement: true, timeout: 90000 }
 - takeScreenshot: ${SHOT}-2-my-pins
 - tapOn: { text: '${NAME}(, .*)?', retryTapIfNoChange: false }

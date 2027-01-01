@@ -11,6 +11,7 @@ import { BlankPrint, BoardNote, BoardPage, BoardTop, PaperButton, SIDES, SeaBoar
 import { BigRow, Button, Row, T } from '../../components/ui';
 import { fmtDuration } from '../../core/outings';
 import { Board, BoardDay, Pin, dayEstimate, itinerary, pinAsPlace, pinLabel } from '../../core/pins';
+import { LOOSE, loosePins } from '../../core/pinWall';
 import { PinsState, addDay, assignToDay, boardPins, deleteBoard, deleteDay, moveInItinerary, renameDay, updateBoard, usePins, withEnd } from '../../services/pins';
 import { useHereOrLast } from '../../services/hereOrLast';
 import { listTrips, makeTrip } from '../../services/tripStories';
@@ -21,8 +22,23 @@ import { fmtKm, radius, useTheme } from '../../theme';
 import { useWords } from '../../components/CloseWithPage';
 
 
+export default function BoardRoute() { return useLocalSearchParams<{ id: string }>().id === LOOSE ? <Loose /> : <BoardScreen />; }
+
+/** What is on no board, opened the same way as one. The pin beside "Take me there" puts one on a board. */
+function Loose() {
+  const { width } = useWindowDimensions(), s = usePins(), here = useHereOrLast(), pins = useMemo(() => loosePins(s), [s.pins, s.entries, s.boards]), n = pins.length;
+  const [open, setOpen] = useState<Pin | null>(null), scroll = useWallScroll(), { most, onScroll } = usePutUp(scroll, n);
+  return (
+    <BoardPage scroll={scroll} onScroll={onScroll} foot={56} over={<PinSheet pin={open} here={here} onClose={() => setOpen(null)} />}>
+      <BoardTop back title="Not on a board yet" line={!s.ready ? null : n ? `${n} place${n === 1 ? '' : 's'}` : 'Every pin is on a board now'} />
+      {n ? <View onLayout={scroll.onBox} style={{ paddingTop: 22 }}><SeaBoard pins={pins.slice(0, most)} width={Math.min(width, 900) - SIDES * 2} scroll={scroll} onOpen={setOpen} /></View> : null}
+      <BoardNote />
+    </BoardPage>
+  );
+}
+
 /** One of your boards: its places pinned up, or by day. */
-export default function BoardScreen() {
+function BoardScreen() {
   const t = useTheme();
   const { width } = useWindowDimensions();
   const { id, view } = useLocalSearchParams<{ id: string; view?: string }>();
