@@ -289,3 +289,83 @@ test('the card is for the one who drove', async () => {
   expect(require('../../data/whose').whoseSetting('auto:missed')).toBe('account');
   expect(await m.db.kvGet<number>('auto:ridesFrom', 0)).toBeGreaterThan(Date.now() - MIN);
 });
+
+/** What the practice phone showed in its first run of these (build 85). */
+describe('the practice phone, build 85', () => {
+  const L = () => require('expo-location');
+  /** where the phone is found: asked what it knows already, and asked to look */
+  const found = (known: any, fresh: any = null, slow = 300) => {
+    L().getLastKnownPositionAsync = async () => { await later(slow); return known; }; L().getCurrentPositionAsync = async () => { if (!fresh) return new Promise(() => {}); return fresh; };
+  };
+  const drove = async () => { await m.tracking.startJourney('driver'); await deliver(fixes(60, 14, 5000, Date.now() - 180_000)); return Date.now(); };
+  test.each([['Finish', 'finishJourney'], ['Discard', 'discardJourney']] as const)('%s: a look or a zone that comes before the new place is known starts no check', async (_, how) => {
+    await drove(); const at = 5000 + 59 * 42;
+    found(fixes(1, 0, at, Date.now(), 0, 10)[0]);
+    await m.tracking[how](); g.__loc.foreground = false;
+    await Promise.all([deliver(fixes(1, 0, at, Date.now(), 0, 10)), leaveZone()]); await later(600);
+    expect(m.store.store.get().recording).toBeNull(); expect(await log()).not.toContain('checking'); expect(title()).toBe('Ready for your next drive');
+    await deliver(fixes(1, 12, at + 900, Date.now(), 3, 30)); expect(m.store.store.get().recording?.auto?.phase).toBe('checking'); // and the next drive starts as ever
+  });
+  test('driving off again at once isn’t lost: the next look starts it', async () => {
+    await drove(); const at = 5000 + 59 * 42; found(fixes(1, 0, at, Date.now(), 0, 10)[0]);
+    await m.tracking.finishJourney(); const look = deliver(fixes(1, 14, at + 500, Date.now() + 2000, 0, 10)); await look;
+    expect(m.store.store.get().recording?.auto?.phase).toBe('checking');
+  });
+  test('a paused trip finished: it waits from where the phone is, not from where it was a minute ago', async () => {
+    await drove(); await m.tracking.pauseJourney(); await later(); const at = 12_000;
+    found(fixes(1, 0, at - 1000, Date.now() - 55_000, 0, 10)[0], fixes(1, 0, at, Date.now(), 0, 30)[0], 0);
+    await m.tracking.finishJourney(); await later(300); g.__loc.foreground = false;
+    await deliver(fixes(1, 0, at, Date.now(), 0, 10)); expect(m.store.store.get().recording).toBeNull(); expect(await log()).not.toContain('checking');
+  });
+  test('no place to be had when a trip ends: the next look is where it waits, not a drive', async () => {
+    await drove(); const at = 5000 + 59 * 42; found(null); L().getCurrentPositionAsync = async () => null;
+    await m.tracking.finishJourney(); await later(600); await deliver(fixes(1, 0, at, Date.now(), 0, 10));
+    expect(m.store.store.get().recording).toBeNull(); expect(title()).toBe('Ready for your next drive');
+  });
+  test('Location off and on during a trip, finished from a notice: opening doesn’t put the zone back where the trip began', async () => {
+    await drove(); await g.__tasks.get('rlt-auto-zone')({ data: null, error: new Error('no location') });
+    const at = 5000 + 59 * 42; found(null, fixes(1, 0, at, Date.now(), 0, 20)[0]); const set = jest.spyOn(L(), 'startGeofencingAsync');
+    await m.tracking.finishJourney(); await m.auto.ensureAutoTrack(); await later(600);
+    const where = set.mock.calls.map((c: any) => Math.round(c[1][0].longitude * 1000)); set.mockRestore();
+    expect(new Set(where)).toEqual(new Set([Math.round(metres(at, 0)[0] * 1000)]));
+  });
+  test('updated with a trip paused: Android starts the app anew for every look, and it still says so once', async () => {
+    await m.tracking.startJourney('driver'); await deliver(fixes(5, 0, 0, Date.now() - 15_000)); await m.tracking.pauseJourney(); await later();
+    const since = m.store.store.get().recording!.pausedAt!;
+    for (let i = 1; i <= 4; i++) { await restart(false); g.__loc.running = true; await deliver(rough(1000 * i, since + i * MIN)); await later(); }
+    expect(mockNative.tripPaused.mock.calls.filter(([w]) => w)).toHaveLength(1); expect((await log()).filter((e) => e === 'trip-paused')).toHaveLength(1);
+    expect(await trips()).toBe(1); expect(await count('SELECT COUNT(*) n FROM points')).toBe(5);
+    await restart(true); await m.tracking.finishJourney(); await later(600); expect(await m.db.kvGet('auto:pausedLooks', null)).toBeNull(); // no place is kept once it is over
+  });
+  test('the same, waiting in one place: nothing is said', async () => {
+    await m.tracking.startJourney('driver'); await deliver(fixes(5, 0, 0, Date.now() - 15_000)); await m.tracking.pauseJourney(); await later();
+    const since = m.store.store.get().recording!.pausedAt!;
+    for (let i = 1; i <= 4; i++) { await restart(false); g.__loc.running = true; await deliver(rough(i % 2 ? 30 : 0, since + i * MIN)); }
+    expect(mockNative.tripPaused.mock.calls.filter(([w]) => w)).toHaveLength(0);
+  });
+  /** refused all the way, parked 900 m from where the car stood last, and opened */
+  const missed = async () => {
+    const t = Date.now(); await later(); await m.db.kvSet('auto:ridesFrom', t - 90 * MIN); const [lon, lat] = metres(0, 0); await m.db.kvSet('auto:anchor', { lat, lon, at: t - 30 * MIN, acc: 10 });
+    mockNative.events = [{ t: t - 9 * MIN, e: 'transition', a: 'vehicle', x: 'enter' }, { t: t - 9 * MIN + 3000, e: 'wake-failed', d: 'refused' }, { t: t - 3 * MIN, e: 'transition', a: 'still', x: 'enter' }];
+    m = load(); g.__loc.running = false; g.__loc.foreground = true;
+  };
+  test('opened after a drive that was refused, parked nearby: the card is there and nothing is being checked', async () => {
+    await missed(); found(null, fixes(1, 0, 900, Date.now(), 0, 20)[0], 0);
+    await m.auto.loadAutoTrack(); await m.tracking.hydrateRecording(); m.auto.watchFromOpening(); const look = deliver(fixes(1, 0, 900, Date.now(), 0, 10));
+    await m.auto.ensureAutoTrack(); await look; await deliver(fixes(1, 0, 900, Date.now(), 0, 10));
+    expect(m.note.recordingNote().missed).toMatchObject({ why: 'refused' }); expect(m.store.store.get().recording).toBeNull(); expect(title()).toBe('Ready for your next drive');
+  });
+  test('a check isn’t a trip yet: it doesn’t hide the card. A real one does', async () => {
+    await missed(); await restart(true); await deliver(fixes(1, 12, 5000, Date.now(), 3, 30));
+    const rec = () => m.store.store.get().recording;
+    expect(rec()?.auto?.phase).toBe('checking'); expect(m.note.recordingNote().missed).toBeTruthy(); expect(m.note.onATrip(rec())).toBe(false);
+    await deliver(fixes(40, 14, 5040, Date.now() + 3000)); expect(rec()?.auto?.phase).toBe('driving'); expect(m.note.onATrip(rec())).toBe(true);
+  });
+});
+/** Build 85, 08:26 to 08:41: why the drive with Location off had no card. */
+test('a false check still going when Location goes off turns the gap into a drive of its own', () => {
+  const D = require('../../core/driveDetect') as typeof import('../../core/driveDetect'), t = Date.UTC(2027, 0, 1, 8, 26, 30);
+  const at = (x: number, s: number) => { const [lon, lat] = metres(x, 0); return { t: t + s * 1000, lat, lon, speed: 0, acc: 5 }; };
+  let s = D.newDetectState(t); s = D.detectStep(s, [at(0, 0), at(0, 60), at(0, 179)]).state; expect(s.phase).toBe('checking');
+  expect(D.detectStep(s, [at(5400, 503)]).decision).toBe('confirm'); // the first place after 08:34:51
+});

@@ -15,6 +15,11 @@
 - **Current phase:** Phase 1 (secure foundations and worldwide basics).
 
 ## Done (newest first)
+- **1 Jan, team/auto-fix, what run 85 found** ☑️ in tests that fail on the old code, not on a phone.
+  - "Checking for a drive…" after a drive was a false start, not a slow notice: GPS every 3 seconds for up to six minutes. The watch compared the parked phone with the place before the trip. Now it waits until the new place is known, and a place more than 15 seconds old is looked up again.
+  - A trip paused before an update: Android starts the app anew for each look and ends it again, so it never saw two in a row. The looks are now kept on the phone until the pause is over, then cleared.
+  - The missed drive's card: a check no longer hides it, and parking less than 1.5 km from the last place after a missed drive no longer starts one. With Location off, the false check from before had swallowed that drive.
+  - `[auto drive] [auto short]` runs only the parts that failed. A failed check now also writes down the app's own log and newest trips.
 - **1 Jan, 19:25, practice phone run 85 (location off, paused, missed drives): not ready.** Every drive was recorded and most checks pass; still wrong: "Checking for a drive…" can stay up after a drive, no word about a paused trip after an update, no card about a missed drive. Being fixed (team/auto-fix). **Until it passes, build nothing for Kara from this branch's head: 8ca179c is the last good app code.**
 - **1 Jan, 18:40, 1.0.178 offered to Kara** ☑️ (8ca179c; 3,539 tests pass; practice phone run 84: 29, 36 and the update). The practice phone draws one frame in about five seconds during a playback, so 200× can only be judged on a real phone. 1.0.177 is on Kara's Samsung and worked well. Next: location-off and paused messages (joined on the branch after 8ca179c, run 85).
 - **1 Jan, 17:50, 1.0.177 offered to Kara** ☑️ (1f2c93f; 3,517 tests pass here, the build's own too). Practice phone run 82: 34, 35, 36 and the update pass. Yellow lamps, night from six (`core/tripSun.ts`, `services/sunMap.ts`), day or night chosen (`map:light`), 100× and 200×. The pictures showed the trail behind the car at 200× on the slow phone: fixed for the next version (`core/trailPace.ts`, d901853), with the boards on My Pins and the tidier lights; run 84 is testing them.

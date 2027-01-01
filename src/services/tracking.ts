@@ -750,6 +750,7 @@ async function finishNow(opts: { only?: string; endedAt?: number; by?: 'auto'; /
     ending = null;
   }
   store.set({ recording: null });
+  require('./autoTrack').tripOver();
   justFinished = { id: rec.journeyId, seg: rec.seg, from: rec.startedAt, to: Math.min(ended, t0), at: Date.now() };
   require('./diagnostics').notePhase('finish saved', Date.now() - t0);
   note('finish-saved', { ms: Date.now() - t0 });
@@ -912,6 +913,7 @@ async function discardNow() {
   const rec = await currentRec();
   if (!rec) return;
   await setRec(null);
+  require('./autoTrack').tripOver();
   unsaved = unsaved.filter((x) => x.id !== rec.journeyId);
   if (!rec.auto) try { require('./live').onRecordingFinished(true).catch(() => {}); } catch {}
   const db = await getDbBeside();

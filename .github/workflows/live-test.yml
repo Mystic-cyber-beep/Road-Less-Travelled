@@ -130,7 +130,8 @@ jobs:
 
   # Drove off by itself, parked, walked about, drove home (tools/live-test/outing.sh): "[outing]" beside the others, "[outing only]" alone.
   # Two pretend phones at the same time, so that it is over within the hour
-  # "[auto drive]": instead of all that, only drives after something went wrong (tools/live-test/auto-start.sh), perhaps an hour and a half
+  # "[auto drive]": instead of all that, only drives after something went wrong (tools/live-test/auto-start.sh), perhaps an hour and a half;
+  # with "[auto short]" beside it, only the parts that failed in its first run, about 40 minutes
   outing:
     if: ${{ contains(github.event.head_commit.message, '[auto drive]') || contains(github.event.head_commit.message, '[outing]') || contains(github.event.head_commit.message, '[outing only]') }}
     runs-on: ubuntu-latest
@@ -182,7 +183,7 @@ jobs:
           profile: pixel_6
           disable-animations: true
           emulator-options: -no-window -gpu swangle_indirect -noaudio -no-boot-anim -camera-back none
-          script: bash tools/live-test/outing.sh "$(ls apk/*.apk | head -1)" out ${{ matrix.round }}
+          script: PARTS="${{ contains(github.event.head_commit.message, '[auto short]') && 'short' || '' }}" bash tools/live-test/outing.sh "$(ls apk/*.apk | head -1)" out ${{ matrix.round }}
       - if: always()
         env: { GH_TOKEN: '${{ github.token }}' }
         run: bash tools/live-test/publish.sh "outing-${{ matrix.round }}" "${{ github.run_number }}"

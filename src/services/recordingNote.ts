@@ -3,7 +3,7 @@ import { useSyncExternalStore } from 'react';
 import { bounded } from '../core/bounded';
 import { Missed } from '../core/missed';
 import { onAccountChange } from '../state/accountChange';
-import { store } from '../state/store';
+import { RecordingState, store } from '../state/store';
 import { droveOnPaused, keptMissed, putAwayMissed } from './autoTrack';
 
 /** What Home and the map have to say about recording, if anything: Location is off, a drive wasn't recorded, or one isn't being recorded now because the trip was left paused. */
@@ -14,6 +14,8 @@ const set = (n: Partial<RecordingNote>) => { note = { ...note, ...n }; listeners
 export const recordingNote = () => note;
 export const useRecordingNote = () => useSyncExternalStore((l) => { listeners.add(l); return () => { listeners.delete(l); }; }, recordingNote);
 
+/** Something worth calling a trip is being recorded. A check isn't one yet (it can be only the phone finding out where it is), so it hides nothing. */
+export const onATrip = (r: RecordingState | null) => r?.state === 'recording' && r.auto?.phase !== 'checking';
 export const showMissed = (missed: Missed) => set({ missed });
 /** They are driving with the trip paused. Until Resume or Finish: the drive since is missing either way. */
 export const showDriving = (driving: boolean) => { if (driving !== note.driving) set({ driving }); };

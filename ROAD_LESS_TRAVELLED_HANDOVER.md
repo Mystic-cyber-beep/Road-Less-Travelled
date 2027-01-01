@@ -2953,6 +2953,7 @@ development.
 
 | Date | Session summary |
 |---|---|
+| 1 Jan 2027, evening | ☑️ In code, not yet proven on a phone (team/auto-fix): GPS no longer stays on for some minutes after some drives; a trip left paused is noticed after an update too; the card about a missed drive is no longer hidden while the app is only checking |
 | 1 Jan 2027, 18:40 | ☑️ 1.0.178 on Kara's page: boards on My Pins, tidier playback lights, trail that keeps up. 1.0.177 installed on Kara's Samsung and worked well |
 | 1 Jan 2027, 17:50 | ☑️ 1.0.177 on Kara's page: yellow lights, night map from 6 pm, day or night to choose, 100× and 200× playback. 1.0.176 confirmed installed on Kara's Samsung. Next version in testing: boards on My Pins, tidier playback lights, trail that keeps up |
 | 1 Jan 2027, 16:15 | ☑️ 1.0.176 offered to Kara's Samsung: the trail stays red, the map turns with the car and keeps following after a pinch, all on the practice phone; old trips and a drive being recorded kept after the update. Next: faster playback with a smaller, calmer car; then the "location is off" and "trip is paused" messages; sharing a drive still held for its privacy check |

@@ -4,7 +4,7 @@ import React, { useEffect } from 'react';
 import { AppState, Platform, Pressable, View, ViewStyle } from 'react-native';
 import { whyWords } from '../core/missed';
 import { isAutoActive } from '../services/autoTrack';
-import { lookAtRecording, putAway, useRecordingNote } from '../services/recordingNote';
+import { lookAtRecording, onATrip, putAway, useRecordingNote } from '../services/recordingNote';
 import { openLocationSettings } from '../services/tracking';
 import { useApp } from '../state/store';
 import { cardShadow, deviceLocale, useTheme } from '../theme';
@@ -30,7 +30,7 @@ export function PausedLine({ onResume }: { onResume: () => void }) {
 /** One line while the phone's Location is off and trips should record, or else a card about a drive that wasn't recorded. Usually nothing. */
 export function RecordingNote({ style }: { style?: ViewStyle }) {
   const t = useTheme(), { off, missed } = useRecordingNote(), here = usePathname() === '/';
-  const auto = useApp((s) => s.autoTrack), recording = useApp((s) => s.recording?.state === 'recording');
+  const auto = useApp((s) => s.autoTrack), recording = useApp((s) => onATrip(s.recording));
   useEffect(() => {
     if (!here) return;
     const look = () => { lookAtRecording().catch(() => {}); };
