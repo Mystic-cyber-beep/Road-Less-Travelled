@@ -11,3 +11,5 @@ appId: app.roadlesstravelled
 - waitForAnimationToEnd: { timeout: 8000 }
 - takeScreenshot: 35-2-night-close
 - runFlow: clear.yaml
+# 03:35
+# 03:55
