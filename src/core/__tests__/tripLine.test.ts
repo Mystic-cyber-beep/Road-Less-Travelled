@@ -91,6 +91,7 @@ describe('the light comes right up to them (the trip’s line stops a whole step
     for (const [id, under] of [['light', '"rlt-track-gold"'], ['gold', '"rlt-track-middle"'], ['middle', '{UNDER_NAMES}'], ['line', '{UNDER_PLACES}']]) expect(me).toContain(`<Layer id="rlt-me-way-${id}" beforeId=${under} type="line" filter={isPart('${id === 'gold' ? 'gold' : 'way'}')} layout={cap}`);
     expect(s).toContain('useGlide(at, still, way ? 11 : 12)'); // 11 and the newly recorded point: the 12 there were
     for (const id of ['far', 'disc']) expect(me).toMatch(new RegExp(`id="rlt-me-${id}"[^>]*isPart\\('me'\\)`)); // a round mark would be drawn at every point of the line
-    expect(s).toMatch(/lit \? 0 : BODY \* metresPerPoint/);
+    expect(s).toMatch(/track \?\? \[\], 0, more\)/); expect(s).toContain('closes ? 0 : BODY * metresPerPoint(eye.zoom, lat)'); // by day it is puffs, footsteps or the line itself that go on up to them, and no hole between
+    expect(s).toContain("const end = lit ? 'way' : left && eye.zoom >= 13 ? 'steps' : 'red'"); for (const p of ['red', 'steps']) expect(me).toContain(`filter={isPart('${p}')}`);
   });
 });
