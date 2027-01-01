@@ -77,3 +77,8 @@ export function posterOf(picked: MapChoice | null, colours: string, dark: boolea
   const p = posterFor(id, dark && own);
   return lit ? litPoster(p) : p;
 }
+/** For a trip being watched again: as the main map, but by the sun where and when it was driven (core/tripSun.ts), and the other one it may turn to on the way. */
+export function useTripPoster(down: boolean): { now: Poster | null; other: Poster | null } {
+  const picked = usePicked(), colours = useApp((s) => s.palette), dark = useMapsDark();
+  return { now: posterOf(picked, colours, dark, 'sun', down), other: posterOf(picked, colours, dark, 'sun', !down) };
+}

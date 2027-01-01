@@ -26,7 +26,10 @@ import { mediaWords } from '../../core/tripVideo';
 import { holdAwake } from '../../services/keepAwake';
 import { canMakeFilm } from '../../services/tripFilm';
 import { useTimeline } from '../../services/longTrip';
-import { usePoster } from '../../services/posterMap';
+import { usePoster, useTripPoster } from '../../services/posterMap';
+import { useTurning } from '../../services/turning';
+import { luminance } from '../../core/posterMap';
+import { darkAt, sunTurns } from '../../core/tripSun';
 import { NOT_READY } from '../../components/NotReady';
 import { TripStop, addToStop, isPhotosCard, storyFor, useStory } from '../../services/tripStories';
 import { useApp } from '../../state/store';
@@ -85,8 +88,10 @@ function Player({ id, tl, name, demo, outing, work, onWork }: { id: string; tl: 
   const t = usePanelTheme();
   const insets = useSafeAreaInsets();
   const { width, height, fontScale } = useWindowDimensions();
-  const wide = width > height, nav = useNavigation(), still = useReduceMotion(), poster = usePoster(true);
+  const wide = width > height, nav = useNavigation(), still = useReduceMotion();
   const [s, setS] = useState<Play>(START);
+  // by day on the daytime map with blue lamps, after sunset on the lit one with gold ones; a trip that runs through sunset turns from one to the other there
+  const turns = useMemo(() => sunTurns(tl), [tl]), light = useTripPoster(darkAt(turns, s.pos)), { shown: poster, veil, veilColor } = useTurning(light.now, still), turnsTo = turns.length > 1 ? (poster === light.now ? light.other : light.now) : null;
   const [playing, setPlaying] = useState(false);
   const [speed, setSpeed] = useState<Speed>(() => firstSpeed(tl));
   const [full, setFull] = useState(false);
@@ -96,7 +101,7 @@ function Player({ id, tl, name, demo, outing, work, onWork }: { id: string; tl: 
   const [list, setList] = useState(false), [more, setMore] = useState(false);
   const [wait, setWait] = useState(false), [adding, setAdding] = useState(false); // `wait`: they came to this stop on purpose, so it doesn't go on by itself
   const [touch, setTouch] = useState(0), [finger, setFinger] = useState(false); // the last touch anywhere, so the controls never leave from under a finger or straight after one
-  const overMap = useMapNight() ? 'light' : 'dark', theme = t.dark ? 'light' : 'dark';
+  const everydayNight = useMapNight(), overMap = (poster ? luminance(poster.look.skyText) > 0.4 : everydayNight) ? 'light' : 'dark', theme = t.dark ? 'light' : 'dark';
   const black = tv && s.stop != null; // a stop in TV view is a picture on black
   useStatusBar(black ? 'light' : list ? theme : overMap, black ? 'light' : list ? theme : bare || tv ? overMap : 'light');
   const [follow, setFollow] = useState(true);
@@ -238,7 +243,7 @@ function Player({ id, tl, name, demo, outing, work, onWork }: { id: string; tl: 
 
   return (
     <View testID="replay-page" style={{ flex: 1, backgroundColor: t.bg }} onTouchStart={() => setFinger(true)} onTouchEnd={lifted} onTouchCancel={lifted}>
-      {poster ? <PosterTripMap poster={poster} tl={tl} index={index} play={s} speed={speed} mode={leg?.mode ?? 'car'} on={on} still={still} follow={follow} sky={sky} bottom={low} under={Math.max(0, (bare && !told ? insets.bottom : tv ? tvH + 8 : panelH) - low)}
+      {poster ? <PosterTripMap poster={poster} next={turnsTo} veil={veil} veilColor={veilColor} tl={tl} index={index} play={s} speed={speed} mode={leg?.mode ?? 'car'} on={on} still={still} follow={follow} sky={sky} bottom={low} under={Math.max(0, (bare && !told ? insets.bottom : tv ? tvH + 8 : panelH) - low)}
         onTouched={() => { if (follow) setFollow(false); }} onTap={() => setBare(false)} />
       : <TripMap ref={map} tl={tl} index={index} pos={s.pos} here={f?.p ? { p: f.p, heading: f.heading, moving: f.moving && on } : null} mode={leg?.mode ?? 'car'} still={still} stopNow={s.stop} bottom={tv ? (bare ? 0 : tvH + 8) : bare ? 0 : wide ? panelH + 8 : panelH}
         onTouched={() => { if (follow) setFollow(false); }} onTap={() => setBare(false)} />}
