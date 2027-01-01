@@ -1,0 +1,47 @@
+# Somewhere to go: from the front of Discover, a pin in the hills, dirt roads and a walk; the roads really looked up; different ones;
+# and back, five times over, as the map on it comes and goes each time. Left while it is still looking, too.
+appId: app.roadlesstravelled
+---
+- runFlow: fresh.yaml
+- runFlow: clear.yaml
+- runScript: { file: step.js, env: { STEP: 'me?from=-34.9290,138.6010&to=-34.9290,138.6010' } }
+- runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled:///discoveries' } }
+- extendedWaitUntil: { visible: { id: 'discover-find' }, timeout: 30000 }
+- takeScreenshot: 33-1-discover
+- tapOn: { id: 'discover-find' }
+- extendedWaitUntil: { visible: 'Somewhere to go', timeout: 20000 }
+- assertVisible: 'Start.*'
+- assertVisible: 'Finish.*'
+- scrollUntilVisible: { element: { id: 'find-map' }, direction: DOWN, centerElement: true, timeout: 30000 }
+- waitForAnimationToEnd: { timeout: 6000 }
+- tapOn: { id: 'find-map' }
+- extendedWaitUntil: { visible: 'Map with a circle .* kilometres out from your pin', timeout: 15000 }
+- takeScreenshot: 33-2-pin
+- scrollUntilVisible: { element: 'Dirt road', direction: DOWN, timeout: 30000 }
+- tapOn: 'Dirt road'
+- scrollUntilVisible: { element: { id: 'find-go' }, direction: DOWN, timeout: 30000 }
+- assertVisible: 'Roads I haven.t been on.*'
+- takeScreenshot: 33-3-chosen
+- tapOn: { id: 'find-go' }
+- extendedWaitUntil: { visible: { id: 'find-list|find-none' }, timeout: 90000 }
+- assertVisible: { id: 'find-list' }
+- waitForAnimationToEnd: { timeout: 8000 }
+- takeScreenshot: 33-4-found
+- scrollUntilVisible: { element: 'Take me there', direction: DOWN, timeout: 30000 }
+- takeScreenshot: 33-5-first
+- scrollUntilVisible: { element: { id: 'find-others' }, direction: DOWN, timeout: 90000 }
+- takeScreenshot: 33-6-end
+- tapOn: { id: 'find-others' }
+- waitForAnimationToEnd: { timeout: 8000 }
+- takeScreenshot: 33-7-others
+- repeat:
+    times: 5
+    commands:
+      - runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled:///discoveries' } }
+      - extendedWaitUntil: { visible: { id: 'discover-find' }, timeout: 30000 }
+      - tapOn: { id: 'discover-find' }
+      - extendedWaitUntil: { visible: 'Somewhere to go', timeout: 20000 }
+      - scrollUntilVisible: { element: { id: 'find-go' }, direction: DOWN, timeout: 30000 }
+      - tapOn: { id: 'find-go' }
+- runFlow: clear.yaml
+# practice phone: somewhere to go, 03:01

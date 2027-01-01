@@ -130,7 +130,7 @@
       [
         "expo-sensors",
         {
-          "motionPermission": "Road Less Travelled can count your steps on walks you record. Steps stay on your phone."
+          "motionPermission": "Road Less Travelled can count your steps each day and on your walks. Steps stay on your phone."
         }
       ],
       "expo-sharing",

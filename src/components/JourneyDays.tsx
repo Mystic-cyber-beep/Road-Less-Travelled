@@ -49,7 +49,7 @@ const closeIn = (f: DayFacts, day: Day): LonLat[] | null => { const p = f.segs.f
 const useDayMap = (f: DayFacts, day: Day) => useRouteMap(f.photo || closeIn(f, day) ? null : f.pic, () => linesOf(day), 'dark'); // at night, like the big ones, whatever the app's colours
 
 /** The two newest days: where you went, lit up at night. The newest is `big`. Pressing it opens the day. */
-export const DayFeature = memo(function DayFeature({ day, width, big, late, onOpen }: { day: Day; width: number; big?: boolean; /** trips whose start was missed */ late: ReadonlySet<string>; onOpen: (day: Day) => void }) {
+export const DayFeature = memo(function DayFeature({ day, width, big, late, steps, onOpen }: { day: Day; width: number; big?: boolean; /** of the whole day, in words; none when it isn't known */ steps?: string; /** trips whose start was missed */ late: ReadonlySet<string>; onOpen: (day: Day) => void }) {
   const f = useMemo(() => dayFacts(day), [day]), { height, fontScale } = useWindowDimensions(), inset = useSafeAreaInsets(), t = useTheme(), play = SHOW.trips && f.done && !!big;
   const status = dayStatus(day), title = dayTitle(day.start), name = nameOf(f, late.has(day.items[0].id)), missed = day.items.some((j) => late.has(j.id)) ? 'The start wasn’t recorded' : '';
   // the newest is as tall as leaves "Watch it again" clear of the bar: everything else down to there is 514 high, and more with bigger words
@@ -58,14 +58,14 @@ export const DayFeature = memo(function DayFeature({ day, width, big, late, onOp
   const h = Math.round(big ? Math.max(small ? (fontScale > 1.15 ? 150 : 96) : 200, Math.min(width * 0.94, room)) : width * 0.46), soft = useMemo(() => closeIn(f, day), [f, day]);
   return (
     <View style={{ gap: small && big ? 8 : 12 }}>
-      <Pressable testID="day-open" onPress={() => onOpen(day)} accessibilityRole="button" accessibilityLabel={[title, name, status || farWords(f), missed].filter(Boolean).join(', ')} style={({ pressed }) => [{ gap: 10 }, pressed && { opacity: 0.85 }]}>
+      <Pressable testID="day-open" onPress={() => onOpen(day)} accessibilityRole="button" accessibilityLabel={[title, name, status || farWords(f), status ? '' : steps, missed].filter(Boolean).join(', ')} style={({ pressed }) => [{ gap: 10 }, pressed && { opacity: 0.85 }]}>
         <View style={{ width, height: h, borderRadius: radius.photo, overflow: 'hidden' }}>
           {soft ? <TripPicture line={soft} walk width={width} height={h} /> : <DayLit day={day} width={width} height={h} big={big && h > 160} />}
         </View>
         <View>
           <T variant={big ? 'display' : 'displaySm'}>{title}</T>
           <T numberOfLines={2}>{name}</T>
-          <T variant="small" color={status === 'Recording now' ? t.record : undefined}>{[status || farWords(f), missed].filter(Boolean).join('. ')}</T>
+          <T variant="small" color={status === 'Recording now' ? t.record : undefined}>{[status || [farWords(f), steps].filter(Boolean).join(', '), missed].filter(Boolean).join('. ')}</T>
         </View>
       </Pressable>
       {play ? <Button testID="day-play" title="Watch it again" icon="play" kind="secondary" size="lg" onPress={() => playDay(day.start)} /> : null}
@@ -74,19 +74,19 @@ export const DayFeature = memo(function DayFeature({ day, width, big, late, onOp
 });
 
 /** Any other day: a small picture of where you went, the day and how far. */
-export const DayRow = memo(function DayRow({ day, late, onOpen }: { day: Day; late?: boolean; onOpen: (day: Day) => void }) {
+export const DayRow = memo(function DayRow({ day, late, steps, onOpen }: { day: Day; late?: boolean; steps?: string; onOpen: (day: Day) => void }) {
   const t = useTheme();
   const f = useMemo(() => dayFacts(day), [day]);
   const title = f.today ? 'Today' : dateWords(day.start, { weekday: 'long', day: 'numeric' });
   const status = dayStatus(day), name = nameOf(f, !!late);
   return (
-    <Pressable testID="day-open" onPress={() => onOpen(day)} accessibilityRole="button" accessibilityLabel={[title, name, farWords(f), status].filter(Boolean).join(', ')}
+    <Pressable testID="day-open" onPress={() => onOpen(day)} accessibilityRole="button" accessibilityLabel={[title, name, farWords(f), steps, status].filter(Boolean).join(', ')}
       style={({ pressed }) => [{ flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 84, paddingVertical: 4 }, pressed && { opacity: 0.65 }]}>
       <View style={{ width: 100, height: 76, borderRadius: radius.photo, overflow: 'hidden', backgroundColor: t.cardAlt }}><DayPicture f={f} day={day} width={100} height={76} /></View>
       <View style={{ flex: 1 }}>
         <T variant="displaySm">{title}</T>
         <T numberOfLines={2}>{name}</T>
-        <T variant="small" color={status === 'Recording now' ? t.record : undefined}>{status || farWords(f) || (f.walks ? `${f.walks} ${f.walks === 1 ? 'walk' : 'walks'}` : '')}</T>
+        <T variant="small" color={status === 'Recording now' ? t.record : undefined}>{status || [farWords(f) || (f.walks ? `${f.walks} ${f.walks === 1 ? 'walk' : 'walks'}` : ''), steps].filter(Boolean).join(', ')}</T>
       </View>
     </Pressable>
   );

@@ -1,5 +1,6 @@
 /** Where somebody stopped on a drive they share: always left out until they say otherwise, and some of it always. Made-up trips, doors and places. */
 import { LonLat, encodePolyline, haversine, projectToSegment } from '../../core/geo';
+import { leftWords } from '../../core/sharedDriveWords';
 
 jest.mock('../sync', () => ({ photoUrl: async () => null, requestBackup: () => {} }));
 jest.setTimeout(120_000);
@@ -126,9 +127,9 @@ test('a stop at a public place says its name, to them only', async () => {
 
 /** A straight road, driven along these corners: metres, seconds stood there and metres a second going to it. `roads`: what the map has. */
 const MAIN: [number, number][] = [[-12_000, 0], [12_000, 0]];
-async function drove(mid: [number, number, number?, number?][], roads: { name: string; way: [number, number][] }[] = [], how: 'heard' | 'paused' | 'asleep' = 'heard') {
-  const l: P[] = []; let t = T, seg = 0; const push = (x: number, y: number) => { l.push({ seg, t, p: at(x + (R() - 0.5) * 3, y + (R() - 0.5) * 3), acc: 5 }); t += 2000; }; let was: [number, number] = [-12_000, 0];
-  for (const [x, y, s = 0, v = 9] of [...mid, [12_000, 0, 0, 16]] as [number, number, number?, number?][]) { const n = Math.max(1, Math.round(Math.hypot(x - was[0], y - was[1]) / v / 2)); for (let i = 1; i <= n; i++) push(was[0] + ((x - was[0]) * i) / n, was[1] + ((y - was[1]) * i) / n); if (s && how !== 'heard') { t += s * 1000; if (how === 'paused') seg++; } else for (let i = 0; i < s; i += 2) push(x, y); was = [x, y]; }
+async function drove(mid: [number, number, number?, number?][], roads: { name: string; way: [number, number][] }[] = [], how: 'heard' | 'paused' | 'asleep' = 'heard', on = 0 /* metres further on before anything is recorded again */) {
+  const l: P[] = []; let t = T, seg = 0; let skip = 0; const push = (x: number, y: number) => { if (skip > 0) { skip--; t += 2000; return; } l.push({ seg, t, p: at(x + (R() - 0.5) * 3, y + (R() - 0.5) * 3), acc: 5 }); t += 2000; }; let was: [number, number] = [-12_000, 0];
+  for (const [x, y, s = 0, v = 9] of [...mid, [12_000, 0, 0, 16]] as [number, number, number?, number?][]) { const n = Math.max(1, Math.round(Math.hypot(x - was[0], y - was[1]) / v / 2)); for (let i = 1; i <= n; i++) push(was[0] + ((x - was[0]) * i) / n, was[1] + ((y - was[1]) * i) / n); if (s && how !== 'heard') { t += s * 1000; if (how === 'paused') seg++; skip = Math.round(on / 18); } else for (let i = 0; i < s; i += 2) push(x, y); was = [x, y]; }
   await put(l); let k = 0;
   for (const [w, r] of [{ name: 'Long Road', way: MAIN }, ...roads].entries()) for (let i = 1; i < r.way.length; i++) { const [a, b] = [r.way[i - 1], r.way[i]], n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 60)), f = (q: number) => at(a[0] + ((b[0] - a[0]) * q) / n, a[1] + ((b[1] - a[1]) * q) / n);
     await db.execAsync(Array.from({ length: n }, (_, q) => { const [A, B] = [f(q), f(q + 1)]; k++; return `INSERT INTO explored (user_id, piece_id, way_id, seq, lon1, lat1, lon2, lat2, len, name, first_at, last_at) VALUES ('u1', 'k${k}', ${w + 1}, ${k}, ${A[0]}, ${A[1]}, ${B[0]}, ${B[1]}, ${haversine(A, B)}, '${r.name}', 1, 1); INSERT INTO journey_pieces VALUES ('j', 'k${k}');`; }).join('')); }
@@ -176,4 +177,19 @@ test('no signal for a while on the way isn’t a stop', async () => {
 });
 test.each([[0, false], [10, false], [30, true], [50, true], [58, true]])('a stop %s m up a driveway: no road there is said %s', async (deep, says) => {
   await drove([[0, 0], [0, deep, 400, 5], [0, 0, 0, 5]]); expect((await made()).stops[0]).toMatchObject({ canShow: true, noRoad: says });
+});
+
+test.each(quiet.flatMap((how) => [30, 60, 200, 600].flatMap((s) => [150, 250, 700].map((on) => [how, s, on] as const))))('%s for %s s at a door up a court, and on again only %s m further on: one stop, never shown, and nothing ends there', async (how, s, on) => {
+  await drove([[0, 0], [0, 300, s, 6], [0, 0], [400, 0]], [{ name: 'Secret Court', way: [[0, 0], [0, 300]] }], how, on); const door = at(0, 300), r = await made();
+  expect(r.stops).toHaveLength(1); expect(listed(r, door)).toMatchObject({ canShow: false }); expect(near(r.drive.parts, door)).toBeGreaterThan(1000); expect(said(r)).not.toContain('Secret'); expect(r.gaps).toBe(false);
+});
+test.each(quiet)('%s at a kerb for a minute, and on again 200 m further on: left out, as one', async (how) => { await drove([[0, 0], [100, 4, 60, 5], [400, 0]], [], how, 200); const r = await made(); expect(r.stops).toHaveLength(1); expect(near(r.drive.parts, at(100, 4))).toBeGreaterThan(1000); });
+test('where the signal was lost the line never ends right at it, and it isn’t called a stop', async () => {
+  const l: P[] = []; let t = T; for (let x = -12_000; x <= 12_000; x += 20) { t += 2000; if (!(x > 3000 && x < 3900)) l.push({ t, p: at(x, 0), acc: 5 }); } await put(l); const r = await made(); expect(r).toMatchObject({ stops: [], gaps: true }); expect(near(r.drive.parts, at(3000, 0))).toBeGreaterThan(1000); expect(near(r.drive.parts, at(3900, 0))).toBeGreaterThan(1000);
+});
+test('the few words say what is so, and no more', async () => {
+  const d = { drive: { parts: [[]] } as never, leftOut: 41_200, past: false, gaps: false };
+  expect(leftWords({ ...d, stops: [] })).toBe('Left out (41 km): where you started and finished.'); expect(leftWords({ ...d, stops: [{ canShow: false }] })).toBe('Left out (41 km): where you started and finished, and your stops.');
+  expect(leftWords({ drive: { parts: [[], []] } as never, leftOut: 900, past: true, gaps: true, stops: [{ canShow: true }] })).toBe('Left out: where you started and finished, where nothing was recorded, and your stops unless you show them. A short stop at the roadside isn’t: the line goes past it. It’s in 2 pieces.');
+  await drove([[0, 0], [0, 4, 60, 5], [1, 0]]); expect(await made()).toMatchObject({ past: true, stops: [] });
 });

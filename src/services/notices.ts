@@ -5,10 +5,12 @@
  *   Ready for your next… / Checking  Android's own rule while automatic recording is on. Quiet; stays away once
  *                                    swiped, can be turned off (patches/expo-location, openWaitingNotice)
  *   Recording didn't start by itself a drive isn't being recorded, so it can't wait for the morning. No sound, one for
- *   / Your trip is paused            each drive, gone by itself after two hours. Through `notifyMissed`, or from Android's
+ *                                    each drive, gone by itself after two hours. Through `notifyMissed`, or from Android's
  *                                    side when the app itself isn't running (modules/rlt-motion, Watch.kt)
- *   Location is off                  in place of "Ready for your next…", or by itself when that isn't up (Watch.kt). Once,
- *                                    until Location is on again; then it goes
+ *   Your trip is paused              somebody drives on without noticing. Once for a pause, no sound, on the notice that is
+ *                                    there already (Watch.kt), else one of its own; gone with Resume or Finish
+ *   Location is off                  in place of "Ready for your next…" or "Recording…", or by itself when that isn't up (Watch.kt). Once,
+ *                                    until Location is on again; then it goes. Half an hour between two
  *   Head back by…                   only when the person switches it on, once, at the time they chose (howLong.ts)
  * iPhone shows none of the first two and no "Location is off", and nothing is ever pushed from a server.
  */
@@ -63,13 +65,17 @@ export async function prepareNotices() {
 /** A drive that Android won't let the app record: said once for each drive, quietly, day or night. */
 export const MISSED = { quietGap: 30 * 60_000, goneAfter: 2 * 3600_000 };
 const MISSED_CHANNEL = 'missed', MISSED_KEY = 'notices:missed';
-export function notifyMissed(id: string, title: string, body: string, url: string): Promise<boolean> {
+/** `gap`: false for what its sender already says only once. It doesn't keep the other kind quiet either. */
+export function notifyMissed(id: string, title: string, body: string, url: string, gap = true): Promise<boolean> {
   const mine = turn.then(async () => {
     if (Platform.OS === 'android') await leaveOldChannel();
-    const now = Date.now(), last = await kvGet<number>(MISSED_KEY, 0);
-    await kvSet(MISSED_KEY, now); // counted from the latest failed start: a long drive fails again and again
-    const first = Platform.OS !== 'android' || (motion().mayTell?.() ?? true); // Watch.kt may have said it already
-    if ((await kept()).off || !first || (last <= now && now - last < MISSED.quietGap)) return false;
+    if (gap) {
+      const now = Date.now(), last = await kvGet<number>(MISSED_KEY, 0);
+      await kvSet(MISSED_KEY, now); // counted from the latest failed start: a long drive fails again and again
+      // Watch.kt may have said it already: on Android it keeps the time for both
+      if (!(Platform.OS === 'android' && motion().motionAvailable?.() ? motion().mayTell() : last > now || now - last >= MISSED.quietGap)) return false;
+    }
+    if ((await kept()).off) return false;
     if (Platform.OS === 'android') await N().setNotificationChannelAsync(MISSED_CHANNEL, { name: 'A drive isn’t being recorded', description: 'When Location is off, or Android stops one from starting. No sound.', importance: N().AndroidImportance.LOW, showBadge: false });
     await N().scheduleNotificationAsync({ identifier: id, content: { title, body, data: { url }, interruptionLevel: 'passive' }, trigger: Platform.OS === 'android' ? { channelId: MISSED_CHANNEL } : null });
     if (Platform.OS === 'android') await goesAfter(id, MISSED.goneAfter);

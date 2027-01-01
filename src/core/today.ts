@@ -56,21 +56,22 @@ const list = (names: string[], max: number) => {
 export const howFar = (m: number) => (m < (unitsAreMiles() ? 400 : 950) ? fmtShort(m) : fmtKm(m));
 
 export interface LifeFacts { s: LifeSummary; outMs: number; stops: LifeStop[]; photos: number }
-export interface LifeLine { key: 'grew' | 'walk' | 'drive' | 'out' | 'stops' | 'places' | 'photos'; big: string; words: string; small?: string }
+export interface LifeLine { key: 'grew' | 'walk' | 'steps' | 'drive' | 'out' | 'stops' | 'places' | 'photos'; big: string; words: string; small?: string }
 
 export function factsOf(rows: LifeRow[], r: { start: number; end: number; period: Period }, stops: LifeStop[] = [], photos = 0): LifeFacts {
   return { s: lifeSummary(rows, r), outMs: timeOut(within(rows, r).filter(countsInTotals)), stops, photos };
 }
 
 /** The plain lines under the picture. A line with nothing behind it isn't there: no zeros. */
-export function lifeLines(f: LifeFacts, period: Period, dur: (ms: number) => string): LifeLine[] {
+/** `steps`: of the whole day, in words; only for a day, and only when the phone counted them. */
+export function lifeLines(f: LifeFacts, period: Period, dur: (ms: number) => string, steps = ''): LifeLine[] {
   const { s } = f, day = period === 'day', out: LifeLine[] = [];
   const newM = s.newKm * 1000;
   if (!day && period !== 'all' && newM >= 50) out.push({ key: 'grew', big: howFar(newM), words: 'of new road on your map' });
   if (s.walks) {
     const m = s.walkKm * 1000;
-    out.push({ key: 'walk', big: m >= 10 ? howFar(m) : s.walks === 1 ? 'A walk' : `${fmtCount(s.walks)} walks`, words: m >= 10 ? 'walked' : 'too small to measure', small: s.steps ? `${fmtCount(s.steps)} steps` : undefined });
-  }
+    out.push({ key: 'walk', big: m >= 10 ? howFar(m) : s.walks === 1 ? 'A walk' : `${fmtCount(s.walks)} walks`, words: m >= 10 ? 'walked' : 'too small to measure', small: [s.steps ? `${fmtCount(s.steps)} steps` : '', day && steps ? `${steps} in the whole day` : ''].filter(Boolean).join(', ') || undefined });
+  } else if (day && steps) out.push({ key: 'steps', big: steps.replace(/^at least /, '').replace(/ steps?$/, ''), words: steps.startsWith('at least') ? 'steps or more' : 'steps' });
   if (s.drives) {
     const m = s.driveKm * 1000;
     out.push({ key: 'drive', big: m >= 10 ? howFar(m) : s.drives === 1 ? 'A drive' : `${fmtCount(s.drives)} drives`, words: m >= 10 ? 'on the road' : 'too small to measure', small: day && newM >= 50 ? `${howFar(newM)} of it new to you` : undefined });

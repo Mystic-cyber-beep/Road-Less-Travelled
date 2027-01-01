@@ -16,6 +16,8 @@ appId: app.roadlesstravelled
       - extendedWaitUntil: { visible: { id: 'journeys-trips' }, timeout: 60000 }
       - takeScreenshot: '${SHOT}-trips'
       - runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled:///boards' } }
+      - scrollUntilVisible: { element: '.*Open the board', direction: DOWN, timeout: 90000 } # the boards are the front: the newest used is first
+      - tapOn: { text: '.*Open the board', index: 0, retryTapIfNoChange: false }
       - scrollUntilVisible: { element: '${PIN}(, .*)?', direction: DOWN, timeout: 90000 }
 - takeScreenshot: '${SHOT}-pins'
 - runFlow: { file: deleted-read.yaml, env: { ONLY_IT: '1' } }

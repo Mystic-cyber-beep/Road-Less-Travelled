@@ -115,8 +115,8 @@ export async function preflight(): Promise<Check[]> {
     if (saver) out.push({ key: 'saver', title: 'Power saving mode', state: 'warn', fix: 'battery', text: 'Power saving is on. It can make location less accurate with the screen locked.' });
     if (motion != null) out.push(yes(motion, 'Allowed.', 'Allow “Physical activity”, so automatic recording can come back if the phone closes the app.', 'motion', 'motion', 'Movement sensing', 'warn'));
   }
-  if (steps === 'on') out.push({ key: 'steps', title: 'Step counting', state: 'ok', text: 'On for walks.' });
-  if (steps === 'blocked') out.push({ key: 'steps', title: 'Step counting', state: 'warn', fix: 'steps', text: 'Turned on in the app, but the phone isn’t allowing it. Walks won’t show steps.' });
+  if (steps === 'on') out.push({ key: 'steps', title: 'Step counting', state: 'ok', text: 'On: for each day, and for walks.' });
+  if (steps === 'blocked') out.push({ key: 'steps', title: 'Step counting', state: 'warn', fix: 'steps', text: 'Turned on in the app, but the phone isn’t allowing it. Days and walks won’t show steps.' });
   const a = s.autoTrack, active = isAutoActive(a);
   // left paused, perhaps days ago: nothing else is recorded meanwhile, by itself or by hand
   if (s.recording?.state === 'paused') out.push({ key: 'trip', title: 'A trip is paused', state: 'fix', fix: 'trip', text: 'Nothing is recorded until you press Resume or Finish on the map.' });

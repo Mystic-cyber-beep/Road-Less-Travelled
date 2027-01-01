@@ -81,3 +81,31 @@ What had gone wrong: starting, finishing and the mood were still in the app, on 
 - **Street lights by day are blue,** popping up as you drive past; at night they turn the yellowy gold.
 - **Cool drives:** share a drive, and other people can open it and follow exactly where it went.
 
+- **Pinch to zoom out and the map keeps following the car,** from behind, the way it's going, at the height they chose, so they can see what's ahead without touching the phone again.
+- **Playing a trip back shows the blue street lights coming on as it goes** when the trip was by day (gold when it was at night).
+- They like seeing their kilometres, that it is recording, and the little roads they could turn down.
+- **Battery (standing):** people must never feel the app drains their phone. On this drive the phone fell to about 6% while on charge, with the map open, Google Maps on the car screen and this chat open too; which of them used it isn't known.
+  After today's version: measure a one-hour drive with the map open against the screen off, then cut what the map does while the car is moving (how often it redraws, little animations, how often the clock refreshes) and positions when parked, without losing any of the trail.
+- **Our map on the car's screen** (Android Auto and CarPlay): wanted. Both only let an app show its own map there as a navigation app with turn-by-turn directions, so directions come first; then Google's car checks, and Apple's own permission.
+
+**After watching the drive played back (1 Jan, 3:30 pm):** only these, the rest of the playback stays as it is.
+
+- **Faster:** 50× still feels slow, and hardly different from 30×. "Like a little car, zooming around."
+- **The car a little smaller.**
+- **No spinning:** on corners the car goes round and round, which is disorientating to watch.
+
+**With 1.0.176 on the phone (1 Jan, 4:25 pm):**
+
+- **My Pins opens on the boards,** not on every pin mixed together: each a small board with its own little pins on it, and a press opens it. The rest of the page stays as it is.
+- **Playback needs 100× and 200×** (built, being tested).
+- **Street lights:** liked, but they must look elegant and cute, never messy. Seen from high up in a playback they may be: pictures first, Kara picks.
+- **Lights are yellow, by day and by night, never blue** ("even if they're not heaps bright"). This replaces the blue street lights by day.
+- **The night map from about 6 pm,** on the main map and in a trip watched again, whether or not the sun has set.
+- **Everyone can pick** the day map or the night map whenever they like (layers button on the map; the three dots in a playback).
+- **The tidier lights in a playback: yes** ("sooo much better"): smaller posts at the road's edge, a soft yellow glow under the trail, nothing ahead of the car, each popping on as it goes past. The main map while recording stays as it is.
+- **My Pins: number 2,** the small boards without the row of names along the top; the map button stays.
+
+## Steps and walks (1 January 2027, evening)
+
+- Kara: steps should work like Google Health, counted all day, not only once a walk has been noticed. "Its not picking up my steps. I think I have to walk quite a while b4 it picks anything up."
+- Being built (team/steps-all-day): the phone's own day count beside a day's kilometres, one switch, and walks noticed sooner. Steps stay on the phone.

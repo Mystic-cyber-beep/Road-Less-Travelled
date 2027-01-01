@@ -73,7 +73,8 @@ export function takeSwitches() { const s = switches; switches = []; return s; }
 export const watching = (): boolean | null => (Platform.OS === 'android' ? Native.watching?.() ?? null : null);
 export const bringBack = async (): Promise<boolean> => (Platform.OS === 'android' ? (await Native.bringBack?.()) ?? false : false);
 /** What is switched on, for the part that listens while the app is closed (Watch.kt). */
-export const watchFor = (drives: boolean, walks: boolean, until: number, say: boolean) => { if (Platform.OS === 'android') Native.watchFor?.(drives, walks, until, say); };
+export const watchFor = (drives: boolean, walks: boolean, until: number, say: boolean, trip: boolean) => { if (Platform.OS === 'android') Native.watchFor?.(drives, walks, until, say, trip); };
+export const tripPaused = async (words: Parameters<typeof Native.tripPaused>[0]) => (Platform.OS === 'android' ? (await Native.tripPaused?.(words)) ?? false : false);
 
 /** When and why Android last ended the app in a stretch of time, if it says. */
 export const closedBetween = (from: number, to: number) => (Platform.OS === 'android' ? exitReason(appExitsRaw(), from, to) : null);

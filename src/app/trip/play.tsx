@@ -17,16 +17,20 @@ import { Sheet } from '../../components/PinButton';
 import { BigRow, Button, IconButton, OnHeader, Row, SquareButton, T } from '../../components/ui';
 import { PAPER } from '../../core/bigType';
 import {
-  Chapter, Item, MODE_INFO, Play, SPEEDS, START, Speed, Timeline, advance, centreFor, chapterFrom, ended, firstSpeed, followZoom, frameAt, goTo, howWords, itemAt, openStop, resume, seek, viewOf,
+  Chapter, Item, MODE_INFO, Play, SPEEDS, START, Speed, Timeline, advance, arrives, centreFor, chapterFrom, ended, firstSpeed, followZoom, frameAt, goTo, howWords, itemAt, openStop, resume, seek, viewOf,
 } from '../../core/tripStory';
-import { paceNow } from '../../core/calm';
-import { TICK, captionOf, pathOf, soFar, unsureAt, walkedThrough } from '../../core/chase';
+import { facing, paceNow } from '../../core/calm';
+import { ARRIVE, captionOf, pathOf, soFar, stepMs, tickOf, unsureAt, walkedThrough } from '../../core/chase';
 import { clockAt, dayAt, dayLabel, zoneLabel } from '../../core/tripTime';
 import { mediaWords } from '../../core/tripVideo';
 import { holdAwake } from '../../services/keepAwake';
 import { canMakeFilm } from '../../services/tripFilm';
 import { useTimeline } from '../../services/longTrip';
-import { usePoster } from '../../services/posterMap';
+import { usePoster, useTripPoster } from '../../services/posterMap';
+import { MapLightChips } from '../../components/PosterPicker';
+import { useTurning } from '../../services/turning';
+import { luminance } from '../../core/posterMap';
+import { darkAt, sunTurns } from '../../core/tripSun';
 import { NOT_READY } from '../../components/NotReady';
 import { TripStop, addToStop, isPhotosCard, storyFor, useStory } from '../../services/tripStories';
 import { useApp } from '../../state/store';
@@ -85,8 +89,10 @@ function Player({ id, tl, name, demo, outing, work, onWork }: { id: string; tl: 
   const t = usePanelTheme();
   const insets = useSafeAreaInsets();
   const { width, height, fontScale } = useWindowDimensions();
-  const wide = width > height, nav = useNavigation(), still = useReduceMotion(), poster = usePoster(true);
+  const wide = width > height, nav = useNavigation(), still = useReduceMotion();
   const [s, setS] = useState<Play>(START);
+  // by day on the daytime map, from six in the evening on the lit one; a trip that runs into the evening turns from one to the other there
+  const turns = useMemo(() => sunTurns(tl), [tl]), light = useTripPoster(darkAt(turns, s.pos)), { shown: poster, veil, veilColor } = useTurning(light.now, still), turnsTo = turns.length > 1 ? (poster === light.now ? light.other : light.now) : null;
   const [playing, setPlaying] = useState(false);
   const [speed, setSpeed] = useState<Speed>(() => firstSpeed(tl));
   const [full, setFull] = useState(false);
@@ -96,7 +102,7 @@ function Player({ id, tl, name, demo, outing, work, onWork }: { id: string; tl: 
   const [list, setList] = useState(false), [more, setMore] = useState(false);
   const [wait, setWait] = useState(false), [adding, setAdding] = useState(false); // `wait`: they came to this stop on purpose, so it doesn't go on by itself
   const [touch, setTouch] = useState(0), [finger, setFinger] = useState(false); // the last touch anywhere, so the controls never leave from under a finger or straight after one
-  const overMap = useMapNight() ? 'light' : 'dark', theme = t.dark ? 'light' : 'dark';
+  const everydayNight = useMapNight(), overMap = (poster ? luminance(poster.look.skyText) > 0.4 : everydayNight) ? 'light' : 'dark', theme = t.dark ? 'light' : 'dark';
   const black = tv && s.stop != null; // a stop in TV view is a picture on black
   useStatusBar(black ? 'light' : list ? theme : overMap, black ? 'light' : list ? theme : bare || tv ? overMap : 'light');
   const [follow, setFollow] = useState(true);
@@ -124,7 +130,14 @@ function Player({ id, tl, name, demo, outing, work, onWork }: { id: string; tl: 
   useEffect(() => {
     if (!on) return;
     let last = Date.now();
-    const id = setInterval(() => { const now = Date.now(), ms = Math.min(1500, now - last); last = now; setS((x) => advance(tl, x, poster && !still ? ms * paceNow(tl, x, speed) : ms, speed)); }, still ? 1000 : poster ? TICK : 50); // the poster map glides between by itself
+    let wait = 0; // onto a road again after a gap: the view comes to it first
+    const go = (x: Play, ms: number) => {
+      if (!poster || still) return advance(tl, x, ms, speed);
+      const next = advance(tl, x, (tl.items[itemAt(tl, x.pos)]?.kind === 'move' ? stepMs(ms, speed) : ms /* a gap has its own time */) * paceNow(tl, x, speed), speed), start = arrives(tl, x, next);
+      if (start) wait = last + ARRIVE;
+      return start ?? next;
+    };
+    const id = setInterval(() => { const now = Date.now(), ms = Math.min(1500, now - last); last = now; if (now >= wait) setS((x) => go(x, ms)); }, still ? 1000 : poster ? tickOf(speed) : 50); // the poster map glides between by itself
     return () => clearInterval(id);
   }, [on, speed, tl, still, !poster]);
   // it starts by itself once the map has had a moment to draw: they already pressed "Watch it again". Not where less movement is asked for
@@ -238,9 +251,9 @@ function Player({ id, tl, name, demo, outing, work, onWork }: { id: string; tl: 
 
   return (
     <View testID="replay-page" style={{ flex: 1, backgroundColor: t.bg }} onTouchStart={() => setFinger(true)} onTouchEnd={lifted} onTouchCancel={lifted}>
-      {poster ? <PosterTripMap poster={poster} tl={tl} index={index} play={s} speed={speed} mode={leg?.mode ?? 'car'} on={on} still={still} follow={follow} sky={sky} bottom={low} under={Math.max(0, (bare && !told ? insets.bottom : tv ? tvH + 8 : panelH) - low)}
+      {poster ? <PosterTripMap poster={poster} next={turnsTo} veil={veil} veilColor={veilColor} tl={tl} index={index} play={s} speed={speed} mode={leg?.mode ?? 'car'} on={on} still={still} follow={follow} sky={sky} bottom={low} under={Math.max(0, (bare && !told ? insets.bottom : tv ? tvH + 8 : panelH) - low)}
         onTouched={() => { if (follow) setFollow(false); }} onTap={() => setBare(false)} />
-      : <TripMap ref={map} tl={tl} index={index} pos={s.pos} here={f?.p ? { p: f.p, heading: f.heading, moving: f.moving && on } : null} mode={leg?.mode ?? 'car'} still={still} stopNow={s.stop} bottom={tv ? (bare ? 0 : tvH + 8) : bare ? 0 : wide ? panelH + 8 : panelH}
+      : <TripMap ref={map} tl={tl} index={index} pos={s.pos} here={f?.p ? { p: f.p, heading: facing(item?.kind === 'move' && item.pts.length > 1 ? pathOf(item) : null, s.pos - (item?.at ?? 0), speed, f.heading), moving: f.moving && on } : null} mode={leg?.mode ?? 'car'} speed={speed} still={still} stopNow={s.stop} bottom={tv ? (bare ? 0 : tvH + 8) : bare ? 0 : wide ? panelH + 8 : panelH}
         onTouched={() => { if (follow) setFollow(false); }} onTap={() => setBare(false)} />}
 
       {tv && !stop ? (
@@ -281,6 +294,7 @@ function Player({ id, tl, name, demo, outing, work, onWork }: { id: string; tl: 
             <Button title="Next stop" icon="play-skip-forward" kind="secondary" onPress={then(next)} style={{ flex: 1, paddingHorizontal: 8 }} />
           </Row>
           {tl.quick ? <T variant="small" style={{ marginBottom: 6 }}>Long open roads go by up to twice as fast as the speed you choose.</T> : null}
+          <View style={{ paddingVertical: 8 }}><MapLightChips /></View>
           <BigRow icon="list" title={outing ? 'Journeys and stops' : 'Days and stops'} onPress={then(() => setList(true))} />
           <BigRow icon="tv-outline" title="TV view" sub="Big words, nothing else on the screen" onPress={then(toTv)} />
           <BigRow icon={full ? 'contract' : 'expand'} title={full ? 'Leave full screen' : 'Full screen'} onPress={then(() => setFull((x) => !x))} />

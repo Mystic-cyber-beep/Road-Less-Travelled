@@ -51,6 +51,10 @@ export async function setRec(r: RecordingState | null) {
     throw e;
   }
   store.set({ recording: cachedRec ?? null });
+  // a look that waits for opening to be done would keep this trip's positions waiting behind it, and not yet stored
+  if (r?.state === 'recording' && (before?.journeyId !== r.journeyId || before.state !== 'recording')) require('./autoTrack').letGo();
+  // a trip being recorded needs the phone's Location whoever started it (Watch.kt)
+  if (before?.journeyId !== r?.journeyId || before?.state !== r?.state) Promise.resolve().then(() => require('./autoTrack').tellPhone()).catch(() => {});
   // the widgets only need telling at once when something they show has changed
   if (before?.journeyId !== r?.journeyId || before?.state !== r?.state || before?.auto?.phase !== r?.auto?.phase) require('./widgets').updateWidgetsSoon();
 }
@@ -118,6 +122,7 @@ const modeOf = (rec: RecordingState) =>
 export function syncUpdates(retry = true) {
   return native(async () => {
     const rec = await currentRec();
+    if (rec?.state !== 'paused') require('./autoTrack').pauseOver().catch(() => {});
     if (rec?.state === 'recording') return startUpdates(rec.role, modeOf(rec));
     // over (or paused): back to quietly watching if automatic recording needs it (Android).
     // Switching, rather than stopping and starting again, is what Android allows from the background. Even when it
@@ -745,6 +750,7 @@ async function finishNow(opts: { only?: string; endedAt?: number; by?: 'auto'; /
     ending = null;
   }
   store.set({ recording: null });
+  require('./autoTrack').tripOver();
   justFinished = { id: rec.journeyId, seg: rec.seg, from: rec.startedAt, to: Math.min(ended, t0), at: Date.now() };
   require('./diagnostics').notePhase('finish saved', Date.now() - t0);
   note('finish-saved', { ms: Date.now() - t0 });
@@ -896,8 +902,10 @@ async function saveSteps(rec: RecordingState, ended: number) {
     await (await getDbBeside()).runAsync('UPDATE journeys SET steps = ?, updated_at = ?, synced = 0 WHERE id = ?', steps, Date.now(), rec.journeyId);
     bumpData();
   };
+  // an iPhone that noticed the walk late: its steps are known from when they set off (Android's are joined up already: beginStepCount)
+  const foot = Platform.OS === 'ios' && rec.auto?.phase === 'walking' ? rec.auto.foot : null, began = foot ? Math.min(foot.from, rec.startedAt) : rec.startedAt;
   // the last few, which the phone reports some seconds after they were taken, are added when they come
-  const steps: number | null = await require('./steps').endStepCount(rec.journeyId, rec.startedAt, ended, rec.breaks ?? [], (n: number) => { save(n).catch(() => {}); }).catch(() => null);
+  const steps: number | null = await require('./steps').endStepCount(rec.journeyId, began, ended, rec.breaks ?? [], (n: number) => { save(n).catch(() => {}); }).catch(() => null);
   if (steps != null) await save(steps);
 }
 
@@ -907,6 +915,7 @@ async function discardNow() {
   const rec = await currentRec();
   if (!rec) return;
   await setRec(null);
+  require('./autoTrack').tripOver();
   unsaved = unsaved.filter((x) => x.id !== rec.journeyId);
   if (!rec.auto) try { require('./live').onRecordingFinished(true).catch(() => {}); } catch {}
   const db = await getDbBeside();

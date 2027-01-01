@@ -24,6 +24,10 @@ export const SETTINGS: Record<string, Whose> = {
   'community:feed:scope': 'account', 'feed:places:recent': 'account', 'feed:places:v1:': 'account', 'feed:liked': 'account', 'feed:at': 'account', 'feed:seen:v1': 'account', 'social:test:v1': 'account', 'gems:nearby:dismissed': 'account', 'places:reports:v1': 'account',
   'contrib:test': 'account', 'gems:test': 'account', 'community:test:v1': 'account', 'community:test:as': 'account', 'community:test:seeded': 'account', 'pins:shared:test:v1': 'account', 'pins:shared:as': 'account', 'spotlight:test:v1': 'account',
   'ownerless:asked': 'account', notices: 'account', headback: 'account', 'live:kept': 'account', 'live:preview': 'account', 'live:adult': 'account',
+  // a drive of theirs that wasn't recorded, and when
+  'auto:missed': 'account',
+  // steps on each day, as the phone counted them
+  'steps:days': 'account',
   // the backup
   lastSync: 'account', 'roads:left': 'account', 'restored:': 'named', 'photos:tried:': 'named', 'photos:held': 'account', 'photos:online:v1': 'account', 'photos:left:v1': 'account', 'server:met:': 'named', 'profile:agreed:': 'named', 'wanderer:entitlement': 'named', 'billing:practice': 'named',
   // the widgets' maps, and the quick sketch of their roads
@@ -33,11 +37,11 @@ export const SETTINGS: Record<string, Whose> = {
   // one trip's own
   recording: 'named', 'startGap:': 'named', 'startSteps:': 'named',
   // how the app looks and behaves on this phone
-  theme: 'phone', 'theme:nightMap': 'phone', palette: 'phone', 'look:offer': 'phone', mapPref: 'phone', 'map:poster': 'phone', 'map:lit': 'phone', settings: 'phone', showUnexplored: 'phone',
+  theme: 'phone', 'theme:nightMap': 'phone', palette: 'phone', 'look:offer': 'phone', mapPref: 'phone', 'map:poster': 'phone', 'map:lit': 'phone', 'map:light': 'phone', settings: 'phone', showUnexplored: 'phone',
   'explore:wander': 'phone', 'explore:cardSmall': 'phone', 'explore:places': 'phone', 'nav:app': 'phone', 'nav:mute': 'phone', leftRight: 'phone', onboarded: 'phone',
   // automatic recording and what the phone allows
-  autoTrack: 'phone', autoMisses: 'phone', 'auto:anchor': 'phone', 'auto:log': 'phone', 'auto:zoneLost': 'phone', 'auto:watchSince': 'phone', 'auto:blockedSaid': 'phone', 'auto:motionSeen': 'phone', 'auto:missed': 'phone', 'auto:ridesFrom': 'phone', 'auto:pausedSaid': 'phone',
-  'asked:notifications': 'phone', 'notices:missed': 'phone', 'walk:steps': 'phone', widgetStatus: 'phone',
+  autoTrack: 'phone', autoMisses: 'phone', 'auto:anchor': 'phone', 'auto:log': 'phone', 'auto:zoneLost': 'phone', 'auto:watchSince': 'phone', 'auto:blockedSaid': 'phone', 'auto:motionSeen': 'phone', 'auto:ridesFrom': 'phone', 'auto:pausedSaid': 'phone', 'auto:pausedLooks': 'phone',
+  'asked:notifications': 'phone', 'notices:missed': 'phone', 'walk:steps': 'phone', 'steps:now': 'phone', widgetStatus: 'phone',
   // the server, an invitation opened before anybody signed in, the live test's own sign-in
   cloudConfig: 'phone', pendingInvite: 'phone', 'live:tester': 'phone',
   // public maps, places and pictures, kept for when there's no reception
@@ -54,8 +58,9 @@ export const SETTINGS: Record<string, Whose> = {
  * behaves, and what repairs are done. The rest of the phone's goes, because places kept for reception, or where automatic recording
  * waits, can tell where they live. Automatic recording is switched off (dataExport.ts, deleteEverything): nobody is followed who just left.
  */
-export const STAYS: string[] = ['theme', 'theme:nightMap', 'palette', 'look:offer', 'mapPref', 'map:poster', 'map:lit', 'settings', 'showUnexplored', 'explore:wander', 'explore:cardSmall', 'explore:places', 'nav:app', 'nav:mute', 'leftRight',
-  'cloudConfig', 'asked:notifications', 'repair:journeyTimes', 'repair:journeyTimes:v1', 'repair:pausedTimes:v1', 'offline:places:'];
+export const STAYS: string[] = ['theme', 'theme:nightMap', 'palette', 'look:offer', 'mapPref', 'map:poster', 'map:lit', 'map:light', 'settings', 'showUnexplored', 'explore:wander', 'explore:cardSmall', 'explore:places', 'nav:app', 'nav:mute', 'leftRight',
+  'cloudConfig', 'asked:notifications', 'repair:journeyTimes', 'repair:journeyTimes:v1', 'repair:pausedTimes:v1', 'offline:places:',
+  'steps:now']; // a number that says nothing: without it an iPhone would give the next person the last week's steps of the one who left
 
 /** Of a person's, what names their places and people: put away as soon as they sign out, not only when somebody else signs in. The rest stays to be seen (services/cloud.ts, signOut). */
 export const LEAVES = { one: ['own:places', 'outings:ends', 'feed:places:recent', 'community:feed:scope'], many: ['feed:places:v1:'], tables: ['members'] };

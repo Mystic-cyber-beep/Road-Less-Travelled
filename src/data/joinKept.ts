@@ -13,7 +13,7 @@
  */
 export type Join = 'list' | 'set' | 'map' | 'lists' | 'all' | 'words' | 'noted' | 'theirs' | { [part: string]: Join };
 export const JOINS: Record<string, Join> = {
-  'own:places': 'map', 'closer:been': 'set', smallSteps: { said: 'set', streets: 'map' }, 'discover:dealt': 'set', tripLight: { seen: 'set' },
+  'own:places': 'map', 'steps:days': { days: 'map' }, 'closer:been': 'set', smallSteps: { said: 'set', streets: 'map' }, 'discover:dealt': 'set', tripLight: { seen: 'set' },
   'pins:covers': 'map', 'pins:links': 'lists', 'pins:pending': 'list', 'pins:closed': 'map', 'pins:wishImported': 'set',
   'outings:saved': 'list', 'adventures:saved': 'list', 'adventures:drafts': 'list', 'drives:kept': 'list',
   'work:report': { clients: 'set', shifts: 'set', limits: 'map', trips: 'noted', notes: 'words', travelFor: 'map', travel: 'map', apart: 'set', initials: 'theirs', places: 'theirs', noClients: 'theirs', shared: 'theirs', homePaid: 'theirs', travelPaid: 'theirs' }, // client and job numbers are theirs; everybody else is given the next one (core/workReport.ts, numbered)
@@ -25,7 +25,7 @@ export const JOINS: Record<string, Join> = {
 };
 /** There can be only one: theirs, if they have one. */
 export const ONE = ['mapView', 'outings:ends', 'home:area', 'hide:number', 'discover:last', 'unlit', 'postcard:asked', 'me', 'map:look', 'contrib:name', 'gems:age', 'pins:lastBoard', 'pins:wishBoard', 'outings:prefs', 'adventures:leg:', 'drives:photo:', 'purpose:prefs',
-  'community:feed:scope', 'feed:places:v1:', 'feed:at', 'community:test:as', 'community:test:seeded', 'pins:shared:as', 'notices', 'headback', 'live:adult', 'lastSync', 'ownerless:asked'];
+  'community:feed:scope', 'feed:places:v1:', 'feed:at', 'community:test:as', 'community:test:seeded', 'pins:shared:as', 'notices', 'headback', 'auto:missed', 'live:adult', 'lastSync', 'ownerless:asked'];
 
 type Any = any; // whatever was stored
 const isMap = (x: Any): x is Record<string, Any> => !!x && typeof x === 'object' && !Array.isArray(x);

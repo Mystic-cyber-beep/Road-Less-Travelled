@@ -37,6 +37,12 @@ export function exitReason(raw: string, from: number, to: number): { t: number; 
   } catch { return null; }
 }
 
+/** In a vehicle, by the last thing the phone said about how it moves (it can miss the getting out, but then there is walking). */
+export function ridingNow(events: MotionEvent[]): boolean {
+  const last = events.filter((x) => x.e === 'transition' && (x.x === 'enter' || x.a === 'vehicle')).pop();
+  return last?.a === 'vehicle' && last.x === 'enter';
+}
+
 /** The last time the phone sensed driving or walking start, if any. */
 export function lastMovementStart(events: MotionEvent[]): MotionEvent | null {
   const xs = events.filter((x) => x.e === 'transition' && x.x === 'enter' && x.a !== 'still');

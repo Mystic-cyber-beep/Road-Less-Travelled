@@ -27,7 +27,7 @@ export const PHOTO_SIDE = 1000, PHOTO_MOST = 450_000, FILE_MOST = 900_000;
 const idOf = (code: string) => sha256(code).slice(0, 20);
 
 // ───────────────────────── from a trip
-export type Ready = { drive: SharedDrive; code: string; link: string | null; /** metres of the trip that are left out */ leftOut: number; photos: string[]; stops: Stopped[]; /** how far the line may be from where they went, in metres */ within: number };
+export type Ready = { drive: SharedDrive; code: string; link: string | null; /** metres of the trip that are left out */ leftOut: number; photos: string[]; stops: Stopped[]; /** a short stop on it that isn't left out */ past: boolean; /** left out where nothing was recorded */ gaps: boolean; /** how far the line may be from where they went, in metres */ within: number };
 export type NotReady = { why: string; /** what was left out of it: showing some may leave enough */ stops?: Stopped[] };
 const WHY = {
   gone: 'This trip is no longer here.', work: 'This trip is private, so it can’t be shared.', walk: 'Only drives can be shared this way for now.', unfinished: 'Finish this trip first, then share it.',
@@ -44,7 +44,7 @@ export async function driveFromTrip(id: string, stopped?: () => boolean, show: s
   if (stopped?.()) return null;
   if (metres < LEAST || parts.length > DRIVE_RULES.parts) return { why: TOO_LITTLE, ...(w.stops.length ? { stops: w.stops } : {}) };
   const hidden = areaOf(w.hidden);
-  let best: Omit<Ready, 'leftOut' | 'photos' | 'stops'> | null = null;
+  let best: Omit<Ready, 'leftOut' | 'photos' | 'stops' | 'past' | 'gaps'> | null = null;
   // as true to the road as a link has room for; a very long one is a little plainer, and failing that goes as a file
   for (const within of FITS) {
     const way = (await inSteps('measuring a trip', plainer(parts, within, hidden), stopped))?.filter((l) => lengthOf(l) >= 100);
@@ -60,7 +60,7 @@ export async function driveFromTrip(id: string, stopped?: () => boolean, show: s
     if (fits || !best) best = { drive, code, link: fits ? link : null, within }; // a file has room for the finest
     if (fits) break;
   }
-  return best ? { ...best, leftOut: Math.max(0, w.metres - driveLength(best.drive)), photos: w.photos, stops: w.stops } : { why: 'This drive is too long to send in one go.' };
+  return best ? { ...best, leftOut: Math.max(0, w.metres - driveLength(best.drive)), photos: w.photos, stops: w.stops, past: w.past, gaps: w.gaps } : { why: 'This drive is too long to send in one go.' };
 }
 /** The same with another name: what is sent is made again from it, and is what the page then shows. */
 export function named(r: Ready, name: string): Ready {

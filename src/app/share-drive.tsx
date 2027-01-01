@@ -9,7 +9,7 @@ import { StopMap } from '../components/StopMap';
 import { PlainPage } from '../components/PlainPage';
 import { BigRow, Button, T } from '../components/ui';
 import { DRIVE_RULES, driveLength } from '../core/sharedDrive';
-import { driveWords, partsWords, startWords } from '../core/sharedDriveWords';
+import { driveWords, leftWords, startWords } from '../core/sharedDriveWords';
 import type { Stopped } from '../services/tripCard';
 import { Ready, driveFromTrip, keepDrive, makeFile, messageFor, named, photoToSend } from '../services/sharedDrives';
 import { toast } from '../state/store';
@@ -56,12 +56,12 @@ export default function ShareDrive() {
   const say = (s: Stopped, i: number) => s.name ?? (s.near ? `Stop ${i + 1}, near ${s.near}` : `Stop ${i + 1}`);
   const list = stops.length ? <View style={{ gap: 2 }}>
     <T style={{ fontWeight: '800', fontSize: 19, lineHeight: 26 }}>Where you stopped</T>
-    <T style={{ fontSize: 17, lineHeight: 24 }}>{stops.some((s) => s.canShow) ? 'Left out, unless you show it. Only show somewhere for everybody, like a café or a lookout, never somebody’s home.' : 'Left out, so nobody sees somebody’s home.'}</T>
+    {stops.some((s) => s.canShow) ? <T style={{ fontSize: 17, lineHeight: 24 }}>Only show public places, never somebody’s home.</T> : null}
     {stops.map((s, i) => { const long = s.minutes >= 1 ? fmtDuration(s.minutes * 60_000) : 'a moment', name = say(s, i); return (
       <View key={s.id} testID={`share-stop-${i}`} style={{ gap: 10, paddingVertical: 10 }}>
         {s.canShow ? <StopMap at={s.at} width={width} height={big ? 170 : 140} label={`Small map of where ${name} is`} /> : null}
         <View style={{ flexDirection: big ? 'column' : 'row', alignItems: big ? 'flex-start' : 'center', gap: 10 }}>
-        <View style={{ flex: big ? undefined : 1 }}><T style={{ fontSize: 18, lineHeight: 24, fontWeight: '700' }}>{name}</T><T style={{ fontSize: 16, lineHeight: 22 }}>{`${long}, ${fmtKm(s.along, 0)} in. ${s.still ? 'Still left out: another stop or place that’s left out is too near' : s.shown ? 'Shown' : s.canShow ? 'Left out' : 'Always left out'}`}</T>{s.canShow && s.noRoad ? <T style={{ fontSize: 16, lineHeight: 22 }}>This shows the way right up to where you stopped.</T> : null}</View>
+        <View style={{ flex: big ? undefined : 1 }}><T style={{ fontSize: 18, lineHeight: 24, fontWeight: '700' }}>{name}</T><T style={{ fontSize: 16, lineHeight: 22 }}>{`${long}, ${fmtKm(s.along, 0)} in. ${s.still ? 'Still left out: too near another one' : s.shown ? 'Shown' : s.canShow ? 'Left out' : 'Always left out'}`}</T>{s.canShow && s.noRoad ? <T style={{ fontSize: 16, lineHeight: 22 }}>This shows the way right up to where you stopped.</T> : null}</View>
         {s.canShow ? <Button testID={`share-stop-show-${i}`} size="sm" kind="secondary" title={s.shown ? 'Leave it out' : 'Show this stop'} label={`${s.shown ? 'Leave out' : 'Show'} ${name}, ${long}`} disabled={working || busy} onPress={() => setShow((l) => (l.includes(s.id) ? l.filter((x) => x !== s.id) : [...l, s.id]))} /> : null}
         </View>
       </View>); })}
@@ -75,8 +75,8 @@ export default function ShareDrive() {
         <View style={{ gap: 4 }}>
           <T style={{ fontSize: 19, lineHeight: 26, fontWeight: '800' }}>{driveWords(ready.drive)}</T>
           {startWords(ready.drive) ? <T style={{ fontSize: 17, lineHeight: 24 }}>{startWords(ready.drive)}</T> : null}
-          <T style={{ fontSize: 17, lineHeight: 24 }}>They get this line, the name, the roads and turns along it, and how much is dirt. Where you started and finished is left out. Stops are left out unless you show them. For a few minutes at the roadside, the line just goes past.{ready.leftOut >= 1000 ? ` ${fmtKm(ready.leftOut, 0)} is left out in all.` : ''} Your times, your speed and your own name aren’t in it.</T>
-          {partsWords(ready.drive) ? <T style={{ fontSize: 17, lineHeight: 24 }}>{partsWords(ready.drive)}</T> : null}
+          <T style={{ fontSize: 17, lineHeight: 24 }}>They get this line, its name, the roads and how much is dirt. Never your times, speed or name.</T>
+          <T style={{ fontSize: 17, lineHeight: 24 }}>{leftWords(ready)}</T>
         </View>
         {list}
         <View style={{ gap: 6 }}>
@@ -90,9 +90,9 @@ export default function ShareDrive() {
           {made!.photos.length ? <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10 }}>{made!.photos.slice(0, 20).map((u, i) => <Pressable key={u} accessibilityRole="button" accessibilityLabel={`Use photo ${i + 1} from this trip`} onPress={() => choose(u)}><Image source={{ uri: u }} style={{ width: 96, height: 96, borderRadius: 14 }} contentFit="cover" /></Pressable>)}</ScrollView> : null}
           <BigRow testID="share-drive-photo" icon="image-outline" title="Add a photo" onPress={() => choose(null)} />
         </View>}
-        <T style={{ fontSize: 17, lineHeight: 24 }}>Anyone you send this to can keep it and pass it on.</T>
+        <T style={{ fontSize: 17, lineHeight: 24 }}>Anyone who gets it can keep it and pass it on.</T>
         {then ? <Button testID="share-drive-then" title="Now send the photo" icon="image" kind="cta" size="lg" onPress={sendPhoto} /> : <Button testID="share-drive-send" title="Share this drive" icon="share-outline" kind="cta" size="lg" loading={busy || working} onPress={send} />}
-        {ready.link ? null : <T style={{ fontSize: 16, lineHeight: 23 }}>It’s too long for a link, so it goes as a small file.</T>}
+        {ready.link ? null : <T style={{ fontSize: 16, lineHeight: 23 }}>Too long for a link, so it goes as a small file.</T>}
       </View>}
     </PlainPage>
   );

@@ -1,0 +1,50 @@
+# A drive by day: the daytime map with the trip behind the car and lamps coming on yellow; the map pinched out (pinch.sh does that, when
+# the picture "before" turns up) and still following after a kilometre more; finished, kept, and played back by day.
+appId: app.roadlesstravelled
+---
+- runFlow: fresh.yaml
+- runScript: { file: step.js, env: { STEP: 'me?from=-34.9700,138.7200&to=-34.9700,138.7200' } }
+- runFlow: clear.yaml
+- runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled:///' } }
+- runFlow: to-map.yaml
+- tapOn: { id: 'map-start', retryTapIfNoChange: false }
+- extendedWaitUntil: { visible: { id: 'start-passenger' }, timeout: 30000 }
+- tapOn: { id: 'start-passenger', retryTapIfNoChange: false }
+- runScript: { file: step.js, env: { STEP: 'me?to=-34.9700,138.8600&speed=20' } }
+- extendedWaitUntil: { visible: { id: 'rec-finish' }, timeout: 40000 }
+- runScript: { file: wait.js, env: { MS: '45000' } }
+- takeScreenshot: 34-1-following
+- takeScreenshot: 34-2-before
+- runScript: { file: wait.js, env: { MS: '12000' } }
+- takeScreenshot: 34-3-pinched
+- runScript: { file: wait.js, env: { MS: '32000' } }
+- takeScreenshot: 34-4-a-kilometre-on
+- takeScreenshot: 34-5-again
+- runScript: { file: wait.js, env: { MS: '32000' } }
+- takeScreenshot: 34-6-far-out
+- assertVisible: { id: 'rec-finish' }
+# a finger drags the map away: it lets go; the arrow brings it back
+- swipe: { start: '70%, 35%', end: '25%, 30%', duration: 500 }
+- runScript: { file: wait.js, env: { MS: '8000' } }
+- takeScreenshot: 34-7-dragged
+- tapOn: { id: 'map-follow' }
+- runScript: { file: wait.js, env: { MS: '8000' } }
+- takeScreenshot: 34-8-arrow
+# away to another page and back: the trail is still red on its white strip
+- tapOn: { id: 'tab-journeys' }
+- runScript: { file: wait.js, env: { MS: '4000' } }
+- tapOn: { id: 'tab-home' }
+- runScript: { file: wait.js, env: { MS: '6000' } }
+- takeScreenshot: 34-8b-back-again
+- runFlow: finish.yaml
+- runFlow: clear.yaml
+- runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled:///journeys' } }
+- scrollUntilVisible: { element: { id: 'day-play' }, direction: DOWN, centerElement: true, timeout: 60000 }
+- tapOn: { id: 'day-play' }
+- runFlow: replay-ready.yaml
+- tapOn: 'Play' # that leaves it paused
+- runScript: { file: wait.js, env: { MS: '6000' } }
+- takeScreenshot: 34-9-play-back
+- runScript: { file: wait.js, env: { MS: '8000' } }
+- takeScreenshot: 34-a-play-back-on
+- runFlow: clear.yaml

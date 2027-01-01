@@ -10,10 +10,12 @@ import React, { forwardRef, memo, useCallback, useState, useEffect, useImperativ
 import { useFocusEffect } from 'expo-router';
 import { AppState, GestureResponderEvent, View, useWindowDimensions } from 'react-native';
 import type { Edges, Spot } from '../core/mapSpot';
-import { LonLat } from '../core/geo';
+import { LonLat, haversine } from '../core/geo';
+import { TRACING, trace } from '../services/trace';
 import { PLACE_KINDS, Place, placeLabel } from '../core/places';
 import { LiveMember, LiveSession } from '../core/live';
 import { LiveLamps, RestingLamps } from './MapLamps';
+import { FollowCamera } from './FollowCamera';
 import { MarkerImages, MeMarker, PeopleLayers, TrackLine } from './MapPeople';
 import { useExploredGeoJSON, useWalksGeoJSON } from '../hooks/useExplored';
 import { categoryOf } from '../services/discoveries';
@@ -148,42 +150,34 @@ export const ExploreMap = forwardRef<ExploreMapHandle, Props>(function ExploreMa
   // map after the first touch, never during one
   const opening = p.opening ?? null, standUp = useRef(false), held = useRef(opening);
   held.current = opening;
-  useEffect(() => { if (opening) { standUp.current = true; camRef.current?.jumpTo(opening); } }, [opening]);
+  useEffect(() => { if (opening) { aside(); standUp.current = true; camRef.current?.jumpTo(opening); } }, [opening]);
 
-  // following: first close enough to see the street, then the map's own following takes over (services/followMe.ts)
+  // following: first close enough to see the street, then the map goes along with each new position (FollowCamera.tsx, services/followMe.ts)
   const [tracking, setTracking] = useState(false), [nearer, setNearer] = useState(0), tracks = useRef(false); tracks.current = tracking;
   // pinching it keeps it following, at the height they pinched to; only one finger dragging it away lets go (followMe.ts hands).
-  // The phone's own following ends at the first slide of a finger, so it is taken up again once the fingers are off
   const trip = useApp((s) => s.recording?.journeyId ?? null), of = useRef(trip), chosen = useRef<number | null>(null);
   if (of.current !== trip) { of.current = trip; chosen.current = null; } // a new trip is first followed from the street
-  const lost = useRef(false), asking = useRef(false), asks = useRef<ReturnType<typeof setTimeout> | null>(null), callOff = useRef<(() => void) | null>(null);
-  const hush = () => { if (asks.current) clearTimeout(asks.current); asks.current = null; asking.current = false; };
-  /** off and on again, and the phone heard both: told too quickly after each other, it would hear neither */
-  const takeUp = (go = 0) => {
-    hush(); asking.current = true; tracks.current = false; setTracking(false);
-    asks.current = setTimeout(() => { setTracking(true); asks.current = setTimeout(() => { if (asking.current && go < 2) takeUp(go + 1); else hush(); }, 900); }, 90);
-  };
+  const callOff = useRef<(() => void) | null>(null), [off, setOff] = useState(0), way = useRef<number | null>(null), saidAt = useRef(0);
   const byHand = useRef({ drag() {}, pinch(_: number) {} });
   byHand.current = {
     drag: () => { if (p.follow) p.onFollowChange?.(false); },
-    pinch: (zoom) => { if (!p.follow) return; chosen.current = zoom; if (lost.current || !tracks.current) { callOff.current?.(); takeUp(); } },
+    pinch: (zoom) => { if (!p.follow) return; chosen.current = zoom; callOff.current?.(); setTracking(true); setOff((n) => n + 1); },
   };
-  const [hand] = useState(() => hands({ zoom: () => own.current.zoom, drag: () => byHand.current.drag(), pinch: (z) => byHand.current.pinch(z) }));
-  useEffect(() => () => { hand.stop(); hush(); }, []);
+  const [hand] = useState(() => hands({ zoom: () => own.current.zoom, drag: () => { trace('map-hand', { did: 'drag' }); byHand.current.drag(); }, pinch: (z) => { trace('map-hand', { did: 'pinch', zoom: z }); byHand.current.pinch(z); } }));
+  useEffect(() => () => hand.stop(), []);
   useEffect(() => (ownMap ? beforeTurning(hand.free) : undefined), [ownMap]); // it never turns from day to night under somebody's fingers
   const fingers = (e: GestureResponderEvent) => hand.touch(e.nativeEvent.touches?.length ?? 0);
 
   useEffect(() => {
     const tilt = (at?: LonLat | null) => { standUp.current = false; tilted.current = Date.now() + FOLLOW.tilt; camRef.current?.easeTo({ center: at ?? own.current.center, zoom: own.current.zoom, pitch: lean, duration: FOLLOW.tilt }); };
     const turned = leant.current !== lean; leant.current = lean;
-    hush();
-    if (!p.follow) { lost.current = false; setTracking(false); if (turned) tilt(); return; }
-    // to be tilted, still being tilted, or still lying as the opening view left it: that first, then follow. The map says it has
-    // stopped following whenever we move it; put aside here, that isn't taken for a hand on the map
+    if (!p.follow) { setTracking(false); if (turned) tilt(); return; }
+    // to be tilted, still being tilted, or still lying as the opening view left it: that first, then follow. The next position
+    // would cut those short, so it is put aside until they are done
     const first = turned || standUp.current || Date.now() < tilted.current;
     if (first || !rightHeight(own.current.zoom, chosen.current)) { tracks.current = false; setTracking(false); }
     return callOff.current = beginFollow({
-      zoom: () => own.current.zoom, chosen: () => chosen.current, find: () => getHere({ ask: false }), track: () => (lost.current ? takeUp() : setTracking(true)), tilt: first ? tilt : undefined,
+      zoom: () => own.current.zoom, chosen: () => chosen.current, find: () => getHere({ ask: false }), track: () => { setTracking(true); setOff((n) => n + 1); }, tilt: first ? tilt : undefined,
       live: () => { const s = store.get(), l = s.live.track; return s.recording && l.length ? l[l.length - 1] : null; },
       front: () => AppState.currentState === 'active', whenFront: (f) => { const s = AppState.addEventListener('change', f); return () => s.remove(); },
       go: (c) => { standUp.current = false; camRef.current?.easeTo({ center: c, zoom: chosen.current ?? FOLLOW.to, pitch: lean, duration: FOLLOW.ms }); },
@@ -197,27 +191,31 @@ export const ExploreMap = forwardRef<ExploreMapHandle, Props>(function ExploreMa
   const less = <T extends { bottom: number }>(x: T): T => (under ? { ...x, bottom: Math.max(20, x.bottom - under) } : x); // the map adds its own to it
 
   // asked anything before it has loaded, the map library closes the whole app on Android
+  const alive = useRef(false); // it has shown itself somewhere, so it can be moved, also when it never finishes loading (no signal)
   const mapReady = useRef(false), readyMap = () => (mapReady.current ? mapRef.current : null);
   // What is drawn can only be asked once this picture of it is finished. Android throws the picture away whenever the map is left,
   // or the app is, and asking before the new one is done closes the app too (1 Jan: one time in ten on coming back to the map)
+  const [onShow, setOnShow] = useState(true);
   const drawn = useRef(false), front = useRef(false), finished = () => { if (front.current && AppState.currentState === 'active') drawn.current = true; };
   const shown = useRef(mapStyle); if (shown.current !== mapStyle) { shown.current = mapStyle; drawn.current = false; } // another map is put in its place (sunset): not drawn yet either
   useFocusEffect(useCallback(() => {
-    front.current = true; drawn.current = false;
+    front.current = true; drawn.current = false; setOnShow(true);
     const sub = AppState.addEventListener('change', () => { drawn.current = false; });
-    return () => { front.current = false; drawn.current = false; sub.remove(); };
+    return () => { front.current = false; drawn.current = false; setOnShow(false); sub.remove(); };
   }, []));
+  const aside = () => { if (tracks.current) { tracks.current = false; p.onFollowChange?.(false); } }; // sent somewhere else: it would be pulled back at the next position
   useImperativeHandle(ref, () => ({
     comeCloser: () => setNearer((n) => n + 1),
-    flyTo: (c, zoom) => { const up = standUp.current; standUp.current = false; camRef.current?.flyTo({ center: c, zoom: zoom ?? 14, duration: 1200, ...(up ? { pitch: lean } : {}) }); },
+    flyTo: (c, zoom) => { aside(); const up = standUp.current; standUp.current = false; camRef.current?.flyTo({ center: c, zoom: zoom ?? 14, duration: 1200, ...(up ? { pitch: lean } : {}) }); },
     fitTo: (pts, padding = { top: 160, bottom: 320, left: 50, right: 50 }) => {
       if (!pts.length) return;
+      aside();
       let w = 180, s = 90, e = -180, n = -90;
       for (const [x, y] of pts) { w = Math.min(w, x); e = Math.max(e, x); s = Math.min(s, y); n = Math.max(n, y); }
       if (e - w < 0.002 && n - s < 0.002) return camRef.current?.flyTo({ center: [(w + e) / 2, (s + n) / 2], zoom: 15, duration: 1000 });
       camRef.current?.fitBounds([w, s, e, n], { padding: less(padding), duration: 1000 });
     },
-    frame: (b, padding, pace = 1000) => { standUp.current = false; camRef.current?.fitBounds(b, { padding: less(padding), duration: pace, ...(lean ? { pitch: lean } : {}) }); },
+    frame: (b, padding, pace = 1000) => { aside(); standUp.current = false; camRef.current?.fitBounds(b, { padding: less(padding), duration: pace, ...(lean ? { pitch: lean } : {}) }); },
     zoom: async () => (await readyMap()?.getZoom()) ?? own.current.zoom,
     names: async () => {
       const map = readyMap();
@@ -285,12 +283,16 @@ export const ExploreMap = forwardRef<ExploreMapHandle, Props>(function ExploreMa
       onRegionWillChange={(e) => {
         if (ownMap) moving();
         if (e.nativeEvent.userInteraction) p.onTouched?.();
-        if (e.nativeEvent.userInteraction) { hand.moves(); if (p.follow && !tracks.current && !asking.current && hand.on()) callOff.current?.(); } // still on its way in to them: it stops for a hand
+        if (e.nativeEvent.userInteraction) { hand.moves(); if (p.follow && !tracks.current && hand.on()) callOff.current?.(); } // still on its way in to them: it stops for a hand
         if (e.nativeEvent.userInteraction && held.current) p.onSettle?.();
       }}
       onRegionDidChange={(e) => {
         own.current = { center: e.nativeEvent.center as LonLat, zoom: e.nativeEvent.zoom };
-        hand.rests();
+        alive.current = true; hand.rests();
+        if (TRACING && ownMap && trip && Date.now() - saidAt.current > 1000) { // (the live test reads it: tools/live-test/pinch-check.py)
+          saidAt.current = Date.now(); const l = store.get().live.track, c = own.current.center;
+          trace('map-at', { zoom: Math.round(e.nativeEvent.zoom * 100) / 100, turn: Math.round(e.nativeEvent.bearing), way: way.current, follow: !!p.follow, off: l.length ? Math.round(haversine(l[l.length - 1], c)) : null });
+        }
         mapState.center = e.nativeEvent.center as LonLat;
         mapState.zoom = e.nativeEvent.zoom;
         mapState.bounds = e.nativeEvent.bounds as [number, number, number, number];
@@ -307,15 +309,10 @@ export const ExploreMap = forwardRef<ExploreMapHandle, Props>(function ExploreMa
       <Camera
         ref={camRef}
         initialViewState={{ center: p.initial?.center ?? mapState.center, zoom: p.initial?.zoom ?? mapState.zoom, ...(lean ? { pitch: lean } : {}) }}
-        trackUserLocation={tracking && p.follow ? 'course' : undefined}
-        onTrackUserLocationChange={(e) => {
-          const now = e.nativeEvent.trackUserLocation;
-          if (now === 'course') { lost.current = false; hush(); return; }
-          if (!p.follow || !tracks.current || asking.current) return;
-          if (hand.on()) { lost.current = true; hand.moves(); } // what the hand meant is known when it is off the map
-          else if (!now) p.onFollowChange?.(false);
-        }}
       />
+
+      {tracking && p.follow && !opening ? <FollowCamera at={() => own.current.center} zoom={() => own.current.zoom} held={hand.on} again={off} shown={onShow} still={still} turned={(w) => { way.current = w; }}
+        move={({ duration, ...to }) => { if (!mapReady.current && !alive.current) return; const up = standUp.current ? { pitch: lean } : {}; standUp.current = false; if (duration) camRef.current?.easeTo({ ...to, ...up, duration, easing: 'linear' }); else camRef.current?.jumpTo({ ...to, ...up }); }} /> : null}
 
       {/* Always mounted, shown or hidden by visibility: a layer added later (e.g. on turning Wander
           on) would be drawn on top of your explored roads, covering them in pink */}
@@ -406,7 +403,7 @@ export const ExploreMap = forwardRef<ExploreMapHandle, Props>(function ExploreMa
       </MapSource>
       {ownMap ? <FollowLine /> : null /* somebody's drive being followed, under their own trail */}
       <TrackLine track={p.track} lit={litMap} edge={edge} />
-      {p.track === 'live' ? <LiveLamps night={poster ? litMap : ink.night} pools={litMap} blue /> : ownLamps ? <RestingLamps night={poster ? litMap : ink.night} pools={litMap} blue /> : null}
+      {p.track === 'live' ? <LiveLamps night={poster ? litMap : ink.night} pools={litMap} /> : ownLamps ? <RestingLamps night={poster ? litMap : ink.night} pools={litMap} /> : null}
 
       <MapSource id="rlt-world" data={p.world ?? emptyFC} hitbox={{ top: 16, bottom: 16, left: 16, right: 16 }}
         onPress={(e) => {

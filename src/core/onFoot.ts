@@ -17,8 +17,16 @@ export const FOOT = {
   away: 80,
   /** …and after checks that came to nothing within the hour (shops, a day on their feet), further */
   awayLater: 150,
-  /** after this many of those, only the ordinary distance counts */
+  /** …and after this many of those, this far */
   giveUp: 4,
+  awayLast: 250,
+  /**
+   * Plainly a walk, by the steps: this far from the door, this long after leaving it, walking along for this much of the last
+   * two minutes. Sooner for someone who had been in one place for a good while; somebody just parked is mostly on the way
+   * into a shop. `steadily`: or for half of all of it, over longer: a dog walk. (Before: 250 m and three minutes for everybody.)
+   */
+  sure: { home: { away: 120, after: 90_000, share: 0.8 }, parked: { away: 200, after: 120_000, share: 0.9 }, steadily: { away: 150, after: 180_000, share: 0.5 }, over: 120_000 },
+  longThere: 20 * 60_000,
   /** still inside this, they haven't left the house: a trip's first point is the last look in it */
   door: 25,
   /** further than this from the parked place, or no idea where: worth GPS */
@@ -111,4 +119,14 @@ export function leftOnFoot(r: StepReading[], a: Look & { d: number }, b: Look & 
   const need = Math.max(50, (b.d - (b.acc ?? 0)) / FOOT.stride);
   const since = setOff(r, b.t, b.d);
   return !!since && since.steps >= need;
+}
+
+/** Somebody who left on foot, `away` metres from the door by now: do the steps say plainly that this is a walk? (`FOOT.sure`) */
+export function surelyWalking(r: StepReading[], foot: { from: number; long?: boolean }, away: number, acc: number, now: number): boolean {
+  const last = r[r.length - 1], is = foot.long ? FOOT.sure.home : FOOT.sure.parked, far = away - acc / 2, whole = FOOT.sure.steadily;
+  // the last steps told of may be some seconds old; older than that, they are standing still
+  if (!last || now - last.t > 30_000 || far < Math.min(is.away, whole.away) || (stepsIn(r, foot.from, now) ?? 0) < Math.max(100, far / FOOT.stride)) return false;
+  const t = Math.min(now, last.t), share = (from: number) => walkingShare(r, from, t) ?? 0;
+  return (far >= is.away && now - foot.from >= is.after && share(Math.max(foot.from, t - FOOT.sure.over)) >= is.share)
+    || (!!foot.long && far >= whole.away && now - foot.from >= whole.after && share(foot.from) >= whole.share);
 }

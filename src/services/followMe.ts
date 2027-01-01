@@ -40,8 +40,7 @@ export function follower(apply: (on: boolean) => void) {
 }
 
 /**
- * Starts following. The map's own following keeps whatever height it finds, and stops any other movement as soon as it begins,
- * so coming closer has to be finished first: it is looked at, and asked for again if the map never heard (it was still opening,
+ * Starts following. Following keeps whatever height it finds, and the next position stops any other movement, so coming closer has to be finished first: it is looked at, and asked for again if the map never heard (it was still opening,
  * or the phone was busy). With the app away nothing is asked: a map nobody sees doesn't move. Before anybody knows where they
  * are, the map is left alone. Gives back how to call it off (a hand on the map, or the trip ending).
  */

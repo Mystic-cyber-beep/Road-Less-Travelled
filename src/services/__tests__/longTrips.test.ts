@@ -4,7 +4,8 @@ import * as path from 'path';
 import { LonLat, encodePolyline, haversine, projectToSegment, simplify } from '../../core/geo';
 import { filmSteps } from '../../core/tripFilm';
 import { pathOf } from '../../core/chase';
-import { lampsSteps, lampsWholeSteps, linesOf } from '../../core/replayLamps';
+import { linesOf } from '../../core/replayLamps';
+import { standSteps, standWholeSteps, viewOfChase } from '../../core/standingLamps';
 import { followZoom, frameAt } from '../../core/tripStory';
 import { turnsOf } from '../../core/leftRight';
 import { LiveLine } from '../../core/liveLine';
@@ -113,7 +114,7 @@ test('watching it again opens, and plays, without a pause; so does its video', a
   expect(wayOf(tl!)).toBeTruthy();
   const move = tl!.items.find((i) => i.kind === 'move') as any, t = cpu(), p = pathOf(move); expect(cpu() - t).toBeLessThan(2); // ready already
   expect(apart(simplify(move.pts.map((x: any) => x.p), 5), p.line)).toBeLessThan(0.1);
-  expect(await held('replay, lamps', async () => { await inSteps('measuring a trip', lampsSteps(p, 40, [], { lines: linesOf(tl!) })); await inSteps('measuring a trip', lampsWholeSteps(tl!, 900)); })).toBeLessThan(HELD);
+  expect(await held('replay, lamps', async () => { await inSteps('measuring a trip', standSteps(p, viewOfChase(p, 50, 390, null), { lines: linesOf(tl!) })); await inSteps('measuring a trip', standWholeSteps(tl!, { zoom: 6, pitch: 48, facing: () => 0 }, linesOf(tl!))); })).toBeLessThan(HELD);
   const u = cpu(); for (let i = 0; i < 20; i++) { frameAt(tl!, (tl!.total * i) / 20); followZoom(move, 50); } expect((cpu() - u) / 20).toBeLessThan(5);
   const o = { title: 'A long one', hide: 500 as const, secret: '0123456789abcdef0123456789abcdef', spots: [], look: 'gulf' as const, tz: 'Australia/Adelaide', distance: (m: number) => `${Math.round(m / 1000)} km`, minutes: () => '' };
   let film: any; expect(await held('video', async () => { film = await inSteps('measuring a trip', filmSteps(tl!, o)); })).toBeLessThan(HELD);

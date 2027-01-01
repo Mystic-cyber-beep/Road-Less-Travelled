@@ -55,12 +55,14 @@ export function FollowBar({ top, onStart }: { top: number; /** one has just begu
   const low = locked && !(v.turn && v.turn.in <= CLOSE);
   return (
     <View testID="follow-bar" pointerEvents="box-none" style={{ position: 'absolute', top, left: 12, right: 12, gap: 8 }}>
-      <View accessible accessibilityLiveRegion="polite" accessibilityLabel={`${s.big}. ${s.small}`} style={{ backgroundColor: t.card, borderRadius: 20, paddingVertical: low ? 8 : 12, paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center', gap: low ? 10 : 12 }}>
+      <View style={{ backgroundColor: t.card, borderRadius: 20, paddingVertical: low ? 8 : 12, paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center', gap: low ? 10 : 12 }}>
+        <View accessible accessibilityLiveRegion="polite" accessibilityLabel={`${s.big}. ${s.small}`} style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: low ? 10 : 12 }}>
         <Ionicons name={s.icon} size={low ? 26 : v.turn ? 46 : 32} color={s.quiet ? t.muted : t.primary} />
         {low ? <><T cap={1.3} numberOfLines={1} style={{ flex: 1, fontSize: 19, lineHeight: 25, fontWeight: '800' }}>{v.turn ? v.turn.road : s.big}</T><T cap={1.3} numberOfLines={1} style={{ fontSize: 19, lineHeight: 25, fontWeight: '800', flexShrink: 0 }} color={s.quiet ? t.muted : t.primary}>{s.low ?? s.small}</T></> : <View style={{ flex: 1 }}>
           <T cap={1.3} numberOfLines={2} style={{ fontSize: s.quiet ? 20 : 24, lineHeight: s.quiet ? 25 : 29, fontWeight: '800' }}>{s.big}</T>
           <T cap={1.3} style={{ fontSize: v.turn ? 24 : 18, lineHeight: v.turn ? 30 : 24, fontWeight: v.turn ? '800' : '600' }} color={v.turn ? t.primary : t.text}>{s.small}</T>
         </View>}
+        </View>
         {locked ? null : <Pressable testID="follow-stop" onPress={stopFollowing} accessibilityRole="button" accessibilityLabel="Stop following this drive" style={{ width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center', backgroundColor: t.cardAlt }}><Ionicons name="close" size={24} color={t.text} /></Pressable>}
       </View>
       {!locked && v.back && v.phase !== 'on' && !v.back.round && !isNear(f) ? <Button testID="follow-there" title={v.phase === 'to' ? (f.is.along > 100 ? 'Take me to it' : 'Take me to the start') : 'Take me back to it'} icon="navigate" kind="cta" onPress={go} /> : null}

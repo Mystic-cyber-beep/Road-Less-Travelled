@@ -66,7 +66,7 @@ appId: app.roadlesstravelled
 - runFlow: replay-ready.yaml
 - waitForAnimationToEnd: { timeout: 8000 }
 - takeScreenshot: 20-replay-ready
-- repeat: { times: 3, while: { notVisible: 'Speed: 30 times real. Change' }, commands: [{ tapOn: 'Speed: .*' }] }
+- repeat: { times: 6, while: { notVisible: 'Speed: 30 times real. Change' }, commands: [{ tapOn: 'Speed: .*' }] }
 - tapOn: { text: 'Play', retryTapIfNoChange: false }
 # only the trip on the screen while it plays
 - extendedWaitUntil: { notVisible: 'Pause', timeout: 15000, optional: true }

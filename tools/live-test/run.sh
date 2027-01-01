@@ -13,6 +13,8 @@ grep -q ready "$OUT/server.txt" || { cat "$OUT/server.txt"; exit 1; }
 
 if [ "$OS" = android ]; then
   SERVER=http://10.0.2.2:8787; WHO=kara-android
+  # root, before anything talks to the phone (it drops every connection): for the pinch and the clock in 34 and 35
+  [[ " ${ONLY:-} " != *" 34-day-drive "* ]] || { adb root > /dev/null 2>&1; sleep 5; adb wait-for-device; }
   adb install -r -g "$APP"
   adb reverse tcp:8788 tcp:8788 # the made-up driver hears the app over the cable, so with no signal too (22-directions)
   adb logcat -G 8M; adb logcat -c; adb logcat -v time > "$OUT/logcat.txt" 2>/dev/null & LOG=$!
@@ -61,6 +63,7 @@ if [ "${ONLY:-}" != pictures ]; then
 for f in "$HERE"/flows/[0-9]*.yaml; do
   n=$(basename "$f" .yaml)
   [ "${ONLY:-}" = store ] && break
+  { [ "$n" = 34-day-drive ] || [ "$n" = 35-after-sunset ]; } && [[ " ${ONLY:-} " != *" $n "* ]] && continue
   [ "$n" = 32-map-again ] && [[ " ${ONLY:-} " != *" $n "* ]] && continue # only when asked for
   [ "$n" = 30-deleted ] && [[ " ${ONLY:-} " != *" $n "* ]] && continue # it empties the phone, and speed.sh needs it filled: only when asked for
   [[ "${ONLY:-}" = [0-9]* ]] && [ "$n" != 00-setup ] && [[ " $ONLY " != *" $n "* ]] && continue
@@ -70,8 +73,14 @@ for f in "$HERE"/flows/[0-9]*.yaml; do
   T0=$(date +%s); AGAIN=
   # the road lighting up (26): only when the phone isn't asking for less movement, which "no animations" on a pretend Android phone means
   ENV=(); [ "$n" = 26-unlit-road ] && { grep -rqs --exclude=UnlitCard.tsx '<UnlitCard' "$HERE"/../../src/app/\(tabs\) "$HERE"/../../src/components && ENV=(-e ROW=1); [ "$OS" = ios ] || adb shell settings put global transition_animation_scale 1; }
-  { [ "$n$OS" = 27-light-upandroid ] || [ "$n$OS" = 28-replay-filmandroid ]; } && adb shell settings put global transition_animation_scale 1
+  { [ "$n$OS" = 27-light-upandroid ] || [ "$n$OS" = 28-replay-filmandroid ] || [ "$n$OS" = 36-eveningandroid ]; } && adb shell settings put global transition_animation_scale 1
+  # a trip at two hundred times is over before a picture can be taken of it: the screen is filmed all along (a minute at a time), and looked at after
+  FILM=; [ "$n$OS" = 36-eveningandroid ] && { (i=10; while :; do adb shell screenrecord --bit-rate 4000000 --time-limit 60 /sdcard/seen-$i.mp4 < /dev/null; echo "$i ended $?"; i=$((i + 1)); sleep 1; done) > "$OUT/filming.txt" 2>&1 & FILM=$!; }
   [ "$OS$n" = android20-poster-map ] && adb shell dumpsys gfxinfo $ID reset > /dev/null 2>&1
+  # two fingers on the map while it follows the car: the test tool has one finger, so the phone is told of both itself, once the flow's picture says "now"
+  PINCH=; [ "$OS$n" = android34-day-drive ] && { bash "$HERE/pinch.sh" "$OUT/debug/$n" > "$OUT/pinch.txt" 2>&1 & PINCH=$!; }
+  # the map after sunset: the phone's own clock put to half past ten at night in Adelaide, and back again after
+  [ "$OS$n" = android35-after-sunset ] && { adb shell settings put global auto_time 0; adb shell "date -u $(date -u +%m%d)1200$(date -u +%Y).00" | sed 's/^/  the phone now says /' | tee -a "$OUT/results.txt"; }
   for try in 1 2; do
   SEEN=$(cat "$OUT/touches.txt" 2>/dev/null | wc -l)
   if timeout $LIMIT maestro "${DEV[@]}" test -e SERVER="$SERVER" -e WHO="$WHO" ${ENV[@]+"${ENV[@]}"} --debug-output "$OUT/debug/$n" "$f" > "$n.txt" 2>&1; then R=PASS; break; fi
@@ -83,6 +92,10 @@ for f in "$HERE"/flows/[0-9]*.yaml; do
   else break; fi
   AGAIN=" (second try: $W the first time)"; mv "$n.txt" "$n-try1.txt"; mv "$OUT/debug/$n" "$OUT/debug/$n-try1"; sleep 10
   done
+  [ -z "$FILM" ] || { kill $FILM 2>/dev/null; adb shell pkill -INT screenrecord; sleep 3; mkdir -p "$OUT/seen"; adb shell ls -la /sdcard/ >> "$OUT/filming.txt" 2>&1; for v in $(adb shell ls /sdcard/ | tr -d '\r' | grep "^seen-"); do adb pull "/sdcard/$v" "$OUT/seen/$v" >> "$OUT/filming.txt" 2>&1 < /dev/null; adb shell rm "/sdcard/$v"; done; }
+  [ -z "$PINCH" ] || { kill $PINCH 2>/dev/null; sed 's/^/  pinch: /' "$OUT/pinch.txt" | tail -5 | tee -a "$OUT/results.txt"; }
+  [ "$OS$n" != android34-day-drive ] || { python3 "$HERE/pinch-check.py" "$OUT/logcat.txt" "$OUT/pinch.txt" 2>&1 | sed 's/^/  pinch: /' | tee -a "$OUT/results.txt"; [ "${PIPESTATUS[0]}" = 0 ] || { R=FAIL; echo "  FAIL pinch" | tee -a "$OUT/results.txt"; }; }
+  [ "$OS$n" = android35-after-sunset ] && { adb shell "date -u $(date -u +%m%d%H%M%Y.%S)" > /dev/null; adb shell settings put global auto_time 1; }
   [ $R = PASS ] || ! gone || stopped "$n"
   [ $R = PASS ] || BAD=1
   # directions with no route, because the free road servers were slow: the offer of another app is right, but it isn't a pass

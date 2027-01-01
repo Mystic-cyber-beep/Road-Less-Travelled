@@ -1,6 +1,6 @@
 import { SHOW } from '../../config/release';
 import { PostcardOffer } from '../../components/PostcardOffer';
-import { RecordingNote } from '../../components/RecordingNote';
+import { PausedLine, RecordingNote } from '../../components/RecordingNote';
 import { LiveMember, LiveSession, visible } from '../../core/live';
 import { Gatherer, MapView, gatherer } from '../../core/mapPins';
 import { busy, busyAbout } from '../../services/busy';
@@ -723,6 +723,7 @@ function ExploreScreen() {
 
         {!driverLocked && panel.kind === 'none' ? <RecordingNote style={{ marginHorizontal: 12 }} /> : null}
         {!recording && !driverLocked && panel.kind === 'none' ? <PostcardOffer /> : null}
+        {recording ? <PausedLine onResume={() => { resumeJourney().catch(notYet); }} /> : null}
         {recording ? (
           <RecordingBar locked={driverLocked}
             onPause={() => { pauseJourney().catch(notYet); }} onResume={() => { resumeJourney().catch(notYet); }} onFinish={finish} onDiscard={() => discardJourney()} onKeepGoing={(k) => { keepRecording(k).catch(() => {}); }}

@@ -4,7 +4,7 @@ import React, { useEffect } from 'react';
 import { AppState, Platform, Pressable, View, ViewStyle } from 'react-native';
 import { whyWords } from '../core/missed';
 import { isAutoActive } from '../services/autoTrack';
-import { lookAtRecording, putAway, useRecordingNote } from '../services/recordingNote';
+import { lookAtRecording, onATrip, putAway, useRecordingNote } from '../services/recordingNote';
 import { openLocationSettings } from '../services/tracking';
 import { useApp } from '../state/store';
 import { cardShadow, deviceLocale, useTheme } from '../theme';
@@ -12,10 +12,25 @@ import { T } from './ui';
 
 const time = (t: number, day: boolean) => new Date(t).toLocaleString(deviceLocale(), { ...(day ? { weekday: 'long' as const } : {}), hour: 'numeric', minute: '2-digit' });
 
+/** The map, over the trip's own card, once they have driven on with the trip paused: too big to miss at a glance. Pressing it is Resume. */
+export function PausedLine({ onResume }: { onResume: () => void }) {
+  const t = useTheme(), { driving } = useRecordingNote(), rec = useApp((s) => s.recording), walk = rec?.activity === 'walk';
+  if (!driving || rec?.state !== 'paused') return null;
+  // a paused walk isn't carried on by car: it is finished, with the button below
+  const words = walk ? 'Your walk is paused, so this drive isn’t being recorded.' : 'Your trip is paused. Tap to carry on.';
+  return (
+    <Pressable testID="trip-paused" disabled={walk} onPress={onResume} accessibilityRole={walk ? 'text' : 'button'} accessibilityLiveRegion="polite" accessibilityLabel={words}
+      style={{ marginHorizontal: 12, minHeight: 72, borderRadius: 18, paddingHorizontal: 18, paddingVertical: 14, flexDirection: 'row', alignItems: 'center', gap: 14, backgroundColor: '#B3261E', ...cardShadow(t) }}>
+      <Ionicons name={walk ? 'pause-circle' : 'play-circle'} size={40} color="#FFFFFF" />
+      <T variant="h2" cap={1.4} style={{ flex: 1, fontSize: 24, lineHeight: 30, color: '#FFFFFF' }}>{words}</T>
+    </Pressable>
+  );
+}
+
 /** One line while the phone's Location is off and trips should record, or else a card about a drive that wasn't recorded. Usually nothing. */
 export function RecordingNote({ style }: { style?: ViewStyle }) {
   const t = useTheme(), { off, missed } = useRecordingNote(), here = usePathname() === '/';
-  const auto = useApp((s) => s.autoTrack), recording = useApp((s) => s.recording?.state === 'recording');
+  const auto = useApp((s) => s.autoTrack), recording = useApp((s) => onATrip(s.recording));
   useEffect(() => {
     if (!here) return;
     const look = () => { lookAtRecording().catch(() => {}); };

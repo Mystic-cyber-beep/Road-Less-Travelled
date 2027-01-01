@@ -8,8 +8,19 @@ import { noticesOn, setNotices } from '../services/notices';
 import { savePrefs } from '../services/bootstrap';
 import { Preflight } from '../components/Preflight';
 import { openBatterySettings, openWaitingNotice } from '../services/tracking';
+import { enableSteps, stepsReady } from '../services/steps';
 import { useApp } from '../state/store';
 import { deviceLocale, useTheme } from '../theme';
+
+/** Walks were just switched on, and steps aren't counted: asked in the same go, and only switched on by a yes. */
+async function offerSteps() {
+  const now = await stepsReady().catch(() => 'none');
+  if (now !== 'off') return;
+  Alert.alert('Count your steps too?', 'Your phone already counts them. Road Less Travelled can show your steps for each day in Journeys, and on each walk. It also helps keep short walks.\n\nThey stay on this phone. You can switch it off any time in Profile, under Recording.', [
+    { text: 'Not now', style: 'cancel' },
+    { text: 'Count my steps', onPress: () => { enableSteps().then((r) => { if (!r.ok) Alert.alert('Count my steps', r.reason ?? 'Not available on this phone.'); }).catch(() => {}); } },
+  ]);
+}
 
 /** Settings for automatic journey recording, including the privacy pause. */
 export default function AutoRecording() {
@@ -25,6 +36,7 @@ export default function AutoRecording() {
       if (on) {
         const r = await enableAutoTrack(which);
         if (!r.ok) Alert.alert('Automatic recording', r.reason ?? 'Something went wrong.', [{ text: 'Help', onPress: () => router.push('/tracking-help') }, { text: 'OK' }]);
+        else if (which === 'walks') await offerSteps();
       } else await disableAutoTrack(which);
     } finally {
       setBusy(false);
@@ -75,7 +87,7 @@ export default function AutoRecording() {
       <Section>
         <Fold title="How it works">
           <T>• While you’re not driving, no GPS is used. The phone’s own low-power location system notices when you leave the place you stopped.</T>
-          <T>• Then the app checks for a few minutes. Driving speeds become a journey. A walk is deleted straight away and never saved, unless you’ve turned on automatic walks: then a steady walk that gets about 250 m away is kept as a walk (pottering around the garden or the shops isn’t). Bike rides aren’t recorded.</T>
+          <T>• Then the app checks for a few minutes. Driving speeds become a journey. A walk is deleted straight away and never saved, unless you’ve turned on automatic walks: then a steady walk is kept as a walk once it has gone some way: about 120 m from home when your phone’s steps say so, or 250 m without them (pottering around the garden or the shops isn’t). Bike rides aren’t recorded.</T>
           {Platform.OS === 'android' && auto.walks ? <T>• With “Physical activity” allowed, your phone’s step counter tells the app when you walk away from home, so a walk begins near the door. During an automatic drive it also shows when you’ve parked and walked away, so the drive ends at the car. The steps of a walk are saved with it; the other readings are thrown away.</T> : null}
           <T>• Walks never colour roads or count as driving, and getting into a car ends a walk so nothing is counted twice.</T>
           <T>• The journey ends by itself after you’ve been parked for 5 minutes. Stops at traffic lights or in queues don’t end it.</T>

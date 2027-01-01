@@ -319,7 +319,7 @@ open_link "discoveries?tab=been" 4 && seek "Morialta Falls" && appshot 42-discov
 
 # ---- My Pins: the photos, the boards, one board (places, map, days), planning from it, saving to a board ----
 # Sample boards (named "(sample)") come from sampleData.ts in this emulator build only.
-boards() { open_link boards 4; to_top; } # the boards are the paper labels along the top
+boards() { open_link boards 4; to_top; } # the front: each board, small
 open_link boards 5 && appshot 60-pins 3
 boards && appshot 60-pins-boards 1
 seek "Adelaide Hills escapes" && appshot 61-board 5 && swipe_up && appshot 61-board-2 2 && to_top
@@ -546,7 +546,7 @@ geo_now
 
 # ---- My Pins as a tab, saving from a link (pasted, and from Android's share sheet), world view ----
 to_tabs; tap "#tab-pins" && appshot 87-pins-tab 4 && swipe_up && appshot 87-pins-tab-2 1; to_top
-tap "^See them on the map" && appshot 87-pins-map 7; tap "^Back to the photos"
+tap "^See them on the map" && appshot 87-pins-map 7; tap "^Back to your boards"
 to_top; tap "^Add a pin" && sleep 1 && appshot 87-pins-add 1 && tap "^Paste a link"; sleep 3
 tap "Link or place to add" && sleep 1 && type_in "https://www.google.com/maps/place/Tegenungan+Waterfall/@-8.5752,115.2878,17z/data=!3m1!4b1!3d-8.5753556!4d115.2899169" && sleep 1 && appshot 88-add-link-paste 1
 no_keys; tap "^Continue" && sleep 6 && appshot 88-add-link-place 1 && swipe_up && appshot 88-add-link-board 1

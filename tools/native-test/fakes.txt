@@ -1,0 +1,147 @@
+//# android/Phone.java
+package android;
+import java.util.*;
+/** The pretend phone: what is on it, and what the app made of it. Nothing happens by itself: run() lets the main thread work, alarms() lets time pass. */
+public class Phone {
+  public static boolean location = true;
+  public static RuntimeException refuse; // what startForeground answers with
+  public static final List<Runnable> posts = new ArrayList<>();
+  public static final Map<String, Runnable> alarms = new HashMap<>();
+  public static final Map<String, Long> alarmAt = new HashMap<>();
+  public static final Map<String, android.app.Notification> shown = new LinkedHashMap<>();
+  public static int put = 0; // notices put up, or put up again
+  public static final Map<String, android.app.NotificationChannel> channels = new HashMap<>();
+  public static final Map<String, Map<String, Object>> prefs = new HashMap<>();
+  public static final List<android.content.BroadcastReceiver> receivers = new ArrayList<>();
+  public static final Thread main = Thread.currentThread();
+  public static long elapsed = 1_000_000;
+  public static void run() { for (int i = 0; i < 50 && !posts.isEmpty(); i++) { List<Runnable> l = new ArrayList<>(posts); posts.clear(); for (Runnable r : l) r.run(); } }
+  public static void alarms() { List<Runnable> l = new ArrayList<>(alarms.values()); alarms.clear(); for (Runnable r : l) r.run(); run(); }
+  public static void location(boolean on) { location = on; for (android.content.BroadcastReceiver r : receivers) r.onReceive(new android.content.Context(), new android.content.Intent("x")); run(); }
+}
+//# android/annotation/TargetApi.java
+package android.annotation;
+public @interface TargetApi { int value(); }
+//# android/os/Build.java
+package android.os;
+public class Build { public static class VERSION { public static int SDK_INT = 34; } public static class VERSION_CODES { public static final int N = 24, O = 26, P = 28, Q = 29, S = 31; } }
+//# android/os/Bundle.java
+package android.os;
+public class Bundle {
+  final java.util.Map<String, Object> m = new java.util.HashMap<>();
+  public Bundle() {} public Bundle(Bundle b) { m.putAll(b.m); }
+  public void putString(String k, String v) { m.put(k, v); } public String getString(String k) { return (String) m.get(k); }
+  public void putBoolean(String k, boolean v) { m.put(k, v); } public boolean getBoolean(String k) { return getBoolean(k, false); } public boolean getBoolean(String k, boolean d) { return m.containsKey(k) ? (Boolean) m.get(k) : d; }
+  public void putBundle(String k, Bundle v) { m.put(k, v); } public Bundle getBundle(String k) { return (Bundle) m.get(k); }
+  public boolean containsKey(String k) { return m.containsKey(k); } public int getInt(String k) { return (Integer) m.get(k); }
+}
+//# android/os/IBinder.java
+package android.os;
+public interface IBinder {}
+//# android/os/Binder.java
+package android.os;
+public class Binder implements IBinder {}
+//# android/os/SystemClock.java
+package android.os;
+public class SystemClock { public static long elapsedRealtime() { return android.Phone.elapsed; } }
+//# android/os/Looper.java
+package android.os;
+public class Looper { static final Looper MAIN = new Looper(); public static Looper getMainLooper() { return MAIN; } public static Looper myLooper() { return Thread.currentThread() == android.Phone.main ? MAIN : null; } }
+//# android/os/Handler.java
+package android.os;
+public class Handler { public Handler(Looper l) {}
+  public synchronized boolean post(Runnable r) { android.Phone.posts.add(r); return true; } public boolean postDelayed(Runnable r, long ms) { return post(r); } public void removeCallbacks(Runnable r) { android.Phone.posts.removeIf(x -> x == r); } }
+//# android/util/Log.java
+package android.util;
+public class Log { static int say(String t, String m, Throwable e) { if (System.getenv("LOUD") != null) { System.out.println(t + ": " + m); if (e != null) e.printStackTrace(); } return 0; }
+  public static int i(String t, String m) { return say(t, m, null); } public static int w(String t, String m, Throwable e) { return say(t, m, e); } public static int e(String t, String m, Throwable e) { return say(t, m, e); } }
+//# android/net/Uri.java
+package android.net;
+public class Uri { final String s; Uri(String s) { this.s = s; } public static Uri parse(String s) { return new Uri(s); } public String toString() { return s; } }
+//# android/graphics/Color.java
+package android.graphics;
+public class Color { public static int parseColor(String s) { if (s == null) throw new NullPointerException(); return 1; } }
+//# android/content/Intent.java
+package android.content;
+public class Intent { public static final String ACTION_VIEW = "view"; public static final int FLAG_ACTIVITY_NEW_TASK = 1, FLAG_ACTIVITY_CLEAR_TOP = 2, FLAG_ACTIVITY_SINGLE_TOP = 4; public final String what; public android.os.Bundle extras;
+  public Intent(String a) { what = a; } public Intent(String a, android.net.Uri u) { what = u.toString(); } public Intent(Context c, Class<?> k) { what = k.getName(); }
+  public Intent setPackage(String p) { return this; } public Intent addFlags(int f) { return this; } public Intent setFlags(int f) { return this; } public int getFlags() { return 0; } public android.os.Bundle getExtras() { return extras; } }
+//# android/content/IntentFilter.java
+package android.content;
+public class IntentFilter { public IntentFilter(String a) {} public void addAction(String a) {} }
+//# android/content/BroadcastReceiver.java
+package android.content;
+public abstract class BroadcastReceiver { public abstract void onReceive(Context c, Intent i); }
+//# android/content/ComponentName.java
+package android.content;
+public class ComponentName { public ComponentName(Context c, Class<?> k) {} }
+//# android/content/SharedPreferences.java
+package android.content;
+public class SharedPreferences { public final java.util.Map<String, Object> m; public SharedPreferences(java.util.Map<String, Object> m) { this.m = m; }
+  public boolean contains(String k) { return m.containsKey(k); } public boolean getBoolean(String k, boolean d) { return m.containsKey(k) ? (Boolean) m.get(k) : d; } public long getLong(String k, long d) { return m.containsKey(k) ? (Long) m.get(k) : d; }
+  public Editor edit() { return new Editor(); }
+  public class Editor { public Editor putBoolean(String k, boolean v) { m.put(k, v); return this; } public Editor putLong(String k, long v) { m.put(k, v); return this; } public Editor remove(String k) { m.remove(k); return this; } public void apply() {} } }
+//# android/content/Context.java
+package android.content;
+public class Context { public static final int MODE_PRIVATE = 0; public static final String LOCATION_SERVICE = "location", NOTIFICATION_SERVICE = "notification", JOB_SCHEDULER_SERVICE = "job", ALARM_SERVICE = "alarm";
+  public static class Info { public int icon = 1; public android.os.Bundle metaData; public String loadLabel(Object p) { return "App"; } }
+  public static class Packages { public Info getApplicationInfo(String p, int f) { return new Info(); } public Intent getLaunchIntentForPackage(String p) { return new Intent("open the app"); } }
+  public static class Res { public int getIdentifier(String a, String b, String c) { return 1; } }
+  public Context getApplicationContext() { return this; } public String getPackageName() { return "app"; } public Info getApplicationInfo() { return new Info(); } public Packages getPackageManager() { return new Packages(); } public Res getResources() { return new Res(); }
+  public SharedPreferences getSharedPreferences(String n, int m) { return new SharedPreferences(android.Phone.prefs.computeIfAbsent(n, k -> new java.util.HashMap<>())); }
+  public Object getSystemService(String n) { switch (n) { case "location": return new android.location.LocationManager(); case "notification": return new android.app.NotificationManager(); case "job": return new android.app.job.JobScheduler(); default: return new android.app.AlarmManager(); } } }
+//# android/content/pm/PackageManager.java
+package android.content.pm;
+public class PackageManager { public static final int GET_META_DATA = 128; }
+//# android/location/LocationManager.java
+package android.location;
+public class LocationManager { public static final String MODE_CHANGED_ACTION = "m", PROVIDERS_CHANGED_ACTION = "p", GPS_PROVIDER = "gps", NETWORK_PROVIDER = "network"; public boolean isLocationEnabled() { return android.Phone.location; } public boolean isProviderEnabled(String p) { return android.Phone.location; } }
+//# android/provider/Settings.java
+package android.provider;
+public class Settings { public static final String ACTION_LOCATION_SOURCE_SETTINGS = "location settings"; public static class Secure { public static android.net.Uri getUriFor(String k) { return android.net.Uri.parse(k); } } }
+//# android/app/AlarmManager.java
+package android.app;
+public class AlarmManager { public static final int RTC = 1, ELAPSED_REALTIME_WAKEUP = 2; public interface OnAlarmListener { void onAlarm(); }
+  public void set(int type, long at, String tag, OnAlarmListener l, android.os.Handler h) { if (type != RTC && !tag.equals("rlt-ask")) throw new IllegalStateException("would wake the phone"); android.Phone.alarms.put(tag, l::onAlarm); android.Phone.alarmAt.put(tag, at); } }
+//# android/app/PendingIntent.java
+package android.app;
+public class PendingIntent { public static final int FLAG_UPDATE_CURRENT = 1, FLAG_IMMUTABLE = 2, FLAG_MUTABLE = 4; public final android.content.Intent i; PendingIntent(android.content.Intent i) { this.i = i; } public static PendingIntent getActivity(android.content.Context c, int r, android.content.Intent i, int f) { return new PendingIntent(i); } }
+//# android/app/NotificationChannel.java
+package android.app;
+public class NotificationChannel { public final int importance; public String description; public NotificationChannel(String id, CharSequence name, int i) { this.id = id; importance = i; } final String id; public void setDescription(String d) { description = d; } public String getDescription() { return description; } public void setShowBadge(boolean b) {} }
+//# android/app/NotificationManager.java
+package android.app;
+public class NotificationManager { public static final int IMPORTANCE_LOW = 2; public static class Up { final int id; Up(int id) { this.id = id; } public int getId() { return id; } }
+  public NotificationChannel getNotificationChannel(String id) { return android.Phone.channels.get(id); } public void createNotificationChannel(NotificationChannel c) { android.Phone.channels.put(c.id, c); }
+  public void notify(int id, Notification n) { notify(null, id, n); } public void notify(String tag, int id, Notification n) { if (android.os.Build.VERSION.SDK_INT >= 26 && !android.Phone.channels.containsKey(n.channel)) throw new IllegalStateException("no channel " + n.channel); android.Phone.shown.put(tag + ":" + id, n); android.Phone.put++; }
+  public void cancel(String tag, int id) { android.Phone.shown.remove(tag + ":" + id); }
+  public Up[] getActiveNotifications() { return android.Phone.shown.keySet().stream().filter(k -> k.startsWith("null:")).map(k -> new Up(Integer.parseInt(k.substring(5)))).toArray(Up[]::new); } }
+//# android/app/Notification.java
+package android.app;
+public class Notification { public static final String CATEGORY_SERVICE = "service"; public String title, body, channel, opens;
+  public String toString() { return title + " | " + body + " | " + opens; }
+  public static class BigTextStyle { public BigTextStyle bigText(CharSequence s) { return this; } }
+  public static class Builder { final Notification n = new Notification(); public Builder(android.content.Context c, String ch) { n.channel = ch; } public Builder(android.content.Context c) {}
+    public Builder setContentTitle(CharSequence s) { n.title = s.toString(); return this; } public Builder setContentText(CharSequence s) { n.body = s.toString(); return this; } public Builder setStyle(BigTextStyle s) { return this; } public Builder setSmallIcon(int i) { return this; } public Builder setAutoCancel(boolean b) { return this; } public Builder setOnlyAlertOnce(boolean b) { return this; }
+    public Builder setContentIntent(PendingIntent p) { n.opens = p.i.what; return this; } public Builder setTimeoutAfter(long ms) { return this; } public Builder setColorized(boolean b) { return this; } public Builder setColor(int c) { return this; } public Builder setCategory(String c) { return this; } public Notification build() { return n; } } }
+//# android/app/Service.java
+package android.app;
+public abstract class Service extends android.content.Context { public static final int START_REDELIVER_INTENT = 3, STOP_FOREGROUND_REMOVE = 1; Integer up;
+  public abstract android.os.IBinder onBind(android.content.Intent i); public int onStartCommand(android.content.Intent i, int f, int s) { return 0; } public void onDestroy() {} public void onTaskRemoved(android.content.Intent i) {} public void stopSelf() {}
+  public void stopForeground(int f) { if (up != null) android.Phone.shown.remove("null:" + up); up = null; }
+  public void startForeground(int id, Notification n) { if (android.Phone.refuse != null) throw android.Phone.refuse; if (up != null && up != id) android.Phone.shown.remove("null:" + up); up = id; new NotificationManager().notify(id, n); } }
+//# android/app/job/JobInfo.java
+package android.app.job;
+public class JobInfo { public static class TriggerContentUri { public TriggerContentUri(android.net.Uri u, int f) {} } public static class Builder { public Builder(int id, android.content.ComponentName c) {} public Builder addTriggerContentUri(TriggerContentUri u) { return this; } public Builder setTriggerContentUpdateDelay(long l) { return this; } public Builder setTriggerContentMaxDelay(long l) { return this; } public JobInfo build() { return new JobInfo(); } } }
+//# android/app/job/JobParameters.java
+package android.app.job;
+public class JobParameters {}
+//# android/app/job/JobScheduler.java
+package android.app.job;
+public class JobScheduler { public static boolean asked; public int schedule(JobInfo j) { asked = true; return 1; } public void cancel(int id) { asked = false; } }
+//# android/app/job/JobService.java
+package android.app.job;
+public abstract class JobService extends android.app.Service { public abstract boolean onStartJob(JobParameters p); public abstract boolean onStopJob(JobParameters p); public void jobFinished(JobParameters p, boolean b) {} public android.os.IBinder onBind(android.content.Intent i) { return null; } }
+//# androidx/core/content/ContextCompat.java
+package androidx.core.content;
+public class ContextCompat { public static final int RECEIVER_NOT_EXPORTED = 4; public static void registerReceiver(android.content.Context c, android.content.BroadcastReceiver r, android.content.IntentFilter f, int x) { android.Phone.receivers.add(r); } }

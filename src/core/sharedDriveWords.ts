@@ -14,3 +14,8 @@ export const partsWords = (d: SharedDrive): string | null => (d.parts.length > 1
 /** Nobody has checked it: it is somebody's word that it is good. */
 export const beforeWords = (): string => 'Somebody’s own drive, not checked by us. Dirt and turns are by the map, which can be wrong. See that the roads are open, and go by the signs.';
 export const dirtWords = (d: SharedDrive): string | null => (d.dirt ? 'Dirt roads can close or turn to mud after rain.' : null);
+/** What they are told isn't in it, each only when it is so. */
+export function leftWords(r: { drive: SharedDrive; leftOut: number; stops: { canShow: boolean }[]; past: boolean; gaps: boolean }): string {
+  const left = ['where you started and finished', ...(r.gaps ? ['where nothing was recorded'] : []), ...(r.stops.length ? [`your stops${r.stops.some((s) => s.canShow) ? ' unless you show them' : ''}`] : [])], n = r.drive.parts.length;
+  return [`Left out${r.leftOut >= 1000 ? ` (${km(r.leftOut)})` : ''}: ${left.length > 1 ? `${left.slice(0, -1).join(', ')}, and ${left[left.length - 1]}` : left[0]}.`, ...(r.past ? ['A short stop at the roadside isn’t: the line goes past it.'] : [])].join(' ') + (n > 1 ? ` It’s in ${n} pieces.` : '');
+}

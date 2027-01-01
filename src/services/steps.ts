@@ -46,18 +46,21 @@ export async function stepsReady(): Promise<'on' | 'off' | 'blocked' | 'none'> {
   return r && !r.granted ? 'blocked' : 'on';
 }
 
-/** Ask for permission and turn step counting on. */
+/** Ask for permission and turn step counting on: for the walks recorded, and for each whole day (services/stepDays.ts). */
 export async function enableSteps(): Promise<{ ok: boolean; reason?: string }> {
   const P = pedometer();
   if (!P || !(await P.isAvailableAsync().catch(() => false))) return { ok: false, reason: 'This phone doesn’t have a step counter Road Less Travelled can read.' };
   const r = await P.requestPermissionsAsync().catch(() => null);
   if (!r?.granted) return { ok: false, reason: 'Permission to count steps wasn’t given. You can allow “Physical activity” for Road Less Travelled in your phone’s settings.' };
   await kvSet('walk:steps', true);
+  await require('./stepDays').syncStepDays();
   return { ok: true };
 }
 
 export async function disableSteps() {
+  await require('./stepDays').syncStepDays(); // what was counted until now is kept
   await kvSet('walk:steps', false);
+  await require('./stepDays').stopStepDays();
 }
 
 /** `held`: what the counter said before this, for a walk that had begun already. The counter never stops, so the two join up exactly. */
@@ -199,6 +202,19 @@ export async function stepsBetween(journeyId: string, from: number, to: number):
   if (watching !== journeyId || !seen.length) return null;
   const by = (t: number) => [...seen].reverse().find((s) => s.t <= t)?.n ?? 0;
   return Math.max(0, by(to) - by(from));
+}
+
+/** An iPhone's steps of the last ten minutes, a quarter of a minute at a time: when a walk it has only now noticed really began. */
+export async function stepsLately(now = Date.now(), ms = 10 * 60_000): Promise<StepReading[]> {
+  const P = pedometer();
+  if (Platform.OS !== 'ios' || !P || !(await stepsEnabled())) return [];
+  const from = now - ms, parts = Array.from({ length: Math.round(ms / 15_000) }, (_, i) => from + i * 15_000);
+  const n = await Promise.all(parts.map((t) => P.getStepCountAsync(new Date(t), new Date(t + 15_000)).then((x: { steps: number }) => x.steps).catch(() => null)));
+  if (n.some((x) => x == null)) return [];
+  const out: StepReading[] = [{ t: from, n: 0 }];
+  // as on Android: a reading only when there were steps, and when the last of them was taken
+  n.forEach((x, i) => { if (x) out.push({ t: parts[i] + 15_000, n: out[out.length - 1].n + x }); });
+  return out;
 }
 
 /**

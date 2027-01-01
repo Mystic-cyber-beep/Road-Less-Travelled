@@ -1,0 +1,76 @@
+# Yellow lamps by day, the night map when they ask for it, and a drive watched at two hundred times. In the trip: as it was, then The trail must reach the car when it ends.
+# always night, then always day. On the main map: always night from the menu, still so after the app is opened again, then back to by itself.
+appId: app.roadlesstravelled
+---
+- runFlow: fresh.yaml
+- runFlow: clear.yaml
+- runScript: { file: step.js, env: { STEP: 'me' } }
+- runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled://test-server?trip=1' } }
+- extendedWaitUntil: { visible: 'Sample drive ready', timeout: 60000 }
+- runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled://trip/play?id=journey:sample-drive' } }
+- runFlow: replay-ready.yaml
+- tapOn: { text: 'Place in the trip', point: '30%, 50%', retryTapIfNoChange: false }
+- repeat: { times: 6, while: { notVisible: 'Speed: 200 times real. Change' }, commands: [{ tapOn: 'Speed: .*' }] }
+- assertVisible: 'Speed: 200 times real. Change'
+- waitForAnimationToEnd: { timeout: 6000 }
+- takeScreenshot: 36-1-as-it-was
+- tapOn: 'More'
+- extendedWaitUntil: { visible: 'Map: Always night', timeout: 10000 }
+- takeScreenshot: 36-2-choice
+- tapOn: 'Map: Always night'
+- tapOn: 'Close'
+- waitForAnimationToEnd: { timeout: 6000 }
+- takeScreenshot: 36-3-night
+- tapOn: { text: 'Place in the trip', point: '1%, 50%', retryTapIfNoChange: false }
+- tapOn: { text: 'Play', retryTapIfNoChange: false } # (over in ten seconds or so: run.sh films it)
+- runScript: { file: wait.js, env: { MS: '9000' } }
+- takeScreenshot: 36-4-night-over
+- runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled://trip/play?id=journey:sample-drive' } }
+- runFlow: replay-ready.yaml
+- tapOn: { text: 'Place in the trip', point: '30%, 50%', retryTapIfNoChange: false }
+- tapOn: 'More'
+- extendedWaitUntil: { visible: 'Map: Always day', timeout: 10000 }
+- tapOn: 'Map: Always day'
+- tapOn: 'Close'
+- waitForAnimationToEnd: { timeout: 6000 }
+- takeScreenshot: 36-6-day
+- tapOn: { text: 'Place in the trip', point: '1%, 50%', retryTapIfNoChange: false }
+- tapOn: { text: 'Play', retryTapIfNoChange: false } # (over in ten seconds or so: run.sh films it)
+- runScript: { file: wait.js, env: { MS: '9000' } }
+- takeScreenshot: 36-7-day-over
+- runFlow: clear.yaml
+- runFlow: to-map.yaml
+- tapOn: 'What the map shows.*'
+- scrollUntilVisible: { element: 'Map: Always night', direction: DOWN, centerElement: true, timeout: 30000 }
+- takeScreenshot: 36-9-menu
+- tapOn: 'Map: Always night'
+- tapOn: 'What the map shows.*'
+- waitForAnimationToEnd: { timeout: 8000 }
+- takeScreenshot: 36-a-map-night
+- runFlow: fresh.yaml
+- runFlow: clear.yaml
+- runFlow: to-map.yaml
+- waitForAnimationToEnd: { timeout: 8000 }
+- takeScreenshot: 36-b-opened-again
+- tapOn: 'What the map shows.*'
+- scrollUntilVisible: { element: 'Map: Night after 6', direction: DOWN, centerElement: true, timeout: 30000 }
+- tapOn: 'Map: Night after 6'
+- tapOn: 'What the map shows.*'
+- waitForAnimationToEnd: { timeout: 8000 }
+- takeScreenshot: 36-c-by-itself
+- runFlow: clear.yaml
+# My Pins opens on the boards, one opens, and the phone's own back button goes back to them
+- runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled:///boards' } }
+- waitForAnimationToEnd: { timeout: 8000 }
+- takeScreenshot: 36-d-boards
+- tapOn: { text: '.*Open the board', index: 0 }
+- waitForAnimationToEnd: { timeout: 6000 }
+- takeScreenshot: 36-e-one-board
+- runFlow:
+    when: { platform: Android }
+    commands:
+      - back
+      - waitForAnimationToEnd: { timeout: 6000 }
+      - extendedWaitUntil: { visible: '.*Open the board', timeout: 15000 }
+      - takeScreenshot: 36-f-back-to-boards
+- runFlow: clear.yaml

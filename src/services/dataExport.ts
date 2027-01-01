@@ -58,6 +58,7 @@ export async function exportData() {
     // My Pins: boards, pins, which board each pin is on, itinerary days
     // links each pin was saved from (kept privately), and shared posts still waiting for a place
     ownPlaces: await kvGet<Record<string, unknown>>('own:places', {}), // home and work, when saved for "take me home"
+    stepDays: await (require('./stepDays') as typeof import('./stepDays')).stepDays(), // steps on each day, kept only on this phone
     hideNumber: await (require('./hideSecret') as typeof import('./hideSecret')).hideSecretForExport(), // so what is shared after restoring hides the same circles as before (core/hidden.ts)
     pinSourceLinks: await kvGet<Record<string, unknown>>('pins:links', {}),
     pinsToFind: await kvGet<unknown[]>('pins:pending', []),
@@ -365,6 +366,8 @@ export async function deleteEverything(waiting?: (kept: boolean) => void): Promi
     setDeleting(false); // what is made from here on is new
     require('./howLong'); // a "Head back" reminder set when the app was last open would still come, and name the place
     await bounded(accountChanged, 2000); // whatever still has theirs in memory forgets it, or would write it down again
+    // the phone isn't asked to count steps any more. Only now: a deletion that can't be finished changes nothing, and the days are gone already
+    await bounded(() => (require('./stepDays') as typeof import('./stepDays')).stopStepDays(), 5000);
     bumpData();
     pins.refreshPins().catch(() => {}); // not waited for
     return photosLeft;

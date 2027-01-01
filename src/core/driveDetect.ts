@@ -1,5 +1,5 @@
 import { haversine, LonLat } from './geo';
-import { FOOT, StepReading, stepsIn } from './onFoot';
+import { FOOT, StepReading, stepsIn, surelyWalking } from './onFoot';
 
 /**
  * Automatic drive detection, as a pure state machine so it can be tested without a phone.
@@ -32,7 +32,7 @@ export interface DetectState {
   fastInWalk?: number;
   fastInWalkAt?: number;
   /** the steps say they left on foot (core/onFoot.ts): when, and the steps before the first place was located */
-  foot?: { from: number; steps: number };
+  foot?: { from: number; steps: number; /** they had been there a good while, not just parked */ long?: boolean };
   /** during a drive: the car has been standing since then and somebody seems to be on foot; not yet known to be over (core/parked.ts) */
   parkedAt?: number;
 }
@@ -170,6 +170,12 @@ function drivingBy(fixes: DetectFix[], till: number): boolean {
 
 export function newDetectState(now: number): DetectState {
   return { phase: 'checking', startedAt: now, origin: null, originAt: now, fastFixes: 0, lastFixAt: now, lastPos: null, lastPosAt: now, stillAnchor: null, lastMovingAt: now };
+}
+
+/** On foot, and by the steps plainly walking away: a walk already, without the distance and time `detectStep` asks for. */
+export function walkBySteps(s: DetectState, steps: StepReading[], acc = 10): DetectState | null {
+  if (s.phase !== 'checking' || !s.foot || s.fastFixes || !s.origin || !s.lastPos) return null;
+  return surelyWalking(steps, s.foot, haversine(s.origin, s.lastPos), acc, s.lastPosAt) ? { ...s, phase: 'walking', lastMovingAt: s.lastPosAt, stillAnchor: s.lastPos, fastInWalk: 0 } : null;
 }
 
 /** Feed new fixes; returns the new state and what should happen. */
