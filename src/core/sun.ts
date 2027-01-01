@@ -47,3 +47,17 @@ export function sunDown([lon, lat]: LonLat, now: Date): boolean {
   for (const d of [-1, 0, 1]) { const s = sunTimes(lon, lat, new Date(now.getTime() + d * 86_400_000)); if (s && now >= s.rise && now < s.set) return false; }
   return !!sunTimes(lon, lat, now);
 }
+
+/**
+ * Is the sun up there, at any time of year and anywhere: in the far north and south too, where for weeks it never rises or never sets.
+ * The same sums as `sunTimes`, asked the other way round: how high it stands now (a little under the horizon still counts, for the air bends its light).
+ */
+export function sunUp([lon, lat]: LonLat, now: Date): boolean {
+  const rad = Math.PI / 180, day = (now.getTime() - Date.UTC(now.getUTCFullYear(), 0, 1)) / 86_400_000, g = (2 * Math.PI / 365) * Math.floor(day);
+  const eqt = 229.18 * (0.000075 + 0.001868 * Math.cos(g) - 0.032077 * Math.sin(g) - 0.014615 * Math.cos(2 * g) - 0.040849 * Math.sin(2 * g));
+  const decl = 0.006918 - 0.399912 * Math.cos(g) + 0.070257 * Math.sin(g) - 0.006758 * Math.cos(2 * g) + 0.000907 * Math.sin(2 * g) - 0.002697 * Math.cos(3 * g) + 0.00148 * Math.sin(3 * g);
+  const angle = ((day % 1) * 1440 + eqt + 4 * lon) / 4 - 180;
+  return Math.sin(lat * rad) * Math.sin(decl) + Math.cos(lat * rad) * Math.cos(decl) * Math.cos(angle * rad) > Math.cos(90.833 * rad);
+}
+/** With no idea where they are, by the phone's own clock. */
+export const upByClock = (now: Date): boolean => now.getHours() >= 6 && now.getHours() < 19;
