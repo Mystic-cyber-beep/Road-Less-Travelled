@@ -63,7 +63,7 @@ describe('the setting', () => {
     const src = path.join(__dirname, '..');
     const users = files(src).filter((f) => /MAP_STYLE_DAY|MAP_STYLE_FALLBACK/.test(fs.readFileSync(f, 'utf8'))).map((f) => path.relative(src, f)).sort();
     expect(users).toEqual(['services/mapStyle.ts', 'services/offline.ts', 'theme.ts']);
-    for (const f of files(src)) { const s = fs.readFileSync(f, 'utf8'); if (/<Map\s/.test(s)) expect([f, (/useMapStyle\((ownMap|true)?\)/.test(s) && /mapStyle=\{mapStyle\}/.test(s)) || /mapStyle=\{(p\.)?poster\.mapStyle\}/.test(s) || (/const mapStyle = useMemo\(\(\) => calmNames\(p\.poster\.mapStyle,/.test(s) && /mapStyle=\{mapStyle\}/.test(s)) /* theirs, with fewer names */]).toEqual([f, true]); }
+    for (const f of files(src)) { const s = fs.readFileSync(f, 'utf8'); if (/<Map\s/.test(s)) expect([f, (/useMapStyle\((true|(ownMap && )?'sun')?\)/.test(s) && /mapStyle=\{mapStyle\}/.test(s)) || /mapStyle=\{(p\.)?poster\.mapStyle\}/.test(s) || (/const mapStyle = useMemo\(\(\) => calmNames\(p\.poster\.mapStyle,/.test(s) && /mapStyle=\{mapStyle\}/.test(s)) /* theirs, with fewer names */]).toEqual([f, true]); }
   });
 });
 

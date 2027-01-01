@@ -34,7 +34,7 @@ const WHY = {
   gone: 'This trip is no longer here.', work: 'This trip is private, so it can’t be shared.', walk: 'Only drives can be shared this way for now.', unfinished: 'Finish this trip first, then share it.',
   unsure: 'This trip stopped somewhere for a long time, and the phone can’t tell where any more. So nobody is shown a place you might not want shown, it can’t be shared.',
 } as const;
-export const TOO_LITTLE = 'Once we leave out where you started, where you finished and your usual places, there isn’t enough of this drive left to share. A longer one will work.';
+export const TOO_LITTLE = 'Once we leave out where you started, finished and stopped for long, and your usual places, there isn’t enough of this drive left to share. A longer one will work.';
 const LEAST_PART = 800, LEAST = 2000;
 /** Everything about it that would be sent, ready to be looked at. The name can be changed afterwards (`named`). */
 export async function driveFromTrip(id: string, stopped?: () => boolean): Promise<Ready | NotReady | null> {
