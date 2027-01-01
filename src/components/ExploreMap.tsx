@@ -401,7 +401,7 @@ export const ExploreMap = forwardRef<ExploreMapHandle, Props>(function ExploreMa
           paint={{ 'line-color': p.highlightColor ?? t.accent, 'line-width': 5 }} />
       </MapSource>
       <TrackLine track={p.track} lit={litMap} edge={edge} />
-      {p.track === 'live' ? <LiveLamps night={poster ? litMap : ink.night} pools={litMap} blue /> : ownLamps ? <RestingLamps night={poster ? litMap : ink.night} pools={litMap} blue /> : null}
+      {p.track === 'live' ? <LiveLamps night={poster ? litMap : ink.night} pools={litMap} /> : ownLamps ? <RestingLamps night={poster ? litMap : ink.night} pools={litMap} /> : null}
 
       <MapSource id="rlt-world" data={p.world ?? emptyFC} hitbox={{ top: 16, bottom: 16, left: 16, right: 16 }}
         onPress={(e) => {

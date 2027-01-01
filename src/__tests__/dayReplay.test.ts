@@ -5,7 +5,7 @@ import { posterOf } from '../services/posterMap';
 import { ROAD_COLORS } from '../theme';
 import { cpu } from '../services/__tests__/ownTime';
 
-/** A trip watched again: by day on the daytime map with blue lamps, after sunset as before. */
+/** A trip watched again: by day on the daytime map in the evening on the lit one; the lamps are yellow on both. */
 const src = (f: string) => fs.readFileSync(path.join(__dirname, '..', f), 'utf8'), map = src('components/PosterTripMap.tsx'), page = src('app/trip/play.tsx');
 
 test('by day the daytime map, by night the lit one, whether or not the app is dark; After dark stays as it was picked', () => {
@@ -19,8 +19,8 @@ test('the light goes by the trip’s own sun, and the other map is made ready be
   expect(page).toMatch(/sunTurns\(tl\)/); expect(page).toMatch(/useTripPoster\(darkAt\(turns, s\.pos\)\)/); expect(page).not.toMatch(/usePoster\('sun'\)|useSunDown/);
   const t = cpu(); calmNames(posterOf(null, 'gulf', false, 'sun', true)!.mapStyle, null); expect(cpu() - t).toBeLessThan(50);
 });
-test('blue lamps by day; dashes on a strip, both layers always there and saying the same settings, so turning leaves nothing behind', () => {
-  expect(map).toMatch(/<MapLamps id="trip-lamps"[^>]*night=\{look\.night\} blue/);
+test('yellow lamps by day too, no blue anywhere; dashes on a strip, both layers always there and saying the same settings, so turning leaves nothing behind', () => {
+  expect(map).toMatch(/<MapLamps id="trip-lamps"[^>]*night=\{look\.night\}/); expect(map + src('components/MapLamps.tsx') + src('core/lamp.ts') + src('data/lampArt.ts')).not.toMatch(/\bblue\b|lamp-blue/);
   expect(map).toMatch(/-day-strip`\} type="line" beforeId=\{FIRST_PLACE\} filter=\{daily\}/); expect(map).toMatch(/-day`\} type="line"[^\n]*'line-dasharray': \[1\.9, 2\]/);
   expect(map).not.toMatch(/\?\s*<Layer|&&\s*<Layer/);
 });

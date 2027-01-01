@@ -185,7 +185,7 @@ export const PosterTripMap = memo(function PosterTripMap(p: Props) {
           <MapSource id="trip-played" data={done}>{strong('trip-played', 'round')}</MapSource>
           <MapSource id="trip-now" data={live}>{strong('trip-now', 'butt')}</MapSource>
           {/* after the lines, so they stand in front of them; whoever is travelling is in front of everything */}
-          <MapLamps id="trip-lamps" lamps={lamps} night={look.night} blue bearing={at.current?.bearing ?? 0} from={LAMPS_FROM} />
+          <MapLamps id="trip-lamps" lamps={lamps} night={look.night} bearing={at.current?.bearing ?? 0} from={LAMPS_FROM} />
           {p.tl.stops.map((s, i) => (!s.stop.lonlat || !near(s.stop.lonlat) ? null : photos.includes(i)
             ? <Marker key={`photo-${i}`} id={`trip-photo-${i}`} lngLat={s.stop.lonlat} anchor="bottom"><Standing n={i + 1} uri={s.stop.media.find((m) => m.kind === 'photo' && m.uri != null && !m.missing)!.uri!} rim={look.night ? look.text : '#FFFFFF'} /></Marker>
             : <Marker key={`stop-${i}`} id={`trip-stop-${i}`} lngLat={s.stop.lonlat} anchor="center"><StopDot n={i + 1} on={p.play.stop === i} /></Marker>))}
