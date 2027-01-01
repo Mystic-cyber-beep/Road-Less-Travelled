@@ -1,4 +1,5 @@
 import { ImageSourcePropType } from 'react-native';
+import type { Steps } from '../core/bySteps';
 import { LonLat } from '../core/geo';
 import { Aside } from '../core/opening';
 import { Place, genericName, isSuggestable, placeLabel } from '../core/places';
@@ -20,15 +21,23 @@ export function ownStems(pins: readonly Discovery[], stops: readonly PhotoStop[]
 }
 
 const known = new Map<string, { stem: Stem; score: number } | null>();
+function look(e: ReturnType<typeof catalogueIn>[number]) {
+  if (known.has(e.id)) return;
+  known.set(e.id, null);
+  if (!e.name || !verified(e)) return;
+  const p = asPlace(e), own = curatedPhoto(p), photo = own ?? catalogueGallery(p)[0], score = suitability(p, !!own, isSuggestable, genericName);
+  if (photo && Number.isFinite(score)) known.set(e.id, { stem: { id: e.id, lonlat: e.lonlat, image: photo.asset ?? { uri: photo.uri }, name: placeLabel(p), place: p }, score: score + (own ? 2 : 0) });
+}
+type Bounds = [number, number, number, number];
+/** Has every place in this view been looked at once? If not, `stemSteps` first: a whole city of them in one go holds the app up. */
+export const stemsKnown = (bounds: Bounds) => catalogueIn(bounds).every((e) => known.has(e.id));
+/** Looks at each place in view the first time it is met: which photo, and how worth going to. */
+export function* stemSteps(bounds: Bounds): Steps<true> { for (const e of catalogueIn(bounds)) if (!known.has(e.id)) { look(e); yield; } return true; }
 /** Checked places in view that have a photo we may show, the most worth going to first. */
-export function placeStems(bounds: [number, number, number, number]): Stem[] {
+export function placeStems(bounds: Bounds): Stem[] {
   const out: { stem: Stem; score: number }[] = [];
   for (const e of catalogueIn(bounds)) {
-    if (!known.has(e.id)) known.set(e.id, (() => {
-      if (!e.name || !verified(e)) return null;
-      const p = asPlace(e), own = curatedPhoto(p), photo = own ?? catalogueGallery(p)[0], score = suitability(p, !!own, isSuggestable, genericName);
-      return photo && Number.isFinite(score) ? { stem: { id: e.id, lonlat: e.lonlat, image: photo.asset ?? { uri: photo.uri }, name: placeLabel(p), place: p }, score: score + (own ? 2 : 0) } : null;
-    })());
+    look(e);
     const k = known.get(e.id);
     if (k && inSeason(e)) out.push(k);
   }

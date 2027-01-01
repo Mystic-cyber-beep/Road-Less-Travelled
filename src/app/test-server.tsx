@@ -17,7 +17,7 @@ import { savePrefs } from '../services/bootstrap';
 /** Emulator walkthrough only (EXPO_PUBLIC_SAMPLE_DATA): use the throwaway test server and a made-up account. */
 const TEST_BUILD = process.env.EXPO_PUBLIC_SAMPLE_DATA === '1';
 export default function TestServer() {
-  const p = useLocalSearchParams<{ url?: string; key?: string; email?: string; history?: string; maps?: string; report?: string; trip?: string; last?: string; week?: string; roads?: string; answers?: string; waiting?: string; unlit?: string; at?: string; n?: string; pins?: string; back?: string; left?: string; hold?: string; samples?: string }>();
+  const p = useLocalSearchParams<{ url?: string; key?: string; email?: string; history?: string; maps?: string; report?: string; trip?: string; golden?: string; last?: string; week?: string; roads?: string; answers?: string; waiting?: string; unlit?: string; at?: string; n?: string; pins?: string; back?: string; left?: string; hold?: string; samples?: string }>();
   const [said, setSaid] = useState('Connecting…');
   useEffect(() => {
     if (!TEST_BUILD || !p.url || !p.key || !p.email) return;
@@ -42,6 +42,8 @@ export default function TestServer() {
   // one finished drive with a stop in it, to put in a trip (My Trips)
   useEffect(() => { if (TEST_BUILD && p.trip) seedDrive().then(() => setSaid('Sample drive ready'), (e) => setSaid(`Sample drive failed: ${String(e?.message ?? e)}`)); }, [p.trip]);
   // the fault up to 1.0.119, on purpose: that many extra copies of the map on top of each other
+  // the roads of that drive as roads they have been down, for the map to light (31-lit-map)
+  useEffect(() => { if (TEST_BUILD && p.golden) seedGolden().then(() => setSaid('Golden roads ready'), (e) => setSaid(`Golden roads failed: ${String(e?.message ?? e)}`)); }, [p.golden]);
   useEffect(() => { if (TEST_BUILD && p.maps) for (let i = 0; i < Number(p.maps); i++) setTimeout(() => router.push('/'), i * 400); }, [p.maps]);
   useEffect(() => { if (TEST_BUILD && p.report) setSaid(`Timings ${takeTrace().filter((l) => /^(start|stall|work|map|press|locked|touch)/.test(l)).slice(-90).join(' ; ')}`); }, [p.report]);
   // what was really kept of the newest trip, worked out from its points alone (the walkthrough knows how fast it was going)
@@ -100,6 +102,16 @@ async function seedDrive() {
   await add('sample-work', 'Sample work run', now - 75 * M, 840, 'driver', 'work', null, 'work');
   await add('sample-drive', 'Sample hills run', now - 60 * M, 2220, 'driver', null, [600, 1320], 'out');
   await add('sample-back', 'Sample way back', now - 20 * M, 900, 'passenger', null, null, 'back');
+  bumpData();
+}
+
+async function seedGolden() {
+  const db = await getDb(), me = store.get().me.id, now = Date.now(), line = roadLine('out'), n = Math.floor(line.meters / 60);
+  for (let i = 0; i < n; i += 60) {
+    const some = Array.from({ length: Math.min(60, n - i) }, (_, k) => i + k);
+    await db.runAsync(`INSERT OR IGNORE INTO explored (user_id, piece_id, way_id, seq, lon1, lat1, lon2, lat2, len, first_at, last_at, first_journey, synced) VALUES ${some.map(() => "(?, ?, 1, ?, ?, ?, ?, ?, 60, ?, ?, 'sample-drive', 1)").join(', ')}`,
+      ...some.flatMap((k) => [me, `golden${k}`, k, ...line.at(k * 60), ...line.at((k + 1) * 60), now, now]));
+  }
   bumpData();
 }
 
