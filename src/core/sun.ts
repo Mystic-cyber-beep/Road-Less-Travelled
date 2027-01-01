@@ -60,4 +60,6 @@ export function sunUp([lon, lat]: LonLat, now: Date): boolean {
   return Math.sin(lat * rad) * Math.sin(decl) + Math.cos(lat * rad) * Math.cos(decl) * Math.cos(angle * rad) > Math.cos(90.833 * rad);
 }
 /** With no idea where they are, by the phone's own clock. */
-export const upByClock = (now: Date): boolean => now.getHours() >= 6 && now.getHours() < 19;
+export const upByClock = (now: Date): boolean => now.getHours() >= 6 && now.getHours() < EVENING;
+/** From six in the evening, on the clock where they are, the map is the night one: in summer well before the sun has set. */
+export const EVENING = 18;

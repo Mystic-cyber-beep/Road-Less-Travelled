@@ -5,6 +5,7 @@ import { LOOKS, Look, MapChoice, lookFor } from '../core/posterMap';
 import { savePrefs } from '../services/bootstrap';
 import { MAP_PREFS } from '../services/mapStyle';
 import { setPoster, useMapChoice, posterFor } from '../services/posterMap';
+import { MapLight, setMapLight, useMapLight } from '../services/sunMap';
 import { useApp } from '../state/store';
 import { radius, useMapsDark, useTheme } from '../theme';
 import { Chip, Row, T } from './ui';
@@ -16,6 +17,18 @@ export function DayNight() {
   return (
     <Row gap={8} style={{ flexWrap: 'wrap' }}>
       {MAP_PREFS.map((m) => <Chip key={m} label={DAY_NIGHT[m]} spoken={`Map: ${DAY_NIGHT[m]}`} icon={m === 'auto' ? 'phone-portrait' : m === 'day' ? 'sunny' : 'moon'} selected={pref === m} onPress={() => savePrefs({ mapPref: m })} />)}
+    </Row>
+  );
+}
+
+const LIGHTS: [MapLight, string, 'time' | 'sunny' | 'moon'][] = [['auto', 'Night after 6', 'time'], ['day', 'Always day', 'sunny'], ['night', 'Always night', 'moon']];
+/** The map by day or by night, whatever the time: on the main map, and in a trip watched again. */
+export function MapLightChips() {
+  const light = useMapLight(), plain = useMapChoice() === 'plain';
+  if (!SHOW.posterMaps || plain) return <DayNight />;
+  return (
+    <Row gap={8} style={{ flexWrap: 'wrap' }}>
+      {LIGHTS.map(([id, name, icon]) => <Chip key={id} label={name} spoken={`Map: ${name}`} icon={icon} selected={light === id} onPress={() => { setMapLight(id).catch(() => {}); }} />)}
     </Row>
   );
 }
@@ -40,7 +53,7 @@ export function PosterPicker() {
       {card('auto', 'Match my colours', 'Goes with the app’s colours, and turns dark when your phone does', posterFor(lookFor('auto', colours, night) ?? 'gulf', night).look)}
       {LOOKS.map((l) => card(l.id, l.name, l.blurb, l))}
       {card('plain', 'Everyday map', 'The plain map, by day or by night', null)}
-      {now === 'plain' ? <DayNight /> : null}
+      <MapLightChips />
     </View>
   );
 }
@@ -51,7 +64,7 @@ export function MapChips() {
   return (
     <View style={{ gap: 8 }}>
       <Row gap={8} style={{ flexWrap: 'wrap' }}>{all.map(([id, name]) => <Chip key={id} label={name} spoken={`Map: ${name}`} selected={now === id} onPress={() => { setPoster(id).catch(() => {}); }} />)}</Row>
-      {now === 'plain' ? <DayNight /> : null}
+      <MapLightChips />
     </View>
   );
 }

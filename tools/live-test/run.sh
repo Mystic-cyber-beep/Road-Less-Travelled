@@ -73,7 +73,9 @@ for f in "$HERE"/flows/[0-9]*.yaml; do
   T0=$(date +%s); AGAIN=
   # the road lighting up (26): only when the phone isn't asking for less movement, which "no animations" on a pretend Android phone means
   ENV=(); [ "$n" = 26-unlit-road ] && { grep -rqs --exclude=UnlitCard.tsx '<UnlitCard' "$HERE"/../../src/app/\(tabs\) "$HERE"/../../src/components && ENV=(-e ROW=1); [ "$OS" = ios ] || adb shell settings put global transition_animation_scale 1; }
-  { [ "$n$OS" = 27-light-upandroid ] || [ "$n$OS" = 28-replay-filmandroid ]; } && adb shell settings put global transition_animation_scale 1
+  { [ "$n$OS" = 27-light-upandroid ] || [ "$n$OS" = 28-replay-filmandroid ] || [ "$n$OS" = 36-eveningandroid ]; } && adb shell settings put global transition_animation_scale 1
+  # a trip at two hundred times is over before a picture can be taken of it: the screen is filmed all along (a minute at a time), and looked at after
+  FILM=; [ "$n$OS" = 36-eveningandroid ] && { (i=10; while :; do adb shell screenrecord --size 540x1200 --bit-rate 3000000 --time-limit 60 /sdcard/seen-$i.mp4; i=$((i + 1)); sleep 0.2; done) > /dev/null 2>&1 & FILM=$!; }
   [ "$OS$n" = android20-poster-map ] && adb shell dumpsys gfxinfo $ID reset > /dev/null 2>&1
   # two fingers on the map while it follows the car: the test tool has one finger, so the phone is told of both itself, once the flow's picture says "now"
   PINCH=; [ "$OS$n" = android34-day-drive ] && { bash "$HERE/pinch.sh" "$OUT/debug/$n" > "$OUT/pinch.txt" 2>&1 & PINCH=$!; }
@@ -90,6 +92,7 @@ for f in "$HERE"/flows/[0-9]*.yaml; do
   else break; fi
   AGAIN=" (second try: $W the first time)"; mv "$n.txt" "$n-try1.txt"; mv "$OUT/debug/$n" "$OUT/debug/$n-try1"; sleep 10
   done
+  [ -z "$FILM" ] || { kill $FILM 2>/dev/null; adb shell pkill -INT screenrecord; sleep 3; mkdir -p "$OUT/seen"; for v in $(adb shell ls /sdcard/ | tr -d '\r' | grep "^seen-"); do adb pull "/sdcard/$v" "$OUT/seen/$v" > /dev/null 2>&1; adb shell rm "/sdcard/$v"; done; }
   [ -z "$PINCH" ] || { kill $PINCH 2>/dev/null; sed 's/^/  pinch: /' "$OUT/pinch.txt" | tail -5 | tee -a "$OUT/results.txt"; }
   [ "$OS$n" != android34-day-drive ] || { python3 "$HERE/pinch-check.py" "$OUT/logcat.txt" "$OUT/pinch.txt" 2>&1 | sed 's/^/  pinch: /' | tee -a "$OUT/results.txt"; [ "${PIPESTATUS[0]}" = 0 ] || { R=FAIL; echo "  FAIL pinch" | tee -a "$OUT/results.txt"; }; }
   [ "$OS$n" = android35-after-sunset ] && { adb shell "date -u $(date -u +%m%d%H%M%Y.%S)" > /dev/null; adb shell settings put global auto_time 1; }

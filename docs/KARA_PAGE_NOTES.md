@@ -99,3 +99,8 @@ What had gone wrong: starting, finishing and the mood were still in the app, on 
 - **My Pins opens on the boards,** not on every pin mixed together: each a small board with its own little pins on it, and a press opens it. The rest of the page stays as it is.
 - **Playback needs 100× and 200×** (built, being tested).
 - **Street lights:** liked, but they must look elegant and cute, never messy. Seen from high up in a playback they may be: pictures first, Kara picks.
+- **Lights are yellow, by day and by night, never blue** ("even if they're not heaps bright"). This replaces the blue street lights by day.
+- **The night map from about 6 pm,** on the main map and in a trip watched again, whether or not the sun has set.
+- **Everyone can pick** the day map or the night map whenever they like (layers button on the map; the three dots in a playback).
+- **The tidier lights in a playback: yes** ("sooo much better"): smaller posts at the road's edge, a soft yellow glow under the trail, nothing ahead of the car, each popping on as it goes past. The main map while recording stays as it is.
+- **My Pins: number 2,** the small boards without the row of names along the top; the map button stays.

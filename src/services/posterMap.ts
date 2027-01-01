@@ -5,7 +5,7 @@ import { duskOf } from '../core/litMap';
 import { kvGet, kvSet } from '../data/db';
 import { useApp } from '../state/store';
 import { ROAD_COLORS, useMapsDark } from '../theme';
-import { useSunDown } from './sunMap';
+import { MapLight, useMapLight, useSunDown } from './sunMap';
 import type { MapInk } from './mapStyle';
 
 /**
@@ -63,22 +63,23 @@ export function litPoster(day: Poster): Poster {
 }
 /**
  * The poster map to draw, or null for the everyday one. `lit`: the last light after sunset, their roads lit, by day and by night (a few pictures of maps).
- * 'sun', the main map: by day the daytime map of their colours, after sunset the lit one, whether or not the app is dark. What somebody
- * picked by hand stays as they picked it, day and night: of those only After dark is a night map, so it is always the lit one.
+ * 'sun', the main map: by day the daytime map of their colours or of the one they picked, in the evening that one lit, whether or not the app is dark.
+ * After dark has no day of its own: it is always the lit one, unless they ask for day.
  */
 export function usePoster(lit: boolean | 'sun' = false): Poster | null {
-  const picked = usePicked(), colours = useApp((s) => s.palette), dark = useMapsDark(), down = useSunDown(lit === 'sun');
-  return posterOf(picked, colours, dark, lit, down);
+  const picked = usePicked(), colours = useApp((s) => s.palette), dark = useMapsDark(), down = useSunDown(lit === 'sun'), light = useMapLight();
+  return posterOf(picked, colours, dark, lit, down, light);
 }
-export function posterOf(picked: MapChoice | null, colours: string, dark: boolean, lit: boolean | 'sun', down: boolean): Poster | null {
+export function posterOf(picked: MapChoice | null, colours: string, dark: boolean, lit: boolean | 'sun', down: boolean, light: MapLight = 'auto'): Poster | null {
   const own = (picked ?? 'auto') === 'auto', id = SHOW.posterMaps ? lookFor(picked, colours, dark && !lit) : null;
   if (!id) return null;
-  if (lit === 'sun' && id !== 'dark' && !(own && down)) return posterFor(id);
+  if (lit === 'sun' && light === 'day') return posterFor(id === 'dark' ? 'gulf' : id);
+  if (lit === 'sun' && id !== 'dark' && !down && light !== 'night') return posterFor(id);
   const p = posterFor(id, dark && own);
   return lit ? litPoster(p) : p;
 }
 /** For a trip being watched again: as the main map, but by the sun where and when it was driven (core/tripSun.ts), and the other one it may turn to on the way. */
 export function useTripPoster(down: boolean): { now: Poster | null; other: Poster | null } {
-  const picked = usePicked(), colours = useApp((s) => s.palette), dark = useMapsDark();
-  return { now: posterOf(picked, colours, dark, 'sun', down), other: posterOf(picked, colours, dark, 'sun', !down) };
+  const picked = usePicked(), colours = useApp((s) => s.palette), dark = useMapsDark(), light = useMapLight();
+  return { now: posterOf(picked, colours, dark, 'sun', down, light), other: posterOf(picked, colours, dark, 'sun', !down, light) };
 }
