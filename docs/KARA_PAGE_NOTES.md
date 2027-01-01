@@ -102,3 +102,4 @@ What had gone wrong: starting, finishing and the mood were still in the app, on 
 - **Lights are yellow, by day and by night, never blue** ("even if they're not heaps bright"). This replaces the blue street lights by day.
 - **The night map from about 6 pm,** on the main map and in a trip watched again, whether or not the sun has set.
 - **Everyone can pick** the day map or the night map whenever they like (layers button on the map; the three dots in a playback).
+- **The tidier lights in a playback: yes** ("sooo much better"): smaller posts at the road's edge, a soft yellow glow under the trail, nothing ahead of the car, each popping on as it goes past. The main map while recording stays as it is.
