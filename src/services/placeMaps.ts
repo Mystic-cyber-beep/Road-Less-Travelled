@@ -204,3 +204,17 @@ export function useNamedMap(f: Placed | null, room: Room | null, width: number, 
   }, [key]);
   return now ?? (got?.key === key ? got.map : null);
 }
+
+/** Any picture of a map in a look of its own (`name`), with lines on it: pink where nobody has driven yet, gold where they have. */
+export interface DuskLine { line: LonLat[]; color: string; glow: string; edge: string }
+export function useDuskMap(id: string, name: string, mapStyle: string, view: { bounds: [number, number, number, number] } | Frame, lines: DuskLine[], width: number, height: number): string | null {
+  const key = `dusk_${name}_${id.replace(/\W/g, '-')}_${width}x${height}${lines.map((l) => l.color.slice(1)).join('')}`;
+  return usePicture(key, () => picture(key, () => {
+    const style = JSON.parse(mapStyle);
+    lines.forEach(({ line, color, glow, edge }, i) => {
+      style.sources[`way${i}`] = { type: 'geojson', data: { type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: line } } };
+      for (const [n, c, w, o] of [['a', glow, 30, 0.14], ['b', glow, 18, 0.24], ['c', edge, 9, 0.7], ['d', color, 5, 1]] as const) style.layers.push({ id: `way${i}${n}`, type: 'line', source: `way${i}`, layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': c, 'line-width': w, 'line-opacity': o } });
+    });
+    return { ...view, mapStyle: JSON.stringify(style), width, height };
+  }, id.startsWith('together')));
+}

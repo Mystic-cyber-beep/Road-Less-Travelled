@@ -12,10 +12,10 @@ import { Row, T } from './ui';
  * easy to hit as the long one. It only takes hold of a finger that moves sideways: a finger going up or down scrolls the page.
  * A screen reader gets one control it can turn up and down.
  */
-export function ScaleBar({ at, count, onChange, big, small, label, said, ticks, less, more }: {
+export function ScaleBar({ at, count, onChange, big, small, label, said, ticks, less, more, id = 'time' }: {
   /** which step, from 0 */ at: number; count: number; onChange: (step: number) => void;
   /** the answer, and a line under it */ big: string; small?: string; /** for a screen reader: what it is, and the answer in words */ label: string; said: string;
-  /** words under the bar, each at its step */ ticks: { at: number; text: string }[]; less: string; more: string;
+  /** words under the bar, each at its step */ ticks: { at: number; text: string }[]; less: string; more: string; /** for the tests: `time-bar`, `time-says` */ id?: string;
 }) {
   const t = useTheme(), [width, setWidth] = useState(0), last = count - 1;
   const live = useRef({ width, at, onChange, last }); live.current = { width, at, onChange, last }; // the responder is made once
@@ -49,14 +49,14 @@ export function ScaleBar({ at, count, onChange, big, small, label, said, ticks, 
     <View style={{ gap: 6 }}>
       <Row gap={10} style={{ alignItems: 'center' }}>
         {step(-1)}
-        <View testID="time-says" style={{ flex: 1, alignItems: 'center' }}>
+        <View testID={`${id}-says`} style={{ flex: 1, alignItems: 'center' }}>
           <T center cap={1.3} style={{ fontFamily: 'Barlow_700Bold', fontSize: 42, lineHeight: 50, color: t.text }}>{big.replace(' ', '\u00a0')}</T>
           {small ? <T center cap={1.5} style={{ fontSize: 15, lineHeight: 20, color: t.muted }}>{small}</T> : null}
         </View>
         {step(1)}
       </Row>
       <View {...pan.panHandlers}>
-        <Pressable testID="time-bar" onPress={(e: GestureResponderEvent) => press(e.nativeEvent.locationX ?? (e.nativeEvent as unknown as { offsetX: number }).offsetX /* in a browser */)} onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
+        <Pressable testID={`${id}-bar`} onPress={(e: GestureResponderEvent) => press(e.nativeEvent.locationX ?? (e.nativeEvent as unknown as { offsetX: number }).offsetX /* in a browser */)} onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
           accessibilityRole="adjustable" accessibilityLabel={label} accessibilityValue={{ text: said, min: 0, max: last, now: at }} accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
           onAccessibilityAction={(e: AccessibilityActionEvent) => go(live.current.at + (e.nativeEvent.actionName === 'increment' ? 1 : e.nativeEvent.actionName === 'decrement' ? -1 : 0))}
           style={{ height: 60, justifyContent: 'center' }}>

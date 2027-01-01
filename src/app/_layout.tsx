@@ -169,6 +169,7 @@ function AppStack() {
       <Stack.Screen name="gem-nearby" options={{ title: 'Another area, or a 4WD' }} />
       <Stack.Screen name="closer" options={{ headerShown: false, ...noPad }} />
       <Stack.Screen name="somewhere" options={{ headerShown: false, ...noPad }} />
+      <Stack.Screen name="find" options={{ headerShown: false, ...noPad }} />
       <Stack.Screen name="how-long" options={{ headerShown: false, ...noPad }} />
       <Stack.Screen name="new-street" options={{ headerShown: false, ...noPad }} />
       <Stack.Screen name="unlit" options={{ headerShown: false, ...noPad }} />

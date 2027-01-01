@@ -19,7 +19,7 @@ import { useWords } from './CloseWithPage';
  * town, place or map point anywhere (a base you haven't reached yet). Finish: back to the start by
  * default, or somewhere else (a one-way trip with stops on the way). Kept on the phone only.
  */
-export function PlanEndsPicker({ ends, onChange, here, budget }: { ends: PlanEnds; onChange: (e: PlanEnds) => void; here: LonLat | null; budget: number }) {
+export function PlanEndsPicker({ ends, onChange, here, budget, onMap }: { /** the page has a map to point at */ onMap?: (which: 'start' | 'finish') => void; ends: PlanEnds; onChange: (e: PlanEnds) => void; here: LonLat | null; budget: number }) {
   const t = useTheme();
   const [editing, setEditing] = useState<'start' | 'finish' | null>(null);
   const start = ends.start?.lonlat ?? here;
@@ -49,7 +49,7 @@ export function PlanEndsPicker({ ends, onChange, here, budget }: { ends: PlanEnd
             : `One way. The direct drive is about ${fmtDuration(direct.min)}, leaving about ${fmtDuration(budget - direct.min)} for stops on the way (estimates).`}
         </T>
       ) : null}
-      <EndSheet which={editing} near={start} onClose={() => setEditing(null)}
+      <EndSheet which={editing} near={start} onClose={() => setEditing(null)} onMap={onMap && (() => { const w = editing; setEditing(null); if (w) onMap(w); })}
         onPick={(e) => { onChange(editing === 'start' ? { ...ends, start: e } : { ...ends, finish: e }); setEditing(null); }} />
     </View>
   );
@@ -64,7 +64,7 @@ export function placesFirst(list: Found[]): Found[] {
     .sort((a, b) => a.k - b.k || a.i - b.i).map((x) => x.r);
 }
 
-export function EndSheet({ which, near, onClose, onPick, title, subtitle, extra }: { title?: string; subtitle?: string; extra?: { icon: string; title: string; sub: string; end: PlanEnd } | null; which: 'start' | 'finish' | 'spot' | null; near: LonLat | null; onClose: () => void; onPick: (e: PlanEnd | null) => void }) {
+export function EndSheet({ which, near, onClose, onPick, title, subtitle, extra, onMap }: { /** point at it on the page's own map, instead of the middle of the big one */ onMap?: () => void; title?: string; subtitle?: string; extra?: { icon: string; title: string; sub: string; end: PlanEnd } | null; which: 'start' | 'finish' | 'spot' | null; near: LonLat | null; onClose: () => void; onPick: (e: PlanEnd | null) => void }) {
   const t = useTheme();
   const [q, setQ] = useState('');
   useWords(!!which && !!q.trim());
@@ -98,7 +98,7 @@ export function EndSheet({ which, near, onClose, onPick, title, subtitle, extra 
             {which === 'spot' ? null : which === 'start'
               ? option('locate', 'Your location', 'Where the phone is when you plan', () => onPick(null))
               : option('repeat', 'Back to the start', 'A round trip', () => onPick(null))}
-            {mapPoint ? option('map', 'The middle of the map', `${mapPoint[1].toFixed(3)}, ${mapPoint[0].toFixed(3)}`, () => onPick({ lonlat: mapPoint, name: 'Map point', kind: 'map' })) : null}
+            {onMap ? option('map', 'Point at it on the map', 'Tap the map on this page', onMap) : mapPoint ? option('map', 'The middle of the map', `${mapPoint[1].toFixed(3)}, ${mapPoint[0].toFixed(3)}`, () => onPick({ lonlat: mapPoint, name: 'Map point', kind: 'map' })) : null}
           </>
         ) : null}
         {s.found.list.slice(0, 8).map((r) => option(r.saved ? 'pin' : 'location', r.name, whereIs(r, r.distance != null ? `${fmtKm(r.distance)} away` : null), () => { if (!s.justChanged()) onPick({ lonlat: r.lonlat, name: r.name, kind: 'place' }); }, r.id))}
