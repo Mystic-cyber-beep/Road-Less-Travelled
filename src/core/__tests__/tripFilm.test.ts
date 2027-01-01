@@ -1,6 +1,8 @@
 import { CAMERA, CAR, CAR_SIZE } from '../calm';
 import { LonLat, haversine } from '../geo';
-import { Film, HIDE_CHOICES, MAP_CREDIT, MapScene, FILM, FILM_TITLE, Motion, filmPlan, hasOwnWords, filmWords, fromGround, glide, hideZone, onFilm, onGround, toGround } from '../tripFilm';
+import { Film, HIDE_CHOICES, MAP_CREDIT, MapScene, FILM, FILM_TITLE, Motion, filmPlan, hasOwnWords, filmWords, fromGround, glide, onFilm, onGround, toGround } from '../tripFilm';
+import { MOST_ON_M as ON_M, hideZone } from '../hidden';
+import { HIDE } from './helpers';
 import { StoryLeg, StoryStop, TrackPoint, buildTimeline } from '../tripStory';
 
 const T0 = Date.UTC(2027, 5, 4, 0, 0), ADL = 'Australia/Adelaide', HOME: LonLat = [138.6, -34.9];
@@ -9,7 +11,7 @@ const outAndBack = (km: number, v = 15): TrackPoint[] => { const n = Math.round(
 const leg = (points: TrackPoint[], more: Partial<StoryLeg> = {}): StoryLeg => ({ id: 'l', ord: 0, source: 'recorded', status: 'completed', mode: 'car', role: 'driver', title: 'Home, 12 Example Street to Aldinga', start: points[0]?.t ?? null, end: points[points.length - 1]?.t ?? null, startTz: ADL, endTz: ADL, points, meters: 1, movingMs: 1, journeyId: 'j', ...more });
 const stop = (id: string, lonlat: LonLat | null, t: number, more: Partial<StoryStop> = {}): StoryStop => ({ id, ord: 0, start: t, end: t + 60_000, tz: ADL, lonlat, name: id, source: 'manual', journeyId: 'j', media: [], ...more });
 const photo = (id: string, credit: string | null = null) => ({ id, kind: 'photo' as const, uri: `file:///${id}.jpg`, importedAt: 1, takenAt: null, credit });
-const plan = (legs: StoryLeg[], stops: StoryStop[] = [], o: Partial<Parameters<typeof filmPlan>[1]> = {}) => filmPlan(buildTimeline(legs, stops), { title: 'A day out', ownWords: true, hide: 500, spots: [], look: 'gulf', tz: ADL, locale: 'en-AU', distance: (m) => `${(m / 1000).toFixed(1)} km`, minutes: (ms) => `${Math.round(ms / 60_000)} min`, ...o });
+const plan = (legs: StoryLeg[], stops: StoryStop[] = [], o: Partial<Parameters<typeof filmPlan>[1]> = {}) => filmPlan(buildTimeline(legs, stops), { title: 'A day out', ownWords: true, hide: 500, secret: HIDE, spots: [], look: 'gulf', tz: ADL, locale: 'en-AU', distance: (m) => `${(m / 1000).toFixed(1)} km`, minutes: (ms) => `${Math.round(ms / 60_000)} min`, ...o });
 const onMaps = (f: Film) => f.scenes.filter((s): s is MapScene => s.kind === 'map'), moves = (f: Film) => onMaps(f).filter((s) => s.run && !s.run.dashed);
 /** Every place the film draws anywhere, back on the earth. */
 const drawn = (f: Film): LonLat[] => {
@@ -35,8 +37,8 @@ describe('home stays out of the video', () => {
   });
   it('the hidden circle covers the distance promised, isn’t centred on the door, and never moves', () => {
     for (const s of [HOME, [115.2, -8.5], [-0.1, 51.5], [25, 69]] as LonLat[]) for (const r of [500, 2000]) {
-      const z = hideZone(s, r), off = haversine(z.c, s);
-      expect(off).toBeGreaterThan(r * 0.35); expect(off + r).toBeLessThanOrEqual(z.r * 1.01); expect(hideZone(s, r)).toEqual(z);
+      const z = hideZone(s, r, HIDE), off = haversine(z.c, s);
+      expect(off).toBeGreaterThan(r * 0.35); expect(off + r).toBeLessThanOrEqual(z.r * 1.01); expect(hideZone(s, r, HIDE)).toEqual(z);
     }
   });
   it('stops, photos and names there go too, even a stop that doesn’t know where it was', () => {
@@ -45,7 +47,7 @@ describe('home stays out of the video', () => {
     const all = JSON.stringify(f); expect(all).not.toMatch(/Our place|Letterbox|door/); expect(all).toMatch(/Lookout/);
   });
   it('and so is anywhere they often start or finish, in the middle of it', () => {
-    const work: LonLat = [HOME[0], HOME[1] + 4000 / 111_195], f = plan([leg(outAndBack(8))], [], { spots: [work] })!;
+    const work: LonLat = [HOME[0], HOME[1] + 15_000 / 111_195], f = plan([leg(outAndBack(26))], [], { spots: [work] })!;
     expect(Math.min(...drawn(f).map((p) => haversine(p, work)))).toBeGreaterThanOrEqual(500 - 15);
     expect(onMaps(f)[0].lines.length).toBeGreaterThan(1); // never joined up across what is hidden
   });
@@ -72,7 +74,7 @@ describe('honest pictures', () => {
     expect(f.scenes[f.scenes.indexOf(s) + 1]).toMatchObject({ kind: 'photo', from: [expect.any(Number), expect.any(Number)] });
   });
   it('a lost signal is said, and never drawn across', () => {
-    const a = outAndBack(8), half = a.slice(0, 60), rest = a.slice(90).map((x) => ({ ...x, t: x.t + 20 * 60_000 })), f = plan([leg([...half, ...rest])])!;
+    const a = outAndBack(20), half = a.slice(0, 220), rest = a.slice(250).map((x) => ({ ...x, t: x.t + 20 * 60_000 })), f = plan([leg([...half, ...rest])])!;
     expect(moves(f)).toHaveLength(2); expect(moves(f)[1].says[0].sub).toMatch(/Nothing was recorded for 23 min/);
     expect(onMaps(f)[0].lines).toHaveLength(2);
   });
@@ -168,14 +170,14 @@ describe('calm enough to watch', () => {
 describe('street lamps and footprints', () => {
   const walk = (km: number) => leg(outAndBack(km, 1.4), { mode: 'walk' });
   it('a drive has a few lamps beside the way, in the order they are reached, and no footprints', () => {
-    for (const s of moves(plan([leg(outAndBack(20))])!)) {
+    for (const s of moves(plan([leg(outAndBack(28))])!)) {
       const l = s.run!.lamps!, at = l.filter((_, i) => i % 4 === 2); expect(at.length).toBeGreaterThan(3); expect(at.length).toBeLessThan(40); expect([...at].sort((a, b) => a - b)).toEqual(at);
       expect(s.run!.glow).toBeGreaterThan(0); expect(s.run!.feet).toBeUndefined();
     }
   });
   it('a walk ends in footprints, and never one, nor a lamp, inside the hidden circle however it is chosen', () => {
-    const hid = hideZone(HOME, 500);
-    for (const l of [walk(3), leg(outAndBack(8))]) for (const s of moves(plan([l])!)) {
+    const hid = hideZone(HOME, 500, HIDE);
+    for (const l of [walk(9), leg(outAndBack(12))]) for (const s of moves(plan([l])!)) {
       if (l.mode === 'walk') expect(s.run!.feet!.length).toBeGreaterThan(8);
       for (const list of [s.run!.lamps!, s.run!.feet ?? []]) for (let i = 0; i < list.length; i += 4) expect(haversine(fromGround(s.ground, list[i], list[i + 1]), hid.c)).toBeGreaterThan(hid.r - 1);
     }
@@ -192,4 +194,18 @@ test('nothing they named or wrote is in it until they say so: not the trip’s n
   expect(hasOwnWords(legs, stops)).toBe(true); expect(hasOwnWords([legs[0]], [stop('x', null, T0, { name: null })])).toBe(false);
   const page = require('fs').readFileSync(require('path').join(__dirname, '../../app/trip/film.tsx'), 'utf8');
   expect(page).toContain('useState(FILM_TITLE)'); expect(page).toContain('[ownWords, setOwnWords] = useState(false)'); expect(page).toContain('Call it “${story.board.name}”');
+});
+
+test('the way in the film begins and ends the same way on from a square of the ground, not where the hidden circle does, and nothing is drawn over a gap', () => {
+  const f = plan([leg(outAndBack(16))])!, z = hideZone(HOME, 500, HIDE), ends = moves(f).flatMap((s) => { const p = s.run!.pts, n = p.length; return [fromGround(s.ground, p[0], p[1]), fromGround(s.ground, p[n - 3], p[n - 2])]; });
+  expect(ends.length).toBeGreaterThan(1);
+  const close = ends.filter((p) => haversine(p, HOME) < 8000); expect(close.length).toBeGreaterThan(0);
+  // the road runs dead straight, 75 m from one position to the next: the end is within one of so far on from the edge of a square (core/hidden.ts), and well past the circle
+  for (const p of close) { const k = (p[1] - ON_M / 111_195) / 0.02; expect(Math.abs(k - Math.round(k)) * 0.02 * 111_195).toBeLessThan(100); expect(haversine(z.c, p)).toBeGreaterThan(z.r); }
+  const pts = outAndBack(20).slice(0, 267), lost = pts.filter((_, i) => i < 100 || i > 106); // 450 m and more with nothing recorded
+  const lat = (i: number) => pts[i].lat, over = drawn(plan([leg(lost)])!).filter((p) => p[1] > lat(100) + 0.0004 && p[1] < lat(106) - 0.0004 && Math.abs(p[0] - HOME[0]) < 1e-5);
+  expect(over).toEqual([]);
+});
+test('with something to hide and no number to hide it with, there is no film', () => {
+  expect(plan([leg(outAndBack(12))], [], { secret: null })).toBeNull(); expect(plan([leg(outAndBack(12))], [], { secret: null, hide: 0 })).not.toBeNull();
 });

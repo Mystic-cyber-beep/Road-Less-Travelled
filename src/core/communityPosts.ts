@@ -125,6 +125,8 @@ export interface PostDraft {
   card?: PostCard;
   /** a route the author trimmed: from and to are named public places */
   route?: { line: LonLat[]; from: string; to: string; km: number };
+  /** the trip its road is from: stays with the author's own copy, so the road can be cut again. No reader or moderator is ever given it */
+  trip?: string;
   consentPublic: boolean;
   consentRoute: boolean;
   /**
@@ -138,6 +140,8 @@ export interface PostDraft {
   rightsConfirmed?: boolean;
 }
 
+/** The way a road is cut now: circles only this phone could undo, whole squares of the ground left out, a road begun at a turn, no gap drawn as a road, long stops hidden (core/hidden.ts). */
+export const CUT = 3;
 export interface Profile { publicId: string; name: string; bio?: string }
 export interface StoredPost extends Omit<PostDraft, 'consentPublic' | 'consentRoute'> {
   id: string;
@@ -147,6 +151,8 @@ export interface StoredPost extends Omit<PostDraft, 'consentPublic' | 'consentRo
   status: 'pending' | 'approved' | 'rejected' | 'hidden';
   decisionNote?: string;
   createdAt: number;
+  /** how what is hidden was cut out of its road (services/postRoads.ts). None: an older way that gave too much away, to be cut again before anybody sees it */
+  cut?: number;
   /** a clearly labelled TEST post seeded by the app (never a real member's post) */
   test?: boolean;
 }
@@ -185,8 +191,10 @@ export interface CommunityState {
 }
 export const EMPTY_COMMUNITY: CommunityState = { profiles: {}, posts: [], saves: {}, appreciations: {}, reports: [], blocks: {}, comments: [], commentReports: [], commentTimes: {} };
 
+/** For a list somebody else looks through: without which trip it came from. */
+export function forShowing<P extends StoredPost | null>(p: P): P { if (!p) return p; const { trip, cut, ...rest } = p; return rest as P; }
 /** What a reader sees: no account, no exact time. */
-export interface FeedPost extends Omit<StoredPost, 'account' | 'createdAt'> { month: string; appreciations: number; appreciated: boolean; saved: boolean; mine: boolean; reportedByMe: boolean; tips: number }
+export interface FeedPost extends Omit<StoredPost, 'account' | 'createdAt' | 'trip' | 'cut'> { month: string; appreciations: number; appreciated: boolean; saved: boolean; mine: boolean; reportedByMe: boolean; tips: number }
 
 export class PostError extends Error {}
 
@@ -233,6 +241,7 @@ export function submitPost(s: CommunityState, who: AccountId, d: PostDraft, now 
     ...(d.card ? { card: { ...d.card, photos: d.card.photos?.slice(0, 3) } } : {}),
     ...(d.route ? { route: { ...d.route, from: d.route.from.trim(), to: d.route.to.trim() } } : {}),
     ...(d.region ? { region: d.region } : {}),
+    ...(d.trip ? { trip: d.trip } : {}), cut: CUT,
     status: 'pending', createdAt: now,
   };
   return { state: { ...s, posts: [post, ...s.posts] }, post };
@@ -248,7 +257,7 @@ export function reviewQueue(s: CommunityState, who: Actor): (StoredPost & { repo
   if (who !== 'moderator') return [];
   const reports = (id: string) => s.reports.filter((r) => r.post === id).length;
   return s.posts.filter((p) => p.status === 'pending' || p.status === 'hidden' || (p.status === 'approved' && reports(p.id) > 0))
-    .map((p) => ({ ...p, reports: reports(p.id) }))
+    .map(({ trip, ...p }) => ({ ...p, reports: reports(p.id) }))
     .sort((a, b) => (a.status === 'pending' ? 0 : 1) - (b.status === 'pending' ? 0 : 1) || b.createdAt - a.createdAt);
 }
 
@@ -265,7 +274,7 @@ function tipCounts(s: CommunityState, who: AccountId): Map<string, number> {
 }
 
 function view(s: CommunityState, who: AccountId, p: StoredPost, tips?: Map<string, number>, reported?: Set<string>): FeedPost {
-  const { account, createdAt, ...rest } = p;
+  const { account, createdAt, trip, cut, ...rest } = p;
   const ap = s.appreciations[p.id] ?? [];
   return {
     ...rest, month: monthOf(createdAt), appreciations: ap.length, appreciated: ap.includes(who),

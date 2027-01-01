@@ -5,7 +5,7 @@ import { awayFromHome } from '../homeArea';
 import { FILM, MapScene, filmPlan, fromGround } from '../tripFilm';
 import { buildTimeline } from '../tripStory';
 import { sharedLine } from '../../services/stamp';
-import { m } from './helpers';
+import { HIDE, m } from './helpers';
 
 const HOME = m(0, 0), T0 = Date.UTC(2027, 5, 4, 0, 0);
 /** a way through these corners, a point every 8 m or so, as a walk is recorded */
@@ -17,17 +17,17 @@ const way = (...c: [number, number][]): LonLat[] => {
 const nearest = (l: LonLat[]) => Math.min(...l.map((p) => haversine(p, HOME)));
 /** also between the corners, which is what is drawn */
 const dense = (l: LonLat[]) => l.flatMap((p, i) => (i ? Array.from({ length: 50 }, (_, k) => lerp(l[i - 1], p, (k + 1) / 50)) : [p]));
-const outAndBack = way([0, 0], [1500, 0], [1500, 1200], [0, 1200], [0, 0]);
+const outAndBack = way([0, 0], [4500, 0], [4500, 3600], [0, 3600], [0, 0]);
 /** off one way, back past the front gate half way through, and off again */
-const pastTheDoor = way([0, 0], [1400, 0], [1400, 900], [0, 900], [0, 15], [-1500, 15], [-1500, -1300], [0, -1300], [0, 0]);
-const endsAway = way([0, 0], [1400, 0], [1400, 900], [0, 900], [0, 15], [-3000, 15]);
+const pastTheDoor = way([0, 0], [4400, 0], [4400, 2900], [0, 2900], [0, 15], [-4500, 15], [-4500, -3300], [0, -3300], [0, 0]);
+const endsAway = way([0, 0], [4400, 0], [4400, 2900], [0, 2900], [0, 15], [-3000, 15]);
 
 describe('a walk from the front door', () => {
   for (const [name, track] of Object.entries({ outAndBack, pastTheDoor, endsAway })) {
     test(`${name}: nothing on a video is within 500 m of home`, () => {
       const points = track.map(([lon, lat], i) => ({ seg: 0, t: T0 + i * 6000, lon, lat, acc: 6 }));
       const film = filmPlan(buildTimeline([{ id: 'l', ord: 0, source: 'recorded', status: 'completed', mode: 'walk', role: 'driver', title: 'Walk', start: T0, end: points[points.length - 1].t, startTz: 'UTC', endTz: 'UTC', points, meters: 1, movingMs: 1, journeyId: 'j' }] as any, []),
-        { title: 'A walk', hide: 500, spots: [], look: 'gulf', tz: 'UTC', locale: 'en-AU', distance: String, minutes: String })!;
+        { title: 'A walk', hide: 500, secret: HIDE, spots: [], look: 'gulf', tz: 'UTC', locale: 'en-AU', distance: String, minutes: String })!;
       const drawn: LonLat[] = [];
       for (const s of film.scenes) {
         if (s.kind === 'photo' || !s.ground) continue;
@@ -40,34 +40,34 @@ describe('a walk from the front door', () => {
     });
 
     test(`${name}: nor on a postcard's line, each part drawn by itself`, () => {
-      const parts = awayFromHome(track, []);
+      const parts = awayFromHome(track, [], HIDE);
       expect(parts.length).toBeGreaterThan(0);
       for (const p of parts) expect(nearest(dense([...sharedLine(p)!.at]))).toBeGreaterThan(390); // the line is smoothed by up to 100 m
       expect(nearest(parts.flat())).toBeGreaterThan(499);
     });
 
     test(`${name}: nor in a route made to share`, () => {
-      const line = draftLine({ track, trimStartM: 500, trimEndM: 500 })!;
+      const line = draftLine({ secret: HIDE, track, trimStartM: 500, trimEndM: 500 })!;
       expect(line).not.toBeNull();
       expect(nearest(dense(line))).toBeGreaterThan(450);
     });
   }
 
   test('a usual spot in the middle is left out as well, and a phone that lost its signal draws no line across home', () => {
-    const work = m(1500, 600);
-    for (const p of awayFromHome(outAndBack, [work]).flat()) expect(haversine(p, work)).toBeGreaterThan(499);
+    const work = m(4500, 1800);
+    for (const p of awayFromHome(outAndBack, [work], HIDE).flat()) expect(haversine(p, work)).toBeGreaterThan(499);
     const gap = [...way([-6000, 0], [-3000, 0]), ...way([3000, 0], [6000, 0])];
-    for (const p of awayFromHome(gap, [HOME])) expect(nearest(dense(p))).toBeGreaterThan(499);
+    for (const p of awayFromHome(gap, [HOME], HIDE)) expect(nearest(dense(p))).toBeGreaterThan(499);
   });
 
   test('starting at a public place close to home keeps the route from there', () => {
-    const track = way([0, 0], [3000, 0]), line = draftLine({ track, trimStartM: 200, trimEndM: 0, startPublic: true })!;
+    const track = way([0, 0], [3000, 0]), line = draftLine({ secret: HIDE, track, trimStartM: 200, trimEndM: 0, startPublic: true })!;
     expect(haversine(line[0], m(200, 0))).toBeLessThan(15);
   });
 
   test('a walk about the house has nothing to share', () => {
     const track = way([0, 0], [200, 0], [200, 200], [0, 0]);
-    expect(awayFromHome(track, [])).toEqual([]);
-    expect(draftLine({ track, trimStartM: 500, trimEndM: 500 })).toBeNull();
+    expect(awayFromHome(track, [], HIDE)).toEqual([]);
+    expect(draftLine({ secret: HIDE, track, trimStartM: 500, trimEndM: 500 })).toBeNull();
   });
 });

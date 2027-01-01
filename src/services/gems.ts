@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { GEM_CATEGORIES, GemDraft, ReportReason, privateSpots } from '../core/gems';
-import { LonLat, decodePolyline, haversine } from '../core/geo';
+import { LonLat, haversine } from '../core/geo';
 import { Place } from '../core/places';
 import { effectivePurpose } from '../core/purpose';
 import { getDb, kvGet, kvSet, uuid } from '../data/db';
@@ -29,21 +29,7 @@ export const getAge = () => kvGet<'adult' | 'minor' | null>('gems:age', null);
 export async function setAge(a: 'adult' | 'minor') { await kvSet('gems:age', a); bumpData(); }
 
 /** Home-like places and work stops, from your own journeys (computed on the phone). */
-export async function myPrivateSpots(): Promise<LonLat[]> {
-  const db = await getDb();
-  const js = await db.getAllAsync<{ route: string | null; purpose: string | null; distance_m: number; new_m: number; started_at: number }>(
-    "SELECT route, purpose, distance_m, new_m, started_at FROM journeys WHERE user_id = ? AND status = 'complete'", store.get().me.id);
-  const ends: { lonlat: LonLat; work: boolean }[] = [];
-  for (const j of js) {
-    let segs: LonLat[][] = [];
-    try { segs = (JSON.parse(j.route || '[]') as string[]).map((e) => decodePolyline(e)); } catch {}
-    const pts = segs.flat();
-    if (!pts.length) continue;
-    const work = effectivePurpose(j).purpose === 'work';
-    ends.push({ lonlat: pts[0], work }, { lonlat: pts[pts.length - 1], work });
-  }
-  return privateSpots(ends);
-}
+export const myPrivateSpots = async (): Promise<LonLat[]> => (await (require('./tripEnds') as typeof import('./tripEnds')).tripEnds()).spots;
 
 export async function submitGem(discoveryId: string, d: GemDraft, photos: string[]): Promise<Gem> {
   const fine: string[] = []; for (const p of photos.slice(0, 3)) fine.push(await asShared(p)); // a copy, if the place's own photo says where it was

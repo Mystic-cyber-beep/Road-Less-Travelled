@@ -82,7 +82,7 @@ export function toShare(s: SocialState, community: C.CommunityState, who: C.Acto
   if (who !== 'moderator') return out;
   for (const y of s.yes) {
     if (y.downAt) continue;
-    const post = community.posts.find((p) => p.id === y.postId) ?? null, item: ToShare = { yes: y, post, key: keyOf(y) };
+    const post = C.forShowing(community.posts.find((p) => p.id === y.postId) ?? null), item: ToShare = { yes: y, post, key: keyOf(y) };
     const reported = community.reports.some((r) => r.post === y.postId);
     const why = y.backAt ? 'They changed their mind' : !post ? 'They took the postcard down' : post.status === 'rejected' || post.status === 'hidden' ? 'It’s no longer in the Feed' : cardKey(post) !== y.picture ? 'The postcard has changed since they said yes' : reported ? 'Somebody reported it: look before it stays up' : null;
     if (y.upAt) { if (why) out.down.push({ ...item, why }); else out.up.push(item); }

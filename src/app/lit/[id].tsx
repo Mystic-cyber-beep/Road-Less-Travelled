@@ -10,6 +10,7 @@ import { useTheme } from '../../theme';
 import { BigTitle, Button, IconButton, T } from '../../components/ui';
 import { useDriverLocked } from '../../hooks/useDriverLocked';
 import { useGoing } from '../../hooks/useGoing';
+import { faultKind, note } from '../../services/incidents';
 import { useReduceMotion } from '../../services/reduceMotion';
 import { TripLight, hasPostcard, lightSeen, watchTripLight } from '../../services/tripLight';
 import { SHOW } from '../../config/release';
@@ -32,7 +33,7 @@ function Page({ id, outing }: { id: string; outing: boolean }) {
   useEffect(() => { watch.current?.look(); }, [id, outing, version]);
   // the one next thing: its postcard, if there is one
   const [next, setNext] = useState<'card' | 'trip' | null>(null);
-  useEffect(() => { if (show !== 'day' || !trip || next) return; (SHOW.postcards ? hasPostcard(trip) : Promise.resolve(false)).catch(() => false).then((x) => setNext(x ? 'card' : 'trip')); }, [show, trip, next]);
+  useEffect(() => { if (show !== 'day' || !trip || next) return; (SHOW.postcards ? hasPostcard(trip) : Promise.resolve(false)).catch((e) => { note('postcard-failed', { d: faultKind(e) }); return false; }).then((x) => setNext(x ? 'card' : 'trip')); }, [show, trip, next]);
   // a new achievement waits for the end, and is said on this page: it never drops in over the words. Left before then, it drops in as anywhere else
   const good = useApp((s) => s.news), end = useRef(false), told = useRef(0), [newsTall, setNewsTall] = useState(0);
   end.current = show === 'day';

@@ -488,3 +488,10 @@ No install links until the gate is met (Kara's pause). Status marks: ✅ tested,
 - Next: the full android.yml build started on the head commit; if it passes, it is the one offered.
 - android.yml 52217571926 (1.0.122, 7e1cb55): all jobs succeeded. Superseded by later fixes, so not offered. Next: both phones, then dispatch android.yml on the fixed commit. 642 automated tests pass.
 - **Next:** read the iPhone run, look at any `work` or `stall` line left, then upgrade-over-install on both before any new build is offered.
+
+## What a shared road hides (1 January 2027, on `team/lit-card`, not yet on a phone)
+- Postcards, posts, films and route drafts leave out where a trip began and ended, home, work, places somebody keeps coming back to, and both sides of any stop of half an hour or more. It doesn't matter what is nearby. Visits to the same spot count together, and so does wandering about one place for a couple of hours. A trip that took much longer than its distance explains, and whose positions are no longer on the phone, has no map.
+- What is left out is always whole squares of the ground, and a road that led into one starts again at its first real turn, or some way on when it has none. A short trip or a walk close to home may have no map left: that is meant.
+- Each account has a number of its own on the phone that takes part in this. It is in "Export all my data" and comes back with it, and is never sent anywhere.
+- **Accepted for now:** a second phone, or the app installed again without that export, makes a number of its own, so the same home is hidden slightly differently on postcards from each. Nothing on the server changes for this. Restoring the export first avoids it.
+- Posts and drafts made before this get their road made again from their own trip, one at a time after the Feed is open, or lose it when the trip is gone.
