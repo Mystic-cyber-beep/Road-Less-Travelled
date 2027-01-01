@@ -2,7 +2,7 @@ import { Camera, CameraRef, Images, Layer, Map, Marker } from '@maplibre/maplibr
 import { Image } from 'expo-image';
 import { TRACING, mapFrames } from '../services/trace';
 import { LinearGradient } from 'expo-linear-gradient';
-import React, { memo, useEffect, useMemo, useRef, useState } from 'react';
+import React, { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Animated, Easing, View, useWindowDimensions } from 'react-native';
 import { Steering, calmAt, facing, glidePlace, paceNow, replayCar, steer, trailAt } from '../core/calm';
 import { Cam, ChasePath, ARRIVE, GLIDE, Moving, behind, calmCam, chaseCam, chaseZoom, glideOf, isSmall, metresPerPx, onScreen, pathOf, photosNear, tickOf, runAt, placeAt, unsureAt, unsureBands, wholeCam } from '../core/chase';
@@ -10,6 +10,7 @@ import { LonLat, haversine } from '../core/geo';
 import { FIRST_NAME, FIRST_PLACE, FIRST_ROAD, calmNames, mix, roadColor } from '../core/posterMap';
 import { DASH, GOLD, MIDDLE } from '../core/litMap';
 import { useApp } from '../state/store';
+import { heldTip, trailPace } from '../core/trailPace';
 import { lampMode, linesOf, reached } from '../core/replayLamps';
 import { KEPT, StandingLamp, passedBy, standSteps, standWholeSteps, viewOfChase } from '../core/standingLamps';
 import { Item, MODE_INFO, Mode, Play, Speed, Timeline, advance, followZoom, frameAt, onScreenPace, splitAtDateLine, travelOf, viewOf } from '../core/tripStory';
@@ -112,7 +113,11 @@ export const PosterTripMap = memo(function PosterTripMap(p: Props) {
   const color = item ? inkOf(item) : look.text, foot = move?.leg.mode === 'walk' ? 1 : 0, gold = item ? goldOf(item) : 0;
   const before = useMemo(() => p.tl.items.slice(0, p.index).flatMap((i) => (i.kind === 'gap' ? [] : lines(i.kind === 'flight' ? i.line : pathOf2(i), { color: inkOf(i), gold: goldOf(i), made: i.kind === 'flight' ? 1 : 0, foot: i.leg.mode === 'walk' ? 1 : 0 }))), [p.tl, p.index, look, dayRoad]);
   // under the wheels, never out in front: where the vehicle is drawn as this step begins is where the clock is (stepMs), however late the step
-  const tip = path && p.on ? calm(trailAt(p.tl, p.play, p.speed) - path.item.at) : o;
+  const due = path && p.on ? calm(trailAt(p.tl, p.play, p.speed) - path.item.at) : o;
+  // and no sooner than the map has drawn the last of it, or a slow phone would show no trail at all (core/trailPace.ts)
+  const pace = useRef(trailPace()).current, given = useRef<{ of: ChasePath | null; tip: number } | null>(null);
+  given.current = heldTip(pace, given.current, path, due, !p.on || !path, Date.now());
+  const tip = given.current.tip, drawnSome = useCallback(() => pace.frame(Date.now(), false), []), drawnAll = useCallback(() => pace.frame(Date.now(), true), []);
   const b = path ? behind(path, tip) : null, cut = b?.cut ?? 0;
   const done = useMemo(() => fc([...before, ...(b?.done.length ? lines(b.done, { color, gold, made: 0, foot }) : [])]), [before, cut, color, gold, foot]);
   // the whole way, faintly, only where nothing is being followed (as the flat view always did)
@@ -176,7 +181,7 @@ export const PosterTripMap = memo(function PosterTripMap(p: Props) {
       </LinearGradient>
       <View style={{ position: 'absolute', top: p.sky, left: 0, right: 0, bottom: p.bottom, overflow: 'hidden' }}>
         <Map style={{ flex: 1 }} mapStyle={mapStyle} logo={false} attribution={false} compass={false} scaleBar={false} touchRotate={false} touchPitch={false}
-          {...(TRACING ? { onWillStartRenderingFrame: meter.frame } : {})} onPress={p.onTap} onRegionWillChange={(e) => { if (e.nativeEvent.userInteraction) p.onTouched(); }}>
+          onDidFinishRenderingFrame={drawnSome} onDidFinishRenderingFrameFully={drawnAll} {...(TRACING ? { onWillStartRenderingFrame: meter.frame } : {})} onPress={p.onTap} onRegionWillChange={(e) => { if (e.nativeEvent.userInteraction) p.onTouched(); }}>
           <Camera ref={cam} initialViewState={start} />
           <Images images={STEP_PICS} />
           <MapSource id="trip-unsure" data={bands}><Layer id="trip-unsure-ground" type="line" beforeId={FIRST_ROAD} layout={cap} paint={{ 'line-color': mix(look.land, color, 0.3), 'line-width': wide(1) }} /></MapSource>
@@ -185,7 +190,7 @@ export const PosterTripMap = memo(function PosterTripMap(p: Props) {
           <MapSource id="trip-played" data={done}>{strong('trip-played', 'round')}</MapSource>
           <MapSource id="trip-now" data={live}>{strong('trip-now', 'butt')}</MapSource>
           {/* after the lines, so they stand in front of them; whoever is travelling is in front of everything */}
-          <ReplayLamps id="trip-lamps" lamps={lamps} night={look.night} still={p.still} />
+          <ReplayLamps id="trip-lamps" lamps={lamps} night={look.night} still={p.still || pace.slow()} />
           {p.tl.stops.map((s, i) => (!s.stop.lonlat || !near(s.stop.lonlat) ? null : photos.includes(i)
             ? <Marker key={`photo-${i}`} id={`trip-photo-${i}`} lngLat={s.stop.lonlat} anchor="bottom"><Standing n={i + 1} uri={s.stop.media.find((m) => m.kind === 'photo' && m.uri != null && !m.missing)!.uri!} rim={look.night ? look.text : '#FFFFFF'} /></Marker>
             : <Marker key={`stop-${i}`} id={`trip-stop-${i}`} lngLat={s.stop.lonlat} anchor="center"><StopDot n={i + 1} on={p.play.stop === i} /></Marker>))}
