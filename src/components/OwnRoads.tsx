@@ -41,18 +41,18 @@ export function litPaint(road: any, k: number, whose: boolean) {
  * another look or another colour change it. Kept apart from the map itself, so a position arriving never touches it.
  */
 export const OwnRoads = memo(function OwnRoads({ data, look, road, edge, land, bold: k, wander, lit = false }: {
-  data: string; /** null: the everyday map */ look: Look | null; /** the colour of each road */ road: any; edge: string; land: string; bold: number; wander: boolean; /** the main map at dusk: their roads are lit. 'whose': their colours say whose they are, or what they were for */ lit?: false | 'mine' | 'whose';
+  data: string; /** null: the everyday map */ look: Look | null; /** the colour of each road */ road: any; edge: string; land: string; bold: number; wander: boolean; /** the main map at dusk: their roads are lit, in Wander too. 'whose': their colours say whose they are, or what they were for */ lit?: false | 'mine' | 'whose';
 }) {
   const paint = useMemo(() => {
-    if (lit && look && !wander) return litPaint(road, k, lit === 'whose');
+    if (lit && look) return litPaint(road, k, lit === 'whose');
     const g = look && glowOf(look), side = ['interpolate', ['linear'], ['zoom'], 6, ['*', ['get', 'slot'], 1.2], 10, ['*', ['get', 'slot'], 2.2], 14, ['*', ['get', 'slot'], 4.2], 18, ['*', ['get', 'slot'], 8.5]] as any;
     return {
       // light on the ground: every road a little, the newest a lot
       light: { 'line-color': g?.light ?? '#FFFFFF', 'line-opacity': byAge(0.55, 0.75, 0.95), 'line-blur': z(6, 4, 10, 8, 14, 14), 'line-width': z(6, 8, 10, 17, 14, 28, 18, 38) },
       halo: { 'line-color': g?.tint ?? road, 'line-opacity': byAge(0, g?.halo[0] ?? 0, g?.halo[1] ?? 0), 'line-blur': z(6, 7, 10, 13, 14, 18), 'line-width': z(6, 13 * k, 10, 25 * k, 14, 36, 18, 48) },
       edge: {
-        // in Wander: the map's own land colour, so the amber beside your road simply disappears, and wider, so the
-        // other half of a divided road (mapped as two lines) doesn't show amber beside it
+        // in Wander: the map's own land colour, so the pink beside your road simply disappears, and wider, so the
+        // other half of a divided road (mapped as two lines) doesn't show pink beside it
         'line-color': wander ? land : look ? roadEdge(look) : edge, 'line-opacity': wander || !look ? 0.95 : z(8, 0.35, 12, 0.95), 'line-blur': 0,
         'line-width': wander ? z(6, 2.6, 10, 5, 12, 11, 14, 17, 18, 30) : look ? z(6, 2.2 * k, 10, 5 * k, 14, 8.5 * k, 18, 16) : z(6, 2.6, 10, 4.2, 14, 8.5, 18, 16),
       },
@@ -60,10 +60,10 @@ export const OwnRoads = memo(function OwnRoads({ data, look, road, edge, land, b
       core: { 'line-color': g?.core ?? '#FFFFFF', 'line-opacity': byAge(0, 0.5, 0.95), 'line-blur': z(6, 0.4, 14, 1.2), 'line-width': z(6, 0.5 * k, 10, 1.1 * k, 14, 1.8 * k, 18, 3.4), 'line-offset': side, 'line-dasharray': SOLID },
     };
   }, [look, road, edge, land, k, wander, lit]);
-  const glow = look && !wander ? cap : hidden;
+  const glow = look && (lit || !wander) ? cap : hidden;
   return (
     <MapSource id="rlt-explored" data={data} tolerance={0.3}>
-      <Layer id="rlt-explored-glow" beforeId={UNDER_NAMES} type="line" layout={lit && !wander && look ? near : glow} paint={paint.light} />
+      <Layer id="rlt-explored-glow" beforeId={UNDER_NAMES} type="line" layout={lit && look ? near : glow} paint={paint.light} />
       <Layer id="rlt-explored-halo" beforeId={UNDER_NAMES} type="line" filter={lit ? all : isHot} layout={glow} paint={paint.halo} />
       <Layer id="rlt-explored-casing" beforeId={UNDER_NAMES} type="line" layout={cap} paint={paint.edge} />
       <Layer id="rlt-explored-line" beforeId={UNDER_NAMES} type="line" layout={cap} paint={paint.line} />

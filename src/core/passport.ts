@@ -20,7 +20,7 @@ export interface PatchStyle {
 }
 
 const kmStyle = (goal: number, motif: Motif, palette: PaletteName, shape: PatchShape = 'circle'): PatchStyle =>
-  ({ motif, palette, shape, value: (s) => s.uniqueKm, goal, unit: 'km', hint: 'Take a road you have never driven. Wander shows them in amber.' });
+  ({ motif, palette, shape, value: (s) => s.uniqueKm, goal, unit: 'km', hint: 'Take a road you have never driven. Wander shows them in pink.' });
 
 export const PATCHES: Record<string, PatchStyle> = {
   first_drive: { motif: 'trailhead', palette: 'forest', shape: 'circle', value: (s) => s.journeys, goal: 1, unit: 'drives', hint: 'Tap Start adventure on the Explore map.' },
