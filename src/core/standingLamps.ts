@@ -1,0 +1,127 @@
+import { A_FEW, Steps } from './bySteps';
+import { CAMERA, Turn, longWay, turnTo } from './calm';
+import { ChasePath, MoveItem, PITCH, PITCH_SMALL, TICK, chaseZoom, isSmall, pathSteps, placeAt, runAt } from './chase';
+import { LonLat, bearing } from './geo';
+import { WayLamp, lampMode } from './replayLamps';
+import { Speed, Timeline, onScreenPace } from './tripStory';
+
+/**
+ * Where the street lamps of a replay stand. They keep to one side of the road, right at its edge, and change sides only where a
+ * post would be drawn over the trail from there (a road leaning that way, or running across the view: then they stand behind it). Spaced as they are seen, leaning view and all. There are none
+ * ahead: each pops up as it is passed. Worked out once for a part of the trip and a height. Decoration only (core/lamp.ts).
+ */
+export interface StandingLamp extends WayLamp { /** on the screen: 1 right, -1 left */ lean: 1 | -1 }
+/** At least this far from each other on the screen, in points, and this clear of a stop, where a photo may stand. */
+export const NEAREST = 54, FROM_STOP = 46;
+/** The tall of the picture (tools/lamps/render.cjs), and how tall they are drawn at each of the map's zooms. */
+export const PICTURE = 28, TALL: [number, number][] = [[13, 16.5], [16, 24], [18, 30]];
+/** Half the widest the trail is ever drawn (PosterTripMap `street` and `byDay`), edge and all. */
+const HALF: [number, number][] = [[6, 3.3], [10, 3.8], [14, 4.5], [16, 6.5], [18, 17], [19, 27]];
+const at = (t: [number, number][], z: number) => { let i = 0; while (i < t.length - 1 && t[i + 1][0] < z) i++; const a = t[i], b = t[Math.min(t.length - 1, i + 1)]; return b[0] === a[0] ? a[1] : a[1] + (b[1] - a[1]) * Math.max(0, Math.min(1, (z - a[0]) / (b[0] - a[0]))); };
+export const tall = (zoom: number) => at(TALL, zoom);
+export const halfWide = (zoom: number) => at(HALF, zoom);
+/** How far the light reaches over, and how big it is, as parts of the height (core/lamp.ts). */
+export const ARM = 0.18, HEAD = 0.18;
+/** Newest ones kept lit behind. They are soon out of sight. */
+export const KEPT = 24;
+
+/** The view they are seen in. `facing`: which way it looks, once they are `m` metres along. */
+export interface View { zoom: number; pitch: number; facing: (m: number) => number }
+/** The view following a trip at this speed. `flat`: nothing leans (less movement). */
+export const viewOfChase = (p: ChasePath, speed: Speed, width: number, flat: number | null): View => {
+  if (flat != null) return { zoom: flat, pitch: 0, facing: () => 0 };
+  const zoom = chaseZoom(p, speed, width), far = onScreenPace(speed) / 46;
+  if (isSmall(p)) return { zoom, pitch: PITCH_SMALL, facing: () => 0 };
+  // the camera turns slowly, and long after a bend (chase.ts calmCam): gone through ahead of time, a step at a time and only as far as is asked
+  const way = (m: number) => longWay(p, m, zoom, 140 * far, 320 * far), ms = [0], deg = [way(0) ?? 0]; let t: Turn = { deg: deg[0], rate: 0 }, o = 0;
+  return { zoom, pitch: PITCH, facing: (m) => {
+    while (o < p.item.len && ms[ms.length - 1] < m) { o += TICK * speed; const x = runAt(p, o); t = turnTo(t, way(x), TICK, CAMERA); ms.push(x); deg.push(t.deg); }
+    let a = 0, b = ms.length - 1; while (a < b) { const k = (a + b) >> 1; if (ms[k] < m) a = k + 1; else b = k; }
+    return deg[a];
+  } };
+};
+
+/** Points of the screen, were the whole world laid out flat at this zoom. */
+const flatten = (zoom: number) => {
+  const w = 512 * 2 ** zoom, k = Math.PI / 180;
+  return { xy: (p: LonLat): [number, number] => [((p[0] + 180) / 360) * w, (Math.log(Math.tan(Math.PI / 4 + (p[1] * k) / 2)) / (2 * Math.PI)) * w], back: (x: number, y: number): LonLat => [((((x / w) * 360) % 360) + 360) % 360 - 180, (2 * Math.atan(Math.exp((y / w) * 2 * Math.PI)) - Math.PI / 2) / k], w };
+};
+const STEP = 4, CELL = 48, /** how far past one they are while it is still in sight, in points */ SIGHT = [20, 90, 180, 280, 420, 600, 800];
+class Near { // what is near a spot, without going over all of it
+  private cells = new Map<string, number[]>();
+  add(x: number, y: number) { const k = `${Math.floor(x / CELL)},${Math.floor(y / CELL)}`, had = this.cells.get(k); if (had) had.push(x, y); else this.cells.set(k, [x, y]); }
+  *within(x: number, y: number, r: number): Generator<[number, number]> {
+    for (let i = Math.floor((x - r) / CELL); i <= Math.floor((x + r) / CELL); i++) for (let j = Math.floor((y - r) / CELL); j <= Math.floor((y + r) / CELL); j++) { const c = this.cells.get(`${i},${j}`); if (c) for (let n = 0; n < c.length; n += 2) yield [c[n], c[n + 1]]; }
+  }
+}
+/** The lines of a trip, as spots a few points apart. */
+function* groundOf(lines: LonLat[][], zoom: number): Steps<Near> {
+  const { xy, w } = flatten(zoom), out = new Near(); let done = 0;
+  for (const l of lines) for (let i = 0; i < l.length; i++) {
+    const b = xy(l[i]), a = i ? xy(l[i - 1]) : b, d = Math.hypot(b[0] - a[0], b[1] - a[1]), n = d > w / 2 ? 1 : Math.max(1, Math.ceil(d / STEP));
+    for (let k = 1; k <= n; k++) { if (++done % A_FEW === 0) yield; const f = k / n; out.add(d > w / 2 ? b[0] : a[0] + (b[0] - a[0]) * f, d > w / 2 ? b[1] : a[1] + (b[1] - a[1]) * f); }
+  }
+  return out;
+}
+/** Does nothing of the trail lie under a lamp standing here, seen this way? Its post rises straight up the screen, which is some way on over the ground where the view leans. */
+function clear(ground: Near, x: number, y: number, h: number, half: number, squash: number, up: [number, number], lean: number): boolean {
+  const long = h / squash, rt: [number, number] = [up[1], -up[0]], hx = x + up[0] * long * 0.94 + rt[0] * lean * h * ARM, hy = y + up[1] * long * 0.94 + rt[1] * lean * h * ARM, r = half + 1.5, rh = half + h * HEAD * 0.6;
+  for (const [a, b] of ground.within(x + (up[0] * long) / 2, y + (up[1] * long) / 2, long / 2 + half + h * 0.4)) {
+    const t = Math.max(0, Math.min(long, (a - x) * up[0] + (b - y) * up[1]));
+    if (Math.hypot(a - x - up[0] * t, b - y - up[1] * t) < r || Math.hypot(a - hx, b - hy) < rh) return false;
+  }
+  return true;
+}
+
+/** `placed`: those of other parts already standing, when several parts are seen at once. */
+export function* standSteps(path: ChasePath, view: View, o: { stops?: LonLat[]; lines?: LonLat[][]; placed?: StandingLamp[]; ground?: Near } = {}): Steps<StandingLamp[]> {
+  const out: StandingLamp[] = [], { zoom, pitch } = view, k = Math.PI / 180;
+  if (!lampMode(path.item.leg.mode)) return out;
+  const ground = o.ground ?? (yield* groundOf(o.lines ?? [path.line], zoom)), { xy, back, w } = flatten(zoom), h = tall(zoom), half = halfWide(zoom), squash = Math.cos(pitch * k);
+  const mpp = (40_075_016.7 * Math.cos(path.mid[1] * k)) / w, all = path.run[path.run.length - 1], off = half + h * (ARM + HEAD * 0.8), stops = (o.stops ?? []).map(xy), others = (o.placed ?? []).map((l) => xy(l.p));
+  const mine: [number, number][] = [];
+  let ups: [number, number][] = [], asked = -Infinity, n = 0, side = 1, last = 0;
+  const end = all - mpp * 18;
+  for (let m = mpp * 30; m < end; m += mpp * STEP) {
+    if (++n % 40 === 0) yield;
+    // every way it will be seen from, until it has gone by: the view goes on turning
+    if (m - asked > mpp * 12) { asked = m; ups = SIGHT.map((q) => view.facing(m + q * mpp)).filter((f, i, all) => !i || Math.abs(f - all[i - 1]) > 2).map((f): [number, number] => [Math.sin(f * k), Math.cos(f * k)]); }
+    const up = ups[0], [x, y] = xy(placeAt(path, m));
+    // as it is seen: what lies up the screen is pressed together
+    const apart = (dx: number, dy: number) => { let d = Infinity; for (const u of ups) d = Math.min(d, Math.hypot(dx * u[1] - dy * u[0], (dx * u[0] + dy * u[1]) * squash)); return d; }, seen = (a: number, b: number) => apart(a - x, b - y);
+    let least = Infinity; for (const q of mine) least = Math.min(least, seen(q[0], q[1])); for (const q of others) least = Math.min(least, seen(q[0], q[1]));
+    if (least < NEAREST) { m += mpp * Math.max(0, NEAREST - least - STEP); continue; } // nowhere nearer can do
+    if (stops.some((s) => Math.hypot(s[0] - x, s[1] - y) < FROM_STOP)) continue;
+    const go = bearing(placeAt(path, m - mpp * 20), placeAt(path, m + mpp * 20)) * k, right: [number, number] = [Math.cos(go), -Math.sin(go)];
+    const since = m - last, late = since > mpp * NEAREST * 1.8; // a tangle of bends: as good as can be had there
+    for (const s of [side, -side]) {
+      const a = x + right[0] * off * s, b = y + right[1] * off * s, lean: 1 | -1 = (right[0] * up[1] - right[1] * up[0]) * s > 0 ? -1 : 1;
+      if (!(late ? ups.slice(0, 5) : ups).every((u) => clear(ground, a, b, h, half, squash, u, lean))) continue;
+      if ([...mine, ...others].some((q) => { return apart(q[0] - a, q[1] - b) < NEAREST - 6; })) continue;
+      out.push({ id: out.length, p: back(a, b), over: ((go / k + 90 * s + 180) % 360 + 360) % 360, lit: true, rank: 0, m, lean }); mine.push([a, b]); if (mine.length > 60) mine.shift(); side = s; last = m;
+      break;
+    }
+  }
+  return out;
+}
+/** The end, with everywhere they went in view: spread over all of it, never more than `most`. */
+export function* standWholeSteps(tl: Timeline, view: View, lines: LonLat[][], most = 18): Steps<StandingLamp[]> {
+  const stops = tl.stops.flatMap((s) => (s.stop.lonlat ? [s.stop.lonlat] : [])), ground = yield* groundOf(lines, view.zoom), out: StandingLamp[] = [];
+  for (const i of tl.items) if (i.kind === 'move' && i.pts.length > 1) out.push(...(yield* standSteps(yield* pathSteps(i as MoveItem), view, { stops, placed: out.slice(), ground })));
+  return (out.length <= most ? out : Array.from({ length: most }, (_, k) => out[Math.round((k * (out.length - 1)) / (most - 1))])).map((l, id) => ({ ...l, id }));
+}
+/** How far past one they are as it comes on, in metres: it pops up beside them, never in front. */
+export const passedBy = (zoom: number, mpp: number) => tall(zoom) * 0.7 * mpp;
+
+/** How long one takes to pop up, and how big it and its glow are on the way: up quickly, a little too big, and settled. */
+export const POP = 380;
+export function popAt(ms: number): { k: number; glow: number } {
+  const t = Math.max(0, Math.min(1, ms / POP));
+  if (t >= 1) return { k: 1, glow: 1 };
+  const k = t < 0.5 ? 0.3 + 0.88 * Math.sin((t / 0.5) * (Math.PI / 2)) : 1 + 0.18 * (0.5 + 0.5 * Math.cos(((t - 0.5) / 0.5) * Math.PI));
+  return { k, glow: t < 0.5 ? k : 1 + (k - 1) * 2.6 };
+}
+/** One more than a moment ago, on the same road: that one pops up. After a leap along the trip, or another height, they are all simply there. */
+export const justOne = (had: StandingLamp | undefined, lamps: StandingLamp[]) => lamps.length > 0 && lamps[lamps.length - 1] !== had && lamps[lamps.length - 2] === had;
+/** How long the newest has been popping up, in ms. */
+export const grownBy = (pop: { of: StandingLamp; ms: number } | null, newest: StandingLamp | undefined, fresh: boolean) => (pop && pop.of === newest ? pop.ms : fresh ? 0 : POP);

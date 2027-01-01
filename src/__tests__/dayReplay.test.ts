@@ -20,7 +20,7 @@ test('the light goes by the trip’s own sun, and the other map is made ready be
   const t = cpu(); calmNames(posterOf(null, 'gulf', false, 'sun', true)!.mapStyle, null); expect(cpu() - t).toBeLessThan(50);
 });
 test('yellow lamps by day too, no blue anywhere; dashes on a strip, both layers always there and saying the same settings, so turning leaves nothing behind', () => {
-  expect(map).toMatch(/<MapLamps id="trip-lamps"[^>]*night=\{look\.night\}/); expect(map + src('components/MapLamps.tsx') + src('core/lamp.ts') + src('data/lampArt.ts')).not.toMatch(/\bblue\b|lamp-blue/);
+  expect(map).toMatch(/<ReplayLamps id="trip-lamps"[^>]*night=\{look\.night\}/); expect(map + src('components/MapLamps.tsx') + src('components/ReplayLamps.tsx') + src('core/lamp.ts') + src('data/lampArt.ts')).not.toMatch(/\bblue\b|lamp-blue/);
   expect(map).toMatch(/-day-strip`\} type="line" beforeId=\{FIRST_PLACE\} filter=\{daily\}/); expect(map).toMatch(/-day`\} type="line"[^\n]*'line-dasharray': \[1\.9, 2\]/);
   expect(map).not.toMatch(/\?\s*<Layer|&&\s*<Layer/);
 });
@@ -30,4 +30,11 @@ test('the trail can be told from its strip in any colour', () => {
 });
 test('the map turns under a veil, and whoever is travelling stays in front of it', () => {
   const body = map.slice(map.indexOf('return (\n    <View')); expect(body.indexOf('{veil}', body.indexOf('</Map>'))).toBeGreaterThan(0); expect(body.indexOf('{veil}', body.indexOf('</Map>'))).toBeLessThan(body.indexOf('{rider ? ('));
+});
+test('the lamps of a trip watched again: their light beneath the trail, the lamps over it, the same settings by day and by night, and with less movement nothing grows', () => {
+  const r = src('components/ReplayLamps.tsx');
+  expect(r).toMatch(/-light`\}[^\n]*beforeId=\{FIRST_NAME\}/); expect(r).toMatch(/-icons`\}[^\n]*beforeId=\{UNDER_PLACES\}/);
+  expect(r.match(/<Layer /g)).toHaveLength(2); expect(r).not.toMatch(/night[^\n]*<Layer|\{night &&/); expect(r).toMatch(/const fresh = !still && justOne/); expect(map).toMatch(/<ReplayLamps[^>]*still=\{p\.still\}/);
+  // the map while recording keeps its own lamps, as they are
+  expect(src('components/MapLamps.tsx')).toMatch(/<MapLamps /); expect(map).not.toMatch(/MapLamps/);
 });
