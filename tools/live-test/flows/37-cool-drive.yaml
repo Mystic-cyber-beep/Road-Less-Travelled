@@ -23,6 +23,8 @@ appId: app.roadlesstravelled
 - scrollUntilVisible: { element: 'Sample long way, .*', direction: DOWN, timeout: 30000 }
 - tapOn: 'Sample long way, .*'
 - extendedWaitUntil: { visible: 'The way you went|Journal note|Add a photo', timeout: 60000, optional: true }
+# from under the map: a finger that starts on it moves the map, not the page
+- repeat: { times: 2, commands: [{ swipe: { start: '50%, 88%', end: '50%, 35%', duration: 500 } }] }
 - scrollUntilVisible: { element: { id: 'share-this-drive' }, direction: DOWN, timeout: 90000 }
 - swipe: { start: '50%, 75%', end: '50%, 50%', duration: 400 }
 - tapOn: { id: 'share-this-drive' }
