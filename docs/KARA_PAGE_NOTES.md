@@ -52,3 +52,5 @@ Challenges with friends or family in Wanderer (how many different streets walked
 "Life mapped." It should inspire people. What matters is getting the street-light map right.
 
 **How to read Kara:** an example says why, and is a test for what we already have. Only something Kara asks for goes in the app. If it isn't clear which, ask in one line.
+
+**Wander (1 January, later the same morning):** yes to where they've been being gold and lit there too, and to pink, as the sky after sunset, for roads never driven.
