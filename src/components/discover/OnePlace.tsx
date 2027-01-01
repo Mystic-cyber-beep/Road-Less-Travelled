@@ -33,7 +33,7 @@ export function OnePlace({ s, width, small, tall, open, onFailed }: { s: Spot; w
 }
 /** Nobody has a photo of it we can show: the map of the spot, which is plainly a map. For a dirt road we have the shape of, the whole road on its map. */
 export function SpotPicture({ s, open }: { s: Spot; open: boolean }) {
-  const c = usePage(), [seen, setSeen] = useState(open), line = dirtLine(s.id);
+  const c = usePage(), [seen, setSeen] = useState(open), line = s.line ?? dirtLine(s.id);
   useEffect(() => { if (open) setSeen(true); }, [open]);
   if (line) return <View style={{ flex: 1 }}>{seen ? <RoadMap id={s.id} line={line} /> : null}</View>;
   return <View style={{ flex: 1 }}>{seen ? <SpotMap s={s} /> : null}<View style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 40 /* its point is on the spot, the middle of the picture */, alignItems: 'center', justifyContent: 'center' }}><PlacePin size={40} color={c.go} /></View></View>;
@@ -41,7 +41,7 @@ export function SpotPicture({ s, open }: { s: Spot; open: boolean }) {
 const roadId = (id: string) => id.replace(/\W/g, '-');
 /** Has the maps of these drawn next, in this order, whether they are on the page yet or not. */
 export function drawSoon(l: Spot[], look: SpotLook) {
-  const some = l.map((s) => ({ s, line: dirtLine(s.id) }));
+  const some = l.map((s) => ({ s, line: s.line ?? dirtLine(s.id) }));
   for (const { s, line } of some) if (line) routeMap(roadId(s.id), async () => [line], look); else placeMap(s.lonlat, look);
   drawNext(some.map(({ s, line }) => (line ? routeKey(roadId(s.id), look) : placeMapKey(s.lonlat, look))));
 }

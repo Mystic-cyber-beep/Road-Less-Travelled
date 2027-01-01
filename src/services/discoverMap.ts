@@ -51,6 +51,7 @@ export interface Spot {
   /** one reason to go, or what to know about today */
   why: string;
   foot: boolean; shut: ClosedInfo | null;
+  /** a road's own shape, when it isn't one of ours */ line?: LonLat[];
 }
 /** Where the map is looking: around them, or somewhere they searched for. */
 export interface Area { name: string; lonlat: LonLat; bbox?: [number, number, number, number]; /** what they chose, when it is a place of its own and not a town or a region */ one?: FoundPlace }
@@ -72,6 +73,16 @@ function* checked(): Steps<Place[]> {
 function hard(p: Place): boolean {
   const cur = curatedFor(p), access = `${(cur ? plannerNote(cur).access : visitNote(p)) ?? ''} ${p.info.access ?? ''}`;
   return needsBoat(`${access} ${p.info.description ?? ''}`) || (!store.get().settings.allow4wd && needs4wd(access));
+}
+/** Every place they could be sent to, anywhere: checked, open, and no boat or four-wheel drive needed. For the page that finds somewhere to go. */
+export async function everyPlace(stopped?: () => boolean): Promise<Place[] | null> {
+  await loadReports().catch(() => []);
+  return inSteps('map places', (function* () { const out: Place[] = []; for (const p of yield* checked()) { yield; if (!closureFor(p)?.hold && verdictFor(p) === 'verified' && !hard(p)) out.push(p); } return out; })(), stopped);
+}
+/** A place as it stands in a list, with what to say about how far it is. */
+export function asSpot(p: Place, how: string, now = Date.now()): { spot: Spot; rank: number } {
+  const pic = photoFor(p, now);
+  return { rank: pic.rank, spot: { id: p.id, name: p.name!, lonlat: p.lonlat, place: p, photo: pic.photo, how, why: pic.why ?? firstLine(curatedFor(p)?.curation.why ?? p.info.description ?? whyGo(p), 85), foot: false, shut: null } };
 }
 /** The photo to show: one somebody chose, or one they looked at and passed. Never one nobody has looked at. */
 function photoFor(p: Place, now: number): { photo: GalleryPhoto | null; why: string | null; rank: number } {

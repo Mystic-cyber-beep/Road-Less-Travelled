@@ -75,7 +75,7 @@ export const markerFor = (look: MapLook, activity?: 'walk' | null): Marker => (a
 
 export interface Fix { t: number; lat: number; lon: number; speed: number | null; heading: number | null; acc: number | null }
 /** Which way the marker points, and whether it is moving. */
-export interface Motion { moving: boolean; heading: number | null; at: number; lat: number; lon: number; slowSince: number | null }
+export interface Motion { moving: boolean; heading: number | null; at: number; lat: number; lon: number; slowSince: number | null; /** where the way they are going was last worked out from */ from?: { lat: number; lon: number; t: number } }
 
 const MOVE = 1.1; // m/s: quicker than a still phone's GPS wander, slower than an ordinary walk
 const STILL_MS = 8_000;
@@ -83,25 +83,33 @@ const STILL_MS = 8_000;
 /**
  * GPS direction is only meaningful on the move: standing still it spins. So the marker turns only
  * with a good moving fix, keeps its last direction when stopped, and ignores wild single turns
- * from poor fixes.
+ * from poor fixes. A phone that gives no direction (or 0, which some say for "don't know") has it worked
+ * out over the last few metres, however many fixes they took: at a walk, or slowly in a car, one is not enough.
  */
 export function stepMotion(m: Motion | null, f: Fix): Motion {
   if (m && f.t < m.at) return m; // a late fix never turns the marker back
   const poor = f.acc != null && f.acc > 60;
-  const dt = m ? (f.t - m.at) / 1000 : 0;
-  const d = m ? haversine([m.lon, m.lat], [f.lon, f.lat]) : 0;
-  const speed = f.speed != null && f.speed >= 0 ? f.speed : m && dt > 0 && dt < 60 && d > (f.acc ?? 15) ? d / dt : 0;
+  const was = m ? m.from ?? { lat: m.lat, lon: m.lon, t: m.at } : { lat: f.lat, lon: f.lon, t: f.t }, dt = (f.t - was.t) / 1000;
+  const d = haversine([was.lon, was.lat], [f.lon, f.lat]), far = d > Math.max(8, (f.acc ?? 10) * 0.7);
+  const speed = f.speed != null && f.speed >= 0 ? f.speed : dt > 0 && dt < 60 && d > (f.acc ?? 15) ? d / dt : 0;
   const quick = speed >= MOVE && !poor;
   const slowSince = quick ? null : m?.slowSince ?? f.t;
   const moving = quick || (!!m?.moving && f.t - slowSince! < STILL_MS);
   let heading = m?.heading ?? null;
   if (quick) {
-    const given = f.heading != null && f.heading >= 0 && f.heading <= 360 ? f.heading : null;
-    const worked = m && d > Math.max(8, (f.acc ?? 10) * 0.7) ? courseOf([m.lon, m.lat], [f.lon, f.lat]) : null;
+    const given = f.heading != null && f.heading > 0 && f.heading <= 360 ? f.heading : null;
+    const worked = far ? courseOf([was.lon, was.lat], [f.lon, f.lat]) : null;
     const next = given ?? worked;
     if (next != null) heading = heading == null || bearingDiff(heading, next) >= 4 ? Math.round(next) % 360 : heading;
   }
-  return { moving, heading, at: f.t, lat: f.lat, lon: f.lon, slowSince };
+  const from = !poor && ((quick && far) || dt >= 60) ? { lat: f.lat, lon: f.lon, t: f.t } : was;
+  return { moving, heading, at: f.t, lat: f.lat, lon: f.lon, slowSince, from };
+}
+/** The way the last few metres of a trip went: which way they face on a map opened while they stand still, before any fix has said. */
+export function courseOfTrack(track: LonLat[] | null, leastM = 8): number | null {
+  const n = track?.length ?? 0;
+  for (let i = n - 2; i >= 0; i--) if (haversine(track![i], track![n - 1]) >= leastM) return Math.round(courseOf(track![i], track![n - 1])) % 360;
+  return null;
 }
 
 function courseOf(a: LonLat, b: LonLat): number {

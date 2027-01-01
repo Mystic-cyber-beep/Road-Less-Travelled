@@ -13,7 +13,7 @@ permissions:
 
 concurrency:
   # "[android only]" never stops the iPhone walkthrough of an earlier commit
-  group: live-test-${{ github.ref }}${{ (contains(github.event.head_commit.message, '[android only]') || contains(github.event.head_commit.message, '[android speed]')) && '-android' || '' }}${{ contains(github.event.head_commit.message, '[outing only]') && '-outing' || '' }}
+  group: live-test-${{ github.ref }}${{ (contains(github.event.head_commit.message, '[android only]') || contains(github.event.head_commit.message, '[android speed]')) && '-android' || '' }}${{ contains(github.event.head_commit.message, '[outing only]') && '-outing' || '' }}${{ contains(github.event.head_commit.message, '[auto drive]') && '-auto' || '' }}
   cancel-in-progress: true
 
 env:
@@ -33,11 +33,11 @@ env:
   # "[pins]": only a postcard and a place saved from the feed, the app closed and opened again, and saved once more, on both phones
   # "[deleted]": only "Delete everything" with the app closed on it, and two people taking turns on one phone, on both phones
   # "[iphone store]": only the version for the stores, on the iPhone, when that is all that's left to check
-  ONLY: ${{ contains(github.event.head_commit.message, '[pictures]') && 'pictures' || contains(github.event.head_commit.message, '[iphone store]') && 'store' || contains(github.event.head_commit.message, '[iphone trips]') && '16-home 19-trips' || contains(github.event.head_commit.message, '[android speed]') && '20-recording-busy speed' || contains(github.event.head_commit.message, '[map again]') && '32-map-again' || contains(github.event.head_commit.message, '[today]') && '20-recording-busy 29-pins-stay 31-lit-map update' || contains(github.event.head_commit.message, '[new look]') && '19-trips 25-finish-busy 26-unlit-road 27-light-up 28-replay-film 29-pins-stay 31-lit-map' || contains(github.event.head_commit.message, '[busy and lit]') && '25-finish-busy 27-light-up' || contains(github.event.head_commit.message, '[finish]') && '19-trips 25-finish-busy' || contains(github.event.head_commit.message, '[unlit]') && '26-unlit-road' || contains(github.event.head_commit.message, '[lit]') && '27-light-up' || contains(github.event.head_commit.message, '[film]') && '28-replay-film' || contains(github.event.head_commit.message, '[pins]') && '29-pins-stay' || contains(github.event.head_commit.message, '[deleted]') && '30-deleted' || contains(github.event.head_commit.message, '[trips]') && '19-trips' || contains(github.event.head_commit.message, '[directions]') && '22-directions' || '' }}
+  ONLY: ${{ contains(github.event.head_commit.message, '[pictures]') && 'pictures' || contains(github.event.head_commit.message, '[iphone store]') && 'store' || contains(github.event.head_commit.message, '[iphone trips]') && '16-home 19-trips' || contains(github.event.head_commit.message, '[android speed]') && '20-recording-busy speed' || contains(github.event.head_commit.message, '[somewhere]') && '33-somewhere 31-lit-map' || contains(github.event.head_commit.message, '[map again]') && '32-map-again' || contains(github.event.head_commit.message, '[today]') && '20-recording-busy 29-pins-stay 31-lit-map update' || contains(github.event.head_commit.message, '[new look]') && '19-trips 25-finish-busy 26-unlit-road 27-light-up 28-replay-film 29-pins-stay 31-lit-map' || contains(github.event.head_commit.message, '[busy and lit]') && '25-finish-busy 27-light-up' || contains(github.event.head_commit.message, '[finish]') && '19-trips 25-finish-busy' || contains(github.event.head_commit.message, '[unlit]') && '26-unlit-road' || contains(github.event.head_commit.message, '[lit]') && '27-light-up' || contains(github.event.head_commit.message, '[film]') && '28-replay-film' || contains(github.event.head_commit.message, '[pins]') && '29-pins-stay' || contains(github.event.head_commit.message, '[deleted]') && '30-deleted' || contains(github.event.head_commit.message, '[trips]') && '19-trips' || contains(github.event.head_commit.message, '[directions]') && '22-directions' || '' }}
 
 jobs:
   android:
-    if: ${{ !contains(github.event.head_commit.message, '[outing only]') && !contains(github.event.head_commit.message, '[iphone store]') && !contains(github.event.head_commit.message, '[iphone trips]') }}
+    if: ${{ !contains(github.event.head_commit.message, '[auto drive]') && !contains(github.event.head_commit.message, '[outing only]') && !contains(github.event.head_commit.message, '[iphone store]') && !contains(github.event.head_commit.message, '[iphone trips]') }}
     runs-on: ubuntu-latest
     timeout-minutes: 215
     services:
@@ -130,13 +130,14 @@ jobs:
 
   # Drove off by itself, parked, walked about, drove home (tools/live-test/outing.sh): "[outing]" beside the others, "[outing only]" alone.
   # Two pretend phones at the same time, so that it is over within the hour
+  # "[auto drive]": instead of all that, only drives after something went wrong (tools/live-test/auto-start.sh), about 50 minutes
   outing:
-    if: ${{ contains(github.event.head_commit.message, '[outing]') || contains(github.event.head_commit.message, '[outing only]') }}
+    if: ${{ contains(github.event.head_commit.message, '[auto drive]') || contains(github.event.head_commit.message, '[outing]') || contains(github.event.head_commit.message, '[outing only]') }}
     runs-on: ubuntu-latest
     timeout-minutes: 75
     strategy:
       fail-fast: false
-      matrix: { round: [whole, finish] }
+      matrix: { round: "${{ fromJSON(contains(github.event.head_commit.message, '[auto drive]') && '[\"auto\"]' || '[\"whole\",\"finish\"]') }}" }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -166,7 +167,7 @@ jobs:
           for i in 1 2 3; do ./gradlew assembleRelease --no-daemon -PreactNativeArchitectures=x86_64 && break; [ $i = 3 ] && exit 1; for n in "$ANDROID_HOME"/ndk/*; do [ -f "$n/source.properties" ] || sudo rm -rf "$n"; done; sleep 90; done
           mkdir -p ../apk && cp app/build/outputs/apk/release/*.apk ../apk/
       - uses: actions/cache/save@v4
-        if: steps.build.outcome == 'success' && matrix.round == 'whole'
+        if: steps.build.outcome == 'success' && matrix.round != 'finish'
         with: { path: apk, key: 'outing-apk-${{ steps.key.outputs.k }}' }
       - run: |
           curl -fsSL https://get.maestro.mobile.dev | bash
@@ -187,7 +188,7 @@ jobs:
         run: bash tools/live-test/publish.sh "outing-${{ matrix.round }}" "${{ github.run_number }}"
 
   iphone:
-    if: ${{ !contains(github.event.head_commit.message, '[outing only]') && !contains(github.event.head_commit.message, '[android only]') && !contains(github.event.head_commit.message, '[android speed]') }}
+    if: ${{ !contains(github.event.head_commit.message, '[auto drive]') && !contains(github.event.head_commit.message, '[outing only]') && !contains(github.event.head_commit.message, '[android only]') && !contains(github.event.head_commit.message, '[android speed]') }}
     runs-on: macos-26
     timeout-minutes: 250
     steps:

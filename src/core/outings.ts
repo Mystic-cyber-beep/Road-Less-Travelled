@@ -400,7 +400,7 @@ export function cautionsFor(c: Place & { curated?: OutingCandidate['curated'] },
   }
   if (c.route) {
     if (c.route.terrain === 'hills') out.push('Winding road: take it slowly and only stop where it’s safe to pull over');
-    out.push('From our own list of scenic drives: check the route on the map before you go');
+    out.push(c.source === 'osm' ? 'From the map, and nobody has checked it. It can’t show a gate, or whether it needs a four-wheel drive, so check the route before you go' : 'From our own list of scenic drives: check the route on the map before you go');
     if (!c.route.sealed) out.unshift('Unsealed road: go in dry weather, and check its conditions first');
     return out;
   }
