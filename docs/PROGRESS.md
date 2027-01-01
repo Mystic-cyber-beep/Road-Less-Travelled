@@ -15,6 +15,11 @@
 - **Current phase:** Phase 1 (secure foundations and worldwide basics).
 
 ## Done (newest first)
+- **1 Jan, team/auto-fix-2, what run 86 found** ☑️ in tests that fail on the old code, not on a phone.
+  - Updated while recording, and with a trip paused: the log shows the service in front and no position at all handed to the app for 2 and 3.5 minutes, until it was opened. Nothing of the app's own code ran, so not run 86's changes; run 85 passed the first of these by luck. Most likely Play services loses a request made during the update. Now asked again 10 s later, then at 40 s, 2 and 5 minutes while nothing has come, and whenever the phone senses movement after 2.5 minutes of silence (`Watch.kt`, the expo-location patch).
+  - "Checking for a drive…" after a trip: Android said "left" 5 s after the zone was set. Ignored when a place from the last seconds is well inside it and the watch runs.
+  - No card: the ride began 9 min 49 s after one already dealt with, and was joined to it. Not any more.
+  - `[auto short]` now has the update while recording too, and a failure writes down who is asking for positions.
 - **1 Jan, team/auto-fix, what run 85 found** ☑️ in tests that fail on the old code, not on a phone.
   - "Checking for a drive…" after a drive was a false start, not a slow notice: GPS every 3 seconds for up to six minutes. The watch compared the parked phone with the place before the trip. Now it waits until the new place is known, and a place more than 15 seconds old is looked up again.
   - A trip paused before an update: Android starts the app anew for each look and ends it again, so it never saw two in a row. The looks are now kept on the phone until the pause is over, then cleared.
