@@ -54,3 +54,5 @@ Challenges with friends or family in Wanderer (how many different streets walked
 **How to read Kara:** an example says why, and is a test for what we already have. Only something Kara asks for goes in the app. If it isn't clear which, ask in one line.
 
 **Wander (1 January, later the same morning):** yes to where they've been being gold and lit there too, and to pink, as the sky after sunset, for roads never driven.
+
+**To talk about, not to build yet (1 January, a thought from Kara):** some people love driving with no destination: dirt roads, hills, forest, away from people, getting lost on purpose, and maybe ending at a really good walk. Kara feels the app should have something for that and doesn't know what yet. Wander (pink roads never driven) and the dirt roads in Discover are the nearest we have. Ask before making anything.
