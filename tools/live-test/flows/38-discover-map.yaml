@@ -1,3 +1,4 @@
+# Kara, on a real Samsung, 2 January: "you should be able to zoom out on the map. You can’t."
 # Discover's map under a finger that begins on a photo: a tap opens that place, a drag moves the map and opens nothing, two fingers zoom it out (Android:
 # pinch.sh, judged by discover-check.py; the test tool has one finger, so not on an iPhone), and it stays. The button brings it back, and a finger on the
 # words under the map scrolls the page. Only when asked for: "[discover map]".
