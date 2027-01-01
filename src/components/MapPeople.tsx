@@ -212,7 +212,7 @@ export function MeMarker({ lit = false, closes = false, edge = '#FFFFFF' }: { /*
     return {
       type: 'FeatureCollection',
       features: lit /* the light is behind them already */ || !left || !track ? [] : fadingTrail(behind(recent(track, Math.max(120, BODY * metresPerPoint(eye.zoom, lat)) + trailMetres(eye.zoom, lat)), closes ? 0 : BODY * metresPerPoint(eye.zoom, lat)), Math.min(closes && recording?.activity !== 'walk' ? WALKED_M : you.trailMax, trailMetres(eye.zoom, lat)))
-        .map((x) => ({ type: 'Feature', properties: { o: x.o, walk: left === 'steps' ? 1 : 0, icon: 'rlt-m-steps' }, geometry: { type: 'LineString', coordinates: [...x.line].reverse() } })),
+        .map((x) => ({ type: 'Feature', properties: { o: closes ? 0.9 /* they carry the trip's line on: fading, it looked like a gap */ : x.o, walk: left === 'steps' ? 1 : 0, icon: 'rlt-m-steps' }, geometry: { type: 'LineString', coordinates: [...x.line].reverse() } })),
     };
   }, [track, left, you.trailMax, eye.zoom, lit, closes]);
   const heading = m?.heading ?? (recording ? courseOfTrack(track) : null);

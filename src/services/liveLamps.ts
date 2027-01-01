@@ -31,10 +31,10 @@ export function watchLamps(changed: (r: LampRun) => void): () => void {
     if (t === track || !t.length) return;
     const was = track; track = t;
     const p = t[t.length - 1], before = run;
-    let wants = false;
-    if (!run.at ? t.length > 1 : haversine(run.at, p) > 250 || (was && t.length < was.length)) { run = lampsBehind(t, o); wants = true; }
+    let wants = false, shown = false;
+    if (!run.at ? t.length > 1 : haversine(run.at, p) > 250 || (was && t.length < was.length)) { run = lampsBehind(t, o); wants = true; shown = true; changed(run); /* the map has just been opened, or come back to: at once */ }
     else ({ run, wants } = stepLamps(run, p, o));
-    let due = run.lamps !== before.lamps;
+    let due = !shown && run.lamps !== before.lamps;
     const say = () => { if (due && on) { due = false; changed(run); } };
     if (!wants || looking || t.length < 2) return say();
     let k = t.length - 2; while (k > 0 && haversine(t[k], p) < 12) k--;
