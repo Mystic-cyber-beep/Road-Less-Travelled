@@ -14,7 +14,7 @@ import { fmtKm } from '../theme';
 import { changeHeld, holder } from './heldSetting';
 import { inSteps } from './pauses';
 import { copyToShare, readyToSend } from './photoSafety';
-import { wayToShare } from './tripCard';
+import { Stopped, wayToShare } from './tripCard';
 
 /**
  * Drives passed from phone to phone. One made from a trip holds only what core/sharedDrive.ts has room for, cut by the same rule as everything
@@ -28,26 +28,27 @@ export const PHOTO_SIDE = 1000, PHOTO_MOST = 450_000, FILE_MOST = 900_000;
 const idOf = (code: string) => sha256(code).slice(0, 20);
 
 // ───────────────────────── from a trip
-export type Ready = { drive: SharedDrive; code: string; link: string | null; /** metres of the trip that are left out */ leftOut: number; photos: string[]; /** how far the line may be from where they went, in metres */ within: number };
-export type NotReady = { why: string };
+export type Ready = { drive: SharedDrive; code: string; link: string | null; /** metres of the trip that are left out */ leftOut: number; photos: string[]; stops: Stopped[]; /** how far the line may be from where they went, in metres */ within: number };
+export type NotReady = { why: string; /** what was left out of it: showing some may leave enough */ stops?: Stopped[] };
 const WHY = {
   gone: 'This trip is no longer here.', work: 'This trip is private, so it can’t be shared.', walk: 'Only drives can be shared this way for now.', unfinished: 'Finish this trip first, then share it.',
-  unsure: 'This trip stopped somewhere for a long time, and the phone can’t tell where any more. So nobody is shown a place you might not want shown, it can’t be shared.',
+  away: 'Only the line of this trip is here. The rest of its recording isn’t on this phone, so the app can’t tell where you stopped. So that it never shows somebody’s door, it can’t be shared from here.',
 } as const;
 export const TOO_LITTLE = 'Once we leave out where you started, finished and stopped for long, and your usual places, there isn’t enough of this drive left to share. A longer one will work.';
 const LEAST_PART = 800, LEAST = 2000;
 /** Everything about it that would be sent, ready to be looked at. The name can be changed afterwards (`named`). */
-export async function driveFromTrip(id: string, stopped?: () => boolean): Promise<Ready | NotReady | null> {
-  const w = await wayToShare(id);
+/** `show`: the stops they pressed to have left in. */
+export async function driveFromTrip(id: string, stopped?: () => boolean, show: string[] = []): Promise<Ready | NotReady | null> {
+  const w = await wayToShare(id, show);
   if (typeof w === 'string') return { why: WHY[w] };
   const parts = w.parts.filter((l) => lengthOf(l) >= LEAST_PART), metres = parts.reduce((m, l) => m + lengthOf(l), 0);
   if (stopped?.()) return null;
-  if (metres < LEAST || parts.length > DRIVE_RULES.parts) return { why: TOO_LITTLE };
+  if (metres < LEAST || parts.length > DRIVE_RULES.parts) return { why: TOO_LITTLE, ...(w.stops.length ? { stops: w.stops } : {}) };
   const db = await getDb(), me = store.get().me.id;
   const bits = (await db.getAllAsync<{ lon1: number; lat1: number; lon2: number; lat2: number; name: string | null; unsealed: number }>('SELECT e.lon1, e.lat1, e.lon2, e.lat2, e.name, e.unsealed FROM journey_pieces jp JOIN explored e ON e.piece_id = jp.piece_id AND e.user_id = ? WHERE jp.journey_id = ?', me, id))
     .map((r) => ({ a: [r.lon1, r.lat1] as LonLat, b: [r.lon2, r.lat2] as LonLat, name: r.name, unsealed: !!r.unsealed }));
   const hidden = areaOf(w.hidden);
-  let best: Omit<Ready, 'leftOut' | 'photos'> | null = null;
+  let best: Omit<Ready, 'leftOut' | 'photos' | 'stops'> | null = null;
   // as true to the road as a link has room for; a very long one is a little plainer, and failing that goes as a file
   for (const within of FITS) {
     const way = (await inSteps('measuring a trip', plainer(parts, within, hidden), stopped))?.filter((l) => lengthOf(l) >= 100);
@@ -55,14 +56,15 @@ export async function driveFromTrip(id: string, stopped?: () => boolean): Promis
     if (!way.length || way.length > DRIVE_RULES.parts) continue;
     const told = await inSteps('measuring a trip', turnsSteps(way, bits), stopped);
     if (!told) return null;
-    const road = told.turns.find((t) => t.turn !== 'start')?.road ?? told.turns[0]?.road, drive = asSent({ name: w.name ? `${w.name} drive` : road ? `${road} drive` : 'A good drive', parts: way, dirt: told.dirt, turns: told.turns.slice(0, DRIVE_RULES.turns) });
+    // named after the road most of what is sent is on: a town could be one that is left out
+    const drive = asSent({ name: told.most ? `${told.most} drive` : 'A good drive', parts: way, dirt: told.dirt, turns: told.turns.slice(0, DRIVE_RULES.turns) });
     if (!drive) continue;
     const code = packDrive(drive), link = linkOf(DRIVE_URL, code);
     const fits = link.length + 80 <= LINK_MOST;
     if (fits || !best) best = { drive, code, link: fits ? link : null, within }; // a file has room for the finest
     if (fits) break;
   }
-  return best ? { ...best, leftOut: Math.max(0, w.metres - driveLength(best.drive)), photos: w.photos } : { why: 'This drive is too long to send in one go.' };
+  return best ? { ...best, leftOut: Math.max(0, w.metres - driveLength(best.drive)), photos: w.photos, stops: w.stops } : { why: 'This drive is too long to send in one go.' };
 }
 /** The same with another name: what is sent is made again from it, and is what the page then shows. */
 export function named(r: Ready, name: string): Ready {

@@ -1,16 +1,19 @@
 import type { Steps } from '../core/bySteps';
-import type { LonLat } from '../core/geo';
+import { LonLat, haversine } from '../core/geo';
 import { keptLine } from '../core/journeyDays';
 import { mergeToLines } from '../core/explore';
-import { apartSteps } from '../core/homeArea';
-import { Hole, TripRow, alongSteps, cutOutSteps, figureOf, holes, longStraight, longest, mayShow, middleTowns, newRoad, oftenSteps, thinSteps, tripName, worthACard } from '../core/tripCard';
+import { apartSteps, homeZones } from '../core/homeArea';
+import { AT_M, shareStopsSteps } from '../core/shareStops';
+import { HIDE_M, Hole, SLACK_M, TripRow, alongSteps, cutOutSteps, figureOf, holes, longStraight, longest, mayShow, middleTowns, newRoad, oftenSteps, thinSteps, tripName, worthACard } from '../core/tripCard';
 import { measureTrip } from '../core/recordedLines';
 import { OWN, getDb } from '../data/db';
 import { store } from '../state/store';
+import { knownPlaceName } from './geocode';
 import { hideSecret } from './hideSecret';
 import { ownPlaces } from './ownPlaces';
 import { inSteps, yieldToUI } from './pauses';
 import { copyToShare } from './photoSafety';
+import { boxAround, cachedPlaces } from './places';
 import { isPublic } from './stamp';
 import { rowToPiece } from './stats';
 import { endsAndPauses, tripEnds } from './tripEnds';
@@ -56,38 +59,57 @@ async function everyStep(id: string, walk: boolean): Promise<LonLat[][] | null> 
 const endsOf = (l: LonLat[][]): LonLat[] => (l.length ? [l[0][0], l[l.length - 1][l[l.length - 1].length - 1]] : []);
 
 /** What must be left out of a trip before any of its way is shown, and the way itself. `every`: as it was recorded, even where the saved line would do. No number of this phone's own: nothing can be hidden, so nothing may be shown. */
-async function whatToHide(r: Row, every = false): Promise<{ secret: string | null; steps: LonLat[][]; hs: Hole[]; unsure: boolean }> {
+async function whatToHide(r: Row, every = false): Promise<{ secret: string | null; steps: LonLat[][]; hs: Hole[]; unsure: boolean; /** what those hide */ always: LonLat[]; /** its positions are here */ here: boolean }> {
   const id = r.id, line = keptLine(r), own = await ownPlaces(), secret = await hideSecret().catch(() => null); // without it home can't be hidden: no map, and no place, on this one
-  const steps = every || longStraight(line) ? (await everyStep(id, r.activity === 'walk')) ?? line : line;
-  let hs: Hole[] = [], unsure = false;
+  const all = every || longStraight(line) ? await everyStep(id, r.activity === 'walk') : null, steps = all ?? line;
+  let hs: Hole[] = [], unsure = false, always: LonLat[] = [], here = !!all;
   if (secret) {
     // the ends of all that is drawn, not only of the saved line, and both sides of a long stop. With no positions to tell how long, every break in the line
     const found = await endsAndPauses(id), ends = [...endsOf(line), ...(steps === line ? [] : endsOf(steps)), ...found.ends, ...found.stood, ...(found.none ? line.flatMap((l) => [l[0], l[l.length - 1]]) : [])];
-    unsure = found.unsure; // it stood somewhere on the way, and where can't be told any more: no map
+    unsure = found.unsure; here &&= !found.none; // it stood somewhere on the way, and where can't be told any more: no map
     // where other trips began and finished: somewhere they keep coming back to is left out too
     const all = await tripEnds(), others = all.trips.filter((x) => x.id !== id).slice(0, 300).flatMap((x) => x.ends), usual = (await inSteps('measuring a trip', oftenSteps([...others, ...ends])))!;
-    hs = holes({ secret, ends, own: [...[own.home, own.work].flatMap((x) => (x ? [x.lonlat] : [])), ...all.spots], usual });
+    const theirs = [...[own.home, own.work].flatMap((x) => (x ? [x.lonlat] : [])), ...all.spots];
+    hs = holes({ secret, ends, own: theirs, usual }); always = [...ends, ...theirs, ...usual];
   }
-  return { secret, steps, hs, unsure };
+  return { secret, steps, hs, unsure, always, here };
 }
+/** A stop on a drive being passed on, as it is listed for the person themselves. None of this is sent. */
+export interface Stopped { id: string; at: LonLat; /** a public place, or the town; null when this phone doesn't know */ name: string | null; minutes: number; canShow: boolean; shown: boolean }
+export interface SharedWay { parts: LonLat[][]; /** of the whole trip */ metres: number; hidden: Hole[]; photos: string[]; stops: Stopped[] }
 /**
  * The way of a finished drive for somebody else to follow (services/sharedDrives.ts): the same things left out as on its postcard, by the same
- * rule, but as it was recorded and not only its bends. With the name of a public place or a town on it, never where it began or ended.
+ * rule, but as it was recorded and not only its bends; and every stop on it (core/shareStops.ts), but for those in `show` that may be.
  */
-export async function wayToShare(id: string): Promise<{ parts: LonLat[][]; /** of the whole trip */ metres: number; hidden: Hole[]; name: string | null; photos: string[] } | 'gone' | 'work' | 'walk' | 'unfinished' | 'unsure'> {
+export async function wayToShare(id: string, show: string[] = []): Promise<SharedWay | 'gone' | 'work' | 'walk' | 'unfinished' | 'away'> {
   const db = await getDb(), me = store.get().me.id, r = await db.getFirstAsync<Row>(`SELECT ${COLS} FROM journeys WHERE id = ? AND user_id = ?`, id, me);
   if (!r) return 'gone';
   if (!r.ended_at || r.status === 'recording' || r.status === 'paused') return 'unfinished';
   if (!mayShow(r)) return 'work';
   if (r.activity === 'walk') return 'walk';
-  const { secret, steps, hs, unsure } = await whatToHide(r, true);
+  const { secret, steps, hs, always, here, unsure } = await whatToHide(r, true);
   if (!secret) throw new Error('nothing can be hidden');
-  if (unsure) return 'unsure';
-  const parts = (await inSteps('measuring a trip', apartSteps(steps, hs)))!;
-  const seen = await db.getAllAsync<{ place_id: string; name: string | null; lat: number | null; lon: number | null }>('SELECT place_id, name, lat, lon FROM place_stops WHERE user_id = ? AND journey_id = ? ORDER BY at', me, id);
-  let towns: string[] = [];
-  try { towns = r.places ? JSON.parse(r.places) : []; } catch { /* no town in its name */ }
-  return { parts, metres: r.distance_m, hidden: hs, photos: photosOf(r), name: tripName(seen.flatMap((s) => (s.name && s.lat != null && s.lon != null && isPublic({ id: s.place_id }) ? [{ name: s.name, lonlat: [s.lon, s.lat] as LonLat }] : [])), towns, hs) };
+  if (!here || unsure) return 'away'; // only the line is left of it: where it stopped can't be told
+  const at = (x: { lat: number; lon: number }): LonLat => [x.lon, x.lat], rows = await db.getAllAsync<{ t: number; lat: number; lon: number; acc: number | null }>(`SELECT t, lat, lon, acc FROM points WHERE ${MINE} ORDER BY t`, id);
+  await yieldToUI();
+  const ends = [...(await tripEnds()).trips.filter((x) => x.id !== id).flatMap((x) => x.ends), ...(await unsorted(me, id))];
+  const found = (await inSteps('measuring a trip', shareStopsSteps(rows.map((x) => ({ t: x.t, p: at(x), acc: x.acc })), ends, always)))!;
+  const shown = new Set(found.filter((s) => s.canShow && show.includes(s.id)).map((s) => s.id));
+  const hidden = [...hs, ...homeZones(found.flatMap((s) => (shown.has(s.id) ? [] : s.spots)), HIDE_M + SLACK_M, secret)], own = [...endsOf(steps)];
+  const stops: Stopped[] = [];
+  for (const s of found) if (!own.some((p) => haversine(p, s.at) < AT_M)) stops.push({ id: s.id, at: s.at, minutes: Math.round(s.ms / 60_000), canShow: s.canShow, shown: shown.has(s.id), name: s.canShow ? await placeAt(s.at) : null });
+  return { parts: (await inSteps('measuring a trip', apartSteps(steps, hidden)))!, metres: r.distance_m, hidden, photos: photosOf(r), stops };
+}
+/** Where trips that haven't been sorted out yet began and ended. */
+async function unsorted(me: string, but: string): Promise<LonLat[]> {
+  const db = await getDb(), out: LonLat[] = [];
+  for (const j of await db.getAllAsync<{ id: string }>('SELECT id FROM journeys WHERE user_id = ? AND route IS NULL AND id <> ?', me, but)) for (const way of ['ASC', 'DESC']) { const p = await db.getFirstAsync<{ lat: number; lon: number }>(`SELECT lat, lon FROM points WHERE journey_id = ? ORDER BY t ${way} LIMIT 1`, j.id); if (p) out.push([p.lon, p.lat]); }
+  return out;
+}
+/** What is there by what this phone already has. Nobody is asked. */
+async function placeAt(p: LonLat): Promise<string | null> {
+  const near = cachedPlaces(boxAround(p, 0.3), true).filter((x) => x.name && isPublic(x)).map((x) => ({ x, d: haversine(x.lonlat, p) })).filter((y) => y.d < 200).sort((a, b) => a.d - b.d)[0];
+  return near?.x.name ?? (await knownPlaceName(p).catch(() => null));
 }
 
 export async function tripCard(id: string): Promise<TripCard | null> {

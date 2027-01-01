@@ -12,8 +12,8 @@ const apart = (a: number, b: number) => ((b - a + 540) % 360) - 180;
  * The turns of a drive, by the names of its roads: where one named road is left for another and the way really bends. A bend in a road isn't a
  * turn, and where the map has no name nothing is said. And how much of it is dirt, when the map knows nearly all of it.
  */
-export function* turnsSteps(parts: LonLat[][], bits: RoadBit[]): Steps<{ turns: DriveTurn[]; dirt: number | null }> {
-  const by = nearIndex<RoadBit>(150), turns: DriveTurn[] = [];
+export function* turnsSteps(parts: LonLat[][], bits: RoadBit[]): Steps<{ turns: DriveTurn[]; dirt: number | null; /** the road most of it is on */ most: string | null }> {
+  const long = new Map<string, number>(), by = nearIndex<RoadBit>(150), turns: DriveTurn[] = [];
   let n = 0, all = 0, known = 0, dirt = 0, from = 0;
   for (const r of bits) { if (++n % 200 === 0) yield; for (let k = 0, m = Math.max(1, Math.ceil(haversine(r.a, r.b) / 100)); k <= m; k++) by.add([r.a[0] + ((r.b[0] - r.a[0]) * k) / m, r.a[1] + ((r.b[1] - r.a[1]) * k) / m], r); }
   for (const line of parts) {
@@ -26,7 +26,7 @@ export function* turnsSteps(parts: LonLat[][], bits: RoadBit[]): Steps<{ turns: 
         const p: LonLat = [a[0] + ((b[0] - a[0]) * s) / len, a[1] + ((b[1] - a[1]) * s) / len];
         let best: RoadBit | null = null, d = NEAR;
         for (const r of by.about(p)) { const off = Math.abs(apart(way, bearing(r.a, r.b))); if (Math.min(off, 180 - off) > 35) continue; const x = projectToSegment(p, r.a, r.b).dist; if (x < d) { d = x; best = r; } }
-        all++; if (best) { known++; if (best.unsealed) dirt++; }
+        all++; if (best) { known++; if (best.unsealed) dirt++; if (best.name) long.set(best.name, (long.get(best.name) ?? 0) + 1); }
         at.push({ p, m: m + s, name: best?.name ?? null, on: !!best });
       }
       m += len;
@@ -43,5 +43,5 @@ export function* turnsSteps(parts: LonLat[][], bits: RoadBit[]): Steps<{ turns: 
     }
     from += m;
   }
-  return { turns, dirt: all && known / all >= 0.85 ? Math.round((100 * dirt) / known) : null };
+  return { turns, dirt: all && known / all >= 0.85 ? Math.round((100 * dirt) / known) : null, most: [...long].sort((a, b) => b[1] - a[1])[0]?.[0] ?? null };
 }

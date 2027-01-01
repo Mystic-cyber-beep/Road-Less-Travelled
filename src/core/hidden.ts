@@ -156,19 +156,20 @@ const isGood = (x: Moment) => (x.acc ?? 0) <= POOR_M;
 /**
  * Where a trip stood still for half an hour or more, or wasn't recorded for as long: the places on both sides of it, whatever is nearby.
  * In the order they were recorded; with no times, every place where one recording ends and the next begins (`part`) counts.
+ * `rule`: how long is long; everything shared goes by half an hour, and a drive passed on by less as well (core/shareStops.ts).
  * `minutes`: where each minute was spent, when that has been worked out already (services/tripEnds.ts); `l` may then be only the first and last of each.
  */
-export function* pausesSteps(l: (Moment & { part?: unknown })[], minutes?: Timed[]): Steps<LonLat[]> {
+export function* pausesSteps(l: (Moment & { part?: unknown })[], minutes?: Timed[], rule: { pause: number; stay: number; about: { m: number; all: number; visit: number }[] } = { pause: PAUSE_MS, stay: STAY_M, about: ABOUT }): Steps<LonLat[]> {
   const out: LonLat[] = [], add = (ps: LonLat[], apart = 5) => { for (const p of ps) if (!out.some((q) => haversine(p, q) < apart)) out.push(p); };
   const timed = l.filter((x): x is Timed => x.t != null), good = timed.filter(isGood), each = minutes ?? (yield* minutesSteps(timed));
   for (const some of [l, good] as (Moment & { part?: unknown })[][]) for (let i = 1; i < some.length; i++) {
     if (i % A_FEW === 0) yield;
     const a = some[i - 1], b = some[i];
-    if (a.t == null || b.t == null ? a.part !== b.part : b.t - a.t >= PAUSE_MS) add([a.p, b.p]);
+    if (a.t == null || b.t == null ? a.part !== b.part : b.t - a.t >= rule.pause) add([a.p, b.p]);
   }
   // standing there with the recording going: by the good positions alone, and again by where each minute was spent, which one that jumps away doesn't change
-  yield* stoodSteps(good, add);
-  yield* stoodSteps(each, add);
+  yield* stoodSteps(good, add, rule);
+  yield* stoodSteps(each, add, rule);
   const about = nearIndex<number>(WIDEST), tried = nearIndex<LonLat>(15), there = new Uint8Array(each.length);
   for (const [i, x] of each.entries()) { if (i % A_FEW === 0) yield; about.add(x.p, i); }
   for (const x of each) {
@@ -176,16 +177,16 @@ export function* pausesSteps(l: (Moment & { part?: unknown })[], minutes?: Timed
     if ([...tried.about(x.p)].some((p) => haversine(p, x.p) < 15)) continue;
     tried.add(x.p, x.p);
     const close = [...about.about(x.p)].map((k) => ({ k, d: haversine(each[k].p, x.p) })).sort((a, b) => a.k - b.k);
-    for (const rule of ABOUT) {
+    for (const r of rule.about) {
       const visits: { from: number; to: number }[] = [];
       for (const { k, d } of close) {
-        if (d > rule.m) continue;
+        if (d > r.m) continue;
         const v = visits[visits.length - 1];
         // with nothing recorded between the two it never left
         if (v && (k === v.to + 1 || each[k].t - each[v.to].t <= AWAY_MS)) v.to = k; else visits.push({ from: k, to: k });
       }
-      const long = visits.filter((v) => each[v.to].t - each[v.from].t + MIN >= rule.visit);
-      if (long.reduce((n, v) => n + each[v.to].t - each[v.from].t + MIN, 0) < rule.all) continue;
+      const long = visits.filter((v) => each[v.to].t - each[v.from].t + MIN >= r.visit);
+      if (long.reduce((n, v) => n + each[v.to].t - each[v.from].t + MIN, 0) < r.all) continue;
       for (const v of long) for (let k = v.from; k <= v.to; k++) there[k] = 1;
     }
   }
@@ -204,13 +205,13 @@ function* minutesSteps(l: Timed[]): Steps<Timed[]> {
   return out;
 }
 /** Half an hour or more without leaving the same spot. */
-function* stoodSteps(l: Timed[], add: (ps: LonLat[]) => void): Steps<void> {
+function* stoodSteps(l: Timed[], add: (ps: LonLat[]) => void, { pause, stay }: { pause: number; stay: number }): Steps<void> {
   let s = 0, held: { from: number; to: number } | null = null;
   const done = () => { if (held) add([l[held.from].p, l[(held.from + held.to) >> 1].p, l[held.to].p]); held = null; };
   for (let i = 0, n = 0; i < l.length; i++) {
     if (i % A_FEW === 0) yield;
-    while (haversine(l[s].p, l[i].p) > STAY_M) { s++; if (++n % A_FEW === 0) yield; }
-    if (l[i].t - l[s].t >= PAUSE_MS) { if (held && s <= held.to) held.to = i; else { done(); held = { from: s, to: i }; } }
+    while (haversine(l[s].p, l[i].p) > stay) { s++; if (++n % A_FEW === 0) yield; }
+    if (l[i].t - l[s].t >= pause) { if (held && s <= held.to) held.to = i; else { done(); held = { from: s, to: i }; } }
   }
   done();
 }
