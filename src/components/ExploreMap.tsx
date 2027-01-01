@@ -462,7 +462,7 @@ export const ExploreMap = forwardRef<ExploreMapHandle, Props>(function ExploreMa
 
       <MarkerImages sessions={p.people?.sessions ?? NOBODY} />
       <PeopleLayers sessions={p.people?.sessions ?? NOBODY} now={p.people?.now ?? 0} onPress={p.people?.onPress} />
-      <MeMarker lit={litMap} />
+      <MeMarker lit={litMap} closes={p.track === 'live'} />
     </Map>{opening ? null /* Home covers the whole map */ : <MapCredit left bottom={(p.bottomInset ?? 0) + 8} />}</>
   );
 });

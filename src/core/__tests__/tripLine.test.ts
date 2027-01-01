@@ -1,5 +1,5 @@
 import { LonLat, haversine } from '../geo';
-import { OVERLAP_MS, PIECE, recent, tripLine as make } from '../tripLine';
+import { OVERLAP_MS, PIECE, REACH_M, REACH_PAUSED_M, recent, tripLine as make, upToThem } from '../tripLine';
 import { behind, fadingTrail } from '../vehicleMarkers';
 
 const M = 1 / 111_195, at = (i: number, step = 14): LonLat => [138.7 + 0.004 * Math.sin(i / 40), -34.9 + i * step * M];
@@ -59,4 +59,38 @@ test('on the map: two pieces that keep their ids, drawn again only for the tripâ
 test('no trip under way: none of its layers is shown, for a map pays for an empty one too', () => {
   const s: string = require('fs').readFileSync(require('path').join(__dirname, '../../components/MapPeople.tsx'), 'utf8'), t = s.slice(s.indexOf('export function TrackLine'), s.indexOf('export function MeMarker'));
   expect(t).toMatch(/some && on \? 'visible' : 'none'/); expect([...t.matchAll(/<Layer [^>]*layout=\{(\w+)[^>]*>/g)].map((m) => m[1]).filter((x) => !['cap', 'line', 'prints'].includes(x))).toEqual([]);
+});
+describe('the light comes right up to them (the tripâ€™s line stops a whole step behind, however close the map)', () => {
+  const end = (l: LonLat[]) => l[l.length - 1], from = (a: LonLat, b: LonLat, k: number): LonLat => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k];
+  test('all along each slide to a new position, drive or walk: it begins where the line stops, ends at them, and is never past them', () => {
+    for (const step of [3, 9, 14, 32, 60, 110]) {
+      const all = drive(40, step);
+      for (let n = 2; n <= 40; n++) for (let k = 1; k <= 11; k++) {
+        const track = all.slice(0, n), them = from(all[n - 2], all[n - 1], k / 11), x = upToThem(track, them, REACH_M), line = behind(track, 0);
+        expect(haversine(end(x.way), them)).toBeLessThan(0.2); expect(haversine(x.way[0], end(line) ?? track[0])).toBeLessThan(0.2);
+        expect(haversine(x.way[0], end(x.way))).toBeLessThanOrEqual(haversine(x.way[0], them) + 0.2);
+        expect(x.gold.slice(-x.way.length)).toEqual(x.way); if (n > 2) expect(x.gold[0]).toBe(track[n - 3]);
+      }
+    }
+  });
+  test('further than the last point kept (one is kept every few metres): on to them while recording; paused, no further than such a step', () => {
+    const t = drive(20, 9), them = at(20, 9), far = at(40, 9);
+    expect(end(upToThem(t, them, REACH_M).way)).toEqual(them); expect(end(upToThem(t, them, REACH_PAUSED_M).way)).toEqual(them);
+    expect(end(upToThem(t, far, REACH_PAUSED_M).way)).toEqual(t[19]); // gone on with the recording paused: only what was recorded
+    expect(end(upToThem(t, at(200, 9), REACH_M).way)).toEqual(t[19]); expect(end(upToThem(t, them, 0).way)).toEqual(t[19]); // carried off, or a position too unsure to be recorded
+  });
+  test('standing still it stays; after a gap in the recording only its last stretch is added; with no line yet, nothing', () => {
+    const t = drive(20, 30); expect(end(upToThem(t, t[19], REACH_M).way)).toEqual(t[19]);
+    const same = [...t, t[19]]; expect(end(upToThem(same, t[19], REACH_M).gold.length ? upToThem(same, t[19], REACH_M).gold : behind(same, 0))).toEqual(t[19]);
+    const jump = [...t, at(300, 30)], x = upToThem(jump, end(jump), REACH_M); expect(haversine(x.way[0], end(x.way))).toBeCloseTo(120, 0); expect(x.way[0]).toEqual(end(behind(jump, 0)));
+    expect(upToThem([], t[0], REACH_M)).toEqual({ way: [], gold: [] }); expect(upToThem([t[0]], t[1], REACH_M)).toEqual({ way: [], gold: [] });
+    expect(upToThem(t, t[17], REACH_M).way).toEqual([]); // they are still behind where the line stops: nothing in front of them
+  });
+  test('on the map it is part of what already moves with them, drawn beneath them, and a new position costs no more redraws', () => {
+    const s: string = require('fs').readFileSync(require('path').join(__dirname, '../../components/MapPeople.tsx'), 'utf8'), me = s.slice(s.indexOf('<MapSource id="rlt-me" '), s.indexOf('/** Everyone sharing'));
+    for (const [id, under] of [['light', '"rlt-track-gold"'], ['gold', '"rlt-track-middle"'], ['middle', '{UNDER_NAMES}'], ['line', '{UNDER_PLACES}']]) expect(me).toContain(`<Layer id="rlt-me-way-${id}" beforeId=${under} type="line" filter={isPart('${id === 'gold' ? 'gold' : 'way'}')} layout={cap}`);
+    expect(s).toContain('useGlide(at, still, way ? 11 : 12)'); // 11 and the newly recorded point: the 12 there were
+    for (const id of ['far', 'disc']) expect(me).toMatch(new RegExp(`id="rlt-me-${id}"[^>]*isPart\\('me'\\)`)); // a round mark would be drawn at every point of the line
+    expect(s).toMatch(/lit \? 0 : BODY \* metresPerPoint/);
+  });
 });

@@ -1,4 +1,4 @@
-import { LonLat, haversine } from './geo';
+import { LonLat, haversine, projectToSegment } from './geo';
 import { behind } from './vehicleMarkers';
 
 /**
@@ -18,6 +18,23 @@ export function recent(track: LonLat[], m: number): LonLat[] {
   let i = track.length - 1;
   for (let left = m; i > 0 && left >= 0; i--) left -= haversine(track[i], track[i - 1]);
   return i > 0 ? track.slice(i) : track;
+}
+
+/** From the last recorded point to them, drawn straight at most this far: while it is being recorded, and with the recording paused (then it is only the few metres between two recorded points). */
+export const REACH_M = 120, REACH_PAUSED_M = 15;
+/**
+ * The last bit of the light, from where the trip's line stops (a whole step behind: vehicleMarkers.ts behind, with no `body`) up to where their
+ * picture is at this moment of its slide: along what is recorded, and never past them. If they are already further than the last recorded
+ * point (one is only kept every few metres) it goes on to them, at most `reach` metres. `gold` begins a step earlier: it lies on the same
+ * gold, so there is no hole while the map still has the other piece to draw again.
+ */
+export function upToThem(track: LonLat[], them: LonLat, reach: number): { way: LonLat[]; gold: LonLat[] } {
+  const n = track.length;
+  if (n < 2) return { way: [], gold: [] };
+  const line = behind(n > 3 ? track.slice(-3) : track, 0), end = track[n - 1], from = line[line.length - 1] ?? track[n - 2];
+  const p = projectToSegment(them, from, end), beyond = p.t >= 1 ? haversine(end, them) : 0;
+  const way: LonLat[] = p.t <= 0 ? [] : p.t < 1 ? [from, p.point] : beyond > 0.5 && beyond <= reach ? [from, end, them] : [from, end];
+  return { way, gold: way.length ? [...track.slice(Math.max(0, n - 3), n - 1), ...way] : [] };
 }
 
 export function tripLine(clock: () => number = Date.now): { /** `body` and `more`: how far behind them the line stops (vehicleMarkers.ts behind) */ draw(trip: string, track: LonLat[], body: number, more: number): TripLine } {
