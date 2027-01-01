@@ -23,6 +23,9 @@ case "$DO-$OS" in
   gps-on-ios) say "positions back" ;;
   frames-android) adb shell dumpsys gfxinfo $ID reset > /dev/null; say "counting frames" ;;
   frames-done-android) adb shell dumpsys gfxinfo $ID > "$D/frames.txt"; adb shell dumpsys activity services > "$D/services.txt"; adb shell dumpsys audio > "$D/audio.txt"; say "frames counted" ;;
+  # 27-light-up.yaml: a finger near the top of the screen about once a second for ten seconds, in the background: the walkthrough's own press can come after the five seconds are over
+  taps-android) S=$(adb shell wm size | tail -1 | grep -o '[0-9]*x[0-9]*'); X=$(( ${S%x*} / 2 )); Y=$(( ${S#*x} / 5 )); say "pressing at $X,$Y"
+    nohup sh -c "for i in 1 2 3 4 5 6 7 8 9 10; do adb shell input tap $X $Y; sleep 0.7; done" > /dev/null 2>&1 & ;;
   # a film of the screen, to look for blank moments in (film.py). In the background: positions have to keep coming
   film-done-android) adb shell pkill -INT screenrecord; sleep 2; N=$(cat "$D/filming"); adb pull /sdcard/rlt-film.mp4 "$3/$N.mp4" > /dev/null 2>&1; adb shell rm -f /sdcard/rlt-film.mp4; say "filmed $N" ;;
   film-done-ios) kill -INT "$(cat "$D/film.pid")"; sleep 2; say "filmed $(cat "$D/filming")" ;;

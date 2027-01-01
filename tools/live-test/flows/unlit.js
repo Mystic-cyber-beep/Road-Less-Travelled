@@ -51,7 +51,7 @@ if (WHAT === 'stand') {
     say('how smooth it looks can only be judged on a real phone');
   }
   if (WHAT === 'late') {
-    var order = says.join(','), ok = /^dark saving,dark roads,lit( now)?(,lit now)?,lit day$/.test(order);
+    var order = says.join(','), ok = /^dark saving,dark roads,lit( now)?(,lit now)?(,lit day)+$/.test(order);
     if (!ok) wrong.push('it should wait while saving, then for the roads, and only then light up');
   }
   lines.filter(function (l) { return l.what === 'stall'; }).forEach(function (l) { say(WHAT + ': held up for ' + l.v.ms + ' ms'); });

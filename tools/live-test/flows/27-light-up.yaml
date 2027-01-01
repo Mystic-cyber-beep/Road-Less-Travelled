@@ -105,9 +105,11 @@ appId: app.roadlesstravelled
 - extendedWaitUntil: { visible: 'Light it again', timeout: 60000 }
 - takeScreenshot: 27-walk-skipped
 # (the whole page is the button while it plays: pressed by place, as looking for it first can take a slow phone longer than it plays)
+- runScript: { file: step.js, env: { STEP: 'nav-do?what=taps' } }
 - tapOn: { text: 'Light it again', retryTapIfNoChange: false, waitToSettleTimeoutMs: 300 }
 - tapOn: { point: '50%,20%', retryTapIfNoChange: false, waitToSettleTimeoutMs: 300 }
 - extendedWaitUntil: { visible: 'Light it again', timeout: 60000 }
+- runScript: { file: step.js, env: { STEP: at, WANT: 'lat=never', TRIES: '5', EITHER: '1' } } # until those presses are over
 # and once more, left alone, to see how evenly it moves
 - runScript: { file: step.js, env: { STEP: 'nav-do?what=frames' } }
 - runScript: { file: step.js, env: { STEP: at, WANT: 'lat=never', TRIES: '2', EITHER: '1' } }
