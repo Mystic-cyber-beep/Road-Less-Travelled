@@ -135,6 +135,8 @@ done
 # how quick it is, on the phone the walkthrough has filled (Android only: the iPhone simulator runs on the Mac's own speed)
 if [ "$OS" = android ] && { [ -z "${ONLY:-}" ] || [[ " $ONLY " = *" speed "* ]]; } && [ "$FROM" != 17-update ] && ! gone; then bash "$HERE/speed.sh" "$OUT" | tee -a "$OUT/results.txt"; [ "${PIPESTATUS[0]}" = 0 ] || BAD=1; fi
 gone && stopped 17-update
+# "[today]": a few parts, and the new version over an old one
+if [[ "${ONLY:-}" = [0-9]*" update" ]] && ! gone; then bash "$HERE/update.sh" "$OS" "$APP" "$OUT" $SIM | tee -a "$OUT/results.txt"; [ "${PIPESTATUS[0]}" = 0 ] || BAD=1; fi
 if [[ "${ONLY:-}" != [0-9]* ]]; then
 # a new version over an old one, last: it replaces this phone's made-up data
 [ "${ONLY:-}" = store ] || { bash "$HERE/update.sh" "$OS" "$APP" "$OUT" $SIM | tee -a "$OUT/results.txt"; [ "${PIPESTATUS[0]}" = 0 ] || BAD=1; }
