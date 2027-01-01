@@ -5,6 +5,7 @@ import { useLocalSearchParams } from 'expo-router';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, Platform, Pressable, ScrollView, Share, TextInput, View, useWindowDimensions } from 'react-native';
 import { DriveMap } from '../components/DriveMap';
+import { StopMap } from '../components/StopMap';
 import { PlainPage } from '../components/PlainPage';
 import { BigRow, Button, T } from '../components/ui';
 import { DRIVE_RULES, driveLength } from '../core/sharedDrive';
@@ -52,13 +53,17 @@ export default function ShareDrive() {
     } catch { toast('It couldn’t be shared. Nothing was sent.', 'alert-circle'); } finally { setBusy(false); }
   };
   // every stop, left out until they press for it. Only they see this: none of it is sent
+  const say = (s: Stopped, i: number) => s.name ?? (s.near ? `Stop ${i + 1}, near ${s.near}` : `Stop ${i + 1}`);
   const list = stops.length ? <View style={{ gap: 2 }}>
     <T style={{ fontWeight: '800', fontSize: 19, lineHeight: 26 }}>Where you stopped</T>
     <T style={{ fontSize: 17, lineHeight: 24 }}>{stops.some((s) => s.canShow) ? 'Left out, unless you show it. Only show somewhere for everybody, like a café or a lookout, never somebody’s home.' : 'Left out, so nobody sees somebody’s home.'}</T>
-    {stops.map((s, i) => { const long = s.minutes >= 1 ? fmtDuration(s.minutes * 60_000) : 'a moment', name = s.name ?? `Stop ${i + 1}`; return (
-      <View key={s.id} testID={`share-stop-${i}`} style={{ flexDirection: big ? 'column' : 'row', alignItems: big ? 'flex-start' : 'center', gap: 10, paddingVertical: 8 }}>
-        <View style={{ flex: big ? undefined : 1 }}><T style={{ fontSize: 18, lineHeight: 24, fontWeight: '700' }}>{name}</T><T style={{ fontSize: 16, lineHeight: 22 }}>{`${long}, ${fmtKm(s.along, 0)} in. ${s.shown ? 'Shown' : s.canShow ? 'Left out' : 'Always left out'}`}</T></View>
+    {stops.map((s, i) => { const long = s.minutes >= 1 ? fmtDuration(s.minutes * 60_000) : 'a moment', name = say(s, i); return (
+      <View key={s.id} testID={`share-stop-${i}`} style={{ gap: 10, paddingVertical: 10 }}>
+        {s.canShow ? <StopMap at={s.at} width={width} height={big ? 170 : 140} label={`Small map of where ${name} is`} /> : null}
+        <View style={{ flexDirection: big ? 'column' : 'row', alignItems: big ? 'flex-start' : 'center', gap: 10 }}>
+        <View style={{ flex: big ? undefined : 1 }}><T style={{ fontSize: 18, lineHeight: 24, fontWeight: '700' }}>{name}</T><T style={{ fontSize: 16, lineHeight: 22 }}>{`${long}, ${fmtKm(s.along, 0)} in. ${s.still ? 'Still left out: another stop or place that’s left out is too near' : s.shown ? 'Shown' : s.canShow ? 'Left out' : 'Always left out'}`}</T></View>
         {s.canShow ? <Button testID={`share-stop-show-${i}`} size="sm" kind="secondary" title={s.shown ? 'Leave it out' : 'Show this stop'} label={`${s.shown ? 'Leave out' : 'Show'} ${name}, ${long}`} disabled={working || busy} onPress={() => setShow((l) => (l.includes(s.id) ? l.filter((x) => x !== s.id) : [...l, s.id]))} /> : null}
+        </View>
       </View>); })}
   </View> : null;
   return (

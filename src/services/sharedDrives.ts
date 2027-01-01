@@ -6,10 +6,9 @@ import { LonLat } from '../core/geo';
 import { areaOf, sha256 } from '../core/hidden';
 import { cleanJpeg, fromBase64, toBase64 } from '../core/jpeg';
 import { FITS, LINK_MOST, OpenedDrive, SharedDrive, asSent, codeIn, driveLength, lengthOf, linkOf, openDrive, packDrive, plain, plainer, DRIVE_RULES } from '../core/sharedDrive';
-import { getDb, kvGet, kvSet } from '../data/db';
+import { kvGet, kvSet } from '../data/db';
 import { onAccountChange } from '../state/accountChange';
 import { onForget } from '../state/forget';
-import { store } from '../state/store';
 import { fmtKm } from '../theme';
 import { changeHeld, holder } from './heldSetting';
 import { inSteps } from './pauses';
@@ -44,9 +43,6 @@ export async function driveFromTrip(id: string, stopped?: () => boolean, show: s
   const parts = w.parts.filter((l) => lengthOf(l) >= LEAST_PART), metres = parts.reduce((m, l) => m + lengthOf(l), 0);
   if (stopped?.()) return null;
   if (metres < LEAST || parts.length > DRIVE_RULES.parts) return { why: TOO_LITTLE, ...(w.stops.length ? { stops: w.stops } : {}) };
-  const db = await getDb(), me = store.get().me.id;
-  const bits = (await db.getAllAsync<{ lon1: number; lat1: number; lon2: number; lat2: number; name: string | null; unsealed: number }>('SELECT e.lon1, e.lat1, e.lon2, e.lat2, e.name, e.unsealed FROM journey_pieces jp JOIN explored e ON e.piece_id = jp.piece_id AND e.user_id = ? WHERE jp.journey_id = ?', me, id))
-    .map((r) => ({ a: [r.lon1, r.lat1] as LonLat, b: [r.lon2, r.lat2] as LonLat, name: r.name, unsealed: !!r.unsealed }));
   const hidden = areaOf(w.hidden);
   let best: Omit<Ready, 'leftOut' | 'photos' | 'stops'> | null = null;
   // as true to the road as a link has room for; a very long one is a little plainer, and failing that goes as a file
@@ -54,7 +50,7 @@ export async function driveFromTrip(id: string, stopped?: () => boolean, show: s
     const way = (await inSteps('measuring a trip', plainer(parts, within, hidden), stopped))?.filter((l) => lengthOf(l) >= 100);
     if (!way) return null;
     if (!way.length || way.length > DRIVE_RULES.parts) continue;
-    const told = await inSteps('measuring a trip', turnsSteps(way, bits), stopped);
+    const told = await inSteps('measuring a trip', turnsSteps(way, w.bits), stopped);
     if (!told) return null;
     // named after the road most of what is sent is on: a town could be one that is left out
     const drive = asSent({ name: told.most ? `${told.most} drive` : 'A good drive', parts: way, dirt: told.dirt, turns: told.turns.slice(0, DRIVE_RULES.turns) });

@@ -4,7 +4,7 @@ import { nearIndex } from './nearIndex';
 import type { DriveTurn } from './sharedDrive';
 
 /** A short stretch of a road on the map that the trip was found to go along. */
-export interface RoadBit { a: LonLat; b: LonLat; name: string | null; unsealed: boolean }
+export interface RoadBit { a: LonLat; b: LonLat; name: string | null; unsealed: boolean; /** which road of the map */ way?: number }
 const EVERY = 15, NEAR = 30, BEND = 40, SHARP = 115;
 const apart = (a: number, b: number) => ((b - a + 540) % 360) - 180;
 

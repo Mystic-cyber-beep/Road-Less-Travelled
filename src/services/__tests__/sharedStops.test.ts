@@ -77,6 +77,48 @@ test('the name comes from a road the line that is sent goes along, never from th
   for (let x = -20_000, k = 0; x < 20_000; x += 100) await piece(`m${k++}`, at(...main(x)), at(...main(x + 100)), 'Long Road'); await piece('side', at(0, 0), door, 'Secret Lane');
   const r = await made(); expect(r.drive.name).toBe('Long Road drive'); expect(JSON.stringify(r.drive)).not.toMatch(/Hiddenville|Secret Lane|City|Port/);
 });
+/** along a winding road at 15 m/s, with what happens at x = 0 put in by `mid`; `bits` of it on the map when `known` */
+async function onTheWay(mid: (push: (x: number, y: number) => void) => void, known = false) {
+  S = 5; const l: P[] = [], y = (x: number) => 300 * Math.sin(x / 900); let t = T; const push = (x: number, v: number) => { l.push({ t: (t += 2000), p: at(x + (R() - 0.5) * 5, v + (R() - 0.5) * 5), acc: 5 }); };
+  for (let x = -25_000; x < 0; x += 30) push(x, y(x)); mid(push); for (let x = 30; x < 25_000; x += 30) push(x, y(x));
+  await db.execAsync('DELETE FROM journeys; DELETE FROM points; DELETE FROM explored; DELETE FROM journey_pieces'); await put(l);
+  if (known) await db.execAsync(`BEGIN;${Array.from({ length: 1000 }, (_, k) => { const x = -25_000 + k * 50, a = at(x, y(x)), b = at(x + 50, y(x + 50)); return `INSERT INTO explored (user_id, piece_id, way_id, seq, lon1, lat1, lon2, lat2, len, name, first_at, last_at) VALUES ('u1', 'k${k}', 1, ${k}, ${a[0]}, ${a[1]}, ${b[0]}, ${b[1]}, 50, 'Long Road', 1, 1); INSERT INTO journey_pieces VALUES ('j', 'k${k}');`; }).join('')}COMMIT;`);
+}
+const stand = (x: number, y: number, mins: number) => (push: (x: number, y: number) => void) => { for (let i = 0; i < mins * 30; i++) push(x, y); };
+const about = (parts: LonLat[][], p: LonLat, m = 120) => parts.flat().filter((q) => haversine(q, p) < m).length;
+const cafe = (x: number, y: number) => jest.spyOn(require('../places'), 'cachedPlaces').mockReturnValue([{ id: 'osm:n1', kind: 'cafe', name: 'Made-up Cafe', lonlat: at(x, y) }] as never);
+
+test.each([100, 150, 250, 350, 500, 800])('a café, then a friend’s door %s m on: two stops, and showing the café never shows the door', async (gap) => {
+  cafe(0, 0); await onTheWay((push) => { stand(0, 0, 15)(push); for (let x = 12; x < gap; x += 12) push(x, 0); for (let v = 8; v <= 40; v += 8) push(gap, v); stand(gap, 40, 10)(push); for (let v = 40; v > 0; v -= 8) push(gap, v); for (let x = gap; x > 0; x -= 20) push(x, -3); });
+  const friend = at(gap, 40), r = await made(), a = r.stops.find((s) => s.name === 'Made-up Cafe')!, b = r.stops.find((s) => haversine(s.at, friend) < 30)!;
+  expect(a).toBeTruthy(); expect(b).toBeTruthy(); expect(a.id).not.toBe(b.id); expect(b.name).toBeNull(); expect([a.minutes, b.minutes]).toEqual([expect.any(Number), expect.any(Number)]); expect(Math.abs(a.minutes - 15)).toBeLessThan(3); expect(Math.abs(b.minutes - 10)).toBeLessThan(3);
+  const open = await made([a.id]); expect(near(open.drive.parts, friend)).toBeGreaterThan(1000); expect(open.stops.find((s) => s.id === a.id)).toMatchObject({ shown: true, still: true }); expect(open.stops.find((s) => s.id === b.id)).toMatchObject({ shown: false });
+});
+test('two places too near each other to tell apart: neither can be shown', async () => {
+  cafe(0, 0); await onTheWay((push) => { stand(0, 0, 10)(push); stand(40, 0, 10)(push); });
+  const r = await made(); expect(r.stops.length).toBeGreaterThan(0); expect(r.stops.every((s) => !s.canShow && s.name === null)).toBe(true); expect(near((await made(r.stops.map((s) => s.id))).drive.parts, at(0, 0))).toBeGreaterThan(1000);
+});
+test('the phone asleep between a café and a door further on: nobody can tell which, so it can’t be shown', async () => {
+  cafe(0, 0); await onTheWay((push) => push(0, 0)); await db.runAsync('UPDATE points SET t = t + 1200000 WHERE lon > ?', at(20, 0)[0]); await db.runAsync('DELETE FROM points WHERE lon > ? AND lon < ?', at(20, 0)[0], at(140, 0)[0]); await db.runAsync('UPDATE journeys SET ended_at = ended_at + 1200000');
+  const r = await made(); expect(r.stops.length).toBeGreaterThan(0); expect(r.stops.every((s) => !s.canShow)).toBe(true);
+});
+test.each([[0, 'Made-up Cafe', null], [15, 'Made-up Cafe', null], [60, null, 'Made-up Cafe'], [190, null, 'Made-up Cafe'], [300, null, null]])('a café %s m from where they stood: name %s, near %s', async (d, name, beside) => {
+  cafe(d, 700); await put(build(still(12))); expect((await made()).stops[0]).toMatchObject({ name, near: beside });
+});
+test('something nearer than the café, whatever it is: only “near”', async () => {
+  jest.spyOn(require('../places'), 'cachedPlaces').mockReturnValue([{ id: 'osm:n1', kind: 'cafe', name: 'Made-up Cafe', lonlat: at(18, 700) }, { id: 'own:1', kind: 'other', name: 'A friend', lonlat: at(3, 700) }] as never);
+  await put(build(still(12))); expect((await made()).stops[0]).toMatchObject({ name: null, near: 'Made-up Cafe' });
+});
+test.each([['a minute', 1, 0], ['three minutes', 3, 0], ['a minute up a 15 m driveway', 1, 15], ['a minute up a 30 m one', 1, 30]])('%s at a home on the road is the same as driving past: to the letter on a road the map has', async (_n, mins, deep) => {
+  const visit = (push: (x: number, y: number) => void) => { for (let v = 5; v <= deep; v += 5) push(0, v); stand(0, deep, mins)(push); for (let v = deep; v >= 5; v -= 5) push(0, v); };
+  const code = async (mid: typeof visit | (() => void), known: boolean) => { await onTheWay(mid, known); return made(); };
+  const past = await code(() => {}, true), stood = await code(visit, true); expect(stood.stops).toEqual([]); expect(stood.code).toBe(past.code);
+  const own = await code(visit, false); expect(about(own.drive.parts, at(0, deep))).toBeLessThanOrEqual(3); expect(near(own.drive.parts, at(0, deep))).toBeGreaterThan(deep - 8);
+});
+test('a stop that is shown doesn’t say how long it was', async () => {
+  const n: number[] = []; for (const m of [6, 12, 25]) { await db.execAsync('DELETE FROM journeys; DELETE FROM points'); await put(build((push) => { for (let i = 0; i < m * 30; i++) push((R() + R() + R() - 1.5) * 40, 700 + (R() + R() + R() - 1.5) * 40, 2000, 30); })); const r = await made(); n.push(about((await made(r.stops.map((s) => s.id))).drive.parts, door, 60)); }
+  expect(Math.max(...n)).toBeLessThanOrEqual(4);
+});
 test('a stop at a public place says its name, to them only', async () => {
   const places = require('../places'); jest.spyOn(places, 'cachedPlaces').mockReturnValue([{ id: 'osm:n1', kind: 'lookout', name: 'Made-up Lookout', lonlat: door }, { id: 'own:1', kind: 'cafe', name: 'My secret', lonlat: door }] as never);
   await put(build(still(12))); const r = await made(); expect(r.stops[0].name).toBe('Made-up Lookout'); expect(JSON.stringify(r.drive)).not.toMatch(/stops|Lookout/); expect(drives.messageFor(r)).not.toMatch(/Lookout/);
