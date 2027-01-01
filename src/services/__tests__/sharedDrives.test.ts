@@ -70,6 +70,21 @@ test('a link tapped goes to the drive, or to the page that says why not, and nev
   expect(driveHref(r.link)).toMatch(/^\/cool-drive\?id=[0-9a-f]{20}$/); expect(driveHref(`${r.link}zz`)).toBe('/cool-drive?why=broken'); expect(driveHref('https://x.test/rlt/drive')).toBe('/cool-drive?why=broken');
   for (const s of ['/rlt/join#code=AB', '/discoveries', 'roadlesstravelled://add-link?text=hi']) expect(driveHref(s)).toBeNull();
 });
+jest.mock('expo-router', () => ({ router: {} }));
+jest.mock('expo-linking', () => ({ unwrapDevLaunchURL: (u: string) => u }));
+test('a message shared into the app arrives whole, through the real router: a drive opens, and a place keeps what is after its # and &', async () => {
+  await trip('a', road([0, 0], [20_000, 0])); const r = await made('a'), { redirectSystemPath } = require('../../app/+native-intent');
+  const { extractExpoPathFromURL } = require('expo-router/build/fork/extractPathFromURL'), { getStateFromPath } = require('expo-router/build/fork/getStateFromPath');
+  const into = (text: string) => `roadlesstravelled://add-link?text=${encodeURIComponent(text)}`;
+  const arrives = (url: string) => getStateFromPath(extractExpoPathFromURL([], url), { screens: { 'add-link': 'add-link', 'cool-drive': 'cool-drive' } }).routes[0];
+  const said = `Long way: 31 km to follow on your own map.\n\n${r.link}\n\nTap it & see`, place = 'The jetty\nhttps://maps.test/?q=-35.1,138.5&z=17#here 100% + more';
+  for (const initial of [true, false]) {
+    expect(redirectSystemPath({ path: into(said), initial })).toMatch(/^\/cool-drive\?id=[0-9a-f]{20}$/);
+    expect(redirectSystemPath({ path: into(said.replace(r.link!, `${r.link}zz`)), initial })).toBe('/cool-drive?why=broken');
+    expect(arrives(redirectSystemPath({ path: into(place), initial }))).toMatchObject({ name: 'add-link', params: { text: place } });
+  }
+  expect(arrives(into(place)).params.text).not.toBe(place); // the router alone does cut it: once it doesn't, this can go
+});
 test('two people on one phone: the other never sees it, and it is there again when they come back', async () => {
   await trip('a', road([0, 0], [20_000, 0])); const code = (await made('a')).code, id = await drives.keepDrive(code);
   const { changeHands } = require('../../data/accountThings'), { store } = require('../../state/store'), me = (u: string) => store.set({ me: { ...store.get().me, id: u } });
