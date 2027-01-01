@@ -74,3 +74,10 @@ What Kara asked for, all in ONE place, on Discover, in plain sight (not behind "
 
 What had gone wrong: starting, finishing and the mood were still in the app, on "Plan a day out", but behind "More"; the time page had none of them; the newest version moved that page off Discover altogether; and Scenic drives listed the whole world.
 
+## Said in the middle of a beautiful drive (1 January 2027)
+
+- **The trail behind the car on the main map is loved. Never lose it:** where they've been, which road they're on, seeing a loop take shape, choosing the next turn from it. Our map shows more than Google's (forest, towns, little roads).
+- **By day, the main map stays the daytime map as it is now** (cream land, green forest, the trail in red). **After sunset it becomes the after-sunset one.** This replaces "after sunset all the time" for the main map.
+- **Street lights by day are blue,** popping up as you drive past; at night they turn the yellowy gold.
+- **Cool drives:** share a drive, and other people can open it and follow exactly where it went.
+
