@@ -5,6 +5,7 @@ import { duskOf } from '../core/litMap';
 import { kvGet, kvSet } from '../data/db';
 import { useApp } from '../state/store';
 import { ROAD_COLORS, useMapsDark } from '../theme';
+import { useSunDown } from './sunMap';
 import type { MapInk } from './mapStyle';
 
 /**
@@ -40,7 +41,7 @@ export function useMapChoice(): MapChoice {
   return usePicked() ?? 'auto';
 }
 
-export interface Poster { look: Look; mapStyle: string; ink: MapInk }
+export interface Poster { /** the map after sunset, with their roads lit gold */ lit?: boolean; look: Look; mapStyle: string; ink: MapInk }
 const inkFor = (l: Look): MapInk => ({ night: l.night, casing: l.edge, land: l.land, halo: l.halo, edge: l.night ? '#000000' : '#3B3326', label: l.text, quiet: l.text, road: roadExpression(l, ROAD_COLORS), toExplore: l.toExplore });
 const made = new Map<Look, Poster>();
 /** `night`: Red Earth has a night of its own. */
@@ -57,12 +58,27 @@ const litOnes = new Map<Look, Poster>();
 /** The same map at dusk, for the main map, where their own roads are lit (core/litMap.ts). */
 export function litPoster(day: Poster): Poster {
   let p = litOnes.get(day.look);
-  if (!p) { const l = duskOf(day.look); litOnes.set(day.look, (p = { look: l, mapStyle: namesBeside(l), /* a road's colour is the paint down its golden middle: always just as it was picked */ ink: { ...inkFor(l), road: ['get', 'color'] } })); }
+  if (!p) { const l = duskOf(day.look); litOnes.set(day.look, (p = { lit: true, look: l, mapStyle: namesBeside(l), /* a road's colour is the paint down its golden middle: always just as it was picked */ ink: { ...inkFor(l), road: ['get', 'color'] } })); }
   return p;
 }
-/** The poster map to draw, or null for the everyday one. `lit`: the map with their roads lit is the last light after sunset by day and by night, so a dark app has the same one; colours and maps somebody picked stay theirs. */
-export function usePoster(lit = false): Poster | null {
+/**
+ * The poster map to draw, or null for the everyday one. `lit`: the last light after sunset, their roads lit, by day and by night (a few pictures of maps).
+ * 'sun', the main map: by day the daytime map of their colours, after sunset the lit one, whether or not the app is dark. What somebody
+ * picked by hand stays as they picked it, day and night: of those only After dark is a night map, so it is always the lit one.
+ */
+export function usePoster(lit: boolean | 'sun' = false): Poster | null {
+  const picked = usePicked(), colours = useApp((s) => s.palette), dark = useMapsDark(), down = useSunDown(lit === 'sun');
+  return posterOf(picked, colours, dark, lit, down);
+}
+export function posterOf(picked: MapChoice | null, colours: string, dark: boolean, lit: boolean | 'sun', down: boolean): Poster | null {
+  const own = (picked ?? 'auto') === 'auto', id = SHOW.posterMaps ? lookFor(picked, colours, dark && !lit) : null;
+  if (!id) return null;
+  if (lit === 'sun' && id !== 'dark' && !(own && down)) return posterFor(id);
+  const p = posterFor(id, dark && own);
+  return lit ? litPoster(p) : p;
+}
+/** For a trip being watched again: as the main map, but by the sun where and when it was driven (core/tripSun.ts), and the other one it may turn to on the way. */
+export function useTripPoster(down: boolean): { now: Poster | null; other: Poster | null } {
   const picked = usePicked(), colours = useApp((s) => s.palette), dark = useMapsDark();
-  const id = SHOW.posterMaps ? lookFor(picked, colours, dark && !lit) : null, p = id && posterFor(id, dark && (picked ?? 'auto') === 'auto');
-  return p && lit ? litPoster(p) : p;
+  return { now: posterOf(picked, colours, dark, 'sun', down), other: posterOf(picked, colours, dark, 'sun', !down) };
 }

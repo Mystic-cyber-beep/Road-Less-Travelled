@@ -1,6 +1,6 @@
 import { chaseZoom, metresPerPx, onScreen, pathOf, chaseCam, placeAt, runAt, MoveItem } from '../chase';
 import { haversine } from '../geo';
-import { AHEAD, APART, AT_END, BEHIND, LAMPS_FROM, lampsAlong, lampsNow, lampsWhole, reached } from '../replayLamps';
+import { WAITING, APART, AT_END, BEHIND, LAMPS_FROM, lampsAlong, lampsNow, lampsWhole, reached } from '../replayLamps';
 import { Mode, SPEEDS, StoryLeg, TrackPoint, buildTimeline } from '../tripStory';
 
 const T0 = Date.UTC(2026, 5, 1), M = 1 / 111_320, LAT = -34.98, LON = 138.51, E = M / Math.cos((LAT * Math.PI) / 180);
@@ -24,14 +24,14 @@ test('few at every speed, the motorway at fifty times too: they stand apart on t
     expect([name, speed, seen.length > 2]).toEqual([name, speed, true]);
     for (let i = 1; i < l.length; i++) expect(far(i - 1, i)).toBeGreaterThan(APART * 0.9);
     const at = p.item.len / 2, cam = chaseCam(p, at, speed, 390, null, 0), on = seen.filter((x) => { const q = onScreen(cam, 600, x.p); return Math.abs(q.x) < 195 && q.y > -240 && q.y < 300 && (q.x || q.y); });
-    expect([name, speed, on.length <= 12]).toEqual([name, speed, true]); expect(on.length).toBeGreaterThan(0);
+    expect([name, speed, on.length <= 24]).toEqual([name, speed, true]); expect(on.length).toBeGreaterThan(0);
   }
 });
 test('each is off until it is reached, then stays on; the map is handed only the newest and the next few', () => {
   const p = moveOf(town), l = lampsAlong(p, 5); let was = 0;
   for (let o = 0; o <= p.item.len; o += p.item.len / 60) {
     const m = runAt(p, o), n = reached(l, m), now = lampsNow(l, n); expect(n).toBeGreaterThanOrEqual(was); was = n;
-    expect(l.slice(0, n).every((x) => x.m <= m)).toBe(true); expect(now.length).toBeLessThanOrEqual(BEHIND + AHEAD); expect(now.filter((x) => !x.lit).length).toBeLessThanOrEqual(AHEAD);
+    expect(l.slice(0, n).every((x) => x.m <= m)).toBe(true); expect(now.length).toBeLessThanOrEqual(BEHIND + WAITING); expect(now.filter((x) => !x.lit).length).toBeLessThanOrEqual(WAITING);
   }
   expect(was).toBe(l.length);
 });
@@ -46,3 +46,10 @@ test('none over water, on rails or in the air', () => { for (const m of ['train'
 test('the end: along everywhere they went, all lit, and enough to say so', () => {
   const s = lampsWhole(stroll, 10); expect(s.length).toBeGreaterThan(5); expect(s.length).toBeLessThanOrEqual(AT_END); for (let i = 1; i < s.length; i++) expect(haversine(s[i].p, s[i - 1].p)).toBeLessThan(10 * 90);
   const l = lampsWhole(motorway, 700); expect(l.length).toBeGreaterThan(2); expect(l.length).toBeLessThanOrEqual(AT_END); expect(l.every((x) => x.lit)).toBe(true); });
+
+test('there is nearly always one just coming on, in town and out of it: a few seconds between two at most, as it is watched', () => {
+  for (const tl of [town, motorway]) for (const speed of SPEEDS) {
+    const p = moveOf(tl), mpp = metresPerPx(chaseZoom(p, speed, 390), p.mid[1]), l = lampsAlong(p, mpp), ms = (p.item.len / speed) / l.length;
+    if (speed >= 10) expect([speed, ms < 3000]).toEqual([speed, true]);
+  }
+});

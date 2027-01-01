@@ -127,6 +127,11 @@ export function roadExpression(l: Look, choices: readonly string[]): any {
   return pairs.length ? ['match', ['get', 'color'], ...pairs.flat(), ['get', 'color']] : ['get', 'color'];
 }
 
+/** The same, softened into the ground (`k`: how far), so a road from another day is plainly there and quieter than the trip being recorded. */
+export function quietRoads(l: Look, choices: readonly string[], k = 0.34): any {
+  return ['match', ['get', 'color'], ...[...new Set([...choices, ...PURPOSE_COLOR_CHOICES])].flatMap((c) => [c, mix(roadColor(l, c), l.land, k)]), ['get', 'color']];
+}
+
 // ───────────────────────── the style
 export const TILES = 'https://tiles.openfreemap.org/planet', GLYPHS = 'https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf';
 /** Whose map it is, in the words they ask for (their licences require it wherever the map is seen). */
