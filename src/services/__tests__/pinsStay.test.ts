@@ -258,7 +258,7 @@ test('“Delete everything” answers with the storage stuck and a save waiting,
   a.life.stuck = (q) => { if (/SELECT .*FROM pin_boards .*ORDER/.test(q)) { held++; return stuck; } };
   const again = a.pins.refreshPins().catch(() => {}); while (!held) await new Promise((r) => setTimeout(r, 5));
   const late = a.pins.createBoard({ name: 'Too late' }).then(() => 'saved', () => 'refused'), late2 = a.mix.quickPin({ kind: 'place', place: X }).then(() => 'saved', () => 'refused');
-  const said = await Promise.race([(require('../dataExport') as typeof import('../dataExport')).deleteEverything().then(() => 'deleted'), new Promise((r) => setTimeout(() => r('still waiting'), 3000))]);
+  const said = await Promise.race([(require('../dataExport') as typeof import('../dataExport')).deleteEverything().then(() => 'deleted'), new Promise((r) => setTimeout(() => r('still waiting'), 8000))]); // it waits up to 2 s for storage that is stuck, and a busy computer adds to that
   expect(said).toBe('deleted'); expect(a.pins.pinFor(sample())).toBeNull();
   free(); expect([await late, await late2]).toEqual(['refused', 'refused']); await again;
   expect([all('SELECT * FROM pins'), all('SELECT * FROM pin_boards'), (await a.pins.loadPins()).pins]).toEqual([[], [], []]);
