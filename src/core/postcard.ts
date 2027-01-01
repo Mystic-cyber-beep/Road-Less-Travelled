@@ -175,7 +175,7 @@ export interface StampMap { water: string; wood: string; roads: string; big: str
 export const EMPTY_MAP: StampMap = { water: '', wood: '', roads: '', big: '' };
 
 /** Just enough of the vector-tile format (Mapbox Vector Tile 2) to read shapes and one word about each. */
-class Reader {
+export class Reader {
   i: number;
   constructor(readonly b: Uint8Array, start = 0, readonly end = b.length) { this.i = start; }
   int(): number { let r = 0, m = 1; for (;;) { if (this.i >= this.end) throw new Error('short tile'); const c = this.b[this.i++]; r += (c & 127) * m; if (c < 128) return r; m *= 128; } }
@@ -187,7 +187,7 @@ class Reader {
 }
 /** Latin letters are all the class names use, so no text decoder is needed. */
 const words = (r: Reader) => { let s = ''; while (r.more) s += String.fromCharCode(r.b[r.i++]); return s; };
-const zig = (n: number) => (n % 2 ? -(n + 1) / 2 : n / 2);
+export const zig = (n: number) => (n % 2 ? -(n + 1) / 2 : n / 2);
 
 function layer(r: Reader, wanted: (name: string) => boolean, each: (name: string, cls: string, kind: number, geom: number[], extent: number) => void) {
   let name = '', extent = 4096;

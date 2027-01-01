@@ -5,14 +5,14 @@ import React, { ComponentRef, memo, useCallback, useEffect, useMemo, useRef, use
 import { ActivityIndicator, Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { OpeningMap } from '../components/OpeningMap';
-import { DurationScale, ScaleBar } from '../components/DurationScale';
+import { DurationScale } from '../components/DurationScale';
 import { PlaceArt } from '../components/PlacePicture';
 import { BeforeYouGo } from '../components/BeforeYouGo';
 import { PlaceCard } from '../components/PlaceCard';
 import { SHOW } from '../config/release';
 import { BigRow, BigTitle, Button, SquareButton, T } from '../components/ui';
 import { budgetShape, fmtBudget, fmtDuration, snapBudget } from '../core/outings';
-import { QUARTER, backByCount, firstBackBy, minutesLeft, roughly } from '../core/headBack';
+import { minutesLeft, roughly } from '../core/headBack';
 import { clock } from '../core/live';
 import { useDriverLocked } from '../hooks/useDriverLocked';
 import { getHere, noLocationReason } from '../services/exploreActions';
@@ -35,7 +35,7 @@ export default function HowLong() {
   const t = useTheme(), insets = useSafeAreaInsets(), { width, height } = useWindowDimensions();
   const locked = useDriverLocked(), reminder = useHeadBack();
   const { minutes: asks } = useLocalSearchParams<{ /** brought from the planner */ minutes?: string }>();
-  const [mode, setMode] = useState<'for' | 'by'>('for'), [picked, setPicked] = useState(() => (Number(asks) ? snapBudget(Number(asks)) : 60));
+  const [picked, setPicked] = useState(() => (Number(asks) ? snapBudget(Number(asks)) : 60));
   const [now, setNow] = useState(Date.now), [deadline, setDeadline] = useState(() => now + picked * MIN);
   const [reach, setReach] = useState<Reach | null>(null), [problem, setProblem] = useState<string | null>(null), [busy, setBusy] = useState(true);
   const [open, setOpen] = useState<string | null>(null), [all, setAll] = useState(false);
@@ -65,19 +65,13 @@ export default function HowLong() {
     return () => clearInterval(id);
   }, [look]);
   // left open until the time ran out: start again from now, with the length they had chosen
-  useEffect(() => { if (deadline - now < 5 * MIN) { setMode('for'); setDeadline(now + picked * MIN); } }, [now, deadline, picked]);
+  useEffect(() => { if (deadline - now < 5 * MIN) setDeadline(now + picked * MIN); }, [now, deadline, picked]);
 
-  const forMinutes = useCallback((m: number) => { const at = Date.now(); setNow(at); setPicked(m); setPicked1(null); cards.current?.scrollTo({ x: 0, animated: false }); setDeadline(at + m * MIN); setMode('for'); }, []);
+  const forMinutes = useCallback((m: number) => { const at = Date.now(); setNow(at); setPicked(m); setPicked1(null); cards.current?.scrollTo({ x: 0, animated: false }); setDeadline(at + m * MIN); }, []);
   const left = minutesLeft(deadline, now), shown = Math.ceil((deadline - now) / MIN); // said as they said it; the fitting uses whole minutes, rounded down
   const [bad, setBad] = useState<string[]>([]), lost = useCallback((f: Fits) => setBad((b) => (f.photo && !b.includes(f.photo.key) ? [...b, f.photo.key] : b)), []); // a photo that wouldn't load
   const seen = useMemo(() => reach && (bad.length ? { ...reach, all: reach.all.map((f) => (f.photo && bad.includes(f.photo.key) ? { ...f, photo: null } : f)) } : reach), [reach, bad]);
   const answer = useMemo(() => (seen ? fitsIn(seen, left) : null), [seen, left]);
-  const first = firstBackBy(now), count = backByCount(now), at = Math.max(0, Math.min(count - 1, Math.round((deadline - first) / QUARTER)));
-  const switchTo = (m: 'for' | 'by') => {
-    if (m === mode) return;
-    if (m === 'for') forMinutes(shown);
-    else { const n = Date.now(), f = firstBackBy(n); setNow(n); setMode('by'); setDeadline(Math.max(f, Math.min(f + (backByCount(n) - 1) * QUARTER, Math.round(deadline / QUARTER) * QUARTER))); }
-  };
 
   if (locked) return <View style={{ flex: 1, backgroundColor: t.bg, padding: 20, gap: 8 }}><BigTitle max={34}>Eyes on the road</BigTitle><T style={{ fontSize: 17, lineHeight: 24 }}>Have a look once you’re parked.</T></View>;
 
@@ -91,10 +85,7 @@ export default function HowLong() {
   const doing = (f: Fits) => <FitActions key={f.gem.place.id} f={f} deadline={deadline} on={reminder?.id === f.gem.place.id && reminder.at === headBack(f, deadline)} onRemind={remind(f)} />;
   const bar = (
     <View style={{ gap: 2 }}>
-        {mode === 'for' ? <DurationScale value={shown} onChange={forMinutes} small={`home again by ${clock(deadline)}`} />
-          : <ScaleBar at={at} count={count} onChange={(i) => { setNow(Date.now()); setPicked1(null); setDeadline(first + i * QUARTER); }} big={clock(deadline)} small={`${fmtBudget(shown)} from now`} label="Be back by" said={`${clock(deadline)}, ${fmtBudget(shown)} from now`}
-              ticks={[0, Math.round((count - 1) / 3), Math.round(((count - 1) * 2) / 3), count - 1].map((i) => ({ at: i, text: clock(first + i * QUARTER) }))} less="Earlier" more="Later" />}
-      <Pressable onPress={() => switchTo(mode === 'for' ? 'by' : 'for')} accessibilityRole="button" style={{ minHeight: 48, flexDirection: 'row', gap: 8, alignItems: 'center', justifyContent: 'center' }}><Ionicons name={mode === 'for' ? 'alarm-outline' : 'hourglass-outline'} size={19} color={t.primary} /><T style={{ color: t.primary, fontWeight: '800' }}>{mode === 'for' ? 'Need to be back by a time?' : 'Pick how long instead'}</T></Pressable>
+      <DurationScale value={picked} onChange={forMinutes} />
     </View>
   );
   const best = list.find((f) => f.gem.place.id === picked1) ?? list[0] ?? null, pick = (f: Fits) => setPicked1(f.gem.place.id);

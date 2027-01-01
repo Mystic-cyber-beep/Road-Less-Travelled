@@ -39,6 +39,16 @@ appId: app.roadlesstravelled
 - takeScreenshot: 16-discover-list
 - tapOn: { id: 'tab-home' }
 - extendedWaitUntil: { visible: { id: 'home-map' }, timeout: 30000 }
+# finding somewhere to go: its button is on the front of Discover, and what was found is on the same page
+- runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled:///discoveries' } }
+- extendedWaitUntil: { visible: { id: 'discover-find' }, timeout: 60000 }
+- tapOn: { id: 'discover-find' }
+- extendedWaitUntil: { visible: { id: 'time-bar' }, timeout: 30000 }
+- takeScreenshot: 16-find
+- scrollUntilVisible: { element: { id: 'find-go' }, direction: DOWN, timeout: 60000 }
+- tapOn: { id: 'find-go' }
+- extendedWaitUntil: { visible: { id: 'find-together' }, timeout: 60000 }
+- takeScreenshot: 16-found
 # somewhere nearby, with an hour
 - runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled:///discoveries' } }
 - extendedWaitUntil: { visible: { id: 'discover-more' }, timeout: 60000 }

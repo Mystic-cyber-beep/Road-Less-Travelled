@@ -1,5 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
-import { useFocusEffect, useNavigation } from 'expo-router';
+import { router, useFocusEffect, useNavigation } from 'expo-router';
 import React, { ComponentRef, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { BackHandler, FlatList, Keyboard, Platform, Pressable, ScrollView, TextInput, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -57,7 +57,7 @@ export function DiscoverFront({ more }: { more: () => void }) {
   useEffect(() => nav.addListener('tabPress' as any, top), [nav]);
 
   // the map is as tall as the page leaves it. What is under it only ever grows, so the map doesn't jump about from place to place
-  const [topH, setTopH] = useState(insets.top + 132), [panelH, setPanelH] = useState(0);
+  const [topH, setTopH] = useState(insets.top + 194), [panelH, setPanelH] = useState(0);
   // on a small phone, or with large text, the reason to go is left to the place's own page, so there is still a map.
   // With both, so is the pin button: it is on that page too
   const body = height - topH, small = (body - clear) / Math.min(1.4, fontScale) < 400, cardH = small ? 92 /* its photo; longer words make it taller */ : Math.round(152 * Math.max(1, Math.min(1.4, fontScale)));
@@ -165,6 +165,12 @@ export function DiscoverFront({ more }: { more: () => void }) {
             onClear={() => { const was = typing; done(); if (!was) nearMe(false); }} onHere={() => nearMe(true)} />
           <SquareButton icon="ellipsis-horizontal" label="More: your lists, and save a place" testID="discover-more" onPress={() => { done(); more(); }} />
         </View>
+        <Pressable testID="discover-find" onPress={() => { done(); router.push('/find'); }} accessibilityRole="button" accessibilityLabel="Find somewhere to go" accessibilityHint="How long, from where, whereabouts and what"
+          style={({ pressed }) => ({ marginHorizontal: SIDE, minHeight: 50, borderRadius: 16, paddingHorizontal: 14, paddingVertical: 6, flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: t.primary, opacity: pressed ? 0.85 : 1 })}>
+          <Ionicons name="compass" size={22} color={t.primaryText} />
+          <T cap={1.2} color={t.primaryText} numberOfLines={1} style={{ flex: 1, fontSize: 18, lineHeight: 23, fontWeight: '800' }}>Find somewhere to go</T>
+          <Ionicons name="chevron-forward" size={20} color={t.primaryText} />
+        </Pressable>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingHorizontal: SIDE, gap: 8 }}>
           {KINDS.map((k) => { const yes = kind === k.id; return (
             <Pressable key={k.id} testID={`discover/${k.id}`} onPress={() => { done(); setView(null); setKind(yes ? null : k.id); }} accessibilityRole="button" accessibilityLabel={k.title} accessibilityState={{ selected: yes }}

@@ -9,13 +9,13 @@ import { IconName, SquareButton, T } from './ui';
 
 export interface PageScroll { to: (y: number) => void }
 /** A page of its own with the same top as the tabs: big plain words on the page's paper, and one way back. */
-export function PlainPage({ title, subtitle, label = 'Back', icon = 'chevron-back', home = '/', scroll, children }: { title: string; subtitle?: string; label?: string; icon?: IconName; /** where back goes when this page was opened by a link */ home?: string; /** brings something `y` down the page's own part into view */ scroll?: Ref<PageScroll>; children: ReactNode }) {
+export function PlainPage({ title, subtitle, label = 'Back', icon = 'chevron-back', home = '/', scroll, hold, children }: { title: string; subtitle?: string; label?: string; icon?: IconName; /** where back goes when this page was opened by a link */ home?: string; /** brings something `y` down the page's own part into view */ scroll?: Ref<PageScroll>; /** a finger is moving a map on it, so the page stays still */ hold?: boolean; children: ReactNode }) {
   const t = useTheme(), { bottom, top } = useSafeAreaInsets(), list = useRef<ComponentRef<typeof ScrollView>>(null), body = useRef(0);
   useImperativeHandle(scroll, () => ({ to: (y) => list.current?.scrollTo({ y: Math.max(0, body.current + y - top - 40), animated: true }) }), [top]);
   const leave = () => (router.canGoBack() ? router.back() : router.dismissTo(home as never));
   return (
     <View style={{ flex: 1, backgroundColor: t.bg }}>
-      <ScrollView ref={list} contentContainerStyle={{ paddingBottom: bottom + 40 }} keyboardShouldPersistTaps="handled">
+      <ScrollView ref={list} scrollEnabled={!hold} contentContainerStyle={{ paddingBottom: bottom + 40 }} keyboardShouldPersistTaps="handled">
         {/* Back is always top left, as on every page you go into; a page you close has its cross on the right */}
         {icon === 'chevron-back' ? <>
           <PageBar title={title} onBack={leave} backLabel={label} />
