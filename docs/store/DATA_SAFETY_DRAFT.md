@@ -43,6 +43,7 @@ Collects or shares data: **Yes**. Encrypted in transit: **Yes**. People can ask 
 | Photos | Yes | No | Optional | App functionality |
 | Other user-generated content (notes, saved places) | Yes | No | Optional | App functionality |
 | In-app search history | No: we don't keep searches | No: sent only when the person searches. Check this reading | — | — |
+| Fitness info (each day's steps) | **No.** Only on the phone, never in the backup | No | Optional | App functionality |
 | Fitness info (steps on a walk) | **No today.** The live server can't store steps yet. **Yes** from the update that adds it | No | Optional | App functionality |
 | Purchase history | **No today.** Yes from the first version with a store key | No | — | App functionality |
 | Crash logs, diagnostics, device IDs, contacts, messages, calendar, audio, files, browsing | No | No | — | — |

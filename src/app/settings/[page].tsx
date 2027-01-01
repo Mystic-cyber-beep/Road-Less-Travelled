@@ -24,6 +24,7 @@ import { phone, setNavApp, useNavPref } from '../../services/navigation';
 import { photoStats } from '../../services/placeGallery';
 import { firstsOn, setFirsts } from '../../services/smallSteps';
 import { disableSteps, enableSteps, stepsEnabled } from '../../services/steps';
+import { STEPS_SAY, stepsNote } from '../../services/stepDays';
 import { useApp } from '../../state/store';
 import { ALWAYS_DARK, BIG_FONT, PALETTES, PaletteId, ROAD_COLORS, ThemePref, colorName, themeFor, useTheme } from '../../theme';
 
@@ -139,23 +140,23 @@ function Look() {
 }
 
 function Recording() {
-  const autoTrack = useApp((s) => s.autoTrack), [steps, setSteps] = useState(false);
+  const autoTrack = useApp((s) => s.autoTrack), [steps, setSteps] = useState(false), [note, setNote] = useState('');
   const [firsts, setFirstsOn] = useState(true);
   useFocusEffect(React.useCallback(() => { firstsOn().then(setFirstsOn).catch(() => {}); }, []));
-  useEffect(() => { stepsEnabled().then(setSteps).catch(() => {}); }, []);
+  useEffect(() => { stepsEnabled().then(setSteps).catch(() => {}); stepsNote().then(setNote); }, []);
   return (
     <>
       <ListItem icon="car-sport" title="Automatic recording" subtitle={autoTrackLabel(autoTrack)} onPress={() => router.push('/auto-recording')} />
       <ListItem icon="battery-charging" title="Reliable recording" subtitle={Platform.OS === 'ios' ? 'Location, tips and home screen widgets' : 'Permissions, Samsung battery and home screen widgets'} onPress={() => router.push('/tracking-help')} />
       <ListItem icon="color-palette" title="Trip purposes" subtitle="What each trip was for, and its colour" onPress={() => router.push('/purposes')} />
       <WorkChoice />
-          <ToggleRow icon="walk" title="Count steps on walks" value={steps}
-            subtitle="Uses your phone’s step counter while you record a walk. Steps stay on this phone."
+          <ToggleRow icon="walk" title="Count my steps" value={steps}
+            subtitle={(steps && note) || STEPS_SAY}
             onChange={async (v) => {
               if (!v) { await disableSteps(); setSteps(false); return; }
               const r = await enableSteps();
               if (!r.ok) Alert.alert('Step counting', r.reason ?? 'Not available on this phone.');
-              setSteps(r.ok);
+              setSteps(r.ok); stepsNote().then(setNote);
             }} />
       <ListItem icon="footsteps" title="Your circle" subtitle="Watch the ground you’ve covered grow. Only you see it." onPress={() => router.push('/circle')} />
       <ToggleRow icon="sunny-outline" title="First times" subtitle="A quiet card, once, when you do something for the first time. Stays on this phone. No reminders." value={firsts}

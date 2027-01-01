@@ -159,6 +159,7 @@ async function startServices(me: Me, db: Awaited<ReturnType<typeof getDb>>) {
   // My Pins: its tables, and the Want to go list brought into the "Want to go" board (once per entry)
   require('./pins').initPins().catch((e: unknown) => console.warn('[pins] init', String(e)));
   ensureAutoTrack().catch(() => {});
+  require('./stepDays').syncStepDays();
   // widgets refresh a little after opening, so the first screens and taps come first
   updateWidgetsSoon(4000);
 
@@ -193,6 +194,7 @@ function listen() {
     if (s === 'active') {
       notePhase('resumed');
       refreshLive().catch(() => {});
+      require('./stepDays').syncStepDays();
       require('./autoTrack').checkAutoIdle().catch(() => {});
       require('./tracking').finishIfStopped().catch(() => {});
       // opening the app is the moment Android allows starting the watcher again, if it was closed

@@ -12,6 +12,8 @@ import { PURPOSE_KEYS, workSay } from '../core/purpose';
 import { LifeLine, LifeRow, dayBefore, factsOf, howFar, inTheOrder, lifeLines, lifeTitle, offsetOf, photoPins, quietWords, recordedIn, seen, within } from '../core/today';
 import { centreFor, viewOf } from '../core/tripStory';
 import { WALK_COLOR } from '../core/walk';
+import { stepKey, stepWords, walkSteps } from '../core/stepDays';
+import { useStepDays } from '../hooks/useStepDays';
 import { LifeDay, LifeRoute, countPhotos, loadLifeDay, loadLifeRoutes, loadLifeRows, loadNewRoads } from '../services/today';
 import { useLook as useMyLook } from '../services/mapLook';
 import { walkerOf } from '../core/vehicleMarkers';
@@ -70,7 +72,8 @@ export function TodayPage() {
   const g = got?.key === key ? got : null;
 
   const facts = useMemo(() => factsOf(mine, range, g?.day?.stops, g?.photos), [mine, range, g]);
-  const says = useMemo(() => lifeLines(facts, period, fmtDuration), [facts, period]);
+  const stepDays = useStepDays(), ofDay = isDay ? stepDays[stepKey(range.start)] : undefined;
+  const says = useMemo(() => lifeLines(facts, period, fmtDuration, stepWords(ofDay, now, walkSteps(here, ofDay))), [facts, period, ofDay, now, here]);
   const { title, sub } = lifeTitle(period, offset, now, deviceLocale());
   const earliest = useMemo(() => mine.reduce((m, j) => Math.min(m, j.started_at), now), [mine, now]);
   const canBack = period !== 'all' && range.start > earliest, canOn = period !== 'all' && offset < 0;
@@ -167,6 +170,7 @@ export function TodayPage() {
               <View style={{ gap: 6, paddingTop: 4 }}>
                 <BigTitle max={38}>{quiet.title}</BigTitle>
                 <T style={{ fontSize: 17, lineHeight: 24 }}>{quiet.text}</T>
+                {says.filter((x) => x.key === 'steps').map((x) => <Line key={x.key} x={x} />)}
               </View>
             ) : says.map((x) => <Line key={x.key} x={x} />)}
             {flat ? <T variant="small">The phone recorded too few places to draw a line.</T> : null}

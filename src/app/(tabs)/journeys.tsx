@@ -11,7 +11,7 @@ import { SHOW } from '../../config/release';
 import { sumDriveTime } from '../../core/driveTime';
 import { Day, JourneyRow, MonthJump, nextJump, sameDays, sameTrips } from '../../core/journeyDays';
 import { countsInTotals, groupByDay, lifeHeadline, lifeSummary, periodRange } from '../../core/lifeMapped';
-import { TopFact, journeysTop } from '../../core/journeysTop';
+import { TopFact, journeysTop, withToday } from '../../core/journeysTop';
 import { countOnce } from '../../core/overlap';
 import { Purpose, PURPOSES, effectivePurpose, isPurpose, purposesShown } from '../../core/purpose';
 import { WALK_COLOR } from '../../core/walk';
@@ -24,6 +24,8 @@ import { START_GAP } from '../../services/autoTrack';
 import { useApp } from '../../state/store';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BIG_FONT, dateWords, fmtDuration, fmtKm, useSky, useTheme, wordedFor } from '../../theme';
+import { useStepDays } from '../../hooks/useStepDays';
+import { stepKey, stepWords, walkSteps } from '../../core/stepDays';
 import { perAccount } from '../../components/perAccount';
 
 type Filter = 'all' | Purpose;
@@ -87,7 +89,11 @@ function Journeys() {
   const driveTime = sumDriveTime(drives);
   const walked = countOnce(walks, (r) => r.distance_m).total;
   // of what is shown: with no filter, the same sums Profile has, on wheels and on foot
-  const { headline, facts } = useMemo(() => journeysTop(shown.length ? shown : rows, !!rows.length), [shown, rows]);
+  const { headline, facts: top3 } = useMemo(() => journeysTop(shown.length ? shown : rows, !!rows.length), [shown, rows]);
+  // the steps of the whole day, beside its kilometres; not beside only its drives, or only its work
+  const stepDays = useStepDays(), everything = activity === 'all' && filter === 'all';
+  const stepsOf = (d: Day) => (everything ? stepWords(stepDays[stepKey(d.start)], Date.now(), walkSteps(d.items, stepDays[stepKey(d.start)])) : '');
+  const facts = useMemo(() => (everything ? withToday(top3, stepWords(stepDays[stepKey(Date.now())])) : top3), [top3, stepDays, everything]);
 
   // as big as its longest part allows, at any text size
   // on a small phone the top is lower, so that the newest day and its button fit above the bar
@@ -161,10 +167,10 @@ function Journeys() {
         ) : undefined}
         renderItem={({ item }) => (
           <View style={{ width: page, alignSelf: 'center', paddingHorizontal: EDGE }}>
-            {item === latest || item === second ? <View style={{ paddingBottom: 20 }}><DayFeature day={item} width={w} big={item === latest} late={late} onOpen={setOpen} /></View> : (
+            {item === latest || item === second ? <View style={{ paddingBottom: 20 }}><DayFeature day={item} width={w} big={item === latest} late={late} steps={stepsOf(item)} onOpen={setOpen} /></View> : (
               <>
                 {months.has(item.key) ? <T variant="display" header style={{ marginTop: 14, marginBottom: 8 }}>{months.get(item.key)}</T> : null}
-                <DayRow day={item} late={late.has(item.items[0].id)} onOpen={setOpen} />
+                <DayRow day={item} late={late.has(item.items[0].id)} steps={stepsOf(item)} onOpen={setOpen} />
               </>
             )}
           </View>

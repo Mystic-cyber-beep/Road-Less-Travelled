@@ -902,8 +902,10 @@ async function saveSteps(rec: RecordingState, ended: number) {
     await (await getDbBeside()).runAsync('UPDATE journeys SET steps = ?, updated_at = ?, synced = 0 WHERE id = ?', steps, Date.now(), rec.journeyId);
     bumpData();
   };
+  // an iPhone that noticed the walk late: its steps are known from when they set off (Android's are joined up already: beginStepCount)
+  const foot = Platform.OS === 'ios' && rec.auto?.phase === 'walking' ? rec.auto.foot : null, began = foot ? Math.min(foot.from, rec.startedAt) : rec.startedAt;
   // the last few, which the phone reports some seconds after they were taken, are added when they come
-  const steps: number | null = await require('./steps').endStepCount(rec.journeyId, rec.startedAt, ended, rec.breaks ?? [], (n: number) => { save(n).catch(() => {}); }).catch(() => null);
+  const steps: number | null = await require('./steps').endStepCount(rec.journeyId, began, ended, rec.breaks ?? [], (n: number) => { save(n).catch(() => {}); }).catch(() => null);
   if (steps != null) await save(steps);
 }
 

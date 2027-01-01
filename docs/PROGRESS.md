@@ -15,6 +15,11 @@
 - **Current phase:** Phase 1 (secure foundations and worldwide basics).
 
 ## Done (newest first)
+- **1 Jan, team/steps-all-day, steps all day and walks noticed sooner** ☑️ in tests, not on a phone. Kara: "its not picking up my steps".
+  - "Count my steps" (Profile › Recording, before "Count steps on walks", choice kept; off from the start; asked for after turning on automatic walks) also counts whole days: Android by Google Play services' on-device recording (`DaySteps.kt`), iPhone by the 7 days it remembers. Kept in `steps:days`, a day only ever goes up; a day partly known says "at least"; unknown shows nothing. Beside a day's km in Journeys and on its Today page. Stays on the phone; in the export and "Delete everything".
+  - **To check in the build:** the Google library couldn't be fetched here, so the Kotlin was only compiled against stand-ins, and its size and permissions are unseen (`scripts/check-play.sh` will say).
+  - Walks: known by the steps from 120 m and 1.5 minutes from home, 200 m and 2 minutes from a car just parked; before 250 m and 3 minutes. In 10 replays each: 185 to 92 s, slow 313 to 155, dog 360 to 215. After four false checks in an hour a walk is no longer missed altogether. No new false walks in the house, garden or at work; more where a shed is over 115 m away or a shop over 150 m from the car (`walkSooner.test.ts`).
+  - With "Count my steps" off, a short walk was thrown away at the end: fixed. iPhone, switch on: a walk is known soon after leaving the zone (about 200 m), with its first steps. Walks inside the zone are still never noticed there.
 - **1 Jan, team/auto-fix, what run 85 found** ☑️ in tests that fail on the old code, not on a phone.
   - "Checking for a drive…" after a drive was a false start, not a slow notice: GPS every 3 seconds for up to six minutes. The watch compared the parked phone with the place before the trip. Now it waits until the new place is known, and a place more than 15 seconds old is looked up again.
   - A trip paused before an update: Android starts the app anew for each look and ends it again, so it never saw two in a row. The looks are now kept on the phone until the pause is over, then cleared.

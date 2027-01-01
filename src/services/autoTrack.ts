@@ -1,10 +1,10 @@
 import * as Location from 'expo-location';
 import * as TaskManager from 'expo-task-manager';
 import { Platform } from 'react-native';
-import { DETECT, detectIdle, detectStep, DetectFix, DetectState, beganDriving, newDetectState, newFootState, nextLocalHour, zoneRadius } from '../core/driveDetect';
+import { DETECT, detectIdle, detectStep, DetectFix, DetectState, beganDriving, newDetectState, newFootState, walkBySteps, nextLocalHour, zoneRadius } from '../core/driveDetect';
 import { Look, Parked, QUICK, startGap, walkedOut, watchLooks } from '../core/departure';
 import { HintSeen, StartNote, firedNear, plainlyApart, seeHint, vehicleAfter } from '../core/startNotes';
-import { GpsRuns, StepReading, satDown, setOff, stepsIn, walkingShare } from '../core/onFoot';
+import { FOOT, GpsRuns, StepReading, satDown, setOff, stepsIn, walkingShare } from '../core/onFoot';
 import { haversine } from '../core/geo';
 import { autoFalseStart, ridingNow } from '../core/motion';
 import { Missed, Seen, offSpans, plainlyDriving, rides, unrecorded, whyNot } from '../core/missed';
@@ -469,7 +469,7 @@ async function onLeftZone() {
   }
   const via = 'zone';
   // walking away? then the steps say since when, and the watch's own looks on the way out are its first places
-  const steps = s.walks ? await stepReadings() : [], now = Date.now();
+  const steps = !s.walks ? [] : Platform.OS === 'ios' ? await lately() : await stepReadings(), now = Date.now();
   const door = steps.length ? await kvGet<Parked | null>(ANCHOR_KEY, null) : null, out = door ? walkedOut(door, looks.map((x) => x.look), now) : [];
   const foot = door && (stepsIn(steps, now - 3 * 60_000, now) ?? 0) >= 150 ? footStart(steps, door, out[0] ?? null, now) : null;
   const all = new Map(looks.map((x) => [x.look.t, x.l]));
@@ -538,7 +538,19 @@ export const AUTO_EVENT_TEXT: Record<AutoEvent, string> = {
 
 /** What the phone's step counter said lately; none when walks aren't recorded by themselves or it can't be read. */
 const stepReadings = async (): Promise<StepReading[]> => (await bounded((require('./motion') as typeof import('./motion')).stepReadings, 1500).then((r) => (r.state === 'done' ? r.value : []))) ?? [];
-const footStart = (steps: StepReading[], door: Parked, first: Look | null, now: number) =>
+/** An iPhone's last ten minutes of steps, which it remembers whoever asks. Only while "Count my steps" is on. */
+let asked: { at: number; r: StepReading[] } = { at: 0, r: [] };
+const lately = async (): Promise<StepReading[]> => {
+  if (Math.abs(Date.now() - asked.at) < 15_000) return asked.r; // it is forty questions
+  const r = await bounded(() => (require('./steps') as typeof import('./steps')).stepsLately(), 1500);
+  asked = { at: Date.now(), r: r.state === 'done' ? r.value : [] };
+  return asked.r;
+};
+const footStart = (steps: StepReading[], door: Parked, first: Look | null, now: number) => {
+  const left = leftAt(steps, door, first, now);
+  return left.from - door.at >= FOOT.longThere ? { ...left, long: true } : left;
+};
+const leftAt = (steps: StepReading[], door: Parked, first: Look | null, now: number) =>
   setOff(steps, first?.t ?? now, first ? haversine([door.lon, door.lat], [first.lon, first.lat]) : 250) ?? { from: first?.t ?? now, steps: 0 };
 
 /** Called by the recording task with new fixes for an automatic check or journey. */
@@ -554,6 +566,9 @@ export async function onAutoFixes(locations: Location.LocationObject[]) {
   if (decision === 'walk' && rec.auto.foot) {
     const share = walkingShare(await stepReadings(), rec.auto.foot.from, state.lastFixAt);
     if (share != null && share < ALONG) { state = { ...state, phase: 'checking' }; decision = 'none'; }
+  } else if (decision === 'none' && state.phase === 'checking' && state.foot && on.walks) {
+    const sure = walkBySteps(state, Platform.OS === 'ios' ? await lately() : await stepReadings(), fixes[fixes.length - 1].acc ?? 10);
+    if (sure) { state = sure; decision = 'walk'; }
   }
   const next = { ...rec, auto: state };
   const now = Math.max(state.lastFixAt, fixes[fixes.length - 1].t); // (after a long silence the state still says when that began)
@@ -690,10 +705,12 @@ async function walkAfterAll(rec: RecordingState): Promise<DetectState | null> {
   const rows = await (await getDb()).getAllAsync<WalkFix & { speed: number | null }>('SELECT t, lat, lon, acc, speed FROM points WHERE journey_id = ? ORDER BY t', rec.journeyId);
   const pts = walkPoints(rows);
   if (pts.length < 10) return null;
-  const steps = await bounded<number | null>(() => require('./steps').stepsBetween(rec.journeyId, rec.startedAt, Date.now()), 1500);
+  const counted = await bounded<number | null>(() => require('./steps').stepsBetween(rec.journeyId, rec.startedAt, Date.now()), 1500);
+  // "Count my steps" is off: the readings that noticed them leaving still tell a short walk from nothing. They aren't saved
+  const steps = counted.state === 'done' && counted.value != null ? counted.value : stepsIn(await stepReadings(), rec.startedAt, Date.now());
   const share = a.foot ? walkingShare(await stepReadings(), a.foot.from, a.lastMovingAt) : null;
   const reach = Math.max(...pts.map((p) => haversine([pts[0].lon, pts[0].lat], [p.lon, p.lat])));
-  if (!walkedAnyway({ reach, meters: walkDistanceOf(pts), steps: steps.state === 'done' ? steps.value : null, share })) return null;
+  if (!walkedAnyway({ reach, meters: walkDistanceOf(pts), steps, share })) return null;
   const s = stepStopWatch(newStopWatch(rec.startedAt), rows, true);
   return { ...a, phase: 'walking', lastMovingAt: s.lastMovingAt, stillAnchor: s.anchor, fastInWalk: 0 };
 }

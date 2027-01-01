@@ -29,6 +29,8 @@ class MotionModule : Module() {
     Function("closerOnFoot") { Motion.hint(ctx, false, true) }
     Function("stepWatch") { on: Boolean -> Steps.watch(ctx, on) }
     AsyncFunction("stepReadings") { promise: Promise -> Steps.readings(ctx) { promise.resolve(it) } }
+    AsyncFunction("daySteps") { on: Boolean, promise: Promise -> DaySteps.keep(ctx, on) { promise.resolve(it) } }
+    AsyncFunction("dayStepsIn") { spans: String, promise: Promise -> DaySteps.read(ctx, spans) { promise.resolve(it) } }
     Function("watching") { Watch.running() }
     AsyncFunction("bringBack") { promise: Promise -> Watch.wake(ctx, "app", false) { promise.resolve(it) } }
     Function("watchFor") { drives: Boolean, walks: Boolean, until: Double, say: Boolean, trip: Boolean -> Watch.want(ctx, drives, walks, until.toLong(), say, trip) }
