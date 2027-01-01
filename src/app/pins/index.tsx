@@ -82,7 +82,8 @@ export default function PinsScreen({ asTab }: { asTab?: boolean } = {}) {
       <NewBoardSheet visible={sheet === 'board'} onClose={() => setSheet(null)} />
     </>}>
       <BoardTop title="My Pins" back={!asTab} onAdd={() => setSheet('add')} />
-      {boards.length ? <BoardLabels list={boards} onPress={go} first={!n ? undefined : map ? { icon: 'images-outline', label: some ? 'Back to your boards' : 'Back to the photos', onPress: () => setMap(false) } : { icon: 'map-outline', label: 'See them on the map', onPress: () => { setNear(null); setMap(true); } }} /> : null}
+      {/* beside the boards themselves only the map's slip; on the map, where they are not seen, their names too */}
+      {some && n ? <BoardLabels list={map ? boards : []} onPress={go} first={map ? { icon: 'images-outline', label: 'Back to your boards', onPress: () => setMap(false) } : { icon: 'map-outline', label: 'See them on the map', onPress: () => { setNear(null); setMap(true); } }} /> : null}
       {pending.length ? <View style={{ paddingTop: 10 }}><PaperButton icon="location" title={pending.length === 1 ? 'One saved link needs its place' : `${pending.length} saved links need their place`} onPress={() => setSheet('find')} /></View> : null}
       {s.ready && some && !map ? <View onLayout={scroll.onBox} style={{ paddingTop: 14, paddingBottom: bare ? 24 : 0 }}><SmallBoards list={small.slice(0, most)} width={w} scroll={scroll} onOpen={go} /></View> : null}
       {!s.ready ? null : bare ? (

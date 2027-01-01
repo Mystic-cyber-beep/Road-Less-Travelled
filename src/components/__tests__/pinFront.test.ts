@@ -16,7 +16,8 @@ import BoardRoute from '../../app/pins/[id]';
 const inside = (React as any).__CLIENT_INTERNALS_DO_NOT_USE_OR_WARN_USERS_THEY_CANNOT_UPGRADE;
 const hooks = { useState: (v: any) => [typeof v === 'function' ? v() : v, () => {}], useMemo: (f: any) => f(), useCallback: (f: any) => f, useRef: (v: any) => ({ current: v }), useEffect() {} };
 type Seen = Record<string, any>;
-function run(page: any, n: number, boards: Record<string, number[]>): Seen {
+function run(page: any, n: number, boards: Record<string, number[]>, onMap = false): Seen {
+  hooks.useState = (v: any) => [typeof v === 'function' ? v() : onMap && v === false ? true : v, () => {}];
   mockPins = { ready: true, days: [], boards: Object.keys(boards).map((id) => ({ id, name: id })), pins: Array.from({ length: n }, (_, i) => newPin({ kind: 'place', place: { id: `made-up:${i}`, name: `Example ${i}`, kind: 'lookout', lonlat: [1, 1] } as any }, `p${i}`, i)), entries: Object.entries(boards).flatMap(([boardId, l]) => l.map((i) => ({ boardId, pinId: `p${i}`, addedAt: i }))) };
   const out: Seen = {}, was = inside.H; inside.H = hooks;
   const go = (x: any): void => { if (Array.isArray(x)) return x.forEach(go); if (!x || typeof x !== 'object') return; if (typeof x.type === 'function') return go(x.type(x.props)); if (typeof x.type === 'string') out[x.type] = x.props; go(x.props?.children); };
@@ -29,11 +30,16 @@ beforeEach(() => { mockPush.mockClear(); delete mockParams.id; });
 test('the boards are the front, and the pins are not mixed together under them', () => {
   const s = run(Front, 4, { a: [0, 1], b: [] }); expect(ids(s.SmallBoards.list)).toEqual(['a', 'b', 'loose']); expect(s.SeaBoard).toBeUndefined();
   expect(s.BoardTop.title).toBe('My Pins'); expect(s.BoardTop.onAdd).toBeDefined(); expect(s.BoardLabels.first.icon).toBe('map-outline'); // as they were
+  expect(s.BoardLabels.list).toEqual([]); // their names are on the boards, not along the top as well
 });
 test('no boards at all: the pins are up as they always were, newest first', () => { const s = run(Front, 3, {}); expect(s.SmallBoards).toBeUndefined(); expect(s.SeaBoard.pins).toHaveLength(3); });
 test('no pins: an empty board is still there, and the ideas under it; with no board either, only the ideas', () => {
-  const s = run(Front, 0, { a: [] }); expect(ids(s.SmallBoards.list)).toEqual(['a']); expect(s.SeaBoard.loose).toBe(true);
+  const s = run(Front, 0, { a: [] }); expect(ids(s.SmallBoards.list)).toEqual(['a']); expect(s.SeaBoard.loose).toBe(true); expect(s.BoardLabels).toBeUndefined();
   const none = run(Front, 0, {}); expect(none.SmallBoards).toBeUndefined(); expect(none.SeaBoard.loose).toBe(true);
 });
-test('a board opens on top of the boards, so the phone’s back button comes back to them', () => { const s = run(Front, 2, { a: [0] }); s.SmallBoards.onOpen('a'); expect(mockPush).toHaveBeenCalledWith('/pins/a'); s.BoardLabels.onPress('a'); expect(mockPush).toHaveBeenCalledTimes(2); });
+test('a board opens on top of the boards, so the phone’s back button comes back to them', () => { const s = run(Front, 2, { a: [0] }); s.SmallBoards.onOpen('a'); expect(mockPush).toHaveBeenCalledWith('/pins/a'); });
+test('on the map, where the boards are not seen, their names are along the top, and the way back to them', () => {
+  const s = run(Front, 2, { a: [0], b: [1] }, true); expect(s.SmallBoards).toBeUndefined(); expect(s.PinsMap).toBeDefined(); expect(ids(s.BoardLabels.list)).toEqual(['a', 'b']); expect(s.BoardLabels.first.label).toBe('Back to your boards');
+  s.BoardLabels.onPress('b'); expect(mockPush).toHaveBeenCalledWith('/pins/b');
+});
 test('what is on no board opens like one, with all of it there and a way back', () => { mockParams.id = 'loose'; const s = run(BoardRoute, 5, { a: [0, 1] }); expect(ids(s.SeaBoard.pins)).toEqual(['p4', 'p3', 'p2']); expect(s.BoardTop).toMatchObject({ back: true, title: 'Not on a board yet' }); });
