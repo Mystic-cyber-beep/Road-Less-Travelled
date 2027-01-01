@@ -1,0 +1,13 @@
+# The phone's clock says half past ten at night (run.sh): the same main map, opened again, is the one lit in gold
+appId: app.roadlesstravelled
+---
+- runFlow: fresh.yaml
+- runFlow: clear.yaml
+- runFlow: to-map.yaml
+- extendedWaitUntil: { visible: { id: 'map-follow' }, timeout: 30000 }
+- waitForAnimationToEnd: { timeout: 8000 }
+- takeScreenshot: 35-1-night
+- tapOn: { id: 'map-follow' }
+- waitForAnimationToEnd: { timeout: 8000 }
+- takeScreenshot: 35-2-night-close
+- runFlow: clear.yaml
