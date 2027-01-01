@@ -211,8 +211,8 @@ const cantShow = (p: C.StoredPost): string[] => [...(canLead(p.place) ? [] : ['T
 export async function moderatorView(): Promise<{ eligible: (C.StoredPost & { loved: number })[]; others: { post: C.StoredPost; why: string[] }[]; selections: S.Selection[] }> {
   const [st, community] = await Promise.all([load(), communityState()]);
   return {
-    eligible: S.shortlist(st, { ...community, posts: community.posts.filter((p) => !cantShow(p).length) }).map((p) => ({ ...p, loved: S.lovedBy(community, p) })),
-    others: community.posts.map((post) => ({ post, why: [...S.ineligibility(st, community, post.id), ...cantShow(post)] })).filter((x) => x.why.length),
+    eligible: S.shortlist(st, { ...community, posts: community.posts.filter((p) => !cantShow(p).length) }).map((p) => ({ ...C.forShowing(p), loved: S.lovedBy(community, p) })),
+    others: community.posts.map((post) => ({ post: C.forShowing(post), why: [...S.ineligibility(st, community, post.id), ...cantShow(post)] })).filter((x) => x.why.length),
     selections: st.selections.filter((x) => !x.removed && x.weekKey >= S.shiftWeek(S.weekKey(), -1)),
   };
 }

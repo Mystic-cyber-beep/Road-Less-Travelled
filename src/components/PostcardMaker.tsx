@@ -137,7 +137,7 @@ export function PostcardMaker({ journey, feed, find, lead: first }: { journey?: 
       const made = await submit({
         place, caption: captionFor(own, { place, card: words }), photo: (await copyToShare(photos[0].uri)).uri, photoRatio: photos[0].ratio, photoCredit: `Photo: ${name}`,
         card: { figure: words.figure, tail: words.tail, line: written, ...(card && !secret ? { by: card.walk ? 'walk' as const : 'car' as const } : {}), way: (road && !secret && card?.kept.way) || [], fresh: (road && !secret && card?.kept.fresh) || [], at: place.lonlat, ...(more.length ? { photos: more } : {}) },
-        ...(l ? { route: { line: l, from: `near ${from}`, to: `near ${to}`, km: Math.round(m / 1000) } } : {}), consentPublic: promise, consentRoute: promise && road, ...(region ? { region } : {}),
+        ...(l ? { route: { line: l, from: `near ${from}`, to: `near ${to}`, km: Math.round(m / 1000) } } : {}), ...(l && card ? { trip: card.id } : {}), consentPublic: promise, consentRoute: promise && road, ...(region ? { region } : {}),
       });
       if (feature.feature) await (require('../services/spotlight') as typeof import('../services/spotlight')).setFeatureConsent(made.id, feature.feature, feature.rights).catch(() => {});
       const yes = finished(social); // its own choice: whatever becomes of it, the postcard is posted

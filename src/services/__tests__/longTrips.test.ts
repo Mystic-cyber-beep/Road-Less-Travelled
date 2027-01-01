@@ -115,7 +115,7 @@ test('watching it again opens, and plays, without a pause; so does its video', a
   expect(apart(simplify(move.pts.map((x: any) => x.p), 5), p.line)).toBeLessThan(0.1);
   expect(await held('replay, lamps', async () => { await inSteps('measuring a trip', lampsSteps(p, 40, [], { lines: linesOf(tl!) })); await inSteps('measuring a trip', lampsWholeSteps(tl!, 900)); })).toBeLessThan(HELD);
   const u = cpu(); for (let i = 0; i < 20; i++) { frameAt(tl!, (tl!.total * i) / 20); followZoom(move, 50); } expect((cpu() - u) / 20).toBeLessThan(5);
-  const o = { title: 'A long one', hide: 500 as const, spots: [], look: 'gulf' as const, tz: 'Australia/Adelaide', distance: (m: number) => `${Math.round(m / 1000)} km`, minutes: () => '' };
+  const o = { title: 'A long one', hide: 500 as const, secret: '0123456789abcdef0123456789abcdef', spots: [], look: 'gulf' as const, tz: 'Australia/Adelaide', distance: (m: number) => `${Math.round(m / 1000)} km`, minutes: () => '' };
   let film: any; expect(await held('video', async () => { film = await inSteps('measuring a trip', filmSteps(tl!, o)); })).toBeLessThan(HELD);
   expect(film.maps.length).toBeGreaterThan(0); expect(film.scenes.length).toBeGreaterThan(1);
 });

@@ -2,6 +2,7 @@ import { CAMERA, CAR, Turn, calmPlace, glidePlace, longWay, nearWay, turnTo } fr
 import { ChasePath, PITCH, PITCH_SMALL, chaseZoom, isSmall, metresPerPx, pathSteps, placeAt } from './chase';
 import { A_FEW, Steps, straight } from './bySteps';
 import { LonLat, bearing, haversine, simplifySteps } from './geo';
+import { JOIN_M, Stretch, Zone, areaOf, hideZone, onFrom, pausesSteps, turnAt, turnedBy } from './hidden';
 import { CREDIT, LookId, lookOf } from './posterMap';
 import { AHEAD, lampsSteps } from './replayLamps';
 import { Item, MODE_INFO, Media, Mode, MovePoint, StoryLeg, StoryStop, StorySprite, TRAVEL_LABEL, Timeline, howWords, travelOf, viewOf } from './tripStory';
@@ -52,14 +53,6 @@ export type PhotoScene = { kind: 'photo'; ms: number; uri: string | number; head
 export type EndScene = Omit<View, 'ground'> & { kind: 'end'; ms: number; ground: Ground | null; uri: string | number | null; stamp: { map: number; lines: Line[] } | null; day: string; year: string; head: string; hand: string; small: string[] };
 export type Scene = MapScene | PhotoScene | EndScene;
 export interface Film { look: LookId; maps: FilmMap[]; scenes: Scene[]; ms: number; /** drawn on every frame */ note: string; hidden: { stops: number; photos: number; line: boolean }; leftOut: { photos: number; videos: number; /** parts of the way that only the opening shows */ parts: number } }
-
-interface Zone { c: LonLat; r: number }
-/** A circle that surely covers `r` metres round the spot, but isn't centred on it. The same spot always gets the same circle, so two videos can't be compared to find it. */
-export function hideZone(spot: LonLat, r: number): Zone {
-  const seed = Math.abs(Math.sin(Math.round(spot[0] * 300) * 12.9898 + Math.round(spot[1] * 300) * 78.233) * 43758.5453) % 1, a = seed * 2 * Math.PI, off = r * 0.4;
-  return { c: [spot[0] + (off * Math.sin(a)) / (111_195 * Math.max(0.05, Math.cos((spot[1] * Math.PI) / 180))), spot[1] + (off * Math.cos(a)) / 111_195], r: r * 1.4 };
-}
-
 
 // ───────────────────────── places on the ground, and on the screen
 const RAD = Math.PI / 180, FAR = 1.5 * (FILM.tall - FILM.sky);
@@ -139,11 +132,14 @@ export const FILM_TITLE = 'Took the long way';
 export const hasOwnWords = (legs: StoryLeg[], stops: StoryStop[]) => legs.some((l) => l.mode === 'flight' && !!l.to?.name) || stops.some((s) => !s.hidden && ((!!s.name && !s.id.startsWith('photos:')) || s.media.some((m) => !!m.caption)));
 export const filmPlan = (...a: Parameters<typeof filmSteps>): Film | null => straight(filmSteps(...a));
 /** The same with places to stop: for hours of driving, planning it is long (services/longTrip.ts). */
-export function* filmSteps(tl: Timeline, o: { /** what they called the stops and wrote on photos goes in too: only if they said so */ ownWords?: boolean; title: string; hide: Hide; spots: LonLat[]; look: LookId; tz: string; locale?: string; distance: (m: number) => string; minutes: (ms: number) => string; demo?: boolean; motion?: Motion }): Steps<Film | null> {
+export function* filmSteps(tl: Timeline, o: { /** what they called the stops and wrote on photos goes in too: only if they said so */ ownWords?: boolean; title: string; hide: Hide; spots: LonLat[]; /** both sides of every long stop, found from all that was recorded (services/tripEnds.ts) */ stood?: LonLat[]; /** one of its trips stood somewhere, and where can't be told */ unsure?: boolean; /** this phone's own number (services/hideSecret.ts). With something to hide and none, there is no film */ secret: string | null; look: LookId; tz: string; locale?: string; distance: (m: number) => string; minutes: (ms: number) => string; demo?: boolean; motion?: Motion }): Steps<Film | null> {
   const look = lookOf(o.look), color = (l: StoryLeg) => look.travel[travelOf(l.mode, l.role)];
   const all = tl.items.flatMap((i) => (i.kind === 'move' ? i.pts.map((p) => p.p) : i.kind === 'flight' ? i.line : []));
-  const zones: Zone[] = o.hide && all.length ? [all[0], all[all.length - 1], ...o.spots].map((s) => hideZone(s, o.hide)) : [];
-  const near = (p: LonLat | null | undefined) => !!p && zones.some((z) => haversine(z.c, p) < z.r);
+  if (o.hide && (!o.secret || o.unsure)) return null;
+  const hole = (s: LonLat): Zone => hideZone(s, o.hide, o.secret!), usual: Zone[] = o.hide ? o.spots.map(hole) : [];
+  const stood = o.hide ? [...(o.stood ?? []), ...(yield* pausesSteps(tl.items.flatMap((i) => (i.kind === 'move' ? i.pts.map((x) => ({ t: x.t, p: x.p, acc: x.acc, part: i })) : []))))] : [];
+  const zones: Zone[] = o.hide && all.length ? [hole(all[0]), hole(all[all.length - 1]), ...stood.map(hole), ...usual] : [], area = areaOf(zones);
+  const near = (p: LonLat | null | undefined) => !!p && area.has(p);
   const hidden = { stops: 0, photos: 0, line: false }, leftOut = { photos: 0, videos: 0, parts: 0 };
   const day = (t: number | null, tz: string) => (t == null ? '' : dayLabel(dayAt(t, tz), o.locale)), title = words(o.title) || FILM_TITLE;
 
@@ -173,16 +169,29 @@ export function* filmSteps(tl: Timeline, o: { /** what they called the stops and
   // ——— the parts of the way, joined up wherever nothing breaks them
   type Bit = { at: number; run?: Run; stop?: StopView; flight?: Flown; note?: string };
   const bits: Bit[] = [];
+  // cut where something is hidden, then each cut road begins and ends at a turn, as on a postcard
+  const parts: Stretch<MovePoint[]>[] = [], whose = new Map<MovePoint, Extract<Item, { kind: 'move' }>>();
+  for (const it of tl.items) if (it.kind === 'move') {
+    let run: MovePoint[] = [], from = false, n = 0;
+    const end = (to: boolean) => { if (run.length > 1) parts.push({ line: run, from, to }); run = []; from = to; };
+    for (const p of it.pts) { if (++n % 50 === 0) yield; if (near(p.p)) { hidden.line = true; end(true); from = true; continue; } if (run.length && haversine(run[run.length - 1].p, p.p) > JOIN_M) end(false); whose.set(p, it); run.push(p); }
+    end(false);
+  }
+  const shown = yield* turnedBy(parts, function* (l): Steps<MovePoint[] | null> {
+    const plain = yield* simplifySteps(l.map((x) => x.p), 15), m = turnAt(plain);
+    if (!m) return m == null ? null : l;
+    // the recorded position nearest after that place, on the piece of the plainer line it is on
+    const [at, next] = onFrom(plain, m), before = plain[plain.indexOf(next) - 1], k = Math.cos((at[1] * Math.PI) / 180) ** 2, on = (p: LonLat) => (p[0] - at[0]) * (next[0] - before[0]) * k + (p[1] - at[1]) * (next[1] - before[1]);
+    let a = l.findIndex((x) => x.p === before);
+    while (a < l.length && l[a].p !== next && on(l[a].p) < 0) a++;
+    return l.slice(a);
+  });
+  for (const run of shown) if (run.length > 1) { const it = whose.get(run[0])!; bits.push({ at: it.at + run[0].o, run: { leg: it.leg, pts: run, m: 0, start: run[0].t ?? it.start, passing: [], to: null, note: '' } }); }
   for (const it of tl.items) {
-    if (it.kind === 'move') {
-      let run: MovePoint[] = [];
-      const end = () => { if (run.length > 1) bits.push({ at: it.at + run[0].o, run: { leg: it.leg, pts: run, m: 0, start: run[0].t ?? it.start, passing: [], to: null, note: '' } }); run = []; };
-      let n = 0;
-      for (const p of it.pts) { if (++n % 50 === 0) yield; if (near(p.p)) { hidden.line = true; end(); } else run.push(p); }
-      end();
-    } else if (it.kind === 'flight') {
+    if (it.kind === 'move') continue;
+    if (it.kind === 'flight') {
       // a trip often starts or ends at an airport, which is nobody's home: only one beside a usual place is left out
-      if (o.hide && o.spots.some((s) => [it.line[0], it.line[it.line.length - 1]].some((p) => haversine(s, p) < hideZone(s, o.hide).r))) { hidden.line = true; continue; }
+      if (o.spots.some((s, i) => usual[i] && [it.line[0], it.line[it.line.length - 1]].some((p) => haversine(s, p) < usual[i].r))) { hidden.line = true; continue; }
       bits.push({ at: it.at, flight: it });
     } else if (it.why === 'lost' || it.why === 'paused' || it.why === 'hand') {
       if (near(it.from) || near(it.to) || (it.why !== 'hand' && (it.ms ?? 0) < 60_000)) continue;

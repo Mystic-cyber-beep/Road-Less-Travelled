@@ -86,3 +86,4 @@ export function countCalls<R>(owner: any, name: string, job: () => R): { calls: 
   owner[name] = function (this: any, ...a: any[]) { calls++; return real.apply(this, a); };
   try { return { result: job(), calls }; } finally { owner[name] = real; }
 }
+export const HIDE = '0123456789abcdef0123456789abcdef'; // a phone's own number (services/hideSecret.ts), made up

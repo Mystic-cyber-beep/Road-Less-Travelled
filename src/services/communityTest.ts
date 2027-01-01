@@ -25,7 +25,7 @@ const listeners = new Set<() => void>();
 const emit = () => listeners.forEach((f) => f());
 
 let loading: Promise<C.CommunityState> | null = null;
-onAccountChange(async () => { await loading?.catch(() => {}); state = null; actor = 'explorer-a'; await load(); emit(); });
+onAccountChange(async () => { await loading?.catch(() => {}); state = null; waiting = new Map(); actor = 'explorer-a'; await load(); emit(); });
 /** Read once, however many screens ask at the same moment, so a late reader never puts back what was there before a change. */
 const load = (): Promise<C.CommunityState> => (state ? Promise.resolve(state) : (loading ??= read().finally(() => { loading = null; })));
 async function read(): Promise<C.CommunityState> {
@@ -47,7 +47,10 @@ async function read(): Promise<C.CommunityState> {
       const b = C.backfillRegions(s, (place) => regionForTaggedPlace(place, null));
       if (b.filled) { s = b.state; await kvSet(KEY, s); }
     } catch {}
-    state = s;
+    // a road cut the old way isn't shown to anybody: it is left off until it has been cut again, one post at a time, with the Feed open meanwhile
+    waiting = roads().oldRoads(s);
+    state = waiting.size ? { ...s, posts: s.posts.map((p) => (waiting.has(p.id) ? roads().withoutRoad(p) : p)) } : s;
+    if (waiting.size) mending = mend(waiting).catch(() => {});
   }
   return state;
 }
@@ -84,9 +87,23 @@ async function backfillOnline() {
 
 async function commit(next: C.CommunityState) {
   state = next;
-  await kvSet(KEY, next);
+  await keep();
   emit();
 }
+const roads = () => require('./postRoads') as typeof import('./postRoads');
+/** Posts whose road is still as it was: kept that way on the phone, and shown nowhere, until each has its new one. */
+let waiting = new Map<string, C.StoredPost>(), mending: Promise<void> | null = null;
+const keep = () => kvSet(KEY, waiting.size && state ? { ...state, posts: state.posts.map((p) => { const was = waiting.get(p.id); return was ? roads().withRoadOf(p, was) : p; }) } : state);
+async function mend(these: Map<string, C.StoredPost>) {
+  await roads().cutAgain([...these.values()], async (p) => {
+    if (waiting !== these || !state) return false; // another account, or all of them gone
+    these.delete(p.id);
+    if (state.posts.some((x) => x.id === p.id)) await commit({ ...state, posts: state.posts.map((x) => (x.id === p.id ? roads().withRoadOf(x, p) : x)) });
+    return true;
+  });
+}
+/** When every old road has been cut again, or left as it is. */
+export const roadsMended = async () => { await load(); await mending; };
 
 /** Run a rule from core/communityPosts on the stored state and save the result. */
 export async function act(fn: (s: C.CommunityState) => C.CommunityState): Promise<void> {
@@ -132,6 +149,7 @@ export const communityState = () => load();
 
 /** Delete every test post, save, report and block (the test accounts start again). */
 export async function resetTestCommunity(): Promise<void> {
+  waiting = new Map();
   await commit(C.EMPTY_COMMUNITY);
 }
 

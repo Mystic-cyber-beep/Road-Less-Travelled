@@ -81,11 +81,11 @@ export function AdventureCard({ a, saved }: { a: SharedAdventure; saved: boolean
             {saved ? <Ionicons name="pin" size={16} color={t.primary} /> : null}
           </Row>
           <T style={{ fontFamily: 'Barlow_700Bold', fontSize: 20, lineHeight: 25 }}>{a.title}</T>
-          <Row gap={14} style={{ flexWrap: 'wrap' }}>
+          {a.line && !a.line.length ? null : <Row gap={14} style={{ flexWrap: 'wrap' }}>
             <Row gap={4}><Ionicons name={a.activity === 'walk' ? 'walk-outline' : 'car-outline'} size={14} color={t.muted} /><T variant="small">{a.loop ? 'Loop' : 'One way'} · {fmtKm(e.km * 1000)}</T></Row>
             <Row gap={4}><Ionicons name="time-outline" size={14} color={t.muted} /><T variant="small">about {fmtDuration(e.totalMin)} with stops</T></Row>
             {!a.line ? <Row gap={4}><Ionicons name="flag-outline" size={14} color={t.muted} /><T variant="small">{a.stops.length} stops</T></Row> : null}
-          </Row>
+          </Row>}
           <T numberOfLines={3}>{a.summary}</T>
           <AdventureMap a={a} width={width - 60} height={110} />
         </View>

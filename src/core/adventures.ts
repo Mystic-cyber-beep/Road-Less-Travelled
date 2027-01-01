@@ -1,5 +1,6 @@
 import { Steps, straight } from './bySteps';
-import { clearPartsSteps } from './homeArea';
+import { Zone, hideZone } from './hidden';
+import { apartSteps, clearPartsSteps } from './homeArea';
 import { LonLat, haversine, lengthSteps, simplifySteps } from './geo';
 import { PlaceKind } from './places';
 import { Region, regionOf } from './community';
@@ -54,13 +55,13 @@ export interface SharedAdventure {
   checked?: string;
   /** personal draft, on this phone only (never published in this build) */
   draft?: boolean;
-  /** a draft's simplified line, trimmed; samples are drawn from their stops */
+  /** a draft's simplified line, trimmed (empty: it was made an older way that showed too much, and couldn't be made again); samples are drawn from their stops */
   line?: LonLat[];
 }
 
 /** Every point the route passes, in order: start, each scenic stretch and stop, then the finish. */
 export function routePoints(a: SharedAdventure, skip: Set<string> = new Set(), forDirections = false): LonLat[] {
-  if (a.line?.length) return a.line;
+  if (a.line) return a.line; // none left on it: there is no route to show, or to be taken along
   const pts: LonLat[] = [a.start.lonlat];
   for (const s of a.stops) {
     if (s.optional && skip.has(s.id)) continue;
@@ -123,7 +124,7 @@ export function directionLegs(points: LonLat[], maxWaypoints = 9): { waypoints: 
 
 /** The points to give Google Maps, in order (a draft: its start, a few points along it, its end). */
 export function directionPoints(a: SharedAdventure, skip: Set<string> = new Set()): LonLat[] {
-  if (a.line?.length) {
+  if (a.line) {
     const l = a.line;
     if (l.length <= 10) return l;
     const n = 8; // evenly along the line, so Google follows roughly the same way
@@ -150,7 +151,12 @@ export interface DraftInput {
   /** that end was moved to a public place somebody chose, so only what is nearer the private end than that place is hidden */
   startPublic?: boolean;
   endPublic?: boolean;
+  /** this phone's own number (services/hideSecret.ts) */
+  secret: string;
+  /** both sides of every long stop on the way (core/hidden.ts, pausesSteps) */
+  pauses?: LonLat[];
 }
+const PAUSE_HIDE_M = 1000;
 
 /** Index along a track where `m` metres have been covered (from the start, or from the end). */
 function cut(track: LonLat[], m: number, fromEnd: boolean): number {
@@ -171,17 +177,16 @@ function cut(track: LonLat[], m: number, fromEnd: boolean): number {
  */
 export const draftLine = (d: DraftInput): LonLat[] | null => straight(draftSteps(d));
 /** The same with places to stop. */
-export function* draftSteps({ track, trimStartM, trimEndM, startPublic, endPublic }: DraftInput): Steps<LonLat[] | null> {
+export function* draftSteps({ track, trimStartM, trimEndM, startPublic, endPublic, secret, pauses = [] }: DraftInput): Steps<LonLat[] | null> {
   if (track.length < 2) return null;
   const a = cut(track, trimStartM, false);
   const b = cut(track, trimEndM, true);
   if (b - a < 2) return null;
   const first = track[0], last = track[track.length - 1];
-  const zones = [
-    { c: first, r: startPublic ? haversine(first, track[a]) - 1 : trimStartM * 0.98 },
-    { c: last, r: endPublic ? haversine(last, track[b]) - 1 : trimEndM * 0.98 },
-  ].filter((z) => z.r > 0);
-  const parts = yield* clearPartsSteps(track.slice(a, b + 1), zones);
+  // round a private end, the same as on everything else shared; up to a public place, only what is nearer than it
+  const exact = [startPublic ? { c: first, r: haversine(first, track[a]) - 1 } : null, endPublic ? { c: last, r: haversine(last, track[b]) - 1 } : null].filter((z) => z != null && z.r > 0) as Zone[];
+  const zones = [...(startPublic || !(trimStartM > 0) ? [] : [hideZone(first, trimStartM, secret)]), ...(endPublic || !(trimEndM > 0) ? [] : [hideZone(last, trimEndM, secret)]), ...pauses.map((p) => hideZone(p, PAUSE_HIDE_M, secret))];
+  const parts = yield* apartSteps(yield* clearPartsSteps(track.slice(a, b + 1), exact), zones);
   if (!parts.length) return null;
   let best = parts[0], far = yield* lengthSteps(best);
   for (const p of parts.slice(1)) { const m = yield* lengthSteps(p); if (m > far) { best = p; far = m; } }

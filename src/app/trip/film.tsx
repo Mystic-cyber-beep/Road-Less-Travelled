@@ -12,7 +12,9 @@ import { myPrivateSpots } from '../../services/gems';
 import { useSteps, useTimeline } from '../../services/longTrip';
 import { usePoster } from '../../services/posterMap';
 import { canMakeFilm, dropFilms, keepFilm, makeFilm, sendFilm, stopFilm } from '../../services/tripFilm';
+import { storyPauses } from '../../services/tripEnds';
 import { TripStory, useStory } from '../../services/tripStories';
+import { hideSecret } from '../../services/hideSecret';
 import { canPlayVideos } from '../../services/videoPlayer';
 import { toast, useApp } from '../../state/store';
 import { deviceLocale, fmtDuration, fmtKm, useTheme } from '../../theme';
@@ -21,26 +23,34 @@ import { deviceLocale, fmtDuration, fmtKm, useTheme } from '../../theme';
 export default function FilmScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { story, ready, failed, again } = useStory(id), t = useTheme(), recording = useApp((s) => !!s.recording);
+  const [secret, setSecret] = useState<string | null | undefined>();
+  useEffect(() => { let on = true; hideSecret().then((x) => { if (on) setSecret(x); }, () => { if (on) setSecret(null); }); return () => { on = false; }; }, []);
   const [spots, setSpots] = useState<[number, number][] | null | 'unknown'>(null);
   useEffect(() => { let on = true; myPrivateSpots().then((x) => { if (on) setSpots(x); }, () => { if (on) setSpots('unknown'); }); return () => { on = false; }; }, []);
+  // where its trips stood for long: without an answer there is no video with its ends hidden
+  const [pauses, setPauses] = useState<Pauses | null>(null);
+  useEffect(() => { let on = true; if (story) { setPauses(null); storyPauses([...new Set(story.legs.flatMap((l) => (l.journeyId ? [l.journeyId] : [])))]).then((x) => { if (on) setPauses(x); }, () => { if (on) setPauses({ stood: [], unsure: true }); }); } return () => { on = false; }; }, [story]);
   const say = (x: string) => <View style={{ flex: 1, backgroundColor: t.bg, padding: 16 }}><T>{x}</T></View>;
   if (!canMakeFilm()) return say('Saving a video isn’t ready on this phone yet. You can still play the story here.');
   if (failed) return <NotReady again={again} />;
-  if (!ready || spots === null) return <View style={{ flex: 1, backgroundColor: t.bg }} />;
+  if (!ready || spots === null || secret === undefined) return <View style={{ flex: 1, backgroundColor: t.bg }} />;
   if (!story) return say('This story is no longer here.');
+  if (!pauses) return <View style={{ flex: 1, backgroundColor: t.bg }} />;
+  if (!secret) return say('Home couldn’t be hidden just now, so no video can be made. Please close the app, open it and try again.');
   if (recording) return say('You can make a video once the journey being recorded is finished.');
-  return <Maker story={story} spots={spots === 'unknown' ? [] : spots} unsure={spots === 'unknown'} />;
+  return <Maker story={story} pauses={pauses} secret={secret} spots={spots === 'unknown' ? [] : spots} unsure={spots === 'unknown'} />;
 }
 
+type Pauses = Awaited<ReturnType<typeof storyPauses>>;
 const HIDE_WORDS: Record<Hide, string> = { 500: '500 m', 1000: '1 km', 2000: '2 km', 0: 'Hide nothing' };
 
-function Maker({ story, spots, unsure }: { story: TripStory; spots: [number, number][]; unsure: boolean }) {
+function Maker({ pauses, story, spots, unsure, secret }: { pauses: Pauses; secret: string; story: TripStory; spots: [number, number][]; unsure: boolean }) {
   const t = useTheme(), clips = useRef(newClips()), w = Math.min(300, useWindowDimensions().width - 32), tall = Math.round((w * FILM.h) / FILM.w);
   const [title, setTitle] = useState(FILM_TITLE), [ownWords, setOwnWords] = useState(false), wrote = !story.demo && hasOwnWords(story.legs, story.stops), [hide, setHide] = useState<Hide>(500), [part, setPart] = useState<number | null>(null), [file, setFile] = useState<string | null>(null), [kept, setKept] = useState(false);
   // the look of the map they are using; Gulf, or After dark at night, when that is the everyday one
   const poster = usePoster(), [picked, setLook] = useState<LookId | null>(null), look = picked ?? poster?.look.id ?? (t.dark ? 'dark' : 'gulf');
   const line = useTimeline(story, () => ({ legs: !!story.outing })), { is: tl, now: told } = line;
-  const cut = useSteps<Film | null>(() => tl && filmSteps(tl, { title, ownWords: ownWords || story.demo, hide, spots, tz: story.info.tz, locale: deviceLocale(), look, distance: (m) => fmtKm(m), minutes: fmtDuration, demo: story.demo }), [story, tl, title, ownWords, hide, spots, look]);
+  const cut = useSteps<Film | null>(() => tl && filmSteps(tl, { title, ownWords: ownWords || story.demo, hide, spots, ...pauses, secret, tz: story.info.tz, locale: deviceLocale(), look, distance: (m) => fmtKm(m), minutes: fmtDuration, demo: story.demo }), [story, tl, title, ownWords, hide, pauses, spots, look]);
   const { is: film, now } = cut, wrong = line.failed || cut.failed;
   const planned = told && now; // what they have just changed is in it
   const alive = useRef(true), making = part != null;
@@ -92,7 +102,7 @@ function Maker({ story, spots, unsure }: { story: TripStory; spots: [number, num
       ) : !film && !(tl && planned) ? null : !film ? (
         <View style={{ backgroundColor: t.cardAlt, borderRadius: 14, padding: 14, gap: 4 }}>
           <T style={{ fontWeight: '800' }}>Nothing left to show</T>
-          <T variant="small" color={t.text}>{hide ? 'All of this is close to where it starts or ends, so it is all hidden. You can still play it here, or choose to hide less.' : 'The phone recorded too few places to draw.'}</T>
+          <T variant="small" color={t.text}>{hide && pauses.unsure ? 'One of these trips stopped somewhere for a while, and where isn’t on this phone any more, so none of it is shown. You can still play it here, or choose to hide nothing.' : hide ? 'All of this is close to where it starts or ends, so it is all hidden. You can still play it here, or choose to hide less.' : 'The phone recorded too few places to draw.'}</T>
         </View>
       ) : (
         <View style={{ backgroundColor: t.cardAlt, borderRadius: 14, padding: 14, gap: 4 }}>

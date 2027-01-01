@@ -2,6 +2,7 @@ import { LonLat, haversine, projectToSegment } from '../geo';
 import { awayFromHome } from '../homeArea';
 import { HIDE_M, cutOut, figureOf, thin, holes, mayShow, newRoad, often, tripName, worthACard } from '../tripCard';
 import { fmtKm } from '../units';
+import { HIDE } from './helpers';
 
 // made-up doors on public roads
 const HOME: LonLat = [138.6, -34.93], BEACH: LonLat = [138.6, -35.13];
@@ -10,34 +11,34 @@ const near = (ls: LonLat[][], p: LonLat) => Math.min(Infinity, ...ls.flatMap((l)
 
 test('the start and the end are never on it, wherever they are', () => {
   for (let i = 0; i < 60; i++) {
-    const a: LonLat = [138.5 + i * 0.0137, -34.9 - i * 0.0113], l = down(a, 9000), out = cutOut([l], holes({ ends: [l[0], l[l.length - 1]] }));
+    const a: LonLat = [138.5 + i * 0.0137, -34.9 - i * 0.0113], l = down(a, 18_000), out = cutOut([l], holes({ secret: HIDE, ends: [l[0], l[l.length - 1]] }));
     expect(out.length).toBeGreaterThan(0);
     expect(near(out, l[0])).toBeGreaterThan(HIDE_M);
     expect(near(out, l[l.length - 1])).toBeGreaterThan(HIDE_M);
   }
 });
-test('home is left out of the middle of a trip too, even between two points far apart', () => {
-  const l: LonLat[] = [[138.6, -34.92], [138.6, -34.932]], start: LonLat = [138.6, -34.83], long = [...down(start, 9000), ...l, ...down(l[1], 9000)];
-  expect(near(cutOut([long], holes({ ends: [start, long[long.length - 1]] })), HOME)).toBeLessThan(60);
-  const out = cutOut([long], holes({ ends: [start, long[long.length - 1]], own: [HOME] }));
+test('home is left out of the middle of a trip too, in the middle of a straight road', () => {
+  const l = down([138.6, -34.92], 1336, 290), start: LonLat = [138.6, -34.76], long = [...down(start, 17_800), ...l, ...down(l[l.length - 1], 18_000)];
+  expect(near(cutOut([long], holes({ secret: HIDE, ends: [start, long[long.length - 1]] })), HOME)).toBeLessThan(60);
+  const out = cutOut([long], holes({ secret: HIDE, ends: [start, long[long.length - 1]], own: [HOME] }));
   expect(near(out, HOME)).toBeGreaterThan(HIDE_M);
   expect(out.length).toBe(2);
 });
 test('somewhere they keep starting from is left out without ever being told it is home', () => {
   expect(often([HOME, BEACH, [138.6005, -34.9303], HOME])).toHaveLength(1);
   expect(often([HOME, BEACH, HOME])).toHaveLength(0);
-  const far = down([138.6, -34.8], 30_000), out = cutOut([far], holes({ ends: [far[0], far[far.length - 1]], others: [HOME, HOME, HOME] }));
+  const far = down([138.6, -34.8], 30_000), out = cutOut([far], holes({ secret: HIDE, ends: [far[0], far[far.length - 1]], others: [HOME, HOME, HOME] }));
   expect(near(out, HOME)).toBeGreaterThan(HIDE_M);
 });
 test('the hole isn’t round the door, and is the same one each time', () => {
-  const [h] = holes({ ends: [HOME] });
+  const [h] = holes({ secret: HIDE, ends: [HOME] });
   expect(haversine(h.c, HOME)).toBeGreaterThan(100);
   expect(h.r - haversine(h.c, HOME)).toBeGreaterThan(HIDE_M);
-  expect(holes({ ends: [HOME] })[0]).toEqual(h);
+  expect(holes({ secret: HIDE, ends: [HOME] })[0]).toEqual(h);
 });
 test('a short trip has no map at all, and a gap isn’t drawn as a road', () => {
   const l = down(HOME, 1800);
-  expect(cutOut([l], holes({ ends: [l[0], l[l.length - 1]] }))).toEqual([]);
+  expect(cutOut([l], holes({ secret: HIDE, ends: [l[0], l[l.length - 1]] }))).toEqual([]);
   const a = down([138.6, -34.7], 3000), b = down([138.7, -34.8], 3000);
   expect(cutOut([[...a, ...b]], [])).toHaveLength(2);
 });
@@ -59,18 +60,18 @@ test('one for each finished trip worth showing, and never for work', () => {
   expect(mayShow({ ...trip, status: 'recording', ended_at: null })).toBe(false);
 });
 test('its name never gives away the first or last town', () => {
-  const hs = holes({ ends: [HOME] });
+  const hs = holes({ secret: HIDE, ends: [HOME] });
   expect(tripName([{ name: 'Corner park', lonlat: HOME }, { name: 'Port Willunga', lonlat: BEACH }], ['Semaphore', 'Willunga', 'Semaphore'], hs)).toBe('Port Willunga');
   expect(tripName([], ['Semaphore', 'Willunga', 'Semaphore'], hs)).toBe('Willunga');
   expect(tripName([], ['Semaphore', 'Stirling'], hs)).toBeNull();
 });
 test('it is the shared rule, only wider: nothing on a card that sharing a route would have hidden', () => {
-  const l = down([138.6, -34.8], 30_000), out = cutOut([l], holes({ ends: [l[0], l[l.length - 1]], own: [HOME] })), others = awayFromHome(l, [HOME]);
+  const l = down([138.6, -34.8], 30_000), out = cutOut([l], holes({ secret: HIDE, ends: [l[0], l[l.length - 1]], own: [HOME] })), others = awayFromHome(l, [HOME], HIDE);
   for (const p of out.flat()) expect(near(others, p)).toBeLessThan(20);
 });
 test('a plainer line for a post doesn’t cut a corner through home', () => {
   const round = Array.from({ length: 400 }, (_, i): LonLat => { const a = (i / 399) * 3.6; return [HOME[0] + (1700 * Math.cos(a)) / 91_300, HOME[1] + (1700 * Math.sin(a)) / 111_320]; });
-  const hs = holes({ ends: [], own: [HOME] });
+  const hs = holes({ secret: HIDE, ends: [], own: [HOME] });
   for (const most of [200, 40, 12, 4]) for (const l of thin(cutOut([round], hs), hs, most)) expect(near([l], HOME)).toBeGreaterThanOrEqual(HIDE_M);
 });
 test('a figure is no surer than the page', () => {
