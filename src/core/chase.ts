@@ -1,7 +1,7 @@
 import { CAMERA, GUIDE, Limits, calmPlace, longWay, turnTo } from './calm';
 import { A_FEW, Steps, straight } from './bySteps';
 import { LonLat, bearing, haversine, simplifySteps } from './geo';
-import { Item, Play, Speed, StoryLeg, StoryStop, Timeline, between, footNear, stepping } from './tripStory';
+import { Item, Play, Speed, StoryLeg, StoryStop, Timeline, between, footNear, onScreenPace, stepping } from './tripStory';
 
 /**
  * The chase view: the map leans back and the camera follows behind whoever is travelling. Everything here
@@ -61,6 +61,8 @@ export function placeAt(p: ChasePath, m: number): LonLat {
 
 // ───────────────────────── the camera
 export const PITCH = 60, PITCH_SMALL = 48, TICK = 250;
+/** A step of the clock at this speed. Shorter at the fastest, where the road goes by so quickly that the end of the trail would be seen leaving the car. */
+export const tickOf = (speed: Speed): number => (speed >= 100 ? TICK / 2 : TICK);
 /** How long each glide is given. Longer than a step, so a phone that is a little late never stands still between two. */
 export const GLIDE = 400;
 /** A walk no bigger than this (a garden, a lap of the block, over to the lake) is seen whole, from one place: the walker goes round, the way they've come fills in, and the map keeps still. */
@@ -74,8 +76,8 @@ export interface Moving extends Cam { rate: number }
 export function chaseZoom(p: ChasePath, speed: Speed, width: number): number {
   const lat = p.item.pts[0].p[1], v = (p.run[p.run.length - 1] / Math.max(1, p.item.len / 1000)) * speed;
   if (isSmall(p)) return Math.max(15.6, Math.min(20, zoomFor(Math.max(p.span, 12) / (width * 0.44), lat)));
-  const pace = zoomFor(Math.max(0.1, v) / (p.onFoot ? 34 : 46), lat); // points a second: slow enough to sit back and watch
-  return p.onFoot ? Math.max(15.5, Math.min(18.6, pace)) : Math.max(10.5, Math.min(16.2, pace));
+  const pace = zoomFor(Math.max(0.1, v) / (onScreenPace(speed) * (p.onFoot ? 34 / 46 : 1)), lat); // slow enough to sit back and watch, and plainly faster at the fastest
+  return p.onFoot ? Math.max(15.5, Math.min(18.6, pace)) : Math.max(9.5, Math.min(16.2, pace));
 }
 
 /** Which way the road goes around here: from a little behind to a good way ahead, so a wobble or one corner doesn't swing the view. Null where it only doubles back. */
@@ -102,8 +104,9 @@ export function chaseCam(p: ChasePath, o: number, speed: Speed, width: number, p
 export function calmCam(p: ChasePath, run: number, speed: Speed, width: number, prev: Moving | null, ms: number, rest = false, limits: Limits = CAMERA): Moving {
   const want = chaseZoom(p, speed, width), zoom = prev ? prev.zoom + (want - prev.zoom) * (1 - Math.exp(-ms / 1400)) : want;
   if (isSmall(p)) return { center: p.mid, zoom: want, bearing: 0, pitch: PITCH_SMALL, rate: 0 };
+  const far = onScreenPace(speed) / 46; // the same few seconds of road, however fast it goes by
   // coming up to a stop the view settles instead of starting another turn
-  const way = prev && rest ? null : longWay(p, run, zoom), t = prev ? turnTo({ deg: prev.bearing, rate: prev.rate }, way, ms, limits) : { deg: way ?? 0, rate: 0 };
+  const way = prev && rest ? null : longWay(p, run, zoom, 140 * far, 320 * far), t = prev ? turnTo({ deg: prev.bearing, rate: prev.rate }, way, ms, limits) : { deg: way ?? 0, rate: 0 };
   return { center: calmPlace(p, run, metresPerPx(zoom, p.mid[1]) * 60), zoom, bearing: t.deg, pitch: PITCH, rate: t.rate };
 }
 /** The end of a story: the view drifts up until everywhere that was travelled is in it, still facing the way it was. Null when that is too far apart to be one picture. */

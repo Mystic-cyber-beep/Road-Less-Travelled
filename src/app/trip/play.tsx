@@ -19,8 +19,8 @@ import { PAPER } from '../../core/bigType';
 import {
   Chapter, Item, MODE_INFO, Play, SPEEDS, START, Speed, Timeline, advance, centreFor, chapterFrom, ended, firstSpeed, followZoom, frameAt, goTo, howWords, itemAt, openStop, resume, seek, viewOf,
 } from '../../core/tripStory';
-import { paceNow } from '../../core/calm';
-import { TICK, captionOf, pathOf, soFar, unsureAt, walkedThrough } from '../../core/chase';
+import { facing, paceNow } from '../../core/calm';
+import { tickOf, captionOf, pathOf, soFar, unsureAt, walkedThrough } from '../../core/chase';
 import { clockAt, dayAt, dayLabel, zoneLabel } from '../../core/tripTime';
 import { mediaWords } from '../../core/tripVideo';
 import { holdAwake } from '../../services/keepAwake';
@@ -129,7 +129,7 @@ function Player({ id, tl, name, demo, outing, work, onWork }: { id: string; tl: 
   useEffect(() => {
     if (!on) return;
     let last = Date.now();
-    const id = setInterval(() => { const now = Date.now(), ms = Math.min(1500, now - last); last = now; setS((x) => advance(tl, x, poster && !still ? ms * paceNow(tl, x, speed) : ms, speed)); }, still ? 1000 : poster ? TICK : 50); // the poster map glides between by itself
+    const id = setInterval(() => { const now = Date.now(), ms = Math.min(1500, now - last); last = now; setS((x) => advance(tl, x, poster && !still ? ms * paceNow(tl, x, speed) : ms, speed)); }, still ? 1000 : poster ? tickOf(speed) : 50); // the poster map glides between by itself
     return () => clearInterval(id);
   }, [on, speed, tl, still, !poster]);
   // it starts by itself once the map has had a moment to draw: they already pressed "Watch it again". Not where less movement is asked for
@@ -245,7 +245,7 @@ function Player({ id, tl, name, demo, outing, work, onWork }: { id: string; tl: 
     <View testID="replay-page" style={{ flex: 1, backgroundColor: t.bg }} onTouchStart={() => setFinger(true)} onTouchEnd={lifted} onTouchCancel={lifted}>
       {poster ? <PosterTripMap poster={poster} next={turnsTo} veil={veil} veilColor={veilColor} tl={tl} index={index} play={s} speed={speed} mode={leg?.mode ?? 'car'} on={on} still={still} follow={follow} sky={sky} bottom={low} under={Math.max(0, (bare && !told ? insets.bottom : tv ? tvH + 8 : panelH) - low)}
         onTouched={() => { if (follow) setFollow(false); }} onTap={() => setBare(false)} />
-      : <TripMap ref={map} tl={tl} index={index} pos={s.pos} here={f?.p ? { p: f.p, heading: f.heading, moving: f.moving && on } : null} mode={leg?.mode ?? 'car'} still={still} stopNow={s.stop} bottom={tv ? (bare ? 0 : tvH + 8) : bare ? 0 : wide ? panelH + 8 : panelH}
+      : <TripMap ref={map} tl={tl} index={index} pos={s.pos} here={f?.p ? { p: f.p, heading: facing(item?.kind === 'move' && item.pts.length > 1 ? pathOf(item) : null, s.pos - (item?.at ?? 0), speed, f.heading), moving: f.moving && on } : null} mode={leg?.mode ?? 'car'} speed={speed} still={still} stopNow={s.stop} bottom={tv ? (bare ? 0 : tvH + 8) : bare ? 0 : wide ? panelH + 8 : panelH}
         onTouched={() => { if (follow) setFollow(false); }} onTap={() => setBare(false)} />}
 
       {tv && !stop ? (

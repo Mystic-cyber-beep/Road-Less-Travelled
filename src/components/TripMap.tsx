@@ -4,7 +4,8 @@ import React, { forwardRef, memo, useEffect, useImperativeHandle, useMemo, useRe
 import { View } from 'react-native';
 import { cornersAt, pathOf } from '../core/chase';
 import type { LonLat } from '../core/geo';
-import { Item, MODE_INFO, Mode, Timeline, splitAtDateLine, travelOf } from '../core/tripStory';
+import { Item, MODE_INFO, Mode, Speed, Timeline, splitAtDateLine, travelOf } from '../core/tripStory';
+import { replayCar } from '../core/calm';
 import { walkerOf } from '../core/vehicleMarkers';
 import { WALK_COLOR } from '../core/walk';
 import { useLook } from '../services/mapLook';
@@ -33,7 +34,7 @@ export interface TripMapHandle { look(center: LonLat, zoom: number, ms: number, 
 interface Props {
   tl: Timeline;
   /** the item now playing, and where in it (null in a gap: nobody knows) */
-  index: number; pos: number; here: { p: LonLat; heading: number | null; moving: boolean } | null; mode: Mode;
+  index: number; pos: number; here: { p: LonLat; heading: number | null; moving: boolean } | null; mode: Mode; speed: Speed;
   still: boolean; stopNow: number | null; bottom: number;
   onTouched: () => void; onTap: () => void;
 }
@@ -74,7 +75,7 @@ export const TripMap = memo(forwardRef<TripMapHandle, Props>(function TripMap(p,
       <MapSource id="trip-played" data={played}>{layers('trip-played', true)}</MapSource>
       <MapSource id="trip-now" data={now}>{layers('trip-now', true)}</MapSource>
       {p.tl.stops.map((s, i) => (s.stop.lonlat ? <Marker key={`stop-${i}`} id={`trip-stop-${i}`} lngLat={s.stop.lonlat} anchor="center"><StopDot n={i + 1} on={p.stopNow === i} /></Marker> : null))}
-      {p.here ? <Marker id="trip-me" lngLat={p.here.p} anchor="center"><Mover mode={p.mode} heading={p.here.heading} walking={p.here.moving && !p.still} /></Marker> : null}
+      {p.here ? <Marker id="trip-me" lngLat={p.here.p} anchor="center"><Mover mode={p.mode} size={p.mode === 'walk' ? undefined : replayCar(p.speed, false)} heading={p.here.heading} walking={p.here.moving && !p.still} /></Marker> : null}
     </Map><MapCredit left bottom={p.bottom + 6} /></>
   );
 }));
