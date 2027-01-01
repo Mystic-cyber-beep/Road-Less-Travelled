@@ -13,7 +13,7 @@ permissions:
 
 concurrency:
   # "[android only]" never stops the iPhone walkthrough of an earlier commit
-  group: live-test-${{ github.ref }}${{ (contains(github.event.head_commit.message, '[android only]') || contains(github.event.head_commit.message, '[android speed]')) && '-android' || '' }}${{ contains(github.event.head_commit.message, '[outing only]') && '-outing' || '' }}${{ contains(github.event.head_commit.message, '[auto drive]') && '-auto' || '' }}
+  group: live-test-${{ github.ref }}${{ (contains(github.event.head_commit.message, '[android only]') || contains(github.event.head_commit.message, '[android speed]')) && '-android' || '' }}${{ contains(github.event.head_commit.message, '[outing only]') && '-outing' || '' }}${{ contains(github.event.head_commit.message, '[auto drive]') && '-auto' || '' }}${{ contains(github.event.head_commit.message, '[family]') && '-family' || '' }}
   cancel-in-progress: true
 
 env:
