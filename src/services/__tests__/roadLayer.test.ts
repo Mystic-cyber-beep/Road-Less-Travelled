@@ -27,7 +27,7 @@ beforeAll(async () => {
 });
 
 test('the same lines as joining everything at once, across every page', async () => {
-  const want = mergeToLines((await (await getDb()).getAllAsync<import('../stats').ExploredRow>("SELECT * FROM explored WHERE user_id = 'local'")).map(rowToPiece)).map(round).sort((a, b) => a[0][0] - b[0][0]);
+  const want = mergeToLines((await (await dbm.getDb()).getAllAsync<import('../stats').ExploredRow>("SELECT * FROM explored WHERE user_id = 'local'")).map(rowToPiece)).map(round).sort((a, b) => a[0][0] - b[0][0]);
   expect(want.length).toBeGreaterThan(300);
   const text = await exploredLayer(ME, me, [], 1);
   expect(lines(text)).toEqual(want);
