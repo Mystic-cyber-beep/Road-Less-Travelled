@@ -1,7 +1,7 @@
-import { CAMERA, CAR, Turn, calmAt, calmPlace, easedRate, glidePlace, nearWay, paceNow, turnTo } from '../calm';
+import { CAMERA, LITTLE, Steering, Turn, calmAt, calmPlace, easedRate, glidePlace, paceNow, steer, turnTo } from '../calm';
 import { GLIDE, Moving, TICK, calmCam, onScreen, pathOf, placeAt, runAt, MoveItem } from '../chase';
 import { haversine } from '../geo';
-import { Speed, StoryLeg, StoryStop, TrackPoint, advance, buildTimeline, frameAt, resume, seek } from '../tripStory';
+import { SPEEDS, Speed, StoryLeg, StoryStop, TrackPoint, advance, buildTimeline, frameAt, resume, seek } from '../tripStory';
 
 const T0 = Date.UTC(2026, 5, 1), M = 1 / 111_320, LAT = -34.98, LON = 138.6, E = M / Math.cos((LAT * Math.PI) / 180);
 type XY = [number, number];
@@ -21,13 +21,12 @@ const roads: Record<string, XY[]> = {
 /** Plays it as the app does: a step four times a second, and the phone gliding evenly between, seen at every frame. */
 function watch(xy: XY[], speed: Speed) {
   const l = leg(xy), tl = buildTimeline([l], [], { legs: true, fine: true, open: true }), item = tl.items.find((x) => x.kind === 'move') as MoveItem, p = pathOf(item);
-  let s = seek(tl, 0), cam: Moving | null = null, car: Turn | null = null, glide: { from: number[]; to: number[] } | null = null, now: number[] = [];
+  let s = seek(tl, 0), cam: Moving | null = null, car: Steering | null = null, glide: { from: number[]; to: number[] } | null = null, now: number[] = [];
   const frames: number[][] = [], steps: { cam: Moving; car: Turn; m: number; x: number; y: number }[] = [];
   while (s.pos < tl.total) {
     const ahead = advance(tl, s, (GLIDE) * paceNow(tl, s, speed), speed), m = runAt(p, calmAt(p, ahead.pos - item.at, speed));
     cam = calmCam(p, m, speed, 390, cam, TICK, tl.total - s.pos < 2200 * speed);
-    const way = nearWay(p, m, cam.zoom);
-    car = car ? turnTo(car, way, TICK, CAR) : { deg: way ?? cam.bearing, rate: 0 };
+    car = steer(car, p, m, cam.zoom, speed, TICK);
     steps.push({ cam, car, m, ...onScreen(cam, 600, glidePlace(p, m, cam.zoom)) });
     const to = [cam.bearing, cam.zoom, car.deg, m];
     glide = { from: now.length ? now : to, to };
@@ -47,14 +46,14 @@ roads['a long drive'] = (() => {
 })();
 
 describe.each(Object.keys(roads))('watching back: %s', (name) => {
-  it.each([2, 10, 30, 50] as Speed[])('at %d times, nothing whips round, jumps or lurches', (speed) => {
+  it.each([...SPEEDS])('at %d times, nothing whips round, jumps or lurches', (speed) => {
     const { p, steps, frames } = watch(roads[name], speed);
     expect(steps.length).toBeGreaterThan(8);
     for (let i = 1; i < steps.length; i++) {
       const a = steps[i - 1], b = steps[i], s = TICK / 1000;
       expect(Math.abs(b.cam.bearing - a.cam.bearing) / s).toBeLessThanOrEqual(CAMERA.most + 0.01);
       expect(Math.abs(b.cam.rate - a.cam.rate) / s).toBeLessThanOrEqual(CAMERA.gain + 0.01); // builds up, never jerks
-      expect(Math.abs(b.car.deg - a.car.deg) / s).toBeLessThanOrEqual(CAR.most + 0.01);
+      expect(Math.abs(b.car.deg - a.car.deg) / s).toBeLessThanOrEqual(LITTLE.most + 0.01);
       expect(Math.abs(b.cam.zoom - a.cam.zoom)).toBeLessThan(0.02);
       expect(b.m).toBeGreaterThanOrEqual(a.m - 0.01); // never backwards
     }
@@ -63,7 +62,7 @@ describe.each(Object.keys(roads))('watching back: %s', (name) => {
     for (let i = 1; i < frames.length; i++) expect(Math.abs(frames[i][0] - frames[i - 1][0]) * 60).toBeLessThanOrEqual(CAMERA.most * 1.1);
     // the pace on the screen changes gently from one step to the next, once under way
     const v = steps.slice(1).map((x, i) => x.m - steps[i].m), top = Math.max(...v);
-    for (let i = 1; i < v.length; i++) expect(Math.abs(v[i] - v[i - 1]) / top).toBeLessThan(0.36);
+    for (let i = 1; i < v.length; i++) expect(Math.abs(v[i] - v[i - 1]) / top).toBeLessThan(speed >= 100 ? 0.42 : 0.36);
     expect(steps[steps.length - 1].m).toBeGreaterThan(p.run[p.run.length - 1] * 0.97);
   });
 });

@@ -162,7 +162,7 @@ appId: app.roadlesstravelled
 - runFlow: replay-ready.yaml
 - waitForAnimationToEnd: { timeout: 8000 } # the map draws
 - takeScreenshot: 19-player
-- repeat: { times: 3, while: { notVisible: 'Speed: 30 times real. Change' }, commands: [{ tapOn: 'Speed: .*' }] }
+- repeat: { times: 6, while: { notVisible: 'Speed: 30 times real. Change' }, commands: [{ tapOn: 'Speed: .*' }] }
 - tapOn: { text: 'Play', retryTapIfNoChange: false }
 # it waits by itself at the first stop, with its photo. A touch keeps it there; untouched, it goes on after four seconds (never on a phone with
 # its animations off, as the pretend Android is). A slow phone can take longer than that to look and press: then it is put back near the beginning and
@@ -193,7 +193,7 @@ appId: app.roadlesstravelled
 - extendedWaitUntil: { visible: 'Play', timeout: 10000 }
 - takeScreenshot: 19-carried-on
 # paused, it stays exactly there; played again (at 2x, from the stop, so there is time to look), it goes on from there
-- repeat: { times: 3, while: { notVisible: 'Speed: 2 times real. Change' }, commands: [{ tapOn: 'Speed: .*' }] }
+- repeat: { times: 6, while: { notVisible: 'Speed: 2 times real. Change' }, commands: [{ tapOn: 'Speed: .*' }] }
 - tapOn: 'More'
 - tapOn: 'Days and stops'
 - tapOn: 'Mount Lofty lookout.*'
