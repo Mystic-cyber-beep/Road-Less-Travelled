@@ -34,7 +34,7 @@ test('the map turns under a veil, and whoever is travelling stays in front of it
 test('the lamps of a trip watched again: their light beneath the trail, the lamps over it, the same settings by day and by night, and with less movement nothing grows', () => {
   const r = src('components/ReplayLamps.tsx');
   expect(r).toMatch(/-light`\}[^\n]*beforeId=\{FIRST_NAME\}/); expect(r).toMatch(/-icons`\}[^\n]*beforeId=\{UNDER_PLACES\}/);
-  expect(r.match(/<Layer /g)).toHaveLength(2); expect(r).not.toMatch(/night[^\n]*<Layer|\{night &&/); expect(r).toMatch(/const fresh = !still && justOne/); expect(map).toMatch(/<ReplayLamps[^>]*still=\{p\.still\}/);
+  expect(r.match(/<Layer /g)).toHaveLength(2); expect(r).not.toMatch(/night[^\n]*<Layer|\{night &&/); expect(r).toMatch(/const fresh = !still && justOne/); expect(map).toMatch(/<ReplayLamps[^>]*still=\{p\.still \|\| pace\.slow\(\)\}/);
   // the map while recording keeps its own lamps, as they are
   expect(src('components/MapLamps.tsx')).toMatch(/<MapLamps /); expect(map).not.toMatch(/MapLamps/);
 });
