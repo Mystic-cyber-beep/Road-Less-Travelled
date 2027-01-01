@@ -14,7 +14,7 @@ const STOP = { pause: 4.5 * MIN, stay: 200, about: [{ m: 150, all: 4.5 * MIN, vi
 /** As near as this to a place is at it: a phone that woke up late begins a trip some way from the door. */
 export const AT_M = 300;
 const JOINED_M = 400, GOOD_M = 60;
-export interface ShareStop { /** the same on every look at the trip */ id: string; at: LonLat; spots: LonLat[]; /** spent there, in all */ ms: number; /** false: always left out */ canShow: boolean }
+export interface ShareStop { /** the same on every look at the trip */ id: string; at: LonLat; spots: LonLat[]; /** spent there, in all */ ms: number; /** metres from where the trip began, as driven */ along: number; /** false: always left out */ canShow: boolean }
 type Timed = Moment & { t: number };
 
 /** In and out again the same way, whatever lies at the end of it: the far point of each. Bends, hairpins and crossings aren't. */
@@ -73,17 +73,18 @@ export function* shareStopsSteps(l: Timed[], ends: LonLat[], always: LonLat[]): 
   for (const p of spots) { yield; const near = groups.filter((g) => g.some((q) => haversine(p, q) < JOINED_M)); if (!near.length) { groups.push([p]); continue; } near[0].push(p); for (const g of near.slice(1)) { near[0].push(...g); groups.splice(groups.indexOf(g), 1); } }
   const by = nearIndex<LonLat>(AT_M); for (const p of [...ends, ...always]) by.add(p, p);
   const out: (ShareStop & { first: number })[] = [];
+  const gone = [0]; for (let i = 1; i < some.length; i++) { if (i % A_FEW === 0) yield; gone.push(gone[i - 1] + haversine(some[i - 1].p, some[i].p)); }
   for (const g of groups) {
     yield;
     // most of the time was spent at one of them: that is where it was
-    const spent = g.slice(0, 40).map(() => 0); let first = Infinity, ms = 0, n = 0;
+    const spent = g.slice(0, 40).map(() => 0); let first = Infinity, along = 0, ms = 0, n = 0;
     for (let i = 0; i < some.length; i++) {
       if (++n % A_FEW === 0) yield;
       const d = g.slice(0, 40).map((q) => haversine(q, some[i].p)), k = d.indexOf(Math.min(...d)); if (d[k] > 150) continue;
-      const dt = i + 1 < some.length ? some[i + 1].t - some[i].t : 0; first = Math.min(first, some[i].t); spent[k] += dt; ms += dt;
+      const dt = i + 1 < some.length ? some[i + 1].t - some[i].t : 0; if (first === Infinity) { first = some[i].t; along = gone[i]; } spent[k] += dt; ms += dt;
     }
     const at = g[spent.indexOf(Math.max(...spent))], canShow = !g.some((p) => { for (const q of by.about(p)) if (haversine(p, q) <= AT_M) return true; return false; });
-    out.push({ id: `${at[0].toFixed(5)},${at[1].toFixed(5)}`, at, spots: g, ms, canShow, first });
+    out.push({ id: `${at[0].toFixed(5)},${at[1].toFixed(5)}`, at, spots: g, ms, along, canShow, first });
   }
   return out.sort((a, b) => a.first - b.first).map(({ first: _, ...s }) => s);
 }

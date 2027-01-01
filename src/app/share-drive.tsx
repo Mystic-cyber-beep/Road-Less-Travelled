@@ -54,10 +54,10 @@ export default function ShareDrive() {
   // every stop, left out until they press for it. Only they see this: none of it is sent
   const list = stops.length ? <View style={{ gap: 2 }}>
     <T style={{ fontWeight: '800', fontSize: 19, lineHeight: 26 }}>Where you stopped</T>
-    <T style={{ fontSize: 17, lineHeight: 24 }}>{stops.length === 1 ? 'It’s left out.' : 'These are left out.'}{stops.some((s) => s.canShow) ? ' Show one if it’s somewhere for everybody, like a café or a lookout. Never somebody’s home.' : ''}</T>
+    <T style={{ fontSize: 17, lineHeight: 24 }}>{stops.some((s) => s.canShow) ? 'Left out, unless you show it. Only show somewhere for everybody, like a café or a lookout, never somebody’s home.' : 'Left out, so nobody sees somebody’s home.'}</T>
     {stops.map((s, i) => { const long = s.minutes >= 1 ? fmtDuration(s.minutes * 60_000) : 'a moment', name = s.name ?? `Stop ${i + 1}`; return (
       <View key={s.id} testID={`share-stop-${i}`} style={{ flexDirection: big ? 'column' : 'row', alignItems: big ? 'flex-start' : 'center', gap: 10, paddingVertical: 8 }}>
-        <View style={{ flex: big ? undefined : 1 }}><T style={{ fontSize: 18, lineHeight: 24, fontWeight: '700' }}>{name}</T><T style={{ fontSize: 16, lineHeight: 22 }}>{s.shown ? `${long}, shown` : s.canShow ? `${long}, left out` : `${long}, always left out`}</T></View>
+        <View style={{ flex: big ? undefined : 1 }}><T style={{ fontSize: 18, lineHeight: 24, fontWeight: '700' }}>{name}</T><T style={{ fontSize: 16, lineHeight: 22 }}>{`${long}, ${fmtKm(s.along, 0)} in. ${s.shown ? 'Shown' : s.canShow ? 'Left out' : 'Always left out'}`}</T></View>
         {s.canShow ? <Button testID={`share-stop-show-${i}`} size="sm" kind="secondary" title={s.shown ? 'Leave it out' : 'Show this stop'} label={`${s.shown ? 'Leave out' : 'Show'} ${name}, ${long}`} disabled={working || busy} onPress={() => setShow((l) => (l.includes(s.id) ? l.filter((x) => x !== s.id) : [...l, s.id]))} /> : null}
       </View>); })}
   </View> : null;

@@ -75,7 +75,7 @@ async function whatToHide(r: Row, every = false): Promise<{ secret: string | nul
   return { secret, steps, hs, unsure, always, here };
 }
 /** A stop on a drive being passed on, as it is listed for the person themselves. None of this is sent. */
-export interface Stopped { id: string; at: LonLat; /** a public place, or the town; null when this phone doesn't know */ name: string | null; minutes: number; canShow: boolean; shown: boolean }
+export interface Stopped { id: string; at: LonLat; /** a public place, or the town; null when this phone doesn't know */ name: string | null; minutes: number; /** metres along the trip */ along: number; canShow: boolean; shown: boolean }
 export interface SharedWay { parts: LonLat[][]; /** of the whole trip */ metres: number; hidden: Hole[]; photos: string[]; stops: Stopped[] }
 /**
  * The way of a finished drive for somebody else to follow (services/sharedDrives.ts): the same things left out as on its postcard, by the same
@@ -97,7 +97,7 @@ export async function wayToShare(id: string, show: string[] = []): Promise<Share
   const shown = new Set(found.filter((s) => s.canShow && show.includes(s.id)).map((s) => s.id));
   const hidden = [...hs, ...homeZones(found.flatMap((s) => (shown.has(s.id) ? [] : s.spots)), HIDE_M + SLACK_M, secret)], own = [...endsOf(steps)];
   const stops: Stopped[] = [];
-  for (const s of found) if (!own.some((p) => haversine(p, s.at) < AT_M)) stops.push({ id: s.id, at: s.at, minutes: Math.round(s.ms / 60_000), canShow: s.canShow, shown: shown.has(s.id), name: s.canShow ? await placeAt(s.at) : null });
+  for (const s of found) if (!own.some((p) => haversine(p, s.at) < AT_M)) stops.push({ id: s.id, at: s.at, minutes: Math.round(s.ms / 60_000), along: s.along, canShow: s.canShow, shown: shown.has(s.id), name: s.canShow ? await placeAt(s.at) : null });
   return { parts: (await inSteps('measuring a trip', apartSteps(steps, hidden)))!, metres: r.distance_m, hidden, photos: photosOf(r), stops };
 }
 /** Where trips that haven't been sorted out yet began and ended. */
