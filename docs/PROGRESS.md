@@ -15,6 +15,11 @@
 - **Current phase:** Phase 1 (secure foundations and worldwide basics).
 
 ## Done (newest first)
+- **2 Jan, 01:15, 1.0.180 offered to Kara** ☑️ (396345d; same app code as 51e766c, 3,627 tests pass). Practice Samsung: run 94 (trips, recording, Finish, film, pins, drive, evening, update), run 95 (lit map), runs 96 and 97 (poster map and looks), drives in runs 91 and 93. **Quick fixes for Kara are now based on 396345d.** Same key and permissions as 1.0.178; new service `WatchJob`. Not on a real phone.
+  - Test faults found on the way, not app faults: Wander left on by 25's keen week; 20-poster-map looked for words Kara had taken off Home; on an iPhone the menu's last rows lie below its edge and the tool pressed the map under them, so a look now has to say it is chosen (`pick-look.yaml`); a notice check looked a second too soon.
+  - **Run the flow tests before pushing a flow:** 1.0.179's build stopped on `liveTestFlows.test`.
+  - iPhone for Savannah: runs 87, 90, 92 and 95 pass what they cover; the looks (run 97) wait for a Mac. Then ios.yml with `testflight` and `family_look`, then `beta_review`. Join nothing into the branch before that upload.
+  - `team/cool-gold` (6deba0d, from `team/cool-drives` 9df2ca9): privacy checker yes at 9df2ca9, 3,833 tests pass there and one timing test passes alone; golden road on top. To join after the upload, with the whole suite once more.
 - **1 Jan, team/steps-all-day, steps all day and walks noticed sooner** ☑️ in tests, not on a phone. Kara: "its not picking up my steps".
   - "Count my steps" (Profile › Recording, before "Count steps on walks", choice kept; off from the start; asked for after turning on automatic walks) also counts whole days: Android by Google Play services' on-device recording (`DaySteps.kt`), iPhone by the 7 days it remembers. Kept in `steps:days`, a day only ever goes up; a day partly known says "at least"; unknown shows nothing. Beside a day's km in Journeys and on its Today page. Stays on the phone; in the export and "Delete everything".
   - **To check in the build:** the Google library couldn't be fetched here, so the Kotlin was only compiled against stand-ins, and its size and permissions are unseen (`scripts/check-play.sh` will say).
