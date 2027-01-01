@@ -17,13 +17,13 @@ const ARROW: Record<TurnKind, { icon: 'arrow-up' | 'return-up-back' | 'return-up
 };
 /** "400 m", "1.2 km": as somebody glancing can use it. */
 const about = (m: number) => (m < 950 ? fmtShort(Math.max(50, Math.round(m / 50) * 50)) : fmtKm(Math.round(m / 100) * 100));
-export interface Says { icon: React.ComponentProps<typeof Ionicons>['name']; big: string; small: string; /** the same in the one low line */ low?: string; quiet?: boolean }
+export interface Says { icon: React.ComponentProps<typeof Ionicons>['name']; big: string; small: string; /** the same in the one low line */ low?: string; /** the big words, where that line is too short for them */ brief?: string; quiet?: boolean }
 /** The one thing worth saying now. Pure, so the words can be tested without a phone. */
 export function saysOf(f: Pick<FollowNow, 'view' | 'way' | 'problem' | 'here' | 'is'>): Says {
   const v = f.view, left = `${about(v.left)} to go`, b = v.back;
   if (f.problem) return { icon: 'location-outline', big: 'No position', small: f.problem };
   if (v.phase === 'done') return { icon: 'checkmark-circle', big: 'That’s the whole drive', small: fmtKm(f.way.total) };
-  if (v.phase === 'on') return v.turn ? { icon: ARROW[v.turn.turn].icon, big: `${ARROW[v.turn.turn].word} ${v.turn.road}`, small: v.turn.in < 60 ? 'Now' : `In ${about(v.turn.in)}`, low: about(v.turn.in) } : { icon: 'arrow-up', big: 'Follow the golden line', small: left };
+  if (v.phase === 'on') return v.turn ? { icon: ARROW[v.turn.turn].icon, big: `${ARROW[v.turn.turn].word} ${v.turn.road}`, small: v.turn.in < 60 ? 'Now' : `In ${about(v.turn.in)}`, low: about(v.turn.in) } : { icon: 'arrow-up', big: 'Follow the golden line', brief: 'Follow the gold', small: left };
   if (!b) return { icon: 'locate-outline', big: 'Finding where you are', small: left };
   if (b.round) return { icon: 'refresh', big: 'The drive goes the other way', small: left, quiet: true };
   const where = `${about(b.away)} ${b.word} of you`;
@@ -58,7 +58,7 @@ export function FollowBar({ top, onStart }: { top: number; /** one has just begu
       <View style={{ backgroundColor: t.card, borderRadius: 20, paddingVertical: low ? 8 : 12, paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center', gap: low ? 10 : 12 }}>
         <View accessible accessibilityLiveRegion="polite" accessibilityLabel={`${s.big}. ${s.small}`} style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: low ? 10 : 12 }}>
         <Ionicons name={s.icon} size={low ? 26 : v.turn ? 46 : 32} color={s.quiet ? t.muted : t.primary} />
-        {low ? <><T cap={1.3} numberOfLines={1} style={{ flex: 1, fontSize: 19, lineHeight: 25, fontWeight: '800' }}>{v.turn ? v.turn.road : s.big}</T><T cap={1.3} numberOfLines={1} style={{ fontSize: 19, lineHeight: 25, fontWeight: '800', flexShrink: 0 }} color={s.quiet ? t.muted : t.primary}>{s.low ?? s.small}</T></> : <View style={{ flex: 1 }}>
+        {low ? <><T cap={1.3} numberOfLines={1} style={{ flex: 1, fontSize: 19, lineHeight: 25, fontWeight: '800' }}>{v.turn ? v.turn.road : s.brief ?? s.big}</T><T cap={1.3} numberOfLines={1} style={{ fontSize: 19, lineHeight: 25, fontWeight: '800', flexShrink: 0 }} color={s.quiet ? t.muted : t.primary}>{s.low ?? s.small}</T></> : <View style={{ flex: 1 }}>
           <T cap={1.3} numberOfLines={2} style={{ fontSize: s.quiet ? 20 : 24, lineHeight: s.quiet ? 25 : 29, fontWeight: '800' }}>{s.big}</T>
           <T cap={1.3} style={{ fontSize: v.turn ? 24 : 18, lineHeight: v.turn ? 30 : 24, fontWeight: v.turn ? '800' : '600' }} color={v.turn ? t.primary : t.text}>{s.small}</T>
         </View>}
