@@ -1,50 +1,73 @@
-# Kara, on a real Samsung, 2 January: "you should be able to zoom out on the map. You can’t."
-# Discover's map under a finger that begins on a photo: a tap opens that place, a drag moves the map and opens nothing, two fingers zoom it out (Android:
-# pinch.sh, judged by discover-check.py; the test tool has one finger, so not on an iPhone), and it stays. The button brings it back, and a finger on the
-# words under the map scrolls the page. Only when asked for: "[discover map]".
+# Discover's map under a finger that begins on a photo: a tap opens that place, a drag moves the map and opens nothing, and it stays. Two fingers zoom it out
+# (Android only). The button brings it back, and a finger on the place under the map scrolls the page. What stands on the map isn't among the things the
+# test tool sees, so where to press comes from what the app says of its map: on Android the computer does it (pinch.sh, judged by discover-check.py), on an
+# iPhone this does (discover-where.js, discover-moved.js). Only when asked for: "[discover map]".
 appId: app.roadlesstravelled
 ---
 - runFlow: fresh.yaml
 - runFlow: clear.yaml
 - runScript: { file: step.js, env: { STEP: 'me?from=-34.9700,138.7200&to=-34.9700,138.7200&hop=1' } }
+# the big map first: it finds where they are, as it would have for anybody who has used the app
+- runFlow: to-map.yaml
+- runScript: { file: wait.js, env: { MS: '15000' } }
 - runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled://test-server?report=1' } } # what was said before this is thrown away
 - extendedWaitUntil: { visible: 'Timings.*', timeout: 30000 }
 - runFlow: clear.yaml
 - tapOn: { id: 'tab-discover' }
 - extendedWaitUntil: { visible: { id: 'discover-place' }, timeout: 60000 }
-- extendedWaitUntil: { visible: { id: 'discover-photo' }, timeout: 60000 }
-- runScript: { file: wait.js, env: { MS: '20000' } } # all of the board is there, and the map at rest
+- tapOn: 'Show places near me'
+- runScript: { file: wait.js, env: { MS: '25000' } } # all of the board is there, and the map at rest
 - takeScreenshot: 38-1-before
-# a tap on a photo that isn't the open one
-- tapOn: { id: 'discover-photo', selected: false, index: 0 }
-- runScript: { file: wait.js, env: { MS: '4000' } }
-- takeScreenshot: 38-2-another-open
-# a finger drawn up the map, from on top of a photo: the way the page would scroll
-- swipe: { from: { id: 'discover-photo', index: 0 }, direction: UP, duration: 700 }
-- runScript: { file: wait.js, env: { MS: '8000' } }
-- assertVisible: { id: 'discover-place' }
-- takeScreenshot: 38-3-dragged
-# two fingers closing: the first on a photo, then one above the other
 - runFlow:
     when: { platform: Android }
     commands:
-      - runScript: { file: step.js, env: { STEP: 'nav-do?what=pinch-photo' } }
-      - runScript: { file: wait.js, env: { MS: '45000' } }
-      - takeScreenshot: 38-4-pinched-on-a-photo
-      - runScript: { file: step.js, env: { STEP: 'nav-do?what=pinch-down' } }
-      - runScript: { file: wait.js, env: { MS: '45000' } }
+      - runScript: { file: step.js, env: { STEP: 'nav-do?what=discover-tap' } }
+      - runScript: { file: wait.js, env: { MS: '20000' } }
+      - takeScreenshot: 38-2-another-open
+      - runScript: { file: step.js, env: { STEP: 'nav-do?what=discover-photo' } }
+      - runScript: { file: wait.js, env: { MS: '30000' } }
+      - takeScreenshot: 38-3-pinched-on-a-photo
+      - runScript: { file: step.js, env: { STEP: 'nav-do?what=discover-drag' } }
+      - runScript: { file: wait.js, env: { MS: '20000' } }
+      - takeScreenshot: 38-4-dragged
+      - runScript: { file: step.js, env: { STEP: 'nav-do?what=discover-down' } }
+      - runScript: { file: wait.js, env: { MS: '30000' } }
       - takeScreenshot: 38-5-pinched-again
-      - assertVisible: { id: 'discover-photo' } # places there as well
+- runFlow:
+    when: { platform: iOS }
+    commands:
+      - runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled://test-server?report=2' } }
+      - extendedWaitUntil: { visible: 'Timings.*map-discover.*', timeout: 30000 }
+      - copyTextFrom: 'Timings.*map-discover.*'
+      - runScript: { file: discover-where.js, env: { SAID: '${maestro.copiedText}' } }
+      - runFlow: clear.yaml
+      - tapOn: { id: 'tab-discover' }
+      - extendedWaitUntil: { visible: { id: 'discover-place' }, timeout: 60000 }
+      - runScript: { file: wait.js, env: { MS: '8000' } }
+      - tapOn: { point: '${output.tap}' }
+      - runScript: { file: wait.js, env: { MS: '4000' } }
+      - takeScreenshot: 38-2-another-open
+      # a finger drawn up the map, the way the page would scroll
+      - swipe: { start: '${output.from}', end: '${output.to}', duration: 700 }
+      - runScript: { file: wait.js, env: { MS: '8000' } }
+      - takeScreenshot: 38-4-dragged
+- assertVisible: { id: 'discover-place' }
 # and back to the places near them
 - tapOn: 'Show places near me'
 - runScript: { file: wait.js, env: { MS: '15000' } }
 - takeScreenshot: 38-6-back
-# anywhere else a finger scrolls the page
+- runFlow:
+    when: { platform: iOS }
+    commands:
+      - runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled://test-server?report=3' } }
+      - extendedWaitUntil: { visible: 'Timings.*map-discover.*', timeout: 30000 }
+      - copyTextFrom: 'Timings.*map-discover.*'
+      - runScript: { file: discover-moved.js, env: { SAID: '${maestro.copiedText}' } }
+      - runFlow: clear.yaml
+      - tapOn: { id: 'tab-discover' }
+      - extendedWaitUntil: { visible: { id: 'discover-place' }, timeout: 60000 }
+# anywhere else a finger scrolls the page: the place goes up out of sight, and the list comes
 - swipe: { from: { id: 'discover-place' }, direction: UP, duration: 500 }
-- extendedWaitUntil: { visible: { id: 'discover-row' }, timeout: 15000 }
+- extendedWaitUntil: { visible: { id: 'discover-row-go' }, timeout: 15000 }
 - takeScreenshot: 38-7-the-list
-- runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled://test-server?report=2' } }
-- extendedWaitUntil: { visible: 'Timings.*map-discover.*', timeout: 30000 }
-- copyTextFrom: 'Timings.*map-discover.*'
-- runScript: { file: discover-moved.js, env: { SAID: '${maestro.copiedText}' } }
 - runFlow: clear.yaml
