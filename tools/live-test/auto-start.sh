@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Does a drive start by itself when something has gone wrong first? "[auto drive]" in the commit message runs only this (Android 14 (Run 91: everything once more, after the second fixes.)
+# Does a drive start by itself when something has gone wrong first? "[auto drive]" in the commit message runs only this (Android 14 (Run 94: an update during a drive once more, in case it only passed by luck.)
 # with its real rules). In every part the app is NOT opened between what went wrong and the drive: a phone in a pocket opens nothing.
 #   auto-start.sh <app.apk> <out>     (from outing.sh, round "auto")
 #   PARTS="paused dark" auto-start.sh ...   only those (the word after each `part` below); "short": the ones that failed in builds 85 and 86,
