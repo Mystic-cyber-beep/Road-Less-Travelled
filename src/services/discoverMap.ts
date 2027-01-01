@@ -217,6 +217,20 @@ const PAD = 54;
 type Standing = Pick<Spot, 'lonlat' | 'photo'>;
 /** How tall what stands on its point is, at most, on a map `height` high (PostcardMap draws them so): on a low map the photos are small. */
 export const standWidth = (height: number, open: boolean) => (height < 100 ? 48 : open && height > 180 ? 94 : 66);
+/** All of what stands on a point, as PostcardMap draws it, from its point up. `tip`: of the point under the paper. */
+export function standSize(s: Pick<Spot, 'photo' | 'shut'>, open: boolean, height: number): { w: number; h: number; tip: number } {
+  const w = standWidth(height, open), tip = open ? 9 : 7;
+  return s.photo ? { w: w + 8, h: w + tip + 2 + (s.shut ? 15 : 0), tip } : { w: 48, h: 48, tip: 0 };
+}
+/**
+ * Which of what stands on the map is under a finger, or none: the map hears every touch, so that it can be moved from anywhere on it.
+ * The open one first, then the one that stands in front (drawn last). `height` and `zoom` as they are drawn with.
+ */
+export function pickAt(spots: Pick<Spot, 'id' | 'lonlat' | 'photo' | 'shut'>[], open: string | null, height: number, zoom: number, finger: LonLat): string | null {
+  const [x, y] = xy(finger, zoom), round = 512 * 2 ** zoom;
+  const under = spots.filter((s) => { const [a, b] = xy(s.lonlat, zoom), { w, h } = standSize(s, s.id === open, height), off = Math.abs(x - a); return Math.min(off, round - off) <= w / 2 && y <= b && y >= b - h; });
+  return (under.find((s) => s.id === open) ?? under[under.length - 1])?.id ?? null;
+}
 const tallOf = (s: Standing[], height: number) => (s.some((x) => x.photo) ? standWidth(height, true) + 12 : PIN.h);
 /** The view that shows all of them, and so where each lands: under the map's top, above where its makers are named. `y`: how far down the map the middle of the places is. */
 export function viewFor(at: Standing[], size: { width: number; height: number }): { center: LonLat; zoom: number; y: number } | null {

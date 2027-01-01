@@ -4,7 +4,7 @@ import { getDb } from '../../data/db';
 import { sayBeen } from '../closer';
 import { closureFor } from '../closures';
 import { DIRT_ROADS, dirtLine } from '../../data/dirtRoads';
-import { Area, CREDIT_ROOM, KINDS, MOST, Spot, areaOf, around, boardFor, listed, spotsFor, spread, viewFor } from '../discoverMap';
+import { Area, CREDIT_ROOM, KINDS, MOST, Spot, areaOf, around, boardFor, listed, pickAt, spotsFor, spread, viewFor } from '../discoverMap';
 
 const ADELAIDE: LonLat = [138.6007, -34.9285], REMOTE: LonLat = [134.755, -29.013], SIZE = { width: 412, height: 330 };
 const NOW = Date.UTC(2026, 11, 15, 23); // half past nine on a December morning in Adelaide
@@ -90,4 +90,34 @@ test('no photo on the map covers another', () => {
   const s = (id: string, lonlat: LonLat) => ({ id, name: id, lonlat, photo: { key: id, uri: '', credit: '', short: '' }, place: null, how: '', why: '', foot: false, shut: null }) as Spot;
   const on = spread([s('a', [138.6, -34.9]), s('b', [138.6001, -34.9]), s('c', [138.5, -35.3])], SIZE, 7);
   expect(on.map((x) => x.id)).toEqual(['a', 'c']); expect(viewFor(on, SIZE)!.zoom).toBeLessThan(12.5);
+});
+describe('a tap on the map finds what stands under the finger', () => {
+  const PHOTO = { key: 'x' } as unknown as Spot['photo'], at = (id: string, lonlat: LonLat, photo: Spot['photo'] = PHOTO, shut: Spot['shut'] = null) => ({ id, lonlat, photo, shut }), P: LonLat = [138.6, -34.9], Z = 10;
+  /** so many points right of P, and above it */
+  const from = (right: number, up: number, p = P): LonLat => { const world = 512 * 2 ** Z, k = Math.PI / 180, y = Math.log(Math.tan(Math.PI / 4 + (p[1] * k) / 2)) + (up / world) * 2 * Math.PI; return [p[0] + (right / world) * 360, (2 * Math.atan(Math.exp(y)) - Math.PI / 2) / k]; };
+  test('all of a photo, up from its point, and nothing beside, above or below it', () => {
+    const l = [at('a', P)], hit = (r: number, u: number, open: string | null = null, h = 300) => pickAt(l, open, h, Z, from(r, u));
+    expect([hit(0, 1), hit(0, 40), hit(36, 70), hit(-36, 3)]).toEqual(['a', 'a', 'a', 'a']);
+    expect([hit(39, 40), hit(-39, 40), hit(0, 77), hit(0, -3)]).toEqual([null, null, null, null]);
+    expect([hit(50, 100, 'a'), hit(50, 100)]).toEqual(['a', null]); // the open one is bigger
+    expect([hit(50, 40, 'a', 150), hit(33, 40, 'a', 90)]).toEqual([null, null]); // and not on a low map, where all are small
+  });
+  test('a place without a photo has 48 by 48', () => {
+    const hit = (r: number, u: number) => pickAt([at('p', P, null)], null, 300, Z, from(r, u));
+    expect([hit(23, 46), hit(-23, 2), hit(25, 20), hit(0, 49)]).toEqual(['p', 'p', null, null]);
+  });
+  test('where two are, the open one, and else the one in front; round the far side of the world too', () => {
+    const l = [at('a', P), at('b', from(20, 0))];
+    expect([pickAt(l, null, 300, Z, from(10, 30)), pickAt(l, 'a', 300, Z, from(10, 30)), pickAt(l, 'a', 300, Z, from(55, 30))]).toEqual(['b', 'a', 'b']);
+    expect(pickAt([at('e', [179.999, 0])], null, 300, 4, [-179.999, 0.01])).toBe('e');
+    expect(pickAt([], null, 300, Z, P)).toBeNull();
+  });
+});
+/** The page took the finger from Android's map, which only holds on to it where `dragPan` is said; and the box the library puts round each photo must never keep a touch. */
+test('the photos let the map have every touch, on both phones', () => {
+  const fs = require('fs'), path = require('path'), root = path.resolve(__dirname, '../../..'), read = (f: string) => fs.readFileSync(path.join(root, f), 'utf8') as string;
+  const map = read('src/components/discover/PostcardMap.tsx'), patch = read('patches/@maplibre+maplibre-react-native+11.5.2.patch');
+  expect(map).not.toMatch(/Pressable/); expect(map.match(/<Marker [^]*?pointerEvents="none"/g)).toHaveLength(2); expect(map).toMatch(/\n\s+dragPan touchZoom /);
+  expect(patch).toMatch(/^\+\s+override fun dispatchTouchEvent/m); expect(patch).toMatch(/PointerEvents\.NONE/);
+  expect(require(path.join(root, 'node_modules/@maplibre/maplibre-react-native/package.json')).version).toBe('11.5.2'); // a newer one needs the patch made again
 });

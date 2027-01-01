@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # What flows/22-directions.yaml needs the computer to do to the pretend phone, and what is checked afterwards.
-#   directions.sh <sleep|wake|signal-off|signal-on|gps-off|gps-on|frames|frames-done|film-*|film-done|cool-sheet|cool-open|cool-text|cool-copy> <android|ios> <out> [simulator id]
+#   directions.sh <sleep|wake|signal-off|signal-on|gps-off|gps-on|frames|frames-done|film-*|film-done|cool-sheet|cool-open|cool-text|cool-copy|pinch-photo|pinch-down> <android|ios> <out> [simulator id]
 #   directions.sh check <android|ios> <out> [simulator id] <PASS|FAIL>
 set -u
 DO="$1"; OS="$2"; D="$3/directions"; SIM="${4:-}"; ID=app.roadlesstravelled; HERE="$(cd "$(dirname "$0")" && pwd)"; mkdir -p "$D"
@@ -39,6 +39,8 @@ case "$DO-$OS" in
     if [ "$DO" = cool-open ]; then adb shell "am start -W -a android.intent.action.VIEW -d $Q $ID" > "$D/$DO.txt" 2>&1
     else adb shell "am start -W -a android.intent.action.SEND -t text/plain --es android.intent.extra.TEXT $Q -n $ID/.MainActivity" > "$D/$DO.txt" 2>&1; fi; say "$DO: $(tr '\n' ' ' < "$D/$DO.txt" | cut -c1-200)" ;;
   cool-copy-ios) curl -s http://127.0.0.1:8788/cool | python3 -c "import json, sys; sys.stdout.buffer.write(json.load(sys.stdin)['message'].encode())" | LC_ALL=en_US.UTF-8 xcrun simctl pbcopy "$SIM"; say "the message is copied" ;;
+  # 38-discover-map.yaml: two fingers on Discover's map
+  pinch-*-android) bash "$HERE/pinch.sh" discover "${DO#pinch-}" "$3/logcat.txt" >> "$3/pinch-discover.txt" 2>&1; say "$DO: $(tail -1 "$3/pinch-discover.txt")" ;;
   check-*)
     curl -s http://127.0.0.1:8788/nav > "$D/drive.json"; curl -s http://127.0.0.1:8788/nav-lines > "$D/said.json"
     if [ "$OS" = android ]; then
