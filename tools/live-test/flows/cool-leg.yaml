@@ -1,0 +1,8 @@
+# The made-up car drives one leg, and stands at the end of it: what the bar says there can be read however slow the phone is
+appId: app.roadlesstravelled
+---
+- runScript: { file: cool.js, env: { WHAT: go, LEG: '${LEG}' } }
+- runScript: { file: wait.js, env: { MS: '15000' } }
+- takeScreenshot: 37-${NAME}
+- runScript: { file: step.js, env: { STEP: nav, WANT: 'mode=there', TRIES: '80' } }
+- runScript: { file: wait.js, env: { MS: '4000' } }

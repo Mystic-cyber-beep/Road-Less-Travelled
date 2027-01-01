@@ -36,8 +36,8 @@ function options(re: string): string[] {
   }
   return [...done, ...rows];
 }
-/** Made up by the walkthroughs or by tools/live-test/server.ts. */
-const MADE_UP = /\b(Sam|Alex|Jo|Riley|Kara|Test Library|Hills weekend|Flight north|Aldinga)\b/;
+/** Made up by the walkthroughs, by tools/live-test/server.ts or by services/coolPractice.ts. */
+const MADE_UP = /\b(Sam|Alex|Jo|Riley|Kara|Test Library|Hills weekend|Flight north|Aldinga|Ridgeback Road|Wheatfield Road)\b/;
 /** The plain words in one option of a pattern, each as a pattern of its own: numbers, names and punctuation are filled in as the app runs. */
 const words = (o: string) => o.split(/\.[*+]|\[[^\]]*\](?:\{[\d,]+\}|[+*])?|\$\{[^}]*\}|\\[sdwn][+*]?|\\[.$?]|[·,:]|\b\d+\b/).flatMap((p) => p.split(MADE_UP).filter((_, i) => i % 2 === 0)).map((p) => p.trim()).filter((p) => (p.match(/[A-Za-z]/g) ?? []).length > 2);
 

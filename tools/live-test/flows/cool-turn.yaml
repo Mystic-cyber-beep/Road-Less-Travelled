@@ -1,0 +1,8 @@
+# The map turns to LIGHT under the page that is open (test-server goes straight back to it, and turns it four seconds later). The page is still there, and says the same
+appId: app.roadlesstravelled
+---
+- runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled://test-server?light=${LIGHT}' } }
+- runScript: { file: wait.js, env: { MS: '16000' } }
+- assertVisible: '${output.words}'
+- assertVisible: 'Left out.*in 2 pieces\.'
+- takeScreenshot: 37-${NAME}

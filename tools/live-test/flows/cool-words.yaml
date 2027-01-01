@@ -1,0 +1,7 @@
+# On a page of a drive: to its top, so that all of its map is seen, and its first line read. A finger that begins on the map moves the map, so it begins under it.
+appId: app.roadlesstravelled
+---
+- repeat: { times: 4, commands: [{ swipe: { start: '50%, 62%', end: '50%, 95%', duration: 400 } }] }
+- extendedWaitUntil: { visible: '[0-9,]+ (km|mi), about .*', timeout: 60000 }
+- copyTextFrom: '[0-9,]+ (km|mi), about .*'
+- runScript: { file: cool.js, env: { WHAT: words, SAID: '${maestro.copiedText}' } }

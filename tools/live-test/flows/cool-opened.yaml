@@ -1,0 +1,11 @@
+# The drive as somebody who was sent it finds it: the same as was sent, not theirs, and not kept yet
+appId: app.roadlesstravelled
+---
+- extendedWaitUntil: { visible: 'Somebody’s own drive, not checked by us\..*', timeout: 60000 }
+- copyTextFrom: '[0-9,]+ (km|mi), about .*'
+- runScript: { file: cool.js, env: { WHAT: opened, SAID: '${maestro.copiedText}', HOW: '${HOW}' } }
+- assertVisible: 'Starts on .*'
+- assertVisible: 'It’s in 2 pieces, where something in between was left out\.'
+- swipe: { start: '50%, 85%', end: '50%, 35%', duration: 500 }
+- scrollUntilVisible: { element: { id: 'drive-save' }, direction: DOWN, timeout: 30000 }
+- assertNotVisible: { id: 'drive-drop' }

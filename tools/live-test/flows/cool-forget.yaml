@@ -1,0 +1,19 @@
+# Nothing in Cool drives: what an earlier part, or passing one on, has kept there is removed as a person would
+appId: app.roadlesstravelled
+---
+- runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled:///cool-drives' } }
+- extendedWaitUntil: { visible: { id: 'drive-add' }, timeout: 60000 }
+- repeat:
+    times: 4
+    while: { visible: { id: 'cool-drive-row' } }
+    commands:
+      - tapOn: { id: 'cool-drive-row', index: 0 }
+      - extendedWaitUntil: { visible: '[0-9,]+ (km|mi), about .*', timeout: 60000 }
+      - swipe: { start: '50%, 85%', end: '50%, 35%', duration: 500 }
+      - scrollUntilVisible: { element: { id: 'drive-drop' }, direction: DOWN, timeout: 30000 }
+      - swipe: { start: '50%, 80%', end: '50%, 55%', duration: 400 }
+      - tapOn: { id: 'drive-drop' }
+      - extendedWaitUntil: { visible: 'Remove this drive\?', timeout: 15000 }
+      - tapOn: '(?i)Remove'
+      - extendedWaitUntil: { visible: { id: 'drive-add' }, timeout: 30000 }
+- assertVisible: 'Drives people send you, and ones you save, are kept here\..*'

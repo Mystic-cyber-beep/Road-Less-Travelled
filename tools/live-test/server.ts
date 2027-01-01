@@ -114,6 +114,7 @@ const log: string[] = [];
    * The road and places server, as the app asks it (flows/25-finish-busy.yaml). `roads-are?mode=`: quick (no roads there), slow
    * (45 seconds before a word), huge (one answer of 15 MB, then quick ones) or none (cut off at once).
    */
+  let cool = { message: '', link: '', sheet: 'not seen' };
   let silent = false, sway = false, swayed = false;
   let roads = { mode: 'quick', asked: 0, huge: 0 };
   const hugeAnswer = () => JSON.stringify({ elements: Array.from({ length: 30_000 }, (_, i) => ({
@@ -141,6 +142,8 @@ const log: string[] = [];
     /** something only the computer can do to the phone: run.sh does it, within a second or two (directions.sh) */
     'nav-do': async (q) => { nav.todo.push(q.get('what')!); return { ok: true }; },
     'nav-signal': async (q) => { nav.signal = q.get('on') !== '0'; return { ok: true }; },
+    /** what the app handed the share sheet (flows/37-cool-drive.yaml), for the computer to open as if somebody had sent it (directions.sh); `sheet`: the phone's own sheet was really up */
+    cool: async (q, body) => { if (body?.message) { const link = /https:\S+/.exec(body.message)?.[0]; if (!link) throw new Error('no link in the message'); cool = { message: body.message, link, sheet: 'not seen' }; } if (q.get('sheet')) cool.sheet = q.get('sheet')!; return cool; },
     'roads-are': async (q) => { if (q.get('mode')) roads = { mode: q.get('mode')!, asked: 0, huge: 0 }; return roads; },
     /** where the car is now, for a flow to wait on */
     at: async () => ({ lat: mine.at[1], lon: mine.at[0] }),

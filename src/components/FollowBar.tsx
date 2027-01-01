@@ -23,7 +23,7 @@ export function saysOf(f: Pick<FollowNow, 'view' | 'way' | 'problem' | 'here' | 
   const v = f.view, left = `${about(v.left)} to go`, b = v.back;
   if (f.problem) return { icon: 'location-outline', big: 'No position', small: f.problem };
   if (v.phase === 'done') return { icon: 'checkmark-circle', big: 'That’s the whole drive', small: fmtKm(f.way.total) };
-  if (v.phase === 'on') return v.turn ? { icon: ARROW[v.turn.turn].icon, big: `${ARROW[v.turn.turn].word} ${v.turn.road}`, small: v.turn.in < 60 ? 'Now' : `In ${about(v.turn.in)}`, low: about(v.turn.in) } : { icon: 'arrow-up', big: 'Follow the white line', small: left };
+  if (v.phase === 'on') return v.turn ? { icon: ARROW[v.turn.turn].icon, big: `${ARROW[v.turn.turn].word} ${v.turn.road}`, small: v.turn.in < 60 ? 'Now' : `In ${about(v.turn.in)}`, low: about(v.turn.in) } : { icon: 'arrow-up', big: 'Follow the golden line', small: left };
   if (!b) return { icon: 'locate-outline', big: 'Finding where you are', small: left };
   if (b.round) return { icon: 'refresh', big: 'The drive goes the other way', small: left, quiet: true };
   const where = `${about(b.away)} ${b.word} of you`;

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # What flows/22-directions.yaml needs the computer to do to the pretend phone, and what is checked afterwards.
-#   directions.sh <sleep|wake|signal-off|signal-on|gps-off|gps-on|frames|frames-done|film-*|film-done> <android|ios> <out> [simulator id]
+#   directions.sh <sleep|wake|signal-off|signal-on|gps-off|gps-on|frames|frames-done|film-*|film-done|cool-sheet|cool-open|cool-text|cool-copy> <android|ios> <out> [simulator id]
 #   directions.sh check <android|ios> <out> [simulator id] <PASS|FAIL>
 set -u
 DO="$1"; OS="$2"; D="$3/directions"; SIM="${4:-}"; ID=app.roadlesstravelled; HERE="$(cd "$(dirname "$0")" && pwd)"; mkdir -p "$D"
@@ -31,6 +31,14 @@ case "$DO-$OS" in
   film-done-ios) kill -INT "$(cat "$D/film.pid")"; sleep 2; say "filmed $(cat "$D/filming")" ;;
   film-*-android) echo "${DO#film-}" > "$D/filming"; nohup adb shell screenrecord --time-limit 120 --bit-rate 8000000 /sdcard/rlt-film.mp4 > /dev/null 2>&1 & ;;
   film-*-ios) echo "${DO#film-}" > "$D/filming"; nohup xcrun simctl io "$SIM" recordVideo --codec h264 --force "$3/${DO#film-}.mp4" > /dev/null 2>&1 & echo $! > "$D/film.pid" ;;
+  # 37-cool-drive.yaml: is it the phone's own share sheet that is up; and the very link, or the whole message, as another app hands it over
+  cool-sheet-android) adb shell dumpsys activity activities | tr -d '\r' | grep -E 'ResumedActivity' > "$D/sheet.txt"; say "in front: $(head -1 "$D/sheet.txt")"
+    grep -qiE 'chooser|resolver|sharesheet' "$D/sheet.txt" && curl -s "http://127.0.0.1:8788/cool?sheet=up" > /dev/null ;;
+  cool-open-android|cool-text-android) W=$([ "$DO" = cool-open ] && echo link || echo message)
+    Q=$(curl -s http://127.0.0.1:8788/cool | python3 -c "import json, shlex, sys; print(shlex.quote(json.load(sys.stdin)['$W']))")
+    if [ "$DO" = cool-open ]; then adb shell "am start -W -a android.intent.action.VIEW -d $Q $ID" > "$D/$DO.txt" 2>&1
+    else adb shell "am start -W -a android.intent.action.SEND -t text/plain --es android.intent.extra.TEXT $Q -n $ID/.MainActivity" > "$D/$DO.txt" 2>&1; fi; say "$DO: $(tr '\n' ' ' < "$D/$DO.txt" | cut -c1-200)" ;;
+  cool-copy-ios) curl -s http://127.0.0.1:8788/cool | python3 -c "import json, sys; sys.stdout.buffer.write(json.load(sys.stdin)['message'].encode())" | LC_ALL=en_US.UTF-8 xcrun simctl pbcopy "$SIM"; say "the message is copied" ;;
   check-*)
     curl -s http://127.0.0.1:8788/nav > "$D/drive.json"; curl -s http://127.0.0.1:8788/nav-lines > "$D/said.json"
     if [ "$OS" = android ]; then

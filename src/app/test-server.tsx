@@ -7,6 +7,7 @@ import { setCloudConfig, signIn, signUp } from '../services/cloud';
 import { checkLive } from '../services/live';
 import { OWN, getDb, inTransaction } from '../data/db';
 import { answers, takeTrace } from '../services/trace';
+import { setMapLight } from '../services/sunMap';
 import { usePracticeRoads } from '../services/roadData';
 import { seedKeenWeek, seedManyPlaces, seedWaitingDrive } from '../data/keenWeek';
 import { encodePolyline, haversine } from '../core/geo';
@@ -17,7 +18,7 @@ import { savePrefs } from '../services/bootstrap';
 /** Emulator walkthrough only (EXPO_PUBLIC_SAMPLE_DATA): use the throwaway test server and a made-up account. */
 const TEST_BUILD = process.env.EXPO_PUBLIC_SAMPLE_DATA === '1';
 export default function TestServer() {
-  const p = useLocalSearchParams<{ url?: string; key?: string; email?: string; history?: string; maps?: string; report?: string; trip?: string; golden?: string; last?: string; week?: string; roads?: string; answers?: string; waiting?: string; unlit?: string; at?: string; n?: string; pins?: string; back?: string; left?: string; hold?: string; samples?: string }>();
+  const p = useLocalSearchParams<{ url?: string; key?: string; email?: string; history?: string; maps?: string; report?: string; trip?: string; golden?: string; last?: string; week?: string; roads?: string; answers?: string; waiting?: string; unlit?: string; at?: string; n?: string; pins?: string; back?: string; left?: string; hold?: string; samples?: string; cool?: string; light?: string }>();
   const [said, setSaid] = useState('Connecting…');
   useEffect(() => {
     if (!TEST_BUILD || !p.url || !p.key || !p.email) return;
@@ -48,6 +49,19 @@ export default function TestServer() {
   useEffect(() => { if (TEST_BUILD && p.report) setSaid(`Timings ${takeTrace().filter((l) => /^(start|stall|work|map|press|locked|touch)/.test(l)).slice(-90).join(' ; ')}`); }, [p.report]);
   // what was really kept of the newest trip, worked out from its points alone (the walkthrough knows how fast it was going)
   useEffect(() => { if (TEST_BUILD && p.last) lastTrip().then(setSaid, (e) => setSaid(`No last trip: ${String(e?.message ?? e)}`)); }, [p.last]);
+  // a long drive to pass on, the words the share sheet was really given, and that drive gone again (37-cool-drive)
+  useEffect(() => {
+    if (!TEST_BUILD || !p.cool) return;
+    const c = require('../services/coolPractice') as typeof import('../services/coolPractice'), d = require('../services/sharedDrives') as typeof import('../services/sharedDrives');
+    setSaid('Looking…');
+    (p.cool === 'make' ? c.makeCoolDrive().then(() => `Long drive ready ${JSON.stringify(c.COOL_COURSE)}`) : p.cool === 'drop' ? c.dropCoolDrive().then(() => 'Long drive gone') : Promise.resolve(`Passed on ${encodeURIComponent(d.lastPassedOn() ?? '')}`)).then(setSaid, (e) => setSaid(`Not done: ${String(e?.message ?? e)}`));
+  }, [p.cool, p.n]);
+  // from day to night, or back, under a page that stays open: straight back to that page, and the map turns a few seconds later, in sight
+  useEffect(() => {
+    if (!TEST_BUILD || (p.light !== 'day' && p.light !== 'night' && p.light !== 'auto')) return;
+    const to = p.light;
+    setTimeout(() => { router.back(); setTimeout(() => { setMapLight(to).catch(() => {}); }, 4000); }, 600);
+  }, [p.light]);
   // one saved place, read from the storage itself (tools/live-test/flows/29-pins-stay.yaml, judged by pins.js)
   useEffect(() => { if (TEST_BUILD && p.pins) (require('../services/testPins') as typeof import('../services/testPins')).onePin(p.pins).then(setSaid, (e) => setSaid(`No pins: ${String(e?.message ?? e)}`)); }, [p.pins, p.n]);
   // "Delete everything" (tools/live-test/flows/30-deleted.yaml): what is left, something that has the storage, and no sample trips from now on

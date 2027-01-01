@@ -1,0 +1,173 @@
+# A drive passed on and followed, all of it made up (services/coolPractice.ts): shared from Journeys with one stop shown, by day and by night; the phone's
+# own share sheet; the very link opened as if somebody had sent it; saved, found in Discover, and followed round two corners and off the line while the trip
+# records. Only when asked for ("[cool]"). cool-check.py looks at its pictures afterwards.
+appId: app.roadlesstravelled
+---
+- runFlow: fresh.yaml
+- runFlow: clear.yaml
+- runFlow: to-map.yaml
+- runFlow: wander-off.yaml
+- runFlow: { file: pick-look.yaml, env: { LOOK: Always day } }
+- runFlow: cool-forget.yaml
+# 1. the drive, from Journeys to "Share this drive"
+- runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled://test-server?cool=make' } }
+- extendedWaitUntil: { visible: 'Long drive ready.*', timeout: 60000 }
+- copyTextFrom: 'Long drive ready.*'
+- runScript: { file: cool.js, env: { WHAT: ready, SAID: '${maestro.copiedText}' } }
+- runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled:///journeys' } }
+- extendedWaitUntil: { visible: { id: 'day-open' }, timeout: 60000 }
+- tapOn: { id: 'day-open', index: 0 }
+- extendedWaitUntil: { visible: { id: 'day-play' }, timeout: 30000 }
+- waitForAnimationToEnd: { timeout: 4000 }
+- swipe: { start: '50%, 85%', end: '50%, 60%', duration: 400 }
+- scrollUntilVisible: { element: 'Sample long way, .*', direction: DOWN, timeout: 30000 }
+- tapOn: 'Sample long way, .*'
+- extendedWaitUntil: { visible: 'The way you went|Journal note|Add a photo', timeout: 60000, optional: true }
+- scrollUntilVisible: { element: { id: 'share-this-drive' }, direction: DOWN, timeout: 90000 }
+- swipe: { start: '50%, 75%', end: '50%, 50%', duration: 400 }
+- tapOn: { id: 'share-this-drive' }
+- extendedWaitUntil: { visible: 'Left out.*in 3 pieces\.', timeout: 90000 }
+- runFlow: cool-words.yaml
+- copyTextFrom: 'Left out.*in 3 pieces\.'
+- runScript: { file: cool.js, env: { WHAT: before, SAID: '${maestro.copiedText}' } }
+# two stops: one that can be shown, and one that never can
+- swipe: { start: '50%, 85%', end: '50%, 35%', duration: 500 }
+- scrollUntilVisible: { element: { id: 'share-stop-show-0' }, direction: DOWN, timeout: 30000 }
+- assertVisible: '.* in\. Left out'
+- scrollUntilVisible: { element: '.* in\. Always left out', direction: DOWN, timeout: 30000 }
+- assertNotVisible: { id: 'share-stop-show-1' }
+- scrollUntilVisible: { element: { id: 'share-stop-show-0' }, direction: UP, timeout: 30000 }
+- tapOn: { id: 'share-stop-show-0' }
+- extendedWaitUntil: { visible: '.* in\. Shown', timeout: 60000 }
+- takeScreenshot: 37-0-stop-shown
+- runFlow: cool-words.yaml
+- extendedWaitUntil: { visible: 'Left out.*in 2 pieces\.', timeout: 60000 }
+- copyTextFrom: 'Left out.*in 2 pieces\.'
+- runScript: { file: cool.js, env: { WHAT: after, SAID: '${maestro.copiedText}' } }
+- runScript: { file: wait.js, env: { MS: '8000' } }
+- takeScreenshot: 37-1-share-day
+# 5. the map turns while the page is open: to night, to day and to night again
+- runFlow: { file: cool-turn.yaml, env: { LIGHT: night, NAME: 2-share-night } }
+- runFlow: { file: cool-turn.yaml, env: { LIGHT: day, NAME: 3-share-day-again } }
+- runFlow: { file: cool-turn.yaml, env: { LIGHT: night, NAME: 4-share-night-again } }
+# 2. as far as the phone's own share sheet, and away from it again
+- swipe: { start: '50%, 85%', end: '50%, 35%', duration: 500 }
+- scrollUntilVisible: { element: { id: 'share-drive-send' }, direction: DOWN, timeout: 60000 }
+- swipe: { start: '50%, 80%', end: '50%, 60%', duration: 400 }
+- tapOn: { id: 'share-drive-send', retryTapIfNoChange: false }
+- runFlow: { when: { platform: iOS }, commands: [{ extendedWaitUntil: { visible: 'dismiss popup|Copy', timeout: 60000 } }] }
+- runFlow:
+    when: { platform: Android }
+    commands:
+      - runScript: { file: wait.js, env: { MS: '6000' } }
+      - runScript: { file: step.js, env: { STEP: 'nav-do?what=cool-sheet' } }
+      - runScript: { file: step.js, env: { STEP: cool, WANT: 'sheet=up' } }
+- takeScreenshot: 37-5-share-sheet
+- runFlow: close-share.yaml
+- runFlow: { when: { platform: iOS, visible: 'Close' }, commands: [{ tapOn: 'Close' }] }
+- extendedWaitUntil: { visible: { id: 'share-drive-send' }, timeout: 30000 }
+- assertNotVisible: 'It couldn’t be shared\. Nothing was sent\.'
+# 3. the very words the sheet was given. Then the trip goes, and the copy the phone kept of it: from here on this is somebody else's phone
+- runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled://test-server?cool=sent' } }
+- extendedWaitUntil: { visible: 'Passed on .+', timeout: 30000 }
+- copyTextFrom: 'Passed on .+'
+- runScript: { file: cool.js, env: { WHAT: sent, SAID: '${maestro.copiedText}' } }
+- runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled://test-server?cool=drop' } }
+- extendedWaitUntil: { visible: 'Long drive gone', timeout: 30000 }
+- runFlow: cool-forget.yaml
+- runFlow:
+    when: { platform: Android }
+    commands:
+      # the whole message shared into the app, and then the link itself, opened with it
+      - runFlow: clear.yaml
+      - runScript: { file: step.js, env: { STEP: 'nav-do?what=cool-text' } }
+      - runFlow: { file: cool-opened.yaml, env: { HOW: the message shared into the app } }
+      - runFlow: clear.yaml
+      - extendedWaitUntil: { notVisible: { id: 'drive-save' }, timeout: 15000 }
+      - runScript: { file: step.js, env: { STEP: 'nav-do?what=cool-open' } }
+      - runFlow: { file: cool-opened.yaml, env: { HOW: its link } }
+- runFlow:
+    when: { platform: iOS }
+    commands:
+      - runScript: { file: step.js, env: { STEP: 'nav-do?what=cool-copy' } }
+      - runScript: { file: wait.js, env: { MS: '8000' } }
+      - tapOn: { id: 'drive-add' }
+      - extendedWaitUntil: { visible: { id: 'drive-paste' }, timeout: 15000 }
+      - tapOn: { id: 'drive-paste' }
+      - longPressOn: { id: 'drive-paste' }
+      - extendedWaitUntil: { visible: 'Paste', timeout: 15000, optional: true }
+      - runFlow: { when: { visible: 'Paste' }, commands: [{ tapOn: 'Paste' }] }
+      - waitForAnimationToEnd: { timeout: 3000 }
+      - takeScreenshot: 37-6-pasted
+      - tapOn: 'Paste the whole message here' # the keyboard goes
+      - tapOn: { id: 'drive-open' }
+      - runScript: { file: wait.js, env: { MS: '5000' } }
+      # the pretend phone didn't offer "Paste": the link is typed instead (the log shows it)
+      - runFlow: { when: { visible: { id: 'drive-paste' } }, commands: [{ tapOn: { id: 'drive-paste' } }, { inputText: '${output.link}' }, { tapOn: 'Paste the whole message here' }, { tapOn: { id: 'drive-open' } }] }
+      - runFlow: { file: cool-opened.yaml, env: { HOW: pasting } }
+- tapOn: { id: 'drive-save' }
+- extendedWaitUntil: { visible: { id: 'drive-drop' }, timeout: 15000 }
+- assertNotVisible: { id: 'drive-save' }
+# and there it is, in Discover. The car stands on its line by then, a kilometre and a half before a corner
+- runScript: { file: cool.js, env: { WHAT: stand } }
+- runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled://test-server?light=day' } }
+- runScript: { file: wait.js, env: { MS: '8000' } }
+- runFlow: clear.yaml
+- tapOn: { id: 'tab-discover' }
+- extendedWaitUntil: { visible: { id: 'discover-more' }, timeout: 60000 }
+- tapOn: { id: 'discover-more' }
+- extendedWaitUntil: { visible: { id: 'discover/how-long' }, timeout: 30000 }
+- waitForAnimationToEnd: { timeout: 3000 }
+- scrollUntilVisible: { element: { id: 'discover/cool-drives' }, direction: DOWN, timeout: 30000 }
+- tapOn: { id: 'discover/cool-drives' }
+- extendedWaitUntil: { visible: { id: 'cool-drive-row' }, timeout: 60000 }
+- assertNotVisible: 'Yours'
+- takeScreenshot: 37-7-cool-drives
+- tapOn: { id: 'cool-drive-row' }
+# 4. followed, and recorded
+- extendedWaitUntil: { visible: '${output.words}', timeout: 60000 }
+- swipe: { start: '50%, 85%', end: '50%, 45%', duration: 500 }
+- scrollUntilVisible: { element: { id: 'drive-follow' }, direction: DOWN, timeout: 30000 }
+- tapOn: { id: 'drive-follow', retryTapIfNoChange: false }
+- extendedWaitUntil: { visible: 'Record this trip\?', timeout: 60000 }
+- tapOn: '(?i)Record it'
+- extendedWaitUntil: { visible: { id: 'follow-bar' }, timeout: 60000 }
+- extendedWaitUntil: { visible: { id: 'rec-finish' }, timeout: 60000 }
+- extendedWaitUntil: { visible: 'Join the drive\..*', timeout: 30000 }
+- assertVisible: { id: 'follow-stop' }
+- runFlow: { file: cool-leg.yaml, env: { LEG: toCorner, NAME: 8-follow-day } }
+- extendedWaitUntil: { visible: 'Left onto Ridgeback Road\..*', timeout: 30000 }
+- runFlow: { file: cool-leg.yaml, env: { LEG: roundIt, NAME: 9-to-the-corner } }
+- extendedWaitUntil: { visible: 'Right onto Wheatfield Road\..*', timeout: 30000 }
+- assertNotVisible: 'Left onto Ridgeback Road\..*'
+- takeScreenshot: 37-a-round-it
+# by night from here; what is being followed is still followed
+- runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled://test-server?light=night' } }
+- runScript: { file: wait.js, env: { MS: '12000' } }
+- assertVisible: 'Right onto Wheatfield Road\..*'
+- runFlow: { file: cool-leg.yaml, env: { LEG: roundNext, NAME: b-follow-night } }
+- extendedWaitUntil: { visible: 'Follow the golden line\..*', timeout: 30000 }
+- takeScreenshot: 37-c-on-the-line
+- runFlow: { file: cool-leg.yaml, env: { LEG: 'off', NAME: d-leaving } }
+- extendedWaitUntil: { visible: 'Off the line\..*', timeout: 30000 }
+- takeScreenshot: 37-e-off-the-line
+# nothing to press while the car moves: the cross is there once it has stood for fifteen seconds
+- extendedWaitUntil: { visible: { id: 'follow-stop' }, timeout: 60000 }
+- tapOn: { id: 'follow-stop' }
+- extendedWaitUntil: { notVisible: { id: 'follow-bar' }, timeout: 15000 }
+- assertVisible: { id: 'rec-finish' }
+# the trip itself goes on, and is finished like any other
+- runFlow: { file: cool-leg.yaml, env: { LEG: after, NAME: f-recording-on } }
+- assertNotVisible: { id: 'follow-bar' }
+- extendedWaitUntil: { visible: { id: 'rec-finish' }, timeout: 60000 }
+- runFlow: finish.yaml
+- runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled://test-server?last=1' } }
+- extendedWaitUntil: { visible: 'Last trip.*', timeout: 30000 }
+- copyTextFrom: 'Last trip.*'
+- runScript: { file: cool.js, env: { WHAT: kept, SAID: '${maestro.copiedText}' } }
+# as it was found
+- runFlow: cool-forget.yaml
+- runFlow: clear.yaml
+- runFlow: to-map.yaml
+- runFlow: { file: pick-look.yaml, env: { LOOK: Night after 6 } }
+- runFlow: clear.yaml

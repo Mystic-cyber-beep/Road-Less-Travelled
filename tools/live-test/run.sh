@@ -64,12 +64,13 @@ for f in "$HERE"/flows/[0-9]*.yaml; do
   n=$(basename "$f" .yaml)
   [ "${ONLY:-}" = store ] && break
   { [ "$n" = 34-day-drive ] || [ "$n" = 35-after-sunset ]; } && [[ " ${ONLY:-} " != *" $n "* ]] && continue
+  [ "$n" = 37-cool-drive ] && [[ " ${ONLY:-} " != *" $n "* ]] && continue # "[cool]"
   [ "$n" = 32-map-again ] && [[ " ${ONLY:-} " != *" $n "* ]] && continue # only when asked for
   [ "$n" = 30-deleted ] && [[ " ${ONLY:-} " != *" $n "* ]] && continue # it empties the phone, and speed.sh needs it filled: only when asked for
   [[ "${ONLY:-}" = [0-9]* ]] && [ "$n" != 00-setup ] && [[ " $ONLY " != *" $n "* ]] && continue
   [ -n "$FROM" ] && [ "$n" != 00-setup ] && { [ "$FROM" = 17-update ] || [[ "$n" < "$FROM" ]]; } && continue # passed or failed on the first phone
   # My Trips is far the longest part (8 minutes on Android before videos were added; an iPhone takes about three times as long)
-  LIMIT=900; { [ "$n" = 32-map-again ] || [ "$n" = 19-trips ] || [ "$n" = 22-directions ] || [ "$n" = 28-replay-film ] || [ "$n" = 29-pins-stay ]; } && LIMIT=2700; { [ "$n" = 25-finish-busy ] || [ "$n" = 30-deleted ]; } && LIMIT=4800; { [ "$n" = 26-unlit-road ] || [ "$n" = 27-light-up ]; } && LIMIT=3600
+  LIMIT=900; { [ "$n" = 32-map-again ] || [ "$n" = 19-trips ] || [ "$n" = 22-directions ] || [ "$n" = 28-replay-film ] || [ "$n" = 29-pins-stay ]; } && LIMIT=2700; { [ "$n" = 25-finish-busy ] || [ "$n" = 30-deleted ]; } && LIMIT=4800; { [ "$n" = 26-unlit-road ] || [ "$n" = 27-light-up ] || [ "$n" = 37-cool-drive ]; } && LIMIT=3600
   T0=$(date +%s); AGAIN=
   # the road lighting up (26): only when the phone isn't asking for less movement, which "no animations" on a pretend Android phone means
   ENV=(); [ "$n" = 26-unlit-road ] && { grep -rqs --exclude=UnlitCard.tsx '<UnlitCard' "$HERE"/../../src/app/\(tabs\) "$HERE"/../../src/components && ENV=(-e ROW=1); [ "$OS" = ios ] || adb shell settings put global transition_animation_scale 1; }
@@ -101,6 +102,8 @@ for f in "$HERE"/flows/[0-9]*.yaml; do
   # directions with no route, because the free road servers were slow: the offer of another app is right, but it isn't a pass
   L=$R; [ "$R$n" = PASS22-directions ] && curl -s http://127.0.0.1:8788/nav | grep -q '"routes":0' && L="FALLBACK (no route)"
   echo "$L $n ($(( $(date +%s) - T0 )) s)$AGAIN" | tee -a "$OUT/results.txt"
+  # a drive passed on and followed (37): what its maps looked like, by day and by night
+  if [ "$n" = 37-cool-drive ] && [ $R = PASS ]; then python3 "$HERE/cool-check.py" "$OUT" | sed 's/^/  /' | tee -a "$OUT/results.txt"; [ "${PIPESTATUS[0]}" = 0 ] || BAD=1; fi
   # how smoothly the drive played on the poster map: what the map itself drew, and (Android) what the app's window did
   if [ "$n" = 20-poster-map ]; then
     { grep -hoE 'map-frames [^}]*}' "$n.txt" || grep -rhoE 'map-frames [^}]*}' "$OUT/debug/$n"; } 2>/dev/null | sort -u | sed 's/^/  /' | tee -a "$OUT/results.txt"

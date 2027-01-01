@@ -13,6 +13,7 @@ import { fmtKm } from '../theme';
 import { changeHeld, holder } from './heldSetting';
 import { inSteps } from './pauses';
 import { copyToShare, readyToSend } from './photoSafety';
+import { TRACING } from './trace';
 import { Stopped, wayToShare } from './tripCard';
 
 /**
@@ -68,10 +69,15 @@ export function named(r: Ready, name: string): Ready {
   return { ...r, drive, code, link: r.link && link.length <= LINK_MOST ? link : null };
 }
 
+let passedOn: string | null = null;
+/** Walkthrough builds only: the very words last handed to the phone's share sheet (37-cool-drive.yaml opens them as if received). */
+export const lastPassedOn = () => passedOn;
 /** All the words that go with it. */
 export function messageFor(r: Pick<Ready, 'drive' | 'link'>): string {
   const km = fmtKm(driveLength(r.drive), 0);
-  return `${r.drive.name}: ${km} to follow on your own map.\n\n${r.link}\n\n${DRIVE_WEB_READY ? 'Tap the link to see it in Road Less Travelled.' : 'Tap it on a phone with the Road Less Travelled app. If it doesn’t open, copy this whole message, then in the app go to Discover, the three dots, Cool drives, Open one you were sent.'}`;
+  const said = `${r.drive.name}: ${km} to follow on your own map.\n\n${r.link}\n\n${DRIVE_WEB_READY ? 'Tap the link to see it in Road Less Travelled.' : 'Tap it on a phone with the Road Less Travelled app. If it doesn’t open, copy this whole message, then in the app go to Discover, the three dots, Cool drives, Open one you were sent.'}`;
+  if (TRACING) passedOn = said;
+  return said;
 }
 
 /** A photo of theirs, small, and without where or when it was taken. Null: it can't go. */
