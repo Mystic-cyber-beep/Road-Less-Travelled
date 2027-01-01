@@ -5,74 +5,98 @@ import { Linking, Pressable, ScrollView, View, useWindowDimensions } from 'react
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Path } from 'react-native-svg';
 import { Place, PlaceKind } from '../../core/places';
+import { contrast } from '../../core/posterMap';
 import { Spotlight, whereLine } from '../../core/spotlight';
 import { photoFailed } from '../../services/spotlight';
 import { trace } from '../../services/trace';
-import { CREDIT, cardShadow, useSky, useTheme } from '../../theme';
+import { CREDIT, useSky } from '../../theme';
 import { Lamp } from '../Lamp';
+import { useStatusBar } from '../brand';
 import { RecordingNote } from '../RecordingNote';
-import { INK, PAPER_WHITE } from '../PostcardArt';
-import { PAGE_TOP, PageSky } from '../PosterPage';
 import { useTabClearance } from '../tabBar';
 import { Button, T } from '../ui';
 
 /** The yellow of a lit street lamp, for the drawing. */
-const YELLOW = '#FFC24A', WATER = '#0B7F8C', SOFT = '#5F4A40';
-const GAP = 12, SIDE = 16;
+const YELLOW = '#FFC24A', WATER = '#0B7F8C', DEEP = '#0B2E36';
+/** Our own photos that carry the phone's clock, and in which colour (tools/photos/clock-on.py), by the photo's own page. */
+const CLOCK = require('../../data/clockOn.json') as Record<string, 'light' | 'dark' | undefined>;
 const placeIn = (s: Spotlight): Place => ({ id: s.place.id, name: s.place.name, kind: s.place.kind as PlaceKind, lonlat: s.place.lonlat, source: 'osm', info: {} });
 /** Commons keeps a bigger copy at the same address: across a whole phone the everyday one looks soft. */
 const bigger = (uri: string) => uri.replace(/(\/thumb\/.+\/)960px-/, '$11920px-');
 
 /**
- * Home, as Kara asked for it (docs/KARA_PAGE_NOTES.md): the photo of the week as one big postcard with nothing on it, where it is
- * and who took it, and one button to the map. Nothing else goes here unless she asks. (RecordingNote: she asked to be told when
- * trips can't be recorded. It is there only then.) The photo has all the room the rest leaves;
- * where big letters leave it too little, the page scrolls.
+ * Home, as Kara asked for it (docs/KARA_PAGE_NOTES.md): the photo of the week across the top with nothing on it and no frame round it,
+ * under it where it is and who took it, and one button to the map. Nothing else goes here unless she asks. (RecordingNote: she asked to
+ * be told when trips can't be recorded. It is there only then.) Where big letters need more room, the page scrolls.
  */
 export function Home({ photo, looking, onOpenMap, onPlace }: { /** null: none yet, or none that would load */ photo: Spotlight | null; /** still finding this week's */ looking: boolean; onOpenMap: () => void; onPlace: (p: Place) => void }) {
-  const scene = useSky(), insets = useSafeAreaInsets(), clear = useTabClearance(), { width, height } = useWindowDimensions();
-  const aside = width > height;
+  const scene = useSky(), insets = useSafeAreaInsets(), clear = useTabClearance(), { width, height, fontScale } = useWindowDimensions(), aside = width > height;
+  const shore = scene.sky[1], ink = contrast(DEEP, shore) >= 4.5 ? DEEP : '#FFFFFF', [words, setWords] = useState(0), [all, setAll] = useState(0);
+  // the clock lies on the photo where it can be read there; else on a strip of sky above it. With no photo: on the drawing, which is dark
+  const clock = photo ? (photo.link ? CLOCK[photo.link] : undefined) : looking ? undefined : 'light', strip = clock ? 0 : insets.top;
+  useStatusBar(clock ?? (scene.id === 'gulf' ? 'dark' : 'light'));
   useEffect(() => { trace('home-shown'); }, []);
+  // a little over half the page, or less where the words and the button need the room: the button is never behind the bar
+  const under = TOP + (words || 104 * Math.min(1.3, fontScale)) + 16 + 62 * Math.min(1.4, Math.max(1, fontScale)) + clear, high = Math.round(Math.max(height * 0.27, Math.min(width * 1.3, height * 0.56, height - strip - under)));
+  const foot = strip + high + TOP + words, pale = Math.max(foot, high + (all - high) * 0.3), at = (y: number) => Math.min(1, Math.max(0, y / Math.max(1, all)));
   return (
     <View testID="home" style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, zIndex: 50, elevation: 50, backgroundColor: scene.sea }}>
-      <PageSky words={Math.round(height * 0.3)} fade={Math.round(height * 0.62)} ground={scene.sea} />
-      <ScrollView alwaysBounceVertical={false} showsVerticalScrollIndicator={false} contentContainerStyle={{ flexGrow: 1, paddingTop: insets.top + PAGE_TOP, paddingBottom: clear, paddingLeft: SIDE + insets.left, paddingRight: SIDE + insets.right, gap: GAP + 4, flexDirection: aside ? 'row' : 'column' }}>
-        <RecordingNote />
-        <Postcard photo={photo} looking={looking} onPlace={onPlace} least={aside ? 90 : Math.min(width * 0.72, height * 0.27)} />
-        <View style={aside ? { flex: 0.5, justifyContent: 'center' } : null}><Button testID="home-map" title="Open my map" icon="map" kind="cta" size="lg" onPress={onOpenMap} /></View>
+      <ScrollView alwaysBounceVertical={false} bounces={false} overScrollMode="never" showsVerticalScrollIndicator={false} contentContainerStyle={{ flexGrow: 1 }}>
+        <View onLayout={(e) => setAll(Math.round(e.nativeEvent.layout.height))} style={{ flexGrow: 1, paddingTop: strip, flexDirection: aside ? 'row' : 'column' }}>
+          {/* pale where the water meets the photo, and the sea below: still pale behind the last of the words, however long they are */}
+          <LinearGradient colors={all && !aside ? [shore, shore, mix(shore, scene.sea, 0.4), scene.sea] : [shore, mix(shore, scene.sea, 0.3)]} locations={all && !aside ? [0, at(high), at(pale), 1] : [0, 1]} style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 }} />
+          {strip ? <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: 0, height: strip, backgroundColor: scene.sky[0] }} /> : null}
+          <View style={aside ? { width: '52%', minHeight: height - strip } : { height: high }}>
+            {photo ? <Photo photo={photo} onPlace={onPlace} /> : looking ? <View style={{ flex: 1, backgroundColor: WATER }} /> : <NightRoad least={90} />}
+            {aside ? null : <Wave width={width} ground={shore} />}
+          </View>
+          <View style={{ flex: aside ? 1 : undefined, flexGrow: 1, paddingLeft: aside ? 24 : 20, paddingRight: 20 + insets.right, paddingTop: aside ? insets.top + 16 - strip : TOP, paddingBottom: clear, justifyContent: 'space-between', gap: 16 }}>
+            <View onLayout={(e) => setWords(Math.round(e.nativeEvent.layout.height))} style={{ gap: 12 }}>
+              <RecordingNote />
+              {photo ? <Words photo={photo} ink={ink} onPlace={onPlace} /> : looking ? null : <T header variant="display" color={ink}>Where to first?</T>}
+            </View>
+            <Button testID="home-map" title="Open my map" icon="map" kind="cta" size="lg" onPress={onOpenMap} />
+          </View>
+        </View>
       </ScrollView>
     </View>
   );
 }
-
-/** The photo whole and alone; on the paper under it, the place and who took it. */
-function Postcard({ photo, looking, onPlace, least }: { photo: Spotlight | null; looking: boolean; onPlace: (p: Place) => void; least: number }) {
-  const t = useTheme(), paper = [{ flex: 1, backgroundColor: PAPER_WHITE, borderRadius: 6, padding: 9 }, cardShadow(t)];
-  const small = photo?.uri ?? '', [big, setBig] = useState(true), uri = big ? bigger(small) : small;
-  useEffect(() => { setBig(true); }, [small]);
-  // still looking for it: the bare card, so the drawing never flashes by on the way to the photo
-  if (!photo) return looking ? <View style={paper}><View style={{ flex: 1, minHeight: least, borderRadius: 2, backgroundColor: WATER, marginBottom: 78 }} /></View> : (
-    <View style={paper}>
-      <NightRoad least={least} />
-      <View style={{ paddingHorizontal: 5, paddingTop: 10, paddingBottom: 3 }}><T header variant="display" color={INK}>Where to first?</T></View>
-    </View>
-  );
-  const region = whereLine(photo.place).slice(photo.place.name.length).replace(/^,\s*/, ''), member = photo.kind === 'member', own = member && photo.author === photo.sharedBy;
-  const by = own ? `Photo of the week by ${photo.author}` : `Photo of the week: ${photo.author}, ${photo.licence}${member && photo.sharedBy ? `. Shared by ${photo.sharedBy}` : ''}`;
+const mix = (a: string, b: string, k: number) => '#' + [1, 3, 5].map((i) => Math.round(parseInt(a.slice(i, i + 2), 16) * (1 - k) + parseInt(b.slice(i, i + 2), 16) * k).toString(16).padStart(2, '0')).join('');
+/** The photo ends where the water runs up the sand, with a line of foam. Kara picked it from three (2 January). */
+const SHORE = 46, /** from it to the words */ TOP = 6;
+function Wave({ width, ground }: { width: number; ground: string }) {
   return (
-    <View style={paper}>
-      <Pressable testID="home-photo" onPress={() => onPlace(placeIn(photo))} accessibilityRole="button" accessibilityLabel={`Photo of the week: ${whereLine(photo.place)}. Opens the place`} style={{ flex: 1 }}>
-        <View style={{ flex: 1, minHeight: least, borderRadius: 2, overflow: 'hidden', backgroundColor: WATER }}>
-          <Image source={photo.asset ?? { uri }} placeholder={photo.asset ? undefined : { uri: small }} placeholderContentFit="cover" style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 }} contentFit="cover" cachePolicy="disk" transition={200}
-            onError={() => { if (big && uri !== small) setBig(false); else photoFailed(photo.postId); }} />
-        </View>
-        <View style={{ paddingHorizontal: 5, paddingTop: 10 }}>
-          <T header variant="display" cap={1.3} color={INK}>{photo.place.name}</T>
-          {region ? <T cap={1.4} color={INK} style={{ fontWeight: '700' }}>{region}</T> : null}
-        </View>
+    <Svg width={width} height={SHORE} viewBox="0 0 390 46" preserveAspectRatio="none" pointerEvents="none" style={{ position: 'absolute', left: 0, bottom: -1 }}>
+      <Path d="M0 24 C 70 0 130 8 195 22 S 330 46 390 18 V46 H0 Z" fill="#FFFFFF" /><Path d="M0 30 C 70 6 130 14 195 28 S 330 50 390 24 V47 H0 Z" fill={ground} />
+    </Svg>
+  );
+}
+
+/** The photo whole and alone, from edge to edge: nothing is ever written on it. */
+function Photo({ photo, onPlace }: { photo: Spotlight; onPlace: (p: Place) => void }) {
+  const small = photo.uri ?? '', [big, setBig] = useState(true), uri = big ? bigger(small) : small;
+  useEffect(() => { setBig(true); }, [small]);
+  return (
+    <Pressable testID="home-photo" onPress={() => onPlace(placeIn(photo))} accessibilityRole="button" accessibilityLabel={`Photo of the week: ${whereLine(photo.place)}. Opens the place`} style={{ flex: 1, backgroundColor: WATER }}>
+      <Image source={photo.asset ?? { uri }} placeholder={photo.asset ? undefined : { uri: small }} placeholderContentFit="cover" style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 }} contentFit="cover" cachePolicy="disk" transition={200}
+        onError={() => { if (big && uri !== small) setBig(false); else photoFailed(photo.postId); }} />
+    </Pressable>
+  );
+}
+/** Under it: what it is, where it is and who took it. */
+function Words({ photo, ink, onPlace }: { photo: Spotlight; ink: string; onPlace: (p: Place) => void }) {
+  const region = whereLine(photo.place).slice(photo.place.name.length).replace(/^,\s*/, ''), member = photo.kind === 'member', own = member && photo.author === photo.sharedBy;
+  const by = own ? `Photo by ${photo.author}` : `Photo by ${photo.author}, ${photo.licence}${member && photo.sharedBy ? `. Shared by ${photo.sharedBy}` : ''}`;
+  return (
+    <View>
+      <Pressable onPress={() => onPlace(placeIn(photo))} accessible={false}>
+        <T cap={1.4} color={ink} style={{ fontSize: 15, lineHeight: 20, fontWeight: '800' }}>Photo of the week</T>
+        <T header variant="display" cap={1.3} color={ink}>{photo.place.name}</T>
+        {region ? <T cap={1.4} color={ink} style={{ fontSize: 17, lineHeight: 23, fontWeight: '700' }}>{region}</T> : null}
       </Pressable>
-      <Pressable disabled={!photo.link} onPress={() => photo.link && Linking.openURL(photo.link).catch(() => {})} hitSlop={{ bottom: 12 }} accessibilityRole={photo.link ? 'link' : undefined} accessibilityLabel={`${by}${photo.link ? '. Opens the photo’s own page' : ''}`} style={{ paddingHorizontal: 5, paddingTop: 5, paddingBottom: 3 }}>
-        <T cap={1.4} color={SOFT} style={CREDIT.photo}>{by}</T>
+      <Pressable disabled={!photo.link} onPress={() => photo.link && Linking.openURL(photo.link).catch(() => {})} hitSlop={{ bottom: 12 }} accessibilityRole={photo.link ? 'link' : undefined} accessibilityLabel={`${by}${photo.link ? '. Opens the photo’s own page' : ''}`} style={{ paddingTop: 4 }}>
+        <T cap={1.4} color={ink} style={CREDIT.photo}>{by}</T>
       </Pressable>
     </View>
   );

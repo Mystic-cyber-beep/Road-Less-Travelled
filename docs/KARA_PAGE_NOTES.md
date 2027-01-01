@@ -4,10 +4,10 @@
 
 | Page | What Kara wants |
 |---|---|
-| Home | Only the photo and one button, "Open my map". Not "How long have you got?", "Plan a trip" or "My people": the bar along the bottom is enough, and more is too much going on |
+| Home | Only the photo and one button, "Open my map". Not "How long have you got?", "Plan a trip" or "My people": the bar along the bottom is enough, and more is too much going on. **2 January:** the framed, "stamped" photo didn't feel welcoming. Of three pictures Kara picked B: the photo across the top with no frame, ending in a wave, and under it on the ocean blues "Photo of the week", where it is and who took it |
 | Journeys | Keep the lit street lights and watching it again. The dark map is too dark: still dark, but the streets show and you can tell where you are. More detail at the top, as the first one had: kilometres over all the days, today's, and the hours driven |
 | Feed | Likes this look, the heart, comments and the pin. People can write something with a post if they want to: a secret spot, an explanation, or just words. Place names a bit smaller |
-| Discover | Likes it better like this. Also wants to scroll through places, not only see them pop up on the map. Six dirt roads, none near Adelaide, isn't good enough |
+| Discover | Likes it better like this. Also wants to scroll through places, not only see them pop up on the map. Six dirt roads, none near Adelaide, isn't good enough. **2 January:** the map there should zoom out and move about under a finger, and the places still scroll |
 | My Pins | Likes it a lot, and each person's own pin colour. No change |
 | Profile | Likes it. The same dark map is too dark, and doesn't say where you are |
 | **The main map (the main point of the app)** | Where you haven't been is that bit darker, though not fully. Where you have been is lit up, with the street lights on. It lights up as you go. "Lighting up your life" |
