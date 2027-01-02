@@ -3,6 +3,7 @@
  * the same lamp can be drawn in a picture, on a map or in something shared. It is decoration: it never says that a street
  * really has lights, or that it is a good idea to walk there at night, and nothing beside it should either.
  */
+import { Steps, straight } from './bySteps';
 import { CLEAR_OF, offLines } from './lampClear';
 
 /**
@@ -61,7 +62,10 @@ export interface LampSpot { x: number; y: number; lean: 1 | -1; /** how far alon
  * Where a few lamps stand along a line already on the picture (its points in dots): evenly spaced, on alternate sides, just off the
  * road and leaning over it, never two on top of each other. Never more than `most`, however long the road.
  */
-export function lampSpots(line: [number, number][], { most = 5, apart = 34, off = 7, lines = [line], tall = 0, half = 0 }: { most?: number; /** at least this far from each other */ apart?: number; /** from the middle of the road */ off?: number; /** every line on the picture, when there are others: no lamp stands in the middle of any */ lines?: [number, number][][]; /** how tall they are, and half as wide as the road is drawn: then neither post nor head is drawn over it, where there is a spot nearby for that */ tall?: number; half?: number } = {}): LampSpot[] {
+type Where = { most?: number; /** at least this far from each other */ apart?: number; /** from the middle of the road */ off?: number; /** every line on the picture, when there are others: no lamp stands in the middle of any */ lines?: [number, number][][]; /** how tall they are, and half as wide as the road is drawn: then neither post nor head is drawn over it, where there is a spot nearby for that */ tall?: number; half?: number };
+export const lampSpots = (line: [number, number][], where: Where = {}): LampSpot[] => straight(lampSteps(line, where));
+/** The same, stopping for a moment after each one tried: a long trip has a great deal of road for a lamp to keep off. */
+export function* lampSteps(line: [number, number][], { most = 5, apart = 34, off = 7, lines = [line], tall = 0, half = 0 }: Where = {}): Steps<LampSpot[]> {
   const along = [0];
   for (let i = 1; i < line.length; i++) along.push(along[i - 1] + Math.hypot(line[i][0] - line[i - 1][0], line[i][1] - line[i - 1][1]));
   const total = along[along.length - 1] ?? 0, n = Math.min(most, Math.floor(total / apart)), out: LampSpot[] = [];
@@ -82,9 +86,10 @@ export function lampSpots(line: [number, number][], { most = 5, apart = 34, off 
   };
   for (let k = 0; k < n; k++) {
     const m = (total * (k + 0.5)) / n; let s: LampSpot | null = null;
-    if (tall) for (const by of [0, 0.15, -0.15, 0.3, -0.3]) { s = spot(m + (total / n) * by, k, true); if (s) break; }
+    if (tall) for (const by of [0, 0.15, -0.15, 0.3, -0.3]) { s = spot(m + (total / n) * by, k, true); if (s) break; yield; }
     s ??= spot(m, k, false);
     if (s) out.push(s);
+    yield;
   }
   return out;
 }
