@@ -4,6 +4,7 @@ import { Linking, Pressable, View } from 'react-native';
 import { Place, accessSentence } from '../core/places';
 import { VERDICT_LABEL } from '../core/verification';
 import { accessRead } from '../services/catalogue';
+import { seaLineFor } from '../services/seaNote';
 import { closureFor, openCheck } from '../services/closures';
 import { tierOf } from '../services/recommend';
 import { useTheme } from '../theme';
@@ -35,13 +36,19 @@ export function TierLine({ p, dated }: { p: Place; dated?: boolean }) {
  */
 export function VisitNote({ p }: { p: Place }) {
   const t = useTheme();
-  const note = accessRead(p) ?? accessSentence(p), shut = !!closureFor(p), checks = openCheck(p).filter((c) => !shut || !/^(Last|Check it)/.test(c.text)); // ClosedNote has the date
+  const note = accessRead(p) ?? accessSentence(p), sea = seaLineFor(p), shut = !!closureFor(p), checks = openCheck(p).filter((c) => !shut || !/^(Last|Check it)/.test(c.text)); // ClosedNote has the date
   return (
     <>
       {note ? (
         <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 6 }}>
           <Ionicons name="information-circle-outline" size={15} color={t.muted} style={{ marginTop: 2 }} />
           <T variant="small" color={t.text} style={{ flex: 1 }}>{note}</T>
+        </View>
+      ) : null}
+      {sea ? (
+        <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 6 }}>
+          <Ionicons name="water-outline" size={15} color={t.muted} style={{ marginTop: 2 }} />
+          <T variant="small" color={t.text} style={{ flex: 1 }}>{sea}</T>
         </View>
       ) : null}
       {checks.map((c) => (
