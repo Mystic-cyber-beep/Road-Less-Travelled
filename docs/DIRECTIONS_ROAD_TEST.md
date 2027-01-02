@@ -22,7 +22,7 @@ Turn on **A passenger has the phone**: Waze and Google Maps then stay one tap aw
 | The words and arrow | The same as the road and its name | What it said, what was there |
 | Small bends | It says nothing | Where it spoke for no reason |
 | The car on the map | On the right road, turning with you | Jumping, lagging, wrong street |
-| The street lights | They come on behind the car only | One in front of the car, on the road or over the turn |
+| The street lights | The street turns gold and its lights come on behind the car only | One in front of the car, on the road or over the turn |
 | The bottom row | Waze, Google and End, easy to read | Anything cut off |
 
 **One wrong turn, only if it is safe and legal:** the driver picks an easy side street the app didn't choose and carries on. It should find a new way by itself in a few seconds. Never turn around in the road for this.
@@ -33,9 +33,11 @@ Turn on **A passenger has the phone**: Waze and Google Maps then stay one tap aw
 
 **One minute locked:** on a straight stretch, lock the phone. With the trip recording, the voice should carry on. Unlock it and see that it has caught up.
 
+**If the app closes:** pull over, open it and go to the map. It asks **Still going to …?** Press **Carry on**.
+
 ## At the end (4 minutes, parked)
 
-1. It should say you've arrived, and show **You made it.** Is it the right spot? How far off?
+1. It should say you've arrived, and show **You made it.** There is nothing to press until the car has stood still for a few seconds. Is it the right spot? How far off?
 2. Press **Done**, then finish and save the recording. Open the trip: the line should be where you drove, wrong turn included, with no gaps.
 3. Write down the battery before and after, and whether the phone got hot.
 
@@ -51,6 +53,6 @@ Phone model, the time to the first route, the notes from the table and a screens
 
 ## What it can't do yet
 
-Live traffic, closed roads, roadworks, floods or fires; which lane to be in; reliable speed limits; roads newer than its map. The whole list, and what each would take, is in `NAVIGATION_FEASIBILITY.md`. If there's a fire ban, a flood or a closure about, use your usual maps app and the official warnings.
+Live traffic, closed roads, roadworks, floods or fires; which lane to be in; speed limits (none are shown); roads newer than its map. The whole list, and what each would take, is in `NAVIGATION_FEASIBILITY.md`. If there's a fire ban, a flood or a closure about, use your usual maps app and the official warnings.
 
 **It passes if** nothing it said was unsafe, every real turn was called in time, it recovered from the wrong turn, and the recording is whole. One pass is one road on one phone. It isn't proof for everybody.

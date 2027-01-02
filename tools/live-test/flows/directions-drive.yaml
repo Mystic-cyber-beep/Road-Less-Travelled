@@ -37,6 +37,8 @@ appId: app.roadlesstravelled
 - waitForAnimationToEnd: { timeout: 6000 }
 - takeScreenshot: 22-made-it
 - runScript: { file: step.js, env: { STEP: nav, WANT: 'phase=arrived' } }
+# nothing to press until the car has stood still for a moment
+- extendedWaitUntil: { visible: 'Done', timeout: 90000 }
 - tapOn: { text: 'Done', retryTapIfNoChange: false }
 - extendedWaitUntil: { notVisible: 'You made it\.', timeout: 20000 }
 # still recording: directions ending is not the trip ending
