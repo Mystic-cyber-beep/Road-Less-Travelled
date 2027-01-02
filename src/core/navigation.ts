@@ -63,6 +63,8 @@ export interface NavState {
   strays: number; strayAt: number | null;
   /** sure readings in a row driving away from it: how many, since when, and how far off at the last */
   leaving?: { n: number; since: number; dist: number } | null;
+  /** where they were when this way was given: until they have left there, they aren't off it */
+  begun?: LonLat | null;
   /** new routes asked for while off this one, and when */
   asks: number[];
   /** tries in a row that couldn't reach the service, and when to try next: these don't use up the asks */
@@ -74,6 +76,11 @@ export const newNav = (asks: number[] = []): NavState => ({ phase: 'waiting', al
 
 const POOR = 50;            // m: a reading less sure than this says nothing about which road it is
 const OFF = 40;             // m from the line, or more when the reading is vague
+/**
+ * Somebody parked well off the road (a servo, a big car park) is given a way from there, and then seems to be off it whenever the
+ * reading sways: a new way again and again, without having moved. So not until they are this far (m) from where it was given.
+ */
+const LEFT = 60, BEGAN = 150; // and only when that way does begin near them
 const STRAYS = 3, STRAY_MS = 6_000; // this many readings over this long, so one bad one never says "off route"
 /** A wrong turn is plain sooner: sure readings, at speed, facing another way, each further off than the last, and further than the reading may be out. */
 const GONE = { n: 3, ms: 1_900, acc: 20, speed: 5, from: 10, vague: 1.2, turned: 60 };
@@ -125,7 +132,8 @@ export function stepNav(p: RoutePlan, s: NavState, f: NavFix): NavState {
   if (s.phase === 'arrived' || (s.fixAt != null && f.t <= s.fixAt)) return s;
   const seen = { ...s, fixAt: f.t };
   if (f.acc == null || f.acc > POOR) return { ...seen, poor: true }; // keep what was known; don't guess from it
-  const next: NavState = { ...seen, goodAt: f.t, poor: false };
+  const begun = s.begun !== undefined ? s.begun : haversine(f.lonlat, p.route.line[0]) < BEGAN ? f.lonlat : null;
+  const next: NavState = { ...seen, goodAt: f.t, poor: false, begun };
   const tolerance = Math.max(OFF, f.acc * 1.5), end = lengthOf(p);
   // look close to where it was first: a route may cross or double back over itself
   const gap = s.goodAt == null ? 0 : (f.t - s.goodAt) / 1000;
@@ -151,6 +159,8 @@ export function stepNav(p: RoutePlan, s: NavState, f: NavFix): NavState {
     next.strays = 0; next.strayAt = null; next.phase = 'following';
     if (s.phase === 'off') { next.missed = 0; next.retryAt = null; next.asks = s.asks.filter((t) => f.t - t < 600_000); }
     if (end - next.along < 25 && direct > THERE) return { ...next, phase: 'arrived', along: end, short: direct };
+  } else if (s.phase !== 'off' && !gone && begun && haversine(f.lonlat, begun) < Math.max(LEFT, f.acc * 2)) {
+    next.strays = 0; next.strayAt = null;
   } else if (s.phase !== 'waiting' || (f.speed ?? 0) > 3) { // parked off the road before setting out isn't off the route
     next.strays = s.strays + 1; next.strayAt = s.strayAt ?? f.t;
     if (s.phase !== 'off' && (gone || (next.strays >= STRAYS && f.t - next.strayAt >= STRAY_MS))) next.phase = 'off';

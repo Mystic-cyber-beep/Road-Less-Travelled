@@ -17,8 +17,10 @@ import { RoutePlan } from '../core/navigation';
  */
 const TO = 'http://localhost:8788/nav-told';
 const nowMs = () => Date.now();
+/** Each message has a name of its own: one sent again, because the answer was slow, counts once (tools/live-test/pretendCar.ts). */
+const opened = nowMs().toString(36); let told = 0;
 let queue: object[] = [], busy = false, watching: (() => void) | null = null;
-function tell(what: string, more: object = {}) { queue.push({ what, t: nowMs(), front: AppState.currentState === 'active', ...more }); if (queue.length > 2000) queue.shift(); send(); }
+function tell(what: string, more: object = {}) { queue.push({ id: `${opened}-${++told}`, what, t: nowMs(), front: AppState.currentState === 'active', ...more }); if (queue.length > 2000) queue.shift(); send(); }
 async function send() {
   if (busy || !queue.length) return;
   busy = true;
