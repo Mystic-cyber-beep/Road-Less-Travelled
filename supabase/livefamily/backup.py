@@ -2,6 +2,8 @@
 """A full copy of the family's server, and proof that it can be put back. Reads only; it cannot change the server.
 
   backup.py take    <file.enc> <key file>     every table, rule, function and row, encrypted
+  backup.py take    <…without-photos….enc> <key file> without-photos   the same while there are photo files: they are NOT in it, and it
+                                              says so, with how many, each time it is used. The name of the file must say so too
   backup.py prove   <file.enc> <key file>     puts it back into a throwaway database in memory and compares it,
                                               then rehearses live sharing on that copy and takes it out again
   backup.py compare <file.enc> <key file>     is the live server still exactly as in the copy? (live sharing's own things left out)
@@ -20,7 +22,7 @@ None of these files may be inside the project.
 Not in it: photo files (the store must be empty, or this stops), Supabase's own settings (sign-up switches, email), and
 sign-in secrets Supabase keeps outside the database. Nothing in the pilot touches those.
 """
-import base64, hashlib, hmac, json, os, re, shutil, subprocess, sys, tempfile, time, urllib.request, zlib
+import base64, glob, hashlib, hmac, http.client, json, os, re, shutil, signal, subprocess, sys, tempfile, time, urllib.request, zlib
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 
 REF = 'sbskjaijjgebbcnrrhgy'  # Road-Less-Travelled, and no other project
@@ -30,6 +32,8 @@ WHERE = "n.nspname in ('auth','public','private','storage','live_door')"
 SYSTEM = "('anon','authenticated','public')"
 
 def die(m): print('STOP:', m); sys.exit(1)
+PROVEN = (16, 17)  # versions of PostgreSQL that write a rule, a right and a function the way `compare` expects. Another: try kept.sh on it first
+def major(version): return int(re.search(r'\d+', version)[0])
 def outside(path):
     """Never in this project, or in any other folder that git keeps: one careless "add everything" would publish it."""
     at = full = os.path.realpath(path)
@@ -54,9 +58,16 @@ def ask(sql):
         try:
             r = urllib.request.Request(URL, json.dumps({'query': sql}).encode(), {'Content-Type': 'application/json', 'Authorization': 'Bearer added-by-network-proxy', 'User-Agent': 'curl/8'})
             return json.loads(urllib.request.urlopen(r, timeout=120).read())
-        except urllib.error.HTTPError as e:
-            if e.code in (429, 500, 502, 503, 504) and n < 3: time.sleep(5 * (n + 1)); continue
-            die(f'the server answered {e.code}: ' + re.sub(r'\s+', ' ', e.read().decode()[:200]))
+        except (OSError, http.client.HTTPException, ValueError) as e: # (an HTTPError is an OSError)
+            code = getattr(e, 'code', None)
+            if code and code < 500 and code != 429: die(f'the server answered {code}: {said(e)}')
+            if n < 3: time.sleep(WAIT * (n + 1)); continue
+            die(f"no answer ({code or type(e).__name__}) while only looking. Looking changes nothing; a step asked for just before it may or may not have been done: \"status\" says")
+WAIT = 5
+def said(e):
+    """What the server itself says, on one line. Never a page that something in between sent."""
+    try: return re.sub(r'\s+', ' ', str(json.loads(e.read().decode())['message']))[:300]
+    except Exception: return '(no reason given)'
 
 TABLES = f"select format('%I.%I', n.nspname, c.relname) t from pg_class c join pg_namespace n on n.oid=c.relnamespace where c.relkind='r' and {WHERE} order by 1"
 def print_of(t): return f"select count(*)::text || ' ' || md5(coalesce(string_agg(x::text, '|' order by x::text collate \"C\"), '')) h from {t} x"
@@ -156,10 +167,12 @@ def proven(path, keyfile):
     """Was this very copy put back and compared, with this key?"""
     return os.path.exists(path + '.proof') and hmac.compare_digest(open(path + '.proof').read().strip(), proof(path, keyfile))
 
-def take(out, keyfile):
+def take(out, keyfile, without=False):
     for p in (out, out + '.proof'):
         if os.path.exists(p): die('there is a copy by that name already, and a copy is never written over: give this one a new name')
-    if ask('select count(*)::int n from storage.objects')[0]['n']: die('there are photo files, and this copy cannot hold them')
+    left_out = {r['b']: r['n'] for r in ask('select bucket_id b, count(*)::int n from storage.objects group by 1 order by 1')}
+    if without and 'without-photos' not in os.path.basename(out): die('the name of such a copy has to say it: put "without-photos" in it')
+    if left_out and not without: die(f"there are photo files ({', '.join(f'{b}: {n}' for b, n in left_out.items())}), and this copy cannot hold them. docs/BACKUP_SWITCH_ON.md says what then")
     if any(r['n'] for r in ask("select count(*)::int n from pg_class c join pg_namespace n on n.oid=c.relnamespace where n.nspname in ('public','private') and c.relkind in ('v','m','p','f')")): die('there is a view or partition this copy does not know')
     if ask('select count(*)::int n from vault.secrets')[0]['n']: die('there are vault secrets, and this copy cannot hold them')
     if not os.path.exists(keyfile):
@@ -175,18 +188,41 @@ def take(out, keyfile):
                 got += part
             rows[t] = got
         d = {'at': int(time.time()), 'version': ask('select version() v')[0]['v'], 'roles': [r['r'] for r in ask("select rolname r from pg_roles where rolname !~ '^pg_' order by 1")],
-             'build': {k: [r['q'] for r in ask(q)] for k, q in BUILD}, 'after': {k: [r['q'] for r in ask(q)] for k, q in AFTER}, 'seqs': ask(SEQS), 'rows': rows, 'prints': before, 'shape': shape(ask), 'deep': deep(ask), 'defaults': ask(DEFAULTS)}
+             'build': {k: [r['q'] for r in ask(q)] for k, q in BUILD}, 'after': {k: [r['q'] for r in ask(q)] for k, q in AFTER}, 'seqs': ask(SEQS), 'rows': rows, 'prints': before, 'shape': shape(ask), 'deep': deep(ask), 'defaults': ask(DEFAULTS), 'left_out': left_out}
         if fingerprints(ask) == before: break
         print('the server changed while it was being copied (a phone backed up): again')
     else: die('the server kept changing')
     seal(base64.b64decode(open(keyfile).read()), d, out)
-    print(f"ok: copied {len(before)} tables, {sum(len(r) for r in rows.values())} rows, {len(d['shape'])} columns, rules and functions, all from one unchanged moment; encrypted, {os.path.getsize(out)} bytes")
+    print(f"ok: copied {len(before)} tables, {sum(len(r) for r in rows.values())} rows, {len(d['shape'])} columns, rules and functions, all from one unchanged moment; encrypted, {os.path.getsize(out)} bytes. {d['version'].split(',')[0][:40]}")
+    incomplete(d)
+def incomplete(d):
+    if d.get('left_out'): print(f"NOT COMPLETE: {sum(d['left_out'].values())} photo files are NOT in this copy ({', '.join(f'{b}: {n}' for b, n in d['left_out'].items())}), only that they were there. It can't bring a photo back")
+
+def started(pid):
+    """When that program was started, so that another with the same number isn't taken for it. None: it isn't there."""
+    try: return open(f'/proc/{pid}/stat').read().rsplit(')', 1)[1].split()[19]
+    except OSError: return None
+def clear_leftovers():
+    """A readable copy left in memory by a run that was killed: stopped and deleted. Only one this tool made, and only when that run is over."""
+    for d in glob.glob('/dev/shm/rlt-restore-*'):
+        try:
+            if os.path.islink(d) or os.lstat(d + '/owner').st_uid != 0: raise OSError
+            pid, at = open(d + '/owner').read().split()
+        except (OSError, ValueError): print(f'look at {d}: it may be a readable copy, and does not say whose it is. Left alone'); continue
+        if started(pid) == at: continue  # still at work
+        b = sorted(os.listdir('/usr/lib/postgresql'))[-1]
+        if os.path.exists(d + '/d/postmaster.pid'): subprocess.run(['su', 'postgres', '-c', f'/usr/lib/postgresql/{b}/bin/pg_ctl -w -m immediate -D {d}/d stop'], capture_output=True)
+        shutil.rmtree(d, ignore_errors=True)
+        if os.path.exists(d): die(f'a readable copy from a run that was stopped could not be deleted: {d}')
+        print('ok: a readable copy, left in memory by a run that was stopped, is deleted')
 
 class Throwaway:
     """PostgreSQL in memory, reachable only through a socket in its own folder."""
     def __enter__(self):
+        clear_leftovers()
         self.bin = sorted(d for d in os.listdir('/usr/lib/postgresql'))[-1]; self.bin = f'/usr/lib/postgresql/{self.bin}/bin'
         self.dir = tempfile.mkdtemp(prefix='rlt-restore-', dir='/dev/shm'); shutil.chown(self.dir, 'postgres'); os.chmod(self.dir, 0o700)
+        with open(self.dir + '/owner', 'w') as f: f.write(f'{os.getpid()} {started(os.getpid())}')
         self.su(f"{self.bin}/initdb -D {self.dir}/d -A trust -E UTF8 --locale=C.UTF-8 > /dev/null")
         self.su(f"{self.bin}/pg_ctl -w -D {self.dir}/d -l /dev/null -o \"-k {self.dir} -p 5432 -c listen_addresses='' -c fsync=off -c log_statement=none -c TimeZone=UTC\" start > /dev/null")
         return self
@@ -233,7 +269,8 @@ def same(name, a, b):
     if bad: die(f"{name}: {len(bad)} differ: {', '.join(bad)}")
 
 def prove(path, keyfile):
-    d = unseal(path, keyfile); print('ok: the encrypted file opens with its key')
+    d = unseal(path, keyfile); print('ok: the encrypted file opens with its key'); incomplete(d)
+    if major(d['version']) not in PROVEN: die(f"the server has PostgreSQL {major(d['version'])}, and this was only tried with {' and '.join(map(str, PROVEN))}. Nothing may be added to it until it is tried with that one")
     try: AESGCM(os.urandom(32)).decrypt(open(path, 'rb').read()[4:16], open(path, 'rb').read()[16:], b'rlt-backup'); die('it opens with the wrong key')
     except Exception as e:
         if isinstance(e, SystemExit): raise
@@ -308,9 +345,18 @@ def made(d):
         if touched: die('the step changes what is there: ' + ', '.join(touched))
         return {k: h for k, h in now.items() if k not in was}, db.run(SET)[0]['s'], db.run(BUCKET)[0]['b']
 
+def rows_of(run, t):
+    """Each row by what it is called (its key; without one, all that is in it), and what is in it. Both as a print, never the thing itself."""
+    key = run(f"select string_agg(format('x.%I::text', a.attname), ', ' order by a.attnum) k from pg_index i join pg_attribute a on a.attrelid=i.indrelid and a.attnum=any(i.indkey) where i.indrelid='{t}'::regclass and i.indisprimary")[0]['k']
+    out, name = {}, f"md5(array[{key}]::text)" if key else f"md5(x::text)||' '||row_number() over (partition by x::text)"
+    while True:
+        part = run(f"select {name} k, md5(x::text) h from {t} x order by 1 offset {len(out)} limit 5000")
+        out.update({r['k']: r['h'] for r in part})
+        if len(part) < 5000: return out
+
 def check_kept(path, keyfile, used=False, gone=False):
     """Every difference, by name. `used`: rows may have changed since, and drives may have been deleted. `gone`: none of it may be there. Says whether it is there."""
-    d = unseal(path, keyfile)
+    d = unseal(path, keyfile); incomplete(d)
     if 'deep' not in d: die('this copy is from before the tool looked this closely: take and prove a new one')
     own, settings, bucket = made(d); rest = {k: h for k, h in d['deep'].items() if k not in own}; now = deep(ask)
     there = not gone and any(k in own for k in now); want = {**rest, **own} if there else rest
@@ -325,17 +371,26 @@ def check_kept(path, keyfile, used=False, gone=False):
             if got.get('open') is not False: bad.append('not closed: the setting open')
             for t, real in zip(OWN, ('data is not null', 'things + roads + photos > 0')):  # from the step on, the numbers of drives anybody deletes: days later those are there
                 if ask(f"select count(*)::int n from {t} {'where ' + real if used else ''}")[0]['n']: bad.append(f'not empty: {t}')
+            if ask("select count(*)::int n from storage.objects where bucket_id = 'kept'")[0]['n']: bad.append('not empty: the photo store kept')
         if not store: bad.append('missing from the step: the photo store kept')
     if store and store[0]['b'] != bucket: bad += [f'not as the step makes it: the photo store kept, {k}' for k in sorted(set(bucket) | set(store[0]['b'])) if bucket.get(k) != store[0]['b'].get(k)]
     others = lambda p: {t: h for t, h in p.items() if t not in OWN}
     was, prints = others(d['prints']), others(fingerprints(ask)); but = print_of("(select * from storage.buckets where id <> 'kept')")
     if store: prints['storage.buckets'] = ask(but)[0]['h']
-    if any(r['id'] == 'kept' for r in d['rows']['storage.buckets']): # the copy has it too: both without it
-        with Throwaway() as db: put_back(db, {**d, 'seqs': [], 'rows': {'storage.buckets': d['rows']['storage.buckets']}}); was['storage.buckets'] = db.run(but)[0]['h']
-    moved = [f"table {t} ({was[t].split()[0]} → {prints[t].split()[0]} rows)" for t in sorted(was) if t in prints and was[t] != prints[t]]
+    had_store = any(r['id'] == 'kept' for r in d['rows']['storage.buckets']); moved = []
+    other = [t for t in sorted(was) if t in prints and was[t] != prints[t]]
+    if other or had_store:
+        with Throwaway() as db:
+            put_back(db, d)
+            if had_store: was['storage.buckets'] = db.run(but)[0]['h'] # the copy has it too: both without it
+            for t in other:
+                if was[t] == prints[t]: continue
+                n = [was[t].split()[0], prints[t].split()[0]]; then, at = rows_of(db.run, t), rows_of(ask, t)
+                if t == 'storage.buckets' and not had_store: at.pop(next((k for k in at if k not in then and store), None), None)
+                moved.append(f"table {t} ({n[0]} → {n[1]} rows: of those in the copy {sum(k not in at for k in then)} gone, {sum(k in at and at[k] != h for k, h in then.items())} changed)")
     counters = lambda l: {s['s']: s['v'] for s in l}
     was_at, at = counters(d['seqs']), counters(ask(SEQS)); moved += [f'the counter {k}' for k in sorted(set(was_at) & set(at)) if was_at[k] != at[k]]
-    if not used: bad += ['changed: ' + m for m in moved]
+    bad += ['changed: ' + m for m in moved if not used or m.startswith('table storage.buckets ')]  # how the photo stores are set never changes by use
     for b in bad: print(' ', b)
     if bad: die(f'{len(bad)} not as they should be: the list is above')
     if there: print(f"ok: closed, {'nothing of anybody in it' if used else 'empty'}, and all {len(own)} things of this step are exactly what its file makes: rules, rights, functions, limits, kept_trip_gone switched on, and the photo store private")
@@ -352,9 +407,11 @@ def compare(path, keyfile):
     print('ok: structure identical;', 'every row identical' if not moved else 'changed since the copy: ' + ', '.join(f"{t} ({a[t].split()[0]} → {b[t].split()[0]} rows)" for t in moved))
 
 if __name__ == '__main__':
+    for s in (signal.SIGTERM, signal.SIGHUP): signal.signal(s, lambda *_: sys.exit(1))  # stopped from outside: the copy in memory still goes
     mode = sys.argv[4:]
-    if len(sys.argv) < 4 or sys.argv[1] not in ('take', 'prove', 'compare') or mode not in ([], ['kept'], ['kept', 'used']) or (mode and sys.argv[1] != 'compare'): sys.exit(__doc__)
+    if len(sys.argv) < 4 or sys.argv[1] not in ('take', 'prove', 'compare') or mode not in {'take': ([], ['without-photos']), 'prove': ([],), 'compare': ([], ['kept'], ['kept', 'used'])}[sys.argv[1]]: sys.exit(__doc__)
     for p in sys.argv[2:4]: outside(p)
-    if mode: check_kept(*sys.argv[2:4], used='used' in mode)
+    if mode == ['without-photos']: take(*sys.argv[2:4], without=True)
+    elif mode: check_kept(*sys.argv[2:4], used='used' in mode)
     else: {'take': take, 'prove': prove, 'compare': compare}[sys.argv[1]](*sys.argv[2:4])
     print('PASSED')

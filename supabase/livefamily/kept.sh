@@ -33,6 +33,43 @@ env PGTZ=Asia/Tokyo PGOPTIONS='-c extra_float_digits=-3 -c datestyle=German -c s
 echo '— step 4'
 refuses 'say which server' env -u RLT_LOCAL_DB python3 kept.py apply $B; refuses 'not the Road Less Travelled server' env -u RLT_LOCAL_DB RLT_REAL_SERVER=another python3 kept.py open
 refuses 'it is not there' python3 kept.py open; python3 kept.py close
+python3 kept.py status | grep -q "\"PostgreSQL\": $(q -At -c "select current_setting('server_version_num')::int / 10000")" || no 'which version'
+echo '— a version it was not tried with, a run that was killed, and answers that never come'
+python3 - $B "$T/v18.enc" <<'PY'
+import base64, sys; sys.path.insert(0, '.'); import backup
+d = backup.unseal(*sys.argv[1:3]); d['version'] = 'PostgreSQL 18.1 on x'; backup.seal(base64.b64decode(open(sys.argv[2]).read()), d, sys.argv[3])
+PY
+refuses 'PostgreSQL 18, and this was only tried with 16 and 17' python3 backup.py prove "$T/v18.enc" "$T/b.key"; [ ! -e "$T/v18.enc.proof" ] || no 'proved all the same'
+old() { ls -d /dev/shm/rlt-restore-* 2> /dev/null | sort || true; }
+old > "$T/shm0"; python3 backup.py prove $B > /dev/null 2>&1 & P=$!; for _ in $(seq 100); do L=$(old | comm -13 "$T/shm0" - | head -1); [ -n "$L" ] && [ -S "$L/.s.PGSQL.5432" ] && break; sleep 0.1; done
+python3 -c "import sys; sys.path.insert(0, '.'); import backup; backup.clear_leftovers()" > /dev/null; [ -d "$L/d" ] || no 'it cleared one that is still at work'
+kill -9 $P; wait $P 2> /dev/null || true; PG=$(head -1 "$L/d/postmaster.pid"); [ -d "$L" ] && kill -0 "$PG" || no 'nothing was left to clear'
+python3 backup.py prove $B > "$T/said" || { cat "$T/said"; no 'after a killed one'; }; grep -q 'left in memory by a run that was stopped, is deleted' "$T/said" && [ ! -e "$L" ] && ! kill -0 "$PG" 2> /dev/null || no 'the readable copy of a killed run is still there'; echo 'ok: what a killed run left in memory is stopped and deleted, and one still at work is left alone'
+python3 - <<'PY'
+import contextlib, http.client, io, os, sys, urllib.error
+os.environ.pop('RLT_LOCAL_DB'); sys.path.insert(0, '.'); import backup, pilot, kept
+backup.WAIT = 0; page = b'<html><head><title>504 Gateway Time-out</title></head>' + b'<p>x</p>' * 500
+class Body(io.BytesIO): pass
+def http_(code, body): return lambda *a, **k: (_ for _ in ()).throw(urllib.error.HTTPError('u', code, 'x', {}, io.BytesIO(body)))
+def raises(e): return lambda *a, **k: (_ for _ in ()).throw(e)
+def said(f):
+    out = io.StringIO()
+    with contextlib.redirect_stdout(out):
+        try: f(); return 'went on'
+        except SystemExit: return out.getvalue()
+lost = {'504': http_(504, page), '502': http_(502, b''), 'timed out': raises(TimeoutError()), 'cut off': raises(http.client.IncompleteRead(b'x')), 'reset': raises(ConnectionResetError()), 'a page instead': lambda *a, **k: Body(page), 'no name': raises(urllib.error.URLError('x'))}
+for what, f in lost.items():
+    backup.urllib.request.urlopen = f
+    for step in (kept.close, kept.open_, lambda: pilot.do('select 1')):
+        s = said(step)
+        if not s.startswith('STOP: no answer') or 'may or may not have been done' not in s or '<' in s or len(s.splitlines()) != 1: sys.exit(f'FAILED: {what}: {s[:300]}')
+    s = said(lambda: backup.ask('select 1'))
+    if not s.startswith('STOP: no answer') or '<' in s or len(s.splitlines()) != 1: sys.exit(f'FAILED: looking, {what}: {s[:300]}')
+backup.urllib.request.urlopen = http_(400, b'{"message": "Failed to run sql query: ERROR:  42P01: no such table"}')
+if 'no such table' not in said(lambda: pilot.do('select 1')) or 'may or may not' in said(lambda: pilot.do('select 1')): sys.exit('FAILED: a plain no')
+print('ok: a lost answer, a 504 or a page instead of one: one line that says it may or may not have been done')
+PY
+echo '— adding it'
 mv "$T/b.enc.proof" "$T/aside"; refuses 'has not been proved' python3 kept.py apply $B; mv "$T/aside" "$T/b.enc.proof"
 q -c "create table public.zz_new (a int)"; refuses '1 not as they should be\|not as they should be' python3 kept.py apply $B; q -c "drop table public.zz_new"
 python3 kept.py apply $B; refuses 'already there' python3 kept.py apply $B
@@ -46,9 +83,9 @@ python3 backup.py compare "$T/next.enc" "$T/b.key" kept > "$T/said" || { cat "$T
 echo '— what must stop it'
 J="a0000000-0000-0000-0000-000000000001"
 q -c "create table public.zz_was as select * from public.journeys" -c "revoke all on public.zz_was from public"; q -c "alter table public.zz_was set schema aside"
-stops 'one changed row' 'changed: table public.journeys (4 → 4 rows)' 1 "update public.journeys set distance_m = 7.25 where id = '$J'" "update public.journeys j set distance_m = w.distance_m, updated_at = w.updated_at from aside.zz_was w where w.id = j.id and j.id = '$J'"
-stops 'one lost row' 'changed: table public.journeys (4 → 3 rows)' 3 "delete from public.journeys where id = '$J'" "insert into public.journeys select * from aside.zz_was where id = '$J'; delete from public.kept_things; delete from private.kept_people"
-stops 'the row of the old photo store' 'changed: table storage.buckets (1 → 1 rows)' 1 "update storage.buckets set public = true where id = 'photos'" "update storage.buckets set public = false where id = 'photos'"
+stops 'one changed row' 'changed: table public.journeys (4 → 4 rows: of those in the copy 0 gone, 1 changed)' 1 "update public.journeys set distance_m = 7.25 where id = '$J'" "update public.journeys j set distance_m = w.distance_m, updated_at = w.updated_at from aside.zz_was w where w.id = j.id and j.id = '$J'"
+stops 'one lost row' 'changed: table public.journeys (4 → 3 rows: of those in the copy 1 gone, 0 changed)' 3 "delete from public.journeys where id = '$J'" "insert into public.journeys select * from aside.zz_was where id = '$J'; delete from public.kept_things; delete from private.kept_people"
+stops 'the row of the old photo store' 'changed: table storage.buckets (' 1 "update storage.buckets set public = true where id = 'photos'" "update storage.buckets set public = false where id = 'photos'"
 OLD=$(q -At -c "select policyname from pg_policies where schemaname = 'public' and tablename = 'journeys' and cmd in ('SELECT', 'ALL') order by 1 limit 1"); USING=$(q -At -c "select qual from pg_policies where schemaname = 'public' and tablename = 'journeys' and policyname = '$OLD'")
 stops 'one changed old rule' "changed: policy public.journeys.$OLD" 1 "alter policy \"$OLD\" on public.journeys using (true)" "alter policy \"$OLD\" on public.journeys using ($USING)"
 DEF=$(q -At -c "select pg_get_functiondef('private.family_ids()'::regprocedure)")
@@ -99,17 +136,33 @@ if python3 backup.py compare $B kept > "$T/said" 2>&1; then no 'several at once'
 q -c "drop table public.zz_a, public.zz_b" -c "update public.journeys j set distance_m = w.distance_m, updated_at = w.updated_at from aside.zz_was w where w.id = j.id"
 q -c "insert into public.profiles select (json_populate_record(p, json_build_object('id', 'e0000000-0000-0000-0000-000000000003'))).* from public.profiles p where id = 'e0000000-0000-0000-0000-000000000002'"
 q -c "update cron.job set active = true"
+echo '— the test accounts, and photos that are not theirs'
+A1=e0000000-0000-0000-0000-00000000000a; A2=e0000000-0000-0000-0000-00000000000b; REALONE=e0000000-0000-0000-0000-000000000001; printf '%s\n%s\n' $A1 $A2 > "$T/ids"; printf '%s\n%s\n' $REALONE $A2 > "$T/wrong"
+refuses 'number 1 is not an account' python3 kept.py made "$T/ids"; q -c "insert into auth.users (id, email) values ('$A1', 'a@example.com'), ('$A2', 'f@example.com')"
+refuses 'has drives or photos already' python3 kept.py made "$T/wrong"; python3 kept.py made "$T/ids"; refuses 'not the two' python3 kept.py cleared "$T/wrong"
+q -c "insert into storage.objects (bucket_id, name) values ('photos', '$REALONE/real.jpg'), ('photos', '$A1/x.jpg'), ('kept', '$A2/y.jpg')"
+refuses 'not cleared' python3 kept.py cleared "$T/ids"; q -c "delete from auth.users where id in ('$A1', '$A2')"; refuses 'not cleared' python3 kept.py cleared "$T/ids"; grep -q 'only the folder named by line 1' "$T/said" && grep -q 'everybody else: kept 0, photos 1. Those stay' "$T/said" && ! grep -q "$REALONE" "$T/said" || { cat "$T/said"; no 'whose photos'; }
+q -c "insert into storage.objects (bucket_id, name) values ('kept', '$REALONE/z.jpg')"; refuses 'not cleared' python3 kept.py cleared "$T/ids"; grep -q 'somebody else has photos in kept' "$T/said" || no 'somebody else in kept'
+q -c "delete from storage.objects where name not like '%real.jpg'"; python3 kept.py cleared "$T/ids"; [ "$(q -At -c 'select count(*) from storage.objects')" = 1 ] || no 'a real photo is gone'
+echo '— a copy while a real photo is there'
+refuses 'there are photo files (photos: 1)' python3 backup.py take "$T/c2.enc" "$T/b.key"; refuses 'has to say it' python3 backup.py take "$T/c2.enc" "$T/b.key" without-photos; [ ! -e "$T/c2.enc" ] || no 'a copy was made'
+W="$T/second-without-photos.enc $T/b.key"
+for C in take prove compare; do A=; [ $C = take ] && A=without-photos; [ $C = compare ] && A=kept; python3 backup.py $C $W $A > "$T/said" || { cat "$T/said"; no "$C without photos"; }; grep -q 'NOT COMPLETE: 1 photo files are NOT in this copy (photos: 1)' "$T/said" || no "$C: it must say that it is not complete"; done; echo 'ok: a copy without the photo files says so, by store and number, whenever it is used'
+q -c "delete from storage.objects where bucket_id = 'photos'"; refuses '1 not as they should be\|2 not as they should be' python3 backup.py compare $W kept; grep -q 'table storage.objects (1 → 0 rows: of those in the copy 1 gone, 0 changed)' "$T/said" || { cat "$T/said"; no 'a photo gone'; }
 echo '— opened, closed, and days later'
 python3 kept.py open; python3 kept.py open; python3 kept.py status | grep -q '"open": true' || no 'open'
 python3 kept.py close; python3 kept.py close; python3 kept.py status | grep -q '"open": false' || no 'closed'
 q -c "update public.journeys set distance_m = 7.25 where id = '$J'"
-refuses '1 not as they should be' python3 backup.py compare $B kept; python3 backup.py compare $B kept used > "$T/said" || { cat "$T/said"; no 'used'; }; grep -q 'changed since the copy: table public.journeys (4 → 4 rows)' "$T/said" || no 'used: it says which'; echo 'ok: days later, changed rows are said and nothing else may differ'
+refuses '1 not as they should be' python3 backup.py compare $B kept; python3 backup.py compare $B kept used > "$T/said" || { cat "$T/said"; no 'used'; }; grep -q 'changed since the copy: table public.journeys (4 → 4 rows: of those in the copy 0 gone, 1 changed)' "$T/said" || no 'used: it says which'; echo 'ok: days later, changed rows are said and nothing else may differ'
 q -c "insert into public.journeys (id, user_id, started_at, title) values ('a0000000-0000-0000-0000-000000000009', '$U', now(), 'x')" -c "delete from public.journeys where id = 'a0000000-0000-0000-0000-000000000009'"; python3 backup.py compare $B kept used > "$T/said" || { cat "$T/said"; no 'a drive deleted since'; }; echo 'ok: and somebody may have deleted a drive since'
 q -c "insert into public.kept_things (user_id, kind, id, data) values ('$U', 'pin', 'x', '{}')"; refuses '[23] not as they should be' python3 backup.py compare $B kept used; q -c "delete from public.kept_things; delete from private.kept_people"
 q -c "grant select on public.profiles to anon"; refuses '1 not as they should be' python3 backup.py compare $B kept used; q -c "revoke select on public.profiles from anon"
+for S in "update storage.buckets set public = true where id = 'photos'|update storage.buckets set public = false where id = 'photos'" "update storage.buckets set id = 'photos2' where id = 'photos'|update storage.buckets set id = 'photos' where id = 'photos2'"; do
+  q -c "${S%|*}"; refuses '1 not as they should be' python3 backup.py compare $B kept used; grep -q 'changed: table storage.buckets' "$T/said" || no 'how the store is set'; q -c "${S#*|}"; done
 echo '— taken out again'
+python3 kept.py open
 q -c "insert into public.kept_things (user_id, kind, id, data) values ('$U', 'pin', 'x', '{}')" -c "insert into storage.objects (bucket_id, name) values ('kept', 'x/y.jpg')"
-refuses '1 photos in the store' python3 kept.py remove $B; q -c "delete from storage.objects"; refuses 'Only if Kara says so' python3 kept.py remove $B
+refuses 'nothing taken out: there are 1 photos in the store' python3 kept.py remove $B; q -c "delete from storage.objects"; refuses 'closed, and nothing taken out.*Only if Kara says so' python3 kept.py remove $B; python3 kept.py status | grep -q '"open": false' || no 'it was not closed first'
 python3 kept.py remove $B everybody; refuses 'it is not there' python3 kept.py remove $B; python3 kept.py close
 q -c "update public.journeys j set distance_m = w.distance_m, updated_at = w.updated_at from aside.zz_was w where w.id = j.id"
 same 'with its empty store still there' 'delete "kept" in the dashboard'

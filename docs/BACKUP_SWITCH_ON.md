@@ -47,7 +47,7 @@ They go as they are on the phone, to the last dot, without where they were taken
 1. Say yes, **that day**.
 2. Agree to **200 photos a person** for now, or say another number.
 3. Agree to the new words on the privacy page, the support page and in Google's and Apple's forms (step 1). They must be true **before** anybody's real things go online (step 9).
-4. Put **one key**, that may write to this one project, in the work session's key store. Nothing here needs the database's address or password (never in a chat or a file), and take it away afterwards.
+4. Put **one key**, that may write to this one project, in the work session's key store (never in a chat or a file), and take it away afterwards. Nothing here needs the database's address or password.
 5. **Wait for the test phones first** (steps 6 to 8). Nothing of Kara's goes online before all nine steps there are as they should be. Three test phones, two Android and an iPhone, that are nobody's own phone.
 6. Then a second yes, and try it on their own phone, before family or testers get it.
 
@@ -55,21 +55,23 @@ They go as they are on the phone, to the last dot, without where they were taken
 
 Three parts, and **a full stop after each**: the server (1 to 5), the test phones (6 to 8), Kara (9 to 12).
 
+Steps 1 and 2 are done from the top folder of the project. From step 3 on:
+
 ```
 cd supabase/livefamily
 export RLT_REAL_SERVER=<the project's reference>
 B="<private folder>/first.enc <private folder>/rlt.key"   # the first copy. Keep it to the end: it is what everything is compared with
 ```
 
-`kept.py` and `backup.py` name the one server they may speak to and refuse any other, do all of a step or none of it, and never print a key, an address or what anybody has. No answer from the server? It may or may not have been done: `python3 kept.py status` first. On the day it runs for the first time on the real server: so far only on a computer.
+`kept.py` and `backup.py` name the one server they may speak to and refuse any other, do all of a step or none of it, and never print a key, an address or what anybody has. **No answer?** They say `STOP: no answer`, and that it may or may not have been done: `python3 kept.py status` first, never just the step again. (`close` is the exception: run it again until it says `CLOSED`.) On the day it runs for the first time on the real server: so far only on a computer.
 
 **The server**
 
 | # | What | Stop if |
 | --- | --- | --- |
 | 1 | Write, **don't publish yet**, the words that say these stay on the phone: `docs/legal/PRIVACY_POLICY_DRAFT.md` ("What the backup doesn't hold yet", the table, Steps), `docs/legal/SUPPORT.md`, `docs/legal/DELETE_ACCOUNT.md`, `site/rlt/`, `docs/store/DATA_SAFETY_DRAFT.md` (photos, notes, fitness: collected), `docs/store/PRIVACY_AND_LOCATION.md`, `APP_STORE_LISTING.md`, `TESTER_WELCOME.md`, `CLOSED_TEST_KIT.md` | Any page would still say walks or pins never leave the phone |
-| 2 | On a computer: `bash supabase/tests/run.sh`, `bash supabase/livefamily/kept.sh` (the server's steps, and all that must stop them: about ten minutes, as root) and `npx jest keepOnline` (README for the local database). The last ends with two phones through a long random mix; `KEEP_SEEDS=100` tries a hundred new ones | Anything fails |
-| 3 | At a quiet moment, nobody using the app. **A copy first:** `python3 backup.py take $B`, then `python3 backup.py prove $B` | Not `PASSED`. If it says there are photo files: see below |
+| 2 | On a computer: `bash supabase/tests/run.sh`, `bash supabase/livefamily/kept.sh` (the server's steps, and all that must stop them: about 15 minutes, as root) and `npx jest keepOnline` (README for the local database). The last ends with two phones through a long random mix; `KEEP_SEEDS=100` tries a hundred new ones | Anything fails |
+| 3 | **Look first:** `python3 kept.py status` says which PostgreSQL the server has. 16 or 17 is fine. Then, at a quiet moment, nobody using the app, **a copy:** `python3 backup.py take $B`, then `python3 backup.py prove $B` | Another version: these tools haven't been tried with it, and `prove` refuses. Not `PASSED`. If it says there are photo files: see below |
 | 4 | Straight after: `python3 kept.py apply $B`. It looks once more whether the server is as in the copy, adds the one file, closed, and does step 5 by itself | It says `STOP`. `python3 kept.py status` says whether it is there |
 | 5 | Again, by hand: `python3 backup.py compare $B kept`. It runs this step's own file on a copy in memory, and what is on the server must be **exactly that**: rules, rights, functions, limits, row protection, closed and empty, and `kept_trip_gone` switched on. All the rest must be as it was, every row too | It says `STOP`. Each difference is listed by name, never what is in it: see below |
 
@@ -80,8 +82,8 @@ B="<private folder>/first.enc <private folder>/rlt.key"   # the first copy. Keep
 | # | What | Stop if |
 | --- | --- | --- |
 | 6 | Make the test phones' own build: the "Android APK" job by hand with `app_commit` (the checked commit) and `keep_online`, and "iPhone" with `testflight` and `keep_online`. How it stays off Kara's phone: below | Its page isn't called "TEST PHONES ONLY", or anybody else is offered it |
-| 7 | The nine steps of "To prove on the test phones" (below), in order. **Opening the server is in the second one** (`python3 kept.py open`, `OPEN`) | Anything isn't as it should be: `python3 kept.py close`. Mend it, and begin again at 6. **Kara's phone waits** |
-| 8 | In this order. **Close:** `python3 kept.py close`. **Accounts:** in the app (Delete my account), on F first, then on A, and sign out on B. **Photos:** in the dashboard both stores, `kept` and `photos`, must be empty. **Compare with the first copy:** `python3 backup.py compare $B kept used`. Days have passed, so rows may differ and it says in which tables; nothing else may. **Then a new copy under a new name**, with `B2="<private folder>/second.enc <private folder>/rlt.key"`: `take $B2`, `prove $B2`. A copy is never written over. **Last**, take the test page off GitHub: `gh release delete android-test-phones-<branch> --cleanup-tag` | It doesn't say `CLOSED`, a photo is left, not `PASSED`, or a table of the family's has fewer rows and nobody knows why |
+| 7 | **First write down whose things are test things:** make the two test accounts (one for A and B, one for F), copy the User UID of each from the dashboard (Authentication, Users) into a private file, one a line, and run `python3 kept.py made <that file>` before anything is put in them. Then the nine steps of "To prove on the test phones" (below), in order. **Opening the server is in the second one** (`python3 kept.py open`, `OPEN`) | Anything isn't as it should be: `python3 kept.py close`. Mend it, and begin again at 6. **Kara's phone waits** |
+| 8 | In this order. **Close:** `python3 kept.py close`, again until it says `CLOSED`, and `python3 kept.py status` a minute later: `"open": false`. **Accounts:** in the app (Delete my account), on F first, then on A, and sign out on B. The app takes that account's own photos out of both stores first. **Look:** `python3 kept.py cleared <that file>`. It only counts: what the two test accounts left, and how many photos are anybody else's. **Compare with the first copy:** `python3 backup.py compare $B kept used`. Days have passed, so rows may differ: for each table it says how many of the copy's rows are gone and how many changed. Nothing else may, nor how the photo stores are set. **Then a new copy under a new name:** see "The second copy". **Last**, take the test page off GitHub: `gh release delete android-test-phones-<branch> --cleanup-tag` | It doesn't say `CLOSED`, or `ok: nothing of the test accounts is left`, or `PASSED`. Or rows of the family's are gone or changed and nobody knows why |
 
 **Full stop.** Show Kara what the nine steps showed. Go on only with **a second yes, for their own account**.
 
@@ -94,16 +96,22 @@ B="<private folder>/first.enc <private folder>/rlt.key"   # the first copy. Keep
 | 11 | On Kara's phone: "Back up now" on Wi-Fi. The backup page must say all of it is saved, apart from videos. Then sign in on a **second phone** and look: walks, notes, photos, pins and a trip | Anything is missing or different: `python3 kept.py close` |
 | 12 | After a few days without trouble, and with a yes for it: the switch in the builds everybody gets | |
 
-**If step 3 says there are photo files:** `backup.py` can't hold those, and stops. Run the "Supabase backup" job in GitHub Actions instead. It has the tables and the accounts, not the photo files. This step doesn't touch those files. Step 5 then can't be done as written: stop, and ask for it to be made to.
+**Never empty a store.** `photos` is everybody's everyday store: by then a real photo may be in it, and no copy can bring it back. If `cleared` says a test account left something, delete in the dashboard **only the folder whose name is that account's number in your file**, in the store it names, and run `cleared` again. Any other folder stays, whoever's it is. (A command can't do it: with this key only the list would go, and the file would stay.) If somebody else has something in `kept`, leave it, and ask: only a build with the switch can have sent it.
+
+**The second copy (step 8), and step 3 if it says there are photo files.** `take` refuses while there is any photo file, as it can't hold those.
+- No photo is there: `B2="<private folder>/second.enc <private folder>/rlt.key"`, then `take $B2` and `prove $B2`.
+- A real photo is there: `B2="<private folder>/second-without-photos.enc <private folder>/rlt.key"`, then `take $B2 without-photos` and `prove $B2`. It has every table, account and rule, **and not the photo files**. Its name says so, and it says how many are missing each time it is used. These steps don't touch those files, and each is on the phone that sent it as well, unless that phone is gone. If a real copy of the photo files is wanted, stop here and ask: there is none yet.
+- A copy is never written over.
 **If step 4 or 5 stops:** don't go on, and don't explain it away. If only rows of a table changed, somebody's phone may have backed up in between, or something may be wrong: the list can't tell which. Nothing is online yet, so take it out (`python3 kept.py remove $B`) and begin again at 3, at a quieter moment, with a new name for the copy. Anything else in the list (a rule, right, function, column, trigger, role or job): leave it as it is, closed, and have somebody look.
+**If `prove` or `compare` is killed half-way** (the computer stops, the window closes), a readable copy may stay in the computer's memory. The next `prove` or `compare` deletes what an earlier run of its own left, once that run is over, and says so. To be sure: `ls -d /dev/shm/rlt-restore-*` must find nothing when none is running. If it does, run `prove` again. One it can't tell the owner of it names and leaves alone: look whether anything still uses it, then delete it. Restarting the computer clears them too.
 **What the compare can't see:** the database's links to other servers, operators and casts, comments, statistics, security labels, the right to do upkeep (MAINTAIN), the other schemas Supabase keeps for itself (only that they are there, whose they are and who may use them), and everything outside the database: sign-in settings, keys, what the dashboard has. So `PASSED` means "what it looks at is the same", not "everything is".
-**From step 10 on there will be photo files**, so `backup.py` stops for live sharing's steps too. Either do those first, or teach it to leave photo files out. Trip photos online then have no second copy but the phone's. (Live sharing's own `compare $B`, without `kept`, still stops at anything new that isn't live sharing's. After this step use `compare <copy> kept`, or `kept used`, with a copy that has it in it only while it is closed and nobody has anything there.)
+**From step 10 on there will be photo files**, so live sharing's steps, which want a whole copy, stop. Do those first, or ask. Trip photos online then have no second copy but the phone's. (Live sharing's own `compare $B`, without `kept`, still stops at anything new that isn't live sharing's. After this step use `compare <copy> kept`, or `kept used`, with a copy that has it in it only while it is closed and nobody has anything there.)
 
 ### Keeping the build off Kara's phone until step 9
 
 - Only the ticked box `keep_online`, in a job started by hand, puts the switch in. No push does, no build for the stores does, and it never goes to the family web page.
 - **Android:** it gets a page of its own, `android-test-phones-…`, called "TEST PHONES ONLY", so it can't take the place of one Kara has the link to. Send nobody that link. The list of releases does show it, and it would go on top of the normal app, so tell Kara in words: not that one.
-- **iPhone:** the build is marked for good, in itself and in the name of its run ("TEST PHONES ONLY"). Beta review and signing an earlier archive again both refuse a marked one, and one from now on that doesn't say, so Family Testers never see it. Every *internal* tester does, and a phone may update by itself, so look first in App Store Connect that only the test iPhone is one. If it isn't, don't upload it. After step 8 end its testing there (TestFlight, the build, Expire).
+- **iPhone:** the build is marked for good, in itself and in the name of its run ("TEST PHONES ONLY"). Beta review and signing an earlier archive again both refuse a marked one, and one from now on that doesn't say, so Family Testers never see it. Every *internal* tester does, and a phone may update by itself, so look first in App Store Connect that only the test iPhone is one. If it isn't, don't upload it. **Start beta review only from a branch that has `tools/ios/keep-mark.mjs`:** an older branch's job doesn't ask. After step 8 end its testing there (TestFlight, the build, Expire).
 - Before step 7, write down the version on Kara's phone (App info). It must not be the test build's number, then or after.
 - If it gets there all the same: `python3 kept.py close` at once, then an ordinary build with a higher number on top. Don't delete the app. Nothing on the phone is lost. What already went online is private to Kara, and stays there until they say.
 
@@ -136,9 +144,9 @@ All of it so far ran on a computer. These are done on real phones **before Kara'
 
 | How much | Do | What happens |
 | --- | --- | --- |
-| **Pause** | `python3 kept.py close` (safe to repeat) | At once, in every app. Nothing new goes in. What is there stays, still comes to a new phone, and can still be deleted |
+| **Pause** | `python3 kept.py close`, again until it says `CLOSED`. `python3 kept.py status` a minute later | At once, in every app. Nothing new goes in. What is there stays, still comes to a new phone, and can still be deleted |
 | **The app** | A build without the switch | As before this. What is online stays there until somebody deletes it or their account |
-| **All of it** | Empty the store `kept` in the dashboard, then `python3 kept.py remove $B everybody`, then delete the empty store. Without that last word it stops while anything of anybody is online | **Everybody's online copies go.** Every phone keeps its own. The server is as it was: the test compares it. Ask Kara first, and have people bring their things to a phone before |
+| **All of it** | `python3 kept.py close`. Empty the store `kept` in the dashboard (**never `photos`**), then `python3 kept.py remove $B everybody`, then delete the empty store. Without that last word it stops while anything of anybody is online | **Everybody's online copies go.** Every phone keeps its own. The server is as it was: the test compares it. Ask Kara first, and have people bring their things to a phone before |
 
 ## Known, and left so
 
