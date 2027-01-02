@@ -456,7 +456,7 @@ describe('the app closed on the way, and opened again', () => {
   });
   test('it is offered on the map only, in a build with directions, and never to a driver on the move', () => {
     const read = (p: string) => fs.readFileSync(path.join(__dirname, '../../', p), 'utf8');
-    expect(read('app/(tabs)/index.tsx')).toMatch(/NAVIGATION && !atHome && !layersOpen \? <CarryOn/); expect(read('components/CarryOn.tsx')).toMatch(/locked \? <T[^>]*>[^<]*<\/T> : \(\s*<Row/);
+    expect(read('app/(tabs)/index.tsx')).toMatch(/NAVIGATION && !under && !layersOpen \? <CarryOn/); expect(read('components/CarryOn.tsx')).toMatch(/locked \? <T[^>]*>[^<]*<\/T> : \(\s*<Row/);
   });
 });
 

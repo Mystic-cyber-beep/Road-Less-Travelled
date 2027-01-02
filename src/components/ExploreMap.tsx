@@ -48,8 +48,8 @@ export interface ExploreMapHandle {
   zoom(): Promise<number>;
   /** the towns named on a poster map as it is now, so nothing is stood on top of one */
   names(): Promise<MapName[] | null>;
-  /** already following, but from far out: come down to the street */
-  comeCloser(): void;
+  /** "Follow my location" was pressed: come down to the street, and to where the phone has just said they are */
+  comeCloser(here?: LonLat): void;
 }
 
 interface Props {
@@ -155,7 +155,7 @@ export const ExploreMap = forwardRef<ExploreMapHandle, Props>(function ExploreMa
   useEffect(() => { if (opening) { aside(); standUp.current = true; camRef.current?.jumpTo(opening); } }, [opening]);
 
   // following: first close enough to see the street, then the map goes along with each new position (FollowCamera.tsx, services/followMe.ts)
-  const [tracking, setTracking] = useState(false), [nearer, setNearer] = useState(0), tracks = useRef(false); tracks.current = tracking;
+  const [tracking, setTracking] = useState(false), [nearer, setNearer] = useState(0), here = useRef<LonLat | null>(null), tracks = useRef(false); tracks.current = tracking;
   // pinching it keeps it following, at the height they pinched to; only one finger dragging it away lets go (followMe.ts hands).
   const trip = useApp((s) => s.recording?.journeyId ?? null), of = useRef(trip), chosen = useRef<number | null>(null);
   if (of.current !== trip) { of.current = trip; chosen.current = null; } // a new trip is first followed from the street
@@ -178,11 +178,13 @@ export const ExploreMap = forwardRef<ExploreMapHandle, Props>(function ExploreMa
     // would cut those short, so it is put aside until they are done
     const first = turned || standUp.current || Date.now() < tilted.current;
     if (first || !rightHeight(own.current.zoom, chosen.current)) { tracks.current = false; setTracking(false); }
+    const to = here.current; here.current = null; // once for each press
     return callOff.current = beginFollow({
+      here: to, at: () => own.current.center,
       zoom: () => own.current.zoom, chosen: () => chosen.current, find: () => getHere({ ask: false }), track: () => { setTracking(true); setOff((n) => n + 1); }, tilt: first ? tilt : undefined,
       live: () => { const s = store.get(), l = s.live.track; return s.recording && l.length ? l[l.length - 1] : null; },
       front: () => AppState.currentState === 'active', whenFront: (f) => { const s = AppState.addEventListener('change', f); return () => s.remove(); },
-      go: (c) => { standUp.current = false; camRef.current?.easeTo({ center: c, zoom: chosen.current ?? FOLLOW.to, pitch: lean, duration: FOLLOW.ms }); },
+      go: (c) => { standUp.current = false; camRef.current?.easeTo({ center: c, zoom: to && rightHeight(own.current.zoom, chosen.current) ? own.current.zoom : chosen.current ?? FOLLOW.to, pitch: lean, duration: FOLLOW.ms }); },
     });
   }, [p.follow, nearer, lean]);
 
@@ -207,7 +209,7 @@ export const ExploreMap = forwardRef<ExploreMapHandle, Props>(function ExploreMa
   }, []));
   const aside = () => { if (tracks.current) { tracks.current = false; p.onFollowChange?.(false); } }; // sent somewhere else: it would be pulled back at the next position
   useImperativeHandle(ref, () => ({
-    comeCloser: () => setNearer((n) => n + 1),
+    comeCloser: (c) => { here.current = c ?? null; setNearer((n) => n + 1); },
     flyTo: (c, zoom) => { aside(); const up = standUp.current; standUp.current = false; camRef.current?.flyTo({ center: c, zoom: zoom ?? 14, duration: 1200, ...(up ? { pitch: lean } : {}) }); },
     fitTo: (pts, padding = { top: 160, bottom: 320, left: 50, right: 50 }, flat) => {
       if (!pts.length) return;
@@ -314,7 +316,7 @@ export const ExploreMap = forwardRef<ExploreMapHandle, Props>(function ExploreMa
         initialViewState={{ center: p.initial?.center ?? mapState.center, zoom: p.initial?.zoom ?? mapState.zoom, ...(lean ? { pitch: lean } : {}) }}
       />
 
-      {tracking && p.follow && !opening ? <FollowCamera at={() => own.current.center} zoom={() => own.current.zoom} held={hand.on} again={off} shown={onShow} still={still} turned={(w) => { way.current = w; }}
+      {tracking && p.follow && !opening ? <FollowCamera at={() => own.current.center} zoom={() => own.current.zoom} held={hand.on} again={off} pressed={nearer} shown={onShow} still={still} turned={(w) => { way.current = w; }}
         move={({ duration, ...to }) => { if (!mapReady.current && !alive.current) return; const up = standUp.current ? { pitch: lean } : {}; standUp.current = false; if (duration) camRef.current?.easeTo({ ...to, ...up, duration, easing: 'linear' }); else camRef.current?.jumpTo({ ...to, ...up }); }} /> : null}
 
       {/* Always mounted, shown or hidden by visibility: a layer added later (e.g. on turning Wander

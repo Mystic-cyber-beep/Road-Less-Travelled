@@ -112,6 +112,10 @@ export async function trial(room: Room) {
         const was = room.me.get(), at = q.get('from') ? place(q.get('from')) : was.at, next = { at, to: q.get('to') ? place(q.get('to')) : at, speed: Number(q.get('speed') ?? 0) };
         room.me.go(next, metres(was.at, at) > 300); return next;
       },
+      /** how far the middle of the map, as the app said it, is from where the phone is standing */
+      'trial-map': async (q: URLSearchParams) => { const off = Math.round(metres(place(q.get('at')), room.me.get().at)); says(`"Follow my location": the map was ${off} m from the phone`); return { off }; },
+      /** and the place the meet up was really made for */
+      'trial-meeting': async () => { const p = await one('select meeting from private.live_sessions where ended_at is null order by created_at desc limit 1'); return { off: p ? Math.round(metres([p.lon, p.lat], room.me.get().at)) : null }; },
       'trial-sam': async (q: URLSearchParams) => { const b = await room.bot('Sam'), at = q.get('from') ? place(q.get('from')) : b.at!; m.samQuiet = null; await room.drive(b, at, q.get('to') ? place(q.get('to')) : at, Number(q.get('speed') ?? 0)); return { ok: true }; },
       /** both have been standing: now the app's phone drives off, or Sam does */
       'trial-go': async (q: URLSearchParams) => { const { at } = room.me.get(); m.moved = { t: Date.now(), from: at, took: null }; room.me.go({ at, to: place(q.get('to')), speed: Number(q.get('speed') ?? 14) }, false); return { ok: true }; },
