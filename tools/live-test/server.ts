@@ -2,10 +2,12 @@
  * For the emulator/simulator walkthrough: a throwaway server (real PostgreSQL, the real rules) and
  * scripted made-up companions the app under test shares with. Nothing here touches the live server.
  *   npx tsx tools/live-test/server.ts     app's server :8787 · controls :8788
+ *   RLT_TRIAL=1: with the rules of the trial of live sharing on top, and nobody let in yet (trial.ts, "[live]")
  */
 import * as http from 'node:http';
 import { createClient, SupabaseClient } from '@supabase/supabase-js';
 import { startFakeSupabase } from '../../test/fake-supabase';
+import { MARK, MOVED, trial } from './trial';
 
 type P = [number, number];
 interface Bot { name: string; sb: SupabaseClient; id: string; session?: string; at?: P; to?: P; speed: number; timer?: NodeJS.Timeout; heading: number }
@@ -13,33 +15,38 @@ const LOOK: Record<string, [string, string]> = { Sam: ['#3A86FF', '4wd'], Alex: 
 const bots = new Map<string, Bot>();
 let reachable = true, code = '', session = '', appUser = '';
 const log: string[] = [];
+const PORTS = (process.env.RLT_PORTS ?? '8787,8788').split(',').map(Number); // (others in a test on a computer)
+const TRIAL = process.env.RLT_TRIAL === '1';
+let tried: Awaited<ReturnType<typeof trial>> | null = null;
 
 (async () => {
   const fake = await startFakeSupabase({ host: process.env.RLT_PG_HOST ?? '127.0.0.1', port: Number(process.env.RLT_PG_PORT ?? 5432), user: process.env.RLT_PG_USER ?? 'postgres' }, {
-    migrations: true, port: 8787, host: '0.0.0.0', reachable: () => reachable,
+    migrations: true, port: PORTS[0], host: '0.0.0.0', reachable: (req) => reachable || (TRIAL && !!req.headers['x-made-up']), // in the trial only the app loses its reception: Sam goes on looking
     onRpc: (fn, sub, r) => {
       if ([...bots.values()].some((b) => b.id === sub)) return;
       if (sub) appUser = sub;
+      tried?.heard(fn, r);
       if (fn === 'live_create') { code = r.code; session = r.id; }
       if (!['live_read', 'live_post'].includes(fn)) log.push(`${new Date().toISOString().slice(11, 19)} ${fn}`);
     },
   });
-  await fake.pool.query('update private.live_settings set enabled = true');
+  if (!TRIAL) await fake.pool.query('update private.live_settings set enabled = true'); // the trial's is switched on as the lead does it (trial-on)
   // the companions reach the server by themselves even while the app under test has "no reception"
   const direct = async (b: Bot, fn: string, args: any = {}) => { const { data, error } = await b.sb.rpc(fn, args); if (error) throw new Error(`${b.name} ${fn}: ${error.message}`); return data as any; };
+  const at127 = fake.url.replace('0.0.0.0', '127.0.0.1');
   const bot = async (name: string) => {
     let b = bots.get(name);
     if (b) return b;
-    const sb = createClient(fake.url.replace('0.0.0.0', '127.0.0.1'), fake.anonKey, { auth: { persistSession: false, autoRefreshToken: false }, global: { headers: { 'x-rlt-device': `${name}-phone-`.repeat(8).slice(0, 64) } } });
+    const sb = createClient(at127, fake.anonKey, { auth: { persistSession: false, autoRefreshToken: false }, global: { headers: { 'x-rlt-device': `${name}-phone-`.repeat(8).slice(0, 64), ...(TRIAL ? { 'x-rlt-live': MARK, 'x-made-up': '1' } : {}) } } });
     const { data, error } = await sb.auth.signUp({ email: `${name.toLowerCase()}@example.com`, password: 'correct-horse-1' });
     if (error) throw error;
     b = { name, sb, id: data.user!.id, speed: 14, heading: 0 };
     bots.set(name, b);
-    await direct(b, 'live_adult');
+    if (!TRIAL) await direct(b, 'live_adult'); // (there: once somebody is named and it is on)
     return b;
   };
   const card = (b: Bot) => ({ name: b.name, color: LOOK[b.name]?.[0] ?? '#3A86FF', marker: LOOK[b.name]?.[1] ?? 'car' });
-  const post = async (b: Bot, moving: boolean) => { if (reachable && b.at) await direct(b, 'live_post', { p: { lat: b.at[1], lon: b.at[0], acc: 7, heading: b.heading, moving, at: Date.now() } }).catch((e) => log.push(String(e.message))); };
+  const post = async (b: Bot, moving: boolean) => { if ((reachable || TRIAL) && b.at) await direct(b, 'live_post', { p: { lat: b.at[1], lon: b.at[0], acc: 7, heading: b.heading, moving, at: Date.now() } }).catch((e) => log.push(String(e.message))); };
   const drive = (b: Bot, from: P, to: P, speed: number) => {
     clearInterval(b.timer);
     b.at = from; b.to = to; b.speed = speed;
@@ -52,7 +59,7 @@ const log: string[] = [];
     b.timer = setInterval(step, 3000);
     return step();
   };
-  const pt = (s: string | null): P => { const [lat, lon] = String(s).split(',').map(Number); return [lon, lat]; };
+  const pt = (s: string | null): P => { const [lat, lon] = String(s).split(',').map(Number); return TRIAL ? [lon + MOVED[0], lat + MOVED[1]] : [lon, lat]; };
 
   // where the phone under test is: the runner feeds this to the emulator or simulator every second
   let mine: { at: P; to: P; speed: number } = { at: [138.8, -35.02], to: [138.8, -35.02], speed: 0 };
@@ -130,6 +137,11 @@ const log: string[] = [];
     res.writeHead(200, { 'Content-Type': 'application/json' }); res.end(big ? hugeAnswer() : '{"elements":[]}');
   };
 
+  if (TRIAL) tried = await trial({
+    pool: fake.pool, bot, drive: (b, a, z, v) => drive(b as Bot, a, z, v), rpc: (b, fn, args) => direct(b as Bot, fn, args), code: () => code, appUser: () => appUser, session: () => session,
+    as: (b, headers) => createClient(at127, fake.anonKey, { auth: { persistSession: false, autoRefreshToken: false }, global: { headers: { ...headers, 'x-made-up': '1' } }, ...(b ? { accessToken: async () => (await (b as Bot).sb.auth.getSession()).data.session?.access_token ?? null } : {}) }),
+    me: { get: () => mine, go: (to, hop) => { if (hop) nav.todo.push('gps-off', 'gps-on'); mine = to; } }, reception: (on) => { reachable = on; },
+  });
   const does: Record<string, (q: URLSearchParams, body?: any) => Promise<any>> = {
     'nav-told': async (_, body) => { hear(body ?? []); return { ok: true }; },
     'nav-new': async () => { Object.assign(nav, afresh()); return { ok: true }; },
@@ -155,7 +167,7 @@ const log: string[] = [];
     info: async () => ({ key: fake.anonKey, code, session }),
     /** `hop`: to another part of the world at once. A phone that has lain still for a while (a pretend one has nothing in it that feels movement) isn't asked again
      * where it is: Google's own location service goes on giving the last place. Turned off and on, it forgets that one and looks afresh. */
-    me: async (q) => { if (q.get('hop')) nav.todo.push('gps-off', 'gps-on'); mine = { at: q.get('from') ? pt(q.get('from')) : mine.at, to: q.get('to') ? pt(q.get('to')) : mine.at, speed: Number(q.get('speed') ?? 0) }; return mine; },
+    me: async (q) => { if (q.get('hop') || (TRIAL && q.get('from') && metres(pt(q.get('from')), mine.at) > 300)) nav.todo.push('gps-off', 'gps-on'); mine = { at: q.get('from') ? pt(q.get('from')) : mine.at, to: q.get('to') ? pt(q.get('to')) : mine.at, speed: Number(q.get('speed') ?? 0) }; return mine; },
     where: async () => { const d = nav.todo.shift(), going = nav.speed > 0 && ['route', 'wrong'].includes(nav.mode); swayed = sway && !swayed; return { ...(silent ? {} : { lat: mine.at[1] + (swayed && !going && !mine.speed ? 0.000009 : 0), lon: mine.at[0] }), ...(going ? { knots: Math.round(nav.speed * 1.94) } : {}), ...(d ? { do: d } : {}) }; },
     /** a companion starts something and gives back its invitation code */
     host: async (q) => {
@@ -188,6 +200,7 @@ const log: string[] = [];
         (select marker from private.live_members where user_id = $1 order by status_at desc limit 1) marker`, [appUser || '00000000-0000-0000-0000-000000000000'])).rows[0];
       return { ...r, log: log.slice(-12) };
     },
+    ...(tried?.does ?? {}),
   };
   http.createServer(async (req, res) => {
     const u = new URL(req.url!, 'http://x'), f = does[u.pathname.slice(1)];
@@ -199,5 +212,5 @@ const log: string[] = [];
       if (!['/where', '/nav-told', '/nav'].includes(u.pathname)) console.log(u.pathname + u.search, JSON.stringify(r).slice(0, 300));
       res.writeHead(200, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(r));
     } catch (e: any) { console.log(u.pathname + u.search, 'FAILED', e.message); res.writeHead(500); res.end(JSON.stringify({ error: e.message })); }
-  }).listen(8788, '127.0.0.1', () => console.log('ready'));
+  }).listen(PORTS[1], '127.0.0.1', () => console.log('ready'));
 })().catch((e) => { console.error(e); process.exit(1); });
