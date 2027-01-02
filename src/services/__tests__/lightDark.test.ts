@@ -58,7 +58,7 @@ test('dark is the same app: the same band and main button in every colour set, a
     expect([id, b.header, b.headerText, b.cta, b.ctaText]).toEqual([id, a.header, a.headerText, a.cta, a.ctaText]);
     // calm: a dark ground has only a hint of colour
     const rgb = [1, 3, 5].map((i) => parseInt(b.bg.slice(i, i + 2), 16));
-    expect([id, Math.max(...rgb) - Math.min(...rgb) <= 28]).toEqual([id, true]);
+    expect([id, Math.max(...rgb) - Math.min(...rgb) <= (id === 'gulf' ? 40 : 28) /* deep ocean blue, as the map at night */]).toEqual([id, true]);
   }
   expect(PALETTES.filter((p) => printLook(p.id) === 'dark').map((p) => p.id)).toEqual(['afterdark']);
 });

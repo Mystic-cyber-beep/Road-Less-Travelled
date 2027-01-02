@@ -36,7 +36,7 @@ export async function openingView(user: string) {
   if (view && view.zoom >= 5) { Object.assign(mapState, view); return; }
   // No saved view, or one zoomed out to a continent (+: newest first, not every road sorted).
   const last = await (await getDb()).getFirstAsync<{ lon1: number; lat1: number }>("SELECT lon1, lat1 FROM explored WHERE +user_id IN (?, 'local') ORDER BY last_at DESC LIMIT 1", user).catch(() => null);
-  if (last) Object.assign(mapState, { center: [last.lon1, last.lat1], zoom: 10.5 });
+  if (last) Object.assign(mapState, { center: [last.lon1, last.lat1], zoom: 11 });
 }
 /** The map has come to rest: for what is worked out from what it shows. */
 const rests = new Set<() => void>();

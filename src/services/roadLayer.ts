@@ -3,6 +3,7 @@ import { purposeColor, dominantPurpose, piecePurposes } from '../core/purpose';
 import { RoadRow, RoadStyle, hotness, roadText } from '../core/roadText';
 import { decodePolyline } from '../core/geo';
 import { ring, softArea } from '../core/smallWalks';
+import { gathering, together } from '../core/farLights';
 import { LightRoads, sketch, sketchText } from '../core/lightRoads';
 import { Walked, walked } from '../core/mapLamps';
 import { getDb, kvSet } from '../data/db';
@@ -27,7 +28,9 @@ export function usersForView(mode: ViewMode, meId: string, members: { userId: st
 }
 
 // every copy of the map shares one answer, and it is only made again when the roads themselves changed
-let kept: { key: string; data: string } | null = null;
+let kept: { key: string; data: string; far: string } | null = null;
+/** The same roads from far up, gathered into pools of light (core/farLights.ts). None while the map still has last time's sketch of them. */
+export const farLights = (roads: string, walks: string): string => together(kept?.data === roads ? kept.far : NO_ROADS, keptWalks?.data === walks ? keptWalks.far : NO_ROADS);
 /** `view`: whose roads and how they are drawn. `instead`: the newer one that took over from this one while it was being made */
 interface Making { key: string; view: string; job: Promise<string>; instead?: Making }
 let making: Making | null = null;
@@ -48,7 +51,7 @@ export async function exploredLayer(mode: ViewMode, me: Pick<Me, 'id' | 'color'>
   // nobody would draw it, so it stops there and whoever waits for it gets the new one. Another way of looking at them stops nothing.
   const mine: Making = { key, view: JSON.stringify([mode, ids, colors]), job: null as any }, before = making;
   mine.job = build(mode, me, ids, colors, sums as { user_id: string; newest: number }[], () => !!mine.instead)
-    .then((data) => { if (data == null) return mine.instead!.job; if (making === mine) kept = { key, data }; return data; })
+    .then((made) => { if (made == null) return mine.instead!.job; if (making === mine) kept = { key, ...made }; return made.data; })
     .finally(() => { if (making === mine) making = null; });
   if (before?.view === mine.view) before.instead = mine;
   making = mine;
@@ -70,7 +73,7 @@ export async function lightLayer(mode: ViewMode, me: Pick<Me, 'id' | 'color'>): 
   return k.user === me.id && k.n > 0 && r.n >= k.n ? sketchText(k, me.color) : null;
 }
 
-async function build(mode: ViewMode, me: Pick<Me, 'id' | 'color'>, ids: string[], colors: string[], sums: { user_id: string; newest: number }[], stopped: () => boolean): Promise<string | null> {
+async function build(mode: ViewMode, me: Pick<Me, 'id' | 'color'>, ids: string[], colors: string[], sums: { user_id: string; newest: number }[], stopped: () => boolean): Promise<{ data: string; far: string } | null> {
   const db = await getDb();
   const t0 = Date.now(), having = sums.map((r) => r.user_id), newest = new Map(sums.map((r) => [r.user_id, r.newest]));
   let styleOf: (r: RoadRow) => RoadStyle | null;
@@ -87,7 +90,7 @@ async function build(mode: ViewMode, me: Pick<Me, 'id' | 'color'>, ids: string[]
     const styles = new Map(order.map((id, i) => [id, { color: colors[ids.indexOf(id)], slot: mode.kind === 'family' && n > 1 ? i - (n - 1) / 2 : 0, user: id }]));
     styleOf = (r) => styles.get(r.user_id) ?? null;
   }
-  const out = roadText(), light = mode.kind === 'me' ? sketch(me.id) : null;
+  const out = roadText(), far = gathering(), light = mode.kind === 'me' ? sketch(me.id) : null;
   for (const id of ids) {
     let last: RoadRow | null = null;
     for (;;) {
@@ -95,7 +98,7 @@ async function build(mode: ViewMode, me: Pick<Me, 'id' | 'color'>, ids: string[]
         `SELECT user_id, way_id, seq, piece_id, lon1, lat1, lon2, lat2, last_at FROM explored WHERE user_id = ? ${last ? 'AND (way_id, seq, piece_id) > (?, ?, ?)' : ''} ORDER BY way_id, seq, piece_id LIMIT ${PAGE}`,
         ...(last ? [id, last.way_id, last.seq, last.piece_id] : [id]));
       if (stopped()) { trace('map-roads-stopped', { ms: Date.now() - t0 }); return null; }
-      out.add(rows, (r) => { const s = styleOf(r), hot = s && hotness(r.last_at, newest.get(r.user_id) ?? 0); return hot ? { ...s!, hot } : s; });
+      out.add(rows, (r) => { const s = styleOf(r), hot = s && hotness(r.last_at, newest.get(r.user_id) ?? 0); if (s) far.add(r); return hot ? { ...s!, hot } : s; });
       light?.add(rows, (r) => hotness(r.last_at, newest.get(r.user_id) ?? 0));
       if (rows.length < PAGE) break;
       last = rows[rows.length - 1];
@@ -103,12 +106,15 @@ async function build(mode: ViewMode, me: Pick<Me, 'id' | 'color'>, ids: string[]
     }
   }
   if (light) kvSet(LIGHT, light.done()).catch(() => {});
+  await breathe();
   const data = out.done();
-  trace('map-roads', { ms: Date.now() - t0, kb: Math.round(data.length / 1024) });
-  return data;
+  await breathe();
+  const pools = far.done();
+  trace('map-roads', { ms: Date.now() - t0, kb: Math.round(data.length / 1024), far: Math.round(pools.length / 1024) });
+  return { data, far: pools };
 }
 
-let keptWalks: { key: string; me: string; data: string; ways: Walked[] } | null = null;
+let keptWalks: { key: string; me: string; data: string; far: string; ways: Walked[] } | null = null;
 /** The same walks, for the lamps beside them. Laps of a garden have none. */
 export async function walkedLines(meId: string): Promise<Walked[]> { await walksLayer(meId); return keptWalks?.me === meId ? keptWalks.ways : []; }
 /** Your recorded walks (only you see them; never shared with family). */
@@ -118,7 +124,7 @@ export async function walksLayer(meId: string): Promise<string> {
   const sum = await db.getFirstAsync(`SELECT COUNT(*) AS n, TOTAL(LENGTH(route)) AS l, TOTAL(started_at) AS s ${where}`, meId);
   const key = JSON.stringify([meId, sum]);
   if (keptWalks?.key === key) return keptWalks.data;
-  const parts: string[] = [], ways: Walked[] = [], rest = breather(), once = onceEach();
+  const parts: string[] = [], ways: Walked[] = [], rest = breather(), once = onceEach(), far = gathering();
   let last = '';
   for (;;) {
     const rows: { id: string; route: string | null }[] = await db.getAllAsync(`SELECT id, route ${where} AND id > ? ORDER BY id LIMIT 25`, meId, last);
@@ -126,7 +132,7 @@ export async function walksLayer(meId: string): Promise<string> {
      const all = ((r.route ? JSON.parse(r.route) : []) as string[]).map((enc) => decodePolyline(enc));
      // laps of a garden: a ring about where they were, not a scribble that looks exact
      const small = softArea(all.flat());
-     if (!small) for (const l of all) if (l.length > 1) ways.push(walked(l));
+     if (!small) for (const l of all) if (l.length > 1) { ways.push(walked(l)); for (let i = 1; i < l.length; i++) far.add({ lon1: l[i - 1][0], lat1: l[i - 1][1], lon2: l[i][0], lat2: l[i][1] }); }
      for (const coordinates of small ? [ring(small)] : all.flatMap(once)) {
       if (coordinates.length >= 2) parts.push(JSON.stringify({ type: 'Feature', properties: small ? {} : { icon: 'rlt-m-prints', o: 1 }, geometry: { type: 'LineString', coordinates } }));
      }
@@ -137,6 +143,6 @@ export async function walksLayer(meId: string): Promise<string> {
     await breathe();
   }
   const data = `{"type":"FeatureCollection","features":[${parts.join(',')}]}`;
-  keptWalks = { key, me: meId, data, ways };
+  keptWalks = { key, me: meId, data, far: far.done(), ways };
   return data;
 }

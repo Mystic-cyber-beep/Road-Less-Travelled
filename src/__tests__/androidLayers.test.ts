@@ -1,7 +1,8 @@
 import fs from 'fs';
 import path from 'path';
 
-import { DASHES, DASHES_EDGE, PRINTS, RANGE, SOLID, poolPaint, trackPaint, wayMiddle, wayWidth } from '../core/litMap';
+import { POOLS, TOWNS } from '../core/farLights';
+import { DASHES, DASHES_EDGE, PRINTS, RANGE, SOLID, WALK_PRINTS, poolPaint, trackPaint, walkPaint, wayMiddle, wayWidth } from '../core/litMap';
 
 /**
  * Android's map stops the whole app when a layer's setting has the wrong kind of value (a number where it wants a list: "Double cannot be
@@ -37,7 +38,7 @@ test("reads what Android's map wants, and catches the setting that once stopped 
 
 test('the lit map gives Android the kind of value it wants, everywhere', () => {
   const track = [true, false].flatMap((walk) => Object.values(trackPaint('#ff0000', walk)) as any[]);
-  for (const s of [PRINTS.layout, PRINTS.paint, ...track, ...Object.values(RANGE) as any[], poolPaint(11), poolPaint(14), wayMiddle(wayWidth())]) expect(wrong(s)).toEqual([]);
+  for (const s of [PRINTS.layout, PRINTS.paint, ...track, ...Object.values(RANGE) as any[], poolPaint(11), poolPaint(14), POOLS, TOWNS, ...Object.values(walkPaint(true)) as any[], ...Object.values(walkPaint(false)) as any[], WALK_PRINTS, wayMiddle(wayWidth())]) expect(wrong(s)).toEqual([]);
   for (const d of [DASHES, DASHES_EDGE, SOLID]) expect(wrong({ 'line-dasharray': d })).toEqual([]);
 });
 

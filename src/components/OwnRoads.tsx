@@ -4,6 +4,7 @@ import { Look, glowOf, quietRoads, roadEdge } from '../core/posterMap';
 import { UNDER_NAMES } from '../services/mapStyle';
 import { ROAD_COLORS } from '../theme';
 import { DASH, DASHES, DASHES_EDGE, GLOW_BLUR, GLOW_WIDTH, GOLD, MIDDLE, SOLID, paintIn, painted, wayMiddle, wayWidth } from '../core/litMap';
+import { IS_TOWN, NOT_TOWN, POOLS, POOLS_TO, TOWNS, TOWNS_TO } from '../core/farLights';
 import { MapSource } from './MapSource';
 
 // 'visible' is said out loud: a phone keeps the last thing it was told, so a layer once hidden (in Wander, or on the everyday map) would never come back
@@ -28,7 +29,7 @@ export function litPaint(road: any, k: number, whose: boolean) {
   const wide = (by = 1) => (whose ? z(9, 1.3 * by, 12, 2 * by, 14, 3.1 * by, 16, 3.8 * by, 17, 6.8 * by, 18, 13.6 * by, 19, 27.2 * by) : painted(DASH.width * by));
   const side = whose ? z(...[[9, 1.3], [12, 2], [14, 3.4], [16, 5], [17, 10], [18, 20], [19, 40]].flatMap(([q, n]) => [q, ['*', ['get', 'slot'], n]])) : painted(3.4, ['get', 'slot']), dashIn = whose ? z(8, 0, 10, 1) : paintIn();
   return {
-    light: { 'line-color': GOLD.glow, 'line-opacity': z(4, more(0.27), 10, more(0.2), 13, more(0.21), 15, more(0.32), 18, more(0.32)), 'line-blur': GLOW_BLUR, 'line-width': GLOW_WIDTH },
+    light: { 'line-color': GOLD.glow, 'line-opacity': z(4, more(0.33), 10, more(0.2), 13, more(0.21), 15, more(0.32), 18, more(0.32)), 'line-blur': GLOW_BLUR, 'line-width': GLOW_WIDTH },
     halo: { 'line-color': GOLD.road, 'line-opacity': 1, 'line-blur': z(10, 0.4, 16, 0.8), 'line-width': wayWidth(way, k) },
     edge: wayMiddle(wayWidth(MIDDLE * way, k)),
     line: { 'line-color': GOLD.edge, 'line-opacity': whose ? z(12, 0, 14, 0.6, 15.5, 1) : dashIn, 'line-blur': 0, 'line-width': wide(DASH.edge), 'line-offset': side, 'line-dasharray': DASHES_EDGE },
@@ -87,6 +88,20 @@ export const OwnRoads = memo(function OwnRoads({ data, look, road, edge, land, b
       <Layer id="rlt-explored-casing" beforeId={UNDER_NAMES} type="line" layout={cap} paint={paint.edge} />
       <Layer id="rlt-explored-line" beforeId={UNDER_NAMES} type="line" layout={cap} paint={paint.line} />
       <Layer id="rlt-explored-core" beforeId={UNDER_NAMES} type="line" filter={lit ? all : isHot} layout={newest} paint={paint.core} />
+    </MapSource>
+  );
+});
+
+/**
+ * Everywhere they have been, from so far up that a road is a hair: pools of gold on the night map (core/farLights.ts). Drawn over the
+ * roads and under every name, and gone before the streets can be told apart. Nothing in it changes until their roads do.
+ */
+export const FarLights = memo(function FarLights({ data, on }: { data: string; on: boolean }) {
+  const visibility = on ? 'visible' : 'none';
+  return (
+    <MapSource id="rlt-far" data={data}>
+      <Layer id="rlt-far-pools" beforeId={UNDER_NAMES} type="heatmap" maxzoom={POOLS_TO} filter={NOT_TOWN} layout={{ visibility }} paint={POOLS} />
+      <Layer id="rlt-far-towns" beforeId={UNDER_NAMES} type="circle" maxzoom={TOWNS_TO} filter={IS_TOWN} layout={{ visibility }} paint={TOWNS} />
     </MapSource>
   );
 });

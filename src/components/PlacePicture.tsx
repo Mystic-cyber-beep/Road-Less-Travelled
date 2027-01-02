@@ -10,7 +10,7 @@ import { idsOf } from '../core/canonical';
 import { bigSize } from '../core/bigType';
 import { Scene, artLook, deepOf, placeStill, sceneOf } from '../core/placePoster';
 import { PLACE_KINDS, Place } from '../core/places';
-import { CREDIT, Look, lookOf, mix } from '../core/posterMap';
+import { CREDIT, Look, lookAs, lookOf, mix } from '../core/posterMap';
 import { Contribution, ownPhotoFor } from '../services/contributions';
 import { GalleryPhoto, hasKnownPhoto, placeParam } from '../services/placeGallery';
 import { publicSpot, useStill } from '../services/placePosters';
@@ -25,7 +25,8 @@ export const ART_CREDIT = `Drawn from the map, not a photo. ${CREDIT}`;
 export const DRAWN_CREDIT = 'A drawing, not a photo';
 export const ART_LINK = 'https://www.openstreetmap.org/copyright';
 /** A drawing, not a photo: by night when the app is dark. */
-export const useArtLook = (): Look => { const t = useTheme(); return lookOf(artLook(useApp((s) => s.palette) === 'afterdark' || t.dark)); };
+const useNight = (): boolean | 'afterdark' => { const t = useTheme(); return useApp((s) => s.palette) === 'afterdark' ? 'afterdark' : t.dark; };
+export const useArtLook = (): Look => lookAs(artLook(useNight()));
 
 export interface PlacePictureProps {
   place: Place; width: number; height: number; radius?: number;
@@ -85,7 +86,7 @@ function OwnPhoto({ own, place, width, height, radius = 0, onPress, onLongPress 
 export function PlaceArt({ place, width, height, radius = 0, onPress, onLongPress, sub, invite, bare, wait, spot, onMap }: Pick<PlacePictureProps, 'place' | 'width' | 'height' | 'radius' | 'onPress' | 'onLongPress' | 'sub' | 'invite'> & {
   bare?: boolean; /** a photo is on its way: don't make a picture meanwhile */ wait?: boolean; /** told when the picture made from the map is showing, so a `bare` screen can credit it (ART_CREDIT, else DRAWN_CREDIT) */ onMap?: (yes: boolean) => void; /** how far down the card the place should be, 0 to 1 */ spot?: number;
 }) {
-  const { fontScale } = useWindowDimensions(), l = useArtLook(), night = l.id === 'dark';
+  const { fontScale } = useWindowDimensions(), l = useArtLook(), night = useNight();
   const still = useStill(place, night, !wait), [bad, setBad] = useState<string | null>(null), [nameH, setNameH] = useState(0);
   const k = PLACE_KINDS[place.kind] ?? { label: 'Saved place', icon: 'pin' }, name = place.name ?? k.label;
   const small = width < 220 || height < 170, pad = small ? 11 : 18, pic = still && still !== bad ? still : null;
@@ -138,7 +139,7 @@ function Mark({ l, icon, size, x, y }: { l: Look; icon: keyof typeof Ionicons.gl
   return (
     <View pointerEvents="none" style={{ position: 'absolute', left: x - size / 2, top: y - size - post, width: size, alignItems: 'center' }}>
       <View style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: night ? '#FFC24A' : '#D3371A', borderWidth: w, borderColor: '#FFF6E6', alignItems: 'center', justifyContent: 'center' }}>
-        <Ionicons name={icon} size={Math.round(size * 0.48)} color={night ? '#0A1F19' : '#FFF6E6'} />
+        <Ionicons name={icon} size={Math.round(size * 0.48)} color={night ? l.edge : '#FFF6E6'} />
       </View>
       <View style={{ width: w, height: post, backgroundColor: '#FFF6E6' }} />
       <View style={{ width: w * 2.6, height: w * 1.3, borderRadius: w, marginTop: -w * 0.6, backgroundColor: '#FFF6E6' }} />
@@ -150,7 +151,7 @@ function Mark({ l, icon, size, x, y }: { l: Look; icon: keyof typeof Ionicons.gl
 function Drawn({ l, scene, width: w, height: h, from }: { l: Look; scene: Scene; width: number; height: number; from: number }) {
   const H = h - from, Y = (f: number) => from + f * H; // measured down from the horizon
   const wave = (y: number, a: number) => `M0 ${Y(y)}C${w * 0.25} ${Y(y - a)} ${w * 0.35} ${Y(y + a)} ${w * 0.55} ${Y(y)}S${w * 0.85} ${Y(y - a)} ${w} ${Y(y + a * 0.4)}V${h}H0Z`;
-  const night = l.id === 'dark', wood = night ? '#1B4A3A' : l.wood, far = mix(wood, l.sky[2], 0.35), near = mix(wood, '#0B2F34', night ? 0.35 : 0.28), sea = night ? '#0B4157' : l.sea, road = night ? '#FFC24A' : l.major;
+  const night = l.id === 'dark', green = l === lookOf('dark'), wood = green ? '#1B4A3A' : l.wood, far = mix(wood, l.sky[2], 0.35), near = mix(wood, '#0B2F34', night ? 0.35 : 0.28), sea = green ? '#0B4157' : l.sea, road = night ? '#FFC24A' : l.major;
   return (
     <Svg width={w} height={h} accessible={false}>
       <Rect x={0} y={from} width={w} height={H} fill={l.land} />

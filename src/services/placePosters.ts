@@ -4,8 +4,7 @@ import { useEffect, useState } from 'react';
 import { LonLat } from '../core/geo';
 import { idsOf } from '../core/canonical';
 import { Place, PlaceKind } from '../core/places';
-import { POSTER_VERSION, artLook, hashOf, posterShot } from '../core/placePoster';
-import { LookId } from '../core/posterMap';
+import { ArtLook, POSTER_VERSION, artLook, hashOf, posterShot } from '../core/placePoster';
 import { kvGet, kvSet } from '../data/db';
 import { catalogueSameAs } from './catalogue';
 import { curatedFor } from './curation';
@@ -33,7 +32,7 @@ export function publicSpot(p: Place): { id: string; kind: PlaceKind; at: LonLat 
   return c ? { id: c.id, kind: c.kinds[0] ?? p.kind, at: c.near } : null;
 }
 
-type Spot = NonNullable<ReturnType<typeof publicSpot>> & { look: LookId };
+type Spot = NonNullable<ReturnType<typeof publicSpot>> & { look: ArtLook };
 const fileOf = (s: Pick<Spot, 'id' | 'look'>) => `${hashOf(s.id).toString(36)}${hashOf(`${s.id}#`).toString(36)}-${s.look}-${POSTER_VERSION}.jpg`;
 let used: Record<string, number> | null = null;
 const usedNow = async (): Promise<Record<string, number>> => (used ??= await kvGet<Record<string, number>>(KEY, {}).catch(() => ({})));
@@ -109,7 +108,7 @@ async function work() {
 }
 
 /** Calls back with the picture once there is one. Returns how to stop waiting. */
-export function askStill(p: Place, night: boolean, got: (uri: string) => void): () => void {
+export function askStill(p: Place, night: boolean | 'afterdark', got: (uri: string) => void): () => void {
   const at = publicSpot(p), spot: Spot | null = at && { ...at, look: artLook(night) }, key = spot ? `${spot.id}|${spot.look}` : '';
   let live = true;
   const give = (u: string) => { if (live) got(u); };
@@ -124,7 +123,7 @@ export function askStill(p: Place, night: boolean, got: (uri: string) => void): 
   return () => { live = false; const j = jobs.get(key); if (j) { j.done.delete(give); if (!j.done.size && !busy) jobs.delete(key); } };
 }
 
-export function useStill(p: Place, night: boolean, want = true): string | null {
+export function useStill(p: Place, night: boolean | 'afterdark', want = true): string | null {
   const [got, setGot] = useState<{ id: string; uri: string } | null>(null), key = `${idsOf(p).join()}|${night}`;
   // a little wait, so a list flung past asks for nothing
   useEffect(() => {
