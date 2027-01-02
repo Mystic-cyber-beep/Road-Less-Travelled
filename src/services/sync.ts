@@ -560,7 +560,9 @@ async function pushExplored(uid: string) {
     const go = journal ? rows : rows.filter((r) => !work.has(r.piece_id) && !doubt.has(r.piece_id));
     await send(go, work);
     // may have been backed up before the trip was tagged Work: take those off the server, once what it knows of them is here
-    const held = journal ? [] : rows.filter((r) => work.has(r.piece_id)).map((r) => r.piece_id as string);
+    let held = journal ? [] : rows.filter((r) => work.has(r.piece_id)).map((r) => r.piece_id as string);
+    const stays = held.length && online ? await online.ordinaryElsewhere(uid, held) : new Set<string>();
+    if (stays.size) { await mark([...stays], 3, 2); held = held.filter((x) => !stays.has(x)); } // another phone drove it for something else
     const has = held.length ? await theirs(held.map((piece_id) => ({ piece_id })), '*') : [], left = new Set(has.map((t) => t.piece_id as string)), when = new Map<string, string[]>();
     if (has.length) { await stillThem(uid); await insertPieces(uid, has); }
     for (const t of has) when.set(t.updated_at, [...(when.get(t.updated_at) ?? []), t.piece_id]);

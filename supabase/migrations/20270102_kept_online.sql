@@ -181,6 +181,7 @@ create or replace function private.kept_state() returns jsonb language sql stabl
     'photos', (select count(*) from storage.objects where bucket_id = 'kept' and (storage.foldername(name))[1] = (select auth.uid())::text),
     'gone', (select max(updated_at) from public.kept_things where user_id = (select auth.uid()) and size = 0), -- when something was last deleted
     'trips', (select max(updated_at) from public.kept_things where user_id = (select auth.uid()) and kind = 'trip' and size > 0), -- and something last written on a trip
+    'drives', (select count(*) || ' ' || coalesce(max(updated_at)::text, '') from public.journeys where user_id = (select auth.uid())), -- goes up or down with every drive, and changes with one
     'trimmed', (select trimmed from private.kept_people where user_id = (select auth.uid())),
     'room', private.kept_room())
   from private.kept_settings s where (select auth.uid()) is not null $$;
@@ -197,6 +198,26 @@ create or replace function private.kept_photos(gone text[]) returns jsonb langua
     'shown', (select coalesce(jsonb_object_agg(f, exists (select 1 from store where store.f = shown.f)
       and exists (select 1 from public.kept_things k where k.user_id = (select auth.uid()) and k.kind = 'photo' and k.id = shown.f and k.data is not null)), '{}') from shown where f is not null)) $$;
 create or replace function public.kept_photos(gone text[]) returns jsonb language sql stable security invoker set search_path = '' as $$ select private.kept_photos(gone) $$;
+-- which roads family may see, said by all their drives that are online and what each was for, and by no phone: one of two phones doesn't
+-- know the other's drives. `missing`: a drive that wasn't for work has it, and it isn't there. `hidden`: there, and every drive on it was for work
+create or replace function private.kept_drives() returns table (id text, p text, work boolean, said boolean) language sql stable security definer set search_path = '' as $$
+  select j.id::text, p, coalesce(k.data ->> 'purpose' = 'work', false), k.id is not null and k.data ->> 'unsure' is null
+  from public.journeys j left join public.kept_things k on k.user_id = j.user_id and k.kind = 'trip' and k.id = j.id::text and k.data is not null, unnest(string_to_array(j.pieces, ',')) p
+  where j.user_id = (select auth.uid()) and p <> '' $$;
+create or replace function private.kept_roads() returns jsonb language sql stable security definer set search_path = '' as $$
+  with own as materialized (select p, bool_or(said and not work) as open, bool_and(said and work) as shut from private.kept_drives() group by p),
+    lit as materialized (select piece_id from public.explored_pieces where user_id = (select auth.uid()))
+  select jsonb_build_object('missing', (select coalesce(jsonb_agg(p), '[]') from own where open and p not in (select piece_id from lit)),
+    'hidden', (select coalesce(jsonb_agg(p), '[]') from own where shut and p in (select piece_id from lit))) $$;
+create or replace function public.kept_roads() returns jsonb language sql stable security invoker set search_path = '' as $$ select private.kept_roads() $$;
+-- of these roads, those that a drive has which wasn't for work, and which the phone asking doesn't know (`mine`: those it does)
+create or replace function private.kept_ordinary(among text[], mine text[]) returns jsonb language sql stable security definer set search_path = '' as $$
+  select coalesce(jsonb_agg(distinct p), '[]') from private.kept_drives() where said and not work and p = any (among) and not id = any (mine) $$;
+create or replace function public.kept_ordinary(among text[], mine text[]) returns jsonb language sql stable security invoker set search_path = '' as $$ select private.kept_ordinary(among, mine) $$;
+revoke all on function private.kept_drives(), private.kept_roads(), private.kept_ordinary(text[], text[]) from public, anon, authenticated;
+grant execute on function private.kept_roads(), private.kept_ordinary(text[], text[]) to authenticated;
+revoke execute on function public.kept_roads(), public.kept_ordinary(text[], text[]) from public, anon;
+grant execute on function public.kept_roads(), public.kept_ordinary(text[], text[]) to authenticated;
 revoke all on function private.kept_photos(text[]), private.kept_state(), private.kept_room(), private.kept_open(), private.kept_stamp(), private.kept_count(), private.kept_trip_gone(), private.kept_person_gone() from public, anon, authenticated;
 grant execute on function private.kept_photos(text[]), private.kept_state(), private.kept_room(), private.kept_open() to authenticated;
 revoke execute on function public.kept_state(), public.kept_photos(text[]) from public, anon;

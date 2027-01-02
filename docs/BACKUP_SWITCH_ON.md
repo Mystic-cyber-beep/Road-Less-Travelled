@@ -79,7 +79,7 @@ They go as they are on the phone, to the last dot, without where they were taken
 
 - Like drives, things come to a phone when it is new or somebody signs in, not all the time. Two phones send both their changes, and each sees the other's with the next sign-in.
 - Something deleted on one phone is gone online. Another phone that still has it keeps its own, and its backup page says it is **only on that phone now**. It goes online again only if it is changed there. (The page says the same of drives and places, with the switch off too.) A drive or place changed there goes back whole: its roads, its note, its photos.
-- What a trip was for, its note and its photos are also caught up with before each backup sends a road, as they decide who sees it. A drive that came from another phone, and isn't known yet to be for work or not, keeps its roads from family until that is known.
+- What a trip was for, its note and its photos are also caught up with before each backup sends a road, as they decide who sees it. A drive that came from another phone, and isn't known yet to be for work or not, keeps its roads from family until that is known. A road that is for work on one phone and not on another stays with family while one drive on it wasn't for work: the server says so, as no phone knows all the drives.
 - A photo goes only once the trip or pin that shows it is online. Which photos may be cleared is said by what is online, never by one phone
 - Two people's notes on one trip (the same account, two phones) are put one under the other, not chosen between.
 - Before the first sign-in on a new phone the page still has the old words, because only the server can say it is ready.

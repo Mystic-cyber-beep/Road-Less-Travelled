@@ -72,7 +72,7 @@ reset role; insert into storage.objects (bucket_id, name, created_at) select 'ke
 insert into kept_things (user_id, kind, id, data) values (auth.uid(), 'cover', 'p1', '{"f":"shown.jpg"}');
 select pg_temp.ok(kept_photos('{}') -> 'unshown' = '["stray.jpg"]' and kept_photos('{a.jpg}') -> 'unshown' @> '["a.jpg"]' and not kept_photos('{shown.jpg}') -> 'unshown' @> '["shown.jpg"]', 'a photo nothing shows is named, one of today isn''t');
 insert into kept_things (user_id, kind, id, data) values (auth.uid(), 'cover', 'p2', '{"f":"never.jpg"}'); select pg_temp.ok(kept_photos('{}') -> 'shown' = '{"never.jpg": false, "shown.jpg": false}', 'one that is shown and isn''t there is asked for'); delete from kept_things where kind = 'cover' and id = 'p2';
-select pg_temp.me('00000000-0000-0000-0000-00000000e0b1'); select pg_temp.ok(kept_photos('{a.jpg}') = '{"unshown": [], "shown": {}}', 'and only to its owner'); select pg_temp.me('00000000-0000-0000-0000-00000000e0a1');
+select pg_temp.me('00000000-0000-0000-0000-00000000e0b1'); select pg_temp.ok(kept_roads() = '{"missing": [], "hidden": []}' and kept_ordinary(array['w1', 'w2', 'o1'], '{}') = '[]', 'which roads is only for its owner'); select pg_temp.ok(kept_photos('{a.jpg}') = '{"unshown": [], "shown": {}}', 'and only to its owner'); select pg_temp.me('00000000-0000-0000-0000-00000000e0a1');
 delete from storage.objects where name like '%/stray.jpg' or name like '%/shown.jpg'; delete from kept_things where kind = 'cover';
 
 -- limits

@@ -28,12 +28,12 @@ import { fileName, forOwnCopy, heldPhotos, holdPhoto, letGo } from './photoSafet
  * What somebody can eat and each day's steps stay on the phone: they aren't in any list below, and never will be.
  */
 const TABLE = 'kept_things', STORE = 'kept';
-const RESTORED = 'online:restored:', GONE = 'online:gone:', FULL_AT = 'online:full:', TRIMMED = 'online:trimmed:', NOT_WANTED = 'online:unwanted:', TRIPS = 'online:trips:', UNSURE = 'online:unsure:', THERE = 'online:there', MOBILE = 'online:mobile';
+const RESTORED = 'online:restored:', GONE = 'online:gone:', FULL_AT = 'online:full:', TRIMMED = 'online:trimmed:', NOT_WANTED = 'online:unwanted:', TRIPS = 'online:trips:', ROADS = 'online:roads:', UNSURE = 'online:unsure:', THERE = 'online:there', MOBILE = 'online:mobile';
 /** The server's own limit for one photo: a kept photo is 0.4 to 0.8 MB. */
 export const PHOTO_MOST = 1_500_000;
 const PHOTOS = () => `${FileSystem.documentDirectory}photos/`;
 
-interface State { open: boolean; room: boolean; photos: number; photos_each: number; /** when something was last deleted there */ gone: string | null; /** when the server itself last took something out */ trimmed: string | null; /** when something was last written on a trip */ trips: string | null }
+interface State { open: boolean; room: boolean; photos: number; photos_each: number; /** when something was last deleted there */ gone: string | null; /** when the server itself last took something out */ trimmed: string | null; /** when something was last written on a trip */ trips: string | null; /** how many drives, and when one last changed */ drives: string }
 /** Whether the server can do it. Null: it can't yet, and that is no fault. No answer is an error. */
 async function look(): Promise<State | null> {
   const { data, error } = await (await cloud())!.rpc('kept_state');
@@ -698,6 +698,28 @@ export async function beforeRoads(uid: string, go: () => void): Promise<void> {
   looked = { uid, state };
   if (!state) { await inTransaction(async () => { await theirs(db, uid); await sureOf(db, uid, [...(await unsureOf(db, uid))]); }); return; } // as without this
   await lookWhatWent(uid, go);
+  await whatTripsSay(uid, state, go);
+  const at = `${state.trips} ${state.drives}`;
+  if (at === await kvGet<string | null>(`${ROADS}${uid}`, null)) return;
+  // the server knows all the drives, also those of another phone. What isn't as it should be is looked at again here
+  const { data, error } = await sb.rpc('kept_roads');
+  if (error) throw error;
+  await still(uid);
+  const { missing = [], hidden = [] } = (data ?? {}) as { missing?: string[]; hidden?: string[] }, again = [...missing, ...(store.get().purposePrefs.workPrivate === false ? [] : hidden)];
+  for (let i = 0; i < again.length; i += 400) { const l = again.slice(i, i + 400); await db.runAsync(`UPDATE explored SET synced = 0 WHERE user_id = ? AND synced IN (1, 2) AND piece_id IN (${l.map(() => '?').join(',')})`, uid, ...l); }
+  await kvSet(`${ROADS}${uid}`, at);
+}
+/** Of roads this phone has only work drives on: those another phone drove for something else. They stay where they are. */
+export async function ordinaryElsewhere(uid: string, among: string[]): Promise<Set<string>> {
+  if (!KEEP_ONLINE || !among.length || !looked?.state || looked.uid !== uid) return new Set();
+  const mine = (await (await getDb()).getAllAsync<{ id: string }>(`SELECT DISTINCT journey_id id FROM journey_pieces WHERE piece_id IN (${among.map(() => '?').join(',')})`, ...among)).map((r) => r.id);
+  const { data, error } = await (await cloud())!.rpc('kept_ordinary', { among, mine });
+  if (error) throw error;
+  await still(uid);
+  return new Set((data ?? []) as string[]);
+}
+async function whatTripsSay(uid: string, state: State, go: () => void): Promise<void> {
+  const db = await getDb(), sb = (await cloud())!;
   const known = await kvGet<string | null>(`${TRIPS}${uid}`, null);
   if (!state.trips || state.trips === known) return;
   const since = known && new Date(Date.parse(known) - 120_000).toISOString(), was = await lastSeen(db, uid), to: string[] = [];
@@ -736,7 +758,7 @@ export async function keepOnline(uid: string, o: { restore?: boolean; asked?: bo
   const db = await getDb();
   round = null;
   const state = looked?.uid === uid ? looked.state : await look(); looked = null;
-  if (!state) { for (const by of await waitingFor(db, 'kept_all', uid)) await stopWaiting(db, 'kept_all', [by], uid); await db.runAsync('DELETE FROM kept_online WHERE user_id = ?', uid); for (const k of [RESTORED, GONE, FULL_AT, STRAYS, TRIMMED, NOT_WANTED, TRIPS]) await db.runAsync('DELETE FROM kv WHERE k = ?', `${k}${uid}`); return; } // nothing of theirs is there
+  if (!state) { for (const by of await waitingFor(db, 'kept_all', uid)) await stopWaiting(db, 'kept_all', [by], uid); await db.runAsync('DELETE FROM kept_online WHERE user_id = ?', uid); for (const k of [RESTORED, GONE, FULL_AT, STRAYS, TRIMMED, NOT_WANTED, TRIPS, ROADS]) await db.runAsync('DELETE FROM kv WHERE k = ?', `${k}${uid}`); return; } // nothing of theirs is there
   if (o.asked) tried.clear();
   await tellAllGone(uid, go); // before a restore, which would bring them back
   await lookWhatWent(uid, go);
