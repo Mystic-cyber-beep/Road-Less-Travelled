@@ -1,3 +1,4 @@
+# With the new page for one trip, and the new first opening before it
 # Run 122 (iPhone): Pause was pressed too late, and the words over "On a bus" shrank away. Both mended since, and the lanterns are in
 # A day and a single journey played as they are, with a stop named afterwards. Then My Trips: make one, put a made-up drive and a planned flight in it, and it is still there after closing the
 # app, with the drive itself untouched. Then the made-up demo is played: stops, pausing, scrubbing, sideways.
@@ -41,10 +42,24 @@ appId: app.roadlesstravelled
 - tapOn: 'Back'
 # one journey, from its own page; its stop gets a name afterwards, and keeps it
 - runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled://journey/sample-drive' } }
-- extendedWaitUntil: { visible: '.*(Driver|driving).* 37 min.*', timeout: 30000 }
-- scrollUntilVisible: { element: 'Play', direction: DOWN, timeout: 30000 }
+- extendedWaitUntil: { visible: { id: 'trip-rename' }, timeout: 30000 }
+- assertVisible: 'Sample hills run'
+# its lit map opens big, and closes again (it can be pressed once its line has been read)
+- extendedWaitUntil: { visible: '.*lit up on the map.*', timeout: 60000 }
+- takeScreenshot: 19-journey-page
+- tapOn: { id: 'trip-map', retryTapIfNoChange: false }
+- extendedWaitUntil: { visible: 'Close', timeout: 20000 }
+- waitForAnimationToEnd: { timeout: 8000 }
+- takeScreenshot: 19-journey-map
+- tapOn: 'Close'
+- extendedWaitUntil: { visible: { id: 'trip-play' }, timeout: 20000 }
+# the quiet rows are all there at the bottom
+- scrollUntilVisible: { element: 'Delete this drive', direction: DOWN, timeout: 30000 }
+- assertVisible: 'Export GPX'
+- takeScreenshot: 19-journey-bottom
+- scrollUntilVisible: { element: { id: 'trip-play' }, direction: UP, centerElement: true, timeout: 30000 }
 - takeScreenshot: 19-journey-play
-- tapOn: 'Play'
+- tapOn: { id: 'trip-play' }
 - runFlow: replay-ready.yaml
 - tapOn: 'More'
 - tapOn: 'Journeys and stops'
@@ -148,8 +163,8 @@ appId: app.roadlesstravelled
 - assertVisible: '.*(22 km|14 mi).*'
 - takeScreenshot: 19-journeys-unchanged
 - runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled://journey/sample-drive' } }
-- extendedWaitUntil: { visible: '.*(Driver|driving).* 37 min.*', timeout: 30000 }
-- assertNotVisible: '.* · Passenger · .*'
+- extendedWaitUntil: { visible: { id: 'trip-rename' }, timeout: 30000 }
+- assertNotVisible: '.*as a passenger.*'
 - scrollUntilVisible: { element: '.*(22 km|14 mi).*', direction: DOWN, timeout: 30000 }
 - takeScreenshot: 19-journey-unchanged
 - runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled://trip/play?id=journey:sample-drive' } }
