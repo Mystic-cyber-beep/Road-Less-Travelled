@@ -1,6 +1,7 @@
 import { Image } from 'expo-image';
 import React, { ReactNode, memo } from 'react';
 import { Pressable, View } from 'react-native';
+import { PICTURE_CREDIT } from '../../core/spotMap';
 import type { Spot } from '../../services/discoverMap';
 import { openDirections } from '../../services/navigation';
 import { directionsTo } from '../../services/placeActions';
@@ -23,7 +24,7 @@ export const PlaceRow = memo(function PlaceRow({ s, width, onFailed, onOpen = op
           {/* until its picture is there, its name stands in for it; the picture covers it */}
           <View style={{ position: 'absolute', left: 16, right: 16, top: 14 }}><T cap={1.3} color={t.muted} numberOfLines={2} style={{ fontSize: 17, lineHeight: 22, fontWeight: '800' }}>{s.name}</T></View>
           {s.photo ? <Image source={srcOf(s.photo)} style={{ flex: 1 }} contentFit="cover" transition={150} onError={() => onFailed(s.id)} accessible={false} /> : picture ?? <SpotPicture s={s} open />}{n ? <View style={{ position: 'absolute', left: 12, top: 12 }}>{n}</View> : null}</View>
-        <T cap={1.3} color={t.muted} style={s.photo ? CREDIT.photo : CREDIT.map}>{keepSign(s.photo ? s.photo.short : '© OpenMapTiles © OpenStreetMap')}</T>
+        <T cap={1.3} color={t.muted} style={s.photo ? CREDIT.photo : CREDIT.map}>{keepSign(s.photo ? s.photo.short : PICTURE_CREDIT)}</T>
         <Words size={22} cap={1.4}>{s.name}</Words>
         <T cap={1.6} color={s.shut ? t.accentText : t.muted} style={{ fontSize: 16, lineHeight: 21, fontWeight: s.shut ? '800' : '400' }}>{s.shut ? `${s.shut.label}. ${s.how}` : s.how}</T>
         {note ? <T cap={1.6} style={{ fontSize: 16, lineHeight: 21, fontWeight: '800' }}>{note}</T> : null}

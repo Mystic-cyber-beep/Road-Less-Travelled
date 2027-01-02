@@ -4,7 +4,7 @@ import Svg, { Path } from 'react-native-svg';
 import { cornersSteps, litSteps } from '../core/litRoads';
 import { lookOf } from '../core/posterMap';
 import { GOLD, duskOf } from '../core/litMap';
-import { SPOT_LOOKS, roomSteps } from '../core/spotMap';
+import { SPOT_LOOKS, creditBox, roomSteps } from '../core/spotMap';
 import { useSteps } from '../services/longTrip';
 import { frameOf, useNamedMap } from '../services/placeMaps';
 import { Lamp } from './Lamp';
@@ -22,7 +22,7 @@ export const MyLitMap = memo(function MyLitMap({ routes, who, width, height, pad
     if (!routes || !f) return null;
     // no names under the phone's clock, or where the page comes up over the bottom of the map
     const y = up ? 0 : height - land, covered: [number, number, number, number][] = [[0, y, width, y + Math.max(0, pad.top - 26)], [0, y + height - pad.bottom + 22, width, y + height], [width - 150, y + height - pad.bottom, width, y + height]];
-    return (function* () { const lit = yield* litSteps(routes, f); return { ...lit, room: yield* roomSteps(f, width, land, { lines: lit.px, lamps: lit.lamps, lampH: 26, covered }) }; })();
+    return (function* () { const lit = yield* litSteps(routes, f); return { ...lit, room: yield* roomSteps(f, width, land, { lines: lit.px, lamps: lit.lamps, lampH: 26, covered, credit: creditBox(width, y + height, 36) }) }; })();
   }, [routes, f], size).is;
   const map = useNamedMap(art?.f ?? null, art?.room ?? null, width, land, 'me');
   return (

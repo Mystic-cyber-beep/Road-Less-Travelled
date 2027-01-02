@@ -11,11 +11,10 @@ import { LitDay, Over, litDay } from '../services/dayLit';
 import { useLook } from '../services/mapLook';
 import { useNamedMap } from '../services/placeMaps';
 import { useApp } from '../state/store';
-import { CREDIT } from '../theme';
 import { Lamp } from './Lamp';
 import { NightMap } from './NightMap';
 import { LittleScene } from './LittleScene';
-import { T } from './ui';
+import { PictureCredit } from './PictureCredit';
 
 /**
  * Where a day went, at night, with its street lights on: the street in gold, with footprints where they walked and road paint in their
@@ -53,7 +52,7 @@ export const DayLit = memo(function DayLit({ day, width, height, big, over }: { 
         </>}
         {art.lamps.map((l, i) => <Lamp key={i} x={l.x} y={l.y} lean={l.lean} h={big ? 30 : 24} on={1} />)}
       </Svg></View> : null}
-      {map ? <T cap={1.2} color={look.text} style={{ position: 'absolute', right: 12, bottom: 8 + (over?.bottom ?? 0), ...CREDIT.map }}>© OpenStreetMap</T> : null}
+      {map ? <PictureCredit night right={8} bottom={6 + (over?.bottom ?? 0)} /> : null}
     </View>
   );
 });

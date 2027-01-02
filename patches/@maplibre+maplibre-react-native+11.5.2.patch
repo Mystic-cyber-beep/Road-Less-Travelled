@@ -49,3 +49,58 @@ diff --git a/node_modules/@maplibre/maplibre-react-native/ios/components/map-vie
    }
  }
  
+diff --git a/node_modules/@maplibre/maplibre-react-native/android/src/main/java/org/maplibre/reactnative/modules/MLRNStaticMapModule.kt b/node_modules/@maplibre/maplibre-react-native/android/src/main/java/org/maplibre/reactnative/modules/MLRNStaticMapModule.kt
+index a799a56..cbf89e3 100644
+--- a/node_modules/@maplibre/maplibre-react-native/android/src/main/java/org/maplibre/reactnative/modules/MLRNStaticMapModule.kt
++++ b/node_modules/@maplibre/maplibre-react-native/android/src/main/java/org/maplibre/reactnative/modules/MLRNStaticMapModule.kt
+@@ -84,6 +84,8 @@ class MLRNStaticMapModule(
+ 
+         val showLogo = if (readableMap.hasKey("logo")) readableMap.getBoolean("logo") else false
+         options.withLogo(showLogo)
++        // Road Less Travelled: the app writes the credit itself, once, where it can be read
++        options.withAttribution(if (readableMap.hasKey("attribution")) readableMap.getBoolean("attribution") else true)
+         readableMap.getString("mapStyle")?.let { mapStyle ->
+             options.withStyleBuilder(
+                 if (ConvertUtils.isJSONValid(mapStyle)) {
+diff --git a/node_modules/@maplibre/maplibre-react-native/ios/modules/static-map/MLRNStaticMapModule.mm b/node_modules/@maplibre/maplibre-react-native/ios/modules/static-map/MLRNStaticMapModule.mm
+index f8f4264..9427f6e 100644
+--- a/node_modules/@maplibre/maplibre-react-native/ios/modules/static-map/MLRNStaticMapModule.mm
++++ b/node_modules/@maplibre/maplibre-react-native/ios/modules/static-map/MLRNStaticMapModule.mm
+@@ -77,6 +77,8 @@
+   }
+ 
+   mapSnapshotOptions.showsLogo = options.logo().value_or(false);
++  // Road Less Travelled: the app writes the credit itself, once, where it can be read
++  mapSnapshotOptions.showsAttribution = options.attribution().value_or(true);
+ 
+   return mapSnapshotOptions;
+ }
+diff --git a/node_modules/@maplibre/maplibre-react-native/src/modules/static-map/NativeStaticMapModule.ts b/node_modules/@maplibre/maplibre-react-native/src/modules/static-map/NativeStaticMapModule.ts
+index e883690..7f8b234 100644
+--- a/node_modules/@maplibre/maplibre-react-native/src/modules/static-map/NativeStaticMapModule.ts
++++ b/node_modules/@maplibre/maplibre-react-native/src/modules/static-map/NativeStaticMapModule.ts
+@@ -17,6 +17,7 @@ interface NativeStaticMapCreateOptions {
+   output: "base64" | "file";
+ 
+   logo?: boolean;
++  attribution?: boolean;
+ }
+ 
+ export interface Spec extends TurboModule {
+diff --git a/node_modules/@maplibre/maplibre-react-native/src/modules/static-map/StaticMapManager.ts b/node_modules/@maplibre/maplibre-react-native/src/modules/static-map/StaticMapManager.ts
+index bf277a3..2c49ce2 100644
+--- a/node_modules/@maplibre/maplibre-react-native/src/modules/static-map/StaticMapManager.ts
++++ b/node_modules/@maplibre/maplibre-react-native/src/modules/static-map/StaticMapManager.ts
+@@ -34,6 +34,12 @@ export interface StaticMapOptions {
+    * MapLibre doesn't require you to display the logo.
+    */
+   logo?: boolean;
++
++  /**
++   * Draw the sources' attribution into the image. On by default: when it is
++   * off, whoever shows the image must show the attribution.
++   */
++  attribution?: boolean;
+ }
+ 
+ export type StaticMapCenterOptions = StaticMapOptions & {

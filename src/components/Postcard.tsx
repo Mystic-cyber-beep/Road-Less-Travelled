@@ -89,7 +89,7 @@ function Card({ onTurn, name, width, ratio = 0.67, photo, map, scene = 'road', s
   const mapSize = useMemo(() => ({ w: 600, h: Math.round(600 * (turned ? mapH / w : ratio)) }), [turned, mapH, w, ratio]);
   const stamp = useStamp(spot), far = back?.spot ?? spot, wide = useStamp(turned ? far : map && !shown ? spot : null, mapSize);
   const drawing = (s: Spot, m: Stamp) => ({ ...m, spot: s.show === 'nothing' ? [] : s.at, line: s.show === 'line' });
-  const credit = [photo && shown ? photo.credit : null, stamp || wide ? '© OpenStreetMap' : null].filter(Boolean).join(' · '), canTurn = !!back;
+  const credit = [photo && shown ? photo.credit : null, stamp || wide ? MAP_CREDIT : null].filter(Boolean).join(' · '), canTurn = !!back;
 
   const turn = onTurn ?? (() => {
     if (turning.current) return;

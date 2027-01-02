@@ -80,6 +80,12 @@ test('a card scrolled away before its turn is dropped', async () => {
   await wait(60); stops.forEach((s) => s());
   await wait(700); expect(asked.length).toBeLessThanOrEqual(1);
 });
+test('one from before, with the library’s credits in it, does until its new one is made', async () => {
+  const u = (await ask(bare[40]))!, name = u.split('/').pop()!, dir = `${g.__fsRoot}/cache/place-posters`, was = name.replace('-3.jpg', '-2.jpg'); fs.renameSync(`${dir}/${name}`, `${dir}/${was}`); asked = [];
+  jest.isolateModules(() => { S = require('../placePosters'); }); online = false; const old: string[] = [], stop = S.askStill(bare[40], false, (x) => old.push(x)); await wait(300); stop(); expect(old).toHaveLength(1); expect(old[0]).toMatch(/-2\.jpg$/); expect(fs.readdirSync(dir)).toEqual([was]);
+  jest.isolateModules(() => { S = require('../placePosters'); }); online = true; const got: string[] = []; S.askStill(bare[40], false, (x) => got.push(x.split('-').pop()!)); await wait(400);
+  expect(got).toEqual(['2.jpg', '3.jpg']); expect(asked).toHaveLength(1); expect(asked[0].attribution).toBe(false); expect(fs.readdirSync(dir)).toEqual([name]);
+});
 test('never more than the limit on the phone, newest kept', async () => {
   const dir = `${g.__fsRoot}/cache/place-posters`; fs.mkdirSync(dir, { recursive: true });
   for (let i = 0; i < S.MAX_STILLS + 20; i++) fs.writeFileSync(`${dir}/old${i}-gulf-2.jpg`, 'x');

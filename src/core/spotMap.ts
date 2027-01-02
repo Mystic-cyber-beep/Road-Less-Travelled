@@ -4,6 +4,11 @@ import { SHAPE } from './lamp';
 
 /** The still maps: a place, a day or everywhere somebody has been, in a few flat colours. services/placeMaps.ts draws and keeps them. */
 
+/** Said on, or right under, every one of them: everybody the licences ask to be named. */
+export const PICTURE_CREDIT = '© OpenStreetMap contributors, OpenMapTiles, OpenFreeMap';
+/** The corner those words stand in, `bottom` up from the foot of a picture `w` wide, where no name may be written: left, top, right, bottom. */
+export const creditBox = (w: number, h: number, bottom = 0): [number, number, number, number] => [Math.max(0, w - 204), h - bottom - 40, w, h - bottom];
+
 /** The flat colours of these maps: the same three looks as the poster maps. */
 export const SPOT_LOOKS = {
   gulf: { land: '#F3E2BD', wood: '#ABCFA8', sea: '#0B7F8C', minor: '#FFFAEE', major: '#E0AC58' },
@@ -43,8 +48,8 @@ export function stripsOf(f: Placed, w: number, h: number): { up: number; strips:
   }) };
 }
 /** Everything on the picture that no name may be written on. `id` is another one when anything has moved. */
-export interface Room { clear: LonLat[]; id: string }
-export function* roomSteps(f: Placed, w: number, h: number, { lines, lamps, lampH, covered }: { lines: XY[][]; lamps: { x: number; y: number; lean: 1 | -1 }[]; lampH: number; /** left, top, right, bottom: what lies over the picture */ covered: [number, number, number, number][] }): Steps<Room> {
+export interface Room { clear: LonLat[]; id: string; /** what it was called before the whole credit stood on it: the picture kept under that name does until the new one is drawn */ was?: string }
+export function* roomSteps(f: Placed, w: number, h: number, { lines, lamps, lampH, covered, credit }: { /** where the credit is, when more of it is covered than it used to be */ credit?: [number, number, number, number]; lines: XY[][]; lamps: { x: number; y: number; lean: 1 | -1 }[]; lampH: number; /** left, top, right, bottom: what lies over the picture */ covered: [number, number, number, number][] }): Steps<Room> {
   const S = 9, had = new Set<number>(), clear: LonLat[] = []; let id = 7, done = 0;
   const add = (x: number, y: number) => {
     if (x < 0 || y < 0 || x > w || y > h) return;
@@ -66,8 +71,11 @@ export function* roomSteps(f: Placed, w: number, h: number, { lines, lamps, lamp
   const across = [2, h - 2, ...stripsOf(f, w, h).strips.slice(1).map((s) => s.top + 1)];
   for (let x = 0; x <= w; x += S) for (const y of across) add(x, y);
   for (let y = 0; y <= h; y += S) { add(2, y); add(w - 2, y); }
-  for (const [x0, y0, x1, y1] of covered) for (let y = y0; y <= y1; y += S) { for (let x = x0; x <= x1; x += S) add(x, y); yield; }
-  return { clear, id: (id >>> 0).toString(36) };
+  const name = () => (id >>> 0).toString(36), cover = function* ([x0, y0, x1, y1]: [number, number, number, number]) { for (let y = y0; y <= y1; y += S) { for (let x = x0; x <= x1; x += S) add(x, y); yield; } };
+  for (const c of covered) yield* cover(c);
+  const was = name();
+  if (credit) yield* cover(credit);
+  return { clear, id: name(), ...(credit ? { was } : {}) };
 }
 /** Only the ones that matter to a strip. */
 export const clearOf = (clear: LonLat[], f: Placed, s: Strip): LonLat[] => { const up = f.back([0, s.top - 20])[1], down = f.back([0, s.top + s.h + 20])[1]; return clear.filter((p) => p[1] <= up && p[1] >= down); };

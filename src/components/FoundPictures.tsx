@@ -4,6 +4,7 @@ import { Pressable, View } from 'react-native';
 import Svg, { Polyline } from 'react-native-svg';
 import { LonLat } from '../core/geo';
 import { GOLD } from '../core/litMap';
+import { PICTURE_CREDIT } from '../core/spotMap';
 import { dirtLine } from '../data/dirtRoads';
 import type { Spot } from '../services/discoverMap';
 import type { Found } from '../services/findSomewhere';
@@ -69,7 +70,7 @@ export function FoundTogether({ list, start, finish, width, onPick }: { list: Fo
         {finish ? end(finish, 'Finish') : null}{end(start, 'Start')}
         {pins.map(([x, y], i) => <Pressable key={list[i].spot.id} onPress={() => onPick(i)} hitSlop={6} accessibilityRole="button" accessibilityLabel={`${i + 1}, ${list[i].spot.name}`} style={{ position: 'absolute', left: x - 16, top: y - 16 }}><Num n={i + 1} /></Pressable>)}
       </View>
-      <T cap={1.3} color={t.muted} style={CREDIT.map}>© OpenMapTiles © OpenStreetMap</T>
+      <T cap={1.3} color={t.muted} style={CREDIT.map}>{PICTURE_CREDIT}</T>
     </View>
   );
 }

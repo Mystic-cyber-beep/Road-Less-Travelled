@@ -33,14 +33,16 @@ export function publicSpot(p: Place): { id: string; kind: PlaceKind; at: LonLat 
 }
 
 type Spot = NonNullable<ReturnType<typeof publicSpot>> & { look: ArtLook };
-const fileOf = (s: Pick<Spot, 'id' | 'look'>) => `${hashOf(s.id).toString(36)}${hashOf(`${s.id}#`).toString(36)}-${s.look}-${POSTER_VERSION}.jpg`;
+const fileOf = (s: Pick<Spot, 'id' | 'look'>, version = POSTER_VERSION) => `${hashOf(s.id).toString(36)}${hashOf(`${s.id}#`).toString(36)}-${s.look}-${version}.jpg`;
+/** The same picture from just before does until its new one is made, which is when it is looked at. */
+const WAS = POSTER_VERSION - 1;
 let used: Record<string, number> | null = null;
 const usedNow = async (): Promise<Record<string, number>> => (used ??= await kvGet<Record<string, number>>(KEY, {}).catch(() => ({})));
 let saving: any = null;
 const saveSoon = () => { if (!saving) saving = setTimeout(() => { saving = null; kvSet(KEY, used).catch(() => {}); }, 1500); };
 
-async function kept(s: Spot): Promise<string | null> {
-  const f = fileOf(s), i = await FileSystem.getInfoAsync(DIR() + f).catch(() => null);
+async function kept(s: Spot, version = POSTER_VERSION): Promise<string | null> {
+  const f = fileOf(s, version), i = await FileSystem.getInfoAsync(DIR() + f).catch(() => null);
   if (!i?.exists) return null;
   (await usedNow())[f] = Date.now();
   saveSoon();
@@ -49,7 +51,7 @@ async function kept(s: Spot): Promise<string | null> {
 
 async function tidy() {
   const u = await usedNow(), files = await FileSystem.readDirectoryAsync(DIR()).catch(() => [] as string[]);
-  const old = files.sort((a, b) => (u[b] ?? 0) - (u[a] ?? 0)).filter((f, i) => i >= MAX_STILLS || !f.endsWith(`-${POSTER_VERSION}.jpg`));
+  const old = files.sort((a, b) => (u[b] ?? 0) - (u[a] ?? 0)).filter((f, i) => i >= MAX_STILLS || ![POSTER_VERSION, WAS].some((v) => f.endsWith(`-${v}.jpg`)));
   for (const f of old) { await FileSystem.deleteAsync(DIR() + f, { idempotent: true }).catch(() => {}); delete u[f]; }
   for (const f of Object.keys(u)) if (!files.includes(f)) delete u[f];
   await kvSet(KEY, u).catch(() => {});
@@ -70,6 +72,7 @@ async function make(s: Spot): Promise<string> {
     const to = DIR() + fileOf(s);
     await FileSystem.deleteAsync(to, { idempotent: true }).catch(() => {});
     await FileSystem.moveAsync({ from: small.uri, to });
+    await FileSystem.deleteAsync(DIR() + fileOf(s, WAS), { idempotent: true }).catch(() => {});
     (await usedNow())[fileOf(s)] = Date.now();
     await tidy();
     return to;
@@ -112,9 +115,12 @@ export function askStill(p: Place, night: boolean | 'afterdark', got: (uri: stri
   const at = publicSpot(p), spot: Spot | null = at && { ...at, look: artLook(night) }, key = spot ? `${spot.id}|${spot.look}` : '';
   let live = true;
   const give = (u: string) => { if (live) got(u); };
-  if (spot) kept(spot).then((u) => {
+  if (spot) kept(spot).then(async (u) => {
     if (!live) return;
     if (u) { got(u); return; }
+    const was = await kept(spot, WAS);
+    if (was) give(was);
+    if (!live) return;
     if (Date.now() - (missed.get(key) ?? 0) < REST) return;
     const j = jobs.get(key) ?? { spot, done: new Set() };
     j.done.add(give); jobs.delete(key); jobs.set(key, j);
