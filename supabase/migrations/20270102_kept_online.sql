@@ -17,8 +17,10 @@ grant usage on schema private to authenticated;
 create table if not exists private.kept_settings (
   one boolean primary key default true check (one),
   open boolean not null default false,
-  things_each integer not null default 30000,            -- rows for one person
-  bytes_each bigint not null default 10000000,           -- their text. Measured: a keen person has 0.6 MB of it, which takes 1 MB on the disk
+  things_each integer not null default 20000,            -- what one person has: walks, notes, pins… What is deleted doesn't count
+  bytes_each bigint not null default 6000000,            -- their text. Measured: a keen person has 0.6 MB of it, which takes 1 MB on the disk
+  roads_each integer not null default 5000,              -- squares with roads driven only for work: room of their own, so they never keep a walk out
+  road_bytes_each bigint not null default 6000000,       -- about 1,800 km of such roads
   bytes_all bigint not null default 120000000,           -- everybody's: about 215 MB on the disk, of a free project's 500 MB
   photos_each integer not null default 200,
   photo_bytes_each bigint not null default 160000000,
@@ -41,8 +43,12 @@ create table if not exists public.kept_things (
 -- how much each person has here, kept as it changes: counting it all each time would be slow
 create table if not exists private.kept_people (
   user_id uuid primary key references auth.users (id) on delete cascade,
-  things integer not null default 0,
-  bytes bigint not null default 0
+  things integer not null default 0,                     -- there now, without roads and photos
+  roads integer not null default 0,
+  photos integer not null default 0,
+  gone integer not null default 0,                       -- deleted: only that it is gone
+  bytes bigint not null default 0,
+  road_bytes bigint not null default 0
 );
 alter table private.kept_settings enable row level security;
 alter table private.kept_people enable row level security;
@@ -50,7 +56,12 @@ alter table private.kept_people enable row level security;
 -- whatever a phone says, the server sets these itself
 create or replace function private.kept_stamp() returns trigger language plpgsql set search_path = '' as $$
 begin
-  new.rev := case when tg_op = 'UPDATE' then old.rev + 1 else 1 end;
+  if tg_op = 'UPDATE' then
+    if new.rev <> old.rev then return null; end if; -- it says which one it read, and another phone has written since: left as it is, and not answered
+    new.rev := old.rev + 1;
+  elsif not exists (select 1 from public.kept_things k where k.user_id = new.user_id and k.kind = new.kind and k.id = new.id) then
+    new.rev := 1;
+  end if; -- there already: what it says it read is looked at as it is written over
   new.size := coalesce(octet_length(new.data::text), 0);
   new.updated_at := date_trunc('milliseconds', clock_timestamp()); -- a phone that says it back mustn't say a little less
   return new;
@@ -59,27 +70,24 @@ drop trigger if exists kept_stamp on public.kept_things;
 create trigger kept_stamp before insert or update on public.kept_things for each row execute function private.kept_stamp();
 
 create or replace function private.kept_count() returns trigger language plpgsql security definer set search_path = '' as $$
-declare s private.kept_settings; r record;
+declare s private.kept_settings; d private.kept_people; p private.kept_people; q text := '';
 begin
-  if tg_op = 'DELETE' then
-    update private.kept_people p set things = p.things - o.n, bytes = p.bytes - o.b
-      from (select user_id, count(*) n, sum(size) b from gone group by 1) o where p.user_id = o.user_id;
-    return null;
-  end if;
-  if tg_op = 'UPDATE' then
-    for r in select user_id, sum(b) b from (select user_id, size b from came union all select user_id, -size from gone) x group by 1 loop
-      update private.kept_people set bytes = bytes + r.b where user_id = r.user_id;
-    end loop;
-    if not exists (select 1 from came c join gone g using (user_id, kind, id) where c.size > g.size) then return null; end if; -- getting smaller, or going, is always allowed
-  else
-    insert into private.kept_people as p (user_id, things, bytes) select user_id, count(*), sum(size) from came group by 1
-      on conflict (user_id) do update set things = p.things + excluded.things, bytes = p.bytes + excluded.bytes;
-  end if;
-  select * into s from private.kept_settings;
-  if exists (select 1 from private.kept_people p where p.user_id in (select user_id from came) and (p.things > s.things_each or p.bytes > s.bytes_each)) then
-    raise exception 'kept_full' using errcode = '54000', detail = 'you'; end if;
-  if (select sum(bytes) from private.kept_people) > s.bytes_all then
-    raise exception 'kept_full' using errcode = '54000', detail = 'all'; end if;
+  if tg_op <> 'DELETE' then q := 'select user_id, kind, data is null as no, size, 1 as n from came'; end if;
+  if tg_op <> 'INSERT' then q := q || case when q = '' then '' else ' union all ' end || 'select user_id, kind, data is null as no, -size as size, -1 as n from gone'; end if;
+  for d in execute 'select user_id, coalesce(sum(n) filter (where not no and kind not in (''road'', ''photo'')), 0), coalesce(sum(n) filter (where not no and kind = ''road''), 0),
+      coalesce(sum(n) filter (where not no and kind = ''photo''), 0), coalesce(sum(n) filter (where no), 0), coalesce(sum(size) filter (where kind <> ''road''), 0), coalesce(sum(size) filter (where kind = ''road''), 0)
+    from (' || q || ') x group by user_id order by user_id' loop
+    if tg_op = 'INSERT' then insert into private.kept_people (user_id) values (d.user_id) on conflict do nothing; end if;
+    update private.kept_people k set things = k.things + d.things, roads = k.roads + d.roads, photos = k.photos + d.photos, gone = k.gone + d.gone, bytes = k.bytes + d.bytes, road_bytes = k.road_bytes + d.road_bytes
+      where k.user_id = d.user_id returning * into p;
+    select * into s from private.kept_settings;
+    -- only more of what is full is turned down: getting smaller, or going, always goes, and so does all that there is room for
+    if (d.things > 0 and p.things > s.things_each) or (d.bytes > 0 and p.bytes > s.bytes_each) or (d.roads > 0 and p.roads > s.roads_each) or (d.road_bytes > 0 and p.road_bytes > s.road_bytes_each)
+      or (d.photos > 0 and p.photos > s.photos_each) then raise exception 'kept_full' using errcode = '54000', detail = 'you'; end if;
+    if d.bytes + d.road_bytes > 0 and (select sum(bytes + road_bytes) from private.kept_people) > s.bytes_all then raise exception 'kept_full' using errcode = '54000', detail = 'all'; end if;
+    -- that something is gone is remembered for long, and not for ever
+    if d.gone > 0 and p.gone > 2 * s.things_each then delete from public.kept_things k where k.user_id = d.user_id and k.data is null; end if;
+  end loop;
   return null;
 end $$;
 drop trigger if exists kept_in on public.kept_things;
@@ -89,11 +97,19 @@ create trigger kept_changed after update on public.kept_things referencing old t
 drop trigger if exists kept_out on public.kept_things;
 create trigger kept_out after delete on public.kept_things referencing old table as gone for each statement execute function private.kept_count();
 
--- a drive deleted from the backup, by any version of the app: what was written on it goes too
+-- a drive deleted from the backup, by any version of the app: what was written on it goes too, and so do the work roads that no other
+-- drive of theirs has. (A phone is given such a road only together with a drive that has it: services/keepOnline.ts.)
 create or replace function private.kept_trip_gone() returns trigger language plpgsql security definer set search_path = '' as $$
+declare who uuid;
 begin
   update public.kept_things k set data = null from gone g
     where k.user_id = g.user_id and k.kind = 'trip' and k.id = g.id::text and k.data is not null;
+  for who in select distinct user_id from gone g where exists (select 1 from public.kept_things k where k.user_id = g.user_id and k.kind = 'road') loop
+    with own as materialized (select distinct p from public.journeys j, unnest(string_to_array(j.pieces, ',')) p where j.user_id = who)
+      update public.kept_things k set data = (select jsonb_object_agg(e.key, e.value) from jsonb_each(k.data) e where e.key in (select p from own))
+        where k.user_id = who and k.kind = 'road' and exists (select 1 from jsonb_object_keys(k.data) e where e not in (select p from own));
+    delete from public.kept_things k where k.user_id = who and k.kind = 'road' and k.data is null; -- a square says where: nothing is left of it
+  end loop;
   return null;
 end $$;
 drop trigger if exists kept_trip_gone on public.journeys;
@@ -107,7 +123,7 @@ alter table public.kept_things enable row level security;
 drop policy if exists kept_read on public.kept_things;
 create policy kept_read on public.kept_things for select to authenticated using (user_id = (select auth.uid()));
 drop policy if exists kept_add on public.kept_things;
-create policy kept_add on public.kept_things for insert to authenticated with check (user_id = (select auth.uid()) and (select private.kept_open()));
+create policy kept_add on public.kept_things for insert to authenticated with check (user_id = (select auth.uid()) and data is not null and (select private.kept_open()));
 drop policy if exists kept_change on public.kept_things;
 -- closed, a thing can still be deleted
 create policy kept_change on public.kept_things for update to authenticated using (user_id = (select auth.uid()))
@@ -155,12 +171,18 @@ create trigger kept_person_gone after delete on private.kept_people for each row
 create or replace function private.kept_state() returns jsonb language sql stable security definer set search_path = '' as $$
   select jsonb_build_object('open', s.open, 'photos_each', s.photos_each,
     'photos', (select count(*) from storage.objects where bucket_id = 'kept' and (storage.foldername(name))[1] = (select auth.uid())::text),
+    'gone', (select max(updated_at) from public.kept_things where user_id = (select auth.uid()) and size = 0), -- when something was last deleted
     'room', private.kept_room())
   from private.kept_settings s where (select auth.uid()) is not null $$;
 create or replace function public.kept_state() returns jsonb language sql stable security invoker set search_path = '' as $$ select private.kept_state() $$;
-revoke all on function private.kept_state(), private.kept_room(), private.kept_open(), private.kept_stamp(), private.kept_count(), private.kept_trip_gone(), private.kept_person_gone() from public, anon, authenticated;
-grant execute on function private.kept_state(), private.kept_room(), private.kept_open() to authenticated;
-revoke execute on function public.kept_state() from public, anon;
-grant execute on function public.kept_state() to authenticated;
+-- photos that nothing of theirs shows: sent and cut off, or of a drive that an older version deleted. Not today's: that one may be on its way
+create or replace function private.kept_strays() returns jsonb language sql stable security definer set search_path = '' as $$
+  select coalesce(jsonb_agg(f), '[]') from (select split_part(name, '/', 2) f from storage.objects where bucket_id = 'kept' and (storage.foldername(name))[1] = (select auth.uid())::text and created_at < now() - interval '1 day') o
+    where not exists (select 1 from public.kept_things k where k.user_id = (select auth.uid()) and k.kind <> 'photo' and k.data is not null and position(o.f in k.data::text) > 0) $$;
+create or replace function public.kept_strays() returns jsonb language sql stable security invoker set search_path = '' as $$ select private.kept_strays() $$;
+revoke all on function private.kept_strays(), private.kept_state(), private.kept_room(), private.kept_open(), private.kept_stamp(), private.kept_count(), private.kept_trip_gone(), private.kept_person_gone() from public, anon, authenticated;
+grant execute on function private.kept_strays(), private.kept_state(), private.kept_room(), private.kept_open() to authenticated;
+revoke execute on function public.kept_state(), public.kept_strays() from public, anon;
+grant execute on function public.kept_state(), public.kept_strays() to authenticated;
 
 notify pgrst, 'reload schema'; -- so the app can ask at once

@@ -9,7 +9,7 @@ import { SHARED } from '../data/whose';
 import { bringBack, removeFamilyRoads, setAside } from '../data/otherAccounts';
 import { keepNeededRoads, photosInUse, stopWaiting, waitToDelete, waitingFor } from '../data/waitingDeletes';
 import { onForget } from '../state/forget';
-import { BackupSummary, Member, bumpData, setCloud, store } from '../state/store';
+import { Away, BackupSummary, Member, bumpData, setCloud, store } from '../state/store';
 import { NO_FAMILY, cloud, currentUserId, hasLeft, loadFamily, metServer, pushProfile, signInKept } from './cloud';
 import { isWorkOnly, piecePurposes } from '../core/purpose';
 
@@ -168,6 +168,7 @@ export function fullSync(opts: { restore?: boolean; /** somebody asked: photos t
       await tryPhotosAgain(uid, !!opts.asked);
       await eachOne([mendPhotos, pushDeletes, pushExplored, pushJourneys, pushDiscoveries, pushPlaces, ...(online ? [(me: string) => online.keepOnline(me, opts, mayGoOn)] : [])], (step) => { mayGoOn(); return step(uid); });
       mayGoOn();
+      await lookAway(uid);
       await loadFamily();
       await pullFamily(uid);
       if (online) await online.keepPhotos(uid, mayGoOn);
@@ -229,14 +230,38 @@ export async function backupSummary(uid: string): Promise<BackupSummary> {
     notes: journal ? 0 : await one(`SELECT COUNT(*) n ${own} AND synced <> 2 AND (COALESCE(note, '') <> '' OR COALESCE(purpose, '') <> '')`, ...mine),
     pins: await one('SELECT COUNT(*) n FROM pins').catch(() => 0) /* made the first time My Pins is opened */,
   };
-  if (!up) return { journeys, roads, discoveries, photos, waiting, stuck, onlyHere, kept: here };
+  // deleted from the backup by another phone, and still here: said, never called backed up
+  const ids = await kvGet<AwayIds>(`away:${uid}`, {}), still = async (t: 'journeys' | 'discoveries') => { const on = new Set((await db.getAllAsync<{ id: string }>(`SELECT id FROM ${t} WHERE user_id = ? AND synced = 1`, uid)).map((r) => r.id)); return (ids[t] ?? []).filter((x) => on.has(x)); };
+  const drives = await still('journeys'), places = await still('discoveries'), { trips = [], ...rest } = up?.away ?? {};
+  const gone: Away = { walks: 0, pins: 0, boards: 0, other: 0, photos: 0, ...rest, drives: drives.length, places: places.length, notes: trips.filter((x) => !drives.includes(x)).length }, away = Object.values(gone).some(Boolean) ? gone : undefined;
+  if (!up) return { journeys, roads, discoveries, photos, waiting, stuck, onlyHere, kept: here, away };
   // walks, notes, trip photos and pins have a place online too: only videos and the profile photo haven't
-  const more = [...up.photos].filter((f) => !counted.has(f)), goes = up.open && !up.full, { walks, notes, pins } = up;
+  const more = [...up.photos].filter((f) => !counted.has(f)), { walks, notes, pins, other } = up.waits;
   return {
-    journeys, roads, discoveries, photos: photos + more.length, waiting: waiting + (goes ? walks + notes + pins + up.other : 0), stuck: stuck + more.filter((f) => held.has(f)).length, onlyHere: kept,
-    kept: goes ? { walks: 0, notes: 0, pins: 0 } : { walks, notes, pins },
+    journeys, roads, discoveries, photos: photos + more.length, waiting: waiting + walks + notes + pins + other, stuck: stuck + more.filter((f) => held.has(f)).length, onlyHere: kept, kept: up.stays, away,
     online: { going: up.open ? up.going : 0, coming: up.coming, noRoom: up.noRoom + (up.open ? 0 : up.going), smaller: up.smaller },
   };
+}
+type AwayIds = { at?: number; key?: string; journeys?: string[]; discoveries?: string[] };
+/**
+ * Drives and places this phone has sent, and another has deleted since: this phone keeps them, and then it is the only one that has them.
+ * Only looked for, so the page can say so. How many there are is asked each time; which ones, only when that isn't as it was, and once a day.
+ */
+async function lookAway(uid: string) {
+  const sb = (await cloud())!, db = await getDb(), was = await kvGet<AwayIds>(`away:${uid}`, {}), out: AwayIds = { at: Date.now(), key: '' }, tables = ['journeys', 'discoveries'] as const;
+  for (const t of tables) {
+    const { count, error } = await sb.from(t).select('id', { count: 'exact', head: true }).eq('user_id', uid);
+    if (error) throw error;
+    out.key += `${count}/${(await db.getFirstAsync<{ n: number }>(`SELECT COUNT(*) n FROM ${t} WHERE user_id = ? AND synced = 1`, uid))!.n} `;
+  }
+  if (out.key === was.key && Date.now() - (was.at ?? 0) < 86_400_000) return;
+  for (const t of tables) {
+    const mine = (await db.getAllAsync<{ id: string }>(`SELECT id FROM ${t} WHERE user_id = ? AND synced = 1`, uid)).map((r) => r.id);
+    const there = new Set(mine.length ? (await fetchAll<{ id: string }>((a, b) => sb.from(t).select('id').eq('user_id', uid).order('id').range(a, b))).map((r) => r.id) : []);
+    out[t] = mine.filter((x) => !there.has(x));
+  }
+  await stillThem(uid);
+  await kvSet(`away:${uid}`, out);
 }
 /** Counted afresh, for the pages that show it: a photo may have been added since the last backup. */
 export async function countBackup(): Promise<void> {

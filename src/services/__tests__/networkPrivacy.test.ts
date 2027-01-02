@@ -207,7 +207,7 @@ test('what the drive in a walkthrough reports goes only to the computer it runs 
 
 test('the copy online of walks, notes, photos and pins goes to its own table and store only, and what is promised to stay here isn’t in it', () => {
   const t = (require('fs') as typeof import('fs')).readFileSync('src/services/keepOnline.ts', 'utf8');
-  expect([...t.matchAll(/\.(?:from|rpc)\(([^)]*)\)/g)].map((m) => m[1]).filter((x, i, l) => l.indexOf(x) === i).sort()).toEqual(["'kept_state'", 'STORE', 'TABLE']);
+  expect([...t.matchAll(/\.(?:from|rpc)\(([^)]*)\)/g)].map((m) => m[1]).filter((x, i, l) => l.indexOf(x) === i).sort()).toEqual(["'kept_state'", "'kept_strays'", 'STORE', 'TABLE']);
   expect(t).toContain("const TABLE = 'kept_things', STORE = 'kept';");
   expect(t).not.toMatch(/foodNeeds|food:needs|steps:days|stepDays|FROM points|latitude/);
   expect(process.env.EXPO_PUBLIC_KEEP_ONLINE).toBeUndefined(); expect((require('../../config/release') as typeof import('../../config/release')).KEEP_ONLINE).toBe(false);

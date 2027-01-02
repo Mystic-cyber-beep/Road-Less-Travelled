@@ -46,3 +46,11 @@ describe('once walks, notes, trip photos and pins are saved online too', () => {
     expect(BACKED_UP_NOW).toMatch(/Not yet: videos and your profile photo/);
   });
 });
+
+test('deleted on another phone and still here: said, and never called all backed up', () => {
+  const none = { drives: 0, places: 0, walks: 0, notes: 0, pins: 0, boards: 0, other: 0, photos: 0 }, b = (away: object) => ({ journeys: 3, roads: 9, discoveries: 1, photos: 4, waiting: 0, stuck: 0, onlyHere: 0, away: { ...none, ...away } });
+  expect(allBackedUp(b({}))).toBe(true); expect(backupWords(b({})).line).toBe('All of this is backed up.');
+  for (const k of Object.keys(none)) { expect(allBackedUp(b({ [k]: 1 }))).toBe(false); expect(backupWords(b({ [k]: 1 })).line).toBe('The rest is backed up.'); }
+  expect(backupWords(b({ walks: 1, drives: 2, other: 4 })).notes[0]).toBe('1 walk, 2 drives and some other things were deleted from your backup on another phone. They’re still here, but only on this phone.');
+  expect(backupLine('a@example.com', b({ places: 1 }))).toMatch(/Some things are only on this phone$/);
+});

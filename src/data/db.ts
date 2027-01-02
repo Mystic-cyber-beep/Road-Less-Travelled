@@ -155,10 +155,11 @@ const MIGRATIONS: string[] = [
   // v13 (additive): where a trip stays, who is coming and whose idea each pin was (services/trips.ts). Nothing that is there is touched.
   TRIP_EXTRAS,
   // v14 (additive): what the copy online was of each walk, note, pin and photo when this phone last saw it (services/keepOnline.ts),
-  // so what changed here is told from what changed on another phone. `used`: a photo something here has shown. Empty until that is on.
+  // so what changed here is told from what changed on another phone. `used`: a photo something here has shown. `going`: what was sent and not answered yet.
+  // `away`: deleted there by another phone, and still here. Empty until that is on.
   `
   CREATE TABLE IF NOT EXISTS kept_online (
-    user_id TEXT NOT NULL, kind TEXT NOT NULL, id TEXT NOT NULL, rev INTEGER NOT NULL, data TEXT NOT NULL, used INTEGER NOT NULL DEFAULT 0,
+    user_id TEXT NOT NULL, kind TEXT NOT NULL, id TEXT NOT NULL, rev INTEGER NOT NULL, data TEXT NOT NULL, used INTEGER NOT NULL DEFAULT 0, going TEXT, away INTEGER NOT NULL DEFAULT 0,
     PRIMARY KEY (user_id, kind, id)
   );
   `,

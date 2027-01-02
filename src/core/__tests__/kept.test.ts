@@ -27,3 +27,12 @@ describe('one thing on two phones and online', () => {
   });
   test('the order a server gives the parts back in is no change', () => { expect(same({ a: 1, b: [{ c: 1, d: null }] }, { b: [{ c: 1 }], a: 1 })).toBe(true); expect(same({ a: 1 }, { a: 2 })).toBe(false); });
 });
+
+test('roads of a square: written and read the same, and two phones’ put together', () => {
+  const { ROAD, roadOf, roadText, settleRoads } = require('../kept') as typeof import('../kept'), road = (o: object = {}) => ({ way_id: 5, seq: 0, lon1: 10.123456789, lat1: -1.5, lon2: 10.2, lat2: -1.25, len: 50, unsealed: 1, first_at: 100, last_at: 200, times: 1, highway: 'track', name: 'Odd | name', ...o });
+  for (const r of [road(), road({ name: null, highway: null, seq: null })]) expect(roadOf(roadText(r))).toEqual(r);
+  expect(ROAD).toHaveLength(13);
+  const m = { a: roadText(road({ times: 3, last_at: 400 })), b: 'mine' }, t = { a: roadText(road({ times: 2, first_at: 50, last_at: 300 })), c: 'theirs', d: 'went from here' };
+  const out = settleRoads(m, t, { a: roadText(road()), d: 'went from here' });
+  expect(roadOf(out.a)).toMatchObject({ times: 3, first_at: 50, last_at: 400 }); expect(out).toMatchObject({ b: 'mine', c: 'theirs' }); expect(out.d).toBe('went from here'); // another phone's drive may have it
+});

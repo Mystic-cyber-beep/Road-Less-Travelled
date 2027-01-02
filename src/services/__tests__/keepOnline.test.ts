@@ -133,7 +133,7 @@ d('walks, notes, trip photos and pins, online by themselves', () => {
   let fake: FakeSupabase;
   beforeAll(async () => { fake = await startFakeSupabase(conn(), { only: [STEP] }); await fake.pool.query('update private.kept_settings set open = true'); });
   afterAll(async () => { await fake?.close(); });
-  beforeEach(async () => { on = true; await fake.pool.query('update private.kept_settings set open = true, things_each = 30000, photos_each = 200'); });
+  beforeEach(async () => { on = true; await fake.pool.query('update private.kept_settings set open = true, things_each = 20000, roads_each = 5000, photos_each = 200'); });
   const there = async (uid: string, kind?: string) => (await fake.pool.query(`select kind, id, data, rev from public.kept_things where user_id = $1 and data is not null${kind ? ' and kind = $2' : ''} order by kind, id`, kind ? [uid, kind] : [uid])).rows as any[];
   const files = async (uid: string) => (await fake.pool.query("select name from storage.objects where bucket_id = 'kept' and name like $1 order by 1", [`${uid}/%`])).rows.map((r: any) => r.name as string);
   const noteOf = async (p: Phone, id: string) => (await rows(p, 'SELECT note FROM journeys WHERE id = ?', id))[0]?.note ?? null;
@@ -151,7 +151,7 @@ d('walks, notes, trip photos and pins, online by themselves', () => {
     const b = await newPhone(fake); await b.cloud.signIn(as, PASS); await back(b); await back(b);
     const after = await all(b);
     for (const k of Object.keys(before)) expect({ [k]: after[k] }).toEqual({ [k]: before[k] });
-    expect(await b.keep.keptSummary(uid)).toMatchObject({ walks: 0, notes: 0, pins: 0, other: 0, going: 0, coming: 0 });
+    expect(await b.keep.keptSummary(uid)).toMatchObject({ waits: { walks: 0, notes: 0, pins: 0, other: 0 }, stays: { walks: 0, notes: 0, pins: 0, other: 0 }, going: 0, coming: 0 });
     expect((await there(uid)).every((r) => Number(r.rev) === 1 || r.kind === 'trip')).toBe(true); // the new phone changed nothing online
     expect((await b.pins.loadPins()).pins).toHaveLength(3); expect(x.walk).toBeTruthy();
   });
@@ -171,8 +171,8 @@ d('walks, notes, trip photos and pins, online by themselves', () => {
 
   test('a work drive over hundreds of the same roads again is a few requests, not one for each', async () => {
     const a = await newPhone(fake), as = mail(); await a.cloud.signUp(as, PASS); const ids = Array.from({ length: 450 }, (_, i) => `r${i}`), w = await journey(a, false, 'A job', ids); await a.journal.setPurpose(w, 'work'); await back(a); const uid = me(a);
-    expect(await there(uid, 'road')).toHaveLength(450); await sql(a, 'UPDATE explored SET times = 7, last_at = last_at + 1000'); asked = []; await back(a);
-    expect(asked.filter((u) => /kept_things/.test(u)).length).toBeLessThan(6); expect((await there(uid, 'road')).every((r) => r.data.times === 7 && Number(r.rev) === 2)).toBe(true);
+    const on450 = async () => Object.values((await there(uid, 'road'))[0].data) as string[]; expect(await there(uid, 'road')).toHaveLength(1); expect(await on450()).toHaveLength(450); await sql(a, 'UPDATE explored SET times = 7, last_at = last_at + 1000'); asked = []; await back(a);
+    expect(asked.filter((u) => /kept_things/.test(u)).length).toBeLessThan(6); expect((await on450()).every((v) => v.split('|')[10] === '7')).toBe(true); expect(Number((await there(uid, 'road'))[0].rev)).toBe(2);
     const b = await newPhone(fake); await b.cloud.signIn(as, PASS); await back(b); await back(b); expect(Number((await rows(b, 'SELECT COUNT(*) n FROM explored WHERE times = 7 AND synced = 2'))[0].n)).toBe(450);
   });
 
@@ -252,7 +252,7 @@ d('walks, notes, trip photos and pins, online by themselves', () => {
     for (const how of [true, 'lost'] as const) for (const at of [1, 2, 3]) { let k = 0; fails = (u, m) => (/kept/.test(u) && m !== 'GET' && !/rpc/.test(u) && ++k === at ? how : false); await a.sync.fullSync(); }
     fails = () => true; await a.sync.fullSync(); expect(error(a)).toBeTruthy(); expect(await all(a)).toEqual(here);
     fails = () => false; await back(a, { asked: true }); await back(a); expect(await files(uid)).toHaveLength(5); expect(await all(a)).toEqual(here);
-    const s = await a.keep.keptSummary(uid); expect(s).toMatchObject({ walks: 0, notes: 0, pins: 0, other: 0, going: 0 }); expect((await there(uid, 'photo'))).toHaveLength(5);
+    const s = await a.keep.keptSummary(uid); expect(s).toMatchObject({ waits: { walks: 0, notes: 0, pins: 0, other: 0 }, going: 0 }); expect((await there(uid, 'photo'))).toHaveLength(5);
   });
 
   test('a photo that came only partly isn’t taken for whole', async () => {
@@ -276,9 +276,9 @@ d('walks, notes, trip photos and pins, online by themselves', () => {
   test('no more room: the rest stays here, is said so, and goes when there is room', async () => {
     const a = await newPhone(fake); await a.cloud.signUp(mail(), PASS); await fill(a); const uid = me(a), here = await all(a);
     await fake.pool.query('update private.kept_settings set photos_each = 2, things_each = 8'); await back(a);
-    const b = a.store.store.get().cloud.backup!; expect(b.kept!.walks + b.kept!.notes + b.kept!.pins).toBeGreaterThan(0); expect((await files(uid)).length).toBeLessThanOrEqual(2); expect(await all(a)).toEqual(here);
+    const b = a.store.store.get().cloud.backup!; expect(b.kept!.other!).toBeGreaterThan(0); expect((await files(uid)).length).toBeLessThanOrEqual(2); expect(await all(a)).toEqual(here);
     expect(Number((await fake.pool.query('select count(*) n from public.explored_pieces where user_id = $1', [uid])).rows[0].n)).toBe(2); // the drives' own backup isn't held up
-    await fake.pool.query('update private.kept_settings set things_each = 30000'); await back(a); expect(await files(uid)).toHaveLength(2); expect(a.store.store.get().cloud.backup!.online!.noRoom).toBe(3);
+    await fake.pool.query('update private.kept_settings set things_each = 20000'); await back(a); expect(await files(uid)).toHaveLength(2); expect(a.store.store.get().cloud.backup!.online!.noRoom).toBe(3);
     await fake.pool.query('update private.kept_settings set photos_each = 200'); await back(a); expect(await files(uid)).toHaveLength(5);
   });
 
@@ -329,5 +329,79 @@ d('walks, notes, trip photos and pins, online by themselves', () => {
     asked = []; await back(a); const sent = asked.join('\n'); expect(sent).not.toMatch(/secret-nut|987654321|1\.2345678|food:needs|steps:days/);
     expect(await files(uid)).toHaveLength(5); expect(a.store.store.get().cloud.backup!.stuck).toBe(1);
     await a.stories.addPhotos(x.board, null, [{ uri: picture(a, 'v.mp4', Buffer.from('movie')), kind: 'video', takenAt: T0 } as any], 'UTC'); await back(a); expect(await files(uid)).toHaveLength(5); if ((await rows(a, "SELECT 1 FROM trip_media WHERE kind = 'video'")).length) expect(a.store.store.get().cloud.backup!.onlyHere).toBe(1);
+  });
+
+  // ——— found by an independent check, 2 January ———
+  const roadsOf = async (uid: string) => (await fake.pool.query('select piece_id from public.explored_pieces where user_id = $1 order by 1', [uid])).rows.map((r: any) => r.piece_id as string);
+  test('a work drive deleted by a phone without this: a new phone never gets its roads, so never sends them to family', async () => {
+    const a = await newPhone(fake), as = mail(); await a.cloud.signUp(as, PASS); await fill(a); const both = await journey(a, false, 'Second job', ['w1', 'w2']); await a.journal.setPurpose(both, 'work'); await back(a); const uid = me(a), x = (await rows(a, "SELECT id FROM journeys WHERE title = 'A job'"))[0].id as string;
+    on = false; const old = await newPhone(fake); await old.cloud.signIn(as, PASS); await back(old); await old.journeys.deleteJourney(both); await back(old);
+    on = true; const b = await newPhone(fake); await b.cloud.signIn(as, PASS); await back(b); await back(b); await b.journal.savePurposePrefs({ workPrivate: true }); await back(b); await back(b);
+    expect(await roadsOf(uid)).toEqual(['a1', 'a2']); expect((await rows(b, 'SELECT piece_id, synced FROM explored ORDER BY 1')).map((r) => `${r.piece_id} ${r.synced}`)).toEqual(['a1 1', 'a2 1', 'w1 2']); // w1: the other work drive still has it
+    expect(JSON.stringify(await there(uid, 'road'))).not.toContain('w2'); // and it is gone online
+    await old.journeys.deleteJourney(x); await back(old); expect(await there(uid, 'road')).toEqual([]);
+    await back(a); await a.journal.savePurposePrefs({ workPrivate: true }); await back(a); expect(await roadsOf(uid)).toEqual(['a1', 'a2']); // the phone that still has both
+  });
+
+  test('sent, the answer lost, then deleted or changed: it doesn’t stay online or come back', async () => {
+    const a = await newPhone(fake), as = mail(); await a.cloud.signUp(as, PASS); await back(a); const uid = me(a);
+    const w = await journey(a, true, 'Lost answer'), w2 = await journey(a, true, 'Changed'); await a.journal.setJourneyNote(w2, 'first');
+    fails = (u, m) => (/kept_things/.test(u) && m !== 'GET' ? 'lost' : false); await a.sync.fullSync(); expect(error(a)).toBeTruthy(); fails = () => false; expect(await there(uid, 'trip')).toHaveLength(2);
+    await a.journeys.deleteJourney(w); await a.journal.setJourneyNote(w2, 'second'); expect(await a.sync.deletionsWaiting()).toBeGreaterThan(0); await back(a);
+    expect((await there(uid, 'trip')).map((r) => [r.id, r.data.note])).toEqual([[w2, 'second']]);
+    // the same for a change of one that was there before
+    await a.journal.setJourneyNote(w2, 'third'); fails = (u, m) => (/kept_things/.test(u) && m !== 'GET' ? 'lost' : false); await a.sync.fullSync(); fails = () => false; expect((await there(uid, 'trip'))[0].data.note).toBe('third');
+    await a.journeys.deleteJourney(w2); await back(a); expect(await there(uid, 'trip')).toEqual([]);
+    await a.cloud.signOut(); await a.cloud.signIn(as, PASS); await back(a); expect(await rows(a, 'SELECT id FROM journeys')).toEqual([]);
+  });
+
+  test('a photo’s file never stays behind: cut off just after it was sent and then deleted, and one nobody knows of', async () => {
+    const a = await newPhone(fake), as = mail(); await a.cloud.signUp(as, PASS); await back(a); const uid = me(a), w = await journey(a, true, 'With a photo'); await a.photos.addTripPhotos(w, [picture(a, 'p.jpg')]);
+    fails = (u, m) => (m === 'POST' && /object\/kept/.test(u) ? 'lost' : false); await a.sync.fullSync(); fails = () => false; expect(await files(uid)).toHaveLength(1);
+    await a.photos.removeTripPhoto(w, (await a.photos.tripPhotos(w))[0]); await back(a); expect(await files(uid)).toEqual([]);
+    await fake.pool.query("insert into storage.objects (bucket_id, name, created_at) values ('kept', $1, now() - interval '3 days'), ('kept', $2, now())", [`${uid}/stray.jpg`, `${uid}/justnow.jpg`]);
+    await back(a, { restore: true }); expect(await files(uid)).toEqual([`${uid}/justnow.jpg`]); // another phone may be sending that one this moment
+  });
+
+  test('at the limit: deleting makes room, edits still go, roads never stop a walk, and what is counted is true', async () => {
+    const a = await newPhone(fake); await a.cloud.signUp(mail(), PASS); await back(a); const uid = me(a);
+    const ids: string[] = []; for (let i = 0; i < 6; i++) ids.push(await journey(a, true, `W${i}`));
+    await fake.pool.query('update private.kept_settings set things_each = 4'); await back(a); expect(await there(uid, 'trip')).toHaveLength(4); // as many as fit
+    expect(a.store.store.get().cloud.backup!.kept).toMatchObject({ walks: 2 }); expect(a.store.store.get().cloud.backup!.waiting).toBe(0);
+    const in0 = (await there(uid, 'trip')).map((r) => r.id), out = ids.filter((x) => !in0.includes(x)); await a.journal.setJourneyNote(in0[0], 'edited'); await back(a); expect((await there(uid, 'trip')).find((r) => r.id === in0[0]).data.note).toBe('edited');
+    now = null; await use(a); await a.sync.countBackup(); expect(a.store.store.get().cloud.backup!.kept).toMatchObject({ walks: 2 }); // opened again: still true
+    await a.journeys.deleteJourney(in0[1]); await a.journeys.deleteJourney(in0[2]); await back(a); expect((await there(uid, 'trip')).map((r) => r.id).sort()).toEqual([in0[0], in0[3], ...out].sort());
+    const b = await a.pins.createBoard({ name: 'No room' }); await back(a); expect(a.store.store.get().cloud.backup!.kept).toMatchObject({ walks: 0, other: 1 }); expect(b).toBeTruthy();
+    const c = await newPhone(fake); await c.cloud.signUp(mail(), PASS); const u2 = me(c), job = await journey(c, false, 'Long job', Array.from({ length: 2000 }, (_, i) => `q${i}`)); await c.journal.setPurpose(job, 'work'); await back(c);
+    expect(JSON.stringify(await there(u2, 'road'))).toContain('"q1999"'); expect(await there(u2, 'road')).toHaveLength(1); expect((await there(u2)).length).toBeLessThan(5);
+  });
+
+  test('deleted on one phone, still on the other: the other says so', async () => {
+    const a = await newPhone(fake), as = mail(); await a.cloud.signUp(as, PASS); const x = await fill(a); await back(a);
+    const b = await newPhone(fake); await b.cloud.signIn(as, PASS); await back(b); await back(b); const has = await all(b);
+    await a.journeys.deleteJourney(x.walk); await a.journeys.deleteJourney(x.drive); await a.pins.deleteBoard(x.board); await back(a); await back(b);
+    expect(await all(b)).toEqual(has); const { allBackedUp, backupWords } = require('../../core/backupWords') as typeof import('../../core/backupWords'), s = b.store.store.get().cloud.backup!, w = backupWords(s);
+    expect(allBackedUp(s)).toBe(false); expect(w.notes.join(' ')).toMatch(/1 walk, 1 drive, \d pins?.*deleted from your backup on another phone.*only on this phone/); expect(s.away).toMatchObject({ walks: 1, drives: 1, pins: 3, boards: 1 }); expect(await there(me(a), 'pin')).toEqual([]);
+    await b.journal.setJourneyNote(x.walk, 'keep this one'); await back(b); expect(b.store.store.get().cloud.backup!.away?.walks ?? 0).toBe(0);
+  });
+
+  test('work roads of two phones in one square: put together, neither takes the other’s off, and an answer lost changes nothing', async () => {
+    const a = await newPhone(fake), as = mail(); await a.cloud.signUp(as, PASS); await back(a); const uid = me(a), b = await newPhone(fake); await b.cloud.signIn(as, PASS); await back(b);
+    const job = async (p: Phone, l: string[]) => { const id = await journey(p, false, 'Job', l); await p.journal.setPurpose(id, 'work'); return id; }, on = async () => Object.keys((await there(uid, 'road'))[0]?.data ?? {}).sort();
+    const one = await job(a, ['k1', 'k2']), two = await job(b, ['k2', 'k3']); await back(a); await back(b); expect(await on()).toEqual(['k1', 'k2', 'k3']);
+    await job(a, ['k4']); fails = (u, m) => (/kept_things/.test(u) && m === 'POST' ? 'lost' : false); await a.sync.fullSync(); fails = () => false; await back(a); expect(await on()).toEqual(['k1', 'k2', 'k3', 'k4']);
+    await a.journeys.deleteJourney(one); await back(a); expect(await on()).toEqual(['k2', 'k3', 'k4']); // k2: B’s drive has it too
+    await b.journeys.deleteJourney(two); await back(b); expect(await on()).toEqual(['k4']); expect(await roadsOf(uid)).toEqual([]);
+    await fake.pool.query('update private.kept_settings set roads_each = 1'); const far = await job(a, ['k5']); await sql(a, "UPDATE explored SET lat1 = 9 WHERE piece_id = 'k5'"); const w = await journey(a, true, 'A walk'); await back(a); // no room for another square
+    expect((await there(uid, 'trip')).map((r) => r.id)).toContain(w); expect(far).toBeTruthy(); const s = a.store.store.get().cloud.backup!; expect(s.waiting).toBe(0);
+    await fake.pool.query('update private.kept_settings set roads_each = 5000'); await back(a); expect((await there(uid, 'road')).flatMap((r) => Object.keys(r.data)).sort()).toEqual(['k4', 'k5']); expect(a.store.store.get().cloud.backup!.kept).toMatchObject({ other: 0 });
+  });
+
+  test('switched off too: a drive and a place deleted on another phone are said to be only here', async () => {
+    on = false; const a = await newPhone(fake), as = mail(); await a.cloud.signUp(as, PASS); const d1 = await journey(a, false, 'One'), d2 = await journey(a, false, 'Two'); await back(a);
+    const b = await newPhone(fake); await b.cloud.signIn(as, PASS); await back(b); expect(b.store.store.get().cloud.backup!.away).toBeUndefined();
+    await a.journeys.deleteJourney(d1); await back(a); await back(b); expect((await rows(b, 'SELECT id FROM journeys')).length).toBe(2);
+    const { allBackedUp, backupWords } = require('../../core/backupWords') as typeof import('../../core/backupWords'), s = b.store.store.get().cloud.backup!; expect(s.away).toMatchObject({ drives: 1 }); expect(allBackedUp(s)).toBe(false); expect(backupWords(s).notes[0]).toMatch(/^1 drive was deleted from your backup on another phone\. It’s still here, but only on this phone\./);
+    await b.journeys.deleteJourney(d1); await back(b); expect(b.store.store.get().cloud.backup!.away).toBeUndefined(); expect(d2).toBeTruthy();
   });
 });

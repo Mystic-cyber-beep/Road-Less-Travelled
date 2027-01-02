@@ -10,7 +10,7 @@ Everything below was tried on a server on a computer only. **Nothing has been do
 - **Server:** one new file, `supabase/migrations/20270102_kept_online.sql`. It adds one table, one private photo store and what guards them. It arrives **closed**: nothing goes in until it is opened. No table that is there changes.
 - **App:** the switch `KEEP_ONLINE` (`src/config/release.ts`), off in every build. Off, nothing is asked of the server and no page says another word. On, with a server that isn't ready or is closed, it carries on as today.
 - **Who can read it:** only the person it belongs to. Not family, not groups, not somebody with a link. (Whoever runs the server can, as with drives today.)
-- **Older versions of the app** don't know the new table, so they can't empty a note in it. A drive deleted on one of them takes its note along.
+- **Older versions of the app** don't know the new table, so they can't empty a note in it. A drive deleted on one of them takes its note along, and the work roads no other drive has.
 - **Don't apply** `20261223_journal_privacy.sql` for this. It put notes in the table older versions do write to. This takes its place. None of the other waiting files is needed either.
 
 ## What goes, and what doesn't
@@ -32,10 +32,12 @@ They go as they are on the phone, to the last dot, without where they were taken
 | | Free | One keen person | Room for |
 | --- | --- | --- | --- |
 | Words (database) | 500 MB | 1 MB, measured: 300 drives, 150 walks, 300 pins, 260 trip entries | About 200. We stop at about 215 MB, so the drives always have room |
+| Work-only roads (the same database) | | 1,500 km: 4.8 MB, measured | 1,800 km a person, apart from the rest: they never keep a walk or a note out |
 | Photos (store) | 1 GB | 200 photos at 0.6 MB: 120 MB | **About 1,300 photos in all**: 6 people with 200 each, or 26 with 50 |
 | Fetching (a month) | 5 GB | 120 MB, on a new phone only | About 40 new phones a month |
 
 - The server itself stops at 200 photos a person and 800 MB for everybody, photos of saved places counted too. Past that, photos stay on the phone and the page says so. Nothing is lost and nothing is charged.
+- What somebody deletes makes room again. Past a limit, what fits still goes, changes still go, and the page says what stays on the phone.
 - The limits are one row in the database (`private.kept_settings`), changed without a new version of the app.
 - A free project that nobody uses for 7 days is paused. Ask whether other projects share the same free 1 GB: look under Usage.
 - The plan's numbers are from other people's pages (January 2027): Supabase's own couldn't be opened from here. **Look at Usage in the dashboard before step 1.** 0.6 MB a photo is the middle of what the app's own notes say (0.4 to 0.8), not measured on a phone.
@@ -76,7 +78,7 @@ They go as they are on the phone, to the last dot, without where they were taken
 ## Known, and left so
 
 - Like drives, things come to a phone when it is new or somebody signs in, not all the time. Two phones send both their changes, and each sees the other's with the next sign-in.
-- Something deleted on one phone is gone online. Another phone that still has it keeps its own.
+- Something deleted on one phone is gone online. Another phone that still has it keeps its own, and its backup page says it is **only on that phone now**. It goes online again only if it is changed there. (The page says the same of drives and places, with the switch off too.)
 - Two people's notes on one trip (the same account, two phones) are put one under the other, not chosen between.
 - Before the first sign-in on a new phone the page still has the old words, because only the server can say it is ready.
 - An account deleted with an **older** version: its photos can't be reached by anybody from that moment, but the files may still take up room in the store until somebody clears them.

@@ -5,12 +5,13 @@
 export type Value = string | number | null | Value[] | { [k: string]: Value };
 export type Fields = Record<string, Value>;
 
+const imul = Math.imul; // looked up once: this runs over every letter
 /** Short for a long text: enough to tell whether it changed. */
 function mark(s: string): string {
   let a = 0xdeadbeef, b = 0x41c6ce57;
-  for (let i = 0; i < s.length; i++) { const c = s.charCodeAt(i); a = Math.imul(a ^ c, 2654435761); b = Math.imul(b ^ c, 1597334677); }
-  a = Math.imul(a ^ (a >>> 16), 2246822507) ^ Math.imul(b ^ (b >>> 13), 3266489909);
-  b = Math.imul(b ^ (b >>> 16), 2246822507) ^ Math.imul(a ^ (a >>> 13), 3266489909);
+  for (let i = 0; i < s.length; i++) { const c = s.charCodeAt(i); a = imul(a ^ c, 2654435761); b = imul(b ^ c, 1597334677); }
+  a = imul(a ^ (a >>> 16), 2246822507) ^ imul(b ^ (b >>> 13), 3266489909);
+  b = imul(b ^ (b >>> 16), 2246822507) ^ imul(a ^ (a >>> 13), 3266489909);
   return `#${s.length}:${(4294967296 * (2097151 & b) + (a >>> 0)).toString(36)}`;
 }
 const LONG = 120;
@@ -53,3 +54,28 @@ export function settle(mine: Fields, theirs: Fields, was: Fields | null): Fields
   }
   return out;
 }
+
+/**
+ * Roads driven only for work, a square of the map in one thing: each road piece is a part of it, written as one line. Changed on two
+ * phones, a piece has the earlier first date, the later last one and the larger count. `had` is
+ * what of it was online when this phone last looked. Nothing is taken out: another phone's drive can have that road too, and only the
+ * server knows all drives (it takes out what no drive has any more, as a drive is deleted).
+ */
+export function settleRoads(mine: Fields, theirs: Fields, had: Fields): Fields {
+  const out: Fields = {};
+  for (const [k, t] of Object.entries(theirs)) {
+    if (!(k in mine)) { out[k] = t; continue; }
+    const m = mine[k], w = had[k];
+    out[k] = same(m, t) || like(t, w) ? m : like(m, w) ? t : roadText(both(roadOf(m), roadOf(t)));
+  }
+  for (const k of Object.keys(mine)) if (!(k in theirs)) out[k] = mine[k];
+  return out;
+}
+/** Names last: they can hold anything. */
+export const ROAD = ['way_id', 'seq', 'lon1', 'lat1', 'lon2', 'lat2', 'len', 'unsealed', 'first_at', 'last_at', 'times', 'highway', 'name'];
+export const roadText = (r: Record<string, any>): string => ROAD.map((c) => r[c] ?? '').join('|');
+export function roadOf(v: Value): Record<string, any> {
+  const l = String(v).split('|'), at = ROAD.length - 1;
+  return Object.fromEntries(ROAD.map((c, i) => [c, i === at ? l.slice(at).join('|') || null : !l[i] ? null : i < at - 1 ? Number(l[i]) : l[i]]));
+}
+const both = (m: Record<string, any>, t: Record<string, any>) => ({ ...t, first_at: m.first_at && t.first_at ? Math.min(m.first_at, t.first_at) : m.first_at || t.first_at, last_at: Math.max(m.last_at ?? 0, t.last_at ?? 0), times: Math.max(m.times ?? 1, t.times ?? 1) });

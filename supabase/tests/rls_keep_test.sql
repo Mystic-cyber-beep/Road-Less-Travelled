@@ -52,10 +52,37 @@ select pg_temp.me('00000000-0000-0000-0000-00000000e0a1'); set role authenticate
 delete from journeys where id = '00000000-0000-0000-0000-0000000000e1';
 select pg_temp.ok((select data is null and rev = 2 and size = 0 from kept_things where kind = 'trip') and (select data is not null from kept_things where kind = 'pin'), 'a deleted drive takes its note with it');
 
+-- work roads: gone with the last drive that has them, whoever deletes it; another drive's stay
+insert into journeys (id, user_id, started_at, pieces) values ('00000000-0000-0000-0000-0000000000e3', auth.uid(), now(), 'w1,w2'), ('00000000-0000-0000-0000-0000000000e4', auth.uid(), now(), 'w1');
+insert into kept_things (user_id, kind, id, data) values (auth.uid(), 'road', '1:1', '{"w1":"x","w2":"y"}'), (auth.uid(), 'road', '2:2', '{"w2":"y"}');
+delete from journeys where id = '00000000-0000-0000-0000-0000000000e3';
+select pg_temp.ok((select jsonb_agg(data) = '[{"w1":"x"}]' from kept_things where kind = 'road'), 'a work drive deleted takes its roads, and leaves another''s');
+-- only over what was read
+insert into kept_things (user_id, kind, id, data, rev) values (auth.uid(), 'road', '1:1', '{"w1":"old"}', 1) on conflict (user_id, kind, id) do update set data = excluded.data, rev = excluded.rev;
+select pg_temp.ok((select data ->> 'w1' = 'x' from kept_things where kind = 'road'), 'another phone wrote since: not written over');
+insert into kept_things (user_id, kind, id, data, rev) values (auth.uid(), 'road', '1:1', '{"w1":"new"}', 2) on conflict (user_id, kind, id) do update set data = excluded.data, rev = excluded.rev;
+select pg_temp.ok((select data ->> 'w1' = 'new' and rev = 3 from kept_things where kind = 'road'), 'as it was read: written');
+delete from journeys where id = '00000000-0000-0000-0000-0000000000e4';
+select pg_temp.ok((select count(*) = 0 from kept_things where kind = 'road'), 'with the last one nothing of them is left');
+select pg_temp.no($$insert into kept_things (user_id, kind, id) values (auth.uid(), 'pin', 'none')$$, 'nothing goes in as deleted');
+-- photos nothing shows
+reset role; insert into storage.objects (bucket_id, name, created_at) select 'kept', '00000000-0000-0000-0000-00000000e0a1/' || f, now() - interval '2 days' from unnest('{shown.jpg,stray.jpg}'::text[]) f; set role authenticated;
+insert into kept_things (user_id, kind, id, data) values (auth.uid(), 'cover', 'p1', '{"f":"shown.jpg"}');
+select pg_temp.ok(kept_strays() = '["stray.jpg"]', 'a photo nothing shows is named, one of today isn''t');
+select pg_temp.me('00000000-0000-0000-0000-00000000e0b1'); select pg_temp.ok(kept_strays() = '[]', 'and only to its owner'); select pg_temp.me('00000000-0000-0000-0000-00000000e0a1');
+delete from storage.objects where name like '%/stray.jpg' or name like '%/shown.jpg'; delete from kept_things where kind = 'cover';
+
 -- limits
-reset role; update private.kept_settings set things_each = 3, photos_each = 2; set role authenticated;
+reset role; update private.kept_settings set things_each = 2, roads_each = 1, photos_each = 2; set role authenticated;
 insert into kept_things (user_id, kind, id, data) values (auth.uid(), 'pin', 'p2', '{}');
 select pg_temp.no($$insert into kept_things (user_id, kind, id, data) values (auth.uid(), 'pin', 'p3', '{}')$$, 'one person can''t fill it with things');
+insert into kept_things (user_id, kind, id, data) values (auth.uid(), 'road', '1:1', '{"w":"x"}');
+select pg_temp.no($$insert into kept_things (user_id, kind, id, data) values (auth.uid(), 'road', '1:2', '{"w":"x"}')$$, 'roads have a limit of their own');
+update kept_things set data = '{"note":"longer"}' where id = 'p2'; update kept_things set data = null where id = 'p2';
+insert into kept_things (user_id, kind, id, data) values (auth.uid(), 'pin', 'p4', '{}');
+select pg_temp.no($$update kept_things set data = '{}' where id = 'p2'$$, 'back again counts');
+select pg_temp.ok((select count(*) from kept_things where data is not null) = 3, 'full: what is there can still be changed, and what is deleted makes room');
+delete from kept_things where kind = 'road' or id in ('p2', 'p4'); insert into kept_things (user_id, kind, id, data) values (auth.uid(), 'pin', 'p2', '{}');
 insert into storage.objects (bucket_id, name) values ('kept', auth.uid() || '/b.jpg');
 select pg_temp.no($$insert into storage.objects (bucket_id, name) values ('kept', auth.uid() || '/c.jpg')$$, 'nor with photos');
 reset role; update private.kept_settings set photos_each = 200, photo_bytes_all = 900; insert into storage.objects (bucket_id, name, metadata) values ('photos', 'x/y/z.jpg', '{"size":1000}'); set role authenticated;
@@ -69,7 +96,7 @@ select pg_temp.no($$update kept_things set data = jsonb_build_object('note', rep
 reset role; update private.kept_settings set bytes_all = 120000000; set role authenticated;
 select pg_temp.no($$update kept_things set data = jsonb_build_object('note', repeat('x', 700000)) where id = 'p1'$$, 'one thing can''t be huge');
 reset role;
-select pg_temp.ok((select p.things = (select count(*) from public.kept_things k where k.user_id = p.user_id) and p.bytes = (select sum(size) from public.kept_things k where k.user_id = p.user_id) from private.kept_people p), 'the count is right after all that');
+select pg_temp.ok((select p.things = (select count(*) from public.kept_things k where k.user_id = p.user_id and data is not null) and p.gone = (select count(*) from public.kept_things k where k.user_id = p.user_id and data is null) and p.bytes = (select sum(size) from public.kept_things k where k.user_id = p.user_id) from private.kept_people p), 'the count is right after all that');
 
 -- closed again: nothing new, what is there can be read and deleted
 update private.kept_settings set open = false; set role authenticated;
@@ -82,5 +109,5 @@ insert into journeys (id, user_id, started_at) values ('00000000-0000-0000-0000-
 select delete_my_account();
 reset role;
 select pg_temp.ok((select count(*) from public.kept_things) = 0 and (select count(*) from private.kept_people) = 0 and (select count(*) from storage.objects where bucket_id = 'kept') = 0, 'an account deleted takes all of it along');
-update private.kept_settings set photos_each = 200, things_each = 30000;
+update private.kept_settings set photos_each = 200, things_each = 20000, roads_each = 5000;
 do $$ begin raise notice 'KEPT ONLINE TESTS PASSED'; end $$;

@@ -15,7 +15,7 @@ each update. Two asks it turned up with nobody on them now have teams: the one T
 
 ## Where things stand
 
-- **2 Jan, night, team/backup-go, walks, notes, trip photos, pins and trips saved online by themselves** ☑️ on a computer only, switched off (`KEEP_ONLINE`), nothing on the real server. Kara said yes to it, and is asked again right before the server step. Order, undo, numbers: `BACKUP_SWITCH_ON.md`.
+- **2 Jan, night, team/backup-go, walks, notes, trip photos, pins and trips saved online by themselves** ☑️ on a computer only, switched off (`KEEP_ONLINE`), nothing on the real server. Kara said yes to it, and is asked again right before the server step. Order, undo, numbers: `BACKUP_SWITCH_ON.md`. An independent check found five faults (work roads, deleted things and photos, full, two phones): each has a test that failed first, and is mended.
   - Its own table and private photo store, so older versions can't empty a note and family's rules never reach it. `20261223_journal_privacy.sql` isn't needed for it and shouldn't go on.
   - `services/keepOnline.ts`, `core/kept.ts`, database step 14 (`kept_online`). Tests: `keepOnline.test.ts`, `rls_keep_test.sql`.
   - Each day's steps, what somebody can eat, videos and the profile photo stay on the phone.
