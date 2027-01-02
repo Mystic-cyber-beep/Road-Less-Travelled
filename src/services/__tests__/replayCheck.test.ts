@@ -1,5 +1,5 @@
 import { demoStory } from '../../data/tripDemo';
-import { START, advance, buildTimeline, openStop, resume, seek } from '../../core/tripStory';
+import { START, advance, chapterFrom, goTo, buildTimeline, openStop, resume, seek } from '../../core/tripStory';
 
 /** The app as it is built for people, or for the walkthrough. */
 const build = (practice: boolean) => {
@@ -41,4 +41,12 @@ test('the walkthrough’s made-up trip: its first stop is ahead of where it is p
   const first = until(seek(tl, tl.total * 0.02), 30); expect(first.stop).toBe(0); expect(tl.stops[0].stop.name).toBe('Mount Lofty lookout'); expect(first.ms).toBeLessThan(60_000);
   expect(until(resume(openStop(tl, 0)), 30).ms).toBeGreaterThan(180_000); // "Carry on", then pause.yaml
   for (let i = 0; i < tl.stops.length; i++) expect(until(resume(openStop(tl, i)), 2).ms).toBeGreaterThan(600_000);
+});
+
+test('TV view is looked at from the first stop on: then the next stop is the one it asks for. From the roadside stop it never could be', () => {
+  const s = demoStory(), tl = buildTimeline(s.legs, s.stops, { fine: true, open: true });
+  const found = (from: number, played: number) => { let p = resume(openStop(tl, from)); for (let ms = 0; ms < played; ms += 200) p = advance(tl, p, 200, 2); for (let k = 0; k < 4 && p.stop == null; k++) { const c = chapterFrom(tl, p, 1); if (!c) break; p = goTo(tl, c); } return p.stop == null ? null : tl.stops[p.stop].stop.name; };
+  for (const played of [0, 60_000, 900_000]) { expect(found(0, played)).toMatch(/^Campuhan Ridge Walk/); expect(found(2, played)).toBeNull(); }
+  const flow = (require('fs') as typeof import('fs')).readFileSync(require('path').join(__dirname, '../../../tools/live-test/flows/19-trips.yaml'), 'utf8'), at = (w: string, from = 0) => { const i = flow.indexOf(w, from); expect([w, i >= 0]).toEqual([w, true]); return i; };
+  const tv = at('# TV view: big words'), put = at("tapOn: 'Mount Lofty lookout.*'", tv); expect(put).toBeLessThan(at("text: 'TV view.*'", tv)); expect(flow.slice(tv, put)).not.toContain('platform:');
 });

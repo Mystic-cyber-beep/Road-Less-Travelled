@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # What flows/22-directions.yaml needs the computer to do to the pretend phone, and what is checked afterwards.
-#   directions.sh <sleep|wake|signal-off|signal-on|gps-off|gps-on|frames|frames-done|film-*|film-done|cool-sheet|cool-open|cool-text|cool-copy|kill|discover-tap|discover-drag|discover-photo|discover-down|discover-spot> <android|ios> <out> [simulator id]
+#   directions.sh <sleep|wake|signal-off|signal-on|map-forget|gps-off|gps-on|frames|frames-done|film-*|film-done|cool-sheet|cool-open|cool-text|cool-copy|kill|discover-tap|discover-drag|discover-photo|discover-down|discover-spot> <android|ios> <out> [simulator id]
 #   directions.sh check <android|ios> <out> [simulator id] <PASS|FAIL>
 set -u
 DO="$1"; OS="$2"; D="$3/directions"; SIM="${4:-}"; ID=app.roadlesstravelled; HERE="$(cd "$(dirname "$0")" && pwd)"; mkdir -p "$D"
@@ -12,11 +12,14 @@ case "$DO-$OS" in
   wake-android) adb shell input keyevent KEYCODE_WAKEUP; adb shell wm dismiss-keyguard; sleep 1; say "screen on: $(adb shell dumpsys power | grep -o 'mWakefulness=[A-Za-z]*' | tr -d '\r')" ;;
   signal-off-android) adb shell cmd connectivity airplane-mode enable; sleep 3
     if adb shell ping -c 1 -W 2 10.0.2.2 > /dev/null 2>&1; then say "signal NOT off"; else say "signal off"; tell 0; fi ;;
-  signal-on-android) adb shell cmd connectivity airplane-mode disable; tell 1; say "signal on" ;;
+  signal-on-android) adb shell cmd connectivity airplane-mode disable; tell 1; say "signal on"; (for i in 1 2 3 4 5 6 7 8 9 10; do adb shell ping -c 1 -W 2 tiles.openfreemap.org < /dev/null > /dev/null 2>&1 && { say "the phone reaches the map server"; break; }; sleep 2; done) & ;;
   # a simulator uses the Mac's own connection: the road and map servers are put out of its reach instead
   signal-off-ios) for h in $ROADS; do echo "127.0.0.1 $h # rlt-walkthrough"; echo "::1 $h # rlt-walkthrough"; done | sudo tee -a /etc/hosts > /dev/null; sudo dscacheutil -flushcache; sudo killall -HUP mDNSResponder; sleep 1
     if curl -s -m 5 -o /dev/null "https://${ROADS%% *}"; then say "road server NOT out of reach"; else say "road and map servers out of reach"; tell 0; fi ;;
-  signal-on-ios) sudo sed -i.bak '/rlt-walkthrough/d' /etc/hosts; sudo dscacheutil -flushcache; sudo killall -HUP mDNSResponder; tell 1; say "road and map servers back" ;;
+  signal-on-ios) sudo sed -i.bak '/rlt-walkthrough/d' /etc/hosts; sudo dscacheutil -flushcache; sudo killall -HUP mDNSResponder; tell 1; say "road and map servers back; the map server says $(curl -s -m 10 -o /dev/null -w '%{http_code}' "https://tiles.openfreemap.org/planet/20261227_080001_pt/0/0/0.pbf")" ;;
+  # 42-weak-signal.yaml: the pieces of the map this phone has kept, thrown away (the app is closed), as on a phone that never was here. Only the map's own store
+  map-forget-android) adb shell "su 0 sh -c 'rm -f /data/data/$ID/files/mbgl-offline.db*'"; say "map forgotten: $(adb shell "su 0 sh -c 'ls /data/data/$ID/files/ | grep -c mbgl'" | tr -d '\r') left" ;;
+  map-forget-ios) find "$(xcrun simctl get_app_container "$SIM" $ID data)/Library/Application Support" -name 'cache.db*' -print -delete >> "$D/done.txt" 2>&1; say "map forgotten" ;;
   gps-off-android) adb shell cmd location set-location-enabled false; say "positions stopped: location $(adb shell cmd location is-location-enabled | tr -d '\r')" ;;
   gps-on-android) adb shell cmd location set-location-enabled true; say "positions back" ;;
   gps-off-ios) xcrun simctl location "$SIM" clear; say "positions stopped" ;;

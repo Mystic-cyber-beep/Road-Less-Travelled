@@ -4,6 +4,7 @@
 # app, with the drive itself untouched. Then the made-up demo is played: stops, pausing, scrubbing, sideways.
 appId: app.roadlesstravelled
 # 2 Jan: pictures of a trip watched again must be gold with lanterns, by day and by night
+# 2 Jan: TV view goes back to Mount Lofty first, and earlier roads keep their lanterns
 ---
 - runFlow: fresh.yaml
 - runScript: { file: step.js, env: { STEP: 'me' } }
@@ -319,8 +320,8 @@ appId: app.roadlesstravelled
       - waitForAnimationToEnd: { timeout: 4000 }
       - takeScreenshot: 19-sideways-stop
       - tapOn: 'Carry on'
-      - extendedWaitUntil: { visible: 'Pause', timeout: 60000 }
-      # left playing, the controls go; a tap on the map brings them back
+      # left playing, the controls go (a slow look may find them gone already); a tap on the map brings them back
+      - extendedWaitUntil: { notVisible: 'Carry on', timeout: 60000 }
       - extendedWaitUntil: { notVisible: 'Pause', timeout: 60000 }
       - takeScreenshot: 19-sideways-bare
       - tapOn: { point: '80%, 40%', retryTapIfNoChange: false }
@@ -329,7 +330,16 @@ appId: app.roadlesstravelled
 - tapOn: { text: 'Leave full screen', retryTapIfNoChange: false }
 - extendedWaitUntil: { visible: 'More', timeout: 60000 }
 - waitForAnimationToEnd: { timeout: 6000 }
-# TV view: big words and the map; the buttons go away while it plays and come back at a touch
+# TV view: big words and the map; the buttons go away while it plays and come back at a touch.
+# Put at the first stop before that, on both phones: an iPhone came here from the roadside stop, which is past the Campuhan one looked for
+# further on, so "On to the next" could only go on to Day 3 (run 149). From here Day 2 comes next and then Campuhan, however long it plays in between
+- tapOn: 'More'
+- tapOn: 'Days and stops'
+- tapOn: 'Mount Lofty lookout.*'
+- extendedWaitUntil: { visible: 'Carry on', timeout: 60000 }
+- tapOn: 'Carry on'
+- runFlow: pause.yaml
+- extendedWaitUntil: { visible: 'Play', timeout: 60000 }
 - tapOn: 'More'
 - tapOn: { text: 'TV view.*', retryTapIfNoChange: false }
 - extendedWaitUntil: { visible: 'Leave TV view', timeout: 60000 }

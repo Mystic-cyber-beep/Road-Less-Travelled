@@ -190,9 +190,10 @@ test('only these files can send anything: a new one has to be checked here first
   // a private place is asked for only as a region about 50 km wide
   // roadSquares: off, no host is chosen (config/roadSquares.ts); then only the names of map squares about 5 or 10 km across
   // findRoads: squares of the free map about 8 km across, worked out from the square the middle is in, never from the middle (findRoads.test)
+  // mapTiles: once a day, the free map's own list of its pieces and whether the piece that shows the whole world is there: two addresses that are the same for everybody (mapComes.test)
   // routing: nobody unless a build names a server · geocode and roadData: everything above
   // keepOnline: a person's own walks, notes, trip photos and pins, to a place only they can read; off in every build until Kara has said yes again (keepOnline.test, below)
-  expect(talks).toEqual(['services/cloud.ts', 'services/driveCheck.ts', 'services/figures.ts', 'services/findRoads.ts', 'services/geocode.ts', 'services/keepOnline.ts', 'services/liveServer.ts', 'services/photoMend.ts', 'services/placePhotos.ts', 'services/postcard.ts', 'services/roadData.ts', 'services/roadSquares.ts', 'services/routing.ts', 'services/stamp.ts', 'services/sync.ts']);
+  expect(talks).toEqual(['services/cloud.ts', 'services/driveCheck.ts', 'services/figures.ts', 'services/findRoads.ts', 'services/geocode.ts', 'services/keepOnline.ts', 'services/liveServer.ts', 'services/mapTiles.ts', 'services/photoMend.ts', 'services/placePhotos.ts', 'services/postcard.ts', 'services/roadData.ts', 'services/roadSquares.ts', 'services/routing.ts', 'services/stamp.ts', 'services/sync.ts']);
 });
 
 test('what the drive in a walkthrough reports goes only to the computer it runs on, and never from a build people have', () => {

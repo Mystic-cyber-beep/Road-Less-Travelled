@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { LonLat, simplify } from '../core/geo';
 import { isPublic } from '../core/pins';
+import { tilesAt } from '../core/mapTiles';
 import { Place } from '../core/places';
 import { MapSize, STAMP, StampMap, StampView, drawTile, joinMaps, stampTiles, stampView, wideBox } from '../core/postcard';
 import { kvGet, kvSet } from '../data/db';
@@ -34,14 +35,12 @@ export const sharedLine = (points: LonLat[]): Spot | null => {
   return spot(line, 'line');
 };
 
-const TILES = 'https://tiles.openfreemap.org/planet'; // the same free map the app's own map uses
-let address: Promise<string> | null = null;
 const inTime = async (url: string) => {
   const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), 12_000);
   try { const r = await fetch(url, { signal: ctl.signal }); if (!r.ok) throw new Error(`HTTP ${r.status}`); return r; } finally { clearTimeout(timer); }
 };
-/** Where the free map's squares are today, with {z}/{x}/{y} to fill in. Asked once; asked again only if it couldn't be read. */
-export const squaresAt = (): Promise<string> => (address ??= inTime(TILES).then((r) => r.json()).then((j) => { const u = j?.tiles?.[0]; if (!/^https:\/\/tiles\.openfreemap\.org\//.test(u ?? '')) throw new Error('no map'); return u as string; }).catch((e) => { address = null; throw e; }));
+/** Where the free map's squares are, with {z}/{x}/{y} to fill in: the same free map, at the same address, as the app's own map. */
+export const squaresAt = async (): Promise<string> => tilesAt();
 export interface Stamp { view: StampView; map: StampMap }
 const kept = new Map<string, Stamp>(), asking = new Map<string, Promise<Stamp | null>>();
 const keyOf = (v: StampView, s: MapSize) => `stamp:v1:${v.z}:${v.x.toFixed(3)}:${v.y.toFixed(3)}:${v.w.toFixed(3)}${s === STAMP ? '' : `:${s.w}x${s.h}`}`;
@@ -70,7 +69,7 @@ async function read(view: StampView, key: string, size: MapSize): Promise<Stamp 
     })));
     kvSet(key, map).catch(() => {});
     return keep(map);
-  } catch { address = null; return null; }
+  } catch { return null; }
 }
 /** The map for a card on the screen, when it comes: at once if it was seen before. Null for `size` waits: a card's back isn't fetched until it is turned. */
 export function useStamp(s: Spot | null | undefined, size: MapSize = STAMP): Stamp | null {

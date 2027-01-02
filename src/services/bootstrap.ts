@@ -102,6 +102,7 @@ async function hydrate() {
   const showUnexplored = await kvGet<boolean>('showUnexplored', true);
   const wandererPreview = await kvGet<boolean>('wanderer:preview', false);
   await require('./wanderer').loadEntitlement().catch(() => {}); // never a reason not to open
+  await require('./mapTiles').loadTilesAt().catch(() => {}); // before a map opens, and never after
   await require('./posterMap').loadPoster().catch(() => {}); // before a map opens, so it never changes looks as it does (nothing at all with the switch off)
   const kept: PurposePrefs = { workPrivate: true, ...(await kvGet<PurposePrefs>('purpose:prefs', {})) };
   const purposePrefs = await (require('./journal') as typeof import('./journal')).settleWork(kept).catch(() => kept);
@@ -154,6 +155,7 @@ async function startServices(me: Me, db: Awaited<ReturnType<typeof getDb>>) {
     const times = require('./driveTimes') as typeof import('./driveTimes');
     for (const work of [times.backfillDriveTimes, times.recountPausedTimes]) work().then((n) => { if (n) require('../state/store').bumpData(); }).catch(() => {});
   }, 10_000);
+  setTimeout(() => { (require('./mapTiles') as typeof import('./mapTiles')).lookAtTiles(); }, 20_000); // the opening has the network first
   // journeys recorded in the background before the account had loaded belong to this phone's account
   await ownWaiting(db, me.id);
   askOwnerlessSoon();

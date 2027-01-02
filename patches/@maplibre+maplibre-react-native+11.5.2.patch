@@ -1,5 +1,18 @@
+diff --git a/node_modules/@maplibre/maplibre-react-native/MapLibreReactNative.podspec b/node_modules/@maplibre/maplibre-react-native/MapLibreReactNative.podspec
+index 54ad423..71c1413 100644
+--- a/node_modules/@maplibre/maplibre-react-native/MapLibreReactNative.podspec
++++ b/node_modules/@maplibre/maplibre-react-native/MapLibreReactNative.podspec
+@@ -97,6 +97,8 @@ Pod::Spec.new do |s|
+ 
+   s.source_files = "ios/**/*.{h,m,mm,cpp}"
+   s.private_header_files = "ios/**/*.h"
++  # Road Less Travelled: told when the connection is back (MLRNAskAgain.m)
++  s.frameworks = "Network"
+ 
+  install_modules_dependencies(s)
+ end
 diff --git a/node_modules/@maplibre/maplibre-react-native/android/src/main/java/org/maplibre/reactnative/components/annotations/markerview/MLRNMarkerViewContent.kt b/node_modules/@maplibre/maplibre-react-native/android/src/main/java/org/maplibre/reactnative/components/annotations/markerview/MLRNMarkerViewContent.kt
-index b0655a5..949eadd 100644
+index b0655a5..24c04de 100644
 --- a/node_modules/@maplibre/maplibre-react-native/android/src/main/java/org/maplibre/reactnative/components/annotations/markerview/MLRNMarkerViewContent.kt
 +++ b/node_modules/@maplibre/maplibre-react-native/android/src/main/java/org/maplibre/reactnative/components/annotations/markerview/MLRNMarkerViewContent.kt
 @@ -1,7 +1,10 @@
@@ -29,10 +42,299 @@ index b0655a5..949eadd 100644
      private fun configureParentClipping() {
          val parent = parent
          if (parent is ViewGroup) {
+diff --git a/node_modules/@maplibre/maplibre-react-native/android/src/main/java/org/maplibre/reactnative/components/mapview/MLRNMapViewModule.kt b/node_modules/@maplibre/maplibre-react-native/android/src/main/java/org/maplibre/reactnative/components/mapview/MLRNMapViewModule.kt
+index 961d649..b553d19 100644
+--- a/node_modules/@maplibre/maplibre-react-native/android/src/main/java/org/maplibre/reactnative/components/mapview/MLRNMapViewModule.kt
++++ b/node_modules/@maplibre/maplibre-react-native/android/src/main/java/org/maplibre/reactnative/components/mapview/MLRNMapViewModule.kt
+@@ -25,6 +25,7 @@ class MLRNMapViewModule(
+     override fun initialize() {
+         reactApplicationContext.runOnUiQueueThread {
+             MapLibre.getInstance(reactApplicationContext.applicationContext)
++            org.maplibre.reactnative.modules.AskAgainStart.start(reactApplicationContext)
+         }
+     }
+ 
+diff --git a/node_modules/@maplibre/maplibre-react-native/android/src/main/java/org/maplibre/reactnative/modules/AskAgain.kt b/node_modules/@maplibre/maplibre-react-native/android/src/main/java/org/maplibre/reactnative/modules/AskAgain.kt
+new file mode 100644
+index 0000000..858f59a
+--- /dev/null
++++ b/node_modules/@maplibre/maplibre-react-native/android/src/main/java/org/maplibre/reactnative/modules/AskAgain.kt
+@@ -0,0 +1,140 @@
++package org.maplibre.reactnative.modules
++
++import okhttp3.Call
++import okhttp3.EventListener
++import okhttp3.Interceptor
++import okhttp3.MediaType.Companion.toMediaTypeOrNull
++import okhttp3.OkHttpClient
++import okhttp3.Response
++import okhttp3.ResponseBody.Companion.toResponseBody
++import java.io.IOException
++import java.io.InterruptedIOException
++
++/**
++ * Road Less Travelled: what the map asks the network for, asked again until it comes.
++ *
++ * MapLibre itself lets a piece of the map go the first time it can't be fetched (tile_loader_impl.hpp drops the request with its
++ * answer), and a list of tiles, a style or lettering after some failures, for as long as the map is open. Here a request that fails on
++ * the way is kept open and asked again, so the map only ever hears that it came. One that is no longer wanted is cancelled by the map,
++ * as always. When all is well this asks for nothing more than before.
++ */
++class AskAgain : Interceptor {
++    private val lock = Object()
++
++    /** Goes up whenever there is reason to think it works again. */
++    private var turn = 0
++    private var waiting = 0
++
++    /** Whether the app is in front: in a pocket it asks rarely, to spare the battery. */
++    private var front = true
++
++    fun into(builder: OkHttpClient.Builder): OkHttpClient.Builder =
++        builder.addInterceptor(this).eventListener(
++            object : EventListener() {
++                override fun canceled(call: Call) = synchronized(lock) { lock.notifyAll() }
++            },
++        )
++
++    /** The connection is back, or another request just got through: those waiting ask now. */
++    fun tryNow() =
++        synchronized(lock) {
++            turn++
++            lock.notifyAll()
++        }
++
++    fun inFront(now: Boolean) =
++        synchronized(lock) {
++            front = now
++            if (now) turn++
++            lock.notifyAll()
++        }
++
++    @Throws(IOException::class)
++    override fun intercept(chain: Interceptor.Chain): Response {
++        var lost = 0
++        var busy = 0
++        while (true) {
++            val seen = synchronized(lock) { turn }
++            try {
++                val answer = whole(chain.proceed(chain.request()))
++                if (!isBusy(answer.code)) {
++                    if (synchronized(lock) { waiting > 0 }) tryNow()
++                    return MapStyleTiles.put(answer)
++                }
++                if (busy == BUSY.size) return answer
++            } catch (e: IOException) {
++                if (chain.call().isCanceled()) throw e
++                pause(chain.call(), LOST[minOf(lost++, LOST.size - 1)], seen)
++                continue
++            }
++            pause(chain.call(), BUSY[busy++], null)
++        }
++    }
++
++    /** All of it, read here: one that breaks off half-way is a failure on the way too. */
++    private fun whole(response: Response): Response {
++        val body = response.body ?: return response
++        val type = body.contentType()
++        return response.newBuilder().body(response.use { body.bytes() }.toResponseBody(type)).build()
++    }
++
++    /** `seen`: how things stood when it was asked. Null: the server is busy, which a better connection doesn't help. */
++    private fun pause(
++        call: Call,
++        seconds: Long,
++        seen: Int?,
++    ) {
++        val from = System.nanoTime()
++        synchronized(lock) {
++            waiting++
++            try {
++                while (!call.isCanceled()) {
++                    val due =
++                        when {
++                            seen != null && turn != seen -> SOON
++                            front -> seconds * 1000
++                            else -> maxOf(seconds * 1000, POCKET)
++                        }
++                    val left = due - (System.nanoTime() - from) / 1_000_000
++                    if (left <= 0) return
++                    lock.wait(left)
++                }
++            } catch (e: InterruptedException) {
++                Thread.currentThread().interrupt()
++                throw InterruptedIOException("interrupted")
++            } finally {
++                waiting--
++            }
++        }
++        throw IOException("Canceled")
++    }
++
++    companion object {
++        /** Seconds before asking again, one after the other; the last one from then on. */
++        private val LOST = longArrayOf(1, 2, 4, 8, 15, 30)
++        private val BUSY = longArrayOf(3, 10, 30, 60)
++        private const val SOON = 1000L
++        private const val POCKET = 120_000L
++
++        private fun isBusy(code: Int) = code == 429 || code in 500..599
++
++        val INSTANCE = AskAgain()
++    }
++}
++
++/**
++ * An area saved for offline keeps its pieces under the address they were fetched from, and the app's maps use one steady address. So the
++ * style an area is saved by can carry it ("?rlt-tiles="), and it is put into that style here in place of the list of tiles.
++ */
++internal object MapStyleTiles {
++    private val LIST = Regex("\"url\"\\s*:\\s*\"https://tiles\\.openfreemap\\.org/planet\"")
++    private val ADDRESS = Regex("https://tiles\\.openfreemap\\.org/planet/[\\w./{}-]+")
++
++    fun put(answer: Response): Response {
++        val at = answer.request.url.queryParameter("rlt-tiles") ?: return answer
++        val body = answer.body
++        if (!answer.isSuccessful || body == null || !ADDRESS.matches(at)) return answer
++        val text = LIST.replace(body.string()) { "\"tiles\":[\"$at\"],\"minzoom\":0,\"maxzoom\":14" }
++        return answer.newBuilder().body(text.toResponseBody("application/json".toMediaTypeOrNull())).build()
++    }
++}
+diff --git a/node_modules/@maplibre/maplibre-react-native/android/src/main/java/org/maplibre/reactnative/modules/AskAgainStart.kt b/node_modules/@maplibre/maplibre-react-native/android/src/main/java/org/maplibre/reactnative/modules/AskAgainStart.kt
+new file mode 100644
+index 0000000..e20d1d5
+--- /dev/null
++++ b/node_modules/@maplibre/maplibre-react-native/android/src/main/java/org/maplibre/reactnative/modules/AskAgainStart.kt
+@@ -0,0 +1,43 @@
++package org.maplibre.reactnative.modules
++
++import android.content.Context
++import android.net.ConnectivityManager
++import android.net.Network
++import android.util.Log
++import com.facebook.react.bridge.LifecycleEventListener
++import com.facebook.react.bridge.ReactApplicationContext
++import okhttp3.Dispatcher
++import okhttp3.OkHttpClient
++import org.maplibre.android.module.http.HttpRequestUtil
++
++/** Road Less Travelled: gives the map the client that asks again (AskAgain.kt), and tells it when the connection or the app comes back. */
++internal object AskAgainStart {
++    private var started = false
++
++    /** On the main thread, after MapLibre.getInstance. */
++    fun start(reactContext: ReactApplicationContext) {
++        // each start of the app's own code has a new context; the client, and what listens to the phone, are made once
++        reactContext.addLifecycleEventListener(
++            object : LifecycleEventListener {
++                override fun onHostResume() = AskAgain.INSTANCE.inFront(true)
++
++                override fun onHostPause() = AskAgain.INSTANCE.inFront(false)
++
++                override fun onHostDestroy() = Unit
++            },
++        )
++        if (started) return
++        started = true
++        HttpRequestUtil.setOkHttpClient(AskAgain.INSTANCE.into(OkHttpClient.Builder().dispatcher(Dispatcher().apply { maxRequestsPerHost = 20 })).build())
++        try {
++            val phone = reactContext.applicationContext.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
++            phone.registerDefaultNetworkCallback(
++                object : ConnectivityManager.NetworkCallback() {
++                    override fun onAvailable(network: Network) = AskAgain.INSTANCE.tryNow()
++                },
++            )
++        } catch (e: RuntimeException) {
++            Log.w("AskAgain", "not told when the connection is back: it still asks by itself", e)
++        }
++    }
++}
+diff --git a/node_modules/@maplibre/maplibre-react-native/android/src/main/java/org/maplibre/reactnative/modules/MLRNStaticMapModule.kt b/node_modules/@maplibre/maplibre-react-native/android/src/main/java/org/maplibre/reactnative/modules/MLRNStaticMapModule.kt
+index a799a56..80b108d 100644
+--- a/node_modules/@maplibre/maplibre-react-native/android/src/main/java/org/maplibre/reactnative/modules/MLRNStaticMapModule.kt
++++ b/node_modules/@maplibre/maplibre-react-native/android/src/main/java/org/maplibre/reactnative/modules/MLRNStaticMapModule.kt
+@@ -1,6 +1,8 @@
+ package org.maplibre.reactnative.modules
+ 
+ import android.graphics.Bitmap
++import android.os.Handler
++import android.os.Looper
+ import android.util.Log
+ import android.util.TypedValue
+ import com.facebook.react.bridge.Promise
+@@ -21,6 +23,7 @@ class MLRNStaticMapModule(
+ ) : NativeStaticMapModuleSpec(reactContext) {
+     companion object {
+         const val NAME = "MLRNStaticMapModule"
++        private const val LONGEST = 45_000L
+     }
+ 
+     override fun getName() = NAME
+@@ -40,6 +43,13 @@ class MLRNStaticMapModule(
+             val snapshotterID = UUID.randomUUID().toString()
+             val snapshotter = MapSnapshotter(reactContext, getOptions(readableMap))
+             snapshotterMap[snapshotterID] = snapshotter
++            // Road Less Travelled: what it needs is asked for until it comes (AskAgain.kt), and nobody waits for a picture that long
++            Handler(Looper.getMainLooper()).postDelayed({
++                snapshotterMap.remove(snapshotterID)?.let {
++                    it.cancel()
++                    promise.reject(NAME, "It took too long.")
++                }
++            }, LONGEST)
+             snapshotter.start(
+                 object : MapSnapshotter.SnapshotReadyCallback {
+                     override fun onSnapshotReady(snapshot: MapSnapshot) {
+@@ -56,6 +66,7 @@ class MLRNStaticMapModule(
+                                 null
+                             }
+ 
++                        snapshotterMap.remove(snapshotterID)
+                         if (result == null) {
+                             promise.reject(
+                                 NAME,
+@@ -65,12 +76,11 @@ class MLRNStaticMapModule(
+                         }
+ 
+                         promise.resolve(result)
+-                        snapshotterMap.remove(snapshotterID)
+                     }
+                 },
+             ) { error ->
+                 Log.w(NAME, error)
+-                snapshotterMap.remove(snapshotterID)
++                if (snapshotterMap.remove(snapshotterID) != null) promise.reject(NAME, error)
+             }
+         }
+     }
+@@ -84,6 +94,8 @@ class MLRNStaticMapModule(
+ 
+         val showLogo = if (readableMap.hasKey("logo")) readableMap.getBoolean("logo") else false
+         options.withLogo(showLogo)
++        // Road Less Travelled: the app writes the credit itself, once, where it can be read
++        options.withAttribution(if (readableMap.hasKey("attribution")) readableMap.getBoolean("attribution") else true)
+         readableMap.getString("mapStyle")?.let { mapStyle ->
+             options.withStyleBuilder(
+                 if (ConvertUtils.isJSONValid(mapStyle)) {
+diff --git a/node_modules/@maplibre/maplibre-react-native/android/src/main/java/org/maplibre/reactnative/modules/MLRNTransformRequestModule.kt b/node_modules/@maplibre/maplibre-react-native/android/src/main/java/org/maplibre/reactnative/modules/MLRNTransformRequestModule.kt
+index ded9239..d165274 100644
+--- a/node_modules/@maplibre/maplibre-react-native/android/src/main/java/org/maplibre/reactnative/modules/MLRNTransformRequestModule.kt
++++ b/node_modules/@maplibre/maplibre-react-native/android/src/main/java/org/maplibre/reactnative/modules/MLRNTransformRequestModule.kt
+@@ -32,8 +32,8 @@ class MLRNTransformRequestModule(
+         if (!transformRequestInterceptorAdded) {
+             Log.i(NAME, "Add interceptor")
+             val httpClient =
+-                OkHttpClient
+-                    .Builder()
++                AskAgain.INSTANCE
++                    .into(OkHttpClient.Builder())
+                     .addInterceptor(TransformRequestInterceptor.INSTANCE)
+                     .dispatcher(getDispatcher())
+                     .build()
 diff --git a/node_modules/@maplibre/maplibre-react-native/ios/components/map-view/MLRNMapView.m b/node_modules/@maplibre/maplibre-react-native/ios/components/map-view/MLRNMapView.m
+index 2221274..0a98df8 100644
 --- a/node_modules/@maplibre/maplibre-react-native/ios/components/map-view/MLRNMapView.m
 +++ b/node_modules/@maplibre/maplibre-react-native/ios/components/map-view/MLRNMapView.m
-@@ -715,7 +715,15 @@
+@@ -715,7 +715,15 @@ static double const M2PI = M_PI * 2;
    if (_annotationSelected) {
      _annotationSelected = NO;
    } else {
@@ -49,24 +351,354 @@ diff --git a/node_modules/@maplibre/maplibre-react-native/ios/components/map-vie
    }
  }
  
-diff --git a/node_modules/@maplibre/maplibre-react-native/android/src/main/java/org/maplibre/reactnative/modules/MLRNStaticMapModule.kt b/node_modules/@maplibre/maplibre-react-native/android/src/main/java/org/maplibre/reactnative/modules/MLRNStaticMapModule.kt
-index a799a56..cbf89e3 100644
---- a/node_modules/@maplibre/maplibre-react-native/android/src/main/java/org/maplibre/reactnative/modules/MLRNStaticMapModule.kt
-+++ b/node_modules/@maplibre/maplibre-react-native/android/src/main/java/org/maplibre/reactnative/modules/MLRNStaticMapModule.kt
-@@ -84,6 +84,8 @@ class MLRNStaticMapModule(
- 
-         val showLogo = if (readableMap.hasKey("logo")) readableMap.getBoolean("logo") else false
-         options.withLogo(showLogo)
-+        // Road Less Travelled: the app writes the credit itself, once, where it can be read
-+        options.withAttribution(if (readableMap.hasKey("attribution")) readableMap.getBoolean("attribution") else true)
-         readableMap.getString("mapStyle")?.let { mapStyle ->
-             options.withStyleBuilder(
-                 if (ConvertUtils.isJSONValid(mapStyle)) {
+diff --git a/node_modules/@maplibre/maplibre-react-native/ios/modules/network/MLRNAskAgain.h b/node_modules/@maplibre/maplibre-react-native/ios/modules/network/MLRNAskAgain.h
+new file mode 100644
+index 0000000..fc66f00
+--- /dev/null
++++ b/node_modules/@maplibre/maplibre-react-native/ios/modules/network/MLRNAskAgain.h
+@@ -0,0 +1,29 @@
++#import <Foundation/Foundation.h>
++
++NS_ASSUME_NONNULL_BEGIN
++
++/**
++ * Road Less Travelled: what the map asks the network for, asked again until it comes.
++ *
++ * MapLibre itself lets a piece of the map go the first time it can't be fetched (tile_loader_impl.hpp drops the
++ * request with its answer), and a list of tiles, a style or lettering after some failures (a secure connection that
++ * couldn't be made is one: http_file_source.mm), for as long as the map is open. Here a request that fails on the way
++ * is kept open and asked again, so the map only ever hears that it came. One that is no longer wanted is cancelled by
++ * the map, as always. When all is well this asks for nothing more than before.
++ *
++ * For MapLibre's own requests only: it is put into the session it makes for itself. Android: AskAgain.kt.
++ */
++@interface MLRNAskAgain : NSURLProtocol
++
++/** Seconds before asking again, one after the other; the last one from then on. Empty: not again. */
+++ (NSTimeInterval)waitAfterLost:(NSUInteger)times;
++
++/** The same for a server that is busy; less than nothing: enough, say so. */
+++ (NSTimeInterval)waitAfterBusy:(NSUInteger)times;
++
++/** MapLibre's settings for its own session, with this in front of it. */
+++ (NSURLSessionConfiguration *)inFrontOf:(NSURLSessionConfiguration *)configuration;
++
++@end
++
++NS_ASSUME_NONNULL_END
+diff --git a/node_modules/@maplibre/maplibre-react-native/ios/modules/network/MLRNAskAgain.m b/node_modules/@maplibre/maplibre-react-native/ios/modules/network/MLRNAskAgain.m
+new file mode 100644
+index 0000000..cd2dc12
+--- /dev/null
++++ b/node_modules/@maplibre/maplibre-react-native/ios/modules/network/MLRNAskAgain.m
+@@ -0,0 +1,282 @@
++#import "MLRNAskAgain.h"
++
++#if __has_include(<MapLibre/MLNNetworkConfiguration.h>)
++#import <MapLibre/MLNNetworkConfiguration.h>
++#import <Network/Network.h>
++#import <UIKit/UIKit.h>
++
++#import "MLRNTransformRequest.h"
++#define MLRN_IN_APP 1
++#endif
++
++/** Another request just got through, or the app is in front again: those waiting ask now. */
++static NSString *const MLRNAskNow = @"MLRNAskNow";
++
++static const NSTimeInterval kSoon = 1;
++static const NSTimeInterval kInPocket = 120;
++
++static BOOL inPocket = NO;
++static NSInteger waiting = 0;
++
++#if TARGET_OS_SIMULATOR
++/** The practice phone's log only (tools/live-test, 42-weak-signal): what was lost, and when it is asked for again. */
++#define MLRNSay(...) NSLog(@"[rlt-map] " __VA_ARGS__)
++#else
++#define MLRNSay(...)
++#endif
++
++static NSURLSession *MLRNAskingSession(void) {
++  static NSURLSession *session;
++  static dispatch_once_t once;
++  dispatch_once(&once, ^{
++    NSURLSessionConfiguration *c = [NSURLSessionConfiguration defaultSessionConfiguration];
++    c.requestCachePolicy = NSURLRequestReloadIgnoringLocalCacheData;
++    c.URLCache = nil;
++    c.HTTPMaximumConnectionsPerHost = 8;
++    // nothing heard for this long is a failure; something that only comes slowly is let come
++    c.timeoutIntervalForRequest = 20;
++    // Never waitsForConnectivity: a request that was refused, or couldn't get through, then never fails. It waits for the
++    // phone to change networks, for ever if it doesn't, and every later one joins it there (run 155: refused once at
++    // 13:07:18, the signal back at 13:07:50, and the same connection still waiting when the map closed at 13:08:59). It has to fail, so
++    // that it is asked again here; +load listens for the connection coming back.
++    c.waitsForConnectivity = NO;
++    session = [NSURLSession sessionWithConfiguration:c];
++  });
++  return session;
++}
++
++@implementation MLRNAskAgain {
++  NSThread *_home;
++  NSArray<NSString *> *_modes;
++  NSURLSessionDataTask *_task;
++  NSUInteger _lost, _busy, _turn;
++  NSDate *_failed;
++  BOOL _waits, _wakes, _over;
++}
++
++#ifdef MLRN_IN_APP
+++ (void)load {
++  // before any map, also the car's, which can open with nothing else of the app running
++  MLNNetworkConfiguration *network = [MLNNetworkConfiguration sharedManager];
++  network.sessionConfiguration = [self inFrontOf:network.sessionConfiguration];
++  // it gives every request of the map the time it needs (MLRNTransformRequest.m)
++  [MLRNTransformRequest sharedInstance];
++
++  static nw_path_monitor_t connection;
++  connection = nw_path_monitor_create();
++  nw_path_monitor_set_queue(connection, dispatch_get_global_queue(QOS_CLASS_UTILITY, 0));
++  nw_path_monitor_set_update_handler(connection, ^(nw_path_t path) {
++    if (nw_path_get_status(path) != nw_path_status_satisfied) return;
++    MLRNSay(@"the phone says there is a connection");
++    [[NSNotificationCenter defaultCenter] postNotificationName:MLRNAskNow object:nil];
++  });
++  nw_path_monitor_start(connection);
++
++  NSNotificationCenter *center = [NSNotificationCenter defaultCenter];
++  [center addObserverForName:UIApplicationDidEnterBackgroundNotification
++                      object:nil
++                       queue:nil
++                  usingBlock:^(NSNotification *note) {
++                    @synchronized([MLRNAskAgain class]) {
++                      inPocket = YES;
++                    }
++                  }];
++  [center addObserverForName:UIApplicationWillEnterForegroundNotification
++                      object:nil
++                       queue:nil
++                  usingBlock:^(NSNotification *note) {
++                    @synchronized([MLRNAskAgain class]) {
++                      inPocket = NO;
++                    }
++                    [[NSNotificationCenter defaultCenter] postNotificationName:MLRNAskNow
++                                                                        object:nil];
++                  }];
++}
++#endif
++
+++ (NSURLSessionConfiguration *)inFrontOf:(NSURLSessionConfiguration *)configuration {
++  NSURLSessionConfiguration *c = [configuration copy];
++  c.protocolClasses = [@[ self ] arrayByAddingObjectsFromArray:c.protocolClasses ?: @[]];
++  // how long one may take is decided here, each time it is asked; it must not run out while it waits
++  c.timeoutIntervalForRequest = 7 * 24 * 3600;
++  c.timeoutIntervalForResource = 7 * 24 * 3600;
++  return c;
++}
++
+++ (NSTimeInterval)waitAfterLost:(NSUInteger)times {
++  static const NSTimeInterval waits[] = {1, 2, 4, 8, 15, 30};
++  return waits[MIN(times, 5)];
++}
++
+++ (NSTimeInterval)waitAfterBusy:(NSUInteger)times {
++  static const NSTimeInterval waits[] = {3, 10, 30, 60};
++  return times < 4 ? waits[times] : -1;
++}
++
+++ (BOOL)canInitWithRequest:(NSURLRequest *)request {
++  NSString *scheme = request.URL.scheme.lowercaseString;
++  return [scheme isEqualToString:@"https"] || [scheme isEqualToString:@"http"];
++}
++
+++ (NSURLRequest *)canonicalRequestForRequest:(NSURLRequest *)request {
++  return request;
++}
++
++// Everything here happens on the thread it was started on, where its client wants to hear it.
++
++- (void)startLoading {
++  _home = [NSThread currentThread];
++  NSString *mode = [[NSRunLoop currentRunLoop] currentMode];
++  _modes = (mode && ![mode isEqualToString:NSDefaultRunLoopMode]) ? @[ NSDefaultRunLoopMode, mode ]
++                                                                  : @[ NSDefaultRunLoopMode ];
++  [[NSNotificationCenter defaultCenter] addObserver:self
++                                           selector:@selector(heard:)
++                                               name:MLRNAskNow
++                                             object:nil];
++  [self ask];
++}
++
++- (void)stopLoading {
++  _over = YES;
++  _turn++;
++  [self waits:NO];
++  [[NSNotificationCenter defaultCenter] removeObserver:self];
++  [_task cancel];
++  _task = nil;
++}
++
++- (void)waits:(BOOL)now {
++  if (_waits == now) return;
++  _waits = now;
++  @synchronized([MLRNAskAgain class]) {
++    waiting += now ? 1 : -1;
++  }
++}
++
++- (void)home:(SEL)what with:(id)it {
++  [self performSelector:what onThread:_home withObject:it waitUntilDone:NO modes:_modes];
++}
++
++- (void)ask {
++  [self waits:NO];
++  _turn++;
++  NSMutableURLRequest *request = [self.request mutableCopy];
++  request.timeoutInterval = 20;
++  _task = [MLRNAskingSession()
++      dataTaskWithRequest:request
++        completionHandler:^(NSData *data, NSURLResponse *response, NSError *error) {
++          NSMutableDictionary *came = [NSMutableDictionary dictionary];
++          came[@"data"] = data;
++          came[@"response"] = response;
++          came[@"error"] = error;
++          [self home:@selector(came:) with:came];
++        }];
++  [_task resume];
++}
++
++- (void)came:(NSDictionary *)came {
++  if (_over) return;
++  NSError *error = came[@"error"];
++  NSURLResponse *response = came[@"response"];
++  NSData *data = came[@"data"] ?: [NSData data];
++
++  if (error) {
++    // an address that isn't one never will be; anything else may be the way there
++    if (error.code == NSURLErrorBadURL || error.code == NSURLErrorUnsupportedURL) {
++      [self.client URLProtocol:self didFailWithError:error];
++      return;
++    }
++    NSTimeInterval wait = [MLRNAskAgain waitAfterLost:_lost++];
++    MLRNSay(@"lost (%ld), asked again in %.0f s: %@", (long)error.code, wait, self.request.URL.path);
++    [self waitFor:wait wakes:YES];
++    return;
++  }
++
++  NSInteger code =
++      [response isKindOfClass:[NSHTTPURLResponse class]] ? ((NSHTTPURLResponse *)response).statusCode : 200;
++  BOOL busy = code == 429 || (code >= 500 && code < 600);
++  if (busy) {
++    NSTimeInterval wait = [MLRNAskAgain waitAfterBusy:_busy++];
++    if (wait >= 0) {
++      [self waitFor:wait wakes:NO];
++      return;
++    }
++  }
++
++  if (_lost || _busy) {
++    MLRNSay(@"came (%ld) after %lu: %@", (long)code, (unsigned long)(_lost + _busy), self.request.URL.path);
++  }
++
++  BOOL others;
++  @synchronized([MLRNAskAgain class]) {
++    others = waiting > 0;
++  }
++  if (others && !busy) [[NSNotificationCenter defaultCenter] postNotificationName:MLRNAskNow object:nil];
++
++  [self.client URLProtocol:self
++        didReceiveResponse:response
++        cacheStoragePolicy:NSURLCacheStorageNotAllowed];
++  [self.client URLProtocol:self didLoadData:code == 200 ? [self withTiles:data] : data];
++  [self.client URLProtocolDidFinishLoading:self];
++}
++
++- (void)waitFor:(NSTimeInterval)seconds wakes:(BOOL)wakes {
++  _failed = [NSDate date];
++  _wakes = wakes;
++  @synchronized([MLRNAskAgain class]) {
++    if (inPocket) seconds = MAX(seconds, kInPocket);
++  }
++  [self waits:YES];
++  [self askIn:seconds];
++}
++
++- (void)askIn:(NSTimeInterval)seconds {
++  NSNumber *turn = @(++_turn);
++  dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(seconds * NSEC_PER_SEC)),
++                 dispatch_get_global_queue(DISPATCH_QUEUE_PRIORITY_DEFAULT, 0), ^{
++                   [self home:@selector(due:) with:turn];
++                 });
++}
++
++- (void)due:(NSNumber *)turn {
++  if (!_over && _waits && turn.unsignedIntegerValue == _turn) [self ask];
++}
++
++- (void)heard:(NSNotification *)note {
++  [self home:@selector(wake) with:nil];
++}
++
++- (void)wake {
++  if (_over || !_waits || !_wakes) return;
++  [self askIn:MAX(0, kSoon + [_failed timeIntervalSinceNow])];
++}
++
++/**
++ * An area saved for offline keeps its pieces under the address they were fetched from, and the app's maps use one
++ * steady address. So the style an area is saved by can carry it ("?rlt-tiles="), and it is put into that style here in
++ * place of the list of tiles.
++ */
++- (NSData *)withTiles:(NSData *)data {
++  NSURL *url = self.request.URL;
++  if (![url.query containsString:@"rlt-tiles="]) return data;
++  NSString *at = nil;
++  for (NSURLQueryItem *item in [NSURLComponents componentsWithURL:url resolvingAgainstBaseURL:NO].queryItems) {
++    if ([item.name isEqualToString:@"rlt-tiles"]) at = item.value;
++  }
++  NSString *ours = @"^https://tiles\\.openfreemap\\.org/planet/[\\w./{}-]+$";
++  NSString *text = [[NSString alloc] initWithData:data encoding:NSUTF8StringEncoding];
++  if (!at || !text || [at rangeOfString:ours options:NSRegularExpressionSearch].location == NSNotFound) return data;
++  NSRegularExpression *list = [NSRegularExpression
++      regularExpressionWithPattern:@"\"url\"\\s*:\\s*\"https://tiles\\.openfreemap\\.org/planet\""
++                           options:0
++                             error:nil];
++  NSString *tiles = [NSString stringWithFormat:@"\"tiles\":[\"%@\"],\"minzoom\":0,\"maxzoom\":14", at];
++  NSString *made =
++      [list stringByReplacingMatchesInString:text
++                                     options:0
++                                       range:NSMakeRange(0, text.length)
++                                withTemplate:[NSRegularExpression escapedTemplateForString:tiles]];
++  return [made dataUsingEncoding:NSUTF8StringEncoding];
++}
++
++@end
 diff --git a/node_modules/@maplibre/maplibre-react-native/ios/modules/static-map/MLRNStaticMapModule.mm b/node_modules/@maplibre/maplibre-react-native/ios/modules/static-map/MLRNStaticMapModule.mm
-index f8f4264..9427f6e 100644
+index f8f4264..9f5ac2f 100644
 --- a/node_modules/@maplibre/maplibre-react-native/ios/modules/static-map/MLRNStaticMapModule.mm
 +++ b/node_modules/@maplibre/maplibre-react-native/ios/modules/static-map/MLRNStaticMapModule.mm
-@@ -77,6 +77,8 @@
+@@ -25,8 +25,19 @@
+     MLNMapSnapshotter *snapshotter = [[MLNMapSnapshotter alloc] initWithOptions:mapSnapshotOptions];
+     __block MLNMapSnapshotter *snapshotterRef = snapshotter;
+ 
++    // Road Less Travelled: what it needs is asked for until it comes (MLRNAskAgain.m), and nobody waits for a picture
++    // that long
++    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 45 * NSEC_PER_SEC), dispatch_get_main_queue(), ^{
++      MLNMapSnapshotter *late = snapshotterRef;
++      if (!late) return;
++      snapshotterRef = nil;
++      [late cancel];
++      reject(@"createImage", @"It took too long", nil);
++    });
++
+     [snapshotter
+         startWithCompletionHandler:^(MLNMapSnapshot *_Nullable snapshot, NSError *_Nullable error) {
++          if (!snapshotterRef) return;
+           if (error) {
+             snapshotterRef = nil;
+             reject(@"createImage", @"Could not create static map image", error);
+@@ -77,6 +88,8 @@
    }
  
    mapSnapshotOptions.showsLogo = options.logo().value_or(false);
@@ -75,6 +707,20 @@ index f8f4264..9427f6e 100644
  
    return mapSnapshotOptions;
  }
+diff --git a/node_modules/@maplibre/maplibre-react-native/ios/modules/transform-request/MLRNTransformRequest.m b/node_modules/@maplibre/maplibre-react-native/ios/modules/transform-request/MLRNTransformRequest.m
+index 627c4d6..7d6a31a 100644
+--- a/node_modules/@maplibre/maplibre-react-native/ios/modules/transform-request/MLRNTransformRequest.m
++++ b/node_modules/@maplibre/maplibre-react-native/ios/modules/transform-request/MLRNTransformRequest.m
+@@ -293,6 +293,9 @@ static NSString *MLRNTRMatchDescription(NSRegularExpression *_Nullable match) {
+ // MARK: MLNNetworkConfigurationDelegate
+ 
+ - (NSMutableURLRequest *)willSendRequest:(NSMutableURLRequest *)request {
++  // Road Less Travelled: it may have to be asked for again and again (MLRNAskAgain.m), and must not run out meanwhile
++  request.timeoutInterval = 7 * 24 * 3600;
++
+   NSArray<UrlTransformConfig *> *currentTransforms = [urlTransforms copy];
+   NSArray<UrlSearchParamConfig *> *currentParams = [urlSearchParams copy];
+   NSArray<HeaderConfig *> *currentHeaders = [headers copy];
 diff --git a/node_modules/@maplibre/maplibre-react-native/src/modules/static-map/NativeStaticMapModule.ts b/node_modules/@maplibre/maplibre-react-native/src/modules/static-map/NativeStaticMapModule.ts
 index e883690..7f8b234 100644
 --- a/node_modules/@maplibre/maplibre-react-native/src/modules/static-map/NativeStaticMapModule.ts

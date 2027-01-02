@@ -1,5 +1,6 @@
 import { OfflineManager } from '@maplibre/maplibre-react-native';
 import { BBox } from '../core/geo';
+import { savedBy } from '../core/mapTiles';
 import { tilesForBBox } from '../core/roads';
 import { getDb, kvGet, kvSet, uuid } from '../data/db';
 import { store } from '../state/store';
@@ -66,7 +67,7 @@ export async function downloadRegion(name: string, bbox: BBox): Promise<string> 
   emit();
   const bounds: [number, number, number, number] = [bbox.minLon, bbox.minLat, bbox.maxLon, bbox.maxLat];
   OfflineManager.createPack(
-    { mapStyle: MAP_STYLE_DAY, bounds, minZoom: 5, maxZoom: 14, metadata: { name, regionId: id, variant: 'light' } },
+    { mapStyle: savedBy(MAP_STYLE_DAY), bounds, minZoom: 5, maxZoom: 14, metadata: { name, regionId: id, variant: 'light' } },
     (_pack, status) => {
       mapProgress.set(id, status.percentage);
       emit();

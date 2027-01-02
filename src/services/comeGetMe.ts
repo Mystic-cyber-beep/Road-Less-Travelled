@@ -2,7 +2,7 @@ import { useSyncExternalStore } from 'react';
 import { COME, COME_MIN, Fix, betterSpot, isCome, readyToSend, sendAgain } from '../core/comeGetMe';
 import type { LiveSession } from '../core/live';
 import { bounded } from '../core/bounded';
-import { createSession, endSession, isNetwork, liveProblem, liveState, phoneLow, refreshLiveSessions, setAccess, setSpotPhoto } from './live';
+import { createSession, endSession, isNetwork, liveProblem, liveState, onStop, phoneLow, refreshLiveSessions, setAccess, setSpotPhoto } from './live';
 
 /**
  * The phone of the person waiting. It watches where you are only while the app is open and only from the
@@ -81,6 +81,11 @@ export async function stopCome(): Promise<void> {
   for (const x of liveState().sessions.filter((y) => y.host && isCome(y))) await endSession(x.id);
   if (id && !liveState().sessions.some((y) => y.id === id)) await endSession(id).catch(() => {});
 }
+/**
+ * Stop was pressed somewhere else: on the strip, or its own page. Heard with the press itself. Waiting for an answer to say so took until
+ * the next one was asked for, and never came with no signal; meanwhile a better fix or a note would still have gone.
+ */
+onStop((id, ended) => { if (s.phase === 'idle' || (id && id !== s.id)) return; if (ended) comeOver(); else return stopCome(); });
 /** It ended, here or on the other phone. */
 export function comeOver(): void {
   run++;

@@ -9,7 +9,7 @@ import { Speed, Timeline, onScreenPace } from './tripStory';
 /**
  * Where the street lamps of a replay stand. They keep to one side of the road, right at its edge, and change sides only where a
  * post would be drawn over the trail from there (a road leaning that way, or running across the view: then they stand behind it). Spaced as they are seen, leaning view and all. There are none
- * ahead: each pops up as it is passed. Worked out once for a part of the trip and a height. Decoration only (core/lamp.ts).
+ * ahead on a road that is new to the trip: each pops up as it is passed. Roads earlier parts went down have theirs already (`beenSteps`). Worked out once for a part of the trip and a height. Decoration only (core/lamp.ts).
  */
 export interface StandingLamp extends WayLamp { /** on the screen: 1 right, -1 left */ lean: 1 | -1 }
 /** At least this far from each other on the screen, in points, and this clear of a stop, where a photo may stand. */
@@ -50,9 +50,10 @@ const flatten = (zoom: number) => {
 const STEP = 4, CELL = 48, /** how far past one they are while it is still in sight, in points */ SIGHT = [20, 90, 180, 280, 420, 600, 800];
 class Near { // what is near a spot, without going over all of it
   private cells = new Map<string, number[]>();
-  add(x: number, y: number) { const k = `${Math.floor(x / CELL)},${Math.floor(y / CELL)}`, had = this.cells.get(k); if (had) had.push(x, y); else this.cells.set(k, [x, y]); }
+  constructor(private cell = CELL) {}
+  add(x: number, y: number) { const k = `${Math.floor(x / this.cell)},${Math.floor(y / this.cell)}`, had = this.cells.get(k); if (had) had.push(x, y); else this.cells.set(k, [x, y]); }
   *within(x: number, y: number, r: number): Generator<[number, number]> {
-    for (let i = Math.floor((x - r) / CELL); i <= Math.floor((x + r) / CELL); i++) for (let j = Math.floor((y - r) / CELL); j <= Math.floor((y + r) / CELL); j++) { const c = this.cells.get(`${i},${j}`); if (c) for (let n = 0; n < c.length; n += 2) yield [c[n], c[n + 1]]; }
+    const { cell } = this; for (let i = Math.floor((x - r) / cell); i <= Math.floor((x + r) / cell); i++) for (let j = Math.floor((y - r) / cell); j <= Math.floor((y + r) / cell); j++) { const c = this.cells.get(`${i},${j}`); if (c) for (let n = 0; n < c.length; n += 2) yield [c[n], c[n + 1]]; }
   }
 }
 /** The lines of a trip, as spots a few points apart. */
@@ -79,8 +80,8 @@ export function* standSteps(path: ChasePath, view: View, o: { stops?: LonLat[]; 
   const out: StandingLamp[] = [], { zoom, pitch } = view, k = Math.PI / 180;
   if (!lampMode(path.item.leg.mode)) return out;
   const ground = o.ground ?? (yield* groundOf(o.lines ?? [path.line], zoom)), { xy, back, w } = flatten(zoom), h = tall(zoom), half = halfWide(zoom), squash = Math.cos(pitch * k);
-  const mpp = (40_075_016.7 * Math.cos(path.mid[1] * k)) / w, all = path.run[path.run.length - 1], off = half + h * KEEP, stops = (o.stops ?? []).map(xy), others = (o.placed ?? []).map((l) => xy(l.p));
-  const mine: [number, number][] = [];
+  const mpp = (40_075_016.7 * Math.cos(path.mid[1] * k)) / w, all = path.run[path.run.length - 1], off = half + h * KEEP, stops = (o.stops ?? []).map(xy), wideOf = NEAREST / squash, stood = new Near(Math.max(CELL, wideOf));
+  for (const l of o.placed ?? []) stood.add(...xy(l.p));
   let ups: [number, number][] = [], asked = -Infinity, n = 0, side = 1, last = 0, heavy = false; // most spots cost next to nothing; one that is looked at closely is a step by itself
   const end = all - mpp * 18;
   for (let m = mpp * 30; m < end; m += mpp * STEP) {
@@ -90,7 +91,7 @@ export function* standSteps(path: ChasePath, view: View, o: { stops?: LonLat[]; 
     const up = ups[0], [x, y] = xy(placeAt(path, m));
     // as it is seen: what lies up the screen is pressed together
     const apart = (dx: number, dy: number) => { let d = Infinity; for (const u of ups) d = Math.min(d, Math.hypot(dx * u[1] - dy * u[0], (dx * u[0] + dy * u[1]) * squash)); return d; }, seen = (a: number, b: number) => apart(a - x, b - y);
-    let least = Infinity; for (const q of mine) least = Math.min(least, seen(q[0], q[1])); for (const q of others) least = Math.min(least, seen(q[0], q[1]));
+    let least = Infinity; for (const q of stood.within(x, y, wideOf)) least = Math.min(least, seen(q[0], q[1]));
     if (least < NEAREST) { m += mpp * Math.max(0, NEAREST - least - STEP); continue; } // nowhere nearer can do
     if (stops.some((s) => Math.hypot(s[0] - x, s[1] - y) < FROM_STOP)) continue;
     heavy = true;
@@ -100,12 +101,62 @@ export function* standSteps(path: ChasePath, view: View, o: { stops?: LonLat[]; 
       if (s !== side) yield;
       const a = x + right[0] * off * s, b = y + right[1] * off * s, lean: 1 | -1 = (right[0] * up[1] - right[1] * up[0]) * s > 0 ? -1 : 1;
       if (!(late ? ups.slice(0, 5) : ups).every((u) => clear(ground, a, b, h, half, squash, u))) continue;
-      if ([...mine, ...others].some((q) => { return apart(q[0] - a, q[1] - b) < NEAREST - 6; })) continue;
-      out.push({ id: out.length, p: back(a, b), over: ((go / k + 90 * s + 180) % 360 + 360) % 360, lit: true, rank: 0, m, lean }); mine.push([a, b]); if (mine.length > 60) mine.shift(); side = s; last = m;
+      let close = false; for (const q of stood.within(a, b, wideOf)) if (apart(q[0] - a, q[1] - b) < NEAREST - 6) { close = true; break; }
+      if (close) continue;
+      out.push({ id: out.length, p: back(a, b), over: ((go / k + 90 * s + 180) % 360 + 360) % 360, lit: true, rank: 0, m, lean }); stood.add(a, b); side = s; last = m;
       break;
     }
   }
   return out;
+}
+/** As far over the ground as the leaning view is looked into for roads gone down before, in points. Further off a lamp is a speck. */
+export const IN_SIGHT = 640;
+/** What is standing while this part is watched: on the roads earlier parts went down, and its own. */
+export interface Row { road: ChasePath; index: number; zoom: number; been: StandingLamp[]; posts: StandingLamp[] }
+/**
+ * The lamps of one part of a trip, and those of every earlier part wherever this one comes in sight of it: after a stop the road behind is still
+ * the road behind, and on the way home the lamps are there already. `was`: what stood a moment ago; seen from the same height they stay where they were.
+ */
+export function* rowSteps(tl: Timeline, index: number, road: ChasePath, view: View, o: { stops: LonLat[]; lines: LonLat[][]; was?: Row | null }): Steps<Row> {
+  const { stops, lines, was } = o, ground = yield* groundOf(lines, view.zoom), been = yield* beenSteps(tl, index, road, view, { stops, ground, was });
+  return { road, index, zoom: view.zoom, been, posts: yield* standSteps(road, view, { stops, ground, placed: been }) };
+}
+function* beenSteps(tl: Timeline, index: number, road: ChasePath, view: View, { stops, ground, was }: { stops: LonLat[]; ground: Near; was?: Row | null }): Steps<StandingLamp[]> {
+  const before = tl.items.slice(0, index).filter((i): i is MoveItem => i.kind === 'move' && i.pts.length > 1 && lampMode(i.leg.mode)), out: StandingLamp[] = []; if (!before.length) return out;
+  const { xy, w } = flatten(view.zoom), mpp = (40_075_016.7 * Math.cos((road.mid[1] * Math.PI) / 180)) / w, all = road.run[road.run.length - 1], APART = 80, cells = new Map<string, number[]>(), cellOf = (x: number, y: number) => `${Math.floor(x / IN_SIGHT)},${Math.floor(y / IN_SIGHT)}`; let n = 0;
+  for (let m = 0; ; m = Math.min(all, m + mpp * APART)) { if (++n % A_FEW === 0) yield; const [x, y] = xy(placeAt(road, m)), k = cellOf(x, y), had = cells.get(k); if (had) had.push(x, y, m); else cells.set(k, [x, y, m]); if (m >= all) break; }
+  /** how far along this part is nearest to there, or null when it never comes in sight of it */
+  const from = (p: LonLat): number | null => { const [x, y] = xy(p); let best = IN_SIGHT, m: number | null = null; for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) { const c = cells.get(cellOf(x + i * IN_SIGHT, y + j * IN_SIGHT)); if (c) for (let k = 0; k < c.length; k += 3) { const d = Math.hypot(c[k] - x, c[k + 1] - y); if (d < best) { best = d; m = c[k + 2]; } } } return m; };
+  if (was && was.index < index && Math.abs(was.zoom - view.zoom) < 0.01) for (const l of [...was.been, ...was.posts]) { if (++n % 20 === 0) yield; if (from(l.p) != null) out.push(l); }
+  // the stretches of them that come in sight
+  const runs: { mode: MoveItem['leg']['mode']; pts: LonLat[] }[] = [];
+  for (const i of before) {
+    const { line } = yield* pathSteps(i); let run: LonLat[] | null = null;
+    for (let k = 1; k < line.length; k++) {
+      const a = xy(line[k - 1]), b = xy(line[k]), d = Math.hypot(b[0] - a[0], b[1] - a[1]), some = d > w / 2 ? 1 : Math.max(1, Math.ceil(d / 160));
+      for (let j = 1; j <= some; j++) {
+        if (++n % 20 === 0) yield;
+        const f = (j - 1) / some, g = j / some, p = (t: number): LonLat => [line[k - 1][0] + (line[k][0] - line[k - 1][0]) * t, line[k - 1][1] + (line[k][1] - line[k - 1][1]) * t];
+        if (d > w / 2 || from(p(g)) == null) { run = null; continue; }
+        if (!run) runs.push({ mode: i.leg.mode, pts: (run = [p(f)]) }); run.push(p(g));
+      }
+    }
+  }
+  if (!runs.length) return out;
+  // which way the view looks is worked out from the beginning, so not all of it at once
+  for (let m = 0; m < all; m += all / Math.max(1, Math.ceil(road.item.len / 20_000))) { view.facing(m); yield; }
+  for (const r of runs) {
+    const path = yield* pathSteps({ kind: 'move', leg: { mode: r.mode }, at: 0, len: 1, pts: r.pts.map((p, o) => ({ o, t: null, p, acc: null })) } as unknown as MoveItem);
+    for (const l of yield* standSteps(path, { ...view, facing: (m) => view.facing(from(placeAt(path, m)) ?? 0) }, { stops, ground, placed: out })) out.push(l);
+  }
+  return out;
+}
+/** Those to draw now, the newest last: the last few passed, and any other already lit that is in sight of `here`. Not more than the map can have at once. */
+export function inSight({ been, posts, zoom }: Row, lit: number, here: LonLat): StandingLamp[] {
+  const mpp = (40_075_016.7 * Math.cos((here[1] * Math.PI) / 180)) / (512 * 2 ** zoom), k = Math.cos((here[1] * Math.PI) / 180), last = Math.max(0, lit - KEPT);
+  const old = [...been, ...posts.slice(0, last)].map((l) => ({ l, d: Math.hypot((l.p[0] - here[0]) * k, l.p[1] - here[1]) * 111_320 })).filter((x) => x.d < IN_SIGHT * mpp);
+  const near = old.length <= KEPT ? old : [...old].sort((a, b) => a.d - b.d).slice(0, KEPT);
+  return [...near.map((x) => x.l), ...posts.slice(last, lit)];
 }
 /** The end, with everywhere they went in view: spread over all of it, never more than `most`. */
 export function* standWholeSteps(tl: Timeline, view: View, lines: LonLat[][], most = 18): Steps<StandingLamp[]> {
