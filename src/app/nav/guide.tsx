@@ -10,6 +10,7 @@ import { useStatusBar } from '../../components/brand';
 import { Button, IconButton, Row, T } from '../../components/ui';
 import { LETS_GO } from '../../config/release';
 import { LonLat, bearing, compassWord } from '../../core/geo';
+import { LINE, wordsSize } from '../../core/fitWords';
 import { viaLeft } from '../../core/joinRoutes';
 import { PLACE_KINDS } from '../../core/places';
 import { contrast } from '../../core/posterMap';
@@ -35,7 +36,7 @@ const LEAN: Partial<Record<Turn, string>> = { 'slight-left': '-35deg', 'slight-r
  * then one tap away the whole time. (Test builds only.)
  */
 export default function Guide() {
-  const t = useTheme(), insets = useSafeAreaInsets(), { height, fontScale } = useWindowDimensions(), muted = useMuted();
+  const t = useTheme(), insets = useSafeAreaInsets(), { width, height, fontScale } = useWindowDimensions(), muted = useMuted();
   const g = useGuidance(), v = g?.view, done = v?.phase === 'arrived', going = !!g && !done, poster = useGuidePoster(), bar = done || poster.look.night ? 'light' : 'dark';
   // the map's own room, as measured: a phone's bars aren't always in the height it gives
   const [room, setRoom] = useState(0);
@@ -68,6 +69,9 @@ export default function Guide() {
   const note = v.phase === 'off' && g.again !== 'asking' ? (g.again === 'failed' ? (g.offline ? `${onPhone() ? 'The road map for here isn’t on the phone' : 'No reception'}. Your old route is still on the map.` : 'No new route found. Your old one is still on the map.') : 'Your route is still on the map.') : null;
   const extra = doubt ?? note ?? (v.ahead[0] ? noticeWords(v.ahead[0], clock()) : v.then && turning ? `Then: ${turnWords(v.then)}` : null);
   const sky = Math.round(insets.top + Math.min(height * 0.46, 236 * Math.min(1.5, Math.max(1, fontScale))));
+  // as big as the words fit beside the arrow and under the distance, with the phone's own text size counted in
+  const grown = Math.min(1.4, fontScale), away = turning && v.toNext != null ? 76 * Math.min(1.3, fontScale) : 0;
+  const size = wordsSize(words, (width - 40 - (turning ? 96 : 0)) / grown, (sky - insets.top - 20 - away) / grown);
   const chip = { backgroundColor: CREAM, borderRadius: 22, paddingHorizontal: 16, paddingVertical: 8, shadowColor: '#000', shadowOpacity: 0.25, shadowRadius: 10, shadowOffset: { width: 0, height: 4 }, elevation: 6 } as const;
   return (
     <View style={{ flex: 1, backgroundColor: look.land }}>
@@ -76,7 +80,7 @@ export default function Guide() {
           {turning ? <Ionicons name={ICON[v.next!.turn]} size={88} color={ink} style={[{ marginLeft: -6, marginTop: 2 }, LEAN[v.next!.turn] ? { transform: [{ rotate: LEAN[v.next!.turn]! }] } : null]} /> : null}
           <View style={{ flex: 1 }}>
             {turning && v.toNext != null ? <T cap={1.3} variant="displayLg" color={ink} numberOfLines={1} adjustsFontSizeToFit style={{ fontSize: 68, lineHeight: 76 }}>{awayWords(v.toNext)}</T> : null}
-            <T cap={1.4} variant="hero" color={ink} numberOfLines={3} adjustsFontSizeToFit>{words}</T>
+            <T cap={1.4} variant="hero" color={ink} style={{ fontSize: size, lineHeight: Math.ceil(size * LINE), letterSpacing: -size * 0.02 }}>{words}</T>
           </View>
         </View>
       </Sky>
