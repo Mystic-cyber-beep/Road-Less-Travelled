@@ -16,3 +16,10 @@ export async function unsureDrives(db: SQLiteDatabase, uid: string): Promise<Set
   return new Set(ids);
 }
 export const setUnsure = (db: SQLiteDatabase, uid: string, ids: Iterable<string>) => db.runAsync('INSERT OR REPLACE INTO kv (k, v) VALUES (?, ?)', UNSURE + uid, JSON.stringify([...ids]));
+/** Somebody here has said what this drive was for. Only for what a person chose, and inside the transaction that writes it down. */
+export async function answered(db: SQLiteDatabase, id: string): Promise<void> {
+  const j = await db.getFirstAsync<{ user_id: string }>('SELECT user_id FROM journeys WHERE id = ?', id);
+  if (!j || j.user_id === 'local') return;
+  const l = await unsureDrives(db, j.user_id);
+  if (l.delete(id)) await setUnsure(db, j.user_id, l);
+}

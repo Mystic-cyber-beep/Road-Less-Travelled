@@ -70,4 +70,27 @@ d('a drive that came from another phone, and what it was for isn’t known here'
     await drive(b, ['r1'], 'work'); await back(b); expect(await seen(b)).toEqual(['r1']);
     await b.journal.setPurpose(id, 'work'); await back(b); expect(await seen(b)).toEqual([]);
   });
+
+  test('tagged Work by mistake after a new install, and the tag taken off again: its roads go back', async () => {
+    const { b, id } = await two('mistake@example.com', ['r1', 'r2'], null); expect(await seen(b)).toEqual(['r1', 'r2']);
+    await b.journal.setPurpose(id, 'work'); await back(b); expect(await seen(b)).toEqual([]);
+    await b.journal.setPurpose(id, null); await back(b); expect(await seen(b)).toEqual(['r1', 'r2']);
+  });
+
+  test('the same for several marked at once, also before the first backup after an update', async () => {
+    for (const updated of [false, true]) {
+      const { b, id } = await two(`several${updated}@example.com`, ['r1'], 'work'), { markWork } = require('../workReport') as typeof import('../workReport');
+      if (updated) await (await b.db.getDb()).runAsync("DELETE FROM kv WHERE k LIKE 'trips:unsure:%'");
+      await markWork([{ id, to: 'work' }, { id, to: null }], null); await road(b, 'r1'); await back(b); await road(b, 'r1'); await back(b); expect([updated, await seen(b)]).toEqual([updated, ['r1']]);
+    }
+  });
+
+  test('called work on the other phone: the sheet opened and closed here, or a note, is no answer', async () => {
+    const { b, id } = await two('closed@example.com', ['r1'], 'work');
+    await b.journal.setJourneyNote(id, 'By the sea'); await road(b, 'r1', 1); await back(b); expect(await seen(b)).toEqual([]);
+    // closing only closes, "Remove tag" is there only when there is one, and nobody sets a purpose but by a press
+    const read = (f: string) => require('fs').readFileSync(require('path').join(__dirname, '../..', f), 'utf8') as string, sheet = read('components/PurposeSheet.tsx');
+    expect(sheet.match(/onPick\(/g)).toHaveLength(2); expect(sheet).toMatch(/onPress=\{\(\) => onPick\(k\)\}/); expect(sheet).toMatch(/\{current \? \(\s*<Pressable onPress=\{\(\) => onPick\(null\)\}/); expect(sheet).toContain('onRequestClose={onClose}');
+    for (const f of ['app/journey/[id].tsx', 'app/(tabs)/journeys.tsx']) expect(read(f)).toMatch(/<PurposeSheet [^\n]*onClose=\{\(\) => setTagging\((false|null)\)\}/);
+  });
 });

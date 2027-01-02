@@ -15,7 +15,8 @@ each update. Two asks it turned up with nobody on them now have teams: the one T
 
 ## Where things stand
 
-- **3 Jan, `team/work-roads`, work roads and a second phone** ☑️ in tests with two made-up phones, not on a real one. A drive that came from the backup doesn't say what it was for, so its roads aren't sent to family from that phone until somebody says. What family has already stays. For every version, without anything new on the server.
+- **3 Jan, `team/work-roads`, work roads and a second phone** ☑️ in tests with two made-up phones, not on a real one. A drive that came from the backup doesn't say what it was for, so its roads aren't sent to family from that phone until somebody says. What family has already stays. For every version, without anything new on the server. Any answer counts, also taking a tag off.
+  - 📋 Nothing says so on the phone yet: a road lit again here from such a drive stays on this phone until somebody says what it was for. It needs a line of text, and so does a deleted drive that comes back (team/backup-go), before that is switched on.
 - **3 Jan, 03:30, directions (run 153)** 🟡 all pass on the practice Samsung. On the practice iPhone the new voice part builds, lists its voices and lets one be picked; the walkthrough then stopped twice: the place found moved down the page as it was pressed, and "Hear it" was under the Start button. Both being mended; the iPhone has not yet been proven to speak.
 - **3 Jan, 03:20, the map in patchy signal (run 158)** ✅ on both practice phones: empty with no reception, then all of it by itself, on the iPhone 3 seconds after the signal came back. In the version after 1.0.203; not on a real phone yet.
 - **3 Jan, 03:10, trips (run 156)** ✅ on both practice phones, the iPhone all the way through for the first time: watching a trip and TV view show gold roads with lanterns on every road already driven and one straight row of dashes. In the version after 1.0.203; not on a real phone yet.
