@@ -96,7 +96,7 @@ test('a walk: walking pace, warnings close to the turn, its own words', async ()
   startGuidance({ name: 'Made-up Falls', to, walk: true }, route, { now: 0 });
   const lines: string[] = []; let n = 0;
   for (const f of drive([m(4, 5), m(4, 600), m(400, 596)], 1000, 1.4)) { onFix(f, f.t); if (guidance()!.lines > n) { n = guidance()!.lines; lines.push(guidance()!.line!); } }
-  expect(lines).toEqual(['In 50 metres, turn right onto Invented Avenue.', 'Turn right onto Invented Avenue.', 'In 50 metres, you arrive.', 'You’re at Made-up Falls']);
+  expect(lines).toEqual(['Starting. Head off on Pretend Street.', 'In 50 metres, turn right onto Invented Avenue.', 'Turn right onto Invented Avenue.', 'In 50 metres, you arrive.', 'You’re at Made-up Falls']);
   expect(guidance()!.moving).toBe(false); // buttons stay for someone on foot
 });
 
