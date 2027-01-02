@@ -8,7 +8,7 @@ import { fmtKm, fmtShort, unitsAreMiles } from './units';
  *
  * SIMULATED ONLY. Tested with made-up GPS; nobody has driven with it.
  */
-export type Turn = 'start' | 'straight' | 'slight-left' | 'left' | 'sharp-left' | 'slight-right' | 'right' | 'sharp-right' | 'u-turn' | 'merge' | 'exit-left' | 'exit-right' | 'roundabout' | 'ferry' | 'arrive';
+export type Turn = 'start' | 'straight' | 'slight-left' | 'left' | 'sharp-left' | 'slight-right' | 'right' | 'sharp-right' | 'u-turn' | 'merge' | 'exit-left' | 'exit-right' | 'roundabout' | 'ferry' | /** a stop on the way, named as its road */ 'stop' | 'arrive';
 export interface RouteStep { turn: Turn; /** metres from the start of the route */ at: number; road?: string; /** which way out of a roundabout */ exit?: number }
 
 /**
@@ -33,6 +33,8 @@ export interface Route {
   about?: RoadFact[];
   /** metres of it that are gravel or dirt, and metres on roads never been on, where that's known */
   unsealed?: number; fresh?: number;
+  /** places it goes by way of, and how far along the line each is */
+  stops?: { at: LonLat; name?: string; along: number }[];
   /** on foot */
   walk?: boolean;
   /** what this route can't know, said before leaving */
@@ -127,9 +129,12 @@ export function stepNav(p: RoutePlan, s: NavState, f: NavFix): NavState {
   const reach = Math.max(300, gap * 40);
   const moving = (f.speed ?? 0) > 3 && f.heading != null && f.heading >= 0;
   const facing = (n: Near) => !moving || bearingDiff(f.heading!, n.heading) < 100;
-  let on = s.phase === 'waiting' ? nearest(p, f.lonlat, 0, end) : nearest(p, f.lonlat, s.along - 60, s.along + reach);
+  // a way that ends where it began: at the start, the end is just as near
+  const round = end > 500 && haversine(p.route.line[0], p.to) < THERE, early = round && s.along < end / 2;
+  const begin = s.phase === 'waiting' && round ? nearest(p, f.lonlat, 0, 300) : null;
+  let on = s.phase === 'waiting' ? begin && begin.dist <= tolerance && facing(begin) ? begin : nearest(p, f.lonlat, 0, end) : nearest(p, f.lonlat, s.along - 60, s.along + reach);
   if (!on || on.dist > tolerance || !facing(on)) {
-    const ahead = nearest(p, f.lonlat, s.along, end); // cut a corner and joined it further on
+    const ahead = nearest(p, f.lonlat, s.along, round && s.along < 300 ? end / 2 : end); // cut a corner and joined it further on
     if (ahead && ahead.dist <= tolerance && facing(ahead)) on = ahead;
   }
   const direct = haversine(f.lonlat, p.to), away = goneFrom(p, s, f, on), gone = !!away && away.n >= GONE.n && f.t - away.since >= GONE.ms;
@@ -145,7 +150,7 @@ export function stepNav(p: RoutePlan, s: NavState, f: NavFix): NavState {
     if (s.phase !== 'off' && (gone || (next.strays >= STRAYS && f.t - next.strayAt >= STRAY_MS))) next.phase = 'off';
   }
   // near the place itself, whichever way in was taken; but not while passing it on the way somewhere further round
-  if (direct <= THERE && (!fits || end - next.along < 200)) return { ...next, phase: 'arrived', along: end, short: 0 };
+  if (direct <= THERE && !(early && next.along < end / 2) && (!fits || end - next.along < 200)) return { ...next, phase: 'arrived', along: end, short: 0 };
   return next;
 }
 
@@ -213,10 +218,11 @@ export function noticeWords(n: NavView['ahead'][number], now: number): string {
 const DO: Record<Turn, string> = {
   start: 'Head off', straight: 'Continue', 'slight-left': 'Keep left', left: 'Turn left', 'sharp-left': 'Turn sharp left',
   'slight-right': 'Keep right', right: 'Turn right', 'sharp-right': 'Turn sharp right', 'u-turn': 'Turn around when it’s safe and allowed',
-  merge: 'Merge', 'exit-left': 'Take the exit on the left', 'exit-right': 'Take the exit on the right', roundabout: 'Enter the roundabout', ferry: 'Take the ferry', arrive: 'Arrive',
+  merge: 'Merge', 'exit-left': 'Take the exit on the left', 'exit-right': 'Take the exit on the right', roundabout: 'Enter the roundabout', ferry: 'Take the ferry', stop: 'Your stop', arrive: 'Arrive',
 };
 export function turnWords(s: RouteStep): string {
   if (s.turn === 'roundabout' && s.exit) return `At the roundabout, take exit ${s.exit}${s.road ? ` onto ${s.road}` : ''}`;
+  if (s.turn === 'stop') return s.road ? `${DO.stop}: ${s.road}` : DO.stop;
   return `${DO[s.turn]}${s.road && s.turn !== 'arrive' && s.turn !== 'u-turn' ? ` ${s.turn === 'straight' || s.turn === 'start' ? 'on' : 'onto'} ${s.road}` : ''}`;
 }
 /** "300 m", "1.4 km": rounded so the number doesn't flicker, and never closer than GPS can tell. */

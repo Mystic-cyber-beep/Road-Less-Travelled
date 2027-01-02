@@ -5,6 +5,7 @@ import { Again, Heard, heardNothing, nextWords } from '../core/navVoice';
 import type { Place } from '../core/places';
 import { NavFix, NavState, NavView, RoutePlan, asked, awayWords, THERE, newNav, planOf, rerouted, stepNav, unanswered, viewNav, wantsRoute } from '../core/navigation';
 import { Route } from '../core/navigation';
+import { Via, viaLeft } from '../core/joinRoutes';
 import { NoRoute, RoutePrefs, RouteProvider, getRoute, routeProvider } from './routing';
 import { TRACING } from './trace';
 import { onForget } from '../state/forget';
@@ -19,7 +20,7 @@ import { kvGet, kvSet } from '../data/db';
  * whatever happens to the signal, and is forgotten when guidance ends. Until then it is also written down there, so that
  * an app that was closed on the way can go on (`unfinished`).
  */
-export interface Trip { name: string; /** a checked car park or entrance, or the place itself */ to: LonLat; /** what the arrival point is, when it was checked */ arrival?: string; walk?: boolean; /** the place's own page of photos, to be met by when they arrive */ place?: Place; /** what they'd like the way to be, for new routes too */ prefs?: RoutePrefs; /** somebody being met or picked up, not a place */ person?: boolean; /** said before leaving: a passenger has the phone, so a few buttons stay while the car moves */ helper?: boolean }
+export interface Trip { name: string; /** a checked car park or entrance, or the place itself */ to: LonLat; /** what the arrival point is, when it was checked */ arrival?: string; walk?: boolean; /** by way of these, in order */ via?: Via[]; /** the place's own page of photos, to be met by when they arrive */ place?: Place; /** what they'd like the way to be, for new routes too */ prefs?: RoutePrefs; /** somebody being met or picked up, not a place */ person?: boolean; /** said before leaving: a passenger has the phone, so a few buttons stay while the car moves */ helper?: boolean }
 export interface Guidance {
   trip: Trip; plan: RoutePlan; nav: NavState; view: NavView;
   /** the car is moving: nothing on the screen can be pressed */
@@ -165,7 +166,7 @@ async function reroute(f: NavFix, now: number, moved = false) {
   const start = clock(), from = g!, ctrl = (asking = new AbortController());
   if (moved) set({ ...from, again: 'asking' }); else speak({ ...from, nav: asked(from.nav, now), again: 'asking' });
   try {
-    const route = await getRoute({ from: f.lonlat, to: from.trip.to, walk: from.trip.walk, prefs: from.trip.prefs, again: true, heading: (f.speed ?? 0) > 3 ? f.heading : null }, ctrl.signal, by);
+    const route = await getRoute({ from: f.lonlat, to: from.trip.to, via: viaLeft(from.plan.route.stops, from.nav.along, f.lonlat, from.trip.to), walk: from.trip.walk, prefs: from.trip.prefs, again: true, heading: (f.speed ?? 0) > 3 ? f.heading : null }, ctrl.signal, by);
     if (ctrl.signal.aborted || !g) return;
     // back on the old route while waiting for the answer: keep it
     if (g.nav.phase !== 'off' && !moved) { speak({ ...g, again: 'no', offline: false }); return; }

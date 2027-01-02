@@ -445,6 +445,26 @@ test('pulling up at the place there is nothing to press until the car stops, Bac
   expect(src).not.toMatch(/limit/i);
 });
 
+describe('with a stop on the way', () => {
+  const straight = (r: { from: LonLat; to: LonLat }) => { const line = fine([r.from, r.to]); return { ...plan().route, line, distance: haversine(r.from, r.to), duration: 60, steps: [{ turn: 'start' as const, at: 0 }, { turn: 'arrive' as const, at: haversine(r.from, r.to) }] }; };
+  test('each part is found from where the last ended, facing the way it was going; the service is never told of a stop as such', async () => {
+    const asked: any[] = [], by: RouteProvider = { name: 'x', route: async (r) => { asked.push(r); return straight(r); } };
+    const r = await getRoute({ from: P[0], to: P[2], via: [{ at: P[1], name: 'The lookout' }], heading: 90 }, undefined, by);
+    expect(asked.map((x) => [x.from, x.to, x.via])).toEqual([[P[0], P[1], undefined], [P[1], P[2], undefined]]); expect(asked[0].heading).toBe(90); expect(Math.round(asked[1].heading) % 360).toBe(0);
+    expect(r.steps.map((s) => turnWords(s))).toEqual(['Head off', 'Your stop: The lookout', 'Turn right', 'Arrive']);
+  });
+  test('off the route before it, the new way still goes by it; after it, straight to the place', async () => {
+    require('expo-location').watchPositionAsync = async () => ({ remove: () => {} });
+    for (const [off, want] of [[[P[0], [138.6, -34.895], [138.59, -34.895]], 2], [[P[0], P[1], [138.6, -34.88]], 1]] as [LonLat[], number][]) {
+      const asked: LonLat[] = [], by: RouteProvider = { name: 'this phone', onPhone: true, route: async (r) => { asked.push(r.to); return straight(r); } };
+      const r = await getRoute({ from: P[0], to: P[2], via: [{ at: P[1], name: 'The lookout' }] }, undefined, by); asked.length = 0;
+      startGuidance({ name: 'Made-up Falls', to: P[2], via: [{ at: P[1], name: 'The lookout' }] }, r, { by, now: 0 });
+      for (const f of drive(off)) { onFix(f, f.t); await new Promise((x) => setTimeout(x, 0)); if (asked.length) break; }
+      await new Promise((x) => setTimeout(x, 5)); expect(asked).toHaveLength(want); expect(asked.at(-1)).toEqual(P[2]); endGuidance();
+    }
+  });
+});
+
 describe('on arriving', () => {
   const at = (short: number, trip: object = {}) => ({ nav: { ...newNav(), short }, trip: { name: 'There', to: TO, ...trip } }) as any;
   const place = { id: 'osm:n1', kind: 'reserve', name: 'There', lonlat: TO, source: 'osm', info: {} };

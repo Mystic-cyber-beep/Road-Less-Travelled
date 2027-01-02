@@ -909,8 +909,8 @@ function PanelView({ panel: asked, setPanel, destination, wander, onSurprise, on
             </View>
             {close}
           </Row>
-          <Button title="Drive this route" icon="navigate" onPress={() => { openDirections(destination!.lonlat, { waypoints }); }} />
-          <Button title="Take the fastest route" kind="ghost" size="sm" onPress={() => { openDirections(destination!.lonlat); }} />
+          <Button title="Drive this route" icon="navigate" onPress={() => { openDirections(destination!.lonlat, { waypoints, names: [...waypoints.map((_, i) => `Along the road ${i + 1}`), destination!.name] }); }} />
+          <Button title="Take the fastest route" kind="ghost" size="sm" onPress={() => { openDirections(destination!.lonlat, { names: [destination!.name] }); }} />
         </View>
       );
     }

@@ -1,5 +1,6 @@
-import { LonLat, decodePolyline, haversine, lineLength } from '../core/geo';
+import { LonLat, bearing, decodePolyline, haversine, lineLength } from '../core/geo';
 import { RoadFact, Route, RouteStep, SpeedLimit, Turn } from '../core/navigation';
+import { Via, joinRoutes } from '../core/joinRoutes';
 import { ROUTE_CONFIG, RouteConfig } from '../config/routing';
 import { NAVIGATION } from '../config/release';
 import { USER_AGENT } from './roadData';
@@ -11,7 +12,7 @@ import { USER_AGENT } from './roadData';
  */
 /** What someone would like the way to be: roads they've never been on, and dirt roads being welcome. */
 export interface RoutePrefs { fresh?: boolean; dirt?: boolean }
-export interface RouteRequest { prefs?: RoutePrefs; from: LonLat; to: LonLat; /** the way the car is facing, so a new route doesn't begin with a U-turn */ heading?: number | null; walk?: boolean; /** a new route on the way: use only what's already on the phone where that's possible */ again?: boolean }
+export interface RouteRequest { prefs?: RoutePrefs; from: LonLat; to: LonLat; /** places to go by way of, in order */ via?: Via[]; /** the way the car is facing, so a new route doesn't begin with a U-turn */ heading?: number | null; walk?: boolean; /** a new route on the way: use only what's already on the phone where that's possible */ again?: boolean }
 export interface RouteProvider { /** shown before asking: who is told the start and the end */ name: string; /** worked out here: nobody is told anything */ onPhone?: boolean; route(r: RouteRequest, signal?: AbortSignal, onProgress?: (done: number, of: number) => void): Promise<Route> }
 
 /** Why there's no route, for saying so plainly. */
@@ -25,6 +26,15 @@ export const routeProvider = (): RouteProvider | null => providerFor(ROUTE_CONFI
 
 export async function getRoute(r: RouteRequest, signal?: AbortSignal, by: RouteProvider | null = routeProvider(), onProgress?: (done: number, of: number) => void): Promise<Route> {
   if (!by) throw new NoRoute('nobody');
+  if (r.via?.length) {
+    const parts: Route[] = [], all = [...r.via.map((v) => v.at), r.to];
+    for (const [i, to] of all.entries()) {
+      const line = parts[i - 1]?.line, n = line?.length ?? 0, more = all.length - 1 - i;
+      // each part begins on the road the last one ended on, going the same way; and only the last one's roads being here means they all are
+      parts.push(await getRoute({ ...r, via: undefined, from: line ? line[n - 1] : r.from, to, heading: line ? bearing(line[n - 2], line[n - 1]) : r.heading }, signal, by, onProgress && ((d, of) => onProgress(d, of + more))));
+    }
+    return joinRoutes(parts, r.via);
+  }
   const route = await by.route(r, signal, onProgress);
   if (!believable(route, r)) throw new NoRoute('bad');
   return route;

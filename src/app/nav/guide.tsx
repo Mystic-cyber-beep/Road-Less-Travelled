@@ -10,6 +10,7 @@ import { useStatusBar } from '../../components/brand';
 import { Button, IconButton, Row, T } from '../../components/ui';
 import { LETS_GO } from '../../config/release';
 import { LonLat, bearing, compassWord } from '../../core/geo';
+import { viaLeft } from '../../core/joinRoutes';
 import { PLACE_KINDS } from '../../core/places';
 import { contrast } from '../../core/posterMap';
 import { Turn, awayWords, noticeWords, turnWords } from '../../core/navigation';
@@ -23,7 +24,7 @@ import { fmtDuration, fmtKm, useTheme } from '../../theme';
 
 const ICON: Record<Turn, React.ComponentProps<typeof Ionicons>['name']> = {
   start: 'arrow-up', straight: 'arrow-up', 'slight-left': 'arrow-up', left: 'arrow-back', 'sharp-left': 'arrow-back', 'slight-right': 'arrow-up', right: 'arrow-forward', 'sharp-right': 'arrow-forward',
-  'u-turn': 'return-down-back', merge: 'git-merge', 'exit-left': 'arrow-back', 'exit-right': 'arrow-forward', roundabout: 'sync', ferry: 'boat', arrive: 'flag',
+  'u-turn': 'return-down-back', merge: 'git-merge', 'exit-left': 'arrow-back', 'exit-right': 'arrow-forward', roundabout: 'sync', ferry: 'boat', stop: 'location', arrive: 'flag',
 };
 const LEAN: Partial<Record<Turn, string>> = { 'slight-left': '-35deg', 'slight-right': '35deg', 'exit-left': '45deg', 'exit-right': '-45deg' };
 
@@ -57,6 +58,7 @@ export default function Guide() {
     </View>
   );
   if (done) return <MadeIt g={g} />;
+  const left = viaLeft(g.plan.route.stops, g.nav.along, g.fix?.lonlat ?? g.plan.route.line[0], g.trip.to);
   const pressable = !g.moving || !!g.trip.helper; // see above: a passenger, or stopped
   const { look } = poster, ink = look.skyText, turning = v.phase === 'following' && !!v.next;
   const words = v.phase === 'off' ? (g.again === 'asking' ? 'Finding a new way' : 'Off the route')
@@ -95,7 +97,7 @@ export default function Guide() {
                 <Row gap={8}>
                   {hasVoice() ? <IconButton icon={muted ? 'volume-mute' : 'volume-high'} label={muted ? 'Voice is off. Turn it on' : 'Voice is on. Turn it off'} size={60} bg={CREAM} color={DARK} onPress={() => setMuted(!muted)} /> : null}
                   {/* one tap: the other app takes over with the place filled in, and this one stops talking. A trip being recorded carries on */}
-                  {mapsAppsFor(g.trip.to, g.trip.walk).map((a) => <View key={a} style={{ flex: 1 }}><Button title={NAV_NAME[a].replace(' Maps', '')} kind="paper" size="lg" style={{ paddingHorizontal: 6 }} onPress={async () => { if (await openIn(a, g.trip.to, { walk: g.trip.walk, name: g.trip.name })) { endGuidance(); hush(); router.back(); } }} /></View>)}
+                  {mapsAppsFor(g.trip.to, g.trip.walk, left).map((a) => <View key={a} style={{ flex: 1 }}><Button title={NAV_NAME[a].replace(' Maps', '')} kind="paper" size="lg" style={{ paddingHorizontal: 6 }} onPress={async () => { if (await openIn(a, g.trip.to, { walk: g.trip.walk, name: g.trip.name, via: left })) { endGuidance(); hush(); router.back(); } }} /></View>)}
                   <IconButton icon="close" label="End" size={60} bg={CREAM} color={DARK} onPress={() => { endGuidance(); router.back(); }} />
                 </Row>
               </View>

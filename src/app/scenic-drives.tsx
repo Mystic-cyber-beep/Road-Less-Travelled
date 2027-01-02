@@ -128,7 +128,7 @@ function Drive({ d, section }: { d: ScenicDrive; section: boolean }) {
       {section ? <T style={{ marginTop: 2 }}>{`The shorter part of ${d.name}`}</T> : null}
       <WarningLine texts={wordsOf(d)} />
       <View style={{ marginTop: 10 }}><ClosedNote place={place} /></View>
-      <Button testID="drive-go" title="Take me there" icon="navigate" kind="cta" size="lg" style={{ marginTop: 14 }} onPress={() => openDirections(leg.to, { waypoints: [leg.from, ...leg.via], names: ['The start of the drive'] })} />
+      <Button testID="drive-go" title="Take me there" icon="navigate" kind="cta" size="lg" style={{ marginTop: 14 }} onPress={() => openDirections(leg.to, { waypoints: [leg.from, ...leg.via], names: ['The start of the drive', ...leg.via.map((_, i) => `Along the road ${i + 1}`), 'The end of the drive'] })} />
       <T style={{ marginTop: 16, marginBottom: 14 }}>{d.why}</T>
       <PlacePhoto place={place} width={w} height={Math.round(w * 0.66)} radius={radius.photo} onlyPhoto />
       <View style={{ marginTop: 14, gap: 10 }}>
