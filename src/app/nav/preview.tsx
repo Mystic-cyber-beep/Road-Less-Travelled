@@ -8,7 +8,9 @@ import { GuideMap, useGuidePoster } from '../../components/GuideMap';
 import { ClosedNote } from '../../components/ClosedNote';
 import { useStatusBar } from '../../components/brand';
 import { Button, Chip, IconButton, Row, T, ToggleRow } from '../../components/ui';
-import { LonLat } from '../../core/geo';
+import { LonLat, haversine } from '../../core/geo';
+import { Rise } from '../../components/motion';
+import { mapState } from '../../state/mapState';
 import { Route, planOf, awayWords, factWords, turnWords } from '../../core/navigation';
 import { Place } from '../../core/places';
 import { arrivalFor } from '../../services/curation';
@@ -59,7 +61,8 @@ export default function RoutePreview() {
   const place = useMemo(() => placeFromParam(q.place), [q.place]);
   const by = useMemo(() => routeProvider(), []);
   const [route, setRoute] = useState<Route | null>(null);
-  const [busy, setBusy] = useState(false);
+  // where the phone works it out it starts by itself, so the page opens already looking
+  const [busy, setBusy] = useState(!!by?.onPhone), [from, setFrom] = useState<LonLat | null>(() => mapState.userPos);
   const [auto, setAuto] = useState(false);
   const [helper, setHelper] = useState(false);
   // the day the roads that came with the app are from
@@ -121,8 +124,9 @@ export default function RoutePreview() {
     try {
       const from = await getHere({ fresh: true });
       if (c.signal.aborted) return;
+      setFrom((was) => (was && from && haversine(was, from) < 150 ? was : from)); // a small move is no reason to move the map
       if (!from) { setProblem(await noLocationReason()); return; }
-      const r = await routeInTime({ from, to: trip.to, via, walk, prefs: p }, c.signal, by, (d, n) => { if (!c.signal.aborted && Date.now() - began < SLOW_MS) setGot(d < n ? 'Getting the roads along the way' : 'Working out the way'); }, Math.max(20_000, PATIENCE_MS - (Date.now() - began)));
+      const r = await routeInTime({ from, to: trip.to, via, walk, prefs: p }, c.signal, by, undefined, Math.max(20_000, PATIENCE_MS - (Date.now() - began)));
       if (c.signal.aborted) return;
       setRoute(r);
       if (by?.onPhone && !walk && !via.length) (require('../../services/phoneRoutes') as typeof import('../../services/phoneRoutes')).streetsBeside(r.line).catch(() => {});
@@ -140,7 +144,7 @@ export default function RoutePreview() {
 
   return (
     <View style={{ flex: 1, backgroundColor: t.bg }}>
-      <GuideMap poster={poster} plan={plan} to={trip.to} walk={walk} height={top} under={26} />
+      <GuideMap poster={poster} plan={plan} to={trip.to} walk={walk} height={top} under={26} finding={busy && !shut ? from : null} />
       <BackButton float />
       <ScrollView style={{ flex: 1, marginTop: -26, backgroundColor: t.bg, borderTopLeftRadius: 26, borderTopRightRadius: 26 }} contentContainerStyle={{ padding: 20, gap: 14, paddingBottom: shut || instead ? insets.bottom + 20 : 12 }}>
         <View accessible accessibilityLabel={`From where you are now, to ${trip.name}${byWay ? `, by way of ${byWay}` : ''}${trip.arrival ? `. Arriving at: ${trip.arrival}` : chosen.detail ? `, ${chosen.detail}` : ''}`} style={{ gap: 2 }}>
@@ -213,8 +217,9 @@ export default function RoutePreview() {
       {shut || instead ? null : (
         <View style={{ paddingHorizontal: 20, paddingTop: 10, paddingBottom: insets.bottom + 12, gap: 8, backgroundColor: t.bg }}>
           {!route && got ? <T variant="small" center>{got}</T> : null}
-          {route ? <Button title="Start" icon="navigate" kind="cta" size="xl" onPress={() => { kvSet(TOLD, true).catch(() => {}); startGuidance({ ...trip, prefs, helper: helper && !walk, ...(place ? { place } : {}) }, route, { by, auto }); router.push('/nav/guide'); }} />
-            : by ? <Button title={busy ? 'Finding the way' : problem ? 'Try again' : 'Show the route'} icon="map" size="xl" loading={busy} onPress={() => find()} /> : null}
+          {route ? <Rise><Button title="Start" icon="navigate" kind="cta" size="xl" onPress={() => { kvSet(TOLD, true).catch(() => {}); startGuidance({ ...trip, prefs, helper: helper && !walk, ...(place ? { place } : {}) }, route, { by, auto }); router.push('/nav/guide'); }} /></Rise>
+            : busy ? (from ? <View accessible accessibilityRole="progressbar" accessibilityLiveRegion="polite" accessibilityLabel="Finding the way" style={{ height: 1 }} /> : <T variant="small" center>Finding the way</T>)
+            : by ? <Button title={problem ? 'Try again' : 'Show the route'} icon="map" size="xl" onPress={() => find()} /> : null}
           {by && !by.onPhone && !route ? <T variant="small">{`This tells ${by.name} where you are and where you’re going, once. Nobody else is told.`}</T> : null}
           <Row gap={8} style={{ alignItems: 'center' }}>
             <T variant="small">Or use</T>

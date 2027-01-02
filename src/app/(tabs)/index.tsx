@@ -16,7 +16,7 @@ import { useSpotlight } from '../../services/spotlight';
 import { FollowBar } from '../../components/FollowBar';
 import { CarryOn } from '../../components/CarryOn';
 import { Home } from '../../components/home/Home';
-import { feel, useLift } from '../../components/motion';
+import { Rise, feel, useLift } from '../../components/motion';
 import { useToastUnder } from '../../state/toastRoom';
 import { PinButton, Sheet } from '../../components/PinButton';
 import { EatCard } from '../../components/FoodNeeds';
@@ -70,6 +70,7 @@ import { familyDiscoveries } from '../../services/sync';
 import { mapState } from '../../state/mapState';
 import { directionsTo, savePlaceForLater, showPlaceOnMap } from '../../services/placeActions';
 import { openDirections } from '../../services/navigation';
+import { useNoReception } from '../../services/online';
 import { useMapStyle } from '../../services/mapStyle';
 import { opensWandering } from '../../services/posterMap';
 import { DOTS_FROM } from '../../components/ExploreMap';
@@ -272,6 +273,7 @@ function ExploreScreen() {
   useEffect(() => { if (wide && seen) readNames(); }, [wide, seen, readNames]);
   const cellsHeld = useRef(view?.cells); if (view) cellsHeld.current = view.cells;
   const { stems, onGone } = useStems(stemCam, stemFree, discoveries, cellsHeld.current, names, !opening, opening ? view?.you : null);
+  const noReception = useNoReception(!under && !driverLocked);
   useToastUnder(atHome || driverLocked || layersOpen ? 0 : 10 + topH + 8);
   useStatusBar((atHome ? t.dark || skyLook(palette, t.dark).night : ink.night) ? 'light' : 'dark');
 
@@ -640,6 +642,8 @@ function ExploreScreen() {
               {!layersOpen && viewMode.kind !== 'me' ? <View style={{ position: 'absolute', top: 11, right: 11, width: 10, height: 10, borderRadius: 5, backgroundColor: t.cta }} /> : null}
             </Pressable>
           </Row>
+          {/* the map may be missing its streets, and they wonder about their trip. It goes by itself when reception is back */}
+          {noReception && !layersOpen ? <Rise style={{ alignSelf: 'flex-start', backgroundColor: t.card, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 6 }}><View testID="map-no-reception" accessible accessibilityLiveRegion="polite"><T cap={1.4} style={{ fontSize: 15, lineHeight: 20, fontWeight: '700' }}>{recording ? 'No reception. Your trip still records.' : 'No reception.'}</T></View></Rise> : null}
           {/* wandering changes the whole map, so it says so and turns off with one press */}
           {wander && !layersOpen && panel.kind !== 'place' ? (
             <Pressable onPress={toggleWander} accessibilityRole="button" accessibilityLabel="Stop wandering" style={{ alignSelf: 'flex-start', minHeight: 48, borderRadius: 14, backgroundColor: WANDER.night, flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 14 }}>

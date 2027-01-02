@@ -5,6 +5,7 @@ import { LonLat } from '../../core/geo';
 import { centreFor } from '../../core/tripStory';
 import { MARK, Spot, inSight, pickAt, thinned, viewFor } from '../../services/discoverMap';
 import { useMapStyle } from '../../services/mapStyle';
+import { useMapVeil } from '../MapVeil';
 import { TRACING, trace } from '../../services/trace';
 import { useApp } from '../../state/store';
 import { useTheme } from '../../theme';
@@ -22,6 +23,7 @@ export type View4 = [number, number, number, number];
  */
 export function PostcardMap({ me, start, spots, on, round, fit, held, size, foot, pin, top, onPick, onMoved, onSpot }: { me: LonLat | null; /** where to look before there is anything to show */ start: { center: LonLat; zoom: number }; spots: Spot[]; on: string | null; /** changes when the map should go and show them all */ round: number; /** the places it was moved to show: more of them later don't move it */ fit: Spot[]; /** they moved it by hand, so it stays */ held: boolean; size: { width: number; height: number }; /** how much of its foot the panel covers */ foot: number; /** the spot they pressed */ pin: LonLat | null; /** how much of its top the words about that spot cover */ top: number; onPick: (id: string) => void; onMoved: (box: View4, zoom: number) => void; onSpot: (at: LonLat) => void }) {
   const c = usePage(), { mapStyle, onDidFailLoadingMap } = useMapStyle(), still = useReduceMotion(), cam = useRef<CameraRef>(null), first = useRef(start), [ready, setReady] = useState(false), shown = useRef({ round: -1, height: 0, top: 0 }), now = useRef(start), box = useRef<ComponentRef<typeof View>>(null);
+  const veil = useMapVeil(c.look.land, c.look.night);
   // so far out that two marks would sit on each other, only one of them is drawn
   const [zoom, setZoom] = useState(start.zoom), marks = useMemo(() => thinned(spots, on, zoom), [spots, on, zoom]), mine = useApp((s) => s.me.color);
   const at = (v: { center: LonLat; zoom: number }) => { now.current = v; setZoom((z) => (Math.abs(z - v.zoom) < 0.05 ? z : v.zoom)); };
@@ -64,7 +66,7 @@ export function PostcardMap({ me, start, spots, on, round, fit, held, size, foot
       <Map style={{ flex: 1 }} mapStyle={mapStyle} onDidFailLoadingMap={onDidFailLoadingMap} logo={false} attribution={false} compass={false} scaleBar={false} touchRotate={false} touchPitch={false}
         // said out loud: Android's map only keeps the page still under a finger when it is told that it can be moved
         dragPan touchZoom onPress={(e) => tap(e.nativeEvent.lngLat as LonLat, null)}
-        onDidFinishLoadingMap={() => setReady(true)}
+        onDidFinishLoadingMap={() => { setReady(true); veil.came(); }}
         onRegionDidChange={(e) => { at({ center: e.nativeEvent.center as LonLat, zoom: e.nativeEvent.zoom }); if (TRACING) said(e.nativeEvent); if (e.nativeEvent.userInteraction) onMoved(e.nativeEvent.bounds as View4, e.nativeEvent.zoom); }}>
         <Camera ref={cam} initialViewState={first.current} />
         {pin ? <Marker key={pin.join()} id="discover-spot" lngLat={pin} anchor="bottom" onPress={(e) => tap(e.nativeEvent.lngLat as LonLat, null)}><View pointerEvents="none" collapsable={false} accessible accessibilityLabel="Your spot" style={{ width: 40, height: 40 }}><PlacePin size={40} color={mine} /></View></Marker> : null}
@@ -79,6 +81,7 @@ export function PostcardMap({ me, start, spots, on, round, fit, held, size, foot
         {/* last, so it is on top: where they are is never behind a mark */}
         {me ? <Marker id="discover-you" lngLat={me} anchor="center" onPress={(e) => tap(e.nativeEvent.lngLat as LonLat, null)}><View pointerEvents="none" collapsable={false} accessible accessibilityLabel="You are here" style={{ width: 22, height: 22, borderRadius: 11, backgroundColor: c.look.sea, borderWidth: 4, borderColor: '#FFFFFF' }} /></Marker> : null}
       </Map>
+      {veil.over}
       <MapCredit bottom={foot + 6} />
     </View>
   );

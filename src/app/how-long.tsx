@@ -2,7 +2,8 @@ import { Image } from 'expo-image';
 import { Ionicons } from '@expo/vector-icons';
 import { router, useLocalSearchParams } from 'expo-router';
 import React, { ComponentRef, memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
+import { Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
+import { Shapes } from '../components/Shapes';
 import { BackButton } from '../components/BackButton';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { OpeningMap } from '../components/OpeningMap';
@@ -128,7 +129,7 @@ export default function HowLong() {
       <BigTitle max={28}>Where are you?</BigTitle><T style={{ fontSize: 17, lineHeight: 24 }}>{problem}</T>
       <Button title="Show me what’s close" icon="locate" kind="cta" size="lg" loading={busy} onPress={() => look(true)} />
     </View>
-  ) : !answer ? <View style={{ minHeight: 120, alignItems: 'center', justifyContent: 'center', gap: 10 }}><ActivityIndicator color={t.primary} /><T>Looking close by</T></View> : null;
+  ) : !answer ? <Shapes kind="print" n={1} label="Looking close by" style={{ minHeight: 120 }} /> : null;
   const said = (x: Fits) => `${x.gem.place.name}. ${next ? 'Needs about' : 'About'} ${roughly(x.gem.fit.totalMin)} in all. ${x.line}`;
 
   const top = Math.round(height * 0.44), wide = Math.round(Math.min(width * 0.74, 340)), shownCards = next ? next.list.slice(0, 1) : best && !list.slice(0, 12).includes(best) ? [best, ...list.slice(0, 11)] : list.slice(0, 12);

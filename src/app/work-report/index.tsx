@@ -1,7 +1,8 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router, useFocusEffect } from 'expo-router';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, Pressable, View } from 'react-native';
+import { Alert, Pressable, View } from 'react-native';
+import { Shapes } from '../../components/Shapes';
 import { KeyboardScroll } from '../../components/KeyboardScroll';
 import { Foot, NoteInput, useSaid } from '../../components/WorkForms';
 import { BigRow, BigTitle, Button, Card, Chip, IconButton, IconName, Row, Section, T } from '../../components/ui';
@@ -55,7 +56,7 @@ export default function WorkReport() {
   const mark = () => router.push('/work-report/mark');
 
   if (failed) return <View style={{ padding: 24, gap: 14 }}><T>Your work trips couldn’t be read just now. They’re safe on this phone.</T><Button title="Try again" icon="refresh" onPress={load} /></View>;
-  if (r === undefined) return <View style={{ padding: 40 }}><ActivityIndicator color={t.primary} accessibilityLabel="Adding up your work trips" /></View>;
+  if (r === undefined) return <Shapes kind="lines" n={6} label="Adding up your work trips" style={{ paddingVertical: 24 }} />;
   const calRow = SHOW.workCalendar && hasCalendar() ? <BigRow icon="calendar-outline" title="Use my calendar" sub={cal.length ? `${cal.length === 1 ? 'One time' : `${cal.length} times`} to check` : 'Tick the events that were work'} onPress={() => router.push({ pathname: '/work-report/calendar', params: { near: String(r?.period.from ?? Date.now()) } })} /> : null;
   if (!r) return hoursFirst ? (
     <View style={{ padding: 24, gap: 16 }}>
