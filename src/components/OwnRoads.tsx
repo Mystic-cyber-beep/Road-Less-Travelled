@@ -74,11 +74,11 @@ export function dayPaint(look: Look, land: string, bold: number, wander: boolean
  * another look or another colour change it. Kept apart from the map itself, so a position arriving never touches it.
  */
 export const OwnRoads = memo(function OwnRoads({ data, look, road, edge, land, bold: k, wander, lit = false, day = false, whose = false }: {
-  data: string; /** null: the everyday map */ look: Look | null; /** the colour of each road */ road: any; edge: string; land: string; bold: number; wander: boolean; /** the main map at dusk: their roads are lit, in Wander too. 'whose': their colours say whose they are, or what they were for */ lit?: false | 'mine' | 'whose'; /** the main map by day (dayPaint), or with their roads gold */ day?: boolean | 'gold'; /** gold by day: their colours say whose they are */ whose?: boolean;
+  data: string; /** null: the everyday map */ look: Look | null; /** the colour of each road */ road: any; edge: string; land: string; bold: number; wander: boolean; /** the main map at dusk: their roads are lit, in Wander too. 'whose': their colours say whose they are, or what they were for */ lit?: false | 'mine' | 'whose'; /** the main map by day (dayPaint), or with their roads gold. Lit and gold are the same on the everyday map */ day?: boolean | 'gold'; /** gold by day: their colours say whose they are */ whose?: boolean;
 }) {
   const paint = useMemo(() => {
-    if (lit && look) return litPaint(road, k, lit === 'whose');
-    if (day === 'gold' && look) return goldDayPaint(['get', 'color'], whose);
+    if (lit) return litPaint(road, k, lit === 'whose');
+    if (day === 'gold') return goldDayPaint(['get', 'color'], whose);
     if (day && look) return dayPaint(look, land, k, wander);
     const g = look && glowOf(look), side = ['interpolate', ['linear'], ['zoom'], 6, ['*', ['get', 'slot'], 1.2], 10, ['*', ['get', 'slot'], 2.2], 14, ['*', ['get', 'slot'], 4.2], 18, ['*', ['get', 'slot'], 8.5]] as any;
     return {
@@ -95,10 +95,10 @@ export const OwnRoads = memo(function OwnRoads({ data, look, road, edge, land, b
       core: { 'line-color': g?.core ?? '#FFFFFF', 'line-opacity': byAge(0, 0.5, 0.95), 'line-blur': z(6, 0.4, 14, 1.2), 'line-width': z(6, 0.5 * k, 10, 1.1 * k, 14, 1.8 * k, 18, 3.4), 'line-offset': side, 'line-dasharray': SOLID },
     };
   }, [look, road, edge, land, k, wander, lit, day, whose]);
-  const bright = lit || (day === 'gold' && !!look), glow = look && (bright || !wander) ? cap : hidden, newest = day && !bright ? hidden : glow;
+  const bright = lit || day === 'gold', glow = bright || (look && !wander) ? cap : hidden, newest = day && !bright ? hidden : glow;
   return (
     <MapSource id="rlt-explored" data={data} tolerance={0.3}>
-      <Layer id="rlt-explored-glow" beforeId={UNDER_NAMES} type="line" layout={bright && look ? near : glow} paint={paint.light} />
+      <Layer id="rlt-explored-glow" beforeId={UNDER_NAMES} type="line" layout={bright ? near : glow} paint={paint.light} />
       <Layer id="rlt-explored-halo" beforeId={UNDER_NAMES} type="line" filter={bright ? all : isHot} layout={newest} paint={paint.halo} />
       <Layer id="rlt-explored-casing" beforeId={UNDER_NAMES} type="line" layout={cap} paint={paint.edge} />
       <Layer id="rlt-explored-line" beforeId={UNDER_NAMES} type="line" layout={cap} paint={paint.line} />

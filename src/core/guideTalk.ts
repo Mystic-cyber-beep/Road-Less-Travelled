@@ -7,7 +7,7 @@ import { type MapThing, type NearOnMap, mapSays } from './mapFacts';
  * its page was read. Sentences are only ever chosen here, never made up, so nothing is said that nobody checked. What can change from
  * day to day (gates, closures, fire danger) is said with the day it was read, and sends them to the page.
  */
-export interface Known { name: string; /** why go, in a line */ why?: string | null; /** the sentences kept with it */ access?: string | null; walk?: { km?: number; min?: number; grade?: string; note?: string } | null; /** the day it was read, in words */ read?: string | null; /** closed, or partly, today */ closed?: string | null; care?: string[]; /** warnings written down for it anywhere else the app keeps words about it */ alerts?: string[]; /** what the map shows near it, which nobody checked */ map?: { near: NearOnMap; /** in words */ date: string } | null }
+export interface Known { name: string; /** why go, in a line */ why?: string | null; /** the sentences kept with it */ access?: string | null; walk?: { km?: number; min?: number; grade?: string; note?: string } | null; /** the day it was read, in words */ read?: string | null; /** closed, or partly, today */ closed?: string | null; care?: string[]; /** warnings written down for it anywhere else the app keeps words about it */ alerts?: string[]; /** said with any talk of the water there (services/seaNote.ts) */ sea?: string | null; /** what the map shows near it, which nobody checked */ map?: { near: NearOnMap; /** in words */ date: string } | null }
 type Kind = Topic | 'other';
 const KINDS: [Kind, RegExp][] = [
   ['fire', /fire (danger|season|ban)|catastrophic/i], ['closed', /\bclosed:|trails? (is|are) closed|track closures|being upgraded|closures\b/i],
@@ -35,7 +35,7 @@ function read(k: Known) {
   return { why: filed(k.why) ? null : k.why!.replace(/([^.!?])$/, '$1.'), all, calm: calm.map((x, i) => ({ ...x, i })).sort((a, b) => rank(a) - rank(b) || a.i - b.i), changes: all.filter((x) => !calm.includes(x)) };
 }
 /** Every warning we have for it, and what may not be said without one (core/careWords.ts). */
-const caresOf = (k: Known): Cares => ({ closed: k.closed && split(k.closed).slice(0, 2).join(' ') /* what is shut and why; what is still open is said the first time */, today: (k.care ?? []).flatMap(sentences), written: [...new Set([...warningsIn(k.why), ...sentences(k.access).flatMap(warningsIn), ...warningsIn(k.walk?.note), ...(k.alerts ?? [])])] });
+const caresOf = (k: Known): Cares => ({ closed: k.closed && split(k.closed).slice(0, 2).join(' ') /* what is shut and why; what is still open is said the first time */, today: (k.care ?? []).flatMap(sentences), written: [...new Set([...warningsIn(k.why), ...sentences(k.access).flatMap(warningsIn), ...warningsIn(k.walk?.note), ...(k.alerts ?? [])])], sea: k.sea });
 /** These words, with the warning that belongs to them after them. */
 export const withWarnings = (k: Known, said: string): string => aloud([said, ...missing(said, caresOf(k))].join(' '));
 /** The map's own word, after everything checked and never against it. */
@@ -44,7 +44,12 @@ function fromMap(k: Known, only?: MapThing[] | 'paths'): string | null {
   return k.map ? mapSays(k.map.near, k.map.date, [k.why, k.access, k.walk?.note, k.closed, ...(k.care ?? [])].filter(Boolean).join(' '), shut, only) : null;
 }
 const ON_MAP: Partial<Record<Topic, MapThing[] | 'paths'>> = { toilets: ['toilets'], play: ['playground'], picnic: ['tables', 'barbecues'], water: ['water'], walk: 'paths' };
-const dated = (k: Known, l: string[]) => (l.length ? `${k.read ? `When we read its page on ${k.read}, it said: ` : ''}${l.join(' ')} Check its page before you go.` : '');
+/** Read on an earlier day than the rest, and said with that day (knownOfTown). */
+export const asOf = (day: string, fact: string) => `As of ${day}, ${fact}`;
+const dated = (k: Known, l: string[]) => {
+  const older = l.filter((x) => /^As of \d/.test(x)), rest = l.filter((x) => !older.includes(x));
+  return l.length ? [...older, rest.length ? `${k.read ? `When we read its page on ${k.read}, it said: ` : ''}${rest.join(' ')}` : '', 'Check its page before you go.'].filter(Boolean).join(' ') : '';
+};
 
 /**
  * Two or three sentences, short enough to take in at the wheel: the best of it first, then one warning when there is one. Everything else,
@@ -54,7 +59,7 @@ export function aboutIt(k: Known): { first: string; more: string[] } | null {
   const { why, calm, changes } = read(k), care = (k.care ?? []).flatMap(sentences), shut = changes.filter((x) => x.k.includes('closed')).map((x) => x.s);
   // today's own word on it before what its page said the day it was read
   const warnings = [...(k.closed ? [k.closed] : []), ...care, ...shut], warn = warnings[0], map = fromMap(k);
-  if (!why && !calm.length && !changes.length && !warn) return map ? { first: `${k.name}. I haven’t anything checked about it. ${map}`, more: [] } : null;
+  if (!why && !calm.length && !changes.length && !warn) return map ? { first: withWarnings(k, `${k.name}. I haven’t anything checked about it. ${map}`), more: [] } : null;
   const cares = caresOf(k), lead = calm.slice(0, warn ? (why ? 0 : 1) : why ? 1 : 2), told = new Set<string>();
   const safe = (said: string[]): string[] => { const l = [...said, ...missing(said.join(' '), cares)]; l.forEach((x) => told.add(x)); return l; };
   const first = [`${k.name}.`, ...safe([...(why ? [why] : []), ...lead.map((x) => x.s), ...(warn ? [warn] : [])])];
