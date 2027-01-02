@@ -19,6 +19,8 @@ import { isWorkOnly, piecePurposes } from '../core/purpose';
  *  pull: on a new phone, everything of yours (restore); always, family members' shared roads
  * Each step is idempotent, so a lost connection mid-sync just resumes next time.
  */
+/** Walks, notes, trip photos, pins and trips, online too: null while it is switched off (config/release.ts KEEP_ONLINE). */
+const online = KEEP_ONLINE ? require('./keepOnline') as typeof import('./keepOnline') : null;
 let syncing: Promise<void> | null = null;
 let again: Promise<void> | null = null;
 let held = 0; // backups wait: the account is being deleted
@@ -164,12 +166,11 @@ export function fullSync(opts: { restore?: boolean; /** somebody asked: photos t
       }
       await releaseUnsent(uid);
       await tryPhotosAgain(uid, !!opts.asked);
-      const kept = KEEP_ONLINE ? require('./keepOnline') as typeof import('./keepOnline') : null; // walks, notes, trip photos and pins: config/release.ts
-      await eachOne([mendPhotos, pushDeletes, pushExplored, pushJourneys, pushDiscoveries, pushPlaces, ...(kept ? [(me: string) => kept.keepOnline(me, opts, mayGoOn)] : [])], (step) => { mayGoOn(); return step(uid); });
+      await eachOne([mendPhotos, pushDeletes, pushExplored, pushJourneys, pushDiscoveries, pushPlaces, ...(online ? [(me: string) => online.keepOnline(me, opts, mayGoOn)] : [])], (step) => { mayGoOn(); return step(uid); });
       mayGoOn();
       await loadFamily();
       await pullFamily(uid);
-      if (kept) await kept.keepPhotos(uid, mayGoOn);
+      if (online) await online.keepPhotos(uid, mayGoOn);
       setCloud({ backup: await backupSummary(uid) });
       const now = Date.now();
       await kvSet('lastSync', now);
@@ -214,8 +215,8 @@ export async function backupSummary(uid: string): Promise<BackupSummary> {
       if (ph.local && held.has(fileName(ph.local))) stuck++; else if (table === 'journeys' && !journal) onlyHere++; else photosWaiting++;
     }
   }
-  const online = KEEP_ONLINE ? await (require('./keepOnline') as typeof import('./keepOnline')).keptSummary(uid) : null;
-  const kept = await countOnlyHere(new Set([...counted, ...(online?.photos ?? []), ...(online?.stray ?? [])])); photos += kept; onlyHere += kept; // nothing sends these
+  const up = online ? await online.keptSummary(uid) : null;
+  const kept = await countOnlyHere(new Set([...counted, ...(up?.photos ?? []), ...(up?.stray ?? [])])); photos += kept; onlyHere += kept; // nothing sends these
   const waiting =
     (await one("SELECT COUNT(*) n FROM journeys WHERE (user_id = 'local' OR (user_id = ? AND synced IN (0, 3))) AND status = 'complete'", uid)) +
     (await one("SELECT COUNT(*) n FROM explored WHERE user_id = 'local' OR (user_id = ? AND synced IN (0, 3))", uid)) +
@@ -228,13 +229,13 @@ export async function backupSummary(uid: string): Promise<BackupSummary> {
     notes: journal ? 0 : await one(`SELECT COUNT(*) n ${own} AND synced <> 2 AND (COALESCE(note, '') <> '' OR COALESCE(purpose, '') <> '')`, ...mine),
     pins: await one('SELECT COUNT(*) n FROM pins').catch(() => 0) /* made the first time My Pins is opened */,
   };
-  if (!online) return { journeys, roads, discoveries, photos, waiting, stuck, onlyHere, kept: here };
+  if (!up) return { journeys, roads, discoveries, photos, waiting, stuck, onlyHere, kept: here };
   // walks, notes, trip photos and pins have a place online too: only videos and the profile photo haven't
-  const more = [...online.photos].filter((f) => !counted.has(f)), goes = online.open && !online.full, { walks, notes, pins } = online;
+  const more = [...up.photos].filter((f) => !counted.has(f)), goes = up.open && !up.full, { walks, notes, pins } = up;
   return {
-    journeys, roads, discoveries, photos: photos + more.length, waiting: waiting + (goes ? walks + notes + pins + online.other : 0), stuck: stuck + more.filter((f) => held.has(f)).length, onlyHere: kept,
+    journeys, roads, discoveries, photos: photos + more.length, waiting: waiting + (goes ? walks + notes + pins + up.other : 0), stuck: stuck + more.filter((f) => held.has(f)).length, onlyHere: kept,
     kept: goes ? { walks: 0, notes: 0, pins: 0 } : { walks, notes, pins },
-    online: { going: online.open ? online.going : 0, coming: online.coming, noRoom: online.noRoom + (online.open ? 0 : online.going), smaller: online.smaller },
+    online: { going: up.open ? up.going : 0, coming: up.coming, noRoom: up.noRoom + (up.open ? 0 : up.going), smaller: up.smaller },
   };
 }
 /** Counted afresh, for the pages that show it: a photo may have been added since the last backup. */
@@ -342,7 +343,7 @@ async function deleteAllSent(uid: string) {
 /** How much this account has deleted here that its backup doesn't know of yet. */
 export const deletionsWaiting = async (): Promise<number> =>
   ((await (await getDb()).getFirstAsync<{ n: number }>(`SELECT COUNT(*) AS n FROM pending_deletes WHERE instr(owners, '|' || ? || '|') > 0${KEEP_ONLINE ? '' : " AND kind <> 'kept_all'"}`, store.get().me.id))?.n ?? 0)
-  + (KEEP_ONLINE ? await (require('./keepOnline') as typeof import('./keepOnline')).keptDeletions(store.get().me.id) : 0);
+  + (online ? await online.keptDeletions(store.get().me.id) : 0);
 
 /** The roads of trips that are in the backup and not on this phone: recorded on another one since this one was restored. */
 async function roadsOfOtherPhones(uid: string): Promise<string[]> {

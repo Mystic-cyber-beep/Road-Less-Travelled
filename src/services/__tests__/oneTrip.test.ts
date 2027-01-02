@@ -87,7 +87,7 @@ test('a stay is read by the trip’s own pages and its backup, and by nothing el
   const walk = (d: string) => { for (const f of fs.readdirSync(d, { withFileTypes: true })) { const p = path.join(d, f.name); if (f.isDirectory()) { if (f.name !== '__tests__') walk(p); } else if (/\.tsx?$/.test(f.name) && /trip_stays|services\/trips'|\.\/trips'|core\/bigTrip'|\.\/bigTrip'/.test(fs.readFileSync(p, 'utf8'))) out.push(path.relative(root, p)); } };
   walk(root);
   expect(out.sort()).toEqual(['app/pins/plan.tsx', 'app/trip/[id].tsx', 'app/trip/board.tsx', 'app/trip/index.tsx', 'app/trip/new.tsx', 'app/trip/stay.tsx', 'app/trip/way.tsx', 'components/TripGoingTab.tsx', 'components/TripParts.tsx', 'components/TripPlanTab.tsx', 'components/TripWatchTab.tsx', 'components/TripWayMap.tsx',
-    'data/tripTables.ts', 'data/whose.ts', 'data/deleting.ts', 'services/dataExport.ts', 'services/dataImport.ts', 'services/tripStories.ts', 'services/trips.ts'].sort());
+    'data/tripTables.ts', 'data/whose.ts', 'data/deleting.ts', 'services/dataExport.ts', 'services/dataImport.ts', 'services/keepOnline.ts' /* its own copy online, for nobody else; off */, 'services/tripStories.ts', 'services/trips.ts'].sort());
 });
 
 const t0 = Date.UTC(2027, 6, 1, 2), HOUR = 3_600_000;

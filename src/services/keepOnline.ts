@@ -521,7 +521,8 @@ export async function keptSummary(uid: string): Promise<KeptSummary | null> {
 /** Deleted here, and still online until there is reception. */
 export async function keptDeletions(uid: string): Promise<number> {
   if (!KEEP_ONLINE || !(await kvGet(THERE, null))) return 0;
-  return told(await now(uid), await lastSeen(await getDb(), uid)).gone.length;
+  const h = await now(uid).catch(() => null); // never in the way of signing out
+  return h ? told(h, await lastSeen(await getDb(), uid)).gone.length : 0;
 }
 
 /**
