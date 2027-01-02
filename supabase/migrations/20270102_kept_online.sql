@@ -48,7 +48,8 @@ create table if not exists private.kept_people (
   photos integer not null default 0,
   gone integer not null default 0,                       -- deleted: only that it is gone
   bytes bigint not null default 0,
-  road_bytes bigint not null default 0
+  road_bytes bigint not null default 0,
+  trimmed timestamptz                                    -- when the server itself last took something out: a phone that hasn't seen that looks at all of it again
 );
 alter table private.kept_settings enable row level security;
 alter table private.kept_people enable row level security;
@@ -56,12 +57,17 @@ alter table private.kept_people enable row level security;
 -- whatever a phone says, the server sets these itself
 create or replace function private.kept_stamp() returns trigger language plpgsql set search_path = '' as $$
 begin
+  -- one phone of theirs at a time puts new things in: of two that both read "nothing there", the second finds the first's
+  if tg_op = 'INSERT' then perform pg_advisory_xact_lock(hashtextextended('kept ' || new.user_id::text, 0)); end if;
   if tg_op = 'UPDATE' then
     if new.rev <> old.rev then return null; end if; -- it says which one it read, and another phone has written since: left as it is, and not answered
     new.rev := old.rev + 1;
   elsif not exists (select 1 from public.kept_things k where k.user_id = new.user_id and k.kind = new.kind and k.id = new.id) then
     new.rev := 1;
   end if; -- there already: what it says it read is looked at as it is written over
+  -- written on a drive that isn't in the backup (any more): it would stay behind with nobody to delete it
+  if new.kind = 'trip' and new.data is not null and coalesce(new.data ->> 'activity', 'drive') <> 'walk'
+    and not exists (select 1 from public.journeys j where j.user_id = new.user_id and j.id::text = new.id) then raise exception 'kept_no_trip' using errcode = '23503'; end if;
   new.size := coalesce(octet_length(new.data::text), 0);
   new.updated_at := date_trunc('milliseconds', clock_timestamp()); -- a phone that says it back mustn't say a little less
   return new;
@@ -86,7 +92,8 @@ begin
       or (d.photos > 0 and p.photos > s.photos_each) then raise exception 'kept_full' using errcode = '54000', detail = 'you'; end if;
     if d.bytes + d.road_bytes > 0 and (select sum(bytes + road_bytes) from private.kept_people) > s.bytes_all then raise exception 'kept_full' using errcode = '54000', detail = 'all'; end if;
     -- that something is gone is remembered for long, and not for ever
-    if d.gone > 0 and p.gone > 2 * s.things_each then delete from public.kept_things k where k.user_id = d.user_id and k.data is null; end if;
+    if d.gone > 0 and p.gone > 2 * s.things_each then
+      delete from public.kept_things k where k.user_id = d.user_id and k.data is null; update private.kept_people set trimmed = clock_timestamp() where user_id = d.user_id; end if;
   end loop;
   return null;
 end $$;
@@ -108,6 +115,7 @@ begin
     with own as materialized (select distinct p from public.journeys j, unnest(string_to_array(j.pieces, ',')) p where j.user_id = who)
       update public.kept_things k set data = (select jsonb_object_agg(e.key, e.value) from jsonb_each(k.data) e where e.key in (select p from own))
         where k.user_id = who and k.kind = 'road' and exists (select 1 from jsonb_object_keys(k.data) e where e not in (select p from own));
+    if found then update private.kept_people set trimmed = clock_timestamp() where user_id = who; end if;
     delete from public.kept_things k where k.user_id = who and k.kind = 'road' and k.data is null; -- a square says where: nothing is left of it
   end loop;
   return null;
@@ -172,17 +180,26 @@ create or replace function private.kept_state() returns jsonb language sql stabl
   select jsonb_build_object('open', s.open, 'photos_each', s.photos_each,
     'photos', (select count(*) from storage.objects where bucket_id = 'kept' and (storage.foldername(name))[1] = (select auth.uid())::text),
     'gone', (select max(updated_at) from public.kept_things where user_id = (select auth.uid()) and size = 0), -- when something was last deleted
+    'trips', (select max(updated_at) from public.kept_things where user_id = (select auth.uid()) and kind = 'trip' and size > 0), -- and something last written on a trip
+    'trimmed', (select trimmed from private.kept_people where user_id = (select auth.uid())),
     'room', private.kept_room())
   from private.kept_settings s where (select auth.uid()) is not null $$;
 create or replace function public.kept_state() returns jsonb language sql stable security invoker set search_path = '' as $$ select private.kept_state() $$;
--- photos that nothing of theirs shows: sent and cut off, or of a drive that an older version deleted. Not today's: that one may be on its way
-create or replace function private.kept_strays() returns jsonb language sql stable security definer set search_path = '' as $$
-  select coalesce(jsonb_agg(f), '[]') from (select split_part(name, '/', 2) f from storage.objects where bucket_id = 'kept' and (storage.foldername(name))[1] = (select auth.uid())::text and created_at < now() - interval '1 day') o
-    where not exists (select 1 from public.kept_things k where k.user_id = (select auth.uid()) and k.kind <> 'photo' and k.data is not null and position(o.f in k.data::text) > 0) $$;
-create or replace function public.kept_strays() returns jsonb language sql stable security invoker set search_path = '' as $$ select private.kept_strays() $$;
-revoke all on function private.kept_strays(), private.kept_state(), private.kept_room(), private.kept_open(), private.kept_stamp(), private.kept_count(), private.kept_trip_gone(), private.kept_person_gone() from public, anon, authenticated;
-grant execute on function private.kept_strays(), private.kept_state(), private.kept_room(), private.kept_open() to authenticated;
-revoke execute on function public.kept_state(), public.kept_strays() from public, anon;
-grant execute on function public.kept_state(), public.kept_strays() to authenticated;
+-- which photos there should be, said by what is online and by no phone. `unshown`: in the store, and nothing of theirs shows it: those that a
+-- phone says it has taken off, and any other once it is a day old. `shown`: all that something of theirs shows, and whether it is there
+create or replace function private.kept_photos(gone text[]) returns jsonb language sql stable security definer set search_path = '' as $$
+  with mine as (select kind, data from public.kept_things where user_id = (select auth.uid()) and kind <> 'photo' and data is not null),
+    store as (select split_part(name, '/', 2) f, created_at from storage.objects where bucket_id = 'kept' and (storage.foldername(name))[1] = (select auth.uid())::text),
+    shown as (select p ->> 'f' f from mine, jsonb_array_elements(case when jsonb_typeof(data -> 'photos') = 'array' then data -> 'photos' else '[]' end) p where kind = 'trip'
+      union select data ->> 'f' from mine where kind = 'cover' union select data ->> 'file' from mine where kind = 'media' and data ->> 'kind' is distinct from 'video')
+  select jsonb_build_object(
+    'unshown', (select coalesce(jsonb_agg(f), '[]') from store where (f = any (gone) or created_at < now() - interval '1 day') and not exists (select 1 from mine where position(store.f in mine.data::text) > 0)),
+    'shown', (select coalesce(jsonb_object_agg(f, exists (select 1 from store where store.f = shown.f)
+      and exists (select 1 from public.kept_things k where k.user_id = (select auth.uid()) and k.kind = 'photo' and k.id = shown.f and k.data is not null)), '{}') from shown where f is not null)) $$;
+create or replace function public.kept_photos(gone text[]) returns jsonb language sql stable security invoker set search_path = '' as $$ select private.kept_photos(gone) $$;
+revoke all on function private.kept_photos(text[]), private.kept_state(), private.kept_room(), private.kept_open(), private.kept_stamp(), private.kept_count(), private.kept_trip_gone(), private.kept_person_gone() from public, anon, authenticated;
+grant execute on function private.kept_photos(text[]), private.kept_state(), private.kept_room(), private.kept_open() to authenticated;
+revoke execute on function public.kept_state(), public.kept_photos(text[]) from public, anon;
+grant execute on function public.kept_state(), public.kept_photos(text[]) to authenticated;
 
 notify pgrst, 'reload schema'; -- so the app can ask at once

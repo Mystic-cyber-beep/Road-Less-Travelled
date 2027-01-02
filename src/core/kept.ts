@@ -42,7 +42,8 @@ export function settle(mine: Fields, theirs: Fields, was: Fields | null): Fields
   const at = (f: Fields) => (typeof f.updated_at === 'number' ? f.updated_at : 0), newer = !!was || at(mine) > at(theirs);
   for (const k of Object.keys(mine)) {
     const m = mine[k] ?? null, t = theirs[k] ?? null, w = was ? was[k] ?? null : null;
-    if (same(m, t)) out[k] = m;
+    if (k === 'unsure') out[k] = m && t ? 1 : null; // whoever knows what the drive was for, knows
+    else if (same(m, t)) out[k] = m;
     else if (Array.isArray(m) || Array.isArray(t)) out[k] = lists((m as Value[]) ?? [], (t as Value[]) ?? [], was ? (w as Value[]) ?? [] : null);
     else if (was && like(t, w)) out[k] = m;
     else if (was && like(m, w)) out[k] = t;

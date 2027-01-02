@@ -65,11 +65,14 @@ select pg_temp.ok((select data ->> 'w1' = 'new' and rev = 3 from kept_things whe
 delete from journeys where id = '00000000-0000-0000-0000-0000000000e4';
 select pg_temp.ok((select count(*) = 0 from kept_things where kind = 'road'), 'with the last one nothing of them is left');
 select pg_temp.no($$insert into kept_things (user_id, kind, id) values (auth.uid(), 'pin', 'none')$$, 'nothing goes in as deleted');
--- photos nothing shows
+select pg_temp.ok(kept_state() ->> 'trimmed' is not null, 'and a phone can tell that it was');
+select pg_temp.no($$insert into kept_things (user_id, kind, id, data) values (auth.uid(), 'trip', '00000000-0000-0000-0000-0000000000e4', '{"note":"late"}')$$, 'nothing is written on a drive that was deleted');
+-- photos nothing shows, and shown ones that aren't there
 reset role; insert into storage.objects (bucket_id, name, created_at) select 'kept', '00000000-0000-0000-0000-00000000e0a1/' || f, now() - interval '2 days' from unnest('{shown.jpg,stray.jpg}'::text[]) f; set role authenticated;
 insert into kept_things (user_id, kind, id, data) values (auth.uid(), 'cover', 'p1', '{"f":"shown.jpg"}');
-select pg_temp.ok(kept_strays() = '["stray.jpg"]', 'a photo nothing shows is named, one of today isn''t');
-select pg_temp.me('00000000-0000-0000-0000-00000000e0b1'); select pg_temp.ok(kept_strays() = '[]', 'and only to its owner'); select pg_temp.me('00000000-0000-0000-0000-00000000e0a1');
+select pg_temp.ok(kept_photos('{}') -> 'unshown' = '["stray.jpg"]' and kept_photos('{a.jpg}') -> 'unshown' @> '["a.jpg"]' and not kept_photos('{shown.jpg}') -> 'unshown' @> '["shown.jpg"]', 'a photo nothing shows is named, one of today isn''t');
+insert into kept_things (user_id, kind, id, data) values (auth.uid(), 'cover', 'p2', '{"f":"never.jpg"}'); select pg_temp.ok(kept_photos('{}') -> 'shown' = '{"never.jpg": false, "shown.jpg": false}', 'one that is shown and isn''t there is asked for'); delete from kept_things where kind = 'cover' and id = 'p2';
+select pg_temp.me('00000000-0000-0000-0000-00000000e0b1'); select pg_temp.ok(kept_photos('{a.jpg}') = '{"unshown": [], "shown": {}}', 'and only to its owner'); select pg_temp.me('00000000-0000-0000-0000-00000000e0a1');
 delete from storage.objects where name like '%/stray.jpg' or name like '%/shown.jpg'; delete from kept_things where kind = 'cover';
 
 -- limits

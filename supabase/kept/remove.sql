@@ -6,10 +6,10 @@ drop trigger if exists kept_trip_gone on public.journeys;
 drop policy if exists kept_photos_read on storage.objects;
 drop policy if exists kept_photos_add on storage.objects;
 drop policy if exists kept_photos_remove on storage.objects;
-drop function if exists public.kept_state(), public.kept_strays();
+drop function if exists public.kept_state(), public.kept_photos(text[]);
 drop table public.kept_things;
 drop table private.kept_people;
-drop function private.kept_strays(), private.kept_state(), private.kept_room(), private.kept_open(), private.kept_stamp(), private.kept_count(), private.kept_trip_gone(), private.kept_person_gone();
+drop function private.kept_photos(text[]), private.kept_state(), private.kept_room(), private.kept_open(), private.kept_stamp(), private.kept_count(), private.kept_trip_gone(), private.kept_person_gone();
 drop table private.kept_settings;
 commit;
 -- the empty store itself: delete "kept" in the dashboard (Supabase doesn't let it be done from here)

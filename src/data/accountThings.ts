@@ -136,7 +136,7 @@ const theirs = (user: string) => [awayOf(user).length, awayOf(user)];
 /** The owner of what nobody can be told to own: a name nobody signs in with, so 'local' is always what is made now, with nobody signed in. */
 const NOBODY = 'nobody', OWNERLESS = ['challenges', 'place_stops'];
 /** Settings named after an account, written once it has been used here. */
-const MARKS = ['achievements:', 'restored:', 'server:met:', 'profile:agreed:', 'profile:chosen:', 'wishMended:', 'journalSent:', 'online:restored:', 'online:gone:', 'online:full:', 'online:strays:', 'away:'];
+const MARKS = ['achievements:', 'restored:', 'server:met:', 'profile:agreed:', 'profile:chosen:', 'wishMended:', 'journalSent:', 'online:restored:', 'online:gone:', 'online:full:', 'online:strays:', 'online:trimmed:', 'online:unwanted:', 'online:trips:', 'online:unsure:', 'away:'];
 
 /** Is anything on this phone somebody else's, who signed in on it too, or did they once? A family's roads are only copies, and don't count; nor does what has no owner. */
 export async function somebodyElses(db: SQLiteDatabase, user: string): Promise<boolean> {

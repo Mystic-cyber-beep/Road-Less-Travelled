@@ -90,7 +90,7 @@ async function journey(p: Phone, walk: boolean, title: string, pieces: string[] 
   await sql(p, `INSERT INTO journeys (id, user_id, started_at, ended_at, status, role, distance_m, new_m, repeat_m, title, updated_at, synced, activity, steps, route, moving_ms, stopped_ms)
     VALUES (?, ?, ?, ?, 'complete', 'driver', 1234.5, 0, 0, ?, ?, 0, ?, ?, ?, 500000, 1000)`, id, me(p), t, t + 600_000, title, t, walk ? 'walk' : 'drive', walk ? 1800 : null, walk ? '["abc_~|\\\\x"]' : '["drive_line"]');
   for (const [i, x] of pieces.entries()) {
-    await sql(p, `INSERT OR IGNORE INTO explored (user_id, piece_id, way_id, seq, lon1, lat1, lon2, lat2, len, name, highway, unsealed, first_at, last_at, times, first_journey, synced) VALUES (?, ?, 77, ?, 10.5, 1.25, 10.6, 1.25, 50, 'Made-up Road', 'residential', 0, ?, ?, 1, ?, 0)`, me(p), x, i, t, t, id);
+    await sql(p, `INSERT OR IGNORE INTO explored (user_id, piece_id, way_id, seq, lon1, lat1, lon2, lat2, len, name, highway, unsealed, first_at, last_at, times, first_journey, synced) VALUES (?, ?, 77, ?, 10.5, 1.25, 10.6, 1.25, 50, 'Made-up Road', 'residential', 0, ?, ?, 1, ?, 0)`, me(p), x, Number(/\d*$/.exec(x)![0]), t, t, id);
     await sql(p, 'INSERT INTO journey_pieces (journey_id, piece_id) VALUES (?, ?)', id, x);
   }
   return id;
@@ -146,7 +146,7 @@ d('walks, notes, trip photos and pins, online by themselves', () => {
     // what went says nothing of where a photo was taken
     for (const f of await files(uid)) expect(fake.file(f, 'kept')!.toString('latin1')).not.toMatch(/GPS|Made-up Camera|xmpmeta/);
     expect(a.store.store.get().cloud.backup).toMatchObject({ waiting: 0, stuck: 0, onlyHere: 0, kept: { walks: 0, notes: 0, pins: 0 }, online: { going: 0, coming: 0, noRoom: 0, smaller: 0 } });
-    asked = []; await back(a); expect(asked.filter((u) => /kept/.test(u))).toEqual(['POST rpc/kept_state {}']); // nothing changed: one question and no more
+    await back(a); asked = []; await back(a); expect(asked.filter((u) => /kept/.test(u))).toEqual(['POST rpc/kept_state {}']); // nothing changed: one question and no more
 
     const b = await newPhone(fake); await b.cloud.signIn(as, PASS); await back(b); await back(b);
     const after = await all(b);
@@ -404,4 +404,132 @@ d('walks, notes, trip photos and pins, online by themselves', () => {
     const { allBackedUp, backupWords } = require('../../core/backupWords') as typeof import('../../core/backupWords'), s = b.store.store.get().cloud.backup!; expect(s.away).toMatchObject({ drives: 1 }); expect(allBackedUp(s)).toBe(false); expect(backupWords(s).notes[0]).toMatch(/^1 drive was deleted from your backup on another phone\. It’s still here, but only on this phone\./);
     await b.journeys.deleteJourney(d1); await back(b); expect(b.store.store.get().cloud.backup!.away).toBeUndefined(); expect(d2).toBeTruthy();
   });
+
+  // ——— found by the second check ———
+  const later = (uid: string) => fake.pool.query("update storage.objects set created_at = created_at - interval '3 days' where bucket_id = 'kept' and name like $1", [`${uid}/%`]);
+  test.each([500, 503, 403, 400])('only counting what is online fails (%i): the backup still ends well, family too', async (status) => {
+    on = false; const a = await newPhone(fake); await a.cloud.signUp(mail(), PASS); await journey(a, false, 'One', ['z1']); await a.cloud.createFamily('Made-up family', true); const was = g.fetch; let seen = 0;
+    g.fetch = async (u: any, o: any) => (/rest\/v1\/journeys/.test(String(u)) && /count=exact/.test(JSON.stringify([...new Headers(o?.headers)])) ? (seen++, new Response('', { status })) : was(u, o));
+    try { asked = []; const before = Date.now(); await back(a); expect(seen).toBeGreaterThan(0); expect(a.store.store.get().cloud.lastSync!).toBeGreaterThanOrEqual(before); expect(asked.some((u) => /family_members/.test(u))).toBe(true); } finally { g.fetch = was; }
+  });
+
+  test('a work drive deleted there, changed here before this phone knew: it goes back with its roads, or the page says so', async () => {
+    const a = await newPhone(fake), as = mail(); await a.cloud.signUp(as, PASS); const w = await journey(a, false, 'Job', ['g1', 'g2']), o = await journey(a, false, 'Out', ['o1', 'o2']); await a.journal.setPurpose(w, 'work'); await back(a); const uid = me(a);
+    const b = await newPhone(fake); await b.cloud.signIn(as, PASS); await back(b); await b.journeys.deleteJourney(w); await b.journeys.deleteJourney(o); await back(b); expect(await there(uid, 'road')).toEqual([]); expect(await roadsOf(uid)).toEqual([]);
+    await a.journal.setJourneyNote(w, 'Changed'); await a.journal.setJourneyNote(o, 'Changed too'); await back(a); await back(a);
+    expect(Object.keys((await there(uid, 'road'))[0]?.data ?? {}).sort()).toEqual(['g1', 'g2']); expect(await roadsOf(uid)).toEqual(['o1', 'o2']); expect((await there(uid, 'trip')).map((r) => [r.data.note, r.data.purpose]).sort()).toEqual([['Changed too', null], ['Changed', 'work']]);
+    const { allBackedUp } = require('../../core/backupWords') as typeof import('../../core/backupWords'); expect(allBackedUp(a.store.store.get().cloud.backup!)).toBe(true);
+    // the title only, which says nothing of what the drive was for: that goes back as well
+    await b.sync.fullSync({ restore: true }); await b.journeys.deleteJourney(w); await back(b); await sql(a, "UPDATE journeys SET title = 'New name', synced = 0 WHERE id = ?", w); await back(a); await back(a);
+    expect((await there(uid, 'trip')).find((r) => r.id === w)?.data).toMatchObject({ purpose: 'work', note: 'Changed' }); expect((await there(uid, 'road'))).toHaveLength(1);
+  });
+
+  test('a place deleted there and changed here: its photo goes back too', async () => {
+    const a = await newPhone(fake), as = mail(); await a.cloud.signUp(as, PASS); await use(a); const uid = me(a), id = require('node:crypto').randomUUID() as string, f = path.join(a.root, 'photos/spot.jpg'); fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, JPG);
+    await sql(a, `INSERT INTO discoveries (id, user_id, title, category, lat, lon, visited_at, photos, shared, created_at, updated_at, synced) VALUES (?, ?, 'Spot', 'other', 1.5, 10.5, 1, ?, 0, 1, 1, 0)`, id, uid, JSON.stringify([{ local: `file://${f}` }])); await back(a);
+    const stored = async () => (await fake.pool.query("select name from storage.objects where bucket_id = 'photos' and name like $1", [`${uid}/%`])).rows.length; expect(await stored()).toBe(1);
+    const b = await newPhone(fake); await b.cloud.signIn(as, PASS); await back(b); await use(b); await (require('../discoveries') as typeof import('../discoveries')).deleteDiscovery(id); await back(b); expect(await stored()).toBe(0);
+    await sql(a, "UPDATE discoveries SET title = 'Spot again', updated_at = 9999999999999, synced = 0 WHERE id = ?", id); await back(a); expect(await stored()).toBe(1);
+  });
+
+  test('a photo goes only after what shows it, no phone clears it for another, and one that was cleared and is wanted goes again', async () => {
+    const a = await newPhone(fake), as = mail(); await a.cloud.signUp(as, PASS); await back(a); const uid = me(a), b = await newPhone(fake); await b.cloud.signIn(as, PASS); await back(b);
+    await fake.pool.query('update private.kept_settings set things_each = 0'); const w = await journey(a, true, 'No room'); await a.photos.addTripPhotos(w, [picture(a, 'n.jpg')]); await back(a);
+    expect(await files(uid)).toEqual([]); expect(a.store.store.get().cloud.backup!).toMatchObject({ kept: { walks: 1 }, online: { noRoom: 1, going: 0 } });
+    await later(uid); await back(b, { restore: true }); await fake.pool.query('update private.kept_settings set things_each = 20000'); await back(a); expect(await files(uid)).toHaveLength(1); expect(a.store.store.get().cloud.backup!.away).toBeUndefined();
+    const f = (await files(uid))[0].split('/')[1]; await fake.pool.query("delete from storage.objects where bucket_id = 'kept' and name like $1", [`${uid}/%`]); await fake.pool.query("update public.kept_things set data = null where user_id = $1 and kind = 'photo'", [uid]);
+    await back(a); await back(a); expect(await files(uid)).toEqual([`${uid}/${f}`]); expect(a.store.store.get().cloud.backup!.away).toBeUndefined();
+    await later(uid); await back(b, { restore: true }); await back(a, { restore: true }); expect(await files(uid)).toHaveLength(1);
+  });
+
+  test('the same square for the first time from two phones at the same instant: neither wipes the other’s', async () => {
+    const a = await newPhone(fake); await a.cloud.signUp(mail(), PASS); const uid = me(a), one = await fake.pool.connect(), two = await fake.pool.connect();
+    const put = `insert into public.kept_things (user_id, kind, id, data, rev) values ($1, 'road', '5:5', $2, 0) on conflict (user_id, kind, id) do update set data = excluded.data, rev = excluded.rev returning rev`;
+    try {
+      for (const c of [one, two]) { await c.query('begin'); await c.query(`select set_config('request.jwt.claims', $1, true), set_config('request.jwt.claim.sub', $2, true)`, [JSON.stringify({ sub: uid, role: 'authenticated' }), uid]); await c.query('set local role authenticated'); }
+      await one.query(put, [uid, '{"p1":"x"}']); const second = two.query(put, [uid, '{"p2":"y"}']); await new Promise((r) => realTimeout(r, 200)); await one.query('commit'); expect((await second).rows).toEqual([]); await two.query('commit');
+    } finally { for (const c of [one, two]) { await c.query('rollback').catch(() => {}); c.release(); } }
+    expect((await there(uid, 'road')).map((r) => [r.data, Number(r.rev)])).toEqual([[{ p1: 'x' }, 1]]);
+  });
+
+  test('clearing work roads never touches an ordinary road, one of theirs, or a square nobody deleted from', async () => {
+    const a = await newPhone(fake); await a.cloud.signUp(mail(), PASS); const uid = me(a), w = await journey(a, false, 'Job', ['s1', 's2', 'both']), w2 = await journey(a, false, 'Other job', ['s2']), o = await journey(a, false, 'Out', ['both', 'n1']); await a.journal.setPurpose(w, 'work'); await a.journal.setPurpose(w2, 'work'); await back(a);
+    const b = await newPhone(fake); await b.cloud.signUp(mail(), PASS); const bw = await journey(b, false, 'Theirs', ['s1']); await b.journal.setPurpose(bw, 'work'); await back(b); const ub = me(b);
+    const ordinary = async () => JSON.stringify((await fake.pool.query('select * from public.explored_pieces where user_id = any($1) order by user_id, piece_id', [[uid, ub]])).rows), was = await ordinary(), others = await there(ub); expect(await roadsOf(uid)).toEqual(['both', 'n1']);
+    await fake.pool.query('delete from public.journeys where id = $1', [w]); // by any version, at the server
+    expect(await ordinary()).toBe(was); expect(await there(ub)).toEqual(others); expect((await there(uid, 'road')).flatMap((r) => Object.keys(r.data))).toEqual(['s2']); expect(o).toBeTruthy();
+  });
+
+  test('a drive from another phone that hasn’t said yet what it was for: in doubt its roads stay from family, and once it is known all is as it should be', async () => {
+    const a = await newPhone(fake), as = mail(); await a.cloud.signUp(as, PASS); await fake.pool.query('update private.kept_settings set things_each = 0'); const w = await journey(a, false, 'Job', ['d1', 'd2']), o = await journey(a, false, 'Out', ['d3']); await a.journal.setPurpose(w, 'work'); await back(a); const uid = me(a); expect(await roadsOf(uid)).toEqual(['d3']); // the drive is there; that it was for work isn’t
+    const b = await newPhone(fake); await b.cloud.signIn(as, PASS); await back(b); const mine = await journey(b, false, 'My job', ['d1', 'd3']); await b.journal.setPurpose(mine, 'work'); await sql(b, "INSERT OR IGNORE INTO explored (user_id, piece_id, way_id, seq, lon1, lat1, lon2, lat2, len, first_at, last_at, guess, synced) VALUES (?, 'd2', 77, 2, 10.5, 1.25, 10.6, 1.25, 50, 1, 1, 1, 0)", uid); // lit again from the drive’s own list
+    await back(b); await back(b); expect(await roadsOf(uid)).toEqual(['d3']); // one family had already stays
+    await fake.pool.query('update private.kept_settings set things_each = 20000'); await back(a); await back(b); expect(await roadsOf(uid)).toEqual(['d3']); expect((await rows(b, 'SELECT purpose FROM journeys WHERE id = ?', w))[0].purpose).toBe('work');
+    // said afterwards: the other phone hears of it before it sends a road
+    const k = await journey(b, false, 'Over it', ['d3', 'd4']); await back(b); await a.journal.setPurpose(o, 'work'); await back(a); await b.journeys.deleteJourney(k); await back(b); await back(b); expect(await roadsOf(uid)).toEqual([]);
+  });
+
+  /**
+   * Two phones of one person through a long random mix: adding, changing, deleting, no reception, answers lost, full, fetching all again.
+   * Then reception and room for everything, and what is true is worked out from the two phones and the server, not from the app's own memory.
+   * Other seeds: KEEP_SEEDS=1,2,3 (or a number: that many new ones).
+   */
+  const SEEDS: number[] = ((v) => (!v ? [11, 22, 385322, 417731, 597884, 902742, 959100] : v.includes(',') ? v.split(',').map(Number) : Array.from({ length: Number(v) }, () => Math.floor(Math.random() * 1e6))))(process.env.KEEP_SEEDS ?? '');
+  for (const seed of SEEDS) test(`two phones, a long random mix, seed ${seed}: nothing wanted is missing, nothing deleted is there, and the page is true`, async () => {
+    let x = seed; const rnd = (k: number) => { x = (x + 0x6d2b79f5) | 0; let t = Math.imul(x ^ (x >>> 15), 1 | x); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) % k; };
+    const pick = <T,>(l: T[]): T | undefined => l[rnd(l.length || 1)], log: string[] = [];
+    const a = await newPhone(fake), as = mail(); await a.cloud.signUp(as, PASS); await back(a); const uid = me(a), b = await newPhone(fake); await b.cloud.signIn(as, PASS); await back(b);
+    const phones = [a, b], ordinary = new Set<string>(), neverOn = new Set<string>(), said = new Map<string, string>(), ids = async (p: Phone, t: string, w = '1') => (await rows(p, `SELECT id FROM ${t} WHERE ${w} ORDER BY ${t === 'journeys' ? 'started_at' : t === 'pins' ? 'title, place' : 'name'}`)).map((r) => r.id as string) /* never by id: those aren't the same twice */, WALK = "activity = 'walk'", DRIVE = "activity = 'drive'";
+    const limits = (o: object = {}) => fake.pool.query('update private.kept_settings set things_each = $1, roads_each = $2, photos_each = $3', Object.values({ t: 20000, r: 5000, p: 200, ...o })), photosOf = async (p: Phone) => new Set((await rows(p, 'SELECT photos FROM journeys')).flatMap((r) => (JSON.parse(r.photos || '[]') as any[]).map((q) => path.basename(q.local))));
+    const some = () => Array.from({ length: 1 + rnd(3) }, () => `r${rnd(14)}`).filter((v, i, l) => l.indexOf(v) === i);
+    const ops: [string, number, (p: Phone) => Promise<unknown>][] = [
+      ['walk', 3, (p) => journey(p, true, 'W')],
+      ['drive', 3, async (p) => { const l = some(); l.forEach((q) => ordinary.add(q)); await journey(p, false, 'D', l); }],
+      ['work', 3, async (p) => { const id = await journey(p, false, 'Job', some()); await p.journal.setPurpose(id, 'work'); }],
+      ['note', 4, async (p) => { const id = pick(await ids(p, 'journeys')); if (id) { const t = `n${n++};`; await p.journal.setJourneyNote(id, t); said.set(id, t); } }],
+      ['photo', 3, async (p) => { const id = pick(await ids(p, 'journeys')); if (id) await p.photos.addTripPhotos(id, [picture(p, `q${n++}.jpg`)]); }],
+      ['photo off', 1, async (p) => { const id = pick(await ids(p, 'journeys')); const ph = id && (await p.photos.tripPhotos(id))[0]; if (ph) await p.photos.removeTripPhoto(id!, ph); }],
+      ['pin', 2, async (p) => p.pins.pinTo([pick(await ids(p, 'pin_boards')) ?? (await p.pins.createBoard({ name: `B${n++}` })).id], place(`P${n++}`, 30))],
+      ['delete', 4, async (p) => { const id = pick(await ids(p, 'journeys')); if (!id) return;
+        const on = new Set([...(await roadsOf(uid)), ...(await there(uid, 'road')).flatMap((r) => Object.keys(r.data ?? {}))]); // a road deleted by the phone that had it, before it ever got online: nobody can give that back
+        for (const r of await rows(p, 'SELECT piece_id q FROM journey_pieces WHERE journey_id = ?', id)) if (!on.has(r.q)) neverOn.add(r.q);
+        await p.journeys.deleteJourney(id); said.delete(id); }],
+      ['delete board', 1, async (p) => { const id = pick(await ids(p, 'pin_boards')); if (id) await p.pins.deleteBoard(id); }],
+      ['backup', 5, (p) => p.sync.fullSync()],
+      ['cut off', 4, async (p) => { const at = 1 + rnd(25); let k = 0; fails = (u) => !/auth/.test(u) && ++k >= at; await p.sync.fullSync(); fails = () => false; }],
+      ['answer lost', 4, async (p) => { const at = 1 + rnd(10); let k = 0; fails = (u, m) => (!/auth/.test(u) && m !== 'GET' && !/rpc/.test(u) && ++k === at ? 'lost' : false); await p.sync.fullSync(); fails = () => false; }],
+      ['all again', 1, (p) => p.sync.fullSync({ restore: true })],
+      ['full', 1, () => limits(pick([{ t: 3 }, { r: 1 }, { p: 1 }, { t: 0, r: 0, p: 0 }])!)], ['room', 1, () => limits()],
+      ['a day later', 1, () => later(uid)],
+    ], all_ = ops.flatMap((o) => Array.from({ length: o[1] }, () => o));
+    try {
+      for (let turn = 0; turn < 26; turn++) { const p = pick(phones)!; for (let k = 1 + rnd(5); k; k--) { const [name, , f] = pick(all_)!; log.push(`${p === a ? 'A' : 'B'} ${name}`); await use(p); await f(p); } }
+      await limits(); for (let k = 0; k < 2; k++) for (const p of phones) { await back(p, { asked: true }); await back(p); }
+      const check = async () => {
+        const on = await there(uid), live = (k: string) => new Set(on.filter((r) => r.kind === k).map((r) => r.id as string)), drives = (await fake.pool.query('select id, pieces from public.journeys where user_id = $1', [uid])).rows as { id: string; pieces: string }[], driveIds = new Set(drives.map((r) => r.id));
+        const store_ = new Set((await files(uid)).map((f) => f.split('/')[1])), squares = new Set(on.filter((r) => r.kind === 'road').flatMap((r) => Object.keys(r.data))), roads = new Set(await roadsOf(uid)), trips = live('trip'), held = new Set<string>(), shownThere = new Set(on.filter((r) => r.kind === 'trip').flatMap((r) => (r.data.photos ?? []).map((q: any) => q.f as string)));
+        for (const q of roads) if (!ordinary.has(q)) throw new Error(`a road driven only for work is where family sees it: ${q}`);
+        for (const p of phones) {
+          await use(p); await p.sync.countBackup(); const s = p.store.store.get().cloud.backup!, off = async (t: string, l: Set<string>, w?: string) => (await ids(p, t, w)).filter((id) => { held.add(id); return !l.has(id); }), [walks, mineGone, pins, boards] = [await off('journeys', trips, WALK), await off('journeys', driveIds, DRIVE), await off('pins', live('pin')), await off('pin_boards', live('board'))];
+          const photos = [...(await photosOf(p))].filter((f) => !(store_.has(f) && shownThere.has(f)) && fs.existsSync(path.join(p.root, 'photos', f))), notes = (await rows(p, `SELECT id FROM journeys WHERE ${DRIVE} AND (note IS NOT NULL OR purpose IS NOT NULL OR photos <> '[]')`)).filter((r) => driveIds.has(r.id) && !trips.has(r.id));
+          expect({ who: p === a ? 'A' : 'B', waiting: s.waiting, kept: s.kept, going: s.online!.going + s.online!.noRoom + s.online!.coming, ...{ walks: 0, drives: 0, pins: 0, boards: 0, notes: 0, photos: 0, ...s.away }, other: 0 }).toEqual({ who: p === a ? 'A' : 'B', waiting: 0, kept: { walks: 0, notes: 0, pins: 0, other: 0 }, going: 0, walks: walks.length, drives: mineGone.length, pins: pins.length, boards: boards.length, notes: notes.length, photos: photos.length, places: s.away ? 0 : undefined, other: 0 });
+          for (const r of await rows(p, `SELECT jp.journey_id j, jp.piece_id q FROM journey_pieces jp JOIN journeys j ON j.id = jp.journey_id JOIN explored e ON e.piece_id = jp.piece_id WHERE ${DRIVE}`)) if (driveIds.has(r.j) && !roads.has(r.q) && !squares.has(r.q)) throw new Error(`a road of a drive that is online isn’t: ${r.q}`);
+        }
+        for (const [k, l] of [['trip', trips], ['drive', driveIds], ['pin', live('pin')], ['board', live('board')]] as const) for (const id of l) if (!held.has(id)) throw new Error(`online, and on neither phone: ${k} ${id}`);
+        for (const r of on) if (r.kind === 'trip' && r.data.activity !== 'walk' && !driveIds.has(r.id)) throw new Error('written on a drive that isn’t there');
+        for (const q of squares) if (!drives.some((r) => (r.pieces ?? '').split(',').includes(q))) throw new Error(`a work road no drive has: ${q}`);
+        for (const [id, t] of said) { const r = on.find((o) => o.kind === 'trip' && o.id === id); if (r && !String(r.data.note).includes(t)) throw new Error(`the last note on ${id} is lost: ${t} ${r.data.note}`); }
+        return { on, store_, drives };
+      };
+      await check();
+      await later(uid); for (const p of phones) { await back(p, { restore: true }); await back(p); }
+      const { on, store_, drives } = await check(), shown = on.filter((r) => r.kind === 'trip').flatMap((r) => (r.data.photos ?? []).map((q: any) => q.f as string)); expect([...store_].sort()).toEqual([...new Set(shown)].sort());
+      const c = await newPhone(fake); await c.cloud.signIn(as, PASS); await back(c); await back(c); // and a new phone gets all of it
+      expect((await ids(c, 'journeys')).sort()).toEqual([...drives.map((r) => r.id), ...on.filter((r) => r.kind === 'trip' && r.data.activity === 'walk').map((r) => r.id)].sort()); expect((await ids(c, 'pins')).sort()).toEqual(on.filter((r) => r.kind === 'pin').map((r) => r.id).sort());
+      const got = new Set((await rows(c, 'SELECT piece_id q FROM explored')).map((r) => r.q as string)), somewhere = new Set([...(await roadsOf(uid)), ...(await there(uid, 'road')).flatMap((r) => Object.keys(r.data))]);
+      // and an ordinary road of a drive deleted on one phone that the other still has: which of them counts is for Kara to say
+      const still = new Set<string>(), open = new Set(await roadsOf(uid)); for (const p of phones) { await use(p); for (const r of await rows(p, 'SELECT piece_id q FROM journey_pieces')) if (open.has(r.q)) still.add(r.q); } await use(c);
+      expect([...got].sort()).toEqual([...new Set([...still, ...drives.flatMap((r) => (r.pieces ?? '').split(',').filter((q) => q && (somewhere.has(q) || !neverOn.has(q))))])].sort()); for (const f of await photosOf(c)) expect(fs.existsSync(path.join(c.root, 'photos', f))).toBe(true);
+    } catch (e) { fails = () => false; (e as Error).message = `seed ${seed}: ${log.join(', ')}\n${(e as Error).message}`; throw e; }
+  }, 120_000);
 });
