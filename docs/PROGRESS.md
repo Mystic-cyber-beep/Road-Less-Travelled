@@ -15,6 +15,7 @@ each update. Two asks it turned up with nobody on them now have teams: the one T
 
 ## Where things stand
 
+- **2 Jan, 21:15, ask out loud joined, switched off in every version** ☑️ understanding, answers, chat and adding a stop pass in tests with typed questions. Its listening part is our own (`modules/rlt-ask`) and has never run: the first `[ask]` run compiles it. Hearing a real voice needs a real phone. Kara is asked about the button's place, whether it may listen once more by itself, and its name. Saying a name to wake it isn't built. Facts on what there is to do: two teams, the parks' own pages and the map's own list, South Australia first.
 - **2 Jan, 21:05, run 139, the picked voice** ☑️ choosing and keeping a voice passes on both practice phones, and directions with a stop too. The long directions part passes on Android; on iPhone it stopped with the pretend drive never arriving: being read.
 - **2 Jan, 21:00, full check 198** failed on three tests, all the tests' own mistakes (an old word for Home being on top; the pretend phone had started to say "I'm here, now" as a parked car's zone is left). Mended; check 200 running. 1.0.197 isn't touched: it's from before both.
 - **2 Jan, 20:45, the new page for one trip and the new first opening joined** (Kara: yes to both) ☑️ tests and the web build, light and dark; not on a phone. Both practice phones asked with `[trips]`.
