@@ -17,7 +17,7 @@ appId: app.roadlesstravelled
 - runScript: { file: wait.js, env: { MS: '25000' } } # the first requests have failed, and the next ones
 - takeScreenshot: 42-1-no-signal
 - runScript: { file: step.js, env: { STEP: 'nav-do?what=signal-on' } }
-- runScript: { file: wait.js, env: { MS: '60000' } }
+- runScript: { file: wait.js, env: { MS: '60000' } } # a phone that notices the connection itself asks at once; one that doesn't (this iPhone, which uses the Mac's) within 30 seconds
 - takeScreenshot: 42-2-signal-back
 - assertVisible: { id: 'map-start' } # the same page, never touched
 # and it can still be moved and followed

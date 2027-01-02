@@ -44,6 +44,8 @@ else
   # who takes a touch back from the app (touch-probe.py)
   # and when the test tool's own pretend touchscreen went wrong instead (flows/warm-up.yaml)
   xcrun simctl spawn "$SIM" log stream --style compact --predicate 'eventMessage CONTAINS "[rlt-touch]" OR eventMessage CONTAINS "canceling paths contacts: [pathIndex"' > "$OUT/touches.txt" 2>/dev/null & LOG=$!
+  # what the map lost on the way, and when it came after all (42-weak-signal)
+  xcrun simctl spawn "$SIM" log stream --style compact --predicate 'process == "RoadLessTravelled" AND eventMessage CONTAINS "[rlt-map]"' > "$OUT/map-asked.txt" 2>/dev/null & LOG="$LOG $!"
   place() { xcrun simctl location "$SIM" set "$1,$2" > /dev/null 2>&1; }
   DEV=(--device "$SIM")
 fi

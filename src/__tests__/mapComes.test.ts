@@ -68,7 +68,10 @@ describe('on the phone', () => {
   test('it is there before any map, and hears when the connection or the app is back', () => {
     expect(added('MLRNMapViewModule.kt')).toContain('AskAgainStart.start(reactApplicationContext)'); expect(start).toContain('HttpRequestUtil.setOkHttpClient(AskAgain.INSTANCE.into(');
     expect(start).toMatch(/onAvailable\(network: Network\) = AskAgain\.INSTANCE\.tryNow\(\)/); expect(start).toMatch(/onHostResume\(\) = AskAgain\.INSTANCE\.inFront\(true\)/);
-    expect(m).toMatch(/\+ \(void\)load \{[\s\S]*network\.sessionConfiguration = \[self inFrontOf:/); expect(m).toContain('waitsForConnectivity = YES'); expect(m).toContain('UIApplicationWillEnterForegroundNotification');
+    expect(m).toMatch(/\+ \(void\)load \{[\s\S]*network\.sessionConfiguration = \[self inFrontOf:/); expect(m).toMatch(/nw_path_status_satisfied\) return;[\s\S]{0,160}postNotificationName:MLRNAskNow/); // from the phone itself, as Android's
+    expect(m).toContain('c.waitsForConnectivity = NO;'); // with it a refused request never fails, so it was never asked again (run 155)
+    expect(m).toMatch(/#if TARGET_OS_SIMULATOR\n[^\n]*\n#define MLRNSay\(\.\.\.\) NSLog/); expect(m.match(/NSLog/g)).toHaveLength(1); // said on a practice phone only
+    expect(m).toContain('UIApplicationWillEnterForegroundNotification');
     expect(added('MLRNTransformRequest.m')).toContain('request.timeoutInterval = 7 * 24 * 3600;'); // or the phone ends it after a minute
   });
   test('a picture nobody waits for any more is given up, so it can’t keep the live map waiting', () => { expect(added('MLRNStaticMapModule.kt')).toMatch(/it\.cancel\(\)[\s\S]*LONGEST/); expect(added('MLRNStaticMapModule.mm')).toContain('[late cancel];'); });
