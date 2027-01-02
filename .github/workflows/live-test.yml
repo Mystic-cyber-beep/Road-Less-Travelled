@@ -62,6 +62,7 @@ jobs:
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: 17 }
       - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: '8.10.2' } # for tools/widget-host; ours brings its own
       - run: npm ci
       # the road map that comes with a test build (src/config/shippedRoads.ts): from the last "Road squares" run. None to be had: the
       # empty one stays, and the first route asks the free road servers, as it did before
@@ -97,6 +98,10 @@ jobs:
         run: |
           curl -fsSL https://get.maestro.mobile.dev | bash
           echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
+      # another app that looks where the phone is, for the zone in store-auto.sh: never part of ours
+      - name: Build the other app
+        if: contains(github.event.head_commit.message, '[android store]')
+        run: for i in 1 2 3; do gradle -p tools/widget-host :app:assembleDebug --no-daemon -q && break; [ $i = 3 ] && exit 1; sleep 90; done
       - name: To look through the films for blank moments (film.py)
         run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg || true
       - name: Enable KVM for the emulator
