@@ -17,16 +17,18 @@ jest.mock('expo-constants', () => ({ __esModule: true, default: {} }), { virtual
 jest.mock('expo-sensors', () => ({ Pedometer: { isAvailableAsync: async () => false } }), { virtual: true });
 jest.mock('@react-native-community/netinfo', () => ({ __esModule: true, default: { fetch: async () => ({ isConnected: (globalThis as any).__signal, isInternetReachable: (globalThis as any).__signal }), addEventListener: () => () => {} } }), { virtual: true });
 
-const real = Date.now.bind(Date), realTimeout = globalThis.setTimeout, began = real();
+jest.mock('expo-router', () => ({ router: { push: () => {} } }));
+const real = Date.now.bind(Date), tick = performance.now.bind(performance), realTimeout = globalThis.setTimeout, began = real();
 let stop = false; // between tests: what the last one left going is dropped
 const worker = process.env.JEST_WORKER_ID;
 beforeAll(() => {
   // a computer PHONE times quicker than the phone: so its clock runs PHONE times quicker too, and work takes as much of the drive as it would there
   Date.now = () => began + (real() - began) * PHONE;
+  performance.now = () => tick() * PHONE; // directions tell the time by this one
   g.setTimeout = (f: () => void, ms = 0, ...a: any[]) => (stop ? realTimeout(() => {}, 0) : realTimeout(f, ms / PHONE, ...a));
   delete process.env.JEST_WORKER_ID; // with it, the widgets are never drawn: how this was missed
 });
-afterAll(() => { process.env.JEST_WORKER_ID = worker; Date.now = real; g.setTimeout = realTimeout; });
+afterAll(() => { process.env.JEST_WORKER_ID = worker; Date.now = real; performance.now = tick; g.setTimeout = realTimeout; });
 
 /** This thread's own work so far, in ms. (process.cpuUsage counts the helpers' too.) */
 const own = (): number => { const c = ((process as any).threadCpuUsage ?? process.cpuUsage).call(process); return (c.user + c.system) / 1000; };
@@ -43,8 +45,8 @@ function watch() {
 const wait = (ms: number) => new Promise((r) => realTimeout(r, ms));
 const huge = () => ({ elements: Array.from({ length: 30_000 }, (_, i) => ({ type: 'way', id: i + 1, nodes: Array.from({ length: 8 }, (_, k) => i * 8 + k + 1), tags: { highway: 'residential', name: `Sample ${i}` }, geometry: Array.from({ length: 8 }, (_, k) => ({ lat: -34.8 + Math.floor(i / 200) * 0.00033, lon: 138.75 + (i % 200) * 0.0005 + k * 0.00005 })) })) });
 
-/** `wanted`: the huge answer comes in the middle, and is needed there and then. `huge`: it was only fetched in case. */
-async function driveThenFinish(roads: 'quick' | 'slow' | 'huge' | 'wanted' | 'none', from: number, secs: number, drawn = false) {
+/** `directions`: a way is asked for just after setting off, followed, left, and found again. `wanted`: the huge answer comes in the middle, and is needed there and then. `huge`: it was only fetched in case. */
+async function driveThenFinish(roads: 'quick' | 'slow' | 'huge' | 'wanted' | 'none', from: number, secs: number, drawn = false, directions = false) {
   jest.resetModules(); require('expo-sqlite').__resetAll(); g.__widgets = 0; g.__signal = roads !== 'none';
   let asked = 0, sent = false;
   const isHuge = roads === 'huge' || roads === 'wanted', text = isHuge ? JSON.stringify(huge()) : '';
@@ -78,15 +80,21 @@ async function driveThenFinish(roads: 'quick' | 'slow' | 'huge' | 'wanted' | 'no
   for (const m of ['../widgets', '../autoTrack', '../live', '../challenges', '../placeReports', '../recommend', '../closures', '../steps', '../motion', '../placeGallery', '../../core/quality', '../diagnostics', '../incidents']) require(m);
   places.cachedPlaces([138.7, -35, 138.9, -34.8]); await wait(300);
   const roadsKept = async () => (await db.getFirstAsync<{ n: number }>('SELECT MAX(LENGTH(data)) AS n FROM road_tiles'))!.n, before = await roadsKept();
-  const R = require('../roadData') as typeof import('../roadData'); let want: Promise<string[]> | null = null, midway = 0;
+  const R = require('../roadData') as typeof import('../roadData'); let want: Promise<string[]> | null = null, midway = 0, hear: ((x: unknown) => void) | null = null;
+  const nav = require('../guidance') as typeof import('../guidance'), P = require('../phoneRoutes') as typeof import('../phoneRoutes'), to: [number, number] = [WEEK.from[0] + 0.03, from + 0.03], seen = { ways: 0, off: 0, said: 0 };
+  require('expo-location').watchPositionAsync = async (_: unknown, f: (x: unknown) => void) => { hear = f; return { remove: () => { hear = null; } }; };
+  nav.subscribeGuidance(() => { const x = nav.guidance(); if (x) { seen.said = x.lines; if (x.view.phase === 'off') seen.off++; if (x.again === 'new') seen.ways = Math.max(seen.ways, 2); } });
   const done = watch();
   for (let s = 0; s < secs; s += 2) {
-    await g.__tasks.get('rlt-location-recording')({ data: { locations: [{ timestamp: Date.now(), coords: { latitude: from + s * (25 / 110_900), longitude: WEEK.from[0], accuracy: 6, speed: 25, heading: 0 } }] }, error: null });
+    const here = { timestamp: Date.now(), coords: { latitude: from + s * (25 / 110_900), longitude: WEEK.from[0], accuracy: 6, speed: 25, heading: 0 } };
+    await g.__tasks.get('rlt-location-recording')({ data: { locations: [here] }, error: null }); (hear as any)?.(here); // directions' own ear, beside the recording's
     await wait(2000 / PHONE);
+    if (directions && s === 10) P.phoneProvider.route({ from: [WEEK.from[0], from + s * (25 / 110_900)], to }).then((r) => { seen.ways = 1; nav.startGuidance({ name: 'There', to }, r, { by: P.phoneProvider }); P.streetsBeside(r.line).catch(() => {}); }, () => {});
     if (roads === 'wanted' && sent && !want) want = R.ensureTiles([...R.tilesAround([WEEK.from[0], from + s * (25 / 110_900)], 1200)], undefined, 1, false, R.PRIORITY.now);
   }
   if (isHuge) { await want; midway = await roadsKept(); }
   // Finish is pressed while whatever is still going is going
+  if (directions) expect(seen).toEqual({ ways: 2, off: expect.any(Number), said: expect.any(Number) });
   const t0 = process.cpuUsage(), id = await tracking.finishJourney(), c = process.cpuUsage(t0), saved = Math.round((c.user + c.system) / 1000);
   // and its light-up page opens at once (app/lit/[id].tsx): it draws the way from what the map had, and waits for the roads
   const light = require('../tripLight') as typeof import('../tripLight'), line = store.get().live.track;
@@ -97,31 +105,33 @@ async function driveThenFinish(roads: 'quick' | 'slow' | 'huge' | 'wanted' | 'no
   if (isHuge) { expect(sent).toBe(true); expect(midway > before).toBe(roads === 'wanted'); expect(await roadsKept()).toBeGreaterThan(before * 3); }
   // they were there all along, and drawn far less often than positions came
   expect(most).toBeGreaterThan(5); expect(lamps).toBeLessThan(secs / 4);
-  lampsOff(); off(); gathers.stop(); stop = true; await wait(300); stop = false;
+  nav.endGuidance(); lampsOff(); off(); gathers.stop(); stop = true; await wait(300); stop = false;
   expect(id).toBeTruthy();
   expect(await db.getFirstAsync<any>('SELECT status FROM journeys WHERE id = ?', id)).toMatchObject({ status: 'processing' });
-  if (process.env.FINISH_BUSY_OUT) fs.appendFileSync(process.env.FINISH_BUSY_OUT, JSON.stringify({ roads, secs, drawn, ...r }) + '\n');
+  if (process.env.FINISH_BUSY_OUT) fs.appendFileSync(process.env.FINISH_BUSY_OUT, JSON.stringify({ roads, secs, drawn, directions, ...r }) + '\n');
   return r;
 }
 
-type Case = [string, Parameters<typeof driveThenFinish>[0], number, number, boolean];
+type Case = [string, Parameters<typeof driveThenFinish>[0], number, number, boolean, boolean?];
 const CASES: Case[] = [
   ['a first drive, no widget pictures yet', 'quick', -34.872, 360, false], ['widget pictures due again during it', 'quick', -34.872, 360, true],
+  ['directions beside it, a wrong turn included', 'quick', -34.872, 360, false, true],
   ['a slow road server', 'slow', -34.83, 180, true], ['no reception', 'none', -34.83, 180, true],
   ['one huge answer from it, fetched in case', 'huge', -34.83, 180, true], ['one huge answer from it, wanted at once', 'wanted', -34.83, 180, true],
 ];
 /** At most this much of the drive, in hundredths. Reading 30,000 roads is a lot of work whatever is done, so there it may be more. */
 const BUSY = { quick: 25, slow: 25, none: 25, huge: 100, wanted: 100 };
-const late = async (roads: Case[1], from: number, secs: number, drawn: boolean) => {
-  const r = await driveThenFinish(roads, from, secs, drawn);
+const late = async (roads: Case[1], from: number, secs: number, drawn: boolean, directions?: boolean) => {
+  const r = await driveThenFinish(roads, from, secs, drawn, directions);
   expect(r.asked).toBeGreaterThan(0); // it really did ask for roads on the way
   // as it would be on the phone: the longest without answering, how much of the drive it was busy, and saving
   const on = { longest: Math.round(r.longest * PHONE), busy: Math.round((r.all * PHONE) / secs / 10), saved: r.saved * PHONE };
   return [on.longest > ANSWER && `no answer for ${on.longest} ms`, on.busy > BUSY[roads] && `busy for ${on.busy}% of the drive`, on.saved > SAVED && `${on.saved} ms to save`].filter(Boolean);
 };
-test.each(CASES)('Finish answers and saves in time: %s', async (_, roads, from, secs, drawn) => {
-  const first = await late(roads, from, secs, drawn);
-  if (first.length) expect({ first, again: await late(roads, from, secs, drawn) }).toEqual({ first, again: [] });
+test.each(CASES)('Finish answers and saves in time: %s', async (...c) => {
+  const [, roads, from, secs, drawn, directions] = c as Case;
+  const first = await late(roads, from, secs, drawn, directions);
+  if (first.length) expect({ first, again: await late(roads, from, secs, drawn, directions) }).toEqual({ first, again: [] });
 });
 
 /**

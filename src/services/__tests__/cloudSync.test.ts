@@ -291,7 +291,8 @@ d('accounts, backup and family sharing', () => {
   });
 
   test('deleting an account removes its data and photos from the server, and leaves the family intact', async () => {
-    kara.store.store.set({ recording: null });
+    // on her new phone: the photo is only in the backup
+    kara = await newPhone(fake, { name: '', color: '#FF5A5F' }); await kara.cloud.signIn('kara@example.com', 'correct-horse-1');
     await kara.data.deleteEverything();
     expect(await count(fake, 'select count(*) n from public.explored_pieces where user_id = $1', [karaId])).toBe(0);
     expect(await count(fake, 'select count(*) n from public.journeys where user_id = $1', [karaId])).toBe(0);

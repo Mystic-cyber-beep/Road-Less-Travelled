@@ -183,6 +183,7 @@ test('only these files can send anything: a new one has to be checked here first
   // cloud: our own server, only with an account · liveServer: sharing tests, off · placePhotos: a place's public id, no
   // position · figures: the drawings that come with the app, from the developer's computer in development only (__DEV__)
   // photoMend: off (PHOTO_MEND). On, it fetches the person's own backed-up photo from our own server, by the server's signed link
+  // sync: the person's own backed-up photos, from our own server by its signed link, before their account is deleted
   // driveCheck: the walkthrough's own computer, below
   // stamp: map squares some 30 km across or bigger, as the map itself asks for, and nothing else (src/__tests__/postcard.test.ts)
   // postcard (Let's go): a copy of a public place's credited photo, from its own web address, and nothing about who or where
@@ -190,7 +191,7 @@ test('only these files can send anything: a new one has to be checked here first
   // roadSquares: off, no host is chosen (config/roadSquares.ts); then only the names of map squares about 5 or 10 km across
   // findRoads: squares of the free map about 8 km across, worked out from the square the middle is in, never from the middle (findRoads.test)
   // routing: nobody unless a build names a server · geocode and roadData: everything above
-  expect(talks).toEqual(['services/cloud.ts', 'services/driveCheck.ts', 'services/figures.ts', 'services/findRoads.ts', 'services/geocode.ts', 'services/liveServer.ts', 'services/photoMend.ts', 'services/placePhotos.ts', 'services/postcard.ts', 'services/roadData.ts', 'services/roadSquares.ts', 'services/routing.ts', 'services/stamp.ts']);
+  expect(talks).toEqual(['services/cloud.ts', 'services/driveCheck.ts', 'services/figures.ts', 'services/findRoads.ts', 'services/geocode.ts', 'services/liveServer.ts', 'services/photoMend.ts', 'services/placePhotos.ts', 'services/postcard.ts', 'services/roadData.ts', 'services/roadSquares.ts', 'services/routing.ts', 'services/stamp.ts', 'services/sync.ts']);
 });
 
 test('what the drive in a walkthrough reports goes only to the computer it runs on, and never from a build people have', () => {
