@@ -41,7 +41,8 @@ class MotionReceiver : BroadcastReceiver() {
         if (intent.hasExtra("sensor")) { Motion.pretend(ctx, intent.getIntExtra("sensor", 0) == 0); return } // nor a movement sensor: 0 gives it one, 1 has it fire
         val a = intent.getIntExtra("activity", DetectedActivity.IN_VEHICLE)
         Motion.record(ctx, "transition", a, ActivityTransition.ACTIVITY_TRANSITION_ENTER, "simulated (test build)")
-        if (Motion.isOn(ctx)) {
+        if (Motion.isOn(ctx) && Watch.sleeps(ctx)) wakeForTrip(ctx, a == DetectedActivity.IN_VEHICLE, a == DetectedActivity.WALKING, "test")
+        else if (Motion.isOn(ctx)) {
           val pending = goAsync()
           Watch.begin(ctx)
           Watch.wake(ctx, "test", a == DetectedActivity.IN_VEHICLE) { pending.finish() }
@@ -55,6 +56,7 @@ class MotionReceiver : BroadcastReceiver() {
         var riding = false
         var driving = false
         var still = false
+        var walking = false
         for (ev in result.transitionEvents) {
           Motion.record(ctx, "transition", ev.activityType, ev.transitionType)
           if (ev.transitionType == ActivityTransition.ACTIVITY_TRANSITION_ENTER &&
@@ -62,10 +64,12 @@ class MotionReceiver : BroadcastReceiver() {
           ) {
             moving = true
             if (ev.activityType == DetectedActivity.IN_VEHICLE) driving = true
+            if (ev.activityType == DetectedActivity.WALKING || ev.activityType == DetectedActivity.RUNNING) walking = true
             if (ev.activityType == DetectedActivity.IN_VEHICLE || ev.activityType == DetectedActivity.ON_BICYCLE) riding = true
           }
           if (ev.transitionType == ActivityTransition.ACTIVITY_TRANSITION_ENTER && ev.activityType == DetectedActivity.STILL) still = true
         }
+        if (Motion.isOn(ctx) && Watch.sleeps(ctx)) { wakeForTrip(ctx, driving, walking, "transition"); return }
         // put down after a busy hour, when the sensor may have been left unasked (Motion.again): a phone lying still gives no look to ask it again
         if (still && Motion.isOn(ctx)) Motion.arm(ctx)
         if (moving && Motion.isOn(ctx)) {
@@ -76,6 +80,19 @@ class MotionReceiver : BroadcastReceiver() {
         }
       }
     }
+  }
+
+  /**
+   * The store version, asleep between trips: is this one? A vehicle is; somebody walking only once they are away from where they
+   * stopped. Otherwise nothing starts, and leaving the zone will tell. A zone the phone has forgotten is asked for again.
+   */
+  private fun wakeForTrip(ctx: Context, vehicle: Boolean, walking: Boolean, why: String) {
+    try { Class.forName("expo.modules.location.taskConsumers.GeofencingTaskConsumer").getMethod("putBack").invoke(null) } catch (e: Throwable) { Log.w(Motion.TAG, "zones not asked for again", e) }
+    val ride = vehicle && Motion.wantsDrives(ctx)
+    if (!ride && !(walking && Motion.wantsWalks(ctx))) return
+    val pending = goAsync()
+    if (ride) Watch.wakeForTrip(ctx, why, true) { pending.finish() }
+    else Motion.hasLeft(ctx) { left -> if (left) Watch.wakeForTrip(ctx, why, false) { pending.finish() } else pending.finish() }
   }
 
   private fun testHookEnabled(ctx: Context): Boolean = try {

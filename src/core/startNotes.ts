@@ -8,7 +8,7 @@ export type Hint = 'movement sensor' | 'in a vehicle' | 'bicycle' | 'walking' | 
 export interface HintSeen { at: number; hint: Hint; /** the first look taken after it */ look?: number }
 export interface StartNote {
   /** when the drive began */ t: number;
-  by: 'closer look' | 'slow look' | 'fence' | 'unknown';
+  by: 'closer look' | 'slow look' | 'fence' | 'woken by movement' | 'unknown';
   hint: Hint | null;
   /** seconds from the hint */ toLook: number | null; toPoint: number | null;
   /** hints since the trip before which came to nothing: they were only pottering about */ idle: number;

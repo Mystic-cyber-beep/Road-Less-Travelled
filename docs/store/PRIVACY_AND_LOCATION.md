@@ -17,8 +17,10 @@ Google allows **one feature** to be declared, shown working from the background 
   colour in the roads they have explored. It stops by itself after they park or finish."
 - **Why it needs the background:** "Trips start and end while the phone is locked, in a pocket, or showing a navigation
   app. The user is driving and can't open the app. Without background access the feature can't work."
-- **Not used for:** advertising, analytics or selling. Between trips Android compares rough network positions with the
-  last stopping place and doesn't store them. iPhone sets a zone around it and runs no GPS.
+- **Not used for:** advertising, analytics or selling. Between trips nothing of the app runs, on either phone:
+  the phone itself watches a zone around the last stopping place and wakes the app when it is left. On Android, Google Play
+  services saying "in a vehicle" or "walking" wakes it too. On "walking" the app takes one rough position, compares it with that
+  place and doesn't store it.
 - **Off by default.** Privacy pause for an hour or until tomorrow.
 
 **Words shown before the phone asks** (when automatic recording is turned on; the first screens don't ask for this):
@@ -26,19 +28,42 @@ Google allows **one feature** to be declared, shown working from the background 
 is closed or not in use…"
 
 **Video 1 (Kara, on a real phone, unlisted link, no real trips or home in view):** Profile › Recording › Automatic recording › turn
-it on › the app's explanation › the phone's own question › "Ready for your next drive" › leave the app › the recording
-notification.
+it on › the app's explanation › the phone's own question › leave the app (no notification: nothing is running) › drive off ›
+the "Checking for a trip…" notification, then the recording one. It comes a minute or more after setting off: cut the wait.
 
 ## Google: foreground service
 Type: location. "Records the user's trip while they drive or walk. The user starts it, or their opt-in automatic
 recording does. A notification shows throughout and the user can stop it at any time."
 **Video 2:** tap Start › lock the phone › the notification › open › Finish.
 
+**Never between trips.** From 27 January 2027 Google no longer accepts geofencing (waiting for somebody to leave a place) as a use
+of a foreground service and points to the Geofence API instead
+([Google's policy dates](https://developer.android.com/distribute/play-policies?hl=en), opened 31 December 2026). The store version
+does that: `WATCH_ASLEEP` in `src/config/release.ts`. The service starts only after the phone says the zone was left, or that the
+person is driving or walking. Android allows a start from the background after those two events
+([rules](https://developer.android.com/develop/background-work/services/fgs/restrictions-bg-start)), and a location service also needs
+"Allow all the time" ([rules](https://developer.android.com/develop/background-work/services/fgs/service-types)). For the first few minutes the
+service is checking whether it is a trip; if not, it stops and what it recorded is deleted.
+The founder's own test version still keeps a quiet service between trips, so it must never be sent to the Play Store.
+**Check the exact wording of the form in Play Console before submitting:** its help pages couldn't be opened from here.
+
+## Google: precise location (same date, 27 January 2027)
+**What it asks** (from Google's policy dates page above): apps that target Android 17 (API 37) or later must use Android's location button for
+one-off precise positions, or send a declaration saying why the button or a rough position isn't enough. The help pages, seen only
+through search, say it asks which features need exact location and why rough location or the button won't do.
+**Does it apply yet?** By that wording, not while the package targets Android 16 (API 36), as React Native sets now. Check the
+finished package, and whether Play Console asks anyway: one help page seems to include every app that asks for exact location.
+**Our answer:** "Recording the user's trip. The app follows the user's position for the whole of a drive or walk, matches it to
+the road or path they were on and colours that road in. A rough position can cover several streets, so it can't tell which was
+driven, and distances would be wrong. The location button gives a position after a tap; a trip needs one every few seconds, with
+the phone locked, while the user is driving and can't tap." If somebody allows only rough location, saved places and exploring the map
+still work; trips aren't recorded properly, and the app says so.
+
 ## Google: physical activity
-Google Play services tells the app when the phone starts moving in a vehicle or on foot, so automatic recording can wake
-after Android has closed it. Also used, if the person turns on "Count my steps", to count steps on walks and
-each day's steps (Google's Recording API on mobile: kept by Play services on the phone, no Google account; the daily total is saved only on the phone, never uploaded or shared), and,
-with automatic walks on, to read the step counter while waiting so a walk begins near the door (in memory for half an hour; a walk's own steps are saved with it, the rest are thrown away), and during an automatic drive to notice that the person parked and walked away. Asked for with an
+Google Play services tells the app when the phone starts moving in a vehicle or on foot, so that automatic recording can begin
+although nothing of the app is running. Also used, if the person turns on "Count my steps", to count steps on walks and
+each day's steps (Google's Recording API on mobile: kept by Play services on the phone, no Google account; the daily total is saved only on the phone, never uploaded or shared), and, with automatic walks on,
+while a trip is being checked or recorded, to tell a walk from a drive (in memory for half an hour; a walk's own steps are saved with it, the rest are thrown away), and during an automatic drive to notice that the person parked and walked away. Asked for with an
 explanation first. The kind of movement and the time stay on the phone (last 30) and are never uploaded.
 
 ## Every permission in the Play package

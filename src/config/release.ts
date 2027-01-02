@@ -16,6 +16,14 @@ export const STORE = process.env.EXPO_PUBLIC_STORE === '1';
  */
 export const LIVE_PILOT = process.env.EXPO_PUBLIC_LIVE_PILOT === '1';
 
+/**
+ * Android, automatic recording, between trips: the store version runs NOTHING. The phone's own zone round the last stopping
+ * place, or Google Play services saying "in a vehicle" or "walking", wakes the app, and only then does a location service start
+ * (core/asleep.ts). Google Play stops allowing a location service that waits for somebody to leave a place on 27 January 2027
+ * (docs/store/PRIVACY_AND_LOCATION.md). It notices later. The founder's version keeps its quiet watch, exactly as it was.
+ */
+export const WATCH_ASLEEP = STORE;
+
 /** Named here, a part is left out of a test build too: EXPO_PUBLIC_LEAVE_OUT="posterMaps films" (android.yml, `leave_out`). */
 const LEFT_OUT = (process.env.EXPO_PUBLIC_LEAVE_OUT ?? '').split(/[\s,]+/);
 

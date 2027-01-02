@@ -22,6 +22,7 @@ class MotionModule : Module() {
     Function("events") { Motion.events(ctx) }
     Function("exits") { Motion.exits(ctx) }
     Function("quickLooks") { on: Boolean -> Motion.quickLooks(ctx, on) }
+    Function("asleepFor") { drives: Boolean, walks: Boolean -> Motion.asleepFor(ctx, drives, walks) }
     Function("quickNow") { Motion.quickNow() }
     Function("sensorLog") { Motion.sensorLog(ctx) }
     Function("sensorDay") { Motion.sensorDay(ctx) }

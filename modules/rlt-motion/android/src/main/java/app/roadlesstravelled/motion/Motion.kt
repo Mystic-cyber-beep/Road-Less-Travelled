@@ -19,7 +19,10 @@ import androidx.core.content.ContextCompat
 import com.google.android.gms.location.ActivityRecognition
 import com.google.android.gms.location.ActivityTransition
 import com.google.android.gms.location.ActivityTransitionRequest
+import com.google.android.gms.location.CurrentLocationRequest
 import com.google.android.gms.location.DetectedActivity
+import com.google.android.gms.location.LocationServices
+import com.google.android.gms.location.Priority
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -94,6 +97,38 @@ object Motion {
       ActivityRecognition.getClient(ctx.applicationContext).removeActivityTransitionUpdates(pendingIntent(ctx))
     } catch (e: Exception) {
       Log.w(TAG, "remove transitions failed", e)
+    }
+  }
+
+  // ── the store version: nothing runs between trips (src/config/release.ts, WATCH_ASLEEP)
+  private const val KEY_WALKS = "asleepWalks"
+  private const val KEY_DRIVES = "asleepDrives"
+  /** ASLEEP in src/core/asleep.ts */
+  private const val LEFT_M = 40f
+  private const val EXACT_M = 60f
+  /** Which trips the app is to be woken for. */
+  fun asleepFor(ctx: Context, drives: Boolean, walks: Boolean) = prefs(ctx).edit().putBoolean(KEY_DRIVES, drives).putBoolean(KEY_WALKS, walks).apply()
+  fun wantsDrives(ctx: Context) = prefs(ctx).getBoolean(KEY_DRIVES, false)
+  fun wantsWalks(ctx: Context) = prefs(ctx).getBoolean(KEY_WALKS, false)
+
+  /**
+   * "Walking" is said indoors too. One rough look (no service, no GPS), kept nowhere: have they left the place they stopped?
+   * Five seconds at most, because Android allows a service to start only for a few seconds after it has spoken.
+   */
+  @SuppressLint("MissingPermission")
+  fun hasLeft(ctx: Context, done: (Boolean) -> Unit) {
+    try {
+      LocationServices.getFusedLocationProviderClient(ctx.applicationContext)
+        .getCurrentLocation(CurrentLocationRequest.Builder().setPriority(Priority.PRIORITY_BALANCED_POWER_ACCURACY).setMaxUpdateAgeMillis(15_000).setDurationMillis(5_000).build(), null)
+        .addOnSuccessListener { l ->
+          val m = if (l == null || !l.hasAccuracy() || l.accuracy > EXACT_M) null
+          else Class.forName("expo.modules.location.taskConsumers.GeofencingTaskConsumer").getMethod("metresFrom", android.location.Location::class.java).invoke(null, l) as Float?
+          done(m != null && m - l.accuracy > LEFT_M)
+        }
+        .addOnFailureListener { done(false) }
+    } catch (e: Exception) {
+      Log.w(TAG, "could not look where they are", e)
+      done(false)
     }
   }
 
