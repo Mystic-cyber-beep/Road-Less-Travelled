@@ -6,7 +6,7 @@ import type { Place } from '../core/places';
 import { NavFix, NavState, NavView, RoutePlan, asked, awayWords, THERE, newNav, planOf, rerouted, stepNav, trueHeading, trueSpeed, unanswered, viewNav, wantsRoute } from '../core/navigation';
 import { Route } from '../core/navigation';
 import { Via, viaLeft } from '../core/joinRoutes';
-import { NoRoute, RoutePrefs, RouteProvider, getRoute, routeProvider } from './routing';
+import { NoRoute, RoutePrefs, RouteProvider, getRoute, routeInTime, routeProvider } from './routing';
 import { TRACING } from './trace';
 import { onForget } from '../state/forget';
 import { onAccountChange } from '../state/accountChange';
@@ -175,6 +175,25 @@ export function moveTo(to: LonLat, now = clock()): boolean {
   set({ ...g, trip: { ...g.trip, to } });
   reroute(last, now, true);
   return true;
+}
+
+/**
+ * A stop they asked for on the way, and then on to where they were going: the end, and every stop still to come, are kept. They asked,
+ * so it is looked for now whatever was agreed about new routes by themselves. False: no way was found, and the one they have stays.
+ */
+export async function addStop(v: Via, before = 0, now = clock()): Promise<boolean> {
+  const from = g, f = last; if (!from || !by || !f || from.nav.phase === 'arrived') return false;
+  asking?.abort(); const ctrl = (asking = new AbortController());
+  try {
+    const left = viaLeft(from.plan.route.stops, from.nav.along, f.lonlat, from.trip.to), via = [...left.slice(0, before), v, ...left.slice(before)];
+    const route = await routeInTime({ from: f.lonlat, to: from.trip.to, via, walk: from.trip.walk, prefs: from.trip.prefs, heading: faced && f.t - faced.t < 120_000 ? faced.heading : (f.speed ?? 0) > 3 ? f.heading : null }, ctrl.signal, by, undefined, 30_000);
+    if (ctrl.signal.aborted || !g || g.trip.to !== from.trip.to) return false;
+    const plan = planOf(route, g.trip.to), at = last ?? f, nav = stepNav(plan, rerouted(g.nav, now), at), trip = { ...g.trip, via };
+    write({ trip, route, auto: g.auto, at: Date.now() });
+    heard = { ...heard, step: null, stage: 0 }; // another way, so its first turn is news
+    speak({ ...g, trip, plan, nav, view: viewNav(plan, nav, at.t), again: 'no', offline: false });
+    return true;
+  } catch { return false; } finally { if (asking === ctrl) asking = null; }
 }
 
 async function reroute(f: NavFix, now: number, moved = false) {

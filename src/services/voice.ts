@@ -20,10 +20,11 @@ export function useMuted(): boolean { load(); return useSyncExternalStore((f) =>
 export async function setMuted(v: boolean): Promise<void> { await load(); muted = v; tell(); if (v) hush(); await kvSet(KEY, v).catch(() => {}); }
 
 /** One thing at a time: a newer direction replaces an older one still being said. */
-export async function say(text: string): Promise<void> {
+/** `asked`: the answer to something they said out loud (services/ask.ts) is heard with the directions muted too. */
+export async function say(text: string, asked = false): Promise<void> {
   await load();
   const Speech = speech();
-  if (muted || !text || !Speech) return;
+  if ((muted && !asked) || !text || !Speech) return;
   try {
     await Speech.stop();
     const here = deviceLocale() ?? '';
@@ -31,6 +32,7 @@ export async function say(text: string): Promise<void> {
     Speech.speak(forEar(text), { rate: 0.97, ...(Platform.OS === 'ios' ? { language: here.startsWith('en-') ? here : 'en-AU', useApplicationAudioSession: false } : {}) });
   } catch { /* no voice on this phone: the words are on the screen */ }
 }
+export const speaking = async (): Promise<boolean> => { try { return !!(await speech()?.isSpeakingAsync()); } catch { return false; } };
 export function hush(): void { try { Promise.resolve(speech()?.stop()).catch(() => {}); } catch { /* nothing was being said */ } }
 
 const SHORT: [RegExp, string][] = [[/\bRd\b/g, 'Road'], [/\bAve?\b/g, 'Avenue'], [/\bHwy\b/g, 'Highway'], [/\bTce\b/g, 'Terrace'], [/\bPde\b/g, 'Parade'], [/\bMt\b/g, 'Mount']];

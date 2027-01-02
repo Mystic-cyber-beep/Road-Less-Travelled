@@ -39,7 +39,7 @@ export const SETTINGS: Record<string, Whose> = {
   recording: 'named', 'startGap:': 'named', 'startSteps:': 'named',
   // how the app looks and behaves on this phone
   theme: 'phone', 'theme:nightMap': 'phone', palette: 'phone', 'look:offer': 'phone', mapPref: 'phone', 'map:poster': 'phone', 'map:lit': 'phone', 'map:light': 'phone', settings: 'phone', showUnexplored: 'phone',
-  'explore:wander': 'phone', 'explore:cardSmall': 'phone', 'explore:places': 'phone', 'nav:app': 'phone', 'nav:mute': 'phone', 'nav:told': 'phone', leftRight: 'phone', onboarded: 'phone',
+  'explore:wander': 'phone', 'explore:cardSmall': 'phone', 'explore:places': 'phone', 'nav:app': 'phone', 'nav:mute': 'phone', 'nav:told': 'phone', 'ask:ok': 'phone', leftRight: 'phone', onboarded: 'phone',
   // automatic recording and what the phone allows
   autoTrack: 'phone', autoMisses: 'phone', 'auto:anchor': 'phone', 'auto:log': 'phone', 'auto:zoneLost': 'phone', 'auto:watchSince': 'phone', 'auto:blockedSaid': 'phone', 'auto:motionSeen': 'phone', 'auto:ridesFrom': 'phone', 'auto:walksSaid': 'phone', 'auto:pausedSaid': 'phone', 'auto:pausedLooks': 'phone',
   'asked:notifications': 'phone', 'notices:missed': 'phone', 'walk:steps': 'phone', 'steps:now': 'phone', 'steps:quiet': 'phone', widgetStatus: 'phone',
@@ -59,7 +59,7 @@ export const SETTINGS: Record<string, Whose> = {
  * behaves, and what repairs are done. The rest of the phone's goes, because places kept for reception, or where automatic recording
  * waits, can tell where they live. Automatic recording is switched off (dataExport.ts, deleteEverything): nobody is followed who just left.
  */
-export const STAYS: string[] = ['theme', 'theme:nightMap', 'palette', 'look:offer', 'mapPref', 'map:poster', 'map:lit', 'map:light', 'settings', 'showUnexplored', 'explore:wander', 'explore:cardSmall', 'explore:places', 'nav:app', 'nav:mute', 'nav:told', 'leftRight',
+export const STAYS: string[] = ['theme', 'theme:nightMap', 'palette', 'look:offer', 'mapPref', 'map:poster', 'map:lit', 'map:light', 'settings', 'showUnexplored', 'explore:wander', 'explore:cardSmall', 'explore:places', 'nav:app', 'nav:mute', 'nav:told', 'ask:ok', 'leftRight',
   'cloudConfig', 'asked:notifications', 'repair:journeyTimes', 'repair:journeyTimes:v1', 'repair:pausedTimes:v1', 'offline:places:',
   'steps:now']; // a number that says nothing: without it an iPhone would give the next person the last week's steps of the one who left
 

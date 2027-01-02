@@ -55,6 +55,7 @@ export const NEAR: Near[] = [
   n('post', 'Post office', 'post offices', 'post office,post offices,australia post,auspost', ['["amenity"="post_office"]'], 'mail'),
   n('parking', 'Parking', 'car parks', 'parking,car park,car parks,carpark,carparks,somewhere to park,free parking', [`["amenity"="parking"]${open}`], 'car', { dense: true, note: 'Check the signs: the map may not know a time limit or a fee.' }),
   n('playground', 'Playground', 'playgrounds', 'playground,playgrounds,play ground', [`["leisure"="playground"]${open}`], 'happy', { dense: true }),
+  n('rest', 'Rest stop', 'rest stops', 'rest stop,rest stops,rest area,rest areas,roadside stop,truck stop,place to pull over,somewhere to pull over', ['["highway"~"^(rest_area|services)$"]'], 'bed'),
   n('park', 'Park', 'parks', 'park,parks', ['["leisure"="park"]["name"]'], 'leaf', { dense: true }),
   n('dogpark', 'Dog park', 'dog parks', 'dog park,dog parks,off leash,off leash park', ['["leisure"="dog_park"]'], 'paw'),
   n('bbq', 'Picnic or barbecue spot', 'picnic and barbecue spots', 'bbq,bbqs,barbecue,barbeque,picnic,picnic spot,picnic area,picnic table', ['["amenity"="bbq"]', '["tourism"="picnic_site"]', '["leisure"="picnic_site"]'], 'restaurant', { kinds: ['picnic'] }),

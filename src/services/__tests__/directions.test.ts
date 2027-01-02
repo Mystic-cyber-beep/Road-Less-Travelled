@@ -3,7 +3,7 @@ import * as path from 'path';
 import { LonLat, compassWord, encodePolyline, haversine } from '../../core/geo';
 import { NavFix, NavState, RoutePlan, asked, awayWords, newNav, planOf, rerouted, stepNav, trueHeading, turnWords, viewNav, wantsRoute } from '../../core/navigation';
 import { routeConfig } from '../../config/routing';
-import { askAgain, canAsk, carryOn, clock, closedByPhone, endGuidance, guidance, leaveIt, offerAt, onFix, startGuidance, tick, unfinished } from '../guidance';
+import { askAgain, canAsk, carryOn, clock, closedByPhone, endGuidance, guidance, leaveIt, offerAt, onFix, startGuidance, tick, unfinished, addStop } from '../guidance';
 import { phoneWay } from '../../core/phoneRoute';
 import { WayGraph } from '../../core/wayGraph';
 import { heardNothing, nextWords, spokenAway, warnAt } from '../../core/navVoice';
@@ -522,5 +522,25 @@ describe('on arriving', () => {
     const src = fs.readFileSync(path.join(__dirname, '../../app/nav/preview.tsx'), 'utf8');
     expect(src.indexOf('<ClosedNote')).toBeGreaterThan(0); expect(src.indexOf('<ClosedNote')).toBeLessThan(src.indexOf('problem ? \'Try again\''));
     for (const x of ['{shut || instead ? null : (', '{shut ? null : <Row']) expect(src).toContain(x);
+  });
+});
+
+describe('a stop asked for on the way', () => {
+  const end: LonLat = TO, stop: LonLat = [138.605, -34.888];
+  const by = (answer: () => Promise<any>) => { const asked: any[] = []; return { asked, p: { name: 'made-up', onPhone: true, route: async (r: any) => { asked.push(r); return answer(); } } as RouteProvider }; };
+  afterEach(() => endGuidance());
+  test('goes by it and keeps the end, and says so to whoever comes back to it', async () => {
+    const route = readValhalla(ANSWER, 'made-up service', 0), b = by(async () => ({ ...route, stops: [{ at: stop, name: 'Made-up Toilets', along: 1500 }] }));
+    startGuidance({ name: 'The end', to: end }, route, { by: b.p }); expect(await addStop({ at: stop, name: 'Made-up Toilets' })).toBe(false); // nowhere to set out from yet
+    drive(P.slice(0, 2), clock() - 90_000).slice(0, 30).forEach((f) => onFix(f, f.t));
+    expect(await addStop({ at: stop, name: 'Made-up Toilets' })).toBe(true);
+    expect(b.asked.map((r) => r.to)).toEqual([stop, end]); expect(guidance()!.trip).toMatchObject({ name: 'The end', to: end, via: [{ at: stop }] }); expect(guidance()!.plan.route.stops!.map((x) => x.name)).toEqual(['Made-up Toilets']);
+    // and another keeps the first
+    await addStop({ at: P[2], name: 'Coffee' }); expect(b.asked.slice(2).map((r) => r.to)).toEqual([P[2], stop, end]);
+  });
+  test('no way by it: the way they had stays', async () => {
+    const route = readValhalla(ANSWER, 'made-up service', 0), b = by(async () => { throw new NoRoute('none'); });
+    startGuidance({ name: 'The end', to: end }, route, { by: b.p }); drive(P.slice(0, 2), clock() - 90_000).slice(0, 30).forEach((f) => onFix(f, f.t)); const was = guidance()!.plan;
+    expect(await addStop({ at: stop })).toBe(false); expect(guidance()!.plan).toBe(was); expect(guidance()!.trip.via).toBeUndefined();
   });
 });
