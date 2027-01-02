@@ -83,8 +83,8 @@ test('only the practice iPhone is ever made with it: no version anybody gets, an
   expect(keys).toEqual(Array(2).fill('car-simapp-${{ steps.key.outputs.k }}'));
   // every word the practice run looks for is one the car's screen really says
   const swift = read('plugins/car/RLTCarScene.swift'), sh = read('tools/live-test/car.sh');
-  const words = [...sh.matchAll(/said '([^']+)'/g)].map((m) => m[1]); expect(words.length).toBe(4); words.push('disconnected', 'pressed: ', '"rlt-car-try"', '"Finding where you are"', 'day, lost');
+  const words = [...sh.matchAll(/said '([^']+)'/g)].map((m) => m[1]); expect(words.length).toBe(6); words.push('disconnected', 'pressed: ', '"rlt-car-try"', '"Finding where you are"', 'day, lost, cut', 'asking again');
   // and it may only call the map good after reading it off a picture: a picture that isn't there is no answer (run 136)
-  expect(sh).toMatch(/ours\(\) \{[^\n]*\[ -n "\$p" \] && "\$W" find "\$p" OpenStreetMap[^\n]*! home/); expect(sh).toMatch(/if said 'in front' 1 && ours "try-\$try-21s"; then SEEN=/);
+  expect(sh).toMatch(/ours\(\) \{[^\n]*\[ -n "\$p" \] && "\$W" find "\$p" "\$OURS"[^\n]*! home/); expect(sh).toContain('OURS="OpenStreetMap|OpenMapTiles|OpenFreeMap"'); expect(sh).toMatch(/if said 'in front' 1 && ours "try-\$try-21s"; then SEEN=/);
   for (const w of words) expect([w, swift.includes(w)]).toEqual([w, true]);
 });
