@@ -1,6 +1,6 @@
 # With a voice picked on the page before setting off
 # Directions with a stop on the way, as a scenic drive or a day out asks for them, and the app closed by the phone in the middle:
-# opened again, the map offers to carry on, and the same way goes on from where the car is. Nothing is recorded here (22-directions does that).
+# opened again, the map offers to carry on, and the same way goes on from where the car is. The last part records a trip, and finishes it from the page that says they made it.
 appId: app.roadlesstravelled
 ---
 - runFlow: fresh.yaml
@@ -57,10 +57,45 @@ appId: app.roadlesstravelled
 - runScript: { file: step.js, env: { STEP: 'nav-drive?speed=18' } }
 - runScript: { file: step.js, env: { STEP: nav, WANT: 'driven>=800,moving=true,phase=following', TRIES: '40' } }
 - takeScreenshot: 39-carried-on
-# ended by hand once it has stopped: nothing is offered again
-- runScript: { file: step.js, env: { STEP: 'nav-drive?speed=0' } }
-- extendedWaitUntil: { visible: 'End', timeout: 60000 }
+# ended by hand while it moves: always there, and it works. Android's own Back asks for a second press. Nothing is offered again
+- runFlow: { when: { platform: Android }, commands: [{ pressKey: Back }, { extendedWaitUntil: { visible: 'Back again to end the directions', timeout: 5000 } }] }
 - tapOn: { text: 'End', retryTapIfNoChange: false }
 - runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled:///' } }
 - runFlow: to-map.yaml
 - assertNotVisible: 'Still going to .*'
+# parked between walls some 110 m from the place, readings all over and speeds nobody is doing: asked, and then told, as Kara wasn't on 2 January
+- runScript: { file: step.js, env: { STEP: 'nav-new' } }
+- runScript: { file: step.js, env: { STEP: 'me?from=-34.9285,138.5999&hop=1' } }
+# with a trip being recorded: End says it carries on, and Finish is right there
+- tapOn: { id: 'map-start', retryTapIfNoChange: false }
+- extendedWaitUntil: { visible: { id: 'start-driver' }, timeout: 30000 }
+- tapOn: { id: 'start-driver', retryTapIfNoChange: false }
+- extendedWaitUntil: { visible: { id: 'rec-finish' }, timeout: 40000 }
+- runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled:///nav/preview?lat=-34.9215&lon=138.5999&name=A%20made-up%20place' } }
+- extendedWaitUntil: { visible: 'Start', timeout: 90000 }
+- tapOn: { text: 'Start', retryTapIfNoChange: false }
+- extendedWaitUntil: { visible: 'End', timeout: 30000 }
+- tapOn: { text: 'End', retryTapIfNoChange: false }
+- extendedWaitUntil: { visible: '.* is still being recorded\.', timeout: 10000 }
+- assertVisible: { id: 'nav-finish' }
+- takeScreenshot: 39-directions-off
+- tapOn: { id: 'nav-keep', retryTapIfNoChange: false }
+- extendedWaitUntil: { visible: { id: 'home-map|rec-finish' }, timeout: 30000 }
+- runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled:///nav/preview?lat=-34.9215&lon=138.5999&name=A%20made-up%20place' } }
+- extendedWaitUntil: { visible: 'Start', timeout: 90000 }
+- tapOn: { text: 'Start', retryTapIfNoChange: false }
+- extendedWaitUntil: { visible: 'End', timeout: 30000 }
+- runScript: { file: step.js, env: { STEP: 'me?from=-34.9215,138.6011' } }
+- runScript: { file: step.js, env: { STEP: 'walls?on=1' } }
+- extendedWaitUntil: { visible: 'Are you there.|You made it\.', timeout: 120000 }
+- assertVisible: { id: 'nav-(end|finish)' }
+- takeScreenshot: 39-between-walls
+- extendedWaitUntil: { visible: 'You made it\.', timeout: 300000 }
+- takeScreenshot: 39-made-it
+# one press finishes both, and nothing is left running on the map
+- tapOn: { id: 'nav-finish', retryTapIfNoChange: false }
+- extendedWaitUntil: { notVisible: 'You made it\.', timeout: 60000 }
+- runScript: { file: step.js, env: { STEP: 'walls?on=0' } }
+- runFlow: { when: { visible: { id: 'lit-close' } }, commands: [{ tapOn: { id: 'lit-close' } }, { extendedWaitUntil: { notVisible: { id: 'lit-close' }, timeout: 15000 } }] }
+- runFlow: to-map.yaml
+- assertNotVisible: { id: 'rec-(finish|try-again)' }

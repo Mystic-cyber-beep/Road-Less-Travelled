@@ -121,7 +121,7 @@ let tried: Awaited<ReturnType<typeof trial>> | null = null;
    * (45 seconds before a word), huge (one answer of 15 MB, then quick ones) or none (cut off at once).
    */
   let cool = { message: '', link: '', sheet: 'not seen' };
-  let silent = false, sway = false, swayed = false;
+  let silent = false, sway = false, swayed = false, walls = false;
   let roads = { mode: 'quick', asked: 0, huge: 0 };
   const hugeAnswer = () => JSON.stringify({ elements: Array.from({ length: 30_000 }, (_, i) => ({
     type: 'way', id: i + 1, nodes: Array.from({ length: 8 }, (_, k) => i * 8 + k + 1), tags: { highway: 'residential', name: `Sample Street ${i}` },
@@ -165,11 +165,13 @@ let tried: Awaited<ReturnType<typeof trial>> | null = null;
     /** A real phone lying still goes on hearing where it is. A pretend iPhone tells the app only of a change: put in the same place over and over it says nothing more, and
      * an app that waits to know it is still never does. While this is on, a phone that stands still is put a metre north, back again, and so on. */
     sway: async (q) => { sway = q.get('on') !== '0'; return { sway }; },
+    /** Parked between tall walls: each reading up to 30 m out, with speeds of 0 to 6 m/s nobody is doing (flows/39-directions-stop.yaml) */
+    walls: async (q) => { walls = q.get('on') !== '0'; return { walls }; },
     info: async () => ({ key: fake.anonKey, code, session }),
     /** `hop`: to another part of the world at once. A phone that has lain still for a while (a pretend one has nothing in it that feels movement) isn't asked again
      * where it is: Google's own location service goes on giving the last place. Turned off and on, it forgets that one and looks afresh. */
     me: async (q) => { if (q.get('hop') || (TRIAL && q.get('from') && metres(pt(q.get('from')), mine.at) > 300)) nav.todo.push('gps-off', 'gps-on'); mine = { at: q.get('from') ? pt(q.get('from')) : mine.at, to: q.get('to') ? pt(q.get('to')) : mine.at, speed: Number(q.get('speed') ?? 0) }; return mine; },
-    where: async () => { const at = Date.now(); if (nav.fedAt) nav.unfed = Math.max(nav.unfed, (at - nav.fedAt) / 1000); nav.fedAt = at; const d = nav.todo.shift(), going = nav.speed > 0 && ['route', 'wrong'].includes(nav.mode); swayed = sway && !swayed; return { ...(silent ? {} : { lat: mine.at[1] + (swayed && !going && !mine.speed ? 0.000009 : 0), lon: mine.at[0] }), ...(going ? { knots: Math.round(nav.speed * 1.94) } : {}), ...(d ? { do: d } : {}) }; },
+    where: async () => { const at = Date.now(); if (nav.fedAt) nav.unfed = Math.max(nav.unfed, (at - nav.fedAt) / 1000); nav.fedAt = at; const d = nav.todo.shift(), going = nav.speed > 0 && ['route', 'wrong'].includes(nav.mode); swayed = sway && !swayed; if (walls && !silent && !going) return { lat: mine.at[1] + (Math.random() - 0.5) * 0.00054, lon: mine.at[0] + (Math.random() - 0.5) * 0.00065, knots: Math.round(Math.random() * 12), ...(d ? { do: d } : {}) }; return { ...(silent ? {} : { lat: mine.at[1] + (swayed && !going && !mine.speed ? 0.000009 : 0), lon: mine.at[0] }), ...(going ? { knots: Math.round(nav.speed * 1.94) } : {}), ...(d ? { do: d } : {}) }; },
     /** a companion starts something and gives back its invitation code */
     host: async (q) => {
       const b = await bot(q.get('who') ?? 'Sam');

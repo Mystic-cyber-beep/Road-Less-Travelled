@@ -173,7 +173,7 @@ export default function RoutePreview() {
             {route.note ? <T variant="small">{route.note}</T> : null}
           </View>
         ) : null}
-        {route && !shown!.choice.walk ? <ToggleRow title="A passenger has the phone" subtitle={helper ? 'Waze and Google Maps stay one tap away while you’re moving.' : 'Off: nothing can be pressed until the car stops.'} value={helper} onChange={setHelper} /> : null}
+        {route && !shown!.choice.walk ? <ToggleRow title="A passenger has the phone" subtitle={helper ? 'Waze and Google Maps stay one tap away while you’re moving.' : 'Off: only End and the voice can be pressed until the car stops.'} value={helper} onChange={setHelper} /> : null}
         {shut ? null : <Row gap={8} style={{ flexWrap: 'wrap' }}>
           <Chip big icon="car" label="Drive" selected={!walk} onPress={() => like({ walk: false })} /><Chip big icon="walk" label="Walk" selected={walk} onPress={() => like({ walk: true })} />
           {by?.onPhone ? <Chip big icon="sparkles" label="Roads I’ve never been on" selected={!!fresh} onPress={() => like({ fresh: !fresh })} /> : null}
