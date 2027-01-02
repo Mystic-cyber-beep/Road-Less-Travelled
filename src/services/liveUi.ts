@@ -17,4 +17,4 @@ export function LiveKeeper() {
   return null;
 }
 /** Is the strip above the tab bar showing? Screens leave room for it. */
-export function useLiveStrip(): boolean { const s = useLive(); return s.sessions.length > 0 || s.stopping; }
+export function useLiveStrip(): boolean { const s = useLive(); return s.sessions.length > 0 || s.stopping || s.endedNear; }

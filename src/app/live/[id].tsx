@@ -11,7 +11,7 @@ import { LIVE_PILOT, SHOW } from '../../config/release';
 import { isCome } from '../../core/comeGetMe';
 import { clock, iWalk, leftLabel } from '../../core/live';
 import { useDriverLocked } from '../../hooks/useDriverLocked';
-import { endSession, extend, leaveSession, setAccess, setMeeting, setTellBattery, startSharing, stopSharing, useLive } from '../../services/live';
+import { AREAS, endSession, extend, leaveSession, mayStart, setAccess, setMeeting, setTellBattery, startSharing, stopSharing, useLive } from '../../services/live';
 import { useNow } from '../../services/liveUi';
 import { openDirections } from '../../services/navigation';
 import { startJourney } from '../../services/tracking';
@@ -44,7 +44,7 @@ export default function LiveSessionScreen() {
   const noHome = useNeedsHome(), [askHome, setAskHome] = useState(false);
   if (locked) return <EyesOnRoad />;
   if (!s && live.readAt == null) return <View style={{ flex: 1, justifyContent: 'center', backgroundColor: t.bg }}><ActivityIndicator color={t.primary} /></View>;
-  if (!s || s.endsAt <= now) return <Empty icon="checkmark-circle-outline" title="This has ended" text="Nobody can see anyone’s location any more, and nothing was kept." action={<Button title="Back to the map" onPress={() => router.dismissTo('/')} />} />;
+  if (!s || s.endsAt <= now) return <Empty icon="checkmark-circle-outline" title="This has ended" text={`${live.endedNear ? 'You came near a private place, so sharing ended by itself. ' : ''}Nobody can see anyone’s location any more, and nothing was kept.`} action={<Button title="Back to the map" onPress={() => router.dismissTo('/')} />} />;
   if (SHOW.come && isCome(s)) return <Redirect href={{ pathname: '/live/come', params: { id: s.id } }} />;
   if (askHome && noHome) return <HomeGate onNot={() => setAskHome(false)} />;
   const me = s.members.find((m) => m.me), others = s.members.filter((m) => !m.me);
@@ -53,6 +53,7 @@ export default function LiveSessionScreen() {
   const how = as ?? (iWalk(s) ? 'walk' : 'driver');
   const act = (p: Promise<unknown>, done?: string) => { setBusy(true); p.then(() => { if (done) toast(done, 'checkmark-circle'); }, said).finally(() => setBusy(false)); };
   const begin = async () => {
+    await mayStart(); // before a recording is begun for it
     if (!store.get().recording) {
       const r = await startJourney(how === 'walk' ? 'passenger' : how, how === 'walk' ? 'walk' : 'drive');
       if (!r.ok) { Alert.alert('Can’t start recording', r.reason ?? 'Unknown problem', [{ text: 'Help', onPress: () => router.push('/tracking-help') }, { text: 'OK' }]); return; }
@@ -83,7 +84,7 @@ export default function LiveSessionScreen() {
             <View style={{ flex: 1 }}>
               <T style={{ fontWeight: '800', fontSize: 17 }} color={me.sharing ? t.headerText : t.text}>{me.sharing ? (s.mutual && !others.some((m) => m.sharing) ? 'Your sharing is on' : 'They can see where you are') : me.status === 'arrived' ? 'You’ve arrived. Sharing is off.' : 'Nobody can see where you are'}</T>
               <T variant="small" color={me.sharing ? t.headerMuted : t.muted}>
-                {me.sharing ? (s.mutual && !others.some((m) => m.sharing) ? 'Shown only once they share too' : live.hidden ? 'Hidden for now: you’re near a private place' : others.filter((m) => m.status !== 'asked').length ? `Until ${s.untilFinish ? 'you finish' : clock(me.until ?? s.endsAt)}` : 'Once someone accepts your invitation') : s.mutual ? `You only see the meeting place, and so does ${others[0]?.name ?? 'the other person'}, unless you both switch this on` : 'Only you can switch it on'}
+                {me.sharing ? (s.mutual && !others.some((m) => m.sharing) ? 'Shown only once they share too' : live.hidden ? (AREAS ? 'Not shown just now: your phone is checking' : 'Hidden for now: you’re near a private place') : others.filter((m) => m.status !== 'asked').length ? `Until ${s.untilFinish ? 'you finish' : clock(me.until ?? s.endsAt)}` : 'Once someone accepts your invitation') : live.endedNear ? 'Sharing ended by itself: you’re near a private place' : s.mutual ? `You only see the meeting place, and so does ${others[0]?.name ?? 'the other person'}, unless you both switch this on` : 'Only you can switch it on'}
               </T>
             </View>
           </Row>

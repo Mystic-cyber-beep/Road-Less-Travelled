@@ -8,11 +8,12 @@ import { LonLat, haversine } from './geo';
 export interface HiddenArea { at: LonLat; r: number }
 /** Somewhere private is at least this far inside the edge, whichever way somebody goes. */
 export const INSIDE_M = 450;
-const OFFSET = [250, 450], MORE = [INSIDE_M, 650];
-/** An area already there will do for somewhere a few doors away: trip ends move about a little. */
-const NEARBY_M = 300;
+/** Made with some room over, so that it will also do for somewhere a few doors away: trip ends move about a little. */
+const OFFSET = [250, 450], MORE = [INSIDE_M + 150, INSIDE_M + 350];
+/** Sharing ends up to this much before the edge, a different distance every time; and it isn't started this close to it. */
+export const EARLY_M = 300;
 const between = ([a, b]: number[], x: number) => a + (b - a) * x;
-const covers = (a: HiddenArea, p: LonLat) => haversine(a.at, p) + NEARBY_M <= a.r;
+const covers = (a: HiddenArea, p: LonLat) => haversine(a.at, p) + INSIDE_M <= a.r;
 
 export function newArea(p: LonLat, random: () => number): HiddenArea {
   const off = between(OFFSET, random()), way = random() * 2 * Math.PI, r = off + between(MORE, random());

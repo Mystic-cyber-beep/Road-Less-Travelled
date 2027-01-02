@@ -11,7 +11,7 @@ import { LIVE_PILOT } from '../config/release';
 import { LonLat, haversine } from '../core/geo';
 import { LiveKind, LiveMember, LivePin, LiveSession, SPOT_WARNING, SpotWarning, aboutMinutes, aboutWalkMinutes, clock, goTo, iWalk, inviteText, leftLabel, memberLine, sharingWith, spacedCode } from '../core/live';
 import { onFoot, readMarker } from '../core/vehicleMarkers';
-import { admit, agreeSpot, arrive, block, checkSpot, confirmAdult, declineSpot, doneMeeting, liveProblem, liveState, newInvite, newWebInvite, parkAndWalk, setLiveHome, signInTester, signOutTester, stopAll, useLive, whereIAm } from '../services/live';
+import { AREAS, admit, agreeSpot, arrive, block, checkSpot, confirmAdult, declineSpot, doneMeeting, liveProblem, liveState, newInvite, newWebInvite, parkAndWalk, readEndedNear, setLiveHome, signInTester, signOutTester, stopAll, useLive, whereIAm } from '../services/live';
 import { useFigures } from '../services/figures';
 import { useNow } from '../services/liveUi';
 import { openDirections } from '../services/navigation';
@@ -61,20 +61,22 @@ export function LiveStrip() {
   const insets = useSafeAreaInsets();
   const now = useNow();
   const s = useLive();
-  if (!s.sessions.length && !s.stopping) return null;
+  if (!s.sessions.length && !s.stopping && !s.endedNear) return null;
   const mine = s.sessions.filter((x) => x.members.some((m) => m.me && m.sharing));
   const on = mine.length > 0;
   const until = on ? Math.max(...mine.map((x) => Math.min(x.endsAt, x.members.find((m) => m.me)!.until ?? x.endsAt))) : 0;
   const first = s.sessions[0];
-  const title = on ? `Sharing with ${sharingWith(mine)}` : first ? sessionTitle(first) : 'Stopped sharing';
-  const sub = !on && !first ? 'Telling the server as soon as there’s reception'
-    : on && s.hidden ? 'Hidden near a private place'
-    : s.offline ? 'No reception · they see your last spot'
+  const near = !on && s.endedNear; // it ended by itself: said until it is read
+  const title = on ? `Sharing with ${sharingWith(mine)}` : near ? 'Sharing has ended' : first ? sessionTitle(first) : 'Stopped sharing';
+  const sub = near ? `You’re near a private place${s.stopping ? ' · no reception yet' : ''}`
+    : !on && !first ? 'Telling the server as soon as there’s reception'
+    : on && s.hidden ? (AREAS ? 'Not shown just now' : 'Hidden near a private place')
+    : s.offline ? LIVE_PILOT ? 'No reception · last spot goes after 5 min' : 'No reception · they see your last spot'
     : on ? `${mine.some((x) => x.untilFinish) ? 'Until you finish' : leftLabel(until, now)}${s.mode === 'preview' ? ' · preview' : ''}`
     : `You’re not sharing · ${leftLabel(first!.endsAt, now)}`;
   return (
     <View style={[{ position: 'absolute', left: TAB_BAR.side, right: TAB_BAR.side, bottom: tabBarTop(insets.bottom) + 8, height: 54, borderRadius: 18, backgroundColor: on ? t.header : t.card, borderWidth: on ? 0 : 1, borderColor: t.border, flexDirection: 'row', alignItems: 'center', paddingLeft: 18, paddingRight: 6, gap: 10 }, cardShadow(t)]}>
-      <Pressable onPress={() => router.push(s.sessions.length === 1 ? { pathname: '/live/[id]', params: { id: first!.id } } : '/live')} accessibilityRole="button" accessibilityLabel={`${title}. ${sub}. Open`} style={{ flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+      <Pressable onPress={() => router.push(s.sessions.length === 1 && first ? { pathname: '/live/[id]', params: { id: first!.id } } : '/live')} accessibilityRole="button" accessibilityLabel={`${title}. ${sub}. Open`} style={{ flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
         <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: on ? (s.hidden || s.offline ? t.muted : '#4ADE80') : t.border }} />
         <View style={{ flex: 1, minWidth: 0 }}>
           <T cap={1.3} numberOfLines={1} style={{ fontWeight: '800', fontSize: 15, lineHeight: 19 }} color={on ? t.headerText : t.text}>{title}</T>
@@ -85,6 +87,10 @@ export function LiveStrip() {
         <Pressable accessibilityRole="button" accessibilityLabel="Stop sharing" hitSlop={6} onPress={() => { Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {}); stopAll().then(() => toast('Stopped. Nobody can see where you are.', 'eye-off'), () => {}); }}
           style={({ pressed }) => [{ height: 42, paddingHorizontal: 18, borderRadius: 12, backgroundColor: t.headerText, alignItems: 'center', justifyContent: 'center' }, pressed && { opacity: 0.8 }]}>
           <T cap={1.3} color={t.header} style={{ fontWeight: '800', fontSize: 15 }}>Stop</T>
+        </Pressable>
+      ) : near ? (
+        <Pressable accessibilityRole="button" accessibilityLabel="OK, I’ve read it" hitSlop={6} onPress={readEndedNear} style={{ height: 42, paddingHorizontal: 18, justifyContent: 'center' }}>
+          <T cap={1.3} style={{ fontWeight: '800', fontSize: 15 }}>OK</T>
         </Pressable>
       ) : null}
     </View>
@@ -361,7 +367,7 @@ export function HomeGate({ onNot, onDone }: { onNot?: () => void; /** home was t
     <ScrollView style={{ flex: 1, backgroundColor: t.bg }} contentContainerStyle={{ flexGrow: 1, padding: 24, gap: 16, justifyContent: 'center' }}>
       <Ionicons name="home" size={52} color={t.primary} style={{ alignSelf: 'center' }} />
       <T variant="display" center>Where’s home?</T>
-      <T center>Nobody sees you near it. It’s kept on this phone only.</T>
+      <T center>Sharing ends by itself before you’re near it. It’s kept on this phone only.</T>
       <Button title="I’m home now" kind="cta" size="lg" loading={busy} disabled={busy} onPress={() => { setBusy(true); whereIAm().then((p) => { if (p) setAt({ p, name: '' }); else Alert.alert('Not sure where you are', 'Try near a window, or find it on the map.'); }, said).finally(() => setBusy(false)); }} />
       <Button title="Find it" icon="search" kind="secondary" size="lg" disabled={busy} onPress={() => setFinding(true)} />
       <Button title="Not now" kind="ghost" onPress={onNot ?? (() => (router.canGoBack() ? router.back() : router.dismissTo('/')))} />

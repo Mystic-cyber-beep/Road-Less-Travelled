@@ -9,7 +9,7 @@ import { Button, Card, Chip, Divider, Input, T, ToggleRow, ListItem } from '../.
 import { LIVE_PILOT } from '../../config/release';
 import { KIND_LABEL, LENGTHS as USUAL, LiveKind, PILOT_LENGTHS, Pickup } from '../../core/live';
 import { useDriverLocked } from '../../hooks/useDriverLocked';
-import { checkLive, createSession, liveState, useLive } from '../../services/live';
+import { checkLive, createSession, liveState, mayStart, useLive } from '../../services/live';
 import { startJourney } from '../../services/tracking';
 import { store, useApp } from '../../state/store';
 import { mapState } from '../../state/mapState';
@@ -56,6 +56,7 @@ export default function NewLive() {
   const go = async () => {
     setBusy(true);
     try {
+      if (sharing) await mayStart(); // before a recording is begun for it
       // recording first: it is what keeps location working with the screen locked. If that fails, nothing is shared
       if (sharing && !store.get().recording) {
         const r = await startJourney(as === 'walk' ? 'passenger' : as, as === 'walk' ? 'walk' : 'drive');
