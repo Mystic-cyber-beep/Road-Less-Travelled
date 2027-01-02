@@ -167,7 +167,10 @@ begin
   return uid;
 end $$;
 -- for changing anything: the same, and it stays true until this call is done. Whoever takes this person off the list, or
--- switches everything off, waits for it and then sees all it did.
+-- switches everything off, waits for it and then sees all it did. They ask for live_settings as a whole first (live_gate):
+-- calls that come later queue behind them, so they wait only for the calls already under way, however many more keep coming.
+create or replace function private.live_gate() returns void language plpgsql volatile security definer set search_path = '' as $$
+begin lock table private.live_settings in exclusive mode; end $$; -- (reading the settings isn't held up, and never holds this up)
 create or replace function private.live_hold(p_uid uuid) returns void language plpgsql volatile security definer set search_path = '' as $$
 declare named boolean;
 begin
@@ -224,7 +227,8 @@ end $$;
 -- everything about everybody goes: who shared with whom, when, and where. What stays is the list of who may use it, and who blocked or reported whom.
 create or replace function private.live_clear() returns void language plpgsql security definer set search_path = '' as $$
 begin
-  update private.live_settings set enabled = false, on_until = null; -- first: it waits for every call that is under way, and stops new ones
+  perform private.live_gate();
+  update private.live_settings set enabled = false, on_until = null;
   perform 1 from private.live_sessions order by id for update;
   delete from private.live_sessions; -- with its members, positions, invitations and web links
   delete from private.live_adults;
@@ -233,6 +237,7 @@ end $$;
 create or replace function private.live_time_up() returns boolean language plpgsql security definer set search_path = '' as $$
 begin
   if not exists (select 1 from private.live_settings where enabled and on_until <= clock_timestamp()) then return false; end if;
+  perform private.live_gate();
   update private.live_settings set enabled = false where enabled and on_until <= clock_timestamp(); -- (not if it was switched on again while this waited)
   if not found then return true; end if;
   perform private.live_clear(); return true;
@@ -374,7 +379,7 @@ begin
       select m.session_id, uid, round(la::numeric, 5), round(lo::numeric, 5), (p->>'acc')::real, (p->>'heading')::real, coalesce((p->>'moving')::boolean, false), t, tr, coalesce((p->>'low')::boolean, false)
       from private.live_members m join private.live_sessions s on s.id = m.session_id
       where m.user_id = uid and m.device = dev and m.sharing and m.status = 'in' and m.until > now() and s.ended_at is null and s.ends_at > now()
-      for share of m
+      for no key update of m -- in turn: whoever ends this sharing then gets a turn too
     on conflict (session_id, user_id) do update set lat = excluded.lat, lon = excluded.lon, acc = excluded.acc, heading = excluded.heading, moving = excluded.moving, at = excluded.at, trail = excluded.trail, low = excluded.low
       where excluded.at >= private.live_positions.at;
     -- parked and walking now: the marker follows, the session doesn't change

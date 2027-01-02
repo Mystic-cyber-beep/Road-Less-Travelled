@@ -5,7 +5,7 @@ import { AppState } from 'react-native';
 import { bounded } from '../core/bounded';
 import { LonLat, projectToSegment } from '../core/geo';
 import { LiveKind, LivePin, LiveSession, Pickup, Sent, cleanCode, arriveWithin, hasArrived, nearPrivate, readSessions, shareTrail, shouldSend, SpotWarning, spotWarnings } from '../core/live';
-import { HiddenArea, hiddenAreas, inHidden } from '../core/hiddenArea';
+import { EARLY_M, HiddenArea, hiddenAreas, inHidden } from '../core/hiddenArea';
 import { Motion, Travel, TravelState, markerFor, stepMotion, stepTravel, travelMarker } from '../core/vehicleMarkers';
 import { LIVE_TEST } from '../config/liveTest';
 import { LIVE_MARK, LIVE_PILOT, LIVE_REAL } from '../config/release';
@@ -62,6 +62,8 @@ export interface LiveState {
   codes: Record<string, string>;
   /** nothing sent right now because you are near somewhere private (home, work) */
   hidden: boolean;
+  /** sharing ended by itself because you came near somewhere private. Said on this phone only, until it is read or sharing starts again */
+  endedNear: boolean;
   sentAt: number | null;
   showTrail: boolean;
   tellBattery: boolean;
@@ -74,7 +76,7 @@ export interface LiveState {
   /** in a private live-test build: the made-up name signed in to the test server */
   tester: string | null;
 }
-const EMPTY: LiveState = { mode: 'preview', adult: false, sessions: [], readAt: null, offline: false, codes: {}, hidden: false, sentAt: null, showTrail: false, tellBattery: false, travel: 'drive', home: false, stopping: false, tester: null };
+const EMPTY: LiveState = { mode: 'preview', adult: false, sessions: [], readAt: null, offline: false, codes: {}, hidden: false, endedNear: false, sentAt: null, showTrail: false, tellBattery: false, travel: 'drive', home: false, stopping: false, tester: null };
 let state = EMPTY;
 const subs = new Set<() => void>();
 function set(p: Partial<LiveState>) { state = { ...state, ...p }; subs.forEach((f) => f()); }
@@ -82,7 +84,7 @@ export const liveState = () => state;
 export const useLive = () => useSyncExternalStore((f) => { subs.add(f); return () => subs.delete(f); }, liveState, liveState);
 
 // ───────────────────────── what survives closing the app: which session, never a position
-interface Kept { /** what was started, joined or switched on here: this phone sends for nothing else */ own?: string[]; /** which server this belongs to: a session on the test server is never mentioned to another */ on?: string | null; mode: Mode; codes: Record<string, string>; sharing: string[]; showTrail: boolean; tellBattery?: boolean; stops: Stop[];
+interface Kept { /** what was started, joined or switched on here: this phone sends for nothing else */ own?: string[]; /** which server this belongs to: a session on the test server is never mentioned to another */ on?: string | null; mode: Mode; codes: Record<string, string>; sharing: string[]; showTrail: boolean; tellBattery?: boolean; /** LiveState.endedNear */ near?: boolean; stops: Stop[];
   /** agreed meeting places, so they still show with no reception after the app was closed. A chosen place, never a position. */
   places?: KeptPlace[] }
 interface KeptPlace { id: string; kind: LiveKind; title: string | null; host: boolean; endsAt: number; meeting: LivePin; pickup: Pickup | null }
@@ -95,7 +97,7 @@ let loading: Promise<void> | null = null;
 onAccountChange(async () => {
   if (again) { clearTimeout(again); again = null; }
   await flushing?.catch(() => {});
-  kept = NOTHING; state = EMPTY; loading = null; checkedAt = 0; last = null; recent = []; spots = null; areas = null; told = false; motion = null; travel = null; travelOf = null;
+  kept = NOTHING; state = EMPTY; loading = null; checkedAt = 0; last = null; recent = []; spots = null; areas = null; told = false; early = null; lookedAt = 0; motion = null; travel = null; travelOf = null;
   await loadLive();
 });
 export function loadLive(): Promise<void> {
@@ -106,7 +108,7 @@ export function loadLive(): Promise<void> {
     if (!LIVE_REAL && kept.mode === 'server') // the trial's version was here before, and this one may not share: everything it was in is left
       await keep({ mode: 'preview', codes: {}, sharing: [], own: [], places: [], stops: [...kept.stops, ...(kept.own ?? kept.sharing).map((id): Stop => ({ do: 'leave', id, mode: 'server' }))] });
     await endedBefore();
-    set({ home: !!(await ownPlaces()).home, tester: await loadTester(), mode: kept.mode, codes: kept.codes, showTrail: kept.showTrail, tellBattery: !!kept.tellBattery, sessions: state.sessions.length ? state.sessions : fromKept(), adult: await kvGet('live:adult', false), stopping: kept.stops.length > 0 });
+    set({ home: !!(await ownPlaces()).home, tester: await loadTester(), mode: kept.mode, codes: kept.codes, showTrail: kept.showTrail, tellBattery: !!kept.tellBattery, endedNear: !!kept.near, sessions: state.sessions.length ? state.sessions : fromKept(), adult: await kvGet('live:adult', false), stopping: kept.stops.length > 0 });
   })().catch(() => { loading = null; });
   return loading;
 }
@@ -246,11 +248,13 @@ export function liveProblem(e: any): string {
   if (LIVE_TEST && /live_signed_out|permission denied|JWT/.test(m)) return 'Sign in to the live test first (Profile → My people).';
   if (/live_signed_out/.test(m)) return 'Sign in first (Profile → Account and privacy).';
   if (/live_near_home/.test(m)) return 'That’s close to home. Choose somewhere public.';
-  if (/live_home/.test(m)) return 'Say where home is first, so sharing goes quiet there.';
+  if (/live_home/.test(m)) return 'Say where home is first, so nobody sees you near it.';
   if (/live_unsure/.test(m)) return 'We can’t tell yet if that’s near home. Try again in a moment.';
   if (/live_device/.test(m)) return 'This phone couldn’t get ready to share. Close the app and try again.';
   if (LIVE_PILOT && /live_off/.test(m)) return 'Live sharing isn’t on for you just now.';
   if (/live_off/.test(m)) return 'Live sharing isn’t switched on yet.';
+  if (/live_start_near/.test(m)) return 'You’re near home, or somewhere you often stop. Start once you’re further away.';
+  if (/live_where/.test(m)) return 'This phone can’t tell where it is yet. Try again in the open.';
   return 'No answer. Check your reception and try again.';
 }
 
@@ -318,12 +322,16 @@ async function usualSpots(): Promise<LonLat[] | null> {
   return spots?.list ?? null; // unknown yet: nothing is sent until it is known
 }
 /** With people on the other end of it, the area nobody is shown in gives nothing away (core/hiddenArea.ts). The preview and the practice phones, where nobody is, keep the plain distance. */
-const AREAS = LIVE_PILOT || LIVE_TEST != null, QUIET = 'live:quiet';
+export const AREAS = LIVE_PILOT || LIVE_TEST != null;
+const QUIET = 'live:quiet';
 let areas: HiddenArea[] | null = null;
+const chance = () => (require('expo-crypto') as typeof import('expo-crypto')).getRandomBytes(4).reduce((n, b) => (n + b) / 256, 0);
+/** How much before the edge this time's sharing ends. */
+let early: number | null = null;
 async function hiddenIn(list: LonLat[]): Promise<(p: LonLat, acc: number | null) => boolean> {
   if (!AREAS) return (p) => nearPrivate(p, list);
-  const had = (areas ??= await kvGet<HiddenArea[]>(QUIET, [])), C = require('expo-crypto') as typeof import('expo-crypto');
-  const { all, now } = hiddenAreas(list, had, () => C.getRandomBytes(4).reduce((n, b) => (n + b) / 256, 0));
+  const had = (areas ??= await kvGet<HiddenArea[]>(QUIET, []));
+  const { all, now } = hiddenAreas(list, had, chance);
   if (all.length !== had.length) { await kvSet(QUIET, all); areas = all; } // kept first: one used and then forgotten would be made again, differently
   return (p, acc) => inHidden(p, acc, now);
 }
@@ -339,6 +347,28 @@ async function hideNow() {
   try { await via(state.mode).hide(); told = true; }
   catch (e) { if (isNetwork(e)) { set({ offline: true }); hideAgain = setTimeout(() => { hideAgain = null; if (state.hidden && !busy) hideNow().catch(() => {}); }, 10_000); } else await refreshLiveSessions(); }
 }
+/**
+ * Somewhere private: with people on the other end, sharing ends, as if Stop had been pressed, and doesn't come back by itself.
+ * They are told no more than that. An area nobody leaves or comes back to on the map says less than one somebody does.
+ */
+async function endNear() {
+  lookedAt = 0; set({ endedNear: true }); keep({ near: true }).catch(() => {});
+  const kind = (id: string) => state.sessions.find((s) => s.id === id)?.kind;
+  if (kept.sharing.some((id) => !kind(id))) await bounded(() => refreshLiveSessions(), 5000); // the app was closed: which kind is it?
+  await Promise.all(kept.sharing.map((id) => stop({ do: kind(id) === 'share' ? 'end' : 'off', id, mode: state.mode })));
+}
+export const readEndedNear = () => { set({ endedNear: false }); keep({ near: false }).catch(() => {}); };
+/** Before anything is started (a recording too): may this phone share from where it is? Not near somewhere private, and not when that can't be told. */
+export async function mayStart(): Promise<void> {
+  await homeFirst();
+  if (!AREAS || Date.now() - lookedAt < 20_000) return; // (and every position is looked at again once it is on)
+  const p = await whereIAm(); if (!p) throw new Error('live_where');
+  const near = await isHidden(p, 100 + EARLY_M);
+  if (near !== false) throw new Error(near ? 'live_start_near' : 'live_unsure');
+  lookedAt = Date.now(); if (!kept.sharing.length) early = null;
+  if (state.endedNear) readEndedNear();
+}
+let lookedAt = 0;
 export const forgetPrivateSpots = () => { spots = null; };
 
 /** Called with every batch the recorder has already saved. Never awaited by it, and never throws. */
@@ -369,7 +399,8 @@ async function take(locations: LocationObject[]) {
   busy = true;
   try {
     // looked at with every position, not only when one is due: the last one must go as soon as it is somewhere private
-    const quiet = await isHidden([here.lon, here.lat], here.acc);
+    const quiet = await isHidden([here.lon, here.lat], AREAS ? (here.acc ?? 100) + (early ??= chance() * EARLY_M) : here.acc);
+    if (quiet && AREAS) { await endNear(); return; }
     if (quiet !== false || (LIVE_PILOT && !state.home)) { await hideNow(); return; }
     if (!shouldSend(last, now, { ...here, moving: motion.moving })) return;
     const mode = state.mode;
@@ -490,7 +521,7 @@ export async function createSession({ onFoot, who, ...p }: NewSession & { showTr
   await checkLive();
   if (LIVE_TEST && state.mode !== 'server') throw new Error('live_signed_out'); // never made-up people in a real test
   if (LIVE_PILOT && state.mode !== 'server') throw new Error(liveSignedIn() ? 'live_off' : 'live_signed_out');
-  if (p.kind === 'share' || p.sharing) await homeFirst();
+  if (p.kind === 'share' || p.sharing) await mayStart();
   await notHome(p.meeting);
   if (kept.stops.length) await bounded(flushStops(), LIMIT); // a Finish still to be told would end this new one too
   const r = await api().create({ ...p, ...card(), ...(onFoot ? { marker: markerFor(look(), 'walk') } : {}), ...(state.mode === 'preview' && who ? { who } : {}) });
@@ -521,7 +552,7 @@ export async function joinInvite(raw: string): Promise<string> {
   return id;
 }
 export async function startSharing(id: string, minutes?: number) {
-  await homeFirst();
+  await mayStart();
   await flushStops(); // an earlier stop must not arrive after this
   await api().sharing(id, true, minutes, card().marker); // the marker for how you travel now, not when you joined
   last = null;
@@ -608,4 +639,4 @@ export function useOpenAppPosition() {
   }, [sharing]);
 }
 /** For tests: this phone's memory, as after the app was closed. */
-export function forgetLiveMemory() { loading = null; unsaved = []; kept = { mode: 'preview', codes: {}, sharing: [], showTrail: false, stops: [] }; motion = null; last = null; spots = null; areas = null; told = false; recent = []; checkedAt = 0; busy = false; state = { ...state, sessions: [], codes: {}, mode: 'preview', offline: false, stopping: false, hidden: false, sentAt: null }; }
+export function forgetLiveMemory() { loading = null; unsaved = []; kept = { mode: 'preview', codes: {}, sharing: [], showTrail: false, stops: [] }; motion = null; last = null; spots = null; areas = null; told = false; early = null; lookedAt = 0; recent = []; checkedAt = 0; busy = false; state = { ...state, sessions: [], codes: {}, mode: 'preview', offline: false, stopping: false, hidden: false, sentAt: null }; }

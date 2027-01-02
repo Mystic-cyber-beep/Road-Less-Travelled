@@ -32,9 +32,13 @@ async function phone(fake: FakeSupabase, name: string, known = false) {
   await (known ? p.cloud.signIn : p.cloud.signUp)(`${name.toLowerCase()}@example.com`, 'correct-horse-1');
   return p;
 }
+const HOME: [number, number] = [138.60123, -34.90123];
 type Phone = Awaited<ReturnType<typeof phone>>;
-const fix = (lat: number, lon: number) => ({ timestamp: Date.now(), coords: { latitude: lat, longitude: lon, accuracy: 6, speed: 15, heading: 90, altitude: null, altitudeAccuracy: null } }) as any;
-async function go(p: Phone, ...f: [number, number][]) { ahead += 21_000; const s = p.live.liveState(), before = `${s.sentAt} ${s.hidden}`; p.live.onRecordedFixes(f.map(([a, b]) => fix(a, b))); for (let i = 0; i < 150; i++) { const n = p.live.liveState(); if (`${n.sentAt} ${n.hidden}` !== before) return; await new Promise((r) => setTimeout(r, 20)); } }
+/** every position the phones here were given: what they send has to be one of these, and nothing worked out from it */
+const given: { at: number; lat: number; lon: number; acc: number }[] = [];
+const fix = (lat: number, lon: number) => { const f = { at: Date.now() + given.length % 7, lat, lon, acc: 4 + (given.length * 5) % 11 }; given.push(f); return { timestamp: f.at, coords: { latitude: lat, longitude: lon, accuracy: f.acc + 0.3, speed: 15, heading: 90, altitude: null, altitudeAccuracy: null } } as any; };
+const standing = (lat: number, lon: number, accuracy = 8) => { ahead += 21_000; g.__here = { latitude: lat, longitude: lon, accuracy }; };
+async function go(p: Phone, ...f: [number, number][]) { ahead += 21_000; const s = p.live.liveState(), before = `${s.sentAt} ${s.hidden} ${s.endedNear}`; p.live.onRecordedFixes(f.map(([a, b]) => fix(a, b))); for (let i = 0; i < 150; i++) { const n = p.live.liveState(); if (`${n.sentAt} ${n.hidden} ${n.endedNear}` !== before) return; await new Promise((r) => setTimeout(r, 20)); } }
 const seen = async (p: Phone, who: string) => { await p.live.refreshLiveSessions(); return p.live.liveState().sessions.flatMap((s) => s.members).find((m) => m.name === who)?.pos ?? null; };
 const problem = async (x: Promise<any>) => { try { await x; return 'no error'; } catch (e: any) { return String(e.message); } };
 
@@ -65,27 +69,51 @@ d('the trial', () => {
     expect(cy.live.liveProblem(new Error('live_off'))).toBe('Live sharing isn’t on for you just now.'); expect(cy.live.liveState().adult).toBe(false);
   });
 
-  test('nobody shares before their phone knows where home is, and near it nothing is sent and the last position goes', async () => {
+  test('nobody shares before their phone knows where home is, and nothing is started near it', async () => {
     expect(await problem(ana.live.createSession({ kind: 'share', minutes: 60 }))).toBe('live_home');
-    await ana.live.setLiveHome([138.60123, -34.90123], 'A made-up street');
-    expect(ana.live.liveState().home).toBe(true);
-    const id = await ana.live.createSession({ kind: 'share', minutes: 720, until_finish: true, showTrail: true }), s = ana.live.liveState().sessions[0];
-    expect(s.maxEndsAt - Date.now()).toBeLessThanOrEqual(120 * 60_000 + 1000);
-    await ben.live.joinInvite(ana.live.liveState().codes[id]);
-    await go(ana, [-34.9, 138.602], [-34.9, 138.604]); // 370 m away
-    expect(ana.live.liveState().hidden).toBe(true); expect(await seen(ben, 'Ana')).toBeNull();
-    await go(ana, [-34.9, 138.62], [-34.9, 138.63]);
-    expect(await seen(ben, 'Ana')).toMatchObject({ lat: -34.9, lon: 138.63, trail: [] }); // asked for a trail: none is sent
-    await go(ana, [-34.9, 138.605]);
-    expect(await seen(ben, 'Ana')).toBeNull(); expect(await positions()).toBe(0); // home again: not even where it was before
-    expect(ana.live.liveState().sessions[0].members[0].sharing).toBe(true); // and sharing is still on
-    await go(ana, [-34.9, 138.62], [-34.9, 138.63]); expect(await seen(ben, 'Ana')).toMatchObject({ lon: 138.63 });
-    // no reception just as they get there: it goes as soon as there is some
-    airplane = true; await go(ana, [-34.9, 138.605]); expect(ana.live.liveState().hidden).toBe(true); airplane = false;
-    expect(await positions()).toBe(1); await new Promise((r) => setTimeout(r, 10_500)); expect(await positions()).toBe(0);
+    await ana.live.setLiveHome(HOME, 'A made-up street'); expect(ana.live.liveState().home).toBe(true);
+    const n = sent.length;
+    for (const [lat, lon] of [[-34.90123, 138.60123], [-34.9, 138.604], [-34.9, 138.6095]]) { standing(lat, lon); expect(await problem(ana.live.createSession({ kind: 'share', minutes: 60 }))).toBe('live_start_near'); expect(await problem(ana.live.mayStart())).toBe('live_start_near'); }
+    expect(ana.live.liveProblem(new Error('live_start_near'))).toMatch(/near home, or somewhere you often stop/);
+    standing(-34.95, 138.65, 900); expect(await problem(ana.live.mayStart())).toBe('live_where'); // no idea where it is: no
+    standing(-34.95, 138.65); const was = ana.gems.myPrivateSpots; (ana.gems as any).myPrivateSpots = async () => { throw new Error('disk'); }; ana.live.forgetPrivateSpots();
+    expect(await problem(ana.live.createSession({ kind: 'share', minutes: 60 }))).toBe('live_unsure'); (ana.gems as any).myPrivateSpots = was;
+    expect(sent.slice(n).filter((m) => m.fn !== 'live_ready')).toEqual([]); // and the server hears nothing of any of it
+  });
+
+  test('coming near home ends it for good, a different distance before the edge each time, and the other person is told only that it ended', async () => {
+    const begin = async () => { standing(-34.95, 138.65); const id = await ana.live.createSession({ kind: 'share', minutes: 720, until_finish: true, showTrail: true }); await ben.live.joinInvite(ana.live.liveState().codes[id]); return id; };
+    await begin(); expect(ana.live.liveState().sessions[0].maxEndsAt - Date.now()).toBeLessThanOrEqual(120 * 60_000 + 1000);
+    await go(ana, [-34.9, 138.63]); expect(await seen(ben, 'Ana')).toMatchObject({ lat: -34.9, lon: 138.63, trail: [] }); // asked for a trail: none is sent
+    const n = sent.length; await go(ana, [-34.9, 138.605]);
+    expect(ana.live.liveState()).toMatchObject({ endedNear: true, sessions: [] }); expect(await positions()).toBe(0);
+    await ben.live.refreshLiveSessions(); expect(ben.live.liveState()).toMatchObject({ sessions: [], endedNear: false });
+    // what the server is told is what pressing Stop tells it, and no more
+    await new Promise((r) => setTimeout(r, 100)); const ended = sent.slice(n).filter((m) => m.fn !== 'live_read').map((m) => [m.fn, Object.keys(m.body).sort().join(), m.body.p_end]); expect(ended).toEqual([['live_leave', 'p_end,p_session', true]]);
+    await go(ana, [-34.9, 138.63]); await ben.live.refreshLiveSessions(); expect(ben.live.liveState().sessions).toEqual([]); expect(await positions()).toBe(0); // gone past: it doesn't come back
+    ana.live.forgetLiveMemory(); await ana.live.loadLive(); expect(ana.live.liveState().endedNear).toBe(true); ana.live.readEndedNear(); expect(ana.live.liveState().endedNear).toBe(false); // it waits to be read
+    // with no reception just as they get there: told as soon as there is some
+    await begin(); await go(ana, [-34.9, 138.63]); expect(await positions()).toBe(1);
+    airplane = true; await go(ana, [-34.9, 138.605]); expect(ana.live.liveState()).toMatchObject({ endedNear: true, stopping: true }); airplane = false;
+    await new Promise((r) => setTimeout(r, 15_500)); expect(await positions()).toBe(0); expect(ana.live.liveState().stopping).toBe(false);
+    // closed by the phone, and opened again by a position from the recorder when it is already near
+    await begin(); await go(ana, [-34.9, 138.63]); ana.live.forgetLiveMemory(); await go(ana, [-34.9, 138.605]); await new Promise((r) => setTimeout(r, 500)); expect(await positions()).toBe(0); await ben.live.refreshLiveSessions(); expect(ben.live.liveState().sessions).toEqual([]);
+    // where it ends: not the same distance twice
+    const ends: number[] = [];
+    for (let k = 0; k < 6; k++) { await begin(); let lon = 138.64; while (!ana.live.liveState().endedNear && lon > 138.6) { lon -= 0.0003; await go(ana, [-34.9, lon]); } ends.push(lon); }
+    expect((Math.max(...ends) - Math.min(...ends)) * 91_300).toBeGreaterThan(40);
     // the same area every time, and it isn't round home
     const area = await ana.db.kvGet<any[]>('live:quiet', []); expect(area).toHaveLength(1); expect(Math.hypot((area[0].at[0] - 138.60123) * 91_300, (area[0].at[1] + 34.90123) * 110_900)).toBeGreaterThan(240);
-    await ana.live.endSession(id); expect(await seen(ben, 'Ana')).toBeNull();
+    for (const lon of ends) expect((lon - area[0].at[0]) * 91_300).toBeGreaterThan(Math.sqrt(Math.max(0, area[0].r ** 2 - ((area[0].at[1] + 34.9) * 110_900) ** 2)) - 5);
+  });
+
+  test('at a meet-up only their own sharing stops: the place and the other person carry on, and it looks like any Stop', async () => {
+    standing(-34.95, 138.65); const id = await ana.live.createSession({ kind: 'meet', minutes: 60, sharing: true, meeting: { lat: -34.95, lon: 138.65, name: 'Test Kiosk' } }); await ben.live.joinInvite(ana.live.liveState().codes[id]);
+    const view = async () => { await ben.live.refreshLiveSessions(); return ben.live.liveState().sessions.map((s) => ({ ...s, endsAt: 0, maxEndsAt: 0, meeting: s.meeting && { ...s.meeting, at: 0 }, members: s.members.filter((m) => !m.me).map((m) => ({ ...m, statusAt: 0 })) })); }; // (the clock here is moved on by hand)
+    await go(ana, [-34.94, 138.65]); await ana.live.stopSharing(id); const stopped = await view(); expect(stopped[0].members[0]).toMatchObject({ sharing: false, pos: null });
+    standing(-34.95, 138.65); await ana.live.startSharing(id); await go(ana, [-34.94, 138.65]); await go(ana, [-34.9, 138.605]); await new Promise((r) => setTimeout(r, 200));
+    expect(ana.live.liveState()).toMatchObject({ endedNear: true }); expect(ana.live.liveState().sessions.map((s) => s.id)).toEqual([id]); expect(await view()).toEqual(stopped);
+    standing(-34.95, 138.65); await ana.live.startSharing(id); expect(ana.live.liveState().endedNear).toBe(false); await ana.live.endSession(id);
   });
 
   test('nobody is asked to meet near home, whoever asks, and when that can’t be told the answer is no', async () => {
@@ -102,8 +130,11 @@ d('the trial', () => {
     const was = ben.gems.myPrivateSpots; (ben.gems as any).myPrivateSpots = async () => { throw new Error('disk'); }; ben.live.forgetPrivateSpots();
     expect(await problem(ben.live.setMeeting(id, { lat: -34.95, lon: 138.66, name: null, note: null }))).toBe('live_unsure'); expect(await ben.live.checkSpot([138.66, -34.95])).toContain('home');
     (ben.gems as any).myPrivateSpots = was;
-    await ben.live.startSharing(id);
+    standing(-34.95, 138.65); await ben.live.startSharing(id);
     await go(ben, [-34.93, 138.64]); expect(await seen(ana, 'Ben')).toMatchObject({ lat: -34.93 });
+    // for as long as it can't be told while sharing, nothing is shown either
+    (ben.gems as any).myPrivateSpots = async () => { throw new Error('disk'); }; ben.live.forgetPrivateSpots(); await go(ben, [-34.931, 138.64]); expect(ben.live.liveState()).toMatchObject({ hidden: true, endedNear: false }); await new Promise((r) => setTimeout(r, 200)); expect(await seen(ana, 'Ben')).toBeNull();
+    (ben.gems as any).myPrivateSpots = was; await go(ben, [-34.93, 138.64]); expect(await seen(ana, 'Ben')).toMatchObject({ lat: -34.93 });
   });
 
   test('the same account on another phone: it is told of nothing, sends nothing, and can’t make this one send', async () => {
@@ -121,7 +152,7 @@ d('the trial', () => {
     await ben.live.startSharing(id); await go(ben, [-34.93, 138.64]); expect(await positions()).toBe(1);
   });
 
-  test('every message, and every part of it, is on the agreed list; home, and how far it is, are in none', async () => {
+  test('every message, and every part of it, is on the agreed list, with the value it should have; home, and how far it is, are in none', async () => {
     const PLACE = ['lat', 'lon', 'name', 'note', 'at', 'acc', 'age', 'low'], AGREED: Record<string, string[]> = {
       live_ready: [], live_adult: [], live_read: [], live_hide: [], live_finish: [], live_invite: ['p_session'], live_peek: ['p_code'], live_arrive: ['p_session'], live_done: ['p_session'], live_leave: ['p_session', 'p_end'],
       live_join: ['p_code', 'p', 'p.name', 'p.color', 'p.marker'], live_sharing: ['p_session', 'p_on', 'p_minutes', 'p_marker'], live_admit: ['p_session', 'p_user', 'p_yes'], live_extend: ['p_session', 'p_minutes'], live_block: ['p_user', 'p_reason'],
@@ -132,11 +163,16 @@ d('the trial', () => {
     expect(new Set(sent.map((m) => m.fn)).size).toBeGreaterThan(8); expect(sent.filter((m) => m.fn === 'live_post').length).toBeGreaterThan(4);
     for (const m of sent) { expect({ fn: m.fn, more: parts(m.body).filter((k) => !AGREED[m.fn]?.includes(k)) }).toEqual({ fn: m.fn, more: [] }); expect(Object.keys(m.headers).filter((h) => !HEADERS.includes(h))).toEqual([]); expect(m.headers['x-rlt-live']).toBe('trial-2'); expect(m.headers['x-rlt-device']).toMatch(/^[0-9a-f]{64}$/); }
     expect(new Set(sent.map((m) => m.headers['x-rlt-device'])).size).toBe(4); // one for each phone here, the same every time
+    // a right name isn't enough: each value is the one the phone was given, not something worked out and put in its place
+    const posts = sent.filter((m) => m.fn === 'live_post').map((m) => m.body.p), look = new Set(posts.map((p) => p.marker));
+    for (const p of posts) { const f = given.find((x) => x.at === p.at && x.lat === p.lat && x.lon === p.lon); expect({ p, known: !!f }).toMatchObject({ known: true }); expect(p).toEqual({ at: f!.at, lat: f!.lat, lon: f!.lon, acc: f!.acc, heading: 90, moving: true, marker: [...look][0] }); }
+    const NUMBERS = new Set([60, 720, -34.95, 138.65, -34.8, 138.7]), numbers = (o: any): number[] => (typeof o === 'number' ? [o] : o && typeof o === 'object' ? Object.values(o).flatMap(numbers) : []), words = (o: any, k: string): any[] => (o && typeof o === 'object' ? Object.entries(o).flatMap(([n, v]) => (n === k ? [v] : words(v, k))) : []);
+    for (const m of sent) if (m.fn !== 'live_post') { expect(numbers(m.body).filter((n) => !NUMBERS.has(n))).toEqual([]); for (const [k, ok] of [['name', ['Ana', 'Ben', 'Test Kiosk', null]], ['color', ['#3A86FF']], ['marker', [...look]], ['note', [null]], ['title', [null]]] as const) expect(words(m.body, k).filter((v) => !(ok as readonly any[]).includes(v))).toEqual([]); }
     // what is asked for with them that isn't on the list doesn't go, even if a screen passes it on by mistake
     const n = sent.length; await ana.live.setMeeting(ana.live.liveState().sessions[0].id, { lat: -34.951, lon: 138.651, name: 'x', note: null, home: 1234, fromHome: 900 } as any); expect(JSON.stringify(sent.slice(n))).not.toMatch(/home|1234|900/i);
     // nothing near either home ever went out, nor the made-up street, nor the areas, nor the phone's own secret to anybody but the sharing server
     const secret = new Set(sent.map((m) => m.headers['x-rlt-device']));
-    expect(out.filter((x) => /138\.60|34\.901|made-up street|own:places|ownPlaces|live:quiet/.test(x))).toEqual([]); expect(out.filter((x) => [...secret].some((k) => x.includes(k)))).toEqual([]);
+    expect(out.filter((x) => /138\.60[0-6]|34\.901|made-up street|own:places|ownPlaces|live:quiet/.test(x))).toEqual([]); expect(out.filter((x) => [...secret].some((k) => x.includes(k)))).toEqual([]);
   });
 
   test('taken off the list, or switched off: gone from the other phone, and this one stops sending', async () => {

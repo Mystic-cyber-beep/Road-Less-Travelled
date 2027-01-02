@@ -34,5 +34,5 @@ export type LocationRegion = { identifier?: string; latitude: number; longitude:
 export const stopLocationUpdatesAsync = async () => { g.__loc.started = false; if (g.__loc.running !== undefined) g.__loc.running = false; };
 export const hasStartedLocationUpdatesAsync = async () => g.__loc.started;
 export const getLastKnownPositionAsync = async () => null;
-export const getCurrentPositionAsync = async () => ({ coords: { latitude: -34.92, longitude: 138.6 } });
+export const getCurrentPositionAsync = async () => ({ coords: { latitude: -34.92, longitude: 138.6, accuracy: 8, ...(globalThis as any).__here } });
 export type LocationObject = { timestamp: number; coords: { latitude: number; longitude: number; accuracy: number | null; speed: number | null; heading: number | null } };

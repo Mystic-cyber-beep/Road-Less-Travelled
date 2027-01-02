@@ -40,8 +40,8 @@ B="<private folder>/rlt.enc <private folder>/rlt.key"
 | --- | --- | --- | --- |
 | 9 | `python3 pilot.py off` | The off switch, tried before it is needed. "On" refuses without it | It doesn't say `OFF` |
 | 10 | `python3 pilot.py on` | Checks the sign-ins again, then on, **for three hours** | It doesn't say `for 2 named people` |
-| | **The test:** `LIVE_TWO_PHONE_TEST.md` | | Someone still shows after Stop, the wrong person can see you, or a journey is lost: step 11 at once |
-| 11 | `python3 pilot.py off`, **straight after** | Ends every share. Every position, name, status and time goes | It doesn't say `OFF`: run it again, then `remove` |
+| | **The test:** `LIVE_TWO_PHONE_TEST.md` | | Someone still shows after Stop, the wrong person can see you, or a journey is lost: both press Stop, and step 11 straight away |
+| 11 | `python3 pilot.py off`, **straight after** | Ends every share. Every position, name, status and time goes | It doesn't say `OFF` within half a minute: see "If off hangs" |
 | 12 | `python3 backup.py compare $B` | Same as step 4. Rows may differ: new passwords, or a phone that backed up | A table, rule or function differs |
 | 13 | The day after: `python3 pilot.py tidy`, then `status` | Nothing is left: `kept` is 0 | It isn't 0: `off` |
 
@@ -49,7 +49,18 @@ B="<private folder>/rlt.enc <private folder>/rlt.key"
 
 **No answer from the server?** It may or may not have been done. Run `python3 pilot.py status` first. Never just repeat the step.
 
-**During the test:** `status` prints counts only, and how many minutes are left. `drop <file>` takes one person off, and off every map, at once.
+**During the test:** `status` prints counts only, and how many minutes are left. `drop <file>` takes one person off the list, and off every map.
+
+**How quick:** off, drop and Stop took under a quarter of a second, and remove under a second, with one account calling 20 times over without a pause
+(`supabase/livefamily/flood.sh`, on a computer). The other phone shows it the next time it asks: within 5 seconds with a live page or the map open, 20 otherwise.
+
+**If off hangs,** or there is no answer:
+1. Everybody presses **Stop** on their own phone. That doesn't need the off switch.
+2. Stop the command (Ctrl and C), then `python3 pilot.py status`. If it says `"on": false`, it was done.
+3. If not, `off` again. Still nothing: `remove`.
+4. The backstop needs nobody: each share ends after two hours at most, and everything is off after three. A position with no news goes after 5 minutes.
+
+The same for `drop`: if it hangs, switch everything off.
 
 **If nobody presses off:** after three hours it is off by itself, for everybody, without any key. The next phone that asks, or `tidy`, clears the rest away.
 
@@ -61,7 +72,8 @@ The command takes the date of that yes. The server refuses without it, and refus
 1. Kara says yes, in writing, to **how many** (15 at most) and **who**. Every one is an adult who has said yes themselves. No children.
 2. Every one of them has the `live_pilot` build. If it comes from Google Play, the Data safety answers must say live location first:
    the draft in `docs/store/DATA_SAFETY_DRAFT.md` is for a version without it.
-3. Steps 1 and 2 again, with sharing **off**, for a fresh copy that is proved. Then:
+3. Kara has decided how long blocks and reports are kept (below).
+4. Steps 1 and 2 again, with sharing **off**, for a fresh copy that is proved. Then:
 
 | Command | Stop if |
 | --- | --- |
@@ -74,9 +86,23 @@ The same limits hold for everyone: two hours each, three hours in all, no trail,
 
 ## What it does not do
 
-- There is no timer on the server. When time is up, people are hidden at once; what is stored is deleted at the next call from any phone, at `tidy`, or at `off`.
-- Home is hidden by the phone. The server never knows where anyone lives, so it can't check it.
-- A hidden area makes home hard to find. It can't make it impossible for somebody who watches every trip. So: only with people you trust, and not from home.
-- If a phone loses reception on its way home, its last position stays, with its age, for up to 15 minutes.
+- There is no timer on the server. When time is up, nobody is shown any more; what is stored is deleted at the next call from any phone, at `tidy`, or at `off`.
+- Near home, or somewhere a person often stops, their phone won't start sharing, and ends it on the way in. It doesn't start again by itself. The other person sees only that it ended, as with Stop.
+- That is done by the phone. The server never knows where anyone lives, so it can't check it.
+- It makes home hard to find. It can't make it impossible for somebody who watches every trip. So: only with people you trust, and not from home.
+- If a phone loses reception on its way home, its last position stays, with its age, for up to 5 minutes.
 - Leaving, stopping and blocking always work, even switched off or from another phone. They can only take away.
 - Who blocked or reported whom is kept after "off". Nothing else about people is, except the list of who may use it.
+
+## For Kara to decide, before more than two people: how long blocks and reports are kept
+
+What is stored: who, about whom, when, and for a report the kind of sharing and one of four reasons. Never a place or a message.
+Nothing deletes them yet, except deleting an account.
+
+| | Proposed rule | Why |
+| --- | --- | --- |
+| A block | Stays until the person who made it takes it back, or either account is deleted | If it ran out by itself, somebody could come back unnoticed |
+| A report | Deleted after 90 days. Longer only while it is being looked into, and never over a year | Long enough to see if it happens again |
+| If the trial is taken out (`remove`) | Both go with it | Nothing is left to protect |
+
+**If Kara says yes,** two things still have to be built first: taking a block back in the app, and the 90 days on the server.

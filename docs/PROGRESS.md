@@ -15,9 +15,15 @@ each update. Two asks it turned up with nobody on them now have teams: the one T
 
 ## Where things stand
 
-- **2 Jan, later, team/live-go, after an independent check** ☑️ on a computer only. The check said no to the two-person trial; what it found is fixed, each with a test that failed before. Still to do: the checker looks again, then a practice phone, then two real ones. Nothing is on the real server.
+- **2 Jan, evening, team/live-go, six more points after the second check** ☑️ on a computer only. The checker said yes to joining it switched off, and yes to a later two-person trial after every gate. Still to do: a practice phone, then two real ones. Nothing is on the real server.
+  - Off, drop, remove and Stop get through however busy the server is kept: 60 of 60, the slowest 0.2 s, remove 0.7 s (`flood.sh`).
+  - Sharing isn't started near home or a place somebody often stops, and ends on the way in, a little before, by chance. It doesn't come back by itself. This phone says why; the other is told what Stop tells it.
+  - A last position goes after 5 minutes without news, not 15.
+  - The privacy test compares every value sent with the one the phone was given, not only the names of the fields.
+  - 📋 For Kara, before more than two people: how long blocks and reports are kept (proposal at the end of `LIVE_SWITCH_ON.md`).
+- **2 Jan, later, team/live-go, after an independent check** ☑️ on a computer only. The check said no to the two-person trial; what it found is fixed, each with a test that failed before.
   - Server: who may call, and from which version of the app, is looked up at every call and held while it runs (`together.sh` tries it with real parallel connections). A share belongs to the phone it was started on. Where somebody parked goes by the same rule as where they are. Off by itself after 3 hours; off deletes names and times too.
-  - Phone: only the trial's, live test's and practice builds may share at all (`LIVE_REAL`). Near home the last position is deleted, and the hidden area is no longer round home (`core/hiddenArea.ts`). Measured over 20 made-up comings and goings (`hiddenArea.test.ts`): a guess at home from where people vanish was about 11 m out before, and is about 345 m out now. It makes home hard to find, not impossible.
+  - Phone: only the trial's, live test's and practice builds may share at all (`LIVE_REAL`). Near home the last position is deleted, and the hidden area is no longer round home (`core/hiddenArea.ts`). Measured with made-up trips in `hiddenArea.test.ts`. It makes home hard to find, not impossible.
   - Home is confirmed on a map and can be changed. A meeting place is refused when it can't be told whether it is near home.
   - Switch-on: a proved copy, each person confirmed by hand, one sign-in each, off tried before on (`LIVE_SWITCH_ON.md`). Growing needs a yes from a later day than the test.
   - Ordinary versions: "See everyone" and the place picker's words are back as they were.

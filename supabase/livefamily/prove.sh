@@ -45,7 +45,7 @@ q -f off.sql > /dev/null; [ "$(count private.live_positions)" = 0 ] || no 'a pos
 grep -q live_off "$T/said1" && grep -q live_off "$T/said2" || no 'they had finished sending before the off switch'
 [ "$(q -At -c 'select enabled from private.live_settings')" = f ] && [ "$(q -At -c 'select count(*) from private.live_positions')" = 0 ] || no 'the off switch'
 echo 'ok: the off switch works, even with two phones in the middle of sending'
-bash together.sh
+bash together.sh; TIMES=2 bash flood.sh
 q -c "delete from auth.users where id::text like 'd0000000%'"
 q -f remove.sql 2> /dev/null
 rows | diff "$T/rows0" - || no 'a row changed when it was taken out'

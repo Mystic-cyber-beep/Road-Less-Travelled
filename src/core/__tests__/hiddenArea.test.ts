@@ -1,5 +1,5 @@
 import { LonLat, haversine } from '../geo';
-import { HiddenArea, INSIDE_M, hiddenAreas, inHidden, newArea } from '../hiddenArea';
+import { EARLY_M, HiddenArea, INSIDE_M, hiddenAreas, inHidden, newArea } from '../hiddenArea';
 import { shouldSend, Sent } from '../live';
 
 /** Chance that comes out the same every time. */
@@ -16,11 +16,20 @@ test('somewhere private is always well inside, and never in the middle', () => {
   }
 });
 test('once made it stays: the same place again, a few doors away, or after being gone, never makes a new one', () => {
-  const d = dice(2), one = hiddenAreas([HOME], [], d);
-  expect(hiddenAreas([HOME], one.all, d)).toEqual(one);
-  expect(hiddenAreas([HOME, at(20, 30)], one.all, d).all.length).toBeLessThanOrEqual(2);
-  const away = hiddenAreas([at(9000, 0)], one.all, d); expect(away.now).toHaveLength(1); expect(away.all).toHaveLength(2);
-  expect(hiddenAreas([HOME], away.all, d).now).toEqual(one.now);
+  for (let i = 0; i < 300; i++) {
+    const d = dice(i), one = hiddenAreas([HOME], [], d);
+    expect(hiddenAreas([HOME], one.all, d)).toEqual(one);
+    for (const [x, y] of [[100, 0], [-100, 0], [0, 100], [0, -100], [20, 30]]) expect(hiddenAreas([HOME, at(x, y)], one.all, d)).toEqual(one);
+    const away = hiddenAreas([at(9000, 0)], one.all, d); expect(away.now).toHaveLength(1); expect(away.all).toHaveLength(2);
+    expect(hiddenAreas([HOME], away.all, d).now).toEqual(one.now);
+  }
+});
+test('an area already there is used again only for somewhere at least 450 m inside its edge: otherwise one is made for it', () => {
+  const had: HiddenArea[] = [{ at: HOME, r: 1000 }];
+  expect(hiddenAreas([at(545, 0)], had, dice(3)).all).toEqual(had);
+  const more = hiddenAreas([at(560, 0)], had, dice(3)); expect(more.all).toHaveLength(2); expect(more.now).toEqual([more.all[1]]);
+  const d = dice(4); let all: HiddenArea[] = [];
+  for (let i = 0; i < 400; i++) { const p = at((d() - 0.5) * 6000, (d() - 0.5) * 6000), x = hiddenAreas([p], all, d); all = x.all; expect(Math.max(...x.now.map((a) => a.r - haversine(a.at, p)))).toBeGreaterThanOrEqual(450); }
 });
 test('a position that might be inside counts as inside', () => {
   const a: HiddenArea = { at: HOME, r: 800 };
@@ -64,7 +73,8 @@ function measure(kind: 'grid' | 'straight', way: 'before' | 'now') {
   const fit: number[] = [], near: number[] = [];
   for (let home = 0; home < 120; home++) {
     const d = dice(home * 77 + 5), areas = [newArea(HOME, d)], hidden = way === 'before' ? (p: LonLat) => haversine(p, HOME) < 500 : (p: LonLat, acc: number) => inHidden(p, acc, areas);
-    const es = Array.from({ length: 20 }, (_, i) => edge(road(kind, d), hidden, d, i % 2 === 1)).filter((e) => e != null);
+    // coming home, it ends a little before the edge, by chance. Going out, it can be started from that far away and not before
+    const es = Array.from({ length: 20 }, (_, i) => { const out = i % 2 === 1, early = way === 'before' ? 0 : out ? EARLY_M : d() * EARLY_M; return edge(road(kind, d), (p, acc) => hidden(p, acc + early), d, out); }).filter((e) => e != null);
     fit.push(Math.hypot(...middle(es))); near.push(Math.min(...es.map((e) => Math.hypot(...e))));
   }
   const half = (x: number[], q = 0.5) => Math.round(x.sort((a, b) => a - b)[Math.floor(x.length * q)]);

@@ -1,8 +1,8 @@
 -- Only for a trial beside the family's data: named people only, two hours at most, no web links, no trail kept. Run after the migration and
 -- before anything is switched on. It does not switch sharing on and lets nobody in: the list starts empty, with room for two.
 begin;
--- named people only, this version of the app only (LIVE_MARK in src/config/release.ts), and a position nobody has heard from for 15 minutes goes
-update private.live_settings set named_only = true, mark = 'trial-2', forget = interval '15 minutes';
+-- named people only, this version of the app only (LIVE_MARK in src/config/release.ts), and a position nobody has heard from for 5 minutes goes
+update private.live_settings set named_only = true, mark = 'trial-2', forget = interval '5 minutes';
 -- how many may be on the list: two, until Kara says yes to more (the day of that yes is kept), and never over fifteen
 create table if not exists private.live_pilot (id boolean primary key default true check (id), people int not null default 2 check (people between 2 and 15), yes_on date, check (people = 2 or yes_on is not null),
   tested_on date,        -- the last day it was on for the first two
@@ -68,6 +68,7 @@ end $$;
 create or replace function private.live_disallow(p_email text) returns text language plpgsql security definer set search_path = '' as $$
 declare n int;
 begin
+  perform private.live_gate();
   delete from private.live_allowed a using auth.users x where x.id = a.user_id and lower(x.email) = lower(trim(p_email)); get diagnostics n = row_count;
   if n <> 1 then raise exception 'STOP: nobody on the list has that address'; end if;
   return (select count(*) from private.live_allowed) || ' of ' || (select people from private.live_pilot);
@@ -109,7 +110,7 @@ begin
   update private.live_pilot set tested_on = private.live_today() where people = 2;
   return 'on for ' || n || ' named people';
 end $$;
--- off: everybody stops being visible at once, and who shared with whom, and when, goes too
+-- off: everybody stops being visible, and who shared with whom, and when, goes too
 create or replace function private.live_off() returns text language plpgsql security definer set search_path = '' as $$
 begin
   perform private.live_clear();

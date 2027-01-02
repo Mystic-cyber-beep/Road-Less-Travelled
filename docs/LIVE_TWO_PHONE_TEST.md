@@ -8,7 +8,7 @@
 | The practice phones, with today's version | Not run yet |
 | Two real phones | **Never tried.** A computer can't show battery, reception or a locked phone |
 | The real server | Untouched. Live sharing isn't on it |
-| An independent check, 2 January | Said **no** to the first version. What it found is fixed and tested on a computer. It has to look again before anyone tries it |
+| An independent check, 2 January | Said no to the first version, then **yes** to the mended one: joined with the app, switched off, and later tried by two people once every step is passed. Six more points from it are done since |
 
 **What only Kara can do**
 1. Say yes to the two builds with sharing in them: one for the Samsung, one iPhone upload for Savannah.
@@ -23,7 +23,8 @@ Everything else is done by the lead: `LIVE_SWITCH_ON.md`.
 **Who:** Kara (Samsung) and Savannah (iPhone), both adults, both saying yes on the day. Later, Kara and Connor.
 No children in this test.
 
-**Where:** a public place, such as a beach car park. Start and finish sharing away from home, both of you.
+**Where:** a public place, such as a beach car park, **at least 3 km from home and work, both of you, and not somewhere either of you often goes.**
+Nearer than that the app may refuse to start, or end it. That is meant to happen.
 
 **The rule:** whoever is driving never touches the phone. Start, stop and look only while parked, or a passenger does it.
 
@@ -34,7 +35,8 @@ No children in this test.
 - The server keeps one latest position per person, and no trail of where you've been.
   It goes when you stop, leave or run out of time. Nothing can run longer than two hours, and all of it is off by itself after three.
 - Only this version of the app, only the two people named, and only the phone each of you started on. Any other phone sees nothing.
-- The app asks where home is first and shows it on a map to check. Near it nobody sees you, and your last position goes. Home stays on your phone.
+- The app asks where home is first and shows it on a map to check. Near it, or somewhere you often stop, sharing won't start, and it ends before you get there. It doesn't come back by itself. Home stays on your phone.
+- The other person is never told why it ended.
 - It makes home hard to find, not impossible. Share only with people you trust.
 
 ## Before you go (5 minutes, at the table)
@@ -53,7 +55,7 @@ Do the whole table, then swap phones' roles (Savannah starts, Kara joins) and do
 | 2 | Both switch on sharing, standing apart | Each sees the other within 10 seconds, in the right place | |
 | 3 | Try the same code on a third phone, if there is one | It is refused | |
 | 4 | Kara walks 5 minutes, phone locked in her pocket | Savannah sees her move, as a walker | |
-| 5 | Kara turns on aeroplane mode for 3 minutes, then off | Her marker fades and shows its age. It never pretends to move, and it comes back by itself | |
+| 5 | Kara turns on aeroplane mode for 3 minutes, then off (after 5 she is meant to disappear) | Her marker fades and shows its age. It never pretends to move, and it comes back by itself | |
 | 6 | Tap **Drive there** or **Walk there** | Your own maps app opens at the meeting spot. On foot it is never Waze | |
 | 7 | Go back to Road Less Travelled | Still recording | |
 | 8 | Kara presses **Stop sharing** | She disappears from Savannah's phone within 15 seconds | |
@@ -69,6 +71,7 @@ Do the whole table, then swap phones' roles (Savannah starts, Kara joins) and do
 | 4 | Savannah leaves the convoy | She disappears. Kara's sharing carries on | |
 | 5 | Kara stops, and both finish their journey | Both journeys saved whole, with the right distance | |
 | 6 | Swap who starts, and drive back | The same again | |
+| 7 | Optional, only if Savannah wants to: she leaves sharing on towards home, a passenger watching | It ends by itself well before home, and her phone says why. Kara's phone shows only that it ended | |
 
 **Afterwards, straight away:** both press Stop, then the lead switches it off.
 
@@ -162,7 +165,7 @@ deletes journeys that aren't backed up.** Never offer a build made this way as t
 | Maps links, remembered choice, missing app, walking, stop order | `src/services/__tests__/navigation.test.ts` |
 
 **Not proven:** anything on a real phone; the minute-by-minute clean-up (the local database has no scheduler); the set-up on a real
-Supabase project. If the clean-up isn't running, a position whose time is up is still hidden at once, but is only deleted at the next
+Supabase project. If the clean-up isn't running, a position whose time is up is no longer shown, but is only deleted at the next
 call from any phone. A chosen meeting place can stay up to a day after a session that simply ran out.
 
 ## Maps app links
