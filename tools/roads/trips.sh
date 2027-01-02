@@ -16,4 +16,8 @@ if [ -z "${1:-}" ]; then
   mkdir "$D"; gh run download "$ID" -n road-squares-sa -D "$T"; tar -xf "$T/squares.tar" -C "$D"
 fi
 npx tsx tools/roads/pack.ts "$D" "$T/roads.zip" --near "${NEAR:-138,-35.9,139.4,-34.3}"
-REAL_SQUARES="$D" REAL_PACK="$T/roads.zip" npx jest --maxWorkers=1 services/__tests__/realTrips
+export REAL_SQUARES="$D" REAL_PACK="$T/roads.zip"
+BAD=0; npx jest --maxWorkers=1 services/__tests__/realTrips || BAD=1
+# for knowing only: the same app with squares made before 2 January 2027, which a test build may still carry
+REAL_OLD=1 npx jest --maxWorkers=1 services/__tests__/realTrips -t 'the trips' 2>&1 | grep '^OLDER SQUARES' || echo 'OLDER SQUARES: not tried'
+exit $BAD

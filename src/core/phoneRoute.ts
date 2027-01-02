@@ -46,7 +46,8 @@ export function turnAt(g: WayGraph, a: number, b: number): Turn | null {
   const wa = g.way(a), wb = g.way(b), alt = g.from(g.end(a)).filter((d) => d !== b && d !== (a ^ 1) && g.open(d) && !(g.round(d) && !g.round(a) && !g.round(b)));
   const by = turnBy(g.comes(a), g.leaves(b)), size = Math.abs(by), side = by < 0 ? 'left' : 'right';
   if (!g.walk && isLink(wa) && isFast(wb) && size < 60) return 'merge';
-  if (size > 165) return 'u-turn';
+  // round the end of a median, from one side of a road to its other, is turning round however wide the angle
+  if (size > 165 || (!g.walk && size > 140 && wa.ow && wb.ow && !isLink(wa) && !!nameOf(wa) && nameOf(wa) === nameOf(wb))) return 'u-turn';
   // the road only bends, or changes its name; a square corner into a street of another name is worth saying, and so is
   // any square corner where another road can be seen, though it may not be driven into
   const seen = () => g.from(g.end(a)).some((d) => d !== b && d !== (a ^ 1) && !g.round(d) && Math.abs(turnBy(g.comes(a), g.leaves(d))) < 120), changes = nameOf(wa) !== nameOf(wb) && !!nameOf(wb);
@@ -132,7 +133,9 @@ function settle(g: WayGraph, f: Found, at: number[], steps: RouteStep[]): RouteS
       i = j; continue;
     }
     if (run.length > 1 && size >= 35) {
-      const inner = legs.filter((_, k) => at[k] >= a - 1 && at[k + 1] <= b + 1).map((l) => nameOf(g.way(l.d))).filter((x) => x && x !== was && x !== is);
+      // onto the near side of a divided road and across its gap to the far side: the gap may carry the name of a street, but nobody drives down that
+      const over = b - a <= 35 && !!is && nameOf(g.way(legs[at.indexOf(a)].d)) === is;
+      const inner = over ? [] : legs.filter((_, k) => at[k] >= a - 1 && at[k + 1] <= b + 1).map((l) => nameOf(g.way(l.d))).filter((x) => x && x !== was && x !== is);
       const bends = legs.flatMap((l, k) => (k && at[k] >= a - 25 && at[k] <= b + 25 ? [turnBy(g.comes(legs[k - 1].d), g.leaves(l.d))] : [])), both = bends.some((x) => x > 20) && bends.some((x) => x < -20);
       if (!inner.length && (both || legs.every((l, k) => at[k] < a - 1 || at[k + 1] > b + 1 || !nameOf(g.way(l.d))))) {
         const side = net < 0 ? 'left' : 'right';
