@@ -55,6 +55,11 @@ jobs:
           set -o pipefail
           bash tools/roads/around.sh "$RUNNER_TEMP/australia.osm.pbf" mapFacts.json "$AREA" 2>&1 | tee out-around.txt
           { echo; echo '## Near our places'; echo '```'; cat out-around.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+      # the list again as text, for a place that can read a log but not fetch a run's files. Public map data and our own public places only
+      - name: The list, packed, in the log
+        if: steps.around.outcome == 'success'
+        continue-on-error: true
+        run: gzip -9nc mapFacts.json | base64 -w 2000 | sed 's/^/FACTS /'
       # before the squares go into any app: is every turn legal and sensible on them, real bans and all? No second download.
       # A trip that fails doesn't stop the squares being kept; the last step ends the run red.
       - name: Named trips and wrong turns, judged on these squares
