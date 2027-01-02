@@ -2,7 +2,8 @@ name: Live sharing on both phones
 
 # The same live-sharing walkthrough on an Android emulator and an iPhone simulator, with made-up
 # companions on a throwaway server inside the job. Never touches the live server, never published
-# as an app: only the screenshots and results are kept.
+# as an app: only the screenshots and results are kept. A tag in the commit message, such as "[directions]", runs one part;
+# a commit with no changed files starts nothing.
 on:
   push:
     branches: [claude/hopeful-carson-w8t3ch]
