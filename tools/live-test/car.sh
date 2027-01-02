@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# First run: 2 January 2027. Nothing here had been compiled before it.
 # Our map in the Simulator's CarPlay window ("[car]" in live-test.yml, docs/CAR_SCREEN.md). The car opens the app first, with the phone's own
 # page never looked at, which is the way it happens on a real drive.   car.sh <App.app> <out> <simulator id>
 # Says at the end, in out/car.txt, which of these it was: the map is there; the map isn't there; or the Mac couldn't show a car screen at all
