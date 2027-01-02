@@ -1,3 +1,4 @@
+# Run 125 found two real faults: one touch on a place heard twice (Android), and a press made up when a pressed place was dragged out of sight (iPhone)
 # Discover's map under a finger that begins on a mark: a tap opens that place, a drag moves the map and opens nothing, and it stays. Two fingers zoom it out
 # (Android only). The button brings it back. A press where there
 # is nothing shows places near that spot, and there is a way back. A finger on the place under the map scrolls the page. On Android what
