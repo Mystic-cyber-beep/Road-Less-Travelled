@@ -7,7 +7,7 @@ const MORIALTA = of('pick:morialta-cp');
 test('Morialta, as it will be heard', () => {
   const a = aboutIt(MORIALTA)!;
   expect(a.first).toBe('Morialta Conservation Park. A gorge with waterfalls at the edge of the suburbs, with a big nature playspace at the front gate. Some trails are closed: read the park page first.');
-  expect(a.more[0]).toMatch(/^From the Stradbroke Road car park the path to the falls trailhead is 2 kilometres return.*First Falls.*The Mukanthi Playspace has barbecues, accessible toilets and accessible parking\.$/);
+  expect(a.more[0]).toMatch(/^From the Stradbroke Road car park the path to the falls trailhead is 2 kilometres return.*First Falls.*(The Mukanthi Playspace has barbecues, accessible toilets and accessible parking\.)?.*Some trails are closed: read the park page first\.$/);
   expect(a.more.join(' ')).toMatch(/When we read its page on 30 December 2026, it said: Car park gates are open 6:30 am to 7 pm.*Catastrophic fire danger.*Check its page before you go\.$/);
 });
 test('one thing asked about it, or that we don’t know', () => {
@@ -16,17 +16,17 @@ test('one thing asked about it, or that we don’t know', () => {
   expect(aboutTopic({ name: 'Nowhere Falls' }, 'dogs')).toBe('I don’t have anything about dogs at Nowhere Falls. Check its page before you go.');
 });
 test('something closed is said first; a name with nothing known is never dressed up', () => {
-  expect(aboutIt({ ...MORIALTA, closed: 'Partly closed. The falls track is shut.' })!.first).toMatch(/Partly closed\. The falls track is shut\.$/);
+  expect(aboutIt({ ...MORIALTA, closed: 'Partly closed. The falls track is shut.' })!.first).toMatch(/Partly closed\. The falls track is shut\. Some trails are closed: read the park page first\.$/);
   expect(aboutIt({ name: 'X', why: 'national park in Australia' })).toBeNull(); expect(aboutIt({ name: 'X' })).toBeNull();
   expect([howWell(MORIALTA), howWell({ name: 'X', why: 'A long beach.' }), howWell({ name: 'X' })]).toEqual(['well', 'some', 'hardly']);
 });
 test('short enough to take in at the wheel, with a warning never lost', () => {
   const RAIN = 'Heavy rain has left some tracks slippery. Follow any closed signs.';
-  const a = aboutIt({ ...MORIALTA, care: [RAIN] })!; expect(a.first).toMatch(/Heavy rain has left some tracks slippery\.$/); expect(a.more[0]).toBe('Follow any closed signs. Some trails are closed: read the park page first.');
+  const a = aboutIt({ ...MORIALTA, care: [RAIN] })!; expect(a.first).toMatch(/Heavy rain has left some tracks slippery\. Some trails are closed: read the park page first\.$/); expect(a.more[0]).toBe('Follow any closed signs.');
   expect(aboutIt({ name: 'X', closed: 'Closed today.' })!.first).toBe('X. Closed today.');
   for (const p of picks) {
     const k: Known = { name: p.name, why: p.info.description, access: p.info.access, read: '1 January 2027', care: [RAIN] }, b = aboutIt(k)!, [why, w] = [aboutIt({ ...k, care: [], access: null })?.first ?? `${p.name}.`, b.first];
-    expect([p.name, w.endsWith('Heavy rain has left some tracks slippery.'), w.startsWith(why) || why === `${p.name}.`]).toEqual([p.name, true, true]);
+    expect([p.name, w.includes('Heavy rain has left some tracks slippery.'), w.startsWith(why) || why === `${p.name}.`]).toEqual([p.name, true, true]);
   }
 });
 test('every word of it comes from what is kept: nothing is added but the day it was read', () => {

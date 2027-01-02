@@ -6,7 +6,9 @@ import { mergeSamePlaces } from '../core/canonical';
 import { firstLine } from '../core/closer';
 import { NUTS, KITCHEN, openNow, type Diet } from '../core/eat';
 import { LonLat, haversine } from '../core/geo';
-import { aboutIt, aboutTopic, howWell } from '../core/guideTalk';
+import { speaksOfWater, split } from '../core/careWords';
+import { Known, aboutIt, aboutTopic, howWell, withWarnings } from '../core/guideTalk';
+import { apart } from '../core/soundsLike';
 import { spokenAway } from '../core/navVoice';
 import { Place as Ours, THEMED_KINDS, placeLabel } from '../core/places';
 import { foldName } from '../core/placeMatch';
@@ -29,7 +31,7 @@ import { ownPlaces } from './ownPlaces';
 import { loadPins } from './pins';
 import { FoundPlace, Things, blend, findThings, searchAll, searchApp, searchSaved, sortNames, thingsKept } from './placeSearch';
 import { boxAround } from './places';
-import { knownOf, knownOfTown, pickNamed, townAt, townSaid } from './placeTalk';
+import { knownOf, knownOfTown, pickNamed, soundsOfPlace, townAt, townSaid } from './placeTalk';
 import { verdictFor } from './recommend';
 import { routeInTime, routeProvider } from './routing';
 import { hush, say, setMuted, speaking } from './voice';
@@ -217,9 +219,19 @@ const offer = (line: string): Reply => ({ line, ask: true });
 /** Said, and left to be chosen from. */
 function put(list: Spot[], line: string, more: Left['more'] = null): Reply {
   left = { at: Date.now(), offered: list, about: list.length === 1 ? list[0] : null, more, yes: () => go(list[0]) };
-  return offer(`${line} ${list.length > 1 ? 'Want the first one?' : 'Shall I take you there?'}`);
+  return offer(`${line}${careAt(list)} ${list.length > 1 ? 'Want the first one?' : 'Shall I take you there?'}`);
 }
 
+/** A beach found by the map, or by its name, is offered with what we know is dangerous there. The same words for several are said once. */
+function careAt(list: Spot[]): string {
+  const said: { at: string; warn: string }[] = [];
+  for (const p of list) {
+    if (!speaksOfWater(p.name)) continue;
+    const k: Known = knownOf((p.place ?? { id: '', name: p.name, lonlat: p.lonlat, kind: 'beach' }) as Ours);
+    for (const warn of split(withWarnings(k, p.name).slice(p.name.length))) if (!said.some((x) => x.warn === warn)) said.push({ at: p.name, warn });
+  }
+  return said.map((x) => ` ${list.length > 1 && !/algal/.test(x.warn) ? `At ${x.at}: ` : ''}${x.warn}`).join('');
+}
 /** Up to three, each with how far and which way. */
 async function nearest(m: Extract<Meant, { do: 'near' }>, w: Where, urgent = false): Promise<Reply> {
   const asked = readAsked(m.asked), a0 = { ...asked, near: asked.near?.what === m.what ? { ...asked.near, sure: true } : { what: m.what, sure: true, only: true } }, signal = stopSignal();
@@ -259,7 +271,8 @@ async function byName(m: Extract<Meant, { do: 'place' }>): Promise<Reply> {
   if (on) cut = await searchAll(asked, { app, near: w?.at, me: w?.at, signal, pressed: true }, (x) => { found = x.names ?? found; }).catch(() => true);
   const exact = found.list.filter((p) => !p.close);
   // "Hahndorf" alone is a place; a few stray words that are nearly the name of one are not
-  const list = exact.length ? exact : found.list;
+  const list = exact.length ? exact : found.list, guess = list.length || m.bare ? null : soundsOfPlace(m.name);
+  if (guess) { left = { at: Date.now(), offered: [], about: null, more: null, yes: async () => put([guess], `${guess.name}${w ? `, ${whereSaid(w, guess.lonlat)}` : ''}.`) }; return offer(`Did you mean ${guess.name}?`); }
   if (!list.length || (m.bare && !exact.length)) return m.bare && !cut ? offer('Sorry, I didn’t get that. Say it another way?') : { line: cut ? `There’s no reception just now, and I don’t have ${m.name} on the phone.` : `I can’t find ${m.name}. Try saying the town too.` };
   // the same name far away is said with where it is
   const now = (exact.length && foldName(list[0].name) === foldName(asked.text) && !list.slice(1).some((p) => foldName(p.name) === foldName(list[0].name)) ? list.slice(0, 1) : list.slice(0, MORE_THAN));
@@ -277,7 +290,7 @@ async function close(): Promise<Reply> {
   if (!list.length) return { line: 'I don’t have anywhere checked near here yet.' };
   const tell = (from: number): Reply => {
     const now = list.slice(from, from + 2);
-    const line = now.map((p) => `${placeLabel(p)}, ${whereSaid(w, p.lonlat)}. ${aloud(firstLine(knownOf(p).why ?? aboutIt(knownOf(p))?.first ?? ''))}`).join(' ');
+    const line = now.map((p) => { const k = knownOf(p); return withWarnings(k, `${placeLabel(p)}, ${whereSaid(w, p.lonlat)}. ${firstLine(k.why ?? aboutIt(k)?.first ?? '')}`); }).join(' ');
     left = { at: Date.now(), offered: now.map((p) => ({ name: placeLabel(p), lonlat: p.lonlat, place: p })), about: null, more: list.length > from + 2 ? async () => tell(from + 2) : null, yes: () => go(left.offered[0]) };
     return offer(`${!from && far ? 'Nothing very close, but: ' : ''}${line} ${now.length > 1 ? 'Want the first one, or ask me what’s there?' : 'Shall I take you there?'}`);
   };
@@ -287,14 +300,28 @@ async function about(of: Ref, fact: Extract<Meant, { do: 'fact' }> | null): Prom
   let spot = of.name ? null : of.n != null ? left.offered[of.n < 0 ? left.offered.length - 1 : of.n] ?? null : left.about ?? left.offered[0] ?? null, unsure = '';
   if (of.name) {
     const w = await whereNow(); await sortNames();
-    const hits = searchApp(of.name).filter((x) => x.place.ours && (!THEMED_KINDS.includes(x.place.kind as Ours['kind']))), best = pickNamed(hits.map((h) => ({ place: h.place as unknown as Ours, close: h.close })), w?.at ?? null, foldName(of.name));
-    const t = townSaid(of.name), town = t && (!t.close || !best) ? t : null; // the town itself before something named after it
-    if (!best && !town) return { line: `I don’t have anything written down about ${of.name}.` };
-    if (town ? town.close : best!.close) unsure = 'I think you mean this one. ';
-    spot = town ? { name: town.town.name, lonlat: town.town.lonlat } : { name: placeLabel(best!.place), lonlat: best!.place.lonlat, place: best!.place };
+    // the phone's other ways of hearing it are looked at too: one that is a real name beats a near miss in its favourite
+    const found = [of.name, ...(of.or ?? [])].map((n) => ({ n, hit: byItsName(n, w?.at ?? null) })), hit = (found.find((f) => f.hit && !f.hit.close) ?? found.find((f) => f.hit))?.hit;
+    const guess = hit && !hit.loose ? null : soundsOfPlace(of.name);
+    if (guess && (!hit || !guess.place)) { left = { at: Date.now(), offered: [], about: null, more: null, yes: () => tell(guess, fact) }; return offer(`Did you mean ${guess.name}?`); }
+    if (!hit) return { line: `I don’t have anything written down about ${of.name}.` };
+    if (hit.close) unsure = 'I think you mean this one. '; spot = hit.spot;
   }
   if (!spot) return { line: 'Which place do you mean?', ask: true };
-  const here = spot, town = here.place ? null : townAt(here.name, here.lonlat), k = here.place ? knownOf(here.place) : town ? knownOfTown(town) : { name: here.name };
+  return tell(spot, fact, unsure);
+}
+/** A place of ours or a town, by a name that was said. `close`: nearly. `loose`: only the start of a longer name. Part of a word is nothing. */
+function byItsName(said: string, me: LonLat | null): { spot: Spot; close: boolean; loose: boolean } | null {
+  const n = foldName(said); if (/^(car|town|city|bush|country|middle|area|shops?|road|way|world|boot|back|news|weather)$/.test(n)) return null;
+  const hits = searchApp(said).filter((x) => x.place.ours && !THEMED_KINDS.includes(x.place.kind as Ours['kind']) && (x.close || ` ${foldName(x.place.name)} `.includes(` ${n} `) || foldName(x.place.name).replace(/ /g, '').startsWith(n.replace(/ /g, '')) && n.length > 5));
+  const best = pickNamed(hits.map((h) => ({ place: h.place as unknown as Ours, close: h.close })), me, n), t = townSaid(said);
+  // the town itself before something named after it; of two near misses, the nearer
+  const town = t && (!best || !t.close || (best.close && apart(said, t.town.name) <= apart(said, best.place.name ?? ''))) ? t : null;
+  if (town) return { spot: { name: town.town.name, lonlat: town.town.lonlat }, close: town.close, loose: false };
+  return best && { spot: { name: placeLabel(best.place), lonlat: best.place.lonlat, place: best.place }, close: best.close, loose: !best.close && foldName(best.place.name) !== n };
+}
+async function tell(here: Spot, fact: Extract<Meant, { do: 'fact' }> | null, unsure = ''): Promise<Reply> {
+  const town = here.place ? null : townAt(here.name, here.lonlat), k = here.place ? knownOf(here.place) : town ? knownOfTown(town) : { name: here.name };
   const toward = guidance()?.trip.name === here.name, yes = toward ? null : () => go(here);
   // going there is asked last, so that is what a plain "yes" answers
   const ending = (more: number) => (toward ? 'Anything else?' : more ? 'Anything else? Or shall I take you there?' : 'Shall I take you there?');
