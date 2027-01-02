@@ -59,9 +59,9 @@ jobs:
         run: npx tsc --noEmit
       # Those that time the app's own work run by themselves afterwards, at the same limits: beside the others they measured the computer being busy
       - name: Unit tests (map matching, routing, stats)
-        run: npx jest --ci --testPathIgnorePatterns /node_modules/ '/(finishBusy|longTrips|hidden|tripLine|discoverOpens|shippedRoads)\.test\.'
+        run: npx jest --ci --testPathIgnorePatterns /node_modules/ '/(finishBusy|longTrips|hidden|tripLine|discoverOpens|shippedRoads|tripLight|mapLampsLong|dayReplay)\.test\.'
       - name: Unit tests that time it (finishing on a busy phone, very long trips)
-        run: npx jest --ci --runInBand --testPathPatterns '/(finishBusy|longTrips|hidden|tripLine|discoverOpens|shippedRoads)\.test\.'
+        run: npx jest --ci --runInBand --testPathPatterns '/(finishBusy|longTrips|hidden|tripLine|discoverOpens|shippedRoads|tripLight|mapLampsLong|dayReplay)\.test\.'
 
   privacy:
     if: ${{ !inputs.app_commit && !inputs.notices && !inputs.widgets_only }}
