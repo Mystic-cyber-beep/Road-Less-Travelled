@@ -15,9 +15,16 @@ appId: app.roadlesstravelled
 - runFlow: clear.yaml
 - tapOn: { id: 'tab-discover' }
 - extendedWaitUntil: { visible: { id: 'discover-place' }, timeout: 60000 }
-# opened before the phone knew where it was, it showed the world and stayed there, whatever was pressed (runs 108 and 109)
-- tapOn: 'Show places near me'
-- runScript: { file: wait.js, env: { MS: '25000' } } # all of the board is there, and the map at rest
+# a pretend phone may take minutes to learn where it is (runs 108 to 110: "no location is available"): the button is pressed until the place says how far it is.
+# The map isn't touched before that: places from all over the world are swapped for near ones by the button alone
+- repeat:
+    times: 10
+    while: { notVisible: '.* min away.*' }
+    commands:
+      - tapOn: 'Show places near me'
+      - runScript: { file: wait.js, env: { MS: '18000' } }
+- assertVisible: '.* min away.*'
+- runScript: { file: wait.js, env: { MS: '15000' } } # all of the board is there, and the map at rest
 - takeScreenshot: 38-1-before
 - runFlow:
     when: { platform: Android }
