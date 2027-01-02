@@ -13,9 +13,9 @@ private func note(_ what: String) { os_log("[rlt-car] %{public}@", log: carLog, 
 
 /// The practice run may ask for fewer of Apple's parts, one try after another, to find which of them goes wrong (run 128). On a Mac's
 /// pretend iPhone only: everywhere else it is always all of them. "day", "lost" and "cut" are all of them too: by day,
-/// with no position ever coming, and with the map's first request going nowhere.
+/// with no position ever coming, and with the map's first request going nowhere. "killed" looks for a way back from Apple's fault of run 148.
 private enum Parts: String {
-  case all, buttons, bare, day, lost, cut
+  case all, buttons, bare, day, lost, cut, killed
   static var wanted: Parts {
     #if targetEnvironment(simulator)
     let file = FileManager.default.urls(for: .libraryDirectory, in: .userDomainMask).first?.appendingPathComponent("rlt-car-try")
@@ -33,12 +33,18 @@ final class RLTCarScene: UIResponder, CPTemplateApplicationSceneDelegate {
   private var buttons: RLTCarButtons?
   private var template: CPMapTemplate?
   private var words: CPNavigationAlert?
+  private weak var home: CPInterfaceController?
+  /// The car made our screen while the app was behind. CarPlay does that when the app ends while the car shows it, and then never puts our map up
+  /// (run 148; the same is told of other makers' maps). Apple's buttons are there, and the car's own background where the map should be.
+  private var behind = false
+  private var since: Date?
 
   func templateApplicationScene(_ scene: CPTemplateApplicationScene, didConnect interfaceController: CPInterfaceController, to window: CPWindow) {
     let size = window.bounds.size
     note("connected \(Int(size.width))x\(Int(size.height)) at \(Int(window.traitCollection.displayScale)), \(scene.contentStyle == .dark ? "night" : "day")")
     let parts = Parts.wanted
     note("parts: \(parts.rawValue)")
+    home = interfaceController
     let screen = RLTCarMap(night: scene.contentStyle == .dark && parts != .day, lost: parts == .lost, cut: parts == .cut)
     window.rootViewController = screen
     window.isHidden = false
@@ -54,6 +60,7 @@ final class RLTCarScene: UIResponder, CPTemplateApplicationSceneDelegate {
     self.screen = screen
     self.buttons = buttons
     self.template = template
+    since = Date()
     interfaceController.setRootTemplate(template, animated: false) { done, error in
       note(done ? "buttons shown" : "buttons NOT shown: \(error?.localizedDescription ?? "no reason given")")
     }
@@ -68,6 +75,8 @@ final class RLTCarScene: UIResponder, CPTemplateApplicationSceneDelegate {
     buttons = nil
     template = nil
     words = nil
+    behind = false
+    since = nil
   }
 
   /// What is missing, said in Apple's own panel, since nothing but a map may be drawn on the map. It goes by itself when that comes.
@@ -101,10 +110,52 @@ final class RLTCarScene: UIResponder, CPTemplateApplicationSceneDelegate {
   func sceneWillEnterForeground(_ scene: UIScene) { state("coming to the front") }
   func sceneDidBecomeActive(_ scene: UIScene) {
     state("in front")
+    // opened by a driver it is in front within a second of being made, in every run so far. Made behind, it waits there until it is opened
+    if let made = since, Date().timeIntervalSince(made) > 3 {
+      behind = true
+      note("connected in the background")
+    }
+    since = nil
     screen?.inFront()
+    #if targetEnvironment(simulator)
+    if behind, Parts.wanted == .killed { wayBack(scene) }
+    #endif
   }
   func sceneWillResignActive(_ scene: UIScene) { state("leaving the front") }
-  func sceneDidEnterBackground(_ scene: UIScene) { state("put away") }
+  func sceneDidEnterBackground(_ scene: UIScene) {
+    state("put away")
+    screen?.away()
+  }
+
+  #if targetEnvironment(simulator)
+  /// The practice run only: one thing after another that might make CarPlay put our map up after all. tools/live-test/car.sh looks after each.
+  private func wayBack(_ scene: UIScene) {
+    behind = false
+    let session = scene.session
+    let tries: [(name: String, go: () -> Void)] = [
+      ("window", { [weak self] in
+        guard let window = self?.window else { return }
+        let was = window.rootViewController
+        window.isHidden = true
+        window.rootViewController = nil
+        window.rootViewController = was
+        window.isHidden = false
+      }),
+      ("template", { [weak self] in
+        guard let self, let home = self.home, let template = self.template else { return }
+        home.setRootTemplate(template, animated: false) { _, _ in }
+      }),
+      ("wake", { UIApplication.shared.requestSceneSessionActivation(session, userActivity: nil, options: nil) { note("wake: \($0.localizedDescription)") } }),
+      ("end", { UIApplication.shared.requestSceneSessionDestruction(session, options: nil) { note("end: \($0.localizedDescription)") } }),
+    ]
+    for (i, one) in tries.enumerated() {
+      DispatchQueue.main.asyncAfter(deadline: .now() + 25 * Double(i + 1)) {
+        note("way back: \(one.name)")
+        one.go()
+      }
+    }
+  }
+  #endif
 
   func contentStyleDidChange(_ contentStyle: UIUserInterfaceStyle) {
     screen?.show(night: contentStyle == .dark && Parts.wanted != .day)
@@ -129,6 +180,7 @@ final class RLTCarMap: UIViewController, MLNMapViewDelegate {
   private var asked = 0
   private var noted = 0
   private var told = false
+  private var front = false
   /// Something the driver would miss hasn't come after a while.
   var onWaiting: ((Missing) -> Void)?
   var onFound: (() -> Void)?
@@ -184,27 +236,28 @@ final class RLTCarMap: UIViewController, MLNMapViewDelegate {
       credit.bottomAnchor.constraint(equalTo: view.safeAreaLayoutGuide.bottomAnchor, constant: -4),
     ])
     colour()
-    watch()
   }
 
   /// The map asks for the list of its tiles once. If that one request fails on its secure connection, MapLibre never tries again, and there is
   /// no land, street or name for the rest of the drive: one weak moment of signal is enough (run 143). So while nothing at all has come, it is
-  /// given its map again: after 10 seconds, 20 more, and then every 30.
+  /// given its map again: after 10 seconds, 20 more, and then every 30. Only while the car shows it: behind, it asks for nothing and needs nothing.
   private func watch() {
     again?.invalidate()
-    guard !arrived else { return }
+    guard front, !arrived else { return }
     again = Timer.scheduledTimer(timeInterval: TimeInterval(min(30, 10 * (asked + 1))), target: self, selector: #selector(askAgain), userInfo: nil, repeats: false)
   }
   @objc private func askAgain() {
     guard !arrived else { return }
     asked += 1
+    let wasCut = cut
     cut = false
     note("no map yet, asking again (\(asked))")
     if asked >= 2, found, !told {
       told = true
       onWaiting?(.map)
     }
-    map?.styleURL = style
+    // a build whose map library keeps a lost request open and asks again by itself (MLRNAskAgain, patches/): a new map would only throw that away
+    if wasCut || NSClassFromString("MLRNAskAgain") == nil { map?.styleURL = style }
     watch()
   }
 
@@ -234,11 +287,17 @@ final class RLTCarMap: UIViewController, MLNMapViewDelegate {
 
   /// The car's screen is in front: look for the car, and for roads the phone has written down since.
   func inFront() {
+    front = true
+    watch()
     locate()
     if let style = map?.style { roads(style) }
     guard !found else { return }
     if retry == nil { retry = Timer.scheduledTimer(timeInterval: 10, target: self, selector: #selector(locate), userInfo: nil, repeats: true) }
     if wait == nil { wait = Timer.scheduledTimer(timeInterval: known == nil ? 4 : 12, target: self, selector: #selector(waited), userInfo: nil, repeats: false) }
+  }
+  func away() {
+    front = false
+    again?.invalidate()
   }
   @objc private func waited() { if !found { onWaiting?(allowed ? .position : .permission) } }
 
