@@ -1,8 +1,8 @@
-import type { LonLat } from '../core/geo';
+import { LonLat, haversine } from '../core/geo';
 import type { TripShape } from '../state/trip';
 
 /** Further out than this, following somebody shows them creeping over a map of half the country: go down to the street first. */
-export const FOLLOW = { wide: 14, to: 15.5, ms: 900, look: 500, goes: 3, /** how long a tilt takes */ tilt: 600 };
+export const FOLLOW = { wide: 14, to: 15.5, ms: 900, look: 500, goes: 3, /** the map's middle this near is there */ near: 60, /** how long a tilt takes */ tilt: 600 };
 /** Is the map as high up as it should follow from: the height they chose, or close enough to see the street when they haven't yet. */
 export const rightHeight = (zoom: number, chosen: number | null): boolean => (chosen == null ? zoom >= FOLLOW.wide : Math.abs(zoom - chosen) < 0.15);
 /**
@@ -48,10 +48,12 @@ export function beginFollow(o: {
   zoom(): number; /** the trip's newest position */ live(): LonLat | null; /** asked once, when there is none yet */ find(): Promise<LonLat | null>;
   /** is the app being looked at; and be told when it is next */ front(): boolean; whenFront(f: () => void): () => void;
   /** the height they chose, if they have */ chosen?(): number | null;
+  /** they pressed for it, and the phone has just said they are here: the map goes there first, however close in it already is */ here?: LonLat | null; /** the middle of the map */ at?(): LonLat;
   go(p: LonLat): void; track(): void; /** the map has to be tilted, about here, before it is followed */ tilt?(p: LonLat | null): void;
 }): () => void {
   let tilt = o.tilt; // a movement of ours ends the map's own following, so it comes first, and is let finish
-  const there = () => rightHeight(o.zoom(), o.chosen?.() ?? null);
+  const to = (!o.live() && o.here) || null; // (a trip has its own newest position)
+  const high = () => rightHeight(o.zoom(), o.chosen?.() ?? null), there = () => high() && (!to || !o.at || haversine(o.at(), to) < FOLLOW.near);
   if (!tilt && there()) { o.track(); return () => {}; }
   let found: LonLat | null = null, off = false, goes = 0, t: ReturnType<typeof setTimeout> | null = null, unhear: (() => void) | null = null;
   const later = (f: () => void, ms: number) => { t = setTimeout(f, ms); };
@@ -59,14 +61,14 @@ export function beginFollow(o: {
     t = null;
     if (off) return;
     if (!o.front()) { unhear ??= o.whenFront(() => { if (!o.front()) return; unhear?.(); unhear = null; look(); }); return; }
-    if (tilt && there()) { tilt(o.live()); tilt = undefined; return later(look, FOLLOW.tilt + 150); }
+    if (tilt && high()) { tilt(o.live() ?? to); tilt = undefined; return later(look, FOLLOW.tilt + 150); }
     if (there() || goes >= FOLLOW.goes) return o.track();
-    const p = o.live() ?? found;
+    const p = to ?? o.live() ?? found;
     if (!p) return later(look, FOLLOW.look);
     o.go(p); tilt = undefined; // it tilts on its way in
     later(() => { if (o.front()) goes++; look(); }, FOLLOW.ms + 150);
   };
-  if (!o.live()) o.find().then((p) => { found = p; }).catch(() => {});
+  if (!to && !o.live()) o.find().then((p) => { found = p; }).catch(() => {});
   look();
   return () => { off = true; if (t) clearTimeout(t); unhear?.(); unhear = null; };
 }

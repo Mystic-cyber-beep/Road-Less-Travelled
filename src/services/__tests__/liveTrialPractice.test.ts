@@ -63,6 +63,8 @@ d('the practice run of the trial', () => {
   test('51: a third person, a move each way, standing still, Stop, on again, Sam’s Stop, and Sam gone', async () => {
     await step('trial-clean'); await step('trial-me?from=-35.5250,138.6800'); await wait(2500);
     const id = await live.createSession({ kind: 'meet', minutes: 120, sharing: true, meeting: { lat: -35.522, lon: 138.69, name: 'Spot on the map' } });
+    const far = (await step('trial-meeting')).off; expect(far).toBeGreaterThan(900); expect(far).toBeLessThan(1050); // a place that isn't where the phone is, is said to be that
+    expect((await step('trial-map?at=-35.525,138.680')).off).toBeLessThan(5); expect((await step('trial-map?at=-35.180,138.737')).off).toBeGreaterThan(30_000);
     expect(await step('trial-third')).toMatchObject({ let: 0, saw: 0 });
     await step('join?who=Sam'); await step('share?who=Sam'); await step('trial-sam?from=-35.5245,138.6850'); // the same invitation still works for the right person
     await until('trial-sees', (x) => x.sees === 1 && x.behind <= 20); expect(await step('trial-third')).toMatchObject({ let: 0, saw: 0 });

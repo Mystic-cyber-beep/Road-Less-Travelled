@@ -6,8 +6,9 @@ jest.mock('react', () => ({
   useRef: (v: any) => cell(() => ({ current: v })).v,
   useEffect: (f: () => any, deps: any[]) => { const c = cell(() => null); if (!c.deps || deps.some((d, k) => !Object.is(d, c.deps[k]))) { c.deps = deps; todo.push(() => { c.off?.(); c.off = f(); }); } },
 }));
-jest.mock('react-native', () => ({ AppState: { get currentState() { return app; }, addEventListener: (_: string, f: any) => { hears.add(f); return { remove: () => hears.delete(f) }; } } }));
-jest.mock('@maplibre/maplibre-react-native', () => ({ useCurrentPosition: () => pos }));
+let asked: string[] = []; const mockPhone = { OS: 'android' };
+jest.mock('react-native', () => ({ Platform: mockPhone, AppState: { get currentState() { return app; }, addEventListener: (_: string, f: any) => { hears.add(f); return { remove: () => hears.delete(f) }; } } }));
+jest.mock('@maplibre/maplibre-react-native', () => ({ useCurrentPosition: () => pos, LocationManager: { addListener: (f: any) => { if (pos) f(pos); }, removeListener() {}, stop: () => asked.push('stop'), start: () => asked.push('start') } }));
 let track: any[] = []; jest.mock('../../state/store', () => ({ store: { get: () => ({ recording: {}, live: { track } }) } }));
 const { FollowCamera, STEP_MS } = require('../FollowCamera') as typeof import('../FollowCamera');
 
@@ -40,5 +41,12 @@ test('far away, or with less movement asked for: there at once, as the car is', 
   centre = east(9000); draw(); expect(moves[0].duration).toBe(0); fix(east(20)); expect(moves[1].duration).toBe(STEP_MS); fix(east(900)); expect(moves[2].duration).toBe(0);
   high = 10; centre = east(-4000); fix(east(920)); expect(moves[3].duration).toBe(STEP_MS); // from high up that is close by
   draw({ still: true }); fix(east(940)); expect(moves[4].duration).toBe(0);
+});
+test('"Follow my location" pressed: a position the map library still holds from before never pulls the map back, the next one is followed', () => {
+  track = []; asked = []; fix(east(-9000)); moves = []; cells = []; todo = []; // put up afresh, with that one waiting for it
+  const held = pos; pos = undefined; i = 0; props = { ...props, pressed: 1 }; FollowCamera(props); pos = held; const now = todo; todo = []; now.forEach((f) => f()); draw();
+  expect(moves).toEqual([]); expect(asked).toEqual(['stop', 'start']); // Android asks afresh: with Location off at the time, it had only been overhearing
+  fix(east(10)); expect(moves.map((m) => m.center)).toEqual([east(10)]); draw(); expect(asked).toHaveLength(2);
+  mockPhone.OS = 'ios'; draw({ pressed: 2 }); expect(asked).toHaveLength(2); mockPhone.OS = 'android';
 });
 test('the car and the map go together', () => { const s: string = require('fs').readFileSync(require('path').join(__dirname, '../MapPeople.tsx'), 'utf8'); expect(s).toContain(`}, ${STEP_MS} / steps);`); expect(s).toContain('> 0.003) { put(to); return; }'); });
