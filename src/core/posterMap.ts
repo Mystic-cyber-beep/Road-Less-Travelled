@@ -202,7 +202,7 @@ function build(l: Look): object {
       name('poster-lane-name', 'transportation_name', ['all', road, cls('path', 'track', 'service')], 12, { minzoom: 16, font: 'Noto Sans Regular', layout: { 'symbol-placement': 'line', 'symbol-spacing': 300 } }),
       name('poster-street-name', 'transportation_name', ['all', road, cls('minor')], lin(14.5, 11.5, 17, 14.5, 19, 17), { minzoom: 14.5, layout: { 'symbol-placement': 'line', 'symbol-spacing': 280 } }),
       name('poster-road-name', 'transportation_name', ['all', road, cls('tertiary', 'secondary', 'primary', 'trunk', 'motorway')], lin(12.5, 11.5, 15, 13.5, 18, 17), { minzoom: 12.5, layout: { 'symbol-placement': 'line', 'symbol-spacing': 320 } }),
-      name('poster-road-number', 'transportation_name', ['all', road, cls('primary', 'trunk', 'motorway'), ['has', 'ref'], ['<=', ['length', ['to-string', ['get', 'ref']]], 5]], 11.5, { minzoom: 10, maxzoom: 14, field: ['to-string', ['get', 'ref']], halo: l.halo, haloWidth: 2.4, layout: { 'symbol-placement': 'line', 'symbol-spacing': 420, 'text-rotation-alignment': 'viewport' } }),
+      // no road numbers (A3, B34): they were all over the map, and nobody looks for them here. Close by, roads have their names
       name(FIRST_PLACE, 'park', ['all', ['==', ['geometry-type'], 'Point'], ['<=', ['coalesce', ['get', 'rank'], 9], 3]], 12.5, { minzoom: 10, font: 'Noto Sans Italic' }),
       name('poster-peak-name', 'mountain_peak', ['<=', ['coalesce', ['get', 'rank'], 9], 2], 12.5, { minzoom: 10.5, field: ['concat', '▲ ', NAME] }),
       name('poster-water-name', 'water_name', ['==', ['geometry-type'], 'Point'], lin(3, 12, 10, 15), { font: 'Noto Sans Italic', color: l.waterText, halo: l.sea, layout: { 'text-letter-spacing': 0.08 } }),
@@ -223,7 +223,7 @@ export const styleText = (l: Look) => JSON.stringify(build(l));
 /** The same with the names of streets beside them from close by, for a map with something painted down the middle of its roads. */
 export function namesBeside(l: Look): string {
   const s = build(l) as { layers: any[] };
-  for (const n of s.layers) if (n['source-layer'] === 'transportation_name' && n.id !== 'poster-road-number') n.layout['text-offset'] = lin(14.6, ['literal', [0, 0]], 15.4, ['literal', [0, 0.95]], 17, ['literal', [0, 1.35]], 19, ['literal', [0, 2]]);
+  for (const n of s.layers) if (n['source-layer'] === 'transportation_name') n.layout['text-offset'] = lin(14.6, ['literal', [0, 0]], 15.4, ['literal', [0, 0.95]], 17, ['literal', [0, 1.35]], 19, ['literal', [0, 2]]);
   return JSON.stringify(s);
 }
 const made = new Map<string, string>();

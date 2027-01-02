@@ -136,3 +136,8 @@ What had gone wrong: starting, finishing and the mood were still in the app, on 
 - "Create shareable adventure" and "remind me to head back": Kara asked what they are for. Explained, not decided.
 - Project private on GitHub: "Does it matter?" Explained, not decided.
 - Testers: Kara doesn't know 12 people who would use it, and may ask people from Instagram. "We have to have it perfect, coz it fucks up on them, they wont use it." So nobody is asked until it is solid.
+
+## 2 January, later
+- **No road numbers on the map** (A3, B34, M2). Savannah kept having numbers all over the map and found it annoying. Taken off every map; road names stay.
+- Kara wants, soonest: two people on each other's maps and the way to each other, for meeting somebody ("freaking Marco Polo trying to find where he is"). With Connor as well as Savannah. Connor is not in the trial Kara approved on 30 December: that needs Kara's own yes, naming Connor.
+- "I need to have this up at a point where it's shareable", but not before Kara has tested it properly.
