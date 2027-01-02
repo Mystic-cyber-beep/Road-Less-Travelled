@@ -48,7 +48,7 @@ test('which map: day by day in the colours they have, also with the app dark; li
   expect(at(null, 'earth', true, true)).toBe(litPoster(posterFor('red', true))); // as it was
   for (const down of [false, true]) { expect(at('gulf', 'earth', true, down)).toBe(down ? litPoster(posterFor('gulf')) : posterFor('gulf')); expect(at('dark', 'gulf', false, down)).toBe(litPoster(posterFor('dark'))); expect(at('plain', 'gulf', false, down)).toBeNull(); }
   // every other map is as it was, whatever the sun does
-  for (const down of [false, true]) { expect(posterOf(null, 'gulf', true, false, down)).toBe(posterFor('dark')); expect(posterOf(null, 'gulf', true, true, down)).toBe(litPoster(posterFor('gulf'))); }
+  for (const down of [false, true]) { expect(posterOf(null, 'gulf', true, false, down)).toBe(posterFor('night')); expect(posterOf(null, 'gulf', true, true, down)).toBe(litPoster(posterFor('gulf'))); }
 });
 
 test('always day or always night, if they like: at once, kept on the phone, and for every look', async () => {

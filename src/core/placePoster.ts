@@ -22,13 +22,14 @@ export function hashOf(s: string): number {
   for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619);
   return h >>> 0;
 }
-/** Gulf by day, After dark at night: the looks the app starts with. */
-export const artLook = (night: boolean): LookId => (night ? 'dark' : 'gulf');
+/** Gulf by day, the last light after sunset at night; After dark for people who chose those colours. */
+export type ArtLook = LookId | 'night';
+export const artLook = (night: boolean | 'afterdark'): ArtLook => (night === 'afterdark' ? 'dark' : night ? 'night' : 'gulf');
 /** The deepest colour of a look, behind words. White reads on every one of them. */
 export const deepOf = (l: Look) => (luminance(l.edge) < 0.05 ? l.edge : l.travelEdge);
 
-export interface Shot { look: LookId; mapStyle: string; center: LonLat; zoom: number; pitch: number; bearing: number; width: number; height: number }
-export function posterShot(id: string, kind: PlaceKind, at: LonLat, look: LookId): Shot {
+export interface Shot { look: ArtLook; mapStyle: string; center: LonLat; zoom: number; pitch: number; bearing: number; width: number; height: number }
+export function posterShot(id: string, kind: PlaceKind, at: LonLat, look: ArtLook): Shot {
   const zoom = ZOOM[kind] ?? 14, bearing = ((hashOf(`${id}~`) % 49) - 24 + 360) % 360;
   // the middle of the picture is nearer to us than the place: how much nearer, along the ground, for it to sit at SPOT
   const up = (0.5 - SPOT) * STILL.height, eye = 1.5 * STILL.height, p = (PITCH * Math.PI) / 180;
@@ -38,22 +39,22 @@ export function posterShot(id: string, kind: PlaceKind, at: LonLat, look: LookId
   return { look, mapStyle: wordless(look), center, zoom, pitch: PITCH, bearing, width: STILL.width, height: STILL.height };
 }
 
-const quiet = new Map<LookId, string>();
+const quiet = new Map<ArtLook, string>();
 /**
  * The poster look, made for a wall: no words (the place's own name is the only one, and no lettering is asked for),
  * bolder roads and water, and after dark the roads that glow.
  */
-function wordless(id: LookId): string {
+function wordless(id: ArtLook): string {
   let s = quiet.get(id);
   if (!s) {
-    const { glyphs, ...style } = JSON.parse(posterStyle(id)), night = id === 'dark';
+    const { glyphs, ...style } = JSON.parse(posterStyle(id)), night = id === 'dark' || id === 'night', green = id === 'dark';
     const layers = style.layers.filter((l: any) => l.type !== 'symbol' && l.id !== 'poster-rail').map((l: any) => {
       const big = /tertiary|secondary|primary|motorway/.test(l.id), paint = { ...l.paint };
       if (paint['line-width'] && Array.isArray(paint['line-width'])) paint['line-width'] = paint['line-width'].map((v: any, i: number) => (i > 3 && i % 2 === 0 && typeof v === 'number' ? v * (big ? 1.7 : 1.25) : v));
-      if (night && big) paint['line-color'] = /tertiary/.test(l.id) ? '#8B7A45' : /secondary/.test(l.id) ? '#C79A45' : '#FFC24A';
-      if (night && paint['fill-color'] && /sea/.test(l.id)) paint['fill-color'] = '#0B4157';
-      if (night && paint['line-color'] && /stream/.test(l.id)) paint['line-color'] = '#1C6E8C';
-      if (night && paint['fill-color'] && /wood|park/.test(l.id)) paint['fill-color'] = mix(paint['fill-color'], '#2F7A5A', 0.3);
+      if (night && big) paint['line-color'] = /tertiary/.test(l.id) ? (green ? '#8B7A45' : '#B59A63') : /secondary/.test(l.id) ? (green ? '#C79A45' : '#DDAA4E') : '#FFC24A';
+      if (green && paint['fill-color'] && /sea/.test(l.id)) paint['fill-color'] = '#0B4157';
+      if (green && paint['line-color'] && /stream/.test(l.id)) paint['line-color'] = '#1C6E8C';
+      if (green && paint['fill-color'] && /wood|park/.test(l.id)) paint['fill-color'] = mix(paint['fill-color'], '#2F7A5A', 0.3);
       return { ...l, paint };
     });
     s = JSON.stringify({ ...style, layers });

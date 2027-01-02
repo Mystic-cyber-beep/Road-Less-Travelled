@@ -7,10 +7,10 @@ import { asChoice, posterFor } from '../../services/posterMap';
 const styleOf = (id: any) => JSON.parse(posterStyle(id)) as { sources: any; glyphs: string; layers: any[] };
 
 describe('the poster maps', () => {
-  it('are three, and match the app: bold colours have their own, the rest get Gulf by day and After dark at night', () => {
+  it('are three, and match the app: bold colours have their own, the rest get Gulf by day and the one night after that', () => {
     expect(LOOKS.map((l) => l.id)).toEqual(['gulf', 'red', 'dark']);
     for (const dark of [false, true]) expect(['earth', 'afterdark'].map((c) => lookFor(null, c, dark))).toEqual(['red', 'dark']);
-    for (const c of PALETTES.map((p) => p.id).filter((x) => !['earth', 'afterdark'].includes(x))) expect([lookFor(null, c, false), lookFor(null, c, true)]).toEqual(['gulf', 'dark']);
+    for (const c of PALETTES.map((p) => p.id).filter((x) => !['earth', 'afterdark'].includes(x))) expect([lookFor(null, c, false), lookFor(null, c, true)]).toEqual(['gulf', 'night']);
   });
 
   it('never overrule a choice: a look, or the everyday map', () => {

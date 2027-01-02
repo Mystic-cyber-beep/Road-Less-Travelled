@@ -2,7 +2,7 @@
 import * as fs from 'node:fs';
 import { LonLat, haversine } from '../../core/geo';
 import { SPOT, STILL, artLook, deepOf, placeStill, posterShot } from '../../core/placePoster';
-import { LOOKS, contrast } from '../../core/posterMap';
+import { LOOKS, NIGHT, contrast } from '../../core/posterMap';
 import { Place, PlaceKind } from '../../core/places';
 import { asPlace, catalogue } from '../catalogue';
 import { photoOf } from '../closer';
@@ -35,9 +35,9 @@ test('poster colours, no words, and only the map host the app already uses', () 
     const s = posterShot(`p${i}`, kind, [138.6, -34.9], artLook(i % 2 === 0)), st = JSON.parse(s.mapStyle);
     expect(st.layers.some((l: any) => l.type === 'symbol')).toBe(false); expect(st.glyphs).toBeUndefined();
     expect([...s.mapStyle.matchAll(/https?:\/\/([^/"]+)/g)].map((m) => m[1])).toEqual(['tiles.openfreemap.org']);
-    expect(s.look).toBe(i % 2 ? 'gulf' : 'dark');
+    expect(s.look).toBe(i % 2 ? 'gulf' : 'night');
   }
-  for (const l of LOOKS) expect(contrast('#FFFFFF', deepOf(l))).toBeGreaterThan(7);
+  expect(artLook('afterdark')).toBe('dark'); for (const l of [...LOOKS, NIGHT]) expect(contrast('#FFFFFF', deepOf(l))).toBeGreaterThan(7);
 });
 test('the land fills a card of any shape below the horizon, with the place on it and sky above', () => {
   for (const [w, h] of [[390, 844], [358, 200], [170, 220], [120, 90], [844, 390], [320, 640]]) for (const spot of [0.25, 0.5, 0.8]) {
@@ -48,7 +48,7 @@ test('the land fills a card of any shape below the horizon, with the place on it
 });
 test('day and night are two pictures', async () => {
   const a = await ask(bare[30]), b = await new Promise<string>((ok) => S.askStill(bare[30], true, ok));
-  expect(a).not.toBe(b); expect(asked.map((x) => JSON.parse(x.mapStyle).name)).toEqual(['Road Less Travelled: Gulf', 'Road Less Travelled: After dark']);
+  expect(a).not.toBe(b); expect(asked.map((x) => JSON.parse(x.mapStyle).name)).toEqual(['Road Less Travelled: Gulf', 'Road Less Travelled: After sunset']);
 });
 test('made once, kept, and there without reception', async () => {
   const u = await ask(bare[0]); expect(u).toMatch(/place-posters\/.+\.jpg$/); expect(asked).toHaveLength(1);
