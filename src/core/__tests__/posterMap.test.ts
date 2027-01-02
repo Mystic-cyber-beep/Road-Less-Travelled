@@ -1,6 +1,7 @@
 import { PURPOSE_COLOR_CHOICES } from '../purpose';
 import { PALETTES, ROAD_COLORS } from '../../theme';
-import { FIRST_NAME, FIRST_PLACE, FIRST_ROAD, LOOKS, TILES, lookFor, contrast, grounds, posterStyle, UNPICKED, roadColor, roadEdge, roadExpression } from '../posterMap';
+import { mapSource } from '../mapTiles';
+import { FIRST_NAME, FIRST_PLACE, FIRST_ROAD, LOOKS, lookFor, contrast, grounds, posterStyle, UNPICKED, roadColor, roadEdge, roadExpression } from '../posterMap';
 import { DEFAULT_ME } from '../../state/store';
 import { asChoice, posterFor } from '../../services/posterMap';
 
@@ -46,7 +47,7 @@ describe('the poster maps', () => {
 
     it('uses only the free map the app already uses, and is light to draw', () => {
       const s = styleOf(l.id), text = posterStyle(l.id);
-      expect(Object.values(s.sources)).toEqual([{ type: 'vector', url: TILES }]); // its credit comes with the tiles
+      expect(Object.values(s.sources)).toEqual([mapSource()]); // never the list of tiles, which a map can't be without and may not get
       expect([...text.matchAll(/https?:\/\/([^/"]+)/g)].every((m) => m[1] === 'tiles.openfreemap.org')).toBe(true);
       expect(new Set(s.layers.flatMap((x) => x.layout?.['text-font'] ?? []))).toEqual(new Set(['Noto Sans Regular', 'Noto Sans Bold', 'Noto Sans Italic']));
       expect(s.layers.length).toBeLessThan(45);

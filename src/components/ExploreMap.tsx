@@ -196,15 +196,23 @@ export const ExploreMap = forwardRef<ExploreMapHandle, Props>(function ExploreMa
 
   // asked anything before it has loaded, the map library closes the whole app on Android
   const alive = useRef(false); // it has shown itself somewhere, so it can be moved, also when it never finishes loading (no signal)
-  const mapReady = useRef(false), readyMap = () => (mapReady.current ? mapRef.current : null);
   // What is drawn can only be asked once this picture of it is finished. Android throws the picture away whenever the map is left,
   // or the app is, and asking before the new one is done closes the app too (1 Jan: one time in ten on coming back to the map)
   const [onShow, setOnShow] = useState(true);
   const drawn = useRef(false), front = useRef(false), finished = () => { if (front.current && AppState.currentState === 'active') drawn.current = true; };
-  const shown = useRef(mapStyle); if (shown.current !== mapStyle) { shown.current = mapStyle; drawn.current = false; } // another map is put in its place (sunset): not drawn yet either
+  // With little signal a piece of the map is asked for until it comes, and until then the map never says it has finished, or loaded. It has been drawing
+  // for a while by then, so it can be asked and pressed all the same: several pictures of it done, over two seconds and more.
+  const mapReady = useRef(false), some = useRef({ n: 0, since: 0, early: false }), readyMap = () => (mapReady.current ? mapRef.current : null);
+  const loaded = () => { mapReady.current = true; if (held.current) camRef.current?.jumpTo(held.current); p.onReady?.(); };
+  const oneMore = () => {
+    if ((mapReady.current && drawn.current) || !front.current || AppState.currentState !== 'active') return;
+    const s = some.current, now = Date.now(); if (!s.n++) s.since = now;
+    if (s.n >= 4 && now - s.since > 2500) { finished(); if (!mapReady.current) { s.early = true; loaded(); } }
+  };
+  const shown = useRef(mapStyle); if (shown.current !== mapStyle) { shown.current = mapStyle; drawn.current = false; some.current.n = 0; } // another map is put in its place (sunset): not drawn yet either
   useFocusEffect(useCallback(() => {
-    front.current = true; drawn.current = false; setOnShow(true);
-    const sub = AppState.addEventListener('change', () => { drawn.current = false; });
+    front.current = true; drawn.current = false; some.current.n = 0; setOnShow(true);
+    const sub = AppState.addEventListener('change', () => { drawn.current = false; some.current.n = 0; });
     return () => { front.current = false; drawn.current = false; setOnShow(false); sub.remove(); };
   }, []));
   const aside = () => { if (tracks.current) { tracks.current = false; p.onFollowChange?.(false); } }; // sent somewhere else: it would be pulled back at the next position
@@ -280,9 +288,10 @@ export const ExploreMap = forwardRef<ExploreMapHandle, Props>(function ExploreMa
       scaleBar={false}
       dragPan={p.interactive !== false}
       onDidFailLoadingMap={onDidFailLoadingMap}
+      onDidFinishRenderingFrame={oneMore}
       onDidFinishRenderingFrameFully={finished}
       onDidFinishRenderingMapFully={finished}
-      onDidFinishLoadingMap={() => { mapReady.current = true; if (held.current) camRef.current?.jumpTo(held.current); p.onReady?.(); }}
+      onDidFinishLoadingMap={() => { if (some.current.early) some.current.early = false; /* it was ready without this, and may have been moved since */ else loaded(); }}
       onPress={(e) => { p.onTouched?.(); p.onPress?.(e.nativeEvent.lngLat as LonLat); }}
       onLongPress={(e) => { p.onTouched?.(); p.onLongPress?.(e.nativeEvent.lngLat as LonLat); }}
       onRegionWillChange={(e) => {

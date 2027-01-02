@@ -1,0 +1,27 @@
+# The map in the hills: nothing of it on the phone, and no signal when it first asks. It has to come by itself once the signal is back, with nobody
+# touching it, and not go blank for as long as it is open (run 143, on the car's screen). The pictures are judged by weak-check.py: streets in the
+# second, and none in the first. Only when asked for: "[weak signal]".
+appId: app.roadlesstravelled
+# 2 Jan: first time on a practice phone
+# 2 Jan, run 155: right on Android; the iPhone's requests waited for ever instead of failing. Mended, so again
+---
+- runFlow: fresh.yaml
+- runFlow: clear.yaml
+- runScript: { file: step.js, env: { STEP: 'me?from=-34.9285,138.6007&to=-34.9285,138.6007&hop=1' } }
+- stopApp
+- runScript: { file: step.js, env: { STEP: 'nav-do?what=map-forget' } }
+- runScript: { file: step.js, env: { STEP: 'nav-do?what=signal-off' } }
+- runScript: { file: wait.js, env: { MS: '25000' } } # an iPhone's signal takes the Mac a while
+- launchApp
+- runFlow: { when: { platform: Android, visible: '.*isn.t responding' }, commands: [{ tapOn: 'Wait' }] }
+- runFlow: to-map.yaml
+- runScript: { file: wait.js, env: { MS: '25000' } } # the first requests have failed, and the next ones
+- takeScreenshot: 42-1-no-signal
+- runScript: { file: step.js, env: { STEP: 'nav-do?what=signal-on' } }
+- runScript: { file: wait.js, env: { MS: '60000' } } # a phone that notices the connection itself asks at once; one that doesn't (this iPhone, which uses the Mac's) within 30 seconds
+- takeScreenshot: 42-2-signal-back
+- assertVisible: { id: 'map-start' } # the same page, never touched
+# and it can still be moved and followed
+- swipe: { start: '50%, 60%', end: '40%, 45%', duration: 600 }
+- tapOn: { id: 'map-follow' }
+- assertVisible: { id: 'map-start' }

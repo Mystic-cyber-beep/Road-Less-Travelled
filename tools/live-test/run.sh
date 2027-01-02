@@ -44,6 +44,8 @@ else
   # who takes a touch back from the app (touch-probe.py)
   # and when the test tool's own pretend touchscreen went wrong instead (flows/warm-up.yaml)
   xcrun simctl spawn "$SIM" log stream --style compact --predicate 'eventMessage CONTAINS "[rlt-touch]" OR eventMessage CONTAINS "canceling paths contacts: [pathIndex"' > "$OUT/touches.txt" 2>/dev/null & LOG=$!
+  # what the map lost on the way, and when it came after all (42-weak-signal)
+  xcrun simctl spawn "$SIM" log stream --style compact --predicate 'process == "RoadLessTravelled" AND eventMessage CONTAINS "[rlt-map]"' > "$OUT/map-asked.txt" 2>/dev/null & LOG="$LOG $!"
   place() { xcrun simctl location "$SIM" set "$1,$2" > /dev/null 2>&1; }
   DEV=(--device "$SIM")
 fi
@@ -81,6 +83,7 @@ for f in "$HERE"/flows/[0-9]*.yaml; do
   [ "$n" = 38-discover-map ] && [[ " ${ONLY:-} " != *" $n "* ]] && continue # "[discover map]"
   [ "$n" = 40-where-to-eat ] && [[ " ${ONLY:-} " != *" $n "* ]] && continue # "[eat]": it asks the free map servers
   [ "$n" = 41-ask ] && [[ " ${ONLY:-} " != *" $n "* ]] && continue # "[ask]": no other copy of the app has the button
+  [ "$n" = 42-weak-signal ] && [[ " ${ONLY:-} " != *" $n "* ]] && continue # "[weak signal]"
   [ "$n" = 32-map-again ] && [[ " ${ONLY:-} " != *" $n "* ]] && continue # only when asked for
   [ "$n" = 30-deleted ] && [[ " ${ONLY:-} " != *" $n "* ]] && continue # it empties the phone, and speed.sh needs it filled: only when asked for
   { [ "$n" = 03-trial-on ] || [[ "$n" = 5[1-7]-trial-* ]]; } && [[ " ${ONLY:-} " != *" $n "* ]] && continue # "[live]": with the trial's version of the app only
@@ -170,6 +173,8 @@ for f in "$HERE"/flows/[0-9]*.yaml; do
   # what the phone's own logs say about it, and the signal back on whatever happened
   if [ "$n" = 22-directions ]; then bash "$HERE/directions.sh" signal-on "$OS" "$OUT" "$SIM"; bash "$HERE/directions.sh" check "$OS" "$OUT" "$SIM" "$R" | tee -a "$OUT/results.txt"; [ "${PIPESTATUS[0]}" = 0 ] || BAD=1; fi
   { [ "$n$OS" = 22-directionsandroid ] || [ "$n$OS" = 39-directions-stopandroid ]; } && adb shell settings put global transition_animation_scale 0
+  # the map that had no signal (42): the signal back whatever happened, and did the map come?
+  if [ "$n" = 42-weak-signal ]; then bash "$HERE/directions.sh" signal-on "$OS" "$OUT" "$SIM"; python3 "$HERE/weak-check.py" "$OUT" | sed 's/^/  /' | tee -a "$OUT/results.txt"; [ "${PIPESTATUS[0]}" = 0 ] || BAD=1; fi
   # every part starts from the same place, whatever the one before it did
   curl -s "http://127.0.0.1:8788/reception?on=1" > /dev/null; curl -s "http://127.0.0.1:8788/sway?on=0" > /dev/null; curl -s "http://127.0.0.1:8788/walls?on=0" > /dev/null
   if [ "$n" = 25-finish-busy ]; then

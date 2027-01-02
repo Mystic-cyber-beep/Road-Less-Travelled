@@ -19,7 +19,8 @@ appId: app.roadlesstravelled
 - runScript: { file: step.js, env: { STEP: 'trial-map?at=${maestro.copiedText.match(/-?[0-9]+[.][0-9]+, -?[0-9]+[.][0-9]+/)[0].replace(" ", "")}', WANT: 'off<=200', TRIES: '1' } }
 - tapOn: '.*The middle of the map, .*'
 # it is chosen once the page says so: "Where you are" has to look first, and the next step's drag began on the dimmed part beside the sheet, which closes it (run 135)
-- extendedWaitUntil: { visible: 'Spot on the map', timeout: 30000 }
+# an iPhone reads the whole row as one: "Spot on the map, Where to meet" (run 154)
+- extendedWaitUntil: { visible: 'Spot on the map.*', timeout: 30000 }
 - scrollUntilVisible: { element: 'A passenger', direction: DOWN, centerElement: true, timeout: 60000 }
 - tapOn: 'A passenger'
 - tapOn: 'Create meet up'

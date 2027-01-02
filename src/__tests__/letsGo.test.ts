@@ -103,8 +103,8 @@ describe('the stamp', () => {
   });
   it('no reception: no map, and it is asked for again next time', async () => {
     const f = jest.fn(async () => { throw new Error('offline'); }); (globalThis as any).fetch = f;
-    expect(await stampMap([[138.18, -35.52]])).toBeNull(); expect(await stampMap([[138.18, -35.52]])).toBeNull();
-    expect(f).toHaveBeenCalledTimes(2);
+    expect(await stampMap([[138.18, -35.52]])).toBeNull(); const once = f.mock.calls.length; expect(once).toBeGreaterThan(0);
+    expect(await stampMap([[138.18, -35.52]])).toBeNull(); expect(f).toHaveBeenCalledTimes(once * 2);
   });
 });
 
@@ -133,7 +133,7 @@ describe('what the card gives away', () => {
     const src = read('src/services/postcard.ts') + read('src/app/lets-go.tsx') + ['src/services/stamp.ts', 'src/components/Postcard.tsx', 'src/components/PostcardArt.tsx'].map(read).join('');
     expect(src).not.toMatch(/expo-contacts|expo-location|getHere|supabase|services\/cloud|requestMediaLibrary/);
     expect(src.match(/kvSet\([^)]*\)/g)).toEqual(['kvSet(key, map)']);
-    expect(src.match(/https:\/\/[a-z.]+/g)!.every((u) => u === 'https://tiles.openfreemap.org')).toBe(true);
+    expect(src.match(/https?:\/\/[a-z.]+/g)).toBeNull(); expect(src).toContain('const at = await squaresAt();'); // the map's own address (core/mapTiles.ts), and no other
   });
   it('the pictured places each have their own credited photo', async () => {
     for (const i of picturedIdeas(null)) { const x = await pictureFor(i); expect(x?.credit).toMatch(/^Photo: .+, CC BY/); }
