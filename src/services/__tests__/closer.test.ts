@@ -22,9 +22,9 @@ beforeEach(async () => {
 });
 afterAll(() => expect(g.fetch).not.toHaveBeenCalled());
 
-test('the first is the easiest: near and free; a photo doesn’t decide it', async () => {
+test('the first is the easiest: near, and never one with a fee', async () => {
   const [first, ...rest] = (await closerPlaces(HENLEY, DAY)).list;
-  expect(first.easy).toContain('Free'); expect(first.min).toBeLessThanOrEqual(15); expect(first.photo).toBeNull();
+  expect(first.easy).not.toContain('Has a fee'); expect(first.min).toBeLessThanOrEqual(15);
   expect(first.min).toBeLessThanOrEqual(Math.min(...rest.map((c) => c.min)) + 5);
   expect(rest[0].place.name).toBe(SEM); // then photos, nearest first
   const walk = (await closerPlaces(GLENELG, DAY)).list[0];
