@@ -24,7 +24,7 @@ export const MAIN_CLASSES = [
 ];
 
 /** Values of access-like tags that mean the public may not legally drive there. */
-export const RESTRICTED = ['private', 'no', 'customers', 'delivery', 'agricultural', 'forestry', 'permit', 'military', 'emergency'];
+export const RESTRICTED = ['private', 'no', 'customers', 'delivery', 'agricultural', 'forestry', 'permit', 'military', 'emergency', 'psv', 'bus', 'residents', 'foot', 'bicycle'];
 
 const UNSEALED = new Set([
   'unpaved', 'gravel', 'fine_gravel', 'dirt', 'earth', 'ground', 'sand', 'mud', 'grass', 'compacted', 'pebblestone', 'rock', 'clay', 'shells', 'woodchips',

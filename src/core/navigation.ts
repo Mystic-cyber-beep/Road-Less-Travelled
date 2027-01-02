@@ -217,6 +217,7 @@ const DO: Record<Turn, string> = {
 };
 export function turnWords(s: RouteStep): string {
   if (s.turn === 'roundabout' && s.exit) return `At the roundabout, take exit ${s.exit}${s.road ? ` onto ${s.road}` : ''}`;
+  if (s.turn === 'roundabout' && s.road) return `At the roundabout, take the exit onto ${s.road}`;
   return `${DO[s.turn]}${s.road && s.turn !== 'arrive' && s.turn !== 'u-turn' ? ` ${s.turn === 'straight' || s.turn === 'start' ? 'on' : 'onto'} ${s.road}` : ''}`;
 }
 /** "300 m", "1.4 km": rounded so the number doesn't flicker, and never closer than GPS can tell. */
