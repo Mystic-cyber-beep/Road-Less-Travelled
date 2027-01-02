@@ -3,6 +3,7 @@
 # second, and none in the first. Only when asked for: "[weak signal]".
 appId: app.roadlesstravelled
 # 2 Jan: first time on a practice phone
+# 2 Jan, run 155: right on Android; the iPhone's requests waited for ever instead of failing. Mended, so again
 ---
 - runFlow: fresh.yaml
 - runFlow: clear.yaml
