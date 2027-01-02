@@ -1,4 +1,6 @@
 name: iPhone app
+# the name of a signed build's run says whether it is for the test phones only: tools/ios/keep-mark.mjs goes by it. Others keep their usual name
+run-name: ${{ inputs.testflight && (inputs.keep_online && 'iPhone app, TEST PHONES ONLY, keep_online=yes' || 'iPhone app, keep_online=no') || '' }}
 
 # Builds an unsigned iPhone app (.ipa) from the same code as the Android app. It is installed
 # privately with a free Apple ID through SideStore/AltStore, which sign it on the way in
@@ -99,6 +101,11 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - name: Never one made for the test phones only
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          BUILD: ${{ inputs.beta_review }}
+        run: node tools/ios/keep-mark.mjs run "$BUILD"
       - name: Private beta review for one build
         env:
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
@@ -249,6 +256,9 @@ jobs:
         run: |
           APP="$RUNNER_TEMP/RLT.xcarchive/Products/Applications/RoadLessTravelled.app"
           ls "$APP/PlugIns"
+          # says for good whether it is for the test phones only
+          M=no; [ -z "$EXPO_PUBLIC_KEEP_ONLINE" ] || M=yes
+          /usr/libexec/PlistBuddy -c "Add :RLTKeepOnline string $M" "$APP/Info.plist"
           for f in "$APP"/Frameworks/*; do [ -e "$f" ] && codesign --force --sign - "$f"; done
           codesign --force --sign - --entitlements ExpoWidgetsTarget/ExpoWidgetsTarget.entitlements "$APP/PlugIns/ExpoWidgetsTarget.appex"
           codesign --force --sign - --entitlements RoadLessTravelled/RoadLessTravelled.entitlements "$APP"
@@ -270,6 +280,8 @@ jobs:
         run: |
           gh run download "$RUN" --name xcarchive --dir "$RUNNER_TEMP"
           tar -C "$RUNNER_TEMP" -xzf "$RUNNER_TEMP/archive.tgz"
+          I="$RUNNER_TEMP/RLT.xcarchive/Products/Applications/RoadLessTravelled.app/Info.plist"
+          node tools/ios/keep-mark.mjs archive "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$I")" "$(/usr/libexec/PlistBuddy -c 'Print :RLTKeepOnline' "$I" 2>/dev/null || true)"
       - name: Make a temporary signing certificate and profiles
         env:
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}

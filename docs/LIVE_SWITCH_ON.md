@@ -23,12 +23,14 @@ export RLT_REAL_SERVER=<the project's reference>
 B="<private folder>/rlt.enc <private folder>/rlt.key"
 ```
 
+A copy is never written over: each time a new one is needed, give `B` a new name for the first file.
+
 | # | Command | What it does | Stop if |
 | --- | --- | --- | --- |
 | 1 | `python3 backup.py take $B` | Encrypted copy of everything | Not `PASSED` |
 | 2 | `python3 backup.py prove $B` | Puts the copy back, compares it, tries live sharing on it. Without this the next step refuses | Any difference |
 | 3 | `python3 pilot.py add $B` | First tries, with one empty table, that the server does all of something or none of it. Then adds live sharing, switched off, nobody on the list | It says the server changed, or the copy is over 30 minutes old: do 1 and 2 again |
-| 4 | `python3 backup.py compare $B` | Is everything that was there still the same? | A table, rule or function differs: `remove` |
+| 4 | `python3 backup.py compare $B` | Is everything that was there still the same? (Since January also rights of every role, owners, jobs, and whether triggers are on. What it can't see: `BACKUP_SWITCH_ON.md`.) | A table, rule or function differs: `remove` |
 | 5 | `python3 pilot.py check` | The harmless test again, then every promise with made-up people, all undone | Any promise not kept: `remove` |
 | 6 | `python3 pilot.py allow <file>` | Shows each person on the screen, and asks: is it them, and are they 18 or over? | The name isn't the person meant, or it doesn't say `2 of 2` |
 | 7 | On the phones: both choose a **new password**, then **sign out everywhere**, then sign in once, on their own phone only | No other phone or computer stays signed in as them | |

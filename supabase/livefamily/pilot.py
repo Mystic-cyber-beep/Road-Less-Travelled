@@ -61,6 +61,7 @@ def unchanged(path, key, exact=False):
     d = backup.unseal(path, key); keep = (lambda x: x) if exact else (lambda x: {k: v for k, v in x.items() if 'live_' not in k})
     was = lambda x: {k: v for k, v in x.items() if 'live_' not in k}  # (a later copy has live sharing in it)
     same('structure', was(d['shape']), keep(backup.shape(backup.ask)))
+    if 'deep' in d: same('structure', was(d['deep']), keep(backup.deep(backup.ask)))
     rows, had = keep(backup.fingerprints(backup.ask)), was(d['prints'])
     return d, [t for t in sorted(set(rows) | set(had)) if rows.get(t) != had.get(t)]
 def good(path, key, exact=False):
