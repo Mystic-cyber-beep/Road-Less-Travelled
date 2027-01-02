@@ -11,7 +11,7 @@ import { LIVE_PILOT, SHOW } from '../../config/release';
 import { isCome } from '../../core/comeGetMe';
 import { clock, iWalk, leftLabel } from '../../core/live';
 import { useDriverLocked } from '../../hooks/useDriverLocked';
-import { AREAS, endSession, extend, leaveSession, mayStart, setAccess, setMeeting, setTellBattery, startSharing, stopSharing, useLive } from '../../services/live';
+import { AREAS, endSession, extend, leaveSession, mayStart, setAccess, setMeeting, setTellBattery, startSharing, stopSharing, useLive, whereIAm } from '../../services/live';
 import { useNow } from '../../services/liveUi';
 import { openDirections } from '../../services/navigation';
 import { startJourney } from '../../services/tracking';
@@ -138,7 +138,7 @@ export default function LiveSessionScreen() {
       {s.host && s.kind === 'convoy' ? <T variant="small" center>If you stay longer, each person still decides for themselves.</T> : null}
 
       <PersonSheet s={member ? s : null} m={member} onClose={() => setWho(null)} onMap={(p) => showOnMap({ at: p }) /* they are on the map already, with their name */} />
-      <EndSheet which={picking ? 'spot' : null} near={mapState.userPos ?? mapState.center} title="Where to meet" subtitle="Somewhere public with room to stop" onClose={() => setPicking(false)}
+      <EndSheet which={picking ? 'spot' : null} findMe={whereIAm} near={mapState.userPos ?? mapState.center} title="Where to meet" subtitle="Somewhere public with room to stop" onClose={() => setPicking(false)}
         onPick={(e) => { setPicking(false); if (e) { setNote(''); setNext({ lat: e.lonlat[1], lon: e.lonlat[0], name: e.name === 'Map point' ? 'Spot on the map' : e.name }); } }} />
       <Sheet visible={!!next} onClose={() => setNext(null)} title={next?.name ?? ''} subtitle="Somewhere public that’s easy to find and safe to stop">
         <ScrollView style={{ flexShrink: 1 }} contentContainerStyle={{ paddingHorizontal: 20, gap: 14, paddingBottom: 6 }} keyboardShouldPersistTaps="handled">
