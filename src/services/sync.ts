@@ -216,7 +216,7 @@ export async function backupSummary(uid: string): Promise<BackupSummary> {
       if (ph.local && held.has(fileName(ph.local))) stuck++; else if (table === 'journeys' && !journal) onlyHere++; else photosWaiting++;
     }
   }
-  const up = online ? await online.keptSummary(uid) : null;
+  const up = online ? await online.keptSummary(uid, journal) : null;
   const kept = await countOnlyHere(new Set([...counted, ...(up?.photos ?? []), ...(up?.stray ?? [])])); photos += kept; onlyHere += kept; // nothing sends these
   const waiting =
     (await one("SELECT COUNT(*) n FROM journeys WHERE (user_id = 'local' OR (user_id = ? AND synced IN (0, 3))) AND status = 'complete'", uid)) +
@@ -240,7 +240,7 @@ export async function backupSummary(uid: string): Promise<BackupSummary> {
   // walks, notes, trip photos and pins have a place online too: only videos and the profile photo haven't
   const more = [...up.photos].filter((f) => !counted.has(f)), { walks, notes, pins, other } = up.waits;
   return {
-    journeys, roads, discoveries, photos: photos + more.length, waiting: waiting + walks + notes + pins + other, stuck: stuck + more.filter((f) => held.has(f)).length, onlyHere: kept, kept: journal ? { ...up.stays, notes: 0 } /* those go with the drives */ : up.stays, away,
+    journeys, roads, discoveries, photos: photos + more.length, waiting: waiting + walks + notes + pins + other, stuck: stuck + more.filter((f) => held.has(f)).length, onlyHere: kept, kept: up.stays, away,
     online: { going: up.open ? up.going : 0, coming: up.coming, noRoom: up.noRoom + (up.open ? 0 : up.going), smaller: up.smaller },
     ...asks,
   };

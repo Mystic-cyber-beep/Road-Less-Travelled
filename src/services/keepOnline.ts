@@ -848,7 +848,8 @@ export interface KeptSummary {
   /** photos waiting to go, and to come · that don't fit any more · saved a little smaller than they are here · videos, which never go */
   going: number; coming: number; noRoom: number; smaller: number; videos: number; /** the photos it counts, by file */ photos: Set<string>; stray: Set<string>;
 }
-export async function keptSummary(uid: string): Promise<KeptSummary | null> {
+/** `journal`: the server has room for what is written on a drive with the drive itself, so that isn't only here when it can't go here. */
+export async function keptSummary(uid: string, journal = false): Promise<KeptSummary | null> {
   const there = KEEP_ONLINE ? await kvGet<{ open: boolean } | null>(THERE, null) : null;
   if (!there || uid === 'local') return null;
   const h = await now(uid).catch(() => null);
@@ -858,6 +859,7 @@ export async function keptSummary(uid: string): Promise<KeptSummary | null> {
   const pins = new Set(out.filter((x) => x.kind === 'pin').map((x) => x.id)), walk = (x: Item) => x.f.activity === 'walk', said = (x: Item) => !!(x.f.note || x.f.purpose || (x.f.photos as Value[]).length);
   for (const x of out) {
     const to = !there.open || (x.kind === 'road' ? full.roads : full.things) ? s.stays : s.waits;
+    if (journal && to === s.stays && x.kind === 'trip' && !walk(x)) continue;
     if (x.kind === 'trip') to[walk(x) ? 'walks' : said(x) ? 'notes' : 'other']++; else if (x.kind === 'pin') to.pins++; else if (x.kind !== 'on_board' || !pins.has(x.id.split('|')[1])) to.other++; // where a pin is goes with the pin
   }
   const going = new Set(out.map((x) => keyOf(x.kind, x.id)));
@@ -918,7 +920,7 @@ export function keptSoon(ms = 20_000) {
   if (timer && due <= at) return;
   if (timer) clearTimeout(timer);
   due = at;
-  timer = setTimeout(() => { timer = null; if (store.get().recording) return keptSoon(WHILE_DRIVING_MS); (require('./sync') as typeof import('./sync')).fullSync().catch(() => {}); }, ms);
+  timer = setTimeout(() => { timer = null; if (store.get().recording) return keptSoon(WHILE_DRIVING_MS); (require('./sync') as typeof import('./sync') | undefined)?.fullSync().catch(() => {}); /* none: the test it began in is over */ }, ms);
   (timer as any)?.unref?.();
 }
 let watching = false;

@@ -63,7 +63,7 @@ test('everything deleted by mistake, then restored: the waiting deletions no lon
   const f = await file();
   await m.exp.deleteAllJourneys();
   await run("INSERT INTO pending_deletes VALUES ('journey', 'someone-else', '|u-2|')"); await run("UPDATE pending_deletes SET owners = '|u-1|u-2|' WHERE id = 'p1'"); // the same road waits for another account too
-  expect((await one('SELECT COUNT(*) AS n FROM pending_deletes')).n).toBe(3);
+  expect((await one("SELECT COUNT(*) AS n FROM pending_deletes WHERE kind <> 'held'")).n).toBe(3); // 'held': said with a deletion, none of its own
   await restore(f);
   expect(await (await m.db.getDb()).getAllAsync('SELECT id, owners FROM pending_deletes ORDER BY id')).toEqual([{ id: 'p1', owners: '|u-2|' }, { id: 'someone-else', owners: '|u-2|' }]);
 });
