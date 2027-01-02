@@ -11,7 +11,7 @@ import { FIRST_ADDRESS, MAP_LIST, isAddress, sameKind, savedBy, setTilesAt, tile
 import { LOOKS } from '../core/posterMap';
 import { SPOT_LOOKS, spotStyle } from '../core/spotMap';
 import { kvGet, kvSet } from '../data/db';
-import { dayStyle, nightStyle } from '../services/mapStyle';
+import { dayStyle, nightStyle, spareStyle } from '../services/mapStyle';
 import { litPoster, posterFor } from '../services/posterMap';
 import { loadTilesAt, lookAtTiles } from '../services/mapTiles';
 
@@ -23,7 +23,7 @@ beforeEach(async () => { asked = []; list = { tiles: [dated('20270103_080001_pt'
 afterAll(() => { g.fetch = real; });
 
 test('every map and every picture has the address of its pieces in it, and asks for no list first', () => {
-  const styles = [dayStyle(), nightStyle(), ...LOOKS.flatMap((l) => [posterFor(l.id), posterFor(l.id, true)]).flatMap((p) => [p.mapStyle, litPoster(p).mapStyle]), ...(Object.keys(SPOT_LOOKS) as (keyof typeof SPOT_LOOKS)[]).map((l) => spotStyle(l)), read('plugins/car/day.json'), read('plugins/car/night.json')];
+  const styles = [dayStyle(), nightStyle(), spareStyle(), ...LOOKS.flatMap((l) => [posterFor(l.id), posterFor(l.id, true)]).flatMap((p) => [p.mapStyle, litPoster(p).mapStyle]), ...(Object.keys(SPOT_LOOKS) as (keyof typeof SPOT_LOOKS)[]).map((l) => spotStyle(l)), read('plugins/car/day.json'), read('plugins/car/night.json')];
   for (const s of styles) {
     const from = JSON.parse(s).sources;
     expect(from.openmaptiles).toMatchObject({ type: 'vector', tiles: [FIRST_ADDRESS], minzoom: 0, maxzoom: 14 });

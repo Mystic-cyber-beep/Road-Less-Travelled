@@ -2,6 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useIsFocused } from 'expo-router';
 import React, { useEffect, useRef } from 'react';
 import { ActivityIndicator, Animated, Linking, Modal, Platform, Pressable, ScrollView, View } from 'react-native';
+import { CloseWithPage } from './CloseWithPage';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useMoving } from '../hooks/useDriverLocked';
 import { mapState } from '../state/mapState';
@@ -60,6 +61,7 @@ function First() {
   const t = useTheme(), insets = useSafeAreaInsets(), a = useAsking(), who = Platform.OS === 'ios' ? 'Apple' : 'the company behind its voice typing, usually Google';
   return (
     <Modal visible={a.step === 'first'} transparent animationType="slide" onRequestClose={stopAsking} statusBarTranslucent>
+      {a.step === 'first' ? <CloseWithPage onClose={stopAsking} /> : null}
       <View style={{ flex: 1, justifyContent: 'flex-end', backgroundColor: '#00000066' }}>
         <ScrollView style={{ flexGrow: 0, backgroundColor: t.bg, borderTopLeftRadius: 28, borderTopRightRadius: 28 }} contentContainerStyle={{ padding: 24, paddingBottom: insets.bottom + 20, gap: 14 }}>
           <T variant="hero">{a.refused ? 'The microphone is off' : 'Ask out loud'}</T>

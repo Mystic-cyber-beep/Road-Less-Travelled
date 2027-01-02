@@ -2,7 +2,7 @@ jest.mock('@maplibre/maplibre-react-native', () => ({ Layer: 'Layer', Images: 'I
 jest.mock('react', () => ({ ...jest.requireActual('react'), useMemo: (f: () => unknown) => f() }));
 import { OwnRoads } from '../components/OwnRoads';
 import { contrast, lookOf } from '../core/posterMap';
-import { GOLD, duskOf } from '../core/litMap';
+import { GOLD, GOLD_DAY, duskOf } from '../core/litMap';
 import { WANDER } from '../theme';
 
 /**
@@ -21,11 +21,14 @@ test('their roads: every setting is said in every look, so none hidden once (in 
     expect(JSON.stringify([l.paint, l.layout], (_, v) => (v === undefined ? 'MISSING' : v))).not.toMatch(/MISSING|null/);
   });
 });
-test('on the lit map their roads are as golden in Wander as out of it; on the everyday map they are a plain line, and light up again after it', () => {
+test('on the lit map their roads are as golden in Wander as out of it, and the everyday map is no different, by day or by night', () => {
   const on = (o: any) => layers({ lit: 'mine', wander: false, look: duskOf(lookOf('gulf')), ...o });
   expect(on({ wander: true })).toEqual(on({}));
   expect(on({}).map((l) => l.layout.visibility)).toEqual(Array(5).fill('visible'));
-  expect(on({ lit: false, look: null }).map((l) => l.layout.visibility)).toEqual(['none', 'none', 'visible', 'visible', 'none']);
+  for (const wander of [false, true]) { expect(on({ look: null, wander })).toEqual(on({})); expect(on({ lit: false, day: 'gold', look: null, wander })).toEqual(on({ lit: false, day: 'gold', look: lookOf('gulf') })); }
+  expect(on({ lit: false, day: 'gold', look: null })[2].paint['line-color']).toBe(GOLD_DAY.road);
+  const map = require('fs').readFileSync(require('path').join(__dirname, '../components/ExploreMap.tsx'), 'utf8'); // and it is asked for there, lamps too
+  expect(map).toMatch(/litMap = ownMap && \(poster \? !!poster\.lit : ink\.night\)/); expect(map).toMatch(/goldDay = ownMap && !litMap;/); expect(map).toMatch(/ownLamps = ownMap && mine && !opening && p\.showExplored !== false && !p\.rangeLines;/);
 });
 test('the main map by day: roads of other days are one soft line, always quieter than the trip being recorded, with no edge from far off', () => {
   const on = (o: any) => layers({ lit: false, day: true, wander: false, look: lookOf('gulf'), bold: 2, ...o }), [glow, halo, casing, line, core] = on({});

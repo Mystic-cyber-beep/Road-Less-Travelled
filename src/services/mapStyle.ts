@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { mapSource } from '../core/mapTiles';
 import { useApp } from '../state/store';
 import { usePoster } from './posterMap';
-import { MAP_STYLE_FALLBACK, UNEXPLORED_GREEN, useMapsDark } from '../theme';
+import { UNEXPLORED_GREEN, useMapsDark } from '../theme';
 
 /**
  * Whether a map is drawn for day or for night, decided here for every map in the app. It is its own
@@ -14,7 +14,7 @@ export const MAP_PREFS: MapPref[] = ['auto', 'day', 'night'];
 export const asMapPref = (v: unknown): MapPref => (MAP_PREFS.includes(v as MapPref) ? (v as MapPref) : 'auto');
 export const mapIsNight = (pref: MapPref, appDark: boolean) => (pref === 'auto' ? appDark : pref === 'night');
 
-let night: string | null = null, day: string | null = null;
+let night: string | null = null, day: string | null = null, spare: string | null = null;
 const written = (style: { sources: object }) => JSON.stringify({ ...style, sources: { ...style.sources, openmaptiles: mapSource() } });
 /** The day map without bus stops and small shops: made ahead of time beside the night one, and kept as the same text. */
 export const dayStyle = (): string => (day ??= written(require('../data/dayMap.json')));
@@ -25,9 +25,12 @@ export const dayStyle = (): string => (day ??= written(require('../data/dayMap.j
  */
 export const nightStyle = (): string => (night ??= written(require('../data/nightMap.json')));
 
+/** A plainer day map, also made ahead of time: fetched as it comes it would have road numbers on it. */
+export const spareStyle = (): string => (spare ??= written(require('../data/spareMap.json')));
+
 /** What to hand the map. If the day map can't be opened, a plainer one. */
 export const styleFor = (isNight: boolean, failed = false): string =>
-  (isNight ? nightStyle() : failed ? MAP_STYLE_FALLBACK : dayStyle());
+  (isNight ? nightStyle() : failed ? spareStyle() : dayStyle());
 
 /** The map's first name layer, in every style above: roads drawn under it leave the street names readable. */
 export const UNDER_NAMES = 'waterway_line_label';

@@ -9,9 +9,9 @@ export const TURN = { in: 380, hold: 520, out: 850 } as const;
  * first, and lifted once it has drawn. The phone does the fading by itself; whoever is travelling stays in front of it all and never stops.
  * Dragged back before it was dark: nothing is changed at all. With less movement asked for, it simply changes.
  */
-export function useTurning(want: Poster | null, still: boolean): { shown: Poster | null; veil: Animated.Value; veilColor: string } {
+export function useTurning(want: Poster, still: boolean): { shown: Poster; veil: Animated.Value; veilColor: string } {
   const [shown, setShown] = useState(want), veil = useRef(new Animated.Value(0)).current, wanted = useRef(want), up = useRef(false); wanted.current = want;
-  const color = useRef('#000000'); if (want !== shown && want) color.current = want.look.land;
+  const color = useRef('#000000'); if (want !== shown) color.current = want.look.land;
   useEffect(() => {
     const to = (toValue: number, duration: number) => Animated.timing(veil, { toValue, duration, easing: Easing.inOut(Easing.ease), useNativeDriver: true });
     if (want === shown) {
@@ -19,7 +19,7 @@ export function useTurning(want: Poster | null, still: boolean): { shown: Poster
       const id = setTimeout(() => to(0, TURN.out).start(({ finished }) => { if (finished) up.current = false; }), TURN.hold);
       return () => clearTimeout(id);
     }
-    if (still || !want || !shown) { setShown(want); return; }
+    if (still) { setShown(want); return; }
     up.current = true;
     to(1, TURN.in).start(({ finished }) => { if (finished) setShown(wanted.current); });
   }, [want, shown, still]);

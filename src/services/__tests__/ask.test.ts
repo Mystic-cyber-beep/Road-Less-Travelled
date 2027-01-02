@@ -138,6 +138,10 @@ describe('the travel guide', () => {
     for (const q of ['What’s in Gawler?', 'whats in gawler', 'what is at gawler', 'what’s there to see in Gawler', 'anything good in gawler', 'is there much to do in Gawler']) expect([q, (await ask(q, 'no'))[0]]).toEqual([q, expect.stringMatching(/^Gawler\. /)]);
     expect((await ask('what’s in the car', 'no'))[0]).toMatch(/^I don’t have anything written down/);
   });
+  test('the sea’s own warning comes with the offer: a beach whose name doesn’t say so, and one we know only by name', async () => {
+    for (const q of ['take me to Horseshoe Bay', 'take me to Second Valley', 'tell me about Grange Beach', 'tell me about Glenelg Beach']) expect([q, (await ask(q, 'no'))[0]]).toEqual([q, expect.stringMatching(/algal bloom: keep out of foam/)]);
+    expect((await ask('tell me about Little Blue Lake', 'no'))[0]).not.toMatch(/algal/);
+  });
   test('a beach is offered with what is dangerous there, before the yes', async () => {
     mockFound.things = thing('toilets', []); const l = await ask('take me to Waitpinga Beach', 'no'); expect(l[0]).toMatch(/strong rips.*Shall I take you there\?$|strong rips.*Want the first one\?$/);
   });

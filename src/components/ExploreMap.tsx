@@ -243,11 +243,11 @@ export const ExploreMap = forwardRef<ExploreMapHandle, Props>(function ExploreMa
     },
   }));
 
-  // lamps on your own map, and only there: not over the picture behind Home, a chosen day, somebody else's roads, or the everyday map in Wander
-  const mine = useApp((s) => s.viewMode.kind === 'me'), ownLamps = ownMap && mine && !opening && p.showExplored !== false && !p.rangeLines && (!!poster || !p.wander);
-  const litMap = ownMap && !!poster?.lit, // by day it is the daytime map, as it was before there was a lit one
+  // lamps on your own map, and only there: not over the picture behind Home, a chosen day or somebody else's roads
+  const mine = useApp((s) => s.viewMode.kind === 'me'), ownLamps = ownMap && mine && !opening && p.showExplored !== false && !p.rangeLines;
+  const litMap = ownMap && (poster ? !!poster.lit : ink.night), // by day it is the daytime map, as it was before there was a lit one. The everyday map too: their roads are gold on every map, and lit on every dark one
      goldWalk = litMap, casing = ink.casing, k = poster ? p.bold ?? 1 : 1;
-  const goldDay = ownMap && !!poster && !litMap; // by day their own roads are gold too; the map itself, its lamps, its places and the trip being recorded are as they were
+  const goldDay = ownMap && !litMap; // by day their own roads are gold too; the map itself, its lamps, its places and the trip being recorded are as they were
   const edge = !poster ? casing : poster.look.night ? poster.look.edge : poster.look.travelEdge; // what sets the trip being recorded off from the ground by day
   const routeFC = useMemo(() => (p.route ? lines([p.route]) : emptyFC), [p.route]);
   const altFC = useMemo(() => {
@@ -418,7 +418,7 @@ export const ExploreMap = forwardRef<ExploreMapHandle, Props>(function ExploreMa
       </MapSource>
       {ownMap ? <FollowLine /> : null /* somebody's drive being followed, under their own trail */}
       <TrackLine track={p.track} lit={litMap} edge={edge} />
-      {p.track === 'live' ? <LiveLamps night={poster ? litMap : ink.night} pools={litMap} /> : ownLamps ? <RestingLamps night={poster ? litMap : ink.night} pools={litMap} /> : null}
+      {p.track === 'live' ? <LiveLamps night={litMap} pools={litMap} /> : ownLamps ? <RestingLamps night={litMap} pools={litMap} /> : null}
 
       <MapSource id="rlt-world" data={p.world ?? emptyFC} hitbox={{ top: 16, bottom: 16, left: 16, right: 16 }}
         onPress={(e) => {

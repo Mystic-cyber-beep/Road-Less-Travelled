@@ -743,7 +743,7 @@ function ExploreScreen() {
           </Row>
         ) : null}
 
-        {!driverLocked ? <PanelView night={!!poster?.lit} panel={panel} setPanel={setPanel} destination={destination} wander={wander} onSurprise={doSurprise} onExploreRoute={doExploreRoute} routeLoading={loading?.what === 'route'} here={here} onSavePlace={savePlace} /> : null}
+        {!driverLocked ? <PanelView night={poster ? !!poster.lit : ink.night} panel={panel} setPanel={setPanel} destination={destination} wander={wander} onSurprise={doSurprise} onExploreRoute={doExploreRoute} routeLoading={loading?.what === 'route'} here={here} onSavePlace={savePlace} /> : null}
 
         {!driverLocked && panel.kind === 'none' ? <RecordingNote style={{ marginHorizontal: 12 }} /> : null}
         {!recording && !driverLocked && panel.kind === 'none' ? <PostcardOffer /> : null}
