@@ -23,7 +23,7 @@ and add a note when something looks or feels wrong.
 | 11 | **Passport** | Your level, patch count, "Next adventures", trip mix, and the embroidered patch collection. Patches you already had are still collected | |
 | 12 | Tap any patch | A large patch with its name, what it takes, and your progress | |
 | 13 | **Profile › Wanderer** | The proposed premium page: price marked "proposed · not on sale", what's free forever, and what's a test preview or planned. There's no way to pay | |
-| 14 | Switch on **Try Wanderer in this test build**, then **Explore › Plan a trip** | Pick a time and a mood, then **Plan my adventure**. Within about a minute you get up to three real places with distance, drive time and "roads you've never driven". **Explore route** shows the destination on the map | |
+| 14 | Switch on **Try Wanderer in this test build**, then **Explore › Plan a day out** | Pick a time and a mood, then **Plan my adventure**. Within about a minute you get up to three real places with distance, drive time and "roads you've never driven". **Explore route** shows the destination on the map | |
 | 15 | **Passport › More insights** | Monthly chart by trip purpose, new-road percentages, adventure streak, favourite day, places you pass most | |
 | 16 | Switch the phone to dark mode | Every tab is readable; the patches and illustrations still look good | |
 | 17 | **Start adventure**, drive a short way, **Finish** | Recording works as before; the trip appears in Journeys with its route drawing | |

@@ -49,8 +49,8 @@ export const PinHead = ({ color, size = 22 }: { color: string; size?: number }) 
 /** How big a name is written: smaller only when a long word of it would be cut in two. */
 export const nameSize = (name: string, w: number, scale: number, most: number) => Math.max(13, Math.min(most, Math.floor(w / (Math.max(...name.split(' ').map((x) => x.length)) * 0.48 * Math.min(scale, 1.3)))));
 /** One photo, pinned up: white paper round the whole picture, its name by hand, and the pin in the paper above the photo, never on it. */
-export const PinnedPrint = memo(function PinnedPrint({ pin, width, by, onPress, big, own, away, loose, state, hint = 'Takes it off the board' }: { pin: Pin; width: number; /** whose pin it is, on a board that friends pin to as well */ by?: Person | null; onPress: (p: Pin) => void; big?: boolean; /** it has a photo of its own, for its shape */ own?: boolean; /** far from the screen: its picture is put down, its place kept */ away?: boolean; /** not pinned yet: no pin in it, and it says so */ loose?: boolean; /** "Been there", or that it is closed */ state?: { words: string; bad?: boolean } | null; hint?: string }) {
-  const edge = 6, w = width - edge * 2, h = Math.round(Math.min(w * 1.4, w / pinShape(pin, own || !!pin.photo))), name = pinLabel(pin).split(',')[0], from = by && by !== ME ? by : null, head = big ? 26 : 22, [, learned] = useState(0);
+export const PinnedPrint = memo(function PinnedPrint({ pin, width, by, onPress, big, own, away, loose, state, hint = 'Takes it off the board', tall }: { pin: Pin; width: number; /** this tall, where prints stand side by side; otherwise in the photo's own shape */ tall?: number; /** whose pin it is, on a board that friends pin to as well */ by?: Person | null; onPress: (p: Pin) => void; big?: boolean; /** it has a photo of its own, for its shape */ own?: boolean; /** far from the screen: its picture is put down, its place kept */ away?: boolean; /** not pinned yet: no pin in it, and it says so */ loose?: boolean; /** "Been there", or that it is closed */ state?: { words: string; bad?: boolean } | null; hint?: string }) {
+  const edge = 6, w = width - edge * 2, h = tall ?? Math.round(Math.min(w * 1.4, w / pinShape(pin, own || !!pin.photo))), name = pinLabel(pin).split(',')[0], from = by && by !== ME ? by : null, head = big ? 26 : 22, [, learned] = useState(0);
   const { fontScale } = useWindowDimensions(), hand = (size: number, line: number) => ({ fontFamily: HAND, fontSize: size, lineHeight: line });
   const size = nameSize(name, w, fontScale, big ? 26 : 20);
   return (
@@ -105,6 +105,17 @@ export function SeaBoard({ pins, width, by, onOpen, scroll, loose, hint }: { pin
 /** Where the tiny prints hang on a small board, by how many there are: how far across and down the middle of each is, and how wide, all as a part of the board. */
 const HANG: [number, number, number][][] = [[], [[0.5, 0.52, 0.6]], [[0.3, 0.4, 0.46], [0.69, 0.62, 0.46]], [[0.28, 0.31, 0.42], [0.72, 0.38, 0.42], [0.46, 0.75, 0.42]], [[0.27, 0.29, 0.42], [0.73, 0.33, 0.42], [0.29, 0.73, 0.42], [0.74, 0.75, 0.42]]];
 const TINY = 0.78; // how tall a tiny photo is, for its width
+const tinyTall = (w: number) => Math.round((w - 6) * TINY) + 12;
+/** One photo pinned up, tiny: no words, only paper, picture and pin. */
+export function TinyPrint({ pin, width, head, away, by, style }: { pin: Pin; width: number; head: number; away?: boolean; by?: Person | null; style?: StyleProp<ViewStyle> }) {
+  const iw = width - 6, h = tinyTall(width), ih = h - 12;
+  return (
+    <View style={[{ width, height: h, paddingTop: 7, paddingHorizontal: 3, ...paper, borderRadius: 1, shadowRadius: 3, shadowOffset: { width: 0, height: 2 }, elevation: 2, transform: [{ rotate: `${lean(pin.id) * 1.4}deg` }] }, style]}>
+      {away ? <View style={{ width: iw, height: ih, backgroundColor: '#D9E6E2' }} /> : <PinPicture pin={pin} width={iw} height={ih} rounded={1} />}
+      <View style={{ position: 'absolute', top: -head * 0.3, left: width / 2 - head / 2 }}><PinHead color={(by ?? ME).color} size={head} /></View>
+    </View>
+  );
+}
 /** One of your boards, seen from a step back: the same board, paper and pins, with a few of its own photos on it, its name by hand and how many are there. */
 const Small = memo(function Small({ b, width, photo, onOpen, scroll, top, first }: { b: SmallBoard; width: number; photo: (p: Pin) => boolean; onOpen: (id: string) => void; scroll?: WallScroll; top: React.RefObject<number>; first: boolean }) {
   const { fontScale } = useWindowDimensions(), sky = useSky(), { near, onLayout } = useNear(scroll, top, first);
@@ -115,13 +126,8 @@ const Small = memo(function Small({ b, width, photo, onOpen, scroll, top, first 
         style={({ pressed }) => [{ paddingTop: edge, paddingHorizontal: edge, ...paper, transform: pressed ? [{ rotate: '0deg' }, { scale: 1.03 }] : [{ rotate: `${lean(b.id) * 0.5}deg` }] }, pressed && { shadowRadius: 14, shadowOffset: { width: 2, height: 12 }, elevation: 12 }]}>
         <LinearGradient colors={boardOf(sky)} locations={[0, 0.34, 1]} style={{ width: w, height: h, borderRadius: 1, overflow: 'hidden' }}>
           {up.map((p, i) => {
-            const [x, y, part] = hang[i], pw = Math.round(w * part), iw = pw - 6, ih = Math.round(iw * TINY), ph = ih + 12, head = Math.max(11, Math.round(w * 0.085));
-            return (
-              <View key={p.id} style={{ position: 'absolute', left: Math.round(x * w - pw / 2), top: Math.round(y * h - ph / 2), width: pw, height: ph, paddingTop: 7, paddingHorizontal: 3, ...paper, borderRadius: 1, shadowRadius: 3, shadowOffset: { width: 0, height: 2 }, elevation: 2, transform: [{ rotate: `${lean(p.id) * 1.4}deg` }] }}>
-                {near ? <PinPicture pin={p} width={iw} height={ih} rounded={1} /> : <View style={{ width: iw, height: ih, backgroundColor: '#D9E6E2' }} />}
-                <View style={{ position: 'absolute', top: -head * 0.3, left: pw / 2 - head / 2 }}><PinHead color={ME.color} size={head} /></View>
-              </View>
-            );
+            const [x, y, part] = hang[i], pw = Math.round(w * part);
+            return <TinyPrint key={p.id} pin={p} width={pw} head={Math.max(11, Math.round(w * 0.085))} away={!near} style={{ position: 'absolute', left: Math.round(x * w - pw / 2), top: Math.round(y * h - tinyTall(pw) / 2) }} />;
           })}
         </LinearGradient>
         <View style={{ paddingTop: 5, paddingBottom: 9 }}>

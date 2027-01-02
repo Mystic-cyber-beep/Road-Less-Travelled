@@ -10,6 +10,8 @@ import { hasKnownPhoto, leadPhoto, heroOf, usePlaceGallery } from '../services/p
 import { usePlaceMap } from '../services/placeMaps';
 import { usePanelTheme } from './nightPanels';
 import { Topo } from './art';
+import { useTheme } from '../theme';
+import { T } from './ui';
 
 export type PinPhoto = { source: number | { uri: string }; credit: string; short: string; link?: string };
 /** The photo to show for a pin, and who took it: your own, then its post's, then the place's own checked photo. Never a photo of somewhere else. */
@@ -25,6 +27,11 @@ export function usePinPhoto(pin: Pin | null): PinPhoto | null {
   return h ? { source: h.asset ?? { uri: h.uri }, credit: h.credit, short: h.short, link: h.link } : null;
 }
 
+/** Whose photo it is, under a picture and never on it. */
+export function PinCredit({ pin }: { pin: Pin }) {
+  const t = useTheme(), photo = usePinPhoto(pin);
+  return photo ? <T cap={1.5} color={t.muted} style={{ fontSize: 12, lineHeight: 16, alignSelf: 'flex-end' }}>{photo.short || photo.credit}</T> : null;
+}
 /** A pin's picture: its photo, or else a piece of map of the very spot with the pin on it. */
 export function PinPicture({ photo: given, pin, width, height, rounded = 18, onSize, onMap }: { /** when whoever writes the words under it has already asked for the photo: the same one, so the two always go together */ photo?: PinPhoto | null; pin: Pin; width: number; height: number; rounded?: number; /** the photo's true size, once it is loaded */ onSize?: (w: number, h: number) => void; /** the photo wouldn't load and the map is there instead (true), or it did load (false): for whoever writes the credit */ onMap?: (yes: boolean) => void }) {
   const asked = usePinPhoto(given === undefined ? pin : null), photo = given === undefined ? asked : given;

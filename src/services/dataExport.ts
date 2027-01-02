@@ -65,6 +65,8 @@ export async function exportData() {
     pinOwnCovers: await kvGet<Record<string, unknown>>('pins:covers', {}),
     pins: await (async () => { const { boards, pins, entries, days } = await require('./pins').loadPins(true); return { boards, pins, boardPins: entries, days }; })().catch(() => null),
     // trip stories: links to the journeys above, stops, typed-in legs, and which photo or video goes where (not the files)
+    // where a trip stays, who is coming (names written down here), and whose idea each pin was
+    tripExtras: await (require('./trips') as typeof import('./trips')).exportExtras().catch(() => null),
     tripStories: await (require('./tripStories') as typeof import('./tripStories')).exportStories().catch(() => null),
   };
   return { data, journeyIds: journeys.map((j) => j.id as string), picture };

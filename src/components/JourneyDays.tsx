@@ -49,9 +49,9 @@ const closeIn = (f: DayFacts, day: Day): LonLat[] | null => { const p = f.segs.f
 const useDayMap = (f: DayFacts, day: Day) => useRouteMap(f.photo || closeIn(f, day) ? null : f.pic, () => linesOf(day), 'dark'); // at night, like the big ones, whatever the app's colours
 
 /** The two newest days: where you went, lit up at night. The newest is `big`. Pressing it opens the day. */
-export const DayFeature = memo(function DayFeature({ day, width, big, late, steps, onOpen }: { day: Day; width: number; big?: boolean; /** of the whole day, in words; none when it isn't known */ steps?: string; /** trips whose start was missed */ late: ReadonlySet<string>; onOpen: (day: Day) => void }) {
+export const DayFeature = memo(function DayFeature({ day, width, big, late, steps, onOpen, name: as }: { /** what it is called, when that isn't its date: "Day 2" */ name?: string; day: Day; width: number; big?: boolean; /** of the whole day, in words; none when it isn't known */ steps?: string; /** trips whose start was missed */ late: ReadonlySet<string>; onOpen: (day: Day) => void }) {
   const f = useMemo(() => dayFacts(day), [day]), { height, fontScale } = useWindowDimensions(), inset = useSafeAreaInsets(), t = useTheme(), play = SHOW.trips && f.done && !!big;
-  const status = dayStatus(day), title = dayTitle(day.start), name = nameOf(f, late.has(day.items[0].id)), missed = day.items.some((j) => late.has(j.id)) ? 'The start wasn’t recorded' : '';
+  const status = dayStatus(day), title = as ?? dayTitle(day.start), name = nameOf(f, late.has(day.items[0].id)), missed = day.items.some((j) => late.has(j.id)) ? 'The start wasn’t recorded' : '';
   // the newest is as tall as leaves "Watch it again" clear of the bar: everything else down to there is 514 high, and more with bigger words
   // on a small phone the words above stand closer (app/(tabs)/journeys.tsx), and the map may be a low one
   const small = height < 700, room = height - inset.top - inset.bottom - (small ? 430 : 514) - Math.max(0, fontScale - 1) * 260;

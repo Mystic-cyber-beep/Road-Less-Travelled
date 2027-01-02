@@ -1,51 +1,46 @@
-import { router, useFocusEffect } from 'expo-router';
-import React, { useCallback, useState } from 'react';
-import { Pressable, ScrollView, View } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
-import { LetsGoButton } from '../../components/LetsGoButton';
+import { router } from 'expo-router';
+import React, { useEffect, useMemo, useState } from 'react';
+import { Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
 import { EmptyState } from '../../components/EmptyState';
-import { Button, Input, T } from '../../components/ui';
-import { phoneZone } from '../../core/tripTime';
+import { LetsGoButton } from '../../components/LetsGoButton';
+import { Sheet } from '../../components/PinButton';
+import { PrintStack } from '../../components/PrintStack';
+import { todayUtc, whenWords } from '../../components/TripParts';
+import { BigRow, Button, T } from '../../components/ui';
 import { SHOW } from '../../config/release';
+import { tripOrder } from '../../core/bigTrip';
 import { DEMO_NAME } from '../../data/tripDemo';
-import { boardWhen } from '../../components/PinBoard';
-import { createBoard, usePins } from '../../services/pins';
-import { DEMO_ID, TripRow, listTrips, makeTrip } from '../../services/tripStories';
+import { sortBoards, summarise, usePins } from '../../services/pins';
+import { DEMO_ID, TripRow, listTrips } from '../../services/tripStories';
+import { startTrip } from '../../services/trips';
 import { useApp } from '../../state/store';
-import { radius, useTheme } from '../../theme';
+import { useTheme } from '../../theme';
 
-/** My Trips: each one is a board, before, during and after. */
+/** My trips: the one way in. Each is one page, before, during and after. */
 export default function Trips() {
-  const t = useTheme(), s = usePins(), version = useApp((x) => x.dataVersion);
-  const [rows, setRows] = useState<TripRow[] | null>(null);
-  const [name, setName] = useState('');
-  useFocusEffect(useCallback(() => { let on = true; listTrips().then((r) => { if (on) setRows(r); }, () => { if (on) setRows([]); }); return () => { on = false; }; }, [version]));
-  const boards = s.boards.filter((b) => b.system !== 'wish' && !(rows ?? []).some((r) => r.board.id === b.id));
+  const t = useTheme(), { width } = useWindowDimensions(), s = usePins(), version = useApp((x) => x.dataVersion), [rows, setRows] = useState<TripRow[] | null>(null), [from, setFrom] = useState(false);
+  useEffect(() => { let on = true; listTrips().then((r) => { if (on) setRows(r); }, () => { if (on) setRows((x) => x ?? []); }); return () => { on = false; }; }, [version]);
+  const trips = useMemo(() => tripOrder(rows ?? [], todayUtc()), [rows]), boards = rows ? sortBoards(s).filter((b) => b.system !== 'wish' && !rows.some((r) => r.board.id === b.id)) : [];
   const open = (id: string) => router.push({ pathname: '/trip/[id]', params: { id } });
-  const from = async (id: string) => { await makeTrip(id, phoneZone()); open(id); };
-  const row = (key: string, icon: any, title: string, sub: string, onPress: () => void) => (
-    <Pressable key={key} onPress={onPress} accessibilityRole="button" accessibilityLabel={`${title}, ${sub}`}
-      style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, minHeight: 64, borderRadius: radius.md, backgroundColor: t.card, borderWidth: 1, borderColor: t.border, opacity: pressed ? 0.85 : 1 })}>
-      <View style={{ width: 42, height: 42, borderRadius: 21, backgroundColor: t.cardAlt, alignItems: 'center', justifyContent: 'center' }}><Ionicons name={icon} size={22} color={t.primary} /></View>
-      <View style={{ flex: 1 }}><T style={{ fontWeight: '800' }}>{title}</T><T variant="small">{sub}</T></View>
-      <Ionicons name="chevron-forward" size={18} color={t.muted} />
-    </Pressable>
-  );
+  const make = async (id: string) => { setFrom(false); await startTrip(id); setTimeout(() => open(id), 350); };
   return (
-    <ScrollView style={{ flex: 1, backgroundColor: t.bg }} contentContainerStyle={{ padding: 16, gap: 12, paddingBottom: 48 }} keyboardShouldPersistTaps="handled">
-      <T>Plan a trip, record it, then watch it again on the map with your photos.</T>
-      <LetsGoButton size="lg" />
-      {rows?.map((r) => row(r.board.id, 'airplane', r.board.name, [boardWhen(r.board), `${r.journeys} ${r.journeys === 1 ? 'journey' : 'journeys'}`, r.media].filter(Boolean).join(' · '), () => open(r.board.id)))}
-      {rows && !rows.length ? <EmptyState page="trips" figure="vehicle" /> : null}
-      <View style={{ gap: 8, marginTop: 8 }}>
-        <Input label="A new trip" value={name} onChangeText={setName} placeholder="e.g. Bali 2027" maxLength={60} />
-        <Button title="Make this trip" icon="add" disabled={!name.trim()} onPress={async () => { const b = await createBoard({ name }); setName(''); await from(b.id); }} />
-        <T variant="small">It also becomes a board in My Pins, for the places you want to see.</T>
-      </View>
-      {boards.length ? <T variant="label" style={{ marginTop: 10 }}>Or start from a board you have</T> : null}
-      {boards.map((b) => row(b.id, 'albums-outline', b.name, 'Make this board a trip', () => from(b.id)))}
-      {SHOW.testTools ? <T variant="label" style={{ marginTop: 10 }}>For testing</T> : null}
-      {SHOW.testTools ? row('demo', 'film-outline', DEMO_NAME, 'Not a real trip. Shows how the player works.', () => open(DEMO_ID)) : null}
-    </ScrollView>
+    <View style={{ flex: 1, backgroundColor: t.bg }}>
+      <ScrollView contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 28, gap: 6 }}>
+        {rows && !trips.length ? <EmptyState page="trips" figure="vehicle" /> : null}
+        {trips.map(({ board: b, media }) => { const x = summarise(s, b), sub = [whenWords(b.startsAt, b.endsAt) ?? 'Some day', media].filter(Boolean).join(', '); return (
+          <Pressable key={b.id} onPress={() => open(b.id)} accessibilityRole="button" accessibilityLabel={`${b.name}, ${sub}`} style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 16, paddingVertical: 8, opacity: pressed ? 0.8 : 1 })}>
+            <PrintStack pins={x.pins} cover={x.cover} width={Math.min(150, width * 0.36)} height={104} />
+            <View style={{ flex: 1, gap: 2 }}><T variant="display">{b.name}</T><T style={{ fontWeight: '700' }} color={t.muted}>{sub}</T></View>
+          </Pressable>); })}
+        {boards.length ? <BigRow icon="albums-outline" title="Start from a board" onPress={() => setFrom(true)} /> : null}
+        {SHOW.testTools ? <BigRow icon="film-outline" title={DEMO_NAME} sub="Made up, to try the player" onPress={() => open(DEMO_ID)} /> : null}
+      </ScrollView>
+      <View style={{ paddingHorizontal: 20, paddingTop: 10, paddingBottom: 16, gap: 10 }}><LetsGoButton size="lg" kind="secondary" /><Button testID="new-trip" title="Plan a trip" icon="add" kind="cta" size="lg" onPress={() => router.push('/trip/new')} /></View>
+      <Sheet visible={from} onClose={() => setFrom(false)} title="Start from a board">
+        <ScrollView style={{ maxHeight: 460 }} contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 12 }}>
+          {boards.map((b) => <BigRow key={b.id} icon="albums-outline" title={b.name} label={`Make ${b.name} a trip`} onPress={() => make(b.id)} />)}
+        </ScrollView>
+      </Sheet>
+    </View>
   );
 }

@@ -32,6 +32,7 @@ export const SETTINGS: Record<string, Whose> = {
   lastSync: 'account', 'roads:left': 'account', 'restored:': 'named', 'photos:tried:': 'named', 'photos:held': 'account', 'photos:online:v1': 'account', 'photos:left:v1': 'account', 'server:met:': 'named', 'profile:agreed:': 'named', 'profile:chosen:': 'named', 'wishMended:': 'named', 'journalSent:': 'named', 'backup:journal': 'phone', 'roads:rests': 'phone', 'wanderer:entitlement': 'named', 'billing:practice': 'named',
   // the widgets' maps, and the quick sketch of their roads
   'roads:light': 'drawn',
+  'trip:ways': 'drawn', // the roads between a trip's places
   widgetMaps: 'drawn', widgetMapAt: 'drawn', signedOut: 'drawn',
 
   // one trip's own
@@ -74,7 +75,7 @@ export const NEWCOMERS: string[] = [...STAYS, 'pendingInvite'];
 export const TABLES: Record<string, Whose> = {
   journeys: 'named', points: 'named', journey_pieces: 'named', explored: 'named', discoveries: 'named', place_visits: 'named', place_stops: 'named', challenges: 'named', pending_deletes: 'named',
   members: 'account',
-  pin_boards: 'account', pins: 'account', board_pins: 'account', board_days: 'account', trip_stories: 'account', trip_events: 'account', trip_media: 'account',
+  pin_boards: 'account', pins: 'account', board_pins: 'account', board_days: 'account', trip_stories: 'account', trip_events: 'account', trip_media: 'account', trip_stays: 'account', trip_people: 'account', trip_ideas: 'account',
   kv: 'phone', // each by its own name, above
   road_tiles: 'phone', offline_regions: 'phone', nav_squares: 'phone',
 };
