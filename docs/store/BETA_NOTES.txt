@@ -5,7 +5,7 @@ New: new maps with yellow street lights and a night map after 6 pm, your days as
 If you're updating, install it over the top. Don't delete the app or sign out.
 
 For walks to record by themselves:
-1. Profile, Recording, Automatic recording: turn on "Record my walks automatically", and say yes to counting your steps.
+1. Profile, Recording, Automatic recording: turn on "Record my drives automatically". Walks go on with it; look that both switches are on. Say yes to counting your steps.
 2. iPhone Settings, Road Less Travelled, Location: Always, with Precise Location on.
 
 Please try:

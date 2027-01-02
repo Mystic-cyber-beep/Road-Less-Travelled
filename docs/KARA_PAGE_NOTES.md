@@ -133,8 +133,8 @@ What had gone wrong: starting, finishing and the mood were still in the app, on 
 - The road is gold in the daytime too, on drives people share: **yes**.
 - Photo of the week: **Second Valley**, and not the Mount Lofty one.
 - More food needs, like dairy-free and nuts: **yes**.
-- "Create shareable adventure" and "remind me to head back": Kara asked what they are for. Explained, not decided.
-- Project private on GitHub: "Does it matter?" Explained, not decided.
+- "Create shareable adventure" and "remind me to head back": Kara asked what they are for. Explained. Decided later the same day: take "Create shareable adventure" off ("Yes"), keep "remind me to head back" ("Yes"), lock the GitHub project "Later".
+- Project private on GitHub: "Does it matter?" Explained. Decided later the same day: take "Create shareable adventure" off ("Yes"), keep "remind me to head back" ("Yes"), lock the GitHub project "Later".
 - Testers: Kara doesn't know 12 people who would use it, and may ask people from Instagram. "We have to have it perfect, coz it fucks up on them, they wont use it." So nobody is asked until it is solid.
 
 ## 2 January, later
@@ -147,3 +147,4 @@ What had gone wrong: starting, finishing and the mood were still in the app, on 
 - **"Life, mapped."** stays as the tagline under Road Less Travelled, and the R or the name belongs on the Home page.
 - **Street lights: old-school ones with a lantern at the top.** "Considering that's meant to be like a big feature of it, right now it looks pretty drawn on." Seedream may be used for the picture, through the tool Connor has; no sign-up or payment without Kara's yes.
 - Widgets could be better and more up to date: on hold until the Seedream pictures.
+- Kara wants Connor added to the iPhone beta now, so he gets every update like Savannah (said 2 January). Kara adds him. The live map with him still needs its own yes, when it is ready.
