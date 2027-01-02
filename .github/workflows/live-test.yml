@@ -10,6 +10,8 @@ on:
 
 permissions:
   contents: write
+  # to read the road map made by the "Road squares" run
+  actions: read
 
 concurrency:
   # "[android only]" never stops the iPhone walkthrough of an earlier commit
@@ -58,8 +60,14 @@ jobs:
         with: { distribution: temurin, java-version: 17 }
       - uses: gradle/actions/setup-gradle@v4
       - run: npm ci
+      # the road map that comes with a test build (src/config/shippedRoads.ts): from the last "Road squares" run. None to be had: the
+      # empty one stays, and the first route asks the free road servers, as it did before
+      - name: Roads near home, inside the app
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          bash tools/roads/ship.sh || echo "::warning::no road map to put in: a first route will wait for the free road servers"
       - id: key
-        run: echo "k=$(git ls-files -s src assets modules plugins patches app.json app.config.js package-lock.json scripts tsconfig.json babel.config.js metro.config.js index.ts index.js | sha256sum | cut -c1-32)" >> "$GITHUB_OUTPUT"
+        run: echo "k=$( (cksum < assets/roads/roads.zip; git ls-files -s src assets modules plugins patches app.json app.config.js package-lock.json scripts tsconfig.json babel.config.js metro.config.js index.ts index.js) | sha256sum | cut -c1-32)" >> "$GITHUB_OUTPUT"
       - id: apk
         uses: actions/cache/restore@v4
         with: { path: apk, key: 'live-apk-${{ steps.key.outputs.k }}' }
@@ -203,8 +211,14 @@ jobs:
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: 17 }
       - run: npm ci
+      # the road map that comes with a test build (src/config/shippedRoads.ts): from the last "Road squares" run. None to be had: the
+      # empty one stays, and the first route asks the free road servers, as it did before
+      - name: Roads near home, inside the app
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          bash tools/roads/ship.sh || echo "::warning::no road map to put in: a first route will wait for the free road servers"
       - id: key
-        run: echo "k=$(git ls-files -s src assets modules plugins patches app.json app.config.js package-lock.json scripts tsconfig.json babel.config.js metro.config.js index.ts index.js tools/live-test/touch-probe.py | shasum -a 256 | cut -c1-32)" >> "$GITHUB_OUTPUT"
+        run: echo "k=$( (cksum < assets/roads/roads.zip; git ls-files -s src assets modules plugins patches app.json app.config.js package-lock.json scripts tsconfig.json babel.config.js metro.config.js index.ts index.js tools/live-test/touch-probe.py) | shasum -a 256 | cut -c1-32)" >> "$GITHUB_OUTPUT"
       - id: app
         uses: actions/cache/restore@v4
         with: { path: simapp, key: 'live-simapp-${{ steps.key.outputs.k }}' }
