@@ -1,0 +1,141 @@
+<!doctype html><meta charset="utf-8"><body style="margin:0;background:transparent"><script type="importmap">{"imports":{"three":"/three/build/three.module.js","three/addons/":"/three/examples/jsm/"}}</script>
+<script type="module">
+// The street lanterns, modelled and lit in 3D. Opened by render.cjs; nothing in the app uses this file. Everything is made here: no model or picture of anybody else's.
+import * as THREE from 'three';
+const V = (r, y) => new THREE.Vector2(r, y), PI = Math.PI;
+const METAL = {
+  // by day: dark painted iron. At night the same iron would be lost on a dark map: old brass, which also catches the lamp's own light
+  day: { heritage: { color: '#12383b', m: 0.55, r: 0.36 }, crown: { color: '#12383b', m: 0.55, r: 0.36, roof: '#9c5230' }, harbour: { color: '#1b2f38', m: 0.5, r: 0.34, roof: '#1b2f38' } },
+  night: { heritage: { color: '#c9a877', m: 0.7, r: 0.36 }, crown: { color: '#c3a87f', m: 0.7, r: 0.36, roof: '#c27a4e' }, harbour: { color: '#c9c3ae', m: 0.65, r: 0.34, roof: '#c9c3ae' } },
+};
+const smooth = (pts, n = 40) => new THREE.SplineCurve(pts.map((p) => V(...p))).getPoints(n);
+
+function lathe(pts, seg = 64, flat = false) {
+  let g = new THREE.LatheGeometry(pts, seg);
+  if (flat) { g = g.toNonIndexed(); g.computeVertexNormals(); }
+  return g;
+}
+/** The same for something with flat sides: each side curves smoothly from bottom to top and meets the next at a crisp edge. */
+function panels(pts, sides) {
+  const pos = [], uv = [], nor = [];
+  for (let i = 0; i < sides; i++) {
+    const a = (i * 2 * PI) / sides, b = ((i + 1) * 2 * PI) / sides, mid = (a + b) / 2, k = Math.cos(PI / sides);
+    const P = (p, t) => [Math.sin(t) * p.x, p.y, Math.cos(t) * p.x], N = (n) => { const q = pts[Math.max(0, n - 1)], w = pts[Math.min(pts.length - 1, n + 1)], dx = (w.x - q.x) * k, dy = w.y - q.y, l = Math.hypot(dx, dy) || 1; return [(Math.sin(mid) * dy) / l, -dx / l, (Math.cos(mid) * dy) / l]; };
+    for (let n = 1; n < pts.length; n++) { const p = pts[n - 1], q = pts[n], np = N(n - 1), nq = N(n); for (const [v, t, m] of [[p, a, np], [p, b, np], [q, b, nq], [p, a, np], [q, b, nq], [q, a, nq]]) { pos.push(...P(v, t)); nor.push(...m); uv.push(0, 0); } }
+  }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); return g;
+}
+/** What the metal reflects: a dark street with a tall window of light to the left, a narrow one to the right and a little sky. */
+function street() {
+  const s = new THREE.Scene(), box = (w, h, d, x, y, z, c, k) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshBasicMaterial({ color: new THREE.Color(c).multiplyScalar(k), side: THREE.DoubleSide })); m.position.set(x, y, z); s.add(m); return m; };
+  box(20, 20, 20, 0, 0, 0, '#8f9aa0', 0.34); box(20, 0.1, 20, 0, 7, 0, '#dfe9ee', 1.5); box(20, 0.1, 20, 0, -6, 0, '#8a7a62', 0.35);
+  box(0.1, 11, 3.4, -6.5, 1, 5, '#fff3df', 8); box(0.1, 11, 1.2, 7.5, 1, 2.4, '#ffffff', 5); box(3, 2, 0.1, 1.5, 6, 7, '#ffffff', 3); return s;
+}
+/** A slim post with flutes cut down it. */
+function fluted(r0, r1, y0, y1, flutes) {
+  const g = new THREE.CylinderGeometry(r1, r0, y1 - y0, flutes * 8, 24, true), p = g.attributes.position;
+  for (let i = 0; i < p.count; i++) { const a = Math.atan2(p.getZ(i), p.getX(i)), k = 1 - 0.13 * (0.5 - 0.5 * Math.cos(a * flutes)); p.setX(i, p.getX(i) * k); p.setZ(i, p.getZ(i) * k); }
+  g.translate(0, (y0 + y1) / 2, 0); g.computeVertexNormals(); return g;
+}
+/** The lit glass: nearly white where the flame is, gold, then amber at the edges. */
+function glassArt(lit, night, small) {
+  const c = document.createElement('canvas'); c.width = 256; c.height = 256; const x = c.getContext('2d');
+  if (lit) {
+    const g = x.createRadialGradient(128, 142, small ? 40 : 8, 128, 138, small ? 215 : 168) /* tiny: mostly bright, or it reads as brown */;
+    for (const [o, k] of night ? [[0, '#fffdf0'], [0.2, '#fff3c4'], [0.45, '#ffd877'], [0.75, '#ffb63a'], [1, '#e88a17']] : [[0, '#fffbe0'], [0.22, '#ffec9a'], [0.5, '#ffd049'], [0.8, '#fdb321'], [1, '#e8920f']]) g.addColorStop(o, k);
+    x.fillStyle = g; x.fillRect(0, 0, 256, 256);
+  } else {
+    const g = x.createLinearGradient(0, 0, 256, 256);
+    for (const [o, k] of night ? [[0, '#31505a'], [0.35, '#16303a'], [0.5, '#2b4953'], [0.62, '#122831'], [1, '#0b1d25']] : [[0, '#f2f4ea'], [0.35, '#c9d5cf'], [0.5, '#eef2e8'], [0.62, '#bccac5'], [1, '#9fb2ae']]) g.addColorStop(o, k);
+    x.fillStyle = g; x.fillRect(0, 0, 256, 256);
+  }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+}
+
+/** One lantern of a style, foot at 0 and its tip at 1. `small`: for a map, where it is about an eighth as tall: a bigger head, a stouter post and no small parts. */
+function build(style, { night, lit, small, yaw }) {
+  const M = METAL[night ? 'night' : 'day'][style], g = new THREE.Group();
+  const iron = new THREE.MeshStandardMaterial({ color: M.color, metalness: M.m, roughness: M.r, side: THREE.DoubleSide, envMapIntensity: night ? 0.95 : 1.15 });
+  const roof = M.roof && M.roof !== M.color ? new THREE.MeshStandardMaterial({ color: M.roof, metalness: 0.75, roughness: 0.38, side: THREE.DoubleSide, envMapIntensity: night ? 1 : 1.25 }) : iron;
+  const add = (geo, mat = iron, to = g) => { const m = new THREE.Mesh(geo, mat); to.add(m); return m; };
+  const rod = (a, b, r, mat = iron, to = g) => { const A = new THREE.Vector3(...a), B = new THREE.Vector3(...b), m = add(new THREE.CylinderGeometry(r, r, A.distanceTo(B), 14), mat, to); m.position.copy(A).add(B).multiplyScalar(0.5); m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), B.clone().sub(A).normalize()); return m; };
+  const ball = (x, y, z, r, mat = iron, to = g) => { const m = add(new THREE.SphereGeometry(r, 28, 20), mat, to); m.position.set(x, y, z); return m; };
+  const k = small ? 1.62 : 1, w = small ? 1.55 : 1; // the head; the post
+  const top = 1, headH = (style === 'crown' ? 0.315 : style === 'harbour' ? 0.285 : 0.3) * (small ? 1.4 : 1), y0 = top - headH, u = headH; // everything on the head in parts of its height
+  // the base and the post
+  const bw = small ? 1.25 : 1;
+  const B = (l) => add(lathe(l.map(([r, y]) => V(r * bw, y))));
+  B([[0, 0], [0.066, 0], [0.066, 0.014], [0.061, 0.018]]); B(smooth([[0.056, 0.018], [0.0605, 0.024], [0.0605, 0.031], [0.055, 0.037]], 16));
+  add(lathe(smooth([[0.053 * bw, 0.037], [0.0475 * bw, 0.05], [0.036 * bw, 0.072], [0.0265 * w, 0.1], [0.0235 * w, 0.126]], 48)));
+  const ring = (y, r, h) => add(lathe(smooth([[r * 0.72, y - h], [r, y - h * 0.35], [r, y + h * 0.35], [r * 0.72, y + h]], 20)));
+  ring(0.13, 0.031 * w, 0.011);
+  const r0 = 0.0195 * w, r1 = 0.0135 * w;
+  if (style === 'heritage') add(fluted(r0, r1, 0.12, y0, 12)); else if (style === 'crown') { add(fluted(r0 * 1.08, r0, 0.12, 0.4, 10)); add(new THREE.CylinderGeometry(r1, r0 * 0.9, y0 - 0.4, 40, 1, true).translate(0, (y0 + 0.4) / 2, 0)); ring(0.4, 0.026 * w, 0.011); } else add(new THREE.CylinderGeometry(r1, r0 * 1.02, y0 - 0.12, 40, 1, true).translate(0, (y0 + 0.12) / 2, 0));
+  if (!small) ring(y0 - 0.075, 0.0225, 0.008);
+  ring(y0 - 0.004, 0.027 * w, 0.012);
+  if (style === 'heritage' && !small) { const a = 0.058, y = y0 - 0.046; rod([-a, y, 0], [a, y, 0], 0.0048); ball(-a, y, 0, 0.0092); ball(a, y, 0, 0.0092); }
+  const head = new THREE.Group(); head.position.y = y0; head.rotation.y = yaw; g.add(head);
+  const glass = new THREE.MeshPhysicalMaterial({ map: glassArt(lit, night, small), metalness: 0, roughness: lit ? 0.3 : 0.12, side: THREE.DoubleSide, clearcoat: 1, clearcoatRoughness: 0.06, envMapIntensity: lit ? 0.35 : night ? 0.9 : 1.1, ...(lit ? { emissive: '#ffffff', emissiveMap: glassArt(lit, night, small), emissiveIntensity: night ? 1.02 : 0.92, color: '#55421a' } : {}) });
+  const bar = (small ? 0.03 : 0.021) * u, sides = style === 'heritage' ? 4 : 6;
+  let light = 0;
+  if (style !== 'harbour') {
+    const H4 = style === 'heritage', off = H4 ? PI / 4 : PI / 6, gb = 0.1, gt = H4 ? 0.63 : 0.6, rb = (H4 ? 0.2 : 0.195) * u, rt = (H4 ? 0.345 : 0.27) * u; // the glass: from, to, and how wide at the corners
+    const at = (i, r, y) => [Math.cos(off + (i * 2 * PI) / sides) * r, y * u, Math.sin(off + (i * 2 * PI) / sides) * r];
+    light = (gb + gt) / 2;
+    for (let i = 0; i < sides; i++) {
+      const q = [at(i, rb, gb), at(i + 1, rb, gb), at(i + 1, rt, gt), at(i, rt, gt)], geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.Float32BufferAttribute([...q[0], ...q[1], ...q[2], ...q[0], ...q[2], ...q[3]], 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute([0.1, 0, 0.9, 0, 1, 1, 0.1, 0, 1, 1, 0, 1], 2)); geo.computeVertexNormals();
+      add(geo, glass, head); rod(q[0], q[3], bar, iron, head); rod(q[0], q[1], bar * 1.15, iron, head); rod(q[3], q[2], bar * 1.15, iron, head);
+      ball(...q[0], bar * 1.15, iron, head);
+      if (!H4 && !small) { const s = 0.72, mid = (a, b) => a.map((v, n) => v + (b[n] - v) * s); rod(mid(q[0], q[3]), mid(q[1], q[2]), bar * 0.6, iron, head); }
+    }
+    // what it stands in
+    const cup = new THREE.Group(); cup.rotation.y = -off; head.add(cup);
+    add(panels([V(0.05 * u, 0), V(0.075 * u, 0.02 * u), V(rb * 0.62, 0.055 * u), V(rb * 1.05, gb * u * 0.86), V(rb * 1.05, gb * u)], sides), iron, cup);
+    // the roof
+    const e = rt * 1.17, prof = H4 ? [[e, gt], [e, gt + 0.022], [rt * 0.96, gt + 0.05], [rt * 0.66, gt + 0.115], [rt * 0.43, gt + 0.17], [rt * 0.34, gt + 0.2]] : [[e, gt], [e, gt + 0.022], [rt * 1.02, gt + 0.05], [rt * 0.93, gt + 0.11], [rt * 0.66, gt + 0.175], [rt * 0.34, gt + 0.215], [rt * 0.2, gt + 0.25]];
+    add(panels([V(rt * 0.9, gt * u), V(prof[0][0], gt * u)], sides), roof, cup); add(panels(prof.slice(0, 2).map(([r, y]) => V(r, y * u)), sides), roof, cup);
+    const curve = smooth(prof.slice(1).map(([r, y]) => [r, y * u]), 36); add(panels(curve, sides), roof, cup);
+    if (!small) for (let i = 0; i < sides; i++) { const a = (i * 2 * PI) / sides; add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(curve.filter((_, n) => n % 3 === 0).map((p) => new THREE.Vector3(Math.sin(a) * p.x, p.y, Math.cos(a) * p.x))), 40, 0.0115 * u, 8), roof, cup); }
+    const c0 = prof[prof.length - 1];
+    if (H4) {
+      add(panels([[c0[0] * 0.92, c0[1]], [c0[0] * 0.92, c0[1] + 0.045], [c0[0] * 1.3, c0[1] + 0.05], [c0[0] * 1.3, c0[1] + 0.066], [c0[0] * 0.5, c0[1] + 0.105], [0.001, c0[1] + 0.112]].map(([r, y]) => V(r, y * u)), sides), roof, cup);
+      ball(0, (c0[1] + 0.128) * u, 0, 0.032 * u, roof, head); add(new THREE.ConeGeometry(0.015 * u, 0.052 * u, 20).translate(0, 0.972 * u, 0), roof, head);
+    } else {
+      ball(0, (c0[1] + 0.022) * u, 0, 0.042 * u, roof, head); add(new THREE.ConeGeometry(0.019 * u, 0.085 * u, 20).translate(0, 0.945 * u, 0), roof, head);
+      if (!small) for (let i = 0; i < sides; i++) { const p = at(i, e * 0.97, gt + 0.035); add(new THREE.ConeGeometry(0.017 * u, 0.062 * u, 12).translate(p[0], p[1] + 0.02 * u, p[2]), roof, head); } // the crown
+    }
+  } else {
+    const gb = 0.15, gt = 0.66, R = 0.255 * u, prof = (x) => smooth([[R * 0.76 + x, gb * u], [R * 0.97 + x, (gb + 0.13) * u], [R + x, 0.42 * u], [R * 0.93 + x, (gt - 0.1) * u], [R * 0.8 + x, gt * u]], 40);
+    light = 0.41;
+    const gl = lathe(prof(0), 72); // the flame is in the middle of the near side, all the way round
+    const uv = gl.attributes.uv, ps = gl.attributes.position; for (let i = 0; i < uv.count; i++) uv.setX(i, 0.5 + (ps.getX(i) / R) * 0.5 * 0.92);
+    add(gl, glass, g).position.y = y0;
+    const cageN = small ? 4 : 6; for (let i = 0; i < cageN; i++) { const a = yaw + (i * 2 * PI) / cageN + PI / cageN, curve = new THREE.CatmullRomCurve3(prof(bar * 0.7).filter((_, n) => n % 4 === 0).map((p) => new THREE.Vector3(Math.cos(a) * p.x, p.y, Math.sin(a) * p.x))); add(new THREE.TubeGeometry(curve, 40, bar * 0.72, 10), iron, g).position.y = y0; }
+    if (!small) { const t = add(new THREE.TorusGeometry(R * 1.02, bar * 0.62, 12, 72), iron, g); t.rotation.x = PI / 2; t.position.y = y0 + 0.42 * u; }
+    add(lathe([[0.045, 0], [0.07, 0.025], [0.17, 0.085], [0.235, 0.12], [0.235, 0.155], [0.19, 0.16]].map(([r, y]) => V(r * u, y * u))), iron, head);
+    add(lathe([V(0, gt * u), ...smooth([[0.36, gt], [0.362, gt + 0.022], [0.32, gt + 0.045], [0.25, gt + 0.1], [0.14, gt + 0.15], [0.105, gt + 0.17]].map(([r, y]) => [r * u, y * u]), 36)]), roof, head);
+    add(lathe([[0.1, gt + 0.165], [0.1, gt + 0.215], [0.15, gt + 0.22], [0.146, gt + 0.24], [0.07, gt + 0.275], [0, gt + 0.283]].map(([r, y]) => V(r * u, y * u))), roof, head);
+    ball(0, (gt + 0.305) * u, 0, 0.035 * u, roof, head);
+  }
+  if (lit) { // its own light on its own post, collar and eaves
+    const p = new THREE.PointLight('#ffb84d', (night ? 1.1 : 0.35) * 0.05, 0, 2); p.position.set(0, y0 - 0.03, 0.14); g.add(p);
+    const q = new THREE.PointLight('#ffc566', (night ? 1 : 0.4) * 0.03, 0, 2); q.position.set(-0.1, y0 - 0.16, 0.16); g.add(q);
+  }
+  g.userData = { light: y0 + light * u, wide: 0 };
+  return g;
+}
+
+window.shot = (style, o) => {
+  const H = o.px, pad = 0.06, W = Math.round(H * 0.62), r = new THREE.WebGLRenderer({ alpha: true, antialias: true, preserveDrawingBuffer: true }); r.setPixelRatio(1); r.setSize(W, H); r.setClearColor(0, 0); r.outputColorSpace = THREE.SRGBColorSpace; r.toneMapping = THREE.NoToneMapping;
+  const s = new THREE.Scene(), pm = new THREE.PMREMGenerator(r); s.environment = pm.fromScene(street(), 0.02).texture; s.environmentIntensity = o.night ? 0.85 : 0.95;
+  const key = new THREE.DirectionalLight(o.night ? '#dbe8f2' : '#fff6e6', o.night ? 1.1 : 1.7); key.position.set(-2, 2.6, 2.4); s.add(key);
+  const rim = new THREE.DirectionalLight(o.night ? '#ffe2b0' : '#ffffff', o.night ? 0.9 : 1.1); rim.position.set(2.5, 1.2, -1.2); s.add(rim);
+  const m = build(style, o); s.add(m);
+  const tall = 1 + pad * 2, cam = new THREE.OrthographicCamera((-tall * W) / H / 2, (tall * W) / H / 2, tall / 2, -tall / 2, 0.1, 10), up = 0.1; // seen from a little above, so the round parts look round
+  cam.position.set(0, 0.5 + Math.sin(up) * 4, Math.cos(up) * 4); cam.lookAt(0, 0.5, 0); r.render(s, cam);
+  const url = r.domElement.toDataURL(), light = new THREE.Vector3(0, m.userData.light, 0).project(cam).y, foot = new THREE.Vector3(0, 0, 0).project(cam).y; r.dispose(); pm.dispose(); r.forceContextLoss();
+  return { url, light: (1 - light) / 2, foot: (1 - foot) / 2 };
+};
+window.ready = true;
+</script>

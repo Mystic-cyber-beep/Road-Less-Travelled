@@ -20,7 +20,7 @@ function Shape({ parts, size }: { parts: LonLat[][]; size: number }) {
     const all = parts.flat(), k = Math.cos((all[0][1] * Math.PI) / 180), xs = all.map((p) => p[0] * k), ys = all.map((p) => -p[1]);
     const x0 = Math.min(...xs), y0 = Math.min(...ys), w = Math.max(...xs) - x0, h = Math.max(...ys) - y0, s = (size - 2 * IN) / Math.max(w, h, 1e-6), step = Math.max(1, Math.floor(all.length / 300));
     const lines = parts.map((l) => l.filter((_, i) => i % step === 0 || i === l.length - 1).map((p): [number, number] => [IN + (size - 2 * IN - w * s) / 2 + (p[0] * k - x0) * s, IN + (size - 2 * IN - h * s) / 2 + (-p[1] - y0) * s]));
-    const lamps = lines.flatMap((l) => lampSpots(l, { most: 3, apart: 14, off: 6, lines })).filter((a) => a.y > 15 && a.x > 8 && a.x < size - 8).filter((a, i, all) => !all.slice(0, i).some((b) => Math.hypot(a.x - b.x, a.y - b.y) < 22)).slice(0, 4);
+    const lamps = lines.flatMap((l) => lampSpots(l, { most: 3, apart: 14, off: 6, lines, tall: 14, half: 2 })).filter((a) => a.y > 15 && a.x > 8 && a.x < size - 8).filter((a, i, all) => !all.slice(0, i).some((b) => Math.hypot(a.x - b.x, a.y - b.y) < 22)).slice(0, 4);
     return { d: lines.map((l) => l.map(([x, y], i) => `${i ? 'L' : 'M'}${x.toFixed(1)} ${y.toFixed(1)}`).join('')).join(''), lamps };
   }, [parts, size]);
   const line = (stroke: string, strokeWidth: number, more = {}) => <Path d={d} fill="none" stroke={stroke} strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round" {...more} />, wide = ONE.day[1];

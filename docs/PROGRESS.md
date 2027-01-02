@@ -15,6 +15,10 @@ each update. Two asks it turned up with nobody on them now have teams: the one T
 
 ## Where things stand
 
+- **2 Jan, night, team/lantern, the lantern street lights and the name on Home** ☑️ in tests and the web build, not on a phone. **Kara hasn't picked the lantern yet.**
+  - Three lanterns, modelled and lit by us in 3D (`tools/lamps`: `model.html`, `render.cjs`, then `pack.py` for the sizes; no one else's model or picture): `heritage` (drawn now), `crown`, `harbour`. The old lamp is still there as `arm`. One word changes it everywhere: `LAMP_STYLE` in `src/core/lamp.ts`. After Kara picks: delete the other folders in `assets/lamps`, their lines in `src/data/lampArt.ts`, and the old `assets/markers/lamp*`. A Seedream picture goes in through `pack.py` (how is written at its top).
+  - How often, when they light up, the pop-up and the speed are as before, and on the big map so is every spot. Where a trip lights up, on postcards and on the small maps a lamp now moves a little along the road when its post would have been drawn over it. Widgets left alone (Kara).
+  - Home: the R, "Road Less Travelled" and "Life, mapped." between the photo's words and "Open my map" (`BrandLockup line tagline`).
 - **2 Jan, night, team/live-go, the practice-phone run of the live-sharing trial** ☑️ written and tried on a computer, 📋 **not run on a practice phone yet**. `[live]` in a commit message: the app with `EXPO_PUBLIC_LIVE_PILOT=1` (iPhone also as the store version, like Savannah's), the throwaway server with `trial.sql`, its own group and its own saved builds. Parts `03-trial-on` and `51` to `57`, with 01, 04, 05 and 06 again.
   - The server's steps and measurements are `tools/live-test/trial.ts`; `liveTrialPractice.test.ts` walks through them with the app's real sharing code (`RLT_LONG=1`: all of it, 15 minutes). `liveTrialRun.test.ts`: the switch is on for `[live]` only and no version anybody gets has the way in.
   - What it will and won't show: `LIVE_TWO_PHONE_TEST.md`.

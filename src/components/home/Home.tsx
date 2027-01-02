@@ -46,7 +46,7 @@ export function Home({ photo, looking, onOpenMap, onPlace }: { /** null: none ye
       <ScrollView alwaysBounceVertical={false} bounces={false} overScrollMode="never" showsVerticalScrollIndicator={false} contentContainerStyle={{ flexGrow: 1 }}>
         <View onLayout={(e) => setAll(Math.round(e.nativeEvent.layout.height))} style={{ flexGrow: 1, paddingTop: strip, flexDirection: aside ? 'row' : 'column' }}>
           {/* pale where the water meets the photo, and the sea below: still pale behind the last of the words, however long they are */}
-          <LinearGradient colors={all && !aside ? [shore, shore, mix(shore, scene.sea, 0.4), scene.sea] : [shore, mix(shore, scene.sea, 0.3)]} locations={all && !aside ? [0, at(high), at(pale), 1] : [0, 1]} style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 }} />
+          <LinearGradient colors={all && !aside ? [shore, shore, mix(shore, scene.sea, 0.4), scene.sea] : [shore, mix(shore, scene.sea, 0.3)]} locations={all && !aside ? [0, at(strip + high), at(pale), 1] : [0, 1]} style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 }} />
           {strip ? <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: 0, height: strip, backgroundColor: scene.sky[0] }} /> : null}
           <View style={aside ? { width: '52%', minHeight: height - strip } : { height: high }}>
             {photo ? <Photo photo={photo} onPlace={onPlace} /> : looking ? <View style={{ flex: 1, backgroundColor: WATER }} /> : <NightRoad least={90} />}
@@ -123,7 +123,7 @@ function NightRoad({ least }: { least: number }) {
           <Path d={`M 0 ${h * 0.56} C ${w * 0.45} ${h * 0.6} ${w * 0.4} ${h * 0.4} ${w * 0.62} ${h * 0.38} L ${w} ${h * 0.4} V ${h} H 0 Z`} fill="#14332B" />
           <Path d={strip(0, 1, 1)} fill="#4E7F6F" /><Path d={strip(0, 1, 0.88)} fill="#0A211B" />
           <Path d={strip(0, 0.42, 1)} fill={YELLOW} /><Path d={strip(0, 0.42, 0.86)} fill="#7A5A26" />
-          {[0.72, 0.56, 0.4, 0.25, 0.1].map((u) => { const q = at(u), tall = Math.max(16, q.half * 1.5 + 12); return <Lamp key={u} x={q.x + q.half * 1.15 + 3} y={q.y} h={tall} lean={-1} on={u < 0.42 ? 1 : 0} day={false} />; })}
+          {[0.8, 0.66, 0.48, 0.3, 0.12].map((u, i) => { const q = at(u), tall = Math.max(16, q.half * 1.6 + 14), side = i % 2 ? -1 : 1; return <Lamp key={u} x={q.x + side * (q.half * 1.15 + tall * 0.1)} y={q.y} h={tall} as={tall < 64 ? 'mid' : 'big'} lean={side < 0 ? 1 : -1} on={u < 0.5 ? 1 : 0} day={false} />; })}
         </Svg>
       ) : null}
     </View>
