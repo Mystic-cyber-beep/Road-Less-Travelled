@@ -97,9 +97,9 @@ export default function SearchScreen() {
         keyExtractor={(p) => p.id}
         ItemSeparatorComponent={() => <View style={{ marginLeft: 64 }}><Divider /></View>}
         ListHeaderComponent={eating && state !== 'busy' ? (
-          <Pressable testID="eat-needs" onPress={() => router.push({ pathname: '/settings/[page]', params: { page: 'food' } })} accessibilityRole="button" accessibilityLabel={set.length ? `What you can eat: ${dietWords(set)}. Change` : 'Vegan, vegetarian or gluten-free? Set it once'}
+          <Pressable testID="eat-needs" onPress={() => router.push({ pathname: '/settings/[page]', params: { page: 'food' } })} accessibilityRole="button" accessibilityLabel={set.length ? `What you can eat: ${dietWords(set)}. Change` : 'Vegan, gluten-free, no nuts? Set it once'}
             style={({ pressed }) => [{ minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 20 }, pressed && { opacity: 0.6 }]}>
-            <Ionicons name="options-outline" size={20} color={t.primary} /><T style={{ flex: 1, fontWeight: '700' }}>{set.length ? cap(dietWords(set)) : 'Vegan, vegetarian, gluten-free?'}</T><T variant="small" color={t.primary} style={{ fontWeight: '800' }}>{set.length ? 'Change' : 'Set'}</T>
+            <Ionicons name="options-outline" size={20} color={t.primary} /><T style={{ flex: 1, fontWeight: '700' }}>{set.length ? cap(dietWords(set)) : 'Vegan, gluten-free, no nuts?'}</T><T variant="small" color={t.primary} style={{ fontWeight: '800' }}>{set.length ? 'Change' : 'Set'}</T>
           </Pressable>
         ) : undefined}
         ListEmptyComponent={
@@ -129,7 +129,7 @@ export default function SearchScreen() {
           const head = item.part && item.part !== found.list[index - 1]?.part ? partHead(item.part, needs) : null;
           const where = whereIs(item, item.distance != null ? `${fmtKm(item.distance)} away` : null);
           const row = (
-            <Pressable onPress={() => choose(item)} accessibilityRole="button" accessibilityLabel={`Go to ${item.name}${where ? `, ${where.replace(/ · /g, ', ')}` : ''}${item.close ? '. Similar name' : ''}${item.part === 'ask' ? '. Doesn’t say. Ring first' : ''}`} style={({ pressed }) => [{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingVertical: 12, gap: 14 }, pressed && { backgroundColor: t.cardAlt }]}>
+            <Pressable onPress={() => choose(item)} accessibilityRole="button" accessibilityLabel={`Go to ${item.name}${where ? `, ${where.replace(/ · /g, ', ')}` : ''}${item.close ? '. Similar name' : ''}${item.part === 'ask' ? '. Doesn’t say. Ring first' : ''}${item.part && item.part !== 'named' && needs.includes('nuts') ? '. Ask them about nuts' : ''}`} style={({ pressed }) => [{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingVertical: 12, gap: 14 }, pressed && { backgroundColor: t.cardAlt }]}>
               <View style={{ width: 36, height: 36, borderRadius: 18, backgroundColor: t.cardAlt, alignItems: 'center', justifyContent: 'center' }}>
                 <Ionicons name={item.saved ? 'pin' : item.near ? nearIcon(item.kind) : iconFor(item.kind)} size={18} color={t.primary} />
               </View>

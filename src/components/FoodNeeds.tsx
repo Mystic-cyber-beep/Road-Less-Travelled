@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import React, { useCallback, useState } from 'react';
-import { Linking, Pressable, View } from 'react-native';
+import { Linking, Pressable, View, useWindowDimensions } from 'react-native';
 import { useFocusEffect } from 'expo-router';
 import { DIETS, DIET_IDS, Diet, KITCHEN, can, dietLine } from '../core/eat';
 import { foodNeeds } from '../services/foodNeeds';
@@ -17,18 +17,18 @@ export function useFoodNeeds(): [Diet[], (l: Diet[]) => void] {
   return [needs, setNeeds];
 }
 
-/** Vegan, vegetarian, gluten-free: any of them, all of them, or none. */
+/** Any of them, all of them, or none. Two to a row, or one where the words are big. */
 export function NeedsPicker({ needs, onChange }: { needs: Diet[]; onChange: (l: Diet[]) => void }) {
-  const c = usePoster();
+  const c = usePoster(), { fontScale } = useWindowDimensions(), big = fontScale > 1.1;
   return (
-    <View style={{ gap: 10 }}>
+    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
       {DIET_IDS.map((d) => {
         const on = needs.includes(d);
         return (
           <Pressable key={d} testID={`needs-${d}`} onPress={() => onChange(on ? needs.filter((x) => x !== d) : [...needs, d])} accessibilityRole="checkbox" accessibilityState={{ checked: on }} accessibilityLabel={DIETS[d].label}
-            style={({ pressed }) => ({ minHeight: 60, borderRadius: 18, borderWidth: 3, borderColor: on ? c.go : 'transparent', backgroundColor: c.soft, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, gap: 12, opacity: pressed ? 0.8 : 1 })}>
-            <T cap={1.5} color={c.ink} style={{ flex: 1, fontSize: 19, lineHeight: 25, fontWeight: '800' }}>{DIETS[d].label}</T>
-            <Ionicons name={on ? 'checkmark-circle' : 'ellipse-outline'} size={28} color={c.ink} />
+            style={({ pressed }) => ({ minHeight: 58, flexBasis: big ? '100%' : '45%', flexGrow: 1, borderRadius: 18, borderWidth: 3, borderColor: on ? c.go : 'transparent', backgroundColor: c.soft, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 12, gap: 6, opacity: pressed ? 0.8 : 1 })}>
+            <T cap={1.5} color={c.ink} style={{ flex: 1, fontSize: 17, lineHeight: 23, fontWeight: '800' }}>{DIETS[d].label}</T>
+            <Ionicons name={on ? 'checkmark-circle' : 'ellipse-outline'} size={24} color={c.ink} />
           </Pressable>
         );
       })}
