@@ -26,23 +26,27 @@ const got = <T>(r: { state: string; value?: T }): T | null => (r.state === 'done
  * Nor does Google's "Location Accuracy" box open over the page then: only a press may bring that up (see googleBox.test).
  *
  * `fresh`: for a way that starts here. A minute or two old is a kilometre or two back along the road.
+ *
+ * `now`: for "Follow my location". As fresh, and when the phone can't say, null: never a place from before, which the map then
+ * went to as if they were there (live run 135: up to 20 km off after Location had been off and on).
  */
-export async function getHere({ ask = true, fresh = false }: { ask?: boolean; fresh?: boolean } = {}): Promise<LonLat | null> {
+export async function getHere({ ask = true, now = false, fresh = now }: { ask?: boolean; fresh?: boolean; now?: boolean } = {}): Promise<LonLat | null> {
+  const before = () => (now ? null : mapState.userPos);
   try {
     const perm = await Location.getForegroundPermissionsAsync();
     if (!perm.granted) {
-      if (!ask) return mapState.userPos;
+      if (!ask) return before();
       const req = await Location.requestForegroundPermissionsAsync();
-      if (!req.granted) return mapState.userPos;
+      if (!req.granted) return before();
     }
     const p = at(got(await bounded(() => Location.getLastKnownPositionAsync(fresh ? { maxAge: 15_000, requiredAccuracy: 60 } : { maxAge: 120_000, requiredAccuracy: 200 }), 4000)))
       ?? at(got(await bounded(() => Location.getCurrentPositionAsync({ accuracy: fresh ? Location.Accuracy.High : Location.Accuracy.Balanced, mayShowUserSettingsDialog: ask }), FIND_MS)))
-      ?? at(got(await bounded(() => Location.getLastKnownPositionAsync({ maxAge: 30 * 60_000, requiredAccuracy: 1000 }), 4000)));
-    if (!p) return mapState.userPos;
+      ?? (now ? null : at(got(await bounded(() => Location.getLastKnownPositionAsync({ maxAge: 30 * 60_000, requiredAccuracy: 1000 }), 4000))));
+    if (!p) return before();
     mapState.userPos = p;
     return p;
   } catch {
-    return mapState.userPos;
+    return before();
   }
 }
 
