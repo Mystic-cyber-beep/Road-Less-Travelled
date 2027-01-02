@@ -266,7 +266,8 @@ export class WayGraph {
   /** Another side of a big divided road from the place: a walk across the traffic, which the nearer side saves. */
   private across(l: Spot[], p: LonLat): (s: Spot) => number {
     const big = l.filter((s) => { const w = this.ways[this.ew[s.edge]]; return !!w.ow && RANK[w.h] >= 3 && !w.h.endsWith('_link'); });
-    return (s) => (!this.walk && big.some((b) => b.off > 1 && s.off > b.off + 5 && Math.abs(turnBy(bearing(p, b.at), bearing(p, s.at))) < 60) ? 90 : 0);
+    // (and nobody parks on a slip road, or in the gap of a median, beside one)
+    return (s) => (!this.walk && big.some((b) => b.off > 1 && s.off > b.off + 5 && (this.ways[this.ew[s.edge]].h.endsWith('_link') || Math.abs(turnBy(bearing(p, b.at), bearing(p, s.at))) < 60)) ? 90 : 0);
   }
   /** `stuck`: nothing ahead leads there, so even a big road may be turned round on, if it goes both ways. */
   private *between(S: Spot[], E: Spot[], from: LonLat, to: LonLat, o: { heading?: number | null; wish?: Wish }, stuck = false): Work<Found | null> {
@@ -316,7 +317,7 @@ export class WayGraph {
         const b = this.list[k];
         if (!this.allowed(d, b)) continue;
         if (this.long.size && this.banned(d, b, prev)) continue;
-        const turn = gd + this.turning(d, b) + this.doubling(d, b, prev[d]);
+        const turn = gd + this.turning(d, b) + this.doubling(d, b, prev, starts);
         for (const t of ends.get(b >> 1) ?? []) { const len = this.el[b >> 1] || 1, c = turn + (cost(b) * (b & 1 ? len - t.along : t.along)) / len + far(t); if (c < best) { best = c; last = { d: b, s: t, from: d }; } }
         if (done[b]) continue;
         const c = turn + cost(b);
@@ -367,9 +368,13 @@ export class WayGraph {
     return k;
   }
   /** Turning back across the gap in a divided road: two square turns a few metres apart. Not allowed at lights in most of Australia without a sign, and the map doesn't say where the lights are, so it isn't chosen where main roads meet if there is any other way. */
-  private doubling(a: number, b: number, before: number): number {
+  private doubling(a: number, b: number, prev: Int32Array, starts: Map<number, Spot>): number {
+    const before = prev[a];
     if (this.walk || before < 0 || this.el[a >> 1] > 45 || this.round(a) || this.round(b) || this.round(before) || Math.abs(turnBy(this.comes(before), this.leaves(b))) < 150) return 0;
-    return this.busy[this.start(a)] || this.busy[this.end(a)] ? 240 : 40;
+    // just after setting off there's no room to get from the kerb across to the gap: round the block instead, if that isn't far
+    let d = before, run = 0; while (run < 80 && prev[d] >= 0) { run += this.el[d >> 1]; d = prev[d]; }
+    const s = prev[d] < 0 ? starts.get(d) : undefined; if (s) run += d & 1 ? s.along : this.el[d >> 1] - s.along; else run = Infinity;
+    return (this.busy[this.start(a)] || this.busy[this.end(a)] ? 240 : 40) + (run < 80 ? 30 : 0);
   }
   /** What a junction costs in seconds: waiting, and slowing for the turn. */
   gate(d: number): boolean { return this.gates.has(this.end(d)); }
