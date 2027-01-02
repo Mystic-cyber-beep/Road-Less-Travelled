@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router, useLocalSearchParams } from 'expo-router';
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, View, useWindowDimensions } from 'react-native';
 import { useWords } from '../../components/CloseWithPage';
 import { KeyboardScroll } from '../../components/KeyboardScroll';
@@ -12,8 +12,8 @@ import { Button, Input, T } from '../../components/ui';
 import { Friend, MOST_FRIENDS, daysOf, newFriend } from '../../core/bigTrip';
 import { uuid } from '../../data/db';
 import { asPlace } from '../../services/catalogue';
-import { createBoard, summarise, updateBoard, usePins } from '../../services/pins';
-import { addFriend, dropFriend, ideasFor, startTrip, useExtras } from '../../services/trips';
+import { summarise, usePins } from '../../services/pins';
+import { ideasFor, saveTrip, useExtras } from '../../services/trips';
 import { toast } from '../../state/store';
 import { useTheme } from '../../theme';
 
@@ -27,17 +27,14 @@ export default function NewTrip() {
   const days = daysOf({ startsAt: from, endsAt: to });
   const add = () => { setWho((w) => { const f = newFriend(w, friend, uuid()); return f ? [...w, f] : w; }); setFriend(''); };
   useWords(open === 'who' && !!friend.trim());
+  const pressed = useRef(false);
   const save = async () => {
-    setBusy(true);
+    if (pressed.current) return;
+    pressed.current = true; setBusy(true);
     try {
-      const dates = { startsAt: from, endsAt: from == null ? null : to ?? from, someday: from == null };
-      const b = board ?? (await createBoard({ name, region: ideas?.region ?? null, ...dates }));
-      if (board) await updateBoard(board.id, { name, ...dates });
-      await startTrip(b.id);
-      for (const p of saved.people) if (!who.some((x) => x.id === p.id)) await dropFriend(b.id, p.id);
-      for (const p of who) if (!saved.people.some((x) => x.id === p.id)) await addFriend(b.id, p.name);
-      if (board) router.back(); else router.replace({ pathname: '/trip/[id]', params: { id: b.id } });
-    } catch { toast('That didn’t save. Try again.', 'alert-circle-outline'); setBusy(false); }
+      const at = await saveTrip(board, { name, region: ideas?.region, from, to, who });
+      if (board) router.back(); else router.replace({ pathname: '/trip/[id]', params: { id: at } });
+    } catch { toast('That didn’t save. Try again.', 'alert-circle-outline'); pressed.current = false; setBusy(false); }
   };
   return (
     <View style={{ flex: 1, backgroundColor: t.bg }}>
@@ -49,10 +46,10 @@ export default function NewTrip() {
           <PickLine icon="people-outline" word="With" value={who.length ? <WhoKey people={who} /> : 'Just me'} onPress={() => setOpen('who')} />
         </View> : null}
       </KeyboardScroll>
-      <View style={{ paddingHorizontal: 20, paddingTop: 10, paddingBottom: 16 }}><Button title={board ? 'Save' : 'Start planning'} kind="cta" size="lg" disabled={!name.trim()} loading={busy} onPress={save} /></View>
+      <View style={{ paddingHorizontal: 20, paddingTop: 10, paddingBottom: 16 }}><Button title={board ? 'Save' : 'Start planning'} kind="cta" size="lg" disabled={!name.trim() || (!!id && !read)} loading={busy} onPress={save} /></View>
       <Sheet visible={open === 'when'} onClose={() => setOpen(null)} title="When?">
         <View style={{ paddingHorizontal: 20, paddingBottom: 12, gap: 12 }}>
-          <T>{from == null ? 'Press the first day, then the last.' : to == null ? `${whenWords(from)}. Now the last day.` : whenWords(from, to)}</T>
+          <T>{from == null ? [whenWords(from, to), 'Press the first day, then the last.'].filter(Boolean).join('. ') : to == null ? `${whenWords(from)}. Now the last day.` : whenWords(from, to)}</T>
           <PickDays from={from} to={to} min={board ? undefined : todayUtc()} onChange={(a, b) => { setFrom(a); setTo(b); }} />
           <View style={{ flexDirection: 'row', gap: 10 }}>
             <Button title="Some day" kind="secondary" style={{ flex: 1 }} onPress={() => { setFrom(null); setTo(null); setOpen(null); }} />

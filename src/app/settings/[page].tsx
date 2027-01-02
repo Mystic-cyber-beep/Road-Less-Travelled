@@ -27,7 +27,7 @@ import { firstsOn, setFirsts } from '../../services/smallSteps';
 import { disableSteps, enableSteps, stepsEnabled } from '../../services/steps';
 import { STEPS_SAY, stepsNote } from '../../services/stepDays';
 import { NeedsPicker, useFoodNeeds } from '../../components/FoodNeeds';
-import { Diet, KITCHEN, dietWords } from '../../core/eat';
+import { Diet, KITCHEN, NUTS, dietWords } from '../../core/eat';
 import { foodNeeds, setFoodNeeds } from '../../services/foodNeeds';
 import { toast, useApp } from '../../state/store';
 import { ALWAYS_DARK, BIG_FONT, PALETTES, PaletteId, ROAD_COLORS, ThemePref, colorName, themeFor, useTheme } from '../../theme';
@@ -231,7 +231,7 @@ function Privacy() {
       <ListItem icon="cloud-upload" title="Account and backup" onPress={() => router.push('/account')}
         subtitle={cloud.signedIn ? backupLine(cloud.email, cloud.backup) : cloud.configured ? 'Not signed in: your data is only on this phone' : 'Set up free cloud backup'} />
       <ListItem icon="shield-checkmark" title="Privacy and your data" subtitle="Save a copy, bring one back, delete trips or your account" onPress={() => router.push('/privacy')} />
-      <ListItem icon="restaurant" title="What you can eat" subtitle={needs.length ? upper(dietWords(needs)) : 'Vegan, vegetarian or gluten-free'} onPress={() => router.push({ pathname: '/settings/[page]', params: { page: 'food' } })} />
+      <ListItem icon="restaurant" title="What you can eat" subtitle={needs.length ? upper(dietWords(needs)) : 'Vegan, gluten-free, no nuts and more'} onPress={() => router.push({ pathname: '/settings/[page]', params: { page: 'food' } })} />
       <ListItem icon="help-buoy" title="Help" subtitle="Questions, a trip that didn’t record, and which version this is" onPress={() => router.push({ pathname: '/settings/[page]', params: { page: 'help' } })} />
     </>
   );
@@ -245,8 +245,10 @@ function Food() {
   return (
     <View style={{ gap: 14, paddingTop: 6 }}>
       <NeedsPicker needs={needs} onChange={change} />
-      <T>{needs.length ? `${upper(dietWords(needs))}. “Where can I eat?” on the map keeps to this.` : '“Where can I eat?” on the map shows everything.'} It stays on this phone.</T>
+      <T>{needs.length ? `${upper(dietWords(needs))}. “Where can I eat?” on the map goes by this.` : '“Where can I eat?” on the map shows everything.'} It stays on this phone.</T>
       {needs.includes('gluten_free') ? <T>{KITCHEN} If you have coeliac disease, always ask.</T> : null}
+      {needs.includes('nuts') ? <T style={{ fontWeight: '700' }}>{NUTS}</T> : null}
+      {needs.includes('dairy_free') ? <T>If milk is an allergy, always ask.</T> : null}
     </View>
   );
 }

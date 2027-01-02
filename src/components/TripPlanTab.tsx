@@ -3,12 +3,11 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
 import React, { useMemo, useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
-import { MOST_DAYS, Stay, TripDay, TripExtras, TripPlan, dayDate, foldEmpty, friendOf, legsOf, nights } from '../core/bigTrip';
+import { MOST_DAYS, Stay, TripDay, TripExtras, TripPlan, dayDate, foldEmpty, friendOf, legsOf, nights, wholeDay } from '../core/bigTrip';
 import { Board, Pin, pinLabel } from '../core/pins';
 import { MODE_INFO, StoryLeg } from '../core/tripStory';
 import { clockAt } from '../core/tripTime';
-import { makeDays, putOnDay, useWay } from '../services/trips';
-import { moveInItinerary } from '../services/pins';
+import { goEarlier, makeDays, putOnDay, shutPins, useWay } from '../services/trips';
 import { mapState } from '../state/mapState';
 import { toast } from '../state/store';
 import { useSky, useTheme } from '../theme';
@@ -25,7 +24,7 @@ const ROAD = 46;
  * on once there is something to do on it: a place, the plane, or somewhere to stay.
  */
 export function TripPlanTab({ board, plan, pins, extras, width, onAdd }: { board: Board; plan: TripPlan; pins: Pin[]; extras: TripExtras; width: number; onAdd: () => void }) {
-  const t = useTheme(), sky = useSky(), w = width - 40, legs = useMemo(() => legsOf(plan.days), [plan.days]), way = useWay(legs, true);
+  const t = useTheme(), sky = useSky(), w = width - 40, legs = useMemo(() => legsOf(plan.days), [plan.days]), way = useWay(board.id, legs), shut = useMemo(() => shutPins(plan.pins), [plan.pins]), left = plan.pins.length - shut.length;
   const [moving, setMoving] = useState<Pin | null>(null), [busy, setBusy] = useState(false), on = plan.days.findIndex((d) => d.pins.some((p) => p.id === moving?.id));
   const pw = Math.floor((w - ROAD - 16) / 2), by = (p: Pin) => friendOf(extras, p.id), openBoard = () => router.push({ pathname: '/trip/board', params: { id: board.id } });
   const put = async (i: number | null) => { const p = moving!; setMoving(null); try { await putOnDay(board.id, p.id, i); } catch { toast('That didn’t save. Try again.', 'alert-circle-outline'); } };
@@ -48,7 +47,7 @@ export function TripPlanTab({ board, plan, pins, extras, width, onAdd }: { board
         <LinearGradient colors={boardOf(sky)} locations={[0, 0.34, 1]} style={{ flexDirection: 'row', gap: 12, paddingHorizontal: 12, paddingTop: 18, paddingBottom: 22, justifyContent: 'center' }}>
           {few.map((p, i) => <TinyPrint key={p.id} pin={p} width={bw} head={18} by={by(p)} style={{ marginTop: i % 2 ? 14 : 0 }} />)}</LinearGradient>
       </Pressable> : null}
-      {plan.pins.length ? <Button title={busy ? 'Making the days' : plan.pins.length === pins.length ? 'Make the days' : `Find days for ${plan.pins.length} more`} icon="calendar-outline" kind="secondary" size="lg" loading={busy} onPress={share} /> : null}
+      {left ? <Button title={busy ? 'Making the days' : plan.pins.length === pins.length ? 'Make the days' : `Find days for ${left} more`} icon="calendar-outline" kind="secondary" size="lg" loading={busy} onPress={share} /> : null}
       {legs.length ? <Pressable onPress={() => router.push({ pathname: '/trip/way', params: { id: board.id } })} accessibilityRole="button" accessibilityLabel="See the whole way" style={({ pressed }) => ({ gap: 8, opacity: pressed ? 0.85 : 1 })}>
         <View pointerEvents="none" style={{ borderRadius: 18, overflow: 'hidden' }}><TripWayMap days={plan.days} legs={legs} way={way} width={w} height={Math.round(w * 0.62)} quiet /></View>
         <T variant="displaySm">The whole way</T>
@@ -66,13 +65,13 @@ export function TripPlanTab({ board, plan, pins, extras, width, onAdd }: { board
           </DayRow>
         ))}
       </View>
-      {plan.pins.length || plan.legs.length || plan.stays.length ? <View style={{ gap: 4 }}><T header variant="displaySm">No day yet</T>{plan.pins.length ? <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 14, rowGap: 14, paddingTop: 12, paddingBottom: 6 }}>{plan.pins.map(print)}</View> : null}{plan.legs.map((l) => <LegLine key={l.id} l={l} trip={board.id} day />)}{plan.stays.map((s) => <StayLine key={s.id} s={s} trip={board.id} />)}</View> : null}
+      {plan.pins.length || plan.legs.length || plan.stays.length ? <View style={{ gap: 4 }}><T header variant="displaySm">No day yet</T>{plan.pins.length ? <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 14, rowGap: 14, paddingTop: 12, paddingBottom: 6 }}>{plan.pins.map(print)}</View> : null}{shut.length ? <T color={t.muted}>{`Closed for now, so not given a day: ${shut.map((p) => pinLabel(p)).join(', ')}.`}</T> : null}{plan.legs.map((l) => <LegLine key={l.id} l={l} trip={board.id} day />)}{plan.stays.map((s) => <StayLine key={s.id} s={s} trip={board.id} />)}</View> : null}
       <Sheet visible={!!moving} onClose={() => setMoving(null)} title={moving ? pinLabel(moving) : ''}>
         <ScrollView style={{ maxHeight: 420 }} contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 12, gap: 8 }}>
           {plan.days.map((d, i) => (i === on ? null : <Button key={i} title={`Move to day ${i + 1}${d.date != null ? `, ${dayWords(d.date)}` : ''}`} kind="secondary" onPress={() => put(i)} />))}
           {board.startsAt == null && plan.days.length < MOST_DAYS ? <Button title={`Move to day ${plan.days.length + 1}`} icon="add" kind="secondary" onPress={() => put(plan.days.length)} /> : null}
           {on < 0 ? null : <>
-            {plan.days[on].pins[0]?.id !== moving?.id ? <Button title="Go there earlier that day" icon="arrow-up" kind="ghost" onPress={async () => { const p = moving!; setMoving(null); await moveInItinerary(board.id, p.id, -1); }} /> : null}
+            {plan.days[on].pins[0]?.id !== moving?.id ? <Button title="Go there earlier that day" icon="arrow-up" kind="ghost" onPress={async () => { const p = moving!; setMoving(null); try { await goEarlier(board.id, p.id); } catch { toast('That didn’t save. Try again.', 'alert-circle-outline'); } }} /> : null}
             <Button title="Take it off the day" kind="ghost" onPress={() => put(null)} />
           </>}
         </ScrollView>
@@ -107,7 +106,7 @@ function Line({ icon, title, sub, onPress }: { icon: keyof typeof Ionicons.glyph
 }
 function LegLine({ l, trip, day }: { l: StoryLeg; trip: string; day?: boolean }) {
   const at = l.start == null ? '' : clockAt(l.start, l.startTz), to = l.end == null ? '' : clockAt(l.end, l.endTz);
-  return <Line icon={MODE_INFO[l.mode].icon as keyof typeof Ionicons.glyphMap} title={l.title || MODE_INFO[l.mode].label} sub={[day && l.start != null ? dayWords(l.start) : '', at && to ? `${at} to ${to}` : at, l.flightNo ?? ''].filter(Boolean).join(', ')} onPress={() => router.push({ pathname: '/trip/leg', params: { trip, leg: l.id } })} />;
+  return <Line icon={MODE_INFO[l.mode].icon as keyof typeof Ionicons.glyphMap} title={l.title || MODE_INFO[l.mode].label} sub={[day && l.start != null ? dayWords(wholeDay(l.start, l.startTz)) : '', at && to ? `${at} to ${to}` : at, l.flightNo ?? ''].filter(Boolean).join(', ')} onPress={() => router.push({ pathname: '/trip/leg', params: { trip, leg: l.id } })} />;
 }
 function StayLine({ s, trip }: { s: Stay; trip: string }) {
   const n = nights(s);

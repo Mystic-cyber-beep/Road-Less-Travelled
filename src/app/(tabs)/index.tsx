@@ -749,7 +749,7 @@ function ExploreScreen() {
             onPause={() => { pauseJourney().catch(notYet); }} onResume={() => { resumeJourney().catch(notYet); }} onFinish={finish} onDiscard={() => discardJourney()} onKeepGoing={(k) => { keepRecording(k).catch(() => {}); }}
             onKeep={() => startJourney(recording.role)} onNotDriving={() => { discardJourney().catch(notYet); }} />
         ) : panel.kind === 'none' ? (
-          <MapPanel bare={!!poster && !wander} wander={wander} attention={isAutoActive(autoTrack) && autoReady === false} zoomedOut={zoomedOut} km={myKm} small={cardSmall} nearby={nearby} showDistance={!!here} onPlace={onPlacePress}
+          <MapPanel said={lift.words.under} bare={!!poster && !wander} wander={wander} attention={isAutoActive(autoTrack) && autoReady === false} zoomedOut={zoomedOut} km={myKm} small={cardSmall} nearby={nearby} showDistance={!!here} onPlace={onPlacePress}
             onStart={(e?: any) => openStart(touchWait(e))} onMore={() => setMoreOpen(true)}
             onToggleSmall={() => { setCardSmall(!cardSmall); kvSet('explore:cardSmall', !cardSmall).catch(() => {}); }} />
         ) : panel.kind === 'destination' || panel.kind === 'route' ? (
@@ -769,7 +769,7 @@ function ExploreScreen() {
       {NAVIGATION && !under && !layersOpen ? <CarryOn top={insets.top + 76} /> : null}
 
       {lift.on ? <Animated.View pointerEvents={atHome ? 'auto' : 'none'} accessibilityElementsHidden={!atHome} importantForAccessibility={atHome ? 'auto' : 'no-hide-descendants'} style={[StyleSheet.absoluteFill, { zIndex: 50, elevation: 50 }, lift.over]}>
-        <Home photo={featured} looking={photoLooking} onOpenMap={() => toMap()} onPlace={setAbout} />
+        <Home words={lift.words.over} photo={featured} looking={photoLooking} onOpenMap={() => toMap()} onPlace={setAbout} />
       </Animated.View> : null}
       {/* the place in Home's photo, read without leaving Home */}
       <Sheet visible={!!about} onClose={() => setAbout(null)} title={about ? placeLabel(about) : ''} subtitle={about ? `${kindsLabel(about)}${here ? `, ${fmtKm(haversine(here, about.lonlat))} away` : ''}` : undefined}>
@@ -993,9 +993,10 @@ function MoreButton({ attention, onPress }: { attention: boolean; onPress: () =>
     </View>
   );
 }
-function MapPanel({ bare, wander, attention, zoomedOut, km, small, nearby, showDistance, onPlace, onStart, onMore, onToggleSmall }: {
+function MapPanel({ said, bare, wander, attention, zoomedOut, km, small, nearby, showDistance, onPlace, onStart, onMore, onToggleSmall }: {
   /** a poster map: only the buttons, straight on the map */
   bare: boolean;
+  /** how much of Start's words is there, while Home comes and goes over it */ said: Animated.AnimatedInterpolation<number>;
   /** trips can't record by themselves until something is put right */ attention: boolean;
   wander: boolean; zoomedOut: boolean; km: number | null; small: boolean; nearby: (Place & { distance: number })[]; showDistance: boolean;
   onPlace: (p: Place) => void; onStart: () => void; onMore: () => void; onToggleSmall: () => void;
@@ -1006,7 +1007,7 @@ function MapPanel({ bare, wander, attention, zoomedOut, km, small, nearby, showD
     : km == null ? 'Finding your roads…' : km > 0 ? `${newRoadWords(km)} of roads are yours. Go light up more.` : 'Every road you take lights up here.';
   const actions = (
     <Row gap={10}>
-      <Button testID="map-start" title="Start adventure" icon="play" kind="paper" size="lg" onPress={onStart} style={{ flex: 1, paddingHorizontal: 12 }} />
+      <Button testID="map-start" title="Start adventure" icon="play" kind="paper" size="lg" words={said} onPress={onStart} style={{ flex: 1, paddingHorizontal: 12 }} />
       <MoreButton attention={attention} onPress={onMore} />
     </Row>
   );
@@ -1014,7 +1015,7 @@ function MapPanel({ bare, wander, attention, zoomedOut, km, small, nearby, showD
     return (
       <View style={{ paddingHorizontal: 16, paddingBottom: 14, gap: 10 }}>
         <Row gap={10}>
-          <Button testID="map-start" title="Start adventure" icon="play" kind="cta" size="lg" onPress={onStart} style={{ flex: 1, paddingHorizontal: 12 }} />
+          <Button testID="map-start" title="Start adventure" icon="play" kind="cta" size="lg" words={said} onPress={onStart} style={{ flex: 1, paddingHorizontal: 12 }} />
           <MoreButton attention={attention} onPress={onMore} />
         </Row>
       </View>

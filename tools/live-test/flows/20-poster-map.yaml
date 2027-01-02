@@ -61,7 +61,7 @@ appId: app.roadlesstravelled
     while: { notVisible: 'Play|Play again|Carry on' }
     commands:
       - runFlow: { when: { notVisible: 'Pause|Play again' }, commands: [{ tapOn: { point: '80%, 40%', retryTapIfNoChange: false } }] }
-      - tapOn: { text: 'Pause', retryTapIfNoChange: false, optional: true }
+      - tapOn: { text: 'Pause', retryTapIfNoChange: false, waitToSettleTimeoutMs: 50, optional: true }
       - waitForAnimationToEnd: { timeout: 2000 }
 - assertVisible: 'Play|Play again|Carry on'
 - takeScreenshot: 20-replay-paused

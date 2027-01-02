@@ -54,6 +54,12 @@ const Land = memo(function Land({ pick, v, width, height, horizon }: { pick: Sce
 const STARS = [[0.06, 0.1, 1.1], [0.2, 0.06, 0.9], [0.36, 0.12, 1.2], [0.52, 0.05, 0.9], [0.68, 0.15, 1.1], [0.93, 0.32, 1], [0.6, 0.86, 0.8], [0.95, 0.75, 1], [0.76, 0.66, 0.8]];
 
 interface Laid { runs: OnWay[][]; long: number; lamps: (Spot & { m: number; /** where it stands, beside the road, and which way it leans */ foot: { x: number; y: number; lean: 1 | -1 } })[]; wide: number; /** a lamp's height, in widths of the road */ tall: number }
+/** A lamp by spot `q`, or a few steps before or after it where from there it would be drawn over the road; as it was asked for if that can't be helped. */
+function stand(runs: OnWay[][], all: OnWay[], q: OnWay, wide: number, side: 1 | -1, tall: number): (Spot & { m: number; foot: NonNullable<ReturnType<typeof footBeside>> }) | null {
+  const n = all.indexOf(q), reach = Math.round(all.length * 0.07);
+  for (let k = 0; k <= reach; k++) for (const i of k ? [n + k, n - k] : [n]) { const at = all[i], foot = at && footBeside(runs, at, wide, side, tall); if (foot) return { ...at, foot }; }
+  const foot = footBeside(runs, q, wide, side); return foot && { ...q, foot };
+}
 /** The unlit road on the picture, in short steps so it narrows as it goes, with a street lamp every so often. */
 function lay(pick: Scene, v: Over, width: number, small: boolean): Laid {
   const parts = runsOf(pick).map((r, n) => { const foot = pick.foot?.[n] ?? pick.mode === 'walk', o: (Spot & { foot: boolean })[] = []; for (let i = 0; i < r.length; i++) {
@@ -63,10 +69,10 @@ function lay(pick: Scene, v: Over, width: number, small: boolean): Laid {
   const across = pick.runs ? width * 0.072 : width * (small ? 0.34 : 0.17), runs = smoothWay(parts, across, !!pick.runs), end = runs[runs.length - 1], m = end[end.length - 1].m;
   if (pick.runs) { // a whole trip: a narrower road, and a few lamps along all of it, none standing on another
     const all = runs.flat(), few = Math.max(2, Math.min(10, Math.round(m / 80))), lamps: Laid['lamps'] = [], wide = across;
-    for (let i = 0; i < few; i++) { const at = (m * (i + 0.5)) / few, q = all.reduce((a, p) => (Math.abs(p.m - at) < Math.abs(a.m - at) ? p : a)); if (!lamps.some((l) => Math.hypot(l.x - q.x, l.y - q.y) < wide * 1.6)) { const foot = footBeside(runs, q, wide, i % 2 ? -1 : 1); if (foot) lamps.push({ ...q, foot }); } }
+    for (let i = 0; i < few; i++) { const at = (m * (i + 0.5)) / few, q = all.reduce((a, p) => (Math.abs(p.m - at) < Math.abs(a.m - at) ? p : a)); if (!lamps.some((l) => Math.hypot(l.x - q.x, l.y - q.y) < wide * 1.6)) { const at2 = stand(runs, all, q, wide, i % 2 ? -1 : 1, wide * 2.6); if (at2) lamps.push(at2); } }
     return { runs, long: m, lamps: lamps.sort((a, b) => b.y - a.y), wide, tall: 2.6 };
   }
-  const broad = across, lamps = (small ? [0.4] : [0.22, 0.52, 0.84]).flatMap((f, i) => { const q = runs[0].reduce((a, p) => (Math.abs(p.m - runs[0][runs[0].length - 1].m * f) < Math.abs(a.m - runs[0][runs[0].length - 1].m * f) ? p : a)); const foot = footBeside(runs, q, broad, i % 2 ? -1 : 1); return foot ? [{ ...q, foot }] : []; });
+  const broad = across, lamps = (small ? [0.4] : [0.22, 0.52, 0.84]).flatMap((f, i) => { const q = runs[0].reduce((a, p) => (Math.abs(p.m - runs[0][runs[0].length - 1].m * f) < Math.abs(a.m - runs[0][runs[0].length - 1].m * f) ? p : a)); const at2 = stand(runs, runs[0], q, broad, i % 2 ? -1 : 1, broad * 1.55); return at2 ? [at2] : []; });
   return { runs, long: m, lamps, wide: broad, tall: 1.55 };
 }
 /** Marks in lots of ten: the lots already lit stay as they are while the next is being drawn. */
@@ -92,7 +98,7 @@ const Road = memo(function Road({ l, width, height, k, paint, soft = 6 }: { l: L
         {dashes.map((x, i) => <Path key={`p${i}`} d={so(x)} fill={paint} />)}
         {steps.map((x, i) => <Path key={`s${i}`} d={so(x)} fill={GOLD.foot} />)}
       </G> : null}
-      {l.lamps.slice().reverse().map((p, i) => <Lamp key={i} x={p.foot.x} y={p.foot.y} h={l.wide * l.tall * p.d} lean={p.foot.lean} on={k > 0 ? (to - p.m) / (l.long * 0.05) + 0.25 : 0} day={false} />)}
+      {l.lamps.slice().reverse().map((p, i) => <Lamp key={i} x={p.foot.x} y={p.foot.y} h={l.wide * l.tall * p.d} as={l.wide * l.tall * p.d < 64 ? 'mid' : 'big'} lean={p.foot.lean} on={k > 0 ? Math.min(1, Math.max(0, (to - p.m) / (l.long * 0.05) + 0.25)) : 0} day={false} />)}
     </Svg>
   );
 });

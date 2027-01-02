@@ -48,15 +48,14 @@ export function PostcardMap({ me, start, spots, on, round, fit, held, size, foot
     const all = Dimensions.get('screen'); box.current?.measureInWindow((x, y, w, h) => trace('map-box', { x, y, w, h, foot, top, W: all.width, H: all.height }));
   };
   useEffect(() => { if (TRACING) trace('map-marks', { open: on && encodeURIComponent(on), where: marks.map((s) => [encodeURIComponent(s.id), ...s.lonlat.map((n) => n.toFixed(5))].join()).join(' ') }); }, [marks, on]);
-  // an iPhone says a tap on a mark twice, as the mark's and as the map's: the second is the same finger
-  const last = useRef<{ t: number; p: LonLat }>({ t: 0, p: [0, 0] });
+  // a tap on a mark is said twice, as the mark's and as the map's, and not always at the very same spot (Android too, 3 ms apart, run 125): one finger, one tap
+  const last = useRef<{ t: number; p: LonLat; hit?: string | null }>({ t: 0, p: [0, 0] });
   const pick = (id: string, by: string) => { trace('map-pick', { id, was: on, by }); onPick(id); };
   /** Android's map says where the finger was; an iPhone's says which mark it was on. */
   const tap = (p: LonLat, id: string | null) => {
-    const again = Date.now() - last.current.t < 300 && !!pickAt([{ id: '', lonlat: last.current.p }], now.current.zoom, p);
-    if (again) return;
-    last.current = { t: Date.now(), p };
-    const hit = (Platform.OS === 'ios' ? id : null) ?? pickAt(marks, now.current.zoom, p) ?? id;
+    const hit = (Platform.OS === 'ios' ? id : null) ?? pickAt(marks, now.current.zoom, p) ?? id, since = Date.now() - last.current.t;
+    if (since < 60 || (since < 300 && ((!!hit && hit === last.current.hit) || !!pickAt([{ id: '', lonlat: last.current.p }], now.current.zoom, p)))) return;
+    last.current = { t: Date.now(), p, hit };
     if (hit) { pick(hit, 'tap'); return; }
     trace('map-spot', { lon: +p[0].toFixed(5), lat: +p[1].toFixed(5) });
     onSpot(p);

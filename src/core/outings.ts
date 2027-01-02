@@ -4,7 +4,7 @@ import { LonLat, haversine } from './geo';
 import { PLACE_KINDS, Place, PlaceKind, THEMED_KINDS, isChain, placeLabel } from './places';
 import { baseName, samePlace } from './canonical';
 import { dayName, dayState } from './hours';
-import { Diet, DietTags, canAll } from './eat';
+import { Diet, DietTags, canAll, mapNeeds } from './eat';
 import { fmtKm } from './units';
 
 /**
@@ -206,9 +206,9 @@ const GOES_WITH: Record<PlaceKind, PlaceKind[]> = {
 /** Kinds where a themed day wants several stops of the same kind (an op-shop crawl, farm gates). */
 const REPEATABLE: PlaceKind[] = ['thrift', 'farm'];
 
-/** A café that serves everything that was chosen, by the map's tags. */
+/** A café that serves everything that was chosen, by the map's tags. Of nuts the map knows nothing: that is asked there (cautionsFor). */
 export function servesDiet(c: Place, needs: readonly Diet[] | undefined): boolean {
-  return !needs?.length || c.kind !== 'cafe' || canAll(c.info.diet as DietTags | undefined, needs) === 'yes';
+  return c.kind !== 'cafe' || canAll(c.info.diet as DietTags | undefined, mapNeeds(needs ?? [])) === 'yes';
 }
 
 /** Known to be closed on the outing's day: a museum that opens on Sundays isn't offered for a Tuesday. Unknown hours are kept. */
@@ -392,7 +392,8 @@ export function cautionsFor(c: Place & { curated?: OutingCandidate['curated'] },
   if (THEMED_KINDS.includes(c.kind)) {
     const known = prefs.day != null && dayState(c.info.hours, new Date(prefs.day)).state === 'open';
     out.push(known ? 'Hours change: check before you go' : c.info.hours ? `Hours on the map: ${c.info.hours} (couldn’t confirm the day: check before you go)` : 'Opening hours aren’t on the map: check before you go');
-    if (c.info.diet?.gluten_free && c.info.diet.gluten_free !== 'no') out.push('Gluten-free options don’t mean no cross-contact: ask if you have coeliac disease or an allergy');
+    if (c.info.diet?.gluten_free && c.info.diet.gluten_free !== 'no') out.push('Gluten-free options don’t mean no cross-contact: ask if you have coeliac disease or an allergy, nuts too');
+    else if (c.kind === 'cafe') out.push('The map doesn’t know about nuts or other allergies: always ask them'); // for everybody: what somebody needs is never written into a plan
     if (c.kind === 'farm') out.push('Farm gate: buy at the shop only, and don’t go onto the farm itself unless invited');
     if (c.kind === 'market') out.push('Markets often run on set days only');
     return out;
@@ -730,7 +731,7 @@ function planWithin(from: LonLat, named: OutingCandidate[], prefs: OutingPrefs, 
       const access = prefs.stepFree ? (c.info.wheelchair === 'yes' ? 0.3 : c.info.wheelchair === 'no' ? -1 : 0) : 0;
       // a café is a reason to go out when a café day is what you asked for
       const chosen = THEMED_KINDS.includes(c.kind) && prefs.interests.some((i) => THEMED_INTERESTS.includes(i) && INTERESTS[i].kinds.includes(c.kind)) ? Math.max(0, 0.8 - APPEAL[c.kind]) : 0;
-      const quality = APPEAL[c.kind] + chosen + notability(c) + (c.photo ? 0.3 : 0) + (c.curated ? CURATED_BONUS : 0) + (c.kind === 'cafe' && ownDiets(prefs)?.some((d) => c.info.diet?.[d] === 'only') ? 0.45 : 0);
+      const quality = APPEAL[c.kind] + chosen + notability(c) + (c.photo ? 0.3 : 0) + (c.curated ? CURATED_BONUS : 0) + (c.kind === 'cafe' && ownDiets(prefs)?.some((d) => d !== 'nuts' && c.info.diet?.[d] === 'only') ? 0.45 : 0);
       return { c, quality, score: quality * 1.4 + fit * 0.8 + fresh * 0.6 + (c.pictured ? 0.5 : 0) + access + rand() * (prefs.surprise ? 0.9 : 0.35) };
     })
     // an ordinary reserve or picnic ground with nothing known about it isn't a reason for an outing

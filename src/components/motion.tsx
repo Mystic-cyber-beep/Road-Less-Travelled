@@ -49,20 +49,25 @@ const Moving = Animated.createAnimatedComponent(Pressable);
  * coming, the same the other way. `covered`: it lies there whole, so what is under it may change without being seen.
  */
 export function useLift(show: boolean, /** nobody is looking at either of them: no movement */ away: () => boolean) {
-  const still = useReduceMotion(), [at] = useState(() => new Animated.Value(show ? 1 : 0)), [s, set] = useState({ on: show, covered: show }), first = useRef(true);
+  const still = useReduceMotion(), [at] = useState(() => new Animated.Value(show ? 1 : 0)), [s, set] = useState({ on: show, covered: show }), first = useRef(true), left = useRef(false);
   const ask = useRef(away), plain = useRef(still); ask.current = away; plain.current = still;
   useEffect(() => {
     if (first.current) { first.current = false; return; }
+    left.current = !show;
     if (ask.current()) { at.setValue(show ? 1 : 0); set({ on: show, covered: show }); return; }
-    set({ on: true, covered: false });
+    // leaving, it is still on and no longer whole, which is known already (`left`): the page isn't drawn a second time just after the press
+    if (show) set({ on: true, covered: false });
     const a = go(at, show ? 1 : 0, show ? MOVE.back : MOVE.home, show ? out : Easing.bezier(0.3, 0.1, 0.2, 1));
     a.start(({ finished }) => { if (finished) set({ on: show, covered: show }); });
     return () => a.stop();
   }, [show]);
+  const whole = show && s.covered && !left.current;
   return {
-    on: show || s.on, covered: show && s.covered,
+    on: show || s.on, covered: whole,
+    /** the words of the one button they both have in the same place: the old ones have gone before the new ones come. Both ways */
+    words: { over: at.interpolate({ inputRange: [0, 0.55, 1], outputRange: [0, 0, 1] }), under: at.interpolate({ inputRange: [0, 0.5, 1], outputRange: [1, 0, 0] }) },
     over: { opacity: at, ...(still ? null : { transform: [{ translateY: between(at, -14, 0) }, { scale: between(at, 1.05, 1) }] }) },
-    under: still || (show && s.covered) ? null : { transform: [{ scale: between(at, 1, 1.04) }] },
+    under: still || whole ? null : { transform: [{ scale: between(at, 1, 1.04) }] },
   };
 }
 

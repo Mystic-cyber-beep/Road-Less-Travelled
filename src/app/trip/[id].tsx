@@ -1,6 +1,6 @@
-import { router, useLocalSearchParams, useNavigation } from 'expo-router';
-import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
+import { router, useFocusEffect, useLocalSearchParams, useNavigation } from 'expo-router';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { ActivityIndicator, Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { EmptyCard } from '../../components/EmptyCard';
 import { NotReady } from '../../components/NotReady';
@@ -12,7 +12,7 @@ import { TripWatchTab } from '../../components/TripWatchTab';
 import { Segmented } from '../../components/brand';
 import { BigRow, Button, T } from '../../components/ui';
 import { daysOf, tripPlan } from '../../core/bigTrip';
-import { boardPins, usePins } from '../../services/pins';
+import { boardPins, savingSaidHere, usePins, useSaving } from '../../services/pins';
 import { usePinShapes } from '../../services/pinShapes';
 import { DEMO_ID, useStory } from '../../services/tripStories';
 import { startTrip, useExtras } from '../../services/trips';
@@ -30,6 +30,8 @@ export default function Trip() {
   useEffect(() => { if (ready && !story && board && !had.current) startTrip(board.id).catch(() => {}); }, [ready, !story, board?.id]);
   const pins = useMemo(() => boardPins(s, id), [s.pins, s.entries, id]);
   const plan = useMemo(() => (board ? tripPlan(board, s.days, s.entries, pins, story?.legs ?? [], extras.stays) : null), [board, s.days, s.entries, pins, story?.legs, extras.stays]);
+  const saving = useSaving();
+  useFocusEffect(useCallback(() => savingSaidHere(), []));
   if (failed) return <NotReady again={again} />;
   if (!ready || !s.ready || !shapes || (board && (!story || !extras.ready))) return <View style={{ flex: 1, backgroundColor: t.bg }} />;
   if (!story) return <View style={{ flex: 1, backgroundColor: t.bg, padding: 16 }}><EmptyCard icon="airplane-outline" title="This trip is no longer here" text="It may have been deleted on this phone. Your journeys are still in Journeys." /></View>;
@@ -48,6 +50,8 @@ export default function Trip() {
         {at === 'plan' && board && plan ? <TripPlanTab board={board} plan={plan} pins={pins} extras={extras} width={width} onAdd={() => router.push({ pathname: '/trip/board', params: { id, add: '1' } })} />
           : at === 'going' ? <TripGoingTab id={id} story={story} /> : <TripWatchTab id={id} story={story} plan={plan} width={width} />}
       </ScrollView>
+      {/* in a place of its own: the bubble came down over the dates and names */}
+      {saving ? <View accessibilityLiveRegion="polite" style={{ flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 10, paddingTop: 10, paddingHorizontal: 20 }}><ActivityIndicator color={t.primary} /><T style={{ fontWeight: '700' }}>Saving…</T></View> : null}
       {at === 'plan' && board ? <View style={{ paddingHorizontal: 20, paddingTop: 10, paddingBottom: 16 }}><Button title="Add" icon="add" kind="cta" size="lg" label="Add to the trip" onPress={() => setAdding(true)} /></View> : null}
       <Sheet visible={adding} onClose={() => setAdding(false)} title="Add">
         <View style={{ paddingHorizontal: 20 }}>

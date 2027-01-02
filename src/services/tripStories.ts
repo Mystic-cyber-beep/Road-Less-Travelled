@@ -88,10 +88,16 @@ const nextOrd = async (boardId: string) => ((await (await db()).getFirstAsync<{ 
 // ───────────────────────── trips
 /** Turn a board into a trip (before, during or after it). The board, its pins and its days stay as they are. */
 export async function makeTrip(boardId: string, tz = phoneZone()): Promise<void> {
-  const now = Date.now();
-  await (await db()).runAsync('INSERT OR IGNORE INTO trip_stories (board_id, tz, created_at, updated_at) VALUES (?, ?, ?, ?)', boardId, isZone(tz) ? tz : phoneZone(), now, now);
+  await beTrip(await db(), boardId, tz);
   bumpData();
 }
+type Storage = Awaited<ReturnType<typeof getDb>>;
+/** The same, inside somebody's own transaction (after `storyReady`). */
+export async function beTrip(d: Storage, boardId: string, tz = phoneZone()): Promise<void> {
+  const now = Date.now();
+  await d.runAsync('INSERT OR IGNORE INTO trip_stories (board_id, tz, created_at, updated_at) VALUES (?, ?, ?, ?)', boardId, isZone(tz) ? tz : phoneZone(), now, now);
+}
+export const storyReady = async (): Promise<void> => { await db(); };
 export async function setTrip(boardId: string, p: Partial<Omit<TripInfo, 'boardId'>>): Promise<void> {
   if (p.tz !== undefined && !isZone(p.tz)) return;
   // only what was changed: another change made just before stays
@@ -110,14 +116,19 @@ export async function listTrips(): Promise<TripRow[]> {
 }
 /** Remove the story from a board: its links, stops and the photo copies made for it. The board and every journey stay. */
 export async function deleteTrip(boardId: string): Promise<void> {
-  await (require('./trips') as typeof import('./trips')).forgetExtras(boardId);
   const d = await db();
+  let files: Files[] = [];
+  await inTransaction(async () => { files = await takeStory(d, boardId); });
+  await storyGone(files);
+}
+/** All a trip has beside its board, gone inside one transaction: so either every bit of it goes, or none. Its photo copies are for `storyGone`, once that is saved. */
+export async function takeStory(d: Storage, boardId: string): Promise<Files[]> {
   const files = await d.getAllAsync<Files>('SELECT file, poster FROM trip_media WHERE board_id = ? AND owned = 1', boardId);
-  await inTransaction(async () => {
-    await d.runAsync('DELETE FROM trip_media WHERE board_id = ?', boardId);
-    await d.runAsync('DELETE FROM trip_events WHERE board_id = ?', boardId);
-    await d.runAsync('DELETE FROM trip_stories WHERE board_id = ?', boardId);
-  });
+  await (require('./trips') as typeof import('./trips')).forgetExtras(d, boardId);
+  for (const t of ['trip_media', 'trip_events', 'trip_stories']) await d.runAsync(`DELETE FROM ${t} WHERE board_id = ?`, boardId);
+  return files;
+}
+export async function storyGone(files: Files[]): Promise<void> {
   for (const f of files) await dropFiles(f);
   bumpData();
 }

@@ -29,3 +29,23 @@ index b0655a5..949eadd 100644
      private fun configureParentClipping() {
          val parent = parent
          if (parent is ViewGroup) {
+diff --git a/node_modules/@maplibre/maplibre-react-native/ios/components/map-view/MLRNMapView.m b/node_modules/@maplibre/maplibre-react-native/ios/components/map-view/MLRNMapView.m
+--- a/node_modules/@maplibre/maplibre-react-native/ios/components/map-view/MLRNMapView.m
++++ b/node_modules/@maplibre/maplibre-react-native/ios/components/map-view/MLRNMapView.m
+@@ -715,7 +715,15 @@
+   if (_annotationSelected) {
+     _annotationSelected = NO;
+   } else {
+-    [self handleTapAtPoint:_lastTapPoint];
++    // A mark is also let go of when it is dragged out of sight or taken off the map. Only a tap is a tap.
++    for (UIGestureRecognizer *gestureRecognizer in self.gestureRecognizers) {
++      if ([gestureRecognizer isKindOfClass:[UITapGestureRecognizer class]] &&
++          ((UITapGestureRecognizer *)gestureRecognizer).numberOfTapsRequired == 1 &&
++          gestureRecognizer.state == UIGestureRecognizerStateEnded) {
++        [self handleTapAtPoint:_lastTapPoint];
++        break;
++      }
++    }
+   }
+ }
+ 
