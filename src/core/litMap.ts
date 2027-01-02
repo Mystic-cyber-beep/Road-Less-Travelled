@@ -84,6 +84,20 @@ export const PRINTS = {
   layout: { 'symbol-placement': 'line', 'symbol-spacing': 32, 'icon-image': ['get', 'icon'], 'icon-size': z(15, 0.6, 16, 1.05, 17, 1.6, 18, 2.4), 'icon-rotation-alignment': 'map', 'icon-pitch-alignment': 'map', 'icon-padding': [0], 'icon-ignore-placement': true },
   paint: { 'icon-opacity': paintIn(['get', 'o']) },
 } as any;
+/**
+ * One walk on a page of its own, which is mostly seen from far enough off that the whole of it fits: bolder than on the main map, with its
+ * footprints from there too. `ahead`: the part not walked again yet, while it is watched. By day a thin brown edge holds the gold on pale ground.
+ */
+const WALKED = [12, 8, 15, 12, 16, 15, 17, 27, 18, 36, 19, 54], walked = (n: number, more = 0) => z(...WALKED.map((v, i) => (i % 2 ? v * n + more : v)));
+export const walkPaint = (night: boolean) => ({
+  light: { 'line-color': GOLD.glow, 'line-opacity': night ? 0.5 : 0.34, 'line-blur': walked(0.9), 'line-width': walked(2.7) },
+  ahead: { 'line-color': GOLD.road, 'line-opacity': night ? 0.34 : 0.5, 'line-width': walked(0.8) },
+  edge: { 'line-color': '#7A4E12', 'line-opacity': night ? 0 : 0.95, 'line-width': walked(1, 2) },
+  gold: { 'line-color': GOLD.road, 'line-width': walked(1) },
+  middle: { 'line-color': GOLD.middle, 'line-opacity': 0.8, 'line-blur': 1, 'line-width': walked(MIDDLE) },
+  prints: { 'icon-opacity': 0.9 },
+}) as any;
+export const WALK_PRINTS = { ...PRINTS.layout, 'icon-image': 'rlt-m-steps', 'symbol-spacing': 26, 'icon-size': z(12, 0.85, 15, 1.1, 16, 1.25, 17, 1.8, 18, 2.4), 'icon-allow-overlap': true } as any;
 /** The trip being recorded, lit behind them as they go. */
 export const trackPaint = (color: string, walk: boolean) => ({
   light: { 'line-color': GOLD.glow, 'line-opacity': 0.34, 'line-blur': GLOW_BLUR, 'line-width': GLOW_WIDTH },

@@ -1,15 +1,17 @@
-import { Camera, CameraRef, Layer, Map, Marker } from '@maplibre/maplibre-react-native';
+import { Camera, CameraRef, Images, Layer, Map, Marker } from '@maplibre/maplibre-react-native';
 import { router, useFocusEffect } from 'expo-router';
 import React, { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, Pressable, Share, View } from 'react-native';
 import Svg, { Circle as Dot, Path } from 'react-native-svg';
 import { FIRST_WORDS, Moment, PastTrip, firstText, shareWords } from '../core/firsts';
 import { LonLat, bearing, bboxOf } from '../core/geo';
+import { WALK_PRINTS, walkPaint } from '../core/litMap';
 import { WalkSpot, Area, along, footprints, ring, softArea, steady } from '../core/smallWalks';
 import { markDay } from '../core/postcard';
 import { viewOf } from '../core/tripStory';
 import { MapLook, walkerOf } from '../core/vehicleMarkers';
 import { closeMoment, firstMoment, momentShown, setFirsts } from '../services/smallSteps';
+import { STEPS } from '../data/markerArt';
 import { useLook } from '../services/mapLook';
 import { useApp } from '../state/store';
 import { cardShadow, deviceLocale, useTheme } from '../theme';
@@ -22,6 +24,7 @@ import { IconButton, T } from './ui';
 import { MapCredit } from './Sky';
 
 export { BIG };
+const PRINT = { 'rlt-m-steps': STEPS };
 const cap = { 'line-cap': 'round', 'line-join': 'round' } as const;
 
 /** How far down the walker's picture its feet are. */
@@ -44,8 +47,8 @@ export const areaShape = (a: Area, properties: Record<string, unknown> = {}): Ge
   FADE.map((k) => ({ type: 'Feature', properties, geometry: { type: 'Polygon', coordinates: [ring(a, k)] } }));
 
 /**
- * One walk on the real map, as close as a phone can honestly show it: a soft area for a garden, a wide soft
- * band for a street, and the walker's last few steps. `k` is how far through the walk (0 to 1).
+ * One walk on the real map, as close as a phone can honestly show it: a soft area for a garden with the walker's
+ * last few steps, or the streets they walked, lit gold, with their footprints along them. `k` is how far through the walk (0 to 1).
  */
 export const WalkMap = memo(function WalkMap({ pts, area, k, walking, width, height, bottom = 0, top = 0, still, pitch = 0 }: { pts: WalkSpot[]; area: Area | null; k: number; walking: boolean; width: number; height: number; bottom?: number; top?: number; still?: boolean; /** how far the map leans back */ pitch?: number }) {
   const poster = usePage(), c = poster, cam = useRef<CameraRef>(null);
@@ -57,7 +60,8 @@ export const WalkMap = memo(function WalkMap({ pts, area, k, walking, width, hei
   useEffect(() => { if (view && center) cam.current?.jumpTo({ center, zoom: view.zoom, pitch }); }, [view, center, pitch]);
   const ground = useMemo(() => (area ? fc(areaShape(area)) : fc([{ type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: path.map((x) => x.p) } }])), [area, path]);
   const behind = at ? path.slice(0, at.i + 1).map((x) => x.p) : [];
-  const prints = useMemo(() => fc(at ? footprints(behind, at.p, area ? 1.1 : 2.4, area ? 9 : 400).map((f, i): GeoJSON.Feature => ({ type: 'Feature', properties: { o: area ? 1 - i / 10 : 0.95 }, geometry: { type: 'Point', coordinates: f.p } })) : []), [at?.i, Math.round(k * 200), area]);
+  const lit = useMemo(() => fc(at && !area ? [{ type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: [...behind, at.p] } }] : []), [at?.i, Math.round(k * 200), area, path]), gold = useMemo(() => walkPaint(c.look.night), [c.look.night]);
+  const prints = useMemo(() => fc(at && area ? footprints(behind, at.p, 1.1, 9).map((f, i): GeoJSON.Feature => ({ type: 'Feature', properties: { o: 1 - i / 10 }, geometry: { type: 'Point', coordinates: f.p } })) : []), [at?.i, Math.round(k * 200), area]);
   if (!view || !center || !at) return <View style={{ width, height, backgroundColor: c.look.land }} />;
   const ahead = path[Math.min(path.length - 1, at.i + 4)].p, back = path[Math.max(0, at.i - 3)].p;
   return (
@@ -66,10 +70,18 @@ export const WalkMap = memo(function WalkMap({ pts, area, k, walking, width, hei
         <Camera ref={cam} initialViewState={{ center, zoom: view.zoom, pitch }} />
         <MapSource id="small-ground" data={ground}>
           {area ? <Layer key="area" id="small-area" type="fill" paint={{ 'fill-color': ink, 'fill-opacity': 0.065, 'fill-antialias': false }} />
-            : <Layer key="band" id="small-band" type="line" layout={cap} paint={{ 'line-color': ink, 'line-opacity': 0.5, 'line-width': metresWide(11, center[1], 14), 'line-blur': 5 }} />}
+            : <Layer key="band" id="small-band" type="line" layout={cap} paint={gold.ahead} />}
+        </MapSource>
+        <Images images={PRINT} />
+        <MapSource id="small-lit" data={lit}>
+          <Layer id="small-light" type="line" layout={cap} paint={gold.light} />
+          <Layer id="small-edge" type="line" layout={cap} paint={gold.edge} />
+          <Layer id="small-gold" type="line" layout={cap} paint={gold.gold} />
+          <Layer id="small-middle" type="line" layout={cap} paint={gold.middle} />
+          <Layer id="small-steps" type="symbol" layout={WALK_PRINTS} paint={gold.prints} />
         </MapSource>
         <MapSource id="small-prints" data={prints}>
-          <Layer id="small-print" type="circle" paint={{ 'circle-radius': area ? 4 : 3, 'circle-color': c.look.text, 'circle-stroke-width': 1.5, 'circle-stroke-color': c.edge, 'circle-stroke-opacity': ['get', 'o'] as any, 'circle-opacity': ['get', 'o'] as any }} />
+          <Layer id="small-print" type="circle" paint={{ 'circle-radius': 4, 'circle-color': c.look.text, 'circle-stroke-width': 1.5, 'circle-stroke-color': c.edge, 'circle-stroke-opacity': ['get', 'o'] as any, 'circle-opacity': ['get', 'o'] as any }} />
         </MapSource>
         <Marker id="small-me" lngLat={at.p} anchor="center"><Figure heading={walking || !area ? bearing(back, ahead) : null} walking={walking && !still} size={area ? 116 : 96} lean={pitch} /></Marker>
       </Map><MapCredit left bottom={bottom + 8} />
