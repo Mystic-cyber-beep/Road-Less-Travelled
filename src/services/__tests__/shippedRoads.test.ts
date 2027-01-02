@@ -60,3 +60,18 @@ test('a town of roads is put together in small pieces', async () => {
   const all = await longestStep(async () => new WayGraph(ways)), bits = await longestStep(async () => { const g = await gently(WayGraph.making(ways, { turns: [], round: [] }), breather()); return g!; });
   expect(bits.result.edges).toBe(all.result.edges); expect(bits.longest).toBeLessThan(all.longest / 2);
 });
+test('a square is unpacked a little at a time, and comes out exactly as it went in', () => {
+  const { gzipSync, strToU8 } = require('fflate') as typeof import('fflate'), { textOf } = sq();
+  const text = Array.from({ length: 9000 }, (_, i) => `${i}:${(i * 7919) % 10_007},Rue de l’Église ${i}é Ōtaki 道路 🛣`).join('|'), raw = strToU8(text), b = gzipSync(raw); // letters of one, two, three and four bytes, cut anywhere
+  const w = textOf(b, raw.length); let n = 0, r = w.next(); while (!r.done) { n++; r = w.next(); }
+  expect(r.value === text).toBe(true); expect(n).toBeGreaterThan(raw.length / 16_384 + b.length / 4096 - 1);
+  const all = (x: Uint8Array, size: number) => () => { const v = textOf(x, size); while (!v.next().done); };
+  expect(all(b.subarray(0, b.length - 400), raw.length)).toThrow(); expect(all(b, raw.length + 1)).toThrow(); expect(all(b, raw.length - 1)).toThrow();
+});
+test('for work somebody waits for, a piece lasts as long as the last wait did, never longer than it may', async () => {
+  const { breather } = require('../pauses') as typeof import('../pauses'), real = global.setTimeout;
+  let now = 1000, drawing = 200, waits = 0; const clock = jest.spyOn(Date, 'now').mockImplementation(() => now);
+  (global as any).setTimeout = (f: () => void) => { waits++; now += drawing; queueMicrotask(f); return 0; };
+  const runs = async (most?: number) => { waits = 0; const rest = breather(most); for (let i = 0; i < 400; i++) { now += 1; await rest(); } return waits; };
+  try { expect(await runs()).toBe(33); expect(await runs(40)).toBe(10); drawing = 3; expect(await runs(40)).toBe(33); } finally { (global as any).setTimeout = real; clock.mockRestore(); }
+});

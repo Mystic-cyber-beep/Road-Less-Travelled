@@ -32,11 +32,17 @@ export async function waitFully(ms: number, stopped?: () => boolean): Promise<vo
   for (let left = ms; left > 0 && !stopped?.(); left = until - performance.now()) await untilLeft(left);
 }
 
-/** For long work in small steps: call it after each, and about every 12 ms it lets the UI in. */
-export function breather(): () => Promise<void> {
-  let t = Date.now();
-  return async () => { if (Date.now() - t >= 12) { await yieldToUI(); t = Date.now(); } };
+/**
+ * For long work in small steps: call it after each, and about every 12 ms it lets the UI in. On Android letting it in lasts until
+ * the next picture is drawn, so behind a map that is slow to draw nearly all the time went on waiting (run 119: 0.3 s of work took 5).
+ * For work somebody is waiting for, `most` lets a piece last as long as the last wait did, up to that many ms: where pictures come quickly nothing changes.
+ */
+export function breather(most = 12): () => Promise<void> {
+  let t = Date.now(), turn = 12;
+  return async () => { const now = Date.now(); if (now - t >= turn) { await yieldToUI(); t = Date.now(); turn = Math.min(most, Math.max(12, t - now)); } };
 }
+/** That many ms, for the way there and a new one after a wrong turn: still far under what a finger notices. */
+export const WAITED_FOR = 40;
 
 /** At most this much work before the UI is let in, by the clock: a count of things says nothing about how long they take. */
 const TURN_MS = 10;
