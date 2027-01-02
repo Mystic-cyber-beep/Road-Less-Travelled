@@ -1,5 +1,5 @@
 // 38-discover-map.yaml on the iPhone (Android: discover-check.py): what Discover's map said of itself (test-server?report=, PostcardMap.tsx): a tap opened the
-// place that was pressed; the map moved under a finger that began on a photo, as far as the finger went, and nothing opened by it; then the button brought it back
+// place that was pressed; the map moved under a finger that began on a mark, as far as the finger went, and nothing opened by it; then the button brought it back
 var lines = SAID.replace(/^Timings /, '').split(' ; ').map(function (l) { var m = /^(map-\S+) (\{.*\})$/.exec(l); return m ? { what: m[1], v: json(m[2]) } : null; }).filter(Boolean);
 var maps = lines.filter(function (l) { return l.what === 'map-discover'; }), picks = lines.filter(function (l) { return l.what === 'map-pick'; }), wrong = [], n = -1;
 maps.forEach(function (l, i) { if (n < 0 && l.v.hand) n = i; });
@@ -12,7 +12,7 @@ if (picks.length !== 1 || picks[0].v.id === picks[0].v.was || lines.indexOf(pick
 if (n < 1) wrong.push('no finger ever moved the map');
 else {
   var was = maps[n - 1].v, now = maps[n].v, went = far(was, now, was.zoom), end = maps[maps.length - 1].v, back = far(was, end, was.zoom);
-  if (went.y > -80) wrong.push('a finger drawn up the map from a photo should move it by more than 80 points, as it did not: ' + Math.round(went.y));
+  if (went.y > -80) wrong.push('a finger drawn up the map from a mark should move it by more than 80 points, as it did not: ' + Math.round(went.y));
   if (Math.abs(now.zoom - was.zoom) > 0.2) wrong.push('one finger zoomed it: ' + was.zoom + ' to ' + now.zoom);
   var hands = maps.filter(function (l) { return l.v.hand; }), last = hands[hands.length - 1], after = maps[maps.indexOf(last) + 1], sec = function (l) { return Number(l.v.at.slice(0, 2)) + Number(l.v.at.slice(3)) / 1000; };
   // (said again in the same place: only the map's height changed with the words under it)

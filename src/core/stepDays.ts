@@ -83,14 +83,17 @@ export function beginSteps(old: StepBook | null, mark: string, at: number): Step
 /** Is all of the day known? Today: all of it so far. */
 export const wholeDay = (d: StepDay, now: number) => !d.part && (now < d.e || d.to >= d.e);
 
+/** How many are known of, and whether that is all of them. */
+export const stepCount = (d: StepDay | undefined, now: number, walks = 0) => ({ n: Math.max(d?.n ?? 0, walks), whole: !!d && wholeDay(d, now) });
+
 /**
  * "4,210 steps", or "at least 4,210 steps" for a day only partly known. `walks`: what the walks recorded that day have by
  * themselves: the phone can tell of those sooner than of the day.
  */
 export function stepWords(d: StepDay | undefined, now = Date.now(), walks = 0): string {
-  const n = Math.max(d?.n ?? 0, walks);
+  const { n, whole } = stepCount(d, now, walks);
   if (!d || n <= 0) return '';
-  return `${wholeDay(d, now) ? '' : 'at least '}${fmtCount(n)} ${n === 1 ? 'step' : 'steps'}`;
+  return `${whole ? '' : 'at least '}${fmtCount(n)} ${n === 1 ? 'step' : 'steps'}`;
 }
 /** The steps of walks that were on that day from beginning to end. */
 export const walkSteps = (js: { activity: string; steps?: number | null; started_at: number; ended_at: number | null }[], d: StepDay | undefined) =>
@@ -112,3 +115,19 @@ export function joinStepDays(a: StepDays, b: StepDays): StepDays {
   for (const [k, d] of Object.entries(b)) if (!out[k] || d.n > out[k].n) out[k] = d;
   return out;
 }
+
+/** Can steps be counted? 'off': not switched on. 'blocked': the phone doesn't allow it. 'old': Google Play services has to be updated first. 'no': it wouldn't, this time. 'none': this phone has no counter. */
+export type StepsHow = 'on' | 'off' | 'blocked' | 'old' | 'no' | 'none';
+export interface StepsLine { say: string; /** what a press does, and what it is called */ does?: 'on' | 'settings' | 'play'; press?: string }
+/** The one line about steps on top of Journeys, while there is no number to show or something is in its way. Null: nothing to say. */
+export function stepsLine(how: StepsHow, { counted, since, now = Date.now(), ios = false, time }: { /** there is a number for today */ counted: boolean; since: number | null; now?: number; ios?: boolean; time: (t: number) => string }): StepsLine | null {
+  if (how === 'off') return { say: 'See your steps here', does: 'on', press: 'Count my steps' };
+  if (how === 'blocked') return { say: `Your phone isn’t allowing steps. Allow “${ios ? 'Motion & Fitness' : 'Physical activity'}” for this app in its settings.`, does: 'settings', press: 'Settings' };
+  if (how === 'old') return { say: 'To count your steps all day, this phone needs a newer Google Play services.', does: 'play', press: 'Update' };
+  if (how === 'no') return { say: 'This phone didn’t let the app count your steps all day.', does: 'on', press: 'Try again' };
+  if (how === 'none' || counted) return null;
+  if (since == null || stepKey(since) !== stepKey(now)) return { say: 'No steps counted yet today' };
+  return { say: now - since < 15 * 60_000 ? 'Steps: counting from now' : `Steps: counting since ${time(since)}` };
+}
+/** Each day there are steps for, the newest first. `today` has a place of its own. */
+export const stepList = (days: StepDays) => Object.keys(days).filter((k) => days[k].n > 0).sort().reverse();

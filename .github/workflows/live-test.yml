@@ -36,7 +36,7 @@ env:
   # "[pins]": only a postcard and a place saved from the feed, the app closed and opened again, and saved once more, on both phones
   # "[deleted]": only "Delete everything" with the app closed on it, and two people taking turns on one phone, on both phones
   # "[cool]": only a drive passed on, opened as somebody who was sent it, and followed, on both phones
-  # "[discover map]": only Discover's map moved and pinched from on top of a photo (no pinch on the iPhone), on both phones
+  # "[discover map]": only Discover's map moved and pinched from on top of a mark (no pinch on the iPhone), and a spot pressed on it, on both phones
   # "[eat]": only "Where can I eat?" with two food needs, and a place opened on the map, on both phones (run 120 was the first)
   # "[live]": the trial of live sharing, as the two people named would get it: a version of the app of its own (EXPO_PUBLIC_LIVE_PILOT, the iPhone's made as
   # the family's private one is), kept apart from the others, and the trial's own rules on the throwaway server. On both phones. Nobody gets this version
