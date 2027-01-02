@@ -58,7 +58,7 @@ function Profile() {
               <BigFigure marker={walker === 'dot' ? 'walk' : walker} size={size} steps={6} />
             </View>
             <View style={{ flex: 1, gap: 8, paddingBottom: 4 }}>
-              <T cap={1.15} header color={n.text} numberOfLines={2} adjustsFontSizeToFit style={{ ...BIG, fontSize: tight ? 34 : 42, lineHeight: tight ? 37 : 44 }}>{name || 'You'}</T>
+              <T cap={1.15} header color={n.text} numberOfLines={2} fit style={{ ...BIG, fontSize: tight ? 34 : 42, lineHeight: tight ? 37 : 44 }}>{name || 'You'}</T>
               {m.fresh ? <T color={n.muted} style={{ fontSize: 17, lineHeight: 23, fontWeight: '700' }}>Your lights come on as you go.</T> : tight ? null : facts}
             </View>
           </View>
@@ -79,8 +79,8 @@ function Profile() {
 function Fact({ v, what, n }: { v: string; what: string; n: Night }) {
   return (
     <View accessible accessibilityLabel={`${v} ${what}`} style={{ flex: 1 }}>
-      <T cap={1.3} color={n.text} numberOfLines={1} adjustsFontSizeToFit style={{ fontFamily: BIG_FONT, fontSize: 26, lineHeight: 30, letterSpacing: -0.6 }}>{v}</T>
-      <T cap={1.6} color={n.muted} numberOfLines={1} adjustsFontSizeToFit style={{ fontSize: 15, lineHeight: 20, fontWeight: '600' }}>{what}</T>
+      <T cap={1.3} color={n.text} numberOfLines={1} fit style={{ fontFamily: BIG_FONT, fontSize: 26, lineHeight: 30, letterSpacing: -0.6 }}>{v}</T>
+      <T cap={1.6} color={n.muted} numberOfLines={1} fit style={{ fontSize: 15, lineHeight: 20, fontWeight: '600' }}>{what}</T>
     </View>
   );
 }

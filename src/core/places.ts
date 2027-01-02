@@ -28,7 +28,7 @@ export interface Place {
   info: {
     fee?: string; hours?: string; access?: string; description?: string; wheelchair?: string; website?: string; ele?: number;
     /** dietary and organic tags exactly as mapped ("only", "yes", "no"): facts from the map, never a safety guarantee */
-    diet?: { vegan?: string; vegetarian?: string; gluten_free?: string; organic?: string };
+    diet?: { vegan?: string; vegetarian?: string; gluten_free?: string; dairy_free?: string; lactose_free?: string; organic?: string };
     /** op shops: who runs it ("charity") or what it sells second-hand */
     shop?: string;
     /** the brand the map gives a business (a chain or franchise); never used to claim a place is independent */
@@ -262,7 +262,7 @@ export function parsePlaces(json: any): Place[] {
     const ele = parseFloat(tags.ele ?? '');
     if (Number.isFinite(ele) && ele > -500 && ele < 9000) info.ele = Math.round(ele);
     const diet: NonNullable<Place['info']['diet']> = {};
-    for (const [k, tag] of [['vegan', 'diet:vegan'], ['vegetarian', 'diet:vegetarian'], ['gluten_free', 'diet:gluten_free'], ['organic', 'organic']] as const) {
+    for (const [k, tag] of [['vegan', 'diet:vegan'], ['vegetarian', 'diet:vegetarian'], ['gluten_free', 'diet:gluten_free'], ['dairy_free', 'diet:dairy_free'], ['lactose_free', 'diet:lactose_free'], ['organic', 'organic']] as const) {
       if (/^(only|yes|no|limited)$/.test(tags[tag] ?? '')) diet[k] = tags[tag];
     }
     if (Object.keys(diet).length) info.diet = diet;

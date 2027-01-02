@@ -14,7 +14,7 @@ import { WandererGate } from '../components/WandererGate';
 import { BigRow, BigTitle, Button, Card, Chip, Row, T } from '../components/ui';
 import { VISIBLE_INTERESTS, isThemedDay, snapBudget, DEFAULT_PREFS, EFFORTS, Effort, INTERESTS, Interest, Outing, OutingPrefs, OutingResult, budgetMinutes, budgetShape, fmtBudget, fmtDuration, normalizePrefs, ownDiets, withBudget } from '../core/outings';
 import { useFoodNeeds } from '../components/FoodNeeds';
-import { DIETS, DIET_IDS, dietWords } from '../core/eat';
+import { DIETS, DIET_IDS, NUTS, dietWords, mapNeeds } from '../core/eat';
 import { DurationScale } from '../components/DurationScale';
 import { PlaceCard } from '../components/PlaceCard';
 import { roughly } from '../core/headBack';
@@ -181,7 +181,8 @@ function Planner() {
               );
             })}
           </View>
-          {diets.length ? <T variant="small">Only cafés the map lists with {dietWords(diets)} food. That’s what the map says, not a promise: check the menu, and ask about allergies.</T> : null}
+          {mapNeeds(diets).length ? <T variant="small">Only cafés the map lists with {dietWords(mapNeeds(diets))} food. That’s what the map says, not a promise: check the menu, and ask about allergies.</T> : null}
+          {diets.includes('nuts') ? <T variant="small" style={{ fontWeight: '700' }}>{NUTS}</T> : null}
         </View>
       ) : null}
 

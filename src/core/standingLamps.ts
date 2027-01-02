@@ -2,6 +2,7 @@ import { A_FEW, Steps } from './bySteps';
 import { CAMERA, Turn, longWay, turnTo } from './calm';
 import { ChasePath, MoveItem, PITCH, PITCH_SMALL, TICK, chaseZoom, isSmall, pathSteps, placeAt, runAt } from './chase';
 import { LonLat, bearing } from './geo';
+import { SHAPE } from './lamp';
 import { WayLamp, lampMode } from './replayLamps';
 import { Speed, Timeline, onScreenPace } from './tripStory';
 
@@ -13,15 +14,15 @@ import { Speed, Timeline, onScreenPace } from './tripStory';
 export interface StandingLamp extends WayLamp { /** on the screen: 1 right, -1 left */ lean: 1 | -1 }
 /** At least this far from each other on the screen, in points, and this clear of a stop, where a photo may stand. */
 export const NEAREST = 54, FROM_STOP = 46;
-/** The tall of the picture (tools/lamps/render.cjs), and how tall they are drawn at each of the map's zooms. */
+/** The tall of the picture (tools/lamps/pack.py), and how tall they are drawn at each of the map's zooms. */
 export const PICTURE = 28, TALL: [number, number][] = [[13, 16.5], [16, 24], [18, 30]];
 /** Half the widest the trail is ever drawn (PosterTripMap `street` and `byDay`), edge and all. */
 const HALF: [number, number][] = [[6, 3.3], [10, 3.8], [14, 4.5], [16, 6.5], [18, 17], [19, 27]];
 const at = (t: [number, number][], z: number) => { let i = 0; while (i < t.length - 1 && t[i + 1][0] < z) i++; const a = t[i], b = t[Math.min(t.length - 1, i + 1)]; return b[0] === a[0] ? a[1] : a[1] + (b[1] - a[1]) * Math.max(0, Math.min(1, (z - a[0]) / (b[0] - a[0]))); };
 export const tall = (zoom: number) => at(TALL, zoom);
 export const halfWide = (zoom: number) => at(HALF, zoom);
-/** How far the light reaches over, and how big it is, as parts of the height (core/lamp.ts). */
-export const ARM = 0.18, HEAD = 0.18;
+/** How far the light reaches over, how high it is and how big, as parts of the height (core/lamp.ts); and how far a foot keeps from the edge of the trail, the same for every lamp. */
+export const { arm: ARM, light: LIGHT, head: HEAD } = SHAPE.onMap, KEEP = 0.324;
 /** Newest ones kept lit behind. They are soon out of sight. */
 export const KEPT = 24;
 
@@ -65,7 +66,7 @@ function* groundOf(lines: LonLat[][], zoom: number): Steps<Near> {
 }
 /** Does nothing of the trail lie under a lamp standing here, seen this way? Its post rises straight up the screen, which is some way on over the ground where the view leans. */
 function clear(ground: Near, x: number, y: number, h: number, half: number, squash: number, up: [number, number], lean: number): boolean {
-  const long = h / squash, rt: [number, number] = [up[1], -up[0]], hx = x + up[0] * long * 0.94 + rt[0] * lean * h * ARM, hy = y + up[1] * long * 0.94 + rt[1] * lean * h * ARM, r = half + 1.5, rh = half + h * HEAD * 0.6;
+  const long = h / squash, rt: [number, number] = [up[1], -up[0]], hx = x + up[0] * long * LIGHT + rt[0] * lean * h * ARM, hy = y + up[1] * long * LIGHT + rt[1] * lean * h * ARM, r = half + 1.5, rh = half + h * HEAD * 0.6;
   for (const [a, b] of ground.within(x + (up[0] * long) / 2, y + (up[1] * long) / 2, long / 2 + half + h * 0.4)) {
     const t = Math.max(0, Math.min(long, (a - x) * up[0] + (b - y) * up[1]));
     if (Math.hypot(a - x - up[0] * t, b - y - up[1] * t) < r || Math.hypot(a - hx, b - hy) < rh) return false;
@@ -78,7 +79,7 @@ export function* standSteps(path: ChasePath, view: View, o: { stops?: LonLat[]; 
   const out: StandingLamp[] = [], { zoom, pitch } = view, k = Math.PI / 180;
   if (!lampMode(path.item.leg.mode)) return out;
   const ground = o.ground ?? (yield* groundOf(o.lines ?? [path.line], zoom)), { xy, back, w } = flatten(zoom), h = tall(zoom), half = halfWide(zoom), squash = Math.cos(pitch * k);
-  const mpp = (40_075_016.7 * Math.cos(path.mid[1] * k)) / w, all = path.run[path.run.length - 1], off = half + h * (ARM + HEAD * 0.8), stops = (o.stops ?? []).map(xy), others = (o.placed ?? []).map((l) => xy(l.p));
+  const mpp = (40_075_016.7 * Math.cos(path.mid[1] * k)) / w, all = path.run[path.run.length - 1], off = half + h * KEEP, stops = (o.stops ?? []).map(xy), others = (o.placed ?? []).map((l) => xy(l.p));
   const mine: [number, number][] = [];
   let ups: [number, number][] = [], asked = -Infinity, n = 0, side = 1, last = 0, heavy = false; // most spots cost next to nothing; one that is looked at closely is a step by itself
   const end = all - mpp * 18;

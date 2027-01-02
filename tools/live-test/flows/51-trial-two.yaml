@@ -1,3 +1,4 @@
+# Run 126, Samsung: 11 of 13 parts; the two that stopped (51, 54) are run again with everything else
 # The trial, two people: a third one gets nowhere, both on the map (the pictures to look at), standing still for longer than the five minutes, how soon a move
 # and a Stop are seen both ways, Stop and on again, and the other one leaving
 appId: app.roadlesstravelled
@@ -49,6 +50,8 @@ appId: app.roadlesstravelled
 - runScript: { file: step.js, env: { STEP: 'trial-times', WANT: 'stopped<=25' } }
 - runScript: { file: step.js, env: { STEP: check, WANT: 'sharing=0,positions=0' } }
 - takeScreenshot: 51-6-stopped
+# the drive ended by itself while both stood still, so sharing again asks how you travel, and the phone is moving: a driver would rightly get "Eyes on the road" (run 126)
+- tapOn: 'A passenger'
 - tapOn: 'Share my location'
 - extendedWaitUntil: { visible: 'They can see where you are', timeout: 40000 }
 - runScript: { file: step.js, env: { STEP: 'trial-sees', WANT: 'sees=1,age<=25', TRIES: '24' } }

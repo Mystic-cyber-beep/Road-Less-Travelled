@@ -86,7 +86,7 @@ test('a stay is read by the trip’s own pages and its backup, and by nothing el
   const fs = require('fs'), path = require('path'), root = path.join(__dirname, '../..'), out: string[] = [];
   const walk = (d: string) => { for (const f of fs.readdirSync(d, { withFileTypes: true })) { const p = path.join(d, f.name); if (f.isDirectory()) { if (f.name !== '__tests__') walk(p); } else if (/\.tsx?$/.test(f.name) && /trip_stays|services\/trips'|\.\/trips'|core\/bigTrip'|\.\/bigTrip'/.test(fs.readFileSync(p, 'utf8'))) out.push(path.relative(root, p)); } };
   walk(root);
-  expect(out.sort()).toEqual(['app/pins/plan.tsx', 'app/trip/[id].tsx', 'app/trip/board.tsx', 'app/trip/index.tsx', 'app/trip/new.tsx', 'app/trip/stay.tsx', 'app/trip/way.tsx', 'components/TripGoingTab.tsx', 'components/TripParts.tsx', 'components/TripPlanTab.tsx', 'components/TripWatchTab.tsx', 'components/TripWayMap.tsx',
+  expect(out.sort()).toEqual(['app/trip/[id].tsx', 'app/trip/board.tsx', 'app/trip/index.tsx', 'app/trip/new.tsx', 'app/trip/stay.tsx', 'app/trip/way.tsx', 'components/TripGoingTab.tsx', 'components/TripParts.tsx', 'components/TripPlanTab.tsx', 'components/TripWatchTab.tsx', 'components/TripWayMap.tsx',
     'data/tripTables.ts', 'data/whose.ts', 'data/deleting.ts', 'services/dataExport.ts', 'services/dataImport.ts', 'services/tripStories.ts', 'services/trips.ts'].sort());
 });
 
@@ -159,4 +159,117 @@ test('a way that is only planned is golden and not lit, on the same map as a dri
   expect(way).toMatch(/<DriveMap [^>]*\bplan\b/); expect(way).not.toMatch(/<Map\b|StaticMap|Lamp/); expect(map).toMatch(/lit && !plan/); expect(map).toMatch(/plan \? null : standAlongSteps/);
   expect(src('components/TripWatchTab.tsx')).toMatch(/<DayFeature/);
   expect(src('app/trip/new.tsx')).toMatch(/Just names on this phone/);
+});
+
+// ——— what a checker found ———
+const fsx = () => require('fs') as typeof import('fs'), srcOf = (f: string) => fsx().readFileSync(require('path').join(__dirname, '../..', f), 'utf8');
+/** From now on, the phone's storage refuses this. */
+const refuse = async (m: M, what: string) => (await m.db.getDb()).execAsync(`CREATE TRIGGER no BEFORE ${what} BEGIN SELECT RAISE(ABORT, 'no room'); END`);
+const allow = async (m: M) => (await m.db.getDb()).execAsync('DROP TRIGGER no');
+
+test('the way of a planned trip asks nobody for anything: without the squares it is dots', async () => {
+  const m = load(), { b } = await bali(m), was = (globalThis as any).fetch, asked: string[] = [];
+  (globalThis as any).fetch = async (u: any) => { asked.push(String(u?.url ?? u)); throw new Error('no'); };
+  const X = globalThis as any, xhr = X.XMLHttpRequest; X.XMLHttpRequest = class { open(_: string, u: string) { asked.push(u); } send() {} setRequestHeader() {} abort() {} };
+  try { expect(await m.trips.findWays(b.id, [[[115.1, -8.3], [115.12, -8.31]], [[115.1, -8.3], [115.26, -8.5]], [[115.1, -8.3], [115.9, -8.9]]])).toEqual({}); await new Promise((r) => setTimeout(r, 50)); } finally { X.fetch = was; X.XMLHttpRequest = xhr; }
+  expect(asked).toEqual([]);
+  // and it can't: nothing that fetches is called on the way there
+  const way = srcOf('services/phoneRoutes.ts'), fn = way.slice(way.indexOf('export async function keptDrive'), way.indexOf('export const phoneProvider')), trips = srcOf('services/trips.ts');
+  expect(fn).not.toMatch(/fetchArea|askFor|overpass|ensureTiles|getSquares|setRoadFocus|kept =/); expect(trips).not.toMatch(/routeInTime|phoneProvider|routeProvider|getRoute\b/);
+});
+
+test('a trip with only a last day keeps it when something else is changed, and can have a first day put to it', async () => {
+  const m = load(); m.store.store.set({ me: { ...m.store.store.get().me, id: 'u-1' } });
+  const b = await m.pins.createBoard({ name: 'Home by then', endsAt: D(12) });
+  await m.trips.saveTrip(b, { name: 'Home by the twelfth', from: null, to: D(12), who: [] });
+  const now = async () => (await m.pins.loadPins()).boards.find((x) => x.id === b.id)!;
+  expect(await now()).toMatchObject({ name: 'Home by the twelfth', startsAt: null, endsAt: D(12), someday: false });
+  await m.trips.saveTrip(await now(), { name: 'Home', from: D(2), to: D(12), who: [] }); expect(await now()).toMatchObject({ startsAt: D(2), endsAt: D(12) });
+  await m.trips.saveTrip(await now(), { name: 'Home', from: null, to: null, who: [] }); expect(await now()).toMatchObject({ startsAt: null, endsAt: null, someday: true });
+});
+
+test('the board’s planner is the old one: every choice it had, and it never makes a trip by itself', () => {
+  const plan = srcOf('app/pins/plan.tsx');
+  for (const w of ['A few days', 'My days (', 'Stay in one place', 'Move on each day', 'DurationScale', 'Choose where to start', 'Finish: ', 'Save ${d.label} and open it', 'Put these days on the board', 'setChosen']) expect(plan).toContain(w);
+  expect(plan).not.toMatch(/startTrip|makeTrip|\/trip\//);
+  const board = srcOf('app/pins/[id].tsx'); expect(board).toContain("mode: s.days.some("); expect(board).toContain('Turn this board into a trip'); expect(srcOf('app/trip/index.tsx')).toContain('Start from a board');
+});
+
+test('Make the days leaves out a place that is closed, and the page says so', async () => {
+  const m = load(); m.store.store.set({ me: { ...m.store.store.get().me, id: 'u-1' } });
+  const { CLOSURES } = { CLOSURES: require('../../data/closures.json') as any }, list: any[] = Array.isArray(CLOSURES) ? CLOSURES : CLOSURES.closures ?? CLOSURES.places, { isShut } = require('../closures') as typeof import('../closures');
+  const shut = list.map((c) => ({ ...SPOTS[0], id: c.ids[0], name: c.name })).find((p) => p.id && isShut(p))!; expect(shut).toBeTruthy();
+  const b = await m.pins.createBoard({ name: 'Days', startsAt: D(1), endsAt: D(4) });
+  for (const p of [SPOTS[1], SPOTS[2], shut]) await m.pins.pinTo([b.id], { kind: 'place', place: p });
+  expect(await m.trips.makeDays(b.id, [], [], null)).toBe(2);
+  const s = await m.pins.loadPins(), on = s.entries.filter((e) => e.boardId === b.id && e.dayId).map((e) => s.pins.find((p) => p.id === e.pinId)!.place.id);
+  expect(on.sort()).toEqual(['t:2', 't:3']); expect(m.trips.shutPins(m.pins.boardPins(s, b.id)).map((p) => p.place.id)).toEqual([shut.id]);
+  expect(srcOf('components/TripPlanTab.tsx')).toContain('Closed for now, so not given a day');
+});
+
+test('a flight is on the day it is where it leaves from', () => {
+  const { core } = load(), at = Date.parse('2027-07-01T22:30:00Z'); // 08:00 on the 2nd in Adelaide
+  expect(core.wholeDay(at, 'Australia/Adelaide')).toBe(D(2));
+  expect(srcOf('components/TripPlanTab.tsx')).toContain('dayWords(wholeDay(l.start, l.startTz))');
+});
+
+test('a trip that couldn’t be saved leaves nothing behind, and trying again makes one', async () => {
+  const m = load(); m.store.store.set({ me: { ...m.store.store.get().me, id: 'u-1' } }); await m.pins.loadPins(); await m.stories.storyReady();
+  const jess = m.core.newFriend([], 'Jess', 'p-1')!, go = () => m.trips.saveTrip(null, { name: 'Bali', from: D(1), to: D(3), who: [jess] }), boards = async () => (await m.pins.loadPins()).boards.filter((b) => b.system !== 'wish').length;
+  await refuse(m, 'INSERT ON trip_people'); await expect(go()).rejects.toThrow(); expect(await boards()).toBe(0); expect(await m.stories.listTrips()).toEqual([]);
+  await allow(m); const id = await go(); expect(await boards()).toBe(1); expect((await m.trips.loadExtras(id)).people).toEqual([jess]);
+});
+
+test('a board that couldn’t be deleted still has all of its trip; deleted, its roads are forgotten too', async () => {
+  const m = load(), { b } = await bali(m), d = await m.db.getDb(), line = { line: [[115.1, -8.3], [115.2, -8.4]], m: 9, s: 9 };
+  await m.db.kvSet('trip:ways', { [b.id]: { a: line }, other: { b: line } });
+  const before = [await m.trips.loadExtras(b.id), await m.stories.listTrips()];
+  await refuse(m, 'DELETE ON pin_boards'); await expect(m.pins.deleteBoard(b.id)).rejects.toThrow();
+  expect([await m.trips.loadExtras(b.id), await m.stories.listTrips()]).toEqual(before); expect(Object.keys(await m.db.kvGet<any>('trip:ways', {}))).toEqual([b.id, 'other']);
+  await allow(m); await m.pins.deleteBoard(b.id);
+  expect(await m.trips.loadExtras(b.id)).toEqual({ people: [], by: {}, stays: [] }); expect(Object.keys(await m.db.kvGet<any>('trip:ways', {}))).toEqual(['other']); expect((await d.getAllAsync('SELECT * FROM trip_stories')).length).toBe(0);
+});
+
+test('two changes to the days at once make no day twice', async () => {
+  const m = load(), { b, pins } = await bali(m);
+  await Promise.all([m.trips.putOnDay(b.id, pins[0].id, 2), m.trips.putOnDay(b.id, pins[1].id, 2), m.trips.putOnDay(b.id, pins[2].id, 1), m.trips.makeDays(b.id, [], [], null)]);
+  const days = (await m.pins.loadPins()).days.filter((x) => x.boardId === b.id);
+  expect(days.length).toBeLessThanOrEqual(6); expect(new Set(days.map((x) => x.label)).size).toBe(days.length); expect(new Set(days.map((x) => x.ord)).size).toBe(days.length);
+});
+
+test('ninety days are ninety days', () => {
+  const { core } = load(), board: any = { id: 'b', startsAt: D(1), endsAt: D(1) + 89 * 86_400_000 };
+  expect(core.tripPlan(board, [], [], [], [], []).days).toHaveLength(90); expect(core.daysOf({ startsAt: D(1), endsAt: D(1) * 2 })).toBe(366);
+});
+
+test('a backup is held to what the app itself would let in', async () => {
+  const m = load(), { b } = await bali(m), long = 'x'.repeat(5000), people = Array.from({ length: 30 }, (_, i) => ({ id: `q${i}`, board_id: 'o', name: i ? `${i}${long}` : 'jess', color: '#FFB92E' }));
+  await m.trips.restoreExtras({ people, stays: [{ id: 's1', board_id: 'o', name: long, lon: 999, lat: 5, starts_at: D(4), ends_at: D(2), note: long }, { id: 's2', board_id: 'o', name: '  ' }, { id: 's3', board_id: 'o', name: 'Fine', lon: 115, lat: -8, starts_at: 1e300 }, null],
+    ideas: [{ board_id: 'o', pin_id: 'p', person_id: 'nobody' }] }, () => b.id, () => 'p');
+  const x = await m.trips.loadExtras(b.id);
+  expect(x.people).toHaveLength(8); expect(x.people.filter((p) => /jess/i.test(p.name))).toHaveLength(1); expect(Math.max(...x.people.map((p) => p.name.length))).toBe(24); expect(x.by.p).toBeUndefined();
+  const [s1, s3] = ['s1', 's3'].map((id) => x.stays.find((s) => s.id === id)!);
+  expect(s1).toMatchObject({ lonlat: null, from: D(4), to: D(4) }); expect(s1.name).toHaveLength(80); expect(s1.note!.length).toBe(1000); expect(s3).toMatchObject({ lonlat: [115, -8], from: null }); expect(x.stays.some((s) => s.id === 's2')).toBe(false);
+});
+
+test('a day abroad opens the phone’s page of that day only when it is the same day here', () => {
+  const { core } = load(), at = (h: number, day = 3) => new Date(2027, 6, day, h).getTime();
+  expect(core.samePhoneDay('2027-07-03', [at(8), at(22)])).toBe(at(0)); expect(core.samePhoneDay('2027-07-03', [at(20), at(2, 4)])).toBeNull(); expect(core.samePhoneDay('2027-07-03', [at(9, 4)])).toBeNull();
+});
+
+test('Going: planned flights are listed, nothing is ticked beforehand, and no distance is said where none is known', () => {
+  const going = srcOf('components/TripGoingTab.tsx');
+  expect(going).toContain('story.legs.map((l) => ({ ord'); expect(going).not.toMatch(/setPicked\((found|offer|r)/); expect(going).toMatch(/!sum\.meters\[k\] \? fmtDuration/); expect(going).toMatch(/j\.distance_m \? ` · \$\{fmtKm/);
+});
+
+test('a page that says "Saving…" itself keeps the bubble away, and only while it is there', async () => {
+  const m = load(); m.store.store.set({ me: { ...m.store.store.get().me, id: 'u-1' } }); await m.pins.loadPins();
+  const slowly = async () => { let free!: () => void; const held = m.db.inTransaction(() => new Promise<void>((r) => { free = r; })), made = m.pins.createBoard({ name: 'Slow' }); await new Promise((r) => setTimeout(r, 1200)); const t = m.store.store.get().toast?.text; free(); await held; await made; return t; };
+  const back = m.pins.savingSaidHere(); expect(await slowly()).toBeUndefined(); back(); back();
+  expect(await slowly()).toBe('Saving…');
+});
+
+test('with big letters on a small phone: names stay on the page, a word isn’t cut in two, and a trip’s name goes under its photos', () => {
+  const parts = srcOf('components/TripParts.tsx'), list = srcOf('app/trip/index.tsx');
+  expect(parts).toMatch(/maxWidth: '100%'[\s\S]{0,260}flexShrink: 1/); expect(parts).toMatch(/minWidth: 58, flexShrink: 0/); expect(parts).not.toMatch(/[ {]width: 58/); expect(list).toMatch(/under = fontScale > 1\.3/);
 });

@@ -11,7 +11,7 @@ import { photoFailed } from '../../services/spotlight';
 import { trace } from '../../services/trace';
 import { CREDIT, useSky } from '../../theme';
 import { Lamp } from '../Lamp';
-import { useStatusBar } from '../brand';
+import { BrandLockup, useStatusBar } from '../brand';
 import { RecordingNote } from '../RecordingNote';
 import { useTabClearance } from '../tabBar';
 import { Button, T } from '../ui';
@@ -26,7 +26,7 @@ const bigger = (uri: string) => uri.replace(/(\/thumb\/.+\/)960px-/, '$11920px-'
 
 /**
  * Home, as Kara asked for it (docs/KARA_PAGE_NOTES.md): the photo of the week across the top with nothing on it and no frame round it,
- * under it where it is and who took it, and one button to the map. Nothing else goes here unless she asks. (RecordingNote: she asked to
+ * under it where it is and who took it, and one button to the map, with the app's own name and "Life, mapped." over it, which she asked for on 2 January. Nothing else goes here unless she asks. (RecordingNote: she asked to
  * be told when trips can't be recorded. It is there only then.) Where big letters need more room, the page scrolls.
  */
 export function Home({ photo, looking, onOpenMap, onPlace }: { /** null: none yet, or none that would load */ photo: Spotlight | null; /** still finding this week's */ looking: boolean; onOpenMap: () => void; onPlace: (p: Place) => void }) {
@@ -36,26 +36,31 @@ export function Home({ photo, looking, onOpenMap, onPlace }: { /** null: none ye
   const clock = photo ? (photo.link ? CLOCK[photo.link] : undefined) : looking ? undefined : 'light', strip = clock ? 0 : insets.top;
   useStatusBar(clock ?? (scene.id === 'gulf' ? 'dark' : 'light'));
   useEffect(() => { trace('home-shown'); }, []);
+  // the app's own name, as wide as the words of the page leave room for: never cut
+  const room = (aside ? width * 0.48 - 24 : width - 20) - 20 - insets.right, brand = Math.min(room / 7.4, 37 * Math.min(1.2, Math.max(1, fontScale)), aside ? Math.max(26, height * 0.077) : 99), over = aside ? 10 : 18; // on its side there is little height
   // a little over half the page, or less where the words and the button need the room: the button is never behind the bar
-  const under = TOP + (words || 104 * Math.min(1.3, fontScale)) + 16 + 62 * Math.min(1.4, Math.max(1, fontScale)) + clear, high = Math.round(Math.max(height * 0.27, Math.min(width * 1.3, height * 0.56, height - strip - under)));
+  const under = TOP + (words || 104 * Math.min(1.3, fontScale)) + 22 + 62 * Math.min(1.4, Math.max(1, fontScale)) + over + brand + clear, high = Math.round(Math.max(height * 0.27, Math.min(width * 1.3, height * 0.56, height - strip - under)));
   const foot = strip + high + TOP + words, pale = Math.max(foot, high + (all - high) * 0.3), at = (y: number) => Math.min(1, Math.max(0, y / Math.max(1, all)));
   return (
     <View testID="home" style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, zIndex: 50, elevation: 50, backgroundColor: scene.sea }}>
       <ScrollView alwaysBounceVertical={false} bounces={false} overScrollMode="never" showsVerticalScrollIndicator={false} contentContainerStyle={{ flexGrow: 1 }}>
         <View onLayout={(e) => setAll(Math.round(e.nativeEvent.layout.height))} style={{ flexGrow: 1, paddingTop: strip, flexDirection: aside ? 'row' : 'column' }}>
           {/* pale where the water meets the photo, and the sea below: still pale behind the last of the words, however long they are */}
-          <LinearGradient colors={all && !aside ? [shore, shore, mix(shore, scene.sea, 0.4), scene.sea] : [shore, mix(shore, scene.sea, 0.3)]} locations={all && !aside ? [0, at(high), at(pale), 1] : [0, 1]} style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 }} />
+          <LinearGradient colors={all && !aside ? [shore, shore, mix(shore, scene.sea, 0.4), scene.sea] : [shore, mix(shore, scene.sea, 0.3)]} locations={all && !aside ? [0, at(strip + high), at(pale), 1] : [0, 1]} style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 }} />
           {strip ? <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: 0, height: strip, backgroundColor: scene.sky[0] }} /> : null}
           <View style={aside ? { width: '52%', minHeight: height - strip } : { height: high }}>
             {photo ? <Photo photo={photo} onPlace={onPlace} /> : looking ? <View style={{ flex: 1, backgroundColor: WATER }} /> : <NightRoad least={90} />}
             {aside ? null : <Wave width={width} ground={shore} />}
           </View>
-          <View style={{ flex: aside ? 1 : undefined, flexGrow: 1, paddingLeft: aside ? 24 : 20, paddingRight: 20 + insets.right, paddingTop: aside ? insets.top + 16 - strip : TOP, paddingBottom: clear, justifyContent: 'space-between', gap: 16 }}>
+          <View style={{ flex: aside ? 1 : undefined, flexGrow: 1, paddingLeft: aside ? 24 : 20, paddingRight: 20 + insets.right, paddingTop: aside ? insets.top + 16 - strip : TOP, paddingBottom: clear, justifyContent: 'space-between', gap: over + (aside ? 0 : 4) }}>
             <View onLayout={(e) => setWords(Math.round(e.nativeEvent.layout.height))} style={{ gap: 12 }}>
               <RecordingNote />
               {photo ? <Words photo={photo} ink={ink} onPlace={onPlace} /> : looking ? null : <T header variant="display" color={ink}>Where to first?</T>}
             </View>
-            <Button testID="home-map" title="Open my map" icon="map" kind="cta" size="lg" onPress={onOpenMap} />
+            <View style={{ gap: over }}>
+              <View testID="home-brand"><BrandLockup line tagline color={ink} size={brand} /></View>
+              <Button testID="home-map" title="Open my map" icon="map" kind="cta" size="lg" onPress={onOpenMap} />
+            </View>
           </View>
         </View>
       </ScrollView>
@@ -118,7 +123,7 @@ function NightRoad({ least }: { least: number }) {
           <Path d={`M 0 ${h * 0.56} C ${w * 0.45} ${h * 0.6} ${w * 0.4} ${h * 0.4} ${w * 0.62} ${h * 0.38} L ${w} ${h * 0.4} V ${h} H 0 Z`} fill={NIGHT.land} />
           <Path d={strip(0, 1, 1)} fill={NIGHT.minor} /><Path d={strip(0, 1, 0.88)} fill={NIGHT.rail} />
           <Path d={strip(0, 0.42, 1)} fill={YELLOW} /><Path d={strip(0, 0.42, 0.86)} fill="#7A5A26" />
-          {[0.72, 0.56, 0.4, 0.25, 0.1].map((u) => { const q = at(u), tall = Math.max(16, q.half * 1.5 + 12); return <Lamp key={u} x={q.x + q.half * 1.15 + 3} y={q.y} h={tall} lean={-1} on={u < 0.42 ? 1 : 0} day={false} />; })}
+          {[0.8, 0.66, 0.48, 0.3, 0.12].map((u, i) => { const q = at(u), tall = Math.max(16, q.half * 1.6 + 14), side = i % 2 ? -1 : 1; return <Lamp key={u} x={q.x + side * (q.half * 1.15 + tall * 0.1)} y={q.y} h={tall} as={tall < 64 ? 'mid' : 'big'} lean={side < 0 ? 1 : -1} on={u < 0.5 ? 1 : 0} day={false} />; })}
         </Svg>
       ) : null}
     </View>

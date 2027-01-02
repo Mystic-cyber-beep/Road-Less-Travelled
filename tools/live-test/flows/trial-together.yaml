@@ -7,12 +7,13 @@ appId: app.roadlesstravelled
 - runFlow: clear.yaml
 - runFlow: { when: { notVisible: { id: 'map-follow' } }, commands: [{ tapOn: { id: 'home-map' } }] }
 - tapOn: { id: 'map-follow' }
+- runScript: { file: wait.js, env: { MS: '15000' } } # finding the phone may take 12 seconds, and nothing moves until then: run 126 left the map before it had come closer
 - waitForAnimationToEnd: { timeout: 6000 }
 - runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled:///live/new?kind=meet' } }
 - runFlow: gate.yaml
 - extendedWaitUntil: { visible: 'Where to meet.*', timeout: 20000 }
 - tapOn: 'Where to meet.*'
-- tapOn: '.*[Tt]he middle of the map.*'
+- tapOn: '.*(The middle of the map|Where you are), .*' # the second only while the map is far out. Either is where the phone stands
 - scrollUntilVisible: { element: 'A passenger', direction: DOWN, centerElement: true, timeout: 60000 }
 - tapOn: 'A passenger'
 - tapOn: 'Create meet up'

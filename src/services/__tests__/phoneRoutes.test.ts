@@ -26,7 +26,7 @@ jest.mock('../roadData', () => ({
 const mockAsked: string[] = [], mockHave = new Set<string>(); let mockElements: any[] = [];
 const mockRules = (q: string) => mockElements.filter((e) => (e.type === 'relation' ? q.includes('restriction') : !/type"="restriction/.test(q) || q.includes('^(motorway')));
 import { endGuidance, guidance, moveTo, onFix, onPhone, startGuidance } from '../guidance';
-import { phoneProvider, forgetPhoneRoads, junctionAhead, pickUpSpot, streetsBeside } from '../phoneRoutes';
+import { phoneProvider, forgetPhoneRoads, junctionAhead, keptDrive, keptRoads, pickUpSpot, streetsBeside } from '../phoneRoutes';
 import { NoRoute, getRoute, routeProvider } from '../routing';
 
 const settle = () => new Promise((r) => setTimeout(r, 0));
@@ -40,6 +40,14 @@ beforeEach(() => { mockFail = false; mockFetched.length = 0; mockAsked.length = 
 afterEach(() => endGuidance());
 
 test('the phone is the route finder when no service is named', () => { expect(routeProvider()).toBe(phoneProvider); });
+
+test('a planned trip’s road comes only from squares already here: nothing is asked, and a route somebody is on keeps its map', async () => {
+  mockHave.clear(); await (await (require('../../data/db') as typeof import('../../data/db')).getDb()).execAsync('DROP TABLE IF EXISTS nav_squares');
+  const a = m(0, 5), b = m(790, 600), asked = () => [mockAsked.length, mockFetched.length];
+  expect(await keptDrive(a, b)).toBeNull(); expect(asked()).toEqual([0, 0]);
+  await getRoute({ from: a, to: b }); const now = asked(), map = keptRoads(), way = await keptDrive(a, b);
+  expect(way!.line.length).toBeGreaterThan(2); expect(way!.distance).toBeGreaterThan(1200); expect(asked()).toEqual(now); expect(keptRoads()).toBe(map); expect(fetch).not.toHaveBeenCalled();
+});
 
 test('a wrong turn with no reception: a new way by itself, telling nobody, and arrival', async () => {
   const to = m(790, 600), route = await getRoute({ from: m(0, 5), to });

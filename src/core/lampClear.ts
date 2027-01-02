@@ -38,13 +38,21 @@ export function* clearSteps(lines: LonLat[][], r: number): Steps<(p: LonLat) => 
 
 /** A spot on a road seen from low down: `d` is how big things look there, `m` how far along. */
 export interface Seen { x: number; y: number; d: number; m: number }
-/** On a road that narrows as it goes: the lamp's foot beside spot `at`, on the side asked for or the other, off every part of the road. Null when neither is. `wide`: the road, where `d` is 1. */
-export function footBeside(runs: Seen[][], at: Seen, wide: number, side: 1 | -1): { x: number; y: number; lean: 1 | -1 } | null {
+/** A lamp standing here rises straight up the picture: does it keep off the road all the way? The last of it is the head, which is wider. */
+function clearUp(runs: Seen[][], x: number, y: number, h: number, wide: number): boolean {
+  for (const r of runs) for (let k = 1; k < r.length; k++) {
+    const a = r[k - 1], b = r[k], half = (wide * Math.max(a.d, b.d)) / 2, n = Math.max(1, Math.ceil(Math.hypot(b.x - a.x, b.y - a.y) / 3));
+    for (let i = 0; i <= n; i++) { const px = a.x + ((b.x - a.x) * i) / n, up = y - (a.y + ((b.y - a.y) * i) / n); if (up > 0 && up < h + half && Math.abs(px - x) < half + h * (up > h * 0.68 - half ? 0.115 : 0.03)) return false; }
+  }
+  return true;
+}
+/** On a road that narrows as it goes: the lamp's foot beside spot `at`, on the side asked for or the other, off every part of the road. Null when neither is. `wide`: the road, where `d` is 1. `tall`: its height where `d` is 1; then nothing of it, post or head, is drawn over the road either. */
+export function footBeside(runs: Seen[][], at: Seen, wide: number, side: 1 | -1, tall = 0): { x: number; y: number; lean: 1 | -1 } | null {
   const run = runs.find((r) => r.some((q) => q.m === at.m && q.x === at.x)) ?? runs[0], i = run.findIndex((q) => q.m >= at.m), a = run[Math.max(0, i - 2)], b = run[Math.min(run.length - 1, i + 2)], n = Math.hypot(b.x - a.x, b.y - a.y) || 1;
   let nx = -(b.y - a.y) / n, ny = (b.x - a.x) / n; if (nx < 0 || (nx === 0 && ny < 0)) { nx = -nx; ny = -ny; }
   for (const s of [side, -side]) {
     const x = at.x + nx * wide * at.d * 0.85 * s, y = at.y + ny * wide * at.d * 0.85 * s;
-    if (runs.every((r) => r.every((q, k) => !k || offLines(x, y, [[[r[k - 1].x, r[k - 1].y], [q.x, q.y]]]) > wide * Math.max(q.d, r[k - 1].d) * 0.62))) return { x, y, lean: nx * s > 0 ? -1 : 1 };
+    if (runs.every((r) => r.every((q, k) => !k || offLines(x, y, [[[r[k - 1].x, r[k - 1].y], [q.x, q.y]]]) > wide * Math.max(q.d, r[k - 1].d) * 0.62))) if (!tall || clearUp(runs, x, y, tall * at.d, wide)) return { x, y, lean: nx * s > 0 ? -1 : 1 };
   }
   return null;
 }

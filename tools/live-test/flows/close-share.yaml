@@ -1,6 +1,17 @@
 appId: app.roadlesstravelled
 ---
-- runFlow: { when: { platform: Android, notVisible: 'They can see where you are|Nobody can see where you are' }, commands: [back] }
+# the phone's own "share with" box can come a moment after the app is ready: waited for, then closed. Back pressed before it was there left it lying on top
+# of everything (run 123, all nine steps after it)
+- runFlow:
+    when: { platform: Android }
+    commands:
+      - extendedWaitUntil: { visible: { id: 'android:id/chooser_header|com.android.intentresolver:id/.*' }, timeout: 15000, optional: true }
+      - repeat:
+          times: 3
+          while: { visible: { id: 'android:id/chooser_header|com.android.intentresolver:id/.*' } }
+          commands:
+            - back
+            - waitForAnimationToEnd: { timeout: 2000 }
 # the iPhone's share sheet: a press on the dimmed part above it closes it
 - runFlow: { when: { platform: iOS }, file: close-sheet.yaml }
 - waitForAnimationToEnd: { timeout: 3000 }
