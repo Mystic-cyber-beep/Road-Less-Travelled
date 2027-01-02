@@ -33,6 +33,7 @@ import { useTurning } from '../../services/turning';
 import { luminance } from '../../core/posterMap';
 import { darkAt, sunTurns } from '../../core/tripSun';
 import { NOT_READY } from '../../components/NotReady';
+import { controlsWait, replayOpens, useSaid } from '../../services/replayCheck';
 import { TripStop, addToStop, isPhotosCard, storyFor, useStory } from '../../services/tripStories';
 import { useApp } from '../../state/store';
 import { usePanelTheme } from '../../components/nightPanels';
@@ -50,8 +51,7 @@ function gapWords(i: Extract<Item, { kind: 'gap' }>, workLeftOut: boolean): { ti
   return { title: 'Nothing recorded here', text: long ? `The phone has no record of ${long}. The line starts again where it picked up.` : 'The line starts again where the phone picked it up.' };
 }
 
-/** How long the controls stay while a trip plays: a while longer for somebody who has just touched the screen. */
-const STARTS = 1000, UNTOUCHED = 4500, AFTER_TOUCH = 8000;
+const STARTS = 1000;
 
 /** Watch a trip again: the miniature travels the recorded lines and waits at each stop for you. Made for a phone, or a phone's screen on a TV. */
 export default function PlayTrip() {
@@ -109,6 +109,7 @@ function Player({ id, tl, name, demo, outing, work, onWork }: { id: string; tl: 
   const [follow, setFollow] = useState(true);
   const [panelH, setPanelH] = useState(200), [topW, setTopW] = useState(0);
   const map = useRef<TripMapHandle>(null);
+  const practice = useSaid(); useEffect(replayOpens, []); // (practice builds only: services/replayCheck.ts)
   const over = ended(tl, s), index = tl.items.length ? itemAt(tl, s.pos) : 0, item = tl.items[index] as Item | undefined, f = frameAt(tl, s.pos);
 
   // the story changed under us (a stop was named, a photo added, Work brought in): stay at the same moment
@@ -177,10 +178,11 @@ function Player({ id, tl, name, demo, outing, work, onWork }: { id: string; tl: 
   // a finger whose lifting was never heard of (what it was on had gone) doesn't keep the controls for ever
   useEffect(() => { if (!finger) return; const id = setTimeout(() => setFinger(false), 15_000); return () => clearTimeout(id); }, [finger]);
   // while it plays there is only the trip: the controls go after a moment, and one touch brings them back
-  useEffect(() => { if (!on || bare || finger) { if (!on) setBare(false); return; }
+  const away = useRef(false); // they went, and were fetched back by a touch
+  useEffect(() => { if (!on) { away.current = false; setBare(false); return; } if (bare) away.current = true; if (bare || finger) return;
     let live = true;
     // controls never disappear under a screen reader
-    const id = setTimeout(() => AccessibilityInfo.isScreenReaderEnabled().then((sr) => { if (live && !sr) setBare(true); }, () => {}), touch && Date.now() - touch < 2000 ? AFTER_TOUCH : UNTOUCHED);
+    const id = setTimeout(() => AccessibilityInfo.isScreenReaderEnabled().then((sr) => { if (live && !sr) setBare(true); }, () => {}), controlsWait(!!touch && Date.now() - touch < 2000, away.current));
     return () => { live = false; clearTimeout(id); };
   }, [alone, on, bare, touch, finger]);
   // the phone's own Back leaves TV view first, not the whole player
@@ -252,6 +254,7 @@ function Player({ id, tl, name, demo, outing, work, onWork }: { id: string; tl: 
 
   return (
     <View testID="replay-page" style={{ flex: 1, backgroundColor: t.bg }} onTouchStart={() => setFinger(true)} onTouchEnd={lifted} onTouchCancel={lifted}>
+      {practice ? <View accessible accessibilityLabel={practice} pointerEvents="none" style={{ position: 'absolute', top: insets.top, left: 0, width: 60, height: 4, zIndex: 1 }} /> : null}
       {poster ? <PosterTripMap poster={poster} next={turnsTo} veil={veil} veilColor={veilColor} tl={tl} index={index} play={s} speed={speed} mode={leg?.mode ?? 'car'} on={on} still={still} follow={follow} sky={sky} bottom={low} under={Math.max(0, (bare && !told ? insets.bottom : tv ? tvH + 8 : panelH) - low)}
         onTouched={() => { if (follow) setFollow(false); }} onTap={() => setBare(false)} />
       : <TripMap ref={map} tl={tl} index={index} pos={s.pos} here={f?.p ? { p: f.p, heading: facing(item?.kind === 'move' && item.pts.length > 1 ? pathOf(item) : null, s.pos - (item?.at ?? 0), speed, f.heading), moving: f.moving && on } : null} mode={leg?.mode ?? 'car'} speed={speed} still={still} stopNow={s.stop} bottom={tv ? (bare ? 0 : tvH + 8) : bare ? 0 : wide ? panelH + 8 : panelH}
