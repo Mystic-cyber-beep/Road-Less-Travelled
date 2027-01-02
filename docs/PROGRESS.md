@@ -15,6 +15,7 @@ each update. Two asks it turned up with nobody on them now have teams: the one T
 
 ## Where things stand
 
+- **2 Jan, 23:15, run 146, Ask out loud on the practice Android** ☑️ passes: the microphone opens after the press, Android's own green sign shows while it listens, and both answers are right. The questions are typed. Its own speech pack for Australian English isn't on that phone ("language"), so what a real Samsung says then, and real hearing, is still to be tried. Switched off in every version anybody has.
 - **2 Jan, 23:00, run 142** ☑️ practice Samsung: trips, the new one-trip page and the trip films pass; iPhone running. The player by day is still a red line with no lanterns on Gulf too, not only on "Everyday map": part of the playback mend the next Samsung version waits for.
 - **2 Jan, 22:50, the page before setting off** ☑️ in the browser, with Kara's settings made up (410,000 pieces of road): the jump was made to happen, and is gone. The old way stays, faint, until the new one is ready; the last choice pressed wins; a choice with no way goes back and says so. Also: the guiding map no longer slides about while stopped, and a parked car isn't told it's off the route. Run 147 presses the same things on both practice phones.
 - **2 Jan, 22:45, maps say who made them once** ☑️ needs a fresh native build and a real phone to be proven (our patch to the map library). **Map facts** for 252 places are in (16 KB); **105 places and eight towns** have checked facts for the guide. All behind the guide's switch, which is off.
