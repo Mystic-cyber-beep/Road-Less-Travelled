@@ -150,3 +150,8 @@ What had gone wrong: starting, finishing and the mood were still in the app, on 
 - Kara wants Connor added to the iPhone beta now, so he gets every update like Savannah (said 2 January). Kara adds him. The live map with him still needs its own yes, when it is ready.
 - A design judge went over every page on 2 January and gave it 5 out of 10, the idea 9. In order: lantern lights and movement; one night everywhere; gold from high up; the page for one trip; waiting and no reception; the first opening. Visible redesigns are shown to Kara as before and after pictures before they are joined.
 - **CarPlay (2 January):** "This also needs to be built for carplay. Especially with maps gonna be working." Wanted now, with Android Auto beside it. Being built switched off. Apple's permission is asked for by Kara; putting a version on Google Play for the car needs Kara's yes.
+
+## 2 January, evening: the voice
+- "When it comes to the voice, do I get to pick that?" **Yes**: being built (`team/voice`), from the voices already on the phone.
+- **Ask it out loud.** "If you're driving, you could either just tap the little speaker button or say… whether we name it or something, and then you can ask it something… direct me to the nearest toilet, or where is somewhere good to eat, and maybe it will tell you some different places. So then you don't have to continuously pull over." Specific questions about places, not only an address. First step: one tap, then speak (`team/ask`). Waking it by name comes after Kara has seen what an always-on microphone costs; Kara may name it.
+- Their photos: travel, around Adelaide, trees too. Could they be linked to where they were taken? When the photo has its place saved, yes.
