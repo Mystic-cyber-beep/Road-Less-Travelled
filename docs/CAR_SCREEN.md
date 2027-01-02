@@ -74,7 +74,7 @@ People who get a quick yes seldom write about it, so the real picture may be kin
 | NF-6, VC-1 take "navigate to …" from other apps and from Google's voice | 🔨 |
 | NF-7 a pretend drive, for Google's checker | 🔨 we already have pretend drives for testing |
 | MR-1 light and dark when the car asks | 🔨 |
-| DD-1 directions only on the directions sound channel | 🔨 today's voice talks over the music on Android; the car needs a small voice of our own |
+| DD-1 directions only on the directions sound channel | ☑️ `modules/rlt-voice` speaks as guidance and asks for the rest to be turned down; not heard in a car yet |
 | Buttons answer in 2 seconds; opens, and fills, in 10 | 🔨 a first route can be slower than that with no roads saved: it must say so and keep drawing |
 | SA-1 no animations | 🔨 the map may follow the car; nothing dances. The little figure stands still |
 | No scrolling words, no adverts | ✅ |

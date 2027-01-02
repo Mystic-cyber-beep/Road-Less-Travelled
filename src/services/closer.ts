@@ -8,6 +8,7 @@ import { Place, THEMED_KINDS, whyGo } from '../core/places';
 import { getDb, kvGet, kvSet } from '../data/db';
 import { store } from '../state/store';
 import { asPlace, catalogueIn, visitNote, visitWalk } from './catalogue';
+import { seaLineFor } from './seaNote';
 import { idsOf, mergeSteps } from '../core/canonical';
 import { breather, inSteps } from './pauses';
 import { ownPhotos } from './contributions';
@@ -122,7 +123,7 @@ export async function closerPlaces(here: LonLat, now = Date.now(), all = false):
     const photo: GalleryPhoto | null = photoOf(p) ?? (own ? { key: own.id, uri: own.local, credit: `Photo: ${own.creditName}, kept on this phone`, short: `© ${own.creditName}` } : null);
     const cur = curatedFor(p), note = cur ? plannerNote(cur) : null, access = note?.access ?? visitNote(p) ?? p.info.access;
     if (needsBoat(`${access ?? ''} ${p.info.description ?? ''}`) || (!fourWd && (needs4wd(access) || way?.vehicle === '4wd'))) continue;
-    const notes = [access, note?.walk && `The walk: ${note.walk}`, ...cautionsFor(p, DEFAULT_PREFS)].filter((x): x is string => !!x && x !== `Access: ${access}`);
+    const sea = seaLineFor(p), notes = [access, sea, note?.walk && `The walk: ${note.walk}`, ...cautionsFor(p, DEFAULT_PREFS)].filter((x): x is string => !!x && x !== `Access: ${access}`);
     // what they'd find, setting out now. Somewhere that will be shut is no place to send anyone
     const foot = footMin(haversine(here, way?.lonlat ?? p.lonlat)), there = now + (foot ?? min) * 60_000;
     const told = [access, note?.walk, p.info.description].filter(Boolean).join('. '), hours = p.info.hours ?? hoursSaid(access) ?? undefined;
@@ -132,7 +133,7 @@ export async function closerPlaces(here: LonLat, now = Date.now(), all = false):
     const ease = easeOf(told, p.info);
     if (cur?.curation.walk && cur.curation.walk.grade !== 'easy') ease.flat = false;
     const easy = [ease.free ? 'Free' : ease.free === false && 'Has a fee', ease.flat && 'Flat', ease.wheels && 'Suits wheelchairs', open && 'Open now', ease.toilets && 'Toilets', dark && 'Best in daylight'].filter((x): x is string => !!x);
-    good.push({ place: p, kind: p.kind, min, foot, easy, effort: effort({ foot, min, ease, walk: stay, open, dark, unsure: p.kind === 'heritage' && !open }), when: foot ? walkWords(foot) : driveWords(min), line: firstLine(cur?.curation.why ?? p.info.description ?? whyGo(p)), photo, notes: [...new Set(notes)].slice(0, 4), arrival: way?.label ?? null });
+    good.push({ place: p, kind: p.kind, min, foot, easy, effort: effort({ foot, min, ease, walk: stay, open, dark, unsure: p.kind === 'heritage' && !open }), when: foot ? walkWords(foot) : driveWords(min), line: firstLine(cur?.curation.why ?? p.info.description ?? whyGo(p)), photo, notes: [...new Set(notes)].slice(0, sea ? 5 : 4), arrival: way?.label ?? null });
   }
   const been = await beenNear(here, good.map((g) => g.place));
   const fresh = good.filter((g) => !been(g.place)), close = fresh.filter((g) => g.min <= NEAR_MIN);

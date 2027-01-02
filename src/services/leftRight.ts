@@ -13,7 +13,7 @@ import { inSteps } from './pauses';
 import { onDriveProgress } from './roadPrefetch';
 import { exploredIdSet } from './stats';
 import { onLiveFixes } from './tracking';
-import { voiceToUse } from './voice';
+import { hasWhere, hush as hushVoice, outLoud, voiceToUse } from './voice';
 
 /**
  * "Left, right or straight" while it is on the screen. It listens to the recording that is already running
@@ -32,16 +32,16 @@ export const wasLeftRight = async (id: string) => !!(await read()).ids?.includes
 interface Speech { speak(id: string, text: string, o: Record<string, unknown>): Promise<void> | void; stop(): Promise<void> | void }
 const native = <T,>(name: string): T | null => { try { return require('expo-modules-core').requireOptionalNativeModule(name) as T | null; } catch { return null; } };
 let speech: Speech | null | undefined;
-export const hasVoice = () => !!(speech === undefined ? (speech = native<Speech>('ExpoSpeech')) : speech);
+export const hasVoice = () => hasWhere() || !!(speech === undefined ? (speech = native<Speech>('ExpoSpeech')) : speech);
 let n = 0;
 /** A calm voice, a little slower than usual. A phone that can't speak changes nothing else. */
 function say(text: string) {
   if (!hasVoice()) return;
   const mine = ++n, go = (voice?: string) => speech!.speak(`left-right-${mine}`, text, { language: 'en-AU', rate: 0.92, ...(voice ? { voice } : {}) });
   // in the voice chosen for directions, while the phone has it
-  voiceToUse().catch(() => undefined).then(async (v) => { if (mine !== n) return; try { await go(v); } catch (e) { if (!v) throw e; await go(); } }).catch(() => {});
+  voiceToUse().catch(() => undefined).then(async (v) => { if (mine !== n || outLoud(text, v, 0.92)) return; try { await go(v); } catch (e) { if (!v) throw e; await go(); } }).catch(() => {});
 }
-const hush = () => { n++; if (hasVoice()) Promise.resolve().then(() => speech!.stop()).catch(() => {}); };
+const hush = () => { n++; if (hasWhere()) hushVoice(); else if (hasVoice()) Promise.resolve().then(() => speech!.stop()).catch(() => {}); };
 /** The screen stays on while this is open, where the phone allows it. */
 function awake(on: boolean) { const k = native<{ activate(t: string): Promise<void>; deactivate(t: string): Promise<void> }>('ExpoKeepAwake'); if (k) Promise.resolve().then(() => (on ? k.activate(KEY) : k.deactivate(KEY))).catch(() => {}); }
 

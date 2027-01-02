@@ -2,7 +2,8 @@ import { useSyncExternalStore } from 'react';
 import { LonLat, bearing, bearingDiff, haversine } from '../core/geo';
 import { Watch, movingUntil, newWatch, stepWatch } from '../core/moving';
 import { Beside, besideIt, hearBeside, newBeside } from '../core/parkedBy';
-import { Again, Heard, heardNothing, nextWords } from '../core/navVoice';
+import { Again, Heard, firstWords, heardNothing, nextWords } from '../core/navVoice';
+import { setOnFoot } from './voice';
 import type { Place } from '../core/places';
 import { NavFix, NavState, NavView, RoutePlan, asked, awayWords, THERE, newNav, planOf, rerouted, stepNav, trueHeading, trueSpeed, unanswered, viewNav, wantsRoute } from '../core/navigation';
 import { Route } from '../core/navigation';
@@ -68,18 +69,19 @@ export const useGuidance = () => useSyncExternalStore(subscribeGuidance, guidanc
  * when the person has agreed to that before setting out; otherwise it waits for `askAgain`, a button.
  * A route the phone works out tells nobody, so then it just happens.
  */
-export function startGuidance(trip: Trip, route: Route, o: { by?: RouteProvider | null; auto?: boolean; now?: number } = {}): void {
+export function startGuidance(trip: Trip, route: Route, o: { by?: RouteProvider | null; auto?: boolean; now?: number; /** the same trip, after the app was closed on the way */ again?: boolean } = {}): void {
   const now = o.now ?? clock();
   endGuidance();
   const plan = planOf(route, trip.to), nav = newNav();
   by = o.by === undefined ? routeProvider() : o.by; heard = heardNothing(); watch = newWatch(); last = null; faced = null; near = { ...newBeside(), far: haversine(plan.route.line[0], trip.to) }; guessed = null;
-  set({ trip, plan, nav, view: viewNav(plan, nav, now), moving: false, again: 'no', offline: false, auto: !!by && (!!o.auto || !!by.onPhone), line: null, lines: 0, problem: null, fix: null, beside: false });
+  set({ trip, plan, nav, view: viewNav(plan, nav, now), moving: false, again: 'no', offline: false, auto: !!by && (!!o.auto || !!by.onPhone), line: firstWords(route, !!o.again), lines: 1, problem: null, fix: null, beside: false });
   write({ trip, route, auto: !!o.auto, at: Date.now() });
+  setOnFoot(!!trip.walk);
   listen();
 }
 export function endGuidance(): void {
   stopWatching?.(); stopWatching = null;
-  asking?.abort(); asking = null;
+  asking?.abort(); asking = null; setOnFoot(false);
   if (g) { write(null); set(null); }
 }
 const forget = () => { endGuidance(); write(null); };
@@ -101,7 +103,7 @@ export async function unfinished(): Promise<Kept | null> {
   return k;
 }
 /** Carry on with it: from wherever they are now, as anybody off the route would be. */
-export function carryOn(k: Kept): void { startGuidance(k.trip, k.route, { auto: k.auto }); }
+export function carryOn(k: Kept): void { startGuidance(k.trip, k.route, { auto: k.auto, again: true }); }
 export const leaveIt = (): void => { if (!g) write(null); };
 /** For tests: the app closed by the phone, with no chance to say goodbye. */
 export const closedByPhone = (): Promise<unknown> => { stopWatching?.(); stopWatching = null; asking?.abort(); asking = null; g = null; return writing; };

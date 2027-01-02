@@ -12,6 +12,8 @@ About 15 minutes. Needs a test copy of the app with directions switched on; they
 4. Press **Map** on Home, then **Where to?** at the top of the map, search for the finish and press **Take me there**. It starts looking for the way by itself. Write down how many seconds until **Start** appears. With the road map inside the app it should be seconds. Waze and Google Maps are on the same page the whole time: if ours can't find the way, go with one of those, and tell us.
 5. Look at the line and **See the … steps**. If it looks silly or unsafe, take a screenshot and stop here. That is a useful result.
 
+**The voice, in the parked car (2 minutes).** Turn the car on and connect the phone the way you usually do. On the page with **Start**, under **Where it speaks**, press **This phone**, then **Hear it**. Do it once with the car's radio on, and once with the phone's own music on. Then press **Car** and do the same two. Write down which were heard, and whether the phone was on a cable (Android Auto or CarPlay) or only Bluetooth. Leave it on one that was heard each time. When you press **Start** it says "Starting." straight away: if you hear nothing then, stop and look at this again.
+
 ## On the way (8 minutes)
 
 Turn on **A passenger has the phone**: Waze and Google Maps then stay one tap away the whole way, and only the passenger presses them. (Left off, nothing can be pressed until the car stops.) Press **Start** while still parked, then let the driver go. The passenger watches and says nothing about the app to the driver unless asked.

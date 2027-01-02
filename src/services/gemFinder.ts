@@ -7,6 +7,7 @@ import { Fit, gemFit } from '../core/gemFit';
 import { kvGet, kvSet } from '../data/db';
 import { asPlace, catalogueIn, catalogueSameAs, visitNote, visitStay, visitWalk } from './catalogue';
 import { curatedFor, arrivalFor, curatedNear, plannerNote } from './curation';
+import { seaLineFor } from './seaNote';
 import { scenicPlaces } from './outings';
 import { boxAround } from './places';
 import { hasKnownPhoto } from './placeGallery';
@@ -81,7 +82,7 @@ export async function gemsNear(here: LonLat, minutes: number, exclude: { ids: Se
       place: p, verdict: v, km: leg.km, driveMin: leg.min,
       why: cur?.curation.why ?? p.info.description ?? whyGo(p),
       ...(visit ? { access: visit } : {}), ...(note?.walk ? { walk: note.walk } : {}),
-      cautions: cautionsFor(p, DEFAULT_PREFS).filter((c) => c !== `Access: ${visit}`).slice(0, 2),
+      cautions: [seaLineFor(p), ...cautionsFor(p, DEFAULT_PREFS).filter((c) => c !== `Access: ${visit}`).slice(0, 2)].filter((x): x is string => !!x),
       fit, ...(arr ? { arrival: { lonlat: arr.lonlat, label: arr.label, source: arr.source } } : {}),
       ...(cur ? { source: { label: `Reviewed for the app (${cur.curation.evidence.map((e) => e.source).slice(0, 2).join('; ')})`, ...(cur.curation.evidence.find((e) => e.ref?.startsWith('http'))?.ref ? { url: cur.curation.evidence.find((e) => e.ref?.startsWith('http'))!.ref } : {}) } }
         : catalogueSameAs(p)?.evidence.pick?.page ? { source: { label: 'The place’s official page', url: catalogueSameAs(p)!.evidence.pick!.page! } }

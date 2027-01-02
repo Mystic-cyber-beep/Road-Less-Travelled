@@ -2,6 +2,7 @@
 # Directions with a stop on the way, as a scenic drive or a day out asks for them, and the app closed by the phone in the middle:
 # opened again, the map offers to carry on, and the same way goes on from where the car is. The last part records a trip, and finishes it from the page that says they made it.
 appId: app.roadlesstravelled
+# 2 Jan: Hear it, Voice and Where it speaks are new, after a silent first drive in a real car
 ---
 - runFlow: fresh.yaml
 - runScript: { file: step.js, env: { STEP: 'nav-new' } }
@@ -37,6 +38,12 @@ appId: app.roadlesstravelled
       - extendedWaitUntil: { visible: 'Start', timeout: 20000 }
       - assertNotVisible: 'Voice for directions, My phone.s voice'
 - runFlow: { when: { visible: 'Press one to hear it.*' }, commands: [{ tapOn: { text: 'Back', index: 0, retryTapIfNoChange: false } }] }
+# where it speaks, and the line that tries it
+- scrollUntilVisible: { element: { text: 'Hear it.*' }, direction: DOWN, timeout: 20000 }
+- assertVisible: 'Speak from this phone'
+- tapOn: { text: 'Hear it.*', retryTapIfNoChange: false }
+- extendedWaitUntil: { visible: '.*(speaking|itself|turned right down|no voice ready|wouldn.t play it|connected to).*', timeout: 20000 }
+- takeScreenshot: 39-hear-it
 - tapOn: { text: 'Start', retryTapIfNoChange: false }
 - extendedWaitUntil: { visible: 'End', timeout: 30000 }
 - runScript: { file: step.js, env: { STEP: nav, WANT: 'routes=1', TRIES: '40' } }

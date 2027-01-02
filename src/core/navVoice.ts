@@ -58,3 +58,9 @@ export function nextWords(v: NavView, speed: number | null, h: Heard, o: { again
   const then = stage > 1 && v.then && v.then.turn !== 'arrive' ? `, then ${low(say(v.then))}` : '';
   return out([back, `${line}${then}.`].filter(Boolean).join(' '));
 }
+
+/** Said the moment directions start, before the first turn is anywhere near: somebody who hears nothing then knows it at once. */
+export function firstWords(route: { steps: RouteStep[] }, again = false): string {
+  const s = route.steps[0], go = again ? 'Carrying on.' : 'Starting.';
+  return again || !s || s.turn === 'arrive' ? `${go} Follow the line on the map.` : `${go} ${say(s)}.`;
+}
