@@ -2,6 +2,7 @@
 # The trial, two people: a third one gets nowhere, both on the map (the pictures to look at), standing still for longer than the five minutes, how soon a move
 # and a Stop are seen both ways, Stop and on again, and the other one leaving
 appId: app.roadlesstravelled
+# 2 Jan: again, since Stop is heard everywhere with the press itself
 ---
 - runFlow: fresh.yaml
 - runFlow: { file: trial-together.yaml, env: { AT: '-35.5250,138.6800', SAM: '-35.5232,138.6850', THIRD: '1' } }
