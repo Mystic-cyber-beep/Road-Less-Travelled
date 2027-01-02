@@ -28,6 +28,10 @@ async function deliver(locs: any[]) {
 }
 const leaveZone = () => g.__tasks.get('rlt-auto-zone')({ data: { eventType: 2, region: {} }, error: null });
 
+// the pretend phone would say it is still at home as the zone is left, and the app would rightly stay put: here only the readings below count
+beforeAll(() => { (globalThis as any).__silent = true; });
+afterAll(() => { delete (globalThis as any).__silent; });
+
 function load() {
   jest.resetModules();
   require('react-native').Platform.OS = 'android';
