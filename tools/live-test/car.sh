@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# 2 Jan: run 148 ended the app while the car showed it, so its day, lost and cut pictures say nothing. This is the fair one
 # Run 148: the app was ended while the car showed it. CarPlay started it again by itself, behind, and never put the map up: see part 7.
 # Run 143: it followed the gold road, but one failed first request left the land and streets out. It asks again now.
 # Run 136: in front on iOS 26.2, but the map was the sea at 0,0. It asks for a position now.
