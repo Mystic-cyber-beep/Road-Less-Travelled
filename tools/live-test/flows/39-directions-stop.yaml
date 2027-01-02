@@ -7,7 +7,8 @@ appId: app.roadlesstravelled
 - runScript: { file: step.js, env: { STEP: 'me?from=-34.9285,138.5999' } }
 - runFlow: clear.yaml
 - runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled:///nav/preview?lat=-34.9801&lon=138.513&name=Glenelg%20Beach&via=%5B%7B%22at%22%3A%5B138.565%2C-34.9305%5D%2C%22name%22%3A%22The%20halfway%20stop%22%7D%5D' } }
-- extendedWaitUntil: { visible: 'By way of .*', timeout: 30000 }
+# an iPhone hands over that whole heading as the one sentence VoiceOver reads
+- extendedWaitUntil: { visible: '(?i).*by way of .*', timeout: 30000 }
 - extendedWaitUntil: { visible: 'Start|Keep trying', timeout: 90000 }
 - repeat:
     times: 4

@@ -73,6 +73,9 @@ def main():
     elif first['work'] > 30_000: wrong.append('working out the first route took over 30 s')
     if again and got['new_route_ms'] > 20_000: wrong.append('a new route took over 20 s')
     if not lines: wrong.append('nothing was said')
+    # the same guide on every phone: leaning back behind the car, with the street lights coming on (run 115's Samsung was flat and dark: its animations were off)
+    if drive.get('lean') is False: wrong.append('the map lay flat instead of leaning back behind the car')
+    if drive.get('lamps') == 0: wrong.append('no street light came on behind the car')
     if os_ == 'android':
         s, f = speech(d), frames(d)
         got['speech'] = s; got['drawn'] = f

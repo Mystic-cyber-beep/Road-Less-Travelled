@@ -3,6 +3,7 @@ import { LonLat, haversine } from '../core/geo';
 import { FollowView, Following, Fix, Way, joinAt, startFollowing, stepFollow, viewFollow, wayOf } from '../core/followLine';
 import { Watch, movingUntil, newWatch, stepWatch } from '../core/moving';
 import { SharedDrive, isLoop } from '../core/sharedDrive';
+import { EVERY } from './everyReading';
 import { onForget } from '../state/forget';
 import { onAccountChange } from '../state/accountChange';
 
@@ -37,7 +38,7 @@ function listen() {
   const timer = setInterval(() => { if (now?.moving && Date.now() >= movingUntil(watch.fastAt, last?.t ?? null)) set({ ...now, moving: false }); }, 2000);
   (timer as any).unref?.();
   stopListening = () => { over = true; clearInterval(timer); sub?.remove(); beside(); };
-  L.watchPositionAsync({ accuracy: L.Accuracy.BestForNavigation, timeInterval: 1000, distanceInterval: 0, mayShowUserSettingsDialog: false }, hear).then((x) => { if (over) x.remove(); else sub = x; }).catch(() => { if (!over && now) set({ ...now, problem: 'This phone isn’t giving the app its position. Check that location is on and allowed.' }); });
+  L.watchPositionAsync({ accuracy: L.Accuracy.BestForNavigation, timeInterval: 1000, distanceInterval: EVERY, mayShowUserSettingsDialog: false }, hear).then((x) => { if (over) x.remove(); else sub = x; }).catch(() => { if (!over && now) set({ ...now, problem: 'This phone isn’t giving the app its position. Check that location is on and allowed.' }); });
 }
 /** The same reading can come by both ways: a second time it says nothing. */
 export function onPosition(t: number, f: Fix): void {

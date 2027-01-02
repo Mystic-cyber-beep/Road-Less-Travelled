@@ -3,7 +3,7 @@ import { LonLat, bearing, bearingDiff, haversine } from '../core/geo';
 import { Watch, movingUntil, newWatch, stepWatch } from '../core/moving';
 import { Again, Heard, heardNothing, nextWords } from '../core/navVoice';
 import type { Place } from '../core/places';
-import { NavFix, NavState, NavView, RoutePlan, asked, awayWords, THERE, newNav, planOf, rerouted, stepNav, trueHeading, unanswered, viewNav, wantsRoute } from '../core/navigation';
+import { NavFix, NavState, NavView, RoutePlan, asked, awayWords, THERE, newNav, planOf, rerouted, stepNav, trueHeading, trueSpeed, unanswered, viewNav, wantsRoute } from '../core/navigation';
 import { Route } from '../core/navigation';
 import { Via, viaLeft } from '../core/joinRoutes';
 import { NoRoute, RoutePrefs, RouteProvider, getRoute, routeProvider } from './routing';
@@ -11,6 +11,7 @@ import { TRACING } from './trace';
 import { onForget } from '../state/forget';
 import { onAccountChange } from '../state/accountChange';
 import { kvGet, kvSet } from '../data/db';
+import { EVERY } from './everyReading';
 
 /**
  * One trip being followed, while its screen is open. It listens to the phone's position by itself, and
@@ -99,6 +100,11 @@ export const leaveIt = (): void => { if (!g) write(null); };
 /** For tests: the app closed by the phone, with no chance to say goodbye. */
 export const closedByPhone = (): Promise<unknown> => { stopWatching?.(); stopWatching = null; asking?.abort(); asking = null; g = null; return writing; };
 
+/** Walkthrough builds only: what the map is drawing, so the same look is checked on every phone. */
+export const mapShown = (lean: boolean, lamps: number): void => {
+  if (TRACING) (require('./driveCheck') as typeof import('./driveCheck')).guideShown(lean, lamps);
+};
+
 function listen() {
   let over = false, sub: { remove(): void } | null = null;
   const timer = setInterval(() => tick(clock()), 1000);
@@ -111,7 +117,7 @@ function listen() {
   const beside = (require('./tracking') as typeof import('./tracking')).onLiveFixes((ls) => { try { for (const l of ls) if (l.timestamp <= Date.now() + 1000 && readAt(l.timestamp) > (last?.t ?? 0) + 700) hear(l); } catch { /* the next one */ } });
   stopWatching = () => { over = true; clearInterval(timer); sub?.remove(); beside(); };
   if (TRACING) (require('./driveCheck') as typeof import('./driveCheck')).followAlong();
-  L.watchPositionAsync({ accuracy: L.Accuracy.BestForNavigation, timeInterval: 1000, distanceInterval: 0, mayShowUserSettingsDialog: false }, hear).then((x) => { if (over) x.remove(); else sub = x; }).catch(() => { if (!over && g) set({ ...g, problem: 'This phone isn’t giving the app its position. Check that location is on and allowed.' }); });
+  L.watchPositionAsync({ accuracy: L.Accuracy.BestForNavigation, timeInterval: 1000, distanceInterval: EVERY, mayShowUserSettingsDialog: false }, hear).then((x) => { if (over) x.remove(); else sub = x; }).catch(() => { if (!over && g) set({ ...g, problem: 'This phone isn’t giving the app its position. Check that location is on and allowed.' }); });
 }
 
 /** the last few seconds, to tell which way they really go */
@@ -119,7 +125,7 @@ let trail: NavFix[] = [];
 export function onFix(x: NavFix, now = clock()): void {
   if (!g) return;
   trail = trail.filter((b) => b.t < x.t && x.t - b.t <= 6_000);
-  const f = { ...x, heading: trueHeading(trail, x) }; trail.push(x);
+  const f = { ...x, heading: trueHeading(trail, x), speed: trueSpeed(trail, x) }; trail.push(x);
   watch = stepWatch(watch, { t: f.t, lat: f.lonlat[1], lon: f.lonlat[0], speed: f.speed, acc: f.acc });
   last = f;
   // a direction only counts once the car has really gone somewhere: one standing in a queue can be given any direction, and even a little speed

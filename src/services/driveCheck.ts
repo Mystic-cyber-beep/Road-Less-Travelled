@@ -60,6 +60,10 @@ export async function wrongWays(p: RoutePlan, most = 8): Promise<{ at: number; l
   return out;
 }
 
+/** What the guide's map is drawing: leaning back behind the car, and the street lights that have come on. */
+let leaning = false, lamps = 0;
+export const guideShown = (lean: boolean, n: number) => { leaning = lean; lamps = n; };
+
 export function followAlong() {
   watching?.();
   counting = true; since = nowMs(); lastFrame = 0; frames = 0; longest = 0; requestAnimationFrame(count);
@@ -74,6 +78,6 @@ export function followAlong() {
     }
     if (g.lines !== lines) { lines = g.lines; tell('said', { line: g.line }); }
     const s = `${g.view.phase} ${g.again} ${g.moving}`;
-    if (s !== shown || nowMs() - at > 2000) { shown = s; at = nowMs(); tell('is', { phase: g.view.phase, again: g.again, moving: g.moving, along: Math.round(g.nav.along), left: Math.round(g.view.left), gps: g.view.gps, ...pace() }); }
+    if (s !== shown || nowMs() - at > 2000) { shown = s; at = nowMs(); tell('is', { phase: g.view.phase, again: g.again, moving: g.moving, along: Math.round(g.nav.along), left: Math.round(g.view.left), gps: g.view.gps, lean: leaning, lamps, ...pace() }); }
   });
 }
