@@ -51,7 +51,7 @@ test('all needs at once: those that say so first, then those that don’t say, a
   expect(r.list.map((p) => p.part)).toEqual(['can', 'can', 'ask', 'ask', 'ask', 'ask']); // never mixed
   expect(JSON.stringify(r.list)).not.toMatch(/No gluten-free/);
   expect(r.list.find((p) => p.name === 'Vegan only said')!.says).toBe('Says vegan. Doesn’t say gluten-free'); expect(r.list[0].eats).toMatchObject({ is: 'Café', phone: '08 5550 0100' });
-  expect(r.note).toBe('The map says these have vegan and gluten-free food, nearest first. Check when you get there. Gluten-free options may share a kitchen.');
+  expect(r.note).toBe('By what the map says, nearest first. Check with them. Gluten-free options may share a kitchen.');
 });
 test('no needs: everywhere, nearest first, in one list', async () => {
   places = TOWN(); const r = await eat([]);

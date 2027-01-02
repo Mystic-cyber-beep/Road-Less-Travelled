@@ -44,7 +44,7 @@ test('unknown hours say nothing, and nor does a place where the clock may be ano
 test('the words never promise: not safe, not good', () => {
   const needs = ['vegan', 'gluten_free'] as const;
   const said = [dietLine({ vegan: 'yes', gluten_free: 'limited' }, needs), dietLine({ vegan: 'yes' }, needs), dietLine(undefined, needs), partHead('can', needs), partHead('ask', needs), dietWords(['gluten_free', 'vegetarian', 'vegan'])];
-  expect(said).toEqual(['Says it has vegan and gluten-free food, not much of it', 'Says vegan. Doesn’t say gluten-free', 'Doesn’t say vegan and gluten-free', 'Say they have vegan and gluten-free', 'Don’t say. Ring first', 'vegan, vegetarian and gluten-free']);
+  expect(said).toEqual(['Says it has vegan and gluten-free food, not much of it', 'Says vegan. Doesn’t say gluten-free', 'Doesn’t say vegan and gluten-free', 'Say they have vegan and gluten-free food', 'Don’t say. Ring first', 'vegan, vegetarian and gluten-free']);
   expect(said.join()).not.toMatch(/\b(safe|good|best|coeliac|suitable)\b/i);
   expect(dietLine({ vegan: 'yes', gluten_free: 'yes' }, needs, true)).toBe(''); expect(dietLine(undefined, needs, true)).toBe(''); expect(dietLine({ vegan: 'yes' }, needs, true)).toBe('Says vegan. Doesn’t say gluten-free');
 });

@@ -83,4 +83,4 @@ export function dietLine(tags: DietTags | undefined, needs: readonly Diet[], bri
 export const KITCHEN = 'Gluten-free options may share a kitchen.';
 /** The list for somebody with food needs is in parts, each under its own words: never one mixed in with another. */
 export type EatPart = 'can' | 'ask' | 'named';
-export const partHead = (p: EatPart, needs: readonly Diet[]): string => (p === 'can' ? `Say they have ${dietWords([...needs])}` : p === 'ask' ? 'Don’t say. Ring first' : 'Called that');
+export const partHead = (p: EatPart, needs: readonly Diet[]): string => (p === 'can' ? `Say they have ${dietWords([...needs])} food` : p === 'ask' ? 'Don’t say. Ring first' : 'Called that');

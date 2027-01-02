@@ -262,7 +262,7 @@ export function thingsNote(t: Things, price?: boolean, /** places called that ar
   if (t.needs?.length && !t.nowhere) {
     const food = dietWords(t.needs), can = t.list.filter((p) => p.part === 'can').length, gf = t.needs.includes('gluten_free') ? ` ${KITCHEN}` : '';
     if (!t.list.length) return t.offline ? `${cant}, and no ${what.many} are on this phone for here.` : `The map has no ${what.many} that might do ${food} food within ${far(t.reach)} of ${here}.`;
-    return `${t.offline ? `${cant}. These were already on this phone. ` : ''}${can ? `The map says these${by} have ${food} food, nearest first. Check when you get there.${gf}` : `No ${what.many} say they have ${food} food${t.offline || !t.said ? '' : ` within ${far(t.said)} of ${here}`}.${gf}`}`;
+    return `${t.offline ? `${cant}. These were already on this phone. ` : ''}${can ? `By what the map says${by}, nearest first. Check with them.${gf}` : `No ${what.many} say they have ${food} food${t.offline || !t.said ? '' : ` within ${far(t.said)} of ${here}`}.${gf}`}`;
   }
   if (t.nowhere) return `Turn on location to see ${what.many} near you, or add a town: “${what.one} in Hahndorf”.`;
   if (!t.list.length && named) return t.offline ? `${cant}. These have the word in their name.` : `The map marks no ${what.many} within ${far(t.reach)} of ${here}. These have the word in their name.`;
