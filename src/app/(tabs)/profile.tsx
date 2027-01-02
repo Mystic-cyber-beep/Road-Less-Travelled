@@ -6,6 +6,7 @@ import { Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BigFigure, FEET } from '../../components/LittleScene';
 import { FirstStreet, MyLitMap } from '../../components/MyLitMap';
+import { PictureCredit } from '../../components/PictureCredit';
 import { BIG } from '../../components/PosterPage';
 import { useStatusBar } from '../../components/brand';
 import { useTabClearance } from '../../components/tabBar';
@@ -21,7 +22,7 @@ import { walkerOf } from '../../core/vehicleMarkers';
 import { getDb } from '../../data/db';
 import { useLook } from '../../services/mapLook';
 import { useApp } from '../../state/store';
-import { BIG_FONT, CREDIT, fmtKm, themeFor } from '../../theme';
+import { BIG_FONT, fmtKm, themeFor } from '../../theme';
 import { perAccount } from '../../components/perAccount';
 
 /** Always night here: the lit map, melting into the ocean under it. Somebody who chose other colours has their own by night. */
@@ -49,7 +50,7 @@ function Profile() {
         <View>
           {none ? <FirstStreet width={width} height={h} /> : <MyLitMap routes={m.routes} who={m.me} width={width} height={h} pad={{ top: top + 26, bottom: 74 }} />}
           <LinearGradient pointerEvents="none" colors={[`${n.bg}00`, n.bg]} style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: 70 }} />
-          {none ? null : <T cap={1.1} color={n.muted} style={{ position: 'absolute', right: 16, bottom: 40, ...CREDIT.map }}>© OpenStreetMap</T>}
+          {none ? null : <PictureCredit night right={12} bottom={40} />}
         </View>
         <View style={{ width: w, alignSelf: 'center', paddingHorizontal: 16 }}>
           {/* them, standing on the shore of their own map: beside the roads, never on them */}

@@ -4,7 +4,7 @@ import { LonLat, simplifySteps } from '../core/geo';
 import { Day, keptLine } from '../core/journeyDays';
 import { lampSteps } from '../core/lamp';
 import { MARKS_FROM, printsSteps } from '../core/stillStreet';
-import { Placed, Room, roomSteps } from '../core/spotMap';
+import { Placed, Room, creditBox, roomSteps } from '../core/spotMap';
 import { onForget } from '../state/forget';
 import { inSteps } from './pauses';
 import { frameOf, tripLines } from './placeMaps';
@@ -45,7 +45,7 @@ export function* litSteps(drives: LonLat[][], walks: LonLat[][], w: number, h: n
     for (const s of yield* lampSteps(px, { most: 10, apart, off: 9, lines, tall: big ? 30 : 24, half: 4 })) if (lamps.length < most && s.y > 34 && s.x > 12 && s.x < w - 12 && !lamps.some((o) => Math.hypot(o.x - s.x, o.y - s.y) < apart)) lamps.push({ x: s.x, y: s.y, lean: s.lean });
     yield;
   }
-  const room = yield* roomSteps(f, w, h, { lines, lamps, lampH: big ? 30 : 24, covered: over ? [[0, 0, w, over.top], [0, 0, 84, over.top + 44], [w - 84, 0, w, over.top + 44], [w - 136, h - over.bottom - 24, w, h - over.bottom], [0, h - over.bottom, w, h]] : [[w - 136, h - 24, w, h]] });
+  const room = yield* roomSteps(f, w, h, { credit: creditBox(w, h, over?.bottom), lines, lamps, lampH: big ? 30 : 24, covered: over ? [[0, 0, w, over.top], [0, 0, 84, over.top + 44], [w - 84, 0, w, over.top + 44], [w - 136, h - over.bottom - 24, w, h - over.bottom], [0, h - over.bottom, w, h]] : [[w - 136, h - 24, w, h]] });
   const close = f.zoom >= MARKS_FROM, prints = close && onFoot.length ? yield* printsSteps(onFoot) : '';
   return { frame: f, room, close, prints, drives: drawn[0], walks: drawn[1], lamps: lamps.sort((a, b) => a.y - b.y) };
 }

@@ -6,6 +6,7 @@ import { nearScreen, wallColumns } from '../core/pinWall';
 import { Pin, pinAsPlace, pinLabel, placeKindOf, sourcePlace } from '../core/pins';
 import { PLACE_KINDS, Place } from '../core/places';
 import { KEPT, isSecret } from '../core/postWords';
+import { PICTURE_CREDIT } from '../core/spotMap';
 import { useBeenDays } from '../services/beenDays';
 import { closureFor } from '../services/closures';
 import { directionsTo } from '../services/placeActions';
@@ -92,7 +93,7 @@ const Tile = React.memo(function Tile({ pin, width, here, onOpen, day, toSave, a
 /** A place as a print: its photo, or else a piece of map of the very spot, with a white edge and nothing written on the picture. */
 export function Print({ pin, name, width, ratio, words, day, photo: own, creditElsewhere }: { pin: Pin; name: string; width: number; ratio: number; words: string; day?: number | null; photo?: { source: number | { uri: string }; credit: string } | null; creditElsewhere?: boolean }) {
   const found = usePinPhoto(pin), photo = own ?? found, [failed, setFailed] = useState(false), map = usePlaceMap(photo && !failed ? null : pin.place.lonlat);
-  const pic = photo && !failed ? { src: photo.source, credit: photo.credit } : map ? { src: { uri: map }, credit: '© OpenMapTiles © OpenStreetMap' } : null;
+  const pic = photo && !failed ? { src: photo.source, credit: photo.credit } : map ? { src: { uri: map }, credit: PICTURE_CREDIT } : null;
   return <Postcard inButton creditElsewhere={creditElsewhere} name={name} width={width} ratio={ratio} town={words} photo={pic} onPhotoFailed={() => { if (photo) setFailed(true); }} day={day} mark={pin.visitedAt ? 'been' : null} />;
 }
 

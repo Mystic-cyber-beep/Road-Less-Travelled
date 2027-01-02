@@ -6,6 +6,7 @@ import { Alert, Pressable, ScrollView, View, useWindowDimensions } from 'react-n
 import { DurationScale } from '../../components/DurationScale';
 import { PinThumb, Sheet } from '../../components/PinButton';
 import { PageScroll, PlainPage } from '../../components/PlainPage';
+import { MapsLine } from '../../components/PictureCredit';
 import { PlanMap } from '../../components/PlanMap';
 import { PlanStops, whereName } from '../../components/PlanStops';
 import { Segmented } from '../../components/brand';
@@ -148,6 +149,7 @@ export default function PlanFromBoard() {
               );
             })}
           </View>
+          <MapsLine />
           {mode === 'one' ? <ToggleRow title="Add a good place close by" subtitle="Only when it fits, and it says it isn’t from your board" value={extra} onChange={setExtra} /> : null}
         </Section>
 

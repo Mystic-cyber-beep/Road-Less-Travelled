@@ -5,6 +5,7 @@ import { View } from 'react-native';
 import { PAPER } from '../core/bigType';
 import { Pin, pinAsPlace, placeKindOf } from '../core/pins';
 import { PLACE_KINDS } from '../core/places';
+import { PICTURE_CREDIT } from '../core/spotMap';
 import { usePinCovers } from '../services/pinCovers';
 import { hasKnownPhoto, leadPhoto, heroOf, usePlaceGallery } from '../services/placeGallery';
 import { usePlaceMap } from '../services/placeMaps';
@@ -27,10 +28,10 @@ export function usePinPhoto(pin: Pin | null): PinPhoto | null {
   return h ? { source: h.asset ?? { uri: h.uri }, credit: h.credit, short: h.short, link: h.link } : null;
 }
 
-/** Whose photo it is, under a picture and never on it. */
-export function PinCredit({ pin }: { pin: Pin }) {
+/** Whose photo it is, or whose map (`map`: the photo wouldn't load), under a picture and never on it. */
+export function PinCredit({ pin, map }: { pin: Pin; map?: boolean }) {
   const t = useTheme(), photo = usePinPhoto(pin);
-  return photo ? <T cap={1.5} color={t.muted} style={{ fontSize: 12, lineHeight: 16, alignSelf: 'flex-end' }}>{photo.short || photo.credit}</T> : null;
+  return <T cap={1.5} color={t.muted} style={{ fontSize: 12, lineHeight: 16, alignSelf: 'flex-end' }}>{photo && !map ? photo.short || photo.credit : PICTURE_CREDIT}</T>;
 }
 /** A pin's picture: its photo, or else a piece of map of the very spot with the pin on it. */
 export function PinPicture({ photo: given, pin, width, height, rounded = 18, onSize, onMap }: { /** when whoever writes the words under it has already asked for the photo: the same one, so the two always go together */ photo?: PinPhoto | null; pin: Pin; width: number; height: number; rounded?: number; /** the photo's true size, once it is loaded */ onSize?: (w: number, h: number) => void; /** the photo wouldn't load and the map is there instead (true), or it did load (false): for whoever writes the credit */ onMap?: (yes: boolean) => void }) {

@@ -4,6 +4,7 @@ import { Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
 import { EmptyState } from '../../components/EmptyState';
 import { LetsGoButton } from '../../components/LetsGoButton';
 import { Sheet } from '../../components/PinButton';
+import { MapsLine } from '../../components/PictureCredit';
 import { PrintStack } from '../../components/PrintStack';
 import { todayUtc, whenWords } from '../../components/TripParts';
 import { BigRow, Button, T } from '../../components/ui';
@@ -32,6 +33,7 @@ export default function Trips() {
             <PrintStack pins={x.pins} cover={x.cover} width={Math.min(150, width * 0.36)} height={104} />
             <View style={{ ...(under ? null : { flex: 1 }), gap: 2 }}><T variant="display">{b.name}</T><T style={{ fontWeight: '700' }} color={t.muted}>{sub}</T></View>
           </Pressable>); })}
+        {trips.length ? <MapsLine /> : null}
         {boards.length ? <BigRow icon="albums-outline" title="Start from a board" onPress={() => setFrom(true)} /> : null}
         {SHOW.testTools ? <BigRow icon="film-outline" title={DEMO_NAME} sub="Made up, to try the player" onPress={() => open(DEMO_ID)} /> : null}
       </ScrollView>

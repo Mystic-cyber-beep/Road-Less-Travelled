@@ -4,6 +4,7 @@ import { Pressable, RefreshControl, ScrollView, SectionList, View, useWindowDime
 import { DayFeature, DayRow, DaySheet } from '../../components/JourneyDays';
 import { MapRangeSheet } from '../../components/MapRangePicker';
 import { Sheet } from '../../components/PinButton';
+import { MapsLine } from '../../components/PictureCredit';
 import { PurposeSheet } from '../../components/PurposeSheet';
 import { BigRow, BigTitle, Button, Chip, SquareButton, T } from '../../components/ui';
 import { useTabClearance } from '../../components/tabBar';
@@ -171,6 +172,7 @@ function Journeys() {
         ListEmptyComponent={rows.length ? (
           <View style={{ padding: 32, alignItems: 'center' }}><T center>No {only || 'trips'} yet.</T></View>
         ) : undefined}
+        ListFooterComponent={months.size ? <MapsLine /> : undefined}
         renderItem={({ item }) => (
           <View style={{ width: page, alignSelf: 'center', paddingHorizontal: EDGE }}>
             {item === latest || item === second ? <View style={{ paddingBottom: 20 }}><DayFeature day={item} width={w} big={item === latest} late={late} steps={stepsOf(item)} onOpen={setOpen} /></View> : (

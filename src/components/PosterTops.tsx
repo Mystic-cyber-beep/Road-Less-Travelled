@@ -10,8 +10,9 @@ import { walkerOf } from '../core/vehicleMarkers';
 import { useLook } from '../services/mapLook';
 import { frameOf, useFrameMap } from '../services/placeMaps';
 import { useApp } from '../state/store';
-import { CREDIT, useTheme } from '../theme';
+import { useTheme } from '../theme';
 import { LittleScene } from './LittleScene';
+import { PictureCredit } from './PictureCredit';
 import { BIG, PAGE_TOP, usePage, useSkyClock } from './PosterPage';
 import { useTabClearance } from './tabBar';
 import { BigTitle, T } from './ui';
@@ -75,7 +76,7 @@ export function RoadsTop({ past, lines, title, line, right, onPress, children }:
             <Path d={d} stroke={glow.light} strokeWidth={7} fill="none" strokeLinecap="round" strokeLinejoin="round" />
             <Path d={d} stroke={road} strokeWidth={4} fill="none" strokeLinecap="round" strokeLinejoin="round" />
           </Svg></View>
-          <T cap={1.2} color={c.scene.text} style={{ position: 'absolute', right: 8, bottom: 6, ...CREDIT.map }}>© OpenStreetMap</T>
+          <PictureCredit night={t.dark} right={8} />
         </View>
         <LinearGradient pointerEvents="none" colors={[c.scene.sky[0], c.scene.sky[1], end, `${end}00`]} locations={[0, 0.5, 0.78, 1]} style={{ position: 'absolute', left: 0, right: 0, top: 0, height: sky + 70 }} />
       </Pressable>

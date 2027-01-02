@@ -1,4 +1,4 @@
-import { StaticMapBoundsOptions, StaticMapCenterOptions, StaticMapImageManager } from '@maplibre/maplibre-react-native';
+import type { StaticMapBoundsOptions, StaticMapCenterOptions } from '@maplibre/maplibre-react-native';
 import * as FileSystem from 'expo-file-system/legacy';
 import { useEffect, useMemo, useState } from 'react';
 import { useWindowDimensions } from 'react-native';
@@ -9,6 +9,7 @@ import { Placed, Room, SPOT_LOOKS, SpotLook, Strip, clearOf, spotStyle, stripsOf
 import { OWN, getDb } from '../data/db';
 import { useApp } from '../state/store';
 import { useTheme } from '../theme';
+import { mapPicture } from './mapPicture';
 import { inSteps } from './pauses';
 
 /**
@@ -45,8 +46,40 @@ async function next(): Promise<void> {
   for (let job = waiting.shift(); job; job = waiting.shift()) { soon.delete(job.key); await job.run(); }
   drawing = false;
 }
-/** The night maps were made lighter on 1 January 2027: a picture from before isn't the same one, so it is drawn again the first time it is wanted. */
-const drawnAs = (look: SpotLook) => (look === 'dark' ? 'dark8' : look);
+/** Goes up when the pictures change. 9: without the credits the map library wrote into them (2 January 2027). */
+const drawnAs = (look: SpotLook) => `${look}9`;
+/** The name of the same picture from before that. Empty: there can't be one. */
+const before = (key: string) => (key.startsWith('dusk2_') ? key.replace('dusk2_', 'dusk_') : /_(gulf|red|redNight|dark)9(_\d+)?$/.test(key) ? key.replace(/9(_\d+)?$/, (_, i = '') => `${key.includes('_dark9') ? '8' : ''}${i}`) : '');
+const fileOf = (key: string) => `${DIR}${key}.png`, there = async (key: string) => !!key && !!(await FileSystem.getInfoAsync(fileOf(key)).catch(() => null))?.exists;
+
+/**
+ * A kept picture from before is shown until its new one is there, so nothing goes blank, with or without reception. They are drawn again only when they
+ * are looked at, one at a time, with a rest in between, and after every picture that somebody is waiting for. Then the old one goes.
+ */
+export const REST = 1500;
+const old = new Map<string, string>(), renewals = new Map<string, () => Promise<boolean>>(), told = new Set<(key: string) => void>();
+let renewing = false;
+async function renew(key: string, again: () => Promise<boolean>) {
+  renewals.set(key, again);
+  if (renewing) return;
+  renewing = true;
+  try {
+    while (renewals.size) {
+      await new Promise((r) => setTimeout(r, REST));
+      if (drawing) continue;
+      const [k, job] = [...renewals].pop()!; // what was looked at last is likeliest still on the page
+      const ok = await job().catch(() => false);
+      renewals.delete(k);
+      if (!ok) { renewals.clear(); break; } // no reception: they are asked for again the next time they are looked at
+      told.forEach((f) => f(k));
+    }
+  } finally { renewing = false; }
+}
+const drop = async (key: string) => { old.delete(key); await FileSystem.deleteAsync(fileOf(before(key)), { idempotent: true }).catch(() => {}); };
+/** Calls back when a picture on the page has been drawn again. */
+function useRenewed(key: string, then: () => void) {
+  useEffect(() => { if (!key) return; const f = (k: string) => { if (k === key) then(); }; told.add(f); return () => { told.delete(f); }; }, [key]);
+}
 let tidied = false;
 /** The night pictures from before that, once, when the first new one is there. Nothing waits for it. */
 async function dropOld() {
@@ -58,17 +91,20 @@ let failedAt = 0; // no reception: don't make every pin in a long wall wait its 
 
 type Picture = (Pick<StaticMapBoundsOptions, 'bounds'> | Pick<StaticMapCenterOptions, 'center' | 'zoom'>) & { mapStyle: string; width: number; height: number };
 /** One picture, once: from memory, from the cache, or drawn when its turn comes. */
-function picture(key: string, what: () => Picture | Promise<Picture>, first?: boolean): Promise<string | null> {
+function picture(key: string, what: () => Picture | Promise<Picture>, first?: boolean, /** one strip of several: the old ones are changed for the new ones all together, by whoever asks */ whole?: boolean): Promise<string | null> {
   const got = done.get(key);
   if (got) return Promise.resolve(got);
   const going = busy.get(key);
   if (going) return going;
   const job = (async () => {
-    const file = `${DIR}${key}.png`;
-    if ((await FileSystem.getInfoAsync(file).catch(() => ({ exists: false }))).exists) { done.set(key, file); return file; }
-    const uri = await takeTurn(key, () => draw(what, file), first);
-    if (uri) done.set(key, uri);
-    return uri;
+    const file = fileOf(key), was = before(key), make = async (now?: boolean) => { const uri = await takeTurn(key, () => draw(what, file), now); if (uri) done.set(key, uri); return uri; };
+    if (await there(key)) { done.set(key, file); return file; }
+    if (!whole && (await there(was))) {
+      old.set(key, fileOf(was));
+      renew(key, async () => { const ok = !!(await make()); if (ok) await drop(key); return ok; });
+      return fileOf(was);
+    }
+    return make(first);
   })().finally(() => busy.delete(key));
   busy.set(key, job);
   return job;
@@ -79,7 +115,7 @@ async function draw(what: () => Picture | Promise<Picture>, file: string): Promi
   const wanted = await what();
   let timer: ReturnType<typeof setTimeout> | undefined;
   const uri = await Promise.race([
-    StaticMapImageManager.createImage({ ...wanted, output: 'file', logo: false } as StaticMapCenterOptions),
+    mapPicture({ ...wanted, output: 'file' } as StaticMapCenterOptions),
     new Promise<null>((r) => { timer = setTimeout(() => r(null), WAIT); }),
   ]).catch(() => null);
   clearTimeout(timer);
@@ -141,7 +177,8 @@ function usePicture(key: string, make: () => Promise<string | null>): string | n
     make().then((uri) => { if (live && uri) setGot({ key, uri }); });
     return () => { live = false; };
   }, [key]);
-  return (key && done.get(key)) || (got?.key === key ? got.uri : null);
+  useRenewed(key, () => setGot({ key, uri: done.get(key)! }));
+  return (key && (done.get(key) ?? old.get(key))) || (got?.key === key ? got.uri : null);
 }
 export function usePlaceMap(p: LonLat | null): string | null {
   const look = useSpotLook();
@@ -177,9 +214,22 @@ export function useFrameMap(f: Frame | null, width: number, height: number, as?:
 export type NamedMap = (Strip & { uri: string })[];
 const lately = new Map<string, string[]>();
 export async function namedMap(f: Placed, room: Room, width: number, height: number, big: number, only?: string): Promise<NamedMap | null> {
+  const key = namedKey(f, room, width, height, big, only), { strips } = stripsOf(f, width, height), was = (i: number) => before(`${namedKey(f, { ...room, id: room.was ?? room.id }, width, height, big, only)}_${i}`);
+  const all = async (name: (i: number) => string) => { for (const i of strips.keys()) if (!(await there(name(i)))) return false; return true; };
+  if (strips.every((_, i) => done.has(`${key}_${i}`)) || (await all((i) => `${key}_${i}`)) || !(await all(was))) return drawNamed(f, room, width, height, big, only);
+  renew(key, async () => {
+    if (!(await drawNamed(f, room, width, height, big, only))) return false;
+    old.delete(key);
+    for (const i of strips.keys()) await FileSystem.deleteAsync(fileOf(was(i)), { idempotent: true }).catch(() => {});
+    return true;
+  });
+  old.set(key, was(0).slice(0, -1));
+  return strips.map((s, i) => ({ ...s, uri: fileOf(was(i)) }));
+}
+async function drawNamed(f: Placed, room: Room, width: number, height: number, big: number, only?: string): Promise<NamedMap | null> {
   const key = namedKey(f, room, width, height, big, only), { up, strips } = stripsOf(f, width, height), out: NamedMap = [];
   for (const [i, s] of strips.entries()) {
-    const uri = await picture(`${key}_${i}`, () => ({ center: s.center, zoom: s.zoom, width: s.width, height: s.height, mapStyle: spotStyle('dark', { clear: clearOf(room.clear, f, s), big: big * up, ...(i ? { to: f.back([0, (height * i) / strips.length])[1] } : {}), ...(i < strips.length - 1 ? { from: f.back([0, (height * (i + 1)) / strips.length])[1] } : {}) }) }), true);
+    const uri = await picture(`${key}_${i}`, () => ({ center: s.center, zoom: s.zoom, width: s.width, height: s.height, mapStyle: spotStyle('dark', { clear: clearOf(room.clear, f, s), big: big * up, ...(i ? { to: f.back([0, (height * i) / strips.length])[1] } : {}), ...(i < strips.length - 1 ? { from: f.back([0, (height * (i + 1)) / strips.length])[1] } : {}) }) }), true, true);
     if (!uri) return null; // all of it, or the plain ground
     out.push({ ...s, uri });
   }
@@ -195,20 +245,22 @@ export function useNamedMap(f: Placed | null, room: Room | null, width: number, 
   const big = Math.round(Math.min(1.3, Math.max(1, useWindowDimensions().fontScale)) * 10) / 10, key = f && room ? namedKey(f, room, width, height, big, only) : '';
   const [got, setGot] = useState<{ key: string; map: NamedMap } | null>(null);
   // drawn already: there at once, as any kept picture is
-  const now = useMemo(() => { if (!f || !key) return null; const s = stripsOf(f, width, height).strips.map((x, i) => ({ ...x, uri: done.get(`${key}_${i}`) ?? '' })); return s.every((x) => x.uri) ? s : null; }, [key]);
+  const [again, setAgain] = useState(0); useRenewed(key, () => setAgain((n) => n + 1));
+  const now = useMemo(() => { if (!f || !key) return null; const s = stripsOf(f, width, height).strips.map((x, i) => ({ ...x, uri: done.get(`${key}_${i}`) ?? '' })); return s.every((x) => x.uri) ? s : null; }, [key, again]);
+  const kept = useMemo(() => { const was = f && key && !now ? old.get(key) : null; return was ? stripsOf(f!, width, height).strips.map((x, i) => ({ ...x, uri: fileOf(`${was}${i}`) })) : null; }, [key, now]);
   useEffect(() => {
     if (!key || now) return;
     let live = true;
     namedMap(f!, room!, width, height, big, only).then((map) => { if (live && map) setGot({ key, map }); }, () => {});
     return () => { live = false; };
   }, [key]);
-  return now ?? (got?.key === key ? got.map : null);
+  return now ?? kept ?? (got?.key === key ? got.map : null);
 }
 
 /** Any picture of a map in a look of its own (`name`), with lines on it: pink where nobody has driven yet, gold where they have. */
 export interface DuskLine { line: LonLat[]; color: string; glow: string; edge: string }
 export function useDuskMap(id: string, name: string, mapStyle: string, view: { bounds: [number, number, number, number] } | Frame, lines: DuskLine[], width: number, height: number): string | null {
-  const key = `dusk_${name}_${id.replace(/\W/g, '-')}_${width}x${height}${lines.map((l) => l.color.slice(1)).join('')}`;
+  const key = `dusk2_${name}_${id.replace(/\W/g, '-')}_${width}x${height}${lines.map((l) => l.color.slice(1)).join('')}`;
   return usePicture(key, () => picture(key, () => {
     const style = JSON.parse(mapStyle);
     lines.forEach(({ line, color, glow, edge }, i) => {

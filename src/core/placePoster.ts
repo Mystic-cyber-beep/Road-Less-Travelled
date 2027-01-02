@@ -7,7 +7,7 @@ import { PlaceKind } from './places';
  * poster looks (core/posterMap.ts). This says how it is framed; services/placePosters.ts makes it and keeps it.
  */
 /** Goes up when the framing or the colours change, so older pictures are made again. */
-export const POSTER_VERSION = 2;
+export const POSTER_VERSION = 3; // 3: without the credits the map library wrote into them
 /** One size for every card, in the map's own points; cards show the part around the place. */
 export const STILL = { width: 480, height: 640 };
 /** How far down the picture the place is. The land above it runs back to the horizon, where the card's own sky begins. */
