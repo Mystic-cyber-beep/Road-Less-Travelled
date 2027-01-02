@@ -2989,6 +2989,7 @@ development.
 
 | Date | Session summary |
 |---|---|
+| 2 Jan 2027, the 12-person test, run 117 | 🟡 Store version on the practice phone: the walk passed; its self-starting drives have to be run again, because the test put the phone in two places in turn. Found by it and mended ☑️ (in tests): one wrong place kilometres off could keep a trip nobody took. |
 | 2 Jan 2027, live sharing again | ☑️ An independent check said no to the two-person trial. What it found is fixed and tested on a computer: the server checks every call, a share stays with its phone, home is better hidden, and it goes off by itself after three hours. The checker looks again next. Nothing switched on, no phone tried |
 | 2 Jan 2027, midday | ☑️ Live sharing: switch-on, switch-off and growth to 15 adults rehearsed on a computer; home asked for first and hidden; people no longer hidden under the card on the map. On its own branch, not on a phone, nothing switched on |
 | 2 Jan 2027 (the 12-person test) | team/store-watch, team/launch-store and team/launch-app joined with today's app on team/twelve. Google's current rules checked against the code and the forms. Kara's list shortened, with what would show their address marked. A practice-phone check of trips that begin by themselves in the store version is written, not run. Nothing sent, signed or published |
