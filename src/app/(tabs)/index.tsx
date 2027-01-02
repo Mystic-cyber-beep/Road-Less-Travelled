@@ -721,10 +721,10 @@ function ExploreScreen() {
             label="Follow my location"
             color={follow ? t.primary : t.text}
             onPress={async () => {
-              const here = await getHere();
-              if (!here) return Alert.alert('Location', await noLocationReason());
+              const here = await getHere({ now: true }), s = store.get(); // a trip has its own newest position, also in a tunnel
+              if (!here && !(s.recording && s.live.track.length)) return Alert.alert('Location', await noLocationReason());
               setFollow(true);
-              mapRef.current?.comeCloser();
+              mapRef.current?.comeCloser(here ?? undefined);
             }}
           />}
         </View>

@@ -13,4 +13,11 @@ appId: app.roadlesstravelled
       - tapOn: { point: '80%, 40%', retryTapIfNoChange: false, waitToSettleTimeoutMs: 50 }
       - extendedWaitUntil: { visible: 'Pause', timeout: 10000 }
       - tapOn: { text: 'Pause', retryTapIfNoChange: false, waitToSettleTimeoutMs: 50 }
+# The practice iPhone took 9 seconds between the two presses (run 134), and the controls had stepped aside again by then, as they should.
+# Somebody's thumb is there straight away: so the button is pressed where it is, without looking for it first. It still has to stop.
+- runFlow:
+    when: { platform: iOS, notVisible: 'Play' }
+    commands:
+      - tapOn: { point: '80%, 40%', retryTapIfNoChange: false, waitToSettleTimeoutMs: 50 }
+      - tapOn: { point: '50%, 90%', retryTapIfNoChange: false, waitToSettleTimeoutMs: 50 }
 - extendedWaitUntil: { visible: 'Play', timeout: 10000 }

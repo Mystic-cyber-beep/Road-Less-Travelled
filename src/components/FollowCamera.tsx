@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
-import { AppState } from 'react-native';
-import { useCurrentPosition } from '@maplibre/maplibre-react-native';
+import { AppState, Platform } from 'react-native';
+import { LocationManager, useCurrentPosition } from '@maplibre/maplibre-react-native';
 import { LonLat, haversine } from '../core/geo';
 import { Motion, courseOfTrack, metresPerPoint, stepMotion } from '../core/vehicleMarkers';
 import { store } from '../state/store';
@@ -19,15 +19,24 @@ export interface FollowMove { center: LonLat; /** the way they are going; not sa
  * also standing still), and it ends at the first slide of a finger. At most one movement for each position, none while standing still (so nothing is
  * drawn and it costs no battery), and none while nobody is looking at it: after that it is put right at once, without a flight.
  */
-export function FollowCamera({ at: mapAt, zoom, held, move, turned, again, shown, still }: {
+export function FollowCamera({ at: mapAt, zoom, held, move, turned, again, shown, still, pressed = 0 }: {
   /** where the map is now */ at(): LonLat; zoom(): number; /** a hand is on the map: it is theirs until it is off */ held(): boolean; move(m: FollowMove): void;
   /** the way they are going, when it changes */ turned?(way: number | null): void; /** the map is the page being looked at */ shown: boolean; /** less movement asked for: the car doesn't slide, so neither does the map */ still: boolean;
   /** anything new here puts the map right again (the fingers have just left it) */ again: number;
+  /** how often "Follow my location" was pressed */ pressed?: number;
 }) {
   const pos = useCurrentPosition(), motion = useRef<Motion | null>(null), last = useRef<{ at: LonLat; way: number | null } | null>(null);
-  const go = useRef((_: 'next' | 'again' | 'back') => {}), first = useRef(true);
+  const go = useRef((_: 'next' | 'again' | 'back') => {}), first = useRef(true), old = useRef<typeof pos>(undefined);
+  // Pressed: the map has just been taken to where the phone is now. What the map library still holds may be from before, and would pull it
+  // back; and on Android, if Location was off when it asked, it only overhears what others ask for. So it asks again (nothing extra is left running).
+  useEffect(() => {
+    if (!pressed) return;
+    const look = (p: NonNullable<typeof pos>) => { old.current = p; };
+    LocationManager.addListener(look); LocationManager.removeListener(look); // it says what it holds at once
+    if (Platform.OS === 'android') { LocationManager.stop(); LocationManager.start(); }
+  }, [pressed]);
   go.current = (why) => {
-    const track = store.get().recording ? store.get().live.track : [], c = pos?.coords;
+    const track = store.get().recording ? store.get().live.track : [], c = pos === old.current ? undefined : pos?.coords;
     const at: LonLat | null = c ? [c.longitude, c.latitude] : track.length ? track[track.length - 1] : null, way = motion.current?.heading ?? courseOfTrack(track);
     if (!at || held() || !shown || AppState.currentState !== 'active') return;
     const was = last.current;
