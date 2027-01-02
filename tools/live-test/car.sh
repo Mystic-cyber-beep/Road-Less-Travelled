@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# Run 143: it followed the gold road, but one failed first request left the land and streets out. It asks again now.
 # Run 136: in front on iOS 26.2, but the map was the sea at 0,0. It asks for a position now.
 # First run: 2 January 2027, run 128: our app was on the car, and the part of CarPlay that draws the buttons crashed as the map came up.
 # Our map in the Simulator's CarPlay window ("[car]" in live-test.yml, docs/CAR_SCREEN.md). The car opens the app first, with the phone's own
