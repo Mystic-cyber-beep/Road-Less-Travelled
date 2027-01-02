@@ -37,7 +37,7 @@ env:
   # "[deleted]": only "Delete everything" with the app closed on it, and two people taking turns on one phone, on both phones
   # "[cool]": only a drive passed on, opened as somebody who was sent it, and followed, on both phones
   # "[discover map]": only Discover's map moved and pinched from on top of a photo (no pinch on the iPhone), on both phones
-  # "[eat]": only "Where can I eat?" with two food needs, and a place opened on the map, on both phones (run 120 is the first)
+  # "[eat]": only "Where can I eat?" with two food needs, and a place opened on the map, on both phones (run 120 was the first)
   # "[home]": the front page, a shared drive, and the app put over the top of the one before with everything kept, on both phones
   # "[iphone new]": what is new since the last iPhone version, on the iPhone only
   # "[iphone store]": only the version for the stores, on the iPhone, when that is all that's left to check
