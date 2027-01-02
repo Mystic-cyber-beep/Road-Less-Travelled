@@ -1,10 +1,11 @@
 import { BBox, LonLat, bboxIntersects, bboxOf, expandBBox, haversine, lerp } from '../core/geo';
 import { readAnswer, writeList } from '../core/bigJson';
-import { Junction, PhoneWay, kerbNear, nextJunction, phoneWaySlowly } from '../core/phoneRoute';
+import { Junction, PhoneWay, exitsAgain, kerbNear, nextJunction, phoneWaySlowly } from '../core/phoneRoute';
 import { gently } from '../core/slices';
 import { BIG_ROADS, MID_ROADS, SquareKind } from '../core/roadSquares';
-import { Way, everyRoad } from '../core/roads';
-import { Rules, WayGraph, Wish, footWay, noRules as nothing, readRules } from '../core/wayGraph';
+import { Way, everyRoad, tileKeyFor } from '../core/roads';
+import { Rules, WayGraph, Wish, addRules, footWay, noRules as nothing, readRules, rulesFor } from '../core/wayGraph';
+import type { RouteStep } from '../core/navigation';
 import { fmtKm } from '../core/units';
 import { getDb, inTransaction } from '../data/db';
 import { store } from '../state/store';
@@ -78,7 +79,7 @@ export function areaQuery(a: Area): string {
     ...boxes('foot', a.foot).map((b) => `way["highway"~"^(footway|path|pedestrian|steps|cycleway|bridleway)$"]["access"!~"^(private|no)$"](${b});way["highway"="service"]["service"!="driveway"]["access"!~"^(private|no)$"](${b});`),
   ].join('');
   const turns = [...boxes('rules', a.rules), ...boxes('mid', a.mid), ...boxes('big', a.big)];
-  return `[out:json][timeout:60][maxsize:134217728];${ways ? `(${ways});out body geom qt;` : ''}${turns.length ? `(${turns.map((b) => `way["highway"]["junction"~"^(roundabout|circular)$"](${b});`).join('')});out ids;(${turns.map((b) => `rel["type"="restriction"](${b});`).join('')});out body;` : ''}`;
+  return `[out:json][timeout:60][maxsize:134217728];${ways ? `(${ways});out body geom qt;` : ''}${turns.length ? `(${turns.map((b) => `way["highway"]["junction"~"^(roundabout|circular)$"](${b});`).join('')});out ids;(${turns.map((b) => `rel["type"="restriction"](${b});`).join('')});out body;(${turns.map((b) => `node["barrier"](${b});`).join('')});out tags;` : ''}`;
 }
 const textOf = async (s: Square, rest: () => Promise<void>) => `{"ways":${await writeList(s.ways, rest)},"rules":${JSON.stringify(s.rules)}}`;
 /** An answer, cut into the squares it was asked for. */
@@ -91,7 +92,7 @@ async function keep(a: Area, json: any): Promise<void> {
   const within = async (ways: Boxed[], b: BBox) => { const out: Way[] = []; for (let i = 0; i < ways.length; i++) { if (bboxIntersects(ways[i].b, b)) out.push(ways[i].w); if (i % 4000 === 3999) await rest(); } await rest(); return out; };
   const all = await boxed(roads);
   // banned turns carry no position: each square keeps those of its own roads
-  const own = (ways: Way[]): Rules => { const ids = new Set(ways.map((w) => w.id)); return { turns: rules.turns.filter((t) => ids.has(t.from)), round: rules.round.filter((i) => ids.has(i)) }; };
+  const own = (ways: Way[]): Rules => rulesFor(rules, ways);
   for (const kind of ['mid', 'big'] as const) { const re = new RegExp(ROADS[kind]), some = a[kind].length ? all.filter((x) => re.test(x.w.h)) : []; for (const k of a[kind]) { const ways = await within(some, boxOf(kind, k)); rows.push([`${kind}:${k}`, { ways, rules: own(ways) }]); } }
   for (const k of a.rules) rows.push([`rules:${k}`, { ways: [], rules: a.full.includes(k) ? own(await within(all, boxOf('full', k))) : rules }]);
   if (a.foot.length) { const paths = json.elements.filter((e: any) => e.type === 'way').flatMap((e: any) => { const w = footWay(e); return w ? [w] : []; }), lines = await boxed(paths); for (const k of a.foot) rows.push([`foot:${k}`, { ways: await within(lines, boxOf('foot', k)), rules: nothing() }]); }
@@ -230,11 +231,9 @@ const idOf = (a: Area, walk: boolean) => [walk ? 'w' : 'd', ...a.mid, '|', ...a.
 
 /** Null once nobody wants it any more. */
 async function graphOf(a: Area, walk: boolean, more?: () => boolean): Promise<WayGraph | null> {
-  const ways: Way[] = [], rules = nothing(), rest = breather();
+  const ways: Way[] = [], rules = nothing(), rest = breather(), had = new Set<string>();
   // the newer squares first: where a road is in both, theirs is the one with roundabouts and limits
-  await eachSquare(a, rest, async (s) => { for (const w of s.ways) ways.push(w); for (const t of s.rules.turns) rules.turns.push(t); for (const i of s.rules.round) rules.round.push(i); await rest(); });
-  const seen = new Set<string>();
-  rules.turns = rules.turns.filter((r) => { const k = `${r.from},${r.via},${r.to},${r.only}`; return !seen.has(k) && !!seen.add(k); });
+  await eachSquare(a, rest, async (s) => { for (const w of s.ways) ways.push(w); addRules(rules, s.rules, had); await rest(); });
   return gently(WayGraph.making(ways, rules, { walk }), rest, more);
 }
 /**
@@ -332,16 +331,28 @@ const routeOf: RouteProvider['route'] = async ({ from, to, heading, walk = false
     catch (e) { if (!first || signal?.aborted) throw e; rougher = true; }
   }
   if (!way) throw new NoRoute(gone || !g.edges ? 'offline' : 'none');
+  const steps = walk ? way.steps : await countedExits(way, area.full);
   if (TRACING) (require('./driveCheck') as typeof import('./driveCheck')).timed({ download: got - began, work: Date.now() - got, again: !!again, km: Math.round(way.distance / 100) / 10 });
   const rough = way.unsealed > 100;
   return {
-    line: way.line, distance: way.distance, duration: way.duration, steps: way.steps, limits: way.limits, notices: [], walk,
-    about: [...(rough ? ['unsealed' as const] : []), ...(way.toll ? ['toll' as const] : []), ...(way.ford ? ['ford' as const] : [])],
+    line: way.line, distance: way.distance, duration: way.duration, steps, limits: way.limits, notices: [], walk,
+    about: [...(rough ? ['unsealed' as const] : []), ...(way.toll ? ['toll' as const] : []), ...(way.ford ? ['ford' as const] : []), ...(way.gate ? ['gate' as const] : [])],
     ...(rough ? { unsealed: way.unsealed } : {}), ...(prefs?.fresh ? { fresh: way.fresh } : {}),
     by: 'this phone', credit: '© OpenStreetMap contributors', at: Date.now(),
     note: [gone || rougher ? 'Some of the road map couldn’t be downloaded, so there may be a better way.' : '', noPaths ? 'Footpaths couldn’t be downloaded, so this keeps to streets.' : '', noRules ? 'Banned turns couldn’t be downloaded, so watch the signs at every turn.' : ''].filter(Boolean).join(' ') || undefined,
   };
 };
+/** Between the two ends only the bigger roads are at hand, so a roundabout's small exits are missing there: count them from the squares of every road, if the phone has them. Nothing is asked of anyone for this. */
+async function countedExits(way: PhoneWay, full: string[]): Promise<RouteStep[]> {
+  const whole = new Set(full), key = (p: LonLat) => tileKeyFor(p[0], p[1]), want = [...new Set(way.rings.map((r) => key(r.lonlat)))].filter((k) => !whole.has(k));
+  if (!want.length) return way.steps;
+  const lack = new Set(await missingTiles(want)), came = await shippedRoads(), have = want.filter((k) => !lack.has(k) || came?.has('full', k)), ways: Way[] = [];
+  if (have.length) await eachSquare({ ...none(), full: have }, breather(), async (s) => { for (const w of s.ways) ways.push(w); });
+  const is = new Set(have);
+  // those at the ends were counted from every road already
+  const fixed = exitsAgain(way.steps, way.rings.filter((r) => !whole.has(key(r.lonlat))), (p) => (is.has(key(p)) ? ways : null));
+  return fixed;
+}
 /** "150 km", for saying why there's none. */
 export const phoneReach = (walk?: boolean): string => fmtKm((walk ? PHONE_KM.walk : PHONE_KM.drive) * 1000, 0);
 

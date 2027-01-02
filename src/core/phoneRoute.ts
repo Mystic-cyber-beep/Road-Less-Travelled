@@ -2,7 +2,7 @@ import { LonLat, bearing, bearingDiff, haversine, lerp } from './geo';
 import { RouteStep, SpeedLimit, Turn } from './navigation';
 import { Way } from './roads';
 import { Work, allOf } from './slices';
-import { Found, WayGraph, Wish, isPath, turnBy } from './wayGraph';
+import { Found, WayGraph, Wish, countExits, isPath, turnBy } from './wayGraph';
 
 /**
  * Turn-by-turn directions worked out on the phone, from the road map it keeps (OpenStreetMap). Nobody is
@@ -12,7 +12,9 @@ export interface PhoneWay {
   line: LonLat[]; distance: number; duration: number; steps: RouteStep[]; limits: SpeedLimit[];
   /** metres of it that are gravel or dirt, says the map, and metres on roads never been on (when asked for) */
   unsealed: number; fresh: number;
-  toll: boolean; ford: boolean;
+  toll: boolean; ford: boolean; /** a gate that may be shut, says the map */ gate: boolean;
+  /** each roundabout: where along the way, where on the map, and its points from going in to coming out (`exitsAgain`) */
+  rings: { at: number; lonlat: LonLat; nodes: number[] }[];
 }
 
 const isLink = (w: Way) => w.h.endsWith('_link'), isFast = (w: Way) => w.h === 'motorway' || w.h === 'trunk';
@@ -34,7 +36,7 @@ export function* phoneWaySlowly(g: WayGraph, from: LonLat, to: LonLat, o: WayWis
   yield;
   const w = describe(g, f);
   // facing the other way, with no better choice: that has to be said
-  if (heading != null && heading >= 0 && w.line.length > 1 && bearingDiff(heading, along(w.line, 18)) > 110) w.steps[0] = { ...w.steps[0], turn: 'u-turn' };
+  if (heading != null && heading >= 0 && w.line.length > 1 && bearingDiff(heading, along(w.line, 18)) > 110 && bearingDiff(heading, along(w.line, 1)) > 110) w.steps[0] = { ...w.steps[0], turn: 'u-turn' };
   return w;
 }
 function along(line: LonLat[], m: number): number { let i = 0, d = 0; while (i + 1 < line.length && d < m) d += haversine(line[i], line[++i]); return bearing(line[0], line[i]); }
@@ -45,14 +47,18 @@ export function turnAt(g: WayGraph, a: number, b: number): Turn | null {
   const by = turnBy(g.comes(a), g.leaves(b)), size = Math.abs(by), side = by < 0 ? 'left' : 'right';
   if (!g.walk && isLink(wa) && isFast(wb) && size < 60) return 'merge';
   if (size > 165) return 'u-turn';
-  // the road only bends, or changes its name; a square corner into a street of another name is worth saying
-  if (!alt.length) return size >= 60 && nameOf(wa) !== nameOf(wb) && nameOf(wb) ? (size > 130 ? `sharp-${side}` : side) : null;
+  // the road only bends, or changes its name; a square corner into a street of another name is worth saying, and so is
+  // any square corner where another road can be seen, though it may not be driven into
+  const seen = () => g.from(g.end(a)).some((d) => d !== b && d !== (a ^ 1) && !g.round(d) && Math.abs(turnBy(g.comes(a), g.leaves(d))) < 120), changes = nameOf(wa) !== nameOf(wb) && !!nameOf(wb);
+  if (!alt.length) return (size >= 60 && (changes || seen())) || (size >= 45 && changes && seen()) ? (size > 130 ? `sharp-${side}` : side) : null;
   const others = alt.map((d) => turnBy(g.comes(a), g.leaves(d))).sort((x, y) => Math.abs(x) - Math.abs(y));
   if (!g.walk && isLink(wb) && isFast(wa)) return by < others[0] ? 'exit-left' : 'exit-right';
   if (size >= 60) return size > 130 ? `sharp-${side}` : side;
   // nearly straight on: only worth a word when another road could be mistaken for it
   const same = !!wa.nm && nameOf(wa) === nameOf(wb), straightest = others[0];
   if (Math.abs(straightest) < 60 && (Math.abs(straightest) < size - 5 || !same) && Math.abs(straightest - by) > 8) return size >= 40 ? side : by < straightest ? 'slight-left' : 'slight-right';
+  // a fork like a T, where one street's name goes round the corner
+  if (size >= 45 && others.some((x) => x * by < 0 && Math.abs(x) < 120)) return side;
   return size >= 40 && !same ? side : null;
 }
 
@@ -61,6 +67,7 @@ export function describe(g: WayGraph, f: Found): PhoneWay {
   for (const l of legs) at.push(at[at.length - 1] + l.len);
   // a start or an end right at a corner: the few steps along the other street aren't a turn to announce
   const first = legs.length > 1 && legs[0].len < 8 ? 1 : 0, end = legs.length > first + 1 && legs[legs.length - 1].len < 8 ? legs.length - 1 : legs.length;
+  const rings: PhoneWay['rings'] = [];
   const steps: RouteStep[] = [{ turn: 'start', at: 0, ...road(g.way(legs[first].d)) }];
   for (let i = first + 1; i < end; i++) {
     const a = legs[i - 1].d, b = legs[i].d;
@@ -68,7 +75,10 @@ export function describe(g: WayGraph, f: Found): PhoneWay {
     if (!g.walk && g.round(b)) { // count the ways out, up to the one taken
       let j = i, exit = 0;
       for (; j < legs.length && g.round(legs[j].d); j++) if (g.from(g.end(legs[j].d)).some((d) => !g.round(d) && g.open(d))) exit++;
-      steps.push({ turn: 'roundabout', at: at[i], ...(j < legs.length ? { exit, ...road(g.way(legs[j].d)) } : {}) });
+      let k = j; // out by a slip road: say the road it leads to
+      while (k + 1 < legs.length && at[k + 1] - at[j] < 1500 && !nameOf(g.way(legs[k].d)) && !g.round(legs[k + 1].d)) k++;
+      if (j < legs.length) rings.push({ at: at[i], lonlat: legs[i].line[0], nodes: legs.slice(i, j).flatMap((l) => g.points(l.d)) });
+      steps.push({ turn: 'roundabout', at: at[i], ...(j < legs.length ? { exit, ...road(g.way(legs[k].d)) } : {}) });
       continue;
     }
     const turn = turnAt(g, a, b);
@@ -76,6 +86,11 @@ export function describe(g: WayGraph, f: Found): PhoneWay {
     // a slip road has no name of its own: say the road it leads to
     let k = i;
     if (!g.walk && !nameOf(g.way(b)) && isLink(g.way(b))) while (k + 1 < end && at[k + 1] - at[i] < 1500 && !nameOf(g.way(legs[k].d)) && !g.round(legs[k + 1].d)) k++;
+    // a slip lane cutting the corner is the turn itself, not "keep left" and then a corner nobody mentioned
+    let m = i;
+    while (!g.walk && isLink(g.way(legs[m].d)) && m + 1 < end && at[m + 1] - at[i] < 120) m++;
+    const net = m > i && turn.startsWith('slight') && !isLink(g.way(legs[m].d)) && !g.round(legs[m].d) && !isFast(g.way(a)) ? turnBy(g.comes(a), g.leaves(legs[m].d)) : 0, side = net < 0 ? 'left' : 'right';
+    if (Math.abs(net) >= 50 && Math.abs(net) < 150 && turn.endsWith(side)) { steps.push({ turn: side, at: at[i], ...road(g.way(legs[Math.max(k, m)].d)) }); i = m; continue; }
     steps.push({ turn, at: at[i], ...road(g.way(legs[k].d)) });
   }
   steps.push({ turn: 'arrive', at: at[at.length - 1] });
@@ -88,7 +103,7 @@ export function describe(g: WayGraph, f: Found): PhoneWay {
   // really facing the other way by the second turn, not just round a kink
   const back = (p: number, s: number) => { const i = at.indexOf(p), j = at.indexOf(s); return i > 0 && j > 0 && Math.abs(turnBy(g.comes(legs[i - 1].d), g.leaves(legs[j].d))) > 150; };
   const has = (x: string) => legs.some((l) => g.way(l.d).x?.includes(x));
-  return { line: f.line, distance: f.distance, duration: f.duration, steps: tidy(settle(g, f, at, steps), back), limits, unsealed: g.walk ? 0 : f.unsealed, fresh: f.fresh, toll: !g.walk && has('t'), ford: has('f') };
+  return { line: f.line, distance: f.distance, duration: f.duration, steps: tidy(settle(g, f, at, steps), back), limits, unsealed: g.walk ? 0 : f.unsealed, fresh: f.fresh, toll: !g.walk && has('t'), ford: has('f'), gate: !g.walk && legs.slice(0, -1).some((l) => g.gate(l.d)), rings };
 }
 
 /**
@@ -128,6 +143,16 @@ function settle(g: WayGraph, f: Found, at: number[], steps: RouteStep[]): RouteS
     go();
   }
   return out;
+}
+
+/** Exit numbers put right from every road around each roundabout; no number at all where those roads aren't at hand (`ways` says null). */
+export function exitsAgain(steps: RouteStep[], rings: PhoneWay['rings'], ways: (at: LonLat) => Way[] | null): RouteStep[] {
+  return steps.map((s) => {
+    const r = s.turn === 'roundabout' ? rings.find((x) => x.at === s.at) : undefined, all = r && ways(r.lonlat);
+    if (!r) return s;
+    const { exit: _, ...rest } = s;
+    return all ? { ...rest, exit: countExits(r.nodes, all) } : rest;
+  });
 }
 
 /** Two square turns the same way across a median are one turn back; two "keep left"s a few metres apart are one. */

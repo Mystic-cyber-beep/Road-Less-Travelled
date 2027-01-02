@@ -1,6 +1,6 @@
 import { LonLat, bearing, haversine } from './geo';
 import { Work, allOf } from './slices';
-import { KEEP_OUT, NO_FOOT, Way } from './roads';
+import { KEEP_OUT, NO_FOOT, NOT_BY_CAR, Way } from './roads';
 
 /**
  * The road map as directions need it: junctions and the roads between them, one way or both, with the
@@ -8,23 +8,50 @@ import { KEEP_OUT, NO_FOOT, Way } from './roads';
  * roads and a phone has little room. Pure. (core/roads.ts cuts roads into 50 m pieces instead: that is for
  * what has been explored.)
  */
-export interface TurnRule { from: number; via: number; to: number; /** "only this way" rather than "not this way" */ only?: boolean }
-export interface Rules { turns: TurnRule[]; /** ways that are part of a roundabout, for roads saved before that was kept */ round: number[] }
+export interface TurnRule { from: number; via: number; to: number; /** "only this way" rather than "not this way" */ only?: boolean; /** which turn the sign shows. Needed where a road runs on through the junction, so "onto it" could be either way. Missing on rules saved before 2 Jan 2027 */ side?: 'l' | 'r' | 's' | 'u' }
+/** A ban that runs through a short road rather than one point: mostly "no U-turn" across the gap in a divided road. */
+export interface LongRule { from: number; through: number[]; to: number; only?: boolean }
+export interface Rules { turns: TurnRule[]; /** ways that are part of a roundabout, for roads saved before that was kept */ round: number[]; long?: LongRule[]; /** points on a road no car gets past: bollards, a locked gate */ shut?: number[]; /** gates that may or may not be open */ gates?: number[] }
+/** More rules onto these, each once. */
+export function addRules(to: Rules, more: Rules, had: Set<string>): void {
+  const once = (k: string) => !had.has(k) && !!had.add(k);
+  for (const t of more.turns) if (once(`t${t.from},${t.via},${t.to},${t.only},${t.side}`)) to.turns.push(t);
+  for (const i of more.round) if (once(`o${i}`)) to.round.push(i);
+  for (const l of more.long ?? []) if (once(`l${l.from},${l.through},${l.to},${l.only}`)) (to.long ??= []).push(l);
+  for (const k of ['shut', 'gates'] as const) for (const i of more[k] ?? []) if (once(`${k}${i}`)) (to[k] ??= []).push(i);
+}
+/** The rules that belong to these roads. */
+export function rulesFor(all: Rules, ways: Way[]): Rules {
+  const ids = new Set(ways.map((w) => w.id)), on = all.shut || all.gates ? new Set(ways.flatMap((w) => w.n)) : null, long = all.long?.filter((l) => ids.has(l.from) || l.through.some((t) => ids.has(t))), shut = all.shut?.filter((n) => on!.has(n)), gates = all.gates?.filter((n) => on!.has(n));
+  return { turns: all.turns.filter((t) => ids.has(t.from)), round: all.round.filter((i) => ids.has(i)), ...(long?.length ? { long } : {}), ...(shut?.length ? { shut } : {}), ...(gates?.length ? { gates } : {}) };
+}
+const BLOCKS = /^(bollard|block|jersey_barrier|log|debris|chain|kissing_gate|stile|cycle_barrier|motorcycle_barrier|turnstile|full-height_turnstile|bus_trap|sump_buster|planter|wicket_gate|barrier_board)$/, GATES = /^(gate|lift_gate|swing_gate|sliding_gate|hampshire_gate)$/;
+/** A barrier on the road, for a car: nothing gets past, a gate that may be shut, or nothing to worry about. Saying nothing isn't a yes at a bollard. */
+function barrier(t: Record<string, string>): 'shut' | 'gates' | null {
+  const car = (t.motorcar ?? t.motor_vehicle ?? t.vehicle ?? t.access)?.split(';')[0];
+  if (/^(yes|permissive|designated|destination)$/.test(car ?? '') && t.locked !== 'yes') return null;
+  if (BLOCKS.test(t.barrier ?? '')) return 'shut';
+  return !GATES.test(t.barrier ?? '') ? null : t.locked === 'yes' || (car && NOT_BY_CAR.includes(car)) ? 'shut' : 'gates';
+}
 export const noRules = (): Rules => ({ turns: [], round: [] });
 
-/** Straight from an Overpass answer. Rules through a whole road rather than one point aren't understood, and are left out. */
+/** Straight from an Overpass answer. */
 export function readRules(json: any): Rules {
   const out = noRules();
   for (const e of json?.elements ?? []) {
     if (e.type === 'way' && /^(roundabout|circular)$/.test(e.tags?.junction ?? (e.tags || e.nodes ? '' : 'roundabout'))) out.round.push(e.id);
+    if (e.type === 'node' && e.tags?.barrier) { const b = barrier(e.tags); if (b) (out[b] ??= []).push(e.id); continue; }
     if (e.type !== 'relation') continue;
     const t = e.tags ?? {}, what: string | undefined = t['restriction:motorcar'] ?? t.restriction ?? t['restriction:conditional'];
     if (t.type !== 'restriction' || !what || /motorcar|motor_vehicle/.test(t.except ?? '')) continue;
     const of = (role: string, type: string) => (e.members ?? []).filter((m: any) => m.role === role && m.type === type).map((m: any) => m.ref as number);
-    const via = of('via', 'node')[0];
-    if (via == null || !/^(no|only)_/.test(what)) continue;
+    const via = of('via', 'node')[0], through = of('via', 'way'), only = what.startsWith('only') ? { only: true } : {};
+    if (!/^(no|only)_/.test(what)) continue;
+    if (through.length) { for (const from of of('from', 'way')) for (const to of of('to', 'way')) (out.long ??= []).push({ from, through, to, ...only }); continue; }
+    if (via == null) continue;
+    const side = /_left/.test(what) ? 'l' : /_right/.test(what) ? 'r' : /_straight/.test(what) ? 's' : /_u_turn/.test(what) ? 'u' : undefined;
     // banned only at some hours: kept as banned, because the app can't read the sign
-    for (const from of of('from', 'way')) for (const to of of('to', 'way')) out.turns.push({ from, via, to, ...(what.startsWith('only') ? { only: true } : {}) });
+    for (const from of of('from', 'way')) for (const to of of('to', 'way')) out.turns.push({ from, via, to, ...only, ...(side ? { side } : {}) });
   }
   return out;
 }
@@ -82,6 +109,9 @@ export class WayGraph {
   /** junctions where main roads meet: there are usually lights, and a wait */
   private busy!: Uint8Array;
   private rules = new Map<number, TurnRule[]>();
+  private shut = new Set<number>(); private gates = new Set<number>();
+  /** by the road each goes through */
+  private long = new Map<number, LongRule[]>();
   readonly walk: boolean;
 
   constructor(ways: Way[], rules: Rules = noRules(), o: { walk?: boolean } = {}, build = true) {
@@ -101,6 +131,7 @@ export class WayGraph {
       for (let i = 0; i <= last; i++) uses.set(w.n[i], (uses.get(w.n[i]) ?? 0) + (i === 0 || i === last ? 2 : 1));
     }
     for (const r of rules.turns) { const c = uses.get(r.via); if (c != null) uses.set(r.via, c + 2); }
+    for (const n of walk ? [] : [...(rules.shut ?? []), ...(rules.gates ?? [])]) { const c = uses.get(n); if (c != null) uses.set(n, c + 2); }
     const ids = new Map<number, number>(), idOf = (n: number) => { let x = ids.get(n); if (x == null) ids.set(n, (x = ids.size)); return x; };
     let count = 0;
     for (const w of this.ways) { if (++k % 200 === 0) yield; for (let i = 1; i < w.n.length; i++) if (i === w.n.length - 1 || uses.get(w.n[i])! > 1) count++; }
@@ -136,11 +167,15 @@ export class WayGraph {
     const main = new Uint8Array(this.nodes); this.busy = new Uint8Array(this.nodes);
     for (e = 0; e < count; e++) { if (e % 1000 === 999) yield; const h = this.ways[this.ew[e]].h; if (RANK[h] < 2 || h.startsWith('motorway') || h.endsWith('_link') || this.ef[e] & 4) continue; for (const n of [this.ea[e], this.eb[e]]) if (++main[n] > 2) this.busy[n] = 1; }
     if (!walk) for (const r of rules.turns) { const n = ids.get(r.via); if (n == null) continue; const l = this.rules.get(n); if (l) l.push(r); else this.rules.set(n, [r]); }
+    if (!walk) for (const [l, set] of [[rules.shut, this.shut], [rules.gates, this.gates]] as const) for (const r of l ?? []) { const n = ids.get(r); if (n != null) set.add(n); }
+    if (!walk) for (const r of rules.long ?? []) for (const w of r.through) { const l = this.long.get(w); if (l) l.push(r); else this.long.set(w, [r]); }
   }
 
   way(d: number): Way { return this.ways[this.ew[d >> 1]]; }
   start(d: number): number { return d & 1 ? this.eb[d >> 1] : this.ea[d >> 1]; }
   end(d: number): number { return d & 1 ? this.ea[d >> 1] : this.eb[d >> 1]; }
+  /** OpenStreetMap's own numbers for the points along a road, after the one it leaves from. */
+  points(d: number): number[] { const e = d >> 1, n = this.ways[this.ew[e]].n; return d & 1 ? n.slice(this.ei[e], this.ej[e]).reverse() : n.slice(this.ei[e] + 1, this.ej[e] + 1); }
   open(d: number): boolean { return !!(this.ef[d >> 1] & (d & 1 ? 2 : 1)); }
   round(d: number): boolean { return !!(this.ef[d >> 1] & 4); }
   length(d: number): number { return this.el[d >> 1]; }
@@ -155,27 +190,47 @@ export class WayGraph {
   from(node: number): number[] { return Array.from(this.list.subarray(this.head[node], this.head[node + 1])); }
   /** May someone coming in on `a` go out on `b`? */
   allowed(a: number, b: number): boolean {
-    if (!this.open(b) || b === (a ^ 1)) return false;
+    if (!this.open(b) || b === (a ^ 1) || this.shut.has(this.end(a))) return false;
     const rules = this.rules.get(this.end(a));
     if (!rules) return true;
-    const from = this.way(a).id, to = this.way(b).id;
+    const from = this.way(a).id, to = this.way(b).id, node = this.end(a);
+    // a road that runs on through here can be left either way: then the turn on the sign says which one is meant
+    const on = (id: number) => { let n = 0; for (let k = this.head[node]; k < this.head[node + 1]; k++) if (this.ways[this.ew[this.list[k] >> 1]].id === id) n++; return n > 1; };
+    const meant = (r: TurnRule): boolean => {
+      const by = turnBy(this.comes(a), this.leaves(b));
+      if (r.from === r.to) return Math.abs(by) > 60;
+      if (!r.side || !(on(from) || on(to))) return true;
+      return r.side === 'l' ? by < 25 : r.side === 'r' ? by > -25 : r.side === 'u' ? Math.abs(by) > 100 : Math.abs(by) < 75;
+    };
     let only = false;
-    for (const r of rules) { if (r.from !== from) continue; if (!r.only) { if (r.to === to) return false; } else if (r.to === to) return true; else only = true; }
+    for (const r of rules) { if (r.from !== from) continue; const is = r.to === to && meant(r); if (!r.only) { if (is) return false; } else if (is) return true; else only = true; }
     return !only;
+  }
+  /** Is leaving `a` for `b` what a ban through a whole road forbids, having come the way `before` says (each road's road before it)? */
+  private banned(a: number, b: number, before: Int32Array): boolean {
+    const rules = this.long.get(this.way(a).id);
+    if (!rules) return false;
+    const to = this.way(b).id;
+    for (const r of rules) {
+      if (r.through.includes(to) || (r.only ? to === r.to : to !== r.to)) continue;
+      let d = a; for (let n = 0; d >= 0 && n < 12 && r.through.includes(this.way(d).id); n++) d = before[d];
+      if (d >= 0 && this.way(d).id === r.from) return true;
+    }
+    return false;
   }
   been(d: number, f: NonNullable<Wish['been']>): number { const e = d >> 1; return f(this.ways[this.ew[e]], this.ei[e], this.ej[e]); }
   /** The road from one end to the other, in the direction of travel. */
   line(d: number): LonLat[] { const e = d >> 1, l = this.ways[this.ew[e]].c.slice(this.ei[e], this.ej[e] + 1); return d & 1 ? l.reverse() : l; }
 
   /** The nearest roads to a point, nearest first, at most one spot for each. A road a little further off is worth having: the nearest may lead nowhere. */
-  near(p: LonLat, max = 2000, most = 4): Spot[] { return allOf(this.nearing(p, max, most)); }
-  private *nearing(p: LonLat, max = 2000, most = 4): Work<Spot[]> {
+  near(p: LonLat, max = 2000, most = 4, fast = false): Spot[] { return allOf(this.nearing(p, max, most, fast)); }
+  private *nearing(p: LonLat, max = 2000, most = 4, /** the car may be on a motorway */ fast = false, /** how much further off than the nearest */ beside = 40): Work<Spot[]> {
     const kx = 111_320 * Math.cos((p[1] * Math.PI) / 180), ky = 110_574;
     let out: Spot[] = [], lim = max;
     for (let e = 0; e < this.edges; e++) {
       if (e % 500 === 499) yield;
       const w = this.ways[this.ew[e]], c = w.c;
-      if (w.h === 'motorway' && !this.walk) continue; // nobody parks on one
+      if (w.h === 'motorway' && !this.walk && !fast) continue; // nobody parks on one
       let best = lim, bi = -1, bt = 0, ba = 0;
       for (let i = this.ei[e]; i < this.ej[e]; i++) {
         const ax = (c[i][0] - p[0]) * kx, ay = (c[i][1] - p[1]) * ky, bx = (c[i + 1][0] - p[0]) * kx, by = (c[i + 1][1] - p[1]) * ky;
@@ -188,8 +243,8 @@ export class WayGraph {
       const at: LonLat = [c[bi][0] + (c[bi + 1][0] - c[bi][0]) * bt, c[bi][1] + (c[bi + 1][1] - c[bi][1]) * bt];
       out.push({ edge: e, i: bi, t: bt, at, off: best, along: ba + haversine(c[bi], at) });
       out.sort((a, b) => a.off - b.off);
-      out = out.filter((s) => s.off <= out[0].off + 40).slice(0, most);
-      lim = Math.min(max, out[0].off + 40);
+      out = out.filter((s) => s.off <= out[0].off + beside).slice(0, most);
+      lim = Math.min(max, out[0].off + beside);
     }
     return out;
   }
@@ -197,23 +252,51 @@ export class WayGraph {
   /** `pull` and wishes only choose between ways: time and distance given back are the real estimates. */
   find(from: LonLat, to: LonLat, o: { heading?: number | null; wish?: Wish } = {}): Found | null { return allOf(this.finding(from, to, o)); }
   *finding(from: LonLat, to: LonLat, o: { heading?: number | null; wish?: Wish } = {}): Work<Found | null> {
-    const S = yield* this.nearing(from), E = yield* this.nearing(to);
+    const moving = !this.walk && o.heading != null && o.heading >= 0;
+    let S = yield* this.nearing(from, 2000, moving ? 8 : 4, moving), E = yield* this.nearing(to);
     if (!S.length || !E.length) return null;
+    const first = yield* this.between(S, E, from, to, o);
+    if (first) return first;
+    // the roads closest to the place may lead nowhere a car can come from: then the next ones out
+    // (never from another road than the one the car is on)
+    if (!moving && S[0].off > 15) S = yield* this.nearing(from, Math.min(2000, S[0].off + 400), 40, false, 400);
+    E = yield* this.nearing(to, Math.min(2000, E[0].off + 400), 40, false, 400);
+    return (yield* this.between(S, E, from, to, o)) ?? (moving ? yield* this.between(S, E, from, to, o, true) : null);
+  }
+  /** Another side of a big divided road from the place: a walk across the traffic, which the nearer side saves. */
+  private across(l: Spot[], p: LonLat): (s: Spot) => number {
+    const big = l.filter((s) => { const w = this.ways[this.ew[s.edge]]; return !!w.ow && RANK[w.h] >= 3 && !w.h.endsWith('_link'); });
+    return (s) => (!this.walk && big.some((b) => b.off > 1 && s.off > b.off + 5 && Math.abs(turnBy(bearing(p, b.at), bearing(p, s.at))) < 60) ? 90 : 0);
+  }
+  /** `stuck`: nothing ahead leads there, so even a big road may be turned round on, if it goes both ways. */
+  private *between(S: Spot[], E: Spot[], from: LonLat, to: LonLat, o: { heading?: number | null; wish?: Wish }, stuck = false): Work<Found | null> {
     const n = this.edges * 2, g = new Float64Array(n).fill(Infinity), prev = new Int32Array(n).fill(-1), done = new Uint8Array(n), heap = new Heap();
     const w = o.wish ?? {}, pull = w.pull ?? 1, low = (w.been ? 1 - 0.6 * pull : 1) * (w.dirt === 'welcome' ? 1 - 0.75 * pull : 1) * (this.walk ? 0.85 : 1);
     const goalLat = to[1], goalLon = to[0], kx = 111_320 * Math.cos((goalLat * Math.PI) / 180) * 0.995, vmax = this.walk ? WALK_MS : MAX_MS;
     const ahead = (d: number) => { const e = d >> 1, c = this.ways[this.ew[e]].c[d & 1 ? this.ei[e] : this.ej[e]]; return (Math.hypot((c[0] - goalLon) * kx, (c[1] - goalLat) * 110_500) / vmax) * low * 0.98; };
     const cost = (d: number) => this.seconds(d) * this.taste(d, w, pull);
     // getting to and from the road itself counts, a little more than walking pace would
-    const far = (s: Spot) => s.off / 1.2;
+    const over = new Map<Spot, number>(), driving = o.heading != null && o.heading >= 0;
+    for (const [l, p] of driving ? [[E, to] as const] : [[S, from] as const, [E, to] as const]) { const f = this.across(l, p); for (const s of l) over.set(s, f(s)); }
+    const far = (s: Spot) => s.off / 1.2 + (over.get(s) ?? 0);
     const ends = new Map<number, Spot[]>();
     for (const s of E) { const l = ends.get(s.edge); if (l) l.push(s); else ends.set(s.edge, [s]); }
     let best = Infinity, last: { d: number; s: Spot; from: number; direct?: Spot } | null = null;
-    const facing = (d: number, s: Spot) => { if (o.heading == null || o.heading < 0) return 0; const c = this.way(d).c, b = bearing(c[s.i], c[s.i + 1]); return Math.abs(turnBy(o.heading, d & 1 ? b + 180 : b)) > 110 ? 120 : 0; };
+    // the way the car is going: never the other side of a divided road, and turning round is for a quiet street with no better way
+    const facing = (d: number, s: Spot): number => {
+      if (!driving || this.walk) return 0;
+      const w = this.way(d), c = w.c, b = bearing(c[s.i], c[s.i + 1]), by = Math.abs(turnBy(o.heading!, d & 1 ? b + 180 : b));
+      if (by <= 50) return 0;
+      if (by <= 110) return 25; // more likely the road being crossed than the one being driven
+      if (!this.open(d ^ 1) || (RANK[w.h] >= 4 && !stuck)) return Infinity;
+      return w.ms && w.ms > 60 ? 900 : 300;
+    };
+    const on = driving ? Math.min(...S.map((s) => (facing(s.edge * 2, s) === 0 || facing(s.edge * 2 + 1, s) === 0 ? s.off : Infinity)), S[0].off + 15) : 0;
     const starts = new Map<number, Spot>();
     for (const s of S) for (const d of [s.edge * 2, s.edge * 2 + 1]) {
       if (!this.open(d)) continue;
-      const len = this.el[s.edge] || 1, left = (d & 1 ? s.along : len - s.along) / len, begin = far(s) + facing(d, s);
+      const len = this.el[s.edge] || 1, left = (d & 1 ? s.along : len - s.along) / len, begin = far(s) + facing(d, s) + (stuck || !driving || s.off - on < 10 ? 0 : s.off - on < 20 ? 60 : Infinity); // a moving car is on the road it's on, not the handy one behind the houses, or the ramp it has just missed
+      if (begin === Infinity) continue;
       for (const t of ends.get(s.edge) ?? []) { // both on the same road
         const gone = d & 1 ? s.along - t.along : t.along - s.along;
         if (gone >= 0) { const c = begin + (cost(d) * gone) / len + far(t); if (c < best) { best = c; last = { d, s: t, from: -1, direct: s }; } }
@@ -232,7 +315,8 @@ export class WayGraph {
       for (let k = this.head[node]; k < this.head[node + 1]; k++) {
         const b = this.list[k];
         if (!this.allowed(d, b)) continue;
-        const turn = gd + this.turning(d, b);
+        if (this.long.size && this.banned(d, b, prev)) continue;
+        const turn = gd + this.turning(d, b) + this.doubling(d, b, prev[d]);
         for (const t of ends.get(b >> 1) ?? []) { const len = this.el[b >> 1] || 1, c = turn + (cost(b) * (b & 1 ? len - t.along : t.along)) / len + far(t); if (c < best) { best = c; last = { d: b, s: t, from: d }; } }
         if (done[b]) continue;
         const c = turn + cost(b);
@@ -282,8 +366,15 @@ export class WayGraph {
     if (w.been && fine) k *= 1 - 0.6 * pull * (1 - w.been(way, this.ei[e], this.ej[e]));
     return k;
   }
+  /** Turning back across the gap in a divided road: two square turns a few metres apart. Not allowed at lights in most of Australia without a sign, and the map doesn't say where the lights are, so it isn't chosen where main roads meet if there is any other way. */
+  private doubling(a: number, b: number, before: number): number {
+    if (this.walk || before < 0 || this.el[a >> 1] > 45 || this.round(a) || this.round(b) || this.round(before) || Math.abs(turnBy(this.comes(before), this.leaves(b))) < 150) return 0;
+    return this.busy[this.start(a)] || this.busy[this.end(a)] ? 240 : 40;
+  }
   /** What a junction costs in seconds: waiting, and slowing for the turn. */
+  gate(d: number): boolean { return this.gates.has(this.end(d)); }
   private turning(a: number, b: number): number {
+    if (this.gates.has(this.end(a))) return 45;
     if (this.walk) return this.head[this.end(a) + 1] - this.head[this.end(a)] > 2 ? 3 : 0;
     if (this.round(a)) return 0;
     const wa = this.way(a), wb = this.way(b);
@@ -291,19 +382,27 @@ export class WayGraph {
     const by = Math.abs(turnBy(this.comes(a), this.leaves(b)));
     // about half a wait at a set of lights; a divided road is met twice, once each side
     // doubling back out of a slip lane is mostly forbidden, and never what a driver would do to miss the lights
-    return (by > 100 && by <= 150 && wa.h.endsWith('_link') ? 30 : 0) + (by > 150 ? 60 : by > 50 ? 9 : 2) + (this.busy[this.end(a)] ? (wa.ow ? 4 : 9) : 0) + (RANK[wb.h] - RANK[wa.h] > 1 ? 5 : 0);
+    return (by > 100 && by <= 150 && wa.h.endsWith('_link') ? 30 : 0) + (by > 150 ? (this.busy[this.end(a)] ? 240 : 60) : by > 50 ? 9 : 2) + (this.busy[this.end(a)] ? (wa.ow ? 4 : 9) : 0) + (RANK[wb.h] - RANK[wa.h] > 1 ? 5 : 0);
   }
+}
+/** The ways out of a roundabout, up to the one taken, where every road around it is at hand: the small ones have no place in a map of main roads, but a driver counts them. */
+export function countExits(nodes: number[], ways: Way[]): number {
+  const out = new Set<number>(), is = new Set(nodes);
+  for (const w of ways) if (!w.rb && usable(w, false)) w.n.forEach((n, i) => { if (is.has(n) && (((w.ow ?? 0) >= 0 && i < w.n.length - 1) || ((w.ow ?? 0) <= 0 && i > 0))) out.add(n); });
+  return out.size;
 }
 const RANK: Record<string, number> = { track: 0, service: 0, living_street: 1, residential: 1, road: 1, unclassified: 1, tertiary: 2, tertiary_link: 2, secondary: 3, secondary_link: 3, primary: 4, primary_link: 4, trunk: 5, trunk_link: 5, motorway: 6, motorway_link: 6 };
 export const turnBy = (from: number, to: number): number => ((((to - from) % 360) + 540) % 360) - 180;
 function usable(w: Way, walk: boolean): boolean {
   if (walk) return w.h !== 'motorway' && w.h !== 'motorway_link' && !w.x?.includes('n');
-  return !w.fw && !isPath(w.h) && !w.x?.includes('r');
+  return !w.fw && !isPath(w.h) && !w.x?.includes('r') && !w.x?.includes('b');
 }
 function speed(w: Way, walk: boolean): number {
   if (walk) return w.h === 'steps' ? WALK_MS * 0.6 : WALK_MS;
   let v = KMH[w.h] ?? 40;
   if (w.ms) v = w.h.endsWith('_link') ? Math.min(v, w.ms) : w.ms >= 30 && !/^(track|service)$/.test(w.h) ? Math.min(w.ms * 0.92, 108) : Math.min(v, w.ms);
+  // streets people live on are slower than their sign says, and are no short cut
+  if (w.h === 'residential') v = Math.min(v, Math.max(40, (w.ms ?? 50) * 0.75));
   if (w.us && w.h !== 'track') v = Math.min(v, 55);
   return v / 3.6;
 }

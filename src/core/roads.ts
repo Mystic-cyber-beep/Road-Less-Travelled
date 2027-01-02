@@ -25,6 +25,8 @@ export const MAIN_CLASSES = [
 
 /** Values of access-like tags that mean the public may not legally drive there. */
 export const RESTRICTED = ['private', 'no', 'customers', 'delivery', 'agricultural', 'forestry', 'permit', 'military', 'emergency'];
+/** More of them that directions keep off too. Exploring goes on counting such a road: somebody may have driven it already, and nothing lit ever goes dark. */
+export const NOT_BY_CAR = [...RESTRICTED, 'psv', 'bus', 'residents', 'foot', 'bicycle'];
 
 const UNSEALED = new Set([
   'unpaved', 'gravel', 'fine_gravel', 'dirt', 'earth', 'ground', 'sand', 'mud', 'grass', 'compacted', 'pebblestone', 'rock', 'clay', 'shells', 'woodchips',
@@ -49,7 +51,7 @@ export interface Way {
   fw?: 1; // 4wd only
   rb?: 1; // part of a roundabout (missing on roads saved before 30 Dec 2026)
   ms?: number; // signed speed limit in km/h, where the map has a plain number (same)
-  /** for directions only (same): t toll, f ford, d only for reaching places on it, n not for walking, r lanes change direction */
+  /** for directions only (same): t toll, f ford, d only for reaching places on it, n not for walking, r lanes change direction, b not for the public's cars, only buses or residents say (missing on roads saved before 2 Jan 2027) */
   x?: string;
   /** whether to send someone down it on purpose (roadCare). Missing on roads saved before this was looked at: unknown, so never suggested */
   cr?: number;
@@ -82,17 +84,16 @@ export function isEligible(tags: Record<string, string>): boolean {
     // Only named general service roads (e.g. "Lookout Road"), never driveways/car parks.
     if (tags.service || !tags.name) return false;
   } else if (!MAIN_CLASSES.includes(h)) return false;
-  for (const k of ['access', 'vehicle', 'motor_vehicle', 'motorcar']) {
-    const v = tags[k];
-    if (v && RESTRICTED.includes(v.split(';')[0].trim())) {
-      // Explicit permission for cars overrides a general restriction (e.g. access=no + motorcar=yes).
-      if (k !== 'motorcar' && ['yes', 'designated', 'permissive', 'destination'].includes(tags.motorcar ?? tags.motor_vehicle ?? '')) continue;
-      return false;
-    }
-  }
+  if (!carMay(tags, RESTRICTED)) return false;
   if (tags.construction || h === 'construction' || tags.disused === 'yes' || tags.abandoned === 'yes') return false;
   return true;
 }
+
+const carMay = (tags: Record<string, string>, shut: string[]): boolean => !['access', 'vehicle', 'motor_vehicle', 'motorcar'].some((k) => {
+  const v = tags[k];
+  // Explicit permission for cars overrides a general restriction (e.g. access=no + motorcar=yes).
+  return v && shut.includes(v.split(';')[0].trim()) && (k === 'motorcar' || !['yes', 'designated', 'permissive', 'destination'].includes(tags.motorcar ?? tags.motor_vehicle ?? ''));
+});
 
 /** roadCare: not a road to send a walker along; not one to send anybody down. */
 export const NO_FOOT = 1, KEEP_OUT = 2;
@@ -141,7 +142,7 @@ export function compactWay(w: RawWay): Way | null {
   const ms = /^(\d{1,3})( mph)?$/.exec(t.maxspeed ?? '');
   if (ms && +ms[1] >= 5) way.ms = Math.round(+ms[1] * (ms[2] ? 1.609344 : 1));
   const car = t.motorcar ?? t.motor_vehicle ?? t.vehicle ?? t.access;
-  const x = (t.toll === 'yes' ? 't' : '') + (t.ford && t.ford !== 'no' ? 'f' : '') + (car === 'destination' ? 'd' : '') + (t.foot === 'no' || t.foot === 'use_sidepath' ? 'n' : '') + (/^(reversible|alternating)$/.test(ow ?? '') ? 'r' : '');
+  const x = (t.toll === 'yes' ? 't' : '') + (t.ford && t.ford !== 'no' ? 'f' : '') + (car === 'destination' ? 'd' : '') + (t.foot === 'no' || t.foot === 'use_sidepath' ? 'n' : '') + (/^(reversible|alternating)$/.test(ow ?? '') ? 'r' : '') + (carMay(t, NOT_BY_CAR) ? '' : 'b');
   if (x) way.x = x;
   const surface = t.surface;
   if ((surface && UNSEALED.has(surface)) || (!surface && t.highway === 'track')) way.us = 1;

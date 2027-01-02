@@ -2,6 +2,7 @@ import { router } from 'expo-router';
 import React, { useCallback, useState } from 'react';
 import { useFocusEffect } from 'expo-router';
 import { Alert, Platform, ScrollView, View } from 'react-native';
+import { slowSwitches } from '../core/switches';
 import { Button, Card, Fold, Chip, Divider, Row, Section, T, ToggleRow } from '../components/ui';
 import { AUTO_EVENT_TEXT, AutoEvent, AutoLogEntry, autoLog, autoTrackLabel, between, disableAutoTrack, enableAutoTrack, isAutoActive, pauseAutoTrack, resumeAutoTrack, sleepsBetween } from '../services/autoTrack';
 import { noticesOn, setNotices } from '../services/notices';
@@ -27,21 +28,16 @@ export default function AutoRecording() {
   const t = useTheme();
   const auto = useApp((s) => s.autoTrack);
   const settings = useApp((s) => s.settings);
-  const [busy, setBusy] = useState(false);
   const active = isAutoActive(auto);
 
-  const toggle = async (on: boolean, which: 'drives' | 'walks' = 'drives') => {
-    setBusy(true);
-    try {
-      if (on) {
-        const r = await enableAutoTrack(which);
-        if (!r.ok) Alert.alert('Automatic recording', r.reason ?? 'Something went wrong.', [{ text: 'Help', onPress: () => router.push('/tracking-help') }, { text: 'OK' }]);
-        else if (which === 'walks') await offerSteps();
-      } else await disableAutoTrack(which);
-    } finally {
-      setBusy(false);
-    }
-  };
+  const [, again] = useState(0);
+  // turning one on can take many seconds (a question, a position): the other can be pressed meanwhile
+  const [switches] = useState(() => slowSwitches<'drives' | 'walks'>(async (which, on) => {
+    if (!on) { await disableAutoTrack(which); return; }
+    const r = await enableAutoTrack(which);
+    if (!r.ok) Alert.alert('Automatic recording', r.reason ?? 'Something went wrong.', [{ text: 'Help', onPress: () => router.push('/tracking-help') }, { text: 'OK' }]);
+    else if (which === 'walks') await offerSteps();
+  }, () => again((n) => n + 1)));
   const on = auto.enabled || !!auto.walks;
 
   return (
@@ -53,9 +49,9 @@ export default function AutoRecording() {
 
       <Section>
         <Card style={{ paddingVertical: 4 }}>
-          <ToggleRow icon="car-sport" title="Record my drives automatically" subtitle={autoTrackLabel(auto)} value={auto.enabled} onChange={(v) => !busy && toggle(v)} />
+          <ToggleRow icon="car-sport" title="Record my drives automatically" subtitle={autoTrackLabel(auto)} value={switches.wished('drives') ?? auto.enabled} onChange={(v) => { switches.press('drives', v); }} />
           <Divider />
-          <ToggleRow icon="walk" title="Record my walks automatically" subtitle={auto.walks ? 'Steady walks are kept as walks, short ones too' : 'Off: walks are only recorded when you press Start'} value={!!auto.walks} onChange={(v) => !busy && toggle(v, 'walks')} />
+          <ToggleRow icon="walk" title="Record my walks automatically" subtitle={auto.walks ? 'Steady walks are kept as walks, short ones too' : 'Off: walks are only recorded when you press Start'} value={switches.wished('walks') ?? !!auto.walks} onChange={(v) => { switches.press('walks', v); }} />
           {on ? (
             <>
               <Divider />

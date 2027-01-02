@@ -1,7 +1,9 @@
-import { Way, compactWay } from '../roads';
+import { Way, compactWay, isEligible } from '../roads';
 import { Rules, WayGraph, footWay, noRules, readRules } from '../wayGraph';
 import { turnWords } from '../navigation';
-import { kerbNear, nextJunction, phoneWay } from '../phoneRoute';
+import { exitsAgain, kerbNear, nextJunction, phoneWay } from '../phoneRoute';
+import { packSquare, unpackSquare } from '../roadSquares';
+import { haversine } from '../geo';
 import { m, way } from './helpers';
 
 /** Made-up streets, in metres. */
@@ -92,7 +94,7 @@ describe('banned turns', () => {
   test('are read from the map’s own answer', () => {
     const rel = (tags: any, via: any = { type: 'node', ref: 2, role: 'via' }) => ({ type: 'relation', id: 9, tags: { type: 'restriction', ...tags }, members: [{ type: 'way', ref: 1, role: 'from' }, via, { type: 'way', ref: 3, role: 'to' }] });
     expect(readRules({ elements: [rel({ restriction: 'no_left_turn' }), rel({ restriction: 'only_straight_on' }), rel({ restriction: 'no_left_turn', except: 'bicycle;motorcar' }), rel({ restriction: 'no_u_turn' }, { type: 'way', ref: 7, role: 'via' }), rel({ 'restriction:conditional': 'no_right_turn @ (Mo-Fr 07:00-09:00)' }), { type: 'way', id: 8, tags: { junction: 'roundabout' } }] }))
-      .toEqual({ turns: [{ from: 1, via: 2, to: 3 }, { from: 1, via: 2, to: 3, only: true }, { from: 1, via: 2, to: 3 }], round: [8] });
+      .toEqual({ turns: [{ from: 1, via: 2, to: 3, side: 'l' }, { from: 1, via: 2, to: 3, only: true, side: 's' }, { from: 1, via: 2, to: 3, side: 'r' }], round: [8], long: [{ from: 1, through: [7], to: 3 }] });
   });
 });
 
@@ -162,5 +164,91 @@ describe('what is one thing to a driver is said once, or not at all', () => {
   test('a kink where a side road happens to join says nothing', () => {
     const g = net([way(1, [[0, -400], [0, 0]], { nodes: [1, 2], nm: 'Creek Road' }), way(2, [[0, 0], [9, 9], [9, 400]], { nodes: [2, 3, 4], nm: 'Creek Road' }), way(3, [[0, 0], [-300, 30]], { nodes: [2, 5], nm: 'Mill Lane' })]);
     expect(words(g, [0, -390], [9, 390])!).toHaveLength(2);
+  });
+});
+
+describe('faults found on real Adelaide roads (realTrips.test)', () => {
+  const street = (id: number, pts: [number, number][], nodes: number[], nm?: string, o: Partial<Way> & { h?: string } = {}): Way => ({ ...way(id, pts, { nodes, ...(nm ? { nm } : {}), ...(o.h ? { h: o.h } : {}) }), ...o } as Way);
+  const roadsOf = (g: WayGraph, a: [number, number], b: [number, number], o: Parameters<typeof phoneWay>[3] = {}) => phoneWay(g, m(...a), m(...b), o)?.steps.map((s) => s.road).filter(Boolean);
+
+  test('“no U-turn” on a road that runs on through the junction doesn’t stop anyone going straight on', () => {
+    const g = net([street(1, [[0, 0], [0, 300], [0, 600]], [1, 2, 3], 'Pretend Street'), street(2, [[0, 300], [300, 300]], [2, 4], 'Invented Avenue')], { turns: [{ from: 1, via: 2, to: 1 }] });
+    expect(phoneWay(g, m(0, 10), m(0, 590))!.distance).toBeCloseTo(580, -1);
+  });
+  test('“no right turn” onto a road that goes both ways from there leaves the left turn alone', () => {
+    const ends = (g: WayGraph, x: number) => haversine(phoneWay(g, m(0, 10), m(x, 300))!.line.slice(-1)[0], m(x, 300)) < 5;
+    const ways = [street(1, [[0, 0], [0, 300]], [1, 2], 'Pretend Street'), street(2, [[-300, 300], [0, 300], [300, 300]], [4, 2, 5], 'Invented Avenue')], ban = { turns: [{ from: 1, via: 2, to: 2, side: 'r' as const }] };
+    expect(phoneWay(net(ways, ban), m(0, 10), m(-290, 300))!.distance).toBeCloseTo(580, -1); expect(ends(net(ways, ban), 290)).toBe(false);
+    const only = { turns: [{ from: 1, via: 2, to: 2, side: 'l' as const, only: true }] };
+    expect(ends(net(ways, only), 290)).toBe(false); expect(ends(net(ways, only), -290)).toBe(true);
+  });
+  const divided = (o: Partial<Way> = {}) => [
+    street(1, [[0, 0], [0, 500]], [1, 2], 'Wide Road', { h: 'primary', ow: 1, ...o }), street(2, [[0, 500], [0, 1000]], [2, 3], 'Wide Road', { h: 'primary', ow: 1, ...o }),
+    street(3, [[14, 1000], [14, 500]], [4, 5], 'Wide Road', { h: 'primary', ow: 1, ...o }), street(4, [[14, 500], [14, 0]], [5, 6], 'Wide Road', { h: 'primary', ow: 1, ...o }),
+    street(5, [[0, 500], [14, 500]], [2, 5]), street(6, [[0, 1000], [14, 1000]], [3, 4]), street(9, [[14, 0], [80, 0]], [6, 20], 'Side Street'),
+  ];
+  test('a ban that runs across the gap in a divided road is kept', () => {
+    expect(phoneWay(net(divided()), m(-2, 100), m(60, 0), { heading: 0 })!.distance).toBeLessThan(1100);
+    expect(phoneWay(net(divided(), { long: [{ from: 1, through: [5], to: 4 }] }), m(-2, 100), m(60, 0), { heading: 0 })!.distance).toBeGreaterThan(1700);
+  });
+  test('a bollard or a locked gate is the end of the road for a car; an ordinary gate is said', () => {
+    const node = (id: number, tags: any) => ({ type: 'node', id, tags });
+    const r = readRules({ elements: [node(2, { barrier: 'bollard' }), node(3, { barrier: 'gate' }), node(4, { barrier: 'gate', locked: 'yes' }), node(5, { barrier: 'gate', motor_vehicle: 'yes' }), node(6, { barrier: 'lift_gate', access: 'private' }), node(7, { barrier: 'kerb' })] });
+    expect(r).toMatchObject({ shut: [2, 4, 6], gates: [3] });
+    const ways = [street(1, [[0, 0], [0, 200], [0, 400]], [1, 2, 9], 'Pretend Street'), street(2, [[0, 0], [300, 0], [300, 400], [0, 400]], [1, 10, 11, 9], 'Long Way')];
+    expect(phoneWay(net(ways), m(0, 20), m(0, 380))!.distance).toBeCloseTo(360, -1); expect(phoneWay(net(ways, { shut: [2] }), m(0, 20), m(0, 380))!.distance).toBeGreaterThan(1000);
+    expect(phoneWay(net([ways[0]], { gates: [2] }), m(0, 20), m(0, 380))).toMatchObject({ gate: true });
+  });
+  test('bus-only and residents-only roads are not for the public to drive; an ordinary road with a word for buses is', () => {
+    const of = (tags: any) => compactWay({ id: 1, nodes: [1, 2], geometry: [m(0, 0), m(0, 300)], tags: { highway: 'residential', name: 'Pretend Street', ...tags } })!, goes = (w: Way) => phoneWay(net([w, street(2, [[0, 0], [300, 0], [300, 300], [0, 300]], [1, 3, 4, 2], 'Long Way')]), m(-5, 1), m(-5, 299))!.distance < 400;
+    for (const v of ['psv', 'bus', 'residents', 'foot', 'bicycle']) { expect(of({ motor_vehicle: v }).x).toBe('b'); expect(goes(of({ motor_vehicle: v }))).toBe(false); expect(isEligible({ highway: 'residential', motor_vehicle: v })).toBe(true); } // exploring counts it, as ever
+    for (const t of [{ bus: 'yes' }, { access: 'bus', motorcar: 'yes' }, {}]) { expect(of(t).x).toBeUndefined(); expect(goes(of(t))).toBe(true); }
+  });
+  const fast = () => [
+    street(1, [[0, 0], [0, 500]], [1, 2], 'M9', { h: 'motorway', ow: 1, ms: 110 }), street(2, [[0, 500], [0, 4000]], [2, 3], 'M9', { h: 'motorway', ow: 1, ms: 110 }), street(3, [[30, 4000], [30, 0]], [4, 5], 'M9', { h: 'motorway', ow: 1, ms: 110 }),
+    street(4, [[0, 500], [-12, 700], [-60, 900]], [2, 6, 7], undefined, { h: 'motorway_link', ow: 1 }), street(5, [[-60, 900], [-60, 4000], [0, 4000]], [7, 8, 3], 'Far Road', { h: 'secondary' }), street(6, [[0, 4000], [30, 4000]], [3, 4], 'Far Road', { h: 'secondary' }), street(7, [[30, 0], [300, 0]], [5, 9], 'Near Road'),
+  ];
+  test('a missed exit: on along the motorway, never “turn around”, and never as if the car were on the ramp', () => {
+    const w = phoneWay(net(fast()), m(-1, 850), m(-60, 1000), { heading: 0 })!;
+    expect(w.steps.some((s) => s.turn === 'u-turn')).toBe(false); expect(w.steps[0].road).toBe('M9'); expect(w.distance).toBeGreaterThan(6000);
+    // and when the other side of it would be much shorter
+    const back = phoneWay(net(fast()), m(2, 1000), m(250, 0), { heading: 0 })!; expect(back.steps[0].turn).toBe('start'); expect(back.distance).toBeGreaterThan(6000);
+  });
+  test('after a wrong turn, round the block rather than “turn around”; never on a big road while there is a way ahead', () => {
+    const block = (h: string) => net([street(1, [[0, 0], [0, 900]], [1, 2], 'Pretend Street', { h }), street(2, [[0, 900], [700, 900], [700, 0], [0, 0]], [2, 3, 4, 1], 'Loop Road'), street(3, [[0, 0], [0, -300]], [1, 5], 'South Street')]);
+    expect(phoneWay(block('residential'), m(0, 200), m(0, -200), { heading: 0 })!.steps[0].turn).toBe('start');
+    const far = (h: string) => net([street(1, [[0, 0], [0, 9000]], [1, 2], 'Pretend Road', { h, ms: 100 }), street(2, [[0, 9000], [9000, 9000], [9000, 0], [0, 0]], [2, 3, 4, 1], 'Loop Road', { h: 'secondary' }), street(3, [[0, 0], [0, -300]], [1, 5], 'South Street')]);
+    expect(phoneWay(far('trunk'), m(0, 200), m(0, -200), { heading: 0 })!.steps[0].turn).toBe('start');
+  });
+  test('a place beside a divided road is reached on its own side', () => {
+    const g = net([...divided(), street(7, [[0, 0], [14, 0]], [1, 6]), street(8, [[14, 1000], [400, 1000], [400, 0], [14, 0]], [4, 7, 8, 6], 'Back Road', { h: 'secondary' })]);
+    expect(phoneWay(g, m(399, 400), m(-20, 900))!.line.slice(-1)[0][0]).toBeCloseTo(m(0, 900)[0], 5); // the far side is nearer by road, and 14 m further on foot
+  });
+  test('the nearest road leads nowhere: the next one a car can reach, and the walk left is honest', () => {
+    const g = net([street(1, [[0, 0], [500, 0]], [1, 2], 'Pretend Street'), street(2, [[200, 200], [300, 200]], [3, 4], 'Cut Off Lane')]);
+    expect(phoneWay(g, m(5, 0), m(250, 195))).toMatchObject({ distance: expect.closeTo(245, -1) });
+  });
+  test('a street people live on is no short cut past a main road', () => {
+    const g = net([street(1, [[0, 0], [1000, 420], [2000, 0]], [1, 2, 3], 'Main Road', { h: 'secondary', ms: 60 }), street(2, [[0, 0], [2000, 0]], [1, 3], 'Quiet Street', { h: 'residential', ms: 60 }), street(3, [[-100, 0], [0, 0]], [9, 1], 'Main Road', { h: 'secondary', ms: 60 }), street(4, [[2000, 0], [2100, 0]], [3, 10], 'Main Road', { h: 'secondary', ms: 60 })]);
+    expect(roadsOf(g, [-90, 0], [2090, 0])).not.toContain('Quiet Street');
+  });
+  test('a slip lane that cuts the corner is a turn, not “keep left”', () => {
+    const g = net([street(1, [[0, 0], [0, 200]], [1, 2], 'First Road', { h: 'primary' }), street(2, [[0, 200], [0, 500]], [2, 3], 'First Road', { h: 'primary' }), street(3, [[0, 200], [-10, 240], [-40, 260]], [2, 4, 5], undefined, { h: 'primary_link', ow: 1 }), street(4, [[0, 260], [-40, 260]], [6, 5], 'Second Road', { h: 'secondary', ow: 1 }), street(5, [[-40, 260], [-400, 260]], [5, 7], 'Second Road', { h: 'secondary', ow: 1 })]);
+    expect(words(g, [0, 10], [-390, 260])!.slice(1, -1)).toEqual([expect.stringMatching(/Turn left onto Second Road/)]);
+  });
+  test('a corner is said where the only other road is one nobody may drive into', () => {
+    const g = net([street(1, [[0, 0], [0, 300]], [1, 2], 'Ring Road'), street(2, [[0, 300], [300, 300]], [2, 3], 'Ring Road'), street(3, [[0, 600], [0, 300]], [4, 2], 'Ring Road', { ow: 1 })]);
+    expect(words(g, [0, 10], [290, 300])![1]).toMatch(/Turn right onto Ring Road/);
+  });
+  test('the ways out of a roundabout are counted from every road, or not at all', () => {
+    const ring = { ...way(2, [[0, -20], [-20, 0], [0, 20], [20, 0], [0, -20]], { nodes: [10, 11, 12, 13, 10], h: 'primary' }), ow: 1 as const, rb: 1 as const };
+    const big = [street(1, [[0, -300], [0, -20]], [1, 10], 'Main Road', { h: 'primary' }), ring, street(4, [[0, 20], [0, 300]], [12, 3], 'Main Road', { h: 'primary' })], small = street(3, [[-20, 0], [-300, 0]], [11, 2], 'Small Road');
+    const w = phoneWay(net(big), m(0, -290), m(0, 290))!; expect(w.steps[1].exit).toBe(1); // all a map of main roads can know
+    expect(exitsAgain(w.steps, w.rings, () => [...big, small])[1].exit).toBe(2);
+    expect(turnWords(exitsAgain(w.steps, w.rings, () => null)[1])).toBe('At the roundabout, take the exit onto Main Road');
+  });
+  test('bans, bollards and gates survive being packed into a square', () => {
+    const rules: Rules = { turns: [{ from: 1, via: 2, to: 3, side: 'r' }, { from: 1, via: 2, to: 4, only: true }], round: [], long: [{ from: 1, through: [7, 8], to: 3, only: true }], shut: [2], gates: [1] };
+    expect(unpackSquare('full', '1_1', packSquare('full', '1_1', '2027-01-02', { ways: [street(1, [[0, 0], [0, 9]], [1, 2])], rules })).rules).toEqual(rules);
   });
 });

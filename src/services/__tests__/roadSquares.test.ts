@@ -31,6 +31,17 @@ const make = (dir: string, l = TOWN, date = '2026-12-29') => build({ lines: line
 const files = (d: string): string[] => fs.readdirSync(d, { recursive: true, withFileTypes: true }).filter((f) => f.isFile()).map((f) => path.relative(d, path.join(f.parentPath, f.name))).sort();
 afterAll(() => fs.rmSync(root, { recursive: true, force: true }));
 
+/** The reader in the app as it was in FORMAT 1 before 2 Jan 2027, kept here word for word but for its checks. Never change it. */
+function before(text: string) {
+  const KEYS = ['ow', 'us', 'fw', 'rb', 'ms', 'x', 'cr'], p = JSON.parse(text); if (p.v !== 1) throw new Error('not one of ours');
+  let id = 0, node = 0, x = 0, y = 0; const ways: any[] = [];
+  for (const [step, h, nm, more, nodes, at] of p.w) {
+    id += step; const n = nodes.map((d: number) => (node += d)), c: LonLat[] = []; for (let i = 0; i < at.length; i += 2) { x += at[i]; y += at[i + 1]; c.push([x / 1e6, y / 1e6]); }
+    const w: any = { id, n, c, h: p.h[h] }; if (nm !== -1) w.nm = p.nm[nm]; if (more) for (const k of KEYS) if (more[k] !== undefined) w[k] = more[k]; ways.push(w);
+  }
+  return { ways, turns: p.t.map(([from, via, to, only]: number[]) => ({ from, via, to, ...(only ? { only: true } : {}) })) };
+}
+
 describe('making them', () => {
   test('the same input makes the same files, byte for byte, whatever order it comes in', async () => {
     const a = await make('a'), b = await make('b', [...TOWN].reverse()), A = path.join(root, 'a', 'v1'), B = path.join(root, 'b', 'v1');
@@ -48,6 +59,15 @@ describe('making them', () => {
     const t = packSquare('full', '1_2', '2026-12-29', { ways: [], rules: { turns: [], round: [] } });
     expect(() => unpackSquare('full', '1_3', t)).toThrow(); expect(() => unpackSquare('mid', '1_2', t)).toThrow(); expect(() => unpackSquare('full', '1_2', t.replace('"v":1', '"v":2'))).toThrow();
     expect(() => unpackSquare('full', '1_2', JSON.stringify({ ...JSON.parse(t), h: ['x'], w: [[1, 0, -1, 0, [1, 1], [1, 2, 3]]] }))).toThrow(); expect(() => unpackSquare('full', '1_2', '{')).toThrow();
+  });
+  test('an app with the reader from before 2 January 2027 reads today’s squares as it always did, and today’s app reads the squares from then', () => {
+    const { parseOverpass } = require('../../core/roads') as typeof import('../../core/roads'), ways = parseOverpass({ elements: [...TOWN, el(7, [11, 30], [[0, 0], [-300, 0]], { highway: 'residential', name: 'Bus Lane', motor_vehicle: 'psv' })] });
+    const turns = [{ from: 1, via: 12, to: 2, side: 'r' as const }, { from: 1, via: 12, to: 3, only: true }], t = packSquare('full', '1_2', '2027-01-02', { ways, rules: { turns, round: [], long: [{ from: 1, through: [2], to: 3 }], shut: [13], gates: [15] } }), now = unpackSquare('full', '1_2', t);
+    expect(now.rules).toMatchObject({ turns, long: [{ from: 1, through: [2], to: 3 }], shut: [13], gates: [15] }); expect(now.ways.find((w) => w.id === 7)!.x).toBe('b');
+    const old = before(t); // the same roads, every one, and the same bans: what it doesn't know it passes over
+    expect(old.ways).toEqual(now.ways); expect(old.turns).toEqual([{ from: 1, via: 12, to: 2 }, { from: 1, via: 12, to: 3, only: true }]); expect(old.ways).toHaveLength(5);
+    const p = JSON.parse(t); for (const k of ['l', 's', 'g']) delete p[k]; p.t = p.t.map((r: number[]) => r.slice(0, 4)); // a square made then
+    expect(unpackSquare('full', '1_2', JSON.stringify(p))).toEqual({ ways: now.ways, rules: { turns: old.turns, round: [6] } });
   });
   test('a long slanting road is only in the squares it goes through', () => {
     const k = squaresOf('full', [[138.01, -34.99], [138.49, -34.51]]); expect(k.length).toBeLessThan(25); expect(k).toContain('2760_-700'); expect(k).not.toContain('2760_-691');
