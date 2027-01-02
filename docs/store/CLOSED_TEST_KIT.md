@@ -1,20 +1,32 @@
 # Google Play closed test: the kit
 
-Last updated 31 December 2026. **Nothing is submitted and nobody is invited.** The clock hasn't started.
+Last updated 2 January 2027. **Nothing is submitted and nobody is invited.** The clock hasn't started.
 
 ## The rule
 Google holds back public release for personal accounts opened after 13 November 2023 until **12 or more testers have
 been opted in for 14 days in a row**. Someone who leaves and comes back starts their 14 days again.
 [Google's page](https://support.google.com/googleplay/android-developer/answer/14151465), read through search on
-31 December 2026 because the site is blocked here. Play Console shows the live count: trust that.
+2 January 2027 because the site is blocked here. Play Console shows the live count: trust that.
 
 Joining isn't enough on its own. Google can refuse if testers didn't really use the app. So ask 15 to 20 people and
 get real feedback.
 
+## Kara's part, in order
+1. **Today:** ask about 20 people you trust (message 1 below). 30 minutes.
+2. **When we say the forms are ready:** copy our answers into Play Console and press send. 90 minutes, in as many goes as you like.
+3. **The day Google says yes:** send the joining link (message 2). 20 minutes.
+4. **For 14 days:** look at the number who've joined. 2 minutes a day.
+
+**Keeping you private.** Testers see your **legal name** and the app's email on its Play Store page. They shouldn't see an address or a phone number: leave
+phone and website empty under contact details, and look at your public developer page before sending anything. If an address is there, stop and
+tell us. If Google asks whether you're a trader or make money, press nothing and send us the words. Don't open a payments profile.
+
+Everything that has to be ready first, and the other things only you can say yes to: the top of `docs/LAUNCH_CHECKLIST.md`.
+
 ## Before day 0
-1. Kara's Samsung test passes (`docs/PHONE_TEST.md`).
+1. The practice Samsung passes with the **store** build, trips that begin by themselves included. Then one drive and one walk on Kara's own.
 2. Yes to the permanent signing key, and the Play package is built with it.
-3. Play Console: identity, phone number and device verified, app created (`app.roadlesstravelled`, free, app not game), Play App Signing with
+3. Play Console: nothing waiting to be checked, app created (`app.roadlesstravelled`, free, app not game), Play App Signing with
    **our own key** (`docs/RELEASE_SIGNING.md`).
 4. The four policy pages are published.
 5. The forms below are filled in. Google reviews closed-test versions too.
@@ -27,7 +39,7 @@ get real feedback.
 | Content rating, target audience, ads (none) | `CONTENT_RATING.md` |
 | Location in the background; foreground service; exact location | `PRIVACY_AND_LOCATION.md`, plus the videos |
 | Health apps form (every app fills it in) | `PRIVACY_AND_LOCATION.md` |
-| Trader question (in account details) | Kara's answer: `docs/OWNER_DECISIONS.md` |
+| Trader question (in account details, Google's date 1 February 2027) | **Not pressed yet.** The exact words come to us first: `docs/OWNER_DECISIONS.md` |
 | App access | "All of it works without an account." |
 
 Run an **internal test** first with one phone that has no older copy of the app. It has no 12-person rule, and can start
@@ -45,13 +57,33 @@ of the 12 in it. The joining link only appears once Google has approved the clos
 | **0** | **Twelfth person opted in. Write the date down** |
 | 1 | Check everyone has installed it |
 | 3 | First four questions |
-| 7 | Send an update that fixes something they told you. It doesn't restart the count |
+| 7 | Send an update that fixes something they told you. Nothing Google says makes that restart the count |
 | 10 | Nudge anyone quiet. Still at least 12? |
 | 14 | Last questions |
 | 15 | Check Play Console shows the rule as met, then apply for production |
 | After that | Google's answer. It says seven days or less is usual, sometimes longer |
 
 No calendar dates here on purpose: the day the twelfth person joins decides the rest.
+
+## Adding live sharing or directions during the 14 days
+**Yes, either can go out as an update to the same closed test.** Google's rule counts the people who stay in the test, for 14 days in a row. Nothing we found
+says a new version starts that again; its page could only be read through search, so watch the number in Play Console after the first update. What would
+break the count is people leaving. Use the **same** closed test (a new one means new joining), and send a small fix first.
+
+Google checks every update, and one that changes the forms can take longer. If it says no, people keep the version they have and stay in.
+
+| | Live sharing | Directions in the app |
+|---|---|---|
+| Must be true first | Our two-phone test passes, and Kara says yes to the server change | Our road test passes (`docs/DIRECTIONS_ROAD_TEST.md`) |
+| Data safety | Exact location: **collected and sent to our server** while sharing | Where from and where to go to a routing service, exactly: location is **shared** |
+| Content rating | "Can users share their current location with others?" becomes **Yes**. Do the questions again | No change expected |
+| Location in the background | Read it again. Google allows **one** reason, and ours is recording trips. Sharing must only run while a notice shows, started by the person | No change if it only runs while a notice shows |
+| The notice (foreground service) | Add sharing to what it is for, and **a new video** | Add directions to what it is for, and a new video |
+| Privacy page and shop words | New part on live sharing; take out "never where you are now" | New part on the routing service; take out "opens your maps app" |
+| Safety | People who could be found by someone they're afraid of. Off until started, always ends, only people invited | Not for use while holding the phone |
+
+Best order: start the test with today's version, so the 14 days begin. Then directions, then live sharing. Waiting for either would only
+delay the start.
 
 ## Message 1: asking (Kara copies and sends it)
 > Hi! I've made an app called Road Less Travelled. It finds you somewhere good to go, then colours in every road you

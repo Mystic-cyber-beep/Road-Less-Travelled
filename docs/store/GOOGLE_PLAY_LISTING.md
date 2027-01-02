@@ -1,6 +1,6 @@
 # Google Play listing (for Kara's yes)
 
-Checked against the code of the shop version (`src/config/release.ts`) on 31 December 2026: the new look. **First release
+Checked against the code of the shop version (`src/config/release.ts`) on 2 January 2027: today's look. **First release
 only:** no Feed, no live sharing, no trip replays, nothing for sale, so none of them is mentioned. Anything not proven on a real
 phone is worded to match (never "most drives" or "always", and never that a trip is recorded from its start).
 
@@ -36,7 +36,7 @@ plain. Every drive fills in a bit more of it.
 **Your map, coloured in**
 - Every new road counts once. Drive it again and it adds to your kilometres, not your new roads.
 - Press Wander and the roads you've never driven stand out.
-- Your roads glow on the first page you see.
+- A new photo of somewhere good each week on the first page, and your map one press away.
 - When a trip is over, watch the way you went light up. Then make a postcard of it, with your photo and a line of your
   own, and send it to someone. Where you started and finished is left off its map.
 - Walks are kept as walks. They never count as driving.
@@ -91,7 +91,7 @@ eight phone pictures (`SCREENSHOT_SHOTLIST.md`).
 | Planner from one hour | `src/app/plan.tsx`, `src/core/outings.ts` |
 | New roads once; walks never count | `src/services/processing.ts`, `src/app/stats.tsx` |
 | Lights up afterwards | `src/app/lit/[id].tsx`. Not short strolls, and not work trips by themselves |
-| Glowing Home | `src/app/(tabs)/index.tsx`, `src/components/HomeCards.tsx` |
+| Photo of the week, map one press away | `src/components/home/Home.tsx`, `src/services/spotlight.ts` |
 | Postcard, ends left off | `src/components/PostcardMaker.tsx`, `src/services/tripCard.ts`. Sent only by its owner, through the phone's own share page |
 | Boards, paste a link | `src/app/pins/`, `src/app/add-link.tsx` |
 | Start needs only "While using the app" | `src/services/tracking.ts`, `notAllowed` |

@@ -1,9 +1,30 @@
 # Launch checklist
 
-Last updated 31 December 2026, checked against the code on `team/launch-store`.
+Last updated 2 January 2027, checked against the code on `team/twelve`.
 ✅ done · ☑️ built, not proven on a real phone · 🟡 prepared, not finished or approved · ⬜ to do · 👤 Kara · 🤖 Claude
 
-Kara's steps, in order: `docs/OWNER_DECISIONS.md` (A1, C3 and so on below).
+## Only Kara can do these, in this order
+To get 12 people started on Google's test. Times are your own time, not waiting. All of it is free.
+
+| | What | Your time | Is anything about you shown? |
+|---|---|---|---|
+| **1** | **Ask about 20 people you trust who have Android phones.** Copy message 1 from `store/CLOSED_TEST_KIT.md`, one person at a time. Today is fine | 30 min | Testers will see your **legal name** and the app's email on its page in the Play Store. Ask only people you're happy to have see that |
+| **2** | **Make an email address just for the app,** and tell us that and the name to show as its maker | 10 min | Both are public. Not your own email, and no phone number |
+| **3** | **Say yes or no to three things:** making the app's permanent key (you keep two copies, offline), putting the privacy pages online, and the words and pictures for the shop | 20 min | No |
+| **4** | **Open Play Console and look, without changing anything.** Is anything still waiting to be checked, and what does your public developer page show? | 10 min | **If it shows your address or phone, stop there and tell us.** Press nothing to fix it |
+| **5** | **One drive and one walk** with the version we send you, on a trip you're making anyway | 10 min | No |
+| **6** | **Copy our answers into Play Console, then press send.** We'll give you each page in order. Country: Australia only | 90 min; stop and start as you like | Leave **phone** and **website** empty under contact details. They aren't needed |
+| **7** | **Send the joining link** when Google says yes | 20 min, then 2 min a day | No |
+
+The 14 days start when the **twelfth** person has joined. 1 to 4 can be done now, in any order. Before 5 and 6, ours must be done (section 3).
+
+**Leave these alone, so your address stays private:**
+- **If Google asks whether you're a "trader", or make money:** press nothing. Send us the exact words first. Google's date for it is
+  **1 February 2027**, and updates may be held back after that, so send the words when you first see them.
+- **Don't open a payments profile** and don't set a price. Nothing in this test is for sale.
+- **Don't change your account to a company.**
+
+More about each: `docs/OWNER_DECISIONS.md`.
 
 ## 1. The shop version is the new look (decided 31 December 2026)
 ☑️ Now **on** in it (`src/config/release.ts`), and looked at page by page in a browser, light and dark. ⬜ 👤 Final release still
@@ -11,75 +32,83 @@ waits for Kara's phone.
 
 | Switch | What it is |
 |---|---|
-| `posterMaps` | Home as your own glowing roads, and the bold maps |
+| `posterMaps` | The bold maps, lit after dark, and the playback that follows the car |
 | `postcards` | A trip's own postcard, made on the phone and sent by its owner. Posting it to a Feed isn't there |
 | `today` | A day, week, month or year as one picture, in place of the older "My life mapped" |
 | My Pins | The new My Pins (`src/config/feedLook.ts`) |
 
 Any of the first three can be left out of a build by name: `EXPO_PUBLIC_LEAVE_OUT="postcards"`.
-**Still off:** the Feed, live sharing, Come and get me, planning and replaying trips, trip videos, the work report and in-app
-directions. No answer on any form changed.
+**Still off:** the Feed, live sharing, Come and get me, planning and replaying trips, trip videos, passing on a drive, the work report and its
+calendar, and in-app directions. No answer on any form changed.
 
 ## 2. Works on real phones
-- ⬜ 👤 Samsung: finish and save, distance, time, steps, an update that keeps everything (A5). iPhone: the same (B).
-- 🟡 Automatic recording worked for three real drives. Real reports of late starts, and of a walk recorded as a drive;
-  ☑️ fixes built, simulated phones only.
+- ⬜ 👤 Samsung: finish and save, distance, time, steps, an update that keeps everything. iPhone: the same.
+- 🟡 Automatic recording worked for real drives in the founder's version, which keeps a quiet watch. **The shop version wakes differently**
+  (nothing of it runs between trips) and no phone, real or practice, has done that yet.
+- ☑️ That part's tests pass, and its own Android code passes on a pretend phone (`tools/native-test/run.sh`). It hasn't been built with
+  Android's own tools since it was joined with today's app.
+- ⬜ 🤖 **Run first: `[android store]`** in a commit message. It builds the store version, walks through it (`flows/store/18-store.yaml`), then checks that
+  drives begin by themselves and nothing of the app runs in between (`tools/live-test/store-auto.sh`, new, never run yet).
 - ⬜ How late automatic recording notices a trip in the shop version. No phone has measured it, so we promise nothing: it can
   miss the first kilometre or so, and very short trips altogether.
 - ⬜ 👤 Export and restore on a real phone.
 
 ## 3. Google closed test
-- ✅ 👤 Play Console account (personal). ⬜ 👤 Shows as verified, trader question answered (A2).
-- 🟡 🤖 Kit, messages, questions, days: `docs/store/CLOSED_TEST_KIT.md`. ⬜ 👤 People (A1).
-- 🟡 🤖 Play package passes our checks (Android 16 target, 16 KB pages, permission list), signed with a throwaway key.
-  ⬜ 👤 Real key (A3).
-- ⬜ Internal test on one phone, then day 0.
+- ✅ 👤 Play Console account (personal). ⬜ 👤 Nothing in it still waiting to be checked (4 above).
+- 🟡 🤖 Kit, messages, questions, days: `docs/store/CLOSED_TEST_KIT.md`. ⬜ 👤 People (1).
+- 🟡 🤖 A Play package passed our checks before today's join (Android 16 target, 16 KB pages, permission list), signed with a throwaway key.
+  ⬜ 🤖 Build it again from this branch and read what `scripts/check-play.sh` says. The step counter from Google is new in it: no new permission is
+  expected, and the script stops if there is one.
+- ⬜ 👤 Yes to the real key (3). ⬜ 🤖 Then make it with Kara there, both copies saved.
+- ⬜ Internal test on one phone **without** an older copy of the app, then the closed test.
 
 ## 4. Shop pages and forms (no Feed, no live sharing, nothing for sale)
 - 🟡 Words, within every limit (tested). ⬜ New pictures: `docs/store/SCREENSHOT_SHOTLIST.md`. ⬜ 👤 Yes (A6).
-- 🟡 Data safety, privacy label, age ratings, location and health forms: `docs/store/`. ⬜ 👤 Two videos (A7).
-- 🟡 Policy pages. ⬜ 👤 Details (A4). ⬜ Short legal review, if Kara wants one.
-- ⬜ 🤖 **After `team/store-watch` is joined:** run `node scripts/build-legal.mjs`, because the policy, terms and support words are
-  newer than the pages in `site/rlt/`. That only builds them; publishing needs Kara's yes. The app's own words about "between
-  trips" in `auto-recording.tsx`, `privacy.tsx` and `tracking-help.tsx` must then say that nothing runs between trips in the
-  shop version. The forms and listing already do, so none of them is sent before that.
+- 🟡 Data safety, privacy label, age ratings, location and health forms: `docs/store/`. All read against today's code on 2 January.
+- ⬜ 🤖 The two short videos Google wants, filmed on the practice phone with made-up trips, so Kara's home and roads are never in them
+  (`PRIVACY_AND_LOCATION.md`). If Google turns down a practice phone, Kara films them away from home, on a phone with no trips in it.
+- 🟡 Policy pages: built from today's words. ⬜ 👤 Email and name (2), yes to publish (3). ⬜ Short legal review, if Kara wants one.
 - ⬜ The exact wording of the Play forms is still to be checked in Play Console.
 - ⬜ 🤖 **The policy pages only publish from `main`** (`android.yml`), which also puts out a new family download. Either Kara says yes
   to that merge, or the four pages are published by themselves.
 
 ## 5. In the app
-- ✅ Town names are asked for with a point rounded to about 1 km, never the exact start or end (automated test).
-- ✅ Google's "collects location data… even when the app is closed" words come straight before the phone's own question.
-- ✅ A trip started by hand needs only "While using the app". Automatic recording needs "all the time".
-- ✅ "Part of the Wanderer membership" is off the outing picture.
-- 🟡 🤖 **Joining a family group starts with sharing on.** Being mended on `team/launch-app`: it asks each time somebody starts
-  or joins a group, naming roads and places both. When that is joined, change the policy, `PRIVACY_AND_LOCATION.md` and this line.
-- ⬜ 🤖 **"Steps stay on your phone"** (iPhone's permission words and the switch) stops being true once the server update
-  for walks is applied. Change the words first.
-- ☑️ A Want to go place restored from the backup came back as *been there*. Mended, without a server change: tested with a pretend server, not yet on a phone.
-- ⬜ 🤖 1 km squares are finer than Google's line between "precise" and "approximate" (3 square km), so the form says
-  precise location is shared. Rounding to about 2 km would let that become No.
-
-- ☑️ Walks, notes, trip photos and pins the backup doesn't hold are named before anybody signs up, in Privacy, and counted
-  under Account and backup. **Change those words when the server update is applied** (`src/core/backupWords.ts`).
-- ☑️ Trips backed up before that update are sent once more afterwards, with their notes and purposes. Without this they would
-  have stayed behind.
-- ☑️ Every page of the shop version looked at in a browser, light and dark, with trips; and light, brand new. Mended: the older
-  "My life mapped" and My Pins, a passport full of noughts, a "2027 recap" with nothing in it, two plain empty pages.
+Looked at again in today's code on 2 January. Each has a test. People who already use the app keep every setting they have.
+- ✅ Town names are asked for with a point rounded to about 1 km, never the exact start or end (`networkPrivacy.test`).
+- ✅ Google's "collects location data… even when the app is closed" words come straight before the phone's own question, and stand beside the
+  switch in Profile for a phone that isn't asked again (`permissionsAndPlaces.test`, `launchApp.test`).
+- ✅ A trip started by hand needs only "While using the app". Automatic recording needs "all the time" (`permissionsAndPlaces.test`).
+- ☑️ Starting or joining a family group **asks** whether to share. Only a yes shares, and the answer is on our server before they join. People
+  already in a group keep what they had (`launchApp.test`, `latestChoice.test`).
+- ✅ Nothing for sale and no membership named, in the app or on the outing picture (`launchApp.test`).
+- ✅ What is said about steps is true now and after the server update (`launchApp.test`).
+- ☑️ Every page that explains it says the same about what runs between trips: in the shop version on Android, nothing (`between.test`).
+- ☑️ Deleting an account takes every photo off our server first, or stops and says so. It can then be tried again (`deleteAccount.test`).
+- ☑️ The road server that doesn't allow commercial apps is out of the shop version. That leaves one public server and no spare. When it is busy,
+  the app waits as asked and lights the trip later by itself (`roadsResting.test`).
+- ☑️ A Want to go place restored from the backup no longer comes back as *been there* (`journalSync.test`).
+- ☑️ Walks, notes, trip photos and pins the backup doesn't hold are named before anybody signs up, in Privacy, and counted under Account and
+  backup. **Change those words when the server update is applied** (`src/core/backupWords.ts`).
+- Can wait: 1 km squares are finer than Google's line between "precise" and "approximate" (3 square km), so the form says precise location is
+  shared. Rounding to about 2 km would let that become No.
 
 ## 6. Dates set by others
-| Date | What |
-|---|---|
-| From 27 January 2027 | Google wants a declaration from every app that uses exact location. Answer ready in `PRIVACY_AND_LOCATION.md` |
-| 1 February 2027 | Google's trader question must be answered; updates can be blocked after that |
-| 1 February 2027 | Google blocks updates that aren't ready for 16 KB pages. Ours pass |
-| April 2027 | Apple wants uploads made with Xcode 27 (from our earlier notes; not on Apple's list on 31 December) |
+| Date | What | Us |
+|---|---|---|
+| 31 August 2026 | New apps and updates must target Android 16 (API 36). No exception for closed tests | ✅ 36 |
+| 27 January 2027 | A service that shows a notice may no longer be used to wait for somebody to leave a place | ☑️ The shop version doesn't |
+| 27 January 2027 | Apps that target Android 17 must use Google's location button for one-off exact positions, or say why not | We target 16, so not yet. Answer ready in `PRIVACY_AND_LOCATION.md` in case Play Console asks |
+| 1 February 2027 | Google's trader question must have an answer, or updates may be held back | 👤 Exact words to us first |
+| 1 February 2027 | Updates must be ready for 16 KB pages | ✅ |
+| 15 February 2027 | Apps with more than 10 MB of Java and Kotlin code must have at least a quarter of it shrunk. Not doing it may mean fewer people see the app, and may hold up publishing | ⬜ 🤖 Shrinking is **off** in ours. `check-play.sh` now measures it. If it is over, turning it on needs care and a practice-phone run, because parts of the app find each other by name |
+| April 2027 | Apple wants uploads made with Xcode 27 (from our earlier notes; not on Apple's list on 31 December) | |
 
-Google's dates were read through search, as its help site is blocked here. Play Console has the last word.
+Read directly on 2 January 2027: [Google's policy dates](https://developer.android.com/distribute/play-policies) and
+[target API page](https://developer.android.com/google/play/requirements/target-sdk). Google's help site (support.google.com) can't be opened from
+here, so the 12-person rule, the forms and the trader date were read through search. Play Console has the last word.
 
 ## 7. Selling Wanderer (not part of the first release)
 - 🟡 🤖 Built in test mode: `docs/BILLING_PLAN.md`. ⬜ 👤 C1 to C6.
-- ⬜ 🤖 Remove the roads server that doesn't allow commercial apps (it is only the spare now).
 
 ## 8. Before everyone can download it
 - ⬜ 👤 Section D. ⬜ 👤 Final yes for each shop. Australia first; more countries is a setting.

@@ -6,7 +6,7 @@ and framed by `tools/store/build-pictures.js` in the app's new colours. Order an
 
 | # | Caption | What must be in it | File |
 |---|---|---|---|
-| 1 | Go where you haven't been | Home: glowing roads under the painted sky | `P1-home` |
+| 1 | Go where you haven't been | Home: the photo of the week, and Open my map. Take it in a week whose photo is a good one | `P1-home` |
 | 2 | Your way there, lit up | A trip part-way through lighting up. Three are taken: pick the prettiest and name it in `shots.json` | `P14-lit-1` to `3` |
 | 3 | Every road you drive, coloured in | The map, with plenty of coloured roads and town names | `P8-map` |
 | 4 | Somewhere good, not far away | Discover's photo postcards, with a photo we've checked | `P5-discover` |

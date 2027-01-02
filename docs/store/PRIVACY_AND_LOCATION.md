@@ -1,8 +1,8 @@
 # Privacy and location: what we tell the stores (draft)
 
 For the first release. Must match `docs/legal/PRIVACY_POLICY_DRAFT.md`, `DATA_SAFETY_DRAFT.md` and the code.
-**What happens between trips is written for the shop version with `team/store-watch` (7c2ba09) joined. Don't send these
-words before it is.** How late a trip is noticed has not been measured on any phone.
+**The shop version now does what this says between trips** (joined on `team/twelve`, 2 January 2027), but no phone has run it yet. Don't send
+these words before the practice phone has. How late a trip is noticed has not been measured on any phone.
 **Check the exact wording of every Google form in Play Console before submitting.** What is written here comes from help pages
 and search, not from the forms themselves.
 
@@ -31,13 +31,14 @@ Google allows **one feature** to be declared, shown working from the background 
 "Road Less Travelled collects location data to record your drives and walks and colour in those roads, even when the app
 is closed or not in use…"
 
-**Video 1** (about 30 seconds; Kara, on a real phone; an unlisted link; no home, real trip or messages in view):
+**Video 1** (about 30 seconds; filmed on the practice phone with made-up trips, so nobody's home or roads are in it. If Google wants a real
+phone: away from home, on a phone with no trips in it. Nothing found says which it must be):
 1. Profile › Recording › Automatic recording.
 2. Turn on "Record my drives automatically".
 3. Hold still on our words, **"Location, even when the app is closed"**, long enough to read. Press Continue.
 4. The phone's own question: choose "Allow all the time".
 5. Leave the app. There is no notice: nothing of the app is running.
-6. Set off, filmed by a passenger: the "Checking for a trip…" notice, then the recording one. It comes a minute or more
+6. Set off: the "Checking for a trip…" notice, then the recording one. It comes a minute or more
    after setting off, so cut the wait.
 
 Google also asks to see what happens when someone says no, so film "Not now" once as well.

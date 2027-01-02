@@ -1,6 +1,6 @@
 # What only Kara can do
 
-Last updated 31 December 2026. Start at the top. Times are rough guesses of *your* time, not waiting time. All of
+Last updated 2 January 2027. **The short list, in order, is at the top of `LAUNCH_CHECKLIST.md`.** This page is the longer story. Times are rough guesses of *your* time, not waiting time. All of
 section A is free. Nothing here has been sent, published or bought.
 
 **Never** put a password, key, bank detail or tester's email in a chat or in this project.
@@ -59,13 +59,13 @@ the **twelfth person joins**, so do step 1 today. It takes the longest, and noth
 
 | # | What | Your time | What it unlocks |
 |---|---|---|---|
-| **1** | **Ask 20 people with Android phones.** Copy message 1 from `store/CLOSED_TEST_KIT.md` | 45 min | The 12 you need, with some spare |
-| **2** 🔒 | **Open Play Console.** Are your identity, phone number and device all ticked? Answer the trader question too, by **1 February**, after *keep your home address private* above | 20 min | Being allowed to send anything in |
+| **1** | **Ask 20 people you trust, with Android phones.** Copy message 1 from `store/CLOSED_TEST_KIT.md`. They will see your legal name | 30 min | The 12 you need, with some spare |
+| **2** 🔒 | **Open Play Console.** Look only: is anything waiting to be checked, and what does your public page show? Don't answer the trader question: send us its exact words. Google's date for it is **1 February** | 10 min | Being allowed to send anything in |
 | **3** | **Say yes to making the app's permanent signing key,** and keep two copies offline | 20 min | A file Google will accept |
 | **4** | **Give three details, and a yes to publish the policy pages:** the public name, a public support email, and that the server region is Ireland | 15 min | The web pages both shops insist on |
 | **5** | **One drive and one walk on your Samsung** with the version we'll send in | 30 min, plus a trip you're making anyway | Knowing it works before strangers get it |
 | **6** | **Say yes to the words and pictures,** or what to change | 20 min | The shop page |
-| **7** | **Film two short videos** on your phone, from the script in `store/PRIVACY_AND_LOCATION.md` | 30 min | Google's location form |
+| **7** | **Nothing to film for now.** We make the two videos on the practice phone, with made-up trips, so your home is never in them | 0 | Google's location form |
 | **8** 🔒 | **Copy the prepared answers into Play Console and press send.** Countries: Australia only. Nothing for sale: no | 90 min | Google's check. Allow up to 7 days, sometimes more |
 | **9** | **Send the joining link** to everyone who said yes | 20 min, then 2 min a day | Twelfth person in = **the 14 days start** |
 | **10** | **After 14 days, apply for full release,** using the notes we kept | 45 min | Google's answer, usually within 7 days. Then anyone can download it |
