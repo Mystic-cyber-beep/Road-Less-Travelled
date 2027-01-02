@@ -16,8 +16,8 @@
 ## 2 Jan, later — towards Google's 12-person test (on `team/twelve`, not joined into the work branch yet)
 
 - ☑️ **The store version is today's app.** What runs between trips, its own look and words, and what the shops would refuse are joined with today's work and pass
-  the app's tests. In the store version on Android nothing runs between trips: the phone wakes it. **No phone, real or practice, has run that yet**, and its Android code
-  hasn't been built with Android's own tools since the join. First run: `[android store]`.
+  the app's tests. In the store version on Android nothing runs between trips: the phone wakes it. **No real phone has run that yet.** The practice phone
+  (run 117) was woken and opened trips, but the test itself moved the phone wrongly, so the drives have to be run again: `[android store]`.
 - ☑️ Starting or joining a family group asks whether to share. An account's photos leave the server before the account does. People keep the settings they have.
 - 📋 **Kara's short list, in order, is at the top of `docs/LAUNCH_CHECKLIST.md`.** Asking 20 people can start today. Don't answer Google's trader question or open a
   payments profile: the exact words come to us first, so Kara's address stays private.
@@ -2989,6 +2989,7 @@ development.
 
 | Date | Session summary |
 |---|---|
+| 2 Jan 2027, the 12-person test, run 117 | 🟡 Store version on the practice phone: the walk passed; its self-starting drives have to be run again, because the test put the phone in two places in turn. Found by it and mended ☑️ (in tests): one wrong place kilometres off could keep a trip nobody took. |
 | 2 Jan 2027, live sharing again | ☑️ An independent check said no to the two-person trial. What it found is fixed and tested on a computer: the server checks every call, a share stays with its phone, home is better hidden, and it goes off by itself after three hours. The checker looks again next. Nothing switched on, no phone tried |
 | 2 Jan 2027, midday | ☑️ Live sharing: switch-on, switch-off and growth to 15 adults rehearsed on a computer; home asked for first and hidden; people no longer hidden under the card on the map. On its own branch, not on a phone, nothing switched on |
 | 2 Jan 2027 (the 12-person test) | team/store-watch, team/launch-store and team/launch-app joined with today's app on team/twelve. Google's current rules checked against the code and the forms. Kara's list shortened, with what would show their address marked. A practice-phone check of trips that begin by themselves in the store version is written, not run. Nothing sent, signed or published |

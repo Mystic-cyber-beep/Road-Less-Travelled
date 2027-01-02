@@ -35,6 +35,27 @@ describe('automatic drive detection', () => {
     expect(decision).toBe('confirm');
   });
 
+  // practice phone, run 117: a trip kept with nobody moving, because one place was 4 km off
+  describe('places the phone got wrong', () => {
+    const all = (fixes: DetectFix[]) => { let s = newDetectState(T0); for (const f of fixes) { const r = detectStep(s, [f]); s = r.state; if (r.decision !== 'none') return r.decision; } return 'none'; };
+    const still = track(150, 0), off = (f: DetectFix, x: number): DetectFix => ({ ...f, lon: f.lon + x / M_PER_DEG_LON });
+    test.each([1, 2, 3])('%i places far off, and nobody moving: no drive', (n) => {
+      for (const speed of [0, null])
+        expect(all(still.map((f, i) => ({ ...(i >= 36 && i < 36 + n ? off(f, 4500) : f), speed })))).toBe('abandon');
+    });
+    test('the first place was an old one, somewhere else: no drive either', () => { expect(all(still.map((f, i) => (i ? f : off(f, 2300))))).toBe('abandon'); });
+    test('two places in turn, over and over: no drive', () => { expect(all(still.map((f, i) => (i % 5 === 4 ? off(f, 4500) : f)))).toBe('abandon'); });
+    test('a real drive is still noticed with the same mistakes in it, with or without speeds', () => {
+      for (const gpsSpeed of [true, false]) for (const bad of [0, 5, 9])
+        expect(all(track(60, 14, { gpsSpeed }).map((f, i) => (i === bad ? off(f, 4500) : f)))).toBe('confirm');
+    });
+    test('a real drive whose signal was lost for five minutes is noticed at the first place after it', () => {
+      const s = detectStep(newDetectState(T0), track(4, 0)).state;
+      expect(detectStep(s, [off({ ...still[0], t: T0 + 309_000 }, 5400)]).decision).toBe('confirm');
+    });
+    test('a very fast train is noticed as before', () => { expect(all(track(40, 83, { gpsSpeed: false }))).toBe('confirm'); });
+  });
+
   test('a walk is abandoned (and never becomes a journey)', () => {
     const r = detectStep(newDetectState(T0), track(150, 1.4)); // 7.5 minutes of walking
     expect(r.decision).toBe('abandon');

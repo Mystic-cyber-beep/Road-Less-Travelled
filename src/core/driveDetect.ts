@@ -35,6 +35,8 @@ export interface DetectState {
   foot?: { from: number; steps: number; /** they had been there a good while, not just parked */ long?: boolean };
   /** during a drive: the car has been standing since then and somebody seems to be on foot; not yet known to be over (core/parked.ts) */
   parkedAt?: number;
+  /** during a check: a place nobody could have got to since the one before; not believed until the next one agrees */
+  stray?: { p: LonLat; t: number };
 }
 
 export type Decision = 'none' | 'confirm' | 'walk' | 'abandon' | 'end';
@@ -168,6 +170,9 @@ function drivingBy(fixes: DetectFix[], till: number): boolean {
   }));
 }
 
+/** Too far from one place to the next for anything on the ground (432 km/h): the phone was wrong about one of them. */
+export const leapt = (a: LonLat, at: number, b: LonLat, bt: number) => { const d = haversine(a, b); return d >= 250 && d > 120 * Math.max(1, (bt - at) / 1000); };
+
 export function newDetectState(now: number): DetectState {
   return { phase: 'checking', startedAt: now, origin: null, originAt: now, fastFixes: 0, lastFixAt: now, lastPos: null, lastPosAt: now, stillAnchor: null, lastMovingAt: now };
 }
@@ -187,6 +192,15 @@ export function detectStep(s0: DetectState, fixes: DetectFix[], cfg = DETECT, op
     s.lastFixAt = Math.max(s.lastFixAt, f.t);
     if (f.acc != null && f.acc > cfg.maxAccuracy) continue;
     const p: LonLat = [f.lon, f.lat];
+    // one place kilometres off is no drive (practice phone, run 117: a trip was kept with nobody moving). When the next one is
+    // there too, it was the earlier ones that were wrong: how far they get is measured from here
+    if (s.phase === 'checking' && s.lastPos && leapt(s.lastPos, s.lastPosAt, p, f.t)) {
+      if (!s.stray || leapt(s.stray.p, s.stray.t, p, f.t)) { s.stray = { p, t: f.t }; continue; }
+      s.lastPos = s.stray.p; s.lastPosAt = s.stray.t; s.stillAnchor = s.stray.p;
+      // (the door somebody walked out of is known: only kilometres say that it wasn't there)
+      if (!s.foot || (s.origin && haversine(s.origin, p) >= cfg.confirmDistance)) { s.origin = s.stray.p; s.originAt = s.stray.t; }
+    }
+    delete s.stray;
     // speed from the GPS, or worked out from the previous good fix
     let v = f.speed != null && f.speed >= 0 ? f.speed : null;
     if (v == null && s.lastPos && f.t > s.lastPosAt) v = haversine(s.lastPos, p) / ((f.t - s.lastPosAt) / 1000);

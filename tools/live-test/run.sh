@@ -176,7 +176,9 @@ if [[ "${ONLY:-}" != [0-9]* ]]; then
 if [ "$OS" = android ] && [ "${ONLY:-}" != store ]; then bash "$HERE/new-key.sh" "$APP" "$OUT" | tee -a "$OUT/results.txt"; [ "${PIPESTATUS[0]}" = 0 ] || BAD=1; fi
 [ -n "$STORE" ] || { echo "FAIL 18-store (no store copy was built)" | tee -a "$OUT/results.txt"; BAD=1; }
 [ -z "$STORE" ] || { bash "$HERE/store.sh" "$OS" "$STORE" "$OUT" $SIM | tee -a "$OUT/results.txt"; [ "${PIPESTATUS[0]}" = 0 ] || BAD=1; }
-# "[android store]": and do trips begin by themselves in it, with nothing running in between
+# "[android store]": and do trips begin by themselves in it, with nothing running in between. It moves the phone itself: left going, the walkthrough's own
+# hand put the phone back 4 km away every second (run 117: a "drive" with nobody moving, and a zone that nobody could be said to leave)
+[ "$OS" != android ] || [ "${ONLY:-}" != store ] || { kill $FEED; wait $FEED; } 2>/dev/null
 [ -z "$STORE" ] || [ "$OS" != android ] || [ "${ONLY:-}" != store ] || { bash "$HERE/store-auto.sh" "$STORE" "$OUT" | tee -a "$OUT/results.txt"; [ "${PIPESTATUS[0]}" = 0 ] || BAD=1; }
 fi
 fi

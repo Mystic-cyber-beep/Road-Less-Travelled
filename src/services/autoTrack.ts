@@ -865,8 +865,8 @@ async function act(decision: ReturnType<typeof detectIdle>, rec: NonNullable<Awa
     // an automatic "drive" that never left the spot (a wake-up after parking, one stray fix):
     // nothing was driven, so it isn't kept as an empty "Short trip" in the journal
     const db = await getDb();
-    const pts = await db.getAllAsync<{ lat: number; lon: number }>('SELECT lat, lon FROM points WHERE journey_id = ? ORDER BY t', rec.journeyId);
-    if (autoFalseStart(pts.map((p) => [p.lon, p.lat] as [number, number]))) {
+    const pts = await db.getAllAsync<{ t: number; lat: number; lon: number }>('SELECT t, lat, lon FROM points WHERE journey_id = ? ORDER BY t', rec.journeyId);
+    if (autoFalseStart(pts.map((p) => [p.lon, p.lat] as [number, number]), pts.map((p) => p.t))) {
       await logAuto('not-drive');
       await discardJourney();
       return;
