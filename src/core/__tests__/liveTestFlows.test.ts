@@ -69,8 +69,10 @@ test('the walkthroughs were read', () => { expect(looks.length).toBeGreaterThan(
 
 test('an id nothing in the app gives is noticed', () => { for (const x of ['start-driver', 'time-bar', 'discover/new-street', 'home-map']) expect(known(x)).toBe(true); for (const x of ['start-zeppelin', 'discover/zeppelin', 'home-mapp', 'time-98765']) expect(known(x)).toBe(false); });
 
+/** The phone's own controls, such as its "share with" box: Android puts whose it is in front, and ours have nothing there. */
+const PHONES_ID = /^(android|com\.android\.[a-z.]+):id\//;
 test('every control a walkthrough presses by its testID is still in the app', () => {
-  const lost = looks.filter((l) => l.id).flatMap((l) => options(l.id!).filter((o) => !known(o)).map((o) => `${l.file}: ${o}`));
+  const lost = looks.filter((l) => l.id).flatMap((l) => options(l.id!).filter((o) => !known(o) && !PHONES_ID.test(o)).map((o) => `${l.file}: ${o}`));
   expect([...new Set(lost)]).toEqual([]);
 });
 
