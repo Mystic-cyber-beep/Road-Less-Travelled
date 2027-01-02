@@ -23,7 +23,7 @@ test('from far out: cities and towns, and the smaller places only where the road
       expect([layer, zoom, named(s, layer, at(10, 0.6), Math.max(zoom, 11), { class: cls })]).toEqual([layer, zoom, true]);
       expect([layer, zoom, named(s, layer, at(10, 6), Math.max(zoom, 11), { class: cls })]).toEqual([layer, zoom, false]);
     }
-    for (const id of [FIRST_PLACE, 'poster-peak-name', 'poster-road-number', 'poster-airport-name']) expect([id, named(s, id, at(10, 0), 12, { class: 'primary', rank: 1, iata: 'X', ref: 'A1' })]).toEqual([id, false]);
+    for (const id of [FIRST_PLACE, 'poster-peak-name', 'poster-airport-name']) expect([id, named(s, id, at(10, 0), 12, { class: 'primary', rank: 1, iata: 'X', ref: 'A1' })]).toEqual([id, false]);
   }
 });
 test('close in, every name is as it was', () => {

@@ -59,7 +59,8 @@ describe('the poster maps', () => {
       expect(ids.indexOf(FIRST_NAME)).toBe(types.indexOf('symbol'));
       expect(types.slice(types.indexOf('symbol')).every((t) => t === 'symbol')).toBe(true);
       expect(ids.indexOf(FIRST_ROAD)).toBeLessThan(ids.indexOf(FIRST_NAME));
-      expect(ids.indexOf(FIRST_PLACE)).toBeGreaterThan(ids.indexOf('poster-road-number'));
+      expect(ids.indexOf(FIRST_PLACE)).toBeGreaterThan(ids.indexOf('poster-road-name'));
+      expect(posterStyle(l.id)).not.toContain('"ref"'); // no road numbers: Kara and Savannah, 2 January
     });
   });
 

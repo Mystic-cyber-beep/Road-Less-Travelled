@@ -41,8 +41,8 @@ export const SETTINGS: Record<string, Whose> = {
   theme: 'phone', 'theme:nightMap': 'phone', palette: 'phone', 'look:offer': 'phone', mapPref: 'phone', 'map:poster': 'phone', 'map:lit': 'phone', 'map:light': 'phone', settings: 'phone', showUnexplored: 'phone',
   'explore:wander': 'phone', 'explore:cardSmall': 'phone', 'explore:places': 'phone', 'nav:app': 'phone', 'nav:mute': 'phone', 'nav:told': 'phone', leftRight: 'phone', onboarded: 'phone',
   // automatic recording and what the phone allows
-  autoTrack: 'phone', autoMisses: 'phone', 'auto:anchor': 'phone', 'auto:log': 'phone', 'auto:zoneLost': 'phone', 'auto:watchSince': 'phone', 'auto:blockedSaid': 'phone', 'auto:motionSeen': 'phone', 'auto:ridesFrom': 'phone', 'auto:pausedSaid': 'phone', 'auto:pausedLooks': 'phone',
-  'asked:notifications': 'phone', 'notices:missed': 'phone', 'walk:steps': 'phone', 'steps:now': 'phone', widgetStatus: 'phone',
+  autoTrack: 'phone', autoMisses: 'phone', 'auto:anchor': 'phone', 'auto:log': 'phone', 'auto:zoneLost': 'phone', 'auto:watchSince': 'phone', 'auto:blockedSaid': 'phone', 'auto:motionSeen': 'phone', 'auto:ridesFrom': 'phone', 'auto:walksSaid': 'phone', 'auto:pausedSaid': 'phone', 'auto:pausedLooks': 'phone',
+  'asked:notifications': 'phone', 'notices:missed': 'phone', 'walk:steps': 'phone', 'steps:now': 'phone', 'steps:quiet': 'phone', widgetStatus: 'phone',
   // the server, an invitation opened before anybody signed in, the live test's own sign-in
   cloudConfig: 'phone', pendingInvite: 'phone', 'live:tester': 'phone',
   // public maps, places and pictures, kept for when there's no reception

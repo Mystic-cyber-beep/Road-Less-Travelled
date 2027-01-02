@@ -15,7 +15,7 @@ import { useTheme } from '../theme';
 
 /** Its street, small: enough to know one from another without a map for each. The same as on its own page, by day and after dark. */
 function Shape({ parts, size }: { parts: LonLat[][]; size: number }) {
-  const { ink, lit, own, edge } = useStreet();
+  const { ink, lit, mine } = useStreet();
   const { d, lamps } = useMemo(() => {
     const all = parts.flat(), k = Math.cos((all[0][1] * Math.PI) / 180), xs = all.map((p) => p[0] * k), ys = all.map((p) => -p[1]);
     const x0 = Math.min(...xs), y0 = Math.min(...ys), w = Math.max(...xs) - x0, h = Math.max(...ys) - y0, s = (size - 2 * IN) / Math.max(w, h, 1e-6), step = Math.max(1, Math.floor(all.length / 300));
@@ -23,14 +23,14 @@ function Shape({ parts, size }: { parts: LonLat[][]; size: number }) {
     const lamps = lines.flatMap((l) => lampSpots(l, { most: 3, apart: 14, off: 6, lines })).filter((a) => a.y > 15 && a.x > 8 && a.x < size - 8).filter((a, i, all) => !all.slice(0, i).some((b) => Math.hypot(a.x - b.x, a.y - b.y) < 22)).slice(0, 4);
     return { d: lines.map((l) => l.map(([x, y], i) => `${i ? 'L' : 'M'}${x.toFixed(1)} ${y.toFixed(1)}`).join('')).join(''), lamps };
   }, [parts, size]);
-  const line = (stroke: string, strokeWidth: number, more = {}) => <Path d={d} fill="none" stroke={stroke} strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round" {...more} />, wide = ONE.day[1];
+  const line = (stroke: string, strokeWidth: number, more = {}) => <Path d={d} fill="none" stroke={stroke} strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round" {...more} />;
   return <View style={{ width: size, height: size, borderRadius: 16, overflow: 'hidden', backgroundColor: ink.land }}><Svg width={size} height={size}>
     {lit ? <>{line(GOLD.glow, 13, { strokeOpacity: 0.18 })}{line(GOLD.glow, 8, { strokeOpacity: 0.3 })}{line(GOLD.road, 3.4)}{line(GOLD.middle, 1.3, { strokeOpacity: 0.8 })}</>
-      : <>{line(edge, wide + ONE.strip)}{line(own, wide, { strokeDasharray: ONE.dashes.map((n) => n * wide).join(' ') })}</>}
+      : <>{line(GOLD.edge, WIDE + ONE.kerb)}{line(GOLD.road, WIDE)}{line(mine, 1.4, { strokeDasharray: '3 4.5', strokeLinecap: 'butt' })}</>}
     {lamps.map((l, i) => <Lamp key={i} x={l.x} y={l.y} lean={l.lean} h={14} on={1} day={!ink.night} />)}
   </Svg></View>;
 }
-const IN = 12;
+const IN = 12, /** its street by day */ WIDE = 4.4;
 const open = (id: string) => router.push({ pathname: '/cool-drive', params: { id } });
 
 /** The drives they have saved, been sent, or passed on themselves. Only what is on this phone: there is no feed of everybody's. */

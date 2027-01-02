@@ -141,6 +141,12 @@ export function shiftWeek(key: string, n: number): string {
   return weekKey(monday);
 }
 
+/**
+ * Weeks whose photo of ours Kara chose (2 January 2027: "Second Valley"). A member's photo picked by hand still comes first, and every other
+ * week turns over by itself. The week it was asked for in ends a day later, before a version with it can be on anybody's phone: so the next one too.
+ */
+export const KARAS_WEEKS: Record<string, string> = { '2026-W53': 'editorial:second-valley', '2027-W01': 'editorial:second-valley' };
+
 /* ---------- moderation state (the on-phone test backend keeps this) ---------- */
 
 /** A scope is a region id, a country code ("country:AU") or "global". */
@@ -366,9 +372,11 @@ export function chooseSpotlight(i: ChooseInput): Spotlight | null {
       const img = i.imageOf(p);
       if (img && (img.uri || img.asset != null) && !blocked.has(p.authorPublicId) && !last.has(`member:${p.id}`)) return finish(memberCandidate(p, img), lv.level, week, now);
     }
-    const prevEditorial = rotateEditorial(i.editorial.filter(lv.inScope), prevWeek, lv.scope, new Set());
-    const avoid = new Set<string>([...last, ...(prevEditorial && !i.state.shown.some((x) => x.weekKey === prevWeek && x.scope === lv.scope) ? [prevEditorial.key] : [])]);
-    const ed = rotateEditorial(i.editorial.filter(lv.inScope), week, lv.scope, avoid);
+    const ours = i.editorial.filter(lv.inScope), chosen = ours.find((c) => c.key === KARAS_WEEKS[week]);
+    if (chosen && lv.level !== 'region') return finish(chosen, lv.level, week, now);
+    const hadAt = (w: string) => (KARAS_WEEKS[w] ? [KARAS_WEEKS[w]] : []), prevEditorial = rotateEditorial(ours, prevWeek, lv.scope, new Set(hadAt(shiftWeek(prevWeek, -1))));
+    const avoid = new Set<string>([...last, ...(prevEditorial && !i.state.shown.some((x) => x.weekKey === prevWeek && x.scope === lv.scope) ? [prevEditorial.key] : []), ...hadAt(prevWeek)]);
+    const ed = rotateEditorial(ours, week, lv.scope, avoid);
     if (ed) return finish(ed, lv.level, week, now);
   }
   return null;

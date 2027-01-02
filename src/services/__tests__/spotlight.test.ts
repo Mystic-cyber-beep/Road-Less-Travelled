@@ -230,3 +230,13 @@ test('a picked photo that won’t load: one of ours instead of an empty Home', a
   sp.photoFailed(post.id);
   expect((await sp.photoOfTheWeek())!.kind).toBe('editorial');
 });
+
+test('Kara’s week: Second Valley on Home with its own credit, and Mount Lofty’s photo never, though the place keeps it', async () => {
+  const { sp } = fresh(), now = new Date(2027, 0, 2, 16).getTime(), { MOUNT, all } = { MOUNT: 'mount-lofty-summit', all: require('../../data/curatedPlaces.json').places as { id: string; reviewed: boolean; file?: string }[] };
+  expect(await sp.photoOfTheWeek(now)).toMatchObject({ key: 'editorial:second-valley', place: { name: 'Second Valley' }, author: expect.stringContaining('Luke Anderson'), licence: 'CC BY 2.0', link: expect.stringMatching(/Second_Valley_Beach/) });
+  expect(await sp.cachedSpotlight(null, now)).toMatchObject({ key: 'editorial:second-valley' });
+  expect(sp.editorialPool().some((c) => c.key.includes(MOUNT))).toBe(false);
+  expect(all.find((p) => p.id === MOUNT)).toMatchObject({ reviewed: true, file: 'File:ADH_Mount_Lofty_flinders_column.jpg' });
+  const keys = []; for (let i = 0; i < 30; i++) keys.push((await sp.photoOfTheWeek(now + i * 7 * 86_400_000))!.key);
+  expect(keys.slice(0, 2)).toEqual(['editorial:second-valley', 'editorial:second-valley']); for (let i = 2; i < 30; i++) expect(keys[i]).not.toBe(keys[i - 1]);
+});

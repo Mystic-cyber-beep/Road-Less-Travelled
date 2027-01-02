@@ -26,6 +26,15 @@ appId: app.roadlesstravelled
 - takeScreenshot: 16-map
 - tapOn: { id: 'tab-journeys' }
 - extendedWaitUntil: { notVisible: { id: 'map-follow' }, timeout: 30000 }
+# today's steps, or the line that says how to have them (a pretend phone with no step counter has neither): never a nought, and the line goes when it is told to
+- waitForAnimationToEnd: { timeout: 6000 }
+- takeScreenshot: 16-journeys-top
+- assertNotVisible: '0 steps.*'
+- runFlow:
+    when: { visible: { id: 'steps-hide' } }
+    commands:
+      - tapOn: { id: 'steps-hide' }
+      - extendedWaitUntil: { notVisible: { id: 'steps-line' }, timeout: 10000 }
 - tapOn: { id: 'tab-home' }
 - extendedWaitUntil: { visible: { id: 'home-map' }, timeout: 30000 }
 # and once more, from Discover

@@ -16,7 +16,7 @@ import { fullSync } from './sync';
 import { hydrateRecording, repairStrandedJourneys, reviveRecording, refreshLive } from './tracking';
 import { asMapPref } from './mapStyle';
 import { resumeRegionProgress } from './offline';
-import { ensureAutoTrack, loadAutoTrack } from './autoTrack';
+import { ensureAutoTrack, loadAutoTrack, walksForEarlier } from './autoTrack';
 import { updateWidgetsSoon } from './widgets';
 import { faultKind, note } from './incidents';
 import { notePhase, startTrace } from './diagnostics';
@@ -158,7 +158,7 @@ async function startServices(me: Me, db: Awaited<ReturnType<typeof getDb>>) {
   askOwnerlessSoon();
   // My Pins: its tables, and the Want to go list brought into the "Want to go" board (once per entry)
   require('./pins').initPins().catch((e: unknown) => console.warn('[pins] init', String(e)));
-  ensureAutoTrack().catch(() => {});
+  ensureAutoTrack().then(walksForEarlier).catch(() => {});
   require('./stepDays').syncStepDays();
   // widgets refresh a little after opening, so the first screens and taps come first
   updateWidgetsSoon(4000);
@@ -198,7 +198,7 @@ function listen() {
       require('./autoTrack').checkAutoIdle().catch(() => {});
       require('./tracking').finishIfStopped().catch(() => {});
       // opening the app is the moment Android allows starting the watcher again, if it was closed
-      require('./autoTrack').ensureAutoTrack().catch(() => {});
+      ensureAutoTrack().then(walksForEarlier).catch(() => {});
       require('./wanderer').refreshWanderer().catch(() => {});
       afterConnect();
     }

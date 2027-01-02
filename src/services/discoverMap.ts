@@ -54,7 +54,9 @@ export interface Spot {
   /** a road's own shape, when it isn't one of ours */ line?: LonLat[];
 }
 /** Where the map is looking: around them, or somewhere they searched for. */
-export interface Area { name: string; lonlat: LonLat; bbox?: [number, number, number, number]; /** what they chose, when it is a place of its own and not a town or a region */ one?: FoundPlace }
+export interface Area { name: string; lonlat: LonLat; bbox?: [number, number, number, number]; /** what they chose, when it is a place of its own and not a town or a region */ one?: FoundPlace; /** a spot they pressed on the map: everything is measured from it, the nearest first */ spot?: true }
+/** The spot they pressed. (A map that has been drawn round the world goes on counting past 180.) */
+export const spotArea = ([lon, lat]: LonLat): Area => ({ name: 'your spot', lonlat: [((((lon + 180) % 360) + 360) % 360) - 180, Math.max(-85, Math.min(85, lat))], spot: true });
 
 const REGION = /^(town|city|village|suburb|hamlet|locality|state|country|county|region|province|district|state_district|municipality|administrative|island|archipelago|quarter|neighbourhood|borough|continent)$/;
 /** A town, a state or a country is somewhere to look around; anything else is a place to go to. */
@@ -99,11 +101,12 @@ export async function around(me: LonLat, now = Date.now()): Promise<Around> {
   return { me, night: d.night, list: [...d.deck, ...d.more, ...d.all, ...d.plain].filter((c) => !seen.has(c.place.id) && !!seen.add(c.place.id)) };
 }
 
-const HOUR_AND_A_HALF = 90, NEAR = 110_000;
+const HOUR_AND_A_HALF = 90, NEAR = 110_000, /** of somewhere they chose */ AROUND = 80_000;
 const inside = (p: LonLat, [w, s, e, n]: [number, number, number, number]) => p[1] >= s && p[1] <= n && (w <= e ? p[0] >= w && p[0] <= e : p[0] >= w || p[0] <= e);
 
 /** How far it is from them; from what they searched for; or, knowing neither, where in the world. */
 function howFar(p: Place, me: LonLat | null, area: Area | null): string {
+  if (area?.spot) { const m = haversine(area.lonlat, p.lonlat); return m < 100 ? 'Right by your spot' : `${fmtKm(m)} from your spot`; }
   if (me) { const min = legEstimate(me, driveTo(p)).min; if (min <= HOUR_AND_A_HALF && haversine(me, p.lonlat) < NEAR) return `${upToFive(min)} min away`; }
   if (area) { const m = haversine(area.lonlat, p.lonlat); if (m < 400_000) return m < 1000 ? `In ${area.name}` : `${fmtKm(m)} from ${area.name}`; }
   if (me) return awayWords(haversine(me, p.lonlat));
@@ -113,7 +116,7 @@ function howFar(p: Place, me: LonLat | null, area: Area | null): string {
 const curatedRegion = (p: Place) => { const near = catalogue().places.filter((e) => haversine(e.lonlat as LonLat, p.lonlat) < 40_000).sort((a, b) => haversine(a.lonlat as LonLat, p.lonlat) - haversine(b.lonlat as LonLat, p.lonlat))[0]; return near ? regionLabel(near) : ''; };
 
 export interface Ask { near: Around | null; me: LonLat | null; area: Area | null; /** where the map is, when neither is known */ at?: LonLat | null; /** only what is in view: they moved the map by hand */ view?: { box: [number, number, number, number]; zoom: number; /** the one that is open: it stays open while it is in view */ keep?: string }; /** what is on the page already: it stays, the first of them first, and the map stays where it is (`seen`) */ stay?: string[]; seen?: ReturnType<typeof viewFor>; kind: KindId | null; size: { width: number; height: number }; now?: number }
-/** The most that stand on the map at once: enough to choose from, few enough to see each photo. */
+/** The most that stand on the map at once: enough to choose from, few enough to tell apart. */
 export const MOST = 7;
 
 /** The places to show, the one to open with first. Empty only when they moved the map to where there are none. */
@@ -148,23 +151,23 @@ type Row = { p: Place; pic: ReturnType<typeof photoFor>; shut: ClosedInfo | null
 function* ranking({ near, me, area, at, view, stay, kind, now = Date.now() }: Ask): Steps<{ ranked: Row[]; rows: Row[]; close: number; all: Place[] }> {
   const keep = view?.keep, all = yield* checked(), cand: { p: Place; m: number }[] = [];
   const fits = KINDS.find((k) => k.id === kind)?.fits ?? (() => true), from = area?.lonlat ?? me ?? at ?? null;
-  const mine = new Map((near?.list ?? []).map((c, i) => [c.place.id, { c, i }])), dealt = !area && !view;
+  const mine = new Map((near?.list ?? []).map((c, i) => [c.place.id, { c, i }])), dealt = !area && !view, spot = !!area?.spot;
   for (const p of all) {
     yield;
-    if ((!view || inside(p.lonlat, view.box)) && fits(p) && (!near || mine.has(p.id) || /* `around` only keeps the drives with a photo */ !!p.route || !!closureFor(p)?.hold || !handy(near.me, p))) cand.push({ p, m: from ? haversine(from, p.lonlat) : 0 });
+    if ((!view || inside(p.lonlat, view.box)) && fits(p) && (!near || spot /* whether they'd get there before it shuts is about the way from home */ || mine.has(p.id) || /* `around` only keeps the drives with a photo */ !!p.route || !!closureFor(p)?.hold || !handy(near.me, p))) cand.push({ p, m: from ? haversine(from, p.lonlat) : 0 });
   }
   cand.sort((a, b) => a.m - b.m);
   // what is close, or inside the state or country they named; when that is next to nothing, the nearest there are, however far
-  const box = area?.bbox, close = view || !from ? cand : cand.filter((x) => x.m < (area ? 80_000 : NEAR) || (box && inside(x.p.lonlat, box)));
-  const wide = close.filter((x) => !closureFor(x.p)?.hold).length >= 3 || view ? close : [...close, ...cand.filter((x) => !close.includes(x)).slice(0, 25)];
+  const box = area?.bbox, close = view || !from ? cand : cand.filter((x) => x.m < (area ? AROUND : NEAR) || (box && inside(x.p.lonlat, box)));
+  const wide = close.filter((x) => !closureFor(x.p)?.hold).length >= 3 || view ? close : [...close, ...cand.filter((x) => !close.includes(x)).slice(0, spot ? 60 : 25)];
   const rows: Row[] = [];
   for (const { p, m } of wide) {
     yield;
-    const shut = closureFor(p), held = !!shut?.hold, own = mine.get(p.id), pic = photoFor(p, now), far = m > NEAR && !box;
+    const shut = closureFor(p), held = !!shut?.hold, own = mine.get(p.id), pic = photoFor(p, now), far = m > (spot ? AROUND : NEAR) && !box, near1st = (far ? 1e6 : held ? 1e5 : pic.photo || spot ? 0 : 1e4) + m / 1000;
     if (!held && (verdictFor(p) !== 'verified' || (!own && hard(p)))) continue;
     const was = held ? -1 : stay?.indexOf(p.id) ?? -1;
     // closed ones come last; then the day's own order; then the best photos, a far one after a near one
-    rows.push({ p, pic, shut: held ? shut : null, own, far, order: (far ? 1e6 : held ? 1e5 : pic.photo ? 0 : 1e4) + m / 1000, key: was >= 0 ? was - 100 : p.id === keep ? -1 : (held ? 1e6 : 0) + (far ? 1e4 + (pic.photo ? 0 : 5000) + m / 1000 : dealt && !kind && own ? own.i : 100 + pic.rank * 100 + Math.min(99, m / 2000)) });
+    rows.push({ p, pic, shut: held ? shut : null, own, far, order: near1st, key: spot ? near1st : was >= 0 ? was - 100 : p.id === keep ? -1 : (held ? 1e6 : 0) + (far ? 1e4 + (pic.photo ? 0 : 5000) + m / 1000 : dealt && !kind && own ? own.i : 100 + pic.rank * 100 + Math.min(99, m / 2000)) });
   }
   return { ranked: rows.sort((a, b) => a.key - b.key).slice(0, 80), rows, close: close.length, all };
 }
@@ -172,11 +175,23 @@ function* ranking({ near, me, area, at, view, stay, kind, now = Date.now() }: As
 function spotOf(x: Row, { near, me, area }: Pick<Ask, 'near' | 'me' | 'area'>): Spot {
   const min = x.own?.c.foot, today = near?.night ? null : x.own?.c && 'today' in x.own.c ? (x.own.c as { today: string | null }).today : null;
   return { id: x.p.id, name: x.p.name!, lonlat: x.p.lonlat, place: x.own?.c.place ?? x.p, photo: x.pic.photo, foot: !!min, shut: x.shut,
-    how: `${min ? `${min} min walk` : howFar(x.p, me, area?.one?.id === x.p.id ? null : area)}${x.p.route ? `, ${fmtKm(x.p.route.km * 1000, 0)} long` : ''}${near?.night && x.own && !area ? `. Sun’s up at ${near.night.up}` : ''}`,
+    how: `${min && !area?.spot ? `${min} min walk` : howFar(x.p, me, area?.one?.id === x.p.id ? null : area)}${x.p.route ? `, ${fmtKm(x.p.route.km * 1000, 0)} long` : ''}${near?.night && x.own && !area ? `. Sun’s up at ${near.night.up}` : ''}`,
     // the sunset, or that it would be dark, matters more today than the reason to go
     why: x.shut ? [x.shut.reason, x.shut.when].filter(Boolean).join(' ') : today && /^(Sunset|It’ll be dark)/.test(today) ? today : x.pic.why ?? firstLine(curatedFor(x.p)?.curation.why ?? x.p.info.description ?? whyGo(x.p), 85) };
 }
+/** Round a spot they pressed: the nearest, in that order, with a photo or without. Only when there are none near it, the nearest few there are. */
+function* nearSpot(ask: Ask, ranked: Row[], been: (p: Place) => boolean): Steps<Spot[]> {
+  const open = ranked.filter((x) => !been(x.p) && !x.shut), near = open.filter((x) => !x.far), out: Spot[] = [], used = new Set<string>();
+  for (const x of near.length ? near.slice(0, MOST) : open.slice(0, FEW_FAR)) {
+    yield;
+    const k = x.pic.photo && fileKey(x.pic.photo.key), again = !!k && used.has(k); if (k) used.add(k);
+    out.push(spotOf(again ? { ...x, pic: { ...x.pic, photo: null } } : x, ask));
+  }
+  return out;
+}
+const FEW_FAR = 3;
 function* standing(ask: Ask, { ranked, close, all }: { ranked: Row[]; close: number; all: Place[] }, been: (p: Place) => boolean): Steps<Spot[]> {
+  if (ask.area?.spot) return yield* nearSpot(ask, ranked, been);
   const { me, area, view, stay, seen, kind, size } = ask, used = new Set<string>(), keep = view?.keep, list: Spot[] = [], rows = ranked.filter((x) => !been(x.p) || area?.one?.id === x.p.id || x.p.id === keep).filter((x) => { const k = x.pic.photo && fileKey(x.pic.photo.key); return !k || (!used.has(k) && !!used.add(k)); });
   for (const x of rows) { yield; list.push(spotOf(x, ask)); }
   const lead = view ? null : area?.one && !kind ? chosen(area.one, list, me, all) : area && !close && !kind ? itself(area, me) : null;
@@ -208,55 +223,61 @@ const itself = (a: Pick<Area, 'name' | 'lonlat'>, me: LonLat | null, detail = ''
   return { id: `searched:${a.lonlat.map((x) => x.toFixed(4)).join(',')}`, name: a.name, lonlat: a.lonlat, place: null, photo: null, how: me && min != null ? (min <= HOUR_AND_A_HALF ? `${upToFive(min)} min away` : awayWords(haversine(me, a.lonlat))) : detail, why: 'We don’t have photos here yet.', foot: false, shut: null };
 };
 
-/** How much room a postcard on the map takes, in points: its photo stands above the place, on its point. */
-export const CARD = { w: 78, h: 90 } as const;
-const PIN = { w: 46, h: 48 };
+/** The room each mark has on the map, in points, with its place in the middle: what a finger can press. The mark drawn in it is smaller. */
+export const MARK = 48;
+/** Marks closer together than this would sit on each other. */
+const APART = 36;
 /** The strip along the foot of the map where the map's makers are named: no place stands in it. */
 export const CREDIT_ROOM = 26;
-const PAD = 54;
-type Standing = Pick<Spot, 'lonlat' | 'photo'>;
-/** How tall what stands on its point is, at most, on a map `height` high (PostcardMap draws them so): on a low map the photos are small. */
-export const standWidth = (height: number, open: boolean) => (height < 100 ? 48 : open && height > 180 ? 94 : 66);
-/** All of what stands on a point, as PostcardMap draws it, from its point up. `tip`: of the point under the paper. */
-export function standSize(s: Pick<Spot, 'photo' | 'shut'>, open: boolean, height: number): { w: number; h: number; tip: number } {
-  const w = standWidth(height, open), tip = open ? 9 : 7;
-  return s.photo ? { w: w + 8, h: w + tip + 2 + (s.shut ? 15 : 0), tip } : { w: 48, h: 48, tip: 0 };
+const PAD = 34, /** above the highest mark and under the lowest */ EDGE = 18;
+type Standing = Pick<Spot, 'lonlat'>;
+/** How far apart two places are on the map, across and down, in points; the shorter way round the world. */
+function between(a: LonLat, b: LonLat, zoom: number): [number, number] {
+  const [ax, ay] = xy(a, zoom), [bx, by] = xy(b, zoom), off = Math.abs(ax - bx);
+  return [Math.min(off, 512 * 2 ** zoom - off), Math.abs(ay - by)];
 }
-/**
- * Which of what stands on the map is under a finger, or none: the map hears every touch, so that it can be moved from anywhere on it.
- * The open one first, then the one that stands in front (drawn last). `height` and `zoom` as they are drawn with.
- */
-export function pickAt(spots: Pick<Spot, 'id' | 'lonlat' | 'photo' | 'shut'>[], open: string | null, height: number, zoom: number, finger: LonLat): string | null {
-  const [x, y] = xy(finger, zoom), round = 512 * 2 ** zoom;
-  const under = spots.filter((s) => { const [a, b] = xy(s.lonlat, zoom), { w, h } = standSize(s, s.id === open, height), off = Math.abs(x - a); return Math.min(off, round - off) <= w / 2 && y <= b && y >= b - h; });
-  return (under.find((s) => s.id === open) ?? under[under.length - 1])?.id ?? null;
+const touching = (a: LonLat, b: LonLat, zoom: number, apart = APART) => { const [x, y] = between(a, b, zoom); return x < apart && y < apart; };
+/** Which mark is under a finger, or none: the map hears every touch, so that it can be moved from anywhere on it. The nearest, where two are. */
+export function pickAt(spots: Pick<Spot, 'id' | 'lonlat'>[], zoom: number, finger: LonLat): string | null {
+  let best: string | null = null, far = Infinity;
+  for (const s of spots) { const [x, y] = between(finger, s.lonlat, zoom), d = Math.hypot(x, y); if (x <= MARK / 2 && y <= MARK / 2 && d < far) { best = s.id; far = d; } }
+  return best;
 }
-const tallOf = (s: Standing[], height: number) => (s.some((x) => x.photo) ? standWidth(height, true) + 12 : PIN.h);
-/** The view that shows all of them, and so where each lands: under the map's top, above where its makers are named. `y`: how far down the map the middle of the places is. */
-export function viewFor(at: Standing[], size: { width: number; height: number }): { center: LonLat; zoom: number; y: number } | null {
-  const foot = size.height - CREDIT_ROOM, room = Math.max(4, foot - tallOf(at, size.height)), pts = at.map((s) => s.lonlat);
+/** Those that can be drawn with the map this far out, so that none is ever on top of another: the open one always, then in their order. */
+export function thinned<S extends Pick<Spot, 'id' | 'lonlat'>>(spots: S[], open: string | null, zoom: number): S[] {
+  const on: S[] = [];
+  for (const s of [...spots].sort((a, b) => Number(b.id === open) - Number(a.id === open))) if (!on.some((o) => touching(s.lonlat, o.lonlat, zoom))) on.push(s);
+  return spots.filter((s) => on.includes(s));
+}
+/** The view that shows all of them: under the map's top, above where its makers are named. `y`: how far down the map the middle of the places is. `top`: covered by something else. */
+export function viewFor(at: Standing[], size: { width: number; height: number }, top = 0): { center: LonLat; zoom: number; y: number } | null {
+  const foot = size.height - CREDIT_ROOM, edge = size.height < 140 ? 10 : EDGE, room = Math.max(4, foot - top - 2 * edge), pts = at.map((s) => s.lonlat);
   const v = viewOf(pts, { width: size.width, height: room + 2 * PAD }, PAD, 12.5);
   // it won't fit things into less than 40 points by itself
   const low = v && room < 40 ? (viewOf(pts, { width: 1e6, height: 40 + 2 * PAD }, PAD, 99)?.zoom ?? 99) + Math.log2(room / 40) : 99;
-  return v && { center: v.center, zoom: Math.min(v.zoom, low), y: foot - room / 2 };
+  return v && { center: v.center, zoom: Math.min(v.zoom, low), y: foot - edge - room / 2 };
+}
+/** They can all be seen on the map as it is, and not from so far away that they are one heap: there is no need to move it. */
+export function inSight(at: Standing[], seen: { center: LonLat; zoom: number }, size: { width: number; /** all of it */ height: number; /** how much of its foot is covered */ foot: number }, top: number): boolean {
+  const c = xy(seen.center, seen.zoom), fit = viewFor(at, { width: size.width, height: size.height - size.foot }, top);
+  return !!fit && fit.zoom - seen.zoom < 1.5 && at.every((s) => { const [x] = between(s.lonlat, seen.center, seen.zoom), y = size.height / 2 + xy(s.lonlat, seen.zoom)[1] - c[1]; return x < size.width / 2 - EDGE && y > top + EDGE && y < size.height - size.foot - CREDIT_ROOM; });
 }
 /**
- * The best of them that can stand side by side: no photo on the map covers another, and the first always stays. Closer in
+ * The best of them that can stand side by side: no mark covers another, and the first always stays. Closer in
  * there is room between neighbours, further out there are more places, so it tries a few and keeps the fullest map.
  */
-export function spread(list: Spot[], size: { width: number; height: number }, most: number, /** how close the map is, when it won't move to fit them */ zoom?: number, /** this many are there already */ there = 0, /** where they are: no photo stands in front of it, but for the first */ me?: LonLat | null): Spot[] {
+export function spread(list: Spot[], size: { width: number; height: number }, most: number, /** how close the map is, when it won't move to fit them */ zoom?: number, /** this many are there already */ there = 0, /** where they are: no mark stands on it, but for the first */ me?: LonLat | null): Spot[] {
   const photos = list.filter((s) => s.photo && !s.shut).length, from = list.filter((s, i) => i <= there - 1 || !i || s.photo || photos < 3).slice(0, 60);
   const fit = (l: Spot[]) => viewFor(l, size)?.zoom ?? 0;
   const at = (z: number) => {
-    const on: Spot[] = [], put: [number, number][] = [];
+    const on: Spot[] = [];
     for (const s of from) {
-      if (on.length < there) { on.push(s); put.push(xy(s.lonlat, z)); continue; }
+      if (on.length < there) { on.push(s); continue; }
       if (on.length >= most) break;
       if (s.shut && on.some((x) => x.shut)) continue;
-      const a = xy(s.lonlat, z), you = me && on.length ? xy(me, z) : null;
-      if (you && Math.abs(a[0] - you[0]) < CARD.w / 2 + 12 && you[1] < a[1] + 12 && you[1] > a[1] - CARD.h - 12) continue;
-      if (put.some((b, i) => over(s, a, on[i], b)) || (zoom === undefined && fit([...on, s]) < z - 0.01)) continue;
-      on.push(s); put.push(a);
+      if (me && on.length && touching(me, s.lonlat, z)) continue;
+      if (on.some((o) => touching(s.lonlat, o.lonlat, z)) || (zoom === undefined && fit([...on, s]) < z - 0.01)) continue;
+      on.push(s);
     }
     return on;
   };
@@ -265,15 +286,10 @@ export function spread(list: Spot[], size: { width: number; height: number }, mo
   for (let z = fit(from.slice(0, 1)), far = fit(from); z > far - 0.2 && best.length < most; z -= 0.2) { const on = at(Math.max(z, far)); if (on.length > best.length) best = on; }
   return best;
 }
-/** One would stand on the other. A plain pin, for a place with no photo, takes less room than a postcard. */
-function over(s: Spot, a: [number, number], o: Spot, b: [number, number]): boolean {
-  const x = s.photo ? CARD : PIN, y = o.photo ? CARD : PIN;
-  return Math.abs(a[0] - b[0]) < (x.w + y.w) / 2 && a[1] - x.h < b[1] && b[1] - y.h < a[1];
-}
 /** It would stand clear of the edges and of the makers' names, on the map as it is. */
 function clearIn({ center, zoom, y }: { center: LonLat; zoom: number; y: number }, { width, height }: { width: number; height: number }): (s: Spot) => boolean {
   const c = xy(center, zoom);
-  return (s) => { const a = xy(s.lonlat, zoom), down = y + a[1] - c[1]; return Math.abs(a[0] - c[0]) < width / 2 - 44 && down <= height - CREDIT_ROOM && down >= tallOf([s], height); };
+  return (s) => { const a = xy(s.lonlat, zoom), down = y + a[1] - c[1]; return Math.abs(a[0] - c[0]) < width / 2 - EDGE && down <= height - CREDIT_ROOM - EDGE / 2 && down >= EDGE; };
 }
 const xy = ([lon, lat]: LonLat, zoom: number): [number, number] => { const world = 512 * 2 ** zoom; return [((lon + 180) / 360) * world, (0.5 - Math.log(Math.tan(Math.PI / 4 + (Math.max(-85, Math.min(85, lat)) * Math.PI) / 360)) / (2 * Math.PI)) * world]; };
 

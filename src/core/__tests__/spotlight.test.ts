@@ -47,7 +47,7 @@ describe('editorial rotation', () => {
     const { s } = community({ consent: false });
     let state = S.EMPTY_SPOTLIGHT;
     const keys: string[] = [];
-    for (let n = 0; n < 10; n++) {
+    for (let n = 3; n < 13; n++) { // after the weeks Kara chose the photo of
       const a = choose({ state, community: s, now: wk(n) })!;
       const b = choose({ state, community: s, now: wk(n) + 2 * 86_400_000 })!; // later the same week
       expect(b.key).toBe(a.key);
@@ -73,11 +73,30 @@ describe('editorial rotation', () => {
 
   test('with history lost, last week’s computed photo is still avoided', () => {
     const { s } = community({ consent: false });
-    for (let n = 1; n < 8; n++) {
+    for (let n = 6; n < 13; n++) { // clear of the weeks Kara chose, whose photo is skipped just after them
       const prev = choose({ state: S.EMPTY_SPOTLIGHT, community: s, now: wk(n - 1) })!;
       const cur = choose({ state: S.EMPTY_SPOTLIGHT, community: s, now: wk(n) })!;
       expect(cur.key).not.toBe(prev.key);
     }
+  });
+});
+
+describe('the weeks Kara chose the photo of', () => {
+  const both = Object.keys(S.KARAS_WEEKS), at = (w: string) => [-1, 0, 1, 2, 3].map(wk).find((t) => S.weekKey(t) === w)!;
+  test('Second Valley for everybody and for Australia, whatever an older version had shown; then another photo', () => {
+    const { s } = community({ consent: false });
+    expect(both).toEqual(['2026-W53', '2027-W01']);
+    for (const w of both) for (const region of [null, 'AU']) {
+      const state = S.noteShown(S.EMPTY_SPOTLIGHT, { weekKey: w, key: 'editorial:morialta' }, region ? 'country:AU' : 'global');
+      expect(choose({ state, community: s, region, now: at(w) })).toMatchObject({ key: 'editorial:second-valley', credit: 'Photo: A. Photographer, CC BY-SA 4.0, via Wikimedia Commons' });
+    }
+    const pool = (n: number) => [...POOL, ...Array.from({ length: n }, (_, i) => ed(`more-${i}`, HILLS))];
+    for (let n = 0; n < 30; n++) expect(choose({ editorial: pool(n), state: S.noteShown(S.EMPTY_SPOTLIGHT, { weekKey: '2027-W01', key: 'editorial:morialta' }, 'global'), community: s, now: wk(3) })!.key).not.toBe('editorial:second-valley');
+  });
+  test('a photo picked by hand wins', () => {
+    const { s, sp, id } = community(), week = S.weekKey(wk(1)), picked = S.selectForWeek(sp, s, 'moderator', id, week, 'global', wk(1));
+    expect(choose({ state: picked, community: s, now: wk(1) })).toMatchObject({ kind: 'member', postId: id });
+    expect(choose({ state: S.removeSelection(picked, 'moderator', week, 'global'), community: s, now: wk(1) })!.key).toBe('editorial:second-valley');
   });
 });
 

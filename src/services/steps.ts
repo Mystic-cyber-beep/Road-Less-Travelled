@@ -46,6 +46,9 @@ export async function stepsReady(): Promise<'on' | 'off' | 'blocked' | 'none'> {
   return r && !r.granted ? 'blocked' : 'on';
 }
 
+/** Does the phone allow it? Nobody is asked. */
+export const stepsAllowed = async (): Promise<boolean> => !!(await pedometer()?.getPermissionsAsync().catch(() => null))?.granted;
+
 /** Ask for permission and turn step counting on: for the walks recorded, and for each whole day (services/stepDays.ts). */
 export async function enableSteps(): Promise<{ ok: boolean; reason?: string }> {
   const P = pedometer();
