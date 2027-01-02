@@ -4,6 +4,7 @@
 # app, with the drive itself untouched. Then the made-up demo is played: stops, pausing, scrubbing, sideways.
 appId: app.roadlesstravelled
 # 2 Jan: pictures of a trip watched again must be gold with lanterns, by day and by night
+# 2 Jan: TV view goes back to Mount Lofty first, and earlier roads keep their lanterns
 ---
 - runFlow: fresh.yaml
 - runScript: { file: step.js, env: { STEP: 'me' } }
