@@ -142,6 +142,7 @@ let tried: Awaited<ReturnType<typeof trial>> | null = null;
     as: (b, headers) => createClient(at127, fake.anonKey, { auth: { persistSession: false, autoRefreshToken: false }, global: { headers: { ...headers, 'x-made-up': '1' } }, ...(b ? { accessToken: async () => (await (b as Bot).sb.auth.getSession()).data.session?.access_token ?? null } : {}) }),
     me: { get: () => mine, go: (to, hop) => { if (hop) nav.todo.push('gps-off', 'gps-on'); mine = to; } }, reception: (on) => { reachable = on; },
   });
+  process.on('SIGTERM', () => { const over = () => process.exit(0); setTimeout(over, 3000); fake.close().then(over, over); }); // its database goes with it
   const does: Record<string, (q: URLSearchParams, body?: any) => Promise<any>> = {
     'nav-told': async (_, body) => { hear(body ?? []); return { ok: true }; },
     'nav-new': async () => { Object.assign(nav, afresh()); return { ok: true }; },

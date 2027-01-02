@@ -52,7 +52,7 @@ d('the practice run of the trial', () => {
     }, 1000);
     reads = setInterval(() => { if (open && live.liveState().sessions.length) live.refreshLiveSessions().catch(() => {}); }, 5000);
   });
-  afterAll(async () => { clearInterval(feed); clearInterval(reads); server?.kill(); await wait(300); if (was == null) delete process.env.EXPO_PUBLIC_LIVE_PILOT; else process.env.EXPO_PUBLIC_LIVE_PILOT = was; if (process.env.RLT_SAY) console.log(said); });
+  afterAll(async () => { clearInterval(feed); clearInterval(reads); if (server && server.exitCode == null) { const over = new Promise((r) => server.once('exit', r)); server.kill(); await Promise.race([over, wait(5000)]); } if (was == null) delete process.env.EXPO_PUBLIC_LIVE_PILOT; else process.env.EXPO_PUBLIC_LIVE_PILOT = was; if (process.env.RLT_SAY) console.log(said); });
 
   test('03: off at first and nobody let in; then on for the two named, each an adult, with home told', async () => {
     expect(await live.checkLive(true)).toBe('preview');
