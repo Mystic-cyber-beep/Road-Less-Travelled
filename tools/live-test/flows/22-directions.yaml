@@ -3,6 +3,7 @@
 # signal, the phone locked for a while, and arrival. Then the trip kept is compared with what the car drove, and
 # answers.js judges what the freeze check does: 1 second to answer all the way, directions or not, 1 for Finish and 2 for Save.
 # (An iPhone simulator can't be locked: there the app goes behind the home screen instead, and only the road and map servers are lost.)
+# Kara's first job from 2 January: this has to pass on both phones before directions go in a version for her to try with a passenger.
 appId: app.roadlesstravelled
 ---
 - runFlow: fresh.yaml
