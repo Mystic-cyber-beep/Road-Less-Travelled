@@ -1,3 +1,6 @@
+import { tellWork } from '../core/slices';
+import { tellBusy } from './busy';
+
 /** Emulator walkthrough builds only: timings in the phone's log, read by tools/live-test. Silent in every real build. */
 export const TRACING = process.env.EXPO_PUBLIC_SAMPLE_DATA === '1';
 const lines: string[] = [];
@@ -15,6 +18,11 @@ export function touchWait(e?: { nativeEvent?: { timestamp?: number } } | null): 
   const ms = typeof at === 'number' && typeof performance !== 'undefined' ? performance.now() - at : NaN;
   return ms >= 0 && ms < 60_000 ? Math.round(ms) : null;
 }
+/**
+ * The same small sum every time, and how long it took here and now (ms). It never changes, so when it takes three times as long the phone was
+ * busy with something else: on a pretend phone, drawing the map with the same processors the app runs on.
+ */
+export function sumTook(): number { const t = performance.now(); let x = 1; for (let i = 0; i < 60_000; i++) x = (x * 31 + i) % 1_000_003; return Math.round((performance.now() - t + (x < 0 ? 1 : 0)) * 10) / 10; }
 /** Times one piece of work that holds everything else up; only worth a line when it is slow. */
 export function timed<R>(what: string, f: () => R): R {
   if (!TRACING) return f();
@@ -64,13 +72,16 @@ export function traceStalls() {
   // behind another app (or a share sheet) the phone pauses this clock, or lets it tick only when a position comes: that isn't a stall,
   // and isn't time watched. The wait that ends with coming back is told apart: `opening` is what somebody waits, from the app being in front to its next answer; `asleep` is the whole of it, with the sleep before
   const { AppState } = require('react-native') as typeof import('react-native');
+  // what the app's own long work took since the last look: the way being worked out, roads unpacked, anything with a name (services/busy.ts)
+  let work = 0; const add = (ms: number) => { work += ms; }; tellWork(add); tellBusy(add);
   let away = 0, front = AppState.currentState !== 'background';
   AppState.addEventListener('change', (to) => { if (to === 'active' && !front && away) trace('back', { away: Date.now() - away }); away = Date.now(); front = to === 'active'; });
   setInterval(() => {
     const now = Date.now(), gap = now - last - 100, here = front && now - away > gap + 1000; last = now;
     if (held.from && front && !here) { held.opening = Math.max(held.opening, Math.min(gap, now - away)); held.asleep = Math.max(held.asleep, gap); }
     if (held.from && here) { held.ticks++; held.seen += gap + 100; if (Object.keys(took).some((k) => k.startsWith('rec-save'))) held.after = Math.max(held.after, gap); else if (!held.driving) { held.before = Math.max(held.before, gap); if (gap > 300) held.beforeOver++; } else { held.longest = Math.max(held.longest, gap); if (gap > 300) held.over++; } }
-    if (gap > 300 && here) trace('stall', { ms: gap });
+    if (gap > 300 && here) trace('stall', { ms: gap, work: Math.min(gap + 100, Math.round(work)), sum: sumTook() });
+    work = 0;
   }, 100);
 }
 /** How evenly something that moves was drawn: the gaps between the app's own frames, in milliseconds. */
