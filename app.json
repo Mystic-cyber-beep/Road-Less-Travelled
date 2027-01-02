@@ -105,6 +105,7 @@
       "./plugins/withMotionTestHook",
       "./plugins/withPurchasesPods",
       "./plugins/withWorkCalendar",
+      "./plugins/withCar",
       "expo-router",
       [
         "expo-location",
