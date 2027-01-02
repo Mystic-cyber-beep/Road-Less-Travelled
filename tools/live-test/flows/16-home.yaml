@@ -4,6 +4,8 @@ appId: app.roadlesstravelled
 ---
 - runFlow: fresh.yaml
 - runFlow: clear.yaml
+# run by itself, nothing before it has told the phone where it is, and "Find somewhere" below needs to know (run 107)
+- runScript: { file: step.js, env: { STEP: 'me?from=-34.9700,138.7200&to=-34.9700,138.7200&hop=1' } }
 - runFlow: { when: { notVisible: { id: 'home-map' } }, commands: [{ tapOn: { id: 'tab-home' } }] }
 - extendedWaitUntil: { visible: { id: 'home-map' }, timeout: 30000 }
 - assertVisible: 'Photo of the week.*'
