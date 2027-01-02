@@ -6,14 +6,16 @@ Never use your phone while driving. Set things up before you leave, or ask a pas
 
 ## A trip wasn't recorded, or stopped early
 
-- **Android:** open Profile → Reliable recording. Location should be "Allow all the time", and battery use for Road Less Travelled should be "Unrestricted".
-- **iPhone:** Settings → Apps → Road Less Travelled → Location should be "Always", with Precise Location on.
-- Automatic recording depends on your phone letting the app wake up. Some phones stop apps in the background, and a trip can then be missed. For a trip that matters, press Start.
-- Still stuck? Profile → Reliable recording → Show problem report makes a short report without any locations. Read it, then send it to us.
+- **Android:** open Profile → Recording → Reliable recording. For automatic recording, location should be "Allow all the time", and battery use for Road Less Travelled should be "Unrestricted".
+- **iPhone:** Settings → Apps → Road Less Travelled → Location. For automatic recording it should be "Always", with Precise Location on.
+- Automatic recording depends on your phone letting the app wake up. It can miss the first kilometre or so, and a very short trip altogether. Some phones also stop apps in the background. For a trip that matters, press Start.
+- Still stuck? Profile → Recording → Reliable recording → Show problem report makes a short report without any locations. Read it, then send it to us.
 
 ## Getting a new phone
 
-Sign in under Profile → Account & backup on the old phone and wait for "All backed up", then sign in with the same email on the new one. Without an account, use Profile → Privacy & your data → Export all my data, and restore the file on the new phone.
+Sign in under Profile → Privacy and backup → Account and backup on the old phone and wait for "All backed up", then sign in with the same email on the new one.
+
+**The backup doesn't hold everything yet.** Walks and steps, trip notes, what a trip was for, photos on trips and My Pins stay on your phone, and Want to go places come back marked as been. To bring those too, or if you have no account, use Profile → Privacy and backup → Privacy and your data → Export all my data, choose "With photos", keep the file somewhere safe, and restore it on the new phone.
 
 ## Wanderer subscriptions
 

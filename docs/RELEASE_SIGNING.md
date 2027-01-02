@@ -2,7 +2,7 @@
 
 Status, 30 December 2026: ☑️ rehearsed on the simulated phone with a throwaway key; ✅ every trip kept. **The real key
 doesn't exist.** Creating it, enrolling in Play App Signing and changing what the download is signed with all need Kara's
-yes (`OWNER_DECISIONS.md`, step 3).
+yes (`OWNER_DECISIONS.md`, step A3).
 
 **In one line for Kara:** the key is the app's signature. Google won't take the app without one, and if both copies are
 lost, people who installed outside Google Play can never be updated.

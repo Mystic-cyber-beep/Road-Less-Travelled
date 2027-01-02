@@ -1,4 +1,5 @@
 import { SHOW } from '../../config/release';
+import { EmptyState as FirstOne } from '../../components/EmptyState';
 import { Ionicons } from '@expo/vector-icons';
 import { closedHere, recommendOnly, verdictFor } from '../../services/recommend';
 import { useReports } from '../../services/placeReports';
@@ -152,7 +153,7 @@ function Discoveries() {
               subtitle={{ nearby: '', community: 'Made-up posts, to try it out', wish: 'Everywhere on your list', been: 'The places you found and kept', family: 'Shared by your family' }[tab]}
               right={<SquareButton icon="close" testID={tab === 'nearby' ? 'discover-front' : undefined} label="Back to Discover" onPress={home} />} />
             {tab === 'community' ? <CommunityHeader f={feedF} setF={setFeedF} /> : null}
-            {tab === 'wish' ? (
+            {tab === 'wish' && wish.length ? (
               <View style={{ marginHorizontal: 20 }}><BigRow icon="pin-outline" title="See them in My Pins" sub="On your Want to go board, with your other boards" onPress={() => router.dismissTo('/boards')} /></View>
             ) : null}
             {tab === 'nearby' ? (
@@ -192,9 +193,9 @@ function Discoveries() {
                 action={unverifiedCount ? <Button title="Show unverified map places" icon="eye-outline" kind="secondary" onPress={() => setShowUnverified(true)} /> : undefined} />
             )
           ) : tab === 'wish' ? (
-            <EmptyState icon="flag-outline" title="Your list of places to go" text="Tap Save for later on any nearby place (or long-press the map) to build a list of places you want to see." action={<Button title="Browse nearby" icon="compass" kind="secondary" onPress={() => { setTab('nearby'); setBrowse(true); }} />} />
+            <FirstOne style={{ marginHorizontal: 16, marginBottom: 90 }} title="Where to one day?" text="Press and hold the map on somewhere you’d like to go. It waits for you here." action="Find somewhere" onPress={home} also={{ title: 'Save a place', onPress: addHere }} />
           ) : tab === 'been' ? (
-            <EmptyState icon="diamond-outline" title="Your treasure map is empty" text="Save the beaches, lookouts, cafés and hidden corners you find, with photos and notes. Long-press anywhere on the map to save that spot." />
+            <FirstOne style={{ marginHorizontal: 16, marginBottom: 90 }} title="Been somewhere good?" text="Keep the beaches, lookouts and hidden corners you find, with your photos and a few words. Press and hold the map to save a spot." action="Save a place" onPress={addHere} />
           ) : (
             <EmptyState icon="people-outline" title="Nothing shared yet" text="Places your family share will show up here." />
           )
@@ -203,7 +204,7 @@ function Discoveries() {
           ? <PlaceCard p={item as Near} exact={!!origin?.exact} avoid={avoid.get(item.id)} />
           : <DiscoveryCard d={item as Discovery} />)}
       />}
-      {!own ? null : ( // under the list, never over a card's words
+      {!own || !(tab === 'been' ? been : wish).length ? null : ( // under the list, never over a card's words; with none yet it is in the picture's own
         <View style={{ paddingHorizontal: 16, paddingTop: 10, paddingBottom: clear, backgroundColor: t.bg }}>
           <Button title="Save a place" icon="add" kind="cta" onPress={addHere} />
         </View>
@@ -276,7 +277,7 @@ function DiscoveryCard({ d }: { d: Discovery }) {
   const art = categoryArt(d.category);
   const photo = d.photos.find((p) => p.local)?.local;
   const drawing = <View style={{ width: 112, height: 112, borderRadius: radius.photo, overflow: 'hidden' }}><SceneArt motif={art.motif} palette={art.palette} width={112} height={112} /></View>;
-  const when = d.wish ? `On your list since ${fmtDate(d.created_at)}` : fmtDate(d.visited_at);
+  const when = d.wish ? (d.mine ? `On your list since ${fmtDate(d.created_at)}` : 'Wants to go') : fmtDate(d.visited_at);
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', marginHorizontal: 16 }}>
       <Pressable onPress={() => router.push({ pathname: '/discovery/[id]', params: { id: d.id, ...(d.mine ? {} : { family: '1' }) } })} accessibilityRole="button" accessibilityLabel={[d.title, c.label, d.ownerName, when, d.note].filter(Boolean).join(', ')}

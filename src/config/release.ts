@@ -35,6 +35,8 @@ const LEFT_OUT = (process.env.EXPO_PUBLIC_LEAVE_OUT ?? '').split(/[\s,]+/);
 const MAY_GO_IN = ['trips', 'today', 'posterMaps', 'postcards'];
 const PUT_IN = (process.env.EXPO_PUBLIC_PUT_IN ?? '').split(/[\s,]+/).filter((part: string) => MAY_GO_IN.includes(part));
 const testBuild = (part: string) => (STORE ? PUT_IN.includes(part) : !LEFT_OUT.includes(part));
+/** In every build, the stores' too, unless it is left out by name. */
+const everywhere = (part: string) => !LEFT_OUT.includes(part);
 
 export const SHOW = {
   /** Feed, Inspiration, Hidden Gem and photo submissions, shared boards, shareable routes: sample or on-phone only */
@@ -48,18 +50,18 @@ export const SHOW = {
   trips: testBuild('trips'),
   /** saving a story as a video file (modules/rlt-film), a heavy job for the phone */
   films: testBuild('films'),
-  /** Today: a day, week, month or year as one picture (components/TodayPage.tsx). The stores keep My life mapped until the phone checks are done */
-  today: testBuild('today'),
+  /** Today: a day, week, month or year as one picture (components/TodayPage.tsx): your own trips, read on this phone, so the stores have it too. Playing a day is `trips` */
+  today: everywhere('today'),
   /** Come and get me: with made-up people, until the owner approves it (it needs a server change too) */
   come: testBuild('come') && !LIVE_PILOT && LIVE_TEST == null,
   /** the work travel report (src/app/work-report): test builds only until it is proven on real drives and Kara approves it */
   workReport: testBuild('workReport'),
   /** the phone's calendar beside the work report (src/app/work-report/calendar.tsx): test builds only. plugins/withWorkCalendar.js leaves the permission, and on iPhone the library, out of a store build */
   workCalendar: testBuild('workCalendar'),
-  /** the poster maps and the chase view (core/posterMap.ts, core/chase.ts): test builds until the phone checks pass */
-  posterMaps: testBuild('posterMaps'),
-  /** a finished trip's postcard, with its new roads (src/app/postcard.tsx): test builds until Kara has chosen its look and it is proven on a phone */
-  postcards: testBuild('postcards'),
+  /** the poster maps and the chase view (core/posterMap.ts, core/chase.ts), with the Home that glows: Kara's look, in the stores' version too (31 Dec 2026) */
+  posterMaps: everywhere('posterMaps'),
+  /** a finished trip's postcard, with its new roads (src/app/postcard.tsx): made on the phone and sent by its owner. Posting it is `community`, so not in the stores */
+  postcards: everywhere('postcards'),
   /** passing on a drive, opening one and following it (src/app/cool-drives.tsx): test builds until it is proven on a phone and a road */
   drives: testBuild('drives'),
   /** features listed as "planned" */

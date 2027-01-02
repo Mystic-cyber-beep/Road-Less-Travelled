@@ -34,6 +34,7 @@ export async function cloudCaps(): Promise<{ journal: boolean }> {
   // only the server saying it has no such column is a no. A lost or refused question says nothing, and nobody acts on it
   if (error && !['42703', 'PGRST204'].includes(error.code)) throw error;
   caps = { journal: !error };
+  await kvSet('backup:journal', caps.journal).catch(() => {}); // for what the pages say before the next backup
   return caps;
 }
 /** for tests: the server changed */
@@ -95,6 +96,25 @@ const ms = (s: string | null) => (s ? Date.parse(s) : null);
 
 /** A backup that is running has finished, or given up. It never fails. */
 export const backupDone = async () => { await syncing; };
+
+/**
+ * "Want to go", said in a field every server has: a day nobody was anywhere on. The mark itself needs the journal migration, and
+ * without either a place somebody only wants to go to came back on a new phone as one they had been to.
+ */
+const NOT_YET = '1900-01-01T00:00:00.000Z';
+export const wanted = (d: { wish?: boolean | null; visited_at: string }) => !!d.wish || Date.parse(d.visited_at) === Date.parse(NOT_YET);
+/** Places sent before that, put right once. Only a copy that is still the one this phone sent: another phone may have marked it been since. */
+async function mendWanted(uid: string) {
+  const KEY = `wishMended:${uid}`;
+  if (await kvGet<boolean>(KEY, false)) return;
+  const sb = (await cloud())!, db = await getDb(), { journal } = await cloudCaps();
+  for (const r of await db.getAllAsync<any>('SELECT id, updated_at FROM discoveries WHERE user_id = ? AND wish = 1 AND synced = 1', uid)) {
+    const { error } = await sb.from('discoveries').update(journal ? { wish: true } : { visited_at: NOT_YET }).eq('id', r.id).eq('user_id', uid).eq('updated_at', iso(r.updated_at)!);
+    if (error) throw error;
+  }
+  await stillThem(uid);
+  await kvSet(KEY, true);
+}
 
 export function fullSync(opts: { restore?: boolean; /** somebody asked: photos that couldn't be sent are tried again too */ asked?: boolean } = {}): Promise<void> {
   // a change made while a sync is running may have missed its upload step: go round once more
@@ -161,6 +181,7 @@ export async function backupSummary(uid: string): Promise<BackupSummary> {
   const journeys = await one("SELECT COUNT(*) n FROM journeys WHERE user_id IN (?, ?) AND status = 'complete'", ...mine);
   const roads = await one('SELECT COUNT(*) n FROM explored WHERE user_id IN (?, ?)', ...mine);
   const discoveries = await one('SELECT COUNT(*) n FROM discoveries WHERE user_id IN (?, ?)', ...mine);
+  const journal = caps?.journal ?? await kvGet<boolean>('backup:journal', false); // not known yet: nothing is promised
   const held = await heldPhotos(), counted = new Set<string>();
   let photos = 0, photosWaiting = 0, stuck = 0, onlyHere = 0;
   for (const table of ['discoveries', 'journeys'] as const) for (const r of await db.getAllAsync<{ photos: string | null }>(`SELECT photos FROM ${table} WHERE user_id IN (?, ?) AND photos IS NOT NULL`, ...mine)) {
@@ -170,7 +191,7 @@ export async function backupSummary(uid: string): Promise<BackupSummary> {
       photos++;
       if (ph.local) counted.add(fileName(ph.local));
       if (ph.remote) continue;
-      if (ph.local && held.has(fileName(ph.local))) stuck++; else if (table === 'journeys' && caps?.journal === false) onlyHere++; else photosWaiting++;
+      if (ph.local && held.has(fileName(ph.local))) stuck++; else if (table === 'journeys' && !journal) onlyHere++; else photosWaiting++;
     }
   }
   const kept = await countOnlyHere(counted); photos += kept; onlyHere += kept; // nothing sends these
@@ -179,7 +200,14 @@ export async function backupSummary(uid: string): Promise<BackupSummary> {
     (await one("SELECT COUNT(*) n FROM explored WHERE user_id = 'local' OR (user_id = ? AND synced IN (0, 3))", uid)) +
     (await one("SELECT COUNT(*) n FROM discoveries WHERE user_id = 'local' OR (user_id = ? AND synced IN (0, 3))", uid)) +
     photosWaiting;
-  return { journeys, roads, discoveries, photos, waiting, stuck, onlyHere };
+  // what today's server has no room for (docs: supabase/migrations/20261223), and pins, which no server holds yet
+  const own = "FROM journeys WHERE user_id IN (?, ?) AND status = 'complete'";
+  const here = {
+    walks: await one(`SELECT COUNT(*) n ${own} AND synced = 2`, ...mine),
+    notes: journal ? 0 : await one(`SELECT COUNT(*) n ${own} AND synced <> 2 AND (COALESCE(note, '') <> '' OR COALESCE(purpose, '') <> '')`, ...mine),
+    pins: await one('SELECT COUNT(*) n FROM pins').catch(() => 0) /* made the first time My Pins is opened */,
+  };
+  return { journeys, roads, discoveries, photos, waiting, stuck, onlyHere, kept: here };
 }
 /** Counted afresh, for the pages that show it: a photo may have been added since the last backup. */
 export async function countBackup(): Promise<void> {
@@ -455,7 +483,16 @@ async function pushJourneys(uid: string) {
   const sb = (await cloud())!;
   const db = await getDb();
   const { journal } = await cloudCaps();
-  if (journal) await db.runAsync("UPDATE journeys SET synced = 0 WHERE user_id = ? AND synced = 2", uid);
+  if (journal) {
+    await db.runAsync("UPDATE journeys SET synced = 0 WHERE user_id = ? AND synced = 2", uid);
+    // sent before the server had room for their notes, purposes and photos: once more, with them
+    const KEY = `journalSent:${uid}`;
+    if (!(await kvGet<boolean>(KEY, false))) {
+      await db.runAsync("UPDATE journeys SET synced = 0 WHERE user_id = ? AND synced = 1 AND (COALESCE(note, '') <> '' OR COALESCE(purpose, '') <> '' OR steps IS NOT NULL OR COALESCE(photos, '[]') <> '[]')", uid);
+      await stillThem(uid);
+      await kvSet(KEY, true);
+    }
+  }
   const waiting = await db.getAllAsync<{ id: string }>("SELECT id FROM journeys WHERE user_id = ? AND synced = 0 AND status IN ('complete', 'pending')", uid);
   await eachOne(waiting, async ({ id }) => {
     await db.runAsync('UPDATE journeys SET synced = 3 WHERE id = ? AND synced = 0', id);
@@ -547,6 +584,7 @@ async function uploadTripPhotos(uid: string, r: any): Promise<string[]> {
 async function pushDiscoveries(uid: string) {
   const sb = (await cloud())!;
   const db = await getDb();
+  await mendWanted(uid);
   const waiting = await db.getAllAsync<{ id: string }>('SELECT id FROM discoveries WHERE user_id = ? AND synced = 0', uid);
   await eachOne(waiting, async ({ id }) => {
     await db.runAsync('UPDATE discoveries SET synced = 3 WHERE id = ? AND synced = 0', id);
@@ -565,11 +603,12 @@ async function pushDiscoveries(uid: string) {
       ph.remote = path; delete ph.held;
       await letGo(fileName(ph.local));
     }
+    const { journal } = await cloudCaps();
     const { error } = await sb.from('discoveries').upsert({
       id: r.id, user_id: uid, title: r.title, note: r.note, category: r.category, lat: r.lat, lon: r.lon,
-      visited_at: iso(r.visited_at), photos: photos.map((p) => p.remote).filter(Boolean), shared: !!r.shared,
+      visited_at: r.wish && !journal ? NOT_YET : iso(r.visited_at), photos: photos.map((p) => p.remote).filter(Boolean), shared: !!r.shared,
       created_at: iso(r.created_at), updated_at: iso(r.updated_at),
-      ...((await cloudCaps()).journal ? { wish: !!r.wish } : {}),
+      ...(journal ? { wish: !!r.wish } : {}),
     });
     if (error) throw error;
     await stillThem(uid);
@@ -634,8 +673,8 @@ async function restoreOwn(uid: string) {
     await db.runAsync(
       `INSERT OR IGNORE INTO discoveries (id, user_id, title, note, category, lat, lon, visited_at, photos, shared, created_at, updated_at, synced, wish)
        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?)`,
-      d.id, uid, d.title, d.note, d.category, d.lat, d.lon, ms(d.visited_at), JSON.stringify((d.photos ?? []).map((p: string) => ({ remote: p }))),
-      d.shared ? 1 : 0, ms(d.created_at), ms(d.updated_at), d.wish ? 1 : 0,
+      d.id, uid, d.title, d.note, d.category, d.lat, d.lon, ms(Date.parse(d.visited_at) === Date.parse(NOT_YET) ? d.created_at : d.visited_at), JSON.stringify((d.photos ?? []).map((p: string) => ({ remote: p }))),
+      d.shared ? 1 : 0, ms(d.created_at), ms(d.updated_at), wanted(d) ? 1 : 0,
     );
   }
   const places = await fetchAll<any>((a, b) => sb.from('place_visits').select('*').eq('user_id', uid).range(a, b));
@@ -791,8 +830,9 @@ export async function familyDiscoveries(): Promise<any[]> {
   if (!sb || !uid || !family) return mineOf() ?? [];
   const { data, error } = await sb.from('discoveries').select('*').neq('user_id', uid).eq('shared', true).limit(500);
   if (error || !data) return mineOf() ?? [];
-  keepShared(uid, family, data);
-  return data;
+  const rows = data.map((d) => ({ ...d, wish: wanted(d) }));
+  keepShared(uid, family, rows);
+  return rows;
 }
 
 /**

@@ -9,8 +9,8 @@ import { MapLight, useMapLight, useSunDown } from './sunMap';
 import type { MapInk } from './mapStyle';
 
 /**
- * Which poster map is showing (services/mapStyle.ts hands it to every map). Test builds only for now
- * (SHOW.posterMaps); elsewhere this always answers "none". The choice is kept on this phone only.
+ * Which poster map is showing (services/mapStyle.ts hands it to every map). Where
+ * SHOW.posterMaps is off this always answers "none". The choice is kept on this phone only.
  */
 const KEY = 'map:poster';
 /** Null: nothing picked yet, or something this version doesn't know. */

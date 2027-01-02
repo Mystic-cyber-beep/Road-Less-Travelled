@@ -115,7 +115,7 @@ d('accounts, backup and family sharing', () => {
     expect(await local(kara, 'SELECT COUNT(*) n FROM explored WHERE user_id = ?', karaId)).toBe(10);
     expect(await local(kara, 'SELECT COUNT(*) n FROM discoveries WHERE user_id = ?', karaId)).toBe(2);
     expect(await local(kara, 'SELECT COUNT(*) n FROM explored WHERE synced = 0')).toBe(0);
-    expect(kara.store.store.get().cloud.backup).toEqual({ journeys: 2, roads: 10, discoveries: 2, photos: 1, waiting: 0, stuck: 0, onlyHere: 0 });
+    expect(kara.store.store.get().cloud.backup).toEqual({ journeys: 2, roads: 10, discoveries: 2, photos: 1, waiting: 0, stuck: 0, onlyHere: 0, kept: { walks: 0, notes: 0, pins: 0 } });
 
     // and it is on the server
     expect(await count(fake, 'select count(*) n from public.explored_pieces where user_id = $1', [karaId])).toBe(10);

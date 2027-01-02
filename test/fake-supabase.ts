@@ -255,6 +255,15 @@ export async function startFakeSupabase(conn: { host: string; port: number; user
       return answer(req, res, 201, q, await asRequester(authz, (c) => c.query(sql + wanted(q, prefer), [JSON.stringify(rows)])));
     }
 
+    if (req.method === 'PATCH') {
+      const keys = Object.keys(body), params: unknown[] = [];
+      for (const k of keys) if (!cols.has(k)) throw httpError(400, 'PGRST204', `Could not find the '${k}' column of '${table}' in the schema cache`);
+      const w = where(table, q, params);
+      if (!w) throw httpError(400, '21000', 'UPDATE requires a WHERE clause');
+      await asRequester(authz, (c) => c.query(`update public.${ident(table)} set ${keys.map((k, i) => `${ident(k)} = $${params.length + i + 1}`).join(', ')}${w}`, [...params, ...keys.map((k) => body[k])]));
+      return send(res, 204, null);
+    }
+
     if (req.method === 'DELETE') {
       const params: unknown[] = [];
       const w = where(table, q, params);

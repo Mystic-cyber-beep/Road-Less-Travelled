@@ -14,7 +14,9 @@ describe('the version for the stores', () => {
       if (was === undefined) delete process.env.EXPO_PUBLIC_STORE; else process.env.EXPO_PUBLIC_STORE = was;
       return m!;
     };
-    expect(Object.values(load('1').SHOW)).toEqual(Array(13).fill(false));
+    // the new look goes to the shops: the glowing Home and maps, a trip's own postcard, and a day as one picture. Nothing else does yet
+    expect(Object.entries(load('1').SHOW).filter(([, on]) => on).map(([k]) => k).sort()).toEqual(['postcards', 'posterMaps', 'today']);
+    expect(Object.keys(load('1').SHOW)).toHaveLength(13);
     expect(Object.values(load().SHOW)).toEqual(Array(13).fill(true));
     // the family's private iPhone version: four named parts go in, and nothing else can, even when it is asked for
     process.env.EXPO_PUBLIC_PUT_IN = 'posterMaps today trips postcards community live testTools come workReport films planned';
@@ -53,6 +55,12 @@ describe('the version for the stores', () => {
     // a trip's postcard: closed off, and no way in without the switch
     expect(closed('postcards')).toEqual(['postcard']);
     for (const f of files.filter((x) => read(x).includes("'/postcard'"))) expect(read(f)).toMatch(/SHOW\.postcards && [^\n]*'\/postcard'/);
+    // and with no Feed, all a postcard can do is be sent by its owner: posting, and what goes with it, is behind that switch
+    const maker = read('src/components/PostcardMaker.tsx');
+    expect(maker).toContain('canPost = SHOW.community && photos.length > 0');
+    for (const l of maker.split('\n').filter((x) => /setStep\('post'\)/.test(x) && !/const back = /.test(x))) expect(l).toMatch(/canPost/);
+    expect(screens.filter((s) => /<PostcardMaker[^>]* feed/.test(read(`src/app/${s}.tsx`))).filter((s) => !closed('community').includes(s))).toEqual([]);
+    expect(read('src/components/PlacePicture.tsx')).toMatch(/if \(!SHOW\.community \|\|/);
     // the work report: on Profile, for somebody who uses the app for work; and under More in Journeys until that page is done (docs/PAGE_PLAN.md)
     expect(screens.filter((s) => /^work-report/.test(s)).sort()).toEqual(closed('workReport').sort());
     const ways = screens.filter((s) => !s.startsWith('work-report')).flatMap((s) => read(`src/app/${s}.tsx`).split("'/work-report'").slice(0, -1).map((before) => [s, before.slice(-200)]));
@@ -80,6 +88,30 @@ describe('the version for the stores', () => {
     expect(read('src/services/tracking.ts')).toMatch(/collects location data to [^"]*even when the app is closed or not in use/);
     // and the first screens never ask for it
     for (const f of ['src/app/onboarding.tsx', 'src/services/firstRun.ts']) expect(read(f)).not.toMatch(/requestTrackingPermissions|requestBackground|requestMotion|POST_NOTIFICATIONS|enableAutoTrack/);
+  });
+
+  it('the shop words fit their limits, and make no claim the shops refuse', () => {
+    const google = read('docs/store/GOOGLE_PLAY_LISTING.md'), apple = read('docs/store/APP_STORE_LISTING.md');
+    const under = (md: string, heading: string) => { const m = new RegExp(`^## ${heading}[^\\n]*\\n\`([^\`]+)\``, 'm').exec(md); if (!m) throw new Error(`no ${heading}`); return m[1]; };
+    const full = /<!-- full:start -->\n([\s\S]*?)\n<!-- full:end -->/.exec(google)![1];
+    expect(under(google, 'App name').length).toBeLessThanOrEqual(30);
+    expect(under(google, 'Short description').length).toBeLessThanOrEqual(80);
+    expect(under(google, 'Release notes').length).toBeLessThanOrEqual(500);
+    expect(full.length).toBeLessThanOrEqual(4000);
+    expect(under(apple, 'Name').length).toBeLessThanOrEqual(30);
+    expect(under(apple, 'Subtitle').length).toBeLessThanOrEqual(30);
+    expect(under(apple, 'Promotional text').length).toBeLessThanOrEqual(170);
+    expect(Buffer.byteLength(under(apple, 'Keywords'))).toBeLessThanOrEqual(100);
+    const captions = JSON.parse(read('tools/store/shots.json')).flatMap((x: { caption: string[] }) => x.caption).join(' ');
+    // nor a word about what the shop version leaves out, or another company's app
+    for (const w of [full, under(google, 'Short description'), under(apple, 'Promotional text'), captions]) expect(w).not.toMatch(/#1|\bbest (app|map)\b|\bA?\$\d|Wanderer|\bthe Feed\b|live sharing|Google|Waze|Instagram|TikTok/i);
+  });
+
+  it('every shop picture is one the picture run takes', () => {
+    const flow = read('tools/live-test/flows/pictures/20-pictures.yaml'), shots = JSON.parse(read('tools/store/shots.json')) as { shot: string }[];
+    for (const { shot } of shots) expect(flow).toMatch(new RegExp(`(SHOT: |takeScreenshot: )${shot}\\b(?!-)`));
+    expect(shots.length).toBeLessThanOrEqual(8); // Google's most
+    expect(new Set(shots.map((x) => x.shot)).size).toBe(shots.length);
   });
 
   it('the public pages can’t go out with details missing', () => {

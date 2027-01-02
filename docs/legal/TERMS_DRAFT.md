@@ -17,7 +17,8 @@
   unsuitable for your vehicle** because of a challenge, suggestion or route in the app.
 - Road data comes from OpenStreetMap and may be wrong or out of date. Suggested routes and
   "unexplored" roads are not a guarantee that a road is public, open, safe or legal to use.
-- Automatic recording catches most trips, not every one. Distances, times and steps are estimates. Don't rely on them
+- Automatic recording can miss the first kilometre or so of a trip, and miss a very short trip altogether. If a trip matters,
+  press Start yourself. Distances, times and steps are estimates. Don't rely on them
   for tax, wages, claims or safety.
 - Challenges reward discovery, not speed. We don't reward fast or excessive driving.
 

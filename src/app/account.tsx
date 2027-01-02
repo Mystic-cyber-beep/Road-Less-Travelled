@@ -5,7 +5,7 @@ import { Alert, ScrollView, View } from 'react-native';
 import { Button, Card, Input, Row, Section, T } from '../components/ui';
 import { BUILT_IN, getCloudConfig, setCloudConfig, resetPassword, sendResetCode, signIn, signOut, signUp } from '../services/cloud';
 import { EMAIL_READY } from '../config/server';
-import { backupWords } from '../core/backupWords';
+import { NOT_YET_BACKED_UP, backupWords } from '../core/backupWords';
 import { countBackup, deletionsWaiting, fullSync } from '../services/sync';
 import { store, useApp } from '../state/store';
 import { fmtDate, useTheme } from '../theme';
@@ -70,8 +70,9 @@ export default function Account() {
   return (
     <ScrollView style={{ backgroundColor: t.bg }} contentContainerStyle={{ padding: 16, paddingBottom: 40 }} keyboardShouldPersistTaps="handled">
       <T color={t.muted}>
-        Sign in to back up your journeys, explored roads and discoveries, restore them on a new phone, and share with your family. Without an account everything stays on this phone only.
+        Sign in to back up your drives, explored roads and saved places, get them back on a new phone, and share with your family. Without an account everything stays on this phone only.
       </T>
+      {cloud.configured && !cloud.signedIn ? <Card style={{ gap: 6, marginTop: 16 }}><T style={{ fontWeight: '800' }}>What it doesn’t hold yet</T><T>{NOT_YET_BACKED_UP}</T></Card> : null}
 
       {cloud.configured ? (
         cloud.signedIn ? (
@@ -121,7 +122,7 @@ export default function Account() {
                   <Button title="Cancel" kind="ghost" size="sm" disabled={busy} onPress={() => setReset(null)} />
                 </View>
               ) : null}
-              <T variant="small">Restoring onto a new phone? Just sign in with the same email, and what’s in your backup comes back. Pins and trip stories aren’t in it: bring those with Export all my data.</T>
+              <T variant="small">Restoring onto a new phone? Just sign in with the same email, and what’s in your backup comes back. Walks, notes and pins come across with Export all my data.</T>
             </Card>
           </Section>
         )

@@ -1,73 +1,101 @@
 # What only Kara can do
 
-Last updated 30 December 2026. This is the one list. Do it from the top. Nothing here has been bought, opened,
-published or switched on. Minutes are rough guesses.
+Last updated 31 December 2026. Start at the top. Times are rough guesses of *your* time, not waiting time. All of
+section A is free. Nothing here has been sent, published or bought.
 
-**Never** put a password, key, bank detail or tester's email in a chat or in this repository.
+**Never** put a password, key, bank detail or tester's email in a chat or in this project.
 
-## A. To start the Google test (all free)
+## First: keep your home address private
+Treat this as a safety matter. **An address that has been on a public page can be copied, and taking it down later
+doesn't get it back.** So this comes before every step marked 🔒 below. Read from Google's and Apple's own pages on
+31 December 2026 (Google's through search, because its help site can't be opened from here).
 
-| # | What | Minutes | What it unblocks |
+**What each one shows today**
+
+| | Free app | App that earns money |
+|---|---|---|
+| **Google, account in your own name** | Legal name, country, developer email. **No address** | **Your full address**, as soon as you earn there |
+| **Google, if you say you're a "trader"** | Name, **address, phone** and email, shown from 1 March 2027 | The same |
+| **Google, a company's account** | The company's name, **address**, phone, email and D-U-N-S number | The same |
+| **Apple, account in your own name** | Legal name. **No address** | Legal name. **No address**, unless you sell in the European Union |
+| **Apple, selling in the European Union** | Not shown if you're not a trader | An address **or a PO box**, phone and email, on the EU pages only |
+
+**Safe to do now, for a free app**
+1. Before pressing anything new in Play Console, open *Developer account › About you* and the *Developer page*, and read
+   what it says is public. If an address is showing, stop and tell us. Don't try to fix it by starting again.
+2. If Google asks whether you **make money, or plan to,** stop and read the exact words. This release is free, with nothing to
+   buy and no ads, but you do hope to sell later, and the answer has to be true. Send us the wording first. People on Google's
+   forum say an address can keep showing once "yes" was ever chosen. That isn't on an official page, but don't press it to have a look.
+3. **Offer the app in Australia only.** Google's page says someone who doesn't offer apps in Europe or the UK *can declare
+   as a non-trader*. Apple's says the same about the EU. The answer is yours, and it must be true: Google can remove
+   an app over a false one. If you ever add those countries, answer again first.
+4. Use an email made just for the app, and never your own phone number, on anything the public sees.
+5. Don't open a **payments profile for selling** yet. (Google already has a private one for your account.)
+
+**Lawful ways to sell without showing your home**
+
+| Way | What is certain | What isn't |
+|---|---|---|
+| **Sell on iPhone first, not in the EU** | Apple shows only your legal name. It keeps your real address privately; it won't accept a PO box for joining | Apple wants an ABN and GST registration before you sell (C6) |
+| **A real street address that isn't your home,** such as an office service you rent | Google shows the address it has checked | Google says **no PO boxes** in a payments profile. Whether it accepts a rented address, and what papers it wants, has to be asked first |
+| **A company,** with its own account | Google and Apple show the company, not you. No 12-person test | It costs money every year. The company's own address must be a real street address, is **public**, and can't be hidden. So it needs a non-home address too, and advice |
+
+**Government registers.** An **ABN** listing is public: your legal name, state and **postcode**, not the street. If
+that puts you or your family at risk, you can ask the ABR to hide details; **ask when you apply, not after**. **ASIC** (business
+names and companies) can hide a home address for safety; send that request together with the registration.
+
+**Ask Google in writing before C3** (copy this): *"I have a personal developer account in Australia. My home address must not be public,
+for safety. If I sell subscriptions, exactly which address will be shown, and where? May it be a rented business street address?
+What proof do you need? If I stop selling, does it come off?"* Nothing is opened until there's a clear answer.
+
+**Is there a way of getting an ABN that costs $600?** Not from the government: **an ABN is free**, applied for at abr.gov.au
+or business.gov.au. So is registering for GST there. A few hundred dollars usually means a company is being registered, or
+somebody is charging to fill in the form. You need neither for a free app. GST isn't a one-off, though: it means adding it
+to your prices and lodging regular forms, so ask first (C1).
+
+## A. To get into Google Play
+Google makes new personal accounts run a test first: **12 people in it for 14 days in a row.** The 14 days start when
+the **twelfth person joins**, so do step 1 today. It takes the longest, and nothing else has to be ready.
+
+| # | What | Your time | What it unlocks |
 |---|---|---|---|
-| 1 | **Test the Samsung.** Export your data first, then follow `docs/PHONE_TEST.md` | 30, then normal drives | Everything public. Distance, time and steps have never been measured |
-| 2 | **Look at Play Console.** Does it say your identity and phone are verified? | 5 | Starting any Google test |
-| 3 | **Yes or no: make the permanent Android signing key.** You keep two offline copies | 20 | Google won't take the app without it |
-| 4 | **Policy pages.** Give a public name, a public support email, and check the server region says Ireland. Then a yes to publish | 15 | Both stores ask for these pages |
-| 5 | **Ask 20 people with Android phones.** The message is in `docs/store/CLOSED_TEST_KIT.md` | 45 | The 14 days, which start when the **twelfth** person joins |
-| 6 | **Look over the words and pictures** and say yes, or what to change | 20 | The store page |
-| 7 | **Film two short videos** on your phone (`docs/store/PRIVACY_AND_LOCATION.md`) | 30 | Google's location form |
-| 8 | **Yes to submit**, then copy the prepared answers into Play Console | 90 | Internal test, then day 0 |
+| **1** | **Ask 20 people with Android phones.** Copy message 1 from `store/CLOSED_TEST_KIT.md` | 45 min | The 12 you need, with some spare |
+| **2** 🔒 | **Open Play Console.** Are your identity, phone number and device all ticked? Answer the trader question too, by **1 February**, after *keep your home address private* above | 20 min | Being allowed to send anything in |
+| **3** | **Say yes to making the app's permanent signing key,** and keep two copies offline | 20 min | A file Google will accept |
+| **4** | **Give three details, and a yes to publish the policy pages:** the public name, a public support email, and that the server region is Ireland | 15 min | The web pages both shops insist on |
+| **5** | **One drive and one walk on your Samsung** with the version we'll send in | 30 min, plus a trip you're making anyway | Knowing it works before strangers get it |
+| **6** | **Say yes to the words and pictures,** or what to change | 20 min | The shop page |
+| **7** | **Film two short videos** on your phone, from the script in `store/PRIVACY_AND_LOCATION.md` | 30 min | Google's location form |
+| **8** 🔒 | **Copy the prepared answers into Play Console and press send.** Countries: Australia only. Nothing for sale: no | 90 min | Google's check. Allow up to 7 days, sometimes more |
+| **9** | **Send the joining link** to everyone who said yes | 20 min, then 2 min a day | Twelfth person in = **the 14 days start** |
+| **10** | **After 14 days, apply for full release,** using the notes we kept | 45 min | Google's answer, usually within 7 days. Then anyone can download it |
 
-Steps 2, 4, 5 and 6 can be done today, in any order. Start step 5 early: finding people takes longest.
+Steps 1 to 4 can all be done in any order, today. No date is promised: how fast people join and how long Google takes
+decide it.
 
-## B. To sell Wanderer (can wait; a free first release needs none of it)
+**Your legal name will be public** on both shops, with your developer email on Google. There's no way round the name with an
+account in your own name. If that is a worry too, stop before step 8 and tell us.
 
-| # | What | Minutes | Cost | What it unblocks |
-|---|---|---|---|---|
-| 9 | **Prices:** A$4.99 a month, A$39.99 a year, 7 days free. And: what do early users get when free features become paid? | 10 | Free | Setting up the products |
-| 10 | **RevenueCat account and Google payments profile** (bank details go to Google only). **First read what Google shows publicly** in `docs/BUSINESS_PATHWAY_AU.md` | 45 | Free to open. RevenueCat takes 1% once sales pass US$2,500 a month | Google test purchases |
-| 11 | **Ask the ATO and Services Australia first** about an ABN and GST. The questions are ready in `docs/BUSINESS_PATHWAY_AU.md` | 60 | Free. An accountant isn't | Deciding whether to sell, and on iPhone |
-| 12 | **Apple's Paid Apps Agreement**, then its Small Business Program. Only after 11: Apple wants an ABN **and** GST registration | 45 | Free. The program halves Apple's share to 15% | Selling on iPhone |
-| 13 | **Yes to test purchases.** Later, a separate yes to real ones | 5 | Free | `docs/BILLING_PLAN.md` |
+## B. iPhone, at the same time if you like
+No 12-person rule. After 4 and 6 above: **test it on an iPhone** (30 min), **say yes to sending it to Apple** (5 min),
+and 🔒 **type a contact name, phone and email into App Store Connect** (10 min; Apple
+says those are for its reviewers). 🔒 Apple asks the trader question even if you don't sell in Europe: see above. Leave
+Europe out of the countries. A free app needs no ABN or GST.
 
-Google first, iPhone later is the shorter road.
+## C. Before it can earn anything
+The first release is free and sells nothing, so it brings in no money by itself. These come before selling Wanderer:
 
-## C. Before everyone can download it
+| | What | Your time | Cost |
+|---|---|---|---|
+| C1 🔒 | **Ask the ATO and Services Australia** about an ABN, GST and any payments. Questions ready in `BUSINESS_PATHWAY_AU.md`; phones open Monday 4 January | 60 min | Free |
+| C2 | **Prices:** A$4.99 a month, A$39.99 a year, 7 days free? What do early users keep? | 10 min | Free |
+| C3 🔒 | **RevenueCat account and Google payments profile.** **This is the step that can put your home address on Google Play.** Only after Google has answered, in writing | 45 min | Free to open; RevenueCat takes 1% once sales pass US$2,500 a month |
+| C4 | **A roads server that allows a paid app** | 10 min | Options in `ROAD_DATA_OPTIONS.md`. The rented one starts at €40 a month, paid a year ahead (€480) |
+| C5 | **Yes to test purchases,** then a separate yes to real ones | 5 min | Free |
+| C6 🔒 | **iPhone sales only:** GST registration, then Apple's paid agreement | 45 min | Free, but adds regular tax forms |
 
-| # | What | Minutes | Cost | Why |
-|---|---|---|---|---|
-| 14 | **Road-data server.** The one used first allows commercial apps but can be slow | 10 | Free, or about €40 a month | Must be settled before charging |
-| 15 | **Server backups** (Supabase Pro) | 10 | About US$25 a month | Proper backups, and the server never pauses |
-| 16 | **Email sender,** so "Forgot password" works | 20 | Free tier; may need a domain | People can get back in |
-| 17 | **Name check** at IP Australia, and a web address | 20 | Check free; address about A$25 a year | Avoids renaming later |
-| 18 | **Crash reports:** yes or no, locations removed | 5 | Free tier | Finding faults; changes the privacy answers |
-| 19 | **Final yes** to release, for each store | 10 | Free | Launch |
+## D. Worth doing before lots of people have it
+Server backups (about US$25 a month) · an email sender, so "Forgot password" works · a name check at IP Australia ·
+crash reports, yes or no · the server update that lets walks, trip notes and trip photos be backed up.
 
-## What waits for what
-- Google test: 1, 2, 3, 4, 6, 7, 8 → approval → twelfth person joins (day 0) → 14 days → Google's answer.
-- Google sales: 9, 11 (the ABN questions), 10, 13. iPhone sales: also GST and 12.
-- iPhone family test: already approved. Only you can invite people. Don't give testers an App Store Connect role.
-- iPhone **public** release, free: 1 (on an iPhone), 4, 6 and 19. No ABN or GST needed for a free app.
-
-## Later, not now
-Live sharing, community posts and Hidden Gems, moderators, a private repository, the work-travel pilot
-(`docs/WORK_PILOT_CRITERIA.md`).
-
-### "Come and get me": decide before real people use it
-It works with made-up people only, for adults. Needed before real use: a yes to the server change in
-`supabase/migrations/20261230_come_and_get_me.sql`, and a test with two phones (at night, beside tall buildings,
-under cover, and with poor signal). It is not an emergency service, and should never be sold as one.
-
-**Under-18s.** Decide first:
-- who can say yes for them, how that is checked, and how it is taken back
-- that only people a parent or guardian has approved can be asked, or see them; never an invitation link
-- whether a parent or guardian is told when it is used and when it ends
-- the youngest age, and the rules in each country (privacy law, and both stores' rules for children)
-
-**Clients of a business.** Decide first:
-- consent in a form the person understands, with help to decide if they need it, and an easy no
-- only the worker on that booking, only for that pick-up, never a manager watching all the time
-- who checks the workers, and who answers when something goes wrong
-- what record is kept, for how long, and who may see it
-- what happens when nobody comes: a phone number that a person answers, not only the app
-- advice from a lawyer and the insurer, in each country
+Everything else is ours to do: `LAUNCH_CHECKLIST.md`.

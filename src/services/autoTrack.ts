@@ -93,6 +93,12 @@ export const wantsWatcher = (s: AutoTrackState = store.get().autoTrack) => Platf
 
 /** The store version on Android: nothing runs between trips, and the phone wakes the app (config/release.ts). */
 export const sleepsBetween = () => WATCH_ASLEEP && Platform.OS === 'android';
+/** What the app does between trips, in the words every page uses, after "With automatic recording on, ". */
+export const between = () => (sleepsBetween()
+  ? 'nothing of the app runs between trips. Your phone wakes it when you leave the place you stopped, or when it notices you driving or walking. Then it checks for a few minutes, with GPS.'
+  : Platform.OS === 'android'
+    ? 'the app uses rough positions from Wi-Fi and the mobile network between trips. When your phone notices movement, it checks more closely for a short while, with GPS if needed.'
+    : 'your iPhone’s own low-power location system notices when you leave the place you stopped. Then the app checks for a few minutes, with GPS.');
 /** Places measured before this belong to what came before (a trip just finished), not to a new one. Infinity: a trip is being put away. */
 let sleptAt = 0;
 export const fellAsleep = (at = Date.now()) => { sleptAt = at; };
