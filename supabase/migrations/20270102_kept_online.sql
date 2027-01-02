@@ -40,6 +40,7 @@ create table if not exists public.kept_things (
   updated_at timestamptz not null default now(),
   primary key (user_id, kind, id)
 );
+alter table public.kept_things add column if not exists held boolean not null default false; -- where an earlier try of this file made the table
 
 -- how much each person has here, kept as it changes: counting it all each time would be slow
 create table if not exists private.kept_people (
@@ -69,8 +70,11 @@ begin
   -- written on a drive that isn't in the backup (any more): it would stay behind with nobody to delete it
   if new.kind = 'trip' and new.data is not null and coalesce(new.data ->> 'activity', 'drive') <> 'walk'
     and not exists (select 1 from public.journeys j where j.user_id = new.user_id and j.id::text = new.id) then raise exception 'kept_no_trip' using errcode = '23503'; end if;
-  new.held := new.kind = 'trip' and new.data is null and case when tg_op = 'INSERT' then true when old.data is null then old.held
-    else coalesce(old.data ->> 'activity', 'drive') <> 'walk' and (coalesce(old.data ->> 'purpose' = 'work', false) or old.data ->> 'unsure' is not null) end;
+  -- a deleted drive: held, unless it says here that it wasn't for work, and the phone that deletes it says so too (kept_forget). An older version says nothing
+  new.held := new.kind = 'trip' and new.data is null and case when tg_op = 'INSERT' then true when old.data is null then old.held or new.held
+    when old.data ->> 'activity' = 'walk' then false
+    else coalesce(old.data ->> 'purpose' = 'work', false) or old.data ->> 'unsure' is not null or coalesce(current_setting('rlt.forget', true), '') = ''
+      or new.id = any (string_to_array(current_setting('rlt.forget', true), ',')) end;
   new.size := coalesce(octet_length(new.data::text), 0);
   new.updated_at := date_trunc('milliseconds', clock_timestamp()); -- a phone that says it back mustn't say a little less
   return new;
@@ -130,6 +134,19 @@ begin
 end $$;
 drop trigger if exists kept_trip_gone on public.journeys;
 create trigger kept_trip_gone after delete on public.journeys referencing old table as gone for each statement execute function private.kept_trip_gone();
+
+-- a phone deletes these drives, and says in the same moment which were for work, or not known to it (`held`): it may never have said so before.
+-- `by`: only those last written before that moment
+create or replace function public.kept_forget(ids text[], held text[], by timestamptz) returns void language plpgsql security invoker set search_path = '' as $$
+begin
+  perform set_config('rlt.forget', 'said,' || array_to_string(kept_forget.held, ','), true);
+  delete from public.journeys j where j.user_id = (select auth.uid()) and j.id::text = any (ids) and (by is null or j.updated_at <= by);
+  perform set_config('rlt.forget', '', true);
+  -- deleted before, by another phone
+  update public.kept_things k set held = true where k.user_id = (select auth.uid()) and k.kind = 'trip' and k.id = any (kept_forget.held) and k.data is null and not k.held;
+end $$;
+revoke execute on function public.kept_forget(text[], text[], timestamptz) from public, anon;
+grant execute on function public.kept_forget(text[], text[], timestamptz) to authenticated;
 
 -- ─────────────────────────────────────────── only your own, and nothing new while it is closed
 create or replace function private.kept_open() returns boolean language sql stable security definer set search_path = '' as $$

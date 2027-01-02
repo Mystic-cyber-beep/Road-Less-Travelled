@@ -2,7 +2,7 @@ import { KEEP_ONLINE } from '../config/release';
 import { Purpose, PurposePrefs, applyPurposePrefs } from '../core/purpose';
 import { getDb, getDbBeside, inTransaction, kvGet, kvSet } from '../data/db';
 import { bumpData, store } from '../state/store';
-import { answered, nowSaid } from './unsureDrives';
+import { answered, saidHere } from './unsureDrives';
 
 /** One trip, if it belongs to whoever uses the app now: a link can name somebody else's on this phone. */
 export const myJourney = async (id: string) =>
@@ -31,7 +31,7 @@ async function writePurpose(journeyId: string, purpose: Purpose | null) {
     await db.runAsync(
       'UPDATE explored SET synced = 0 WHERE piece_id IN (SELECT piece_id FROM journey_pieces WHERE journey_id = ?) AND user_id = (SELECT user_id FROM journeys WHERE id = ?)',
       journeyId, journeyId);
-    if (KEEP_ONLINE && purpose) { const j = await db.getFirstAsync<{ user_id: string }>('SELECT user_id FROM journeys WHERE id = ?', journeyId); if (j) await nowSaid(db, j.user_id, [journeyId]); } // now it is said
+    if (KEEP_ONLINE) { const j = await db.getFirstAsync<{ user_id: string }>('SELECT user_id FROM journeys WHERE id = ?', journeyId); if (j) await saidHere(db, j.user_id, journeyId); } // now it is said
   });
   bumpData();
 }

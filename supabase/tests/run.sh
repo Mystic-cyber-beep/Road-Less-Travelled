@@ -39,6 +39,9 @@ q3() { psql -X -q -v ON_ERROR_STOP=1 -d "$DB3" "$@"; }
 q3 -f stubs.sql
 q3 -f ../schema.sql
 before=$(pg_dump -s -n public -n private -n storage "$DB3" | grep -v '^.\?\(un\)\?restrict\|^--' | md5sum)
+q3 -f ../migrations/20270102_kept_online.sql
+# an earlier try of it, without what was added to the table since: applied over that, and once more
+q3 -c 'drop function public.kept_forget(text[], text[], timestamptz); alter table public.kept_things drop column held'
 for i in 1 2; do q3 -f ../migrations/20270102_kept_online.sql; done
 q3 -f rls_keep_test.sql 2>&1 | grep -E 'FAILED|PASSED|ERROR'
 q3 -f rls_test.sql 2>&1 | grep -E 'FAILED|PASSED|ERROR'

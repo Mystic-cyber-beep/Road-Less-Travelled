@@ -12,7 +12,7 @@ import { onForget } from '../state/forget';
 import { Away, BackupSummary, Member, bumpData, setCloud, store } from '../state/store';
 import { NO_FAMILY, cloud, currentUserId, hasLeft, loadFamily, metServer, pushProfile, signInKept } from './cloud';
 import { isWorkOnly, piecePurposes } from '../core/purpose';
-import { returnedDrives, setUnsure, unsureDrives } from './unsureDrives';
+import { returnedDrives, setUnsure, unsaid, unsureDrives } from './unsureDrives';
 
 /**
  * Two-way sync between the phone's database and the cloud:
@@ -234,13 +234,15 @@ export async function backupSummary(uid: string): Promise<BackupSummary> {
   const ids = await kvGet<AwayIds>(`away:${uid}`, {}), still = async (t: 'journeys' | 'discoveries') => { const on = new Set((await db.getAllAsync<{ id: string }>(`SELECT id FROM ${t} WHERE user_id = ? AND synced = 1`, uid)).map((r) => r.id)); return (ids[t] ?? []).filter((x) => on.has(x)); };
   const drives = await still('journeys'), places = await still('discoveries'), { trips = [], ...rest } = up?.away ?? {};
   const gone: Away = { walks: 0, pins: 0, boards: 0, other: 0, photos: 0, ...rest, drives: drives.length, places: places.length, notes: trips.filter((x) => !drives.includes(x)).length }, away = Object.values(gone).some(Boolean) ? gone : undefined;
-  if (!up) return { journeys, roads, discoveries, photos, waiting, stuck, onlyHere, kept: here, away };
+  // roads that stay on this phone until somebody says what the drive was for. Not when they let family see work roads too
+  const ask = journal || store.get().purposePrefs.workPrivate === false ? [] : await unsaid(db, uid, new Set(drives)), asks = ask.length ? { unsaid: { n: ask.length, first: ask[0] } } : {};
+  if (!up) return { journeys, roads, discoveries, photos, waiting, stuck, onlyHere, kept: here, away, ...asks };
   // walks, notes, trip photos and pins have a place online too: only videos and the profile photo haven't
   const more = [...up.photos].filter((f) => !counted.has(f)), { walks, notes, pins, other } = up.waits;
   return {
     journeys, roads, discoveries, photos: photos + more.length, waiting: waiting + walks + notes + pins + other, stuck: stuck + more.filter((f) => held.has(f)).length, onlyHere: kept, kept: up.stays, away,
     online: { going: up.open ? up.going : 0, coming: up.coming, noRoom: up.noRoom + (up.open ? 0 : up.going), smaller: up.smaller },
-    ...(up.unsaid.length ? { unsaid: { n: up.unsaid.length, first: up.unsaid[0] } } : {}),
+    ...asks,
   };
 }
 type AwayIds = { at?: number; key?: string; journeys?: string[]; discoveries?: string[] };
@@ -299,7 +301,7 @@ async function pushDeletes(uid: string) {
       const chunk = all.slice(i, i + 200);
       const here = await db.getAllAsync<{ id: string }>(`SELECT id FROM ${table} WHERE user_id = ? AND id IN (${chunk.map(() => '?').join(',')})`, uid, ...chunk);
       const kept = new Set(here.map((r) => r.id)), ids = chunk.filter((x) => !kept.has(x)); // one that is here again stays there too
-      const { error } = ids.length ? await sb.from(table).delete().eq('user_id', uid).in('id', ids) : { error: null };
+      const { error } = ids.length && !(kind === 'journey' && (await online?.forgetDrives(uid, ids, null))) ? await sb.from(table).delete().eq('user_id', uid).in('id', ids) : { error: null };
       if (error) throw error;
       await stillThem(uid);
       await stopWaiting(db, kind, chunk, uid);
@@ -346,7 +348,7 @@ async function deleteAllSent(uid: string) {
     for (let i = 0; i < old.length; i += 100) {
       const some = old.slice(i, i + 100);
       for (const r of some) for (const p of r.photos ?? []) await waitToDelete(db, 'photo', p); // before: closed after it, nobody would know of them
-      const { error } = await sb.from('journeys').delete().eq('user_id', uid).lte('updated_at', by).in('id', some.map((r) => r.id));
+      const { error } = (await online?.forgetDrives(uid, some.map((r) => r.id), by)) ? { error: null } : await sb.from('journeys').delete().eq('user_id', uid).lte('updated_at', by).in('id', some.map((r) => r.id));
       if (error) throw error;
     }
     // the roads no trip left in the backup has, that aren't lit here, and that no phone has sent again since
@@ -371,7 +373,7 @@ async function deleteAllSent(uid: string) {
 
 /** How much this account has deleted here that its backup doesn't know of yet. */
 export const deletionsWaiting = async (): Promise<number> =>
-  ((await (await getDb()).getFirstAsync<{ n: number }>(`SELECT COUNT(*) AS n FROM pending_deletes WHERE instr(owners, '|' || ? || '|') > 0${KEEP_ONLINE ? '' : " AND kind <> 'kept_all'"}`, store.get().me.id))?.n ?? 0)
+  ((await (await getDb()).getFirstAsync<{ n: number }>(`SELECT COUNT(*) AS n FROM pending_deletes WHERE instr(owners, '|' || ? || '|') > 0${KEEP_ONLINE ? " AND kind <> 'held'" : " AND kind NOT IN ('kept_all', 'held')"}`, store.get().me.id))?.n ?? 0)
   + (online ? await online.keptDeletions(store.get().me.id) : 0);
 
 /** The roads of trips that are in the backup and not on this phone: recorded on another one since this one was restored. */

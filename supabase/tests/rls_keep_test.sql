@@ -105,6 +105,19 @@ select pg_temp.ok((select p.things = (select count(*) from public.kept_things k 
 update private.kept_settings set open = false; set role authenticated;
 select pg_temp.no($$update kept_things set data = '{"note":"new"}' where id = 'p1'$$, 'closed: nothing changes');
 update kept_things set data = null where id = 'p1';
+-- the phone that deletes drives says which were for work; an older version says nothing, and then it isn't known. Nobody does it for somebody else
+insert into journeys (id, user_id, started_at) select ('00000000-0000-0000-0000-0000000000f' || n)::uuid, auth.uid(), now() from generate_series(1, 4) n;
+reset role; update private.kept_settings set open = true; insert into public.kept_things (user_id, kind, id, data) select user_id, 'trip', id::text, '{"activity":"drive"}' from public.journeys where id::text like '%0000000000f_'; update private.kept_settings set open = false;
+select pg_temp.me('00000000-0000-0000-0000-00000000e0b1'); set role authenticated;
+select kept_forget(array['00000000-0000-0000-0000-0000000000f1'], array['00000000-0000-0000-0000-0000000000f1'], null);
+select pg_temp.me('00000000-0000-0000-0000-00000000e0a1');
+select pg_temp.ok((select count(*) from journeys where id::text like '%0000000000f_') = 4, 'somebody else can''t delete them');
+select kept_forget(array['00000000-0000-0000-0000-0000000000f1', '00000000-0000-0000-0000-0000000000f2'], array['00000000-0000-0000-0000-0000000000f1'], null);
+delete from journeys where id = '00000000-0000-0000-0000-0000000000f3'; select kept_forget(array['00000000-0000-0000-0000-0000000000f4'], '{}', now() - interval '1 year');
+select pg_temp.ok((select string_agg(right(id, 1) || held, ' ' order by id) from kept_things where id like '%0000000000f_' and data is null) = '1true 2false 3true', 'what was for work, or not said, is held, and only what was last written by then goes');
+select kept_forget('{}', array['00000000-0000-0000-0000-0000000000f2'], null);
+select pg_temp.ok((select held from kept_things where id = '00000000-0000-0000-0000-0000000000f2'), 'said of one that was deleted before');
+delete from journeys where id = '00000000-0000-0000-0000-0000000000f4'; reset role; delete from public.kept_things where id like '%0000000000f_'; set role authenticated;
 -- a drive nothing was written on, deleted: remembered by its number alone, also now (it may come back from another phone)
 insert into journeys (id, user_id, started_at) values ('00000000-0000-0000-0000-0000000000e9', auth.uid(), now()); delete from journeys where id = '00000000-0000-0000-0000-0000000000e9';
 select pg_temp.ok((select data is null and size = 0 from kept_things where kind = 'trip' and id = '00000000-0000-0000-0000-0000000000e9'), 'a deleted drive is remembered, and nothing of it');

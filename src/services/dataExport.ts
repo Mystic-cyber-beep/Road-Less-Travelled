@@ -19,7 +19,7 @@ import { forgetView } from '../state/mapState';
 import { CAR } from '../config/release';
 import { accountChanged } from '../state/accountChange';
 import { forOwnFile, readyToSend } from './photoSafety';
-import { returnedDrives, unsureDrives } from './unsureDrives';
+import { deletedAsHeld, returnedDrives, unsureDrives } from './unsureDrives';
 
 /**
  * Everything that's yours, as one JSON object. `format` 2 added journeyPieces, savedOutings,
@@ -318,6 +318,7 @@ export async function deleteAllJourneys(): Promise<{ reached: boolean }> {
   await inTransaction(async () => {
     if (by) { await waitToDelete(db, 'all', by, me); if (KEEP_ONLINE) await waitToDelete(db, 'kept_all', by, me); }
     for (const j of unsent) await waitToDelete(db, 'journey', j.id, me);
+    if (KEEP_ONLINE) await deletedAsHeld(db, me, null);
     // the ones that moment may not cover: sent just now, changed since, or from before it was kept
     for (const j of await db.getAllAsync<{ id: string }>(`SELECT id FROM journeys WHERE user_id = ?${reached ? ' AND synced <> 1' : ''}`, me)) await waitToDelete(db, 'journey', j.id, me);
     for (const p of ps) await waitToDelete(db, 'piece', p.piece_id, me);

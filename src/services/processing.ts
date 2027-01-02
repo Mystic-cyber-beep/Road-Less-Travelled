@@ -15,6 +15,8 @@ import { nearbyPlace } from './geocode';
 import { breather, inSteps, untilLeft, yieldToUI } from './pauses';
 import { checkAchievements } from './stats';
 import { requestBackup } from './sync';
+import { KEEP_ONLINE } from '../config/release';
+import { deletedAsHeld } from './unsureDrives';
 
 /**
  * Turns a recorded journey into explored road pieces. Works fully offline when the road
@@ -329,6 +331,7 @@ export async function deleteJourney(journeyId: string): Promise<void> {
     if (!j) return;
     const user = j.user_id; // read here: signing in meanwhile makes it the account's
     left.photos = j.photos;
+    if (KEEP_ONLINE) await deletedAsHeld(db, user, journeyId);
     await asOwner(db, user, store.get().me.id, async () => {
     const orphans = await db.getAllAsync<{ piece_id: string }>(
       `SELECT jp.piece_id FROM journey_pieces jp WHERE jp.journey_id = ?

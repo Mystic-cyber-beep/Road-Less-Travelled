@@ -6,7 +6,7 @@ drop trigger if exists kept_trip_gone on public.journeys;
 drop policy if exists kept_photos_read on storage.objects;
 drop policy if exists kept_photos_add on storage.objects;
 drop policy if exists kept_photos_remove on storage.objects;
-drop function if exists public.kept_roads(), public.kept_ordinary(text[], text[]), public.kept_state(), public.kept_photos(text[]);
+drop function if exists public.kept_roads(), public.kept_ordinary(text[], text[]), public.kept_state(), public.kept_photos(text[]), public.kept_forget(text[], text[], timestamptz);
 drop table public.kept_things;
 drop table private.kept_people;
 drop function private.kept_roads(), private.kept_ordinary(text[], text[]), private.kept_drives(), private.kept_photos(text[]), private.kept_state(), private.kept_room(), private.kept_open(), private.kept_stamp(), private.kept_count(), private.kept_trip_gone(), private.kept_person_gone();
