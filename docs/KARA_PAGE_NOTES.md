@@ -111,3 +111,10 @@ What had gone wrong: starting, finishing and the mood were still in the app, on 
 - Being built (team/steps-all-day): the phone's own day count beside a day's kilometres, one switch, and walks noticed sooner. Steps stay on the phone.
 
 **2 January, the order:** "using my app like google maps. Instead of taking me to google maps I can get directions from ours." Directions inside the app come first, before people seeing each other live.
+
+## After trying 1.0.185 (2 January 2027)
+
+- **Discover map: no photos on it.** They take away from the map. Small marks instead; the photos stay in the cards underneath.
+- **Discover map: press any spot and see places near that spot.**
+- **Steps: "I don't see any steps. Where are they?"** They only showed beside a day with a trip on it, and only once "Count my steps" was on. Today's steps belong where they can be seen, trip or no trip.
+- Walks switch: on, on both phones. No old phone or tablet is signed in to the account.
