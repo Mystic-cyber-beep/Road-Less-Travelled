@@ -244,6 +244,7 @@ export function liveProblem(e: any): string {
   if (/live_full/.test(m)) return 'This one is full.';
   if (/live_changed/.test(m)) return 'The place was changed just now. Have another look.';
   if (/live_ended/.test(m)) return 'This has already ended.';
+  if (/live_stopped/.test(m)) return 'You pressed Stop, so it wasn’t started.';
   if (/live_limit/.test(m)) return 'You already have a few of these running. End one first.';
   if (/live_adults_only/.test(m)) return 'Live sharing is only for people 18 or over for now.';
   if (/live_wrong_sign_in/.test(m)) return 'That test name or password isn’t right.';
@@ -296,12 +297,14 @@ export function refreshLiveSessions(): Promise<void> {
 async function reconcile(sessions: LiveSession[]) {
   const mine = (id: string) => state.mode === 'preview' || !!kept.own?.includes(id);
   const sharing = sessions.filter((s) => mine(s.id) && s.members.some((m) => m.me && m.sharing)).map((s) => s.id);
-  if (kept.own?.some((id) => !sessions.some((s) => s.id === id))) await keep({ own: kept.own.filter((id) => sessions.some((s) => s.id === id)) });
+  const own = kept.own?.filter((id) => sessions.some((s) => s.id === id)), saves: Promise<void>[] = []; // all of it is put away at once: Stop pressed half-way would be undone by the rest
+  if (own && own.length !== kept.own!.length) saves.push(keep({ own }));
   const codes = Object.fromEntries(Object.entries(kept.codes).filter(([id]) => sessions.some((s) => s.id === id)));
-  if (sharing.join() !== kept.sharing.join() || Object.keys(codes).length !== Object.keys(kept.codes).length) { await keep({ sharing, codes }); set({ codes }); }
+  if (sharing.join() !== kept.sharing.join() || Object.keys(codes).length !== Object.keys(kept.codes).length) { saves.push(keep({ sharing, codes })); set({ codes }); }
   const places = sessions.flatMap((s): KeptPlace[] => (s.meeting ? [{ id: s.id, kind: s.kind, title: s.title, host: s.host, endsAt: s.endsAt, meeting: s.meeting, pickup: s.pickup }] : []));
-  if (JSON.stringify(places) !== JSON.stringify(kept.places ?? [])) await keep({ places });
+  if (JSON.stringify(places) !== JSON.stringify(kept.places ?? [])) saves.push(keep({ places }));
   if (!sharing.length) { last = null; if (state.hidden || state.sentAt) set({ hidden: false, sentAt: null, shown: {} }); }
+  await Promise.all(saves);
 }
 
 // ───────────────────────── sending
@@ -432,6 +435,8 @@ async function take(locations: LocationObject[]) {
       ...((await batteryLow()) ? { low: true } : {}),
       ...(state.showTrail && !LIVE_PILOT /* never in the trial */ ? { trail: await trailNow() } : {}),
     };
+    // what goes, goes to everything the server thinks is shared: so it hears of a Stop first, and until it has, nothing goes
+    if (kept.stops.length) { await flushStops().catch(() => {}); if (kept.stops.length) return; }
     if (finishing || !kept.sharing.length) return; // stopped while we were checking
     told = false;
     const on = await via(mode).post(p);
@@ -440,7 +445,7 @@ async function take(locations: LocationObject[]) {
     if (kept.sharing.some((id) => !on.includes(id))) await refreshLiveSessions(); // one of them ended or ran out
     // stopped for a while: with the screen locked this phone hasn't heard whether the place was agreed or moved
     if (!motion.moving && motion.slowSince != null && now - motion.slowSince >= 45_000 && state.sessions.some((s) => s.kind === 'meet' && on.includes(s.id))) await refreshLiveSessions();
-    for (const s of state.sessions) { const near = arriveWithin(s); if (near && on.includes(s.id) && hasArrived(s.meeting, here, motion, now, near, s.kind === 'meet' ? 30 : 60)) await arrive(s.id).catch(() => {}); }
+    for (const s of state.sessions) { const near = arriveWithin(s); if (near && on.includes(s.id) && kept.sharing.includes(s.id) && hasArrived(s.meeting, here, motion, now, near, s.kind === 'meet' ? 30 : 60)) await arrive(s.id).catch(() => {}); }
   } catch (e) {
     last = { at: now - 2000, lat: here.lat, lon: here.lon, moving: motion.moving }; // try again soon, not at every fix
     if (isNetwork(e)) set({ offline: true });
@@ -466,8 +471,16 @@ export async function onRecordingFinished(byPerson: boolean) {
 
 // ───────────────────────── stopping: at once here, and told to the server until it has heard
 let changes = 0;
+/** Told of every press of Stop as it is pressed (`null`: of all of it), for whatever goes on by itself beside this. */
+const hears = new Set<(id: string | null, all: boolean) => Promise<void> | void>();
+export const onStop = (f: (id: string | null, all: boolean) => Promise<void> | void) => { hears.add(f); };
+let pressed = 0, finished = 0; const pressedFor = new Map<string, number>();
+/** Something is being switched on: has Stop been pressed for it since? */
+function begins(id: string | null, kind?: LiveKind) { const n = () => `${pressed} ${id ? pressedFor.get(id) ?? 0 : 0} ${kind === 'meet' ? 0 : finished}`, was = n(); return { over: () => n() !== was }; }
+const stoppedFirst = () => new Error('live_stopped');
 async function stop(s: Stop) {
   changes++;
+  if (s.id) { pressedFor.set(s.id, (pressedFor.get(s.id) ?? 0) + 1); for (const f of hears) Promise.resolve(f(s.id, s.do !== 'off')).catch(() => {}); } else finished++;
   const gone = (x: LiveSession) => s.do === 'finish' ? x.kind === 'share' : s.do !== 'off' && x.id === s.id;
   const quiet = (x: LiveSession) => (s.do === 'finish' ? x.kind !== 'meet' : x.id === s.id);
   const known = new Map(state.sessions.map((x) => [x.id, x]));
@@ -517,10 +530,11 @@ export const leaveSession = (id: string) => stop({ do: 'leave', id, mode: state.
 export const endSession = (id: string) => stop({ do: 'end', id, mode: state.mode });
 /** The one big Stop: everything you are sharing, everywhere. */
 export async function stopAll() {
-  for (const s of [...state.sessions]) {
-    if (!s.members.some((m) => m.me && m.sharing)) continue;
-    await (s.kind === 'share' ? endSession(s.id) : stopSharing(s.id));
-  }
+  pressed++; changes++;
+  const others = [...hears].map((f) => f(null, false));
+  const on = state.sessions.filter((s) => s.members.some((m) => m.me && m.sharing)), unread = kept.sharing.filter((id) => !state.sessions.some((s) => s.id === id));
+  // all at once: with a slow answer to the first, the next would still be shared
+  await Promise.all([...others, ...on.map((s) => (s.kind === 'share' ? endSession(s.id) : stopSharing(s.id))), ...unread.map(stopSharing)]);
 }
 
 // ───────────────────────── doing things
@@ -542,15 +556,18 @@ export async function whereIAm(): Promise<LonLat | null> {
   return !c || (c.accuracy ?? 999) > 100 ? null : [c.longitude, c.latitude];
 }
 export async function createSession({ onFoot, who, ...p }: NewSession & { showTrail?: boolean; /** waiting on foot, with nothing being recorded */ onFoot?: boolean }): Promise<string> {
+  const shares = p.kind === 'share' || !!p.sharing, press = begins(null, p.kind);
   await checkLive();
   if (LIVE_TEST && state.mode !== 'server') throw new Error('live_signed_out'); // never made-up people in a real test
   if (LIVE_PILOT && state.mode !== 'server') throw new Error(liveSignedIn() ? 'live_off' : 'live_signed_out');
-  if (p.kind === 'share' || p.sharing) await mayStart();
+  if (shares) await mayStart();
   await notHome(p.meeting);
   if (kept.stops.length) await bounded(flushStops(), LIMIT); // a Finish still to be told would end this new one too
+  if (shares && press.over()) throw stoppedFirst();
   const r = await api().create({ ...p, ...card(), ...(onFoot ? { marker: markerFor(look(), 'walk') } : {}), ...(state.mode === 'preview' && who ? { who } : {}) });
+  if (shares && press.over()) { endSession(r.id).catch(() => {}); throw stoppedFirst(); } // pressed while it was being made
   last = null;
-  await keep({ own: [...(kept.own ?? []), r.id], codes: { ...kept.codes, [r.id]: r.code }, sharing: p.kind === 'share' || p.sharing ? [...kept.sharing, r.id] : kept.sharing, showTrail: !!p.showTrail });
+  await keep({ own: [...(kept.own ?? []), r.id], codes: { ...kept.codes, [r.id]: r.code }, sharing: shares ? [...kept.sharing, r.id] : kept.sharing, showTrail: !!p.showTrail });
   set({ codes: kept.codes, showTrail: !!p.showTrail });
   await refreshLiveSessions();
   stayShown(true);
@@ -577,9 +594,12 @@ export async function joinInvite(raw: string): Promise<string> {
   return id;
 }
 export async function startSharing(id: string, minutes?: number) {
+  const press = begins(id, state.sessions.find((s) => s.id === id)?.kind);
   await mayStart();
   await flushStops(); // an earlier stop must not arrive after this
+  if (press.over()) throw stoppedFirst();
   await api().sharing(id, true, minutes, card().marker); // the marker for how you travel now, not when you joined
+  if (press.over()) { stopSharing(id).catch(() => {}); throw stoppedFirst(); } // pressed while it was being switched on: said again, after it
   last = null;
   await keep({ own: [...new Set([...(kept.own ?? []), id])], sharing: [...new Set([...kept.sharing, id])] });
   await refreshLiveSessions();
@@ -591,7 +611,7 @@ export const admit = (id: string, user: string, yes: boolean) => then(api().admi
 export const arrive = (id: string) => then(api().arrive(id));
 export const extend = (id: string, minutes: number) => then(api().extend(id, minutes));
 export const setMeeting = async (id: string, pin: Pick<LivePin, 'lat' | 'lon' | 'name' | 'note'> | null) => { await notHome(pin); await then(api().place(id, 'meeting', pin)); };
-export const setAccess = async (id: string, pin: Pick<LivePin, 'lat' | 'lon' | 'name' | 'note' | 'acc' | 'age' | 'low'> | null) => { await notHome(pin); await then(api().place(id, 'access', pin)); };
+export const setAccess = async (id: string, pin: Pick<LivePin, 'lat' | 'lon' | 'name' | 'note' | 'acc' | 'age' | 'low'> | null) => { await notHome(pin); if (pin && !kept.sharing.includes(id)) throw new Error('live_ended'); await then(api().place(id, 'access', pin)); };
 export const setSpotPhoto = (id: string, jpeg: string | null) => api().spotPhoto(id, jpeg);
 export const readSpotPhoto = (id: string) => api().readSpotPhoto(id);
 /** Yes to exactly the place that was on the screen: if it was changed meanwhile, the server says no. */
@@ -605,8 +625,8 @@ export async function parkAndWalk(): Promise<{ ok: boolean; reason?: string }> {
 }
 /** "We've met" / "Picked up": it ends for both, and this phone stops sending at once. */
 export async function doneMeeting(id: string) {
-  await keep({ sharing: kept.sharing.filter((x) => x !== id) });
-  await then(api().done(id));
+  changes++; await keep({ sharing: kept.sharing.filter((x) => x !== id) });
+  await then(api().done(id).then(() => { changes++; })); // an answer asked for before this would bring it back
 }
 /** What this phone knows against a meeting place: near home, beside a fast road, or away from any road. */
 export async function checkSpot(p: LonLat): Promise<SpotWarning[]> {

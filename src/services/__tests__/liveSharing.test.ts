@@ -230,6 +230,55 @@ d('live sharing between accounts', () => {
     expect(await see(ben, id)).toBeNull();
   });
 
+  describe('Stop, whatever else is on its way at that moment', () => {
+    const pos = (id: string, lat: number) => rows(`select count(*) n from private.live_positions where session_id = '${id}' and lat = ${lat}`);
+    const sharing = () => rows('select count(*) n from private.live_members m join private.live_sessions s on s.id = m.session_id where m.sharing and s.ended_at is null');
+    const meet = () => ana.live.createSession({ kind: 'meet', minutes: 60, sharing: true }), on = () => ana.live.liveState().sessions.filter((s) => s.members.some((m) => m.me && m.sharing)).map((s) => s.id);
+    /** calls of this kind wait (`hold`) or don't get through (`cut`) until let go */
+    let real: any; beforeEach(() => { real = g.fetch; }); afterEach(async () => { g.fetch = real; await ana.live.stopAll(); for (const s of ana.live.liveState().sessions) await ana.live.endSession(s.id); await new Promise((r) => setTimeout(r, 50)); });
+    const hold = (what: RegExp, after = false) => { let free!: () => void, seen = 0; const until = new Promise<void>((r) => { free = r; }); g.fetch = async (...x: any[]) => { if (!what.test(String(x[0]))) return real(...x); seen++; if (!after) { await until; return real(...x); } const r = await real(...x); await until; return r; }; return { free, seen: () => seen }; };
+
+    test('one of two stopped, and the server hasn’t heard: nothing more goes to either until it has', async () => {
+      const a = await meet(), b = await meet(); await drive(ana, fix(-34.9, 138.6)); expect(await pos(a, -34.9)).toBe(1);
+      g.fetch = async (...x: any[]) => { if (/live_sharing/.test(String(x[0]))) throw new TypeError('Network request failed'); return real(...x); };
+      await ana.live.stopSharing(a); later(30); ana.live.onRecordedFixes([fix(-34.8, 138.6)]); await new Promise((r) => setTimeout(r, 400));
+      expect(await pos(a, -34.8)).toBe(0);
+      g.fetch = real; later(30); ana.live.onRecordedFixes([fix(-34.7, 138.6)]); for (let i = 0; i < 50 && !(await pos(b, -34.7)); i++) await new Promise((r) => setTimeout(r, 40));
+      expect(await pos(b, -34.7)).toBe(1); expect(await pos(a, -34.7)).toBe(0);
+    });
+    test('two at once with a slow answer: both have stopped with the press, not one after the other', async () => {
+      await meet(); await meet(); expect(on()).toHaveLength(2); const h = hold(/live_sharing/), done = ana.live.stopAll();
+      expect(on()).toEqual([]); h.free(); await done; expect(await sharing()).toBe(0);
+    });
+    test('another one was just being switched on, or begun: it isn’t', async () => {
+      const a = await meet(), b = await ana.live.createSession({ kind: 'meet', minutes: 60, sharing: false });
+      let h = hold(/live_sharing/, true); const start = problem(ana.live.startSharing(b)); await until(() => h.seen() > 0);
+      let done = ana.live.stopAll(); h.free(); expect(await start).toBe('live_stopped'); await done; await ana.live.refreshLiveSessions(); expect(on()).toEqual([]); expect(await sharing()).toBe(0);
+      g.fetch = real; await ana.live.startSharing(a);
+      h = hold(/live_create/, true); const made = problem(meet()); await until(() => h.seen() > 0);
+      done = ana.live.stopAll(); h.free(); expect(await made).toBe('live_stopped'); await done; await new Promise((r) => setTimeout(r, 200)); await ana.live.refreshLiveSessions(); expect(on()).toEqual([]); expect(await sharing()).toBe(0);
+    });
+    test('one the phone hasn’t read back yet is stopped as well', async () => {
+      const r = real; g.fetch = async (...x: any[]) => { if (/live_read/.test(String(x[0]))) throw new TypeError('Network request failed'); return r(...x); };
+      await meet(); expect(on()).toEqual([]); expect(await sharing()).toBe(1); await ana.live.stopAll(); expect(await sharing()).toBe(0);
+    });
+    test('an answer being put away as Stop is pressed doesn’t put it back on', async () => {
+      const a = await meet(), b = await meet(); await fake.pool.query(`update private.live_sessions set ended_at = now() where id = '${b}'`); // the other ended
+      const db = await ana.db.getDb() as any, run = db.runAsync; let free!: () => void, stuck = false; const h = new Promise<void>((r) => { free = r; });
+      await new Promise((r) => setTimeout(r, 200)); // what was being saved before has been
+      db.runAsync = async (...x: any[]) => { if (JSON.stringify(x).includes('live:kept')) stuck = true; await h; return run.apply(db, x); };
+      const read = ana.live.refreshLiveSessions(); await until(() => stuck); airplane = true; const done = ana.live.stopSharing(a); await new Promise((r) => setTimeout(r, 50)); free(); await read; await done; db.runAsync = run;
+      expect((await ana.db.kvGet<any>('live:kept', null)).sharing).not.toContain(a); expect(on()).not.toContain(a); airplane = false;
+    });
+    test('"We’ve met" with an older answer on its way: it doesn’t come back', async () => {
+      const a = await meet(), h = hold(/live_read/, true), read = ana.live.refreshLiveSessions(); await until(() => h.seen() > 0); const done = ana.live.doneMeeting(a);
+      await new Promise((r) => setTimeout(r, 300)); h.free(); await read; await done; expect(ana.live.liveState().sessions.map((s) => s.id)).not.toContain(a); expect((await ana.db.kvGet<any>('live:kept', null)).sharing).toEqual([]);
+    });
+    test('where they are standing isn’t sent for one that has stopped', async () => {
+      const a = await meet(); await ana.live.stopSharing(a); const h = hold(/live_place/); h.free(); expect(await problem(ana.live.setAccess(a, { lat: -34.9, lon: 138.6, name: null, note: null }))).toBe('live_ended'); expect(h.seen()).toBe(0);
+    });
+  });
+
   test('Pick me up: someone walking and someone driving agree on a place, and it ends for both', async () => {
     const id = await ana.live.createSession({ kind: 'meet', pickup: 'host_rides', minutes: 60, sharing: true, meeting: { lat: -35.1, lon: 138.7, name: 'Test Beach', note: 'Main entrance' } });
     const code = ana.live.liveState().codes[id];
