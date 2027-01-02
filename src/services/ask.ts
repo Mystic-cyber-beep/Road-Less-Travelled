@@ -74,7 +74,10 @@ async function out(line: string, mine: number): Promise<void> {
     if (mine !== run) return;
     const n = (saidAt = lines());
     set({ step: 'saying', line });
-    await say(line, true); await wait(250); await quiet(mine, 45_000);
+    await say(line, true);
+    // an Android phone's voice takes a second or two to wake the first time: listening then would hear the answer itself
+    for (let t = 0; t < 4000 && mine === run && !(await speaking()); t += 150) await wait(150);
+    await quiet(mine, 45_000);
     if (lines() === n) return;
   }
 }
@@ -290,9 +293,11 @@ async function about(of: Ref, fact: Extract<Meant, { do: 'fact' }> | null): Prom
   }
   if (!spot) return { line: 'Which place do you mean?', ask: true };
   const here = spot, k = here.place ? knownOf(here.place) : { name: here.name };
-  const toward = guidance()?.trip.name === here.name, end = toward ? 'Anything else you’d like to know?' : 'Shall I take you there?', yes = toward ? null : () => go(here);
-  const keep = (more: string[]) => { left = { at: Date.now(), offered: [here], about: here, yes, more: more.length ? async () => { keep(more.slice(1)); return offer(`${more[0]} ${more.length > 1 ? 'There’s more if you want it.' : 'That’s all I know.'} ${end}`); } : null }; };
-  const all = aboutIt(k); keep(all ? all.more : []);
+  const toward = guidance()?.trip.name === here.name, yes = toward ? null : () => go(here);
+  // going there is asked last, so that is what a plain "yes" answers
+  const ending = (more: number) => (toward ? 'Anything else?' : more ? 'Anything else? Or shall I take you there?' : 'Shall I take you there?');
+  const keep = (more: string[]) => { left = { at: Date.now(), offered: [here], about: here, yes, more: more.length ? async () => { keep(more.slice(1)); return offer(`${more[0]} ${more.length > 1 ? '' : 'That’s all I know. '}${ending(more.length - 1)}`); } : null }; };
+  const all = aboutIt(k), end = ending(all?.more.length ?? 0); keep(all ? all.more : []);
   if (fact) return offer(`${unsure}${aboutTopic(k, fact.topic)} ${end}`);
   return all ? offer(`${unsure}${all.first} ${end}`) : offer(`${here.name} is on my map, but I don’t know what’s there. Check before you go. ${end}`);
 }

@@ -55,6 +55,33 @@ test('nothing in it can keep a sound or send one anywhere itself', () => {
   }
 });
 
-test('no workflow makes a version anybody gets with it', () => {
-  for (const f of fs.readdirSync(path.join(root, '.github/workflows')).filter((x) => x !== 'live-test.yml')) expect([f, read(`.github/workflows/${f}`).includes('EXPO_PUBLIC_ASK')]).toEqual([f, false]);
+test('no version anybody gets is made with it: one practice copy is, in a lane of its own', () => {
+  for (const f of fs.readdirSync(path.join(root, '.github/workflows')).filter((x) => x !== 'live-test.yml')) expect([f, /EXPO_PUBLIC_ASK|ask-practice/.test(read(`.github/workflows/${f}`))]).toEqual([f, false]);
+  for (const f of ['app.json', 'app.config.js', 'package.json', 'eas.json', '.env', '.env.production'].filter((x) => fs.existsSync(path.join(root, x)))) expect([f, read(f).includes('EXPO_PUBLIC_ASK')]).toEqual([f, false]);
+  const wf = require('js-yaml').load(read('.github/workflows/live-test.yml')), HAS = (t: string) => `contains(github.event.head_commit.message, '[${t}]')`, OWN = `\${{ ${HAS('ask')} && !${HAS('live')} && '1' || '' }}`;
+  // on the two steps that make the practice copies and nowhere else; each puts the go-between in before anything is made, and makes no copy for the stores
+  const given = Object.entries(wf.jobs as Record<string, any>).flatMap(([j, x]) => [...(JSON.stringify(x.env ?? {}).includes('_ASK') ? [`${j} env`] : []), ...x.steps.filter((t: any) => t.env && 'EXPO_PUBLIC_ASK' in t.env).map((t: any) => { expect(t.env.EXPO_PUBLIC_ASK).toBe(OWN); expect(t.run).toMatch(/\[ -z "\$EXPO_PUBLIC_ASK" \] \|\| node tools\/live-test\/ask-practice\.js\n\s*npx expo prebuild/); return j; })]);
+  expect(given).toEqual(['android', 'iphone']); expect(wf.env).not.toHaveProperty('EXPO_PUBLIC_ASK'); expect(wf.env.EXPO_PUBLIC_SAMPLE_DATA).toBe('1');
+  const made = wf.jobs.android.steps.find((t: any) => t.env?.EXPO_PUBLIC_ASK).run as string; expect(made.indexOf('$EXPO_PUBLIC_LIVE_PILOT$EXPO_PUBLIC_ASK" ] || exit 0')).toBeGreaterThan(0); expect(made.indexOf('|| exit 0')).toBeLessThan(made.indexOf('EXPO_PUBLIC_STORE=1'));
+  expect(wf.jobs.iphone.steps.find((t: any) => t.name === 'And as the App Store gets it').if).toContain(`!${HAS('ask')}`);
+  // kept under names of its own, so no other run can pick it up, and it can't stop another run
+  for (const [job, own] of [['android', 'ask-apk'], ['iphone', 'ask-simapp']]) { const keys = wf.jobs[job].steps.map((t: any) => t.with?.key).filter(Boolean); expect(keys).toHaveLength(2); for (const k of keys) expect(k).toContain(`${HAS('ask')} && format('${own}-{0}', hashFiles('tools/live-test/ask-practice.js')) ||`); }
+  expect(JSON.stringify(wf.jobs.outing) + JSON.stringify(wf.jobs.car)).not.toContain('ask-'); expect(wf.concurrency.group).toContain(`${HAS('ask')} && '-ask'`); expect(wf.env.ONLY).toContain(`${HAS('ask')} && '41-ask'`);
+  // its second answer is a sentence kept about the place: when that is rewritten, the walkthrough has to be too
+  expect(read('tools/live-test/flows/41-ask.yaml')).toContain("'Dogs only on a lead.*'"); expect(JSON.stringify(require('../data/worldPicks.json').places.find((p: any) => p.id === 'pick:morialta-cp'))).toContain('Dogs only on a lead');
+  const run = read('tools/live-test/run.sh'); expect(run).toContain('[ "$n" = 41-ask ] && [[ " ${ONLY:-} " != *" $n "* ]] && continue');
+});
+
+test('the question typed for a pretend phone: only put in by that lane, and the phone’s own ears still go first', async () => {
+  const ts = require('typescript'), { practise } = require('../../tools/live-test/ask-practice.js'), real = read('modules/rlt-ask/index.ts');
+  expect(real + read('src/services/ask.ts')).not.toMatch(/8788|ask-words/);
+  expect(() => practise('export const nothing = 1;')).toThrow(/has changed/);
+  const out = ts.transpileModule(practise(real), { reportDiagnostics: true, compilerOptions: { module: 'commonjs', target: 'es2022' } }); expect(out.diagnostics).toEqual([]);
+  const did: string[] = [], typed: (string[] | null)[] = []; let any = true;
+  const native = { state: () => ({ any, onDevice: true, allowed: 'not asked' }), allow: async () => { did.push('allow'); return true; }, listen: () => { did.push('listen'); return Promise.resolve([]); }, stop: async () => { did.push('stop'); } };
+  const load = () => { const m: any = { exports: {} }; new Function('module', 'exports', 'require', 'fetch', out.outputText)(m, m.exports, () => ({ requireOptionalNativeModule: () => native }), async (u: string) => { if (!/ask-words$/.test(u)) did.push(decodeURIComponent(u.split('?')[1])); return { json: async () => ({ words: typed.shift() ?? null }) }; }); return m.exports; };
+  let m = load(); expect(m.earState('en-AU')).toEqual({ any: true, onDevice: true, allowed: 'not asked' }); expect(await m.allowEars()).toBe(true); typed.push(null, ['nearest toilet']);
+  expect(await m.hearOne('en-AU', false, [])).toEqual(['nearest toilet']); expect(did.indexOf('listen')).toBeLessThan(did.indexOf('stop')); expect(did).toContain('open=1'); expect(did.at(-1)).toBe('open=-1');
+  const p = m.hearOne('en-AU', false, []); m.stopEars(); expect(await p).toEqual([]); // stopped: nothing heard, and not listening
+  any = false; did.length = 0; m = load(); expect(m.earState('en-AU')).toMatchObject({ any: true, allowed: 'not asked' }); await m.allowEars(); expect(m.earState('en-AU').allowed).toBe('yes'); typed.push(['x']); expect(await m.hearOne('en-AU', false, [])).toEqual(['x']); expect(did).not.toContain('listen'); expect(did[0]).toMatch(/^ears=none/);
 });

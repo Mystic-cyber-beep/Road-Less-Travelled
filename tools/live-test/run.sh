@@ -40,6 +40,7 @@ else
   SERVER=http://localhost:8787; WHO=kara-iphone
   xcrun simctl install "$SIM" "$APP"
   for p in location-always location motion photos; do xcrun simctl privacy "$SIM" grant $p $ID || true; done
+  [[ " ${ONLY:-} " != *" 41-ask "* ]] || xcrun simctl privacy "$SIM" grant microphone $ID || true # (Android's is given with the rest, above)
   # who takes a touch back from the app (touch-probe.py)
   # and when the test tool's own pretend touchscreen went wrong instead (flows/warm-up.yaml)
   xcrun simctl spawn "$SIM" log stream --style compact --predicate 'eventMessage CONTAINS "[rlt-touch]" OR eventMessage CONTAINS "canceling paths contacts: [pathIndex"' > "$OUT/touches.txt" 2>/dev/null & LOG=$!
@@ -79,6 +80,7 @@ for f in "$HERE"/flows/[0-9]*.yaml; do
   [ "$n" = 37-cool-drive ] && [[ " ${ONLY:-} " != *" $n "* ]] && continue # "[cool]"
   [ "$n" = 38-discover-map ] && [[ " ${ONLY:-} " != *" $n "* ]] && continue # "[discover map]"
   [ "$n" = 40-where-to-eat ] && [[ " ${ONLY:-} " != *" $n "* ]] && continue # "[eat]": it asks the free map servers
+  [ "$n" = 41-ask ] && [[ " ${ONLY:-} " != *" $n "* ]] && continue # "[ask]": no other copy of the app has the button
   [ "$n" = 32-map-again ] && [[ " ${ONLY:-} " != *" $n "* ]] && continue # only when asked for
   [ "$n" = 30-deleted ] && [[ " ${ONLY:-} " != *" $n "* ]] && continue # it empties the phone, and speed.sh needs it filled: only when asked for
   { [ "$n" = 03-trial-on ] || [[ "$n" = 5[1-7]-trial-* ]]; } && [[ " ${ONLY:-} " != *" $n "* ]] && continue # "[live]": with the trial's version of the app only
@@ -125,6 +127,8 @@ for f in "$HERE"/flows/[0-9]*.yaml; do
   L=$R; [ "$R$n" = PASS22-directions ] && curl -s http://127.0.0.1:8788/nav | grep -q '"routes":0' && L="FALLBACK (no route)"
   echo "$L $n ($(( $(date +%s) - T0 )) s)$AGAIN" | tee -a "$OUT/results.txt"
   [ -z "${RLT_TRIAL:-}" ] || tee -a "$OUT/results.txt" < "$OUT/measured.txt"
+  # asking out loud (41): what the phone's own ears did, under the question typed for it
+  [ "$n" != 41-ask ] || sed -n 's/^\/ask-heard said: /  ears: /p' "$OUT/server.txt" | sort | uniq -c | tee -a "$OUT/results.txt"
   # a drive passed on and followed (37): what its maps looked like, by day and by night
   if [ "$n" = 37-cool-drive ] && [ $R = PASS ]; then python3 "$HERE/cool-check.py" "$OUT" | sed 's/^/  /' | tee -a "$OUT/results.txt"; [ "${PIPESTATUS[0]}" = 0 ] || BAD=1; fi
   # how smoothly the drive played on the poster map: what the map itself drew, and (Android) what the app's window did

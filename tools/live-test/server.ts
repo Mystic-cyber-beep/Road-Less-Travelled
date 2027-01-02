@@ -145,6 +145,7 @@ let tried: Awaited<ReturnType<typeof trial>> | null = null;
     me: { get: () => mine, go: (to, hop) => { if (hop) nav.todo.push('gps-off', 'gps-on'); mine = to; } }, reception: (on) => { reachable = on; },
   });
   process.on('SIGTERM', () => { const over = () => process.exit(0); setTimeout(over, 3000); fake.close().then(over, over); }); // its database goes with it
+  const ask = { words: null as string[] | null, open: 0, opened: 0 };
   const does: Record<string, (q: URLSearchParams, body?: any) => Promise<any>> = {
     'nav-told': async (_, body) => { hear(body ?? []); return { ok: true }; },
     'nav-new': async () => { Object.assign(nav, afresh()); return { ok: true }; },
@@ -189,6 +190,11 @@ let tried: Awaited<ReturnType<typeof trial>> | null = null;
     share: async (q) => { for (const n of (q.get('who') ?? 'Sam').split(',')) { const b = await bot(n); await direct(b, 'live_sharing', { p_session: b.session, p_on: q.get('on') !== '0' }); if (q.get('on') === '0') clearInterval(b.timer); } return { ok: true }; },
     drive: async (q) => { await drive(await bot(q.get('who') ?? 'Sam'), pt(q.get('from')), pt(q.get('to')), Number(q.get('speed') ?? 14)); return { ok: true }; },
     /** stopped in a real-life tricky spot: confirms a pin with a note */
+    // "Ask out loud" (41-ask, ask-practice.js): the question typed for a phone nobody can speak to, and what its own ears did
+    'ask-say': async (q) => { ask.words = [q.get('q') ?? '']; return { typed: ask.words[0] }; },
+    'ask-words': async () => { const words = ask.words; ask.words = null; return { words }; },
+    'ask-heard': async (q) => { const n = Number(q.get('open') ?? 0); ask.open += n; if (n > 0) ask.opened++; if (!n) console.log(`/ask-heard said: ${[...q].filter(([k]) => k !== 'ms').map(([k, v]) => `${k} ${v}`).join(', ')}${q.get('ms') ? `, after ${Math.round(Number(q.get('ms')) / 1000)} s` : ''}`); return { ok: true }; },
+    'ask-state': async () => ({ open: ask.open, opened: ask.opened }),
     parked: async (q) => { const b = await bot(q.get('who') ?? 'Sam'); const at = q.get('at') ? pt(q.get('at')) : b.at!; await drive(b, at, at, 0); await direct(b, 'live_place', { p_session: b.session, p_what: 'access', p_pin: { lat: at[1], lon: at[0], name: 'Confirmed spot', note: q.get('note') } }); return { ok: true }; },
     /** says yes to the place on offer, or suggests another */
     agree: async (q) => { const b = await bot(q.get('who') ?? 'Sam'); const s = (await direct(b, 'live_read')).sessions.find((x: any) => x.id === b.session); const p = s.suggestion ?? s.meeting; await direct(b, 'live_place', { p_session: b.session, p_what: 'agree', p_pin: { lat: p.lat, lon: p.lon, at: p.at } }); return { ok: true }; },
@@ -212,7 +218,7 @@ let tried: Awaited<ReturnType<typeof trial>> | null = null;
       if (!f) throw new Error('unknown step');
       let text = ''; if (req.method === 'POST') for await (const c of req) text += c;
       const r = await f(u.searchParams, text ? JSON.parse(text) : undefined);
-      if (!['/where', '/nav-told', '/nav'].includes(u.pathname)) console.log(u.pathname + u.search, JSON.stringify(r).slice(0, 300));
+      if (!['/where', '/nav-told', '/nav', '/ask-words', '/ask-heard'].includes(u.pathname)) console.log(u.pathname + u.search, JSON.stringify(r).slice(0, 300));
       res.writeHead(200, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(r));
     } catch (e: any) { console.log(u.pathname + u.search, 'FAILED', e.message); res.writeHead(500); res.end(JSON.stringify({ error: e.message })); }
   }).listen(PORTS[1], '127.0.0.1', () => console.log('ready'));

@@ -10,8 +10,9 @@ jest.mock('../../../modules/rlt-ask', () => ({
   earState: () => mockEars.state, allowEars: async () => { mockEars.asked++; return mockEars.allow; }, stopEars: () => { mockEars.stops++; mockEars.end?.(); },
   hearOne: async (_: string, online: boolean) => { mockEars.online.push(online); const x = mockEars.queue.shift() ?? []; if (x instanceof Error) throw x; return typeof x === 'function' ? x() : x; },
 }));
+const mockVoice = { slow: 0, waking: 0, left: 0 };
 const mockSaid: string[] = [], mockMuted = { v: false };
-jest.mock('../voice', () => ({ say: async (t: string, asked: boolean) => { mockSaid.push(asked ? t : `turn: ${t}`); }, speaking: async () => false, hush: () => {}, setMuted: async (v: boolean) => { mockMuted.v = v; } }));
+jest.mock('../voice', () => ({ say: async (t: string, asked: boolean) => { mockSaid.push(asked ? t : `turn: ${t}`); mockVoice.waking = mockVoice.slow; mockVoice.left = 1; }, speaking: async () => (mockVoice.waking ? (mockVoice.waking--, false) : mockVoice.left ? (mockVoice.left--, true) : false), hush: () => {}, setMuted: async (v: boolean) => { mockMuted.v = v; } }));
 const mockKv: Record<string, unknown> = {};
 jest.mock('../../data/db', () => ({ kvGet: async (k: string, d: unknown) => (k in mockKv ? mockKv[k] : d), kvSet: async (k: string, v: unknown) => { mockKv[k] = v; }, getDb: async () => { throw new Error('none'); } }));
 const mockNet = { on: true };
@@ -103,6 +104,11 @@ describe('the directions', () => {
 
 test('not understood: one honest line and one more try, then it stops', async () => { expect(await ask('the thing with the bloke that I was telling you', 'blah blah I think so')).toEqual(['Sorry, I didn’t get that. Say it another way?', 'Sorry, I still didn’t get that.']); expect(mockG.started).toEqual([]); });
 test('nothing said: it stops by itself, and after a question of its own it says nothing', async () => { mockEars.queue = [[]]; await press(); expect(mockSaid).toEqual(['I didn’t hear anything.']); expect(asking().step).toBe('off'); });
+test('a phone’s voice that is slow to wake is waited for, so the answer is never listened to', async () => {
+  mockVoice.slow = 8; let spoken = 0; mockFound.things = thing('toilets', [['Toilets', at(0.01)]]);
+  mockEars.queue = [['toilet'], async () => { spoken = mockVoice.waking + mockVoice.left; return []; }];
+  const t = Date.now(); await press(); mockVoice.slow = 0; expect([mockEars.online.length, spoken]).toEqual([2, 0]); expect(Date.now() - t).toBeGreaterThan(1000);
+});
 test('pressed again, it stops listening', async () => { mockEars.queue = [() => new Promise(() => {})]; press(); await new Promise((r) => setTimeout(r, 20)); expect(asking().step).toBe('listening'); await press(); expect(asking().step).toBe('off'); expect(mockEars.stops).toBe(1); });
 test('home, kept on the phone; or that it isn’t known yet', async () => { expect((await ask('take me home'))[0]).toMatch(/don’t know where home is/); mockKv['own:places'] = { home: { lonlat: at(0.05), detail: '12 Somewhere Street' } }; const l = await ask('take me home', 'yes'); expect(l[0]).toBe('Home is 4.5 kilometres to the east. Shall I take you there?'); expect(l.join()).not.toMatch(/Somewhere/); expect(mockG.started.length).toBe(1); });
 test('nothing that was heard is kept: only the yes to being asked', async () => { mockFound.things = thing('toilets', [['Toilets', at(0.01)]]); await ask('where’s the loo, secret words', 'nah'); await ask('toilet', 'nah'); expect(Object.keys(mockKv).sort()).toEqual(['ask:ok', 'nav:told']); expect(JSON.stringify(asking())).not.toMatch(/loo|nah|secret/); });
@@ -111,8 +117,8 @@ describe('the travel guide', () => {
   test('what’s close, what’s there, anything else, take me there', async () => {
     mockHere.at = [138.695, -34.9035];
     const l = await ask('what’s close to me', 'what can I do at Morialta', 'anything else', 'are dogs allowed there', 'take me there');
-    expect(l[0]).toMatch(/Want the first one, or ask me what’s there\?$/); expect(l[1]).toMatch(/^Morialta Conservation Park\. A gorge with waterfalls.*First Falls.*Some trails are closed: read the park page first\. Heavy rain has left some tracks slippery or worn away\. Shall I take you there\?$/);
-    expect(l[2]).toMatch(/^Take care at creek crossings and follow any closed signs\. The Mukanthi Playspace has barbecues/); expect(l[3]).toMatch(/^Dogs only on a lead/); expect(mockG.started[0]).toMatchObject({ name: 'Morialta Conservation Park', to: [138.70196, -34.90302], arrival: 'Stradbroke Road car park, beside the playspace' });
+    expect(l[0]).toMatch(/Want the first one, or ask me what’s there\?$/); expect(l[1]).toMatch(/^Morialta Conservation Park\. A gorge with waterfalls[^.]*\. Heavy rain has left some tracks slippery or worn away\. Anything else\? Or shall I take you there\?$/);
+    expect(l[2]).toMatch(/^Take care at creek crossings and follow any closed signs\. Some trails are closed: read the park page first\. Anything else\?/); expect(l[3]).toMatch(/^Dogs only on a lead/); expect(mockG.started[0]).toMatchObject({ name: 'Morialta Conservation Park', to: [138.70196, -34.90302], arrival: 'Stradbroke Road car park, beside the playspace' });
   });
   test('the way phones spell it', async () => { for (const q of ['what can I do at Marialta', 'tell me about Moriarta']) expect([q, (await ask(q, 'no'))[0]]).toEqual([q, expect.stringMatching(/^I think you mean this one\. Morialta Conservation Park/)]); });
   test('"there" is the one just said; a place we know nothing of says so', async () => {

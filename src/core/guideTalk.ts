@@ -34,17 +34,20 @@ function read(k: Known) {
 }
 const dated = (k: Known, l: string[]) => (l.length ? `${k.read ? `When we read its page on ${k.read}, it said: ` : ''}${l.join(' ')} Check its page before you go.` : '');
 
-/** What to say first, and what is left for "anything else?", a breath at a time. Null: nothing is known but its name. */
+/**
+ * Two or three sentences, short enough to take in at the wheel: the best of it first, then one warning when there is one. Everything else,
+ * any other warning at the front of it, is left for "anything else?", a breath at a time. Null: nothing is known but its name.
+ */
 export function aboutIt(k: Known): { first: string; more: string[] } | null {
-  const { why, calm, changes } = read(k), warn = k.closed ?? changes.find((x) => x.k.includes('closed'))?.s ?? null;
-  if (!why && !calm.length && !changes.length) return null;
-  // mud, a track washed away: the gist straight away, the rest of it first thing after
-  const [mind, ...minded] = (k.care ?? []).flatMap(sentences);
-  const lead = calm.slice(0, warn || mind || !why ? 1 : 2), rest = [...minded, ...calm.slice(lead.length).map((x) => x.s)], more: string[] = [];
-  for (let i = 0; i < rest.length; i += 3) more.push(aloud(rest.slice(i, i + 3).join(' ')));
-  const late = changes.map((x) => x.s).filter((s) => s !== warn);
-  if (late.length) more.push(aloud(dated(k, late)));
-  return { first: aloud([`${k.name}.`, why, ...lead.map((x) => x.s), warn, mind].filter(Boolean).join(' ')), more };
+  const { why, calm, changes } = read(k), care = (k.care ?? []).flatMap(sentences), shut = changes.filter((x) => x.k.includes('closed')).map((x) => x.s);
+  // today's own word on it before what its page said the day it was read
+  const warnings = [...(k.closed ? [k.closed] : []), ...care, ...shut], warn = warnings[0];
+  if (!why && !calm.length && !changes.length && !warn) return null;
+  const lead = calm.slice(0, warn ? (why ? 0 : 1) : why ? 1 : 2), rest = [...warnings.slice(1), ...calm.slice(lead.length).map((x) => x.s)], more: string[] = [];
+  for (let i = 0; i < rest.length; i += 2) more.push(aloud(rest.slice(i, i + 2).join(' ')));
+  const late = changes.map((x) => x.s).filter((s) => !warnings.includes(s));
+  for (let i = 0; i < late.length; i += 2) more.push(aloud(dated(k, late.slice(i, i + 2))));
+  return { first: aloud([`${k.name}.`, why, ...lead.map((x) => x.s), warn].filter(Boolean).join(' ')), more };
 }
 const TOPIC_WORDS: Record<Topic, string> = { walk: 'walks', play: 'a playground', toilets: 'toilets', picnic: 'picnic spots or food', dogs: 'dogs', parking: 'parking', cost: 'what it costs', hours: 'opening hours', season: 'the best time to go', water: 'swimming', view: 'the view', fire: 'fire danger', closed: 'closures' };
 /** One thing asked about it. What we don't know is said, never filled in. */
@@ -53,7 +56,7 @@ export function aboutTopic(k: Known, topic: Topic): string {
   if (!yes.length && why && KINDS.find(([t]) => t === topic)![1].test(why)) yes.push(why);
   if (!yes.length) return `I don’t have anything about ${TOPIC_WORDS[topic]} at ${k.name}. Check its page before you go.`;
   const turns = hit.some((x) => x.k.some((y) => CHANGES.includes(y)));
-  return aloud(turns ? dated(k, yes.slice(0, 3)) : yes.slice(0, 2).join(' '));
+  return aloud(turns ? dated(k, yes.slice(0, 2)) : yes.slice(0, 2).join(' '));
 }
 /** How much of an answer there is: for counting what still needs reading up on. */
 export function howWell(k: Known): 'well' | 'some' | 'hardly' {
