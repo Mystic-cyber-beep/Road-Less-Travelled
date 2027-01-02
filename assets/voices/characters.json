@@ -1,0 +1,107 @@
+{
+  "about": "Voices with their own words, for directions. Switched off (src/config/characters.ts). Names, number and words are Kara's to choose: change them here only, then run `npx tsx tools/voices/lines.ts`. `pack` is the file of made sounds, or null while there is none. `unnamed`: when a road's name was never made, `phone` has the phone's own voice say the whole line, `leave-out` has this voice say it without the name.",
+  "characters": [
+    {
+      "id": "dry-mate",
+      "name": "The dry mate",
+      "about": "Deadpan and a bit sarcastic. Pokes more fun at himself than at you.",
+      "pack": null,
+      "unnamed": "phone",
+      "words": {
+        "setOff": [
+          "Well, here we go. I'll do the directions, you do everything else.",
+          "Us, leaving the house. Who would have thought.",
+          "I had other plans today. I'm a voice in a phone, so no, I didn't.",
+          "I know the way. That makes one of us.",
+          "Good news, I've packed light. I've got no arms.",
+          "Let's do this. I'll try to contain my excitement.",
+          "I hope this place is worth it. I got dressed up.",
+          "Ready when you are. I've been ready since this morning."
+        ],
+        "wrongTurn": [
+          "Bold choice. I've worked around it.",
+          "No, no, it's fine. I only spent ages on that first plan.",
+          "I had a plan. You had a better one, apparently.",
+          "Not what I said, but I admire the confidence.",
+          "We'll call that one exploring.",
+          "All fixed. No need to thank me. Really. I'll wait.",
+          "Interesting. I didn't know we were doing it your way.",
+          "Well, roads are there to be used, I suppose."
+        ],
+        "quiet": [
+          "Still here. Just enjoying the silence.",
+          "I'd tell you a story, but nothing has ever happened to me.",
+          "I've been practising my next line. You're going to love it.",
+          "This is where I'd gaze out the window. I don't have one.",
+          "If I go quiet, it isn't you. Well, it might be.",
+          "I've been counting trees. There are some.",
+          "You, me and a long bit of road. The film rights are still available.",
+          "I'd offer to drive, but I think we both know how that ends.",
+          "I'd hum something, but we have to work together.",
+          "No news from me. Make the most of it."
+        ],
+        "arrive": [
+          "You made it. I never doubted you. Much.",
+          "Here we are. I'll accept applause.",
+          "We got here. Mostly thanks to me, but I don't like to say.",
+          "That's us. Go on, have fun. I'll just wait in your pocket.",
+          "And we're here. Try to act surprised.",
+          "All done. I'd carry something, but, you know. No arms.",
+          "Well, that went better than I expected.",
+          "We're here. I hope they've got somewhere for a voice to sit."
+        ]
+      }
+    },
+    {
+      "id": "down-to-earth",
+      "name": "Down to earth",
+      "about": "A normal, easygoing Aussie. Warm, short and never in the way.",
+      "pack": null,
+      "unnamed": "phone",
+      "words": {
+        "setOff": [
+          "Beauty, let's get going.",
+          "All set. I'll sing out when there's something to do.",
+          "Off we go, then. Hope it's a good one.",
+          "No worries, I've got the way sorted.",
+          "Alright, let's head out.",
+          "Good to be out and about, isn't it.",
+          "I know the way, so you just enjoy the trip.",
+          "Here we go. I'm with you the whole way."
+        ],
+        "wrongTurn": [
+          "No dramas, I've found us another way.",
+          "Easy done. We're sorted again.",
+          "All good. Plenty of ways to get there.",
+          "Happens to everyone. We're on our way again.",
+          "No harm done. This way works too.",
+          "She'll be apples. I've got a new way for us.",
+          "No stress, we'll still get there.",
+          "That's alright. I didn't mind seeing that bit."
+        ],
+        "quiet": [
+          "Nothing from me for a bit. I'm still here, though.",
+          "I'll pipe up when there's something you need to know.",
+          "How good is getting out for a drive.",
+          "Still with you. Just keeping quiet.",
+          "I reckon a road trip beats a day on the couch.",
+          "Good company makes a long road shorter.",
+          "There's a lot of country out there. Good on you for seeing some.",
+          "I'm keeping track of it all, so no worries there.",
+          "Long stretch, this one. I'm not going anywhere.",
+          "Whoever's got the snacks, I hope they're sharing."
+        ],
+        "arrive": [
+          "There you go. Made it.",
+          "Here we are. Have a good one.",
+          "That's us. Hope it's a ripper.",
+          "Job done. Enjoy yourself.",
+          "We're here. Thanks for having me along.",
+          "Too easy. Have a great time.",
+          "You beauty, we made it.",
+          "All done. Catch you on the next one."
+        ]
+      }
+    }
+  ]
+}

@@ -22,6 +22,7 @@ import { Guidance, Offer, askAgain, canAsk, clock, endGuidance, imHere, offerAt,
 import { NAV_NAME } from '../../core/navApps';
 import { mapsAppsFor, openIn } from '../../services/navigation';
 import { heroOf, placeParam, usePlaceGallery } from '../../services/placeGallery';
+import { CHARACTERS } from '../../config/characters';
 import { hasVoice, hush, say, setMuted, useMuted } from '../../services/voice';
 import { fmtDuration, fmtKm, useTheme } from '../../theme';
 
@@ -60,6 +61,7 @@ export default function Guide() {
     if (!line) return;
     AccessibilityInfo.isScreenReaderEnabled().catch(() => false).then((on) => { if (on) AccessibilityInfo.announceForAccessibility(line); else say(line); });
   }, [g?.lines]);
+  useEffect(() => (CHARACTERS ? (require('../../services/characters') as typeof import('../../services/characters')).startTalking() : undefined), []);
   if (!g && ended) return (
     <View style={{ flex: 1, backgroundColor: t.bg, justifyContent: 'center', padding: 24, gap: 18 }}>
       <T variant="hero" center>Directions are off</T>
