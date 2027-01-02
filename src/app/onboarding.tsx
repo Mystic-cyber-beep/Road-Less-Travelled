@@ -1,21 +1,21 @@
-import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Redirect, router } from 'expo-router';
 import React, { useEffect, useRef, useState } from 'react';
-import { Animated, BackHandler, Easing, KeyboardAvoidingView, Platform, Pressable, ScrollView, TextInput, View, useWindowDimensions } from 'react-native';
+import { BackHandler, KeyboardAvoidingView, Platform, Pressable, ScrollView, TextInput, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import Svg, { Path } from 'react-native-svg';
 import { BigButton } from '../components/BigButton';
-import { BigFigure, LittleScene, usePoster, useStill } from '../components/LittleScene';
+import { BigFigure, DUSK, LittleScene, usePoster } from '../components/LittleScene';
 import { BothFigures, PictureTile, useFour } from '../components/FigureChooser';
 import { NeedsPicker } from '../components/FoodNeeds';
+import { LitShore } from '../components/LitShore';
 import { FigureTones } from '../components/FigureTones';
-import { BrandLockup, useStatusBar } from '../components/brand';
-import { T } from '../components/ui';
+import { BrandMark, useStatusBar } from '../components/brand';
+import { BigTitle, IconButton, T } from '../components/ui';
 import { FIRST_STEPS, FirstStep, NO_WHEELS, Wheels, stepAfter, stepBefore, wheelsLook, wheelsOf } from '../core/firstRun';
 import type { Diet } from '../core/eat';
 import { Figure, personId } from '../core/figure';
+import { contrast } from '../core/posterMap';
 import { MARKERS, MARKER_LABEL, Marker, WALKERS, onFoot } from '../core/vehicleMarkers';
 import { kvSet, newStart } from '../data/db';
 import { DRIVE_PHOTOS } from '../data/drivePhotos.generated';
@@ -25,10 +25,12 @@ import { findStart, openMapToStart, openSomewhereClose } from '../services/first
 import { getPendingInvite } from '../services/invite';
 import { setLook, useLook } from '../services/mapLook';
 import { store, toast, useApp } from '../state/store';
-import { ROAD_COLORS, colorName } from '../theme';
+import { CREDIT, ROAD_COLORS, colorName, useSky } from '../theme';
 
 const photoOf = (file: string) => DRIVE_PHOTOS.find((p) => p.file.startsWith(file))!;
 const HELLO = photoOf('Rapid Bay Coastline'), GO = photoOf('Sunset over the old jetty');
+/** Words on the pale water, as on Home. */
+const DEEP = '#0B2E36';
 const WHEELS: Wheels[] = [NO_WHEELS, ...MARKERS.filter((m): m is Exclude<Wheels, typeof NO_WHEELS> => m !== 'dot' && !onFoot(m))];
 
 /**
@@ -42,14 +44,14 @@ export default function Onboarding() {
   const me = useApp((s) => s.me);
   const look = useLook();
   const c = usePoster();
-  const across = useFour();
+  const across = useFour(), { width } = useWindowDimensions();
   const [step, setStep] = useState<FirstStep>('welcome');
   const [name, setName] = useState(me.name);
   const [invited, setInvited] = useState(false);
   const [busy, setBusy] = useState(false);
   const [needs, setNeeds] = useState<Diet[]>([]);
   const leaving = useRef(false);
-  useStatusBar('light');
+  useStatusBar(step === 'welcome' ? 'dark' : 'light'); // the first photo has a bright sky; every other page a deep one
   useEffect(() => { getPendingInvite().then((i) => setInvited(!!i)).catch(() => {}); }, []);
   useEffect(() => {
     const sub = BackHandler.addEventListener('hardwareBackPress', () => { const b = stepBefore(step); if (b) setStep(b); return !!b; });
@@ -80,28 +82,36 @@ export default function Onboarding() {
   const back = () => { const b = stepBefore(step); if (b) setStep(b); };
   if (step === 'welcome') {
     return (
-      <PhotoPage photo={HELLO} line title={'Where haven’t you been?'} text="A lap of the block, or a road by the sea. Every one you take lights up on a map that’s only yours." top={<BrandLockup color="#FFF6E6" size={34} />}>
-        <BigButton testID="welcome-go" light title="Let’s go" onPress={() => { newStart(); setStep(stepAfter(step)); }} />
-        {signIn ? <Quiet title="I already have an account" onPress={() => router.push('/account')} /> : null}
-      </PhotoPage>
+      <PhotoPage key="welcome" photo={HELLO} title={'Where haven’t you\u00a0been?'} text="Every road you take lights up." top={(ink) => (
+        <View accessible accessibilityLabel="Road Less Travelled. Life, mapped." style={{ flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 20 }}>
+          <BrandMark size={42} color={ink} />
+          <View style={{ flex: 1 }}>
+            <T variant="displaySm" cap={1.3} color={ink}>Road Less Travelled</T>
+            <T cap={1.3} color={ink} style={{ fontSize: 16, lineHeight: 21, fontWeight: '700' }}>Life, mapped.</T>
+          </View>
+        </View>
+      )}>{(ink) => <>
+        <BigButton testID="welcome-go" title="Let’s go" onPress={() => { newStart(); setStep(stepAfter(step)); }} />
+        {signIn ? <Quiet title="I already have an account" ink={ink} onPress={() => router.push('/account')} /> : null}
+      </>}</PhotoPage>
     );
   }
   if (step === 'start') {
     return (
-      <PhotoPage photo={GO} title="Start right where you are." onBack={back} step={step}
-        text={invited ? 'Your map is ready, and your invitation is waiting.' : 'Both of these ask your phone where you are, and that’s all. Nothing records until you press Start.'}>
-        {invited ? <BigButton light title="Open my invitation" icon="mail-open" onPress={() => { finish().catch(() => {}); }} /> : (
+      <PhotoPage key="start" photo={GO} title={'Start right where you\u00a0are.'} onBack={back} step={step}
+        text={invited ? 'Your map is ready, and your invitation is waiting.' : 'Both ask your phone where you are, and that’s all. Nothing records until you press Start.'}>{(ink) => <>
+        {invited ? <BigButton title="Open my invitation" icon="mail-open" onPress={() => { finish().catch(() => {}); }} /> : (
           <>
-            <BigButton light title="Show me somewhere close" icon="compass" disabled={busy} onPress={() => { finish(openSomewhereClose).catch(() => {}); }} />
-            <BigButton light title="Just start from here" icon="footsteps" busy={busy} onPress={() => { fromHere().catch(() => {}); }} />
+            <BigButton title="Show me somewhere close" icon="compass" disabled={busy} onPress={() => { finish(openSomewhereClose).catch(() => {}); }} />
+            <BigButton soft title="Just start from here" icon="footsteps" busy={busy} onPress={() => { fromHere().catch(() => {}); }} />
           </>
         )}
-        {invited ? null : <Quiet testID="welcome-skip" title="Skip for now" onPress={() => { finish().catch(() => {}); }} />}
-      </PhotoPage>
+        {invited ? null : <Quiet testID="welcome-skip" title="Skip for now" ink={ink} onPress={() => { finish().catch(() => {}); }} />}
+      </>}</PhotoPage>
     );
   }
 
-  const wheels = wheelsOf(look);
+  const wheels = wheelsOf(look), dot = Math.min(48, Math.floor((width - 65) / 6)); // all twelve colours in sight, six and six
   const carry = WALKERS.find((m) => m === look.walk) ?? 'walk', you: Figure = look.figure ?? { who: 'a', skin: null, hair: null };
   const person = personId(you, carry);
   // whoever has the ring when you go on is you, touched or not
@@ -110,7 +120,7 @@ export default function Onboarding() {
     // none is an answer too, and then nothing is written down
     const on = async () => { if (needs.length || (await foodNeeds()).length) await setFoodNeeds(needs).catch(() => toast('That couldn’t be saved. It’s in Profile too', 'alert-circle')); setStep(stepAfter(step)); };
     return (
-      <ScenePage key="food" step={step} onBack={back} title="What do you eat?" marker={person} color={me.color} onNext={on} nextTitle={needs.length ? 'Next' : 'Skip'}>
+      <ScenePage key="food" step={step} onBack={back} title="What do you eat?" marker={person} color={me.color} onNext={on} skip={!needs.length}>
         <NeedsPicker needs={needs} onChange={setNeeds} />
         <T color={c.ink} style={{ fontSize: 15, lineHeight: 21 }}>Choose any. It stays on this phone.</T>
       </ScenePage>
@@ -136,113 +146,87 @@ export default function Onboarding() {
           <PictureTile key={m} on={wheels === m} label={m === NO_WHEELS ? 'On foot' : MARKER_LABEL[m]} onPress={() => { setLook(wheelsLook(m)).catch(() => {}); }}><BigFigure marker={m === NO_WHEELS ? person : m} size={76} /></PictureTile>
         ))}
       </ScrollView>
-      <T color={c.ink} style={{ fontSize: 16, fontWeight: '800', marginBottom: -6 }}>Your roads light up in</T>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -20 }} contentContainerStyle={{ gap: 8, paddingHorizontal: 20 }} accessibilityRole="radiogroup">
+      <T color={c.ink} style={{ fontSize: 16, fontWeight: '800', marginBottom: -6 }}>Your colour on the road</T>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', rowGap: 6, columnGap: Math.floor((width - 40 - dot * 6) / 5) }} accessibilityRole="radiogroup">
         {ROAD_COLORS.map((x) => (
-          <Pressable key={x} onPress={() => { saveMe({ color: x }).catch(() => {}); }} accessibilityRole="radio" accessibilityState={{ selected: me.color === x }} accessibilityLabel={`Road colour: ${colorName(x)}`}
-            style={{ width: 48, height: 48, borderRadius: 24, borderWidth: 3, borderColor: me.color === x ? c.ink : 'transparent', padding: 4 }}>
+          <Pressable key={x} onPress={() => { saveMe({ color: x }).catch(() => {}); }} accessibilityRole="radio" accessibilityState={{ selected: me.color === x }} accessibilityLabel={`Road colour: ${colorName(x)}`} hitSlop={4}
+            style={{ width: dot, height: dot, borderRadius: dot / 2, borderWidth: 3, borderColor: me.color === x ? c.ink : 'transparent', padding: 4 }}>
             <View style={{ flex: 1, borderRadius: 20, backgroundColor: x }} />
           </Pressable>
         ))}
-      </ScrollView>
+      </View>
     </ScenePage>
   );
 }
 
-function Quiet({ title, onPress, testID }: { title: string; testID?: string; onPress: () => void }) {
+function Quiet({ title, onPress, testID, ink, tall = 48 }: { title: string; testID?: string; ink: string; tall?: number; onPress: () => void }) {
   return (
-    <Pressable testID={testID} onPress={onPress} accessibilityRole="button" accessibilityLabel={title} style={({ pressed }) => ({ minHeight: 48, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.6 : 1 })}>
-      <T center color="#FFF6E6" style={{ fontSize: 17, fontWeight: '800' }}>{title}</T>
+    <Pressable testID={testID} onPress={onPress} accessibilityRole="button" accessibilityLabel={title} style={({ pressed }) => ({ minHeight: tall, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.6 : 1 })}>
+      <T center color={ink} style={{ fontSize: 17, lineHeight: 23, fontWeight: '800' }}>{title}</T>
     </Pressable>
   );
 }
 
-/** Back, and how far along you are. */
-function TopBar({ step, onBack }: { step: FirstStep; onBack: () => void }) {
+const Back = ({ onBack }: { onBack: () => void }) => <IconButton icon="arrow-back" label="Back" bg="#FFFFFF" color="#0E3438" onPress={onBack} style={{ marginLeft: -4 }} />;
+/** How far along you are. */
+function Dots({ step, ink }: { step: FirstStep; ink: string }) {
   const at = FIRST_STEPS.indexOf(step), of = FIRST_STEPS.length - 1;
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-      <Pressable onPress={onBack} accessibilityRole="button" accessibilityLabel="Back" style={{ width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center', backgroundColor: '#00000059', marginLeft: -6 }}>
-        <Ionicons name="arrow-back" size={24} color="#FFF6E6" />
-      </Pressable>
-      <View accessible accessibilityLabel={`Step ${at} of ${of}`} style={{ flexDirection: 'row', gap: 6 }}>
-        {FIRST_STEPS.slice(1).map((s, i) => <View key={s} style={{ width: i + 1 === at ? 26 : 10, height: 10, borderRadius: 5, backgroundColor: i + 1 <= at ? '#FFF1DC' : '#FFF1DC66' }} />)}
-      </View>
+    <View accessible accessibilityLabel={`Step ${at} of ${of}`} style={{ flexDirection: 'row', gap: 6 }}>
+      {FIRST_STEPS.slice(1).map((s, i) => <View key={s} style={{ width: i + 1 === at ? 24 : 8, height: 8, borderRadius: 4, backgroundColor: ink, opacity: i + 1 <= at ? 1 : 0.35 }} />)}
     </View>
   );
 }
 
-const BIG = { fontFamily: 'Barlow_700Bold', letterSpacing: -1.2, textShadowColor: '#0A1C2299', textShadowRadius: 14, textShadowOffset: { width: 0, height: 1 } } as const;
-
-/** Your figure on its road, filling the top of the screen, and the choice in a panel below. */
-function ScenePage({ step, onBack, title, marker, color, onNext, nextTitle = 'Next', children, stage }: { step: FirstStep; onBack: () => void; title: string; marker: Exclude<Marker, 'dot'> | null; /** instead of one figure: what stands on the road */ stage?: (width: number, height: number, feet: number) => React.ReactNode; color: string; /** instead of Next */ nextTitle?: string; onNext: () => Promise<void>; children: React.ReactNode }) {
+/** Your figure on its road at dusk, filling the top of the screen, and the choice in a panel below. One more street light is on with every step. */
+function ScenePage({ step, onBack, title, marker, color, onNext, skip, children, stage }: { step: FirstStep; onBack: () => void; title: string; marker: Exclude<Marker, 'dot'> | null; /** instead of one figure: what stands on the road */ stage?: (width: number, height: number, feet: number) => React.ReactNode; color: string; /** nothing chosen yet, and that is fine: going on is a quiet "Skip" */ skip?: boolean; onNext: () => Promise<void>; children: React.ReactNode }) {
   const c = usePoster(), insets = useSafeAreaInsets();
-  const { width, height } = useWindowDimensions();
+  const { width, height, fontScale } = useWindowDimensions();
   const [panel, setPanel] = useState(330);
   // what is left above the panel, but always enough for the words and the figure: then the page scrolls
-  const sceneH = Math.round(Math.max(insets.top + 330, height - panel + 26));
-  const size = Math.min(width * 0.8, (sceneH - insets.top) * (marker && onFoot(marker) ? 0.6 : 0.66), 330);
+  const sceneH = Math.round(Math.max(insets.top + 330 + Math.max(0, Math.min(fontScale, 1.4) - 1) * 150, height - panel + 26));
+  const size = Math.min(width * 0.8, (sceneH - insets.top) * (marker && onFoot(marker) ? 0.6 : 0.66), 330), on = () => { onNext().catch(() => {}); };
   return (
     <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1, backgroundColor: c.panel }}>
       <ScrollView keyboardShouldPersistTaps="handled" bounces={false} contentContainerStyle={{ flexGrow: 1 }}>
-        <LittleScene width={width} height={sceneH} horizon={0.48} feet={0.89} marker={marker} color={color} size={size} />
+        <LittleScene width={width} height={sceneH} horizon={0.48} feet={0.89} marker={marker} color={color} size={size} lamps={FIRST_STEPS.indexOf(step) + 1} />
         {stage?.(width, sceneH, 0.86)}
-        <View pointerEvents="box-none" style={{ position: 'absolute', left: 20, right: 20, top: insets.top + 8, gap: 10 }}>
-          <TopBar step={step} onBack={onBack} />
-          <T header color={c.onSky} cap={1.2} style={{ ...BIG, textShadowColor: c.glow, fontSize: width < 350 ? 38 : 46, lineHeight: width < 350 ? 38 : 45 }}>{title}</T>
+        <View pointerEvents="box-none" style={{ position: 'absolute', left: 20, right: 20, top: insets.top + 8, gap: 12 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}><Back onBack={onBack} /><Dots step={step} ink={DUSK.onSky} /></View>
+          <BigTitle max={36} lines={2} color={DUSK.onSky}>{title}</BigTitle>
         </View>
         <View onLayout={(e) => setPanel(Math.round(e.nativeEvent.layout.height))}
-          style={{ marginTop: -26, borderTopLeftRadius: 28, borderTopRightRadius: 28, backgroundColor: c.panel, padding: 20, paddingBottom: insets.bottom + 18, gap: 16 }}>
+          style={{ marginTop: -26, borderTopLeftRadius: 28, borderTopRightRadius: 28, backgroundColor: c.panel, padding: 20, paddingTop: 24, paddingBottom: insets.bottom + 18, gap: 16 }}>
           {children}
-          <BigButton testID="welcome-next" title={nextTitle} onPress={() => { onNext().catch(() => {}); }} />
+          {skip ? <Quiet testID="welcome-next" title="Skip" tall={60} ink={c.ink} onPress={on} /> : <BigButton testID="welcome-next" title="Next" onPress={on} />}
         </View>
       </ScrollView>
     </KeyboardAvoidingView>
   );
 }
 
-const ALine = Animated.createAnimatedComponent(Path);
-/** A road drawing itself across the picture, once. Not a map of anywhere. */
-function DrawnRoad({ width, height }: { width: number; height: number }) {
-  const still = useStill();
-  const [k] = useState(() => new Animated.Value(0));
-  useEffect(() => {
-    if (still) { k.setValue(1); return; }
-    const a = Animated.timing(k, { toValue: 1, duration: 2600, delay: 350, easing: Easing.inOut(Easing.cubic), useNativeDriver: false });
-    a.start();
-    return () => a.stop();
-  }, [still]);
-  const d = 'M22 6 L25 13 L31 19 L35 33 L42 39 L45 46 L52 48 L58 44 L64 36 L71 37 L76 45 L82 49 L86 57 L93 60';
-  const off = k.interpolate({ inputRange: [0, 1], outputRange: [150, 0] });
-  const one = { d, fill: 'none', strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const, strokeDasharray: '150 150', strokeDashoffset: off as any };
+const mix = (a: string, b: string, k: number) => '#' + [1, 3, 5].map((i) => Math.round(parseInt(a.slice(i, i + 2), 16) * (1 - k) + parseInt(b.slice(i, i + 2), 16) * k).toString(16).padStart(2, '0')).join('');
+/** Made like Home: the photo whole and bright from edge to edge with nothing on it, ending in the sea, and under it on the ocean blues what there is to say and to press. */
+function PhotoPage({ photo, title, text, children, top, onBack, step }: { photo: (typeof DRIVE_PHOTOS)[number]; title: string; text: string; children: (ink: string) => React.ReactNode; top?: (ink: string) => React.ReactNode; onBack?: () => void; step?: FirstStep }) {
+  const scene = useSky(), insets = useSafeAreaInsets(), { width, height } = useWindowDimensions(), aside = width > height;
+  const shore = scene.sky[1], ink = contrast(DEEP, shore) >= 4.5 ? DEEP : '#FFFFFF', low = contrast(ink, scene.sea) >= 4.5 ? ink : '#FFFFFF';
   return (
-    <Svg width={width} height={height} viewBox="0 0 100 66" preserveAspectRatio="none" style={{ position: 'absolute', left: 0, top: 0 }}>
-      <ALine {...one} stroke="#10231D" strokeOpacity={0.35} strokeWidth={3.4} />
-      <ALine {...one} stroke="#FFF6E6" strokeWidth={1.9} />
-    </Svg>
-  );
-}
-
-/** One photo edge to edge, big words, and what to press. */
-/** @param line a road draws itself in the space above the words, when there is room for it */
-function PhotoPage({ photo, title, text, children, top, line, onBack, step }: { photo: (typeof DRIVE_PHOTOS)[number]; title: string; text: string; children: React.ReactNode; top?: React.ReactNode; line?: boolean; onBack?: () => void; step?: FirstStep }) {
-  const insets = useSafeAreaInsets();
-  const { width, height } = useWindowDimensions();
-  const [room, setRoom] = useState(0);
-  const big = width < 350 ? 42 : line ? (width < 380 ? 52 : 58) : width < 380 ? 45 : 50;
-  return (
-    <View style={{ flex: 1, backgroundColor: '#0D1B17' }}>
-      <Image source={photo.image} contentFit="cover" transition={250} accessibilityLabel={photo.caption} style={{ position: 'absolute', left: 0, top: 0, width, height }} />
-      <LinearGradient pointerEvents="none" colors={['#07130FA6', '#07130F00', '#07130F33', '#07130FD9', '#07130FF2']} locations={[0, 0.2, 0.42, 0.68, 1]} style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 }} />
-      <ScrollView bounces={false} contentContainerStyle={{ flexGrow: 1, paddingHorizontal: 20, paddingTop: insets.top + 8, paddingBottom: insets.bottom + 12 }}>
-        {onBack && step ? <TopBar step={step} onBack={onBack} /> : <View style={{ paddingTop: 8 }}>{top}</View>}
-        <View style={{ flex: 1, minHeight: 90 }} onLayout={(e) => setRoom(Math.round(e.nativeEvent.layout.height))}>
-          {line && room > 150 ? <View pointerEvents="none" style={{ position: 'absolute', left: 0, top: 14 }}><DrawnRoad width={width - 40} height={Math.min(room - 40, 330)} /></View> : null}
+    <View style={{ flex: 1, backgroundColor: scene.sea }}>
+      <ScrollView bounces={false} showsVerticalScrollIndicator={false} contentContainerStyle={{ flexGrow: 1, flexDirection: aside ? 'row' : 'column' }}>
+        {/* whatever the words leave, and never so little that it isn't a picture */}
+        <View style={aside ? { width: '48%', minHeight: height } : { flexGrow: 1, flexShrink: 0, minHeight: Math.round(Math.max(190, height * 0.34)) }}>
+          <Image source={photo.image} contentFit="cover" transition={250} accessibilityLabel={photo.caption} style={{ position: 'absolute', left: 0, top: 0, right: 0, bottom: 0 }} />
+          {aside ? null : <LitShore width={width} ground={shore} />}
+          {onBack ? <View style={{ position: 'absolute', left: 20, top: insets.top + 8 }}><Back onBack={onBack} /></View> : null}
         </View>
-        <T header color="#FFFFFF" cap={1.2} style={{ ...BIG, fontSize: big, lineHeight: Math.round(big * 0.95), letterSpacing: -1.6 }}>{title}</T>
-        <T color="#FFF6E6" cap={1.35} style={{ fontSize: 17, lineHeight: 24, fontWeight: '600', marginTop: 12, marginBottom: 18 }}>{text}</T>
-        <View style={{ gap: 10 }}>{children}</View>
-        <T color="#FFF6E6" cap={1.4} center style={{ fontSize: 11.5, lineHeight: 16, marginTop: 8 }}>{`Photo: ${photo.author}, ${photo.licence}`}</T>
+        <LinearGradient colors={[shore, shore, mix(shore, scene.sea, 0.45), scene.sea]} locations={[0, 0.35, 0.6, 1]} style={{ flex: aside ? 1 : undefined, justifyContent: 'center', paddingHorizontal: 20, paddingTop: aside ? insets.top + 16 : 10, paddingBottom: insets.bottom + 10 }}>
+          {step ? <View style={{ marginBottom: 14 }}><Dots step={step} ink={ink} /></View> : null}
+          {top?.(ink)}
+          <BigTitle max={34} lines={2} color={ink}>{title}</BigTitle>
+          <T color={ink} cap={1.4} style={{ fontSize: 17, lineHeight: 24, fontWeight: '600', marginTop: 6, marginBottom: 20 }}>{text}</T>
+          <View style={{ gap: 10 }}>{children(low)}</View>
+          <T color={low} cap={1.4} center style={{ ...CREDIT.photo, opacity: 0.85, marginTop: 4 }}>{`Photo: ${photo.author}, ${photo.licence}`}</T>
+        </LinearGradient>
       </ScrollView>
     </View>
   );
