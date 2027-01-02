@@ -234,6 +234,22 @@ describe('faults found on real Adelaide roads (realTrips.test)', () => {
     const w = phoneWay(g, m(22, -18), m(-35, 245), { heading: 290 })!;
     expect(w.steps.slice(1, -1).map((s) => [s.turn, s.road])).toEqual([['u-turn', 'Meyer Road'], ['left', 'Lonsdale Road']]);
   });
+  // the real shape of the west end of Semaphore Road and its real bans: lanes and a gap in the median 26 m past a parked car
+  const semaphore = (block: number) => {
+    const main = (id: number, pts: [number, number][], n: number[], nm = 'Semaphore Road') => street(id, pts, n, nm, { h: 'secondary', ow: 1, ms: 60 }), sea = (id: number, pts: [number, number][], n: number[], h = 'tertiary') => street(id, pts, n, 'Esplanade', { h, ow: 1, ms: 50 });
+    return net([main(1, [[1500, -330], [560, -115], [106, -23], [66, -15], [0, 0]], [50, 40, 1, 2, 3]), main(2, [[0, 0], [-28, 6], [-39, 9]], [3, 4, 5]), main(3, [[-39, 9], [-46, 17]], [5, 6]), main(4, [[-46, 17], [-34, 21]], [6, 7]), main(5, [[-34, 21], [-17, 18], [3, 13]], [7, 8, 9]), main(6, [[3, 13], [35, 5], [68, -1], [555, -100], [1500, -315]], [9, 10, 11, 41, 51]),
+      street(7, [[0, 0], [3, 13]], [3, 9], undefined, { h: 'secondary_link' }), sea(8, [[-34, 21], [-39, 9]], [7, 5]), main(9, [[-39, 9], [-44, -5]], [5, 12], 'Esplanade'), sea(10, [[-44, -5], [-64, -57]], [12, 13]), sea(11, [[-64, -57], [-46, 17]], [13, 6]), sea(12, [[-46, 17], [-39, 35], [-27, 61]], [6, 14, 15]), street(13, [[-64, -57], [-82, -block]], [13, 16], 'Esplanade', { h: 'tertiary', ms: 50 }),
+      street(14, [[-82, -block], [580, -block - 126]], [16, 17], 'Blackler Street'), street(15, [[580, -block - 126], [560, -115], [555, -100]], [17, 40, 41], 'Turton Street'), street(16, [[1500, -330], [1500, -315]], [50, 51])],
+      { turns: [{ from: 3, via: 6, to: 12, only: true, side: 'r' }, { from: 4, via: 7, to: 5, only: true, side: 'r' }, { from: 10, via: 13, to: 11, side: 'u' }, { from: 8, via: 5, to: 9, only: true, side: 's' }] });
+  };
+  test('setting off on the wrong side of a divided main road: round the block, not across two lanes to turn back 26 m on', () => {
+    const w = phoneWay(semaphore(117), m(26, -18), m(1490, -310))!;
+    expect(w.steps.slice(0, -1).map((s) => [s.turn, s.road])).toEqual([['start', 'Semaphore Road'], ['left', 'Esplanade'], ['left', 'Blackler Street'], ['left', 'Turton Street'], ['right', 'Semaphore Road']]);
+  });
+  test('but where round the block is far, turning back at the gap is what is said', () => {
+    const w = phoneWay(semaphore(3000), m(26, -18), m(1490, -310))!;
+    expect(w.steps[1]).toMatchObject({ turn: 'u-turn', road: 'Semaphore Road' }); expect(w.steps[1].at).toBeLessThan(40);
+  });
   test('a place beside a divided road is reached on its own side', () => {
     const g = net([...divided(), street(7, [[0, 0], [14, 0]], [1, 6]), street(8, [[14, 1000], [400, 1000], [400, 0], [14, 0]], [4, 7, 8, 6], 'Back Road', { h: 'secondary' })]);
     expect(phoneWay(g, m(399, 400), m(-20, 900))!.line.slice(-1)[0][0]).toBeCloseTo(m(0, 900)[0], 5); // the far side is nearer by road, and 14 m further on foot
