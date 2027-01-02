@@ -38,7 +38,7 @@ test('one place on many cards asks for its map once', async () => {
   global.fetch = ask as never;
   try {
     expect(await Promise.all([stampMap([[10, 50]]), stampMap([[10, 50]]), stampMap([[10, 50]])])).toEqual([null, null, null]);
-    expect(ask).toHaveBeenCalledTimes(1);
+    const urls = ask.mock.calls.map((c: any[]) => c[0]); expect(urls.length).toBeGreaterThan(0); expect(new Set(urls).size).toBe(urls.length); // each square of it once
   } finally { global.fetch = real; }
 });
 test('what a stamp sends: whole map squares of about 30 km or more from the map\u2019s own server, never a point', async () => {
@@ -51,7 +51,7 @@ test('what a stamp sends: whole map squares of about 30 km or more from the map\
     const squares = async (s: { at: [number, number][] }) => { asked.length = 0; await stampMap(s.at); return asked.filter((u) => /pbf$/.test(u)).sort(); };
     const one = await squares(publicSpot(osm)!), drive = await squares(sharedLine([[138.5123, -35.0123], [138.6456, -34.9345]])!), rough = await squares(wideSpot([home.lonlat])!);
     for (const u of [...one, ...drive, ...rough]) {
-      const m = /^https:\/\/tiles\.openfreemap\.org\/planet\/v1\/(\d+)\/(\d+)\/(\d+)\.pbf$/.exec(u);
+      const m = /^https:\/\/tiles\.openfreemap\.org\/planet\/20261227_080001_pt\/(\d+)\/(\d+)\/(\d+)\.pbf$/.exec(u);
       expect(m).not.toBeNull(); expect(Number(m![1])).toBeLessThanOrEqual(10);
     }
     expect([one.length, drive.length, rough.length].every((n) => n > 0)).toBe(true);

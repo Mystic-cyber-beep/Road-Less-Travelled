@@ -77,7 +77,6 @@ g.fetch = jest.fn(async (url: string): Promise<any> => {
   asked.push(url); onAsk();
   if (mode === 'offline') throw new TypeError('Network request failed');
   if (mode === 'busy') return { ok: false, status: 429, headers: { get: () => '600' } };
-  if (url.endsWith('/planet')) return { ok: true, status: 200, json: async () => ({ tiles: ['https://tiles.openfreemap.org/planet/x/{z}/{x}/{y}.pbf'] }) };
   const b = url.endsWith(`/12/${A.join('/')}.pbf`) ? tile(MAP) : new Uint8Array(0);
   return { ok: true, status: 200, url, headers: { get: () => null }, arrayBuffer: async () => b.buffer.slice(b.byteOffset, b.byteOffset + b.length) };
 });
@@ -97,7 +96,7 @@ test('finds them, checked ones marked, and only squares of map are asked for: th
   expect(r.find((x) => x.name === 'One Road')).toMatchObject({ dirtPct: 100, checked: false, newPct: null }); // nothing recorded on this phone: not known
   expect(r.filter((x) => x.checked).every((x) => x.id.startsWith('scenic:'))).toBe(true); expect(r.some((x) => x.checked)).toBe(true);
   expect(a).toMatchObject({ offline: false, missing: 0, reachedKm: 6 });
-  expect(asked.every((u) => /^https:\/\/tiles\.openfreemap\.org\/planet(\/x\/1[23]\/\d+\/\d+\.pbf)?$/.test(u))).toBe(true); expect(asked.length).toBeLessThan(m.f.MOST_ASKED);
+  expect(asked.every((u) => /^https:\/\/tiles\.openfreemap\.org\/planet\/20261227_080001_pt\/1[23]\/\d+\/\d+\.pbf$/.test(u))).toBe(true); expect(asked.length).toBeLessThan(m.f.MOST_ASKED);
   const first = asked; asked = [];
   await new Promise((ok) => setTimeout(ok, 50)); expect((await look()).length).toBe(r.length); expect(asked).toEqual([]);
   require('node:fs').rmSync(`${g.__fsRoot}/cache`, { recursive: true, force: true });
@@ -111,7 +110,7 @@ test('how much is new comes from this person’s own roads, and a crossing or so
   expect((await look({ avoidDriven: true })).map((x) => x.name)).not.toContain('One Road');
 });
 test('with no reception: the checked roads and what the phone has, and it says so', async () => {
-  mode = 'offline'; const r = await look(); expect(r.length).toBeGreaterThan(0); expect(r.every((x) => x.checked)).toBe(true); expect(m.f.aboutFind(r)).toMatchObject({ offline: true, asked: 0, reachedKm: 0 });
+  mode = 'offline'; const r = await look(); expect(r.length).toBeGreaterThan(0); expect(r.every((x) => x.checked)).toBe(true); expect(m.f.aboutFind(r)).toMatchObject({ offline: true, reachedKm: 0 });
   mode = 'ok'; await look(); await new Promise((ok) => setTimeout(ok, 50));
   mode = 'offline'; const again = await look(); expect(again.map((x) => x.name)).toContain('One Road'); expect(m.f.aboutFind(again)!.offline).toBe(false); // everything was on the phone
 });

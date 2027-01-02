@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # What flows/22-directions.yaml needs the computer to do to the pretend phone, and what is checked afterwards.
-#   directions.sh <sleep|wake|signal-off|signal-on|gps-off|gps-on|frames|frames-done|film-*|film-done|cool-sheet|cool-open|cool-text|cool-copy|kill|discover-tap|discover-drag|discover-photo|discover-down|discover-spot> <android|ios> <out> [simulator id]
+#   directions.sh <sleep|wake|signal-off|signal-on|map-forget|gps-off|gps-on|frames|frames-done|film-*|film-done|cool-sheet|cool-open|cool-text|cool-copy|kill|discover-tap|discover-drag|discover-photo|discover-down|discover-spot> <android|ios> <out> [simulator id]
 #   directions.sh check <android|ios> <out> [simulator id] <PASS|FAIL>
 set -u
 DO="$1"; OS="$2"; D="$3/directions"; SIM="${4:-}"; ID=app.roadlesstravelled; HERE="$(cd "$(dirname "$0")" && pwd)"; mkdir -p "$D"
@@ -17,6 +17,9 @@ case "$DO-$OS" in
   signal-off-ios) for h in $ROADS; do echo "127.0.0.1 $h # rlt-walkthrough"; echo "::1 $h # rlt-walkthrough"; done | sudo tee -a /etc/hosts > /dev/null; sudo dscacheutil -flushcache; sudo killall -HUP mDNSResponder; sleep 1
     if curl -s -m 5 -o /dev/null "https://${ROADS%% *}"; then say "road server NOT out of reach"; else say "road and map servers out of reach"; tell 0; fi ;;
   signal-on-ios) sudo sed -i.bak '/rlt-walkthrough/d' /etc/hosts; sudo dscacheutil -flushcache; sudo killall -HUP mDNSResponder; tell 1; say "road and map servers back" ;;
+  # 42-weak-signal.yaml: the pieces of the map this phone has kept, thrown away (the app is closed), as on a phone that never was here. Only the map's own store
+  map-forget-android) adb shell "su 0 sh -c 'rm -f /data/data/$ID/files/mbgl-offline.db*'"; say "map forgotten: $(adb shell "su 0 sh -c 'ls /data/data/$ID/files/ | grep -c mbgl'" | tr -d '\r') left" ;;
+  map-forget-ios) find "$(xcrun simctl get_app_container "$SIM" $ID data)/Library/Application Support" -name 'cache.db*' -print -delete >> "$D/done.txt" 2>&1; say "map forgotten" ;;
   gps-off-android) adb shell cmd location set-location-enabled false; say "positions stopped: location $(adb shell cmd location is-location-enabled | tr -d '\r')" ;;
   gps-on-android) adb shell cmd location set-location-enabled true; say "positions back" ;;
   gps-off-ios) xcrun simctl location "$SIM" clear; say "positions stopped" ;;

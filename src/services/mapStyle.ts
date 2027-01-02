@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { mapSource } from '../core/mapTiles';
 import { useApp } from '../state/store';
 import { usePoster } from './posterMap';
 import { MAP_STYLE_FALLBACK, UNEXPLORED_GREEN, useMapsDark } from '../theme';
@@ -14,14 +15,15 @@ export const asMapPref = (v: unknown): MapPref => (MAP_PREFS.includes(v as MapPr
 export const mapIsNight = (pref: MapPref, appDark: boolean) => (pref === 'auto' ? appDark : pref === 'night');
 
 let night: string | null = null, day: string | null = null;
+const written = (style: { sources: object }) => JSON.stringify({ ...style, sources: { ...style.sources, openmaptiles: mapSource() } });
 /** The day map without bus stops and small shops: made ahead of time beside the night one, and kept as the same text. */
-export const dayStyle = (): string => (day ??= JSON.stringify(require('../data/dayMap.json')));
+export const dayStyle = (): string => (day ??= written(require('../data/dayMap.json')));
 /**
  * The night map (tools/night-map/build.js): the day map in night colours, ready made in the app. Text, and
  * the same text every time, so the phone never builds it again. Its tiles and lettering are the day map's
  * own, so an area saved for offline covers both.
  */
-export const nightStyle = (): string => (night ??= JSON.stringify(require('../data/nightMap.json')));
+export const nightStyle = (): string => (night ??= written(require('../data/nightMap.json')));
 
 /** What to hand the map. If the day map can't be opened, a plainer one. */
 export const styleFor = (isNight: boolean, failed = false): string =>
