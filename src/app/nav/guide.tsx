@@ -101,7 +101,7 @@ export default function Guide() {
       </Sky>
       <View style={{ flex: 1 }} onLayout={(e) => setRoom(Math.round(e.nativeEvent.layout.height))}>
         <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" pointerEvents="none">
-          <GuideMap poster={poster} plan={g.plan} to={g.trip.to} walk={!!g.trip.walk} live={{ nav: g.nav, view: v, fix: g.fix }} height={room || height - sky} under={insets.bottom + 148 + (pressable ? 70 + (canAsk(g) ? 60 : 0) : 0) + (g.beside ? 76 : 0)} />
+          <GuideMap poster={poster} plan={g.plan} to={g.trip.to} walk={!!g.trip.walk} live={{ nav: g.nav, view: v, fix: g.fix }} height={room || height - sky} under={insets.bottom + 148 + (g.beside ? 74 : pressable ? 70 + (canAsk(g) ? 60 : 0) : 0)} />
         </View>
         <View pointerEvents="box-none" style={{ position: 'absolute', top: 0, left: 14, right: 14, bottom: insets.bottom + 14, justifyContent: 'space-between' }}>
           {extra ? <View accessible style={[chip, { alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 8 }]}>{doubt ? <Ionicons name="warning" size={20} color={DARK} /> : null}<T color={DARK} style={{ flexShrink: 1, fontWeight: '800' }}>{extra}</T></View> : <View />}
@@ -113,7 +113,7 @@ export default function Guide() {
             </Row>
             {/* close by and standing still, but it can't be sure: asked, never in the way */}
             {g.beside ? <View style={[chip, { flexDirection: 'row', alignItems: 'center', gap: 10 }]}><T color={DARK} style={{ flex: 1, fontWeight: '800' }}>Are you there?</T><Button title="Yes, I’m here" kind="cta" onPress={() => imHere()} /></View> : null}
-            {pressable ? <>
+            {/* (not while it asks: the car has to be seen) */ pressable && !g.beside ? <>
               {canAsk(g) ? <Button title="Find a new way from here" icon="refresh" onPress={() => askAgain()} /> : null}
               {canAsk(g) && !onPhone() ? <View style={chip}><T variant="small" color={DARK}>This tells {g.plan.route.by} where you are now.</T></View> : null}
               {/* one tap: the other app takes over with the place filled in, and this one stops talking. A trip being recorded carries on */}

@@ -464,9 +464,9 @@ describe('the app closed on the way, and opened again', () => {
 test('there is a way out the whole time, moving or not: End, the voice, Back and Done; and no speed limit is claimed', () => {
   const src = fs.readFileSync(path.join(__dirname, '../../app/nav/guide.tsx'), 'utf8'), made = src.slice(src.indexOf('function MadeIt'));
   // Kara, parked behind a building with readings that never looked still: "there was no button to press like stop or finished"
-  const page = src.slice(0, src.indexOf('function MadeIt')), moving = page.slice(page.indexOf('{pressable ? <>'), page.indexOf('</> : null}', page.indexOf('{pressable ? <>')));
+  const page = src.slice(0, src.indexOf('function MadeIt')), moving = page.slice(page.indexOf('pressable && !g.beside ? <>'), page.indexOf('</> : null}', page.indexOf('pressable && !g.beside ? <>')));
   expect(moving).toContain('mapsAppsFor('); for (const x of ['title="End"', 'setMuted(!muted)']) { expect(page).toContain(x); expect(moving).not.toContain(x); }
-  expect(page.indexOf('title="End"')).toBeGreaterThan(page.indexOf('{pressable ? <>')); // the last row, so it stays where it is as the others come and go
+  expect(page.indexOf('title="End"')).toBeGreaterThan(page.indexOf('pressable && !g.beside ? <>')); // the last row, so it stays where it is as the others come and go
   expect(made).toMatch(/\) : <Button title="Done"/); expect(made).not.toMatch(/moving[^\n]*\? null/); expect(made.match(/offer && still \?/g)).toHaveLength(3);
   expect(page).toMatch(/if \(going && rough && !sure\) setSure\(true\); else end\(\); return true;/);
   expect(src).not.toMatch(/limit/i);

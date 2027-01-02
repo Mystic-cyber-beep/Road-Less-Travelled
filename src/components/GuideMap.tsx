@@ -66,7 +66,7 @@ interface Props {
   old?: boolean;
 }
 /** Low on the screen, so most of what's shown is what's coming. The map is simply taller than its window. */
-const LOW = 0.62;
+const LOW = 0.52;
 
 /**
  * The map behind the directions: a poster map (core/posterMap.ts) with the way to go drawn boldly on it, and
