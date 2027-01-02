@@ -21,8 +21,10 @@ appId: app.roadlesstravelled
 - runScript: { file: step.js, env: { STEP: 'nav-do?what=frames' } }
 - runScript: { file: step.js, env: { STEP: 'nav-drive?speed=18' } }
 - runScript: { file: step.js, env: { STEP: nav, WANT: 'driven>=250,moving=true,phase=following', TRIES: '20' } }
-# on the move there is nothing to press
-- assertNotVisible: 'End'
+# on the move there are End and the voice, and nothing else (Kara, 2 January: parked, and no button to get out with)
+- assertVisible: 'End'
+- assertVisible: 'Voice is o.*'
+- assertNotVisible: 'Waze'
 - takeScreenshot: 22-driving
 # no signal, then a wrong turn: the phone finds a new way by itself
 - runScript: { file: step.js, env: { STEP: 'nav-do?what=signal-off' } }
@@ -50,11 +52,10 @@ appId: app.roadlesstravelled
 - waitForAnimationToEnd: { timeout: 6000 }
 - takeScreenshot: 22-made-it
 - runScript: { file: step.js, env: { STEP: nav, WANT: 'phase=arrived' } }
-# nothing to press until the car has stood still for a moment
-- extendedWaitUntil: { visible: 'Done', timeout: 90000 }
-- tapOn: { text: 'Done', retryTapIfNoChange: false }
+# the trip being recorded can be finished from this page (39-directions-stop does), or carries on if they say so, as here
+- assertVisible: { id: 'nav-finish' }
+- tapOn: { id: 'nav-keep', retryTapIfNoChange: false }
 - extendedWaitUntil: { notVisible: 'You made it\.', timeout: 20000 }
-# still recording: directions ending is not the trip ending
 - runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled:///' } }
 - runFlow: { when: { visible: { id: 'home-map' } }, commands: [{ tapOn: { id: 'home-map' } }] }
 - extendedWaitUntil: { visible: { id: 'rec-finish' }, timeout: 40000 }

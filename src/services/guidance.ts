@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from 'react';
 import { LonLat, bearing, bearingDiff, haversine } from '../core/geo';
 import { Watch, movingUntil, newWatch, stepWatch } from '../core/moving';
+import { Beside, besideIt, hearBeside, newBeside } from '../core/parkedBy';
 import { Again, Heard, firstWords, heardNothing, nextWords } from '../core/navVoice';
 import { setOnFoot } from './voice';
 import type { Place } from '../core/places';
@@ -38,6 +39,8 @@ export interface Guidance {
   problem: string | null;
   /** the last reading, for drawing where they are */
   fix: NavFix | null;
+  /** standing close to the place, but it isn't sure they have parked: asked quietly (`imHere`) */
+  beside: boolean;
 }
 /**
  * Time that only ever goes forward. A phone's own clock can be put back (a new time zone, a correction from
@@ -51,6 +54,9 @@ let g: Guidance | null = null, watch: Watch = newWatch(), last: NavFix | null = 
 /** The way the car pointed when it last moved: stopped in a queue it still points there, and a divided road has to know which side it's on. */
 let faced: { t: number; heading: number } | null = null;
 let heard: Heard = heardNothing();
+let near: Beside = newBeside();
+/** Taken to have parked close by: how it was before, in case it was only a very long queue and they drive on towards it. */
+let guessed: { at: number; nav: NavState; away: number; kept: Kept | null } | null = null;
 let asking: AbortController | null = null, by: RouteProvider | null = null;
 const subs = new Set<() => void>();
 const set = (x: Guidance | null) => { g = x; subs.forEach((f) => f()); };
@@ -67,8 +73,8 @@ export function startGuidance(trip: Trip, route: Route, o: { by?: RouteProvider 
   const now = o.now ?? clock();
   endGuidance();
   const plan = planOf(route, trip.to), nav = newNav();
-  by = o.by === undefined ? routeProvider() : o.by; heard = heardNothing(); watch = newWatch(); last = null; faced = null;
-  set({ trip, plan, nav, view: viewNav(plan, nav, now), moving: false, again: 'no', offline: false, auto: !!by && (!!o.auto || !!by.onPhone), line: firstWords(route, !!o.again), lines: 1, problem: null, fix: null });
+  by = o.by === undefined ? routeProvider() : o.by; heard = heardNothing(); watch = newWatch(); last = null; faced = null; near = { ...newBeside(), far: haversine(plan.route.line[0], trip.to) }; guessed = null;
+  set({ trip, plan, nav, view: viewNav(plan, nav, now), moving: false, again: 'no', offline: false, auto: !!by && (!!o.auto || !!by.onPhone), line: firstWords(route, !!o.again), lines: 1, problem: null, fix: null, beside: false });
   write({ trip, route, auto: !!o.auto, at: Date.now() });
   setOnFoot(!!trip.walk);
   listen();
@@ -133,6 +139,11 @@ export function onFix(x: NavFix, now = clock()): void {
   // a direction only counts once the car has really gone somewhere: one standing in a queue can be given any direction, and even a little speed
   const from = trail[0], went = from === x || (haversine(from.lonlat, x.lonlat) >= Math.min(30, Math.max(15, (f.acc ?? 20) * 1.5)) && bearingDiff(bearing(from.lonlat, x.lonlat), f.heading ?? 0) < 120);
   if (went && (f.speed ?? 0) > 3 && f.heading != null && f.heading >= 0) faced = { t: f.t, heading: f.heading };
+  near = hearBeside(near, x, g.trip.to);
+  if (guessed && g.nav.phase === 'arrived') {
+    const on = (f.speed ?? 0) > 5 && f.acc != null && f.acc <= 25 && f.t - guessed.at < 600_000 && haversine(f.lonlat, g.trip.to) < guessed.away - 30;
+    if (on) { const was = guessed; guessed = null; if (was.kept) write(was.kept); heard = { ...heard, phase: was.nav.phase }; g = { ...g, nav: was.nav }; near = { ...newBeside(), far: near.far }; }
+  }
   const nav = stepNav(g.plan, g.nav, f);
   g = { ...g, nav, fix: f.acc != null && f.acc <= 50 ? f : g.fix, problem: null, again: (nav.phase === 'following' && g.again === 'failed') || (nav.phase === 'off' && g.nav.phase !== 'off') ? 'no' : g.again };
   tick(now);
@@ -140,11 +151,22 @@ export function onFix(x: NavFix, now = clock()): void {
 /** Time passing with no reading is news too: the position shown gets old. */
 export function tick(now: number): void {
   if (!g) return;
-  const view = viewNav(g.plan, g.nav, now);
+  const spot = besideIt(near, g.plan, g.nav, now, g.trip.walk), beside = spot.is === 'maybe';
+  if (spot.is === 'there') parked(now, spot.away!);
+  const view = viewNav(g.plan, g.nav, now), stood = spot.is !== 'no' || (!!guessed && !!last && haversine(last.lonlat, g.trip.to) < Math.max(200, guessed.away + 60));
   if (going && g.nav.phase === 'arrived') write(null);
-  speak({ ...g, view, moving: now < movingUntil(watch.fastAt, last?.t ?? null) });
-  if (g.auto && by && last && !asking && wantsRoute(g.nav, now, by.onPhone)) reroute(last, now);
+  speak({ ...g, view, beside, /* a speed made up between walls isn't driving */ moving: !stood && now < movingUntil(watch.fastAt, last?.t ?? null) });
+  if (!stood && g.auto && by && last && !asking && wantsRoute(g.nav, now, by.onPhone)) reroute(last, now);
 }
+/** They have got there, near enough, whatever the map makes of it. */
+function parked(now: number, away: number): void {
+  if (!g || g.nav.phase === 'arrived') return;
+  guessed = { at: now, nav: g.nav, away, kept: going };
+  asking?.abort(); asking = null;
+  g = { ...g, again: 'no', nav: { ...g.nav, phase: 'arrived', along: g.plan.along[g.plan.along.length - 1], short: away > 150 ? away : 0 } };
+}
+/** "Yes" to "Are you there?" */
+export function imHere(now = clock()): void { if (!g) return; parked(now, last ? haversine(last.lonlat, g.trip.to) : 0); tick(now); }
 export const thereWords = (x: Pick<Guidance, 'nav' | 'trip'>): string => (x.nav.short ? `The road ends here. ${x.trip.name} is ${awayWords(x.nav.short)} from here` : `You’re at ${x.trip.arrival ?? x.trip.name}`);
 /**
  * One thing worth doing on arrival, above a quiet Done. The road ended short of it: walk the rest. A place the app

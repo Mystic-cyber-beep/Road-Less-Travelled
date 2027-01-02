@@ -25,7 +25,7 @@ Turn on **A passenger has the phone**: Waze and Google Maps then stay one tap aw
 | Small bends | It says nothing | Where it spoke for no reason |
 | The car on the map | On the right road, turning with you | Jumping, lagging, wrong street |
 | The street lights | The street turns gold and its lights come on behind the car only | One in front of the car, on the road or over the turn |
-| The bottom row | Waze, Google and End, easy to read | Anything cut off |
+| The bottom rows | End and the voice always, in the same place; Waze and Google above them once stopped | Anything cut off |
 
 **One wrong turn, only if it is safe and legal:** the driver picks an easy side street the app didn't choose and carries on. It should find a new way by itself in a few seconds. Never turn around in the road for this.
 
@@ -39,14 +39,14 @@ Turn on **A passenger has the phone**: Waze and Google Maps then stay one tap aw
 
 ## At the end (4 minutes, parked)
 
-1. It should say you've arrived, and show **You made it.** There is nothing to press until the car has stood still for a few seconds. Is it the right spot? How far off?
+1. It should say you've arrived, and show **You made it.** Parked nearby rather than at the door, it may first ask **Are you there?** A trip being recorded is finished from here too. Is it the right spot? How far off?
 2. Press **Done**, then finish and save the recording. Open the trip: the line should be where you drove, wrong turn included, with no gaps.
 3. Write down the battery before and after, and whether the phone got hot.
 
 ## How to stop
 
 - **Any time:** ignore it. It can't do anything to the car. Turn the phone's volume down, or lock it.
-- **The passenger, or anyone once stopped:** press **End**. The recording is separate and keeps going until you finish it.
+- **To stop early:** press **End**. A trip being recorded keeps going: it says so, with Finish right there.
 - **Stop the test straight away** if it distracts the driver, sends you the wrong way down a one-way street or to a closed or private road, or the phone gets hot. Drive on with your usual maps app.
 
 ## What to send back
