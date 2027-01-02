@@ -84,6 +84,15 @@ export const PRINTS = {
   layout: { 'symbol-placement': 'line', 'symbol-spacing': 32, 'icon-image': ['get', 'icon'], 'icon-size': z(15, 0.6, 16, 1.05, 17, 1.6, 18, 2.4), 'icon-rotation-alignment': 'map', 'icon-pitch-alignment': 'map', 'icon-padding': [0], 'icon-ignore-placement': true },
   paint: { 'icon-opacity': paintIn(['get', 'o']) },
 } as any;
+/** Gold by day, on the pale map: deeper than at night, with a thin warm brown edge. */
+export const GOLD_DAY = { road: '#FFB92E', edge: '#7A4E12' };
+export const goldDayWidth = (n = 1, more = 0) => z(2, 1.7 * n + more * 0.5, 6, 2.3 * n + more * 0.7, 10, 3 * n + more, 12, 3.8 * n + more, 14, 5.6 * n + more, 16, 13 * n + more * 1.3, 18, 34 * n + more * 2, 19, 54 * n + more * 2);
+/** A walk on the main map by day: the same, a little slimmer. */
+const goldDayWalk = (width: any[]) => ['interpolate', ['linear'], ['zoom'], ...width] as any;
+export const WALK_GOLD_DAY = {
+  edge: { 'line-color': GOLD_DAY.edge, 'line-opacity': 0.95, 'line-blur': 0, 'line-width': goldDayWalk([11, 3.6, 14, 6.4, 16, 12.5, 18, 31, 19, 50]) },
+  way: { 'line-color': GOLD_DAY.road, 'line-opacity': 1, 'line-width': goldDayWalk([11, 2, 14, 4.6, 16, 10, 18, 27, 19, 45]), 'line-dasharray': SOLID },
+} as any;
 /**
  * One walk on a page of its own, which is mostly seen from far enough off that the whole of it fits: bolder than on the main map, with its
  * footprints from there too. `ahead`: the part not walked again yet, while it is watched. By day a thin brown edge holds the gold on pale ground.

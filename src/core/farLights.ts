@@ -57,5 +57,11 @@ export const TOWNS = {
   'circle-color': GOLD.road, 'circle-blur': 1, 'circle-opacity': z(1, 0.9, 3.2, 0.9, 5, 0),
   'circle-radius': ['interpolate', ['linear'], ['zoom'], 1, ['interpolate', ['linear'], ['get', 'm'], 0, 3.5, 100_000, 5, 1_000_000, 10], 4, ['interpolate', ['linear'], ['get', 'm'], 0, 7, 100_000, 9, 1_000_000, 18]] as any,
 };
+/** The same by day, if roads are gold by day: deeper, and softer, for pale ground. */
+export const POOLS_DAY = {
+  ...POOLS, 'heatmap-opacity': z(6, 0.85, 7.2, 0.5, POOLS_TO - 0.3, 0),
+  'heatmap-color': ['interpolate', ['linear'], ['heatmap-density'], 0, 'rgba(255,200,70,0)', 0.02, 'rgba(255,200,70,0.18)', 0.08, 'rgba(255,196,56,0.45)', 0.25, 'rgba(255,192,44,0.74)', 0.55, 'rgba(255,190,38,0.9)', 1, 'rgba(255,216,112,0.97)'] as any,
+};
+export const TOWNS_DAY = { ...TOWNS, 'circle-color': '#FFC032' };
 export const TOWNS_TO = 5;
 export const IS_TOWN = ['has', 'town'] as any, NOT_TOWN = ['!', ['has', 'town']] as any;
