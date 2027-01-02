@@ -8,10 +8,24 @@ set -u
 APP="$1"; OUT="$(mkdir -p "$2" && cd "$2" && pwd)"; SIM="$3"; ID=app.roadlesstravelled; HERE="$(cd "$(dirname "$0")" && pwd)"
 BAD=0; LOG=; ALL=; : > "$OUT/car.txt"
 say() { echo "$*" | tee -a "$OUT/car.txt"; }
-end() { say "RESULT: $*"; [ -z "${GITHUB_STEP_SUMMARY:-}" ] || { echo '```'; cat "$OUT/car.txt"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
-  [ -z "$LOG" ] || kill $LOG $ALL 2> /dev/null; find ~/Library/Logs/DiagnosticReports -name "RoadLess*" -mmin -60 -exec cp {} "$OUT/" \; 2> /dev/null; exit $BAD; }
-# waits until the car's screen has said so (plugins/car/RLTCarScene.swift), at most this many seconds
-said() { local i; for i in $(seq 1 "$2"); do grep -qF "$1" "$OUT/car-log.txt" && return 0; sleep 1; done; return 1; }
+end() { why | tee -a "$OUT/car.txt"; say "RESULT: $*"; [ -z "${GITHUB_STEP_SUMMARY:-}" ] || { echo '```'; cat "$OUT/car.txt"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+  [ -z "$LOG" ] || kill $LOG $ALL 2> /dev/null; find ~/Library/Logs/DiagnosticReports \( -name "RoadLess*" -o -name "CarPlay*" \) -mmin -60 -exec cp {} "$OUT/" \; 2> /dev/null; exit $BAD; }
+# waits until the car's screen has said so (plugins/car/RLTCarScene.swift) since this try began, at most this many seconds
+FROM=1
+since() { tail -n +"$FROM" "$OUT/car-log.txt"; }
+said() { local i; for i in $(seq 1 "$2"); do since | grep -F "$1" > /dev/null && return 0; sleep 1; done; return 1; }
+# Apple's own part that draws the buttons, and the app: what each crash report says, short
+why() { find ~/Library/Logs/DiagnosticReports \( -name "RoadLess*.ips" -o -name "CarPlay*.ips" \) -mmin -60 2> /dev/null | sort | while read -r f; do python3 - "$f" <<'PY'
+import json, os, sys
+try:
+    d = json.loads(open(sys.argv[1]).read().split('\n', 1)[1]); im = d.get('usedImages', [])
+    print('CRASHED:', d.get('procName'), d.get('captureTime', '')[:19], (d.get('exception') or {}).get('signal', ''), (d.get('termination') or {}).get('indicator', ''))
+    for k, v in (d.get('asi') or {}).items(): print('   ', k, '|', ' '.join(v)[:600])
+    last = d.get('lastExceptionBacktrace') or next((t['frames'] for t in d.get('threads', []) if t.get('triggered')), [])
+    for f in last[:14]: print('     ', im[f['imageIndex']].get('name', '?') if f.get('imageIndex', -1) < len(im) else '?', f.get('symbol', hex(f.get('imageOffset', 0))))
+except Exception as e: print('a crash report that could not be read:', os.path.basename(sys.argv[1]), e)
+PY
+done; }
 script() { timeout 60 osascript -e 'tell application "System Events" to tell process "Simulator"' -e "$1" -e 'end tell' 2>&1; }
 
 # 1. has the app what a car asks for
@@ -25,7 +39,7 @@ xcrun simctl install "$SIM" "$APP"
 for p in location-always location motion; do xcrun simctl privacy "$SIM" grant $p $ID || true; done
 xcrun simctl location "$SIM" start --speed=14 --interval=1 55.94602,-3.18870 55.94250,-3.18300 55.93690,-3.17640 55.93080,-3.17130 55.90430,-3.14520 || say "no made-up drive"
 xcrun simctl spawn "$SIM" log stream --style compact --predicate 'eventMessage CONTAINS "[rlt-car]"' > "$OUT/car-log.txt" 2> /dev/null & LOG=$!
-xcrun simctl spawn "$SIM" log stream --style compact --predicate 'process == "RoadLessTravelled" OR eventMessage CONTAINS "app.roadlesstravelled"' > "$OUT/car-log-all.txt" 2> /dev/null & ALL=$!
+xcrun simctl spawn "$SIM" log stream --style compact --predicate 'process == "RoadLessTravelled" OR process == "CarPlayTemplateUIHost" OR process == "ReportCrash" OR eventMessage CONTAINS "app.roadlesstravelled"' > "$OUT/car-log-all.txt" 2> /dev/null & ALL=$!
 
 # 3. the CarPlay window: only a menu opens it
 W="$(dirname "$OUT")/car-window"
@@ -52,22 +66,33 @@ at() { car | awk -v x="$1" -v y="$2" '{print $2 + $4 * x, $3 + $5 * y}'; }
 shot 01-car-home
 
 # 4. opens it from the car's home page, as a driver would: its picture is just over its name
-P=
-for page in 1 2 3 4; do
-  shot home-$page
-  if P=$("$W" find "$OUT/home-$page-window.png" Road 2>> "$OUT/read.txt"); then
-    say "found on page $page of the car's home"; "$W" press $(at "${P% *}" "$(echo "${P#* }" | awk '{print $1 - 0.1}')"); break
-  fi
-  "$W" swipe $(at 0.85 0.5) $(at 0.3 0.5); sleep 4
+press_app() { local page p
+  for page in 1 2 3 4; do
+    shot "$1-home-$page"
+    if p=$("$W" find "$OUT/$1-home-$page-window.png" Road 2>> "$OUT/read.txt"); then "$W" press $(at "${p% *}" "$(echo "${p#* }" | awk '{print $1 - 0.1}')"); return 0; fi
+    "$W" swipe $(at 0.85 0.5) $(at 0.3 0.5); sleep 4
+  done; return 1; }
+# what the screen SHOWS, not what the log says: the car's home has these names on it, and our map never does
+home() { "$W" find "$OUT/$1-window.png" "Now Playing" > /dev/null 2>&1 || "$W" find "$OUT/$1-window.png" Messages > /dev/null 2>&1; }
+# Run 128: the press was good and the app came up, but Apple's own part that draws the buttons (CarPlayTemplateUIHost) crashed a tenth of a
+# second later, and the car went back to its home page. So: all of it; the same again with the app already running; then fewer of Apple's parts
+DATA=$(xcrun simctl get_app_container "$SIM" $ID data); SEEN=
+for try in all again buttons bare; do
+  if [ $try != again ]; then xcrun simctl terminate "$SIM" $ID 2> /dev/null; sleep 4; mkdir -p "$DATA/Library"; echo "${try}" > "$DATA/Library/rlt-car-try"; fi
+  # with the app still running, the car may only bring back the screen it had: what that said before counts too
+  [ $try = again ] || FROM=$(($(wc -l < "$OUT/car-log.txt") + 1)); say "-- try: $try"
+  press_app "try-$try" || { shot 02-not-listed; BAD=1; end "NOT LISTED: our app isn't on the car's home (try-$try-home-*-window.png). The entitlement is the first thing to look at"; }
+  for s in 03 06 09 12 15 18 21; do sleep 2; shot "try-$try-${s}s"; done
+  since | grep -oE '\[rlt-car\] .*' | sed 's/^/   /' | tee -a "$OUT/car.txt"
+  if said 'in front' 1 && ! home "try-$try-21s"; then SEEN=$try; break; fi
+  say "   after 21 s the car shows its home page again"
 done
-if ! said 'connected' 60; then
-  shot 02-not-opened; BAD=1
-  [ -n "$P" ] && end "NOT OPENED: the app is on the car's home, and pressing it did nothing (02-not-opened-window.png)"
-  end "NOT LISTED: a car screen came, without our app on it (home-*-window.png). The entitlement is the first thing to look at"
-fi
-say "$(grep -oE '\[rlt-car\] connected.*' "$OUT/car-log.txt" | head -1)"
-if said 'buttons shown' 20; then say "Apple's buttons are on it"; else BAD=1; say "the buttons NEVER came"; fi
-if said 'map drawn' 120; then say "$(grep -oE '\[rlt-car\] (style|map).*' "$OUT/car-log.txt" | tr '\n' ' ')"; else BAD=1; say "the map was NEVER drawn in 120 s"; fi
+[ -n "$SEEN" ] || { BAD=1; end "NEVER IN FRONT: our app was pressed and the car went back to its home page each time. The crash reports are above this line"; }
+say "in front, with: $SEEN"
+[ $SEEN = all ] || [ $SEEN = again ] || { BAD=1; say "but only with fewer buttons: those left out are what crashes"; }
+[ $SEEN != again ] || { BAD=1; say "but not the first time: a driver would have to press it twice"; }
+if said 'buttons shown' 20; then say "Apple took our buttons (look for them in try-$SEEN-21s)"; else BAD=1; say "the buttons NEVER came"; fi
+if said 'map drawn' 120; then say "the map is drawn, with the phone's own page never opened"; else BAD=1; say "the map was NEVER drawn in 120 s"; fi
 sleep 5; shot 02-car-map
 
 # 5. it goes on following the car, with the phone locked too; the phone's own page still opens; and night
@@ -81,6 +106,7 @@ xcrun simctl launch "$SIM" $ID > /dev/null; sleep 25; xcrun simctl io "$SIM" scr
 P2=$(pgrep -f "RoadLessTravelled.app/RoadLessTravelled" | head -1)
 if [ -n "$P1" ] && [ "$P1" = "$P2" ]; then say "the phone's page was opened beside it, in the same app (06-phone-opened-after.png)"; else BAD=1; say "the app was CLOSED or started again on the way ('$P1', then '$P2')"; fi
 xcrun simctl ui "$SIM" appearance dark; sleep 12; shot 07-phone-dark
-say "the phone made dark: $(grep -cE '\[rlt-car\] night$' "$OUT/car-log.txt") change(s) to night in the car, which can have a setting of its own (not counted)"
-if grep -qE '\[rlt-car\] (.*NOT |not allowed|disconnected)' "$OUT/car-log.txt"; then BAD=1; say "the car's screen also said: $(grep -oE '\[rlt-car\] (.*NOT |not allowed|disconnected).*' "$OUT/car-log.txt" | sort -u | tr '\n' ' ')"; fi
+say "the phone made dark: $(since | grep -cE '\[rlt-car\] night$') change(s) to night in the car, which can have a setting of its own (not counted)"
+if since | grep -E '\[rlt-car\] (.*NOT |not allowed|disconnected)' > /dev/null; then BAD=1; say "the car's screen also said: $(since | grep -oE '\[rlt-car\] (.*NOT |not allowed|disconnected).*' | sort -u | tr '\n' ' ')"; fi
+if home 06-car-beside-it; then BAD=1; say "the car is back on its home page at the end"; fi
 if [ $BAD = 0 ]; then end "OUR MAP IS ON THE CAR'S SCREEN. Now look at 02-car-map and 03-further-on"; else end "a car screen came and something above is wrong"; fi
