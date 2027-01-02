@@ -7,6 +7,7 @@ import { setCloudConfig, signIn, signUp } from '../services/cloud';
 import { checkLive } from '../services/live';
 import { OWN, getDb, inTransaction } from '../data/db';
 import { answers, takeTrace } from '../services/trace';
+import { slowLooks } from '../services/replayCheck';
 import { setMapLight } from '../services/sunMap';
 import { usePracticeRoads } from '../services/roadData';
 import { seedKeenWeek, seedManyPlaces, seedWaitingDrive } from '../data/keenWeek';
@@ -18,7 +19,7 @@ import { savePrefs } from '../services/bootstrap';
 /** Emulator walkthrough only (EXPO_PUBLIC_SAMPLE_DATA): use the throwaway test server and a made-up account. */
 const TEST_BUILD = process.env.EXPO_PUBLIC_SAMPLE_DATA === '1';
 export default function TestServer() {
-  const p = useLocalSearchParams<{ url?: string; key?: string; email?: string; history?: string; maps?: string; report?: string; trip?: string; golden?: string; last?: string; week?: string; roads?: string; answers?: string; waiting?: string; unlit?: string; at?: string; n?: string; pins?: string; back?: string; left?: string; hold?: string; samples?: string; cool?: string; light?: string }>();
+  const p = useLocalSearchParams<{ url?: string; key?: string; email?: string; history?: string; maps?: string; report?: string; trip?: string; golden?: string; watch?: string; last?: string; week?: string; roads?: string; answers?: string; waiting?: string; unlit?: string; at?: string; n?: string; pins?: string; back?: string; left?: string; hold?: string; samples?: string; cool?: string; light?: string }>();
   const [said, setSaid] = useState('Connecting…');
   useEffect(() => {
     if (!TEST_BUILD || !p.url || !p.key || !p.email) return;
@@ -35,6 +36,8 @@ export default function TestServer() {
   useEffect(() => { if (TEST_BUILD && p.week) getDb().then((db) => inTransaction(() => seedKeenWeek(db, store.get().me.id, p.week === 'dark' ? 'dark' : 'gulf')).then(async () => {
     // and with many places near, and a long drive from this morning still to be matched to its roads
     if (p.waiting) { await seedManyPlaces(db); await seedWaitingDrive(db, store.get().me.id, 'waiting', 3000, Date.now() - 6 * 3600_000); } })).then(() => setSaid('Week ready'), (e) => setSaid(`Week failed: ${String(e?.message ?? e)}`)); }, [p.week, p.waiting]);
+  // a replay for somebody who takes a minute to look (services/replayCheck.ts)
+  useEffect(() => { if (TEST_BUILD && p.watch) { slowLooks(p.watch === 'slow'); setSaid(p.watch === 'slow' ? 'Replays wait for slow looks' : 'Replays wait as they do'); } }, [p.watch]);
   useEffect(() => { if (TEST_BUILD && p.roads) { usePracticeRoads(); setSaid('Practice roads ready'); } }, [p.roads]);
   // how the app answered since "begin" (services/trace.ts), judged by tools/live-test/flows/answers.js
   useEffect(() => { if (TEST_BUILD && p.answers) { if (p.answers === 'begin') { answers.begin(); setSaid('Watching the answers'); } else setSaid(`Answers ${JSON.stringify(answers.read())}`); } }, [p.answers]);

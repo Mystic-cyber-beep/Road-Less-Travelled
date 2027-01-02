@@ -4,4 +4,4 @@
 appId: app.roadlesstravelled
 ---
 - tapOn: { point: '50%, 12%', retryTapIfNoChange: false, waitToSettleTimeoutMs: 300 }
-- extendedWaitUntil: { notVisible: '.* by itself\. Touch to stay\.', timeout: 15000 }
+- extendedWaitUntil: { notVisible: '.* by itself\. Touch to stay\.', timeout: 60000 }

@@ -7,6 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Media, StoryStop } from '../core/tripStory';
 import { clockAt, dayAt, dayLabel, zoneLabel } from '../core/tripTime';
 import { mediaNoun, startsItself } from '../core/tripVideo';
+import { STOP_WAIT as WAIT, keptThere, stopWait, wentOn } from '../services/replayCheck';
 import { isPhotosCard } from '../services/tripStories';
 import { cardShadow, deviceLocale, radius, useTheme } from '../theme';
 import { Clip, ClipSession } from './TripClip';
@@ -38,9 +39,6 @@ function useArrive(id: string, still: boolean) {
   };
 }
 
-/** How long a stop is shown before the replay goes on by itself: enough to read it and press the button, and each photo in turn. */
-const WAIT = { empty: 6_000, photo: 4_000, after: 1_500 };
-
 /**
  * Playing halts here. Photos and videos to swipe (or step with the big arrows), then on from exactly the same spot: by itself after
  * a moment when `auto` (watching the whole thing through), unless the card is touched.
@@ -64,10 +62,10 @@ export function TripStopCard({ stop, n, of, wide, width, height, onCarryOn, onEd
   const turn = (k: number) => { if (k !== i) clips.going = null; setI(k); if (full != null) setFull(k); }; // a video left behind doesn't start again by itself
   const come = useArrive(stop.id, quiet);
   const m = stop.media, lasted = stopLasted(stop);
-  const [held, setHeld] = useState<string | null>(null), hold = () => setHeld(stop.id), going = !!auto && !quiet && !adding && !open && held !== stop.id;
-  const step = !m.length ? WAIT.empty : m[i]?.kind === 'video' && i === 0 && !m[i].missing ? (m[i].durationMs ?? 10_000) + WAIT.after : WAIT.photo;
+  const [held, setHeld] = useState<string | null>(null), going = !!auto && !quiet && !adding && !open && held !== stop.id, hold = () => { if (going) keptThere(n); setHeld(stop.id); };
+  const real = !m.length ? WAIT.empty : m[i]?.kind === 'video' && i === 0 && !m[i].missing ? (m[i].durationMs ?? 10_000) + WAIT.after : WAIT.photo, step = stopWait(real, held === stop.id);
   const next = useRef(() => {}); next.current = () => (i < m.length - 1 ? turn(i + 1) : onCarryOn());
-  useEffect(() => { if (!going) return; const id = setTimeout(() => next.current(), step); return () => clearTimeout(id); }, [going, stop.id, i, step]);
+  useEffect(() => { if (!going) return; const from = Date.now(), id = setTimeout(() => { wentOn(n, Date.now() - from, step); next.current(); }, step); return () => clearTimeout(id); }, [going, stop.id, i, step]);
   const { fontScale } = useWindowDimensions(), said = m.some((x) => x.caption || x.credit);
   const cardW = wide ? Math.min(width - 48, 980) : width - 24, picW = wide ? Math.round(cardW * 0.6) : cardW - 24, picH = wide ? height - 52 - (m.length > 1 ? STEPS : 0) - (said ? 66 * Math.min(fontScale, 1.5) : 0) : Math.min(picW * 0.75, height * 0.42);
   // upright, the way on stays in reach however long the words are
