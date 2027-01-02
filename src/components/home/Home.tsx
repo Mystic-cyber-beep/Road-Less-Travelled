@@ -1,7 +1,7 @@
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import React, { useEffect, useState } from 'react';
-import { Linking, Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
+import { Animated, Linking, Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Path } from 'react-native-svg';
 import { Place, PlaceKind } from '../../core/places';
@@ -29,7 +29,7 @@ const bigger = (uri: string) => uri.replace(/(\/thumb\/.+\/)960px-/, '$11920px-'
  * under it where it is and who took it, and one button to the map, with the app's own name and "Life, mapped." over it, which she asked for on 2 January. Nothing else goes here unless she asks. (RecordingNote: she asked to
  * be told when trips can't be recorded. It is there only then.) Where big letters need more room, the page scrolls.
  */
-export function Home({ photo, looking, onOpenMap, onPlace }: { /** null: none yet, or none that would load */ photo: Spotlight | null; /** still finding this week's */ looking: boolean; onOpenMap: () => void; onPlace: (p: Place) => void }) {
+export function Home({ photo, looking, onOpenMap, onPlace, words: said }: { /** how much of the button's words is there, as the page comes and goes */ words?: Animated.AnimatedInterpolation<number>; /** null: none yet, or none that would load */ photo: Spotlight | null; /** still finding this week's */ looking: boolean; onOpenMap: () => void; onPlace: (p: Place) => void }) {
   const scene = useSky(), insets = useSafeAreaInsets(), clear = useTabClearance(), { width, height, fontScale } = useWindowDimensions(), aside = width > height;
   const shore = scene.sky[1], ink = contrast(DEEP, shore) >= 4.5 ? DEEP : '#FFFFFF', [words, setWords] = useState(0), [all, setAll] = useState(0);
   // the clock lies on the photo where it can be read there; else on a strip of sky above it. With no photo: on the drawing, which is dark
@@ -59,7 +59,7 @@ export function Home({ photo, looking, onOpenMap, onPlace }: { /** null: none ye
             </View>
             <View style={{ gap: over }}>
               <View testID="home-brand"><BrandLockup line tagline color={ink} size={brand} /></View>
-              <Button testID="home-map" title="Open my map" icon="map" kind="cta" size="lg" onPress={onOpenMap} />
+              <Button testID="home-map" title="Open my map" icon="map" kind="cta" size="lg" words={said} onPress={onOpenMap} />
             </View>
           </View>
         </View>
@@ -72,7 +72,8 @@ const mix = (a: string, b: string, k: number) => '#' + [1, 3, 5].map((i) => Math
 const SHORE = 46, /** from it to the words */ TOP = 6;
 function Wave({ width, ground }: { width: number; ground: string }) {
   return (
-    <Svg width={width} height={SHORE} viewBox="0 0 390 46" preserveAspectRatio="none" pointerEvents="none" style={{ position: 'absolute', left: 0, bottom: -1 }}>
+    // a dot wider than the page on each side: a phone that rounds its width down left a thin dark line at the right edge
+    <Svg width={Math.ceil(width) + 2} height={SHORE} viewBox="0 0 390 46" preserveAspectRatio="none" pointerEvents="none" style={{ position: 'absolute', left: -1, bottom: -1 }}>
       <Path d="M0 24 C 70 0 130 8 195 22 S 330 46 390 18 V46 H0 Z" fill="#FFFFFF" /><Path d="M0 30 C 70 6 130 14 195 28 S 330 50 390 24 V47 H0 Z" fill={ground} />
     </Svg>
   );

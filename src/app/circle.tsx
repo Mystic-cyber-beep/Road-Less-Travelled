@@ -2,6 +2,7 @@ import { Camera, CameraRef, Layer, Map } from '@maplibre/maplibre-react-native';
 import { router, useFocusEffect } from 'expo-router';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { View, useWindowDimensions } from 'react-native';
+import { BackButton } from '../components/BackButton';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { MapSource } from '../components/MapSource';
 import { LittleScene } from '../components/LittleScene';
@@ -44,7 +45,7 @@ export default function YourCircle() {
   const shapes = useMemo((): GeoJSON.FeatureCollection => ({ type: 'FeatureCollection', features: (c?.patches ?? []).flatMap((p): GeoJSON.Feature[] => p.area ? areaShape(p.area, { s: p.stage })
     : p.line!.length > 1 ? [{ type: 'Feature', properties: { s: p.stage }, geometry: { type: 'LineString', coordinates: p.line! } }] : []) }), [c]);
 
-  const back = <IconButton icon="arrow-back" label="Back" size={52} bg={c0.panel} color={c0.ink} onPress={() => router.back()} style={{ position: 'absolute', left: insets.left + 14, top: insets.top + 10 }} />;
+  const back = <BackButton float />;
   const pad = { paddingHorizontal: 20, paddingTop: insets.top + 76 }, sky = c0.look.skyText;
   if (!data) return <View style={{ flex: 1, backgroundColor: c0.look.land }}><Sky width={width} height={300} />{back}</View>;
   if (!c?.stages.length || !view) return (

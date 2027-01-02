@@ -4,6 +4,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { AccessibilityInfo, ActivityIndicator, Animated, AppState, Easing, Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useStatusBar } from '../../components/brand';
+import { Rise, feel } from '../../components/motion';
 import { Quiet } from '../../components/PosterPage';
 import { NIGHT, UnlitScene } from '../../components/UnlitScene';
 import { useTheme } from '../../theme';
@@ -68,7 +69,7 @@ function Page({ id, outing }: { id: string; outing: boolean }) {
   return (
     <View style={{ flex: 1, backgroundColor: NIGHT.land }}>
       <ScrollView onContentSizeChange={(_, h) => setTall(Math.round(h))} contentContainerStyle={{ flexGrow: 1, justifyContent: 'space-between', paddingTop: top, paddingBottom: insets.bottom + 14 }}>
-        {scene ? <Animated.View style={{ position: 'absolute', left: 0, top: 0, opacity: come.interpolate({ inputRange: [0, 0.35, 1], outputRange: [0, 1, 1] }), transform: [{ scale: come.interpolate({ inputRange: [0, 1], outputRange: [0.84, 1] }) }] }}><UnlitScene pick={scene} width={width} height={Math.max(height, tall)} horizon={horizon} base={base} lit={show === 'now' ? 'now' : day} still={still} figure={64} onLit={done} /></Animated.View> : null}
+        {scene ? <Animated.View style={{ position: 'absolute', left: 0, top: 0, opacity: come.interpolate({ inputRange: [0, 0.35, 1], outputRange: [0, 1, 1] }), transform: [{ scale: come.interpolate({ inputRange: [0, 1], outputRange: [0.84, 1] }) }] }}><UnlitScene pick={scene} width={width} height={Math.max(height, tall)} horizon={horizon} base={base} lit={show === 'now' ? 'now' : day} still={still} figure={64} onLit={() => { if (seen) feel.done(); done(); }} /></Animated.View> : null}
         <View onLayout={(e) => { const h = Math.round(e.nativeEvent.layout.height); setWords((w) => Math.max(w, h)); }} style={{ minHeight: words, paddingHorizontal: 20, maxWidth: 640, gap: 2, marginBottom: Math.max(0, base + 24 - top - words) }}>
           <T header cap={1.3} color={ink} style={{ fontWeight: '800', fontSize: 21, lineHeight: 27 }}>{trip?.name ?? ' '}</T>
           <T cap={1.4} color={ink} style={{ fontWeight: '600', fontSize: 16, lineHeight: 22 }}>{trip?.wait === 'reception' ? 'Saved. It lights up once the road map gets here.' : trip?.wait ? 'Saved. Finding your streets…' : trip?.says || ' '}</T>
@@ -79,10 +80,10 @@ function Page({ id, outing }: { id: string; outing: boolean }) {
         {trip === undefined ? <ActivityIndicator color={NIGHT.gold} /> : null}
         <View style={{ paddingHorizontal: 16, gap: 8, width: '100%', maxWidth: 560, alignSelf: 'center' }}>
           {trip?.wait === 'reception' || (trip?.wait && slow) ? <T cap={1.4} center color={ink} style={{ fontSize: 17, lineHeight: 24 }}>You can close this. It’ll light up another time you’re here.</T> : null}
-          {day && next ? <><Button size="xl" kind="cta" title={next === 'card' ? 'See your postcard' : 'See the trip'} onPress={() => (SHOW.postcards && next === 'card' ? router.replace({ pathname: '/postcard', params: { journey: trip!.card! } }) : router.replace(`/journey/${trip!.main}`))} /><View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-evenly' }}>
+          {day && next ? <Rise style={{ gap: 8 }}><Button size="xl" kind="cta" title={next === 'card' ? 'See your postcard' : 'See the trip'} onPress={() => (SHOW.postcards && next === 'card' ? router.replace({ pathname: '/postcard', params: { journey: trip!.card! } }) : router.replace(`/journey/${trip!.main}`))} /><View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-evenly' }}>
               {still ? null : <Quiet cap={1.4} title="Light it again" ink={ink} onPress={light} />}
               {trip?.more ? <Quiet cap={1.4} title="Whole outing" label="See the whole outing" ink={ink} onPress={() => router.replace({ pathname: '/lit/[id]', params: { id, outing: '1' } })} /> : null}
-            </View></> : null}
+            </View></Rise> : null}
           <T cap={1.2} center color={ink} style={{ fontSize: 12, lineHeight: 16 }}>{scene?.dim.length || scene?.lit.length ? 'Roads © OpenStreetMap contributors' : ' '}</T>
         </View>
       </ScrollView>

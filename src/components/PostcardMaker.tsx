@@ -3,6 +3,7 @@ import * as Haptics from 'expo-haptics';
 import { router } from 'expo-router';
 import React, { ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, Animated, Image, Keyboard, Pressable, ScrollView, Share, TextInput, View, useWindowDimensions } from 'react-native';
+import { BackButton } from './BackButton';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg from 'react-native-svg';
 import { SHOW } from '../config/release';
@@ -158,8 +159,8 @@ export function PostcardMaker({ journey, feed, find, lead: first }: { journey?: 
   const says = ['Your postcard', words.name, secret ? KEPT : null, words.figure && `${words.figure} ${words.tail}`, written, map?.way.length ? 'A map of the way you went, without where you started and finished' : null].filter(Boolean).join('. ');
   const landing = { transform: [{ translateY: drop.interpolate({ inputRange: [0, 1], outputRange: [-60, 0] }) }, { rotate: drop.interpolate({ inputRange: [0, 1], outputRange: ['-9deg', '-1.2deg'] }) }] };
   const top = (right?: ReactNode) => (
-    <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingTop: insets.top + 12, paddingHorizontal: 16, paddingBottom: 6 }}>
-      <SquareButton icon="chevron-back" label="Back" onPress={back} />{right}
+    <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingTop: insets.top + 8, paddingHorizontal: 16, paddingBottom: 6 }}>
+      <BackButton onPress={back} />{right}
     </View>
   );
   const foot = (x: ReactNode) => <View style={{ paddingHorizontal: 18, paddingTop: 10, paddingBottom: Math.max(14, insets.bottom + 6), gap: 8, backgroundColor: t.bg }}>{x}</View>;

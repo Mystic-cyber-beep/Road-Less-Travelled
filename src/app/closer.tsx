@@ -2,6 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, AccessibilityInfo, FlatList, Linking, Platform, Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
+import { BackButton } from '../components/BackButton';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Sheet } from '../components/PinButton';
 import { PAPER } from '../core/bigType';
@@ -85,7 +86,7 @@ export default function CloserThanYouThink() {
               : <End onAgain={() => go(0)} />}
           </View>
         )} />
-      <Round icon="chevron-back" label="Back" onPress={() => { settle(); if (router.canGoBack()) router.back(); else router.dismissTo('/'); }} style={{ position: 'absolute', left: 16, top: insets.top + 10 }} />
+      <BackButton float onPress={() => { settle(); if (router.canGoBack()) router.back(); else router.dismissTo('/'); }} />
       {gone ? (
         <View accessibilityLiveRegion="polite" style={{ position: 'absolute', left: 16, right: 16, top: insets.top + 70, borderRadius: 18, backgroundColor: t.card, paddingLeft: 16, paddingRight: 6, minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
           <T style={{ flex: 1, fontWeight: '700', paddingVertical: 8 }}>{`Lovely. We won’t suggest ${gone.place.name} again.`}</T>
@@ -222,7 +223,7 @@ function Quiet({ title, text, action, busy, bare }: { title: string; text?: stri
         {action}
         {busy || bare ? null : <Plain title="Open my map" onPress={openLiveMap} />}
       </ScrollView>
-      {bare ? null : <Round icon="chevron-back" label="Back" onPress={() => (router.canGoBack() ? router.back() : router.dismissTo('/'))} style={{ position: 'absolute', left: 16, top: insets.top + 10 }} />}
+      {bare ? null : <BackButton float />}
     </View>
   );
 }

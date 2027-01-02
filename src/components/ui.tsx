@@ -2,12 +2,13 @@ import { Ionicons } from '@expo/vector-icons';
 import { TRACING, answers, touchWait, trace } from '../services/trace';
 import React, { Children, ReactNode, createContext, useContext, useLayoutEffect, useRef, useState } from 'react';
 import {
-  ActivityIndicator, Platform, Pressable, StyleProp, StyleSheet, Switch, Text, TextInput, TextInputProps, TextProps, TextStyle, View, ViewStyle, useWindowDimensions,
+  ActivityIndicator, Animated, Platform, Pressable, StyleProp, StyleSheet, Switch, Text, TextInput, TextInputProps, TextProps, TextStyle, View, ViewStyle, useWindowDimensions,
 } from 'react-native';
 import { PAPER, bigSize } from '../core/bigType';
 import { fitSize } from '../core/fitWords';
 import { figureWidth } from '../core/figures';
 import { readable } from '../core/posterMap';
+import { Press } from './motion';
 import { usePanelTheme } from './nightPanels';
 import { BIG_FONT, Theme, cardShadow, radius } from '../theme';
 
@@ -98,18 +99,18 @@ export function Card({ children, style, onPress, label }: { children: ReactNode;
   const base: ViewStyle = { backgroundColor: t.card, borderRadius: radius.lg, padding: 16 };
   if (onPress)
     return (
-      <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={label} style={({ pressed }) => [base, pressed && { opacity: 0.85 }, style]}>
+      <Press dim={0.85} onPress={onPress} accessibilityRole="button" accessibilityLabel={label} style={[base, style]}>
         <OffHeader>{children}</OffHeader>
-      </Pressable>
+      </Press>
     );
   return <View style={[base, style]}><OffHeader>{children}</OffHeader></View>;
 }
 
 const inkOn = (hex: string) => { const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)); return r * 0.299 + g * 0.587 + b * 0.114 > 140 ? '#1B1206' : '#FFFFFF'; };
 
-export function Button({ title, onPress, icon, kind = 'primary', size = 'md', disabled, loading, style, color, testID, label, hint }: {
+export function Button({ title, onPress, icon, kind = 'primary', size = 'md', disabled, loading, style, color, testID, label, hint, words }: {
   title: string; /** said instead of the title, where the page has many of the same button */ label?: string; hint?: string; onPress?: (e?: any) => void; icon?: IconName; kind?: 'primary' | 'secondary' | 'ghost' | 'danger' | 'accent' | 'cta' | /** solid and light: the main button on a photo or a coloured band */ 'paper';
-  size?: 'md' | 'lg' | 'xl' | 'sm'; disabled?: boolean; loading?: boolean; style?: StyleProp<ViewStyle>; color?: string; /** the phone walkthroughs press it by this, whatever its words say (tools/live-test) */ testID?: string;
+  size?: 'md' | 'lg' | 'xl' | 'sm'; disabled?: boolean; loading?: boolean; style?: StyleProp<ViewStyle>; color?: string; /** how much of its words and picture is there, while the button itself stays (motion.tsx) */ words?: Animated.AnimatedInterpolation<number>; /** the phone walkthroughs press it by this, whatever its words say (tools/live-test) */ testID?: string;
 }) {
   const t = usePanelTheme();
   const bg = color ?? { primary: t.primary, secondary: t.cardAlt, ghost: 'transparent', danger: t.danger, accent: t.accent, cta: t.cta, paper: PAPER.bg }[kind];
@@ -117,8 +118,12 @@ export function Button({ title, onPress, icon, kind = 'primary', size = 'md', di
   const h = { sm: 36, md: 48, lg: 60, xl: 72 }[size];
   const fs = { sm: 14, md: 16, lg: 19, xl: 21 }[size];
   const Label = /\s/.test(title) ? Text : FitText; // one long word can't go onto a second line
+  const face = <>
+    {loading ? <ActivityIndicator color={fg} /> : icon ? <Ionicons name={icon} size={fs + 4} color={fg} /> : null}
+    <Label style={{ color: fg, fontFamily: BIG_FONT, fontSize: fs, letterSpacing: -0.2, flexShrink: 1, textAlign: 'center' }} numberOfLines={/\s/.test(title) ? 2 : 1} maxFontSizeMultiplier={1.4}>{title}</Label>
+  </>;
   return (
-    <Pressable
+    <Press
       testID={testID}
       hitSlop={size === 'sm' ? { top: 4, bottom: 4 } : undefined}
       accessibilityRole="button"
@@ -128,16 +133,14 @@ export function Button({ title, onPress, icon, kind = 'primary', size = 'md', di
       onPressIn={TRACING ? (e) => { const waited = touchWait(e); trace('press-in', { title, waited }); if (testID) answers.press(testID, waited); } : undefined}
       onPressOut={TRACING ? () => trace('press-out', { title }) : undefined}
       onPress={TRACING && onPress ? (e) => { trace('press', { title }); onPress(e); } : onPress}
-      style={({ pressed }) => [
+      style={[
         { minHeight: h, paddingVertical: 4, borderRadius: size === 'sm' ? 12 : 18, backgroundColor: bg, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', paddingHorizontal: size === 'sm' ? 14 : 20, gap: 8, maxWidth: '100%' },
         (disabled || loading) && { opacity: 0.5 },
-        pressed && { transform: [{ scale: 0.98 }], opacity: 0.9 },
         style,
       ]}
     >
-      {loading ? <ActivityIndicator color={fg} /> : icon ? <Ionicons name={icon} size={fs + 4} color={fg} /> : null}
-      <Label style={{ color: fg, fontFamily: BIG_FONT, fontSize: fs, letterSpacing: -0.2, flexShrink: 1, textAlign: 'center' }} numberOfLines={/\s/.test(title) ? 2 : 1} maxFontSizeMultiplier={1.4}>{title}</Label>
-    </Pressable>
+      {words ? <Animated.View style={{ flexShrink: 1, flexDirection: 'row', alignItems: 'center', gap: 8, opacity: words }}>{face}</Animated.View> : face}
+    </Press>
   );
 }
 
@@ -146,22 +149,21 @@ export function IconButton({ icon, onPress, label, size = 48, color, bg, style, 
 }) {
   const t = usePanelTheme();
   return (
-    <Pressable
+    <Press
       testID={testID}
       accessibilityRole="button"
       accessibilityLabel={label}
       onPress={onPress}
       hitSlop={6}
-      style={({ pressed }) => [
+      style={[
         { width: size, height: size, borderRadius: size / 2, backgroundColor: bg ?? t.overlay, alignItems: 'center', justifyContent: 'center' },
         bg === undefined && cardShadow(t),
-        pressed && { opacity: 0.8, transform: [{ scale: 0.95 }] },
         style,
       ]}
     >
       <Ionicons name={icon} size={size * 0.48} color={color ?? t.text} />
       {badge ? <View style={{ position: 'absolute', top: 8, right: 8, width: 9, height: 9, borderRadius: 5, backgroundColor: t.accent }} /> : null}
-    </Pressable>
+    </Press>
   );
 }
 
@@ -170,10 +172,10 @@ export function SquareButton({ icon, label, onPress, on, loading, kind = 'second
   const t = usePanelTheme();
   const bg = on ? t.text : kind === 'paper' ? PAPER.bg : t.cardAlt, fg = on ? t.bg : kind === 'paper' ? PAPER.ink : t.text;
   return (
-    <Pressable testID={testID} onPress={onPress} disabled={loading} accessibilityRole="button" accessibilityLabel={label} accessibilityState={on === undefined ? undefined : { selected: on }}
-      style={({ pressed }) => [{ width: tall ? 60 : 48, minHeight: tall ? 60 : 48, borderRadius: 18, backgroundColor: bg, alignItems: 'center', justifyContent: 'center' }, pressed && { opacity: 0.8 }]}>
+    <Press testID={testID} onPress={onPress} disabled={loading} accessibilityRole="button" accessibilityLabel={label} accessibilityState={on === undefined ? undefined : { selected: on }}
+      style={{ width: tall ? 60 : 48, minHeight: tall ? 60 : 48, borderRadius: 18, backgroundColor: bg, alignItems: 'center', justifyContent: 'center' }}>
       {loading ? <ActivityIndicator color={fg} /> : <Ionicons name={icon} size={tall ? 25 : 23} color={tint ?? fg} />}
-    </Pressable>
+    </Press>
   );
 }
 
@@ -182,15 +184,15 @@ export function BigRow({ title, sub, onPress, icon, right, label, testID }: { te
   const t = usePanelTheme();
   const onHeader = useContext(HeaderCtx);
   return (
-    <Pressable testID={testID} onPress={onPress} accessibilityRole="button" accessibilityLabel={label ?? (sub ? `${title}, ${sub}` : title)}
-      style={({ pressed }) => [{ flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 60, paddingVertical: 9 }, pressed && { opacity: 0.6 }]}>
+    <Press dim={0.6} testID={testID} onPress={onPress} accessibilityRole="button" accessibilityLabel={label ?? (sub ? `${title}, ${sub}` : title)}
+      style={{ flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 60, paddingVertical: 9 }}>
       {icon ? <Ionicons name={icon} size={25} color={onHeader ? t.headerText : t.primary} /> : null}
       <View style={{ flex: 1 }}>
         <T variant="displaySm">{title}</T>
         {sub ? <T variant="small">{sub}</T> : null}
       </View>
       {right === undefined ? <Ionicons name="chevron-forward" size={20} color={onHeader ? t.headerMuted : t.muted} /> : right}
-    </Pressable>
+    </Press>
   );
 }
 
@@ -198,22 +200,21 @@ export function Chip({ label, spoken, selected, onPress, color, icon, dot, big }
   const t = usePanelTheme();
   const active = color ?? t.primary;
   return (
-    <Pressable
+    <Press
       onPress={onPress}
       hitSlop={{ top: 4, bottom: 4 }}
       accessibilityRole="button"
       accessibilityLabel={spoken ?? label}
       accessibilityState={{ selected }}
-      style={({ pressed }) => [
+      style={[
         { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 14, paddingVertical: 4, minHeight: big ? 48 : 40, borderRadius: 14, backgroundColor: selected ? active : t.cardAlt },
         big && { maxWidth: '100%' },
-        pressed && { opacity: 0.85 },
       ]}
     >
       {dot ? <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: dot, borderWidth: selected ? 1.5 : 0, borderColor: '#fff' }} /> : null}
       {icon ? <Ionicons name={icon} size={16} color={selected ? (color ? '#fff' : t.primaryText) : t.text} /> : null}
       <Text style={{ color: selected ? (color ? '#fff' : t.primaryText) : t.text, fontWeight: '700', fontSize: 15, flexShrink: 1 }} maxFontSizeMultiplier={1.5}>{label}</Text>
-    </Pressable>
+    </Press>
   );
 }
 

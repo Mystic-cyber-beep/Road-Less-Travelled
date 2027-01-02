@@ -1,6 +1,7 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import React, { useEffect, useState } from 'react';
 import { Alert, AppState, View, useWindowDimensions } from 'react-native';
+import { BackButton } from '../../components/BackButton';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LittleScene } from '../../components/LittleScene';
 import { BIG, Go, Quiet, Sky, usePage } from '../../components/PosterPage';
@@ -34,7 +35,7 @@ export default function WalkCloseUp() {
   useEffect(() => { const s = AppState.addEventListener('change', (x) => { if (x !== 'active') setPlaying(false); }); return () => s.remove(); }, []);
   if (w === undefined) return <View style={{ flex: 1, backgroundColor: c.look.land }} />;
 
-  const back = <IconButton icon="arrow-back" label="Back" size={52} bg={c.panel} color={c.ink} onPress={() => router.back()} style={{ position: 'absolute', left: insets.left + 14, top: insets.top + 10 }} />;
+  const back = <BackButton float />;
   const pad = { paddingHorizontal: 20, paddingTop: insets.top + 76 };
   if (!w || !w.pts.length || recording) return (
     <View style={{ flex: 1, backgroundColor: c.look.land }}>

@@ -3,6 +3,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { router, useLocalSearchParams, useNavigation } from 'expo-router';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AccessibilityInfo, AppState, BackHandler, PanResponder, Platform, Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
+import { BackButton } from '../../components/BackButton';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { newClips, useScreenReader } from '../../components/TripClip';
 import { PosterTripMap } from '../../components/PosterTripMap';
@@ -264,7 +265,7 @@ function Player({ id, tl, name, demo, outing, work, onWork }: { id: string; tl: 
       {/* top: where and when */}
       {tv ? null : <View pointerEvents="box-none" style={{ position: 'absolute', top: insets.top + 8, left: insets.left + 12, right: insets.right + 12, gap: 8 }}>
         <View style={{ flexDirection: 'row', gap: 8, alignItems: 'flex-start', alignSelf: 'flex-start', maxWidth: poster ? (wide ? '70%' : '82%') : wide ? 330 : '100%' }} onLayout={(e) => setTopW(Math.round(e.nativeEvent.layout.width))}>
-          {bare && alone ? null : <IconButton icon="arrow-back" label="Back" size={52} onPress={() => router.back()} />}
+          {bare && alone ? null : <View style={{ paddingVertical: 2 }}><BackButton over /></View>}
           <View accessible style={[{ flexShrink: 1, backgroundColor: poster ? undefined : t.overlay, borderRadius: 18, paddingHorizontal: poster ? 4 : 14, paddingVertical: poster ? 2 : 8, minHeight: 52, justifyContent: 'center' }, poster ? null : cardShadow(t)]}>
             {(bare && alone) || (big && demo) || (note && wide) ? null : <T cap={1.4} color={inSky} style={{ fontWeight: '800' }} numberOfLines={big || (poster && wide) ? 1 : 2}>{name}</T>}
             <T variant="small" cap={1.5} color={inSky ?? t.text}>{when.trim() ? when : when ? 'No time for this part' : 'Time not recorded'}</T>

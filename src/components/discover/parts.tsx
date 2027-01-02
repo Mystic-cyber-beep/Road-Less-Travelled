@@ -9,6 +9,7 @@ import { contrast } from '../../core/posterMap';
 import { centreFor, viewOf } from '../../core/tripStory';
 import type { GalleryPhoto } from '../../services/placeGallery';
 import { useMapStyle } from '../../services/mapStyle';
+import { useMapVeil } from '../MapVeil';
 import { BIG_FONT } from '../../theme';
 import { INK, PAPER_WHITE } from '../PostcardArt';
 import { MapSource } from '../MapSource';
@@ -47,7 +48,7 @@ export const PlacePin = ({ size, color }: { size: number; color: string }) => (
 );
 /** From here to there on the poster map. The dashes join the two places; they are not a route, and nothing says they are. `MapCredit` goes over it wherever it is used, clear of what covers the map. */
 export function WayMap({ here, to, width, height, top, bottom, lean = 38, still: frozen, closeUp }: { here: LonLat | null; to: LonLat; width: number; height: number; /** what covers it, in points */ top: number; bottom: number; lean?: number; /** nobody can move it by hand */ still?: boolean; /** look at `to` itself, exactly in the middle, this close; the way there runs off the edge */ closeUp?: number }) {
-  const c = usePage(), { mapStyle, onDidFailLoadingMap } = useMapStyle(), still = useReduceMotion(), cam = useRef<CameraRef>(null), pitch = c.lean * lean;
+  const c = usePage(), { mapStyle, onDidFailLoadingMap } = useMapStyle(), still = useReduceMotion(), cam = useRef<CameraRef>(null), pitch = c.lean * lean, veil = useMapVeil(c.look.land, c.look.night);
   const view = useMemo(() => {
     if (closeUp) return { center: to, zoom: closeUp, pitch };
     const v = viewOf(here ? [here, to] : [to], { width, height: Math.max(90, height - top - bottom) }, 34, 12.5);
@@ -64,7 +65,7 @@ export function WayMap({ here, to, width, height, top, bottom, lean = 38, still:
   if (!view) return <View style={{ width, height, backgroundColor: c.look.land }} />;
   return (
     <View pointerEvents={frozen ? 'none' : 'auto'} style={{ width, height, backgroundColor: c.look.land }} accessible accessibilityRole="image" accessibilityLabel="Map of where it is from here">
-      <Map style={{ flex: 1 }} mapStyle={mapStyle} onDidFailLoadingMap={onDidFailLoadingMap} logo={false} attribution={false} compass={false} scaleBar={false} touchRotate={false} touchPitch={false}>
+      <Map style={{ flex: 1 }} mapStyle={mapStyle} onDidFailLoadingMap={onDidFailLoadingMap} onDidFinishLoadingMap={veil.came} logo={false} attribution={false} compass={false} scaleBar={false} touchRotate={false} touchPitch={false}>
         <Camera ref={cam} initialViewState={first.current!} />
         <MapSource id="way" data={line}>
           <Layer id="way-edge" type="line" layout={{ 'line-cap': 'round' }} paint={{ 'line-color': c.edge, 'line-width': 9 }} />
@@ -72,7 +73,7 @@ export function WayMap({ here, to, width, height, top, bottom, lean = 38, still:
         </MapSource>
         {here && here[0] === to[0] && here[1] === to[1] ? null : <Marker id="way-to" lngLat={to} anchor="bottom"><View style={{ width: 48, height: 48 }}><PlacePin size={48} color={c.go} /></View></Marker>}
         {here ? <Marker id="way-you" lngLat={here} anchor="center"><View style={{ width: 22, height: 22, borderRadius: 11, backgroundColor: c.look.sea, borderWidth: 4, borderColor: '#FFFFFF' }} /></Marker> : null}
-      </Map>
+      </Map>{veil.over}
     </View>
   );
 }

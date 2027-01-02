@@ -3,13 +3,14 @@ import { forSale } from '../../services/wanderer';
 import { Ionicons } from '@expo/vector-icons';
 import { closedHere, recommendOnly, verdictFor } from '../../services/recommend';
 import { useReports } from '../../services/placeReports';
+import { Shapes } from '../../components/Shapes';
 import { ReportPlaceButton } from '../../components/ReportPlace';
 import { Image } from 'expo-image';
 import { heroOf, leadPhotoKey, placeParam, usePlaceGallery } from '../../services/placeGallery';
 import { photoClashes } from '../../core/canonical';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, FlatList, Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
+import { Alert, FlatList, Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
 import { SceneArt } from '../../components/art';
 import { SavedPlacePhoto } from '../../components/PlacePhoto';
 import { PLACE_ART, categoryArt } from '../../components/artMap';
@@ -184,7 +185,7 @@ function Discoveries() {
             <EmptyState icon="compass-outline" title="No sample posts here" text="Try another area or kind of place." />
           ) : tab === 'nearby' ? (
             loadingNear || (origin && near == null) ? (
-              <Row style={{ padding: 24, justifyContent: 'center' }}><ActivityIndicator color={t.primary} /><T variant="small" style={{ flex: 1 }}>Finding places near you… The first time in an area this can take up to a minute.</T></Row>
+              <View style={{ paddingHorizontal: 20, paddingVertical: 12, gap: 20 }}><T variant="small">Finding places near you… The first time in an area this can take up to a minute.</T><Shapes kind="rows" n={4} label="Finding places near you" /></View>
             ) : !origin ? (
               <EmptyState icon="compass-outline" title="Where are you exploring?" text="Allow location, or open an area on the Explore map, and places worth a stop will appear here." action={<Button title="Open my map" icon="map" kind="secondary" onPress={() => openLiveMap()} />} />
             ) : (

@@ -1,6 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
-import * as Haptics from 'expo-haptics';
 import { router } from 'expo-router';
 import React, { ReactNode, useEffect, useRef, useState } from 'react';
 import { Animated, Keyboard, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleProp, TextInput, View, ViewStyle, useWindowDimensions } from 'react-native';
@@ -11,6 +10,7 @@ import { Pin, PinSource, pinAsPlace, sourcePlace } from '../core/pins';
 import { heroOf, usePlaceGallery } from '../services/placeGallery';
 import { FIRST_BOARD, boardsWith, closePinPicker, pinFor, createBoard, openPinPicker, pinTo, pinToOne, sortBoards, summarise, unpin, usePinPicker, usePins, movePin, pickerInstead, usedBoard, useSaving } from '../services/pins';
 import { useReduceMotion } from '../services/reduceMotion';
+import { MOVE, Rise, feel } from './motion';
 import { toast } from '../state/store';
 import { radius, useTheme } from '../theme';
 import { SceneArt } from './art';
@@ -71,10 +71,11 @@ export function Sheet({ visible, onClose, title = '', subtitle, bare, everyPage,
   return (
     <>
     {visible ? <CloseWithPage onClose={onClose} everyPage={everyPage} /> : null}
-    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose} statusBarTranslucent>
+    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose} statusBarTranslucent>
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
         <Pressable style={{ flex: 1, backgroundColor: '#0000007A' }} onPress={onClose} accessibilityLabel="Close" />
-        <View style={{ backgroundColor: t.bg, borderTopLeftRadius: 24, borderTopRightRadius: 24, paddingTop: 10, paddingBottom: lift ? 10 : insets.bottom + 14, marginBottom: lift, maxHeight: lift ? (winH - lift) * 0.9 : '82%' }}>
+        {/* the page behind dims where it is, and only the sheet comes up */}
+        <Rise by={Math.round(winH * 0.4)} ms={MOVE.fade} whole style={{ backgroundColor: t.bg, borderTopLeftRadius: 24, borderTopRightRadius: 24, paddingTop: 10, paddingBottom: lift ? 10 : insets.bottom + 14, marginBottom: lift, maxHeight: lift ? (winH - lift) * 0.9 : '82%' }}>
           <View style={{ alignSelf: 'center', width: 40, height: 4, borderRadius: 2, backgroundColor: t.border, marginBottom: bare ? 54 : 10 }} />
           {bare ? null : <Row style={{ paddingHorizontal: 20, marginBottom: 6, alignItems: 'flex-start' }}>
             <View style={{ flex: 1 }}>
@@ -89,7 +90,7 @@ export function Sheet({ visible, onClose, title = '', subtitle, bare, everyPage,
           {bare ? (
             <View style={{ position: 'absolute', right: 16, top: 10 }}><SquareButton icon="close" label="Close" onPress={onClose} /></View>
           ) : null}
-        </View>
+        </Rise>
       </KeyboardAvoidingView>
     </Modal>
     </>
@@ -102,8 +103,6 @@ export function PinThumb({ pin, size, radius: r = 10 }: { pin: Pin | null; size:
   if (!pin) return <View style={{ width: size, height: size, borderRadius: r, backgroundColor: t.cardAlt, alignItems: 'center', justifyContent: 'center' }}><Ionicons name="images-outline" size={size * 0.4} color={t.muted} /></View>;
   return <PinPicture pin={pin} width={size} height={size} rounded={r} />;
 }
-
-const thump = () => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {}); };
 
 /** The ring that fills and gives a hop as something lands on a board. */
 function Tick({ on }: { on: boolean }) {
@@ -144,10 +143,10 @@ export function PinPickerHost() {
         const pin = pinFor(source, s);
         if (pin) { await unpin(boardId, pin.id); toast(`Removed from ${boardName}`, 'pin-outline'); }
       } else {
-        thump();
         const from = pickerInstead(), pin = pinFor(source, s);
         if (from && pin && on.has(from)) { await movePin(pin.id, from, boardId); toast(`Moved to ${boardName}`, 'pin'); }
         else { await pinTo([boardId], source); toast(`Saved to ${boardName}`, 'pin'); }
+        feel.done();
         usedBoard(boardId);
       }
     } catch { toast('That didn’t save. Try again.'); } finally { setBusy(false); }
@@ -161,7 +160,7 @@ export function PinPickerHost() {
       let b: { id: string; name: string };
       if (from && pin && on.has(from)) { b = await createBoard({ name: n }); await movePin(pin.id, from, b.id); }
       else b = (await pinToOne(source, () => ({ name: n }))).board;
-      thump();
+      feel.done();
       usedBoard(b.id);
       toast(`Saved to ${b.name}`, 'pin');
       setNaming(null);

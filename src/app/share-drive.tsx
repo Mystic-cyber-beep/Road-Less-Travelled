@@ -3,7 +3,8 @@ import * as ImagePicker from 'expo-image-picker';
 import * as Sharing from 'expo-sharing';
 import { useLocalSearchParams } from 'expo-router';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, Platform, Pressable, ScrollView, Share, TextInput, View, useWindowDimensions } from 'react-native';
+import { Alert, Platform, Pressable, ScrollView, Share, TextInput, View, useWindowDimensions } from 'react-native';
+import { Shapes } from '../components/Shapes';
 import { DriveMap } from '../components/DriveMap';
 import { StopMap } from '../components/StopMap';
 import { PlainPage } from '../components/PlainPage';
@@ -68,7 +69,7 @@ export default function ShareDrive() {
   </View> : null;
   return (
     <PlainPage title="Share this drive" hold={hold}>
-      {why ? <View style={{ gap: 16 }}><T style={{ fontSize: 18, lineHeight: 26 }}>{why}</T>{list}</View> : !ready ? <View style={{ paddingVertical: 60 }}><ActivityIndicator color={t.primary} size="large" accessibilityLabel="Making it ready" /></View> : <View style={{ gap: 16 }}>
+      {why ? <View style={{ gap: 16 }}><T style={{ fontSize: 18, lineHeight: 26 }}>{why}</T>{list}</View> : !ready ? <Shapes kind="print" n={1} label="Making it ready" /> : <View style={{ gap: 16 }}>
         <View onTouchStart={() => setHold(true)} onTouchEnd={() => setHold(false)} onTouchCancel={() => setHold(false)} style={{ borderRadius: 20, overflow: 'hidden' }}>
           <DriveMap parts={made!.drive.parts} width={width} height={Math.round(width * 0.95)} label={`Map of what will be shared: ${fmtKm(driveLength(ready.drive), 0)}`} />
         </View>

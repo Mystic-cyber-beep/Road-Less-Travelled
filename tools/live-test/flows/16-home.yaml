@@ -25,6 +25,19 @@ appId: app.roadlesstravelled
 - extendedWaitUntil: { visible: { id: 'map-follow' }, timeout: 30000 }
 - extendedWaitUntil: { visible: { id: 'map-start' }, timeout: 30000 }
 - takeScreenshot: 16-map
+# Home lifts off and fades: once it has, nothing of it is left over the map to take the presses. Start opens, and closes again
+- extendedWaitUntil: { notVisible: { id: 'home-photo' }, timeout: 10000 }
+- tapOn: { id: 'map-start' }
+- extendedWaitUntil: { visible: { id: 'start-driver' }, timeout: 15000 }
+- tapOn: { point: '50%, 12%' } # the map left above the choices puts them away
+- extendedWaitUntil: { notVisible: { id: 'start-driver' }, timeout: 15000 }
+# and Home coming back over the map: its own button answers, not the one under it
+- tapOn: { id: 'tab-home' }
+- extendedWaitUntil: { visible: { id: 'home-photo' }, timeout: 30000 }
+- extendedWaitUntil: { notVisible: { id: 'map-start' }, timeout: 10000 }
+- tapOn: { id: 'home-map' }
+- extendedWaitUntil: { visible: { id: 'map-start' }, timeout: 30000 }
+- assertNotVisible: { id: 'start-driver' }
 - tapOn: { id: 'tab-journeys' }
 - extendedWaitUntil: { notVisible: { id: 'map-follow' }, timeout: 30000 }
 # today's steps, or the line that says how to have them (a pretend phone with no step counter has neither): never a nought, and the line goes when it is told to
