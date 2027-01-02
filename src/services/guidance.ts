@@ -3,7 +3,7 @@ import { LonLat, haversine } from '../core/geo';
 import { Watch, movingUntil, newWatch, stepWatch } from '../core/moving';
 import { Again, Heard, heardNothing, nextWords } from '../core/navVoice';
 import type { Place } from '../core/places';
-import { NavFix, NavState, NavView, RoutePlan, asked, awayWords, THERE, newNav, planOf, rerouted, stepNav, unanswered, viewNav, wantsRoute } from '../core/navigation';
+import { NavFix, NavState, NavView, RoutePlan, asked, awayWords, THERE, newNav, planOf, rerouted, stepNav, trueHeading, unanswered, viewNav, wantsRoute } from '../core/navigation';
 import { Route } from '../core/navigation';
 import { Via, viaLeft } from '../core/joinRoutes';
 import { NoRoute, RoutePrefs, RouteProvider, getRoute, routeProvider } from './routing';
@@ -112,8 +112,12 @@ function listen() {
   L.watchPositionAsync({ accuracy: L.Accuracy.BestForNavigation, timeInterval: 1000, distanceInterval: 0, mayShowUserSettingsDialog: false }, hear).then((x) => { if (over) x.remove(); else sub = x; }).catch(() => { if (!over && g) set({ ...g, problem: 'This phone isn’t giving the app its position. Check that location is on and allowed.' }); });
 }
 
-export function onFix(f: NavFix, now = clock()): void {
+/** the last few seconds, to tell which way they really go */
+let trail: NavFix[] = [];
+export function onFix(x: NavFix, now = clock()): void {
   if (!g) return;
+  trail = trail.filter((b) => b.t < x.t && x.t - b.t <= 6_000);
+  const f = { ...x, heading: trueHeading(trail, x) }; trail.push(x);
   watch = stepWatch(watch, { t: f.t, lat: f.lonlat[1], lon: f.lonlat[0], speed: f.speed, acc: f.acc });
   last = f;
   const nav = stepNav(g.plan, g.nav, f);

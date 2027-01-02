@@ -1,7 +1,7 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import { LonLat, compassWord, encodePolyline, haversine } from '../../core/geo';
-import { NavFix, NavState, RoutePlan, asked, awayWords, newNav, planOf, rerouted, stepNav, turnWords, viewNav, wantsRoute } from '../../core/navigation';
+import { NavFix, NavState, RoutePlan, asked, awayWords, newNav, planOf, rerouted, stepNav, trueHeading, turnWords, viewNav, wantsRoute } from '../../core/navigation';
 import { routeConfig } from '../../config/routing';
 import { askAgain, canAsk, carryOn, clock, closedByPhone, endGuidance, guidance, leaveIt, offerAt, onFix, startGuidance, tick, unfinished } from '../guidance';
 import { heardNothing, nextWords, spokenAway, warnAt } from '../../core/navVoice';
@@ -443,6 +443,27 @@ test('pulling up at the place there is nothing to press until the car stops, Bac
   expect(made.indexOf('g.moving && !trip.helper ? null')).toBeGreaterThan(0); expect(made.indexOf('g.moving && !trip.helper ? null')).toBeLessThan(made.indexOf('onPress={go[offer]}'));
   expect(src).toMatch(/if \(!shut\) return; const sub = BackHandler\.addEventListener\('hardwareBackPress', \(\) => true\)/);
   expect(src).not.toMatch(/limit/i);
+});
+
+describe('a phone whose direction is wrong', () => {
+  // run 114: on the route the whole time, the practice phone gave a direction more than 100 degrees out, and it said "off the route, turn around" three times
+  const south: LonLat[] = [[138.6, -34.88], [138.6, -34.89], [138.611, -34.89]];
+  test.each([['stuck', 300], ['none at all', null]] as [string, number | null][])('%s: still on the route, and no new way is looked for', async (_, heading) => {
+    require('expo-location').watchPositionAsync = async () => ({ remove: () => {} });
+    const asked: any[] = [], line = fine(south), route = { ...plan().route, line, distance: 2000, steps: [] };
+    startGuidance({ name: 'Made-up Falls', to: south[2] }, route, { by: { name: 'this phone', onPhone: true, route: async (r) => { asked.push(r); return route; } }, now: 0 });
+    for (const f of drive(south, 0, { heading })) { onFix(f, f.t); await new Promise((r) => setTimeout(r, 0)); if (f.t > 10_000) expect(guidance()!.view.phase).not.toBe('off'); }
+    expect(asked).toEqual([]); expect(guidance()!.view.phase).toBe('arrived'); endGuidance();
+  });
+  test('only when they have plainly gone straight another way: not at a stop, round a corner, or turning back', () => {
+    const at = (t: number, x: number, y: number, heading: number | null, acc = 8): NavFix => ({ t: t * 1000, lonlat: [138.6 + x / 91_290, -34.9 + y / 111_195], acc, speed: 10, heading });
+    expect(trueHeading([at(0, 0, 0, 300), at(1, 0, -10, 300)], at(2, 0, -20, 300))).toBeCloseTo(180, 0);
+    expect(trueHeading([at(0, 0, 0, 170), at(1, 0, -10, 170)], at(2, 0, -20, 170))).toBe(170); // near enough: the phone's own
+    expect(trueHeading([at(0, 0, 0, 10), at(1, 2, 3, 10)], at(2, 1, 1, 10))).toBe(10); // standing still
+    expect(trueHeading([at(0, 0, 0, 0), at(1, 0, 15, 0), at(2, 0, 25, 0)], at(3, 0, 8, 180))).toBe(180); // turned back
+    expect(trueHeading([at(0, 0, 0, 0), at(1, 0, 15, 0)], at(2, 0, 40, 200, 60))).toBe(200); // a vague place says nothing
+    expect(trueHeading([at(0, 0, 0, 0)], at(9, 0, -90, 0))).toBe(0); // too long ago
+  });
 });
 
 describe('with a stop on the way', () => {

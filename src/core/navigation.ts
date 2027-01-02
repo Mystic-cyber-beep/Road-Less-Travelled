@@ -160,6 +160,26 @@ export function stepNav(p: RoutePlan, s: NavState, f: NavFix): NavState {
   return next;
 }
 
+/**
+ * Which way they are really going. Some phones give a direction that is old or simply wrong; where they have been in the last few
+ * seconds isn't. So when they have plainly moved in a straight line another way, that is believed instead.
+ */
+export function trueHeading(before: readonly NavFix[], f: NavFix): number | null {
+  const said = f.heading != null && f.heading >= 0 ? f.heading : null;
+  if (f.acc == null || f.acc > 25) return said;
+  let gone = 0, next = f;
+  for (let i = before.length - 1; i >= 0 && f.t - before[i].t <= 6_000; i--) {
+    const b = before[i]; if (b.acc == null || b.acc > 25) return said;
+    gone += haversine(b.lonlat, next.lonlat); next = b;
+    const straight = haversine(b.lonlat, f.lonlat);
+    if (straight < Math.max(15, f.acc * 1.5)) continue;
+    if (straight < gone * 0.95) return said; // round a corner, or back the way they came
+    const way = bearing(b.lonlat, f.lonlat);
+    return said == null || bearingDiff(said, way) > 60 ? way : said;
+  }
+  return said;
+}
+
 /** Asking costs signal, battery and maybe money: wait longer each time, and stop after six. */
 export const MAX_ASKS = 6;
 /** One the phone works out itself costs nobody anything: as often as they turn off, this long apart. Somebody who likes to wander turns off a lot. */
