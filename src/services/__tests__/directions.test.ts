@@ -247,6 +247,7 @@ describe('no reception on the way', () => {
     expect(f).not.toHaveBeenCalled();
     expect(guidance()!.view.phase).toBe('arrived');
     expect(lines).toEqual([
+      'Starting. Head off on Made-up Road.',
       'In 800 metres, turn right onto Pretend Street.', 'In 300 metres, turn right onto Pretend Street.', 'Turn right onto Pretend Street.',
       'In 800 metres, at the roundabout, take exit 2 onto Invented Avenue.', 'In 350 metres, at the roundabout, take exit 2 onto Invented Avenue.', 'At the roundabout, take exit 2 onto Invented Avenue.',
       'In 300 metres, you arrive.', 'You’re at Made-up Falls',

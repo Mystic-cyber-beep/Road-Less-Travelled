@@ -204,7 +204,7 @@ export default function RoutePreview() {
           </View>
         ) : problem ? <View accessibilityLiveRegion="polite"><T color={t.danger}>{problem} Your maps app may still have the way.</T></View> : null}
         {route && by && !by.onPhone ? <ToggleRow title="Find a new way if I leave the route" subtitle={`Each time, ${by.name} is told where you are and which way you’re facing. Off: the line stays on the map, and a button asks once you’ve stopped.`} value={auto} onChange={setAuto} /> : null}
-        {shut ? null : <VoiceRow />}
+        {shut ? null : <VoiceRow walk={walk} />}
         <Row gap={8} style={{ alignItems: 'center' }}>
           <T variant="small" style={{ flex: 1 }}>New, and not yet proven on the road. Signs come first.</T>
           <Button title={more ? 'Close' : 'Good to know'} icon="information-circle" size="sm" kind="ghost" onPress={() => setMore(!more)} />
