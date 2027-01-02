@@ -107,7 +107,8 @@ pic() { local f; for f in "$OUT/$1.png" "$OUT/$1-window.png"; do [ -s "$f" ] && 
 # what the screen SHOWS, not what the log says: the car's home has these names on it, and our map never does
 home() { "$W" find "$(pic "$1")" "Now Playing" > /dev/null 2>&1 || "$W" find "$(pic "$1")" Messages > /dev/null 2>&1; }
 # ours only when our own credit line can be read on it, and the car's home can't. Anything else is not ours: no picture at all too
-ours() { local p; p=$(pic "$1"); [ -n "$p" ] && "$W" find "$p" OpenStreetMap > /dev/null 2>&1 && ! home "$1"; }
+ours() { local p; p=$(pic "$1"); [ -n "$p" ] && "$W" find "$p" "$OURS" > /dev/null 2> "$OUT/read-$1.txt" && ! home "$1"; }
+OURS="OpenStreetMap|OpenMapTiles|OpenFreeMap"
 # a map with something on it: run 136 had our credit over one flat blue
 looks() { local f; f=$("$W" flat "$(pic "$1")" 2> /dev/null); say "$1: one colour is ${f:-?} in 100 of the middle of the map"; [ "${f:-100}" -lt 90 ] || { BAD=1; say "  so it is EMPTY"; }; }
 gold() { local g; g=$("$W" gold "$(pic "$1")" 2> /dev/null); say "$1: gold roads are ${g:-?} in 1000 of the picture"; [ "${g:-0}" -ge 3 ] || { BAD=1; say "  so their own roads are NOT gold on it"; }; }
@@ -141,6 +142,7 @@ button() { local n; n=$(since | grep -cF "pressed: $3"); front; "$W" press $(at 
 said 'buttons shown' 20 || { BAD=1; say "the buttons NEVER came"; }
 if [ $SEEN != bare ]; then button 0.892 0.459 plus; button 0.892 0.597 minus; button 0.892 0.874 location.fill; fi
 if said 'first position' 30; then say "the car's map knows where it is"; else BAD=1; say "the map was NEVER told where it is"; fi
+if said 'the map has come' 60; then say "the map's own pieces came$(since | grep -q 'asking again' && echo ", after asking again")"; else BAD=1; say "the map's own pieces NEVER came"; fi
 if said 'map drawn' 120; then say "the map is drawn, with the phone's own page never opened"; else BAD=1; say "the map was NEVER drawn in 120 s"; fi
 sleep 5; shot 02-car-map; looks 02-car-map; gold 02-car-map
 
@@ -151,25 +153,37 @@ say "lock: $(script 'click menu item "Lock" of menu 1 of menu bar item "Device" 
 xcrun simctl io "$SIM" screenshot "$OUT/04-phone-locked.png" > /dev/null 2>&1
 moved 04-locked 05-locked-further-on "driving, phone locked"
 P1=$(pgrep -f "RoadLessTravelled.app/RoadLessTravelled" | head -1)
-xcrun simctl launch "$SIM" $ID > /dev/null; sleep 25; xcrun simctl io "$SIM" screenshot "$OUT/06-phone-opened-after.png" > /dev/null 2>&1; shot 06-car-beside-it
-P2=$(pgrep -f "RoadLessTravelled.app/RoadLessTravelled" | head -1)
-if [ -n "$P1" ] && [ "$P1" = "$P2" ]; then say "the phone's page was opened beside it, in the same app (06-phone-opened-after.png)"; else BAD=1; say "the app was CLOSED or started again on the way ('$P1', then '$P2')"; fi
+# a locked iPhone opens nothing, and its picture is black (run 143 took that for opened). Home twice wakes it and lets us in: it has no code
+for i in 1 2 3; do
+  script 'click menu item "Home" of menu 1 of menu bar item "Device" of menu bar 1' > /dev/null; sleep 3
+  L=$(xcrun simctl launch "$SIM" $ID 2>&1) && break; L=; sleep 3
+done
+sleep 25; xcrun simctl io "$SIM" screenshot "$OUT/06-phone-opened-after.png" > /dev/null 2>&1; shot 06-car-beside-it
+P2=$(pgrep -f "RoadLessTravelled.app/RoadLessTravelled" | head -1); DARK=$("$W" flat "$OUT/06-phone-opened-after.png" 2> /dev/null)
+if [ -z "$L" ] || [ "${DARK:-100}" -ge 97 ]; then BAD=1; say "the phone's page was NOT opened: the phone stayed locked (06-phone-opened-after.png)"
+elif [ -n "$P1" ] && [ "$P1" = "$P2" ]; then say "the phone's page was opened beside it, in the same app (06-phone-opened-after.png)"; else BAD=1; say "the app was CLOSED or started again on the way ('$P1', then '$P2')"; fi
 xcrun simctl ui "$SIM" appearance dark; sleep 12; shot 07-phone-dark
 say "the phone made dark: $(since | grep -cE '\[rlt-car\] night$') change(s) to night in the car, which can have a setting of its own (not counted)"
 if since | grep -E '\[rlt-car\] (.*NOT |not allowed|disconnected)' > /dev/null; then BAD=1; say "the car's screen also said: $(since | grep -oE '\[rlt-car\] (.*NOT |not allowed|disconnected).*' | sort -u | tr '\n' ' ')"; fi
 if ! ours 06-car-beside-it; then BAD=1; say "our map is NOT on the car's screen at the end"; fi
 
-# 6. by day; and with no position ever coming, which must never be an empty blue
-for try in day lost; do
+# 6. by day; with no position ever coming, which must never be an empty blue; and with the map's first request going nowhere
+for try in day lost cut; do
   xcrun simctl terminate "$SIM" $ID 2> /dev/null; sleep 4; choose $try; FROM=$(($(wc -l < "$OUT/car-log.txt") + 1)); drive; say "-- $try"
   press_app "try-$try" || { BAD=1; say "   not opened"; continue; }
   sleep 20; shot 08-$try
   # (the words may lie over our credit line)
   told() { "$W" find "$(pic 08-lost)" "Finding where" > /dev/null 2>&1; }
   if ! ours 08-$try && ! { [ $try = lost ] && told; }; then BAD=1; say "our map is NOT on the car's screen (08-$try)"; continue; fi
+  [ $try != cut ] || said 'the map has come' 30 || { BAD=1; say "asked again, and the map STILL didn't come"; }
+  [ $try != cut ] || { sleep 5; shot 08-cut; }
   looks 08-$try
   if [ $try = day ]; then gold 08-day
+  elif [ $try = cut ]; then if since | grep -q 'asking again'; then say "its first request went nowhere, and asked again it came"; else BAD=1; say "the first request wasn't cut off: nothing was tried"; fi
   elif told; then say "with no position the driver is told so, in words"
   else BAD=1; say "with no position the driver is told NOTHING (08-lost)"; fi
 done
-if [ $BAD = 0 ]; then end "OUR MAP IS ON THE CAR'S SCREEN. Now look at 02-car-map, 03-further-on, 08-day and 08-lost"; else end "a car screen came and something above is wrong"; fi
+# every answer the map's requests got, as the iPhone itself wrote them down
+{ echo "answers to the app's requests: $(grep -E "RoadLessTravelled\[.*Task <.*received response, status" "$OUT/car-log-all.txt" | grep -oE "status [0-9]+" | sort | uniq -c | tr '\n' ',')"
+  grep -E "RoadLessTravelled\[.*Task <.*finished with error" "$OUT/car-log-all.txt" | sed -E 's/^[^ ]+ ([0-9:.]+).*finished with error ([^ ]+).*Code=[-0-9]+ "([^"]*)".*/   \1 failed \2 \3/' | cut -c1-160 | head -20; } | tee -a "$OUT/car.txt"
+if [ $BAD = 0 ]; then end "OUR MAP IS ON THE CAR'S SCREEN. Now look at 02-car-map, 03-further-on, 08-day, 08-lost and 08-cut"; else end "a car screen came and something above is wrong"; fi

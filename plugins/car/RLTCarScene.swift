@@ -12,9 +12,10 @@ private let carLog = OSLog(subsystem: "app.roadlesstravelled", category: "car")
 private func note(_ what: String) { os_log("[rlt-car] %{public}@", log: carLog, type: .default, what) }
 
 /// The practice run may ask for fewer of Apple's parts, one try after another, to find which of them goes wrong (run 128). On a Mac's
-/// pretend iPhone only: everywhere else it is always all of them. "day" and "lost" are all of them too: by day, and with no position ever coming.
+/// pretend iPhone only: everywhere else it is always all of them. "day", "lost" and "cut" are all of them too: by day,
+/// with no position ever coming, and with the map's first request going nowhere.
 private enum Parts: String {
-  case all, buttons, bare, day, lost
+  case all, buttons, bare, day, lost, cut
   static var wanted: Parts {
     #if targetEnvironment(simulator)
     let file = FileManager.default.urls(for: .libraryDirectory, in: .userDomainMask).first?.appendingPathComponent("rlt-car-try")
@@ -38,7 +39,7 @@ final class RLTCarScene: UIResponder, CPTemplateApplicationSceneDelegate {
     note("connected \(Int(size.width))x\(Int(size.height)) at \(Int(window.traitCollection.displayScale)), \(scene.contentStyle == .dark ? "night" : "day")")
     let parts = Parts.wanted
     note("parts: \(parts.rawValue)")
-    let screen = RLTCarMap(night: scene.contentStyle == .dark && parts != .day, lost: parts == .lost)
+    let screen = RLTCarMap(night: scene.contentStyle == .dark && parts != .day, lost: parts == .lost, cut: parts == .cut)
     window.rootViewController = screen
     window.isHidden = false
     let template = CPMapTemplate(), buttons = RLTCarButtons(map: screen)
@@ -47,7 +48,7 @@ final class RLTCarScene: UIResponder, CPTemplateApplicationSceneDelegate {
     // first to find them. They stay
     template.automaticallyHidesNavigationBar = false
     template.hidesButtonsWithNavigationBar = false
-    screen.onWaiting = { [weak self] allowed in self?.say(allowed) }
+    screen.onWaiting = { [weak self] what in self?.say(what) }
     screen.onFound = { [weak self] in self?.unsay() }
     self.window = window
     self.screen = screen
@@ -69,16 +70,22 @@ final class RLTCarScene: UIResponder, CPTemplateApplicationSceneDelegate {
     words = nil
   }
 
-  /// No position yet: said in Apple's own panel, since nothing but a map may be drawn on the map. It goes by itself when one comes.
-  private func say(_ allowed: Bool) {
-    guard words == nil, let template else { return }
-    let words = CPNavigationAlert(
-      titleVariants: [allowed ? "Finding where you are" : "Location is off"],
-      subtitleVariants: [allowed ? "The map will follow you when it knows" : "So the map can't follow you"],
+  /// What is missing, said in Apple's own panel, since nothing but a map may be drawn on the map. It goes by itself when that comes.
+  private func say(_ what: RLTCarMap.Missing) {
+    guard let template else { return }
+    unsay()
+    let words: (title: String, more: String)
+    switch what {
+    case .position: words = ("Finding where you are", "The map will follow you when it knows")
+    case .permission: words = ("Location is off", "So the map can't follow you")
+    case .map: words = ("Waiting for the map", "It comes by itself when there is signal")
+    }
+    let panel = CPNavigationAlert(
+      titleVariants: [words.title], subtitleVariants: [words.more],
       image: nil, primaryAction: CPAlertAction(title: "OK", style: .default, handler: { _ in }), secondaryAction: nil, duration: 0)
-    template.present(navigationAlert: words, animated: true)
-    self.words = words
-    note(allowed ? "said: finding where you are" : "said: it is off")
+    template.present(navigationAlert: panel, animated: true)
+    self.words = panel
+    note("said: \(words.title)")
   }
   private func unsay() {
     guard words != nil else { return }
@@ -107,7 +114,9 @@ final class RLTCarScene: UIResponder, CPTemplateApplicationSceneDelegate {
 /// The map itself. Apple allows a map and nothing else under its own buttons.
 final class RLTCarMap: UIViewController, MLNMapViewDelegate {
   private var night: Bool
+  enum Missing { case position, permission, map }
   private let lost: Bool
+  private var cut: Bool
   private var map: MLNMapView?
   private let credit = UILabel()
   private var drawn = false
@@ -115,19 +124,36 @@ final class RLTCarMap: UIViewController, MLNMapViewDelegate {
   private var retry: Timer?
   private var wait: Timer?
   private var roadsFrom: Date?
-  /// No position after a while. Whether the phone has been allowed to give one.
-  var onWaiting: ((Bool) -> Void)?
+  private var arrived = false // a piece of the map itself, from the network or kept on the phone
+  private var again: Timer?
+  private var asked = 0
+  private var noted = 0
+  private var told = false
+  /// Something the driver would miss hasn't come after a while.
+  var onWaiting: ((Missing) -> Void)?
   var onFound: (() -> Void)?
 
-  init(night: Bool, lost: Bool) {
+  init(night: Bool, lost: Bool, cut: Bool) {
     self.night = night
+    self.cut = cut
     self.lost = lost
     super.init(nibName: nil, bundle: nil)
   }
   @available(*, unavailable) required init?(coder: NSCoder) { fatalError("made in code only") }
 
   /// The phone's own main map, by day and the blue night, with the gold of their own roads in it (src/__tests__/carMaps.test.ts makes both).
-  private var style: URL? { Bundle.main.url(forResource: night ? "rlt-car-night" : "rlt-car-day", withExtension: "json") }
+  private var style: URL? {
+    #if targetEnvironment(simulator)
+    // the practice run's "cut": the first time, a map whose address answers nobody
+    if cut, let real = Bundle.main.url(forResource: "rlt-car-night", withExtension: "json"), let text = try? String(contentsOf: real, encoding: .utf8) {
+      let file = FileManager.default.temporaryDirectory.appendingPathComponent("rlt-car-cut.json")
+      try? text.replacingOccurrences(of: "https://tiles.openfreemap.org/planet", with: "https://127.0.0.1:9/planet").write(to: file, atomically: true, encoding: .utf8)
+      return file
+    }
+    #endif
+    return ours
+  }
+  private var ours: URL? { Bundle.main.url(forResource: night ? "rlt-car-night" : "rlt-car-day", withExtension: "json") }
 
   override func viewDidLoad() {
     super.viewDidLoad()
@@ -158,6 +184,46 @@ final class RLTCarMap: UIViewController, MLNMapViewDelegate {
       credit.bottomAnchor.constraint(equalTo: view.safeAreaLayoutGuide.bottomAnchor, constant: -4),
     ])
     colour()
+    watch()
+  }
+
+  /// The map asks for the list of its tiles once. If that one request fails on its secure connection, MapLibre never tries again, and there is
+  /// no land, street or name for the rest of the drive: one weak moment of signal is enough (run 143). So while nothing at all has come, it is
+  /// given its map again: after 10 seconds, 20 more, and then every 30.
+  private func watch() {
+    again?.invalidate()
+    guard !arrived else { return }
+    again = Timer.scheduledTimer(timeInterval: TimeInterval(min(30, 10 * (asked + 1))), target: self, selector: #selector(askAgain), userInfo: nil, repeats: false)
+  }
+  @objc private func askAgain() {
+    guard !arrived else { return }
+    asked += 1
+    cut = false
+    note("no map yet, asking again (\(asked))")
+    if asked >= 2, found, !told {
+      told = true
+      onWaiting?(.map)
+    }
+    map?.styleURL = style
+    watch()
+  }
+
+  // how each piece of the map was answered: how big a piece, never which one. Not said on the main thread
+  nonisolated func mapView(_ mapView: MLNMapView, tileDidTriggerAction operation: MLNTileOperation, x: Int, y: Int, z: Int, wrap: Int, overscaledZ: Int, sourceID: String) {
+    guard sourceID == "openmaptiles" else { return }
+    let came = operation == .loadFromNetwork || operation == .loadFromCache
+    guard came || operation == .requestedFromNetwork || operation == .error else { return }
+    let what = operation == .loadFromNetwork ? "came" : operation == .loadFromCache ? "was kept here" : operation == .error ? "failed" : "asked for"
+    DispatchQueue.main.async { [weak self] in self?.piece(what, size: z, came: came) }
+  }
+  private func piece(_ what: String, size: Int, came: Bool) {
+    noted += 1
+    if noted <= 60 { note("tile, zoom \(size): \(what)") }
+    guard came, !arrived else { return }
+    arrived = true
+    again?.invalidate()
+    note("the map has come")
+    if found { onFound?() }
   }
 
   private var allowed: Bool {
@@ -174,12 +240,13 @@ final class RLTCarMap: UIViewController, MLNMapViewDelegate {
     if retry == nil { retry = Timer.scheduledTimer(timeInterval: 10, target: self, selector: #selector(locate), userInfo: nil, repeats: true) }
     if wait == nil { wait = Timer.scheduledTimer(timeInterval: known == nil ? 4 : 12, target: self, selector: #selector(waited), userInfo: nil, repeats: false) }
   }
-  @objc private func waited() { if !found { onWaiting?(allowed) } }
+  @objc private func waited() { if !found { onWaiting?(allowed ? .position : .permission) } }
 
   /// Before the map goes, or the clocks would keep it.
   func stop() {
     retry?.invalidate()
     wait?.invalidate()
+    again?.invalidate()
   }
 
   /// Asks the phone for positions. The map asks by itself only while it is drawing, and the car may make it before that: then it never
@@ -193,7 +260,8 @@ final class RLTCarMap: UIViewController, MLNMapViewDelegate {
   func mapView(_ mapView: MLNMapView, didUpdate userLocation: MLNUserLocation?) {
     guard !found, userLocation?.location != nil else { return }
     found = true
-    stop()
+    retry?.invalidate()
+    wait?.invalidate()
     note("first position")
     onFound?()
     follow()
@@ -224,6 +292,10 @@ final class RLTCarMap: UIViewController, MLNMapViewDelegate {
     note(night ? "night" : "day")
     drawn = false
     map?.styleURL = style
+    arrived = false
+    asked = 0
+    told = false
+    watch()
     colour()
   }
 

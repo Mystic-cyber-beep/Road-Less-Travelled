@@ -1,6 +1,6 @@
 // The Simulator's CarPlay window, for car.sh: where it is on the Mac's screen, where a word is in a picture of it, and a press or a swipe there.
 //   car-window list                      every Simulator window: number x y width height title
-//   car-window find <picture> <word>     where that word is, as two parts of one from the top left: 0.31 0.62
+//   car-window find <picture> <word>     where that word is, as two parts of one from the top left: 0.31 0.62. "one|other": either
 //   car-window differ <picture> <other>  how much of the one isn't the same in the other, in hundredths
 //   car-window flat <picture>            how much of its middle, clear of the car's own bar, our buttons and the credit, is one colour, in hundredths
 //   car-window gold <picture>            how much of it is the gold of somebody's own roads, in thousandths
@@ -48,13 +48,29 @@ case "list":
     print(w[kCGWindowNumber as String] as? Int ?? 0, Int(b["X"] ?? 0), Int(b["Y"] ?? 0), Int(b["Width"] ?? 0), Int(b["Height"] ?? 0), w[kCGWindowName as String] as? String ?? "")
   }
 case "find" where a.count == 4:
-  let ask = VNRecognizeTextRequest()
-  ask.recognitionLevel = .accurate
-  try VNImageRequestHandler(url: URL(fileURLWithPath: a[2])).perform([ask])
-  for seen in ask.results ?? [] {
-    let words = seen.topCandidates(1).first?.string ?? ""
-    complain("read: \(words)")
-    if words.lowercased().contains(a[3].lowercased()) { print(seen.boundingBox.midX, 1 - seen.boundingBox.midY); exit(0) }
+  // spaces and signs don't count, and small words are looked for again along the bottom, three times as big: run 143 couldn't read our credit
+  // off a picture where anybody can see it
+  let plain = { (s: String) in s.lowercased().filter { $0.isLetter || $0.isNumber } }
+  let wanted = a[3].split(separator: "|").map { plain(String($0)) }
+  guard let whole = NSImage(contentsOfFile: a[2])?.cgImage(forProposedRect: nil, context: nil, hints: nil) else { complain("no picture to read"); exit(1) }
+  func read(_ image: CGImage, _ place: (CGRect) -> (Double, Double)) throws {
+    let ask = VNRecognizeTextRequest()
+    ask.recognitionLevel = .accurate
+    ask.usesLanguageCorrection = false
+    try VNImageRequestHandler(cgImage: image).perform([ask])
+    for seen in ask.results ?? [] {
+      let words = seen.topCandidates(1).first?.string ?? ""
+      complain("read: \(words)")
+      if wanted.contains(where: { plain(words).contains($0) }) { let p = place(seen.boundingBox); print(p.0, p.1); exit(0) }
+    }
+  }
+  try read(whole) { ($0.midX, 1 - $0.midY) }
+  let h = whole.height / 7
+  if let strip = whole.cropping(to: CGRect(x: 0, y: whole.height - h, width: whole.width, height: h)),
+    let c = CGContext(data: nil, width: strip.width * 3, height: h * 3, bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue) {
+    c.interpolationQuality = .high
+    c.draw(strip, in: CGRect(x: 0, y: 0, width: strip.width * 3, height: h * 3))
+    if let big = c.makeImage() { try read(big) { ($0.midX, 1 - $0.midY * Double(h) / Double(whole.height)) } }
   }
   exit(1)
 case "differ" where a.count == 4:
