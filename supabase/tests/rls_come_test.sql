@@ -3,7 +3,7 @@
 set client_min_messages = notice;
 insert into auth.users (id, email) values ('a0000000-0000-4000-8000-000000000001', 'live-a@example.com'), ('a0000000-0000-4000-8000-000000000002', 'live-b@example.com'),
   ('a0000000-0000-4000-8000-000000000003', 'live-c@example.com'), ('a0000000-0000-4000-8000-000000000004', 'live-d@example.com') on conflict do nothing;
-create or replace function pg_temp.act(n int) returns void language plpgsql as $$ begin perform set_config('request.jwt.claim.sub', case when n = 0 then '' else 'a0000000-0000-4000-8000-00000000000' || n end, false); end $$;
+create or replace function pg_temp.act(n int) returns void language plpgsql as $$ begin perform set_config('request.headers', json_build_object('x-rlt-device', repeat('phone-' || n || '-', 5))::text, false); perform set_config('request.jwt.claim.sub', case when n = 0 then '' else 'a0000000-0000-4000-8000-00000000000' || n end, false); end $$;
 create or replace function pg_temp.fails(q text, want text) returns boolean language plpgsql as $$ begin execute q; return false; exception when others then return sqlerrm like want || '%'; end $$;
 create or replace function pg_temp.ok(b boolean, what text) returns void language plpgsql as $$ begin if b then raise notice 'ok: %', what; else raise exception 'FAILED: %', what; end if; end $$;
 create temp table v (k text primary key, x text); grant all on v to authenticated, anon;

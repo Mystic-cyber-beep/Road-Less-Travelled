@@ -30,7 +30,7 @@ q <<'SQL' 2>&1 | grep -oE '(ok|FAILED|PASSED): .*|ERROR.*'
 \set QUIET on
 set client_min_messages = notice;
 create function pg_temp.ok(b boolean, what text) returns void language plpgsql as $$ begin if b then raise notice 'ok: %', what; else raise exception 'FAILED: %', what; end if; end $$;
-create function pg_temp.act(n int) returns void language sql as $$ select set_config('request.jwt.claim.sub', 'b0000000-0000-4000-8000-00000000000' || n, false) $$;
+create function pg_temp.act(n int) returns void language sql as $$ select set_config('request.headers', json_build_object('x-rlt-device', repeat('phone-' || n || '-', 5))::text, false); select set_config('request.jwt.claim.sub', 'b0000000-0000-4000-8000-00000000000' || n, false) $$;
 create function pg_temp.fails(s text, want text) returns boolean language plpgsql as $$ begin execute s; return false; exception when others then return sqlerrm like want || '%'; end $$;
 insert into auth.users (id, email) select ('b0000000-0000-4000-8000-00000000000' || i)::uuid, 'tester' || i || '@example.com' from generate_series(1, 3) i;
 create temp table v (id uuid, code text); grant all on v to authenticated;
