@@ -67,7 +67,8 @@ const mix = (a: string, b: string, k: number) => '#' + [1, 3, 5].map((i) => Math
 const SHORE = 46, /** from it to the words */ TOP = 6;
 function Wave({ width, ground }: { width: number; ground: string }) {
   return (
-    <Svg width={width} height={SHORE} viewBox="0 0 390 46" preserveAspectRatio="none" pointerEvents="none" style={{ position: 'absolute', left: 0, bottom: -1 }}>
+    // a dot wider than the page on each side: a phone that rounds its width down left a thin dark line at the right edge
+    <Svg width={Math.ceil(width) + 2} height={SHORE} viewBox="0 0 390 46" preserveAspectRatio="none" pointerEvents="none" style={{ position: 'absolute', left: -1, bottom: -1 }}>
       <Path d="M0 24 C 70 0 130 8 195 22 S 330 46 390 18 V46 H0 Z" fill="#FFFFFF" /><Path d="M0 30 C 70 6 130 14 195 28 S 330 50 390 24 V47 H0 Z" fill={ground} />
     </Svg>
   );
