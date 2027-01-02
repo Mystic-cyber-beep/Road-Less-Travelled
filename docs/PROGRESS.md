@@ -15,6 +15,7 @@ each update. Two asks it turned up with nobody on them now have teams: the one T
 
 ## Where things stand
 
+- **2 Jan, `team/way-139`, run 139's iPhone directions** ☑️ in tests, not run on a phone. It was the test: one way was worked out, and the app told the busy Mac of it three times, as each answer took over four seconds. Each message now counts once. In `39`, "Turn around" was right: the test drove the car back to the start; it now goes on from where it is. Looking into it found a fault of the app's own, in 1.0.197 too: left on while parked some 45 m off the road, directions could say "off the route" and "new route" again and again. Now not until they are 60 m from where the way was given. Left: a GPS that is far out (40 m or so) and says it is sure can still do it.
 - **2 Jan, 21:05, run 139, the picked voice** ☑️ choosing and keeping a voice passes on both practice phones, and directions with a stop too. The long directions part passes on Android; on iPhone it stopped with the pretend drive never arriving: being read.
 - **2 Jan, 21:00, full check 198** failed on three tests, all the tests' own mistakes (an old word for Home being on top; the pretend phone had started to say "I'm here, now" as a parked car's zone is left). Mended; check 200 running. 1.0.197 isn't touched: it's from before both.
 - **2 Jan, 20:45, the new page for one trip and the new first opening joined** (Kara: yes to both) ☑️ tests and the web build, light and dark; not on a phone. Both practice phones asked with `[trips]`.
