@@ -13,7 +13,7 @@ appId: app.roadlesstravelled
     times: 6
     while: { notVisible: { id: 'welcome-skip' } }
     commands:
-      - runFlow: { when: { visible: { id: 'welcome-next' } }, commands: [{ tapOn: { id: 'welcome-next' } }] }
+      - runFlow: { when: { visible: { id: 'welcome-next' } }, commands: [{ tapOn: { id: 'welcome-next', optional: true } }] } # a slow look can find it on a page that has gone by the time it is pressed (run 150, iPhone); the last page is asked for below
       - waitForAnimationToEnd: { timeout: 3000 }
 - extendedWaitUntil: { visible: { id: 'welcome-skip' }, timeout: 20000 }
 - tapOn: { id: 'welcome-skip' }
