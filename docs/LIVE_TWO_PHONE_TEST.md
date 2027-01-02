@@ -59,7 +59,8 @@ Do the whole table, then swap phones' roles (Savannah starts, Kara joins) and do
 | 6 | Tap **Drive there** or **Walk there** | Your own maps app opens at the meeting spot. On foot it is never Waze | |
 | 7 | Go back to Road Less Travelled | Still recording | |
 | 8 | Kara presses **Stop sharing** | She disappears from Savannah's phone within 15 seconds | |
-| 9 | **Share my journey** for 30 minutes, locked, and let it run out | It ends by itself on both phones | |
+| 9 | Both share again and stand still for 7 minutes, phones locked | Each still sees the other, in the right place. (After 5 minutes without news a marker goes) | |
+| 10 | **Share my journey** for 30 minutes, locked, and let it run out | It ends by itself on both phones | |
 
 ## Test 2: two cars (30 minutes, only if Test 1 passed)
 
@@ -71,7 +72,7 @@ Do the whole table, then swap phones' roles (Savannah starts, Kara joins) and do
 | 4 | Savannah leaves the convoy | She disappears. Kara's sharing carries on | |
 | 5 | Kara stops, and both finish their journey | Both journeys saved whole, with the right distance | |
 | 6 | Swap who starts, and drive back | The same again | |
-| 7 | Optional, only if Savannah wants to: she leaves sharing on towards home, a passenger watching | It ends by itself well before home, and her phone says why. Kara's phone shows only that it ended | |
+| 7 | Optional, only if Savannah wants to: she leaves sharing on towards home, a passenger watching | It ends by itself well before home, and her phone says why. Kara's phone shows only that it ended. **Must be done before more than two people ever use it**, near a made-up “home” in a public place, so nobody shows where they live | |
 
 **Afterwards, straight away:** both press Stop, then the lead switches it off.
 

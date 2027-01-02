@@ -51,7 +51,7 @@ B="<private folder>/rlt.enc <private folder>/rlt.key"
 
 **During the test:** `status` prints counts only, and how many minutes are left. `drop <file>` takes one person off the list, and off every map.
 
-**How quick:** off, drop and Stop took under a quarter of a second, and remove under a second, with one account calling 20 times over without a pause
+**How quick:** normally under a second, a few seconds at worst (3.9 s in the checker's hardest try). Measured: off, drop and Stop under a quarter of a second, and remove under a second, with one account calling 20 times over without a pause
 (`supabase/livefamily/flood.sh`, on a computer). The other phone shows it the next time it asks: within 5 seconds with a live page or the map open, 20 otherwise.
 
 **If off hangs,** or there is no answer:
