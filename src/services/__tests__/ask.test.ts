@@ -120,6 +120,12 @@ describe('the travel guide', () => {
     expect(l[0]).toMatch(/Want the first one, or ask me what’s there\?$/); expect(l[1]).toMatch(/^Morialta Conservation Park\. A gorge with waterfalls[^.]*\. Heavy rain has left some tracks slippery or worn away\. Anything else\? Or shall I take you there\?$/);
     expect(l[2]).toMatch(/^Take care at creek crossings and follow any closed signs\. Some trails are closed: read the park page first\. Anything else\?/); expect(l[3]).toMatch(/^Dogs only on a lead/); expect(mockG.started[0]).toMatchObject({ name: 'Morialta Conservation Park', to: [138.70196, -34.90302], arrival: 'Stradbroke Road car park, beside the playspace' });
   });
+  test('a town, by its name or a slip in it, and the way to its main street', async () => {
+    const l = await ask('what can I do in Victor Harbor', 'anything else', 'is there a playground there', 'take me there');
+    expect(l[0]).toMatch(/^Victor Harbor\. A seaside town where a horse-drawn tram crosses the sea/); expect(l[2]).toMatch(/^The playground is by the beach/); expect(mockG.started[0]).toMatchObject({ name: 'Victor Harbor', to: [138.62488, -35.55633] });
+    for (const q of ['what can I do in Stirling', 'tell me about Hahndorf', 'things to do in Port Adelaide']) expect([q, (await ask(q, 'no'))[0]]).toEqual([q, expect.stringMatching(/^(Stirling|Hahndorf|Port Adelaide)\. /)]);
+    expect((await ask('tell me about Goolwa Beach', 'no'))[0]).toMatch(/^Goolwa Beach\. /); expect((await ask('tell me about Handorf', 'no'))[0]).toMatch(/Hahndorf\. /);
+  });
   test('the way phones spell it', async () => { for (const q of ['what can I do at Marialta', 'tell me about Moriarta']) expect([q, (await ask(q, 'no'))[0]]).toEqual([q, expect.stringMatching(/^I think you mean this one\. Morialta Conservation Park/)]); });
   test('"there" is the one just said; a place we know nothing of says so', async () => {
     const l = await ask('what’s close to me', 'tell me about the second one', 'no'); expect(l[1].split('.')[0]).toBe(/\. ([^.]+), [^.]+(?:\.\d)? kilometres[^.]*\. [^.]+\. Want/.exec(l[0])?.[1] ?? l[1].split('.')[0]);
