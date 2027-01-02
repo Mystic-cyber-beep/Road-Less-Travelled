@@ -28,9 +28,11 @@ appId: app.roadlesstravelled
 - runScript: { file: step.js, env: { STEP: nav, WANT: 'hiddenMoved>=600', TRIES: '40' } }
 - runFlow: { when: { platform: Android }, commands: [{ runScript: { file: step.js, env: { STEP: 'nav-do?what=wake' } } }] }
 - runFlow: { when: { platform: iOS }, commands: [{ launchApp: { stopApp: false } }] }
-- runScript: { file: step.js, env: { STEP: nav, WANT: 'phase=following,moving=true', TRIES: '20' } }
+# the app itself says it is in front again: what it last said with the screen off isn't an answer (run 114 took its picture before the screen was on)
+- runScript: { file: step.js, env: { STEP: nav, WANT: 'phase=following,moving=true,front=true', TRIES: '20' } }
 - waitForAnimationToEnd: { timeout: 4000 }
 - assertNotVisible: 'Directions aren.t running.'
+# directions.py looks at this picture: a guide that comes back black fails
 - takeScreenshot: 22-unlocked
 # there
 - extendedWaitUntil: { visible: 'You made it\.', timeout: 1200000 }
