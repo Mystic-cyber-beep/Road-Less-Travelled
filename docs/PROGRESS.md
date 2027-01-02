@@ -15,6 +15,7 @@ each update. Two asks it turned up with nobody on them now have teams: the one T
 
 ## Where things stand
 
+- **2 Jan, 23:45, run 142, trips on the practice iPhone** 🟡 the first part passes (one trip's page, stops, a trip made, a flight); the player ran to its end, but the walkthrough missed the 4 seconds it waits at a stop, as one look at that phone took over 10. Being mended in the walkthrough, not the app.
 - **2 Jan, 23:25, run 141, the live map for two on the practice Android** ☑️ every part passes: Stop was gone from the other phone within 0.3 s of the server hearing it; nobody else was let in; it ended by itself about 1 km from home; 5 minutes of silence hides somebody; reception back in 2 s. "Follow my location" put the map 0 m from the phone each time (the arrow mend). Made-up people only. The iPhone (138) has still to pass, then the owner's steps.
 - **2 Jan, 23:15, run 146, Ask out loud on the practice Android** ☑️ passes: the microphone opens after the press, Android's own green sign shows while it listens, and both answers are right. The questions are typed. Its own speech pack for Australian English isn't on that phone ("language"), so what a real Samsung says then, and real hearing, is still to be tried. Switched off in every version anybody has.
 - **2 Jan, 23:00, run 142** ☑️ practice Samsung: trips, the new one-trip page and the trip films pass; iPhone running. The player by day is still a red line with no lanterns on Gulf too, not only on "Everyday map": part of the playback mend the next Samsung version waits for.
