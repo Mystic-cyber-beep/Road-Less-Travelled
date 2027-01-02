@@ -25,9 +25,7 @@ import { fmtCount } from '../core/units';
 export default function Memories() {
   const t = usePanelTheme();
   const insets = useSafeAreaInsets();
-  const all = useMemories();
-  // a month with only stamps in it, like the first of January, has nothing to look back at: they are in the passport
-  const months = useMemo(() => all && all.filter((m) => m.drives.length + m.walks.length + m.places.length + m.photos.length > 0), [all]);
+  const months = useMemories();
   const years = useMemo(() => [...new Set((months ?? []).map((m) => m.year))], [months]);
   const [year, setYear] = useState<number | null>(null);
   const y = year ?? years[0] ?? new Date().getFullYear();

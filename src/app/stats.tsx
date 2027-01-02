@@ -112,8 +112,7 @@ export default function Stats() {
       <View style={{ paddingHorizontal: 16 }}>
         <AdventuresEntry />
         <PinsEntry />
-        {/* nothing recorded yet: a page of noughts is no way to begin */}
-        {mine?.journeys || uniqueKm > 0 ? <Card style={{ marginTop: 16, gap: 16 }}>
+        <Card style={{ marginTop: 16, gap: 16 }}>
           {mine?.driveDays ? (
             <BigStats items={[
               { value: km(mine.drivenKm), label: 'driven in total' },
@@ -132,7 +131,7 @@ export default function Stats() {
             { value: km(mine?.unsealedKm ?? 0), label: 'unsealed' },
           ]} />
           <T variant="small">New road counts once, however often you drive it.</T>
-        </Card> : null}
+        </Card>
 
         {onFoot ? (
           <Section title="On foot">
@@ -410,7 +409,8 @@ function AdventuresEntry() {
   const first = active.find((c) => c.kind !== 'family');
   return (
     <Pressable onPress={() => router.push('/adventures')} accessibilityRole="button" accessibilityLabel="Adventures"
-      style={({ pressed }) => [{ marginTop: 16, backgroundColor: t.card, borderRadius: radius.lg, padding: 14, flexDirection: 'row', gap: 12, alignItems: 'center' }, pressed && { opacity: 0.85 }]}>
+      style={({ pressed }) => [{ marginTop: 16, backgroundColor: t.card, borderRadius: radius.lg, padding: 14, flexDirection: 'row', gap: 12, alignItems: 'center',
+        borderWidth: 1, borderColor: t.border }, pressed && { opacity: 0.85 }]}>
       <Stamp motif={first?.spec.motif ?? 'signpost'} palette={first?.spec.palette ?? 'meadow'} size={52} seed={2} />
       <View style={{ flex: 1 }}>
         <T style={{ fontWeight: '800' }}>{first ? first.spec.title : 'Adventures'}</T>
@@ -434,7 +434,8 @@ function PinsEntry() {
   const latest = [...s.pins].sort((a, b) => b.createdAt - a.createdAt).slice(0, 3);
   return (
     <Pressable onPress={() => router.dismissTo('/boards')} accessibilityRole="button" accessibilityLabel={`My Pins: ${s.pins.length} places to go, ${visited} visited`}
-      style={({ pressed }) => [{ marginTop: 12, backgroundColor: t.card, borderRadius: radius.lg, padding: 14, flexDirection: 'row', gap: 12, alignItems: 'center' }, pressed && { opacity: 0.85 }]}>
+      style={({ pressed }) => [{ marginTop: 12, backgroundColor: t.card, borderRadius: radius.lg, padding: 14, flexDirection: 'row', gap: 12, alignItems: 'center',
+        borderWidth: 1, borderColor: t.border }, pressed && { opacity: 0.85 }]}>
       {latest.length ? (
         <View style={{ width: 52, height: 52 }}>
           {latest.map((p, i) => (
