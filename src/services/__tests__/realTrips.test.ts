@@ -2,12 +2,12 @@ import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { gunzipSync, strFromU8 } from 'fflate';
 import { performance } from 'node:perf_hooks';
-import { LonLat, bearing, haversine, lerp } from '../../core/geo';
+import { LonLat, bboxIntersects, bboxOf, bearing, expandBBox, haversine, lerp } from '../../core/geo';
 import { RouteStep, turnWords } from '../../core/navigation';
 import { phoneWay } from '../../core/phoneRoute';
 import { Way } from '../../core/roads';
-import { unpackSquare } from '../../core/roadSquares';
-import { Rules, WayGraph, noRules, turnBy } from '../../core/wayGraph';
+import { squareBox, unpackSquare } from '../../core/roadSquares';
+import { Rules, WayGraph, addRules, noRules, turnBy } from '../../core/wayGraph';
 
 /**
  * Named trips between public places, each judged the way a careful passenger would: does it get there, is every turn legal,
@@ -22,6 +22,8 @@ jest.mock('expo-router', () => ({ router: { push: () => {} } }));
 const SQUARES = process.env.REAL_SQUARES, PACK = process.env.REAL_PACK, OUT = process.env.REAL_OUT, out = (s: string) => process.stdout.write(s + '\n');
 /** How much slower than this computer a phone is taken to be (finishBusy.test.ts). */
 const PHONE = 20;
+/** Seconds that are too long on a phone. GitHub's computers are slower and busier than the one PHONE was worked out on. */
+const SLOW = process.env.CI ? 45 : 15;
 
 interface Trip { name: string; from: LonLat; to: LonLat; heading?: number; prefs?: { dirt?: boolean }; unsealed?: boolean; /** must go by */ by?: LonLat[]; /** roads that must, or mustn't, be used */ uses?: RegExp; not?: RegExp; /** the longest it may sensibly be, in km */ most: number; /** the road it should end on */ ends?: RegExp; /** m from the place it may end */ near?: number }
 const P: Record<string, LonLat> = {
@@ -81,21 +83,22 @@ const BAYREUTH: Trip[] = [
   T('Bayreuth: Ramsenthal to Neudrossenfeld', [11.5917, 50.0081], [11.5011, 50.0183], 14, { near: 200 }),
 ];
 
-/** Every road in the folder, whole. */
+/** Every road in the folder, whole, within about 30 km of the trips: the squares may be a whole state's. */
 function everyRoadIn(dir: string): { ways: Way[]; rules: Rules } {
   const root = path.join(dir, 'v1'), l = JSON.parse(fs.readFileSync(path.join(root, 'latest.json'), 'utf8')), folder = path.join(root, l.set, 'full'), ways = new Map<number, Way>(), rules = noRules(), had = new Set<string>();
+  const near = [ADELAIDE, BAYREUTH].map((l) => expandBBox(bboxOf(l.flatMap((t) => [t.from, t.to])), 30_000));
   for (const f of fs.readdirSync(folder)) {
+    if (!near.some((b) => bboxIntersects(b, squareBox('full', f.replace('.rsq', ''))))) continue;
     const s = unpackSquare('full', f.replace('.rsq', ''), strFromU8(gunzipSync(new Uint8Array(fs.readFileSync(path.join(folder, f))))));
     for (const w of s.ways) ways.set(w.id, w);
-    for (const t of s.rules.turns) { const k = JSON.stringify(t); if (!had.has(k)) { had.add(k); rules.turns.push(t); } }
-    for (const k of ['ways', 'shut'] as const) if ((s.rules as any)[k]) (rules as any)[k] = [...((rules as any)[k] ?? []), ...(s.rules as any)[k]];
+    addRules(rules, s.rules, had);
   }
   return { ways: [...ways.values()], rules };
 }
 const key = (p: LonLat) => `${p[0].toFixed(6)},${p[1].toFixed(6)}`;
 /** The law and the words, read off the line that is drawn and nothing else. */
-function judge(line: LonLat[], steps: RouteStep[], roads: Map<string, { w: Way; i: number }[]>, rules: Map<number, Rules['turns']>, left: boolean, last: string[]) {
-  const wrong: string[] = [], on: { w: Way; fwd: boolean; n: number; at: number }[] = [], far = [0];
+function judge(line: LonLat[], steps: RouteStep[], roads: Map<string, { w: Way; i: number }[]>, rules: Map<number, Rules['turns']>, more: Rules, left: boolean, last: string[]) {
+  const wrong: string[] = [], shut = new Set(more.shut), on: { w: Way; fwd: boolean; n: number; at: number }[] = [], far = [0];
   for (let i = 1; i < line.length; i++) far.push(far[i - 1] + haversine(line[i - 1], line[i]));
   const end = far[far.length - 1];
   for (let i = 1; i < line.length - 2; i++) {
@@ -106,9 +109,17 @@ function judge(line: LonLat[], steps: RouteStep[], roads: Map<string, { w: Way; 
     if (!ok) wrong.push(`the wrong way along ${c[0].w.nm ?? c[0].w.h} at ${a}`);
     const x = ok ?? c[0], p = on[on.length - 1];
     if (key(line[i - 1]) === b) wrong.push(`turns round in the middle of ${x.w.nm ?? x.w.h} at ${a}`);
-    if (p) for (const r of rules.get(x.n) ?? []) { if (r.from !== p.w.id || (r.from === r.to && p.w === x.w)) continue; if (!r.only ? r.to === x.w.id : !rules.get(x.n)!.some((o) => o.only && o.from === p.w.id && o.to === x.w.id)) wrong.push(`a banned turn onto ${x.w.nm ?? x.w.h} at ${a}`); }
+    // where a road goes on both ways from the junction, the sign's own side says which turn it means
+    const by = turnBy(bearing(line[i - 1], line[i]), bearing(line[i], line[i + 1])), runs = (id: number) => (roads.get(a) ?? []).some((q) => q.w.id === id && q.i > 0 && q.i < q.w.c.length - 1);
+    const bars = (r: Rules['turns'][number], to: { w: Way }) => r.to === to.w.id && (!r.side || !(runs(r.from) || runs(r.to)) || (r.side === 'l' ? by < -25 : r.side === 'r' ? by > 25 : r.side === 'u' ? Math.abs(by) > 100 : Math.abs(by) < 60));
+    if (p) for (const r of rules.get(x.n) ?? []) { if (r.from !== p.w.id || (r.from === r.to && p.w === x.w)) continue; if (!r.only ? bars(r, x) : !rules.get(x.n)!.some((o) => o.only && o.from === p.w.id && bars(o, x))) wrong.push(`a banned turn onto ${x.w.nm ?? x.w.h} at ${a}`); }
+    if (x.w.x?.includes('b')) wrong.push(`${x.w.nm ?? x.w.h} isn't for the public to drive`);
+    if (shut.has(x.n)) wrong.push(`through a bollard or a locked gate at ${a}`);
     on.push(x);
   }
+  // bans through a whole road: from it, along all of it, onto the last
+  const went = on.map((x) => x.w.id).filter((id, i, l) => id !== l[i - 1]).join(), told = (more.long ?? []).filter((l) => !l.only && l.from !== l.through[0] && `,${went},`.includes(`,${[l.from, ...l.through, l.to].join()},`));
+  for (const l of told) wrong.push(`a banned turn by way of road ${l.through.join(', ')}`);
   const p = (m: number) => { let k = 1; while (k < line.length - 1 && far[k] < m) k++; return lerp(line[k - 1], line[k], Math.max(0, Math.min(1, (m - far[k - 1]) / (far[k] - far[k - 1] || 1)))); };
   const comes = (at: number) => bearing(p(at - 35), p(at - 10)), goes = (at: number) => bearing(p(at + 10), p(at + 35));
   const ring = (at: number) => on.some((x) => x.w.rb && Math.abs(x.at - at) < 90);
@@ -163,7 +174,7 @@ for (const [set, trips, left] of [['South Australia', ADELAIDE, true], ['Bayreut
       let { r, ms } = await go(); if (ms * PHONE > 12_000) { const again = await go(); ms = Math.min(ms, again.ms); }
       const why: string[] = [];
       if (r instanceof Error) { rows.push(`| ${t.name} | none | | | FAIL: ${r.message} |`); bad.push(t.name); continue; }
-      const j = judge(r.line, r.steps, roads, rules, left, whole.near(r.line[r.line.length - 1]).map((x) => whole.way(x.edge * 2).nm?.split(';')[0].trim() ?? '')), km = r.distance / 1000, straight = haversine(t.from, t.to) / 1000, off = haversine(r.line[r.line.length - 1], t.to), best = whole.find(t.from, t.to, { wish: { dirt: 'avoid' }, heading: t.heading });
+      const j = judge(r.line, r.steps, roads, rules, all.rules, left, whole.near(r.line[r.line.length - 1]).map((x) => whole.way(x.edge * 2).nm?.split(';')[0].trim() ?? '')), km = r.distance / 1000, straight = haversine(t.from, t.to) / 1000, off = haversine(r.line[r.line.length - 1], t.to), best = whole.find(t.from, t.to, { wish: { dirt: 'avoid' }, heading: t.heading });
       why.push(...j.wrong);
       if (off > (t.near ?? 120)) why.push(`ends ${Math.round(off)} m from the place`);
       if (km > t.most) why.push(`${km.toFixed(1)} km is too far round`);
@@ -175,7 +186,7 @@ for (const [set, trips, left] of [['South Australia', ADELAIDE, true], ['Bayreut
       if (t.unsealed && !(r.unsealed! > 2000)) why.push('no dirt, though it was asked for'); if (!t.prefs && (r.unsealed ?? 0) > 300) why.push(`${Math.round(r.unsealed!)} m of dirt, though it is off`);
       if (r.steps.length > 8 + km * 1.2) why.push(`${r.steps.length} things to say`);
       if (r.steps.some((s, i) => i && s.turn === 'u-turn')) why.push('a U-turn on the way');
-      if ((ms * PHONE) / 1000 > 15) why.push(`about ${Math.round((ms * PHONE) / 1000)} s on a phone`);
+      if ((ms * PHONE) / 1000 > SLOW) why.push(`about ${Math.round((ms * PHONE) / 1000)} s on a phone`);
       if (why.length) bad.push(t.name);
       rows.push(`| ${t.name} | ${km.toFixed(1)} km (${straight.toFixed(1)} straight), ${Math.round(r.duration / 60)} min | ${r.steps.length} | ${((ms * PHONE) / 1000).toFixed(0)} s | ${why.length ? `FAIL: ${[...new Set(why)].join('; ')}` : 'pass'} |`);
       if (process.env.REAL_SAY) out(`${t.name}\n   ${r.steps.map((s) => `${Math.round(s.at)} ${turnWords(s)}`).join('\n   ')}`);
@@ -183,8 +194,9 @@ for (const [set, trips, left] of [['South Australia', ADELAIDE, true], ['Bayreut
     const table = ['| Trip | Way | Things said | A phone, about | Verdict |', '|---|---|---|---|---|', ...rows].join('\n');
     if (ran) out(`${table}\n${set}: ${ran - bad.length} of ${ran} pass`);
     if (OUT && ran) fs.writeFileSync(`${OUT}-${set.split(' ')[0].toLowerCase()}.md`, table + '\n');
-    expect(asked).toBe(0);
+    for (const r of rows.filter((x) => x.includes('FAIL'))) out(`FAILED TRIP ${r}`);
     if (!process.env.REAL_LOOK) expect(bad).toEqual([]);
+    expect(asked).toBe(0);
   }, 600_000);
 
 /** Going off the way, at junctions all along ten of the trips: a wrong turn into every other road there, or straight past. */
@@ -207,14 +219,16 @@ for (const [set, trips, left] of [['South Australia', ADELAIDE, true], ['Bayreut
         n++; slow = Math.max(slow, performance.now() - t0); const where = `${t.name}, ${g.way(d).nm ?? g.way(d).h} at ${key(here)}`;
         if (g.way(a).h === 'motorway') exits++;
         if (!w) { none++; if (bad.length < 20) bad.push(`no way: ${where}`); continue; }
-        for (const x of new Set(judge(w.line, w.steps, roads, rules, t.name[0] !== 'B', g.near(w.line[w.line.length - 1]).map((x) => g.way(x.edge * 2).nm?.split(';')[0].trim() ?? '')).wrong)) bad.push(`${x}: ${where}`);
+        for (const x of new Set(judge(w.line, w.steps, roads, rules, all.rules, t.name[0] !== 'B', g.near(w.line[w.line.length - 1]).map((x) => g.way(x.edge * 2).nm?.split(';')[0].trim() ?? '')).wrong)) bad.push(`${x}: ${where}`);
         if (haversine(w.line[0], here) > 25) bad.push(`starts ${Math.round(haversine(w.line[0], here))} m away: ${where}`);
         if (w.steps[0].turn === 'u-turn') { around++; const r = g.way(d); if (/^(motorway|trunk|primary)/.test(r.h) || (r.ms ?? 50) > 60 && w.duration < 900 || r.ow) bad.push(`told to turn round on ${r.h}: ${where}`); }
         if (w.duration > f.duration + 900) long.push(`${Math.round((w.duration - f.duration) / 60)} min longer: ${where}`);
       }
     }
   }
-  out(`${some.length} trips, ${n} wrong turns (${exits} from a motorway): ${none} with no way, ${around} that begin with turning round, slowest ${Math.round(slow)} ms here\n  ${bad.join('\n  ')}\n  long: ${long.slice(0, 10).join('\n  ')}`);
+  const said = `${some.length} trips, ${n} wrong turns (${exits} from a motorway): ${none} with no way, ${around} that begin with turning round, slowest ${Math.round(slow)} ms here`;
+  out([said, ...bad.map((b) => (b.startsWith('no way') ? `NO NEW WAY (a few are let pass) ${b}` : `FAILED WRONG TURN ${b}`)), ...long.slice(0, 10).map((l) => `long: ${l}`)].join('\n'));
+  if (OUT && n) fs.writeFileSync(`${OUT}-wrong-turns.md`, [`${said}.`, '', ...bad.map((b) => `- ${b.startsWith('no way') ? 'let pass' : 'FAIL'}: ${b}`)].join('\n') + '\n');
   expect(n).toBeGreaterThan(20);
   if (!process.env.REAL_LOOK) { expect(bad.filter((b) => !b.startsWith('no way'))).toEqual([]); expect(none).toBeLessThan(n * 0.02); }
 }, 600_000);

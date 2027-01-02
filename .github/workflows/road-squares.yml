@@ -47,6 +47,20 @@ jobs:
           set -o pipefail
           bash tools/roads/make.sh "$RUNNER_TEMP/australia.osm.pbf" out sa "$AREA" $COMPARE 2>&1 | tee out-build.txt
           { echo '## South Australia'; echo '```'; cat out-build.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+      # before the squares go into any app: is every turn legal and sensible on them, real bans and all? No second download.
+      # A trip that fails doesn't stop the squares being kept; the last step ends the run red.
+      - name: Named trips and wrong turns, judged on these squares
+        id: judge
+        continue-on-error: true
+        run: |
+          set -o pipefail
+          REAL_OUT=result/judge bash tools/roads/trips.sh out 2>&1 | tee judge.txt
+      - name: What the judge said
+        if: always() && steps.judge.outcome != 'skipped'
+        run: |
+          mkdir -p result; cp judge.txt result/ 2>/dev/null || true
+          { echo; echo '## Named trips on these squares'; echo; cat result/judge-south.md result/judge-wrong-turns.md 2>/dev/null || echo 'The judge stopped before it had a table: see the log.'; } >> "$GITHUB_STEP_SUMMARY"
+          grep -hE '^FAILED|of [0-9]+ pass|wrong turns \(' judge.txt || echo 'The judge stopped before it had a table: see the step above.'
       - name: The same trips from our squares and from a road server
         run: |
           mkdir -p result
@@ -61,3 +75,8 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: road-squares-sa, path: result, retention-days: 30, compression-level: 0 }
+      - name: Red if any trip failed (the squares are kept all the same)
+        if: always() && steps.judge.outcome == 'failure'
+        run: |
+          grep -hE '^FAILED' judge.txt || tail -60 judge.txt
+          exit 1

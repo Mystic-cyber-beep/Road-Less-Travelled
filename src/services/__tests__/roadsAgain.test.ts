@@ -44,6 +44,21 @@ test('roads that were never sent are lit again just as they were; the drives are
   expect(plain(await lit())).toEqual(plain(was)); expect((await lit()).every((r) => r.synced === 0)).toBe(true); expect(await trips()).toEqual(then); expect(await p.again.drivesMissingRoads()).toBe(0);
 });
 
+test('a street only residents or buses may use now: when its squares come again it stays lit and counted, and is still there to light again', async () => {
+  const { parseOverpass } = require('../../core/roads') as typeof import('../../core/roads'), stats = require('../stats') as typeof import('../stats'), me = p.store.get().me.id;
+  const read = (tags: object) => parseOverpass({ elements: ROAD().map((w: any) => ({ type: 'way', id: w.id, nodes: w.n, geometry: w.c.map(([lon, lat]: number[]) => ({ lon, lat })), tags: { highway: w.h, name: w.nm, ...tags } })) });
+  await p.roads.saveTiles(read({}), squares()); p.roads.resetRoadMemory();
+  await drive(0, 2000); await drive(1000, 3000); await drive(0, 500);
+  const was = await lit(), then = await trips(), counted = await stats.personStats(me), net = async () => (await p.roads.loadNetwork(squares())).pieces.map((x) => x.id).sort(), had = await net(); expect(was.length).toBeGreaterThan(40); expect(had.length).toBeGreaterThan(40);
+  for (const tags of [{ motor_vehicle: 'residents' }, { access: 'residents' }, { motor_vehicle: 'psv' }, { access: 'bus' }, { vehicle: 'bicycle' }, { access: 'foot' }]) {
+    const came = read(tags);
+    expect(came).toHaveLength(ROAD().length); expect(came.every((w) => w.x === 'b')).toBe(true);
+    await p.roads.saveTiles(came, squares()); p.roads.resetRoadMemory();
+    expect(await lit()).toEqual(was); expect(await trips()).toEqual(then); expect(await stats.personStats(me)).toEqual(counted); expect(await net()).toEqual(had);
+  }
+  await db.runAsync('DELETE FROM explored'); await p.again.workRoadsAgain(); expect(plain(await lit())).toEqual(plain(was));
+});
+
 test('some still lit: only the others are added, and those are left to the letter', async () => {
   await drive(0, 2000); await drive(1000, 3000); await db.runAsync("UPDATE explored SET times = 9, first_at = 5, last_at = 6, synced = 1"); const was = await lit();
   await db.runAsync("DELETE FROM explored WHERE rowid % 2 = 0"); const kept = await lit(); expect(kept.length).toBeLessThan(was.length);

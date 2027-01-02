@@ -169,6 +169,6 @@ export function lookedWords({ looked, wish }: Pick<Answer, 'looked' | 'wish'>): 
 export function wayFor(f: Pick<Found, 'outing' | 'spot'>, { wish }: Pick<Answer, 'wish'>): { to: LonLat; waypoints: LonLat[]; names: string[]; origin?: LonLat } | null {
   const p = f.spot.place!, { start, finish } = wish;
   if (!start && !finish && !p.route) return null;
-  const stops = outingWaypoints(f.outing), names = stops.map((_, i) => (p.route && !i ? `The start of ${placeLabel(p)}` : placeLabel(p))), from = start ? { origin: start.lonlat } : {};
+  const stops = outingWaypoints(f.outing), names = stops.map((_, i) => (p.route && !i ? `The start of ${placeLabel(p)}` : p.route && i < stops.length - 1 ? `Along the road ${i}` : placeLabel(p))), from = start ? { origin: start.lonlat } : {};
   return finish ? { to: finish.lonlat, waypoints: stops, names: [...names, finish.name], ...from } : { to: stops[stops.length - 1], waypoints: stops.slice(0, -1), names, ...from };
 }

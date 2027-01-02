@@ -1,6 +1,7 @@
 import { LonLat, haversine } from '../core/geo';
 import { idsOf, namesOf, samePlace } from '../core/canonical';
-import { EXACT, PlaceIndex, PlaceMatch, foldName, indexPlaces, matchPlaces } from '../core/placeMatch';
+import { EXACT, PlaceIndex, PlaceMatch, foldName, indexing, matchPlaces } from '../core/placeMatch';
+import { Steps } from '../core/bySteps';
 import { Place, PlaceKind, THEMED_KINDS } from '../core/places';
 import { COUNTRIES } from '../core/postRegions';
 import { careFor, closedLine, closureFor } from './closures';
@@ -217,15 +218,21 @@ export function regionLabel(e: Pick<CatalogueEntry, 'region'>): string {
 }
 
 let names: PlaceIndex<CatalogueEntry> | null = null;
-/** Made once, the first time someone searches. */
-function nameIndex(): PlaceIndex<CatalogueEntry> {
-  if (!names) {
+let sorting: Steps<PlaceIndex<CatalogueEntry>> | null = null;
+/** One small step of sorting the names, shared by whoever needs them. True: all done. */
+export function sortSome(): boolean {
+  if (names) return true;
+  if (!sorting) {
     const { places, regions } = catalogue();
     const where = new Map(regions.map((r) => [r.id, [r.name, r.state, r.country === 'AU' ? STATES[r.state] : '', COUNTRIES[r.country]]]));
-    names = indexPlaces(places, namesOf, (e) => where.get(e.region) ?? []);
+    sorting = indexing(places, namesOf, (e) => where.get(e.region) ?? []);
   }
-  return names;
+  const r = sorting.next(); if (r.done) { names = r.value; sorting = null; }
+  return !!r.done;
 }
+/** Made once, the first time someone searches. */
+function nameIndex(): PlaceIndex<CatalogueEntry> { while (!sortSome()); return names!; }
+export const namesSorted = () => !!names;
 /** Bundled places by name, forgiving of spelling, best first. A `close` one is only a similar name: show it as that. */
 export const matchCatalogue = (text: string, limit = 50): PlaceMatch<CatalogueEntry>[] => matchPlaces(nameIndex(), text, limit);
 

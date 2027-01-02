@@ -58,7 +58,7 @@ export default function AdventureScreen() {
     const l = legs[i];
     await setLegReached(a.id, i);
     setLeg(i);
-    openDirections(l.destination, { waypoints: l.waypoints });
+    openDirections(l.destination, { waypoints: l.waypoints, names: [...l.waypoints.map((_, k) => `Along the road ${k + 1}`), i === legs.length - 1 ? 'The end of the drive' : `The end of part ${i + 1}`] });
   };
   const addToOuting = async () => {
     const list = (await savedOutings()).filter((s) => !s.completedAt);

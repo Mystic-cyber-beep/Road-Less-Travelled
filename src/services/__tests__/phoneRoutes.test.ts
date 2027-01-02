@@ -160,10 +160,11 @@ describe('“Take me there” with directions in the app', () => {
     await nav.openDirections(to, { ask: true, elsewhere: true }); expect(nav.navAsk()!.own).toBeUndefined(); nav.closeNav();
     await nav.setNavApp('google'); await nav.openDirections(to); expect(opened).toHaveLength(1); expect(pushed).toHaveLength(2);
   });
-  test('Waze still works from the same question, and longer trips go to a maps app', async () => {
+  test('Waze still works from the same question, stops go along in ours, and a trip from somewhere else goes to a maps app', async () => {
     await nav.openDirections(to, { ask: true }); expect(nav.navAsk()).toMatchObject({ own: true, choices: ['waze', 'google'] }); await nav.chooseNav('waze', true); expect(opened[0]).toMatch(/waze/);
     await nav.openDirections(to); expect(opened).toHaveLength(2); expect(pushed).toEqual([]);
-    await nav.setNavApp(null); await nav.openDirections(to, { waypoints: [[138.6, -34.9]] }); expect(nav.navAsk()!.own).toBeUndefined();
+    await nav.setNavApp(null); await nav.openDirections(to, { waypoints: [[138.6, -34.9]] }); expect(nav.navAsk()).toBeNull(); expect(pushed).toHaveLength(1);
+    await nav.openDirections(to, { origin: [138.6, -34.9] }); expect(nav.navAsk()!.own).toBeUndefined(); expect(pushed).toHaveLength(1);
   });
 });
 

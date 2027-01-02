@@ -200,8 +200,9 @@ describe('faults found on real Adelaide roads (realTrips.test)', () => {
     expect(phoneWay(net([ways[0]], { gates: [2] }), m(0, 20), m(0, 380))).toMatchObject({ gate: true });
   });
   test('bus-only and residents-only roads are not for the public to drive; an ordinary road with a word for buses is', () => {
-    for (const v of ['psv', 'bus', 'residents', 'foot', 'bicycle']) expect(isEligible({ highway: 'residential', motor_vehicle: v })).toBe(false);
-    expect(isEligible({ highway: 'residential', bus: 'yes' })).toBe(true); expect(isEligible({ highway: 'residential', access: 'bus', motorcar: 'yes' })).toBe(true);
+    const of = (tags: any) => compactWay({ id: 1, nodes: [1, 2], geometry: [m(0, 0), m(0, 300)], tags: { highway: 'residential', name: 'Pretend Street', ...tags } })!, goes = (w: Way) => phoneWay(net([w, street(2, [[0, 0], [300, 0], [300, 300], [0, 300]], [1, 3, 4, 2], 'Long Way')]), m(-5, 1), m(-5, 299))!.distance < 400;
+    for (const v of ['psv', 'bus', 'residents', 'foot', 'bicycle']) { expect(of({ motor_vehicle: v }).x).toBe('b'); expect(goes(of({ motor_vehicle: v }))).toBe(false); expect(isEligible({ highway: 'residential', motor_vehicle: v })).toBe(true); } // exploring counts it, as ever
+    for (const t of [{ bus: 'yes' }, { access: 'bus', motorcar: 'yes' }, {}]) { expect(of(t).x).toBeUndefined(); expect(goes(of(t))).toBe(true); }
   });
   const fast = () => [
     street(1, [[0, 0], [0, 500]], [1, 2], 'M9', { h: 'motorway', ow: 1, ms: 110 }), street(2, [[0, 500], [0, 4000]], [2, 3], 'M9', { h: 'motorway', ow: 1, ms: 110 }), street(3, [[30, 4000], [30, 0]], [4, 5], 'M9', { h: 'motorway', ow: 1, ms: 110 }),

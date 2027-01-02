@@ -1,6 +1,6 @@
 import { LonLat, bearing, haversine } from './geo';
 import { Work, allOf } from './slices';
-import { KEEP_OUT, NO_FOOT, RESTRICTED, Way } from './roads';
+import { KEEP_OUT, NO_FOOT, NOT_BY_CAR, Way } from './roads';
 
 /**
  * The road map as directions need it: junctions and the roads between them, one way or both, with the
@@ -31,7 +31,7 @@ function barrier(t: Record<string, string>): 'shut' | 'gates' | null {
   const car = (t.motorcar ?? t.motor_vehicle ?? t.vehicle ?? t.access)?.split(';')[0];
   if (/^(yes|permissive|designated|destination)$/.test(car ?? '') && t.locked !== 'yes') return null;
   if (BLOCKS.test(t.barrier ?? '')) return 'shut';
-  return !GATES.test(t.barrier ?? '') ? null : t.locked === 'yes' || (car && RESTRICTED.includes(car)) ? 'shut' : 'gates';
+  return !GATES.test(t.barrier ?? '') ? null : t.locked === 'yes' || (car && NOT_BY_CAR.includes(car)) ? 'shut' : 'gates';
 }
 export const noRules = (): Rules => ({ turns: [], round: [] });
 
@@ -395,7 +395,7 @@ const RANK: Record<string, number> = { track: 0, service: 0, living_street: 1, r
 export const turnBy = (from: number, to: number): number => ((((to - from) % 360) + 540) % 360) - 180;
 function usable(w: Way, walk: boolean): boolean {
   if (walk) return w.h !== 'motorway' && w.h !== 'motorway_link' && !w.x?.includes('n');
-  return !w.fw && !isPath(w.h) && !w.x?.includes('r');
+  return !w.fw && !isPath(w.h) && !w.x?.includes('r') && !w.x?.includes('b');
 }
 function speed(w: Way, walk: boolean): number {
   if (walk) return w.h === 'steps' ? WALK_MS * 0.6 : WALK_MS;
