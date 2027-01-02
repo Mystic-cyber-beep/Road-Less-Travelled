@@ -5,7 +5,7 @@
   pilot.py check                          tries every promise with made-up people, and keeps nothing of it
   pilot.py allow  <private file>          puts the people in that file on the list: one sign-in address a line. It shows
                                           each person on the screen, and asks whether that is them and whether they are 18 or over
-  pilot.py drop   <private file>          takes the people in that file off it: gone from every map at once
+  pilot.py drop   <private file>          takes the people in that file off it, and off every map
   pilot.py signins                        has everybody on the list exactly one sign-in, more than an hour old?
   pilot.py on                             for three hours; it then goes off by itself
   pilot.py off | tidy | status            (status: counts only)
@@ -41,6 +41,9 @@ def do(sql):
 def part(name):
     """A file as one piece: its own begin and commit are left out, so it can be joined to others."""
     return re.sub(r'(?mi)^(begin|commit);.*$', '', open(os.path.join(HERE, name)).read())
+def parts(name):
+    """A file in its own goes: one for every begin … commit in it."""
+    return re.findall(r'(?msi)^begin;(.*?)^commit;', open(os.path.join(HERE, name)).read())
 def people(path):
     full = backup.outside(path)
     got = [l.strip() for l in open(full) if l.strip()]
@@ -121,7 +124,8 @@ def more(n, day, path, key):
     do(f"select private.live_people({n}, '{day}')"); print(f"ok: room for {expect(on=False)['room']}")
 def remove(path, key):
     if not here(): die('it is not there')
-    do('select private.live_off()'); do(part('remove.sql'))
+    do('select private.live_off()')
+    for piece in parts('remove.sql'): do(piece)
     _, moved = unchanged(path, key, exact=True)
     print('ok: taken out. Every table, rule and function is as in the backup;', 'and every row' if not moved else 'rows changed since, by a phone backing up: ' + ', '.join(moved))
 

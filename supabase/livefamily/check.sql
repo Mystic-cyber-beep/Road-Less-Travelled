@@ -66,16 +66,16 @@ select public.live_join((select code from v), pg_temp.me('Two'));
 select pg_temp.ok((public.live_read()->'sessions'->0->'members'->0->'pos'->>'lat')::numeric = -34.9, 'the other named person sees where they are');
 select pg_temp.act(1); select public.live_post(pg_temp.at(-34.8, '20 minutes'));
 select pg_temp.act(2); select pg_temp.ok(public.live_read()::text not like '%34.8%', 'a position twenty minutes old is not taken');
-reset role; update private.live_positions set at = now() - interval '9 minutes'; set local role authenticated;
-select pg_temp.ok((public.live_read()->>'now')::bigint - (public.live_read()->'sessions'->0->'members'->0->'pos'->>'at')::bigint between 539000 and 541000, 'after nine minutes without news it says it is nine minutes old');
-reset role; update private.live_positions set at = now() - interval '16 minutes'; update private.live_members set access = '{"lat":-34.90909,"lon":138.6}' where user_id = 'c0000000-0000-4000-8000-000000000001'; set local role authenticated;
-select pg_temp.ok(public.live_read()->'sessions'->0->'members'->0->'pos' = 'null'::jsonb and public.live_read()::text not like '%34.90909%', 'after a quarter of an hour without news it isn’t shown at all, nor where they parked');
+reset role; update private.live_positions set at = now() - interval '4 minutes'; set local role authenticated;
+select pg_temp.ok((public.live_read()->>'now')::bigint - (public.live_read()->'sessions'->0->'members'->0->'pos'->>'at')::bigint between 239000 and 241000, 'after four minutes without news it says it is four minutes old');
+reset role; update private.live_positions set at = now() - interval '5 minutes 1 second'; update private.live_members set access = '{"lat":-34.90909,"lon":138.6}' where user_id = 'c0000000-0000-4000-8000-000000000001'; set local role authenticated;
+select pg_temp.ok(public.live_read()->'sessions'->0->'members'->0->'pos' = 'null'::jsonb and public.live_read()::text not like '%34.90909%', 'after five minutes without news it isn’t shown at all, nor where they parked');
 reset role; select private.live_purge(); select pg_temp.ok((select count(*) from private.live_positions) = 0 and not exists (select 1 from private.live_members where access is not null), 'and it is deleted');
 -- the same account on another phone
 set local role authenticated; select pg_temp.act(1); select public.live_post(pg_temp.at(-34.9)); select pg_temp.phone(1, 'trial-2', 'another phone');
 select pg_temp.ok(jsonb_array_length(public.live_read()->'sessions') = 0 and public.live_post(pg_temp.at(-33.3)) = '[]'::jsonb, 'the same account on another phone sees nothing of it, and sends nothing for it');
 select pg_temp.act(2); select pg_temp.ok((public.live_read()->'sessions'->0->'members'->0->'pos'->>'lat')::numeric = -34.9, 'and it is still the first phone they see');
-select pg_temp.act(1); select public.live_hide(); select pg_temp.act(2); select pg_temp.ok(public.live_read()::text not like '%34.9%', 'somewhere private: their last position goes at once');
+select pg_temp.act(1); select public.live_hide(); select pg_temp.act(2); select pg_temp.ok(public.live_read()::text not like '%34.9%', 'the phone can’t tell if it is somewhere private: their last position goes at once');
 select pg_temp.act(1); select public.live_post(pg_temp.at(-34.9));
 
 -- time is up
