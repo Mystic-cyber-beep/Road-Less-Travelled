@@ -3,8 +3,8 @@ import React, { memo, useMemo } from 'react';
 import { Look, glowOf, quietRoads, roadEdge } from '../core/posterMap';
 import { UNDER_NAMES } from '../services/mapStyle';
 import { ROAD_COLORS } from '../theme';
-import { DASH, DASHES, DASHES_EDGE, GLOW_BLUR, GLOW_WIDTH, GOLD, MIDDLE, SOLID, paintIn, painted, wayMiddle, wayWidth } from '../core/litMap';
-import { IS_TOWN, NOT_TOWN, POOLS, POOLS_TO, TOWNS, TOWNS_TO } from '../core/farLights';
+import { GOLD_DAY, goldDayWidth, DASH, DASHES, DASHES_EDGE, GLOW_BLUR, GLOW_WIDTH, GOLD, MIDDLE, SOLID, paintIn, painted, wayMiddle, wayWidth } from '../core/litMap';
+import { IS_TOWN, NOT_TOWN, POOLS, POOLS_DAY, TOWNS_DAY, POOLS_TO, TOWNS, TOWNS_TO } from '../core/farLights';
 import { MapSource } from './MapSource';
 
 // 'visible' is said out loud: a phone keeps the last thing it was told, so a layer once hidden (in Wander, or on the everyday map) would never come back
@@ -37,6 +37,20 @@ export function litPaint(road: any, k: number, whose: boolean) {
   };
 }
 
+/**
+ * The same by day: their own roads gold on the pale map, held by a thin warm brown edge, with the person's own colour dashed down the
+ * middle from close by. In Wander too, as at night: the roads never driven are the pink ones.
+ */
+export function goldDayPaint(road: any, whose: boolean) {
+  const p = litPaint(road, 1, whose), way = whose ? 1.25 : 1;
+  return {
+    light: { 'line-color': GOLD_DAY.road, 'line-opacity': z(2, 0.5, 10, 0.42, 16, 0.4), 'line-blur': z(2, 4, 10, 8, 14, 11, 16, 22, 18, 50), 'line-width': z(2, 7, 10, 12, 14, 19, 16, 40, 18, 90) },
+    halo: { 'line-color': GOLD_DAY.edge, 'line-opacity': 0.95, 'line-blur': 0.3, 'line-width': goldDayWidth(way, 2) },
+    edge: { 'line-color': GOLD_DAY.road, 'line-opacity': 1, 'line-blur': 0, 'line-width': goldDayWidth(way) },
+    line: p.line, core: p.core,
+  };
+}
+
 const beside = z(6, ['*', ['get', 'slot'], 1.2], 10, ['*', ['get', 'slot'], 2.2], 14, ['*', ['get', 'slot'], 4.2], 18, ['*', ['get', 'slot'], 8.5]);
 /**
  * The main map by day: the daytime map of version 1.0.169, which its owner drove with and loved, with the roads of other days quieter than they
@@ -59,11 +73,12 @@ export function dayPaint(look: Look, land: string, bold: number, wander: boolean
  * the last few days out. It is all in how the map draws the lines, so there is nothing to run and nothing to redraw: only new roads,
  * another look or another colour change it. Kept apart from the map itself, so a position arriving never touches it.
  */
-export const OwnRoads = memo(function OwnRoads({ data, look, road, edge, land, bold: k, wander, lit = false, day = false }: {
-  data: string; /** null: the everyday map */ look: Look | null; /** the colour of each road */ road: any; edge: string; land: string; bold: number; wander: boolean; /** the main map at dusk: their roads are lit, in Wander too. 'whose': their colours say whose they are, or what they were for */ lit?: false | 'mine' | 'whose'; /** the main map by day (dayPaint) */ day?: boolean;
+export const OwnRoads = memo(function OwnRoads({ data, look, road, edge, land, bold: k, wander, lit = false, day = false, whose = false }: {
+  data: string; /** null: the everyday map */ look: Look | null; /** the colour of each road */ road: any; edge: string; land: string; bold: number; wander: boolean; /** the main map at dusk: their roads are lit, in Wander too. 'whose': their colours say whose they are, or what they were for */ lit?: false | 'mine' | 'whose'; /** the main map by day (dayPaint), or with their roads gold */ day?: boolean | 'gold'; /** gold by day: their colours say whose they are */ whose?: boolean;
 }) {
   const paint = useMemo(() => {
     if (lit && look) return litPaint(road, k, lit === 'whose');
+    if (day === 'gold' && look) return goldDayPaint(['get', 'color'], whose);
     if (day && look) return dayPaint(look, land, k, wander);
     const g = look && glowOf(look), side = ['interpolate', ['linear'], ['zoom'], 6, ['*', ['get', 'slot'], 1.2], 10, ['*', ['get', 'slot'], 2.2], 14, ['*', ['get', 'slot'], 4.2], 18, ['*', ['get', 'slot'], 8.5]] as any;
     return {
@@ -79,15 +94,15 @@ export const OwnRoads = memo(function OwnRoads({ data, look, road, edge, land, b
       line: { 'line-color': road, 'line-opacity': 1, 'line-blur': 0, 'line-width': z(6, 1.6 * k, 10, (look ? 3.8 : 2.8) * k, 14, 5.5 * k, 18, 10.5), 'line-offset': side, 'line-dasharray': SOLID },
       core: { 'line-color': g?.core ?? '#FFFFFF', 'line-opacity': byAge(0, 0.5, 0.95), 'line-blur': z(6, 0.4, 14, 1.2), 'line-width': z(6, 0.5 * k, 10, 1.1 * k, 14, 1.8 * k, 18, 3.4), 'line-offset': side, 'line-dasharray': SOLID },
     };
-  }, [look, road, edge, land, k, wander, lit, day]);
-  const glow = look && (lit || !wander) ? cap : hidden, newest = day && !lit ? hidden : glow;
+  }, [look, road, edge, land, k, wander, lit, day, whose]);
+  const bright = lit || (day === 'gold' && !!look), glow = look && (bright || !wander) ? cap : hidden, newest = day && !bright ? hidden : glow;
   return (
     <MapSource id="rlt-explored" data={data} tolerance={0.3}>
-      <Layer id="rlt-explored-glow" beforeId={UNDER_NAMES} type="line" layout={lit && look ? near : glow} paint={paint.light} />
-      <Layer id="rlt-explored-halo" beforeId={UNDER_NAMES} type="line" filter={lit ? all : isHot} layout={newest} paint={paint.halo} />
+      <Layer id="rlt-explored-glow" beforeId={UNDER_NAMES} type="line" layout={bright && look ? near : glow} paint={paint.light} />
+      <Layer id="rlt-explored-halo" beforeId={UNDER_NAMES} type="line" filter={bright ? all : isHot} layout={newest} paint={paint.halo} />
       <Layer id="rlt-explored-casing" beforeId={UNDER_NAMES} type="line" layout={cap} paint={paint.edge} />
       <Layer id="rlt-explored-line" beforeId={UNDER_NAMES} type="line" layout={cap} paint={paint.line} />
-      <Layer id="rlt-explored-core" beforeId={UNDER_NAMES} type="line" filter={lit ? all : isHot} layout={newest} paint={paint.core} />
+      <Layer id="rlt-explored-core" beforeId={UNDER_NAMES} type="line" filter={bright ? all : isHot} layout={newest} paint={paint.core} />
     </MapSource>
   );
 });
@@ -96,12 +111,12 @@ export const OwnRoads = memo(function OwnRoads({ data, look, road, edge, land, b
  * Everywhere they have been, from so far up that a road is a hair: pools of gold on the night map (core/farLights.ts). Drawn over the
  * roads and under every name, and gone before the streets can be told apart. Nothing in it changes until their roads do.
  */
-export const FarLights = memo(function FarLights({ data, on }: { data: string; on: boolean }) {
+export const FarLights = memo(function FarLights({ data, on, day = false }: { data: string; on: boolean; /** gold on the pale map */ day?: boolean }) {
   const visibility = on ? 'visible' : 'none';
   return (
     <MapSource id="rlt-far" data={data}>
-      <Layer id="rlt-far-pools" beforeId={UNDER_NAMES} type="heatmap" maxzoom={POOLS_TO} filter={NOT_TOWN} layout={{ visibility }} paint={POOLS} />
-      <Layer id="rlt-far-towns" beforeId={UNDER_NAMES} type="circle" maxzoom={TOWNS_TO} filter={IS_TOWN} layout={{ visibility }} paint={TOWNS} />
+      <Layer id="rlt-far-pools" beforeId={UNDER_NAMES} type="heatmap" maxzoom={POOLS_TO} filter={NOT_TOWN} layout={{ visibility }} paint={day ? POOLS_DAY : POOLS} />
+      <Layer id="rlt-far-towns" beforeId={UNDER_NAMES} type="circle" maxzoom={TOWNS_TO} filter={IS_TOWN} layout={{ visibility }} paint={day ? TOWNS_DAY : TOWNS} />
     </MapSource>
   );
 });

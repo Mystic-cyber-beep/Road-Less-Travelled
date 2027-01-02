@@ -26,7 +26,7 @@ import { beforeTurning } from '../services/sunMap';
 import { getHere } from '../services/exploreActions';
 import { store, useApp } from '../state/store';
 import { Cam } from '../core/chase';
-import { DASH, GOLD, PRINTS, RANGE, SOLID, wayMiddle } from '../core/litMap';
+import { DASH, GOLD, PRINTS, RANGE, SOLID, WALK_GOLD_DAY, wayMiddle } from '../core/litMap';
 import { roadEdge } from '../core/posterMap';
 import { MapName, STEM } from '../core/opening';
 import { TOWN_NAMES, townSize } from '../core/posterMap';
@@ -237,6 +237,7 @@ export const ExploreMap = forwardRef<ExploreMapHandle, Props>(function ExploreMa
   const mine = useApp((s) => s.viewMode.kind === 'me'), ownLamps = ownMap && mine && !opening && p.showExplored !== false && !p.rangeLines && (!!poster || !p.wander);
   const litMap = ownMap && !!poster?.lit, // by day it is the daytime map, as it was before there was a lit one
      goldWalk = litMap, casing = ink.casing, k = poster ? p.bold ?? 1 : 1;
+  const goldDay = ownMap && !!poster && !litMap; // by day their own roads are gold too; the map itself, its lamps, its places and the trip being recorded are as they were
   const edge = !poster ? casing : poster.look.night ? poster.look.edge : poster.look.travelEdge; // what sets the trip being recorded off from the ground by day
   const routeFC = useMemo(() => (p.route ? lines([p.route]) : emptyFC), [p.route]);
   const altFC = useMemo(() => {
@@ -365,16 +366,16 @@ export const ExploreMap = forwardRef<ExploreMapHandle, Props>(function ExploreMa
         />
       )}
 
-      <OwnRoads data={p.showExplored === false ? NO_ROADS : explored} look={poster?.look ?? null} road={ink.road} edge={casing} land={ink.land} bold={k} wander={!!p.wander} lit={litMap && (mine ? 'mine' : 'whose')} day={ownMap && !litMap} />
-      <FarLights data={far} on={litMap && p.showExplored !== false} />
+      <OwnRoads data={p.showExplored === false ? NO_ROADS : explored} look={poster?.look ?? null} road={ink.road} edge={casing} land={ink.land} bold={k} wander={!!p.wander} lit={litMap && (mine ? 'mine' : 'whose')} day={goldDay ? 'gold' : ownMap && !litMap} whose={!mine} />
+      <FarLights data={far} on={(litMap || goldDay) && p.showExplored !== false} day={goldDay} />
 
       {/* where they walked: the way under the roads, so a street they drove too keeps its dashes, and the footprints over them, one foot each side. Everything is said in both looks, so changing the look leaves nothing behind */}
       <MapSource id="rlt-walks" data={p.showExplored === false ? emptyFC : walks} tolerance={0.5}>
-        <Layer id="rlt-walks-casing" beforeId={ROADS} type="line" minzoom={11} layout={{ 'line-cap': 'round', 'line-join': 'round' }} paint={(goldWalk ? WALK_LIT.glow : { 'line-color': casing, 'line-opacity': 0.9, 'line-blur': 0, 'line-width': ['interpolate', ['linear'], ['zoom'], 11, 3, 15, 6, 18, 9] }) as any} />
-        <Layer id="rlt-walks-line" beforeId={ROADS} type="line" minzoom={11} layout={{ 'line-cap': 'round', 'line-join': 'round' }} paint={(goldWalk ? WALK_LIT.way : { 'line-color': WALK_COLOR, 'line-opacity': 1, 'line-width': ['interpolate', ['linear'], ['zoom'], 11, 1.6, 15, 3.4, 18, 5.5], 'line-dasharray': [1.2, 1.4] }) as any} />
+        <Layer id="rlt-walks-casing" beforeId={ROADS} type="line" minzoom={11} layout={{ 'line-cap': 'round', 'line-join': 'round' }} paint={(goldDay ? WALK_GOLD_DAY.edge : goldWalk ? WALK_LIT.glow : { 'line-color': casing, 'line-opacity': 0.9, 'line-blur': 0, 'line-width': ['interpolate', ['linear'], ['zoom'], 11, 3, 15, 6, 18, 9] }) as any} />
+        <Layer id="rlt-walks-line" beforeId={ROADS} type="line" minzoom={11} layout={{ 'line-cap': 'round', 'line-join': 'round' }} paint={(goldDay ? WALK_GOLD_DAY.way : goldWalk ? WALK_LIT.way : { 'line-color': WALK_COLOR, 'line-opacity': 1, 'line-width': ['interpolate', ['linear'], ['zoom'], 11, 1.6, 15, 3.4, 18, 5.5], 'line-dasharray': [1.2, 1.4] }) as any} />
         <Layer id="rlt-walks-middle" beforeId={ROADS} type="line" minzoom={11} layout={{ 'line-cap': 'round', 'line-join': 'round', visibility: goldWalk ? 'visible' : 'none' }} paint={WALK_LIT.middle as any} />
         <Layer id="rlt-walks-steps" beforeId={UNDER_NAMES} type="symbol" minzoom={DASH.from} filter={['has', 'icon'] as any}
-          layout={{ ...PRINTS.layout, visibility: goldWalk ? 'visible' : 'none' }} paint={PRINTS.paint} />
+          layout={{ ...PRINTS.layout, visibility: goldWalk || goldDay ? 'visible' : 'none' }} paint={PRINTS.paint} />
       </MapSource>
 
       <MapSource id="rlt-range" data={p.rangeLines ?? emptyFC} tolerance={0.4}>

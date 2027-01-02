@@ -2,7 +2,7 @@
 jest.mock('@maplibre/maplibre-react-native', () => ({ Images: 'Images', Layer: 'Layer', GeoJSONSource: 'GeoJSONSource', OfflineManager: {} }));
 jest.mock('@react-native-community/netinfo', () => ({ fetch: async () => ({ isConnected: true }), addEventListener: () => () => {} }));
 import { validateStyleMin } from '@maplibre/maplibre-gl-style-spec';
-import { litPaint } from '../../components/OwnRoads';
+import { goldDayPaint, litPaint } from '../../components/OwnRoads';
 import { DASH, DASHES, DASHES_EDGE, GOLD, PRINTS, RANGE, STRENGTHS, duskOf, painted, poolPaint, trackPaint } from '../litMap';
 import { LAMPS_IN } from '../mapLamps';
 import { LOOKS, namesBeside } from '../posterMap';
@@ -26,6 +26,7 @@ const check = (layers: any[]) => (validateStyleMin({ version: 8, glyphs: 'https:
 test('the map takes every rule of it', () => {
   const t = [false, true].flatMap((walk) => Object.entries(trackPaint('#FF006E', walk)).map(([k, p]) => line(`t${walk}${k}`, p)));
   const r = [false, true].flatMap((whose) => [1, 1.7].flatMap((k) => Object.entries(litPaint(['get', 'color'], k, whose)).map(([n, p]) => line(`r${whose}${k}${n}`, p))));
+  for (const whose of [false, true]) r.push(...Object.entries(goldDayPaint(['get', 'color'], whose)).map(([n, p]) => line(`g${whose}${n}`, p)));
   const pools = [LAMPS_IN, 14].map((from) => ({ id: `p${from}`, type: 'circle', source: 's', paint: poolPaint(from) }));
   expect(check([...t, ...r, ...Object.entries(RANGE).map(([k, p]: any) => line(`d${k}`, { 'line-color': ['get', 'color'], ...p })), ...pools, { id: 'steps', type: 'symbol', source: 's', ...PRINTS }])).toEqual([]);
   for (const l of LOOKS) expect(validateStyleMin(JSON.parse(namesBeside(duskOf(l))))).toEqual([]);
