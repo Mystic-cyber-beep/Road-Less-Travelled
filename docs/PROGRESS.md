@@ -15,6 +15,8 @@ each update. Two asks it turned up with nobody on them now have teams: the one T
 
 ## Where things stand
 
+- **2 Jan, 21:05, run 139, the picked voice** ☑️ choosing and keeping a voice passes on both practice phones, and directions with a stop too. The long directions part passes on Android; on iPhone it stopped with the pretend drive never arriving: being read.
+- **2 Jan, 21:00, full check 198** failed on three tests, all the tests' own mistakes (an old word for Home being on top; the pretend phone had started to say "I'm here, now" as a parked car's zone is left). Mended; check 200 running. 1.0.197 isn't touched: it's from before both.
 - **2 Jan, 20:45, the new page for one trip and the new first opening joined** (Kara: yes to both) ☑️ tests and the web build, light and dark; not on a phone. Both practice phones asked with `[trips]`.
 - **2 Jan, 20:30, car screen, run 136** 🟡 on the practice iPhone with iOS 26.2 our app stays in front on the car's screen; its map is one flat blue and doesn't move with the drive, and our buttons don't show. On 26.4 never in front. 26.5's result contradicts itself. All being looked into by the car team. Off everywhere.
 - **2 Jan, 20:20, the Trip page on the practice phones** ☑️ run 134: Android passes whole. iPhone passes up to the stop at Mount Lofty (making a trip, choosing journeys, playing, its photo), then the test was 9 s between touching the map and pressing Pause, and the controls had gone again. Touches reached the app within 17 ms, so it's the test; it now presses at once. What comes after that on iPhone isn't seen yet: run `[iphone trips]` again once the new page for one trip is in.
