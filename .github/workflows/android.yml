@@ -94,7 +94,7 @@ jobs:
           RLT_PG_PORT: '5432'
           RLT_PG_USER: postgres
           PGPASSWORD: postgres
-        run: npx jest --ci src/services/__tests__/cloudSync.test.ts src/services/__tests__/cloudTrouble.test.ts src/services/__tests__/liveSharing.test.ts
+        run: npx jest --ci --maxWorkers=2 $(grep -lrE 'RLT_PG|pgServer|localServer' src --include='*.test.ts')  # every test that needs a database: the big run skips them
       - name: Many made-up people at once - nothing leaks, fails or is stored twice
         run: |
           export PATH="$PATH:$(ls -d /usr/lib/postgresql/*/bin | tail -1)"

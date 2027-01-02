@@ -1,9 +1,10 @@
 import { Ionicons } from '@expo/vector-icons';
-import React, { useEffect, useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, TextInput, View } from 'react-native';
+import React, { useEffect, useRef, useState } from 'react';
+import { ActivityIndicator, Alert, Pressable, ScrollView, TextInput, View } from 'react-native';
 import { LIVE_PILOT } from '../config/release';
 import { LonLat, haversine } from '../core/geo';
 import { fmtBudget, fmtDuration, legEstimate } from '../core/outings';
+import { spotRow } from '../core/spotRow';
 import { usePlaceSearch } from '../hooks/usePlaceSearch';
 import { Place as Found } from '../services/geocode';
 import { whereIs } from '../services/placeSearch';
@@ -65,7 +66,7 @@ export function placesFirst(list: Found[]): Found[] {
     .sort((a, b) => a.k - b.k || a.i - b.i).map((x) => x.r);
 }
 
-export function EndSheet({ which, near, onClose, onPick, title, subtitle, extra, onMap }: { /** point at it on the page's own map, instead of the middle of the big one */ onMap?: () => void; title?: string; subtitle?: string; extra?: { icon: string; title: string; sub: string; end: PlanEnd } | null; which: 'start' | 'finish' | 'spot' | null; near: LonLat | null; onClose: () => void; onPick: (e: PlanEnd | null) => void }) {
+export function EndSheet({ which, near, onClose, onPick, title, subtitle, extra, onMap, findMe }: { /** looks for where the phone is, when that is pressed: offered while the map is too far out to point with */ findMe?: () => Promise<LonLat | null>; /** point at it on the page's own map, instead of the middle of the big one */ onMap?: () => void; title?: string; subtitle?: string; extra?: { icon: string; title: string; sub: string; end: PlanEnd } | null; which: 'start' | 'finish' | 'spot' | null; near: LonLat | null; onClose: () => void; onPick: (e: PlanEnd | null) => void }) {
   const t = useTheme();
   const [q, setQ] = useState('');
   useWords(!!which && !!q.trim());
@@ -80,7 +81,17 @@ export function EndSheet({ which, near, onClose, onPick, title, subtitle, extra,
       </View>
     </Pressable>
   );
-  const mapPoint = mapState.zoom >= 8 ? mapState.center : null;
+  const spot = spotRow(mapState, !!findMe), mapPoint = spot?.row === 'map' ? spot.at : null;
+  const [finding, setFinding] = useState(false), look = useRef(0);
+  useEffect(() => () => { look.current++; setFinding(false); }, [which]); // closed meanwhile: nothing is chosen for them
+  const here = async () => {
+    if (!findMe || finding) return;
+    const mine = ++look.current; setFinding(true);
+    const p = await findMe().catch(() => null);
+    if (mine !== look.current) return;
+    setFinding(false);
+    if (p) onPick({ lonlat: p, name: 'Map point', kind: 'map' }); else Alert.alert('Not sure where you are', 'Try near a window, or search for a place.');
+  };
   return (
     <Sheet visible={!!which} onClose={onClose} title={title ?? (which === 'start' ? 'Where do you start?' : 'Where do you finish?')}
       subtitle={title ? (LIVE_PILOT ? subtitle : title) : (which === 'start' ? 'Anywhere: where you are, or a base you haven’t reached yet.' : 'Back where you started, or somewhere else on the way.')}>
@@ -99,7 +110,7 @@ export function EndSheet({ which, near, onClose, onPick, title, subtitle, extra,
             {which === 'spot' ? null : which === 'start'
               ? option('locate', 'Your location', 'Where the phone is when you plan', () => onPick(null))
               : option('repeat', 'Back to the start', 'A round trip', () => onPick(null))}
-            {onMap ? option('map', 'Point at it on the map', 'Tap the map on this page', onMap) : mapPoint ? option('map', 'The middle of the map', `${mapPoint[1].toFixed(3)}, ${mapPoint[0].toFixed(3)}`, () => onPick({ lonlat: mapPoint, name: 'Map point', kind: 'map' })) : null}
+            {onMap ? option('map', 'Point at it on the map', 'Tap the map on this page', onMap) : mapPoint ? option('map', 'The middle of the map', `${mapPoint[1].toFixed(3)}, ${mapPoint[0].toFixed(3)}`, () => onPick({ lonlat: mapPoint, name: 'Map point', kind: 'map' })) : spot ? option('locate', 'Where you are', finding ? 'Looking…' : 'Or bring the map closer first', here, 'here') : null}
           </>
         ) : null}
         {s.found.list.slice(0, 8).map((r) => option(r.saved ? 'pin' : 'location', r.name, whereIs(r, r.distance != null ? `${fmtKm(r.distance)} away` : null), () => { if (!s.justChanged()) onPick({ lonlat: r.lonlat, name: r.name, kind: 'place' }); }, r.id))}

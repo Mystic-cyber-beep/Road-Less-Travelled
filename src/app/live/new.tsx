@@ -9,7 +9,7 @@ import { Button, Card, Chip, Divider, Input, T, ToggleRow, ListItem } from '../.
 import { LIVE_PILOT } from '../../config/release';
 import { KIND_LABEL, LENGTHS as USUAL, LiveKind, PILOT_LENGTHS, Pickup } from '../../core/live';
 import { useDriverLocked } from '../../hooks/useDriverLocked';
-import { checkLive, createSession, liveState, mayStart, useLive } from '../../services/live';
+import { checkLive, createSession, liveState, mayStart, useLive, whereIAm } from '../../services/live';
 import { startJourney } from '../../services/tracking';
 import { store, useApp } from '../../state/store';
 import { mapState } from '../../state/mapState';
@@ -114,7 +114,7 @@ export default function NewLive() {
         <Button title={x.go} icon={kind === 'share' ? 'navigate' : 'checkmark'} kind="cta" size="lg" loading={busy} disabled={busy || (kind === 'meet' && !pin)} onPress={go} />
         <T variant="small" cap={1.3} center>{kind === 'meet' && !pin ? 'Choose where to meet first' : 'Next you choose who to invite. Stop any time with one tap.'}</T>
       </View>
-      <EndSheet which={picking ? 'spot' : null} near={mapState.userPos ?? mapState.center} title={x.pin} subtitle={x.pinSub} onClose={() => setPicking(false)}
+      <EndSheet which={picking ? 'spot' : null} findMe={whereIAm} near={mapState.userPos ?? mapState.center} title={x.pin} subtitle={x.pinSub} onClose={() => setPicking(false)}
         onPick={(e) => { if (e) setNote(''); if (e && e.name === 'Map point') e = { ...e, name: 'Spot on the map' }; if (e) setPin({ lat: e.lonlat[1], lon: e.lonlat[0], name: e.name }); setPicking(false); }} />
     </View>
   );

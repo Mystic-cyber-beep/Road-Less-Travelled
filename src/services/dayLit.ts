@@ -2,7 +2,7 @@ import type { Steps } from '../core/bySteps';
 import { A_FEW } from '../core/bySteps';
 import { LonLat, simplifySteps } from '../core/geo';
 import { Day, keptLine } from '../core/journeyDays';
-import { lampSpots } from '../core/lamp';
+import { lampSteps } from '../core/lamp';
 import { MARKS_FROM, printsSteps } from '../core/stillStreet';
 import { Placed, Room, roomSteps } from '../core/spotMap';
 import { onForget } from '../state/forget';
@@ -38,7 +38,7 @@ export function* litSteps(drives: LonLat[][], walks: LonLat[][], w: number, h: n
   const lamps: LitDay['lamps'] = [], most = big ? 16 : 8, apart = big ? 40 : 34, lines = all.map((x) => x.px);
   for (const { px } of all.sort((a, b) => b.long - a.long).slice(0, 10)) {
     if (lamps.length >= most) break;
-    for (const s of lampSpots(px, { most: 10, apart, off: 9, lines, tall: big ? 30 : 24, half: 4 })) if (lamps.length < most && s.y > 34 && s.x > 12 && s.x < w - 12 && !lamps.some((o) => Math.hypot(o.x - s.x, o.y - s.y) < apart)) lamps.push({ x: s.x, y: s.y, lean: s.lean });
+    for (const s of yield* lampSteps(px, { most: 10, apart, off: 9, lines, tall: big ? 30 : 24, half: 4 })) if (lamps.length < most && s.y > 34 && s.x > 12 && s.x < w - 12 && !lamps.some((o) => Math.hypot(o.x - s.x, o.y - s.y) < apart)) lamps.push({ x: s.x, y: s.y, lean: s.lean });
     yield;
   }
   const room = yield* roomSteps(f, w, h, { lines, lamps, lampH: big ? 30 : 24, covered: [[w - 136, h - 24, w, h]] });

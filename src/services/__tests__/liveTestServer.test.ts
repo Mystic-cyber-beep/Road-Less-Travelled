@@ -39,6 +39,7 @@ async function boot(disk: Disk, on = true) {
   return p;
 }
 type Phone = Awaited<ReturnType<typeof boot>>;
+(globalThis as any).__silent = true; // what the recorder hands over is looked at here; that the phone is asked too: liveFirstSpot.test.ts
 const fix = (lat: number, lon: number) => ({ timestamp: Date.now(), coords: { latitude: lat, longitude: lon, accuracy: 6, speed: 15, heading: 90, altitude: null, altitudeAccuracy: null } }) as any;
 async function drive(p: Phone, lat: number) {
   const before = p.live.liveState().sentAt; ahead += 9000;
