@@ -4,7 +4,7 @@ import Svg, { Path } from 'react-native-svg';
 import type { Day } from '../core/journeyDays';
 import { DASH, GOLD, MIDDLE } from '../core/litMap';
 import { PAINT, PRINT, STREET } from '../core/stillStreet';
-import { lookOf, roadColor } from '../core/posterMap';
+import { NIGHT, roadColor } from '../core/posterMap';
 import { SPOT_LOOKS } from '../core/spotMap';
 import { walkerOf } from '../core/vehicleMarkers';
 import { LitDay, Over, litDay } from '../services/dayLit';
@@ -22,7 +22,7 @@ import { T } from './ui';
  * own colour where they drove (core/stillStreet.ts). Only what was recorded is drawn. A gap stays a gap, and nothing marks where it started, because a start can be missed.
  */
 export const DayLit = memo(function DayLit({ day, width, height, big, over }: { day: Pick<Day, 'items'>; width: number; height: number; big?: boolean; /** what the page lays over it at the top and the bottom */ over?: Over }) {
-  const mine = useApp((s) => s.me.color), me = walkerOf(useLook()), look = lookOf('dark'), road = roadColor(look, mine);
+  const mine = useApp((s) => s.me.color), me = walkerOf(useLook()), look = NIGHT, road = roadColor(look, mine);
   // worked out a little at a time, away from the drawing: until it is ready, the night ground alone
   const [lit, setLit] = useState<LitDay | null | 'waiting'>('waiting');
   useEffect(() => {

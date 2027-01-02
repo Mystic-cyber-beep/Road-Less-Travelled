@@ -1,6 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import React from 'react';
 import { Pressable, View, useWindowDimensions } from 'react-native';
+import { BackButton } from './BackButton';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '../theme';
 import { useStatusBar } from './brand';
@@ -19,9 +20,7 @@ export function PageBar({ title, onBack, backLabel = 'Back', right, bg, ink }: {
     <Band>
       <View style={{ backgroundColor: bg ?? t.bg, paddingTop: insets.top + 8, paddingBottom: 12, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
         {onBack ? (
-          <Pressable onPress={onBack} accessibilityRole="button" accessibilityLabel={backLabel} style={({ pressed }) => ({ width: 48, height: 48, borderRadius: 16, backgroundColor: bg ? t.card : t.cardAlt, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.8 : 1 })}>
-            <Ionicons name="chevron-back" size={24} color={t.text} />
-          </Pressable>
+          <BackButton over={!!bg} label={backLabel} onPress={onBack} />
         ) : null}
         <View style={{ flex: 1, minHeight: 48, justifyContent: 'center' }}>
           {title ? <BigTitle width={width - 32 - (onBack ? 60 : 0) - (right ? taken + 12 : 0)} max={34} lines={2} color={ink ?? t.text}>{title}</BigTitle> : null}

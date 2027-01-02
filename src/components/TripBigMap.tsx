@@ -42,7 +42,7 @@ export function TripBigMap({ trip, walk, name, color, onClose }: { trip: Journey
           <T style={{ fontWeight: '700' }}>New to you</T>
         </View>
       ) : null}
-      <IconButton icon="close" label="Close" bg={t.card} onPress={onClose} style={{ position: 'absolute', right: 20, top: insets.top + 8 }} />
+      <IconButton icon="close" label="Close" bg="#FFFFFF" color="#16262B" onPress={onClose} style={{ position: 'absolute', right: 20, top: insets.top + 8 }} />
     </Modal>
   );
 }

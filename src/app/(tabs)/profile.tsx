@@ -25,7 +25,7 @@ import { BIG_FONT, CREDIT, fmtKm, themeFor } from '../../theme';
 import { perAccount } from '../../components/perAccount';
 
 /** Always night here: the lit map, melting into the ocean under it. Somebody who chose other colours has their own by night. */
-const OCEAN = { bg: '#0B2F3C', text: '#FFF3DE', muted: '#A9D9CE', border: '#1F5160' };
+const OCEAN = { bg: '#0C2433', text: '#FFF3DE', muted: '#A9D9CE', border: '#2C5468' };
 type Night = typeof OCEAN;
 const open = (page: string) => router.push({ pathname: '/settings/[page]', params: { page } });
 const ROWS: [string, IconName, string][] = [

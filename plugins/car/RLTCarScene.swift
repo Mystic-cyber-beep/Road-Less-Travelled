@@ -11,6 +11,20 @@ import os
 private let carLog = OSLog(subsystem: "app.roadlesstravelled", category: "car")
 private func note(_ what: String) { os_log("[rlt-car] %{public}@", log: carLog, type: .default, what) }
 
+/// The practice run may ask for fewer of Apple's parts, one try after another, to find which of them goes wrong (run 128). On a Mac's
+/// pretend iPhone only: everywhere else it is always all of them.
+private enum Parts: String {
+  case all, buttons, bare
+  static var wanted: Parts {
+    #if targetEnvironment(simulator)
+    let file = FileManager.default.urls(for: .libraryDirectory, in: .userDomainMask).first?.appendingPathComponent("rlt-car-try")
+    return file.flatMap { try? String(contentsOf: $0, encoding: .utf8) }.flatMap { Parts(rawValue: $0.trimmingCharacters(in: .whitespacesAndNewlines)) } ?? .all
+    #else
+    return .all
+    #endif
+  }
+}
+
 @objc(RLTCarScene)
 final class RLTCarScene: UIResponder, CPTemplateApplicationSceneDelegate {
   private var window: CPWindow?
@@ -20,11 +34,14 @@ final class RLTCarScene: UIResponder, CPTemplateApplicationSceneDelegate {
   func templateApplicationScene(_ scene: CPTemplateApplicationScene, didConnect interfaceController: CPInterfaceController, to window: CPWindow) {
     let size = window.bounds.size
     note("connected \(Int(size.width))x\(Int(size.height)) at \(Int(window.traitCollection.displayScale)), \(scene.contentStyle == .dark ? "night" : "day")")
+    let parts = Parts.wanted
+    note("parts: \(parts.rawValue)")
     let screen = RLTCarMap(night: scene.contentStyle == .dark)
     window.rootViewController = screen
     window.isHidden = false
     let template = CPMapTemplate(), buttons = RLTCarButtons(map: screen)
-    buttons.fill(template)
+    if parts != .bare { buttons.fill(template) }
+    if parts == .all { template.automaticallyHidesNavigationBar = true }
     self.window = window
     self.screen = screen
     self.buttons = buttons
@@ -40,6 +57,16 @@ final class RLTCarScene: UIResponder, CPTemplateApplicationSceneDelegate {
     screen = nil
     buttons = nil
   }
+
+  // whether the car's screen is really the one in front, and whether the app counts as in front with the phone put away
+  private func state(_ now: String) {
+    let app = UIApplication.shared.applicationState
+    note("scene \(now), app \(app == .active ? "active" : app == .inactive ? "inactive" : "background")")
+  }
+  func sceneWillEnterForeground(_ scene: UIScene) { state("coming to the front") }
+  func sceneDidBecomeActive(_ scene: UIScene) { state("in front") }
+  func sceneWillResignActive(_ scene: UIScene) { state("leaving the front") }
+  func sceneDidEnterBackground(_ scene: UIScene) { state("put away") }
 
   func contentStyleDidChange(_ contentStyle: UIUserInterfaceStyle) {
     screen?.show(night: contentStyle == .dark)
@@ -146,7 +173,6 @@ final class RLTCarButtons: NSObject, CPMapTemplateDelegate {
 
   func fill(_ template: CPMapTemplate) {
     template.mapDelegate = self
-    template.automaticallyHidesNavigationBar = true
     let button = { (picture: String, press: @escaping () -> Void) -> CPMapButton in
       let b = CPMapButton { _ in press() }
       b.image = UIImage(systemName: picture)

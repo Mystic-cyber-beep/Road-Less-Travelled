@@ -9,6 +9,7 @@ import { TripPhoto, addTripPhotos, removeTripPhoto, tripPhotos } from '../servic
 import { useApp } from '../state/store';
 import { radius, useTheme } from '../theme';
 import { CloseWithPage } from './CloseWithPage';
+import { Press } from './motion';
 import { IconButton, IconName, T } from './ui';
 
 const GAP = 6, /** before "all of them" is asked for; an odd number, so the first is the big one */ FIRST = 7;
@@ -52,10 +53,9 @@ export function TripPhotos({ journeyId, width }: { journeyId: string; width: num
           {shown.map((p, i) => {
             const wide = !i && shown.length % 2 === 1, size = { width: wide ? width : half, height: wide ? Math.round(width * 0.7) : half, borderRadius: radius.photo, backgroundColor: t.cardAlt };
             return (
-              <Pressable key={(p.local ?? p.remote ?? '') + i} onPress={() => src(p) && setView(i)} onLongPress={() => remove(p)} accessibilityRole="imagebutton" accessibilityLabel={`Trip photo ${i + 1}`} accessibilityHint="Hold to remove it"
-                style={({ pressed }) => ({ opacity: pressed ? 0.9 : 1 })}>
+              <Press key={(p.local ?? p.remote ?? '') + i} onPress={() => src(p) && setView(i)} onLongPress={() => remove(p)} accessibilityRole="imagebutton" accessibilityLabel={`Trip photo ${i + 1}`} accessibilityHint="Hold to remove it">
                 {src(p) ? <Image source={{ uri: src(p) }} contentFit="cover" transition={200} style={[size, { overflow: 'hidden' }]} /> : <View style={size} />}
-              </Pressable>
+              </Press>
             );
           })}
         </View>
@@ -73,15 +73,15 @@ export function TripPhotos({ journeyId, width }: { journeyId: string; width: num
 function Add({ icon, title, busy, onPress }: { icon: IconName; title: string; busy: boolean; onPress: () => void }) {
   const t = useTheme();
   return (
-    <Pressable onPress={onPress} disabled={busy} accessibilityRole="button" accessibilityLabel={title} accessibilityState={{ busy }}
-      style={({ pressed }) => ({ flex: 1, minHeight: 64, paddingVertical: 8, paddingHorizontal: 10, borderRadius: radius.photo, backgroundColor: t.cardAlt, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, opacity: pressed ? 0.7 : 1 })}>
+    <Press onPress={onPress} disabled={busy} accessibilityRole="button" accessibilityLabel={title} accessibilityState={{ busy }}
+      style={{ flex: 1, minHeight: 64, paddingVertical: 8, paddingHorizontal: 10, borderRadius: radius.photo, backgroundColor: t.cardAlt, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10 }}>
       {busy && icon === 'images-outline' ? <ActivityIndicator color={t.text} /> : <Ionicons name={icon} size={22} color={t.text} />}
       <T style={{ fontWeight: '700', flexShrink: 1 }}>{title}</T>
-    </Pressable>
+    </Press>
   );
 }
 const Words = ({ title, onPress }: { title: string; onPress: () => void }) => (
-  <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={title} style={({ pressed }) => ({ minHeight: 48, justifyContent: 'center', opacity: pressed ? 0.6 : 1 })}><T center style={{ fontWeight: '700' }}>{title}</T></Pressable>
+  <Press onPress={onPress} accessibilityRole="button" accessibilityLabel={title} style={{ minHeight: 48, justifyContent: 'center' }}><T center style={{ fontWeight: '700' }}>{title}</T></Press>
 );
 
 /** One photo over the whole screen; the next is a swipe away. A press anywhere, or the cross, goes back. */
@@ -98,7 +98,7 @@ function Gallery({ photos, src, first, onClose }: { photos: TripPhoto[]; src: (p
               {src(item) ? <Image source={{ uri: src(item) }} style={{ width, height: height - insets.top - insets.bottom - 120 }} contentFit="contain" /> : null}
             </Pressable>
           )} />
-        <IconButton icon="close" label="Close" bg="#FFFFFF" color="#0E3438" onPress={onClose} style={{ position: 'absolute', right: 20, top: insets.top + 8 }} />
+        <IconButton icon="close" label="Close" bg="#FFFFFF" color="#16262B" onPress={onClose} style={{ position: 'absolute', right: 20, top: insets.top + 8 }} />
       </View>
     </Modal>
   );

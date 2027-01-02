@@ -1,6 +1,6 @@
 # Our map on the car's screen (CarPlay and Android Auto)
 
-Written 2 January 2027. The rules were read that day on Apple's and Google's own pages (links at the end). **Nothing has been sent to Apple or Google.** A first bare map for CarPlay is written, and has not been made into an app or seen on any screen yet. It will be off in every version until Kara says otherwise.
+Written 2 January 2027. The rules were read that day on Apple's and Google's own pages (links at the end). **Nothing has been sent to Apple or Google.** A first bare map for CarPlay is written. Our app is listed in the practice car; its map hasn't been seen there yet. It will be off in every version until Kara says otherwise.
 
 ## The short answer
 
@@ -125,7 +125,13 @@ If Apple brings simulators back, or ours turns out bigger than expected, look at
 - **Practice iPhone:** a commit with `[car]` runs one job by itself (live-test.yml, `tools/live-test/car.sh`): makes its own copy of the app, opens the Simulator's CarPlay window from its menu, finds the app on the car's home page, presses it, and keeps pictures: driving, phone locked, phone opened beside it. `car.txt` says which it was: the map is there; the map isn't; the app wasn't listed; or the Mac showed no car screen, and then nothing is known about the app. The pictures are in the release `live-test-car-b<run>`.
 - **The bare map knows nothing of a trip yet.** It is the everyday map, day and night, following the phone's position, with closer, further out, move and back to the car. No directions, no list, no voice. The car can open it with the phone's page never started.
 
-The iPhone project has been made here with the switch on and looked through. **Nothing has been compiled:** there is no Mac here, so the first `[car]` run is the first compile too.
+**The runs so far (128 and 131, 2 January):** it compiles, the entitlement is in the practice copy without Apple's yes, and our app is on the car's home page. **Our map has not been seen yet.**
+
+- **What went wrong:** our app came to the front with its map style loaded and Apple took the buttons. Then Apple's own process that draws them (`CarPlayTemplateUIHost`) crashed, and the car went home: `-[CPSTemplateInstance vehicleSupportsDestinationSharing]: unrecognized selector`. As the map page opens, Apple's code asks one of Apple's own objects whether the car takes a shared destination, and that object has no such answer. It was a practice iPhone with iOS 26.5, and the app was made with Xcode 26.6.
+- **Whose fault:** everything in that line is Apple's, and nothing we hand over is in it. We don't use destination sharing. So it looks like a fault in Apple's practice iPhone. We found nobody else writing about it, and it isn't proved yet that the barest map crashes too: in run 131 only the first press reached the car (most likely the Mac's own crash message was lying over it), so the simpler tries never ran.
+- **What we do:** nothing in the app works round it. The practice run uses an older iOS that is on GitHub's Mac already (26.2, then 26.4). Sharing a destination is new in iOS 26: 26.1 in Apple's reference, 26.4 in its guide. So 26.2 may have the fault too; if 26.2 and 26.4 both fail, the run fetches 26.0. It also asks the others with the barest map, to learn where the fault is (`car-versions.sh`, `versions.txt`).
+- **For real cars:** not known. A real iPhone has its own copy of that Apple part, and every app with a map in CarPlay goes through it, so a fault like this should have been noticed there by now. That is a guess until our app has been in a real car on an iPhone with iOS 26.4 or later, which needs Apple's yes first. **Put it first on the list of things to check that day.**
+- **With the phone's page never opened,** the car's page alone came to the front. That the map then draws is still to be seen.
 
 ## Sources (all opened on 2 January 2027 unless it says otherwise)
 

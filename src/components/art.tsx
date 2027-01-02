@@ -2,7 +2,7 @@ import React, { ReactNode, useMemo } from 'react';
 import { View, StyleProp, ViewStyle } from 'react-native';
 import Svg, { Circle, ClipPath, Defs, G, Line, LinearGradient, Path, Polygon, Rect, Stop } from 'react-native-svg';
 import { LonLat } from '../core/geo';
-import { mix } from '../core/posterMap';
+import { NIGHT, mix } from '../core/posterMap';
 import { useTheme } from '../theme';
 
 /**
@@ -74,7 +74,7 @@ export function RouteThumb({ segs, size = 84, color, seed = 1, style, children }
   segs: LonLat[][]; size?: number; color: string; seed?: number; style?: StyleProp<ViewStyle>; children?: ReactNode;
 }) {
   const t = useTheme();
-  const paper = t.dark ? '#1F2A24' : '#E7EADF';
+  const paper = t.dark ? t.cardAlt : '#E7EADF';
   const { paths, start, end } = useMemo(() => projectRoute(segs, size, 10), [segs, size]);
   return (
     <View style={[{ width: size, height: size, borderRadius: 16, overflow: 'hidden', backgroundColor: paper }, style]}>
@@ -95,7 +95,7 @@ export function DayThumb({ trips, width, height, seed = 1, night, style, childre
   /** a night map, whatever the app's colours */ night?: boolean; trips: { segs: LonLat[][]; color: string }[]; width: number; height: number; seed?: number; style?: StyleProp<ViewStyle>; children?: ReactNode;
 }) {
   const t = useTheme();
-  const dark = night || t.dark, paper = night ? '#14332B' : t.dark ? '#1F2A24' : '#E7EADF';
+  const dark = night || t.dark, paper = night ? NIGHT.land : t.dark ? t.cardAlt : '#E7EADF';
   const drawn = useMemo(() => {
     const all = trips.flatMap((x) => x.segs);
     const box = Math.max(width, height);

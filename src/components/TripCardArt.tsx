@@ -78,7 +78,7 @@ function Plan({ id, look, win, got, map, named, round, lit = true, mine = true, 
         <Path d={d} stroke={lit && night ? '#FFE3A1' : c.faint} strokeOpacity={lit ? 0.9 : 0.5} strokeWidth={11} {...line} />
         {lit ? <><Path d={f} stroke={c.edge} strokeWidth={28} {...line} /><Path d={f} stroke={c.fresh} strokeWidth={16} {...line} /></> : null}
         {road?.prints.map((p, i) => <Ellipse key={i} cx={p.x} cy={p.y} rx={road.h * 0.055} ry={road.h * 0.1} fill={night ? '#FFF6D8' : '#0B2F34'} stroke={night ? '#04120F' : '#FFFDF8'} strokeWidth={3} opacity={p.o} transform={`rotate(${p.turn.toFixed(0)} ${p.x.toFixed(1)} ${p.y.toFixed(1)})`} />)}
-        {[...(road?.lamps ?? [])].sort((a, b) => a.y - b.y).map((l, i) => <Lamp key={i} x={l.x} y={l.y} h={road!.h} lean={l.lean} on={lit ? 1 : 0} day={!night} />)}
+        {[...(road?.lamps ?? [])].sort((a, b) => a.y - b.y).map((l, i) => <Lamp key={i} x={l.x} y={l.y} h={road!.h} as="small" lean={l.lean} on={lit ? 1 : 0} day={!night} />)}
         {road?.me && map?.by ? <Me me={road.me} size={road.h * (map.by === 'walk' ? 1.5 : 1.35)} by={map.by} mine={mine} onReady={onFigure} /> : null}
         {pin ? (
           <G>

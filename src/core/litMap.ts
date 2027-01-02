@@ -71,8 +71,8 @@ const z = (...stops: any[]) => ['interpolate', ['linear'], ['zoom'], ...stops] a
 /** The width at zoom 16, doubling with every step closer: what is painted on the ground grows as the ground does. */
 export const painted = (at16: number, by?: any) => ['interpolate', ['exponential', 2], ['zoom'], ...[14, 19].flatMap((q) => [q, by ? ['*', by, at16 * 2 ** (q - 16)] : at16 * 2 ** (q - 16)])] as any;
 /** The way itself. `n`: a share of its width; `k`: bolder from far off, for somebody with only a few roads. */
-export const wayWidth = (n = 1, k = 1) => z(4, 0.9 * n, 6, 1.4 * k * n, 10, 2 * k * n, 12, 2.6 * n, 14, 5.4 * n, 16, 13 * n, 18, 34 * n, 19, 54 * n);
-export const GLOW_BLUR = z(4, 3, 10, 7, 13, 9, 15, 18, 16, 26, 18, 60), GLOW_WIDTH = z(4, 5, 10, 11, 13, 16, 15, 30, 16, 45, 18, 106);
+export const wayWidth = (n = 1, k = 1) => z(2, 1.1 * n, 4, 1.6 * n, 6, Math.max(1.6, 1.4 * k) * n, 10, Math.max(1.8, 2 * k) * n, 12, 2.6 * n, 14, 5.4 * n, 16, 13 * n, 18, 34 * n, 19, 54 * n);
+export const GLOW_BLUR = z(4, 3, 10, 7, 13, 9, 15, 18, 16, 26, 18, 60), GLOW_WIDTH = z(4, 6, 10, 11, 13, 16, 15, 30, 16, 45, 18, 106);
 /** Pale and warm down the middle, with a clear golden edge each side: from far off, where nobody could see it, nothing is drawn. */
 export const wayMiddle = (width: any) => ({ 'line-color': GOLD.middle, 'line-opacity': z(10, 0, 12, 0.65, 13, 0.7, 15, 0.85), 'line-blur': z(6, 0.3, 14, 0.7, 16, 1.2, 18, 3), 'line-width': width }) as any;
 export const MIDDLE = 0.58;
@@ -84,6 +84,29 @@ export const PRINTS = {
   layout: { 'symbol-placement': 'line', 'symbol-spacing': 32, 'icon-image': ['get', 'icon'], 'icon-size': z(15, 0.6, 16, 1.05, 17, 1.6, 18, 2.4), 'icon-rotation-alignment': 'map', 'icon-pitch-alignment': 'map', 'icon-padding': [0], 'icon-ignore-placement': true },
   paint: { 'icon-opacity': paintIn(['get', 'o']) },
 } as any;
+/** Gold by day, on the pale map: deeper than at night, with a thin warm brown edge. */
+export const GOLD_DAY = { road: '#FFB92E', edge: '#7A4E12' };
+export const goldDayWidth = (n = 1, more = 0) => z(2, 1.7 * n + more * 0.5, 6, 2.3 * n + more * 0.7, 10, 3 * n + more, 12, 3.8 * n + more, 14, 5.6 * n + more, 16, 13 * n + more * 1.3, 18, 34 * n + more * 2, 19, 54 * n + more * 2);
+/** A walk on the main map by day: the same, a little slimmer. */
+const goldDayWalk = (width: any[]) => ['interpolate', ['linear'], ['zoom'], ...width] as any;
+export const WALK_GOLD_DAY = {
+  edge: { 'line-color': GOLD_DAY.edge, 'line-opacity': 0.95, 'line-blur': 0, 'line-width': goldDayWalk([11, 3.6, 14, 6.4, 16, 12.5, 18, 31, 19, 50]) },
+  way: { 'line-color': GOLD_DAY.road, 'line-opacity': 1, 'line-width': goldDayWalk([11, 2, 14, 4.6, 16, 10, 18, 27, 19, 45]), 'line-dasharray': SOLID },
+} as any;
+/**
+ * One walk on a page of its own, which is mostly seen from far enough off that the whole of it fits: bolder than on the main map, with its
+ * footprints from there too. `ahead`: the part not walked again yet, while it is watched. By day a thin brown edge holds the gold on pale ground.
+ */
+const WALKED = [12, 8, 15, 12, 16, 15, 17, 27, 18, 36, 19, 54], walked = (n: number, more = 0) => z(...WALKED.map((v, i) => (i % 2 ? v * n + more : v)));
+export const walkPaint = (night: boolean) => ({
+  light: { 'line-color': GOLD.glow, 'line-opacity': night ? 0.5 : 0.34, 'line-blur': walked(0.9), 'line-width': walked(2.7) },
+  ahead: { 'line-color': GOLD.road, 'line-opacity': night ? 0.34 : 0.5, 'line-width': walked(0.8) },
+  edge: { 'line-color': '#7A4E12', 'line-opacity': night ? 0 : 0.95, 'line-width': walked(1, 2) },
+  gold: { 'line-color': GOLD.road, 'line-width': walked(1) },
+  middle: { 'line-color': GOLD.middle, 'line-opacity': 0.8, 'line-blur': 1, 'line-width': walked(MIDDLE) },
+  prints: { 'icon-opacity': 0.9 },
+}) as any;
+export const WALK_PRINTS = { ...PRINTS.layout, 'icon-image': 'rlt-m-steps', 'symbol-spacing': 26, 'icon-size': z(12, 0.85, 15, 1.1, 16, 1.25, 17, 1.8, 18, 2.4), 'icon-allow-overlap': true } as any;
 /** The trip being recorded, lit behind them as they go. */
 export const trackPaint = (color: string, walk: boolean) => ({
   light: { 'line-color': GOLD.glow, 'line-opacity': 0.34, 'line-blur': GLOW_BLUR, 'line-width': GLOW_WIDTH },

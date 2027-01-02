@@ -3,7 +3,7 @@ import { Animated, Easing, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import { GOLD } from '../core/litMap';
 import { LampPicture } from './Lamp';
-import { useStill } from './LittleScene';
+import { useReduceMotion } from '../services/reduceMotion';
 
 const Line = Animated.createAnimatedComponent(Path);
 /** How much of the photo the water takes. */
@@ -16,7 +16,7 @@ const wave = (w: number, up: number) => { const x = (v: number) => ((v * w) / 39
  * other, and a street light comes on at the end. Once, and then it stays lit. With movement turned off it is simply lit.
  */
 export function LitShore({ width, ground, lamp = 62 }: { width: number; ground: string; lamp?: number }) {
-  const still = useStill(), [k] = useState(() => new Animated.Value(0)), [on] = useState(() => new Animated.Value(0)), up = lamp * 1.5, tall = up + SHORE + 4, d = useMemo(() => wave(width, up), [width, up]), long = Math.ceil(width * 1.06);
+  const still = useReduceMotion(), [k] = useState(() => new Animated.Value(0)), [on] = useState(() => new Animated.Value(0)), up = lamp * 1.5, tall = up + SHORE + 4, d = useMemo(() => wave(width, up), [width, up]), long = Math.ceil(width * 1.06);
   useEffect(() => {
     if (still) { k.setValue(1); on.setValue(1); return; }
     const to = (toValue: number, duration: number) => Animated.timing(on, { toValue, duration, useNativeDriver: true });

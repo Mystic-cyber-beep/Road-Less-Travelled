@@ -9,9 +9,9 @@ import { Button, Card, Chip, Divider, Empty, Input, ListItem, Row, Section, T, T
 import { LIVE_WEB_READY } from '../../config/links';
 import { LIVE_PILOT, SHOW } from '../../config/release';
 import { isCome } from '../../core/comeGetMe';
-import { clock, iWalk, leftLabel } from '../../core/live';
+import { clock, iWalk, leftLabel, seenNow, stoppedSaid } from '../../core/live';
 import { useDriverLocked } from '../../hooks/useDriverLocked';
-import { AREAS, endSession, extend, leaveSession, mayStart, setAccess, setMeeting, setTellBattery, startSharing, stopSharing, useLive } from '../../services/live';
+import { AREAS, endSession, extend, leaveSession, mayStart, setAccess, setMeeting, setTellBattery, liveState, startSharing, stopSharing, useLive, whereIAm } from '../../services/live';
 import { useNow } from '../../services/liveUi';
 import { openDirections } from '../../services/navigation';
 import { startJourney } from '../../services/tracking';
@@ -44,14 +44,15 @@ export default function LiveSessionScreen() {
   const noHome = useNeedsHome(), [askHome, setAskHome] = useState(false);
   if (locked) return <EyesOnRoad />;
   if (!s && live.readAt == null) return <View style={{ flex: 1, justifyContent: 'center', backgroundColor: t.bg }}><ActivityIndicator color={t.primary} /></View>;
-  if (!s || s.endsAt <= now) return <Empty icon="checkmark-circle-outline" title="This has ended" text={`${live.endedNear ? 'You came near a private place, so sharing ended by itself. ' : ''}Nobody can see anyone’s location any more, and nothing was kept.`} action={<Button title="Back to the map" onPress={() => router.dismissTo('/')} />} />;
+  if (!s || s.endsAt <= now) return <Empty icon="checkmark-circle-outline" title="This has ended" text={live.stopping ? 'It’s over on this phone. The others may have your last spot until there’s reception, for 5 minutes at most.' : `${live.endedNear ? 'You came near a private place, so sharing ended by itself. ' : ''}Nobody can see anyone’s location any more, and nothing was kept.`} action={<Button title="Back to the map" onPress={() => router.dismissTo('/')} />} />;
   if (SHOW.come && isCome(s)) return <Redirect href={{ pathname: '/live/come', params: { id: s.id } }} />;
   if (askHome && noHome) return <HomeGate onNot={() => setAskHome(false)} />;
   const me = s.members.find((m) => m.me), others = s.members.filter((m) => !m.me);
   const asked = me?.status === 'asked', watcher = s.kind === 'share' && !s.host;
   const member = others.find((m) => m.id === who) ?? null;
   const how = as ?? (iWalk(s) ? 'walk' : 'driver');
-  const act = (p: Promise<unknown>, done?: string) => { setBusy(true); p.then(() => { if (done) toast(done, 'checkmark-circle'); }, said).finally(() => setBusy(false)); };
+  const act = (p: Promise<unknown>, done?: string | (() => string)) => { setBusy(true); p.then(() => { if (done) toast(typeof done === 'string' ? done : done(), 'checkmark-circle'); }, said).finally(() => setBusy(false)); };
+  const seen = !!me && seenNow(me, live.shown[s.id], now); // never said before a position has really gone
   const begin = async () => {
     await mayStart(); // before a recording is begun for it
     if (!store.get().recording) {
@@ -82,9 +83,9 @@ export default function LiveSessionScreen() {
           <Row gap={12}>
             <Ionicons name={me.sharing ? 'eye' : 'eye-off'} size={24} color={me.sharing ? t.headerText : t.muted} />
             <View style={{ flex: 1 }}>
-              <T style={{ fontWeight: '800', fontSize: 17 }} color={me.sharing ? t.headerText : t.text}>{me.sharing ? (s.mutual && !others.some((m) => m.sharing) ? 'Your sharing is on' : 'They can see where you are') : me.status === 'arrived' ? 'You’ve arrived. Sharing is off.' : 'Nobody can see where you are'}</T>
+              <T style={{ fontWeight: '800', fontSize: 17 }} color={me.sharing ? t.headerText : t.text}>{me.sharing ? (s.mutual && !others.some((m) => m.sharing) ? 'Your sharing is on' : seen ? 'They can see where you are' : 'Finding where you are') : live.stopping ? 'Stopping' : me.status === 'arrived' ? 'You’ve arrived. Sharing is off.' : 'Nobody can see where you are'}</T>
               <T variant="small" color={me.sharing ? t.headerMuted : t.muted}>
-                {me.sharing ? (s.mutual && !others.some((m) => m.sharing) ? 'Shown only once they share too' : live.hidden ? (AREAS ? 'Not shown just now: your phone is checking' : 'Hidden for now: you’re near a private place') : others.filter((m) => m.status !== 'asked').length ? `Until ${s.untilFinish ? 'you finish' : clock(me.until ?? s.endsAt)}` : 'Once someone accepts your invitation') : live.endedNear ? 'Sharing ended by itself: you’re near a private place' : s.mutual ? `You only see the meeting place, and so does ${others[0]?.name ?? 'the other person'}, unless you both switch this on` : 'Only you can switch it on'}
+                {me.sharing ? (s.mutual && !others.some((m) => m.sharing) ? 'Shown only once they share too' : live.hidden ? (AREAS ? 'Not shown just now: your phone is checking' : 'Hidden for now: you’re near a private place') : !seen ? `They’ll see you once ${live.offline ? 'there’s reception' : 'it’s found'}` : others.filter((m) => m.status !== 'asked').length ? `Until ${s.untilFinish ? 'you finish' : clock(me.until ?? s.endsAt)}` : 'Once someone accepts your invitation') : live.stopping ? 'They may have your last spot until there’s reception, for 5 minutes at most' : live.endedNear ? 'Sharing ended by itself: you’re near a private place' : s.mutual ? `You only see the meeting place, and so does ${others[0]?.name ?? 'the other person'}, unless you both switch this on` : 'Only you can switch it on'}
               </T>
             </View>
           </Row>
@@ -95,7 +96,7 @@ export default function LiveSessionScreen() {
               <Chip label="On foot" icon="walk" selected={how === 'walk'} onPress={() => setAs('walk')} />
             </View>
           ) : null}
-          {me.sharing ? <Button title="Stop sharing" icon="eye-off" kind={meetingAsks(s) ? 'paper' : 'cta'} disabled={busy} onPress={() => act(s.kind === 'share' ? endSession(s.id) : stopSharing(s.id), 'Stopped. Nobody can see where you are.')} />
+          {me.sharing ? <Button title="Stop sharing" icon="eye-off" kind={meetingAsks(s) ? 'paper' : 'cta'} disabled={busy} onPress={() => act(s.kind === 'share' ? endSession(s.id) : stopSharing(s.id), () => stoppedSaid(liveState().stopping))} />
             : <Button title="Share my location" icon="navigate" disabled={busy} loading={busy} onPress={() => (noHome ? setAskHome(true) : act(begin(), 'Sharing. Stop any time.'))} />}
           {me.sharing && me.pos && !me.pos.moving && !(s.kind === 'meet' && s.meeting) ? (
             <Button title={me.access ? 'Change how to reach me' : 'I’m parked: how to reach me'} icon="location" kind="secondary" size="sm" onPress={() => { setNote(me.access?.note ?? ''); setSpot(true); }} />
@@ -138,7 +139,7 @@ export default function LiveSessionScreen() {
       {s.host && s.kind === 'convoy' ? <T variant="small" center>If you stay longer, each person still decides for themselves.</T> : null}
 
       <PersonSheet s={member ? s : null} m={member} onClose={() => setWho(null)} onMap={(p) => showOnMap({ at: p }) /* they are on the map already, with their name */} />
-      <EndSheet which={picking ? 'spot' : null} near={mapState.userPos ?? mapState.center} title="Where to meet" subtitle="Somewhere public with room to stop" onClose={() => setPicking(false)}
+      <EndSheet which={picking ? 'spot' : null} findMe={whereIAm} near={mapState.userPos ?? mapState.center} title="Where to meet" subtitle="Somewhere public with room to stop" onClose={() => setPicking(false)}
         onPick={(e) => { setPicking(false); if (e) { setNote(''); setNext({ lat: e.lonlat[1], lon: e.lonlat[0], name: e.name === 'Map point' ? 'Spot on the map' : e.name }); } }} />
       <Sheet visible={!!next} onClose={() => setNext(null)} title={next?.name ?? ''} subtitle="Somewhere public that’s easy to find and safe to stop">
         <ScrollView style={{ flexShrink: 1 }} contentContainerStyle={{ paddingHorizontal: 20, gap: 14, paddingBottom: 6 }} keyboardShouldPersistTaps="handled">

@@ -3,6 +3,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import React, { ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, Animated, Pressable, ScrollView, TextInput, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { BackButton } from '../../components/BackButton';
 import { DayLit } from '../../components/DayLit';
 import { PageBar } from '../../components/PageBar';
 import { PurposeSheet } from '../../components/PurposeSheet';
@@ -11,6 +12,7 @@ import { TripBigMap } from '../../components/TripBigMap';
 import { TripPhotos } from '../../components/TripPhotos';
 import { OutingStops } from '../../components/TripStops';
 import { BigStats, useStatusBar } from '../../components/brand';
+import { MOVE, Press } from '../../components/motion';
 import { BigTitle, Button, IconButton, IconName, Row, T } from '../../components/ui';
 import { SHOW } from '../../config/release';
 import { Leg, driveTimeSteps, legsSteps } from '../../core/driveTime';
@@ -59,7 +61,7 @@ export default function JourneyDetail() {
   const { width, height } = useWindowDimensions(), insets = useSafeAreaInsets(), [roam, setRoam] = useState(false);
   // once the map has gone up off the page, a bar with the trip's name stands behind the way back
   const [past, setPast] = useState(false), bar = useRef(new Animated.Value(0)).current;
-  useEffect(() => { Animated.timing(bar, { toValue: past ? 1 : 0, duration: 180, useNativeDriver: true }).start(); }, [past]);
+  useEffect(() => { Animated.timing(bar, { toValue: past ? 1 : 0, duration: MOVE.say, useNativeDriver: true }).start(); }, [past]);
   useStatusBar(past && !t.dark ? 'dark' : 'light');
   const [title, setTitle] = useState('');
   const [note, setNote] = useState('');
@@ -100,7 +102,7 @@ export default function JourneyDetail() {
   const over = useMemo(() => ({ top: insets.top + 30, bottom: aside ? 0 : LIP }), [insets.top, aside]);
   const [way, setWay] = useState(false); // is there a way to look at, big
   useEffect(() => { let on = true; if (day) litDay(day, side, tall, true, over).then((x) => { if (on) setWay(!!x); }, () => {}); return () => { on = false; }; }, [day, side, tall, over]);
-  const back = <IconButton icon="arrow-back" label="Back" bg={t.card} onPress={goBack} style={{ position: 'absolute', left: 16, top: insets.top + 8 }} />;
+  const back = <View style={{ position: 'absolute', left: insets.left + 16, top: insets.top + 8 }}><BackButton over={!past} onPress={goBack} /></View>; // white on the map, and a shade of the paper once the page has gone over it
   if (j === undefined) return <View style={{ flex: 1, backgroundColor: t.bg }}><PageBar title="This journey isn’t here." onBack={goBack} /></View>;
   const ground = SPOT_LOOKS.dark.land, sheet = { backgroundColor: t.bg, borderTopLeftRadius: aside ? 0 : LIP, borderTopRightRadius: aside ? 0 : LIP } as const;
   if (!j || !facts) return <View style={{ flex: 1, backgroundColor: ground }}><View style={{ flex: 1, ...sheet, marginTop: aside ? 0 : tall - LIP, marginLeft: aside ? side : 0 }} />{back}</View>;
@@ -128,7 +130,7 @@ export default function JourneyDetail() {
         {close ? <WalkMap pts={close.pts} area={close.area} k={1} walking={false} width={side} height={tall} top={over.top} bottom={over.bottom} />
           : walk && !read ? null : <DayLit day={day!} width={side} height={tall} big over={over} />}
       </Pressable>
-      {roams ? <IconButton icon="expand" label="Move about on the map" bg={t.card} onPress={() => setRoam(true)} style={{ position: 'absolute', right: 16, top: insets.top + 8 }} /> : null}
+      {roams ? <IconButton icon="expand" label="Move about on the map" bg="#FFFFFF" color="#16262B" onPress={() => setRoam(true)} style={{ position: 'absolute', right: 16, top: insets.top + 8 }} /> : null}
     </View>
   );
   const light = () => router.push(`/lit/${id}`);
@@ -143,7 +145,7 @@ export default function JourneyDetail() {
           ) : (
             <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 8 }}>
               <View style={{ flex: 1, paddingTop: 4 }}><BigTitle width={room - 56} max={32} min={24} lines={3}>{name}</BigTitle></View>
-              <Pressable testID="trip-rename" onPress={() => setNaming(true)} accessibilityRole="button" accessibilityLabel="Change its name" style={({ pressed }) => ({ width: 48, height: 48, marginRight: -12, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.5 : 1 })}><Ionicons name="pencil" size={20} color={t.muted} /></Pressable>
+              <Press testID="trip-rename" onPress={() => setNaming(true)} accessibilityRole="button" accessibilityLabel="Change its name" style={{ width: 48, height: 48, marginRight: -12, alignItems: 'center', justifyContent: 'center' }}><Ionicons name="pencil" size={20} color={t.muted} /></Press>
             </View>
           )}
           <T color={t.muted} style={{ fontSize: 15, lineHeight: 21, marginTop: 2 }}>{when}</T>
@@ -209,9 +211,9 @@ export default function JourneyDetail() {
             label={`Purpose: ${PURPOSES[purpose.purpose].label}${purpose.guessed ? ' (suggested)' : ''}. Tap to change`} onPress={() => setTagging(true)} /> : null}
           <Line title="Export GPX" icon="document-outline" onPress={gpx} />
         </View>
-        <Pressable onPress={drop} accessibilityRole="button" style={({ pressed }) => ({ marginTop: 4, minHeight: 48, alignSelf: 'center', paddingHorizontal: 24, justifyContent: 'center', opacity: pressed ? 0.5 : 1 })}>
+        <Press onPress={drop} accessibilityRole="button" style={{ marginTop: 4, minHeight: 48, alignSelf: 'center', paddingHorizontal: 24, justifyContent: 'center' }}>
           <T color={t.danger} style={{ fontWeight: '700' }}>{walk ? 'Delete this walk' : 'Delete this drive'}</T>
-        </Pressable>
+        </Press>
       </View>
     </View>
   );
@@ -242,21 +244,21 @@ export default function JourneyDetail() {
 function Words({ title, icon, onPress }: { title: string; icon: IconName; onPress: () => void }) {
   const t = useTheme();
   return (
-    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={title} style={({ pressed }) => ({ minHeight: 52, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, opacity: pressed ? 0.5 : 1 })}>
+    <Press onPress={onPress} accessibilityRole="button" accessibilityLabel={title} style={{ minHeight: 52, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
       <Ionicons name={icon} size={20} color={t.text} /><T style={{ fontSize: 17, lineHeight: 23, fontWeight: '700', flexShrink: 1 }}>{title}</T>
-    </Pressable>
+    </Press>
   );
 }
 /** One thing that can be done with the trip: a plain row. */
 function Line({ title, sub, icon, label, testID, onPress }: { title: string; sub?: string; icon: IconName; label?: string; testID?: string; onPress: () => void }) {
   const t = useTheme();
   return (
-    <Pressable testID={testID} onPress={onPress} accessibilityRole="button" accessibilityLabel={label ?? title}
-      style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 60, paddingVertical: 8, borderBottomWidth: 1, borderColor: t.border, opacity: pressed ? 0.5 : 1 })}>
+    <Press dim={0.6} testID={testID} onPress={onPress} accessibilityRole="button" accessibilityLabel={label ?? title}
+      style={{ flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 60, paddingVertical: 8, borderBottomWidth: 1, borderColor: t.border }}>
       <Ionicons name={icon} size={22} color={t.muted} style={{ width: 24 }} />
       <View style={{ flex: 1 }}><T style={{ fontSize: 17, lineHeight: 23, fontWeight: '700' }}>{title}</T>{sub ? <T variant="small">{sub}</T> : null}</View>
       <Ionicons name="chevron-forward" size={18} color={t.muted} />
-    </Pressable>
+    </Press>
   );
 }
 /** One stop on a line down the page. */

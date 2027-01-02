@@ -2,6 +2,7 @@ import { newRoadWords } from '../core/newRoad';
 import { router } from 'expo-router';
 import React, { useMemo, useState } from 'react';
 import { Image, Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
+import { BackButton } from '../components/BackButton';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Patch, RouteThumb, SceneArt } from '../components/art';
@@ -35,7 +36,7 @@ export default function Memories() {
     <View style={{ flex: 1, backgroundColor: t.bg }}>
     <ScrollView style={{ flex: 1, backgroundColor: t.bg }} contentContainerStyle={{ paddingBottom: insets.bottom + 32 }}>
       <ScreenHeader plain eyebrow="Your story so far" title="Memories" seed={41}
-        right={<SquareButton icon="close" label="Back" onPress={() => (router.canGoBack() ? router.back() : router.dismissTo('/'))} />}>
+        back={<BackButton />}>
         {years.length > 1 ? (
           <Row gap={8} style={{ marginTop: 12, flexWrap: 'wrap' }}>
             {years.map((yy) => <Chip key={yy} label={String(yy)} selected={yy === y} onPress={() => setYear(yy)} />)}

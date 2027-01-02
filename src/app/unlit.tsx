@@ -3,6 +3,7 @@ import * as Haptics from 'expo-haptics';
 import { router, useIsFocused } from 'expo-router';
 import React, { useEffect, useRef, useState } from 'react';
 import { AccessibilityInfo, ActivityIndicator, Alert, AppState, Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
+import { BackButton } from '../components/BackButton';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useStatusBar } from '../components/brand';
 import { Gold } from '../components/Gold';
@@ -44,7 +45,7 @@ export default function UnlitRoad() {
   useEffect(() => { if (lit && !began.current && !locked && seen) { began.current = true; setShow(lit.fresh ? 'now' : 'day'); } }, [lit, locked, seen]);
   const done = () => { setShow('day'); if (lit) watched(lit).catch(() => {}); Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {}); AccessibilityInfo.announceForAccessibility(`${lit?.pick.name} is lit.`); };
 
-  const back = <IconButton icon="arrow-back" label="Back" size={52} bg={NIGHT.panel} color={NIGHT.ink} onPress={() => (router.canGoBack() ? router.back() : router.dismissTo('/'))} style={{ position: 'absolute', left: insets.left + 14, top: insets.top + 10, borderWidth: 1.5, borderColor: `${NIGHT.ink}66` }} />;
+  const back = <BackButton float />;
   const quiet = (title: string, text: string, more?: React.ReactNode) => (
     <View style={{ flex: 1, backgroundColor: NIGHT.land }}>
       <ScrollView contentContainerStyle={{ flexGrow: 1, justifyContent: 'center', padding: 24, paddingTop: insets.top + 80, paddingBottom: insets.bottom + 24, gap: 14 }}>

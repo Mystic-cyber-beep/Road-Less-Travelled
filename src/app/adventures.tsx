@@ -1,6 +1,7 @@
 import { router } from 'expo-router';
 import React, { useEffect, useState } from 'react';
 import { Alert, Pressable, ScrollView, View } from 'react-native';
+import { BackButton } from '../components/BackButton';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Patch } from '../components/art';
@@ -33,7 +34,7 @@ export default function Adventures() {
     <View style={{ flex: 1, backgroundColor: t.bg }}>
     <ScrollView style={{ flex: 1, backgroundColor: t.bg }} contentContainerStyle={{ paddingBottom: insets.bottom + 32 }}>
       <ScreenHeader plain eyebrow="Things to do" title="Adventures" subtitle="Small missions that fill in from your real drives, walks and places. No racing, no rush." seed={53}
-        right={<SquareButton icon="close" label="Back" onPress={() => (router.canGoBack() ? router.back() : router.dismissTo('/'))} />} />
+        back={<BackButton />} />
 
       <View style={{ padding: 16, gap: 14 }}>
         {active.length ? <T variant="eyebrow">In progress</T> : null}

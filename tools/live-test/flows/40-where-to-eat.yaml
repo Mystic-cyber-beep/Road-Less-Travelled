@@ -37,7 +37,8 @@ appId: app.roadlesstravelled
 - takeScreenshot: 40-5-ring-first
 # the one under that heading, which is on the screen: the first in the whole list has gone off the top by now, and a press
 # aimed there lands on the iPhone's clock, which sends the list back up (run 120)
-- tapOn: { text: 'Go to .*', childOf: { id: 'eat-ask' } }
+# (found by the words above it: neither phone keeps the row inside that part, run 127)
+- tapOn: { text: 'Go to .*', below: 'Don.t say. Ring first' }
 - extendedWaitUntil: { visible: 'Take me there', timeout: 30000 }
 - assertVisible: 'Pin it|Saved'
 - takeScreenshot: 40-6-on-the-map

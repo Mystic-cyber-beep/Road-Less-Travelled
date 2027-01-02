@@ -4,18 +4,20 @@ import { Redirect, router } from 'expo-router';
 import React, { useEffect, useRef, useState } from 'react';
 import { BackHandler, KeyboardAvoidingView, Platform, Pressable, ScrollView, TextInput, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { BackButton } from '../components/BackButton';
 import { BigButton } from '../components/BigButton';
 import { BigFigure, DUSK, LittleScene, usePoster } from '../components/LittleScene';
 import { BothFigures, PictureTile, useFour } from '../components/FigureChooser';
 import { NeedsPicker } from '../components/FoodNeeds';
 import { LitShore } from '../components/LitShore';
+import { Press, Rise } from '../components/motion';
 import { FigureTones } from '../components/FigureTones';
 import { BrandMark, useStatusBar } from '../components/brand';
-import { BigTitle, IconButton, T } from '../components/ui';
+import { BigTitle, T } from '../components/ui';
 import { FIRST_STEPS, FirstStep, NO_WHEELS, Wheels, stepAfter, stepBefore, wheelsLook, wheelsOf } from '../core/firstRun';
 import type { Diet } from '../core/eat';
 import { Figure, personId } from '../core/figure';
-import { contrast } from '../core/posterMap';
+import { contrast, mix } from '../core/posterMap';
 import { MARKERS, MARKER_LABEL, Marker, WALKERS, onFoot } from '../core/vehicleMarkers';
 import { kvSet, newStart } from '../data/db';
 import { DRIVE_PHOTOS } from '../data/drivePhotos.generated';
@@ -161,13 +163,12 @@ export default function Onboarding() {
 
 function Quiet({ title, onPress, testID, ink, tall = 48 }: { title: string; testID?: string; ink: string; tall?: number; onPress: () => void }) {
   return (
-    <Pressable testID={testID} onPress={onPress} accessibilityRole="button" accessibilityLabel={title} style={({ pressed }) => ({ minHeight: tall, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.6 : 1 })}>
+    <Press testID={testID} onPress={onPress} accessibilityRole="button" accessibilityLabel={title} style={{ minHeight: tall, alignItems: 'center', justifyContent: 'center' }}>
       <T center color={ink} style={{ fontSize: 17, lineHeight: 23, fontWeight: '800' }}>{title}</T>
-    </Pressable>
+    </Press>
   );
 }
 
-const Back = ({ onBack }: { onBack: () => void }) => <IconButton icon="arrow-back" label="Back" bg="#FFFFFF" color="#0E3438" onPress={onBack} style={{ marginLeft: -4 }} />;
 /** How far along you are. */
 function Dots({ step, ink }: { step: FirstStep; ink: string }) {
   const at = FIRST_STEPS.indexOf(step), of = FIRST_STEPS.length - 1;
@@ -191,13 +192,13 @@ function ScenePage({ step, onBack, title, marker, color, onNext, skip, children,
       <ScrollView keyboardShouldPersistTaps="handled" bounces={false} contentContainerStyle={{ flexGrow: 1 }}>
         <LittleScene width={width} height={sceneH} horizon={0.48} feet={0.89} marker={marker} color={color} size={size} lamps={FIRST_STEPS.indexOf(step) + 1} />
         {stage?.(width, sceneH, 0.86)}
-        <View pointerEvents="box-none" style={{ position: 'absolute', left: 20, right: 20, top: insets.top + 8, gap: 12 }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}><Back onBack={onBack} /><Dots step={step} ink={DUSK.onSky} /></View>
-          <BigTitle max={36} lines={2} color={DUSK.onSky}>{title}</BigTitle>
+        <View pointerEvents="box-none" style={{ position: 'absolute', left: 16, right: 20, top: insets.top + 8, gap: 12 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}><BackButton over onPress={onBack} /><Dots step={step} ink={DUSK.onSky} /></View>
+          <Rise style={{ marginLeft: 4 }}><BigTitle max={36} lines={2} color={DUSK.onSky}>{title}</BigTitle></Rise>
         </View>
         <View onLayout={(e) => setPanel(Math.round(e.nativeEvent.layout.height))}
           style={{ marginTop: -26, borderTopLeftRadius: 28, borderTopRightRadius: 28, backgroundColor: c.panel, padding: 20, paddingTop: 24, paddingBottom: insets.bottom + 18, gap: 16 }}>
-          {children}
+          <Rise style={{ gap: 16 }}>{children}</Rise>
           {skip ? <Quiet testID="welcome-next" title="Skip" tall={60} ink={c.ink} onPress={on} /> : <BigButton testID="welcome-next" title="Next" onPress={on} />}
         </View>
       </ScrollView>
@@ -205,7 +206,6 @@ function ScenePage({ step, onBack, title, marker, color, onNext, skip, children,
   );
 }
 
-const mix = (a: string, b: string, k: number) => '#' + [1, 3, 5].map((i) => Math.round(parseInt(a.slice(i, i + 2), 16) * (1 - k) + parseInt(b.slice(i, i + 2), 16) * k).toString(16).padStart(2, '0')).join('');
 /** Made like Home: the photo whole and bright from edge to edge with nothing on it, ending in the sea, and under it on the ocean blues what there is to say and to press. */
 function PhotoPage({ photo, title, text, children, top, onBack, step }: { photo: (typeof DRIVE_PHOTOS)[number]; title: string; text: string; children: (ink: string) => React.ReactNode; top?: (ink: string) => React.ReactNode; onBack?: () => void; step?: FirstStep }) {
   const scene = useSky(), insets = useSafeAreaInsets(), { width, height } = useWindowDimensions(), aside = width > height;
@@ -217,13 +217,15 @@ function PhotoPage({ photo, title, text, children, top, onBack, step }: { photo:
         <View style={aside ? { width: '48%', minHeight: height } : { flexGrow: 1, flexShrink: 0, minHeight: Math.round(Math.max(190, height * 0.34)) }}>
           <Image source={photo.image} contentFit="cover" transition={250} accessibilityLabel={photo.caption} style={{ position: 'absolute', left: 0, top: 0, right: 0, bottom: 0 }} />
           {aside ? null : <LitShore width={width} ground={shore} />}
-          {onBack ? <View style={{ position: 'absolute', left: 20, top: insets.top + 8 }}><Back onBack={onBack} /></View> : null}
+          {onBack ? <View style={{ position: 'absolute', left: 16, top: insets.top + 8 }}><BackButton over onPress={onBack} /></View> : null}
         </View>
         <LinearGradient colors={[shore, shore, mix(shore, scene.sea, 0.45), scene.sea]} locations={[0, 0.35, 0.6, 1]} style={{ flex: aside ? 1 : undefined, justifyContent: 'center', paddingHorizontal: 20, paddingTop: aside ? insets.top + 16 : 10, paddingBottom: insets.bottom + 10 }}>
+          <Rise>
           {step ? <View style={{ marginBottom: 14 }}><Dots step={step} ink={ink} /></View> : null}
           {top?.(ink)}
           <BigTitle max={34} lines={2} color={ink}>{title}</BigTitle>
           <T color={ink} cap={1.4} style={{ fontSize: 17, lineHeight: 24, fontWeight: '600', marginTop: 6, marginBottom: 20 }}>{text}</T>
+          </Rise>
           <View style={{ gap: 10 }}>{children(low)}</View>
           <T color={low} cap={1.4} center style={{ ...CREDIT.photo, opacity: 0.85, marginTop: 4 }}>{`Photo: ${photo.author}, ${photo.licence}`}</T>
         </LinearGradient>

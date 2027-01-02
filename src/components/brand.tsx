@@ -27,18 +27,24 @@ export function BrandMark({ size = 28, color }: { size?: number; color?: string 
   );
 }
 
-/** Mark + condensed wordmark, as on the approved board. */
-export function BrandLockup({ color, size = 34, tagline }: { color?: string; size?: number; tagline?: boolean }) {
+/**
+ * Mark + condensed wordmark, as on the approved board. `tagline`: "Life, mapped." under the name, spread to the name's own width.
+ * `line`: the name on one line, for a wide, low place (Home).
+ */
+export function BrandLockup({ color, size = 34, tagline, line }: { color?: string; size?: number; tagline?: boolean; line?: boolean }) {
   const t = usePanelTheme();
   const c = color ?? t.primary;
+  const big = size * (line ? 0.66 : 0.5), small = Math.max(10, size * (line ? 0.33 : 0.25)), apart = line ? big * 0.035 : 0.8;
+  const name = { fontFamily: 'BarlowCondensed_700Bold', color: c, fontSize: big, lineHeight: big * 1.04, letterSpacing: apart } as const;
+  // on one line the small words keep their own spacing; under the two-line name they end where it ends (the widths are the letters' own, in parts of their size)
+  const spread = line ? small * 0.32 : Math.max(1, (big * 4.042 + apart * 8 - small * 4.818) / 12);
   return (
-    <View accessible accessibilityLabel="Road Less Travelled" style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+    <View accessible accessibilityLabel={`Road Less Travelled${tagline ? '. Life, mapped.' : ''}`} style={{ flexDirection: 'row', alignItems: 'center', gap: size * 0.26 }}>
       <BrandMark size={size} color={c} />
       <View style={{ width: 1, alignSelf: 'stretch', backgroundColor: c, opacity: 0.35 }} />
       <View>
-        <T style={{ fontFamily: 'BarlowCondensed_700Bold', color: c, fontSize: size * 0.5, lineHeight: size * 0.52, letterSpacing: 0.8 }} cap={1}>ROAD LESS</T>
-        <T style={{ fontFamily: 'BarlowCondensed_700Bold', color: c, fontSize: size * 0.5, lineHeight: size * 0.52, letterSpacing: 0.8 }} cap={1}>TRAVELLED</T>
-        {tagline ? <T style={{ fontFamily: 'BarlowCondensed_500Medium', color: c, fontSize: 10, letterSpacing: 2.4, marginTop: 2 }} cap={1}>LIFE, MAPPED.</T> : null}
+        {(line ? ['ROAD LESS TRAVELLED'] : ['ROAD LESS', 'TRAVELLED']).map((w) => <T key={w} style={name} cap={1}>{w}</T>)}
+        {tagline ? <T style={{ fontFamily: 'BarlowCondensed_500Medium', color: c, fontSize: small, lineHeight: small * 1.2, letterSpacing: spread, marginTop: 2 }} cap={1}>LIFE, MAPPED.</T> : null}
       </View>
     </View>
   );
@@ -61,7 +67,9 @@ export const useLightStatusBar = () => useStatusBar('light');
  * The top of a screen: its name, as big as it fits, on a flat band of the theme's colour, with one plain line under it
  * and room for one control. Text inside defaults to the header colours.
  */
-export function ScreenHeader({ eyebrow, title, subtitle, right, plain, children }: {
+export function ScreenHeader({ eyebrow, title, subtitle, right, back, plain, children }: {
+  /** a page you go into: the way back, before its name, as on every other one (PageBar.tsx) */
+  back?: ReactNode;
   /** on the page's own paper instead of a coloured band: dark lettering, for screens whose pictures bring the colour */
   plain?: boolean;
   /** said under the name when there is no subtitle */
@@ -76,12 +84,13 @@ export function ScreenHeader({ eyebrow, title, subtitle, right, plain, children 
   const Band = plain ? OffHeader : OnHeader, ink = plain ? t.text : t.headerText;
   return (
     <Band>
-      <View style={{ backgroundColor: plain ? t.bg : t.header, paddingTop: insets.top + 20, paddingHorizontal: 20, paddingBottom: plain ? 4 : 20 }}>
-        <Row style={{ alignItems: 'flex-start' }} gap={12}>
-          <View style={{ flex: 1 }}><BigTitle width={width - 40 - (right ? taken + 12 : 0)} max={plain ? 64 : 56} lines={2} color={ink}>{title}</BigTitle></View>
+      <View style={{ backgroundColor: plain ? t.bg : t.header, paddingTop: insets.top + (back ? 8 : 20), paddingHorizontal: back ? 16 : 20, paddingBottom: plain ? 4 : 20 }}>
+        <Row style={{ alignItems: back ? 'center' : 'flex-start' }} gap={12}>
+          {back}
+          <View style={{ flex: 1 }}><BigTitle width={width - (back ? 92 : 40) - (right ? taken + 12 : 0)} max={back ? 34 : plain ? 64 : 56} lines={2} color={ink}>{title}</BigTitle></View>
           {right ? <View onLayout={(e) => setTaken(Math.ceil(e.nativeEvent.layout.width))}>{right}</View> : null}
         </Row>
-        {line ? <T color={ink} style={{ marginTop: 2, fontSize: 17, lineHeight: 23, fontWeight: '700' }}>{line}</T> : null}
+        {line ? <T color={ink} style={{ marginTop: back ? 8 : 2, marginHorizontal: back ? 4 : 0, fontSize: 17, lineHeight: 23, fontWeight: '700' }}>{line}</T> : null}
         {children}
       </View>
     </Band>
