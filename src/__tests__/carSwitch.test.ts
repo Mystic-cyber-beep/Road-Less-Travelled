@@ -83,7 +83,12 @@ test('only the practice iPhone is ever made with it: no version anybody gets, an
   expect(keys).toEqual(Array(2).fill('car-simapp-${{ steps.key.outputs.k }}'));
   // every word the practice run looks for is one the car's screen really says
   const swift = read('plugins/car/RLTCarScene.swift'), sh = read('tools/live-test/car.sh');
-  const words = [...sh.matchAll(/said '([^']+)'/g)].map((m) => m[1]); expect(words.length).toBe(6); words.push('disconnected', 'pressed: ', '"rlt-car-try"', '"Finding where you are"', 'day, lost, cut', 'asking again');
+  const words = [...sh.matchAll(/said '([^']+)'/g)].map((m) => m[1]); expect(words.length).toBe(6); words.push('disconnected', 'pressed: ', '"rlt-car-try"', '"Finding where you are"', 'day, lost, cut', 'asking again', 'connected in the background', 'day, lost, cut, killed');
+  // each way back it looks after is one the car tries, in the same order; and only on a Mac's pretend iPhone
+  const back = sh.match(/for w in ([a-z ]+); do\n\s+said "way back: \$w"/)![1].split(' '); expect([...swift.matchAll(/^ {6}\("(\w+)", \{/gm)].map((m) => m[1])).toEqual(back);
+  expect(swift).toMatch(/#if targetEnvironment\(simulator\)\n {4}if behind, Parts\.wanted == \.killed/);
+  // another map only where the library doesn't ask again by itself
+  expect(swift).toContain('if wasCut || NSClassFromString("MLRNAskAgain") == nil { map?.styleURL = style }');
   // and it may only call the map good after reading it off a picture: a picture that isn't there is no answer (run 136)
   expect(sh).toMatch(/ours\(\) \{[^\n]*\[ -n "\$p" \] && "\$W" find "\$p" "\$OURS"[^\n]*! home/); expect(sh).toContain('OURS="OpenStreetMap|OpenMapTiles|OpenFreeMap"'); expect(sh).toMatch(/if said 'in front' 1 && ours "try-\$try-21s"; then SEEN=/);
   for (const w of words) expect([w, swift.includes(w)]).toEqual([w, true]);

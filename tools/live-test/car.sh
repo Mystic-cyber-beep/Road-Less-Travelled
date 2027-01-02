@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# Run 148: the app was ended while the car showed it. CarPlay started it again by itself, behind, and never put the map up: see part 7.
 # Run 143: it followed the gold road, but one failed first request left the land and streets out. It asks again now.
 # Run 136: in front on iOS 26.2, but the map was the sea at 0,0. It asks for a position now.
 # First run: 2 January 2027, run 128: our app was on the car, and the part of CarPlay that draws the buttons crashed as the map came up.
@@ -169,13 +170,16 @@ if since | grep -E '\[rlt-car\] (.*NOT |not allowed|disconnected)' > /dev/null; 
 if ! ours 06-car-beside-it; then BAD=1; say "our map is NOT on the car's screen at the end"; fi
 
 # 6. by day; with no position ever coming, which must never be an empty blue; and with the map's first request going nowhere
+# The car goes to its own home first: an app that ends while the car shows it is started again by CarPlay itself (run 148)
+car_home() { local i; for i in 1 2 3; do front; "$W" press $(at 0.117 0.854); sleep 4; shot go-home; home go-home && return 0; done; say "   the car did NOT go to its home page (go-home)"; return 1; }
+behind() { since | grep -qF 'connected in the background'; }
 for try in day lost cut; do
-  xcrun simctl terminate "$SIM" $ID 2> /dev/null; sleep 4; choose $try; FROM=$(($(wc -l < "$OUT/car-log.txt") + 1)); drive; say "-- $try"
+  car_home; choose $try; xcrun simctl terminate "$SIM" $ID 2> /dev/null; sleep 4; FROM=$(($(wc -l < "$OUT/car-log.txt") + 1)); drive; say "-- $try"
   press_app "try-$try" || { BAD=1; say "   not opened"; continue; }
   sleep 20; shot 08-$try
   # (the words may lie over our credit line)
   told() { "$W" find "$(pic 08-lost)" "Finding where" > /dev/null 2>&1; }
-  if ! ours 08-$try && ! { [ $try = lost ] && told; }; then BAD=1; say "our map is NOT on the car's screen (08-$try)"; continue; fi
+  if ! ours 08-$try && ! { [ $try = lost ] && told; }; then BAD=1; say "our map is NOT on the car's screen (08-$try)"; behind && say "   CarPlay had started the app by itself, behind: Apple's fault of run 148, so nothing is known about '$try'"; continue; fi
   [ $try != cut ] || said 'the map has come' 30 || { BAD=1; say "asked again, and the map STILL didn't come"; }
   [ $try != cut ] || { sleep 5; shot 08-cut; }
   looks 08-$try
@@ -184,6 +188,23 @@ for try in day lost cut; do
   elif told; then say "with no position the driver is told so, in words"
   else BAD=1; say "with no position the driver is told NOTHING (08-lost)"; fi
 done
+# 7. the app ends while the car shows it, as after a crash. CarPlay starts it again behind, and when the driver opens it there are our buttons and
+# no map. Is there a way back? RLTCarScene.swift tries one thing after another. Only looked into: it makes nothing good or bad above
+choose killed; FROM=$(($(wc -l < "$OUT/car-log.txt") + 1)); xcrun simctl terminate "$SIM" $ID 2> /dev/null; sleep 12; drive; say "-- ended while the car showed it"
+if ! since | grep -qF '[rlt-car] connected '; then say "   CarPlay did not start it again by itself: nothing learned"
+elif ! press_app try-killed; then say "   not opened"
+else
+  sleep 8; shot 09-killed
+  if ours 09-killed; then say "   and the map is there all the same"; else
+    say "   our buttons and NO map (09-killed)"; BACK=
+    for w in window template wake end; do
+      said "way back: $w" 60 || { say "   '$w' was never tried"; break; }
+      sleep 6; [ $w != end ] || press_app try-killed-end; [ $w != end ] || sleep 10
+      shot 09-killed-$w; if ours 09-killed-$w; then BACK=$w; break; fi; say "   not by '$w'"
+    done
+    [ -n "$BACK" ] && say "   the map came BACK by '$BACK' (09-killed-$BACK)"
+  fi
+fi
 # every answer the map's requests got, as the iPhone itself wrote them down
 { echo "answers to the app's requests: $(grep -E "RoadLessTravelled\[.*Task <.*received response, status" "$OUT/car-log-all.txt" | grep -oE "status [0-9]+" | sort | uniq -c | tr '\n' ',')"
   grep -E "RoadLessTravelled\[.*Task <.*finished with error" "$OUT/car-log-all.txt" | sed -E 's/^[^ ]+ ([0-9:.]+).*finished with error ([^ ]+).*Code=[-0-9]+ "([^"]*)".*/   \1 failed \2 \3/' | cut -c1-160 | head -20; } | tee -a "$OUT/car.txt"
