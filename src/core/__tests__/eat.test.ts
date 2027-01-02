@@ -1,6 +1,6 @@
 /** What the map says of a place to eat, against what somebody needs: several at once, and unknown is never yes. */
-import { can, canAll, dietLine, dietList, dietTags, dietWords, eatLine, eatsOf, openNow, partHead } from '../eat';
-import { ownDiets, servesDiet, normalizePrefs } from '../outings';
+import { DIET_IDS, Diet, DietTags, NUTS, can, canAll, dietLine, dietList, dietTags, dietWords, eatLine, eatsOf, openNow, partHead } from '../eat';
+import { cautionsFor, ownDiets, servesDiet, normalizePrefs } from '../outings';
 import { readAsked } from '../nearWords';
 import { lookingAway } from '../../state/mapState';
 
@@ -19,7 +19,27 @@ test('vegan food is vegetarian too; nowhere without vegetarian food has vegan', 
 });
 test('only words the map agrees on count; what is kept is only needs we know', () => {
   expect(dietTags({ 'diet:vegan': 'Yes', 'diet:gluten_free': 'ask staff', 'diet:halal': 'yes' })).toEqual({ vegan: 'yes' }); expect(dietTags({ amenity: 'cafe' })).toBeUndefined();
-  expect(dietList(['gluten_free', 'vegan', 'vegan', 'nuts'])).toEqual(['vegan', 'gluten_free']); for (const x of [null, 'vegan', { vegan: true }, 3]) expect(dietList(x)).toEqual([]);
+  expect(dietList(['gluten_free', 'vegan', 'vegan', 'shellfish'])).toEqual(['vegan', 'gluten_free']); for (const x of [null, 'vegan', { vegan: true }, 3]) expect(dietList(x)).toEqual([]);
+});
+test('dairy-free: said, or vegan; lactose-free can still be milk, so it is told and never counted', () => {
+  const d = 'dairy_free'; expect(can({ dairy_free: 'yes' }, d)).toBe('yes'); expect(can({ vegan: 'limited' }, d)).toBe('yes'); expect(can({ vegan: 'yes', dairy_free: 'no' }, d)).toBe('no'); expect(can({ vegetarian: 'yes' }, d)).toBe('unsaid'); expect(can({ vegan: 'no' }, d)).toBe('unsaid');
+  expect(can({ lactose_free: 'only' }, d)).toBe('unsaid'); expect(dietTags({ 'diet:lactose_free': 'yes', 'diet:dairy_free': 'limited' })).toEqual({ lactose_free: 'yes', dairy_free: 'limited' });
+  expect(dietLine({ vegan: 'limited' }, [d], true)).toBe('Says it has dairy-free food, not much of it'); expect(dietLine({ lactose_free: 'yes' }, [d], true)).toBe('Doesn’t say dairy-free. Says lactose-free, which can still be milk');
+});
+test('nuts: nothing the map could say ever makes a place count, and it is always "ask them"', () => {
+  const every = { vegan: 'only', vegetarian: 'only', gluten_free: 'only', dairy_free: 'only', lactose_free: 'only', nuts: 'yes', nut_free: 'only' } as DietTags;
+  expect(can(every, 'nuts')).toBe('unsaid'); expect(dietTags({ 'diet:nut_free': 'only', 'diet:nuts': 'no', 'diet:peanut_free': 'yes' })).toBeUndefined();
+  for (let i = 0; i < 1 << DIET_IDS.length; i++) {
+    const needs = DIET_IDS.filter((_, k) => i & (1 << k)) as Diet[]; if (!needs.includes('nuts')) continue;
+    for (const t of [every, undefined, { vegan: 'yes' }]) { expect(canAll(t, needs)).not.toBe('yes'); for (const brief of [true, false]) expect(dietLine(t, needs, brief)).toMatch(/Ask them about nuts$/); expect(dietLine(t, needs)).not.toMatch(/no nuts|nut-free/i); }
+    expect(partHead('nuts', needs)).toMatch(/Ask about nuts$/);
+  }
+  expect(partHead('ask', ['nuts'])).toBe('Ask them about nuts'); expect(partHead('nuts', ['vegan', 'nuts'])).toBe('Say vegan. Ask about nuts'); expect(NUTS).toMatch(/Always ask/);
+});
+test('the day planner and nuts: any café may be offered, and every one of them says to ask', () => {
+  const cafe = (diet?: object) => ({ id: 'x', kind: 'cafe', name: 'X', lonlat: [0, 0], source: 'osm', info: { diet } }) as any, p = normalizePrefs({ interests: ['cafes'] });
+  expect(servesDiet(cafe(), ['nuts'])).toBe(true); expect(servesDiet(cafe(), ['vegan', 'nuts'])).toBe(false); expect(servesDiet(cafe({ vegan: 'yes' }), ['dairy_free', 'nuts'])).toBe(true);
+  for (const d of [undefined, { vegan: 'only' }, { gluten_free: 'yes' }]) { const said = cautionsFor(cafe(d), p); expect(said.join()).toMatch(/nuts/); expect(cautionsFor(cafe(d), { ...p, diets: ['nuts'] })).toEqual(said); } // the same for everybody: a plan can be passed on
 });
 test('a phone number and a page only when they are that', () => {
   expect(eatsOf({ amenity: 'pub', 'contact:phone': '+61 8 8555 0100; +61 8 8555 0101', website: 'https://example.org/', opening_hours: '24/7' })).toEqual({ is: 'Pub', phone: '+61 8 8555 0100', web: 'https://example.org/', hours: '24/7' });

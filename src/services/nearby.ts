@@ -1,4 +1,4 @@
-import { Diet, EatPart, Eats, canAll, dietLine, eatsOf } from '../core/eat';
+import { DIET_TAGS, Diet, EatPart, Eats, canAll, dietLine, dietTags, eatsOf, mapNeeds } from '../core/eat';
 import { LonLat, haversine } from '../core/geo';
 import { NEAR, Near } from '../core/nearWords';
 import { foldName } from '../core/placeMatch';
@@ -48,7 +48,7 @@ export function blockAt([lon, lat]: LonLat, side: number, alone = false): { key:
   return { key: `${side}${alone ? 'a' : ''}_${x}_${y}`, box: [r((x - m) * side), r((y - m) * side), r((x + 1 + m) * side), r((y + 1 + m) * side)] };
 }
 /** Few places say anything about food needs, so those are asked for further out, all of them and for everybody. */
-const SAYS = '[~"^diet:(vegan|vegetarian|gluten_free)$"~"."]';
+const SAYS = `[~"^diet:(${DIET_TAGS.join('|')})$"~"."]`;
 export function nearQuery(cats: Near[], box: Block['box'], said?: Block['box']): string {
   const lines = ([w, s, e, n]: Block['box'], more = '') => cats.flatMap((c) => c.tags.map((t) => `  nwr${t}${more}(${s},${w},${n},${e});`));
   return `[out:json][timeout:25];\n(\n${[...lines(box), ...(said ? lines(said, SAYS) : [])].join('\n')}\n);\nout center tags ${MOST};`;
@@ -71,7 +71,7 @@ function read(json: any, cats: Near[]): Kept[] {
       const street = t['addr:street'] ? [t['addr:housenumber'], t['addr:street']].filter(Boolean).join(' ') : '';
       const says = [street, t['addr:suburb'] ?? t['addr:city'], !c.eat && t.opening_hours === '24/7' ? 'Open 24 hours by the map' : '', c.id === 'toilets' && t.wheelchair === 'yes' ? 'Wheelchair access' : '', t.fee === 'yes' ? 'There’s a fee' : ''];
       const k: Kept = [c.id, (t.name || t.brand || t.operator && `${c.one}, ${t.operator}` || c.one).slice(0, 80), Math.round(lon * 1e6) / 1e6, Math.round(lat * 1e6) / 1e6, says.filter(Boolean).join(' · ').slice(0, 120), `${String(el.type ?? 'n')[0]}${el.id}`];
-      if (c.eat) k.push(eatsOf(t));
+      if (c.eat) { const e = eatsOf(t); if (!t.name && !t.brand && !t.operator) { e.unnamed = true; k[1] = `${e.is}, no name on the map`; } k.push(e); }
       out.push(k);
     }
   }
@@ -118,7 +118,7 @@ async function have(what: Near, at: LonLat): Promise<Block[]> {
 
 /** Nearest first, one of each: a shop mapped as a point and as a building is one, and so are toilets side by side. */
 function sort(what: Near, at: LonLat, blocks: Block[]): NearPlace[] {
-  const all: NearPlace[] = blocks.flatMap((b) => b.list).filter((k) => k[0] === what.id).map(([, name, lon, lat, detail, osm]) => ({
+  const all: NearPlace[] = blocks.flatMap((b) => b.list).filter((k) => k[0] === what.id && !k[6]?.unnamed).map(([, name, lon, lat, detail, osm]) => ({
     id: `near:${osm}`, name, detail, lonlat: [lon, lat], kind: what.id, near: true, distance: haversine(at, [lon, lat]), osm: { type: osm[0].toUpperCase(), id: Number(osm.slice(1)) },
   }));
   if (what.kinds) {
@@ -137,7 +137,8 @@ function sort(what: Near, at: LonLat, blocks: Block[]): NearPlace[] {
 const PICK = 12;
 /**
  * Places to eat, for what somebody can eat: first those that say they can do all of it, then those that don't say, nearest
- * first in each. One that says it can't is left out, also when it is on the map twice and only one of the two says so.
+ * first in each. With nuts nobody is in the first part: those that say the rest are in one of their own, to be asked. A place with
+ * no name can't be found or rung, so it is only there when it says all of it. One that says it can't is left out, also when it is on the map twice and only one of the two says so.
  */
 function forNeeds(what: Near, at: LonLat, blocks: Block[], needs: Diet[]): NearPlace[] {
   const all: NearPlace[] = blocks.flatMap((b) => b.list).filter((k) => k[0] === what.id).map(([, name, lon, lat, detail, osm, eats]) => ({
@@ -146,20 +147,21 @@ function forNeeds(what: Near, at: LonLat, blocks: Block[], needs: Diet[]): NearP
   if (what.kinds) { // the app's own, so there is something with no reception
     const r = 0.3 / Math.max(0.2, Math.cos((at[1] * Math.PI) / 180));
     for (const e of catalogueIn([at[0] - r, at[1] - 0.3, at[0] + r, at[1] + 0.3])) if (e.name && what.kinds.includes(e.kind)) {
-      const { vegan, vegetarian, gluten_free } = e.info.diet ?? {}, own = /^osm:([nwr])(\d+)$/.exec(e.id);
+      const own = /^osm:([nwr])(\d+)$/.exec(e.id);
       if (own && all.some((p) => p.osm?.id === Number(own[2]) && p.osm.type === own[1].toUpperCase())) continue; // the map's own word is newer
-      all.push({ id: e.id, name: e.name, detail: '', lonlat: e.lonlat as LonLat, kind: what.id, near: true, distance: haversine(at, e.lonlat as LonLat), eats: { is: 'Café', diet: eatsOf({ 'diet:vegan': vegan ?? '', 'diet:vegetarian': vegetarian ?? '', 'diet:gluten_free': gluten_free ?? '' }).diet, ...(e.info.hours ? { hours: e.info.hours } : {}), ...(e.info.website ? { web: e.info.website } : {}) } });
+      all.push({ id: e.id, name: e.name, detail: '', lonlat: e.lonlat as LonLat, kind: what.id, near: true, distance: haversine(at, e.lonlat as LonLat), eats: { is: 'Café', diet: dietTags(Object.fromEntries(Object.entries(e.info.diet ?? {}).map(([k, v]) => [`diet:${k}`, v ?? '']))), ...(e.info.hours ? { hours: e.info.hours } : {}), ...(e.info.website ? { web: e.info.website } : {}) } });
     }
   }
   all.sort((a, b) => a.distance - b.distance);
   const twin = (l: NearPlace[], p: NearPlace) => l.some((x) => x.id === p.id || haversine(x.lonlat, p.lonlat) < 120 && foldName(x.name) === foldName(p.name));
   const verdict = new Map(all.map((p) => [p, canAll(p.eats?.diet, needs)])), cant = all.filter((p) => verdict.get(p) === 'no'), out: NearPlace[][] = [];
+  const says = mapNeeds(needs), nuts = says.length < needs.length, rest = new Map(all.map((p) => [p, nuts && says.length ? canAll(p.eats?.diet, says) : verdict.get(p)]));
   for (const part of needs.length ? (['yes', 'unsaid'] as const) : (['yes'] as const)) {
     const l: NearPlace[] = [];
-    for (const p of all) { if (l.length >= PICK) break; if (verdict.get(p) === part && ![cant, l, ...out].some((x) => twin(x, p))) l.push(p); }
+    for (const p of all) { if (l.length >= PICK) break; if (rest.get(p) === part && !(p.eats?.unnamed && (!needs.length || verdict.get(p) !== 'yes')) && ![cant, l, ...out].some((x) => twin(x, p))) l.push(p); }
     out.push(l);
   }
-  return out.flatMap((l, i) => l.map((p) => ({ ...p, ...(needs.length ? { part: i ? 'ask' as const : 'can' as const, says: dietLine(p.eats?.diet, needs, true) } : {}) })));
+  return out.flatMap((l, i) => l.map((p) => ({ ...p, ...(needs.length ? { part: i ? 'ask' as const : nuts ? 'nuts' as const : 'can' as const, says: dietLine(p.eats?.diet, needs, true) } : {}) })));
 }
 const enough = (l: NearPlace[], reach: number) => l.filter((p) => p.distance <= reach).length >= 3;
 

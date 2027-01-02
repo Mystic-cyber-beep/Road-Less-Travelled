@@ -8,10 +8,10 @@ appId: app.roadlesstravelled
 - runScript: { file: step.js, env: { STEP: 'me?from=-34.9285,138.6007&to=-34.9285,138.6007' } }
 - runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled:///settings/food' } }
 - extendedWaitUntil: { visible: { id: 'needs-vegan' }, timeout: 30000 }
-- runFlow: { when: { notVisible: 'Vegan.*keeps to this.*' }, commands: [{ tapOn: { id: 'needs-vegan' } }] }
-- runFlow: { when: { notVisible: '.*gluten-free.*keeps to this.*' }, commands: [{ tapOn: { id: 'needs-gluten_free' } }] }
-- assertVisible: 'Vegan.*keeps to this.*'
-- assertVisible: '.*gluten-free.*keeps to this.*'
+- runFlow: { when: { notVisible: 'Vegan.*goes by this.*' }, commands: [{ tapOn: { id: 'needs-vegan' } }] }
+- runFlow: { when: { notVisible: '.*gluten-free.*goes by this.*' }, commands: [{ tapOn: { id: 'needs-gluten_free' } }] }
+- assertVisible: 'Vegan.*goes by this.*'
+- assertVisible: '.*gluten-free.*goes by this.*'
 - takeScreenshot: 40-1-needs
 # still set after the app is closed
 - runFlow: fresh.yaml
@@ -35,7 +35,9 @@ appId: app.roadlesstravelled
 - scrollUntilVisible: { element: { id: 'eat-ask' }, direction: DOWN, timeout: 30000 }
 - assertVisible: 'Don.t say. Ring first'
 - takeScreenshot: 40-5-ring-first
-- tapOn: { text: 'Go to .*', index: 0 }
+# the one under that heading, which is on the screen: the first in the whole list has gone off the top by now, and a press
+# aimed there lands on the iPhone's clock, which sends the list back up (run 120)
+- tapOn: { text: 'Go to .*', childOf: { id: 'eat-ask' } }
 - extendedWaitUntil: { visible: 'Take me there', timeout: 30000 }
 - assertVisible: 'Pin it|Saved'
 - takeScreenshot: 40-6-on-the-map
