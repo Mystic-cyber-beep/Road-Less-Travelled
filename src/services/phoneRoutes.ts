@@ -311,6 +311,11 @@ const routeOf: RouteProvider['route'] = async ({ from, to, heading, walk = false
     if (signal?.aborted) throw new NoRoute('offline');
   } else {
     setRoadFocus(from);
+    // a short street can be the way through between two main roads: with every street already on the phone, none is left out
+    if (!walk && area.mid.length && far <= SHORT) {
+      const full = [...new Set([...area.full, ...squaresAlong('full', aboutHere(from), aboutHere(to), Math.min(3000, far * 0.25))])], lack = await missingOf({ ...none(), full, rules: full });
+      if (!count(lack) && !lack.rules.length) area = { ...area, full, rules: full };
+    }
     const lack = await missingOf(area);
     // every road is here and only the banned turns aren't: worth a short wait, not a long one
     if (!lack.full.length && !lack.mid.length && !lack.big.length && (lack.rules.length || lack.foot.length)) {

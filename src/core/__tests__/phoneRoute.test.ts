@@ -220,6 +220,20 @@ describe('faults found on real Adelaide roads (realTrips.test)', () => {
     const far = (h: string) => net([street(1, [[0, 0], [0, 9000]], [1, 2], 'Pretend Road', { h, ms: 100 }), street(2, [[0, 9000], [9000, 9000], [9000, 0], [0, 0]], [2, 3, 4, 1], 'Loop Road', { h: 'secondary' }), street(3, [[0, 0], [0, -300]], [1, 5], 'South Street')]);
     expect(phoneWay(far('trunk'), m(0, 200), m(0, -200), { heading: 0 })!.steps[0].turn).toBe('start');
   });
+  // the real shapes of two junctions in Adelaide, in metres, where “turn left” was said and the road went right
+  test('onto the near side of a divided road and straight across its gap to the far side is one right turn', () => {
+    const big = (id: number, pts: [number, number][], n: number[]) => street(id, pts, n, 'Cross Road', { h: 'trunk', ow: 1 }), gap = (id: number, pts: [number, number][], n: number[], h: string) => street(id, pts, n, 'Birksgate Drive', { h, ow: 1 });
+    const g = net([street(1, [[-19, 148], [-4, 88], [0, 0]], [1, 2, 3]), big(2, [[-118, -11], [-38, -2], [0, 0], [4, 0], [10, 1], [53, 4], [400, 15]], [20, 21, 3, 4, 5, 6, 22]), big(3, [[400, 0], [54, -5], [11, -8], [5, -9], [-38, -11], [-118, -11], [-400, -15]], [23, 24, 7, 8, 25, 26, 27]),
+      gap(4, [[10, 1], [11, -8]], [5, 7], 'residential'), gap(5, [[5, -9], [4, 0]], [8, 4], 'trunk_link'), gap(6, [[10, -82], [7, -24], [5, -9]], [30, 31, 8], 'residential')]);
+    expect(words(g, [-19, 148], [-390, -15])!.slice(1, -1)).toEqual([expect.stringMatching(/Turn right onto Cross Road/)]);
+  });
+  test('round the end of a median and then left: both are said, and neither is “turn right”', () => {
+    const big = (id: number, pts: [number, number][], n: number[], h = 'primary', nm: string | undefined = 'Lonsdale Road') => street(id, pts, n, nm, { h, ow: 1 }), side = (id: number, pts: [number, number][], n: number[]) => street(id, pts, n, 'Meyer Road', { ow: 1 });
+    const g = net([big(1, [[49, -81], [43, -36], [37, -1], [35, 7], [27, 45], [21, 66], [5, 117], [-40, 260]], [1, 2, 3, 4, 5, 6, 7, 8]), big(2, [[49, -81], [31, -29], [22, -18], [6, -9]], [1, 10, 11, 12], 'primary_link', undefined), side(3, [[37, -1], [26, -8], [6, -9], [-19, -6]], [3, 13, 12, 14]), side(4, [[-19, -6], [0, 0], [14, 2], [37, -1]], [14, 15, 16, 3]),
+      big(5, [[0, 0], [14, 7], [21, 12], [25, 25], [21, 66]], [15, 17, 18, 19, 6], 'primary_link', undefined), street(6, [[-400, -10], [-19, -6]], [20, 14], 'Meyer Road'), big(7, [[60, -160], [49, -81]], [21, 1])]);
+    const w = phoneWay(g, m(22, -18), m(-35, 245), { heading: 290 })!;
+    expect(w.steps.slice(1, -1).map((s) => [s.turn, s.road])).toEqual([['u-turn', 'Meyer Road'], ['left', 'Lonsdale Road']]);
+  });
   test('a place beside a divided road is reached on its own side', () => {
     const g = net([...divided(), street(7, [[0, 0], [14, 0]], [1, 6]), street(8, [[14, 1000], [400, 1000], [400, 0], [14, 0]], [4, 7, 8, 6], 'Back Road', { h: 'secondary' })]);
     expect(phoneWay(g, m(399, 400), m(-20, 900))!.line.slice(-1)[0][0]).toBeCloseTo(m(0, 900)[0], 5); // the far side is nearer by road, and 14 m further on foot

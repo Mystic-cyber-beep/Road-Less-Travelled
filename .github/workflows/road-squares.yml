@@ -60,7 +60,7 @@ jobs:
         run: |
           mkdir -p result; cp judge.txt result/ 2>/dev/null || true
           { echo; echo '## Named trips on these squares'; echo; cat result/judge-south.md result/judge-wrong-turns.md 2>/dev/null || echo 'The judge stopped before it had a table: see the log.'; } >> "$GITHUB_STEP_SUMMARY"
-          grep -hE '^FAILED|of [0-9]+ pass|wrong turns \(' judge.txt || echo 'The judge stopped before it had a table: see the step above.'
+          grep -hE '^FAILED|^OLDER SQUARES|of [0-9]+ pass|wrong turns \(' judge.txt || echo 'The judge stopped before it had a table: see the step above.'
       - name: The same trips from our squares and from a road server
         run: |
           mkdir -p result
