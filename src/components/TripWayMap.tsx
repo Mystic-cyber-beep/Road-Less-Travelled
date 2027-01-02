@@ -24,7 +24,7 @@ export function TripWayMap({ days, legs, way, width, height, quiet }: { days: Pi
         <Layer id="trip-dots-edge" beforeId={UNDER_PLACES} type="line" layout={ROUND} paint={{ 'line-color': GOLD.edge, 'line-width': 7, 'line-dasharray': [0.01, 1.9] }} />
         <Layer id="trip-dots-line" beforeId={UNDER_PLACES} type="line" layout={ROUND} paint={{ 'line-color': GOLD.road, 'line-width': 4.4, 'line-dasharray': [0.01, 3.02] }} />
       </MapSource>
-      {days.map((d, i) => { const p = d.pins[d.pins.length - 1]; return p ? <Marker key={i} id={`trip-day-${i + 1}`} lngLat={p.place.lonlat} anchor="center"><View pointerEvents="none"><DayDot n={i + 1} /></View></Marker> : null; })}
+      {days.map((d, i) => { const p = d.pins[d.pins.length - 1]; return p ? <Marker key={`trip-day-${i + 1}`} id={`trip-day-${i + 1}`} lngLat={p.place.lonlat} anchor="center"><View pointerEvents="none"><DayDot n={i + 1} /></View></Marker> : null; })}
     </DriveMap>
   );
 }
