@@ -1,10 +1,10 @@
 # Welcome, and thank you for testing
 
-*Draft, 30 December 2026. One page to give each tester **after** they've said yes. Nothing has been sent and nobody
+*Draft, 31 December 2026. One page to give each tester **after** they've said yes. Nothing has been sent and nobody
 has been invited. Kara fills in the lines marked **KARA**.*
 
-**Road Less Travelled** records your drives and walks, colours in the roads you've been on, and helps you find
-somewhere worth going. It's free, and in this test there's nothing to buy.
+**Road Less Travelled** finds you somewhere good to go, records your drives and walks, and colours in the roads
+you've driven. It's free, and in this test there's nothing to buy.
 
 **What we ask:** keep it installed for 14 days, and use it when you're going out anyway. Android phones only.
 
@@ -12,6 +12,8 @@ somewhere worth going. It's free, and in this test there's nothing to buy.
 - Your trips stay on your phone. They're backed up only if you make an account, and you don't need one.
 - Town names, maps and road details come from outside map services.
 - **Never touch your phone while driving.** Start before you set off and finish once you've parked.
+- **Automatic recording is off until you turn it on.** It can miss the first kilometre or so of a trip, and very short trips
+  altogether. If a trip matters, press Start.
 
 ## What to try
 | When | Try this | Look for |
@@ -19,7 +21,7 @@ somewhere worth going. It's free, and in this test there's nothing to buy.
 | Day 1 | Record one short trip, 5 minutes or so | Is the line on the roads you took? |
 | Week 1 | A drive with the screen locked | Did it record all the way? |
 | Week 1 | A walk | Does the distance look right to you? |
-| Week 1 | Save a place, then plan an outing | Was anything confusing? |
+| Week 1 | Open Discover, save a place to My Pins, then plan an outing | Was anything confusing? |
 | Week 2 | Close the app, open it again | Are all your trips still there? |
 | Week 2 | Whatever you like | Would you miss it if it were gone? |
 
@@ -30,7 +32,7 @@ Four short lines are plenty:
 1. **What I was doing:** "Finishing a walk"
 2. **What I expected:** "It would save"
 3. **What happened:** "It stayed on Saving for a minute"
-4. **My phone and the app's version:** shown at the bottom of Profile
+4. **My phone and the app's version:** Profile › Help
 
 **Please keep where you live, work and go out of it.**
 - Say "near home" or "on a country road", not the street or suburb. "About 2 km short" is enough for a wrong distance.

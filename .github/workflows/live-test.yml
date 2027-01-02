@@ -10,6 +10,8 @@ on:
 
 permissions:
   contents: write
+  # to read the road map made by the "Road squares" run
+  actions: read
 
 concurrency:
   # "[android only]" never stops the iPhone walkthrough of an earlier commit
@@ -37,7 +39,8 @@ env:
   # "[home]": the front page, a shared drive, and the app put over the top of the one before with everything kept, on both phones
   # "[iphone new]": what is new since the last iPhone version, on the iPhone only
   # "[iphone store]": only the version for the stores, on the iPhone, when that is all that's left to check
-  ONLY: ${{ contains(github.event.head_commit.message, '[pictures]') && 'pictures' || (contains(github.event.head_commit.message, '[iphone store]') || contains(github.event.head_commit.message, '[family]')) && 'store' || contains(github.event.head_commit.message, '[iphone trips]') && '16-home 19-trips' || contains(github.event.head_commit.message, '[android speed]') && '20-recording-busy speed' || contains(github.event.head_commit.message, '[pinch]') && '34-day-drive' || contains(github.event.head_commit.message, '[poster]') && '20-poster-map' || contains(github.event.head_commit.message, '[cool]') && '37-cool-drive' || contains(github.event.head_commit.message, '[discover map]') && '38-discover-map' || contains(github.event.head_commit.message, '[home]') && '16-home 37-cool-drive update' || contains(github.event.head_commit.message, '[wander]') && '20-poster-map 31-lit-map' || contains(github.event.head_commit.message, '[before kara]') && '19-trips 20-poster-map 20-recording-busy 25-finish-busy 28-replay-film 29-pins-stay 31-lit-map 34-day-drive 36-evening update' || contains(github.event.head_commit.message, '[iphone rest]') && '20-recording-busy 25-finish-busy 31-lit-map' || contains(github.event.head_commit.message, '[iphone new]') && '20-recording-busy 25-finish-busy 28-replay-film 29-pins-stay 31-lit-map 34-day-drive 35-after-sunset 36-evening update' || contains(github.event.head_commit.message, '[evening]') && '29-pins-stay 36-evening update' || contains(github.event.head_commit.message, '[day map]') && '20-recording-busy 29-pins-stay 31-lit-map 34-day-drive 35-after-sunset update' || contains(github.event.head_commit.message, '[somewhere]') && '33-somewhere 31-lit-map' || contains(github.event.head_commit.message, '[map again]') && '32-map-again' || contains(github.event.head_commit.message, '[today]') && '20-recording-busy 29-pins-stay 31-lit-map update' || contains(github.event.head_commit.message, '[new look]') && '19-trips 25-finish-busy 26-unlit-road 27-light-up 28-replay-film 29-pins-stay 31-lit-map' || contains(github.event.head_commit.message, '[busy and lit]') && '25-finish-busy 27-light-up' || contains(github.event.head_commit.message, '[finish]') && '19-trips 25-finish-busy' || contains(github.event.head_commit.message, '[unlit]') && '26-unlit-road' || contains(github.event.head_commit.message, '[lit]') && '27-light-up' || contains(github.event.head_commit.message, '[film]') && '28-replay-film' || contains(github.event.head_commit.message, '[pins]') && '29-pins-stay' || contains(github.event.head_commit.message, '[deleted]') && '30-deleted' || contains(github.event.head_commit.message, '[trips]') && '19-trips' || contains(github.event.head_commit.message, '[directions]') && '22-directions' || '' }}
+  # "[android store]": only that version, on Android, and then its trips that begin by themselves (tools/live-test/store-auto.sh)
+  ONLY: ${{ contains(github.event.head_commit.message, '[pictures]') && 'pictures' || (contains(github.event.head_commit.message, '[android store]') || contains(github.event.head_commit.message, '[iphone store]') || contains(github.event.head_commit.message, '[family]')) && 'store' || contains(github.event.head_commit.message, '[iphone trips]') && '16-home 19-trips' || contains(github.event.head_commit.message, '[android speed]') && '20-recording-busy speed' || contains(github.event.head_commit.message, '[pinch]') && '34-day-drive' || contains(github.event.head_commit.message, '[poster]') && '20-poster-map' || contains(github.event.head_commit.message, '[cool]') && '37-cool-drive' || contains(github.event.head_commit.message, '[discover map]') && '38-discover-map' || contains(github.event.head_commit.message, '[home]') && '16-home 37-cool-drive update' || contains(github.event.head_commit.message, '[wander]') && '20-poster-map 31-lit-map' || contains(github.event.head_commit.message, '[before kara]') && '19-trips 20-poster-map 20-recording-busy 25-finish-busy 28-replay-film 29-pins-stay 31-lit-map 34-day-drive 36-evening update' || contains(github.event.head_commit.message, '[iphone rest]') && '20-recording-busy 25-finish-busy 31-lit-map' || contains(github.event.head_commit.message, '[iphone new]') && '20-recording-busy 25-finish-busy 28-replay-film 29-pins-stay 31-lit-map 34-day-drive 35-after-sunset 36-evening update' || contains(github.event.head_commit.message, '[evening]') && '29-pins-stay 36-evening update' || contains(github.event.head_commit.message, '[day map]') && '20-recording-busy 29-pins-stay 31-lit-map 34-day-drive 35-after-sunset update' || contains(github.event.head_commit.message, '[somewhere]') && '33-somewhere 31-lit-map' || contains(github.event.head_commit.message, '[map again]') && '32-map-again' || contains(github.event.head_commit.message, '[today]') && '20-recording-busy 29-pins-stay 31-lit-map update' || contains(github.event.head_commit.message, '[new look]') && '19-trips 25-finish-busy 26-unlit-road 27-light-up 28-replay-film 29-pins-stay 31-lit-map' || contains(github.event.head_commit.message, '[busy and lit]') && '25-finish-busy 27-light-up' || contains(github.event.head_commit.message, '[finish]') && '19-trips 25-finish-busy' || contains(github.event.head_commit.message, '[unlit]') && '26-unlit-road' || contains(github.event.head_commit.message, '[lit]') && '27-light-up' || contains(github.event.head_commit.message, '[film]') && '28-replay-film' || contains(github.event.head_commit.message, '[pins]') && '29-pins-stay' || contains(github.event.head_commit.message, '[deleted]') && '30-deleted' || contains(github.event.head_commit.message, '[trips]') && '19-trips' || contains(github.event.head_commit.message, '[directions]') && '22-directions 39-directions-stop' || '' }}
 
 jobs:
   android:
@@ -58,8 +61,14 @@ jobs:
         with: { distribution: temurin, java-version: 17 }
       - uses: gradle/actions/setup-gradle@v4
       - run: npm ci
+      # the road map that comes with a test build (src/config/shippedRoads.ts): from the last "Road squares" run. None to be had: the
+      # empty one stays, and the first route asks the free road servers, as it did before
+      - name: Roads near home, inside the app
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          bash tools/roads/ship.sh || echo "::warning::no road map to put in: a first route will wait for the free road servers"
       - id: key
-        run: echo "k=$(git ls-files -s src assets modules plugins patches app.json app.config.js package-lock.json scripts tsconfig.json babel.config.js metro.config.js index.ts index.js | sha256sum | cut -c1-32)" >> "$GITHUB_OUTPUT"
+        run: echo "k=$( (cksum < assets/roads/roads.zip; git ls-files -s src assets modules plugins patches app.json app.config.js package-lock.json scripts tsconfig.json babel.config.js metro.config.js index.ts index.js) | sha256sum | cut -c1-32)" >> "$GITHUB_OUTPUT"
       - id: apk
         uses: actions/cache/restore@v4
         with: { path: apk, key: 'live-apk-${{ steps.key.outputs.k }}' }
@@ -193,7 +202,7 @@ jobs:
         run: bash tools/live-test/publish.sh "outing-${{ matrix.round }}" "${{ github.run_number }}"
 
   iphone:
-    if: ${{ !contains(github.event.head_commit.message, '[auto drive]') && !contains(github.event.head_commit.message, '[outing only]') && !contains(github.event.head_commit.message, '[android only]') && !contains(github.event.head_commit.message, '[android speed]') }}
+    if: ${{ !contains(github.event.head_commit.message, '[auto drive]') && !contains(github.event.head_commit.message, '[outing only]') && !contains(github.event.head_commit.message, '[android only]') && !contains(github.event.head_commit.message, '[android speed]') && !contains(github.event.head_commit.message, '[android store]') }}
     runs-on: macos-26
     timeout-minutes: 250
     steps:
@@ -203,8 +212,14 @@ jobs:
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: 17 }
       - run: npm ci
+      # the road map that comes with a test build (src/config/shippedRoads.ts): from the last "Road squares" run. None to be had: the
+      # empty one stays, and the first route asks the free road servers, as it did before
+      - name: Roads near home, inside the app
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          bash tools/roads/ship.sh || echo "::warning::no road map to put in: a first route will wait for the free road servers"
       - id: key
-        run: echo "k=$(git ls-files -s src assets modules plugins patches app.json app.config.js package-lock.json scripts tsconfig.json babel.config.js metro.config.js index.ts index.js tools/live-test/touch-probe.py | shasum -a 256 | cut -c1-32)" >> "$GITHUB_OUTPUT"
+        run: echo "k=$( (cksum < assets/roads/roads.zip; git ls-files -s src assets modules plugins patches app.json app.config.js package-lock.json scripts tsconfig.json babel.config.js metro.config.js index.ts index.js tools/live-test/touch-probe.py) | shasum -a 256 | cut -c1-32)" >> "$GITHUB_OUTPUT"
       - id: app
         uses: actions/cache/restore@v4
         with: { path: simapp, key: 'live-simapp-${{ steps.key.outputs.k }}' }

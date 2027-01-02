@@ -252,6 +252,12 @@ object Watch {
    */
   fun wake(ctx: Context, why: String, driving: Boolean, done: (Boolean) -> Unit) = onMain { wakeNow(ctx, why, driving, done) }
   private fun wakeNow(ctx: Context, why: String, driving: Boolean, done: (Boolean) -> Unit) {
+    // the store version: nothing is started. Its zone is set as the tasks are restored, and again when that may have been lost
+    if (sleeps(ctx)) {
+      if (why == "boot") askOnceMore(ctx)
+      if (why == "location") askAgain()
+      done(true); return
+    }
     Motion.arm(ctx)
     if (why == "boot") askOnceMore(ctx)
     try {
@@ -284,6 +290,49 @@ object Watch {
       Motion.record(ctx, failed(why), -1, -1, cause.javaClass.simpleName)
       if (driving) missed(ctx)
       done(false)
+    }
+  }
+
+  /**
+   * Does the app sleep between trips (the store version, WATCH_ASLEEP in src/config/release.ts)? Its tasks are restored first, in
+   * case this process has only just started. False while a trip is recorded.
+   */
+  fun sleeps(ctx: Context): Boolean = (Motion.wantsDrives(ctx) || Motion.wantsWalks(ctx)) && try {
+    Class.forName("expo.modules.taskmanager.TaskService").getConstructor(Context::class.java).newInstance(ctx)
+    Class.forName("expo.modules.location.taskConsumers.LocationTaskConsumer").getMethod("sleeps").invoke(null) as Boolean
+  } catch (e: Throwable) { Log.w(Motion.TAG, "tasks not restored", e); false }
+
+  /**
+   * The store version, asleep between trips: is this one? A vehicle is; somebody walking only once they are away from where they
+   * stopped. Otherwise nothing starts, and leaving the zone will tell. A zone the phone has forgotten is asked for again.
+   * While recording is paused, or a trip is, nothing is looked at: not even the one rough place that walking asks for.
+   */
+  fun maybeTrip(ctx: Context, vehicle: Boolean, walking: Boolean, why: String, done: () -> Unit) {
+    try { Class.forName("expo.modules.location.taskConsumers.GeofencingTaskConsumer").getMethod("putBack").invoke(null) } catch (e: Throwable) { Log.w(Motion.TAG, "zones not asked for again", e) }
+    val ride = vehicle && Motion.wantsDrives(ctx)
+    if (Motion.asleepUntil(ctx) > System.currentTimeMillis() || (!ride && !(walking && Motion.wantsWalks(ctx)))) { done(); return }
+    if (ride) wakeForTrip(ctx, why, true, done)
+    else Motion.hasLeft(ctx) { left -> if (left) wakeForTrip(ctx, why, false, done) else done() }
+  }
+
+  /** The store version: a trip may have begun, and Android allows its service to start just now. */
+  fun wakeForTrip(ctx: Context, why: String, driving: Boolean, done: () -> Unit) = onMain {
+    if (!locationOn(ctx)) { look(ctx); done(); return@onMain }
+    try {
+      // false: paused, or a trip has begun meanwhile
+      if (Class.forName("expo.modules.location.taskConsumers.LocationTaskConsumer").getMethod("wakeForTrip").invoke(null) != true) { done(); return@onMain }
+      main.postDelayed({
+        try {
+          val up = running() != false
+          if (up) Motion.record(ctx, "woke", -1, -1, why) else Motion.record(ctx, "wake-failed", -1, -1, "refused")
+          if (!up && driving) missed(ctx)
+        } finally { done() }
+      }, 2000)
+    } catch (e: Throwable) {
+      Log.w(Motion.TAG, "could not wake for a trip", e)
+      Motion.record(ctx, "wake-failed", -1, -1, e.javaClass.simpleName)
+      if (driving) missed(ctx)
+      done()
     }
   }
 

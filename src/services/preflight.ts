@@ -5,7 +5,7 @@ import { bounded } from '../core/bounded';
 import { describeSensor, describeStart } from '../core/startNotes';
 import { getDb } from '../data/db';
 import { store, toast } from '../state/store';
-import { AutoLogEntry, autoLog, autoTrackLabel, isAutoActive, proven, startNotes, wantsWatcher, watchRunning, watchingOn } from './autoTrack';
+import { AutoLogEntry, autoLog, autoTrackLabel, isAutoActive, proven, sleepsBetween, startNotes, wantsWatcher, watchRunning, watchingOn, zoneRunning } from './autoTrack';
 import { appBuildLabel } from './buildInfo';
 import { describeLaunch, recentLaunches } from './diagnostics';
 import { describeIncidents, incidents, note, redact } from './incidents';
@@ -91,7 +91,7 @@ export async function preflight(): Promise<Check[]> {
     battery ? ask(() => battery.isLowPowerModeEnabledAsync()) : undefined,
     ask(async () => { const M = require('./motion'); return M.motionSupported() ? !!M.motionAllowed() : null; }),
     ask(() => require('./steps').stepsReady() as Promise<'on' | 'off' | 'blocked' | 'none'>),
-    ask(() => (android ? watchRunning() : require('./autoTrack').zoneRunning())) as Promise<boolean | undefined>,
+    ask(() => (sleepsBetween() ? Promise.all([watchRunning(), zoneRunning()]).then((x) => x.every(Boolean)) : android ? watchRunning() : zoneRunning())) as Promise<boolean | undefined>,
     ask(autoLog),
   ]);
   const yes = (v: boolean | undefined, good: string, bad: string, fix: CheckFix, key: CheckKey, title: string, bad_: 'fix' | 'warn' = 'fix'): Check =>
@@ -113,7 +113,7 @@ export async function preflight(): Promise<Check[]> {
         ? { key: 'battery', title: 'Battery use', state: 'warn', fix: 'battery', text: 'Set Road Less Travelled to “Unrestricted”. Otherwise the phone may put it to sleep part-way through a trip.' }
         : { key: 'battery', title: 'Battery use', state: 'ok', text: 'Unrestricted.' });
     if (saver) out.push({ key: 'saver', title: 'Power saving mode', state: 'warn', fix: 'battery', text: 'Power saving is on. It can make location less accurate with the screen locked.' });
-    if (motion != null) out.push(yes(motion, 'Allowed.', 'Allow “Physical activity”, so automatic recording can come back if the phone closes the app.', 'motion', 'motion', 'Movement sensing', 'warn'));
+    if (motion != null) out.push(yes(motion, 'Allowed.', sleepsBetween() ? 'Allow “Physical activity”, so automatic recording notices you setting off sooner and doesn’t miss short trips.' : 'Allow “Physical activity”, so automatic recording can come back if the phone closes the app.', 'motion', 'motion', 'Movement sensing', 'warn'));
   }
   if (steps === 'on') out.push({ key: 'steps', title: 'Step counting', state: 'ok', text: 'On: for each day, and for walks.' });
   if (steps === 'blocked') out.push({ key: 'steps', title: 'Step counting', state: 'warn', fix: 'steps', text: 'Turned on in the app, but the phone isn’t allowing it. Days and walks won’t show steps.' });

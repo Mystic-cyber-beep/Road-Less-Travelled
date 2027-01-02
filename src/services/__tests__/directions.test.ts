@@ -1,9 +1,9 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import { LonLat, compassWord, encodePolyline, haversine } from '../../core/geo';
-import { NavFix, NavState, RoutePlan, asked, awayWords, newNav, planOf, rerouted, stepNav, turnWords, viewNav, wantsRoute } from '../../core/navigation';
+import { NavFix, NavState, RoutePlan, asked, awayWords, newNav, planOf, rerouted, stepNav, trueHeading, turnWords, viewNav, wantsRoute } from '../../core/navigation';
 import { routeConfig } from '../../config/routing';
-import { askAgain, canAsk, endGuidance, guidance, offerAt, onFix, startGuidance, tick } from '../guidance';
+import { askAgain, canAsk, carryOn, clock, closedByPhone, endGuidance, guidance, leaveIt, offerAt, onFix, startGuidance, tick, unfinished } from '../guidance';
 import { heardNothing, nextWords, spokenAway, warnAt } from '../../core/navVoice';
 import { factWords, limitWords, noticeWords, unanswered } from '../../core/navigation';
 import { NoRoute, RouteProvider, believable, getRoute, providerFor, readLimits, readValhalla } from '../routing';
@@ -38,6 +38,25 @@ function drive(ps: LonLat[], t0 = 0, o: Partial<NavFix> = {}): NavFix[] {
   return out;
 }
 const run = (p: RoutePlan, fixes: NavFix[], s: NavState = newNav()) => fixes.reduce((x, f) => stepNav(p, x, f), s);
+
+describe('a wrong turn is plain in a few seconds', () => {
+  const p = plan(), corner = P[1], a = drive(P.slice(0, 2)), t0 = a.at(-1)!.t, s0 = run(p, a);
+  /** Seconds after the corner until it says so. */
+  const until = (to: LonLat, o: Partial<NavFix> = {}) => { let s = s0; for (const f of drive([corner, to], t0, o)) { s = stepNav(p, s, f); if (s.phase === 'off') return (f.t - t0) / 1000; } return null; };
+  test('straight past it, or the wrong way at it', () => {
+    expect(until([138.6, -34.88])).toBeLessThanOrEqual(4); // straight on
+    expect(until([138.589, -34.89])).toBeLessThanOrEqual(4); // left, not right
+    let s = s0; const on = drive([corner, [138.6, -34.88]], t0); for (const f of on) { s = stepNav(p, s, f); if (f.t - t0 > 4000) expect(s.phase).toBe('off'); } // and it stays off: nearer than 40 m isn't back on
+  });
+  test('the right way, a wide corner, a jump, or a vague or slow reading says nothing sooner', () => {
+    expect(until(P[2])).toBeNull();
+    expect(until([138.6, -34.88], { acc: 35 })).toBeGreaterThan(5); expect(until([138.6, -34.88], { heading: null })).toBeGreaterThan(5);
+    // 18 m wide of the corner, then round it
+    let s = s0; for (const f of [...drive([corner, [138.6, -34.88984]], t0), ...drive([[138.6, -34.88984], [138.604, -34.88984]], t0 + 1000)]) { s = stepNav(p, s, f); expect(s.phase).toBe('following'); }
+    // two readings that jump away and back
+    const b = drive([corner, P[2]], t0); s = s0; b.forEach((f, i) => { s = stepNav(p, s, i === 4 || i === 5 ? { ...f, lonlat: [f.lonlat[0], f.lonlat[1] + 0.0006 * (i - 3)], heading: 0 } : f); expect(s.phase).toBe('following'); });
+  });
+});
 
 describe('who works out routes', () => {
   test('nobody by default, and never a free demonstration server', () => {
@@ -378,6 +397,95 @@ test('the phone’s clock put back an hour on the way: readings still count', as
   endGuidance();
 });
 
+describe('somebody who likes to wander', () => {
+  test('ten turns off the route in ten minutes: each gets a new way in seconds, when the phone works it out itself', async () => {
+    require('expo-location').watchPositionAsync = async () => ({ remove: () => {} });
+    const END: LonLat = [138.62, -34.9], north = (from: LonLat) => { const mid: LonLat = [138.62, from[1] + 1e-5]; return { ...plan().route, line: fine([from, mid, END]), distance: haversine(from, mid) + haversine(mid, END), steps: [] }; }; // always off to the east, and they always go on north
+    let asked = 0; const by: RouteProvider = { name: 'this phone', onPhone: true, route: async (r) => { asked++; return north(r.from); } };
+    startGuidance({ name: 'Made-up Falls', to: END }, north([138.6, -34.9]), { by, now: 0 });
+    let t = 0, off = 0, longest = 0;
+    for (; t < 600_000; ) { t += 1000; onFix({ t, lonlat: [138.6, -34.9 + (t / 1000) * 1.3e-4], acc: 8, speed: 14, heading: 0 }, t); await new Promise((r) => setTimeout(r, 0)); off = guidance()!.view.phase === 'off' ? off + 1 : 0; longest = Math.max(longest, off); }
+    expect(asked).toBeGreaterThan(20); expect(longest).toBeLessThan(10);
+    endGuidance();
+  });
+  test('with no way to be found it isn’t worked out over and over', async () => {
+    let asked = 0; const by: RouteProvider = { name: 'this phone', onPhone: true, route: async () => { asked++; throw new NoRoute('none'); } };
+    startGuidance({ name: 'Made-up Falls', to: TO }, plan().route, { by, now: 0 });
+    let t = 0; for (const x of drive([P[0], P[1], [138.6, -34.8]])) { t = x.t; onFix(x, t); await new Promise((r) => setTimeout(r, 0)); }
+    expect(t).toBeGreaterThan(600_000); expect(asked).toBeGreaterThan(1); expect(asked).toBeLessThan(9); endGuidance();
+  });
+});
+
+describe('the app closed on the way, and opened again', () => {
+  beforeEach(() => { require('expo-location').watchPositionAsync = async () => ({ remove: () => {} }); });
+  const begin = () => startGuidance({ name: 'Made-up Falls', to: TO, helper: true }, plan().route, { by: null });
+  test('it offers to carry on, with the same way, from where they are now', async () => {
+    begin(); await closedByPhone(); expect(guidance()).toBeNull();
+    const k = (await unfinished())!; expect(k.trip).toMatchObject({ name: 'Made-up Falls', helper: true }); expect(k.route.line).toHaveLength(LINE.length);
+    carryOn(k); const on = drive(P).slice(40, 50), now = clock(); on.forEach((f, i) => onFix({ ...f, t: now + 1000 * (i + 1) }, now + 1000 * (i + 1)));
+    expect(guidance()!.view).toMatchObject({ phase: 'following', next: { road: 'Pretend Street' } }); expect(guidance()!.nav.along).toBeGreaterThan(550);
+    endGuidance(); expect(await unfinished()).toBeNull();
+  });
+  test('not once they have arrived or said no, nor long after, nor for whoever signs in next', async () => {
+    begin(); const now = clock(); drive(P).forEach((f) => onFix({ ...f, t: now + f.t }, now + f.t)); expect(guidance()!.view.phase).toBe('arrived'); await closedByPhone(); expect(await unfinished()).toBeNull();
+    begin(); await closedByPhone(); expect(await unfinished()).not.toBeNull(); leaveIt(); expect(await unfinished()).toBeNull();
+    begin(); await closedByPhone(); const real = Date.now; Date.now = () => real() + 3 * 3_600_000; try { expect(await unfinished()).toBeNull(); } finally { Date.now = real; }
+    begin(); await closedByPhone(); (require('../../state/forget') as typeof import('../../state/forget')).forgetWhere(); expect(await unfinished()).toBeNull();
+  });
+  test('it is offered on the map only, in a build with directions, and never to a driver on the move', () => {
+    const read = (p: string) => fs.readFileSync(path.join(__dirname, '../../', p), 'utf8');
+    expect(read('app/(tabs)/index.tsx')).toMatch(/NAVIGATION && !atHome && !layersOpen \? <CarryOn/); expect(read('components/CarryOn.tsx')).toMatch(/locked \? <T[^>]*>[^<]*<\/T> : \(\s*<Row/);
+  });
+});
+
+test('pulling up at the place there is nothing to press until the car stops, Back included; and no speed limit is claimed', () => {
+  const src = fs.readFileSync(path.join(__dirname, '../../app/nav/guide.tsx'), 'utf8'), made = src.slice(src.indexOf('function MadeIt'));
+  expect(made.indexOf('g.moving && !trip.helper ? null')).toBeGreaterThan(0); expect(made.indexOf('g.moving && !trip.helper ? null')).toBeLessThan(made.indexOf('onPress={go[offer]}'));
+  expect(src).toMatch(/if \(!shut\) return; const sub = BackHandler\.addEventListener\('hardwareBackPress', \(\) => true\)/);
+  expect(src).not.toMatch(/limit/i);
+});
+
+describe('a phone whose direction is wrong', () => {
+  // run 114: on the route the whole time, the practice phone gave a direction more than 100 degrees out, and it said "off the route, turn around" three times
+  const south: LonLat[] = [[138.6, -34.88], [138.6, -34.89], [138.611, -34.89]];
+  test.each([['stuck', 300], ['none at all', null]] as [string, number | null][])('%s: still on the route, and no new way is looked for', async (_, heading) => {
+    require('expo-location').watchPositionAsync = async () => ({ remove: () => {} });
+    const asked: any[] = [], line = fine(south), route = { ...plan().route, line, distance: 2000, steps: [] };
+    startGuidance({ name: 'Made-up Falls', to: south[2] }, route, { by: { name: 'this phone', onPhone: true, route: async (r) => { asked.push(r); return route; } }, now: 0 });
+    for (const f of drive(south, 0, { heading })) { onFix(f, f.t); await new Promise((r) => setTimeout(r, 0)); if (f.t > 10_000) expect(guidance()!.view.phase).not.toBe('off'); }
+    expect(asked).toEqual([]); expect(guidance()!.view.phase).toBe('arrived'); endGuidance();
+  });
+  test('only when they have plainly gone straight another way: not at a stop, round a corner, or turning back', () => {
+    const at = (t: number, x: number, y: number, heading: number | null, acc = 8): NavFix => ({ t: t * 1000, lonlat: [138.6 + x / 91_290, -34.9 + y / 111_195], acc, speed: 10, heading });
+    expect(trueHeading([at(0, 0, 0, 300), at(1, 0, -10, 300)], at(2, 0, -20, 300))).toBeCloseTo(180, 0);
+    expect(trueHeading([at(0, 0, 0, 170), at(1, 0, -10, 170)], at(2, 0, -20, 170))).toBe(170); // near enough: the phone's own
+    expect(trueHeading([at(0, 0, 0, 10), at(1, 2, 3, 10)], at(2, 1, 1, 10))).toBe(10); // standing still
+    expect(trueHeading([at(0, 0, 0, 0), at(1, 0, 15, 0), at(2, 0, 25, 0)], at(3, 0, 8, 180))).toBe(180); // turned back
+    expect(trueHeading([at(0, 0, 0, 0), at(1, 0, 15, 0)], at(2, 0, 40, 200, 60))).toBe(200); // a vague place says nothing
+    expect(trueHeading([at(0, 0, 0, 0)], at(9, 0, -90, 0))).toBe(0); // too long ago
+  });
+});
+
+describe('with a stop on the way', () => {
+  const straight = (r: { from: LonLat; to: LonLat }) => { const line = fine([r.from, r.to]); return { ...plan().route, line, distance: haversine(r.from, r.to), duration: 60, steps: [{ turn: 'start' as const, at: 0 }, { turn: 'arrive' as const, at: haversine(r.from, r.to) }] }; };
+  test('each part is found from where the last ended, facing the way it was going; the service is never told of a stop as such', async () => {
+    const asked: any[] = [], by: RouteProvider = { name: 'x', route: async (r) => { asked.push(r); return straight(r); } };
+    const r = await getRoute({ from: P[0], to: P[2], via: [{ at: P[1], name: 'The lookout' }], heading: 90 }, undefined, by);
+    expect(asked.map((x) => [x.from, x.to, x.via])).toEqual([[P[0], P[1], undefined], [P[1], P[2], undefined]]); expect(asked[0].heading).toBe(90); expect(Math.round(asked[1].heading) % 360).toBe(0);
+    expect(r.steps.map((s) => turnWords(s))).toEqual(['Head off', 'Your stop: The lookout', 'Turn right', 'Arrive']);
+  });
+  test('off the route before it, the new way still goes by it; after it, straight to the place', async () => {
+    require('expo-location').watchPositionAsync = async () => ({ remove: () => {} });
+    for (const [off, want] of [[[P[0], [138.6, -34.895], [138.59, -34.895]], 2], [[P[0], P[1], [138.6, -34.88]], 1]] as [LonLat[], number][]) {
+      const asked: LonLat[] = [], by: RouteProvider = { name: 'this phone', onPhone: true, route: async (r) => { asked.push(r.to); return straight(r); } };
+      const r = await getRoute({ from: P[0], to: P[2], via: [{ at: P[1], name: 'The lookout' }] }, undefined, by); asked.length = 0;
+      startGuidance({ name: 'Made-up Falls', to: P[2], via: [{ at: P[1], name: 'The lookout' }] }, r, { by, now: 0 });
+      for (const f of drive(off)) { onFix(f, f.t); await new Promise((x) => setTimeout(x, 0)); if (asked.length) break; }
+      await new Promise((x) => setTimeout(x, 5)); expect(asked).toHaveLength(want); expect(asked.at(-1)).toEqual(P[2]); endGuidance();
+    }
+  });
+});
+
 describe('on arriving', () => {
   const at = (short: number, trip: object = {}) => ({ nav: { ...newNav(), short }, trip: { name: 'There', to: TO, ...trip } }) as any;
   const place = { id: 'osm:n1', kind: 'reserve', name: 'There', lonlat: TO, source: 'osm', info: {} };
@@ -390,7 +498,7 @@ describe('on arriving', () => {
   test('which way it is, in a word', () => { expect([0, 44, 95, 225, 338, -90].map(compassWord)).toEqual(['north', 'north-east', 'east', 'south-west', 'north', 'west']); });
   test('somewhere closed says so before any way there', () => {
     const src = fs.readFileSync(path.join(__dirname, '../../app/nav/preview.tsx'), 'utf8');
-    expect(src.indexOf('<ClosedNote')).toBeGreaterThan(0); expect(src.indexOf('<ClosedNote')).toBeLessThan(src.indexOf('title={problem ? \'Try again\''));
-    for (const x of ['by && !route && !shut && !instead ? (', '{shut ? null : <Row', '{shut || instead ? null : <Button title="Open in Waze']) expect(src).toContain(x);
+    expect(src.indexOf('<ClosedNote')).toBeGreaterThan(0); expect(src.indexOf('<ClosedNote')).toBeLessThan(src.indexOf('problem ? \'Try again\''));
+    for (const x of ['{shut || instead ? null : (', '{shut ? null : <Row']) expect(src).toContain(x);
   });
 });

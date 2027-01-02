@@ -49,6 +49,8 @@ export const closerOnFoot = () => { if (Platform.OS === 'android') Native.closer
 /** Keep the phone's step readings of the last half hour in memory (nothing is stored), so a walk's first steps are known. */
 export const stepWatch = (on: boolean) => { if (Platform.OS === 'android') Native.stepWatch?.(on); };
 export const stepReadings = async () => (Platform.OS === 'android' ? (await Native.stepReadings?.()) ?? [] : []);
+/** The store version, asleep between trips: what "in a vehicle" and "walking" are to wake it for. */
+export const asleepFor = (drives: boolean, walks: boolean, until: number) => { if (Platform.OS === 'android') Native.asleepFor?.(drives, walks, until); };
 export const quickNow = () => (Platform.OS === 'android' ? Native.quickNow?.() ?? null : null);
 export const calmLooks = (restMs = 0) => { if (Platform.OS === 'android') Native.calm?.(restMs); };
 

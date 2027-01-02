@@ -22,6 +22,8 @@ const seller = (): Seller | null => {
   return p === 'revenuecat' ? (require('./billing/revenuecat') as typeof import('./billing/revenuecat')).revenuecat
     : p === 'practice' ? practice : null;
 };
+/** Can Wanderer be bought in this build? If not, it isn't named: its parts are simply in the app. */
+export const forSale = () => provider() !== 'none';
 export const storeName = () => (provider() === 'practice' ? 'the practice store' : Platform.OS === 'ios' ? 'the App Store' : 'Google Play');
 
 type Who = { wandererPreview: boolean; entitlement: Entitlement | null; me: { id: string }; cloud: { signedIn: boolean } };

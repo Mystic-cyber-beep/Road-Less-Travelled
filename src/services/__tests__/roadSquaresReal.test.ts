@@ -1,9 +1,8 @@
 import * as fs from 'node:fs';
 import * as path from 'node:path';
-import * as zlib from 'node:zlib';
 import { performance } from 'node:perf_hooks';
-import { BBox, LonLat, bboxIntersects, bboxOf } from '../../core/geo';
-import { readOpl } from '../../../tools/roads/build';
+import { LonLat, bboxIntersects } from '../../core/geo';
+import { playServer } from './playServer';
 
 /**
  * Our ready-made squares against a road server, on real roads: the same trips, first from one and then from the other.
@@ -24,25 +23,13 @@ const TRIPS = [['the city', 'Unley'], ['the city', 'Glenelg'], ['Semaphore', 'th
 const TRIP_MS = 120, PER_S = 1_250_000;
 
 (FILES && SQUARES ? test : test.skip)('the same trips from our squares and from a road server', async () => {
-  const ways: { e: any; b: BBox; n: number }[] = [], rels: { e: any; from: number }[] = [], byId = new Map<number, BBox>(), had = new Set<string>();
-  for (const f of FILES!.split(',')) for (const line of fs.readFileSync(f, 'utf8').split('\n')) {
-    const e = !line ? null : f.endsWith('.opl') ? readOpl(line) : JSON.parse(line);
-    if (!e || had.has(`${e.type}${e.id}`)) continue;
-    had.add(`${e.type}${e.id}`);
-    if (e.type === 'relation') { rels.push({ e, from: e.members.find((m: any) => m.role === 'from')?.ref }); continue; }
-    if (!e.tags?.highway || !e.geometry?.length) continue;
-    const b = bboxOf(e.geometry.map((g: any) => [g.lon, g.lat])); ways.push({ e, b, n: 0 }); byId.set(e.id, b);
-  }
+  const { ways, answer } = playServer(FILES!);
   let n = { overpass: 0, files: 0, bytes: 0, raw: 0 };
   (globalThis as any).fetch = async (url: string, o: any) => {
     const ok = (b: Uint8Array) => ({ ok: true, status: 200, url, headers: { get: () => null }, arrayBuffer: async () => b.buffer.slice(b.byteOffset, b.byteOffset + b.length) });
     if (url.startsWith(HOST)) { const f = path.join(SQUARES!, url.slice(HOST.length + 1)); n.files++; if (!fs.existsSync(f)) return { ok: false, status: 404, url }; const b = new Uint8Array(fs.readFileSync(f)); n.bytes += b.length; return ok(b); }
-    const q = decodeURIComponent(o.body.slice(5)), box = (s: string): BBox => { const x = s.split(',').map(Number); return { minLat: x[0], minLon: x[1], maxLat: x[2], maxLon: x[3] }; };
-    const parts = [...q.split('out body geom')[0].matchAll(/way\["highway"(?:~"\^\(|=")([^)"]*)(?:\)\$)?"\](\[[^(]*?\])?((?:\[[^\]]*\])*)\((-[\d.]+,[\d.,-]+)\)/g)].map((m) => ({ kinds: new Set(m[1].split('|')), b: box(m[4]) }));
-    const bans = [...q.matchAll(/rel\["type"="restriction"\]\(([-\d.,]+)\)/g)].map((m) => box(m[1]));
-    const elements = [...ways.filter((w) => (w.e.tags.highway !== 'service' || (w.e.tags.name && !w.e.tags.service)) && parts.some((p) => p.kinds.has(w.e.tags.highway) && bboxIntersects(w.b, p.b))).map((w) => w.e), ...rels.filter((r) => { const b = byId.get(r.from); return b && bans.some((x) => bboxIntersects(b, x)); }).map((r) => r.e)];
-    const s = JSON.stringify(elements); n.overpass++; n.raw += s.length; n.bytes += zlib.gzipSync(s, { level: 6 }).length;
-    return { ok: true, status: 200, headers: { get: () => null }, json: async () => ({ elements }) };
+    const { text, zipped, raw } = answer(o.body); n.overpass++; n.raw += raw; n.bytes += zipped;
+    return { ok: true, status: 200, headers: { get: () => null }, json: async () => JSON.parse(text) };
   };
   const rows: string[] = [], results: object[] = [];
   let differ = 0;

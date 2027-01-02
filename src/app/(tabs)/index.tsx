@@ -1,4 +1,4 @@
-import { SHOW } from '../../config/release';
+import { NAVIGATION, SHOW } from '../../config/release';
 import { PostcardOffer } from '../../components/PostcardOffer';
 import { PausedLine, RecordingNote } from '../../components/RecordingNote';
 import { LiveMember, LiveSession, visible } from '../../core/live';
@@ -14,6 +14,7 @@ import { useNow } from '../../services/liveUi';
 import { LetsGoButton } from '../../components/LetsGoButton';
 import { useSpotlight } from '../../services/spotlight';
 import { FollowBar } from '../../components/FollowBar';
+import { CarryOn } from '../../components/CarryOn';
 import { Home } from '../../components/home/Home';
 import { PinButton, Sheet } from '../../components/PinButton';
 import { MapRangeSheet, MapRangeSummary } from '../../components/MapRangePicker';
@@ -53,6 +54,7 @@ import { cachedPlaces, loadInView, nearestPlaces } from '../../services/places';
 import { savePrefs } from '../../services/bootstrap';
 import { listDiscoveries, Discovery } from '../../services/discoveries';
 import { RoadInfo, explorationRoute, getHere, noLocationReason, roadInfoAt, surpriseMe } from '../../services/exploreActions';
+import { ROADS_BUSY } from '../../services/roadData';
 import { prefetchAround } from '../../services/roadPrefetch';
 import { StartPanel } from '../../components/StartPanel';
 import { StartChoice, chooseStart, openStart, putAwayStart } from '../../services/startTrip';
@@ -464,7 +466,7 @@ function ExploreScreen() {
     } catch (e: any) {
       if (!current()) return;
       setLoading(null);
-      Alert.alert('Couldn’t load roads', 'Surprise Me needs reception the first time you use it in an area (or download the area in Profile → How it looks → Maps and distances → Offline maps).');
+      Alert.alert('Couldn’t load roads', e?.message === ROADS_BUSY ? ROADS_BUSY : 'Surprise Me needs reception the first time you use it in an area (or download the area in Profile → How it looks → Maps and distances → Offline maps).');
     }
   };
 
@@ -745,6 +747,9 @@ function ExploreScreen() {
       {/* a drive somebody passed on, being followed (services/followDrive.ts) */}
       {!atHome && !layersOpen ? <FollowBar top={insets.top + (driverLocked ? 10 : wander || spot?.title || rangeMap.range.kind === 'range' ? 138 : 76)} onStart={(see) => { if (!see) { setFollow(true); return; } setFollow(false); go.fitTo(see, { top: insets.top + 230, bottom: 300, left: 50, right: 50 }); }} /> : null}
 
+      {/* directions that were under way when the app was closed (builds with directions only) */}
+      {NAVIGATION && !atHome && !layersOpen ? <CarryOn top={insets.top + 76} /> : null}
+
       {atHome ? <Home photo={featured} looking={photoLooking} onOpenMap={() => toMap()} onPlace={setAbout} /> : null}
       {/* the place in Home's photo, read without leaving Home */}
       <Sheet visible={!!about} onClose={() => setAbout(null)} title={about ? placeLabel(about) : ''} subtitle={about ? `${kindsLabel(about)}${here ? `, ${fmtKm(haversine(here, about.lonlat))} away` : ''}` : undefined}>
@@ -884,7 +889,7 @@ function PanelView({ panel: asked, setPanel, destination, wander, onSurprise, on
             {close}
           </Row>
           <Row>
-            <Button title="Navigate" kind="cta" icon="navigate" style={{ flex: 1 }} onPress={() => { openDirections(destination.lonlat, { names: [destination.name] }); }} />
+            <Button title={NAVIGATION ? 'Take me there' : 'Navigate'} kind="cta" icon="navigate" style={{ flex: 1 }} onPress={() => { openDirections(destination.lonlat, { names: [destination.name] }); }} />
             <Button title="Explore route" icon="git-branch" kind="secondary" style={{ flex: 1 }} loading={routeLoading} onPress={onExploreRoute} />
           </Row>
         </View>
@@ -905,8 +910,8 @@ function PanelView({ panel: asked, setPanel, destination, wander, onSurprise, on
             </View>
             {close}
           </Row>
-          <Button title="Drive this route" icon="navigate" onPress={() => { openDirections(destination!.lonlat, { waypoints }); }} />
-          <Button title="Take the fastest route" kind="ghost" size="sm" onPress={() => { openDirections(destination!.lonlat); }} />
+          <Button title="Drive this route" icon="navigate" onPress={() => { openDirections(destination!.lonlat, { waypoints, names: [...waypoints.map((_, i) => `Along the road ${i + 1}`), destination!.name] }); }} />
+          <Button title="Take the fastest route" kind="ghost" size="sm" onPress={() => { openDirections(destination!.lonlat, { names: [destination!.name] }); }} />
         </View>
       );
     }

@@ -18,4 +18,4 @@ Feed and live sharing aren't in this version.
 
 Please don't use the app while driving. Set it up when parked, or ask a passenger.
 
-Tell us about anything confusing, slow or wrong, any missing part of a route, and unusual battery use. A screenshot helps, but hide your home address.
+Tell us about anything confusing, slow or wrong, any missing part of a route, and unusual battery use. A screenshot helps, but hide where you live.

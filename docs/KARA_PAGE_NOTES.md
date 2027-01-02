@@ -109,3 +109,5 @@ What had gone wrong: starting, finishing and the mood were still in the app, on 
 
 - Kara: steps should work like Google Health, counted all day, not only once a walk has been noticed. "Its not picking up my steps. I think I have to walk quite a while b4 it picks anything up."
 - Being built (team/steps-all-day): the phone's own day count beside a day's kilometres, one switch, and walks noticed sooner. Steps stay on the phone.
+
+**2 January, the order:** "using my app like google maps. Instead of taking me to google maps I can get directions from ours." Directions inside the app come first, before people seeing each other live.

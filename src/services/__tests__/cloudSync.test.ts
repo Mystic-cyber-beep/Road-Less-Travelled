@@ -115,7 +115,7 @@ d('accounts, backup and family sharing', () => {
     expect(await local(kara, 'SELECT COUNT(*) n FROM explored WHERE user_id = ?', karaId)).toBe(10);
     expect(await local(kara, 'SELECT COUNT(*) n FROM discoveries WHERE user_id = ?', karaId)).toBe(2);
     expect(await local(kara, 'SELECT COUNT(*) n FROM explored WHERE synced = 0')).toBe(0);
-    expect(kara.store.store.get().cloud.backup).toEqual({ journeys: 2, roads: 10, discoveries: 2, photos: 1, waiting: 0, stuck: 0, onlyHere: 0 });
+    expect(kara.store.store.get().cloud.backup).toEqual({ journeys: 2, roads: 10, discoveries: 2, photos: 1, waiting: 0, stuck: 0, onlyHere: 0, kept: { walks: 0, notes: 0, pins: 0 } });
 
     // and it is on the server
     expect(await count(fake, 'select count(*) n from public.explored_pieces where user_id = $1', [karaId])).toBe(10);
@@ -141,7 +141,7 @@ d('accounts, backup and family sharing', () => {
   });
 
   test('a family is private: invite code needed, and only sharing members are visible', async () => {
-    await kara.cloud.createFamily('Our family');
+    await kara.cloud.createFamily('Our family', true);
     const code = kara.store.store.get().cloud.inviteCode!;
     expect(code).toMatch(/^[A-Z0-9]{6,12}$/);
     expect(kara.store.store.get().cloud.isFamilyOwner).toBe(true);
@@ -153,8 +153,8 @@ d('accounts, backup and family sharing', () => {
     await recordDrive(sav, 3, 'School run');
     await sav.cloud.signUp('savannah@example.com', 'another-pass-1');
     savId = sav.store.store.get().me.id;
-    await expect(sav.cloud.joinFamily('WRONG999')).rejects.toBeTruthy();
-    await sav.cloud.joinFamily(code);
+    await expect(sav.cloud.joinFamily('WRONG999', true)).rejects.toBeTruthy();
+    await sav.cloud.joinFamily(code, true);
     expect(sav.store.store.get().cloud.familyId).toBe(kara.store.store.get().cloud.familyId);
     // Savannah now has Kara's shared roads in Kara's colour
     expect(await local(sav, 'SELECT COUNT(*) n FROM explored WHERE user_id = ?', karaId)).toBe(10);
@@ -291,7 +291,8 @@ d('accounts, backup and family sharing', () => {
   });
 
   test('deleting an account removes its data and photos from the server, and leaves the family intact', async () => {
-    kara.store.store.set({ recording: null });
+    // on her new phone: the photo is only in the backup
+    kara = await newPhone(fake, { name: '', color: '#FF5A5F' }); await kara.cloud.signIn('kara@example.com', 'correct-horse-1');
     await kara.data.deleteEverything();
     expect(await count(fake, 'select count(*) n from public.explored_pieces where user_id = $1', [karaId])).toBe(0);
     expect(await count(fake, 'select count(*) n from public.journeys where user_id = $1', [karaId])).toBe(0);

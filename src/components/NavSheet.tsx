@@ -37,7 +37,7 @@ export function NavSheetHost() {
           {navLegs(ask.trip).map((l, i) => row(`${i}`, `${i + 1}. ${l.name}`, i < ask.legs! ? 'Opened' : i === ask.legs ? 'Next' : 'Later', 'navigate-outline', () => { openLeg(l.to, i); }, i < ask.legs!))}
           <Button title="Whole trip in Google Maps" kind="ghost" onPress={() => { chooseNav('google', false); }} />
         </> : <>
-          {ask.own ? row('own', 'Road Less Travelled', 'In this app, on your own map. A test: not yet tried on a road', 'compass-outline', () => { takeMeInApp(remember); }) : null}
+          {ask.own ? row('own', 'Road Less Travelled', 'In this app, on your own map. New: signs and the road come first', 'compass-outline', () => { takeMeInApp(remember); }) : null}
           {ask.choices.map((a) => row(a, NAV_NAME[a], a === 'waze' && many ? 'One stop at a time, in order' : SUB[a], a === 'waze' ? 'car-outline' : a === 'apple' ? 'map-outline' : 'navigate-outline', () => { chooseNav(a, remember); }))}
           {missing ? <Button title={`Try ${NAV_NAME[missing]} anyway`} kind="ghost" onPress={() => { openAnyway(missing); }} /> : null}
           <ToggleRow icon="bookmark-outline" title="Remember my choice" subtitle="Change it any time in Profile" value={remember} onChange={setPicked} />

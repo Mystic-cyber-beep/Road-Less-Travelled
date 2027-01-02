@@ -1,5 +1,6 @@
 import { BBox, LonLat } from './geo';
 import { Way } from './roads';
+import { Work, allOf } from './slices';
 import { Rules, TurnRule } from './wayGraph';
 
 /**
@@ -80,12 +81,17 @@ export function packSquare(kind: SquareKind, key: string, date: string, s: RoadS
 }
 
 /** Back into roads, or an error: a square that isn't right in every part is not used at all. */
-export function unpackSquare(kind: SquareKind, key: string, text: string): RoadSquare {
+export const unpackSquare = (kind: SquareKind, key: string, text: string): RoadSquare => allOf(unpacking(kind, key, text));
+/** The same, in small pieces. */
+export function* unpacking(kind: SquareKind, key: string, text: string): Work<RoadSquare> {
   const p = JSON.parse(text) as Packed, bad = (why: string): never => { throw new Error(`Road square ${kind}/${key}: ${why}`); };
   if (p?.v !== FORMAT || p.k !== `${kind}/${key}` || !Array.isArray(p.w) || !Array.isArray(p.h) || !Array.isArray(p.nm) || !Array.isArray(p.t)) bad('not one of ours');
   let id = 0, node = 0, x = 0, y = 0;
   const int = (v: unknown): number => (Number.isSafeInteger(v) ? (v as number) : bad('a number is wrong'));
-  const ways = p.w.map(([step, h, nm, more, nodes, at]): Way => {
+  const ways: Way[] = [];
+  yield;
+  for (const [step, h, nm, more, nodes, at] of p.w) {
+    if (ways.length % 50 === 49) yield;
     id += int(step);
     if (typeof p.h[h] !== 'string' || (nm !== -1 && typeof p.nm[nm] !== 'string') || !Array.isArray(nodes) || !Array.isArray(at) || nodes.length < 2 || at.length !== nodes.length * 2) bad('a road is wrong');
     const n = nodes.map((d) => (node += int(d))), c: LonLat[] = [];
@@ -93,8 +99,8 @@ export function unpackSquare(kind: SquareKind, key: string, text: string): RoadS
     const w: Way = { id, n, c, h: p.h[h] };
     if (nm !== -1) w.nm = p.nm[nm];
     if (more) for (const k of KEYS) { const v = (more as any)[k]; if (v !== undefined) (w as any)[k] = v; }
-    return w;
-  });
+    ways.push(w);
+  }
   const turns = p.t.map(([from, via, to, only]): TurnRule => ({ from: int(from), via: int(via), to: int(to), ...(only ? { only: true } : {}) }));
   return { ways, rules: { turns, round: ways.filter((w) => w.rb).map((w) => w.id) } };
 }

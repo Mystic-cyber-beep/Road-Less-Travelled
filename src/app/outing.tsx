@@ -67,7 +67,7 @@ function PlanPage({ o, from, s, onSaved, open }: { o: Outing; from: LonLat; s: S
       if (r.ok) toast('Recording your day out. You can lock your phone now.', 'radio-button-on');
     }
     const left = o.stops.filter((x) => !s?.visited[x.place.id]), stops = outingWaypoints({ stops: left });
-    const names = [...left.flatMap((x) => outingWaypoints({ stops: [x] }).map(() => placeLabel(x.place))), o.finish?.name ?? 'Back to the start'];
+    const names = [...left.flatMap((x) => outingWaypoints({ stops: [x] }).map((_, i, all) => (i && i < all.length - 1 ? `Along the road ${i}` : i || all.length === 1 ? placeLabel(x.place) : `The start of ${placeLabel(x.place)}`))), o.finish?.name ?? 'Back to the start'];
     // directions through the stops you haven't been to, ending at the finish (or back where you
     // started); a chosen start that isn't where you are is the route's origin
     openDirections(o.finish?.lonlat ?? from, { waypoints: stops, names, ...(o.startName ? { origin: from } : {}) });

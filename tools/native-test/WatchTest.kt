@@ -83,5 +83,32 @@ fun main() {
     want(); start(ready); gps.asked = 0; gps.silent = 60_000; Watch.wake(ctx, "transition", true) {}; is_("a minute is nothing", gps.asked, 0)
     gps.silent = 200_000; Watch.wake(ctx, "transition", true) {}; is_("three are", gps.asked, 1); gps.silent = 0
   }
+  // the store version (WATCH_ASLEEP in src/config/release.ts): nothing of the app runs between trips
+  val lost = "Recording didn’t start by itself | Once you’ve stopped safely, open Road Less Travelled to record or check automatic recording. | roadlesstravelled://track?action=start"
+  fun asleep(f: () -> Unit) { Motion.drives = true; gps.asleep = true; gps.asked = 0; try { f() } finally { Motion.drives = false; gps.asleep = false; gps.starts = null } }
+  fun trip(driving: Boolean = true): Boolean { var d = false; Watch.wakeForTrip(ctx, "zone", driving) { d = true }; Phone.run(); return d }
+  case("asleep between trips: restarted, updated or opened, nothing starts and nothing shows") {
+    asleep { want(); gps.starts = { error("nothing was to start") }
+      for (why in listOf("boot", "app", "location")) { var d = false; Watch.wake(ctx, why, false) { d = true }; Phone.run(); is_("$why: done, and quiet", d to shown(), true to listOf<String>()) }
+      is_("no service", LocationTaskService.isAnyPromoted, false) }
+  }
+  case("asleep, and a trip begins: the service comes up, once") {
+    asleep { want(); gps.starts = { start(words("Checking for a trip…", "You’ve set off.", false)); true }; is_("done", trip(), true)
+      is_("its notice", shown(), listOf("Checking for a trip… | You’ve set off. | $OPEN")); is_("noted", Motion.log.last(), "woke") }
+  }
+  case("asleep, and Android refuses the service: a drive is told of, a walk isn’t") {
+    asleep { want(); gps.starts = { true }; is_("done", trip(false), true); is_("a walk: quiet", shown(), listOf<String>()); is_("noted", Motion.log.last(), "wake-failed"); trip(); is_("a drive", shown(), listOf(lost)) }
+  }
+  case("asleep with Location off, or paused: no start") {
+    asleep { want(); Phone.location(false); gps.starts = { error("nothing was to start") }; is_("done", trip(), true); is_("says why", shown(), listOf(OFF_WAITING))
+      Phone.location(true); gps.starts = { false }; is_("paused: done", trip(), true); is_("and quiet", shown(), listOf<String>()) }
+  }
+  case("asleep, recording or a trip paused: no service and no look at where they are, riding or walking; when that is over, both again") {
+    asleep { want(); Motion.walks = true; Motion.looks = 0; var starts = 0; gps.starts = { starts++; false }
+      fun both(): Int { var done = 0; Watch.maybeTrip(ctx, true, false, "transition") { done++ }; Watch.maybeTrip(ctx, false, true, "transition") { done++ }; Phone.run(); return done }
+      Motion.until = System.currentTimeMillis() + 60_000; is_("let go of, both times", both(), 2); is_("nothing started, nothing looked at", starts to Motion.looks, 0 to 0)
+      Motion.until = 8_640_000_000_000_000L; both(); is_("a trip left paused: nor then", starts to Motion.looks, 0 to 0)
+      Motion.until = System.currentTimeMillis() - 1; is_("over: done", both(), 2); is_("a ride, and a walk after one look", starts to Motion.looks, 2 to 1); Motion.walks = false; Motion.until = 0L }
+  }
   println(if (bad == 0) "PASS" else "$bad FAILED"); kotlin.system.exitProcess(if (bad == 0) 0 else 1)
 }

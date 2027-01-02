@@ -4,8 +4,8 @@ For the app **Road Less Travelled**.
 
 ## In the app
 
-1. Open **Profile → Privacy & your data**.
-2. Tap **Delete my account**, then **Delete forever**.
+1. Open **Profile → Privacy and backup → Privacy and your data**.
+2. Tap **Delete my account**, then **Delete forever**. If you never made an account, it says **Delete all my data** instead.
 
 This works straight away.
 

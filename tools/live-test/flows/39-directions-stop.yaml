@@ -1,0 +1,47 @@
+# Directions with a stop on the way, as a scenic drive or a day out asks for them, and the app closed by the phone in the middle:
+# opened again, the map offers to carry on, and the same way goes on from where the car is. Nothing is recorded here (22-directions does that).
+appId: app.roadlesstravelled
+---
+- runFlow: fresh.yaml
+- runScript: { file: step.js, env: { STEP: 'nav-new' } }
+- runScript: { file: step.js, env: { STEP: 'me?from=-34.9285,138.5999' } }
+- runFlow: clear.yaml
+- runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled:///nav/preview?lat=-34.9801&lon=138.513&name=Glenelg%20Beach&via=%5B%7B%22at%22%3A%5B138.565%2C-34.9305%5D%2C%22name%22%3A%22The%20halfway%20stop%22%7D%5D' } }
+- extendedWaitUntil: { visible: 'By way of .*', timeout: 30000 }
+- extendedWaitUntil: { visible: 'Start|Keep trying', timeout: 90000 }
+- repeat:
+    times: 4
+    while: { visible: 'Keep trying' }
+    commands:
+      - tapOn: { text: 'Keep trying', retryTapIfNoChange: false }
+      - extendedWaitUntil: { visible: 'Start|Keep trying', timeout: 90000 }
+- assertVisible: 'Waze'
+- assertVisible: 'Google Maps'
+- takeScreenshot: 39-by-way-of
+- tapOn: { text: 'Start', retryTapIfNoChange: false }
+- extendedWaitUntil: { visible: 'End', timeout: 30000 }
+- runScript: { file: step.js, env: { STEP: nav, WANT: 'routes=1', TRIES: '40' } }
+- runScript: { file: step.js, env: { STEP: 'nav-drive?speed=18' } }
+- runScript: { file: step.js, env: { STEP: nav, WANT: 'driven>=400,moving=true,phase=following', TRIES: '30' } }
+- takeScreenshot: 39-driving
+# the car stops, and the phone closes the app
+- runScript: { file: step.js, env: { STEP: 'nav-drive?speed=0' } }
+- stopApp
+- launchApp
+- extendedWaitUntil: { visible: { id: 'home-map|map-start' }, timeout: 90000 }
+- runFlow: to-map.yaml
+- extendedWaitUntil: { visible: 'Still going to .*', timeout: 30000 }
+- extendedWaitUntil: { visible: 'Carry on', timeout: 60000 }
+- takeScreenshot: 39-still-going
+- tapOn: { text: 'Carry on', retryTapIfNoChange: false }
+- extendedWaitUntil: { visible: 'End', timeout: 30000 }
+- runScript: { file: step.js, env: { STEP: 'nav-drive?speed=18' } }
+- runScript: { file: step.js, env: { STEP: nav, WANT: 'driven>=800,moving=true,phase=following', TRIES: '40' } }
+- takeScreenshot: 39-carried-on
+# ended by hand once it has stopped: nothing is offered again
+- runScript: { file: step.js, env: { STEP: 'nav-drive?speed=0' } }
+- extendedWaitUntil: { visible: 'End', timeout: 60000 }
+- tapOn: { text: 'End', retryTapIfNoChange: false }
+- runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled:///' } }
+- runFlow: to-map.yaml
+- assertNotVisible: 'Still going to .*'

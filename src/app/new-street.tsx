@@ -57,7 +57,7 @@ export default function NewStreet() {
   const go = () => {
     if (!street) return;
     if (loop) { const s = loopStops(loop.line); openDirections(s.to, { waypoints: s.via, walk: mode === 'walk' }); }
-    else openDirections(street.at, { walk: mode === 'walk' });
+    else openDirections(street.at, { walk: mode === 'walk', names: [street.name] });
   };
   const others = (good?.streets ?? []).filter((s) => s.name !== street?.name).slice(0, 2);
   const words = { color: t.headerText, fontSize: 17, lineHeight: 24 } as const;
@@ -123,7 +123,7 @@ export default function NewStreet() {
           {locked ? <T style={words}>Find a new street once you’re parked.</T>
             : !answer ? <T style={words}>{busy}</T>
               : !answer.ok ? <T style={words}>{answer.text}</T>
-                : !street ? <T style={words}>{answer.partial ? 'Part of the road map couldn’t be checked, so we won’t guess. Try again when you have reception.' : answer.around?.doneM ? `Every open street close to here that we’d send you ${mode === 'walk' ? 'to on foot' : 'to by car'} is on your map.` : `The map doesn’t show a street close to here that’s plainly open to ${mode === 'walk' ? 'walkers' : 'everyone'}, so we won’t send you to one.`}</T>
+                : !street ? <T style={words}>{answer.partial ? 'Part of the road map couldn’t be checked, so we won’t guess. Try again in a few minutes.' : answer.around?.doneM ? `Every open street close to here that we’d send you ${mode === 'walk' ? 'to on foot' : 'to by car'} is on your map.` : `The map doesn’t show a street close to here that’s plainly open to ${mode === 'walk' ? 'walkers' : 'everyone'}, so we won’t send you to one.`}</T>
                   : loop ? <T style={{ ...words, fontWeight: '700' }}>{`Not on your map yet, and ${street.away < 60 ? 'right beside you' : `about ${near(street.away)} away`}. A loop of about ${fmtKm(loop.meters)}, roughly ${Math.max(5, Math.ceil(loop.minutes / 5) * 5)} minutes ${mode === 'walk' ? 'on foot' : 'by car'}. ${loop.newM > loop.meters * 0.95 ? 'Nearly all of it is new to you' : `About ${newRoadWords(loop.newM)} is new to you`}.`}</T>
                     : <T style={{ ...words, fontWeight: '700' }}>{`Not on your map yet, and ${street.away < 60 ? 'right beside you' : `about ${near(street.away)} away`}. We couldn’t find a good loop from here, so it’s there and back.`}</T>}
           {street && !locked ? (

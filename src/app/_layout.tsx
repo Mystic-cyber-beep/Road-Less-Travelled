@@ -1,5 +1,6 @@
 import { LiveKeeper } from '../services/liveUi';
 import { LETS_GO, NAVIGATION, SHOW, WORK_FORMS } from '../config/release';
+import { forSale } from '../services/wanderer';
 import { BarlowCondensed_500Medium, BarlowCondensed_700Bold } from '@expo-google-fonts/barlow-condensed';
 import { useFonts } from 'expo-font';
 import { Ionicons } from '@expo/vector-icons';
@@ -158,7 +159,9 @@ function AppStack() {
       <Stack.Screen name="join" options={{ headerShown: false }} />
       <Stack.Screen name="track" options={{ headerShown: false, animation: 'none' }} />
       <Stack.Screen name="auto-recording" options={{ title: 'Automatic recording' }} />
-      <Stack.Screen name="wanderer" options={{ headerShown: false, ...noPad }} />
+      <Stack.Protected guard={forSale()}>
+        <Stack.Screen name="wanderer" options={{ headerShown: false, ...noPad }} />
+      </Stack.Protected>
       <Stack.Screen name="plan" options={{ headerShown: false, ...noPad }} />
       <Stack.Screen name="insights" options={{ title: 'Exploration insights' }} />
       <Stack.Screen name="life" options={SHOW.today ? { headerShown: false, ...noPad } : { title: 'My life mapped' }} />
@@ -249,8 +252,8 @@ function AppStack() {
         </Stack.Protected>
       </Stack.Protected></Stack.Protected>
       <Stack.Protected guard={NAVIGATION}>
-        <Stack.Screen name="nav/preview" options={{ headerShown: false }} />
-        <Stack.Screen name="nav/guide" options={{ headerShown: false, gestureEnabled: false }} />
+        <Stack.Screen name="nav/preview" options={{ headerShown: false, ...noPad }} />
+        <Stack.Screen name="nav/guide" options={{ headerShown: false, gestureEnabled: false, ...noPad }} />
       </Stack.Protected>
       <Stack.Protected guard={SHOW.testTools}>
         <Stack.Screen name="brand" options={{ title: 'Brand' }} />

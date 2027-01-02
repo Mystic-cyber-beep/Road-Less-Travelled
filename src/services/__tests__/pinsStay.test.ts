@@ -207,7 +207,7 @@ test('signing in on this phone keeps every pin; on a second phone they come with
   const c = open(); c.store.set({ me: { ...c.store.get().me, id: 'signed-in' } }); await c.mix.quickPin(sample());
   for (let i = 0; i < 2; i++) await (require('../dataImport') as typeof import('../dataImport')).importBackup(file);
   expect(await seen(open(), 'Second Valley')).toMatchObject({ ...first, boards: expect.arrayContaining(['Places to go']) });
-  const page = nodeFs.readFileSync(path.resolve(__dirname, '../../app/account.tsx'), 'utf8'); expect(page).toContain('Pins and trip stories aren’t in it');
+  const page = nodeFs.readFileSync(path.resolve(__dirname, '../../app/account.tsx'), 'utf8'); expect(page).toContain('pins and trip stories aren’t in it');
 });
 
 test('the walkthrough’s own check: happy when the pin stayed, and it notices each way it could not have', async () => {

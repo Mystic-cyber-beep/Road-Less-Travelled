@@ -11,6 +11,8 @@ const mockWays = [
   way(3, [[0, 1200], [800, 1200], [800, 600]], { nodes: [3, 6, 5], nm: 'Loop Road' }),
 ];
 const mockPushed: any[] = [];
+let mockOnline = true;
+jest.mock('@react-native-community/netinfo', () => ({ __esModule: true, default: { fetch: async () => ({ isConnected: mockOnline }) } }));
 jest.mock('expo-router', () => ({ router: { push: (x: any) => { mockPushed.push(x); } } }));
 const mockRaw = (w: any) => ({ type: 'way', id: w.id, nodes: w.n, tags: { highway: 'residential' }, geometry: w.c.map(([lon, lat]: number[]) => ({ lon, lat })) });
 let mockFail = false; const mockFetched: string[][] = [];
@@ -132,8 +134,9 @@ test('a long trip asks for main roads between its ends, not every street', async
 test('once there is a way, the streets beside it are added, so a wrong turn later knows them', async () => {
   await wipe(); mockWays.push(way(80, [[0, 1200], [0, 22_000]], { nodes: [3, 81], nm: 'Long Road' }));
   const to = m(0, 21_990), r = await getRoute({ from: m(0, 5), to }); expect(mockAsked).toHaveLength(1);
+  mockWays.push(way(77, [[0, 1200], [-400, 1200]], { nodes: [3, 91], nm: 'Side Street' }));
   await streetsBeside(r.line); expect(mockFetched).toHaveLength(1); expect(mockFetched[0].length).toBeLessThanOrEqual(12);
-  const n = mockAsked.length; mockFail = true; mockWays.push(way(77, [[0, 1200], [-400, 1200]], { nodes: [3, 91], nm: 'Side Street' }));
+  const n = mockAsked.length; mockFail = true;
   expect((await getRoute({ from: m(-390, 1200), to, again: true })).steps[0].road).toBe('Side Street'); mockWays.splice(-2); expect(mockAsked).toHaveLength(n); await wipe();
 });
 test('for the other screens: the next choice of road, and where a car can stop', async () => {
@@ -149,18 +152,24 @@ describe('“Take me there” with directions in the app', () => {
   let opened: string[];
   beforeEach(async () => { opened = []; pushed.length = 0; RN.Linking.openURL = async (u: string) => { opened.push(u); }; RN.Linking.canOpenURL = async () => true; await nav.setNavApp(null); });
   const to: LonLat = [138.5, -34.9];
-  test('is offered first, remembered, and changed back in Profile', async () => {
+  test('comes first, with nothing asked, and changed back in Profile', async () => {
     await nav.openDirections(to, { names: ['Made-up Falls'], arrival: 'Main car park' });
-    expect(nav.navAsk()).toMatchObject({ own: true, choices: ['waze', 'google'] });
-    await nav.takeMeInApp(true);
+    expect(nav.navAsk()).toBeNull();
     expect(pushed[0]).toEqual({ pathname: '/nav/preview', params: { lon: '138.5', lat: '-34.9', name: 'Made-up Falls', arrival: 'Main car park' } });
     await nav.openDirections(to, { walk: true }); expect(pushed[1].params).toMatchObject({ walk: '1' }); expect(nav.navAsk()).toBeNull();
     await nav.openDirections(to, { ask: true, elsewhere: true }); expect(nav.navAsk()!.own).toBeUndefined(); nav.closeNav();
     await nav.setNavApp('google'); await nav.openDirections(to); expect(opened).toHaveLength(1); expect(pushed).toHaveLength(2);
   });
-  test('Waze still works from the same question, and longer trips go to a maps app', async () => {
-    await nav.openDirections(to); await nav.chooseNav('waze', true); expect(opened[0]).toMatch(/waze/);
+  test('Waze still works from the same question, stops go along in ours, and a trip from somewhere else goes to a maps app', async () => {
+    await nav.openDirections(to, { ask: true }); expect(nav.navAsk()).toMatchObject({ own: true, choices: ['waze', 'google'] }); await nav.chooseNav('waze', true); expect(opened[0]).toMatch(/waze/);
     await nav.openDirections(to); expect(opened).toHaveLength(2); expect(pushed).toEqual([]);
-    await nav.setNavApp(null); await nav.openDirections(to, { waypoints: [[138.6, -34.9]] }); expect(nav.navAsk()!.own).toBeUndefined();
+    await nav.setNavApp(null); await nav.openDirections(to, { waypoints: [[138.6, -34.9]] }); expect(nav.navAsk()).toBeNull(); expect(pushed).toHaveLength(1);
+    await nav.openDirections(to, { origin: [138.6, -34.9] }); expect(nav.navAsk()!.own).toBeUndefined(); expect(pushed).toHaveLength(1);
   });
+});
+
+test('with no connection at all it says so at once, and asks nobody', async () => {
+  mockOnline = false;
+  try { mockFail = false; await expect(require('../phoneRoutes').phoneProvider.route({ from: [140.5, -33.5], to: [140.52, -33.51] })).rejects.toMatchObject({ why: 'offline' }); } finally { mockOnline = true; }
+  expect(mockAsked).toEqual([]); expect(mockFetched).toEqual([]);
 });

@@ -5,6 +5,14 @@ appId: app.roadlesstravelled
 - extendedWaitUntil: { visible: { id: 'home-map' }, timeout: 90000 }
 - runFlow: ../warm-up.yaml
 - waitForAnimationToEnd: { timeout: 15000 }
+# yesterday's made-up trip lights up by itself, as it would for anybody opening the app after one. It plays once; then Home
+- extendedWaitUntil: { visible: { id: 'lit-close' }, timeout: 30000, optional: true }
+- runFlow:
+    when: { visible: { id: 'lit-close' } }
+    commands:
+      - tapOn: { id: 'lit-close', retryTapIfNoChange: false }
+      - extendedWaitUntil: { visible: { id: 'home-map' }, timeout: 60000 }
+- waitForAnimationToEnd: { timeout: 15000 }
 - runFlow: { file: ../store/clean.yaml, env: { SHOT: P1-home } }
 - runFlow: { file: ../store/go.yaml, env: { LINK: 'roadlesstravelled:///journeys', SHOT: P2-journeys } }
 - swipe: { start: '50%, 75%', end: '50%, 35%', duration: 800 }
@@ -15,8 +23,10 @@ appId: app.roadlesstravelled
 - runFlow: { file: ../store/go.yaml, env: { LINK: 'roadlesstravelled:///life', SHOT: P4-life-week } }
 - tapOn: { text: 'Month', optional: true }
 - runFlow: { file: ../store/clean.yaml, env: { SHOT: P4-life } }
-- runFlow: { file: ../store/go.yaml, env: { LINK: 'roadlesstravelled:///discoveries', SHOT: P5-discover } }
-- extendedWaitUntil: { notVisible: 'Finding places near you.*', timeout: 180000, optional: true }
+- runFlow: { file: ../store/go.yaml, env: { LINK: 'roadlesstravelled:///discoveries', SHOT: P5-discover-first } }
+- extendedWaitUntil: { notVisible: 'Finding where you are', timeout: 180000, optional: true }
+- waitForAnimationToEnd: { timeout: 15000 }
+- runFlow: { file: ../store/clean.yaml, env: { SHOT: P5-discover } }
 - swipe: { start: '50%, 80%', end: '50%, 25%', duration: 800 }
 - waitForAnimationToEnd: { timeout: 8000 }
 - runFlow: { file: ../store/clean.yaml, env: { SHOT: P5-discover-places } }
@@ -26,6 +36,19 @@ appId: app.roadlesstravelled
 - runFlow: { file: ../store/go.yaml, env: { LINK: 'roadlesstravelled:///stats', SHOT: P7-passport } }
 - swipe: { start: '50%, 80%', end: '50%, 40%', duration: 800 }
 - runFlow: { file: ../store/clean.yaml, env: { SHOT: P7-passport-stamps } }
+# My Pins: photos of real places, on boards. Then a trip lighting up, taken a few times on the way: the best is chosen by eye
+- runFlow: { file: ../store/go.yaml, env: { LINK: 'roadlesstravelled:///boards', SHOT: P13-pins } }
+- waitForAnimationToEnd: { timeout: 15000 }
+- runFlow: { file: ../store/clean.yaml, env: { SHOT: P13-pins-later } }
+- runFlow: { file: ../go.yaml, env: { LINK: 'roadlesstravelled:///lit/${TRIP}' } }
+- extendedWaitUntil: { visible: { id: 'lit-skip' }, timeout: 120000, optional: true }
+- takeScreenshot: P14-lit-1
+- waitForAnimationToEnd: { timeout: 3000 }
+- takeScreenshot: P14-lit-2
+- waitForAnimationToEnd: { timeout: 3000 }
+- takeScreenshot: P14-lit-3
+- extendedWaitUntil: { visible: 'Light it again', timeout: 120000 }
+- runFlow: { file: ../store/clean.yaml, env: { SHOT: P14-lit-end } }
 # the map: coloured roads, then the ones never driven
 - runFlow: { file: ../go.yaml, env: { LINK: 'roadlesstravelled:///' } }
 - tapOn: { id: 'home-map', optional: true }

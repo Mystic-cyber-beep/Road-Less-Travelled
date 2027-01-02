@@ -1,13 +1,18 @@
-# Directions and the recording together, on real roads: the road map is really downloaded, the way from the city to
-# Glenelg is worked out on the phone, and the made-up car drives it (server.ts), with a wrong turn while there is no
-# signal, the phone locked for a while, and arrival. Then the trip kept is compared with what the car drove.
+# Directions and the recording together, on real roads: Glenelg Beach is looked for on the map as a person would, the way
+# there from the city is worked out on the phone, and the made-up car drives it (server.ts), with a wrong turn while there is no
+# signal, the phone locked for a while, and arrival. Then the trip kept is compared with what the car drove, and
+# answers.js judges what the freeze check does: 1 second to answer all the way, directions or not, 1 for Finish and 2 for Save.
 # (An iPhone simulator can't be locked: there the app goes behind the home screen instead, and only the road and map servers are lost.)
+# Kara's first job from 2 January: this has to pass on both phones before directions go in a version for her to try with a passenger.
 appId: app.roadlesstravelled
 ---
 - runFlow: fresh.yaml
 - runScript: { file: step.js, env: { STEP: 'nav-new' } }
 - runScript: { file: step.js, env: { STEP: 'me?from=-34.9285,138.5999' } }
 - runFlow: clear.yaml
+- runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled://test-server?answers=begin' } }
+- extendedWaitUntil: { visible: 'Watching the answers', timeout: 30000 }
+- runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled:///' } }
 - runFlow: to-map.yaml
 - tapOn: { id: 'map-start', retryTapIfNoChange: false }
 - extendedWaitUntil: { visible: { id: 'start-driver' }, timeout: 30000 }
@@ -15,10 +20,17 @@ appId: app.roadlesstravelled
 - extendedWaitUntil: { visible: { id: 'rec-finish' }, timeout: 40000 }
 # the way there, or within about a minute the offer of another maps app: nobody is left waiting. The free road
 # servers are often slow, so pressing "Keep trying" a few times is part of it, as a person would
-- runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled://nav/preview?lat=-34.9803&lon=138.5115&name=Glenelg' } }
-- extendedWaitUntil: { visible: 'Show the route', timeout: 30000 }
+- tapOn: { text: 'Search a place or address', retryTapIfNoChange: false }
+- extendedWaitUntil: { visible: 'Where would you love to go.*', timeout: 30000 }
+- inputText: 'Glenelg Beach'
+- extendedWaitUntil: { visible: 'Go to Glenelg Beach.*', timeout: 30000 }
+- takeScreenshot: 22-looked-for
+- tapOn: { text: 'Go to Glenelg Beach.*', index: 0, retryTapIfNoChange: false }
+- extendedWaitUntil: { visible: 'Take me there', timeout: 30000 }
+- tapOn: { text: 'Take me there', index: 0, retryTapIfNoChange: false }
+# our own directions first, with nothing more to press; it says once that they are new, and the other maps are right there
+- extendedWaitUntil: { visible: 'Our own directions are new.*', timeout: 30000 }
 - takeScreenshot: 22-before
-- tapOn: { text: 'Show the route', retryTapIfNoChange: false }
 - extendedWaitUntil: { visible: 'Start|Keep trying', timeout: 90000 }
 - repeat:
     times: 4

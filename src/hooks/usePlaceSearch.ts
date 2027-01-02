@@ -4,8 +4,9 @@ import { LonLat, haversine } from '../core/geo';
 import { Asked, readAsked, tidyAddress } from '../core/nearWords';
 import type { Pin } from '../core/pins';
 import { Place, SearchOptions } from '../services/geocode';
+import { namesSorted } from '../services/catalogue';
 import { loadPins } from '../services/pins';
-import { Found, FoundPlace, LookedUp, Things, blend, searchAll, searchApp, searchMap, searchSaved, thingsKept, thingsNote, together } from '../services/placeSearch';
+import { Found, FoundPlace, LookedUp, Things, blend, searchAll, searchApp, searchMap, searchSaved, sortNames, thingsKept, thingsNote, together } from '../services/placeSearch';
 
 const NONE: Found = { list: [], sure: true, spellings: [] };
 export interface PlaceSearch {
@@ -43,7 +44,7 @@ export function usePlaceSearch(q: string, o: { near?: LonLat | null; me?: LonLat
   const off = o.off || text.length < 2 || !!asked.own;
 
   // the names are sorted for searching while the keyboard opens, not at the first letter
-  useEffect(() => { if (o.off) return; loadPins().then((s) => { pins.current = s.pins; }).catch(() => {}); const h = setTimeout(() => searchApp('warm up'), 300); return () => clearTimeout(h); }, [!!o.off]);
+  useEffect(() => { if (o.off) return; loadPins().then((s) => { pins.current = s.pins; }).catch(() => {}); const h = setTimeout(() => { sortNames(); }, 300); return () => clearTimeout(h); }, [!!o.off]);
 
   useEffect(() => {
     if (off) { answered.current = pressed; show(NONE); setThings(null); setWent({ q, as: 'done' }); return; }
@@ -57,13 +58,15 @@ export function usePlaceSearch(q: string, o: { near?: LonLat | null; me?: LonLat
     const paint = () => { if (stop.signal.aborted) return; if (got) { const all = together(got, names); show(all); setThings(thingsNote(got, asked.price, !!all.list.length)); } else if (names) { show(names); setThings(null); } };
     setWent({ q, as: 'busy' }); setThings(null);
     // only the ones that fit: similar names wait to see if the map has the real one
-    const first = setTimeout(() => {
+    const first = setTimeout(async () => {
+      if (!namesSorted()) { await sortNames(); if (stop.signal.aborted) return; }
       app = byName ? [...searchSaved(name, pins.current), ...searchApp(name)].filter((a) => mine(a.place)) : [];
       names = blend(name, app.filter((a) => !a.close), null, me);
       show(names);
       thingsKept(asked, near, me).then((t) => { if (t?.list.length && !got) { got = t; paint(); } }).catch(() => {});
     }, now ? 0 : 120);
     const then = setTimeout(async () => {
+      if (!namesSorted()) { await sortNames(); await null; if (stop.signal.aborted) return; }
       const cut = await searchAll(asked, { app, near, me, signal: stop.signal, pressed: now, tidy, ask }, (x) => { names = x.names ?? names; got = x.things ?? got; paint(); });
       if (!stop.signal.aborted) setWent({ q, as: cut ? 'offline' : 'done' });
     }, now ? 10 : want ? 600 : 400);

@@ -8,6 +8,7 @@ import { Patch, RouteThumb, SceneArt } from '../components/art';
 import { BigStats, ScreenHeader, FooterShield, StatusShield } from '../components/brand';
 import { EmptyState } from '../components/EmptyState';
 import { SHOW } from '../config/release';
+import { forSale } from '../services/wanderer';
 import { Card, Chip, Row, SquareButton, T } from '../components/ui';
 import { LonLat, decodePolyline } from '../core/geo';
 import { MonthMemory, monthArt } from '../core/memories';
@@ -52,7 +53,7 @@ export default function Memories() {
           <SceneArt motif="horizon" palette="gold" width={400} height={110} crop />
           <Row style={{ padding: 16, justifyContent: 'space-between' }}>
             <View style={{ flex: 1 }}>
-              <Row gap={8}><T style={{ color: t.headerMuted, fontSize: 11, fontWeight: '800', letterSpacing: 1.4 }}>WANDERER</T></Row>
+              {forSale() ? <Row gap={8}><T style={{ color: t.headerMuted, fontSize: 11, fontWeight: '800', letterSpacing: 1.4 }}>WANDERER</T></Row> : null}
               <T style={{ color: t.headerText, fontFamily: 'Barlow_700Bold', fontSize: 22 }}>Your {y} recap</T>
               <T style={{ color: t.headerMuted, fontSize: 13 }}>The year’s roads, places and stamps as a story</T>
             </View>

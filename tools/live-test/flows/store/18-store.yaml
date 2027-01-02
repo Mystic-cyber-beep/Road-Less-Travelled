@@ -42,6 +42,12 @@ appId: app.roadlesstravelled
 - assertNotVisible: 'Shared adventures'
 - runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled:///boards', SHOT: 18-pins } }
 - assertNotVisible: 'Add a friend'
+# the postcard is there; showing it to everyone isn't
+- runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled:///postcard', SHOT: 18-postcard } }
+- assertVisible: 'Choose a photo'
+- assertNotVisible: 'Post it in the Feed|Next'
+- runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled:///life', SHOT: 18-life } }
+- assertNotVisible: 'Watch my day'
 - runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled:///scenic-drives', SHOT: 18-scenic } }
 - runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled:///stats', SHOT: 18-passport } }
 - runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled:///plan', SHOT: 18-plan } }
@@ -56,5 +62,5 @@ appId: app.roadlesstravelled
 - assertNotVisible: 'My people'
 # nothing is on sale, so nothing is locked and nothing can be bought
 - runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled:///wanderer', SHOT: 18-wanderer } }
-- assertVisible: 'Included for now'
+- assertNotVisible: 'What Wanderer adds'
 - assertNotVisible: 'Restore purchases'

@@ -8,7 +8,7 @@ import { getDb } from '../data/db';
 import { mapState } from '../state/mapState';
 import { store } from '../state/store';
 import { usersForView } from './roadLayer';
-import { PRIORITY, aboutHere, areaNetwork, ensureTiles, loadNetwork, setRoadFocus, tilesAround, tilesForCorridor } from './roadData';
+import { PRIORITY, ROADS_BUSY, aboutHere, areaNetwork, ensureTiles, loadNetwork, roadsBusy, setRoadFocus, tilesAround, tilesForCorridor } from './roadData';
 import { exploredIdSet } from './stats';
 
 /** How long to wait for the phone to work out where it is (indoors it may never manage). */
@@ -74,13 +74,14 @@ export async function surpriseMe(onProgress: (msg: string) => void, again = fals
   if (!again) seen.clear();
   const s = store.get().settings;
   const explored = await viewExplored();
+  const asked = Date.now();
   for (const radius of [2500, 6000, 14000, 30000]) {
     if (isCancelled()) return null;
     onProgress(radius > 2500 ? 'Looking a little further afield…' : 'Finding roads you haven’t explored…');
     const keys = tilesAround(aboutHere(here), radius);
     const failed = await ensureTiles(keys, (d, n) => n > 1 && onProgress(`Loading roads nearby ${d}/${n}…`), radius > 14000 ? 2 : 1);
     if (isCancelled()) return null;
-    if (failed.length === keys.length) throw new Error('offline');
+    if (failed.length === keys.length) throw new Error((await roadsBusy(asked)) ? ROADS_BUSY : 'offline');
     const net = await areaNetwork(keys);
     const list = suggestRoads(net, here, explored, {
       allowUnsealed: s.allowUnsealed, allow4wd: s.allow4wd, preferDistance: radius / 2.5, maxDistance: radius, exclude: seen,
@@ -106,8 +107,9 @@ export async function explorationRoute(dest: LonLat, onProgress: (msg: string) =
   const keys = tilesForCorridor(aboutHere(from), dest, margin);
   onProgress('Loading roads between here and there…');
   setRoadFocus(aboutHere(from));
+  const asked = Date.now();
   const failed = await ensureTiles(keys, (d, n) => onProgress(`Loading roads ${d}/${n}…`), keys.length > 30 ? 2 : 1, false, PRIORITY.now);
-  if (failed.length > keys.length / 3) return { plan: null, from, reason: 'Couldn’t download road data — check your reception and try again.' };
+  if (failed.length > keys.length / 3) return { plan: null, from, reason: (await roadsBusy(asked)) ? ROADS_BUSY : 'Couldn’t download road data — check your reception and try again.' };
   onProgress('Planning a route along new roads…');
   await new Promise((r) => setTimeout(r, 0));
   const net = await loadNetwork(keys);

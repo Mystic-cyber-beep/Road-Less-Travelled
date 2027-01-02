@@ -299,7 +299,7 @@ export async function deleteAllJourneys(): Promise<{ reached: boolean }> {
   const { lastMet, pushProfile } = require('./cloud') as typeof import('./cloud');
   const before = await lastMet(me);
   const unsent = await db.getAllAsync<{ id: string }>('SELECT id FROM journeys WHERE user_id = ? AND synced <> 1', me); // one may be on its way right now, and arrive after that moment
-  if (store.get().cloud.signedIn) await bounded(() => pushProfile(), 8000);
+  if (store.get().cloud.signedIn) await bounded(() => pushProfile(true), 8000);
   const by = await lastMet(me), reached = !!by && by !== before;
   await dropRecording(me);
   const js = await db.getAllAsync<{ id: string }>('SELECT id FROM journeys WHERE user_id = ?', me);
@@ -310,7 +310,7 @@ export async function deleteAllJourneys(): Promise<{ reached: boolean }> {
     if (by) await waitToDelete(db, 'all', by, me);
     for (const j of unsent) await waitToDelete(db, 'journey', j.id, me);
     // the ones that moment may not cover: sent just now, changed since, or from before it was kept
-    for (const j of await db.getAllAsync<{ id: string }>(`SELECT id FROM journeys WHERE user_id = ?${by ? ' AND synced <> 1' : ''}`, me)) await waitToDelete(db, 'journey', j.id, me);
+    for (const j of await db.getAllAsync<{ id: string }>(`SELECT id FROM journeys WHERE user_id = ?${reached ? ' AND synced <> 1' : ''}`, me)) await waitToDelete(db, 'journey', j.id, me);
     for (const p of ps) await waitToDelete(db, 'piece', p.piece_id, me);
     await db.runAsync('DELETE FROM points WHERE journey_id IN (SELECT id FROM journeys WHERE user_id = ?)', me);
     await db.runAsync('DELETE FROM journey_pieces WHERE journey_id IN (SELECT id FROM journeys WHERE user_id = ?)', me);

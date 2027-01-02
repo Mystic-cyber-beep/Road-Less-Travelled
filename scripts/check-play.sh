@@ -19,6 +19,9 @@ D=$(mktemp -d); unzip -q "$AAB" 'base/lib/*' -d "$D"
 R=$(find "$D" -name '*.so' -path '*64*' | while read -r f; do
   readelf -lW "$f" | awk '$1=="LOAD"{print $NF}' | while read -r a; do [ $((a)) -ge 16384 ] || { echo "$(basename "$f")"; break; }; done; done | sort -u)
 [ -z "$R" ] || no "not ready for 16 KB pages: $(echo $R)"
+# from 15 Feb 2027 Google wants apps with more than 10 MB of this code to have a quarter of it shrunk. Said, not refused: it may only mean fewer people see the app
+X=$(unzip -l "$AAB" | awk '$4 ~ /\/dex\/classes[0-9]*\.dex$/ {n += $1} END {printf "%d", n / 1048576}'); echo "Java and Kotlin code: $X MB"
+unzip -l "$AAB" | grep -q 'obfuscation/proguard.map' || { [ "$X" -lt 10 ] || echo "::warning::$X MB of Java and Kotlin code and none of it shrunk (app.json, enableMinifyInReleaseBuilds). Google wants that from 15 February 2027"; }
 echo "$(find "$D" -name '*.so' | wc -l) native libraries checked; package $(du -h "$AAB" | cut -f1), targets API $T"
 rm -rf "$D"
 [ $BAD = 0 ] && echo "PASS: ready for Play apart from its signature"; exit $BAD

@@ -28,15 +28,19 @@ appId: app.roadlesstravelled
 - runScript: { file: step.js, env: { STEP: nav, WANT: 'hiddenMoved>=600', TRIES: '40' } }
 - runFlow: { when: { platform: Android }, commands: [{ runScript: { file: step.js, env: { STEP: 'nav-do?what=wake' } } }] }
 - runFlow: { when: { platform: iOS }, commands: [{ launchApp: { stopApp: false } }] }
-- runScript: { file: step.js, env: { STEP: nav, WANT: 'phase=following,moving=true', TRIES: '20' } }
+# the app itself says it is in front again: what it last said with the screen off isn't an answer (run 114 took its picture before the screen was on)
+- runScript: { file: step.js, env: { STEP: nav, WANT: 'phase=following,moving=true,front=true', TRIES: '20' } }
 - waitForAnimationToEnd: { timeout: 4000 }
 - assertNotVisible: 'Directions aren.t running.'
+# directions.py looks at this picture: a guide that comes back black fails
 - takeScreenshot: 22-unlocked
 # there
 - extendedWaitUntil: { visible: 'You made it\.', timeout: 1200000 }
 - waitForAnimationToEnd: { timeout: 6000 }
 - takeScreenshot: 22-made-it
 - runScript: { file: step.js, env: { STEP: nav, WANT: 'phase=arrived' } }
+# nothing to press until the car has stood still for a moment
+- extendedWaitUntil: { visible: 'Done', timeout: 90000 }
 - tapOn: { text: 'Done', retryTapIfNoChange: false }
 - extendedWaitUntil: { notVisible: 'You made it\.', timeout: 20000 }
 # still recording: directions ending is not the trip ending
@@ -49,3 +53,8 @@ appId: app.roadlesstravelled
 - copyTextFrom: 'Last trip .*'
 - runScript: { file: kept.js, env: { SAID: '${maestro.copiedText}' } }
 - takeScreenshot: 22-what-was-kept
+# all of it, directions too, without the app ever failing to answer
+- runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled://test-server?answers=read' } }
+- extendedWaitUntil: { visible: 'Answers .*', timeout: 60000 }
+- copyTextFrom: 'Answers .*'
+- runScript: { file: answers.js, env: { SAID: '${maestro.copiedText}', WHAT: 'directions beside a recorded drive', FOR: '240' } }
