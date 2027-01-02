@@ -78,6 +78,26 @@ test('busy for hours: asked less and less often, never sooner than it says, and 
   await pass(1000); expect(await state(id)).toBe('complete');
 });
 
+test('a rest of days, asked for by mistake: an hour at most, also after closing the app', async () => {
+  for (const said of ['604800', new Date(Date.now() + 9 * 86_400_000).toUTCString()]) {
+    after = said; await roads.overpassRequest('q', 40_000).catch(() => {}); expect(await roads.roadsRest()).toBeLessThanOrEqual(roads.REST_MAX); expect(await roads.roadsRest()).toBeGreaterThan(roads.REST_MAX - 60_000);
+    await pass(5); await open(); expect(await roads.roadsRest()).toBeLessThanOrEqual(roads.REST_MAX); await pass(3600);
+  }
+  // one an earlier version kept
+  await (require('../../data/db') as typeof import('../../data/db')).kvSet('roads:rests', { [Object.keys(await (require('../../data/db') as typeof import('../../data/db')).kvGet<any>('roads:rests', {}))[0]]: [Date.now(), Date.now() + 9e8] });
+  await open(); expect(await roads.roadsRest()).toBeLessThanOrEqual(roads.REST_MAX);
+});
+
+test('the server is busy: a new street and a route along new roads say that, and don’t blame reception', async () => {
+  const L = require('expo-location'), at = m(0, 0), where = { timestamp: Date.now(), coords: { longitude: at[0], latitude: at[1], accuracy: 5 } };
+  for (const f of ['getLastKnownPositionAsync', 'getCurrentPositionAsync']) jest.spyOn(L, f).mockImplementation(async () => where); jest.spyOn(L, 'getForegroundPermissionsAsync').mockImplementation(async () => ({ granted: true, status: 'granted' }));
+  const ask = async (f: () => Promise<any>) => { let r: any; f().then((x) => { r = x; }, (e) => { r = e; }); await pass(30); return r; };
+  const street = () => (require('../newStreets') as typeof import('../newStreets')).newStreetsNear('walk'), route = () => (require('../exploreActions') as typeof import('../exploreActions')).explorationRoute(m(2000, 0), () => {}), surprise = () => (require('../exploreActions') as typeof import('../exploreActions')).surpriseMe(() => {}, false, () => false);
+  for (let i = 0; i < 2; i++) { expect((await ask(street)).text).toBe(roads.ROADS_BUSY); expect((await ask(route)).reason).toBe(roads.ROADS_BUSY); expect((await ask(surprise)).message).toBe(roads.ROADS_BUSY); } // while it rests too
+  await pass(120); g.fetch = async () => { throw new TypeError('Network request failed'); };
+  expect((await ask(street)).text).toMatch(/reception/); expect((await ask(route)).reason).toMatch(/reception/); expect((await ask(surprise)).message).toBe('offline');
+});
+
 test('anything but directions says busy at once, while the server rests and when it turns busy', async () => {
   const t = Date.now(); let said = 0;
   for (let i = 0; i < 3; i++) roads.overpassRequest('q', 40_000).catch((e) => { if (e instanceof roads.RoadsBusy) said++; });

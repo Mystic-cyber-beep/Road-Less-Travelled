@@ -46,6 +46,8 @@ export type Priority = (typeof PRIORITY)[keyof typeof PRIORITY];
 let endpointIdx = 0;
 /** A server that has just said it's too busy is left alone this long, as its rules ask, or longer if it says so. */
 export const REST_MS = 30_000;
+/** However long it asks for, it is tried again after this: a mistaken answer must not keep roads unlit for days. */
+export const REST_MAX = 3600_000;
 const restUntil = new Map<string, number>();
 /** Kept on the phone too, with when it was said: closing the app is no reason to ask sooner, and a clock put back makes no rest longer. */
 const RESTS = 'roads:rests';
@@ -53,9 +55,10 @@ let restsRead: Promise<void> | null = null;
 let rests: Record<string, [number, number]> = {};
 const readRests = () => (restsRead ??= (async () => {
   rests = await kvGet<typeof rests>(RESTS, {});
-  for (const [url, [said, until]] of Object.entries(rests)) if (said <= Date.now()) restUntil.set(url, Math.max(until, restUntil.get(url) ?? 0));
+  for (const [url, [said, until]] of Object.entries(rests)) if (said <= Date.now()) restUntil.set(url, Math.max(Math.min(until, said + REST_MAX), restUntil.get(url) ?? 0));
 })().catch(() => {}));
 function restFor(url: string, ms: number) {
+  saidBusyAt = Date.now();
   restUntil.set(url, Date.now() + ms);
   rests = { ...rests, [url]: [Date.now(), Date.now() + ms] };
   kvSet(RESTS, rests).catch(() => {});
@@ -65,9 +68,13 @@ export async function roadsRest(): Promise<number> {
   await readRests();
   return Math.max(0, Math.min(...OVERPASS_ENDPOINTS.map((u) => restUntil.get(u) ?? 0)) - Date.now());
 }
-let busyAt = 0;
+let busyAt = 0, saidBusyAt = 0;
 /** Did a question fail since then because the servers were busy, resting or didn't answer (not for want of reception)? */
 export const roadsBusySince = (t: number) => busyAt >= t;
+/** Was it the servers that said no since then, and not want of reception? For what a page says. */
+export const roadsBusy = async (t: number) => saidBusyAt >= t || (await roadsRest()) > 0;
+/** In few words, instead of blaming reception. */
+export const ROADS_BUSY = 'The road map is busy right now. Try again in a few minutes.';
 /** The road servers are there but slow or too busy, as opposed to a phone with no reception. */
 export class RoadsBusy extends Error {}
 /** How the last few questions went, on this phone only: for a walkthrough to say why there was no route. */
@@ -112,7 +119,7 @@ async function overpass(query: string, timeoutMs = 50_000, totalMs = Infinity, m
       });
       if (res.status === 429 || res.status === 406 || res.status >= 500) {
         const said = res.headers?.get?.('retry-after') ?? '', asks = Number(said) * 1000 || Date.parse(said) - Date.now(); // seconds, or a time of day
-        restFor(url, Math.max(REST_MS, asks || 0));
+        restFor(url, Math.min(REST_MAX, Math.max(REST_MS, asks || 0)));
         throw new RoadsBusy(`Overpass busy (${res.status})`);
       }
       if (!res.ok) throw new Error(`Overpass error ${res.status}`);
