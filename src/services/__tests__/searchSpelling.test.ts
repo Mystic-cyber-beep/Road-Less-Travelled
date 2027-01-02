@@ -274,7 +274,7 @@ describe('Nominatim’s rules (geocode.ts keeps them for everyone)', () => {
     expect(having(/nominatim\.openstreetmap|photon\.komoot/)).toEqual(['services/geocode.ts']);
     expect(having(/\bsearchPlaces\b/)).toEqual(['services/geocode.ts', 'services/placeSearch.ts']); // screens use hooks/usePlaceSearch
     // a new place that says "pressed" has to be looked at and added here
-    expect(having(/[{,] pressed: /)).toEqual(['app/stats.tsx', 'hooks/usePlaceSearch.ts', 'services/geocode.ts', 'services/placeSearch.ts']);
+    expect(having(/[{,] pressed: /)).toEqual(['app/stats.tsx', 'hooks/usePlaceSearch.ts', 'services/ask.ts', 'services/geocode.ts', 'services/placeSearch.ts']); // ask.ts: only after the button is pressed, once for each thing said, and its first page says the name goes to the map search
     const stats = code.find(([f]) => f === 'app/stats.tsx')![1];
     expect(stats).not.toMatch(/onChangeText=\{[^}]*findAreas/);
     expect(stats).not.toMatch(/useEffect\([^;]*(findAreas|searchAreas|lookUpAreas)/);
