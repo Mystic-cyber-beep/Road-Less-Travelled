@@ -34,6 +34,10 @@ on:
         description: 'With testflight: include the live-sharing screens for the small approved test (needs the owner to have said yes to that build)'
         type: boolean
         default: false
+      keep_online:
+        description: 'With testflight: walks, notes, photos and pins saved online, for the test iPhone only. Not to beta review (docs/BACKUP_SWITCH_ON.md)'
+        type: boolean
+        default: false
       family_look:
         description: 'With testflight: the private version for the family, with the new maps, Today, My trips and postcards (never for the App Store)'
         type: boolean
@@ -187,6 +191,7 @@ jobs:
       EXPO_PUBLIC_STORE: '1'
       # the approved live-sharing test only: its screens, for the people named on the server
       EXPO_PUBLIC_LIVE_PILOT: ${{ inputs.live_pilot && '1' || '' }}
+      EXPO_PUBLIC_KEEP_ONLINE: ${{ inputs.keep_online && '1' || '' }}
       # the family's private version only: the new look (src/config/release.ts)
       EXPO_PUBLIC_PUT_IN: ${{ inputs.family_look && 'posterMaps today trips postcards' || '' }}
       # a public RevenueCat key (appl_…), once the owner has approved sandbox purchases. Empty: Wanderer isn't sold.

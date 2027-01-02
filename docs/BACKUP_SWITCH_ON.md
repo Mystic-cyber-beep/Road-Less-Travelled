@@ -7,7 +7,7 @@ Everything below was tried on a server on a computer only. **Nothing has been do
 
 ## What it is
 
-- **Server:** one new file, `supabase/migrations/20270102_kept_online.sql`. It adds one table, one private photo store and what guards them. It arrives **closed**: nothing goes in until it is opened. No table that is there changes.
+- **Server:** one new file, `supabase/migrations/20270102_kept_online.sql`. It adds one table, one private photo store and what guards them. It arrives **closed**: nothing goes in until it is opened. No table that is there changes, but `journeys` gets one new trigger, for deleted drives (see "Opening is for everybody at once").
 - **App:** the switch `KEEP_ONLINE` (`src/config/release.ts`), off in every build. Off, nothing is asked of the server and no page says another word. On, with a server that isn't ready or is closed, it carries on as today.
 - **Who can read it:** only the person it belongs to. Not family, not groups, not somebody with a link. (Whoever runs the server can, as with drives today.)
 - **Older versions of the app** don't know the new table, so they can't empty a note in it. A drive deleted on one of them takes its note along, and the work roads no other drive has.
@@ -46,42 +46,82 @@ They go as they are on the phone, to the last dot, without where they were taken
 
 1. Say yes, **that day**.
 2. Agree to **200 photos a person** for now, or say another number.
-3. Agree to the new words on the privacy page, the support page and in Google's and Apple's forms (step 1). They must be true **before** anybody gets a build with it.
+3. Agree to the new words on the privacy page, the support page and in Google's and Apple's forms (step 1). They must be true **before** anybody's real things go online (step 9).
 4. Put a key that may write to this one project in the work session's key store (never in a chat or a file), and take it away afterwards.
-5. Try it on their own phone first, before family or testers get it.
+5. **Wait for the test phones first** (steps 6 to 8). Nothing of Kara's goes online before all nine steps there are as they should be. Three test phones, two Android and an iPhone, that are nobody's own phone.
+6. Then a second yes, and try it on their own phone, before family or testers get it.
 
 ## The order
 
+Three parts, and **a full stop after each**: the server (1 to 5), the test phones (6 to 8), Kara (9 to 11). `B` is the copy and its key: `B="<private folder>/rlt.enc <private folder>/rlt.key"`.
+
+**The server**
+
 | # | What | Stop if |
 | --- | --- | --- |
-| 1 | Change the words that say these stay on the phone: `docs/legal/PRIVACY_POLICY_DRAFT.md` ("What the backup doesn't hold yet", the table, Steps), `docs/legal/SUPPORT.md`, `docs/legal/DELETE_ACCOUNT.md`, `site/rlt/`, `docs/store/DATA_SAFETY_DRAFT.md` (photos, notes, fitness: collected), `docs/store/PRIVACY_AND_LOCATION.md`, `APP_STORE_LISTING.md`, `TESTER_WELCOME.md`, `CLOSED_TEST_KIT.md`. Publish them with step 6, not before | Any page still says walks or pins never leave the phone |
-| 2 | On a computer: `bash supabase/tests/run.sh` and `npx jest keepOnline` (README for the local database). It ends with two phones through a long random mix; `KEEP_SEEDS=100` tries a hundred new ones | Anything fails |
-| 3 | **A copy first:** `python3 supabase/livefamily/backup.py take <private folder>/rlt.enc <private folder>/rlt.key`, then `prove` with the same two | Not `PASSED`. If it says there are photo files: see below |
-| 4 | Apply the one file: `psql "<connection>" -v ON_ERROR_STOP=1 --single-transaction -f supabase/migrations/20270102_kept_online.sql` | Any error. All of it is undone by itself |
-| 5 | `backup.py compare` with the same two. Only new things may differ: `kept_things`, `private.kept_*`, the store `kept`, and one new rule on `journeys` | Anything that was there differs: undo (below) |
-| 6 | Make a build for Kara's phone only, with `EXPO_PUBLIC_KEEP_ONLINE: '1'` beside the other switches in the workflow. Put it on, still closed: everything must be as before | It isn't |
-| 7 | Open it: `supabase/kept/open.sql`. It must say `t` | |
-| 8 | On Kara's phone: "Back up now" on Wi-Fi. The backup page must say all of it is saved, apart from videos. Then sign in on a **second phone** and look: walks, notes, photos, pins and a trip | Anything is missing or different: `supabase/kept/close.sql` |
-| 9 | After a few days without trouble: the switch in the builds everybody gets, with the new words | |
+| 1 | Write, **don't publish yet**, the words that say these stay on the phone: `docs/legal/PRIVACY_POLICY_DRAFT.md` ("What the backup doesn't hold yet", the table, Steps), `docs/legal/SUPPORT.md`, `docs/legal/DELETE_ACCOUNT.md`, `site/rlt/`, `docs/store/DATA_SAFETY_DRAFT.md` (photos, notes, fitness: collected), `docs/store/PRIVACY_AND_LOCATION.md`, `APP_STORE_LISTING.md`, `TESTER_WELCOME.md`, `CLOSED_TEST_KIT.md` | Any page would still say walks or pins never leave the phone |
+| 2 | On a computer: `bash supabase/tests/run.sh`, `bash supabase/livefamily/kept.sh` (steps 3 to 5, and all that must stop them) and `npx jest keepOnline` (README for the local database). The last ends with two phones through a long random mix; `KEEP_SEEDS=100` tries a hundred new ones | Anything fails |
+| 3 | At a quiet moment, nobody using the app. **A copy first:** `python3 supabase/livefamily/backup.py take $B`, then `python3 supabase/livefamily/backup.py prove $B` | Not `PASSED`. If it says there are photo files: see below |
+| 4 | Straight after, the one file: `psql "<connection>" -v ON_ERROR_STOP=1 --single-transaction -f supabase/migrations/20270102_kept_online.sql` | Any error. All of it is undone by itself |
+| 5 | Straight after: `python3 supabase/livefamily/backup.py compare $B kept`. It knows each new thing of this step by its full name, 74 of them and the store. All the rest must be as it was, every row too | It says `STOP`. Each difference is listed by name, never what is in it: see below |
 
-**If step 3 says there are photo files:** `backup.py` can't hold those, and stops. Run the "Supabase backup" job in GitHub Actions instead. It has the tables and the accounts, not the photo files. This step doesn't touch those files.
-**From step 8 on there will be photo files**, so `backup.py` stops for live sharing's steps too. Either do those first, or teach it to leave photo files out. Trip photos online then have no second copy but the phone's.
+**Full stop.** The server is ready and closed. No phone has anything new.
 
-## Still to prove on real phones
+**The test phones: no real person's account, things or phone**
 
-All of it so far ran on a computer. Before anybody but Kara gets it, these are done on real phones. **Only with test accounts and made-up trips**: never Kara's own account or anybody's real places. Two phones are signed in to the same test account (**A** and **B**), a third to another test account in the same test family (**F**). Write down what each step showed. Anything else than it should be: `supabase/kept/close.sql`, and stop.
+| # | What | Stop if |
+| --- | --- | --- |
+| 6 | Make the test phones' own build: the "Android APK" job by hand with `app_commit` (the checked commit) and `keep_online`, and "iPhone" with `testflight` and `keep_online`. How it stays off Kara's phone: below | Its page isn't called "TEST PHONES ONLY", or anybody else is offered it |
+| 7 | The nine steps of "To prove on the test phones" (below), in order. **Opening the server is in the second one** | Anything isn't as it should be: `supabase/kept/close.sql`. Mend it, and begin again at 6. **Kara's phone waits** |
+| 8 | Close it: `supabase/kept/close.sql`. It must say `f`. On the test phones delete the test accounts in the app (Delete my account). In the dashboard the store `kept` must be empty. Then a new copy: `take $B` and `prove $B`, as in 3 | It doesn't say `f`, a file is left, or not `PASSED` |
+
+**Full stop.** Show Kara what the nine steps showed. Go on only with **a second yes, for their own account**.
+
+**Kara**
+
+| # | What | Stop if |
+| --- | --- | --- |
+| 9 | Publish the words of step 1. Then that same build on Kara's phone, the server still closed: everything must be as before. Its number must be higher than the one on the phone; if it isn't, make it again from the same commit | It isn't as before: put the ordinary build back on top, made again so that its number is higher. **Never delete the app to do it** |
+| 10 | Open it: `supabase/kept/open.sql`. It must say `t` | |
+| 11 | On Kara's phone: "Back up now" on Wi-Fi. The backup page must say all of it is saved, apart from videos. Then sign in on a **second phone** and look: walks, notes, photos, pins and a trip | Anything is missing or different: `supabase/kept/close.sql` |
+| 12 | After a few days without trouble, and with a yes for it: the switch in the builds everybody gets | |
+
+**If step 3 says there are photo files:** `backup.py` can't hold those, and stops. Run the "Supabase backup" job in GitHub Actions instead. It has the tables and the accounts, not the photo files. This step doesn't touch those files. Step 5 then can't be done as written: stop, and ask for it to be made to.
+**If step 5 stops:** don't go on, and don't explain it away. If only rows of a table changed, somebody's phone may have backed up in between, or something may be wrong: the list can't tell which. Nothing is online yet, so take it out again (`supabase/kept/remove.sql`), run the same `compare` (it may name those same tables, and nothing else), and begin again at 3 at a quieter moment. If a rule, function, column or trigger that was there changed or is gone, leave everything as it is and have somebody look.
+**From step 10 on there will be photo files**, so `backup.py` stops for live sharing's steps too. Either do those first, or teach it to leave photo files out. Trip photos online then have no second copy but the phone's. (Live sharing's own `compare $B`, without `kept`, still stops at anything new that isn't live sharing's. After this step, take a new copy before using it.)
+
+### Keeping the build off Kara's phone until step 9
+
+- Only the ticked box `keep_online`, in a job started by hand, puts the switch in. No push does, no build for the stores does, and it never goes to the family web page.
+- **Android:** it gets a page of its own, `android-test-phones-…`, called "TEST PHONES ONLY", so it can't take the place of one Kara has the link to. Send nobody that link. The list of releases does show it, and it would go on top of the normal app, so tell Kara in words: not that one.
+- **iPhone:** don't send it to beta review. Family Testers then never see it. Every *internal* tester does, and a phone may update by itself, so look first in App Store Connect that only the test iPhone is one. If it isn't, don't upload it.
+- Before step 7, write down the version on Kara's phone (App info). It must not be the test build's number, then or after.
+- If it gets there all the same: `supabase/kept/close.sql` at once, then an ordinary build with a higher number on top. Don't delete the app. Nothing on the phone is lost. What already went online is private to Kara, and stays there until they say.
+
+### Opening is for everybody at once
+
+There is one switch on the server, not one a person. Opening it for the test accounts opens it for every account. That does no harm to anybody else, because:
+- A build without the switch never asks for any of it and never sends anything to it, open or closed. That is every build anybody has (`switched off: nothing is asked of the server`, in `keepOnline.test.ts`).
+- Each person can only see, add, change and delete their own, whichever build they have. So what the test accounts do stays with them.
+- What can be shared is room: the test accounts' photos count towards the 800 MB for everybody, until step 8 clears them.
+
+**One thing does act for everybody, and from step 4 on, open or not:** when anybody deletes a drive, also with an older version, the server remembers that drive's number and whether its roads are to stay theirs alone. That is so that it doesn't come back from another phone. It remembers nothing else of it, and it goes with the account. It happens in the same moment as the deletion, so if it ever failed the deletion would fail too: nothing would be lost, but that is the thing to look at if somebody can't delete a drive. `supabase/kept/remove.sql` takes it away.
+
+## To prove on the test phones (step 7)
+
+All of it so far ran on a computer. These are done on real phones **before Kara's own phone or account has any of it**. **Only with test accounts and made-up trips**: never Kara's own account or anybody's real places. Two phones are signed in to the same test account (**A** and **B**), a third to another test account in the same test family (**F**). Write down what each step showed. Anything else than it should be: `supabase/kept/close.sql`, and stop.
 
 | # | Do | It should |
 | --- | --- | --- |
-| 1 | Put the new build on A with the server still **paused** (closed). Add a walk, a note, a photo and a pin. Back up | Work as before. The page says those are only on this phone |
+| 1 | Put the test phones' build on A and B with the server still **paused** (closed). F keeps an ordinary one. Add a walk, a note, a photo and a pin. Back up | Work as before. The page says those are only on this phone |
 | 2 | Open it (`open.sql`). On A, on Wi-Fi, "Back up now". Sign in on B | The page says all is saved, apart from videos. B has the walk, the note, the photo and the pin |
 | 3 | A and B both have an ordinary drive, and F sees its roads. On A call it **Work**, back up, delete it, back up. On B give it another name, back up. Look on F | F doesn't see its roads, not even after opening the app again. B says "The roads of 1 trip are only for you until you say what it was for" |
 | 4 | On B tap the button, and say it was an adventure. Back up. Look on F | The trip opens with the question. Afterwards the sentence is gone, and F sees the roads |
 | 5 | Start a backup on A with new things in it, and switch on **flight mode** half-way. Again, and close the app half-way. Then reception back, app open | Nothing is missing or there twice, on A or on B |
-| 6 | Put the **older version** from the shop on B. Write a note on a drive on A. On B rename that drive, back up; then delete another one there, back up | A keeps its note. The deleted one is gone online, and A says it is only on this phone now |
+| 6 | Put the **older version** on B (back up, delete the app there, put the older one on, sign in again). Write a note on a drive on A. On B rename that drive, back up; then delete another one there, back up | A keeps its note. The deleted one is gone online, and A says it is only on this phone now |
 | 7 | On A: Export all my data, delete a drive, back up, and bring the file back. Once with an ordinary drive, once with one called Work | F sees the ordinary one's roads again, never the one for work. The page says all is saved |
 | 8 | Pause (`close.sql`), add a note and a pin on A, back up. Open again, back up | Paused, the page says they are only on this phone, and nothing is lost. Opened, they go by themselves |
-| 9 | Steps 2 and 5 with **an Android phone and an iPhone**, ten real photos taken for this, and "Photos on mobile data too" on, without Wi-Fi | All ten come to the other phone, and look the same. With it off, none goes without Wi-Fi |
+| 9 | The newest build on B again. Steps 2 and 5 with **an Android phone and an iPhone**, ten real photos taken for this, and "Photos on mobile data too" on, without Wi-Fi | All ten come to the other phone, and look the same. With it off, none goes without Wi-Fi |
 
 ## Undoing it
 

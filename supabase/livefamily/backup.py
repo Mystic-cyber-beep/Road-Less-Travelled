@@ -4,7 +4,9 @@
   backup.py take    <file.enc> <key file>     every table, rule, function and row, encrypted
   backup.py prove   <file.enc> <key file>     puts it back into a throwaway database in memory and compares it,
                                               then rehearses live sharing on that copy and takes it out again
-  backup.py compare <file.enc> <key file>     is the live server still exactly as in the copy?
+  backup.py compare <file.enc> <key file>     is the live server still exactly as in the copy? (live sharing's own things left out)
+  backup.py compare <file.enc> <key file> kept   the same after docs/BACKUP_SWITCH_ON.md: only that step's own new things, each
+                                              by its name (KEPT), may be new. All the rest must be as it was, every row too
 
 Asks Supabase's read-only address with a key that can only read this one project. Prints names of tables, counts and
 yes/no only: never a row, never a key. Nothing readable is written to disk: the copy is encrypted before it is
@@ -175,7 +177,7 @@ def put_back(db, d):
 
 def same(name, a, b):
     bad = sorted(k for k in set(a) | set(b) if a.get(k) != b.get(k))
-    if bad: die(f"{name}: {len(bad)} differ, such as {', '.join(bad[:8])}")
+    if bad: die(f"{name}: {len(bad)} differ: {', '.join(bad)}")
 
 def prove(path, keyfile):
     d = unseal(path, keyfile); print('ok: the encrypted file opens with its key')
@@ -229,6 +231,48 @@ def rehearse(db, d):
     f('remove.sql'); same('rows after removing it', d['prints'], fingerprints(db.run)); same('structure after removing it', d['shape'], shape(db.run))
     print('ok: taken out again: identical to the copy')
 
+# all that supabase/migrations/20270102_kept_online.sql makes, and nothing else. It changes nothing that was there. kept.sh checks this list
+KEPT = {
+ 'table': 'public.kept_things private.kept_people private.kept_settings',
+ 'column': 'public.kept_things.user_id public.kept_things.kind public.kept_things.id public.kept_things.data public.kept_things.held public.kept_things.rev public.kept_things.size public.kept_things.updated_at '
+  'private.kept_people.user_id private.kept_people.things private.kept_people.roads private.kept_people.photos private.kept_people.gone private.kept_people.bytes private.kept_people.road_bytes private.kept_people.trimmed '
+  'private.kept_settings.one private.kept_settings.open private.kept_settings.things_each private.kept_settings.bytes_each private.kept_settings.roads_each private.kept_settings.road_bytes_each private.kept_settings.bytes_all '
+  'private.kept_settings.photos_each private.kept_settings.photo_bytes_each private.kept_settings.photo_bytes_all',
+ 'constraint': 'public.kept_things.kept_things_pkey public.kept_things.kept_things_user_id_fkey public.kept_things.kept_things_id_check public.kept_things.kept_things_kind_check public.kept_things.kept_things_size_check '
+  'private.kept_people.kept_people_pkey private.kept_people.kept_people_user_id_fkey private.kept_settings.kept_settings_pkey private.kept_settings.kept_settings_one_check',
+ 'index': 'public.kept_things_pkey private.kept_people_pkey private.kept_settings_pkey',
+ 'rls': 'public.kept_things private.kept_people private.kept_settings',
+ 'policy': 'public.kept_things.kept_read public.kept_things.kept_add public.kept_things.kept_change public.kept_things.kept_remove storage.objects.kept_photos_read storage.objects.kept_photos_add storage.objects.kept_photos_remove',
+ 'trigger': 'public.kept_things.kept_stamp public.kept_things.kept_in public.kept_things.kept_changed public.kept_things.kept_out private.kept_people.kept_person_gone '
+  'public.journeys.kept_trip_gone',  # the one on a table that was there before
+ 'function': 'public.kept_state() public.kept_photos(text[]) public.kept_roads() public.kept_ordinary(text[],text[]) public.kept_forget(text[],text[],timestamp_with_time_zone) '
+  'private.kept_state() private.kept_photos(text[]) private.kept_roads() private.kept_ordinary(text[],text[]) private.kept_drives() private.kept_open() private.kept_room() private.kept_stamp() private.kept_count() private.kept_trip_gone() private.kept_person_gone()',
+ 'grant': 'public.kept_things/authenticated',
+}
+plain = lambda k: k.replace('public.', '')  # the server leaves that out of some names
+KEPT = {plain(f"{kind} {n.replace('_with_time_zone', ' with time zone').replace('/', ' ')}") for kind, l in KEPT.items() for n in l.split()}
+STORE = 'store kept'  # the row of the new photo store, in a table that was there before
+
+def others(run):
+    """What `shape` doesn't look at, and a copy has none of or only the names."""
+    out = {'view ' + r['v']: '' for r in run("select format('%I.%I', n.nspname, c.relname) v from pg_class c join pg_namespace n on n.oid=c.relnamespace where n.nspname in ('public','private') and c.relkind in ('v','m','p','f')")}
+    return {**out, **{'sequence ' + s['s']: '' for s in run(SEQS)}, **types(r['q'] for r in run(dict(BUILD)['type']))}
+def types(l): return {'type ' + q.split(' ')[2]: q for q in l}
+
+def compare_kept(path, keyfile):
+    d = unseal(path, keyfile); was = {**d['shape'], **{'sequence ' + s['s']: '' for s in d['seqs']}, **types(d['build']['type']), **{'table ' + t: h for t, h in d['prints'].items()}}
+    prints = fingerprints(ask); store = ask("select count(*)::int n from storage.buckets where id = 'kept'")[0]['n']
+    if store and all(r['id'] != 'kept' for r in d['rows']['storage.buckets']): prints['storage.buckets'] = ask(print_of("(select * from storage.buckets where id <> 'kept')"))[0]['h']
+    now = {**shape(ask), **others(ask), **{'table ' + t: h for t, h in prints.items()}}
+    own = {k for k in now if k not in was and plain(k) in KEPT}; found = {plain(k) for k in own}
+    bad = [f"{'new' if k not in was else 'gone' if k not in now else 'changed'}: {k}" + (f" ({was[k].split()[0]} → {now[k].split()[0]} rows)" if k in was and k in now and k.startswith('table ') else '')
+           for k in sorted((set(was) | set(now)) - own) if was.get(k) != now.get(k)]
+    if found: bad += [f'missing from the step: {k}' for k in sorted(KEPT - found - {plain(k) for k in was})] + ([] if store else ['missing from the step: ' + STORE])
+    for b in bad: print(' ', b)
+    if bad: die(f'{len(bad)} not as they should be: the list is above')
+    print(f"ok: of this step all {len(found)} new things are there, and its photo store" if found else 'ok: nothing of this step is there' + (', but its empty photo store: delete "kept" in the dashboard' if store else ''))
+    print(f"ok: all {len(was)} that were there before are as they were: columns, rules, functions, and every row of {len(d['prints'])} tables")
+
 def compare(path, keyfile):
     d = unseal(path, keyfile); keep = lambda x: {k: v for k, v in x.items() if 'live_' not in k}
     a, b = d['prints'], keep(fingerprints(ask)); same('structure', d['shape'], keep(shape(ask)))
@@ -236,6 +280,7 @@ def compare(path, keyfile):
     print('ok: structure identical;', 'every row identical' if not moved else 'changed since the copy: ' + ', '.join(f"{t} ({a[t].split()[0]} → {b[t].split()[0]} rows)" for t in moved))
 
 if __name__ == '__main__':
-    if len(sys.argv) != 4 or sys.argv[1] not in ('take', 'prove', 'compare'): sys.exit(__doc__)
-    for p in sys.argv[2:]: outside(p)
-    {'take': take, 'prove': prove, 'compare': compare}[sys.argv[1]](sys.argv[2], sys.argv[3]); print('PASSED')
+    kept = sys.argv[1:2] == ['compare'] and sys.argv[4:] == ['kept']
+    if (len(sys.argv) != 4 and not kept) or sys.argv[1] not in ('take', 'prove', 'compare'): sys.exit(__doc__)
+    for p in sys.argv[2:4]: outside(p)
+    {'take': take, 'prove': prove, 'compare': compare_kept if kept else compare}[sys.argv[1]](sys.argv[2], sys.argv[3]); print('PASSED')

@@ -848,8 +848,8 @@ export interface KeptSummary {
   /** photos waiting to go, and to come · that don't fit any more · saved a little smaller than they are here · videos, which never go */
   going: number; coming: number; noRoom: number; smaller: number; videos: number; /** the photos it counts, by file */ photos: Set<string>; stray: Set<string>;
 }
-/** `journal`: the server has room for what is written on a drive with the drive itself, so that isn't only here when it can't go here. */
-export async function keptSummary(uid: string, journal = false): Promise<KeptSummary | null> {
+/** `journal`: the server has room for what is written on a drive with the drive itself, so that isn't only here when it can't go here. `saved`: the photos that are there already. */
+export async function keptSummary(uid: string, journal = false, saved = new Set<string>()): Promise<KeptSummary | null> {
   const there = KEEP_ONLINE ? await kvGet<{ open: boolean } | null>(THERE, null) : null;
   if (!there || uid === 'local') return null;
   const h = await now(uid).catch(() => null);
@@ -868,7 +868,7 @@ export async function keptSummary(uid: string, journal = false): Promise<KeptSum
   const shownBy = new Set([...h.items].filter(([k, x]) => !(x.kind === 'trip' && h.away.has(x.id)) && (!was.get(k)?.away || going.has(k))).flatMap(([, x]) => photosOf(x.kind, x.f)));
   for (const f of h.photos) {
     const w = was.get(keyOf('photo', f)), is = (await FileSystem.getInfoAsync(PHOTOS() + f)).exists;
-    if (!waits.has(f) && (!shownBy.has(f) || w?.away || (!w?.rev && unwanted.has(f)))) { if (is) s.away.photos++; } else if (w?.rev && !w.away) { if (w.f.less) s.smaller++; if (!is) s.coming++; } else if (is && !held.has(f)) { if (full.photos || (full.things && waits.has(f))) s.noRoom++; else s.going++; }
+    if (!waits.has(f) && (!shownBy.has(f) || w?.away || (!w?.rev && unwanted.has(f)))) { if (is) s.away.photos++; } else if (w?.rev && !w.away) { if (w.f.less) s.smaller++; if (!is) s.coming++; } else if (is && !held.has(f)) { if (saved.has(f) && (!there.open || full.photos || full.things)) continue; if (full.photos || (full.things && waits.has(f))) s.noRoom++; else s.going++; }
   }
   return s;
 }

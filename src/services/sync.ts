@@ -204,7 +204,7 @@ export async function backupSummary(uid: string): Promise<BackupSummary> {
   const roads = await one('SELECT COUNT(*) n FROM explored WHERE user_id IN (?, ?)', ...mine);
   const discoveries = await one('SELECT COUNT(*) n FROM discoveries WHERE user_id IN (?, ?)', ...mine);
   const journal = caps?.journal ?? await kvGet<boolean>('backup:journal', false); // not known yet: nothing is promised
-  const held = await heldPhotos(), counted = new Set<string>();
+  const held = await heldPhotos(), counted = new Set<string>(), saved = new Set<string>();
   let photos = 0, photosWaiting = 0, stuck = 0, onlyHere = 0;
   for (const table of ['discoveries', 'journeys'] as const) for (const r of await db.getAllAsync<{ photos: string | null }>(`SELECT photos FROM ${table} WHERE user_id IN (?, ?) AND photos IS NOT NULL`, ...mine)) {
     let l: Photo[] = [];
@@ -212,11 +212,11 @@ export async function backupSummary(uid: string): Promise<BackupSummary> {
     for (const ph of l) {
       photos++;
       if (ph.local) counted.add(fileName(ph.local));
-      if (ph.remote) continue;
+      if (ph.remote) { if (ph.local && journal && table === 'journeys') saved.add(fileName(ph.local)); continue; }
       if (ph.local && held.has(fileName(ph.local))) stuck++; else if (table === 'journeys' && !journal) onlyHere++; else photosWaiting++;
     }
   }
-  const up = online ? await online.keptSummary(uid, journal) : null;
+  const up = online ? await online.keptSummary(uid, journal, saved) : null;
   const kept = await countOnlyHere(new Set([...counted, ...(up?.photos ?? []), ...(up?.stray ?? [])])); photos += kept; onlyHere += kept; // nothing sends these
   const waiting =
     (await one("SELECT COUNT(*) n FROM journeys WHERE (user_id = 'local' OR (user_id = ? AND synced IN (0, 3))) AND status = 'complete'", uid)) +
