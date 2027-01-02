@@ -1,8 +1,8 @@
 import { KEEP_ONLINE } from '../config/release';
-import { setReturned } from './unsureDrives';
 import { Purpose, PurposePrefs, applyPurposePrefs } from '../core/purpose';
-import { getDb, getDbBeside, kvGet, kvSet } from '../data/db';
+import { getDb, getDbBeside, inTransaction, kvGet, kvSet } from '../data/db';
 import { bumpData, store } from '../state/store';
+import { answered, setReturned } from './unsureDrives';
 
 /** One trip, if it belongs to whoever uses the app now: a link can name somebody else's on this phone. */
 export const myJourney = async (id: string) =>
@@ -20,16 +20,19 @@ export function setPurpose(journeyId: string, purpose: Purpose | null): Promise<
   return run;
 }
 async function writePurpose(journeyId: string, purpose: Purpose | null) {
-  const db = await getDbBeside();
+  const db = await getDb();
   const was = await db.getFirstAsync<{ purpose: string | null }>('SELECT purpose FROM journeys WHERE id = ?', journeyId);
   // a trip somebody first called something else: its work report says so
   if (was && was.purpose !== purpose) await require('./workReport').purposeChanged(journeyId, was.purpose, purpose).catch(() => {});
-  await db.runAsync('UPDATE journeys SET purpose = ?, synced = 0 WHERE id = ?', purpose, journeyId);
-  // the roads of this trip may have become (or stopped being) work-only: check them again at the next backup
-  await db.runAsync(
-    'UPDATE explored SET synced = 0 WHERE piece_id IN (SELECT piece_id FROM journey_pieces WHERE journey_id = ?) AND user_id = (SELECT user_id FROM journeys WHERE id = ?)',
-    journeyId, journeyId);
-  if (KEEP_ONLINE && purpose) { const j = await db.getFirstAsync<{ user_id: string }>('SELECT user_id FROM journeys WHERE id = ?', journeyId); if (j) await setReturned(db, j.user_id, [journeyId], false); } // now it is said
+  await inTransaction(async () => {
+    await answered(db, journeyId); // whatever they say, also that it has no tag: from now on this phone knows
+    await db.runAsync('UPDATE journeys SET purpose = ?, synced = 0 WHERE id = ?', purpose, journeyId);
+    // the roads of this trip may have become (or stopped being) work-only: check them again at the next backup
+    await db.runAsync(
+      'UPDATE explored SET synced = 0 WHERE piece_id IN (SELECT piece_id FROM journey_pieces WHERE journey_id = ?) AND user_id = (SELECT user_id FROM journeys WHERE id = ?)',
+      journeyId, journeyId);
+    if (KEEP_ONLINE && purpose) { const j = await db.getFirstAsync<{ user_id: string }>('SELECT user_id FROM journeys WHERE id = ?', journeyId); if (j) await setReturned(db, j.user_id, [journeyId], false); } // now it is said
+  });
   bumpData();
 }
 

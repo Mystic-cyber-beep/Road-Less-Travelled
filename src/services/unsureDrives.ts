@@ -31,3 +31,11 @@ export async function setReturned(db: SQLiteDatabase, uid: string, ids: string[]
   for (const id of ids) if (back) l.add(id); else less = l.delete(id) || less;
   if (l.size !== n || less) await db.runAsync('INSERT OR REPLACE INTO kv (k, v) VALUES (?, ?)', RETURNED + uid, JSON.stringify([...l]));
 }
+
+/** Somebody here has said what this drive was for. Only for what a person chose, and inside the transaction that writes it down. */
+export async function answered(db: SQLiteDatabase, id: string): Promise<void> {
+  const j = await db.getFirstAsync<{ user_id: string }>('SELECT user_id FROM journeys WHERE id = ?', id);
+  if (!j || j.user_id === 'local') return;
+  const l = await unsureDrives(db, j.user_id);
+  if (l.delete(id)) await setUnsure(db, j.user_id, l);
+}
