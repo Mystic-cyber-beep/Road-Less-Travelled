@@ -50,7 +50,7 @@ export function FollowBar({ top, onStart }: { top: number; /** one has just begu
   const on = !!f && f.view.phase !== 'done';
   useFocusEffect(useCallback(() => (on ? screenOn(8 * 3_600_000) : undefined), [on]));
   if (!f) return null;
-  const s = saysOf(f), v = f.view, go = () => { const at = v.back!.at, more = f.is.phase === 'to' && f.here && haversine(f.here, at) > 400 ? 'The start of the drive' : 'The line'; openDirections(at, { names: [more] }); };
+  const s = saysOf(f), v = f.view, go = () => { const at = v.back!.at, more = f.is.phase === 'to' && f.here && haversine(f.here, at) > 400 ? 'The start of the drive' : 'The line'; openDirections(at, { names: [more], person: true /* nothing else to do there: the drive goes on */ }); };
   // on the move it is one low line, so that the road ahead stays in sight, until a turn is close
   const low = locked && !(v.turn && v.turn.in <= CLOSE);
   return (

@@ -102,7 +102,7 @@ const log: string[] = [];
   const navNow = () => {
     const is = nav.told.filter((e) => e.what === 'is'), last = is[is.length - 1], hidden = is.filter((e) => !e.front && e.phase === 'following'), said = nav.told.filter((e) => e.what === 'said'), first = nav.told.find((e) => e.what === 'route');
     return {
-      mode: nav.mode, routes: nav.routes, wrongs: nav.wrong?.length ?? -1, driven: Math.round(nav.driven), phase: last?.phase ?? 'none', left: last?.left ?? -1, moving: String(last?.moving ?? ''), said: said.length, saidHidden: said.filter((e) => !e.front).length,
+      mode: nav.mode, routes: nav.routes, wrongs: nav.wrong?.length ?? -1, driven: Math.round(nav.driven), phase: last?.phase ?? 'none', front: String(last?.front ?? ''), left: last?.left ?? -1, moving: String(last?.moving ?? ''), said: said.length, saidHidden: said.filter((e) => !e.front).length,
       hiddenMoved: hidden.length ? Math.max(...hidden.map((e) => e.along)) - Math.min(...hidden.map((e) => e.along)) : 0, noSignalRoutes: nav.noSignalRoutes, signal: nav.signal ? 'on' : 'off', newAfter: nav.newAfter, stoodStill: nav.stoodStill, metres: first?.metres ?? 0, steps: first?.steps ?? 0,
       ...(() => { const f = is.slice(3).filter((e, i, all) => e.front && all[i - 1]?.front && e.moving && e.t - all[i - 1].t > 1500).map((e) => e.fps).sort((a, b) => a - b), l = is.slice(3).filter((e, i, all) => e.front && all[i - 1]?.front).map((e) => e.longest); return { fps: f.length ? f[f.length >> 1] : -1, fpsLow: f.length ? f[Math.floor(f.length * 0.1)] : -1, longestStall: l.length ? Math.max(...l) : -1 }; })(),
       timings: nav.told.filter((e) => e.what === 'timed').map(({ t, what, front, ...x }) => x),

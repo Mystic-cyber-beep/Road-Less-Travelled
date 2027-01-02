@@ -60,7 +60,7 @@ const noticed = (l: ReturnType<typeof trips>) => l.map((x) => { const t = offs(x
 const CASES: [string, Kind, Way, number, number][] = [
   ['ordinary streets, poor position', 'streets', { out: 10 }, 4, 4],
   ['back lanes', 'lanes', { out: 3 }, 5, 28],
-  ['back lanes on a loosely drawn map', 'lanes', { out: 6, loose: 7 }, 3, 27],
+  ['back lanes on a loosely drawn map', 'lanes', { out: 6, loose: 7 }, 4, 27], // was 3: the fourth is a trip that ends where it began, and the old rule called that one arrived at its first reading
   ['back lanes, slowly, with a vague heading', 'lanes', { out: 4, loose: 4, head: 0.35, lag: 0.4, top: 8 }, 6, 37],
   ['hairpins, poor position', 'hairpins', { out: 10 }, 37, 49],
   ['hairpins, poor position and a vague heading', 'hairpins', { out: 10, loose: 4, head: 0.35, lag: 0.4, top: 12 }, 49, 51],

@@ -111,14 +111,18 @@ describe('with directions in the app (test builds)', () => {
     await nav.openDirections(to, { names: ['The jetty'] }); expect(nav.navAsk()).toBeNull(); expect(pushed).toHaveLength(1); expect(pushed[0]).toMatchObject({ pathname: '/nav/preview', params: { name: 'The jetty' } });
     await nav.setNavApp('google'); await nav.openDirections(to); expect(pushed).toHaveLength(1);
     await nav.setNavApp(null); await nav.openDirections(to); expect(pushed).toHaveLength(2);
-    // more than one stop is still another app's job
-    await nav.openDirections(to, { waypoints: [to] }); expect(pushed).toHaveLength(2);
+    // stops go along: those with a name are said, those that only keep to a road aren't
+    await nav.openDirections(to, { waypoints: [[138.5, -35], [138.55, -35.1]], names: ['The lookout', 'Along the road 1', 'The jetty'] }); expect(pushed).toHaveLength(3);
+    expect(pushed[2].params.name).toBe('The jetty'); expect(nav.viaFromParam(pushed[2].params.via)).toEqual([{ at: [138.5, -35], name: 'The lookout' }, { at: [138.55, -35.1] }]);
+    expect(nav.viaFromParam('nonsense')).toEqual([]); expect(nav.viaFromParam('[{"at":[999,1]}]')).toEqual([]);
+    // only a trip planned from somewhere else is another app's job
+    await nav.openDirections(to, { origin: [138.4, -35] }); expect(pushed).toHaveLength(3);
     nav.closeNav();
   });
   test('the page says once that it is new, looks for the way at once, and has the other maps on it all along', () => {
     const src = require('fs').readFileSync(require('path').join(__dirname, '../../app/nav/preview.tsx'), 'utf8') as string;
     expect(src).toMatch(/don’t know about traffic or closed roads\. Follow the signs and the road first/);
-    expect(src).toMatch(/if \(!shut && by\?\.onPhone\) findNow/); expect(src).toMatch(/shut \|\| instead \? null : \([\s\S]{0,2500}mapsAppsFor\(trip\.to, walk\)/);
+    expect(src).toMatch(/if \(!shut && by\?\.onPhone\) findNow/); expect(src).toMatch(/shut \|\| instead \? null : \([\s\S]{0,2500}mapsAppsFor\(trip\.to, walk, via\)/);
   });
   test('an app chosen after Waze turned out to be missing is remembered: nobody is asked again', async () => {
     await nav.setNavApp(null);

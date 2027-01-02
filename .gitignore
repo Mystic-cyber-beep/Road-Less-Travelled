@@ -57,3 +57,4 @@ previews/
 # made by tools/store/build-pictures.js; kept once the owner approves a set
 docs/store/pictures/google/
 docs/store/pictures/apple/
+__pycache__/

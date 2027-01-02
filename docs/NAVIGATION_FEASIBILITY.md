@@ -51,6 +51,10 @@ At 1,000 active people making 20 trips a month, 20,000 routes would fit B's $20 
 - **Walking:** uses footpaths, and prefers them; avoids busy roads the map shows no footpath on.
 - **"Roads I've never been on" and "Dirt roads welcome":** as much of either as fits in the extra time set in Profile. Only roads the map says are plainly open are chosen on purpose, so farm tracks and unnamed private roads are not. The preview says how much is unsealed, and that the map can't see today's surface.
 - **Voice:** `expo-speech`, the phone's own voice; nothing is sent anywhere. On an iPhone music is turned down while it speaks. On Android the package can't do that, so it speaks over the music. On an iPhone in silent mode it may make no sound. It needs a new build; in an older one the words are on the screen only. The screen stays on while someone is guided (`services/keepAwake.ts`, no new package). With the screen off by hand, or another app in front, a phone gives the app no position of its own: guidance goes quiet and catches up when it is opened. While a trip is being recorded it carries on, voice included, from the positions kept for the recording. The recording never depends on it.
+- **Stops on the way (2 January):** scenic drives, days out, loops and rides with stops go through the same page. A stop with a name is said ("Your stop: …"); a point that only keeps to a road is not. A new way still goes by the stops to come. Only a trip planned from somewhere else still opens another maps app.
+- **The app closed on the way:** the way is kept on the phone until arriving, End, signing out, or two hours after it should have been over. The map then asks "Still going to …?".
+- **After a wrong turn** it looks again as often as needed, 5 seconds apart. (It used to stop after six in ten minutes.)
+- **Pulling up at the place, nothing can be pressed** until the car has stopped, the phone's Back included.
 - **While the car moves nothing can be pressed**, the mute button included; the phone's volume buttons still work.
 
 ### Tried on real roads
@@ -126,12 +130,31 @@ Google Maps and Waze do all of these. Ours doesn't, and the app says so under "G
 |---|---|---|
 | **Live traffic** | None. Arrival times are estimates and don't know about a jam | One of the paid services above |
 | **Closed roads, roadworks, floods, fires** | Unknown to the route. Parks closed on their own official page are said before leaving | South Australia's public roadworks feed, once its terms are confirmed. A few weeks |
-| **Speed limits** | Shown only where the map has one, marked "may be wrong". Many roads have none | Better map data; never a promise |
+| **Speed limits** | Not shown (2 January). All we have is OpenStreetMap's, added by volunteers and often missing or old; Kara asked for official licensed figures only | An official figure. NSW publishes one; none was found for South Australia |
 | **Lanes** | Never says which lane | Lane data is patchy in Australia, so months, and partly |
 | **New roads** | Only as new as the map: the day is shown under "Good to know" | A new map each month |
 | **No-turn signs at some hours** | Treated as always banned, or missing where the map hasn't got it | Slow improvement |
 
 There are no speed camera, police or breath-testing features, and there won't be.
+
+### Putting it in Kara's own Samsung version (not done: it needs her yes)
+
+- **How:** run "Android APK" (`android.yml`) by hand with `app_commit` (the tested commit) and `directions` ticked. That sets `EXPO_PUBLIC_NAVIGATION=1` and puts the South Australian road map inside. It goes on the test branch's own page, over the top of the version she has; store builds can't have it.
+- **Somebody who never asks for directions** sees one difference: the map's button says "Take me there", not "Navigate". The download is bigger by the road map.
+- **Somebody who does** gets our page first, even if they chose Waze or Google before. Both are on that page, one press away. Choosing one under Profile → maps app puts it first again.
+- **What could go wrong:** a banned turn or closed road the map doesn't have; a silent or late voice; outside the South Australian map, a slow or missing route (it then offers the other apps); battery and heat from the screen staying on.
+- **By about 29 January 2027** the "Road squares" run must be done again: GitHub keeps its result 30 days, and a directions build fails without it.
+
+### The free servers, for 12 testers and later (looked up 2 January 2027; the pages themselves couldn't be opened from here, so this is from search results and needs reading once more before anything is sold)
+
+| | For | 12 testers, free | A paid app |
+|---|---|---|---|
+| OpenFreeMap | The map picture | Yes | Yes, with credit, no guarantee† |
+| The road map inside the app | Routes near Adelaide and across its area | Yes, no server asked | Yes, with OpenStreetMap's credit |
+| overpass-api.de | Roads outside that area | Yes, about 10,000 questions a day for everybody on one address† | No: run our own or pay† |
+| overpass.private.coffee | The same, second choice | Yes† | Says any project; tell them first if it's large. No guarantee† |
+| Photon (photon.komoot.io) | Search | Yes, light use† | Not to be relied on: may be slowed or cut off† |
+| Nominatim | A search that is pressed, and names of places | Yes, one question a second† | Not for this: run our own or pay |
 
 ### If we ran everything ourselves, for the whole world
 

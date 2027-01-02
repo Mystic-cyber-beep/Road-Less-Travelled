@@ -6,16 +6,16 @@
  * it) or `close` (a similar name), and a close one must be shown as such for the person to choose.
  * Works on the phone, over names already in the app; nothing here talks to a server.
  */
+import { Steps, straight } from './bySteps';
 
 const SPECIAL: Record<string, string> = { đ: 'd', ł: 'l', ø: 'o', ß: 'ss', æ: 'ae', œ: 'oe', ı: 'i', þ: 'th', ð: 'd', ħ: 'h' };
 
 /** A name as people type it: "Šibenik" and "sibenik", "Victor Harbour" and "victor harbor", "Mt. Lofty" and "mount lofty" are one. */
 export function foldName(name: string | null | undefined): string {
-  return (name ?? '')
-    .toLowerCase()
-    .normalize('NFKD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .replace(/[đłøßæœıþðħ]/g, (c) => SPECIAL[c])
+  let s = (name ?? '').toLowerCase();
+  // most names are plain letters already: asking the phone to take them apart is slow, and there are thousands
+  if (/[^\x00-\x7f]/.test(s)) s = s.normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/[đłøßæœıþðħ]/g, (c) => SPECIAL[c]);
+  return s
     .replace(/['’‘`´ʻʼʾʿ]/g, '')
     .replace(/&/g, ' and ')
     // letters of other alphabets are kept; punctuation and symbols become spaces
@@ -95,8 +95,9 @@ export interface PlaceIndex<T> {
   words: { text: string; bits: number; sound: string }[];
 }
 
+export const indexPlaces = <T>(...a: Parameters<typeof indexing<T>>): PlaceIndex<T> => straight(indexing(...a));
 /** `around`: words that say where it is (region, state, country), so "Giza Egypt" and "Morialta SA" are understood. */
-export function indexPlaces<T>(items: readonly T[], namesOf: (t: T) => (string | null | undefined)[], around?: (t: T) => (string | null | undefined)[]): PlaceIndex<T> {
+export function* indexing<T>(items: readonly T[], namesOf: (t: T) => (string | null | undefined)[], around?: (t: T) => (string | null | undefined)[]): Steps<PlaceIndex<T>> {
   const ids = new Map<string, number>();
   const words: PlaceIndex<T>['words'] = [];
   const places = new Map<string, Set<string>>(); // most places share their region's words
@@ -105,19 +106,19 @@ export function indexPlaces<T>(items: readonly T[], namesOf: (t: T) => (string |
     if (i === undefined) { i = words.length; ids.set(w, i); words.push({ text: w, bits: lettersOf(w), sound: soundOf(w) }); }
     return i;
   };
-  return {
-    words,
-    items: items.map((item) => {
-      const where = (around?.(item) ?? []).filter(Boolean).join(' ');
-      let set = places.get(where);
-      if (!set) places.set(where, (set = new Set(foldName(where).split(' ').filter(Boolean))));
-      const names = namesOf(item).map(foldName).filter(Boolean).map((text) => {
-        const tight = text.replace(/ /g, '');
-        return { text, tight, bits: lettersOf(tight), words: text.split(' ').map(idOf) };
-      });
-      return { item, names, around: set };
-    }),
-  };
+  const all: PlaceIndex<T>['items'] = [];
+  for (const [i, item] of items.entries()) {
+    if (i % 10 === 9) yield;
+    const where = (around?.(item) ?? []).filter(Boolean).join(' ');
+    let set = places.get(where);
+    if (!set) places.set(where, (set = new Set(foldName(where).split(' ').filter(Boolean))));
+    const names = namesOf(item).map(foldName).filter(Boolean).map((text) => {
+      const tight = text.replace(/ /g, '');
+      return { text, tight, bits: lettersOf(tight), words: text.split(' ').map(idOf) };
+    });
+    all.push({ item, names, around: set });
+  }
+  return { words, items: all };
 }
 
 /** Exactly the name (accents, spacing and spelling variants aside). */

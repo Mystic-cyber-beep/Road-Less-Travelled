@@ -57,7 +57,7 @@ export default function NewStreet() {
   const go = () => {
     if (!street) return;
     if (loop) { const s = loopStops(loop.line); openDirections(s.to, { waypoints: s.via, walk: mode === 'walk' }); }
-    else openDirections(street.at, { walk: mode === 'walk' });
+    else openDirections(street.at, { walk: mode === 'walk', names: [street.name] });
   };
   const others = (good?.streets ?? []).filter((s) => s.name !== street?.name).slice(0, 2);
   const words = { color: t.headerText, fontSize: 17, lineHeight: 24 } as const;

@@ -26,7 +26,7 @@ export function directionsTo(place: Place, told = false, walk = false) {
   const r = place.route;
   // a reviewed car park or entrance, when there is one, rather than the falls or the cliff edge
   const arrival = r ? null : arrivalFor(place);
-  if (r) openDirections(r.to, { waypoints: [place.lonlat, ...r.via], names: [`The start of ${placeLabel(place)}`], told: true });
+  if (r) openDirections(r.to, { waypoints: [place.lonlat, ...r.via], names: [`The start of ${placeLabel(place)}`, ...r.via.map((_, i) => `Along the road ${i + 1}`), `The end of ${placeLabel(place)}`], told: true });
   else openDirections(arrival?.lonlat ?? place.lonlat, { told: true, names: [placeLabel(place)], place: placeParam(place), ...(walk ? { walk: true } : {}), ...(arrival ? { arrival: arrival.label } : {}) });
 }
 

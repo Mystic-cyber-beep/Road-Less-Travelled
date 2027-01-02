@@ -16,7 +16,7 @@ import { closureFor } from '../../services/closures';
 import { getHere, noLocationReason } from '../../services/exploreActions';
 import { Trip, keptWords, startGuidance, toldNoRoute, whyNoRoute } from '../../services/guidance';
 import { kvGet, kvSet } from '../../data/db';
-import { mapsAppsFor, openIn } from '../../services/navigation';
+import { mapsAppsFor, openIn, viaFromParam } from '../../services/navigation';
 import { NAV_NAME, realPlace } from '../../core/navApps';
 import { NoRoute, PATIENCE_MS, RoutePrefs, routeInTime, routeProvider } from '../../services/routing';
 import { placeFromParam } from '../../services/placeGallery';
@@ -41,7 +41,7 @@ export default function RoutePreview() {
   const insets = useSafeAreaInsets();
   const onMap = useApp((s) => s.destination);
   // "Take me there" says where; otherwise the place chosen on the map
-  const q = useLocalSearchParams<{ lat?: string; lon?: string; name?: string; walk?: string; arrival?: string; place?: string; now?: string; person?: string }>();
+  const q = useLocalSearchParams<{ lat?: string; lon?: string; name?: string; walk?: string; arrival?: string; place?: string; now?: string; person?: string; via?: string }>(), via = useMemo(() => viaFromParam(q.via), [q.via]);
   const chosen = useMemo((): { name: string; detail?: string; lonlat: LonLat; arrival?: string } | null => {
     const at: LonLat = [Number(q.lon ?? NaN), Number(q.lat ?? NaN)];
     return realPlace(at) ? { name: q.name || 'the place you chose', lonlat: at, arrival: q.arrival } : onMap;
@@ -73,10 +73,10 @@ export default function RoutePreview() {
   // a checked car park or entrance, when this is a place that has one
   const trip = useMemo((): Trip | null => {
     if (!chosen) return null;
-    if (chosen.arrival) return { name: chosen.name, to: chosen.lonlat, arrival: chosen.arrival, walk };
+    if (chosen.arrival) return { name: chosen.name, to: chosen.lonlat, arrival: chosen.arrival, walk, via };
     const a = arrivalFor({ id: `geo:${chosen.lonlat.join()}`, kind: 'area' as Place['kind'], name: chosen.name, lonlat: chosen.lonlat, source: 'osm', info: {} });
-    return { name: chosen.name, to: (q.person ? chosen.lonlat : a?.lonlat ?? chosen.lonlat) as LonLat, ...(a && !q.person ? { arrival: a.label } : {}), ...(q.person ? { person: true } : {}), walk };
-  }, [chosen, walk, q.person]);
+    return { name: chosen.name, to: (q.person ? chosen.lonlat : a?.lonlat ?? chosen.lonlat) as LonLat, ...(a && !q.person ? { arrival: a.label } : {}), ...(q.person ? { person: true } : {}), walk, via };
+  }, [chosen, walk, q.person, via]);
 
   // closed by its own official page: that is said before any way there is
   // (somebody waiting inside a closed park is still somebody to go and get)
@@ -121,14 +121,14 @@ export default function RoutePreview() {
       const from = await getHere();
       if (c.signal.aborted) return;
       if (!from) { setProblem(await noLocationReason()); return; }
-      const r = await routeInTime({ from, to: trip.to, walk, prefs: p }, c.signal, by, (d, n) => { if (!c.signal.aborted && Date.now() - began < SLOW_MS) setGot(d < n ? 'Getting the roads along the way' : 'Working out the way'); }, Math.max(20_000, PATIENCE_MS - (Date.now() - began)));
+      const r = await routeInTime({ from, to: trip.to, via, walk, prefs: p }, c.signal, by, (d, n) => { if (!c.signal.aborted && Date.now() - began < SLOW_MS) setGot(d < n ? 'Getting the roads along the way' : 'Working out the way'); }, Math.max(20_000, PATIENCE_MS - (Date.now() - began)));
       if (c.signal.aborted) return;
       setRoute(r);
-      if (by?.onPhone && !walk) (require('../../services/phoneRoutes') as typeof import('../../services/phoneRoutes')).streetsBeside(r.line).catch(() => {});
+      if (by?.onPhone && !walk && !via.length) (require('../../services/phoneRoutes') as typeof import('../../services/phoneRoutes')).streetsBeside(r.line).catch(() => {});
     } catch (e) {
       if (c.signal.aborted) return;
       setProblem(whyNoRoute(e, by, walk));
-      if (e instanceof NoRoute && (e.why === 'slow' || e.why === 'offline')) { setInstead({ saved: keptWords(e), offline: e.why === 'offline' }); toldNoRoute(e, Date.now() - began, mapsAppsFor(trip.to, walk)); }
+      if (e instanceof NoRoute && (e.why === 'slow' || e.why === 'offline')) { setInstead({ saved: keptWords(e), offline: e.why === 'offline' }); toldNoRoute(e, Date.now() - began, mapsAppsFor(trip.to, walk, via)); }
     } finally { clearTimeout(slow); if (!c.signal.aborted) { setBusy(false); setGot(null); } }
   };
   findNow.current = () => find();
@@ -143,6 +143,7 @@ export default function RoutePreview() {
       <ScrollView style={{ flex: 1, marginTop: -26, backgroundColor: t.bg, borderTopLeftRadius: 26, borderTopRightRadius: 26 }} contentContainerStyle={{ padding: 20, gap: 14, paddingBottom: shut || instead ? insets.bottom + 20 : 12 }}>
         <View accessible accessibilityLabel={`From where you are now, to ${trip.name}${chosen.detail ? `, ${chosen.detail}` : ''}`} style={{ gap: 2 }}>
           <T variant="hero">{trip.name}</T>
+          {via.some((v) => v.name) ? <T variant="small">{`By way of ${via.flatMap((v) => v.name ?? []).join(', ')}`}</T> : null}
           {trip.arrival || chosen.detail ? <T variant="small">{trip.arrival ? `Arriving at: ${trip.arrival}` : chosen.detail}</T> : null}
         </View>
         {closed ? <ClosedNote place={closed.place} /> : null}
@@ -183,7 +184,7 @@ export default function RoutePreview() {
           <View style={{ gap: 10 }}>
             <View accessible accessibilityLiveRegion="polite" style={{ gap: 4 }}><T style={{ fontWeight: '800' }}>{problem}</T><T>{instead.offline ? 'Your maps app may still have the way.' : 'Your maps app can take you there now.'}</T></View>
             <Row gap={8} style={{ flexWrap: 'wrap' }}>
-              {mapsAppsFor(trip.to, walk).map((a) => <Button key={a} title={NAV_NAME[a]} icon="open-outline" onPress={() => { openIn(a, trip.to, { walk, name: trip.name }); }} />)}
+              {mapsAppsFor(trip.to, walk, via).map((a) => <Button key={a} title={NAV_NAME[a]} icon="open-outline" onPress={() => { openIn(a, trip.to, { walk, name: trip.name, via }); }} />)}
             </Row>
             <Button title="Keep trying" icon="refresh" kind="secondary" onPress={() => find()} />
             {instead.saved ? <T variant="small">{instead.saved}</T> : null}
@@ -215,7 +216,7 @@ export default function RoutePreview() {
           {by && !by.onPhone && !route ? <T variant="small">{`This tells ${by.name} where you are and where you’re going, once. Nobody else is told.`}</T> : null}
           <Row gap={8} style={{ alignItems: 'center' }}>
             <T variant="small">Or use</T>
-            {mapsAppsFor(trip.to, walk).map((a) => <Button key={a} title={NAV_NAME[a]} kind="secondary" style={{ flex: 1, paddingHorizontal: 6 }} onPress={() => { openIn(a, trip.to, { walk, name: trip.name }); }} />)}
+            {mapsAppsFor(trip.to, walk, via).map((a) => <Button key={a} title={NAV_NAME[a]} kind="secondary" style={{ flex: 1, paddingHorizontal: 6 }} onPress={() => { openIn(a, trip.to, { walk, name: trip.name, via }); }} />)}
           </Row>
         </View>
       )}
