@@ -1,6 +1,6 @@
 # Our map on the car's screen (CarPlay and Android Auto)
 
-Written 2 January 2027. The rules were read that day on Apple's and Google's own pages (links at the end). **Nothing has been sent to Apple or Google, and nothing is built yet.** It will be off in every version until Kara says otherwise.
+Written 2 January 2027. The rules were read that day on Apple's and Google's own pages (links at the end). **Nothing has been sent to Apple or Google.** A first bare map for CarPlay is written, and has not been made into an app or seen on any screen yet. It will be off in every version until Kara says otherwise.
 
 ## The short answer
 
@@ -12,7 +12,7 @@ Written 2 January 2027. The rules were read that day on Apple's and Google's own
 
 | # | What | When | How long |
 |---|---|---|---|
-| 1 | **Send Apple's form.** The words are ready in `CARPLAY_REQUEST.md`. It has to be the account's owner, which is Kara. It also means agreeing to Apple's CarPlay terms: read them first | When the practice iPhone passes its directions check, and there is a real picture of our map on a practice car screen | 15 min |
+| 1 | **Send Apple's form.** The words are ready in `CARPLAY_REQUEST.md`. It has to be the account's owner, which is Kara. It also means agreeing to Apple's CarPlay terms: read them first | **Not yet.** When Kara has done a real drive with our directions and says yes, and there is a real picture of our map on a practice car screen | 15 min |
 | 2 | **Look for Apple's answer** in the email, and on Apple's developer site: Certificates, Identifiers & Profiles › Identifiers › our app › Capability Requests › Status | Every week or so | 1 min |
 | 3 | **Once Apple says yes:** same place, Capabilities tab, switch CarPlay on, Save | After the yes | 3 min |
 | 4 | **Google Play's private (internal) test:** the permanent signing key, then the app put in it. It is the same step the Play launch already needs (`LAUNCH_CHECKLIST.md`, `RELEASE_SIGNING.md`) | Before Android Auto can be tried in a real car | See those pages |
@@ -50,7 +50,7 @@ People who get a quick yes seldom write about it, so the real picture may be kin
 
 | Rule | Us |
 |---|---|
-| Turn-by-turn directions with upcoming turns | 🟡 the practice Samsung passed; the practice iPhone failed some checks, since mended, and a clean run isn't written down. Off in the versions people have; **never yet on a real road** |
+| Turn-by-turn directions with upcoming turns | 🟡 run 124: the practice Samsung passed all of it. On the practice iPhone every step of the directions passed; the walkthrough was marked failed at its last check, for a 33 second hole in the recorded trip. The phone's own log shows the Mac gave it no new position for 32.6 seconds just then, and the check now measures that. Off in the versions people have; **no drive on a real phone yet** |
 | The CarPlay app must be "designed primarily" for directions | ❓ The app is first of all a map of where you've been. On the car's screen it will be directions and our map only. Apple judges |
 | The map is only a map: no words, buttons or panels drawn on it | 🔨 no photos, no cards, no sky over it |
 | Next turn, lists and buttons use Apple's own shapes | 🔨 |
@@ -116,13 +116,16 @@ If Apple brings simulators back, or ours turns out bigger than expected, look at
 - **The map:** the native MapLibre view straight in CarPlay's window (`CPWindow`) and in a `Presentation` on Android's car surface, not a React Native screen. Same MapLibre already in the app, same style, colours and lamp pictures. Two reasons: the Samsung one above, and `MLRNMapView` stops drawing when the phone's app is not in front (`onHostPause`), which is most of a drive.
 - **The look:** `GuideMap.tsx` has its layers inside the component. Move them into one list that the phone and the car both read, so they can't drift apart.
 - **The brain:** `services/guidance.ts` is already one trip, outside any page, and hears the recording's positions with the screen off. The car only listens to it and presses the same `startGuidance` and `endGuidance`. No second route, position watch or voice.
-- **Switch:** `EXPO_PUBLIC_CAR=1`, and only where `NAVIGATION` is on. The config plugin adds the scene, the entitlement `com.apple.developer.carplay-maps`, the Android service, `NAVIGATION_TEMPLATES` and `ACCESS_SURFACE` only then, and the module is left out otherwise (as `withWorkCalendar` does). A test compares the made files, off against today.
-- **Signing:** with the entitlement in but not granted, a real iPhone build can't be signed. So ios.yml must refuse `EXPO_PUBLIC_CAR` until Apple's yes. A simulator build is signed without Apple's profile. That it opens in the CarPlay window that way is what others report, not what Apple writes ("requires a provisioning profile"[A7]), so the first run is there to find out.
+- **Switch:** `EXPO_PUBLIC_CAR=1`, and only where `NAVIGATION` is on. The config plugin adds the scene, the entitlement `com.apple.developer.carplay-maps`, the app's own file for the car and the two maps only then (`plugins/withCar.js`, `plugins/car/`); Android's service and its two permissions come next, the same way. Off, it hands the settings back untouched: the iPhone project made with the switch off is the same, file for file, as the one made without the plugin at all (only Xcode's random numbers differ), and so is the stores'. `carSwitch.test.ts` keeps it so.
+- **Signing:** with the entitlement in but not granted, a real iPhone build can't be signed. So `EXPO_PUBLIC_CAR` may not appear in ios.yml until Apple's yes (the test says so), and a store build leaves the car out even if it does. A simulator build is signed without Apple's profile. That it opens in the CarPlay window that way is what others report, not what Apple writes ("requires a provisioning profile"[A7]), so the first run is there to find out.
 - **Directions are off in every store-type build** (`NAVIGATION = !STORE && …`), and TestFlight's is one. That has to change, by Kara's yes, before CarPlay means anything for Savannah or Connor.
 - **Xcode 27:** uploads must use it from April 2027 (Apple's ITMS-90725 notice). After that the practice window and the real build are made by two different Xcodes, and CarPlay checks need a real iPhone.
 - **Android practice:** the car emulator (Android Automotive, an image **without** Play) runs the library without a Play install, but needs its own variant with `app-automotive` and `CarAppActivity`. Google's Desktop Head Unit is closer to Android Auto, but wants a phone signed in to Play with Android Auto up to date, and its page doesn't say whether it shows a sideloaded library app. Settle in step 6.
 
-None of this has been compiled. It comes from reading Apple's guide, Google's pages, our code and the library's.
+- **Practice iPhone:** a commit with `[car]` runs one job by itself (live-test.yml, `tools/live-test/car.sh`): makes its own copy of the app, opens the Simulator's CarPlay window from its menu, finds the app on the car's home page, presses it, and keeps pictures: driving, phone locked, phone opened beside it. `car.txt` says which it was: the map is there; the map isn't; the app wasn't listed; or the Mac showed no car screen, and then nothing is known about the app. The pictures are in the release `live-test-car-b<run>`.
+- **The bare map knows nothing of a trip yet.** It is the everyday map, day and night, following the phone's position, with closer, further out, move and back to the car. No directions, no list, no voice. The car can open it with the phone's page never started.
+
+The iPhone project has been made here with the switch on and looked through. **Nothing has been compiled:** there is no Mac here, so the first `[car]` run is the first compile too.
 
 ## Sources (all opened on 2 January 2027 unless it says otherwise)
 

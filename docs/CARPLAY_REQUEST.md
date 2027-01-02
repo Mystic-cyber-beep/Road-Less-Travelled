@@ -4,7 +4,7 @@
 
 We couldn't see the form (it needs Kara's sign-in), so the boxes may have other names. Put each answer where it fits. **If it asks something that isn't here, stop and send us the words.** Read the terms before agreeing: they are between Kara and Apple.
 
-Check on the day that every line is still true. Change it if it isn't. **Not before the practice iPhone passes its whole directions check:** runs 115 and 119 each found something wrong there; the fixes are in and a clean run isn't written down yet.
+Check on the day that every line is still true. Change it if it isn't. **This stays unsent until Kara has done a real drive with our directions and says yes.** So far only practice phones have done it (run 124: the practice Samsung passed all of it. On the practice iPhone every step of the directions passed; the walkthrough was marked failed at its last check, for a 33 second hole in the recorded trip. The phone's own log shows the Mac gave it no new position for 32.6 seconds just then, and the check now measures that). Nobody has driven with them on a real phone.
 
 ## Short answers
 
@@ -51,7 +51,7 @@ Before sending, look for a home address, a saved place, a name or a real trip in
 
 ## When to send it
 
-Apple says to ask early, before building. Our advice: once the practice iPhone passes its directions check, and as soon as picture 2 exists. Change "have started planning" to what is true then. If picture 2 takes more than a week or so, send it without, because the waiting is the slow part.
+Apple says to ask early, before building. Ours waits for two things: a real drive by Kara with our directions, and Kara's yes. Picture 2 should be there by then; if it isn't, send it without, because the waiting is the slow part. Change "have started planning" to what is true then.
 
 ## After sending
 
