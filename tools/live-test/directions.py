@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """What was learned from flows/22-directions.yaml: times, frames, and (Android) whether the phone was really asked to speak.
   directions.py <android|ios> <folder> <PASS|FAIL of the walkthrough itself>"""
-import json, re, sys
+import json, re, shutil, subprocess, sys
 from pathlib import Path
 
 def speech(d: Path, app='app.roadlesstravelled'):
@@ -18,6 +18,19 @@ def speech(d: Path, app='app.roadlesstravelled'):
         ids = {m[1] for m in re.finditer(r'piid:(\d+) (?:u(?:id)?/pid):(\d+)/', a) if m[2] in engines}
         played = max(played, sum(1 for m in re.finditer(r'piid:(\d+) (?:event|state):started', a) if m[1] in ids))
     return {'joined_voice': bool(joined) or held, 'held_open': held, 'engine': sorted(engines.values()), 'times_heard_playing': played}
+
+def drawn(png: Path, top: float, bottom: float):
+    """How much of a picture between two heights isn't black, in hundredths. None: it can't be looked at."""
+    raw = subprocess.run(['ffmpeg', '-v', 'error', '-i', str(png), '-vf', f'crop=iw:ih*{bottom - top:.3f}:0:ih*{top},scale=90:-1', '-pix_fmt', 'gray', '-f', 'rawvideo', '-'], capture_output=True).stdout
+    return round(100 * sum(v > 24 for v in raw) / len(raw), 1) if len(raw) > 500 else None
+
+def unlocked(out: Path):
+    """The guide after the phone was locked: its words at the top and its map below are both there. What is wrong, or None."""
+    if not shutil.which('ffmpeg'): return None
+    p = next(iter(sorted(out.rglob('22-unlocked.png'), key=lambda q: -q.stat().st_mtime)), None)
+    if not p: return 'there is no picture of it after unlocking'
+    sky, land = drawn(p, 0.06, 0.28), drawn(p, 0.35, 0.85)
+    return None if sky is not None and land is not None and min(sky, land) > 25 else f'after unlocking it was black (words {sky}%, map {land}% drawn)'
 
 def frames(d: Path):
     f = (d / 'frames.txt').read_text(errors='replace') if (d / 'frames.txt').exists() else ''
@@ -65,6 +78,7 @@ def main():
         got['speech'] = s; got['drawn'] = f
         if not s['joined_voice']: wrong.append('Android has no record of the app asking for its voice' + ('' if s['engine'] else ' (this pretend phone has no voice installed)'))
     if flow != 'PASS': wrong.append('the walkthrough itself failed')
+    if flow == 'PASS' and (black := unlocked(d.parent)): wrong.append(black)
     (d / 'measured.json').write_text(json.dumps({'measured': got, 'wrong': wrong}, indent=2) + '\n')
     print(f"{'FAIL' if wrong else 'PASS'} 22-directions-measured ({'; '.join(wrong) + '; ' if wrong else ''}{json.dumps(got)})")
     return 1 if wrong else 0

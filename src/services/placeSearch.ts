@@ -5,7 +5,9 @@ import { COUNTRIES } from '../core/postRegions';
 import { fmtKm } from '../core/units';
 import type { Pin } from '../core/pins';
 import { isTown, namesLike, spellingsFor } from '../core/townNames';
-import { catalogue, catalogueEntryFor, matchCatalogue, regionLabel, stateName } from './catalogue';
+import { catalogue, catalogueEntryFor, matchCatalogue, regionLabel, stateName, sortSome } from './catalogue';
+import type { Steps } from '../core/bySteps';
+import { inSteps } from './pauses';
 import { NearPlace, findNear, nearKept } from './nearby';
 import { Area, Place, SearchOptions, roughly, searchAreas, searchPlaces } from './geocode';
 import { onForget } from '../state/forget';
@@ -83,6 +85,10 @@ export async function searchMap(typed: string, near?: LonLat, o?: SearchOptions)
   kept.set(key, { at: Date.now(), r });
   return r;
 }
+
+let sorted: Promise<unknown> | null = null;
+/** The same a little at a time, so the keyboard opens and every press is answered meanwhile (it held a practice phone up for 1.3 s). */
+export const sortNames = (): Promise<unknown> => (sorted ??= inSteps('sorting names', (function* (): Steps<void> { while (!sortSome()) yield; })()).catch(() => { sorted = null; }));
 
 /** What the app itself knows by that name. Works offline. */
 export function searchApp(typed: string): Scored[] {

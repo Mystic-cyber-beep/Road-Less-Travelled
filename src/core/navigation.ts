@@ -8,7 +8,7 @@ import { fmtKm, fmtShort, unitsAreMiles } from './units';
  *
  * SIMULATED ONLY. Tested with made-up GPS; nobody has driven with it.
  */
-export type Turn = 'start' | 'straight' | 'slight-left' | 'left' | 'sharp-left' | 'slight-right' | 'right' | 'sharp-right' | 'u-turn' | 'merge' | 'exit-left' | 'exit-right' | 'roundabout' | 'ferry' | 'arrive';
+export type Turn = 'start' | 'straight' | 'slight-left' | 'left' | 'sharp-left' | 'slight-right' | 'right' | 'sharp-right' | 'u-turn' | 'merge' | 'exit-left' | 'exit-right' | 'roundabout' | 'ferry' | /** a stop on the way, named as its road */ 'stop' | 'arrive';
 export interface RouteStep { turn: Turn; /** metres from the start of the route */ at: number; road?: string; /** which way out of a roundabout */ exit?: number }
 
 /**
@@ -33,6 +33,8 @@ export interface Route {
   about?: RoadFact[];
   /** metres of it that are gravel or dirt, and metres on roads never been on, where that's known */
   unsealed?: number; fresh?: number;
+  /** places it goes by way of, and how far along the line each is */
+  stops?: { at: LonLat; name?: string; along: number }[];
   /** on foot */
   walk?: boolean;
   /** what this route can't know, said before leaving */
@@ -82,14 +84,17 @@ export const STALE_MS = 10_000;
 
 interface Near { along: number; dist: number; heading: number }
 /** The nearest part of the route between two distances along it. */
-function nearest(p: RoutePlan, at: LonLat, from: number, to: number): Near | null {
+function nearest(p: RoutePlan, at: LonLat, from: number, to: number, ok?: (n: Near) => boolean): Near | null {
   let best: Near | null = null;
   const { line } = p.route;
   for (let i = 1; i < line.length; i++) {
     if (p.along[i] < from) continue;
     if (p.along[i - 1] > to) break;
+    if (p.along[i] - p.along[i - 1] < 0.3 && line.length > 2) continue; // the same point twice has no direction
     const r = projectToSegment(at, line[i - 1], line[i]);
-    if (!best || r.dist < best.dist) best = { along: p.along[i - 1] + (p.along[i] - p.along[i - 1]) * r.t, dist: r.dist, heading: bearing(line[i - 1], line[i]) };
+    if (best && r.dist >= best.dist) continue;
+    const here = { along: p.along[i - 1] + (p.along[i] - p.along[i - 1]) * r.t, dist: r.dist, heading: bearing(line[i - 1], line[i]) };
+    if (!ok || ok(here)) best = here;
   }
   return best;
 }
@@ -127,10 +132,16 @@ export function stepNav(p: RoutePlan, s: NavState, f: NavFix): NavState {
   const reach = Math.max(300, gap * 40);
   const moving = (f.speed ?? 0) > 3 && f.heading != null && f.heading >= 0;
   const facing = (n: Near) => !moving || bearingDiff(f.heading!, n.heading) < 100;
-  let on = s.phase === 'waiting' ? nearest(p, f.lonlat, 0, end) : nearest(p, f.lonlat, s.along - 60, s.along + reach);
+  // a way that ends where it began: at the start, the end is just as near
+  const round = end > 500 && haversine(p.route.line[0], p.to) < THERE, early = round && s.along < end / 2;
+  const begin = s.phase === 'waiting' && round ? nearest(p, f.lonlat, 0, 300) : null;
+  let on = s.phase === 'waiting' ? begin && begin.dist <= tolerance ? begin : nearest(p, f.lonlat, 0, end) : nearest(p, f.lonlat, s.along - 60, s.along + reach);
   if (!on || on.dist > tolerance || !facing(on)) {
-    const ahead = nearest(p, f.lonlat, s.along, end); // cut a corner and joined it further on
+    const ahead = nearest(p, f.lonlat, s.along, round && s.along < 300 ? end / 2 : end); // cut a corner and joined it further on
     if (ahead && ahead.dist <= tolerance && facing(ahead)) on = ahead;
+    // turned around at a stop: the road back is the road in, so only which way they face tells the two apart
+    const back = moving && p.route.stops?.find((x) => Math.abs(x.along - s.along) < 100), home = back ? nearest(p, f.lonlat, back.along, back.along + reach, facing) : null;
+    if (home && home.dist <= tolerance && (!on || !facing(on) || on.dist > tolerance)) on = home;
   }
   const direct = haversine(f.lonlat, p.to), away = goneFrom(p, s, f, on), gone = !!away && away.n >= GONE.n && f.t - away.since >= GONE.ms;
   next.leaving = away;
@@ -145,8 +156,28 @@ export function stepNav(p: RoutePlan, s: NavState, f: NavFix): NavState {
     if (s.phase !== 'off' && (gone || (next.strays >= STRAYS && f.t - next.strayAt >= STRAY_MS))) next.phase = 'off';
   }
   // near the place itself, whichever way in was taken; but not while passing it on the way somewhere further round
-  if (direct <= THERE && (!fits || end - next.along < 200)) return { ...next, phase: 'arrived', along: end, short: 0 };
+  if (direct <= THERE && !(early && next.along < end / 2) && (!fits || end - next.along < 200)) return { ...next, phase: 'arrived', along: end, short: 0 };
   return next;
+}
+
+/**
+ * Which way they are really going. Some phones give a direction that is old or simply wrong; where they have been in the last few
+ * seconds isn't. So when they have plainly moved in a straight line another way, that is believed instead.
+ */
+export function trueHeading(before: readonly NavFix[], f: NavFix): number | null {
+  const said = f.heading != null && f.heading >= 0 ? f.heading : null;
+  if (f.acc == null || f.acc > 25) return said;
+  let gone = 0, next = f;
+  for (let i = before.length - 1; i >= 0 && f.t - before[i].t <= 6_000; i--) {
+    const b = before[i]; if (b.acc == null || b.acc > 25) return said;
+    gone += haversine(b.lonlat, next.lonlat); next = b;
+    const straight = haversine(b.lonlat, f.lonlat);
+    if (straight < Math.max(15, f.acc * 1.5)) continue;
+    if (straight < gone * 0.95) return said; // round a corner, or back the way they came
+    const way = bearing(b.lonlat, f.lonlat);
+    return said == null || bearingDiff(said, way) > 60 ? way : said;
+  }
+  return said;
 }
 
 /** Asking costs signal, battery and maybe money: wait longer each time, and stop after six. */
@@ -213,10 +244,11 @@ export function noticeWords(n: NavView['ahead'][number], now: number): string {
 const DO: Record<Turn, string> = {
   start: 'Head off', straight: 'Continue', 'slight-left': 'Keep left', left: 'Turn left', 'sharp-left': 'Turn sharp left',
   'slight-right': 'Keep right', right: 'Turn right', 'sharp-right': 'Turn sharp right', 'u-turn': 'Turn around when it’s safe and allowed',
-  merge: 'Merge', 'exit-left': 'Take the exit on the left', 'exit-right': 'Take the exit on the right', roundabout: 'Enter the roundabout', ferry: 'Take the ferry', arrive: 'Arrive',
+  merge: 'Merge', 'exit-left': 'Take the exit on the left', 'exit-right': 'Take the exit on the right', roundabout: 'Enter the roundabout', ferry: 'Take the ferry', stop: 'Your stop', arrive: 'Arrive',
 };
 export function turnWords(s: RouteStep): string {
   if (s.turn === 'roundabout' && s.exit) return `At the roundabout, take exit ${s.exit}${s.road ? ` onto ${s.road}` : ''}`;
+  if (s.turn === 'stop') return s.road ? `${DO.stop}: ${s.road}` : DO.stop;
   return `${DO[s.turn]}${s.road && s.turn !== 'arrive' && s.turn !== 'u-turn' ? ` ${s.turn === 'straight' || s.turn === 'start' ? 'on' : 'onto'} ${s.road}` : ''}`;
 }
 /** "300 m", "1.4 km": rounded so the number doesn't flicker, and never closer than GPS can tell. */
