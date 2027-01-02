@@ -13,9 +13,9 @@ Never use your phone while driving. Set things up before you leave, or ask a pas
 
 ## Getting a new phone
 
-Sign in under Profile → Privacy and backup → Account and backup on the old phone and wait for "All backed up", then sign in with the same email on the new one.
+Sign in under Profile → Privacy and backup → Account and backup on the old phone and tap Back up now. When it says "All of this is backed up" or "The rest is backed up", sign in with the same email on the new one. Until then it says how many things are not backed up yet.
 
-**The backup doesn't hold everything yet.** Walks and steps, trip notes, what a trip was for, photos on trips and My Pins stay on your phone, and Want to go places come back marked as been. To bring those too, or if you have no account, use Profile → Privacy and backup → Privacy and your data → Export all my data, choose "With photos", keep the file somewhere safe, and restore it on the new phone.
+**The backup doesn't hold everything yet.** Walks and steps, trip notes, what a trip was for, photos on trips and My Pins stay on your phone, and the same page says how many. Want to go places are backed up, and come back as Want to go. To bring the rest too, or if you have no account, use Profile → Privacy and backup → Privacy and your data → Export all my data, choose "With photos", keep the file somewhere safe, and restore it on the new phone.
 
 ## Wanderer subscriptions
 

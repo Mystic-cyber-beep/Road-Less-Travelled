@@ -23,3 +23,9 @@ test('no page says it another way', () => {
   const says = (readdirSync('src', { recursive: true }) as string[]).filter((f) => /\.tsx?$/.test(f) && !f.includes('__tests__') && /all backed up|everything (is|’s) (backed|safe)|everything comes back|Backed up as/i.test(readFileSync(`src/${f}`, 'utf8').replace(/\/\*[^]*?\*\/|\/\/.*/g, '')));
   expect(says).toEqual([]);
 });
+
+test('the support page quotes what Account and backup really says', () => {
+  const page = require('fs').readFileSync(require('path').join(__dirname, '../../../docs/legal/SUPPORT.md'), 'utf8') as string, all = b({}), some = b({ kept: { walks: 2, notes: 0, pins: 1 } });
+  for (const x of [all, some]) expect(page).toContain(`"${backupWords(x as any).line.replace(/\.$/, '')}"`);
+  expect(page).not.toMatch(/All backed up|marked as been/); expect(page).toContain('come back as Want to go');
+});
