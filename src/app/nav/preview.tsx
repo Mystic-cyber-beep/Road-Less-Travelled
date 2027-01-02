@@ -50,7 +50,7 @@ export default function RoutePreview() {
   const [turns, setTurns] = useState(false);
   const [got, setGot] = useState<string | null>(null);
   const locked = useDriverLocked();
-  const { height } = useWindowDimensions(), poster = useGuidePoster(chosen?.lonlat);
+  const { height } = useWindowDimensions(), poster = useGuidePoster();
   const onMapNow = !locked && !!chosen, bar = (onMapNow ? poster.look.night : t.dark) ? 'light' : 'dark';
   useStatusBar(bar, t.dark ? 'light' : 'dark');
   const [prefs, setPrefs] = useState<RoutePrefs>({});
@@ -198,7 +198,7 @@ export default function RoutePreview() {
           'These directions have never been tried on a real road.',
           'It doesn’t know today’s traffic, roadworks, floods, fires or closed roads, so the time is an estimate. There may be tolls or gates the map doesn’t have.',
           mapOf ? `The road map is from ${new Date(mapOf).toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' })}. A road opened or changed since then isn’t on it.` : 'A new or changed road may be missing.',
-          walk ? 'Footpaths, steps and crossings are only as good as the map.' : 'Banned turns and one-way streets are followed where the map has them. It doesn’t know lanes. A speed limit shown may be wrong or missing.',
+          walk ? 'Footpaths, steps and crossings are only as good as the map.' : 'Banned turns and one-way streets are followed where the map has them. It doesn’t know lanes or speed limits.',
           trip.arrival || trip.person ? null : 'We haven’t checked where to park or enter.',
           by?.onPhone ? 'The phone works the way out itself, so nobody is told where you are or where you’re going. Roads it doesn’t have yet come from OpenStreetMap, which sees only the area.' : null,
           by?.onPhone ? 'Leave the route and it finds a new way by itself, even with no reception.' : null,

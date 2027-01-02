@@ -13,7 +13,7 @@ export type Whose = 'account' | 'named' | 'drawn' | 'phone';
 /** Settings (`kv`). A name ending in `:` or `_` is the beginning of many. */
 export const SETTINGS: Record<string, Whose> = {
   // where somebody lives and has been
-  'own:places': 'account', mapView: 'account', 'closer:been': 'account', smallSteps: 'account', 'outings:ends': 'account', 'home:area': 'account', 'hide:number': 'account', unlit: 'account', 'discover:dealt': 'account', 'discover:last': 'account', tripLight: 'account', 'postcard:asked': 'account',
+  'own:places': 'account', mapView: 'account', 'closer:been': 'account', smallSteps: 'account', 'outings:ends': 'account', 'nav:going': 'account', 'home:area': 'account', 'hide:number': 'account', unlit: 'account', 'discover:dealt': 'account', 'discover:last': 'account', tripLight: 'account', 'postcard:asked': 'account',
   // who they are
   me: 'account', 'map:look': 'account', 'me:picture': 'named', 'achievements:': 'named', 'contrib:name': 'account', 'gems:age': 'account',
   // My Pins, outings, adventures, work
@@ -38,7 +38,7 @@ export const SETTINGS: Record<string, Whose> = {
   recording: 'named', 'startGap:': 'named', 'startSteps:': 'named',
   // how the app looks and behaves on this phone
   theme: 'phone', 'theme:nightMap': 'phone', palette: 'phone', 'look:offer': 'phone', mapPref: 'phone', 'map:poster': 'phone', 'map:lit': 'phone', 'map:light': 'phone', settings: 'phone', showUnexplored: 'phone',
-  'explore:wander': 'phone', 'explore:cardSmall': 'phone', 'explore:places': 'phone', 'nav:app': 'phone', 'nav:mute': 'phone', leftRight: 'phone', onboarded: 'phone',
+  'explore:wander': 'phone', 'explore:cardSmall': 'phone', 'explore:places': 'phone', 'nav:app': 'phone', 'nav:mute': 'phone', 'nav:told': 'phone', leftRight: 'phone', onboarded: 'phone',
   // automatic recording and what the phone allows
   autoTrack: 'phone', autoMisses: 'phone', 'auto:anchor': 'phone', 'auto:log': 'phone', 'auto:zoneLost': 'phone', 'auto:watchSince': 'phone', 'auto:blockedSaid': 'phone', 'auto:motionSeen': 'phone', 'auto:ridesFrom': 'phone', 'auto:pausedSaid': 'phone', 'auto:pausedLooks': 'phone',
   'asked:notifications': 'phone', 'notices:missed': 'phone', 'walk:steps': 'phone', 'steps:now': 'phone', widgetStatus: 'phone',
@@ -58,12 +58,12 @@ export const SETTINGS: Record<string, Whose> = {
  * behaves, and what repairs are done. The rest of the phone's goes, because places kept for reception, or where automatic recording
  * waits, can tell where they live. Automatic recording is switched off (dataExport.ts, deleteEverything): nobody is followed who just left.
  */
-export const STAYS: string[] = ['theme', 'theme:nightMap', 'palette', 'look:offer', 'mapPref', 'map:poster', 'map:lit', 'map:light', 'settings', 'showUnexplored', 'explore:wander', 'explore:cardSmall', 'explore:places', 'nav:app', 'nav:mute', 'leftRight',
+export const STAYS: string[] = ['theme', 'theme:nightMap', 'palette', 'look:offer', 'mapPref', 'map:poster', 'map:lit', 'map:light', 'settings', 'showUnexplored', 'explore:wander', 'explore:cardSmall', 'explore:places', 'nav:app', 'nav:mute', 'nav:told', 'leftRight',
   'cloudConfig', 'asked:notifications', 'repair:journeyTimes', 'repair:journeyTimes:v1', 'repair:pausedTimes:v1', 'offline:places:',
   'steps:now']; // a number that says nothing: without it an iPhone would give the next person the last week's steps of the one who left
 
 /** Of a person's, what names their places and people: put away as soon as they sign out, not only when somebody else signs in. The rest stays to be seen (services/cloud.ts, signOut). */
-export const LEAVES = { one: ['own:places', 'outings:ends', 'feed:places:recent', 'community:feed:scope'], many: ['feed:places:v1:'], tables: ['members'] };
+export const LEAVES = { one: ['own:places', 'nav:going', 'outings:ends', 'feed:places:recent', 'community:feed:scope'], many: ['feed:places:v1:'], tables: ['members'] };
 
 /** In statements that name somebody and yet aren't a late save of theirs (db.ts): a road a family member shares, and roads already on the phone going from one name to another. */
 export const SHARED = '/* shared by a member */', MOVED = '/* already here */';

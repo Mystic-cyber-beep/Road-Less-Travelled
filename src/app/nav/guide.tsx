@@ -3,7 +3,7 @@ import { router } from 'expo-router';
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import React, { useEffect, useState } from 'react';
-import { AccessibilityInfo, Pressable, View, useWindowDimensions } from 'react-native';
+import { AccessibilityInfo, BackHandler, Pressable, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { GuideMap, Sky, useGuidePoster } from '../../components/GuideMap';
 import { useStatusBar } from '../../components/brand';
@@ -12,7 +12,7 @@ import { LETS_GO } from '../../config/release';
 import { LonLat, bearing, compassWord } from '../../core/geo';
 import { PLACE_KINDS } from '../../core/places';
 import { contrast } from '../../core/posterMap';
-import { Turn, awayWords, limitWords, noticeWords, turnWords } from '../../core/navigation';
+import { Turn, awayWords, noticeWords, turnWords } from '../../core/navigation';
 import { holdAwake } from '../../services/keepAwake';
 import { Guidance, Offer, askAgain, canAsk, clock, endGuidance, offerAt, onPhone, thereWords, useGuidance } from '../../services/guidance';
 import { NAV_NAME } from '../../core/navApps';
@@ -35,12 +35,15 @@ const LEAN: Partial<Record<Turn, string>> = { 'slight-left': '-35deg', 'slight-r
  */
 export default function Guide() {
   const t = useTheme(), insets = useSafeAreaInsets(), { height, fontScale } = useWindowDimensions(), muted = useMuted();
-  const g = useGuidance(), v = g?.view, done = v?.phase === 'arrived', going = !!g && !done, poster = useGuidePoster(g?.trip.to), bar = done || poster.look.night ? 'light' : 'dark';
+  const g = useGuidance(), v = g?.view, done = v?.phase === 'arrived', going = !!g && !done, poster = useGuidePoster(), bar = done || poster.look.night ? 'light' : 'dark';
   // the map's own room, as measured: a phone's bars aren't always in the height it gives
   const [room, setRoom] = useState(0);
   useStatusBar(bar, bar);
   useEffect(() => () => { endGuidance(); hush(); }, []);
   useEffect(() => (going ? holdAwake() : undefined), [going]);
+  // the phone's own Back would end the directions, so on the move it does nothing either
+  const shut = !!g && g.moving && !g.trip.helper;
+  useEffect(() => { if (!shut) return; const sub = BackHandler.addEventListener('hardwareBackPress', () => true); return () => sub.remove(); }, [shut]);
   // spoken once each, in time to act on; by the screen reader instead when somebody uses one
   useEffect(() => {
     const line = g?.line;
@@ -84,12 +87,6 @@ export default function Guide() {
           <View style={{ gap: 10 }} pointerEvents="box-none">
             <Row gap={10} style={{ alignItems: 'flex-end' }}>
               <View accessible style={[chip, { flexShrink: 1 }]}><T variant="h2" color={DARK}>{fmtDuration(v.leftSec * 1000)} · {fmtKm(v.left)}</T></View>
-              <View style={{ flex: 1 }} />
-              {v.limit != null ? (
-                <View accessible accessibilityLabel={`Speed limit ${limitWords(v.limit)}, says the map. It may be wrong.`} style={[chip, { alignItems: 'center', paddingVertical: 5 }]}>
-                  <T variant="h2" color={DARK}>{limitWords(v.limit)}</T><T variant="small" color={DARK}>may be wrong</T>
-                </View>
-              ) : null}
             </Row>
             {!pressable ? null : (
               <View style={{ gap: 10 }}>
@@ -113,7 +110,7 @@ const CREAM = '#FFF3DE', DARK = '#3A0E05';
 
 /** The end of the way: the place's own photo when it has one, or its spot on the map; and one thing worth doing there. */
 function MadeIt({ g }: { g: Guidance }) {
-  const insets = useSafeAreaInsets(), { height } = useWindowDimensions(), poster = useGuidePoster(g.trip.to), list = usePlaceGallery(g.trip.place), photo = g.trip.place ? heroOf(g.trip.place, list) : null;
+  const insets = useSafeAreaInsets(), { height } = useWindowDimensions(), poster = useGuidePoster(), list = usePlaceGallery(g.trip.place), photo = g.trip.place ? heroOf(g.trip.place, list) : null;
   const [failed, setFailed] = useState(false), show = !!photo && !failed, { look } = poster, sky = Math.round(insets.top + height * 0.3), ink = show ? '#FFFFFF' : look.skyText;
   const { trip } = g, short = g.nav.short, end = short ? thereWords(g) : trip.arrival ? `${trip.name}: ${trip.arrival}` : trip.name, offer = offerAt(g, LETS_GO);
   // whichever the ground is, the offer is what stands out and Done is what doesn't
@@ -139,12 +136,15 @@ function MadeIt({ g }: { g: Guidance }) {
       </>}
       <View style={{ position: 'absolute', left: 22, right: 22, bottom: insets.bottom + 14, gap: 8 }}>
         {show ? words : null}
+        {/* it says so as they pull up: nothing to press until they have, unless a passenger has the phone */}
+        {g.moving && !trip.helper ? null : <>
         {offer ? <Button title={OFFER[offer].title} icon={OFFER[offer].icon} size="lg" kind={dark ? 'paper' : 'primary'} onPress={go[offer]} style={{ marginTop: 6 }} /> : null}
         {offer ? (
           <Pressable onPress={() => leave(() => router.back())} accessibilityRole="button" accessibilityLabel="Done" style={{ alignSelf: 'center', minHeight: 48, minWidth: 120, justifyContent: 'center', borderRadius: 24, paddingHorizontal: 20, ...(show ? {} : { backgroundColor: dark ? '#00000080' : `${CREAM}E6` }) }}>
             <T center color={show || dark ? '#FFFFFF' : DARK} style={{ fontWeight: '800', fontSize: 17 }}>Done</T>
           </Pressable>
         ) : <Button title="Done" size="lg" kind="paper" onPress={() => leave(() => router.back())} />}
+        </>}
         {show ? <T variant="small" color={ink}>{photo.credit}</T> : null}
       </View>
     </View>

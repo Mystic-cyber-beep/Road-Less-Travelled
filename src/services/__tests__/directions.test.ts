@@ -3,7 +3,7 @@ import * as path from 'path';
 import { LonLat, compassWord, encodePolyline, haversine } from '../../core/geo';
 import { NavFix, NavState, RoutePlan, asked, awayWords, newNav, planOf, rerouted, stepNav, turnWords, viewNav, wantsRoute } from '../../core/navigation';
 import { routeConfig } from '../../config/routing';
-import { askAgain, canAsk, endGuidance, guidance, offerAt, onFix, startGuidance, tick } from '../guidance';
+import { askAgain, canAsk, carryOn, clock, closedByPhone, endGuidance, guidance, leaveIt, offerAt, onFix, startGuidance, tick, unfinished } from '../guidance';
 import { heardNothing, nextWords, spokenAway, warnAt } from '../../core/navVoice';
 import { factWords, limitWords, noticeWords, unanswered } from '../../core/navigation';
 import { NoRoute, RouteProvider, believable, getRoute, providerFor, readLimits, readValhalla } from '../routing';
@@ -395,6 +395,54 @@ test('the phone’s clock put back an hour on the way: readings still count', as
   try { at(b.lonlat, Date.now()); } finally { Date.now = real; }
   expect(guidance()!.nav.fixAt!).toBeGreaterThan(first); expect(guidance()!.nav.fixAt! - first).toBeLessThan(5000); expect(guidance()!.view.gps).toBe('good');
   endGuidance();
+});
+
+describe('somebody who likes to wander', () => {
+  test('ten turns off the route in ten minutes: each gets a new way in seconds, when the phone works it out itself', async () => {
+    require('expo-location').watchPositionAsync = async () => ({ remove: () => {} });
+    const END: LonLat = [138.62, -34.9], north = (from: LonLat) => { const mid: LonLat = [138.62, from[1] + 1e-5]; return { ...plan().route, line: fine([from, mid, END]), distance: haversine(from, mid) + haversine(mid, END), steps: [] }; }; // always off to the east, and they always go on north
+    let asked = 0; const by: RouteProvider = { name: 'this phone', onPhone: true, route: async (r) => { asked++; return north(r.from); } };
+    startGuidance({ name: 'Made-up Falls', to: END }, north([138.6, -34.9]), { by, now: 0 });
+    let t = 0, off = 0, longest = 0;
+    for (; t < 600_000; ) { t += 1000; onFix({ t, lonlat: [138.6, -34.9 + (t / 1000) * 1.3e-4], acc: 8, speed: 14, heading: 0 }, t); await new Promise((r) => setTimeout(r, 0)); off = guidance()!.view.phase === 'off' ? off + 1 : 0; longest = Math.max(longest, off); }
+    expect(asked).toBeGreaterThan(20); expect(longest).toBeLessThan(10);
+    endGuidance();
+  });
+  test('with no way to be found it isn’t worked out over and over', async () => {
+    let asked = 0; const by: RouteProvider = { name: 'this phone', onPhone: true, route: async () => { asked++; throw new NoRoute('none'); } };
+    startGuidance({ name: 'Made-up Falls', to: TO }, plan().route, { by, now: 0 });
+    let t = 0; for (const x of drive([P[0], P[1], [138.6, -34.8]])) { t = x.t; onFix(x, t); await new Promise((r) => setTimeout(r, 0)); }
+    expect(t).toBeGreaterThan(600_000); expect(asked).toBeGreaterThan(1); expect(asked).toBeLessThan(9); endGuidance();
+  });
+});
+
+describe('the app closed on the way, and opened again', () => {
+  beforeEach(() => { require('expo-location').watchPositionAsync = async () => ({ remove: () => {} }); });
+  const begin = () => startGuidance({ name: 'Made-up Falls', to: TO, helper: true }, plan().route, { by: null });
+  test('it offers to carry on, with the same way, from where they are now', async () => {
+    begin(); await closedByPhone(); expect(guidance()).toBeNull();
+    const k = (await unfinished())!; expect(k.trip).toMatchObject({ name: 'Made-up Falls', helper: true }); expect(k.route.line).toHaveLength(LINE.length);
+    carryOn(k); const on = drive(P).slice(40, 50), now = clock(); on.forEach((f, i) => onFix({ ...f, t: now + 1000 * (i + 1) }, now + 1000 * (i + 1)));
+    expect(guidance()!.view).toMatchObject({ phase: 'following', next: { road: 'Pretend Street' } }); expect(guidance()!.nav.along).toBeGreaterThan(550);
+    endGuidance(); expect(await unfinished()).toBeNull();
+  });
+  test('not once they have arrived or said no, nor long after, nor for whoever signs in next', async () => {
+    begin(); const now = clock(); drive(P).forEach((f) => onFix({ ...f, t: now + f.t }, now + f.t)); expect(guidance()!.view.phase).toBe('arrived'); await closedByPhone(); expect(await unfinished()).toBeNull();
+    begin(); await closedByPhone(); expect(await unfinished()).not.toBeNull(); leaveIt(); expect(await unfinished()).toBeNull();
+    begin(); await closedByPhone(); const real = Date.now; Date.now = () => real() + 3 * 3_600_000; try { expect(await unfinished()).toBeNull(); } finally { Date.now = real; }
+    begin(); await closedByPhone(); (require('../../state/forget') as typeof import('../../state/forget')).forgetWhere(); expect(await unfinished()).toBeNull();
+  });
+  test('it is offered on the map only, in a build with directions, and never to a driver on the move', () => {
+    const read = (p: string) => fs.readFileSync(path.join(__dirname, '../../', p), 'utf8');
+    expect(read('app/(tabs)/index.tsx')).toMatch(/NAVIGATION && !atHome && !layersOpen \? <CarryOn/); expect(read('components/CarryOn.tsx')).toMatch(/locked \? <T[^>]*>[^<]*<\/T> : \(\s*<Row/);
+  });
+});
+
+test('pulling up at the place there is nothing to press until the car stops, Back included; and no speed limit is claimed', () => {
+  const src = fs.readFileSync(path.join(__dirname, '../../app/nav/guide.tsx'), 'utf8'), made = src.slice(src.indexOf('function MadeIt'));
+  expect(made.indexOf('g.moving && !trip.helper ? null')).toBeGreaterThan(0); expect(made.indexOf('g.moving && !trip.helper ? null')).toBeLessThan(made.indexOf('onPress={go[offer]}'));
+  expect(src).toMatch(/if \(!shut\) return; const sub = BackHandler\.addEventListener\('hardwareBackPress', \(\) => true\)/);
+  expect(src).not.toMatch(/limit/i);
 });
 
 describe('on arriving', () => {
