@@ -1,9 +1,11 @@
 import { LonLat, haversine } from '../core/geo';
+import { warningsIn } from '../core/careWords';
 import { Known, howWell } from '../core/guideTalk';
 import type { MapFacts } from '../core/mapFacts';
 import { foldName, indexPlaces, matchPlaces } from '../core/placeMatch';
-import { Place as Ours, placeLabel } from '../core/places';
-import { catalogueSameAs } from './catalogue';
+import { Place as Ours, THEMED_KINDS, placeLabel } from '../core/places';
+import { soundsLike } from '../core/soundsLike';
+import { catalogue, catalogueSameAs, asPlace } from './catalogue';
 import { careFor, closedLine, closureFor, dayWords } from './closures';
 import { curatedFor } from './curation';
 
@@ -11,7 +13,9 @@ import { curatedFor } from './curation';
 /** Everything written down about it, as it stands today. */
 export function knownOf(p: Ours, at = new Date()): Known {
   const c = curatedFor(p)?.curation, e = catalogueSameAs(p), k = e?.evidence?.pick, shut = closureFor(p, at), care = careFor(p), own = e?.info.access ?? p.info?.access;
-  return { name: placeLabel(p), why: c?.why ?? k?.why ?? e?.info.description ?? p.info?.description, access: c?.access ?? (/\s/.test(own ?? '') ? own : null), walk: c?.walk ?? null, read: k?.at ? dayWords(k.at) : c?.reviewedAt ? dayWords(c.reviewedAt) : null, closed: shut ? closedLine(shut) : null, care: care ? [care] : [], map: nearOnMap([p.id, ...(p.aliases ?? []), ...(e ? [e.id, ...(e.aliases ?? [])] : [])]) };
+  // one set of words is chosen to be said; a warning in any of the others is still a warning
+  const alerts = [c?.access, c?.why, k?.why, e?.info.access, e?.info.description, p.info?.access, p.info?.description].flatMap(warningsIn);
+  return { name: placeLabel(p), alerts: [...new Set(alerts)], why: c?.why ?? k?.why ?? e?.info.description ?? p.info?.description, access: c?.access ?? (/\s/.test(own ?? '') ? own : null), walk: c?.walk ?? null, read: k?.at ? dayWords(k.at) : c?.reviewedAt ? dayWords(c.reviewedAt) : null, closed: shut ? closedLine(shut) : null, care: care ? [care] : [], map: nearOnMap([p.id, ...(p.aliases ?? []), ...(e ? [e.id, ...(e.aliases ?? [])] : [])]) };
 }
 /** What the map shows near it, kept apart from what was checked (core/mapFacts.ts). On the phone already: nowhere is asked. */
 function nearOnMap(ids: string[]): Known['map'] {
@@ -38,3 +42,11 @@ export function townSaid(said: string): { town: Town; close: boolean } | null {
 export const knownOfTown = (t: Town): Known => ({ name: t.name, why: t.why, access: t.access, read: dayWords(t.at) });
 /** What is known of a town found another way: the map's own search, or something said before. */
 export const townAt = (name: string, at: LonLat): Town | null => { const t = townSaid(name); return t && !t.close && haversine(t.town.lonlat, at) < 8000 ? t.town : null; };
+
+/** "Did you mean Tanunda?": the town, or place read up on, that what was heard sounds like when it is the name of nothing. Only ever asked. */
+export function soundsOfPlace(said: string): { name: string; lonlat: LonLat; place?: Ours } | null {
+  const all: { name: string; lonlat: LonLat; place?: Ours; names: string[] }[] = [...towns().map((t) => ({ name: t.name, lonlat: t.lonlat, names: namesOfTown(t) })),
+    ...catalogue().places.filter((e) => e.name && e.evidence?.pick && !THEMED_KINDS.includes(e.kind)).map((e) => ({ name: e.name!, lonlat: e.lonlat as LonLat, place: asPlace(e), names: [e.name!, e.name!.replace(/ (National|Conservation|Recreation|Regional|Marine) (Park|Reserve)$| (Beach|Lookout|Waterfall|Falls|Reserve|Jetty)$/, '')] }))];
+  const hit = soundsLike(said, all, (x) => x.names);
+  return hit && { name: hit.name, lonlat: hit.lonlat, ...(hit.place ? { place: hit.place } : {}) };
+}

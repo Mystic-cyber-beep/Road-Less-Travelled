@@ -1,4 +1,5 @@
 import { aloud, type Topic } from './ask';
+import { type Cares, missing, split, warningsIn } from './careWords';
 import { type MapThing, type NearOnMap, mapSays } from './mapFacts';
 
 /**
@@ -6,7 +7,7 @@ import { type MapThing, type NearOnMap, mapSays } from './mapFacts';
  * its page was read. Sentences are only ever chosen here, never made up, so nothing is said that nobody checked. What can change from
  * day to day (gates, closures, fire danger) is said with the day it was read, and sends them to the page.
  */
-export interface Known { name: string; /** why go, in a line */ why?: string | null; /** the sentences kept with it */ access?: string | null; walk?: { km?: number; min?: number; grade?: string; note?: string } | null; /** the day it was read, in words */ read?: string | null; /** closed, or partly, today */ closed?: string | null; care?: string[]; /** what the map shows near it, which nobody checked */ map?: { near: NearOnMap; /** in words */ date: string } | null }
+export interface Known { name: string; /** why go, in a line */ why?: string | null; /** the sentences kept with it */ access?: string | null; walk?: { km?: number; min?: number; grade?: string; note?: string } | null; /** the day it was read, in words */ read?: string | null; /** closed, or partly, today */ closed?: string | null; care?: string[]; /** warnings written down for it anywhere else the app keeps words about it */ alerts?: string[]; /** what the map shows near it, which nobody checked */ map?: { near: NearOnMap; /** in words */ date: string } | null }
 type Kind = Topic | 'other';
 const KINDS: [Kind, RegExp][] = [
   ['fire', /fire (danger|season|ban)|catastrophic/i], ['closed', /\bclosed:|trails? (is|are) closed|track closures|being upgraded|closures\b/i],
@@ -33,6 +34,10 @@ function read(k: Known) {
   const rank = (x: { k: Kind[] }) => Math.min(...x.k.map((y) => { const i = order.indexOf(y); return i < 0 ? 99 : i; }));
   return { why: filed(k.why) ? null : k.why!.replace(/([^.!?])$/, '$1.'), all, calm: calm.map((x, i) => ({ ...x, i })).sort((a, b) => rank(a) - rank(b) || a.i - b.i), changes: all.filter((x) => !calm.includes(x)) };
 }
+/** Every warning we have for it, and what may not be said without one (core/careWords.ts). */
+const caresOf = (k: Known): Cares => ({ closed: k.closed && split(k.closed).slice(0, 2).join(' ') /* what is shut and why; what is still open is said the first time */, today: (k.care ?? []).flatMap(sentences), written: [...new Set([...warningsIn(k.why), ...sentences(k.access).flatMap(warningsIn), ...warningsIn(k.walk?.note), ...(k.alerts ?? [])])] });
+/** These words, with the warning that belongs to them after them. */
+export const withWarnings = (k: Known, said: string): string => aloud([said, ...missing(said, caresOf(k))].join(' '));
 /** The map's own word, after everything checked and never against it. */
 function fromMap(k: Known, only?: MapThing[] | 'paths'): string | null {
   const shut = !!k.closed || (k.care ?? []).length > 0 || sentences(k.access).some((s) => kindsOf(s).includes('closed'));
@@ -50,12 +55,22 @@ export function aboutIt(k: Known): { first: string; more: string[] } | null {
   // today's own word on it before what its page said the day it was read
   const warnings = [...(k.closed ? [k.closed] : []), ...care, ...shut], warn = warnings[0], map = fromMap(k);
   if (!why && !calm.length && !changes.length && !warn) return map ? { first: `${k.name}. I haven’t anything checked about it. ${map}`, more: [] } : null;
-  const lead = calm.slice(0, warn ? (why ? 0 : 1) : why ? 1 : 2), rest = [...warnings.slice(1), ...calm.slice(lead.length).map((x) => x.s)], more: string[] = [];
-  for (let i = 0; i < rest.length; i += 2) more.push(aloud(rest.slice(i, i + 2).join(' ')));
-  if (map) more.push(map);
-  const late = changes.map((x) => x.s).filter((s) => !warnings.includes(s));
-  for (let i = 0; i < late.length; i += 2) more.push(aloud(dated(k, late.slice(i, i + 2))));
-  return { first: aloud([`${k.name}.`, why, ...lead.map((x) => x.s), warn].filter(Boolean).join(' ')), more };
+  const cares = caresOf(k), lead = calm.slice(0, warn ? (why ? 0 : 1) : why ? 1 : 2), told = new Set<string>();
+  const safe = (said: string[]): string[] => { const l = [...said, ...missing(said.join(' '), cares)]; l.forEach((x) => told.add(x)); return l; };
+  const first = [`${k.name}.`, ...safe([...(why ? [why] : []), ...lead.map((x) => x.s), ...(warn ? [warn] : [])])];
+  first.push(...missing(first.join(' '), cares)); first.forEach((x) => told.add(x)); // "Henley Beach" is itself a beach to swim at
+  // a warning goes with what it is about, so only those that go with nothing are left to be said by themselves
+  const isWarning = (x: string) => warnings.includes(x) || cares.written.includes(x), loose = calm.slice(lead.length).map((x) => x.s).filter((x) => !isWarning(x)), dry: string[] = [], more: string[] = [];
+  // what needs the same warning is said together, so it isn't heard more often than it has to be
+  const needs = loose.map((x) => missing(x, cares).join()), kinds = [...new Set(needs)], rest = kinds.map((n) => loose.filter((_, i) => needs[i] === n)).flatMap((l) => (l.length % 2 && kinds.length > 1 ? [...l, ''] : l));
+  for (let i = 0; i < rest.length; i += 2) more.push(aloud(safe(rest.slice(i, i + 2).filter(Boolean)).join(' ')));
+  if (map) more.push(aloud(safe([map]).join(' ')));
+  const late = changes.map((x) => x.s).filter((s) => !isWarning(s));
+  for (let i = 0; i < late.length; i += 2) more.push(aloud(dated(k, safe(late.slice(i, i + 2)))));
+  for (const x of [...warnings, ...cares.written]) if (!told.has(x)) { told.add(x); dry.push(x); }
+  const own = dry.filter((x) => warnings.includes(x)), other = dry.filter((x) => !warnings.includes(x)), two = (l: string[]) => l.flatMap((_, i) => (i % 2 ? [] : [l.slice(i, i + 2)]));
+  // today's first; then what there is to do; last the ones about nothing already said
+  return { first: aloud(first.join(' ')), more: [...two(own).map((l) => aloud(safe(l).join(' '))), ...more, ...two(other).map((l) => aloud(changes.some((c) => l.includes(c.s)) ? dated(k, safe(l)) : safe(l).join(' ')))] };
 }
 const TOPIC_WORDS: Record<Topic, string> = { walk: 'walks', play: 'a playground', toilets: 'toilets', picnic: 'picnic spots or food', dogs: 'dogs', parking: 'parking', cost: 'what it costs', hours: 'opening hours', season: 'the best time to go', water: 'swimming', view: 'the view', fire: 'fire danger', closed: 'closures' };
 /** One thing asked about it. What we don't know is said, never filled in. */
@@ -63,11 +78,12 @@ export function aboutTopic(k: Known, topic: Topic): string {
   const { why, all } = read(k), hit = all.filter((x) => x.k.includes(topic)), yes = hit.map((x) => x.s);
   if (!yes.length && why && KINDS.find(([t]) => t === topic)![1].test(why)) yes.push(why);
   if (!yes.length) {
-    const on = ON_MAP[topic], map = on ? fromMap(k, on) : null, none = `I don’t have anything about ${TOPIC_WORDS[topic]} at ${k.name}.`;
-    return map ? (topic === 'water' ? `${none} ${map}` : map) : `${none} Check its page before you go.`;
+    const on = ON_MAP[topic], map = on ? fromMap(k, on) : null, none = `I don’t have anything about ${TOPIC_WORDS[topic]} at ${k.name}.`, warn = missing(`${map ?? ''} ${TOPIC_WORDS[topic]}`, caresOf(k));
+    return aloud([map && topic !== 'water' ? map : none, ...(topic === 'water' && map ? [map] : []), ...warn, ...(map || warn.length ? [] : ['Check its page before you go.'])].join(' '));
   }
+  const some = yes.slice(0, 2), l = [...some, ...missing(`${some.join(' ')} ${topic === 'water' || topic === 'walk' ? TOPIC_WORDS[topic] : ''}`, caresOf(k))];
   const turns = hit.some((x) => x.k.some((y) => CHANGES.includes(y)));
-  return aloud(turns ? dated(k, yes.slice(0, 2)) : yes.slice(0, 2).join(' '));
+  return aloud(turns ? dated(k, l) : l.join(' '));
 }
 /** How much of an answer there is: for counting what still needs reading up on. */
 export function howWell(k: Known): 'well' | 'some' | 'hardly' {

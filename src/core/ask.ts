@@ -9,7 +9,7 @@ import type { RoutePlan } from './navigation';
  * ever guessed: what isn't plainly one of these is null, and the app says it didn't catch it. Nobody is taken anywhere on the
  * strength of this either. It only ever leads to "Want the first one?" (services/ask.ts).
  */
-export type Ref = { /** "there", "it" */ n?: number; /** by its name */ name?: string };
+export type Ref = { /** "there", "it" */ n?: number; /** by its name */ name?: string; /** the name in the phone's other ways of hearing it */ or?: string[] };
 export type Meant =
   | { do: 'near'; what: Near; /** only what is still to come on the way */ ahead?: boolean; asked: string }
   | { do: 'place'; name: string; /** nothing but a name was said, so only the very name will do */ bare?: boolean }
@@ -44,7 +44,7 @@ const pick = (t: string): number | null => {
 };
 const ref = (w: string | undefined): Ref | null => {
   const t = (w ?? '').trim().replace(/^the /, '');
-  if (!t || /^(there|it|that|that one|that place|this|this place|here)$/.test(t)) return {};
+  if (!t || /^(there|it|that|that one|that place|this|this place|here|that town|this town)$/.test(t)) return {};
   const n = / one$|^number |^(first|second|third|last)$/.test(t) ? pick(t) : null;
   return n != null ? { n } : t.length > 2 ? { name: t } : null;
 };
@@ -80,8 +80,15 @@ function one(words: string, talk: Talk): { m: Meant; sure: boolean } | null {
   // ——— a travel guide's questions
   if (/^(whats|what is|what|what are|whats there|is there anything|anything|show me whats|tell me whats|what places are)( there)?( good| cool| nice| fun| interesting| worth seeing)?( to (see|do|visit))?( places?)? ?(close|near ?by|near|around|round|about)( by)?( to)?( me| us| here| this area)?$/.test(t) && /(close|near|around|round|about)/.test(t)
     || /^(what (should|can|could) (i|we) (see|do|visit)( today)?( (around|near|round) (here|me|us)| nearby)?|where (should|can|could) (i|we) go( today)?|anything (worth (seeing|stopping for)|interesting|cool|fun)( (around|near) (here|me|us)| nearby| close)?|(any|somewhere) (good|nice|cool|interesting|fun) (places? )?to (go|visit|see|stop)( (around|near) (here|me|us)| nearby)?|somewhere (nice|cool|interesting|fun) to (go|stop|visit))$/.test(t)) return yes({ do: 'close' });
-  const about = /^(?:what (?:can|could|should) (?:i|we|you) (?:do|see)|what is there(?: to (?:do|see))?|whats there(?: to (?:do|see))?|what do (?:you|people) do|whats (?:good|on)|anything (?:to do|good|fun)|things to (?:do|see))(?: (?:at|in|around))?(?: (.+))?$/.exec(t)
-    ?? /^(?:tell me|talk to me|what do you know)(?: (?:more|a bit|a bit more|something|all))? about (.+)$/.exec(t) ?? /^(?:whats|what is) (.+?) like$/.exec(t) ?? /^tell me more()$/.exec(t) ?? /^is (it|that|that one|the \w+ one) (?:any good|worth it|worth a look|good|nice)$/.exec(t);
+  if (/^(things|anything|something|stuff) to (do|see)( today| here)?$|^whats (there )?(here|to do( here)?|to see( here)?|in this town|in town|around town)$/.test(t) && !talk.about) return yes({ do: 'close' });
+  const GOOD = '(?:good|nice|cool|great|fun|interesting|special|worth seeing|worth doing|worth a look|worth stopping for|worth a stop)', SEE = '(?:do|see|visit|check out|look at)';
+  const about = new RegExp(`^(?:some |the )?(?:best |good )?things to ${SEE} (?:at|in|around) (.+)$`).exec(t) ?? new RegExp(`^(?:what|where) (?:can|could|should|would) (?:i|we|you|kids|the kids) (?:${SEE}|go)(?: (?:at|in|around|near|when im in|when were in))?(?: (.+))?$`).exec(t)
+    // "what's in Gawler", "what's there to see in Robe", "what's good in Clare", and as phones write it: "what is there at", "whats at"
+    ?? new RegExp(`^(?:whats|what is|what s|what are|what|wats)(?: there| theres)?(?: (?:some |the )?${GOOD}(?: (?:things?|stuff|places?|spots?))?)?(?: (?:some |the )?(?:things?|stuff|places?|best things?))?(?: to ${SEE})? (?:at|in|around|on at|on in|happening in) (.+)$`).exec(t)
+    ?? new RegExp(`^(?:what is there|whats there|what there is)(?: to ${SEE})?()$`).exec(t) ?? /^(?:whats|what is) (?:good|on)(?: (.+))?$/.exec(t) ?? /^what do (?:you|people|they|we) do(?: (?:at|in|around))?(?: (.+))?$/.exec(t)
+    ?? new RegExp(`^(?:(?:is|are) there |theres |is |got |have you got |do you know )?(?:any ?thing|something|some ?where|much|a lot|lots|heaps|stuff|many things|any good things|things|anywhere)(?: else)?(?: (?:that is |thats )?${GOOD})?(?: to (?:${SEE}|go))?(?: there| going on)? (?:at|in|around) (.+)$`).exec(t)
+    ?? new RegExp(`^(?:(?:is|are) there )?(?:any ?thing|much|a lot|things|stuff)(?: ${GOOD})?(?: to ${SEE})?(?: there)?()$`).exec(t) ?? /^what (?:has|does|have) (.+?) (?:got|have|offer|have to offer|got to offer)(?: to (?:do|see))?$/.exec(t) ?? /^(?:whats|what is) (.+?) (?:known for|famous for|got|good for)$/.exec(t)
+    ?? /^(?:tell me|talk to me|what do you know|what can you tell me|do you know anything|know anything)(?: (?:more|a bit|a bit more|something|anything|all))? about (.+)$/.exec(t) ?? /^(?:whats|what is) (.+?) like$/.exec(t) ?? /^tell me more()$/.exec(t) ?? /^is (.+?) (?:any good|worth it|worth a look|worth a stop|worth a visit|worth visiting|worth seeing|worth going to|good|nice)$/.exec(t);
   if (about) { const r = ref(about[1]); if (r && (r.name || talk.offered || talk.about)) return yes({ do: 'about', of: r }); }
   // "are dogs allowed there", "how long is the walk": only of a place just talked about, or one that is named
   if (/^(are|is|does|do|can|how|when|whats|what|where|any)\b/.test(t)) {
@@ -120,7 +127,10 @@ function thing(t: string): Near | null {
 /** All the ways the phone heard it, its own favourite first. Something plainly ours in any of them comes before a name in the first. */
 export function understand(heard: readonly string[], talk: Talk = { offered: 0 }): Meant | null {
   const all = heard.slice(0, 5).map((h) => one(h, talk));
-  return (all.find((x) => x?.sure) ?? all.find((x) => x))?.m ?? null;
+  const m = (all.find((x) => x?.sure) ?? all.find((x) => x))?.m ?? null;
+  if (m?.do !== 'about' && m?.do !== 'fact') return m;
+  const name = m.of.name, or = [...new Set(all.flatMap((x) => (name && x && x.m.do === m.do && x.m.of.name && x.m.of.name !== name ? [x.m.of.name] : [])))];
+  return or.length ? { ...m, of: { ...m.of, or } } : m;
 }
 
 // ——— where a place is, said the way somebody beside them would

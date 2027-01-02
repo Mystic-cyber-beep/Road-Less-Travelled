@@ -117,14 +117,29 @@ describe('the travel guide', () => {
   test('what’s close, what’s there, anything else, take me there', async () => {
     mockHere.at = [138.695, -34.9035];
     const l = await ask('what’s close to me', 'what can I do at Morialta', 'anything else', 'are dogs allowed there', 'take me there');
-    expect(l[0]).toMatch(/Want the first one, or ask me what’s there\?$/); expect(l[1]).toMatch(/^Morialta Conservation Park\. A gorge with waterfalls[^.]*\. Heavy rain has left some tracks slippery or worn away\. Anything else\? Or shall I take you there\?$/);
-    expect(l[2]).toMatch(/^Take care at creek crossings and follow any closed signs\. Some trails are closed: read the park page first\. Anything else\?/); expect(l[3]).toMatch(/^Dogs only on a lead/); expect(mockG.started[0]).toMatchObject({ name: 'Morialta Conservation Park', to: [138.70196, -34.90302], arrival: 'Stradbroke Road car park, beside the playspace' });
+    expect(l[0]).toMatch(/Want the first one, or ask me what’s there\?$/); expect(l[1]).toMatch(/^Morialta Conservation Park\. A gorge with waterfalls[^.]*\. Heavy rain has left some tracks slippery or worn away\. Some trails are closed: read the park page first\. Anything else\? Or shall I take you there\?$/);
+    expect(l[2]).toMatch(/^Take care at creek crossings and follow any closed signs\. Anything else\?/); expect(l[3]).toMatch(/^Dogs only on a lead/); expect(mockG.started[0]).toMatchObject({ name: 'Morialta Conservation Park', to: [138.70196, -34.90302], arrival: 'Stradbroke Road car park, beside the playspace' });
   });
   test('a town, by its name or a slip in it, and the way to its main street', async () => {
     const l = await ask('what can I do in Victor Harbor', 'anything else', 'is there a playground there', 'take me there');
     expect(l[0]).toMatch(/^Victor Harbor\. A seaside town where a horse-drawn tram crosses the sea/); expect(l[2]).toMatch(/^The playground is by the beach/); expect(mockG.started[0]).toMatchObject({ name: 'Victor Harbor', to: [138.62488, -35.55633] });
     for (const q of ['what can I do in Stirling', 'tell me about Hahndorf', 'things to do in Port Adelaide', 'what can I do in Robe', 'tell me about Clare', 'what can I do in Gawler', 'things to do in Mt Barker', 'tell me about Port Elliot']) expect([q, (await ask(q, 'no'))[0]]).toEqual([q, expect.stringMatching(/^(Stirling|Hahndorf|Port Adelaide|Robe|Clare|Gawler|Mount Barker|Port Elliot)\. /)]);
     expect((await ask('tell me about Goolwa Beach', 'no'))[0]).toMatch(/^Goolwa Beach\. /); expect((await ask('tell me about Handorf', 'no'))[0]).toMatch(/Hahndorf\. /);
+  });
+  test('a name the phone made a mess of: asked about, never answered as if it was sure', async () => {
+    for (const [q, name] of [['what’s in tan under', null], ['whats in ten under', 'Tanunda'], ['what’s there to see in will hunger', 'Willunga'], ['whats in clear', 'Clare'], ['whats at port will hunger', 'Port Willunga'], ['what can i do at more alta', 'Morialta Conservation Park']] as const) {
+      const l = await (name ? ask(q, 'yes', 'no') : ask(q, 'no')); if (!name) { expect(l[0]).toMatch(/^I think you mean this one\. Tanunda\. /); continue; }
+      expect([q, l[0]]).toEqual([q, `Did you mean ${name}?`]); expect(l[1]).toMatch(new RegExp(`^${name}\\. `)); expect(await ask(q, 'no')).toHaveLength(1);
+    }
+    expect(mockG.started).toEqual([]);
+  });
+  test('one of the phone’s other ways of hearing it is the real name', async () => { expect((await ask(['whats in gold war', 'what’s in Goolwa'], 'no'))[0]).toMatch(/^Goolwa\. /); });
+  test('every way of asking what’s in a town; and nothing made of "what’s in the car"', async () => {
+    for (const q of ['What’s in Gawler?', 'whats in gawler', 'what is at gawler', 'what’s there to see in Gawler', 'anything good in gawler', 'is there much to do in Gawler']) expect([q, (await ask(q, 'no'))[0]]).toEqual([q, expect.stringMatching(/^Gawler\. /)]);
+    expect((await ask('what’s in the car', 'no'))[0]).toMatch(/^I don’t have anything written down/);
+  });
+  test('a beach is offered with what is dangerous there, before the yes', async () => {
+    mockFound.things = thing('toilets', []); const l = await ask('take me to Waitpinga Beach', 'no'); expect(l[0]).toMatch(/strong rips.*Shall I take you there\?$|strong rips.*Want the first one\?$/);
   });
   test('the way phones spell it', async () => { for (const q of ['what can I do at Marialta', 'tell me about Moriarta']) expect([q, (await ask(q, 'no'))[0]]).toEqual([q, expect.stringMatching(/^I think you mean this one\. Morialta Conservation Park/)]); });
   test('"there" is the one just said; a place we know nothing of says so', async () => {
