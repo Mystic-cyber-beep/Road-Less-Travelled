@@ -44,11 +44,11 @@ calendar, and in-app directions. No answer on any form changed.
 ## 2. Works on real phones
 - ⬜ 👤 Samsung: finish and save, distance, time, steps, an update that keeps everything. iPhone: the same.
 - 🟡 Automatic recording worked for real drives in the founder's version, which keeps a quiet watch. **The shop version wakes differently**
-  (nothing of it runs between trips) and no phone, real or practice, has done that yet.
+  (nothing of it runs between trips) and no real phone has done that yet; the practice phone has, in part (run 117).
 - ☑️ That part's tests pass, and its own Android code passes on a pretend phone (`tools/native-test/run.sh`). It hasn't been built with
   Android's own tools since it was joined with today's app.
-- ⬜ 🤖 **Run first: `[android store]`** in a commit message. It builds the store version, walks through it (`flows/store/18-store.yaml`), then checks that
-  drives begin by themselves and nothing of the app runs in between (`tools/live-test/store-auto.sh`, new, never run yet).
+- ⬜ 🤖 **Run again: `[android store]`** in a commit message. It builds the store version, walks through it (`flows/store/18-store.yaml`), then checks that
+  drives begin by themselves and nothing of the app runs in between (`tools/live-test/store-auto.sh`, run 117: the walk passed, the drives have to be run again, docs/PROGRESS.md).
 - ⬜ How late automatic recording notices a trip in the shop version. No phone has measured it, so we promise nothing: it can
   miss the first kilometre or so, and very short trips altogether.
 - ⬜ 👤 Export and restore on a real phone.

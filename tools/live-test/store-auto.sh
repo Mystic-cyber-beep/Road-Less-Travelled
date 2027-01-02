@@ -9,6 +9,7 @@ HERE="$(cd "$(dirname "$0")" && pwd)"; APK="$(cd "$(dirname "$1")" && pwd)/$(bas
 UI="$HERE/../widget-host/ui.py"; ID=app.roadlesstravelled; R="$OUT/store-auto.txt"; BAD=0; UNTRIED=""; X=0; T=0; PARTS="${PARTS:-}"
 source <(sed -n '/^note() /,/^location() /p' "$HERE/auto-start.sh") # the same hands and eyes
 export MAESTRO_CLI_NO_ANALYTICS=1 MAESTRO_CLI_ANALYSIS_NOTIFICATION_DISABLED=true MAESTRO_DRIVER_STARTUP_TIMEOUT=240000
+here() { python3 -c "print('-35.06,%.6f' % (138.8 + $X / 91300))"; }
 ours() { shown | grep -cE "^(Ready for|Checking for|Recording your|Your trip is paused)"; }
 quiet() { until_is "$1: no service" svc none 30; until_is "$1: no notice" ours 0 5; }
 over() { link "track?action=stop" 8; home 10; quiet "afterwards, asleep again"; sleep 20; } # (the zone is set while the service is still there)
@@ -35,8 +36,12 @@ T=$(now); drive 20; sensed 0; until_is "the service comes up" svc running 5; rec
 fi
 
 if part zone "nothing is sensed: only the zone round the last stop is left"; then
-T=$(now); N=0; while [ "$(svc)" = none ] && [ $N -lt 240 ]; do drive 10; N=$((N + 10)); done # up to some four kilometres
-if [ "$(svc)" = running ]; then note "the zone woke it after about $((N * 18)) m"; recorded "the zone alone"; else fail "the zone never woke it in $((N * 18)) m"; fi
+T=$(now); N=0; FROM=$(here); while [ "$(svc)" = none ] && [ $N -lt 420 ]; do drive 10; N=$((N + 10)); done # seven minutes: Google says up to six for a phone that has lain still
+if [ "$(svc)" = running ]; then note "the zone woke it after about $((N * 18)) m"; recorded "the zone alone"; else
+  fail "the zone never woke it in $((N * 18)) m"
+  # was it set, and round the right place? Then it is Google Play services that never looked
+  note "  the app last stopped at $(q "SELECT json_extract(v, '$.lat') || ',' || json_extract(v, '$.lon') FROM kv WHERE k = 'auto:anchor'"), the phone set off from $FROM and is at $(here)"
+  note "  the last places the phone itself knows: $(adb shell dumpsys location | tr -d '\r' | grep -oE 'last location=Location\[[a-z]+ [-0-9.,]+' | sort | uniq -c | tr '\n' ';')"; fi
 over
 fi
 
@@ -64,6 +69,7 @@ fi
 
 if part hand "a trip started by hand"; then link "track?action=start" 8; home 2; T=$(now); recorded "by hand"; over; fi
 
+is "nothing but this moved the phone: places elsewhere" "$(q "SELECT COUNT(*) FROM points WHERE ABS(lat + 35.06) > 0.002")" 0
 adb logcat -d -v time | grep -E "RltMotion|ReactNativeJS|AndroidRuntime|FATAL|ANR in|LocationTask|Geofenc|ForegroundService|TaskService" | tail -3000 > "$OUT/store-auto-log.txt"
 ! grep -q "FATAL EXCEPTION" "$OUT/store-auto-log.txt" || fail "the app crashed"
 rm -f "$OUT"/n.db* "$OUT/ui.xml"

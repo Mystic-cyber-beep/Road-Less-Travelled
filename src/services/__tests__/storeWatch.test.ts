@@ -91,6 +91,17 @@ test('a drive noticed by "in a vehicle": the first places begin it, and it says 
   expect((await m.auto.autoLog()).find((x) => x.e === 'checking')?.d).toBe('woken: in a vehicle');
 });
 
+test('"in a vehicle", nobody goes anywhere, and one place is 4 km off: no trip is kept', async () => {
+  await on(); says('vehicle', Date.now()); wakes();
+  const t0 = Date.now(); // (the minutes that follow can't pass here: their places come early)
+  for (let s = 0; s < 400; s += 20) await send(Array.from({ length: 5 }, (_, i) => fix(s === 100 && i === 2 ? 4500 : 0, t0 + (s + i * 4) * 1000, 0)));
+  await settle(300);
+  expect(m.store.get().recording).toBeNull();
+  expect(await log()).toContain('not-drive');
+  expect(await log()).not.toContain('drive');
+  expect((await (await m.db.getDb()).getFirstAsync<{ n: number }>('SELECT COUNT(*) AS n FROM journeys'))!.n).toBe(0);
+});
+
 test('a walk noticed by "walking" begins on foot, from the door', async () => {
   await on('walks'); says('walking', Date.now()); wakes();
   await settle(20);

@@ -1,3 +1,4 @@
+import { leapt } from './driveDetect';
 import { haversine } from './geo';
 /**
  * What the phone's movement sensing did while the app was closed (Android activity transitions).
@@ -49,8 +50,15 @@ export function lastMovementStart(events: MotionEvent[]): MotionEvent | null {
   return xs.length ? xs[xs.length - 1] : null;
 }
 
-/** An automatic drive with almost no track: fewer than 3 fixes, or under 50 m from the first. */
-export function autoFalseStart(track: [number, number][]): boolean {
+/**
+ * An automatic drive with almost no track: fewer than 3 fixes, or under 50 m from the first. With the times of the places, a
+ * leap nobody could have made is no way travelled: only what was covered between leaps counts.
+ */
+export function autoFalseStart(track: [number, number][], times?: number[]): boolean {
   if (track.length < 3) return true;
-  return !track.some((p) => haversine(track[0], p) >= 50);
+  let from = track[0];
+  return !track.some((p, i) => {
+    if (i && times && leapt(track[i - 1], times[i - 1], p, times[i])) from = p;
+    return haversine(from, p) >= 50;
+  });
 }

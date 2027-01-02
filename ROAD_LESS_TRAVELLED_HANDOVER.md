@@ -16,8 +16,8 @@
 ## 2 Jan, later — towards Google's 12-person test (on `team/twelve`, not joined into the work branch yet)
 
 - ☑️ **The store version is today's app.** What runs between trips, its own look and words, and what the shops would refuse are joined with today's work and pass
-  the app's tests. In the store version on Android nothing runs between trips: the phone wakes it. **No phone, real or practice, has run that yet**, and its Android code
-  hasn't been built with Android's own tools since the join. First run: `[android store]`.
+  the app's tests. In the store version on Android nothing runs between trips: the phone wakes it. **No real phone has run that yet.** The practice phone
+  (run 117) was woken and opened trips, but the test itself moved the phone wrongly, so the drives have to be run again: `[android store]`.
 - ☑️ Starting or joining a family group asks whether to share. An account's photos leave the server before the account does. People keep the settings they have.
 - 📋 **Kara's short list, in order, is at the top of `docs/LAUNCH_CHECKLIST.md`.** Asking 20 people can start today. Don't answer Google's trader question or open a
   payments profile: the exact words come to us first, so Kara's address stays private.
