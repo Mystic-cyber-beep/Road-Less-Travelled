@@ -1,7 +1,9 @@
 /** The facts the spoken guide reads out: every one has its page and the day it was read, and none is too long to listen to. */
 import { asPlace, catalogue, catalogueEntryFor } from '../catalogue';
 import { closures } from '../closures';
-import { curatedFor } from '../curation';
+import { curatedDestinations, curatedFor } from '../curation';
+import { howWell } from '../../core/guideTalk';
+import { knownOfTown, townSaid, towns } from '../placeTalk';
 
 const FIRST_ROUND = '2027-01-02';
 const inSA = (p: { lonlat: [number, number] }) => p.lonlat[0] >= 129 && p.lonlat[0] <= 141.01 && p.lonlat[1] >= -38.1 && p.lonlat[1] <= -26;
@@ -48,4 +50,33 @@ test('Cleland is there twice: the park, and the wildlife park inside it', () => 
   expect([park.info.fee, zoo.info.fee]).toEqual(['no', 'yes']);
   for (const p of [park, zoo]) { expect(p.lonlat[0]).toBeCloseTo(138.69, 1); expect(p.lonlat[1]).toBeCloseTo(-34.97, 1); }
   expect(closures().some((c) => c.state === 'times' && c.ids?.includes('pick:cleland-national-park'))).toBe(true); // part of it shuts at night on some dates
+});
+
+const TOWNS = ['Hahndorf', 'Stirling', 'Port Adelaide', 'Tanunda', 'McLaren Vale', 'Willunga', 'Goolwa', 'Victor Harbor'];
+test('the towns answer well, each with its pages and the day, in sentences that can stand alone', () => {
+  expect(towns().map((t) => t.name).sort()).toEqual([...TOWNS].sort());
+  for (const t of towns()) {
+    expect([t.name, howWell(knownOfTown(t))]).toEqual([t.name, 'well']);
+    for (const u of [t.page, ...t.also, ...(t.earlier ?? []).map((e) => e.page)]) expect(u).toMatch(/^https:\/\/(southaustralia\.com|www\.parks\.sa\.gov\.au|www\.ahc\.sa\.gov\.au)\//);
+    for (const d of [t.at, ...(t.earlier ?? []).map((e) => e.at)]) expect(d).toMatch(/^20\d\d-\d\d-\d\d$/);
+    expect(t.why.length).toBeLessThanOrEqual(130);
+    for (const x of sentences(t.access)) {
+      expect(x.length).toBeLessThanOrEqual(130);
+      expect(x).not.toMatch(/^(It|They|That|This|These|Those|Both|Also|Then|There,|Here)\b(?! (is|are)\b)/); // said by itself, it has to make sense
+      if (x.includes('$')) expect(x).toMatch(/\b[A-Z][a-z]+ 20\d\d\b/);
+    }
+  }
+});
+test('a town is never a pick, so it takes no walk’s, beach’s or lookout’s place in any list', () => {
+  const names = new Set(TOWNS.map((n) => n.toLowerCase()));
+  expect(catalogue().places.filter((p) => names.has((p.name ?? '').toLowerCase()) || p.id.startsWith('town:')).map((p) => p.id)).toEqual([]);
+  expect(curatedDestinations().filter((p) => names.has(p.title.toLowerCase())).map((p) => p.id)).toEqual([]);
+});
+test('only the town itself is the town', () => {
+  expect(townSaid('Victor Harbour')).toMatchObject({ close: false, town: { name: 'Victor Harbor' } });
+  for (const no of ['Port', 'Goolwa Beach', 'Port Willunga', 'Kenneth Stirling']) expect([no, townSaid(no)?.close ?? null]).not.toEqual([no, false]);
+});
+test('Fort Glanville says to check first, because its hours can’t be told in full', () => {
+  const f = catalogueEntryFor({ id: 'pick:fort-glanville' })!;
+  expect(f.info.description).toMatch(/^Check before you go/); expect(f.evidence.pick!.why).toMatch(/^Check before you go/);
 });

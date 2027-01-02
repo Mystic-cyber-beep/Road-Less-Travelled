@@ -29,7 +29,7 @@ import { ownPlaces } from './ownPlaces';
 import { loadPins } from './pins';
 import { FoundPlace, Things, blend, findThings, searchAll, searchApp, searchSaved, sortNames, thingsKept } from './placeSearch';
 import { boxAround } from './places';
-import { knownOf, pickNamed } from './placeTalk';
+import { knownOf, knownOfTown, pickNamed, townAt, townSaid } from './placeTalk';
 import { verdictFor } from './recommend';
 import { routeInTime, routeProvider } from './routing';
 import { hush, say, setMuted, speaking } from './voice';
@@ -288,11 +288,13 @@ async function about(of: Ref, fact: Extract<Meant, { do: 'fact' }> | null): Prom
   if (of.name) {
     const w = await whereNow(); await sortNames();
     const hits = searchApp(of.name).filter((x) => x.place.ours && (!THEMED_KINDS.includes(x.place.kind as Ours['kind']))), best = pickNamed(hits.map((h) => ({ place: h.place as unknown as Ours, close: h.close })), w?.at ?? null, foldName(of.name));
-    if (!best) return { line: `I don’t have anything written down about ${of.name}.` };
-    if (best.close) unsure = 'I think you mean this one. '; spot = { name: placeLabel(best.place), lonlat: best.place.lonlat, place: best.place };
+    const t = townSaid(of.name), town = t && (!t.close || !best) ? t : null; // the town itself before something named after it
+    if (!best && !town) return { line: `I don’t have anything written down about ${of.name}.` };
+    if (town ? town.close : best!.close) unsure = 'I think you mean this one. ';
+    spot = town ? { name: town.town.name, lonlat: town.town.lonlat } : { name: placeLabel(best!.place), lonlat: best!.place.lonlat, place: best!.place };
   }
   if (!spot) return { line: 'Which place do you mean?', ask: true };
-  const here = spot, k = here.place ? knownOf(here.place) : { name: here.name };
+  const here = spot, town = here.place ? null : townAt(here.name, here.lonlat), k = here.place ? knownOf(here.place) : town ? knownOfTown(town) : { name: here.name };
   const toward = guidance()?.trip.name === here.name, yes = toward ? null : () => go(here);
   // going there is asked last, so that is what a plain "yes" answers
   const ending = (more: number) => (toward ? 'Anything else?' : more ? 'Anything else? Or shall I take you there?' : 'Shall I take you there?');
