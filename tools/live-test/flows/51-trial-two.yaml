@@ -49,6 +49,8 @@ appId: app.roadlesstravelled
 - runScript: { file: step.js, env: { STEP: 'trial-times', WANT: 'stopped<=25' } }
 - runScript: { file: step.js, env: { STEP: check, WANT: 'sharing=0,positions=0' } }
 - takeScreenshot: 51-6-stopped
+# the drive ended by itself while both stood still, so sharing again asks how you travel, and the phone is moving: a driver would rightly get "Eyes on the road" (run 126)
+- tapOn: 'A passenger'
 - tapOn: 'Share my location'
 - extendedWaitUntil: { visible: 'They can see where you are', timeout: 40000 }
 - runScript: { file: step.js, env: { STEP: 'trial-sees', WANT: 'sees=1,age<=25', TRIES: '24' } }
