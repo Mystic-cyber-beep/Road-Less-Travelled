@@ -56,11 +56,11 @@ export type MapChoice = LookId | 'plain' | 'auto';
 const FOR_COLOURS: Record<string, LookId> = { earth: 'red', afterdark: 'dark' };
 /**
  * Which poster map to show; null is the everyday one. What somebody picked always wins, the everyday map too. Never picked: it matches
- * the app's colours, Red Earth and After dark with their own, the rest with Gulf by day and After dark at night. A Day or Night saved
+ * the app's colours, Red Earth and After dark with their own, the rest with Gulf by day and the one night after that. A Day or Night saved
  * by a version from before there were these maps says only how the everyday map looks, so it keeps nobody from the map everyone else has.
  */
-export const lookFor = (picked: MapChoice | null, colours: string, atNight: boolean): LookId | null =>
-  (picked === 'plain' ? null : picked && picked !== 'auto' ? picked : FOR_COLOURS[colours] ?? (atNight ? 'dark' : 'gulf'));
+export const lookFor = (picked: MapChoice | null, colours: string, atNight: boolean): LookId | 'night' | null =>
+  (picked === 'plain' ? null : picked && picked !== 'auto' ? picked : FOR_COLOURS[colours] ?? (atNight ? 'night' : 'gulf'));
 /**
  * The look of a drawn sky or a picture map: by night when the app is dark, and always with the After dark colours. A postcard and its
  * stamp leave `atNight` out: a card is a thing in the hand, and keeps the look of when the trip was.
@@ -76,8 +76,22 @@ export const RED_NIGHT: Look = {
   minor: '#74402C', major: '#A5603F', motorway: '#C98059', rail: '#1E0B07', border: '#B57A5E', text: '#FFF1DC', halo: '#1F0C07', waterText: '#8FC4CF', toExplore: '#C27D58',
   sky: ['#08161C', '#2E1E20', '#6B3424'], travelEdge: '#1C0804',
 };
+/**
+ * The one night, for everyone who hasn't picked another: the last light after sunset, as on the main map in the evening. Its ground is
+ * `duskOf` Gulf's (core/litMap.ts; a test keeps them the same), its sky deep blue to a little rose, stopping where pale words can still be
+ * read on it, and its journeys are in colours made for the dark. After dark, the green one, is for people who chose it.
+ */
+export const NIGHT: Look = {
+  ...lookOf('dark'), name: 'After sunset', land: '#3F526E', urban: '#3A4C67', wood: '#23614B', park: '#2A6B52', sand: '#77706F', building: '#31425C', sea: '#07568A',
+  minor: '#8A9DB9', major: '#B5C0D0', motorway: '#D8CBB9', rail: '#2B3A53', border: '#BAC3DB', text: '#FFF8E9', halo: '#1A3240', waterText: '#D5ECEE', edge: '#0B2230', toExplore: '#9BD0C0',
+  sky: ['#123559', '#4C5D84', '#A15F6A'], sun: '#FFE2A6', skyText: '#FFF8E9', travelEdge: '#0B2230',
+};
+/** The last of the sun on the horizon, as on the map after sunset: for a sky whose words all stand higher up, in the blue. */
+export const SUNDOWN = '#C98A72';
+/** A look by its name, with the two nights that can't be picked by name. */
+export const lookAs = (id: LookId | 'night', night = false): Look => (id === 'night' ? NIGHT : night && id === 'red' ? RED_NIGHT : lookOf(id));
 /** The look of a page's drawn sky. */
-export const skyLook = (colours: string | undefined, atNight: boolean): Look => (atNight && colours === 'earth' ? RED_NIGHT : lookOf(printLook(colours, atNight)));
+export const skyLook = (colours: string | undefined, atNight: boolean): Look => (atNight && colours !== 'afterdark' ? (colours === 'earth' ? RED_NIGHT : NIGHT) : lookOf(printLook(colours)));
 /** The same for the sky over a map, whose look has been chosen already: somebody who picked the Red Earth map by name keeps its ground at night, under a later sky. */
 export function lateSky(l: Look, atNight: boolean): Look { return atNight && l.id === 'red' && l !== RED_NIGHT ? redLate : l; }
 
@@ -112,13 +126,14 @@ export const roadEdge = (l: Look): any => ['match', ['get', 'color'], UNPICKED, 
 
 /** How driven roads shine on each look: the light they throw on the ground, a stronger one round newer roads (last month, last few days), and their bright middle. */
 export const glowOf = (l: Look): { light: string; halo: [number, number]; /** what colour that light is; none: their road's own */ tint?: string; core: string } =>
-  l.id === 'gulf' ? { light: '#FFF4C4', halo: [0.2, 0.42], tint: '#FFB01F', core: '#FFE7A8' } : l.id === 'red' ? { light: '#FFC98F', halo: [0.3, 0.5], tint: '#FFD27A', core: '#FFFFFF' } : { light: '#3D6B4F', halo: [0.32, 0.6], core: '#FFF6DA' };
+  l.id === 'gulf' ? { light: '#FFF4C4', halo: [0.2, 0.42], tint: '#FFB01F', core: '#FFE7A8' } : l.id === 'red' ? { light: '#FFC98F', halo: [0.3, 0.5], tint: '#FFD27A', core: '#FFFFFF' } : { light: l === NIGHT ? '#FFD9A0' : '#3D6B4F', halo: l === NIGHT ? [0.16, 0.34] : [0.32, 0.6], core: '#FFF6DA' };
 
 /** Somebody's own colour, made lighter only as far as it takes to be seen after dark. In daylight looks the edge does that. */
 export function roadColor(l: Look, hex: string): string {
   if (isUnpicked(hex)) return l.travel.driving; // nobody chose this one: each look has a better one
   if (l.id !== 'dark') return hex;
-  for (let k = 0; k < 1; k += 0.05) { const c = k ? mix(hex, '#FFFFFF', k) : hex; if (grounds(l).every((g) => contrast(c, g) >= 3)) return c; }
+  const on = l === NIGHT ? [l.land, l.urban, l.wood, l.building] : grounds(l); // its sand and its parks are paler: there the dark edge does it, and the colour stays their own
+  for (let k = 0; k < 1; k += 0.05) { const c = k ? mix(hex, '#FFFFFF', k) : hex; if (on.every((g) => contrast(c, g) >= 3)) return c; }
   return '#FFFFFF';
 }
 /** The same, as the map reads it: every colour that can be picked is looked up; any other is drawn as it is. */
@@ -228,8 +243,8 @@ export function namesBeside(l: Look): string {
 }
 const made = new Map<string, string>();
 /** Text, and the same text every time, so the map is never told to start again. */
-export function posterStyle(id: LookId, night = false): string {
-  const l = night && id === 'red' ? RED_NIGHT : lookOf(id), key = l === RED_NIGHT ? 'red-night' : id;
+export function posterStyle(id: LookId | 'night', night = false): string {
+  const l = lookAs(id, night), key = l === RED_NIGHT ? 'red-night' : id;
   let s = made.get(key);
   if (!s) { s = styleText(l); made.set(key, s); }
   return s;

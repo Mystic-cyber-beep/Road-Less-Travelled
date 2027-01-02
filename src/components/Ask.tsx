@@ -6,7 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useMoving } from '../hooks/useDriverLocked';
 import { mapState } from '../state/mapState';
 import { listenFor, press, sayYes, stopAsking, useAsking } from '../services/ask';
-import { useStill } from './MapPeople';
+import { useReduceMotion } from '../services/reduceMotion';
 import { Button, T } from './ui';
 import { radius, useTheme } from '../theme';
 
@@ -20,7 +20,7 @@ const SIGN = { waiting: 'One moment', listening: 'Listening', thinking: 'Looking
 export const short = (line: string): string => { const l = line.replace(/^(I think you mean this one|There’s no reception just now|The map is busy just now)\. /, ''); return /^.{6,}?[.?!](?=\s|$)/.exec(l)?.[0].replace(/\.$/, '') ?? l; };
 /** `quiet`: on the move, so what it says is heard and never put up to be read. `side`: where there is room for its sign. */
 export function AskButton({ quiet, side = 'above' }: { quiet?: boolean; side?: 'above' | 'right' }) {
-  const t = useTheme(), a = useAsking(), on = a.step !== 'off' && a.step !== 'first', hears = a.step === 'listening', still = useStill();
+  const t = useTheme(), a = useAsking(), on = a.step !== 'off' && a.step !== 'first', hears = a.step === 'listening', still = useReduceMotion();
   const ring = useRef(new Animated.Value(0)).current;
   useEffect(() => { const at = mapState.userPos; if (at) { const h = setTimeout(() => listenFor(at), 1500); return () => clearTimeout(h); } }, []);
   useEffect(() => {

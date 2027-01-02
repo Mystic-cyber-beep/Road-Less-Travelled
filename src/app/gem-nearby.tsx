@@ -1,6 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Linking, Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
+import { Linking, Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
+import { Shapes } from '../components/Shapes';
 import { PinButton } from '../components/PinButton';
 import { PlacePhoto } from '../components/PlacePhoto';
 import { ReportPlaceButton } from '../components/ReportPlace';
@@ -87,7 +88,7 @@ export default function GemNearby() {
         <Chip toggle={vehicle === '4wd' ? 'Vehicle: 4WD. Changes to an ordinary car' : 'Vehicle: ordinary car. Changes to a 4WD'} on={vehicle === '4wd'} label={vehicle === '4wd' ? '4WD' : 'Ordinary car'} icon="car-outline" onPress={() => setVehicle(vehicle === '2wd' ? '4wd' : '2wd')} />
       </Row>
       <T variant="small">{`There, a look around and home again. ${here ? (here.exact ? 'From where you are now.' : 'From the middle of the map you were browsing.') : ''}`}</T>
-      {busy ? <Row><ActivityIndicator color={t.primary} /><T variant="small">Checking verified places near you…</T></Row> : null}
+      {busy ? <Shapes kind="print" n={2} label="Checking verified places near you" /> : null}
       {error ? <Card><T>{error}</T></Card> : null}
       {!busy && res?.fourWd ? <T variant="small" color={t.muted}>{`${res.fourWd} more need${res.fourWd === 1 ? 's' : ''} a 4WD`}</T> : null}
       {!busy && res && !shown.length ? (

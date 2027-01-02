@@ -10,6 +10,7 @@ import { walkerOf } from '../core/vehicleMarkers';
 import type { Fits } from '../services/howLong';
 import { useLook } from '../services/mapLook';
 import { useMapStyle } from '../services/mapStyle';
+import { useMapVeil } from './MapVeil';
 import { useTheme } from '../theme';
 import { MapFigure } from './MapFigure';
 import { MapSource } from './MapSource';
@@ -36,7 +37,7 @@ function Me() {
 export const OpeningMap = memo(function OpeningMap({ here, km, list, picked, width, height, top, bottom, onPick, onLost }: {
   here: LonLat; km: number; list: Fits[]; picked?: string; width: number; height: number; /** covered by other things */ top: number; bottom: number; onPick: (f: Fits) => void; /** its photo wouldn't load */ onLost: (f: Fits) => void;
 }) {
-  const t = useTheme(), still = useReduceMotion(), cam = useRef<CameraRef>(null), { mapStyle, onDidFailLoadingMap } = useMapStyle();
+  const t = useTheme(), still = useReduceMotion(), cam = useRef<CameraRef>(null), { mapStyle, onDidFailLoadingMap, ink } = useMapStyle(), veil = useMapVeil(ink.land, ink.night);
   const view = useMemo(() => {
     const v = viewOf(circle(here, Math.max(0.6, km) * 1000, 24), { width, height: height - top - bottom }, 22, 15)!;
     return { center: centreFor(v.center, v.zoom, (bottom - top) / 2), zoom: v.zoom };
@@ -56,7 +57,7 @@ export const OpeningMap = memo(function OpeningMap({ here, km, list, picked, wid
   }, [list, picked, km, here, view, width, height, top, bottom]);
   return (
     <View style={{ width, height, backgroundColor: t.cardAlt }} accessibilityLabel={`Map of how far you could go: about ${Math.round(km)} kilometres`}>
-      <Map style={{ flex: 1 }} mapStyle={mapStyle} onDidFailLoadingMap={onDidFailLoadingMap} logo={false} attribution={false} compass={false} scaleBar={false} dragPan={false} touchZoom={false} doubleTapZoom={false} touchRotate={false} touchPitch={false}>
+      <Map style={{ flex: 1 }} mapStyle={mapStyle} onDidFailLoadingMap={onDidFailLoadingMap} onDidFinishLoadingMap={veil.came} logo={false} attribution={false} compass={false} scaleBar={false} dragPan={false} touchZoom={false} doubleTapZoom={false} touchRotate={false} touchPitch={false}>
         <Camera ref={cam} initialViewState={first.current} />
         <MapSource id="reach" data={ring}>
           <Layer id="reach-fill" type="fill" paint={{ 'fill-color': t.cta, 'fill-opacity': 0.2 }} />
@@ -74,7 +75,7 @@ export const OpeningMap = memo(function OpeningMap({ here, km, list, picked, wid
             </View>
           </Marker>
         ))}
-      </Map>
+      </Map>{veil.over}
       <MapCredit bottom={bottom + 4} />
     </View>
   );

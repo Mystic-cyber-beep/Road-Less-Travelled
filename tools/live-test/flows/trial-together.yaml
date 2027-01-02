@@ -13,7 +13,9 @@ appId: app.roadlesstravelled
 - runFlow: gate.yaml
 - extendedWaitUntil: { visible: 'Where to meet.*', timeout: 20000 }
 - tapOn: 'Where to meet.*'
-- tapOn: '.*(The middle of the map|Where you are), .*' # the second only while the map is far out. Either is where the phone stands
+- tapOn: '.*(The middle of the map|Where you are), .*' # the second only while the map is far out
+# it is chosen once the page says so: "Where you are" has to look first, and the next step's drag began on the dimmed part beside the sheet, which closes it (run 135)
+- extendedWaitUntil: { visible: 'Spot on the map', timeout: 30000 }
 - scrollUntilVisible: { element: 'A passenger', direction: DOWN, centerElement: true, timeout: 60000 }
 - tapOn: 'A passenger'
 - tapOn: 'Create meet up'

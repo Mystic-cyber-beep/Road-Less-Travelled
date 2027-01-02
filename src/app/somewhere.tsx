@@ -1,6 +1,7 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import React, { useEffect, useMemo, useState } from 'react';
 import { Linking, ScrollView, View, useWindowDimensions } from 'react-native';
+import { BackButton } from '../components/BackButton';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ClosedNote } from '../components/ClosedNote';
 import { PinButton } from '../components/PinButton';
@@ -69,7 +70,7 @@ export default function Somewhere() {
           {[...(lead ? [lead] : []), ...others].map((g) => <View key={g.key} style={{ width: others.length ? width * 0.8 : width - 32 }}><Photo photo={g} height={Math.round(width * 0.66)} label={`Photo of ${name}`} style={{ borderRadius: radius.photo }} /></View>)}
         </ScrollView>
         {know}
-        <View style={{ position: 'absolute', left: 16, top: insets.top + PAGE_TOP }}><SquareButton icon="chevron-back" label="Back" onPress={back} /></View>
+        <BackButton float onPress={back} />
       </ScrollView>
       <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, paddingHorizontal: 16, paddingTop: 10, paddingBottom: insets.bottom + 10, flexDirection: 'row', gap: 8, alignItems: 'center', backgroundColor: c.panel }}>
         <View style={{ flex: 1 }}><Go title={shut ? 'See what’s open' : 'Take me there'} icon="navigate" onPress={() => directionsTo(place, false, !!found?.foot)} /></View>

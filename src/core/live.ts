@@ -63,6 +63,12 @@ export const clampMin = (kind: LiveKind, min: number) => Math.max(5, Math.min(LI
 
 // ───────────────────────── how old is a position, in plain words
 export type Fresh = 'live' | 'recent' | 'old';
+/** The server lets go of a spot after five minutes without news, by its own clock: until a little after that, somebody may still have it. */
+export const SEEN_FOR = 5 * 60_000 + 15_000;
+/** Can they see where you are? Only once a position has really gone, and for as long as they may still have it. `sent`: when the last one was taken. */
+export const seenNow = (me: Pick<LiveMember, 'pos'>, sent: number | undefined, now: number) => { const at = Math.max(me.pos?.at ?? 0, sent ?? 0); return at > 0 && now - at < SEEN_FOR; };
+/** After Stop. `waiting`: the server hasn't heard it yet, so they may still have the last spot. */
+export const stoppedSaid = (waiting: boolean) => (waiting ? 'Stopped. Your last spot goes once there’s reception, or after 5 minutes.' : 'Stopped. Nobody can see where you are.');
 export function freshness(at: number, now: number): Fresh {
   const age = now - at;
   return age < 45_000 ? 'live' : age < 5 * MIN ? 'recent' : 'old';

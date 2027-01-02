@@ -3,6 +3,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AccessibilityInfo, Animated, Image, PanResponder, Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
+import { BackButton } from './BackButton';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { SHOW } from '../config/release';
 import { LonLat } from '../core/geo';
@@ -132,8 +133,8 @@ export function TodayPage() {
               : eye ? <LifeMap routes={lines} day={g?.day ?? null} fresh={g?.fresh ?? null} start={range.start} end={range.end} isDay={isDay} still={still} view={eye} pins={pins} /> : none ? <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', paddingTop: topPad - 60, paddingBottom: 30 }}><MarkerBadge marker={walker === 'dot' ? 'walkhat' : walker} color={t.primary} size={Math.min(190, heroH - topPad - 60)} who={false} /></View> : null}
           </View>
           <Sky look={look} height={topPad + 40}>
-          <Row gap={2} style={{ paddingTop: insets.top + 6, paddingLeft: 6, paddingRight: 10 }}>
-            <IconButton icon="chevron-back" label="Back" bg="transparent" color={ink} onPress={() => (router.canGoBack() ? router.back() : router.dismissTo('/'))} />
+          <Row gap={2} style={{ paddingTop: insets.top + 8, paddingLeft: 16, paddingRight: 10 }}>
+            <BackButton over />
             <View accessibilityRole="tablist" style={{ flex: 1, flexDirection: 'row', justifyContent: 'flex-end' }}>
               {PERIODS.map((p) => (
                 <Pressable key={p} onPress={() => go(p, p === 'all' || period === 'all' ? 0 : offsetOf(p, Math.min(range.end - 1, now), now), 0)} accessibilityRole="tab" accessibilityState={{ selected: p === period }} accessibilityLabel={p === 'all' ? 'Everything' : NAMES[p]}

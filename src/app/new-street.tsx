@@ -3,6 +3,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
+import { BackButton } from '../components/BackButton';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle } from 'react-native-svg';
 import { StreetPicture } from '../components/StreetPicture';
@@ -64,9 +65,7 @@ export default function NewStreet() {
 
   const bar = (clear?: boolean) => (
     <Row style={{ position: 'absolute', left: 0, right: 0, top: 0, paddingTop: insets.top + 8, paddingBottom: 8, paddingHorizontal: 16, backgroundColor: clear ? 'transparent' : t.header, justifyContent: 'space-between' }} gap={8}>
-      <Pressable onPress={() => (router.canGoBack() ? router.back() : router.dismissTo('/'))} accessibilityRole="button" accessibilityLabel="Back" style={{ width: 48, height: 48, borderRadius: 24, backgroundColor: t.card, alignItems: 'center', justifyContent: 'center' }}>
-        <Ionicons name="chevron-back" size={24} color={t.text} />
-      </Pressable>
+      <BackButton over />
       {locked ? null : (
         <View accessibilityRole="radiogroup" style={{ flexDirection: 'row', borderRadius: 26, backgroundColor: t.card, padding: 2 }}>
           {([['walk', 'Walk'], ['drive', 'Short drive']] as const).map(([k, label]) => (

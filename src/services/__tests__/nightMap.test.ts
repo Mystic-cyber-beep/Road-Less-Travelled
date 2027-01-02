@@ -5,12 +5,13 @@ import { straight } from '../../core/bySteps';
 import { LonLat } from '../../core/geo';
 import { DASH, GOLD, duskOf } from '../../core/litMap';
 import { PRINT, STREET, printsSteps } from '../../core/stillStreet';
-import { RED_NIGHT, contrast, grounds, lookOf, posterStyle, styleText } from '../../core/posterMap';
+import { NIGHT, RED_NIGHT, contrast, grounds, lookOf, posterStyle, roadColor, skyLook, styleText } from '../../core/posterMap';
 import { CLEAR_BOX, MOST_DOTS, NIGHT_NAMES, SAND, SPOT_LOOKS, clearOf, roomSteps, spotStyle, stripsOf } from '../../core/spotMap';
 import { inSteps } from '../pauses';
 import { frameOf, namedMap } from '../placeMaps';
 import { groundStyle } from '../tripFilm';
 import { longest } from './ownTime';
+import { PALETTES, ROAD_COLORS } from '../../theme';
 
 const mockFiles = new Set<string>(['file:///cache/place-maps/way3_old_dark.png', 'file:///cache/place-maps/plan_day_gulf.png']);
 const mockMake = jest.fn(async (_: any) => 'file:///tmp/x.png');
@@ -94,4 +95,15 @@ test('years of roads: what is kept clear, its style, and a long walk’s footpri
   if (process.env.LONG_NOTE) console.log('room', t.most, r.clear.length, 'style', s.most, 'prints', p.most);
   for (const x of [t, s, p]) expect(x.most).toBeLessThan(50);
   expect(r.clear.length).toBeLessThan(1700);
+});
+
+test('there is one night: the ground of the map after sunset, on every page, for everyone who hasn’t chosen another', () => {
+  const dusk = duskOf(lookOf('gulf'));
+  for (const k of ['land', 'urban', 'wood', 'park', 'sand', 'building', 'sea', 'minor', 'major', 'motorway', 'rail', 'border', 'toExplore', 'text', 'waterText', 'edge', 'sun', 'skyText'] as const) expect([k, NIGHT[k].toUpperCase()]).toEqual([k, dusk[k].toUpperCase()]);
+  expect(NIGHT.sky.slice(0, 2)).toEqual(dusk.sky.slice(0, 2)); for (const c of NIGHT.sky) expect([c, contrast(NIGHT.skyText, c) >= 4.5]).toEqual([c, true]);
+  for (const g of [...grounds(NIGHT), NIGHT.halo]) expect([g, contrast(NIGHT.text, g) >= 4.5]).toEqual([g, true]);
+  for (const c of Object.values(NIGHT.travel)) for (const g of [NIGHT.land, NIGHT.urban, NIGHT.wood, NIGHT.park, NIGHT.building]) expect([c, g, contrast(c, g) >= 3.5]).toEqual([c, g, true]);
+  // somebody's own colour, a dark one or a yellow one too, can be followed; the edge round it is darker than any ground
+  for (const c of ROAD_COLORS) { const seen = roadColor(NIGHT, c); for (const g of [NIGHT.land, NIGHT.urban, NIGHT.wood]) expect([c, g, contrast(seen, g) >= 3]).toEqual([c, g, true]); for (const g of grounds(NIGHT)) expect(contrast(seen, NIGHT.edge)).toBeGreaterThan(contrast(g, NIGHT.edge)); }
+  for (const { id } of PALETTES) expect([id, skyLook(id, true) === (id === 'earth' ? RED_NIGHT : id === 'afterdark' ? lookOf('dark') : NIGHT)]).toEqual([id, true]);
 });

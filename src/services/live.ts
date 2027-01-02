@@ -65,6 +65,8 @@ export interface LiveState {
   /** sharing ended by itself because you came near somewhere private. Said on this phone only, until it is read or sharing starts again */
   endedNear: boolean;
   sentAt: number | null;
+  /** when the server last took this phone's position, by session: nobody sees anything before that */
+  shown: Record<string, number>;
   showTrail: boolean;
   tellBattery: boolean;
   /** driving, on foot, or not sure, as the people you share with see it */
@@ -76,7 +78,7 @@ export interface LiveState {
   /** in a private live-test build: the made-up name signed in to the test server */
   tester: string | null;
 }
-const EMPTY: LiveState = { mode: 'preview', adult: false, sessions: [], readAt: null, offline: false, codes: {}, hidden: false, endedNear: false, sentAt: null, showTrail: false, tellBattery: false, travel: 'drive', home: false, stopping: false, tester: null };
+const EMPTY: LiveState = { mode: 'preview', adult: false, sessions: [], readAt: null, offline: false, codes: {}, hidden: false, endedNear: false, sentAt: null, shown: {}, showTrail: false, tellBattery: false, travel: 'drive', home: false, stopping: false, tester: null };
 let state = EMPTY;
 const subs = new Set<() => void>();
 function set(p: Partial<LiveState>) { state = { ...state, ...p }; subs.forEach((f) => f()); }
@@ -299,7 +301,7 @@ async function reconcile(sessions: LiveSession[]) {
   if (sharing.join() !== kept.sharing.join() || Object.keys(codes).length !== Object.keys(kept.codes).length) { await keep({ sharing, codes }); set({ codes }); }
   const places = sessions.flatMap((s): KeptPlace[] => (s.meeting ? [{ id: s.id, kind: s.kind, title: s.title, host: s.host, endsAt: s.endsAt, meeting: s.meeting, pickup: s.pickup }] : []));
   if (JSON.stringify(places) !== JSON.stringify(kept.places ?? [])) await keep({ places });
-  if (!sharing.length) { last = null; if (state.hidden || state.sentAt) set({ hidden: false, sentAt: null }); }
+  if (!sharing.length) { last = null; if (state.hidden || state.sentAt) set({ hidden: false, sentAt: null, shown: {} }); }
 }
 
 // ───────────────────────── sending
@@ -344,7 +346,7 @@ let told = false, hideAgain: ReturnType<typeof setTimeout> | null = null;
 async function hideNow() {
   if (!state.hidden) set({ hidden: true });
   if (told || hideAgain || !kept.sharing.length) return;
-  try { await via(state.mode).hide(); told = true; }
+  try { await via(state.mode).hide(); told = true; set({ shown: {} }); }
   catch (e) { if (isNetwork(e)) { set({ offline: true }); hideAgain = setTimeout(() => { hideAgain = null; if (state.hidden && !busy) hideNow().catch(() => {}); }, 10_000); } else await refreshLiveSessions(); }
 }
 /**
@@ -367,6 +369,27 @@ export async function mayStart(): Promise<void> {
   if (near !== false) throw new Error(near ? 'live_start_near' : 'live_unsure');
   lookedAt = Date.now(); if (!kept.sharing.length) early = null;
   if (state.endedNear) readEndedNear();
+}
+/**
+ * A phone standing still may give no new reading for minutes (an iPhone above all), and those of the moment Share was pressed came before
+ * there was anybody to send them to. So while somebody is meant to see this phone and has had nothing lately, it is asked where it is.
+ * What it says goes the same way as every other reading, past the same checks for home and for Stop.
+ */
+const LATELY = 90_000;
+let asking = false, wake: (() => void) | null = null;
+export async function stayShown(atOnce = false) {
+  if (asking) { if (atOnce) wake?.(); return; }
+  asking = true;
+  try {
+    const due = () => !finishing && kept.sharing.some((id) => Date.now() - (state.shown[id] ?? 0) > LATELY);
+    for (let n = 0; due(); n++) {
+      const L = require('expo-location') as typeof import('expo-location');
+      const r = await bounded(async () => ((await L.getForegroundPermissionsAsync()).granted ? L.getCurrentPositionAsync({ accuracy: L.Accuracy.High, mayShowUserSettingsDialog: false }) : null), 20_000);
+      if (r.state === 'done' && r.value && due()) await take([r.value]);
+      if (due()) await new Promise<void>((ok) => { const t = setTimeout(ok, n < 12 ? 3000 : 30_000); wake = () => { clearTimeout(t); n = 0; ok(); }; });
+      wake = null;
+    }
+  } catch {} finally { asking = false; }
 }
 let lookedAt = 0;
 export const forgetPrivateSpots = () => { spots = null; };
@@ -413,7 +436,7 @@ async function take(locations: LocationObject[]) {
     told = false;
     const on = await via(mode).post(p);
     last = { at: now, lat: here.lat, lon: here.lon, moving: motion.moving };
-    set({ offline: false, hidden: false, sentAt: Date.now() });
+    set({ offline: false, hidden: false, sentAt: Date.now(), shown: Object.fromEntries(on.filter((id) => kept.sharing.includes(id)).map((id) => [id, Date.now()])) });
     if (kept.sharing.some((id) => !on.includes(id))) await refreshLiveSessions(); // one of them ended or ran out
     // stopped for a while: with the screen locked this phone hasn't heard whether the place was agreed or moved
     if (!motion.moving && motion.slowSince != null && now - motion.slowSince >= 45_000 && state.sessions.some((s) => s.kind === 'meet' && on.includes(s.id))) await refreshLiveSessions();
@@ -450,6 +473,7 @@ async function stop(s: Stop) {
   const known = new Map(state.sessions.map((x) => [x.id, x]));
   const sharing = kept.sharing.filter((id) => { const x = known.get(id); return x ? !(gone(x) || quiet(x)) : s.do !== 'finish' && id !== s.id; });
   set({ stopping: true, sessions: state.sessions.filter((x) => !gone(x)).map((x) => (quiet(x) ? { ...x, members: x.members.map((m) => (m.me ? { ...m, sharing: false, pos: null, access: null, ...(s.do === 'finish' ? { status: 'finished' as const, statusAt: Date.now() } : {}) } : m)) } : x)) });
+  set({ shown: Object.fromEntries(Object.entries(state.shown).filter(([id]) => sharing.includes(id))) });
   if (!sharing.length) { last = null; set({ hidden: false, sentAt: null }); }
   const ids = kept.sharing.filter((id) => !sharing.includes(id)), saved = keep({ sharing, stops: [...kept.stops, s] }), told = flushStops(); // the server isn't kept waiting for this phone's storage
   told.catch(() => {});
@@ -529,6 +553,7 @@ export async function createSession({ onFoot, who, ...p }: NewSession & { showTr
   await keep({ own: [...(kept.own ?? []), r.id], codes: { ...kept.codes, [r.id]: r.code }, sharing: p.kind === 'share' || p.sharing ? [...kept.sharing, r.id] : kept.sharing, showTrail: !!p.showTrail });
   set({ codes: kept.codes, showTrail: !!p.showTrail });
   await refreshLiveSessions();
+  stayShown(true);
   return r.id;
 }
 export async function newInvite(id: string): Promise<string> {
@@ -558,6 +583,7 @@ export async function startSharing(id: string, minutes?: number) {
   last = null;
   await keep({ own: [...new Set([...(kept.own ?? []), id])], sharing: [...new Set([...kept.sharing, id])] });
   await refreshLiveSessions();
+  stayShown(true);
 }
 export async function setShowTrail(on: boolean) { await keep({ showTrail: on }); set({ showTrail: on }); }
 const then = async (p: Promise<unknown>) => { await p; await refreshLiveSessions(); };
@@ -619,7 +645,7 @@ export function useLiveUpdates(close: boolean) {
     if (!any && !close) return;
     watchers++;
     const every = close ? 5000 : 20_000;
-    const id = setInterval(() => { if (AppState.currentState === 'active' || AppState.currentState == null) { refreshLiveSessions(); if (kept.stops.length) flushStops().catch(() => {}); } }, every);
+    const id = setInterval(() => { if (AppState.currentState === 'active' || AppState.currentState == null) { refreshLiveSessions(); stayShown(); if (kept.stops.length) flushStops().catch(() => {}); } }, every);
     timer = id;
     return () => { watchers--; clearInterval(id); if (timer === id) timer = null; };
   }, [any, close]);
@@ -639,4 +665,4 @@ export function useOpenAppPosition() {
   }, [sharing]);
 }
 /** For tests: this phone's memory, as after the app was closed. */
-export function forgetLiveMemory() { loading = null; unsaved = []; kept = { mode: 'preview', codes: {}, sharing: [], showTrail: false, stops: [] }; motion = null; last = null; spots = null; areas = null; told = false; early = null; lookedAt = 0; recent = []; checkedAt = 0; busy = false; state = { ...state, sessions: [], codes: {}, mode: 'preview', offline: false, stopping: false, hidden: false, sentAt: null }; }
+export function forgetLiveMemory() { loading = null; unsaved = []; kept = { mode: 'preview', codes: {}, sharing: [], showTrail: false, stops: [] }; motion = null; last = null; spots = null; areas = null; told = false; early = null; lookedAt = 0; recent = []; checkedAt = 0; busy = false; state = { ...state, sessions: [], codes: {}, mode: 'preview', offline: false, stopping: false, hidden: false, sentAt: null, shown: {} }; }

@@ -16,6 +16,8 @@ import { useLiveTracking } from '../hooks/useLiveTracking';
 import { NavSheetHost } from '../components/NavSheet';
 import { PageInFront } from '../components/CloseWithPage';
 import { PageBar } from '../components/PageBar';
+import { Drop, MOVE } from '../components/motion';
+import { useToastTop } from '../state/toastRoom';
 import { ClosedSheetHost } from '../components/ClosedNote';
 import { PinPickerHost } from '../components/PinButton';
 import { bootstrap, retryBootstrap } from '../services/bootstrap';
@@ -121,6 +123,8 @@ export function ErrorBoundary({ error, retry }: { error: Error; retry: () => Pro
     onRetry={() => { retry().catch(() => {}); }} color={t.text} muted={t.muted} bg={t.bg} button={t.primary} buttonText={t.primaryText} />;
 }
 
+/** How a map, a playback or the light-up arrives: it fades in. */
+const ARRIVES = { animation: 'fade', animationDuration: MOVE.fade } as const;
 /** Screens are drawn edge-to-edge: pad the bottom so nothing sits under the system buttons. */
 function AppStack() {
   const t = useTheme(), work = useApp((s) => usesWork(s.purposePrefs));
@@ -135,6 +139,8 @@ function AppStack() {
           <PageBar title={options.title ?? ''} right={options.headerRight?.({ canGoBack: navigation.canGoBack() })} bg={(options.headerStyle as { backgroundColor?: string } | undefined)?.backgroundColor} ink={options.headerTintColor as string | undefined}
             onBack={() => (navigation.canGoBack() ? navigation.goBack() : router.dismissTo('/'))} />
         ),
+        // a page you go into comes in from the right on both phones; maps, playbacks and the light-up fade in (ARRIVES above). components/motion.tsx, plugins/withPageMoves.js
+        ...(Platform.OS === 'android' ? { animation: 'ios_from_right' as const } : null),
         // an iPhone takes it from the screen that is showing
         ...(Platform.OS === 'ios' ? { statusBarStyle: bar } : null),
         // the trip player may turn sideways; Android would then let every other screen turn too
@@ -146,10 +152,10 @@ function AppStack() {
       <Stack.Screen name="onboarding" options={{ headerShown: false, gestureEnabled: false, ...noPad }} />
       <Stack.Screen name="search" options={{ headerShown: false, presentation: 'modal', animation: 'fade_from_bottom' }} />
       <Stack.Screen name="journey/[id]" options={{ title: 'Journey' }} />
-      <Stack.Screen name="walk/[id]" options={{ headerShown: false, animation: 'fade', ...noPad }} />
-      <Stack.Screen name="left-right/index" options={{ headerShown: false, animation: 'fade', ...noPad }} />
+      <Stack.Screen name="walk/[id]" options={{ headerShown: false, ...ARRIVES, ...noPad }} />
+      <Stack.Screen name="left-right/index" options={{ headerShown: false, ...ARRIVES, ...noPad }} />
       <Stack.Screen name="left-right/[id]" options={{ headerShown: false, ...noPad }} />
-      <Stack.Screen name="circle" options={{ headerShown: false, ...noPad }} />
+      <Stack.Screen name="circle" options={{ headerShown: false, ...ARRIVES, ...noPad }} />
       <Stack.Screen name="discovery/[id]" options={{ title: 'Discovery' }} />
       <Stack.Screen name="account" options={{ title: 'Account & backup' }} />
       <Stack.Screen name="family" options={{ title: 'Family' }} />
@@ -172,13 +178,13 @@ function AppStack() {
       <Stack.Screen name="adventures" options={{ headerShown: false, ...noPad }} />
       <Stack.Screen name="challenge-new" options={{ title: 'New adventure' }} />
       <Stack.Screen name="gem-nearby" options={{ title: 'Another area, or a 4WD' }} />
-      <Stack.Screen name="closer" options={{ headerShown: false, ...noPad }} />
+      <Stack.Screen name="closer" options={{ headerShown: false, ...ARRIVES, ...noPad }} />
       <Stack.Screen name="somewhere" options={{ headerShown: false, ...noPad }} />
       <Stack.Screen name="find" options={{ headerShown: false, ...noPad }} />
       <Stack.Screen name="how-long" options={{ headerShown: false, ...noPad }} />
-      <Stack.Screen name="new-street" options={{ headerShown: false, ...noPad }} />
-      <Stack.Screen name="unlit" options={{ headerShown: false, ...noPad }} />
-      <Stack.Screen name="lit/[id]" options={{ headerShown: false, animation: 'fade', ...noPad }} />
+      <Stack.Screen name="new-street" options={{ headerShown: false, ...ARRIVES, ...noPad }} />
+      <Stack.Screen name="unlit" options={{ headerShown: false, ...ARRIVES, ...noPad }} />
+      <Stack.Screen name="lit/[id]" options={{ headerShown: false, ...ARRIVES, ...noPad }} />
       <Stack.Screen name="scenic-drives" options={{ headerShown: false, ...noPad }} />
       <Stack.Protected guard={SHOW.drives}>
         <Stack.Screen name="cool-drives" options={{ headerShown: false, ...noPad }} />
@@ -189,7 +195,7 @@ function AppStack() {
       <Stack.Screen name="place-photos" options={{ title: 'Photos' }} />
       <Stack.Screen name="outing" options={{ headerShown: false, ...noPad }} />
       <Stack.Screen name="catalogue" options={{ title: 'Every place we know' }} />
-      <Stack.Screen name="recap" options={{ headerShown: false, animation: 'fade', ...noPad }} />
+      <Stack.Screen name="recap" options={{ headerShown: false, ...ARRIVES, ...noPad }} />
       <Stack.Screen name="rlt/join" options={{ headerShown: false }} />
       <Stack.Screen name="rlt/drive" options={{ headerShown: false }} />
       <Stack.Screen name="settings/[page]" options={{ headerShown: false, ...noPad }} />
@@ -229,7 +235,7 @@ function AppStack() {
         <Stack.Screen name="trip/stop" options={{ title: 'Stop' }} />
         <Stack.Screen name="trip/film" options={{ title: 'Save as a video' }} />
         <Stack.Screen name="trip/part" options={{ title: 'Part of a journey' }} />
-        <Stack.Screen name="trip/play" options={{ headerShown: false, animation: 'fade', ...noPad }} />
+        <Stack.Screen name="trip/play" options={{ headerShown: false, ...ARRIVES, ...noPad }} />
       </Stack.Protected>
       <Stack.Protected guard={LETS_GO}>
         <Stack.Screen name="lets-go" options={{ title: 'Let’s go.' }} />
@@ -256,8 +262,9 @@ function AppStack() {
         </Stack.Protected>
       </Stack.Protected></Stack.Protected>
       <Stack.Protected guard={NAVIGATION}>
-        <Stack.Screen name="nav/preview" options={{ headerShown: false, ...noPad }} />
-        <Stack.Screen name="nav/guide" options={{ headerShown: false, gestureEnabled: false, ...noPad }} />
+        <Stack.Screen name="nav/preview" options={{ headerShown: false, ...ARRIVES, ...noPad }} />
+        <Stack.Screen name="nav/voice" options={{ title: 'Voice for directions' }} />
+        <Stack.Screen name="nav/guide" options={{ headerShown: false, gestureEnabled: false, ...ARRIVES, ...noPad }} />
       </Stack.Protected>
       <Stack.Protected guard={SHOW.testTools}>
         <Stack.Screen name="brand" options={{ title: 'Brand' }} />
@@ -272,16 +279,15 @@ function AppStack() {
 }
 
 function ToastHost() {
-  const toast = useApp((s) => s.toast);
+  const said = useApp((s) => s.toast);
   const t = useTheme();
-  const insets = useSafeAreaInsets();
-  if (!toast) return null;
+  const insets = useSafeAreaInsets(), top = useToastTop();
   return (
-    <View pointerEvents="none" style={{ position: 'absolute', top: insets.top + 70, left: 16, right: 16, alignItems: 'center' }}>
+    <Drop what={said} style={{ position: 'absolute', top: insets.top + top, left: 16, right: 16, alignItems: 'center' }}>{(toast) => (
       <View style={[{ backgroundColor: t.text, borderRadius: 18, paddingHorizontal: 18, paddingVertical: 12, flexDirection: 'row', gap: 10, alignItems: 'center', maxWidth: 420 }, cardShadow(t)]}>
         {toast.icon ? <Ionicons name={toast.icon as any} size={20} color={t.bg} /> : null}
         <Text style={{ color: t.bg, fontWeight: '600', fontSize: 15, flexShrink: 1 }}>{toast.text}</Text>
       </View>
-    </View>
+    )}</Drop>
   );
 }

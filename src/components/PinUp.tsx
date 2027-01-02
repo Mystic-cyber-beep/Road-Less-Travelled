@@ -3,6 +3,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
 import React, { ReactNode, memo, useCallback, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { LayoutChangeEvent, Pressable, ScrollView, StyleProp, View, ViewStyle, useWindowDimensions } from 'react-native';
+import { BackButton } from './BackButton';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle, Ellipse } from 'react-native-svg';
 import { MAP_BY } from '../core/bigFeed';
@@ -190,7 +191,7 @@ export function BoardTop({ title, line, back, more, onAdd }: { title: string; li
   const words = (w: number) => <View style={back || stack ? undefined : { flex: 1 }}><BigTitle width={w} max={42} lines={back ? 2 : 1} color={ink}>{title}</BigTitle>{line ? <T cap={1.6} color={ink} style={{ fontSize: 16, lineHeight: 21, fontWeight: '700' }}>{line}</T> : null}</View>;
   if (stack) return <View style={{ alignItems: 'flex-start', gap: 4, paddingBottom: 12 }}>{words(width - SIDES * 2)}{add}</View>;
   if (!back) return <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>{words(width - SIDES * 2 - (add ? taken + 10 : 0))}{add}</View>;
-  return <View style={{ gap: 10 }}><View style={{ flexDirection: 'row', gap: 10 }}>{round({ icon: 'chevron-back', label: 'Back', onPress: () => (router.canGoBack() ? router.back() : router.dismissTo('/boards')) })}<View style={{ flex: 1 }} />{more ? round(more) : null}{add}</View>{words(width - SIDES * 2)}</View>;
+  return <View style={{ gap: 10 }}><View style={{ flexDirection: 'row', gap: 10 }}><BackButton over home="/boards" /><View style={{ flex: 1 }} />{more ? round(more) : null}{add}</View>{words(width - SIDES * 2)}</View>;
 }
 /** The board itself, the whole of the screen. It stays where it is and what is pinned to it moves. */
 export function BoardPage({ children, over, scroll, onScroll, foot }: { children: ReactNode; /** sheets, and anything that doesn't move */ over?: ReactNode; scroll?: ReturnType<typeof import('../services/wallScroll').useWallScroll>; onScroll?: React.ComponentProps<typeof ScrollView>['onScroll']; /** the room to leave under the last thing */ foot: number }) {

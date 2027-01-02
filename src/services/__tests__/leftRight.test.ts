@@ -6,12 +6,13 @@ g.fetch = jest.fn(async () => { throw new Error('offline'); });
 jest.mock('../cloud', () => ({ initCloud: async () => {}, getClient: () => null }));
 jest.mock('@maplibre/maplibre-react-native', () => ({ OfflineManager: {} }), { virtual: true });
 jest.mock('@react-native-community/netinfo', () => ({ __esModule: true, default: { addEventListener: () => () => {}, fetch: async () => ({ isConnected: false }) } }), { virtual: true });
-const mockSpoken: string[] = [];
+const mockSpoken: string[] = []; const mockHow: any[] = []; let mockThere = true;
+jest.mock('expo-speech', () => ({ getAvailableVoicesAsync: async () => (mockThere ? [{ identifier: 'karen', name: 'Karen', language: 'en-AU', quality: 'Default' }] : []) }));
 const mockNative: Record<string, any> = {};
 jest.mock('expo-modules-core', () => ({ requireOptionalNativeModule: (n: string) => mockNative[n] ?? null }), { virtual: true });
 let mockHear: (f: any[]) => void = () => {};
 jest.mock('../tracking', () => ({ onLiveFixes: (l: any) => { mockHear = l; return () => { mockHear = () => {}; }; } }));
-mockNative.ExpoSpeech = { speak: (_: string, s: string) => { mockSpoken.push(s); }, stop: () => {} };
+mockNative.ExpoSpeech = { speak: (_: string, s: string, o: any) => { mockSpoken.push(s); mockHow.push(o); }, stop: () => {} };
 import * as LR from '../leftRight';
 import { resetAreaNetwork, resetRoadMemory } from '../roadData';
 import { exportData } from '../dataExport';
@@ -91,4 +92,10 @@ test('the picture: turns, new roads counted once each, what was saved on the way
 });
 test('it never starts, stops or changes a recording by itself', () => {
   expect(require('fs').readFileSync(`${__dirname}/../leftRight.ts`, 'utf8')).not.toMatch(/startJourney|finishJourney|watchPositionAsync|startLocationUpdates|INSERT|UPDATE /);
+});
+test('it speaks in the voice chosen for directions, and in the usual one when that has gone', async () => {
+  const V = require('../voice') as typeof import('../voice'); await roads(); await V.setVoice({ id: 'karen', title: 'Karen' });
+  await rec('v1'); await LR.beginLeftRight(true); await ride([[0, 0], [700, 0]]); await wait(); expect(mockSpoken).toHaveLength(1); expect(mockHow.at(-1).voice).toBe('karen');
+  LR.endLeftRight(); mockThere = false; V.forgetVoices(); await rec('v2'); await LR.beginLeftRight(true); await ride([[0, 0], [700, 0]]); await wait(); expect(mockSpoken).toHaveLength(2); expect(mockHow.at(-1).voice).toBeUndefined();
+  await V.setVoice(null);
 });

@@ -36,6 +36,7 @@ const HOME: [number, number] = [138.60123, -34.90123];
 type Phone = Awaited<ReturnType<typeof phone>>;
 /** every position the phones here were given: what they send has to be one of these, and nothing worked out from it */
 const given: { at: number; lat: number; lon: number; acc: number }[] = [];
+(globalThis as any).__silent = true; // what the recorder hands over is looked at here; that the phone is asked too: liveFirstSpot.test.ts
 const fix = (lat: number, lon: number) => { const f = { at: Date.now() + given.length % 7, lat, lon, acc: 4 + (given.length * 5) % 11 }; given.push(f); return { timestamp: f.at, coords: { latitude: lat, longitude: lon, accuracy: f.acc + 0.3, speed: 15, heading: 90, altitude: null, altitudeAccuracy: null } } as any; };
 const standing = (lat: number, lon: number, accuracy = 8) => { ahead += 21_000; g.__here = { latitude: lat, longitude: lon, accuracy }; };
 async function go(p: Phone, ...f: [number, number][]) { ahead += 21_000; const s = p.live.liveState(), before = `${s.sentAt} ${s.hidden} ${s.endedNear}`; p.live.onRecordedFixes(f.map(([a, b]) => fix(a, b))); for (let i = 0; i < 150; i++) { const n = p.live.liveState(); if (`${n.sentAt} ${n.hidden} ${n.endedNear}` !== before) return; await new Promise((r) => setTimeout(r, 20)); } }

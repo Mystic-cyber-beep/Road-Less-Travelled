@@ -1,25 +1,24 @@
 import { onScreen } from '../chase';
-import { OPENING_LEAN, STEM, aside, boldness, covered, drivingArea, openingCam, standing, standsClear, unlit, sameArea } from '../opening';
+import { FAR_KM, kmAcross, OPENING_LEAN, STEM, aside, boldness, covered, drivingArea, openingCam, standing, standsClear, unlit, sameArea } from '../opening';
 import { LonLat } from '../geo';
 
 const phone = { width: 390, height: 844 }, free = { left: 10, right: 380, top: 270, bottom: 640 };
 const km = (a: { s: number; n: number }) => (a.n - a.s) * 111.32;
 
 describe('the opening view of the map', () => {
-  test('their own part of the world, not one long trip away from it', () => {
+  test('close enough that streets can be told apart, round where they are, however far they have driven', () => {
     const cells = [...Array.from({ length: 40 }, (_, i) => ({ lon: 138.5 + (i % 8) * 0.03, lat: -35.2 + i * 0.01, m: 4000 })), { lon: 151.2, lat: -33.9, m: 90000 }];
-    const a = drivingArea(cells, [138.6, -34.93])!;
-    expect(a.w).toBeGreaterThan(137.8); expect(a.e).toBeLessThan(139.4);
-    expect(km(a)).toBeGreaterThanOrEqual(43.9); expect(km(a)).toBeLessThanOrEqual(100.1);
-  });
-  test('a garden walker still sees the country around them', () => {
-    const a = drivingArea([{ lon: 138.516, lat: -34.981, m: 200 }], [138.516, -34.981])!;
-    expect(km(a)).toBeCloseTo(44, 0);
+    const a = drivingArea(cells, [138.6, -34.93])!, cam = openingCam(a, phone, free, OPENING_LEAN);
+    expect((a.w + a.e) / 2).toBeCloseTo(138.6, 5); expect((a.s + a.n) / 2).toBeCloseTo(-34.93, 5);
+    expect(kmAcross(cam.zoom, -34.93, phone.width)).toBeGreaterThan(9); expect(kmAcross(cam.zoom, -34.93, phone.width)).toBeLessThan(15);
   });
   test('no location: where they drive most. Nothing at all: no guess', () => {
     const a = drivingArea([{ lon: 10, lat: 50, m: 10 }, { lon: 2.3, lat: 48.8, m: 900 }], null)!;
     expect((a.w + a.e) / 2).toBeCloseTo(2.3, 1);
     expect(drivingArea([], null)).toBeNull();
+    // a suburb driven every day, and one square of motorway with more road in it than any one square of the suburb
+    const home = [0, 1, 2].flatMap((i) => [0, 1, 2].map((j) => ({ lon: 138.6 + i * 0.02, lat: -34.9 + j * 0.02, m: 5000 })));
+    const b = drivingArea([{ lon: 140, lat: -36, m: 9000 }, ...home], null)!; expect((b.w + b.e) / 2).toBeCloseTo(138.62, 2);
   });
   test('either side of the date line', () => {
     const a = drivingArea([{ lon: -179.9, lat: -17, m: 500 }, { lon: 179.8, lat: -17, m: 500 }], [179.9, -17])!;
@@ -43,9 +42,8 @@ describe('the opening view of the map', () => {
     });
     expect(standing([...all].reverse(), cam, phone, free, got.map((g) => g.id)).map((g) => g.id).sort()).toEqual(got.map((g) => g.id).sort());
   });
-  test('a few days of roads fill the picture instead of being scraps in it', () => {
-    const a = drivingArea([{ lon: 138.48, lat: -35.27, m: 6000 }, { lon: 138.5, lat: -35.2, m: 9000 }], [138.49, -35.24])!;
-    expect(km(a)).toBeGreaterThanOrEqual(12.9); expect(km(a)).toBeLessThan(30);
+  test('a town is near, a country is far: places step back from about 300 km', () => {
+    expect(kmAcross(11, -35, 390)).toBeLessThan(13); expect(kmAcross(6.6, -35, 390)).toBeLessThan(FAR_KM); expect(kmAcross(6.2, -35, 390)).toBeGreaterThan(FAR_KM);
   });
   test('a light history is drawn bolder than a heavy one', () => {
     expect(boldness(18_000)).toBe(1.55); expect(boldness(2_568_000)).toBe(0.9);
@@ -58,7 +56,7 @@ describe('the opening view of the map', () => {
     expect(unlit([], cells)).toEqual([]);
   });
   describe('nothing stands on their roads or on a town', () => {
-    const cam = openingCam(drivingArea([{ lon: 142, lat: -34, m: 1 }], [138.6, -34.93])!, phone, free, OPENING_LEAN), card = { width: 170, height: 60 };
+    const cam = openingCam({ w: 138.36, e: 138.84, s: -35.13, n: -34.73 }, phone, free, OPENING_LEAN), card = { width: 170, height: 60 };
     const put = (p: LonLat) => { const q = onScreen(cam, 844, p); return [195 + q.x, 422 + q.y]; };
     const boxOf = (at: LonLat, s: { dx: number; dy: number }) => { const [x, y] = put(at); const x0 = s.dx > 0 ? x + s.dx : x + s.dx - card.width, y0 = s.dy > 0 ? y + s.dy : y + s.dy - card.height; return { x0, y0, x1: x0 + card.width, y1: y0 + card.height }; };
     const apart = (a: any, b: any) => a.x1 <= b.x0 || a.x0 >= b.x1 || a.y1 <= b.y0 || a.y0 >= b.y1;

@@ -20,7 +20,7 @@ import { SCENIC_DRIVES, ScenicDrive } from '../data/scenicDrives';
 import { getHere, lastKnownPlace } from '../services/exploreActions';
 import { openDirections } from '../services/navigation';
 import { showPlaceOnMap } from '../services/placeActions';
-import { heroOf, usePlaceGallery } from '../services/placeGallery';
+import { heroOf, leadPhoto, usePlaceGallery } from '../services/placeGallery';
 import { mapState } from '../state/mapState';
 import { fmtKm, radius } from '../theme';
 
@@ -99,9 +99,21 @@ function Drives() {
         </ScrollView>
       </View>
       {filter !== 'all' && !here ? (looked ? <T>Your location isn’t here yet. If it doesn’t come, check that location is allowed, or look through All.</T> : null)
-        : !list.length ? <T>{time ? 'Nothing here fits that time yet. Try a bit longer, or All.' : 'No drives picked around here yet.'}</T> : null}
+        : !list.length ? <NoneClose here={here} words={time ? 'Nothing here fits that time yet. Try a bit longer, or All.' : 'None this close.'} width={width - 40} onNearest={() => { setFilter('all'); setTime(0); }} /> : null}
       {list.map(({ d, section }) => <DriveCard key={`${d.id}${section}`} d={d} section={section} width={width - 40} />)}
     </PlainPage>
+  );
+}
+
+/** None to show: a photo of the nearest one there is, and the way to it. All is in order of how near they are. */
+function NoneClose({ here, words, width, onNearest }: { here: LonLat | null; words: string; width: number; onNearest: () => void }) {
+  const near = useMemo(() => placeOf([...SCENIC_DRIVES].filter((d) => leadPhoto(placeOf(d))?.asset).sort((a, b) => (here ? haversine(here, a.from) - haversine(here, b.from) : 0))[0] ?? SCENIC_DRIVES[0]), [here]);
+  return (
+    <View testID="scenic-none" style={{ gap: 14 }}>
+      <PlacePhoto place={near} width={width} height={Math.round(width * 0.66)} radius={radius.photo} onlyPhoto noCount />
+      <T style={{ fontSize: 19, lineHeight: 26, fontWeight: '800' }}>{words}</T>
+      <Button testID="scenic-nearest" title="See the nearest ones" icon="arrow-down" kind="cta" size="lg" onPress={onNearest} />
+    </View>
   );
 }
 
