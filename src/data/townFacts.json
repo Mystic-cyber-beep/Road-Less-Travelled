@@ -177,6 +177,111 @@
     "https://southaustralia.com/alerts/algal-bloom"
    ],
    "at": "2027-01-02"
+  },
+  {
+   "id": "town:port-elliot",
+   "name": "Port Elliot",
+   "lonlat": [
+    138.68427,
+    -35.53289
+   ],
+   "position": "Tourism Commission pin for Horseshoe Bay, on The Cutting, the street down to the beach",
+   "why": "A small seaside town on a curved bay, with old buildings, cliff-top walks, and whales passing in winter.",
+   "access": "Walk the cliff-top trails from Horseshoe Bay for views along a rugged coast. Horseshoe Bay is a sandy beach for swimming, body boarding and sandcastles. In January 2027 an algal bloom was affecting parts of the state’s coast: swim only in clear water, and keep out of foam. Southern right whales are often seen from Horseshoe Bay in winter. The Encounter Bikeway links Port Elliot with Middleton, Goolwa and Victor Harbor, for walking or riding. The Encounter Bikeway is 31 km one way, and some of it is on the road. Horseshoe Bay has lawns, picnic spots and barbecues. Horseshoe Bay has toilets and showers. Old steam and diesel trains call at Port Elliot, on the line between Goolwa and Victor Harbor. The streets of Port Elliot have cafés and homeware shops. Port Elliot is just over an hour’s drive from Adelaide.",
+   "page": "https://southaustralia.com/destinations/fleurieu-peninsula/places/port-elliot",
+   "also": [
+    "https://southaustralia.com/products/fleurieu-peninsula/attraction/horseshoe-bay-port-elliot",
+    "https://southaustralia.com/products/fleurieu-peninsula/attraction/encounter-bikeway",
+    "https://southaustralia.com/products/adelaide-hills/attraction/steamranger-heritage-railway",
+    "https://southaustralia.com/alerts/algal-bloom"
+   ],
+   "at": "2027-01-02"
+  },
+  {
+   "id": "town:clare",
+   "name": "Clare",
+   "lonlat": [
+    138.61269,
+    -33.83405
+   ],
+   "position": "Tourism Commission pin for the history collection in Clare Town Hall, on the main street",
+   "why": "A country town in the middle of the Clare Valley vineyards, with a long walking and bike trail past the vines.",
+   "access": "Walk or ride part of the Riesling Trail, an old railway line past vines and cellar doors. The Riesling Trail runs 35 km, from Auburn through Clare to Barinia, and bikes can be hired in Clare. The Riesling Trail has parking in Clare, and the listing says it suits wheelchairs and prams. The visitor centre, a few kilometres south of the town, has coffee, wine tasting and local art. The visitor centre has toilets and a car park. Spring Gully Conservation Park, south of Clare, has an 18 m waterfall that only runs after rain. Spring Gully Conservation Park has wildflowers in spring, and you may see kangaroos. Lake Bumbunga, a pink salt lake, is about half an hour from Clare. The Clare Valley Art Gallery shows modern Aboriginal art from Utopia. Clare is a bit less than two hours from Adelaide. The visitor centre was listed as open 9 am to 5 pm on weekdays, later on Fridays, and 10 am to 4 pm at weekends. The art gallery was listed as open 10 am to 5 pm, Thursday to Saturday.",
+   "page": "https://southaustralia.com/destinations/clare-valley/places/clare",
+   "also": [
+    "https://southaustralia.com/products/clare-valley/attraction/riesling-trail",
+    "https://southaustralia.com/products/clare-valley/information-services/clare-valley-wine-food-and-tourism-centre",
+    "https://southaustralia.com/products/clare-valley/attraction/spring-gully-conservation-park",
+    "https://southaustralia.com/products/clare-valley/attraction/clare-valley-art-gallery",
+    "https://southaustralia.com/products/clare-valley/attraction/clare-history-collection"
+   ],
+   "at": "2027-01-02"
+  },
+  {
+   "id": "town:gawler",
+   "name": "Gawler",
+   "lonlat": [
+    138.75025,
+    -34.59722
+   ],
+   "position": "Tourism Commission pin for the visitor centre, 43 High Street, which has a car park",
+   "why": "South Australia’s first country town, laid out by Colonel Light on the banks of two rivers, with streets of old buildings.",
+   "access": "Walk along the historic main street with an online map that tells the stories of its old buildings. The Church Hill walk is about 2.4 km, or 90 minutes, past grand houses and humble ones. The visitor centre has the Church Hill brochure, and one for a driving tour that starts at its car park. Clonlea Park in Willaston has a skate park by the river, with winding paths for small children on bikes. Clonlea Park has barbecues, picnic spots, toilets and parking. Pioneer Park was the town’s first cemetery, and is now an open green space with a rotunda. The Gawler Community Gallery is free, and its shows change every six weeks. The visitor centre has toilets, parking and a charger for electric cars. The visitor centre was listed as open 9:30 am to 4:30 pm on weekdays, and until 1 pm at weekends. The gallery was listed as open 10 am to 4 pm on weekdays, and until 1 pm at weekends. The skate park was listed as open 7 am to 7 pm every day.",
+   "page": "https://southaustralia.com/products/barossa/attraction/gawler-historic-main-street-walking-tour",
+   "also": [
+    "https://southaustralia.com/products/barossa/attraction/church-hill-state-heritage-walking-tour",
+    "https://southaustralia.com/products/barossa/attraction/gawler-self-driving-tour",
+    "https://southaustralia.com/products/barossa/information-services/gawler-visitor-information-centre",
+    "https://southaustralia.com/products/barossa/attraction/clonlea-park-skate-park",
+    "https://southaustralia.com/products/barossa/attraction/pioneer-park",
+    "https://southaustralia.com/products/barossa/attraction/gawler-community-gallery"
+   ],
+   "at": "2027-01-02"
+  },
+  {
+   "id": "town:mount-barker",
+   "name": "Mount Barker",
+   "aka": [
+    "Mt Barker"
+   ],
+   "lonlat": [
+    138.85821,
+    -35.06741
+   ],
+   "position": "On Gawler Street in the middle of the town, from the app’s own road map (OpenStreetMap, 1 January 2027). The Tourism Commission’s town pin is at a big junction about 600 m south",
+   "why": "The biggest town in the Adelaide Hills, with wetlands full of birds, and a summit with wide views close by.",
+   "access": "Walk the boardwalks at Laratinga Wetlands, where more than 150 kinds of birds have been counted. The Linear Trail follows the creek for 7 km, from Laratinga Wetlands to Keith Stephenson Park. Keith Stephenson Park has a fully fenced playground, lawns and shady trees. Mount Barker Summit looks out to Mount Lofty, the lakes and the Coorong. The summit path is 500 m there and back from the car park, and a longer loop is about 2 km. Laratinga Wetlands has picnic spots, barbecues, toilets and a car park. The tree-lined main street has small shops and cafés. Old steam and diesel trains run from Mount Barker to Strathalbyn and the coast: check the days and book first. The Adelaide Hills Farmers Market is on Saturday mornings, a short walk from the main street. Mount Barker is about 35 minutes from Adelaide. The summit car park gates were listed as open 8 am to 6 pm, and until 8 pm in summer.",
+   "page": "https://southaustralia.com/destinations/adelaide-hills/places/mount-barker",
+   "also": [
+    "https://southaustralia.com/products/adelaide-hills/attraction/mount-barker",
+    "https://southaustralia.com/products/adelaide-hills/attraction/laratinga-wetlands",
+    "https://southaustralia.com/products/adelaide-hills/attraction/mount-barker-summit",
+    "https://southaustralia.com/products/adelaide-hills/attraction/keith-stephenson-park",
+    "https://southaustralia.com/products/adelaide-hills/attraction/steamranger-heritage-railway"
+   ],
+   "at": "2027-01-02"
+  },
+  {
+   "id": "town:robe",
+   "name": "Robe",
+   "lonlat": [
+    139.75613,
+    -37.16286
+   ],
+   "position": "Tourism Commission pin for the visitor centre, 18 Mundy Terrace, opposite the town beach",
+   "why": "An old port that became a seaside holiday town, with stone buildings, a striped obelisk and a very long beach.",
+   "access": "Walk along the coast to see the red and white obelisk on Cape Dombey, built in 1855 to guide ships. For the obelisk, park at the Old Gaol and walk from there. The cliffs by the obelisk are wearing away, so it is not certain how long it will stay. Long Beach is more than 10 km of white sand, for swimming, surfing and fishing. Long Beach has the gentler surf near First Ramp and Second Ramp. In January 2027 an algal bloom was affecting parts of the state’s coast: swim only in clear water, and keep out of foam. Cars can drive onto the sand at Long Beach. The stone tower at Beacon Hill has stairs to a platform with views all round Robe. The Royal Circus has views over Guichen Bay, and a cannon from a shipwreck. The Customs House museum tells of shipwrecks, and of Chinese migrants on their way to the goldfields. The Customs House museum cost $3 for an adult in January 2027. Long Beach has toilets, picnic spots and a car park. The visitor centre has toilets and parking, and lends out a beach wheelchair for free. Robe is about 90 minutes from Mount Gambier. The Customs House museum was listed as open 10 am to 12 pm on Wednesdays and weekends, if volunteers can come. The visitor centre was listed as open 9 am to 5 pm on weekdays, and 10 am to 2 pm at weekends.",
+   "page": "https://southaustralia.com/destinations/limestone-coast/places/robe",
+   "also": [
+    "https://southaustralia.com/products/limestone-coast/attraction/robe-obelisk",
+    "https://southaustralia.com/products/limestone-coast/attraction/long-beach-robe",
+    "https://southaustralia.com/products/limestone-coast/attraction/beacon-hill-lookout",
+    "https://southaustralia.com/products/limestone-coast/attraction/royal-circus-robe",
+    "https://southaustralia.com/products/limestone-coast/attraction/robe-customs-house-maritime-museum",
+    "https://southaustralia.com/products/limestone-coast/information-services/robe-visitor-information-centre",
+    "https://southaustralia.com/alerts/algal-bloom"
+   ],
+   "at": "2027-01-02"
   }
  ]
 }

@@ -123,7 +123,7 @@ describe('the travel guide', () => {
   test('a town, by its name or a slip in it, and the way to its main street', async () => {
     const l = await ask('what can I do in Victor Harbor', 'anything else', 'is there a playground there', 'take me there');
     expect(l[0]).toMatch(/^Victor Harbor\. A seaside town where a horse-drawn tram crosses the sea/); expect(l[2]).toMatch(/^The playground is by the beach/); expect(mockG.started[0]).toMatchObject({ name: 'Victor Harbor', to: [138.62488, -35.55633] });
-    for (const q of ['what can I do in Stirling', 'tell me about Hahndorf', 'things to do in Port Adelaide']) expect([q, (await ask(q, 'no'))[0]]).toEqual([q, expect.stringMatching(/^(Stirling|Hahndorf|Port Adelaide)\. /)]);
+    for (const q of ['what can I do in Stirling', 'tell me about Hahndorf', 'things to do in Port Adelaide', 'what can I do in Robe', 'tell me about Clare', 'what can I do in Gawler', 'things to do in Mt Barker', 'tell me about Port Elliot']) expect([q, (await ask(q, 'no'))[0]]).toEqual([q, expect.stringMatching(/^(Stirling|Hahndorf|Port Adelaide|Robe|Clare|Gawler|Mount Barker|Port Elliot)\. /)]);
     expect((await ask('tell me about Goolwa Beach', 'no'))[0]).toMatch(/^Goolwa Beach\. /); expect((await ask('tell me about Handorf', 'no'))[0]).toMatch(/Hahndorf\. /);
   });
   test('the way phones spell it', async () => { for (const q of ['what can I do at Marialta', 'tell me about Moriarta']) expect([q, (await ask(q, 'no'))[0]]).toEqual([q, expect.stringMatching(/^I think you mean this one\. Morialta Conservation Park/)]); });

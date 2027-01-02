@@ -52,7 +52,7 @@ test('Cleland is there twice: the park, and the wildlife park inside it', () => 
   expect(closures().some((c) => c.state === 'times' && c.ids?.includes('pick:cleland-national-park'))).toBe(true); // part of it shuts at night on some dates
 });
 
-const TOWNS = ['Hahndorf', 'Stirling', 'Port Adelaide', 'Tanunda', 'McLaren Vale', 'Willunga', 'Goolwa', 'Victor Harbor'];
+const TOWNS = ['Hahndorf', 'Stirling', 'Port Adelaide', 'Tanunda', 'McLaren Vale', 'Willunga', 'Goolwa', 'Victor Harbor', 'Port Elliot', 'Clare', 'Gawler', 'Mount Barker', 'Robe'];
 test('the towns answer well, each with its pages and the day, in sentences that can stand alone', () => {
   expect(towns().map((t) => t.name).sort()).toEqual([...TOWNS].sort());
   for (const t of towns()) {
@@ -74,7 +74,7 @@ test('a town is never a pick, so it takes no walk’s, beach’s or lookout’s 
 });
 test('only the town itself is the town', () => {
   expect(townSaid('Victor Harbour')).toMatchObject({ close: false, town: { name: 'Victor Harbor' } });
-  for (const no of ['Port', 'Goolwa Beach', 'Port Willunga', 'Kenneth Stirling']) expect([no, townSaid(no)?.close ?? null]).not.toEqual([no, false]);
+  for (const no of ['Port', 'Goolwa Beach', 'Port Willunga', 'Kenneth Stirling', 'Mount Barker Summit', 'Gawler Ranges', 'Clare Valley', 'Robe Obelisk']) expect([no, townSaid(no)?.close ?? null]).not.toEqual([no, false]);
 });
 test('Fort Glanville says to check first, because its hours can’t be told in full', () => {
   const f = catalogueEntryFor({ id: 'pick:fort-glanville' })!;
