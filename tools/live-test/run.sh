@@ -44,7 +44,9 @@ else
   DEV=(--device "$SIM")
 fi
 ( while kill -0 $SRV 2>/dev/null; do W=$(curl -s http://127.0.0.1:8788/where); place "$(echo "$W" | sed 's/.*"lat":\([-0-9.]*\).*/\1/')" "$(echo "$W" | sed 's/.*"lon":\([-0-9.]*\).*/\1/')" $(echo "$W" | sed -n 's/.*"knots":\([0-9]*\).*/\1/p')
-  D=$(echo "$W" | sed -n 's/.*"do":"\([a-z0-9-]*\)".*/\1/p'); [ -z "$D" ] || bash "$HERE/directions.sh" "$D" "$OS" "$OUT" "$SIM"
+  D=$(echo "$W" | sed -n 's/.*"do":"\([a-z0-9-]*\)".*/\1/p')
+  # an iPhone's signal takes the Mac about 14 seconds to turn round: meanwhile the car must not stand still for the phone (run 115)
+  case "$D" in "") ;; signal-*) bash "$HERE/directions.sh" "$D" "$OS" "$OUT" "$SIM" & [ "$OS" = ios ] || wait $! ;; *) bash "$HERE/directions.sh" "$D" "$OS" "$OUT" "$SIM" ;; esac
   sleep 1; done ) &
 FEED=$!
 
@@ -82,6 +84,8 @@ for f in "$HERE"/flows/[0-9]*.yaml; do
   T0=$(date +%s); AGAIN=
   # the road lighting up (26): only when the phone isn't asking for less movement, which "no animations" on a pretend Android phone means
   ENV=(); [ "$n" = 26-unlit-road ] && { grep -rqs --exclude=UnlitCard.tsx '<UnlitCard' "$HERE"/../../src/app/\(tabs\) "$HERE"/../../src/components && ENV=(-e ROW=1); [ "$OS" = ios ] || adb shell settings put global transition_animation_scale 1; }
+  # with this at 0 Android tells apps that less movement is wanted, and the guide lies flat: not what anybody else sees (run 115)
+  { [ "$n$OS" = 22-directionsandroid ] || [ "$n$OS" = 39-directions-stopandroid ]; } && adb shell settings put global transition_animation_scale 1
   { [ "$n$OS" = 27-light-upandroid ] || [ "$n$OS" = 28-replay-filmandroid ] || [ "$n$OS" = 36-eveningandroid ]; } && adb shell settings put global transition_animation_scale 1
   # a trip at two hundred times is over before a picture can be taken of it: the screen is filmed all along (a minute at a time), and looked at after
   FILM=; [ "$n$OS" = 36-eveningandroid ] && { (i=10; while :; do adb shell screenrecord --bit-rate 4000000 --time-limit 60 /sdcard/seen-$i.mp4 < /dev/null; echo "$i ended $?"; i=$((i + 1)); sleep 1; done) > "$OUT/filming.txt" 2>&1 & FILM=$!; }
@@ -152,6 +156,7 @@ for f in "$HERE"/flows/[0-9]*.yaml; do
   [ "$R$n" = FAIL00-setup ] && { echo "The app didn't open: nothing else can be checked." | tee -a "$OUT/results.txt"; break; }
   # what the phone's own logs say about it, and the signal back on whatever happened
   if [ "$n" = 22-directions ]; then bash "$HERE/directions.sh" signal-on "$OS" "$OUT" "$SIM"; bash "$HERE/directions.sh" check "$OS" "$OUT" "$SIM" "$R" | tee -a "$OUT/results.txt"; [ "${PIPESTATUS[0]}" = 0 ] || BAD=1; fi
+  { [ "$n$OS" = 22-directionsandroid ] || [ "$n$OS" = 39-directions-stopandroid ]; } && adb shell settings put global transition_animation_scale 0
   # every part starts from the same place, whatever the one before it did
   curl -s "http://127.0.0.1:8788/reception?on=1" > /dev/null; curl -s "http://127.0.0.1:8788/sway?on=0" > /dev/null
   if [ "$n" = 25-finish-busy ]; then
