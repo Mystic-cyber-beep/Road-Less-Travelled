@@ -4,6 +4,8 @@ import { LonLat, compassWord, encodePolyline, haversine } from '../../core/geo';
 import { NavFix, NavState, RoutePlan, asked, awayWords, newNav, planOf, rerouted, stepNav, trueHeading, turnWords, viewNav, wantsRoute } from '../../core/navigation';
 import { routeConfig } from '../../config/routing';
 import { askAgain, canAsk, carryOn, clock, closedByPhone, endGuidance, guidance, leaveIt, offerAt, onFix, startGuidance, tick, unfinished } from '../guidance';
+import { phoneWay } from '../../core/phoneRoute';
+import { WayGraph } from '../../core/wayGraph';
 import { heardNothing, nextWords, spokenAway, warnAt } from '../../core/navVoice';
 import { factWords, limitWords, noticeWords, unanswered } from '../../core/navigation';
 import { NoRoute, RouteProvider, believable, getRoute, providerFor, readLimits, readValhalla } from '../routing';
@@ -198,6 +200,26 @@ describe('a trip being followed', () => {
     for (const f of drive([P[0], P[1], here])) { onFix(f, f.t); await settle(); }
     expect(route).toHaveBeenCalledTimes(1);
     expect(guidance()!.view.phase).toBe('following');
+  });
+  test('stopped in a queue, a new route is still asked for the way the car was pointing', async () => {
+    const asks: any[] = [];
+    go({ name: 'x', route: async (r) => { asks.push(r); throw new NoRoute('offline'); } });
+    const a = drive([P[0], P[1], [138.6, -34.886]]); for (const f of a) { onFix(f, f.t); await settle(); }
+    const end = a.at(-1)!; for (let t = end.t + 1000; t < end.t + 60_000; t += 1000) { onFix({ ...end, t, speed: 0, heading: null }, t); await settle(); }
+    expect(asks.length).toBeGreaterThan(1);
+    for (const r of asks) expect(r.heading).toEqual(expect.any(Number));
+    for (const r of asks) expect(Math.min(r.heading, 360 - r.heading)).toBeLessThan(40); // north, give or take the made-up GPS
+  });
+  test.each([['standing still', 0], ['with a little made-up speed', 4]])('in a queue on a divided road the phone gives the wrong direction, %s: still on their own side, and never “turn around”', async (_, speed) => {
+    // north on this side, south 14 m away, joined at both ends; the place is back south, so the other side would be the short way
+    const road = (id: number, n: number[], c: LonLat[], ow?: 1) => ({ id, n, c, h: 'primary', nm: 'Made-up Highway', ms: 80, ow }), W = 138.6, E = 138.60015;
+    const graph = new WayGraph([road(1, [1, 2], [[W, -34.9], [W, -34.87]], 1), road(2, [3, 4], [[E, -34.87], [E, -34.9]], 1), road(3, [2, 3], [[W, -34.87], [E, -34.87]]), road(4, [4, 5], [[E, -34.9], [138.611, -34.9]])], { turns: [], round: [] });
+    const made: any[] = [], asks: any[] = [], back: LonLat = [138.611, -34.9];
+    startGuidance({ name: 'Made-up Falls', to: back }, planOf(readValhalla(ANSWER, 'made-up service', 0), back).route, { auto: true, now: 0, by: { name: 'x', route: async (r) => { asks.push(r); made.push(phoneWay(graph, r.from, r.to, { heading: r.heading })); throw new NoRoute('offline'); } } });
+    const a = drive([P[0], P[1], [138.6, -34.886]]); for (const f of a) { onFix(f, f.t); await settle(); }
+    const end = a.at(-1)!, was = asks.length; for (let t = end.t + 1000; t < end.t + 90_000; t += 1000) { onFix({ ...end, t, lonlat: [end.lonlat[0], end.lonlat[1] + (t % 3000 ? 1e-5 : 0)], speed, heading: 180 }, t); await settle(); }
+    expect(asks.length).toBeGreaterThan(was);
+    for (const w of made) { expect(w.steps[0].turn).toBe('start'); expect(w.line[1][1]).toBeGreaterThan(w.line[0][1]); expect(w.distance).toBeGreaterThan(4500); }
   });
   test('with no service, off the route asks nobody', async () => {
     const f = ((globalThis as any).fetch = jest.fn());

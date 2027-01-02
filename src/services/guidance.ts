@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react';
-import { LonLat, haversine } from '../core/geo';
+import { LonLat, bearing, bearingDiff, haversine } from '../core/geo';
 import { Watch, movingUntil, newWatch, stepWatch } from '../core/moving';
 import { Again, Heard, heardNothing, nextWords } from '../core/navVoice';
 import type { Place } from '../core/places';
@@ -46,6 +46,8 @@ const began = Date.now() - performance.now();
 export const clock = (): number => began + performance.now();
 const readAt = (stamp: number): number => { const age = Date.now() - stamp; return clock() - (age > 0 && age < 60_000 ? age : 0); };
 let g: Guidance | null = null, watch: Watch = newWatch(), last: NavFix | null = null, stopWatching: (() => void) | null = null;
+/** The way the car pointed when it last moved: stopped in a queue it still points there, and a divided road has to know which side it's on. */
+let faced: { t: number; heading: number } | null = null;
 let heard: Heard = heardNothing();
 let asking: AbortController | null = null, by: RouteProvider | null = null;
 const subs = new Set<() => void>();
@@ -63,7 +65,7 @@ export function startGuidance(trip: Trip, route: Route, o: { by?: RouteProvider 
   const now = o.now ?? clock();
   endGuidance();
   const plan = planOf(route, trip.to), nav = newNav();
-  by = o.by === undefined ? routeProvider() : o.by; heard = heardNothing(); watch = newWatch(); last = null;
+  by = o.by === undefined ? routeProvider() : o.by; heard = heardNothing(); watch = newWatch(); last = null; faced = null;
   set({ trip, plan, nav, view: viewNav(plan, nav, now), moving: false, again: 'no', offline: false, auto: !!by && (!!o.auto || !!by.onPhone), line: null, lines: 0, problem: null, fix: null });
   write({ trip, route, auto: !!o.auto, at: Date.now() });
   listen();
@@ -120,6 +122,9 @@ export function onFix(x: NavFix, now = clock()): void {
   const f = { ...x, heading: trueHeading(trail, x) }; trail.push(x);
   watch = stepWatch(watch, { t: f.t, lat: f.lonlat[1], lon: f.lonlat[0], speed: f.speed, acc: f.acc });
   last = f;
+  // a direction only counts once the car has really gone somewhere: one standing in a queue can be given any direction, and even a little speed
+  const from = trail[0], went = from === x || (haversine(from.lonlat, x.lonlat) >= Math.min(30, Math.max(15, (f.acc ?? 20) * 1.5)) && bearingDiff(bearing(from.lonlat, x.lonlat), f.heading ?? 0) < 120);
+  if (went && (f.speed ?? 0) > 3 && f.heading != null && f.heading >= 0) faced = { t: f.t, heading: f.heading };
   const nav = stepNav(g.plan, g.nav, f);
   g = { ...g, nav, fix: f.acc != null && f.acc <= 50 ? f : g.fix, problem: null, again: (nav.phase === 'following' && g.again === 'failed') || (nav.phase === 'off' && g.nav.phase !== 'off') ? 'no' : g.again };
   tick(now);
@@ -170,7 +175,7 @@ async function reroute(f: NavFix, now: number, moved = false) {
   const start = clock(), from = g!, ctrl = (asking = new AbortController());
   if (moved) set({ ...from, again: 'asking' }); else speak({ ...from, nav: asked(from.nav, now), again: 'asking' });
   try {
-    const route = await getRoute({ from: f.lonlat, to: from.trip.to, via: viaLeft(from.plan.route.stops, from.nav.along, f.lonlat, from.trip.to), walk: from.trip.walk, prefs: from.trip.prefs, again: true, heading: (f.speed ?? 0) > 3 ? f.heading : null }, ctrl.signal, by);
+    const route = await getRoute({ from: f.lonlat, to: from.trip.to, via: viaLeft(from.plan.route.stops, from.nav.along, f.lonlat, from.trip.to), walk: from.trip.walk, prefs: from.trip.prefs, again: true, heading: faced && f.t - faced.t < 120_000 ? faced.heading : (f.speed ?? 0) > 3 ? f.heading : null }, ctrl.signal, by);
     if (ctrl.signal.aborted || !g) return;
     // back on the old route while waiting for the answer: keep it
     if (g.nav.phase !== 'off' && !moved) { speak({ ...g, again: 'no', offline: false }); return; }

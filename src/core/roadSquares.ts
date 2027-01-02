@@ -1,7 +1,7 @@
 import { BBox, LonLat } from './geo';
 import { Way } from './roads';
 import { Work, allOf } from './slices';
-import { Rules, TurnRule } from './wayGraph';
+import { LongRule, Rules, TurnRule } from './wayGraph';
 
 /**
  * Ready-made squares of road map: one small file each, made by tools/roads/build.ts from an OpenStreetMap
@@ -61,7 +61,8 @@ function cuts(ax: number, ay: number, bx: number, by: number, x: number, y: numb
 
 // ——— one square as text: names once each, positions as steps from the last one ———
 const KEYS = ['ow', 'us', 'fw', 'rb', 'ms', 'x', 'cr'] as const;
-interface Packed { v: number; k: string; date: string; credit: string; h: string[]; nm: string[]; /** [id step, class, name or -1, {the rest}, node steps, place steps] */ w: [number, number, number, object | 0, number[], number[]][]; /** banned turns: [from, via, to, only] */ t: [number, number, number, 0 | 1][] }
+interface Packed { v: number; k: string; date: string; credit: string; h: string[]; nm: string[]; /** [id step, class, name or -1, {the rest}, node steps, place steps] */ w: [number, number, number, object | 0, number[], number[]][]; /** banned turns: [from, via, to, only, which turn] */ t: [number, number, number, 0 | 1, number?][]; /** since 2 Jan 2027, where there are any. Bans through a whole road: [from, to, only, ...through] */ l?: number[][]; /** points no car gets past, and gates */ s?: number[]; g?: number[] }
+const SIDES = ['l', 'r', 's', 'u'] as const;
 
 /** The same roads always make the same text, whatever order they came in. */
 export function packSquare(kind: SquareKind, key: string, date: string, s: RoadSquare): string {
@@ -76,8 +77,9 @@ export function packSquare(kind: SquareKind, key: string, date: string, s: RoadS
     const step = r.id - id; id = r.id;
     return [step, hi.get(r.h)!, r.nm ? ni.get(r.nm)! : -1, Object.keys(more).length ? more : 0, nodes, at];
   });
-  const t = s.rules.turns.map((r): Packed['t'][number] => [r.from, r.via, r.to, r.only ? 1 : 0]).sort((a, b) => a[0] - b[0] || a[1] - b[1] || a[2] - b[2] || a[3] - b[3]);
-  return JSON.stringify({ v: FORMAT, k: `${kind}/${key}`, date, credit: CREDIT, h, nm, w, t } satisfies Packed);
+  const t = s.rules.turns.map((r): Packed['t'][number] => [r.from, r.via, r.to, r.only ? 1 : 0, ...(r.side ? [SIDES.indexOf(r.side)] : [])] as Packed['t'][number]).sort((a, b) => a[0] - b[0] || a[1] - b[1] || a[2] - b[2] || a[3] - b[3]);
+  const nums = (l: number[] | undefined) => (l?.length ? [...new Set(l)].sort((a, b) => a - b) : undefined), long = s.rules.long?.map((r) => [r.from, r.to, r.only ? 1 : 0, ...r.through]).sort((a, b) => (a.join() < b.join() ? -1 : 1));
+  return JSON.stringify({ v: FORMAT, k: `${kind}/${key}`, date, credit: CREDIT, h, nm, w, t, l: long?.length ? long : undefined, s: nums(s.rules.shut), g: nums(s.rules.gates) } satisfies Packed);
 }
 
 /** Back into roads, or an error: a square that isn't right in every part is not used at all. */
@@ -101,8 +103,9 @@ export function* unpacking(kind: SquareKind, key: string, text: string): Work<Ro
     if (more) for (const k of KEYS) { const v = (more as any)[k]; if (v !== undefined) (w as any)[k] = v; }
     ways.push(w);
   }
-  const turns = p.t.map(([from, via, to, only]): TurnRule => ({ from: int(from), via: int(via), to: int(to), ...(only ? { only: true } : {}) }));
-  return { ways, rules: { turns, round: ways.filter((w) => w.rb).map((w) => w.id) } };
+  const turns = p.t.map(([from, via, to, only, side]): TurnRule => ({ from: int(from), via: int(via), to: int(to), ...(only ? { only: true } : {}), ...(side != null && SIDES[side] ? { side: SIDES[side] } : {}) }));
+  const long = p.l?.map(([from, to, only, ...through]): LongRule => ({ from: int(from), to: int(to), through: through.map(int), ...(only ? { only: true } : {}) }));
+  return { ways, rules: { turns, round: ways.filter((w) => w.rb).map((w) => w.id), ...(long ? { long } : {}), ...(p.s ? { shut: p.s.map(int) } : {}), ...(p.g ? { gates: p.g.map(int) } : {}) } };
 }
 
 /** Which set is newest, checked: anything odd is as good as none. */
