@@ -12,6 +12,7 @@ import { getDb } from '../data/db';
 import { useFocusEffect } from 'expo-router';
 import React, { useCallback, useState, useEffect, useRef } from 'react';
 import { ActivityIndicator, Modal, Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
+import { BackButton } from '../components/BackButton';
 import { router } from 'expo-router';
 import { Stamp, Topo } from '../components/art';
 import { BigStats, ScreenHeader, FooterShield, StatusShield, StatusTag } from '../components/brand';
@@ -91,7 +92,7 @@ export default function Stats() {
     <View style={{ flex: 1, backgroundColor: t.bg }}>
     <ScrollView contentContainerStyle={{ paddingBottom: 40 }}>
       <ScreenHeader plain eyebrow="Adventure Passport" title={me.name ? `${me.name}’s passport` : 'Your passport'} seed={5}
-        right={<SquareButton icon="close" label="Back" onPress={() => (router.canGoBack() ? router.back() : router.dismissTo('/journeys'))} />}>
+        back={<BackButton home="/journeys" />}>
         <View style={{ marginTop: 14, marginBottom: 14, backgroundColor: t.header, borderRadius: 20, padding: 16, gap: 12, overflow: 'hidden' }}>
           <Topo width={width - 40} height={170} seed={41} color="#ffffff" opacity={0.12} />
           <Row gap={12}>

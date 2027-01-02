@@ -3,6 +3,7 @@ import { Camera, CameraRef, Layer, Map, Marker } from '@maplibre/maplibre-react-
 import { router, useFocusEffect } from 'expo-router';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AccessibilityInfo, Alert, Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
+import { BackButton } from '../../components/BackButton';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Haptics from 'expo-haptics';
 import { LittleScene } from '../../components/LittleScene';
@@ -88,7 +89,7 @@ function Start({ onGo }: { onGo: () => void }) {
           <Go title={busy ? 'Starting…' : 'Go'} busy={busy} disabled={moving} big onPress={go} hint="Starts recording your trip" />
         </View>
       </ScrollView>
-      <IconButton icon="arrow-back" label="Back" size={52} bg={c.panel} color={c.ink} onPress={() => router.back()} style={{ position: 'absolute', left: insets.left + 14, top: insets.top + 10 }} />
+      <BackButton float />
     </View>
   );
 }

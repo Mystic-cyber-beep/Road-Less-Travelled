@@ -2,6 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import React, { ReactNode, useEffect, useState } from 'react';
 import { Alert, Linking, Platform, Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
+import { BackButton } from '../../components/BackButton';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BigFigure } from '../../components/LittleScene';
 import { NewLookOffer } from '../../components/NewLookOffer';
@@ -38,7 +39,7 @@ export default function SettingsPage() {
   return (
     <View style={{ flex: 1, backgroundColor: t.bg }}>
       <ScrollView contentContainerStyle={{ paddingBottom: insets.bottom + 40 }} keyboardShouldPersistTaps="handled">
-        <ScreenHeader plain title={title} right={<SquareButton icon="close" label="Close" onPress={() => (router.canGoBack() ? router.back() : router.dismissTo('/profile'))} />} />
+        <ScreenHeader plain title={title} back={<BackButton label="Close" home="/profile" />} />
         <View style={{ paddingHorizontal: 20, paddingTop: 10, gap: 4 }}><Body /></View>
       </ScrollView>
       <StatusShield plain />

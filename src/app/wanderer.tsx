@@ -3,6 +3,7 @@ import { router } from 'expo-router';
 import { FooterShield, StatusShield, useLightStatusBar } from '../components/brand';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, Linking, Platform, Pressable, ScrollView, Switch, View, useWindowDimensions } from 'react-native';
+import { BackButton } from '../components/BackButton';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Patch, Topo } from '../components/art';
 import { Button, Card, Row, T } from '../components/ui';
@@ -32,9 +33,7 @@ export default function WandererScreen() {
     <ScrollView ref={page} style={{ flex: 1, backgroundColor: t.bg }} contentContainerStyle={{ paddingBottom: insets.bottom + 32 }}>
       <View style={{ backgroundColor: t.header, paddingTop: insets.top + 12, paddingBottom: 26, paddingHorizontal: 20, borderBottomLeftRadius: 32, borderBottomRightRadius: 32, overflow: 'hidden' }}>
         <Topo width={width} height={420} seed={17} color={t.sage} opacity={0.14} hills={4} rings={8} />
-        <Pressable onPress={() => router.back()} hitSlop={12} accessibilityRole="button" accessibilityLabel="Back" style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: '#ffffff22', alignItems: 'center', justifyContent: 'center' }}>
-          <Ionicons name="chevron-back" size={22} color={t.headerText} />
-        </Pressable>
+        <BackButton over />
         <View style={{ alignItems: 'center', marginTop: 4 }}>
           <Patch motif="compass" palette="gold" shape="hex" size={104} />
           <T style={{ color: t.headerText, fontFamily: 'Barlow_700Bold', fontSize: 38, lineHeight: 44, marginTop: 8 }}>Wanderer</T>

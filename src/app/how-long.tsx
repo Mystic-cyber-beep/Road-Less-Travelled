@@ -3,6 +3,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { router, useLocalSearchParams } from 'expo-router';
 import React, { ComponentRef, memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
+import { BackButton } from '../components/BackButton';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { OpeningMap } from '../components/OpeningMap';
 import { DurationScale } from '../components/DurationScale';
@@ -91,7 +92,7 @@ export default function HowLong() {
   const best = list.find((f) => f.gem.place.id === picked1) ?? list[0] ?? null, pick = (f: Fits) => setPicked1(f.gem.place.id);
   const km = Math.max(budgetShape(Math.max(15, shown)).maxKm, ...list.map((f) => f.gem.km), 0.4), far = list.length ? Math.max(...list.map((f) => f.gem.km)) : 0;
   const mood = !list.length ? 'Just out the door' : far < 6 ? 'Just round the corner' : far < 18 ? 'The other side of town' : far < 45 ? 'Out of the everyday' : far < 80 ? 'A proper drive' : 'Far enough to feel away';
-  const back = <View style={{ position: 'absolute', left: 12, top: insets.top + 8 }}><SquareButton icon="chevron-back" label="Back" kind="paper" onPress={() => (router.canGoBack() ? router.back() : router.dismissTo('/'))} /></View>;
+  const back = <BackButton float />;
   const question = <T style={{ fontFamily: 'Barlow_700Bold', fontSize: 22, lineHeight: 28 }}>How long have you got?</T>;
   const known = !!list[0]?.been, f = best ?? next?.list[0] ?? null;
   const nothing = next ? (

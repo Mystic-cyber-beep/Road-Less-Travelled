@@ -2,6 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { router, useLocalSearchParams } from 'expo-router';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, FlatList, Keyboard, Pressable, TextInput, View } from 'react-native';
+import { BackButton } from '../components/BackButton';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BigRow, Divider, T } from '../components/ui';
 import { LonLat, haversine } from '../core/geo';
@@ -65,9 +66,7 @@ export default function SearchScreen() {
   return (
     <View style={{ flex: 1, backgroundColor: t.bg, paddingTop: insets.top + 10 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', marginHorizontal: 12, gap: 8 }}>
-        <Pressable onPress={() => { if (setting) { choosing(null); setQ(''); } else router.back(); }} hitSlop={10} accessibilityRole="button" accessibilityLabel="Back" style={{ padding: 6 }}>
-          <Ionicons name="arrow-back" size={24} color={t.text} />
-        </Pressable>
+        <BackButton onPress={() => { if (setting) { choosing(null); setQ(''); } else router.back(); }} />
         <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', backgroundColor: t.card, borderRadius: radius.pill, paddingHorizontal: 16, minHeight: 50, borderWidth: 1, borderColor: t.border, gap: 8 }}>
           <Ionicons name="search" size={20} color={t.muted} />
           <TextInput

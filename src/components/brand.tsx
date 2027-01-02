@@ -61,7 +61,9 @@ export const useLightStatusBar = () => useStatusBar('light');
  * The top of a screen: its name, as big as it fits, on a flat band of the theme's colour, with one plain line under it
  * and room for one control. Text inside defaults to the header colours.
  */
-export function ScreenHeader({ eyebrow, title, subtitle, right, plain, children }: {
+export function ScreenHeader({ eyebrow, title, subtitle, right, back, plain, children }: {
+  /** a page you go into: the way back, before its name, as on every other one (PageBar.tsx) */
+  back?: ReactNode;
   /** on the page's own paper instead of a coloured band: dark lettering, for screens whose pictures bring the colour */
   plain?: boolean;
   /** said under the name when there is no subtitle */
@@ -76,12 +78,13 @@ export function ScreenHeader({ eyebrow, title, subtitle, right, plain, children 
   const Band = plain ? OffHeader : OnHeader, ink = plain ? t.text : t.headerText;
   return (
     <Band>
-      <View style={{ backgroundColor: plain ? t.bg : t.header, paddingTop: insets.top + 20, paddingHorizontal: 20, paddingBottom: plain ? 4 : 20 }}>
-        <Row style={{ alignItems: 'flex-start' }} gap={12}>
-          <View style={{ flex: 1 }}><BigTitle width={width - 40 - (right ? taken + 12 : 0)} max={plain ? 64 : 56} lines={2} color={ink}>{title}</BigTitle></View>
+      <View style={{ backgroundColor: plain ? t.bg : t.header, paddingTop: insets.top + (back ? 8 : 20), paddingHorizontal: back ? 16 : 20, paddingBottom: plain ? 4 : 20 }}>
+        <Row style={{ alignItems: back ? 'center' : 'flex-start' }} gap={12}>
+          {back}
+          <View style={{ flex: 1 }}><BigTitle width={width - (back ? 92 : 40) - (right ? taken + 12 : 0)} max={back ? 34 : plain ? 64 : 56} lines={2} color={ink}>{title}</BigTitle></View>
           {right ? <View onLayout={(e) => setTaken(Math.ceil(e.nativeEvent.layout.width))}>{right}</View> : null}
         </Row>
-        {line ? <T color={ink} style={{ marginTop: 2, fontSize: 17, lineHeight: 23, fontWeight: '700' }}>{line}</T> : null}
+        {line ? <T color={ink} style={{ marginTop: back ? 8 : 2, marginHorizontal: back ? 4 : 0, fontSize: 17, lineHeight: 23, fontWeight: '700' }}>{line}</T> : null}
         {children}
       </View>
     </Band>
