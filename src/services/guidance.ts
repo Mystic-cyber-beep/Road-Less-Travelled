@@ -100,6 +100,11 @@ export const leaveIt = (): void => { if (!g) write(null); };
 /** For tests: the app closed by the phone, with no chance to say goodbye. */
 export const closedByPhone = (): Promise<unknown> => { stopWatching?.(); stopWatching = null; asking?.abort(); asking = null; g = null; return writing; };
 
+/** Walkthrough builds only: what the map is drawing, so the same look is checked on every phone. */
+export const mapShown = (lean: boolean, lamps: number): void => {
+  if (TRACING) (require('./driveCheck') as typeof import('./driveCheck')).guideShown(lean, lamps);
+};
+
 function listen() {
   let over = false, sub: { remove(): void } | null = null;
   const timer = setInterval(() => tick(clock()), 1000);

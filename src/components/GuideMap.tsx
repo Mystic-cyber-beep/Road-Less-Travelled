@@ -15,7 +15,7 @@ import { useLook } from '../services/mapLook';
 import { useMapStyle } from '../services/mapStyle';
 import { Poster, litPoster, posterFor, usePoster } from '../services/posterMap';
 import { useMapLight, useSunDown } from '../services/sunMap';
-import { TRACING } from '../services/trace';
+import { mapShown } from '../services/guidance';
 import { useApp } from '../state/store';
 import { MapFigure } from './MapFigure';
 import { MapLamps } from './MapLamps';
@@ -102,7 +102,7 @@ export const GuideMap = memo(function GuideMap({ poster, plan, to, walk, live, h
     const now = live && plan && live.view.phase === 'following' ? lampsGone(plan, live.nav.along, still ? wayOn(plan, live.nav.along) : turned, walk, fix?.speed ?? 0) : [];
     return (had.current = now.map((l) => l.id).join() === had.current.map((l) => l.id).join() ? had.current : now);
   }, [plan, still, live?.nav.along, live?.view.phase, turned, walk, fix?.speed]);
-  if (TRACING && live) (require('../services/driveCheck') as typeof import('../services/driveCheck')).guideShown(chase, lamps.length);
+  if (live) mapShown(chase, lamps.length);
   const turn = live && plan && live.view.phase === 'following' && live.view.next && live.view.next.turn !== 'arrive' ? placeOn(plan, live.view.next.at) : null;
   const dot = useMemo((): GeoJSON.FeatureCollection => (turn ? { type: 'FeatureCollection', features: [{ type: 'Feature', properties: {}, geometry: { type: 'Point', coordinates: turn } }] } : none), [turn?.[0], turn?.[1]]);
   const start = useMemo(() => ({ center: me ?? plan?.route.line[0] ?? to, zoom: live ? 16.5 : 11, bearing: 0, pitch: 0 }), []);
