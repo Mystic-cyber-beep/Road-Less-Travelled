@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# First run asked for on 2 January 2027, for the version Google's 12 testers would get.
 # The version for the stores runs nothing between trips (WATCH_ASLEEP, src/config/release.ts). Does a trip still begin by itself, and is the
 # phone really left alone in between? "[android store]" in the commit message runs this after the walk through that version (run.sh).
 #   store-auto.sh <store.apk> <out>     PARTS="ride zone" store-auto.sh ...   only those
