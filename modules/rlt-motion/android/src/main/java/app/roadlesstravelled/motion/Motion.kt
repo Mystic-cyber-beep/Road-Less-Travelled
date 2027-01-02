@@ -102,12 +102,14 @@ object Motion {
 
   // ── the store version: nothing runs between trips (src/config/release.ts, WATCH_ASLEEP)
   private const val KEY_WALKS = "asleepWalks"
+  private const val KEY_UNTIL = "asleepUntil"
   private const val KEY_DRIVES = "asleepDrives"
   /** ASLEEP in src/core/asleep.ts */
   private const val LEFT_M = 40f
   private const val EXACT_M = 60f
-  /** Which trips the app is to be woken for. */
-  fun asleepFor(ctx: Context, drives: Boolean, walks: Boolean) = prefs(ctx).edit().putBoolean(KEY_DRIVES, drives).putBoolean(KEY_WALKS, walks).apply()
+  /** Which trips the app is to be woken for, and not before when: paused until then, or for as long as a trip is left paused. */
+  fun asleepFor(ctx: Context, drives: Boolean, walks: Boolean, until: Long) = prefs(ctx).edit().putBoolean(KEY_DRIVES, drives).putBoolean(KEY_WALKS, walks).putLong(KEY_UNTIL, until).apply()
+  fun asleepUntil(ctx: Context) = prefs(ctx).getLong(KEY_UNTIL, 0L)
   fun wantsDrives(ctx: Context) = prefs(ctx).getBoolean(KEY_DRIVES, false)
   fun wantsWalks(ctx: Context) = prefs(ctx).getBoolean(KEY_WALKS, false)
 

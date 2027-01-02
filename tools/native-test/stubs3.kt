@@ -6,4 +6,4 @@ class LocationTaskConsumer { companion object {
   /** the store version: `asleep` between trips, and how it starts when it is woken */
   @JvmField var asleep = false; @JvmField var starts: (() -> Boolean)? = null; @JvmStatic fun sleeps() = asleep; @JvmStatic fun wakeForTrip() = starts?.invoke() ?: false
   @JvmStatic fun promoteFromBackgroundEvent() {} } }
-class GeofencingTaskConsumer { companion object { @JvmStatic fun askAgain() {} } }
+class GeofencingTaskConsumer { companion object { @JvmStatic fun askAgain() {} @JvmStatic fun putBack() {} } }

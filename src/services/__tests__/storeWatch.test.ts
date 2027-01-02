@@ -56,11 +56,11 @@ test('turned on: a zone, and nothing running: no service, no location, no step c
   expect(serviceRuns()).toBe(false);
   expect(g.__loc.geofence.regions[0]).toMatchObject({ radius: 150, notifyOnExit: true });
   expect(mockNative.stepWatch.mock.calls.every(([x]) => !x)).toBe(true);
-  expect(mockNative.asleepFor).toHaveBeenLastCalledWith(false, true);
+  expect(mockNative.asleepFor).toHaveBeenLastCalledWith(false, true, 0);
   expect((await m.auto.autoReadiness()).find((x) => x.key === 'watching')).toMatchObject({ ok: true, text: expect.stringContaining('Nothing runs until then') });
 });
 
-test('drives only: the ordinary zone of 200 m', async () => { await on(); expect(g.__loc.geofence.regions[0].radius).toBe(200); expect(mockNative.asleepFor).toHaveBeenLastCalledWith(true, false); });
+test('drives only: the ordinary zone of 200 m', async () => { await on(); expect(g.__loc.geofence.regions[0].radius).toBe(200); expect(mockNative.asleepFor).toHaveBeenLastCalledWith(true, false, 0); });
 
 test('a drive noticed by leaving the zone: recorded, then asleep again round the new place', async () => {
   await on();
@@ -117,11 +117,21 @@ test('paused: the phone isn’t to wake it before the pause ends, and leaving re
   await on();
   const until = Date.now() + 3600_000;
   await m.auto.pauseAutoTrack(until);
-  expect(g.__loc.options.asleep).toBe(until);
+  expect(g.__loc.options.asleep).toBe(until); expect(mockNative.asleepFor).toHaveBeenLastCalledWith(true, false, until); // (the phone's own side looks at it too: Watch.kt, maybeTrip)
   at = { x: 900, speed: 12 };
   await g.__tasks.get('rlt-auto-zone')({ data: { eventType: 2, region: {} }, error: null });
   await send([fix(900, Date.now(), 12)]);
   expect(m.store.get().recording).toBeNull(); expect(serviceRuns()).toBe(false);
+});
+
+test('a trip paused by hand: nothing wakes the app for GPS until Resume or Finish, wherever they go', async () => {
+  await on('walks'); await on(); g.__loc.foreground = true; await m.tracking.startJourney('driver'); await settle(); await m.tracking.pauseJourney(); await settle();
+  expect(m.store.get().recording?.state).toBe('paused');
+  expect(g.__loc.options.asleep).toBeGreaterThan(Date.now() + 365 * 86_400_000); expect(mockNative.asleepFor).toHaveBeenLastCalledWith(true, true, g.__loc.options.asleep);
+  expect(serviceRuns()).toBe(false);
+  await m.tracking.resumeJourney(); await settle(); expect(g.__loc.options.asleep).toBeUndefined();
+  await m.tracking.pauseJourney(); await settle(); await m.tracking.finishJourney(); await settle(300);
+  expect(g.__loc.options.asleep).toBe(0); expect(mockNative.asleepFor).toHaveBeenLastCalledWith(true, true, 0);
 });
 
 test('Android refuses the service: nothing is lost quietly: it is written down, the person is asked, and it watches from here', async () => {

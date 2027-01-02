@@ -382,6 +382,9 @@ export async function openBatterySettings() {
   }
 }
 
+/** No day comes after it: nothing wakes the app until this is said anew. */
+export const ASLEEP_FOR_NOW = 8.64e15;
+
 /**
  * `checking`: woken automatically, finding out whether this is a drive.
  * `auto`: an automatically detected drive. Both need fixes even when standing still, so the
@@ -396,11 +399,13 @@ export async function startUpdates(role: 'driver' | 'passenger', mode: 'manual' 
   if (asleep) {
     // the store version: no location and no service. These are kept ready for when the phone wakes the app (patches/expo-location)
     const s = store.get().autoTrack;
-    require('./motion').asleepFor(s.enabled, !!s.walks);
+    // a trip left paused: GPS stays off until they press Resume or Finish, wherever they go
+    const until = (await currentRec())?.state === 'paused' ? ASLEEP_FOR_NOW : s.pausedUntil ?? 0;
+    require('./motion').asleepFor(s.enabled, !!s.walks, until);
     await Location.startLocationUpdatesAsync(LOCATION_TASK, {
       accuracy: Location.Accuracy.High, timeInterval: 3000, distanceInterval: 0, pausesUpdatesAutomatically: false, showsBackgroundLocationIndicator: false,
       foregroundService: { notificationTitle: 'Checking for a trip…', notificationBody: 'You’ve set off. If this isn’t a trip, it stops by itself in a few minutes.', killServiceOnDestroy: false },
-      asleep: s.pausedUntil ?? 0,
+      asleep: until,
     } as Location.LocationTaskOptions);
     require('./motion').quickLooks(false);
     auto.fellAsleep();

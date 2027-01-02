@@ -103,5 +103,12 @@ fun main() {
     asleep { want(); Phone.location(false); gps.starts = { error("nothing was to start") }; is_("done", trip(), true); is_("says why", shown(), listOf(OFF_WAITING))
       Phone.location(true); gps.starts = { false }; is_("paused: done", trip(), true); is_("and quiet", shown(), listOf<String>()) }
   }
+  case("asleep, recording or a trip paused: no service and no look at where they are, riding or walking; when that is over, both again") {
+    asleep { want(); Motion.walks = true; Motion.looks = 0; var starts = 0; gps.starts = { starts++; false }
+      fun both(): Int { var done = 0; Watch.maybeTrip(ctx, true, false, "transition") { done++ }; Watch.maybeTrip(ctx, false, true, "transition") { done++ }; Phone.run(); return done }
+      Motion.until = System.currentTimeMillis() + 60_000; is_("let go of, both times", both(), 2); is_("nothing started, nothing looked at", starts to Motion.looks, 0 to 0)
+      Motion.until = 8_640_000_000_000_000L; both(); is_("a trip left paused: nor then", starts to Motion.looks, 0 to 0)
+      Motion.until = System.currentTimeMillis() - 1; is_("over: done", both(), 2); is_("a ride, and a walk after one look", starts to Motion.looks, 2 to 1); Motion.walks = false; Motion.until = 0L }
+  }
   println(if (bad == 0) "PASS" else "$bad FAILED"); kotlin.system.exitProcess(if (bad == 0) 0 else 1)
 }
