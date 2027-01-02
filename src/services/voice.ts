@@ -2,10 +2,12 @@ import { useSyncExternalStore } from 'react';
 import { Platform } from 'react-native';
 import { spokenAway } from '../core/navVoice';
 import { deviceLocale, unitsAreMiles } from '../core/units';
+import { forEar } from '../core/forEar';
 import { PhoneVoice, VoiceChoice, pickVoices } from '../core/voices';
 import { kvGet, kvSet } from '../data/db';
 import { Said, VoiceState, ownVoice } from '../../modules/rlt-voice';
 import { TRACING } from './trace';
+import { CHARACTERS } from '../config/characters';
 
 /**
  * The spoken directions, in the phone's own voice: nothing is sent anywhere. They go out through our own small part (modules/rlt-voice), as
@@ -20,6 +22,7 @@ export const hasVoice = (): boolean => !!ownVoice() || !!speech();
 let muted = false, loaded: Promise<void> | null = null;
 const subs = new Set<() => void>(), tell = () => subs.forEach((f) => f());
 const load = () => (loaded ??= kvGet<boolean>(KEY, false).then((v) => { muted = v === true; tell(); }).catch(() => { loaded = null; }));
+export const isMuted = (): boolean => muted;
 export function useMuted(): boolean { load(); return useSyncExternalStore((f) => { subs.add(f); return () => { subs.delete(f); }; }, () => muted, () => muted); }
 export async function setMuted(v: boolean): Promise<void> { await load(); muted = v; tell(); if (v) hush(); await kvSet(KEY, v).catch(() => {}); }
 
@@ -92,8 +95,12 @@ async function sayOwn(text: string, voice: string | undefined, rate: number, min
   if (mine !== turn) return { how: 'newer' };
   const here = deviceLocale() ?? '', lang = Platform.OS === 'ios' ? (here.startsWith('en-') ? here : 'en-AU') : null;
   open++;
-  let r: Said; const t = Date.now();
-  try { r = await own.say(forEar(text), voice ?? null, lang, rate, at === 'phone'); } catch { r = { how: 'failed' }; } finally { open--; }
+  let r: Said | null = null; const t = Date.now();
+  // a character's made voice says the whole line, or none of it (services/characterSounds.ts; switched off)
+  if (CHARACTERS && own.play) try { const files = await (require('./characterSounds') as typeof import('./characterSounds')).soundsFor(forEar(text), at); if (files && mine === turn) { r = await own.play(files, at === 'phone'); if (r.how === 'failed') r = null; } } catch { r = null; }
+  if (!r && mine !== turn) { open--; return { how: 'newer' }; }
+  if (r) open--;
+  else try { r = await own.say(forEar(text), voice ?? null, lang, rate, at === 'phone'); } catch { r = { how: 'failed' }; } finally { open--; }
   if (TRACING) { const said = r, ms = Date.now() - t; voiceState().then((state) => (require('./driveCheck') as typeof import('./driveCheck')).spoke({ text, at, chosen: voice ?? null, ms, said, state })).catch(() => {}); }
   if (r.how === 'voice' && voice) { failed = voice; return mine === turn ? sayOwn(text, undefined, rate, mine, walk) : { how: 'newer' }; }
   if (r.how === 'failed' && mine === turn) { try { await theOldWay(text, undefined, mine, rate); } catch { /* the words are on the screen */ } }
@@ -152,7 +159,4 @@ const tryLine = () => `In ${spokenAway(unitsAreMiles() ? 183 : 200)}, turn left.
 export const tryVoice = (id?: string): Promise<void> => { failed = null; return speakNow(tryLine(), id, ++turn); };
 export const speaking = async (): Promise<boolean> => { const own = ownVoice(); try { if (open || own?.speaking()) return true; return !!(await speech()?.isSpeakingAsync()); } catch { return false; } };
 export function hush(): void { turn++; first = null; try { ownVoice()?.stop().catch(() => {}); } catch { /* nothing was being said */ } try { Promise.resolve(speech()?.stop()).catch(() => {}); } catch { /* nothing was being said */ } }
-
-const SHORT: [RegExp, string][] = [[/\bRd\b/g, 'Road'], [/\bAve?\b/g, 'Avenue'], [/\bHwy\b/g, 'Highway'], [/\bTce\b/g, 'Terrace'], [/\bPde\b/g, 'Parade'], [/\bMt\b/g, 'Mount']];
-/** Written short, said in full; and a road number is read out letter by letter ("A 1"). */
-export const forEar = (s: string): string => SHORT.reduce((x, [a, b]) => x.replace(a, b), s).replace(/\b([ABCM])(\d{1,3})\b/g, '$1 $2');
+export { forEar };

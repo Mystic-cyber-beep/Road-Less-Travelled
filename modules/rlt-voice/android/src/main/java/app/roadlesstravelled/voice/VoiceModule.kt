@@ -78,6 +78,18 @@ class VoiceModule : Module() {
       Unit
     }
 
+    /** Lines made once and kept on the phone, one after the other as one line: a character's voice (docs/voices). */
+    AsyncFunction("play") { files: List<String>, phone: Boolean, promise: Promise ->
+      busy.incrementAndGet()
+      val j = Job("rlt-${System.nanoTime()}", "", null, null, 1f, phone, promise)
+      on({ finish(j, "failed") }) {
+        job?.let { finish(it, "newer") }
+        job = j
+        if (files.isEmpty()) finish(j, "failed") else { j.by = "clips"; hold(); later(j, 45_000) { finish(j, "failed") }; clip(j, files, 0) }
+      }
+      Unit
+    }
+
     AsyncFunction("stop") { promise: Promise -> on({ promise.resolve(null) }) { job?.let { finish(it, "stopped") }; promise.resolve(null) } }
 
     Function("speaking") { busy.get() > 0 }
@@ -207,6 +219,24 @@ class VoiceModule : Module() {
     j.by = "file"; j.began = true
     // where it really came out, as Android tells it
     if (Build.VERSION.SDK_INT >= 28) later(j, 300) { try { j.from = player?.routedDevice?.let { kind(it.type) } } catch (_: Exception) { } }
+  }
+
+  private fun clip(j: Job, files: List<String>, i: Int) {
+    val was = player
+    if (i >= files.size) { finish(j, "said"); return }
+    val c = context ?: return finish(j, "failed")
+    val p = MediaPlayer()
+    player = p
+    try { was?.release() } catch (_: Exception) { }
+    p.setAudioAttributes(guidance)
+    p.setOnCompletionListener { on { if (player === p) clip(j, files, i + 1) } }
+    p.setOnErrorListener { _, _, _ -> on { if (player === p) finish(j, "failed") }; true }
+    p.setDataSource(c, Uri.parse(files[i]))
+    p.prepare()
+    if (j.phone && Build.VERSION.SDK_INT >= 28) outputs().firstOrNull { it.type == AudioDeviceInfo.TYPE_BUILTIN_SPEAKER }?.let { p.setPreferredDevice(it) }
+    p.start()
+    j.began = true
+    if (i == 0 && Build.VERSION.SDK_INT >= 28) later(j, 200) { try { j.from = player?.routedDevice?.let { kind(it.type) } } catch (_: Exception) { } }
   }
 
   private inner class Told : UtteranceProgressListener() {
