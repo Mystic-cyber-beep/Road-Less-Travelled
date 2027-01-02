@@ -57,6 +57,25 @@ test('no needs: everywhere, nearest first, in one list', async () => {
   places = TOWN(); const r = await eat([]);
   expect(r.list.slice(0, 4).map((p) => p.name)).toEqual(['No gluten-free', 'Silent', 'Vegan only said', 'Silent pub']); expect(r.list.every((p) => !p.part && !p.says)).toBe(true); expect(r.note).toBe('Places to eat, nearest first.');
 });
+test('nuts: nobody is in the first list; those that say the rest are apart, to be asked', async () => {
+  places = [...TOWN(), el(9, 'Says nut free', 0.0015, { ...V, ...G, 'diet:nut_free': 'only', 'diet:nuts': 'no' })]; let r = await eat(['vegan', 'gluten_free', 'nuts']);
+  expect(r.part('can')).toEqual([]); expect(r.part('nuts')).toEqual(['Says nut free', 'Both', 'Far both']); expect(r.part('ask')).toEqual(['Silent', 'Vegan only said', 'Silent pub', 'Bakery']);
+  expect(r.list.every((p) => /Ask them about nuts$/.test(p.says!))).toBe(true); expect(JSON.stringify(r.list)).not.toMatch(/No gluten-free/);
+  expect(r.note).toBe('By what the map says, nearest first. The map doesn’t know about nuts. Always ask them. Gluten-free options may share a kitchen.');
+  r = await eat(['nuts']); expect(new Set(r.list.map((p) => p.part))).toEqual(new Set(['ask'])); expect(r.list.length).toBeGreaterThan(5); expect(r.list.every((p) => p.says === 'Ask them about nuts')).toBe(true);
+  expect(r.note).toBe('By what the map says, nearest first. The map doesn’t know about nuts. Always ask them.');
+});
+test('dairy-free: those that say it, and vegan ones; further out too', async () => {
+  places = [el(1, 'Silent', 0.001), el(2, 'Dairy-free', 0.25, { 'diet:dairy_free': 'yes' }), el(3, 'Vegan', 0.002, V), el(4, 'Lactose', 0.003, { 'diet:lactose_free': 'yes' })]; const r = await eat(['dairy_free']);
+  expect(r.part('can')).toEqual(['Vegan', 'Dairy-free']); expect(r.part('ask')).toEqual(['Silent', 'Lactose']); expect(r.list.find((p) => p.name === 'Lactose')!.says).toMatch(/can still be milk/);
+});
+test('a place with no name helps nobody: only there when it says all they need', async () => {
+  const no = (id: number, dx: number, tags = {}) => { const e = el(id, '', dx, { amenity: 'restaurant', ...tags }); delete (e.tags as any).name; return e; };
+  places = [no(1, 0.001), no(2, 0.002, { ...V, ...G }), el(3, 'A', 0.003), el(4, 'B', 0.004), el(5, 'C', 0.005)];
+  let r = await eat([]); expect(r.list.map((p) => p.name)).toEqual(['A', 'B', 'C']);
+  r = await eat(['vegan', 'gluten_free']); expect(r.part('can')).toEqual(['Restaurant, no name on the map']); expect(r.part('ask')).toEqual(['A', 'B', 'C']);
+  r = await eat(['vegan', 'nuts']); expect(r.list.map((p) => p.name)).toEqual(['A', 'B', 'C']);
+});
 test('nowhere says so: said plainly, and the rest only as "doesn’t say"', async () => {
   places = [el(1, 'A', 0.001), el(2, 'B', 0.002), el(3, 'C', 0.003)]; const r = await eat(['vegan', 'gluten_free']);
   expect(r.part('can')).toEqual([]); expect(r.part('ask')).toEqual(['A', 'B', 'C']); expect(r.note).toMatch(/^No places to eat say they have vegan and gluten-free food within \d+ (km|mi) of you\. Gluten-free options may share a kitchen\.$/);
@@ -72,7 +91,7 @@ test('one that says so is found past hundreds that don’t', async () => {
 test('the needs go nowhere: the very same questions whatever is set, and however few can do it', async () => {
   for (const town of [TOWN(), [el(1, 'A', 0.001), el(2, 'B', 0.002), el(3, 'C', 0.003)], []]) {
     const asked: string[][] = []; places = town;
-    for (const n of [[], ['vegan'], ['vegetarian'], ['vegan', 'gluten_free']] as Diet[][]) { forgetNearby(); sent = []; await eat(n); asked.push(sent); }
+    for (const n of [[], ['vegan'], ['vegetarian'], ['vegan', 'gluten_free'], ['dairy_free'], ['vegan', 'nuts']] as Diet[][]) { forgetNearby(); sent = []; await eat(n); asked.push(sent); }
     expect(asked[0].length).toBeGreaterThan(0); expect(asked[0].length).toBeLessThanOrEqual(2); for (const a of asked) expect(a).toEqual(asked[0]);
   }
   expect(sent.join()).not.toContain('137.301'); // a square of the map, not where they are
@@ -99,6 +118,8 @@ test('kept on this phone, in their own copy, back from it without replacing what
   require('../../data/db').newStart();
   await importBackup({ app: 'Road Less Travelled', format: 2, foodNeeds: ['vegan', 'nonsense'] } as any); expect(await foodNeeds()).toEqual(['vegan']);
   await importBackup({ app: 'Road Less Travelled', format: 2 } as any); expect(await foodNeeds()).toEqual(['vegan']);
+  await setFoodNeeds(['vegan', 'dairy_free', 'nuts']); expect((await exportData()).data.foodNeeds).toEqual(['vegan', 'dairy_free', 'nuts']);
+  await kvSet(FOOD_KEY, ['vegan', 'gluten_free']); expect(await foodNeeds()).toEqual(['vegan', 'gluten_free']); // as it was kept before there were more
   await kvSet(FOOD_KEY, 'broken'); expect(await foodNeeds()).toEqual([]);
   expect(whoseSetting(FOOD_KEY)).toBe('account'); expect(STAYS).not.toContain(FOOD_KEY);
 });

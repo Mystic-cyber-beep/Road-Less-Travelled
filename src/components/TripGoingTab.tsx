@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Alert, Pressable, ScrollView, View } from 'react-native';
 import { dayNo } from '../core/bigTrip';
 import { PURPOSES } from '../core/purpose';
@@ -28,25 +28,25 @@ const legWhen = (l: StoryLeg) => (l.missing ? 'This journey was deleted from Jou
 export function TripGoingTab({ id, story }: { id: string; story: TripStory }) {
   const t = useTheme(), recording = useApp((s) => !!s.recording);
   const [offer, setOffer] = useState<Candidate[] | null>(null), [picked, setPicked] = useState<string[]>([]), [placing, setPlacing] = useState<string | null>(null), [busy, setBusy] = useState(false);
-  const [found, setFound] = useState<Candidate[]>([]), [more, setMore] = useState(false), [about, setAbout] = useState(false);
+  const [found, setFound] = useState<Candidate[]>([]), [more, setMore] = useState(false), [about, setAbout] = useState(false), [adding, setAdding] = useState(false), putting = useRef(false);
   useWords(!!offer && picked.length > 0);
   const dated = !!(story.board.startsAt || story.info.startedAt);
   useEffect(() => { let on = true; if (!story.demo && dated) journeysToOffer(id).then((r) => { if (on) setFound(r); }, () => {}); return () => { on = false; }; }, [story]);
   const line = useTimeline(story), { is: tl } = line, added = useSteps<Totals>(() => totalsSteps(story.legs), [story]), { is: sum } = added;
   if (line.failed || added.failed) return <NotReady again={() => { if (line.failed) line.again(); if (added.failed) added.again(); }} />;
   if (!tl || !sum) return null;
-  const { demo, board, info } = story, been = story.legs.filter((l) => l.source !== 'manual' || l.status !== 'planned');
-  const rows = inOrder([...been.map((l) => ({ ord: l.ord, start: l.start, l, s: null as TripStop | null })), ...story.stops.filter((s) => !s.hidden).map((s) => ({ ord: s.ord, start: s.start, l: null as StoryLeg | null, s }))]);
-  const all = rows.flatMap(({ l, s, start }) => (start == null ? [] : [dayAt(start, l?.startTz ?? s!.tz)]));
+  const { demo, board, info } = story, happened = (l: StoryLeg | null) => !l || l.source !== 'manual' || l.status !== 'planned';
+  const rows = inOrder([...story.legs.map((l) => ({ ord: l.ord, start: l.start, l, s: null as TripStop | null })), ...story.stops.filter((s) => !s.hidden).map((s) => ({ ord: s.ord, start: s.start, l: null as StoryLeg | null, s }))]);
+  const all = rows.flatMap(({ l, s, start }) => (start == null || !happened(l) ? [] : [dayAt(start, l?.startTz ?? s!.tz)]));
   const photos = async () => { setBusy(true); try { await pickPhotos(id, null, info.tz); } finally { setBusy(false); } };
   const away = (f: () => void) => { setMore(false); setTimeout(f, 350); };
   let day = '';
   return (
     <View style={{ gap: 14 }}>
-      {found.length ? <Button title={`Put in ${found.length === 1 ? 'the trip you recorded' : `${found.length} trips you recorded`}`} icon="add-circle" kind="secondary" size="lg" onPress={() => { setPicked(found.map((j) => j.id)); setOffer(found); }} /> : null}
+      {found.length ? <Button title={`Put in ${found.length === 1 ? 'the trip you recorded' : `${found.length} trips you recorded`}`} icon="add-circle" kind="secondary" size="lg" onPress={() => { setPicked([]); setOffer(found); }} /> : null}
       <Row style={{ flexWrap: 'wrap', alignItems: 'stretch' }} gap={10}>
         {(['driving', 'passenger', 'walking', 'cycling', 'flying'] as Travel[]).filter((k) => sum.meters[k] || sum.ms[k]).map((k) => (
-          <Stat key={k} value={k === 'flying' ? fmtDuration(sum.ms[k]) : fmtKm(sum.meters[k])} label={`${TRAVEL_LABEL[k]}${k !== 'flying' && sum.ms[k] ? ` · ${fmtDuration(sum.ms[k])}` : k === 'flying' ? ' · times you entered' : ''}`} color={TRAVEL_COLOR[k]} />
+          <Stat key={k} value={k === 'flying' || !sum.meters[k] ? fmtDuration(sum.ms[k]) : fmtKm(sum.meters[k])} label={`${TRAVEL_LABEL[k]}${k !== 'flying' && sum.meters[k] && sum.ms[k] ? ` · ${fmtDuration(sum.ms[k])}` : k === 'flying' ? ' · times you entered' : ''}`} color={TRAVEL_COLOR[k]} />
         ))}
       </Row>
       {sum.gapMs >= 60_000 ? <T variant="small">{`Nothing was recorded for ${fmtDuration(sum.gapMs)} along the way. Those parts stay blank.`}</T> : null}
@@ -99,7 +99,7 @@ export function TripGoingTab({ id, story }: { id: string; story: TripStory }) {
       )}
       <Sheet visible={more} onClose={() => setMore(false)} title={board.name}>
         <View style={{ paddingHorizontal: 20 }}>
-          <BigRow icon="git-merge-outline" title="Add trips you recorded" onPress={() => away(async () => { setPicked([]); setOffer(await journeysToOffer(id)); })} />
+          <BigRow icon="git-merge-outline" title="Add trips you recorded" onPress={() => away(async () => { setPicked([]); try { setOffer(await journeysToOffer(id)); } catch { toast('They couldn’t be read. Try again.', 'alert-circle-outline'); } })} />
           <BigRow icon="airplane-outline" title="Add a flight, bus or other leg" onPress={() => away(() => router.push({ pathname: '/trip/leg', params: { trip: id } }))} />
           <BigRow icon="location-outline" title="Add a stop that was missed" onPress={() => away(() => router.push({ pathname: '/trip/stop', params: { trip: id } }))} />
           <BigRow icon="options-outline" title="About this trip" sub="Stops, times, and removing it" onPress={() => away(() => setAbout(true))} />
@@ -118,7 +118,7 @@ export function TripGoingTab({ id, story }: { id: string; story: TripStory }) {
                   {info.finishedAt ? null : <Button title="We’re home: finish the trip" icon="home-outline" kind="secondary" size="sm" onPress={() => setTrip(id, { finishedAt: Date.now() })} />}</>}
               <T variant="small">Private to you, on this phone. “Export all my data” keeps this trip, with its photos and videos if you choose them.</T>
               <Button title="Remove this story" icon="trash-outline" kind="ghost" size="sm" onPress={() => Alert.alert(`Remove the story of “${board.name}”?`, 'Its stops, flights, places to stay, who is coming, and its copies of photos and videos go. Your journeys, the originals in your photo library and the board all stay.', [
-                { text: 'Cancel', style: 'cancel' }, { text: 'Remove', style: 'destructive', onPress: async () => { await deleteTrip(id); toast('Story removed. Your journeys are all still here.', 'checkmark-circle'); router.dismissTo('/trip'); } }])} />
+                { text: 'Cancel', style: 'cancel' }, { text: 'Remove', style: 'destructive', onPress: async () => { try { await deleteTrip(id); } catch { toast('It couldn’t be removed. Try again.', 'alert-circle-outline'); return; } toast('Story removed. Your journeys are all still here.', 'checkmark-circle'); router.dismissTo('/trip'); } }])} />
             </View>
         </ScrollView>
       </Sheet>
@@ -131,12 +131,12 @@ export function TripGoingTab({ id, story }: { id: string; story: TripStory }) {
               <Pressable key={j.id} onPress={() => setPicked((x) => (yes ? x.filter((y) => y !== j.id) : [...x, j.id]))} accessibilityRole="checkbox" accessibilityState={{ checked: yes }} accessibilityLabel={`${j.title ?? (j.activity === 'walk' ? 'Walk' : 'Drive')}, ${fmtDate(j.started_at, true)}`}
                 style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 58, padding: 10, borderRadius: radius.md, borderWidth: 1.5, borderColor: yes ? t.primary : t.border, backgroundColor: t.card }}>
                 <Ionicons name={yes ? 'checkbox' : 'square-outline'} size={26} color={yes ? t.primary : t.muted} />
-                <View style={{ flex: 1 }}><T style={{ fontWeight: '700' }}>{j.title ?? (j.activity === 'walk' ? 'Walk' : 'Drive')}</T><T variant="small">{`${fmtDate(j.started_at, true)} · ${fmtKm(j.distance_m)}${j.purpose === 'work' ? ` · ${PURPOSES.work.label}` : ''}`}</T></View>
+                <View style={{ flex: 1 }}><T style={{ fontWeight: '700' }}>{j.title ?? (j.activity === 'walk' ? 'Walk' : 'Drive')}</T><T variant="small">{`${fmtDate(j.started_at, true)}${j.distance_m ? ` · ${fmtKm(j.distance_m)}` : ''}${j.purpose === 'work' ? ` · ${PURPOSES.work.label}` : ''}`}</T></View>
               </Pressable>
             );
           })}
         </ScrollView>
-        {offer?.length ? <Button title={picked.length ? `Add ${picked.length} ${picked.length === 1 ? 'journey' : 'journeys'}` : 'Choose some first'} disabled={!picked.length} style={{ marginHorizontal: 16 }} onPress={async () => { await addJourneys(id, picked); setOffer(null); }} /> : null}
+        {offer?.length ? <Button title={picked.length ? `Add ${picked.length} ${picked.length === 1 ? 'journey' : 'journeys'}` : 'Choose some first'} disabled={!picked.length} style={{ marginHorizontal: 16 }} loading={adding} onPress={async () => { if (putting.current) return; putting.current = true; setAdding(true); try { await addJourneys(id, picked); setOffer(null); } catch { toast('They couldn’t be added. Try again.', 'alert-circle-outline'); } putting.current = false; setAdding(false); }} /> : null}
       </Sheet>
       <PlaceIt boardId={id} tz={info.tz} photo={story.loose.find((p) => p.id === placing) ?? null} stops={story.stops.filter((s) => !s.hidden)} onClose={() => setPlacing(null)} />
     </View>

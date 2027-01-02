@@ -39,7 +39,7 @@ export type RecordingState = {
 
 /** Automatic recording: on/off, and an optional privacy pause. */
 /** enabled = drives are recorded automatically; walks = walks too (their own opt-in) */
-export type AutoTrackState = { enabled: boolean; pausedUntil: number | null; walks?: boolean };
+export type AutoTrackState = { enabled: boolean; pausedUntil: number | null; /** undefined: never asked. false: switched off by hand, and it stays off */ walks?: boolean; /** walks are on because drives were switched on, not by their own switch */ walksCame?: boolean };
 
 export type ViewMode = { kind: 'me' } | { kind: 'family' } | { kind: 'member'; userId: string } | { kind: 'none' }
   /** your own roads coloured by why you drove them */
@@ -170,12 +170,12 @@ export function bumpData() {
 }
 
 let toastSeq = 0;
-export function toast(text: string, icon?: string, news?: boolean) {
+export function toast(text: string, icon?: string, news?: boolean, ms = 3500) {
   const id = ++toastSeq;
   store.set({ toast: { id, text, icon, ...(news ? { news } : {}) } });
   setTimeout(() => {
     if (store.get().toast?.id === id) store.set({ toast: null });
-  }, 3500);
+  }, ms);
 }
 
 /** Good news about a trip: a page showing that trip says it in its own place (`holdNews`); otherwise it drops in at the top like the rest. */

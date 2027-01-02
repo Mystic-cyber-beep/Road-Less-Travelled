@@ -1,5 +1,5 @@
-import { StepBook, beginSteps, joinStepDays, midnight, readStepDays, stepAsks, stepKey, stepWords, walkSteps, withSteps } from '../stepDays';
-import { journeysTop, withToday } from '../journeysTop';
+import { StepBook, StepsHow, beginSteps, joinStepDays, midnight, readStepDays, stepAsks, stepKey, stepList, stepWords, stepsLine, walkSteps, withSteps } from '../stepDays';
+import { TopFact, journeysTop, stepsToday, withToday } from '../journeysTop';
 
 const H = 3600_000, DAY = 24 * H, reach = 9 * DAY;
 // a test has its own copy of the environment: the phone's time zone is the real one's
@@ -91,10 +91,27 @@ test('from a file: only what can be a day, and the fuller of two', () => {
   expect(joinStepDays({ a: d, b: d }, { a: { ...d, n: 12 }, b: { ...d, n: 3 } })).toEqual({ a: { ...d, n: 12 }, b: d });
 });
 
-test('no trip today: its steps stand where "0 km today" would; with one, nothing at the top changes', () => {
-  const now = Date.now(), j = (started_at: number) => ({ started_at, ended_at: started_at + H, status: 'complete', distance_m: 5000, activity: 'drive' });
-  const old = journeysTop([j(now - 3 * DAY)], true, now).facts, today = journeysTop([j(now)], true, now).facts;
-  expect(withToday(old, '4,210 steps')[0]).toMatchObject({ value: '4,210', what: 'steps today' });
-  expect(withToday(old, 'at least 4,210 steps')[0]).toMatchObject({ value: '4,210', what: 'steps or more today' });
-  expect(withToday(old, '')).toEqual(old); expect(withToday(today, '4,210 steps')).toEqual(today);
+test('today’s steps are at the top, trip or no trip, as they are known', () => {
+  const now = at(2026, 12, 31, 15), j = (started_at: number) => ({ started_at, ended_at: started_at + H, status: 'complete', distance_m: 5000, activity: 'drive', moving_ms: H });
+  const old = journeysTop([j(now - 3 * DAY)], true, now).facts, out = journeysTop([j(now - 2 * H)], true, now).facts, d = { n: 4210, s: midnight('2026-12-31'), e: midnight('2026-12-31', 1), to: now };
+  const words = (f: TopFact[]) => f.map((x) => `${x.value} ${x.what}`.replace(/[\u00a0\u202f]/g, ' ').replace(/(\d) ?[PpAa][Mm]$/, '$1'));
+  expect(words(withToday(old, stepsToday(d, { now })))).toEqual(['4,210 steps today', '1 h driving']);
+  expect(words(withToday(out, stepsToday(d, { now })))[1]).toBe('4,210 steps today'); expect(withToday(out, stepsToday(d, { now }))[0]).toBe(out[0]); expect(withToday(out, stepsToday(d, { now }))).toHaveLength(out.length + 1);
+  expect(words(withToday([], stepsToday(d, { now })))).toEqual(['4,210 steps today']);
+  const say = (...a: Parameters<typeof stepsToday>) => { const f = stepsToday(...a); return f && words([f])[0]; };
+  expect(say({ ...d, part: 1 }, { now })).toBe('4,210 steps or more today'); expect(say({ ...d, part: 1 }, { now, since: at(2026, 12, 31, 13) })).toMatch(/^4,210 steps since (1:00|13:00)$/);
+  expect(say(d, { now, off: true })).toBe('4,210 steps or more today'); expect(say({ ...d, n: 1 }, { now })).toBe('1 step today');
+  expect(say(undefined, { now, walks: 560 })).toBe('560 steps or more today');
+  // never a nought
+  expect(stepsToday(undefined, { now })).toBeNull(); expect(stepsToday({ ...d, n: 0 }, { now })).toBeNull(); expect(withToday(old, null)).toBe(old);
+});
+test('the line about steps: how to have them, what is in the way, and when the counting began', () => {
+  const now = at(2026, 12, 31, 15), line = (how: StepsHow, x = {}) => stepsLine(how, { counted: false, since: null, now, time: () => '1 pm', ...x });
+  expect(line('off')).toMatchObject({ does: 'on' }); expect(line('off', { counted: true })).toMatchObject({ does: 'on' });
+  expect(line('blocked')!.say).toContain('Physical activity'); expect(line('blocked', { ios: true })!.say).toContain('Motion & Fitness'); expect(line('old')!.say).toContain('Google Play services'); expect(line('no')).toMatchObject({ does: 'on' });
+  expect(line('on', { since: now - 60_000 })).toEqual({ say: 'Steps: counting from now' }); expect(line('on', { since: now - 2 * H })).toEqual({ say: 'Steps: counting since 1 pm' });
+  expect(line('on', { since: now - DAY })).toEqual({ say: 'No steps counted yet today' }); expect(line('on', { counted: true, since: now })).toBeNull(); expect(line('none')).toBeNull();
+});
+test('every day there are steps for, trip or no trip, the newest first', () => {
+  const d = { n: 10, s: 0, e: DAY, to: DAY }; expect(stepList({ '2026-12-29': d, '2026-12-31': d, '2026-12-30': { ...d, n: 0 } })).toEqual(['2026-12-31', '2026-12-29']);
 });

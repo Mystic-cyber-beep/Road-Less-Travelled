@@ -102,3 +102,16 @@ test.each(['android', 'ios'])('%s: in the file of one’s own things, and back f
   await m.db.newStart?.(); go(at(20, 18)); await m.steps.enableSteps(); expect(await m.days.stepDays()).toEqual({});
   await m.days.restoreStepDays(data.stepDays); expect((await m.days.stepDays())['2026-12-20'].n).toBe(data.stepDays['2026-12-20'].n);
 }, 30_000);
+
+test('what the top of Journeys is told: off, on and since when, not allowed, too old, and what they don’t want to hear again', async () => {
+  const how = async () => { await m.days.syncStepDays(); const n = await m.days.stepsNow(); return [n.how, n.since]; };
+  expect(await how()).toEqual(['off', null]); await m.days.quietSteps('off'); expect((await m.days.stepsNow()).quiet).toEqual(['off']);
+  await m.days.tellSteps(); await m.steps.enableSteps(); expect(await how()).toEqual(['on', at(20, 14)]); expect((await m.days.stepsNow()).quiet).toEqual([]);
+  mockPhone.allowed = false; expect(await how()).toEqual(['blocked', null]); mockPhone.allowed = true; go(at(20, 16)); expect(await how()).toEqual(['on', at(20, 16)]);
+  await m.steps.disableSteps(); expect(await how()).toEqual(['off', null]);
+  mockPhone.play = 'old'; await m.steps.enableSteps(); expect(await how()).toEqual(['old', null]); mockPhone.play = 'unavailable'; expect(await how()).toEqual(['no', null]);
+});
+test('switched off and on in one day with steps from before: no "since", because some of them are older', async () => {
+  await m.steps.enableSteps(); mockPhone.walks = [[at(20, 15), at(20, 16)]]; go(at(20, 17)); await m.days.syncStepDays(); await m.steps.disableSteps();
+  go(at(20, 18)); await m.steps.enableSteps(); expect((await m.days.stepsNow()).since).toBeNull(); expect(await shown(20)).toBe('at least 3,600 steps');
+});

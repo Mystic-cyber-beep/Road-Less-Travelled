@@ -1,6 +1,6 @@
 import { router, useFocusEffect } from 'expo-router';
 import React, { useCallback, useMemo, useRef, useState } from 'react';
-import { RefreshControl, ScrollView, SectionList, View, useWindowDimensions } from 'react-native';
+import { Pressable, RefreshControl, ScrollView, SectionList, View, useWindowDimensions } from 'react-native';
 import { DayFeature, DayRow, DaySheet } from '../../components/JourneyDays';
 import { MapRangeSheet } from '../../components/MapRangePicker';
 import { Sheet } from '../../components/PinButton';
@@ -11,7 +11,7 @@ import { SHOW } from '../../config/release';
 import { sumDriveTime } from '../../core/driveTime';
 import { Day, JourneyRow, MonthJump, nextJump, sameDays, sameTrips } from '../../core/journeyDays';
 import { countsInTotals, groupByDay, lifeHeadline, lifeSummary, periodRange } from '../../core/lifeMapped';
-import { TopFact, journeysTop, withToday } from '../../core/journeysTop';
+import { TopFact, journeysTop, stepsToday, withToday } from '../../core/journeysTop';
 import { countOnce } from '../../core/overlap';
 import { Purpose, PURPOSES, effectivePurpose, isPurpose, purposesShown } from '../../core/purpose';
 import { WALK_COLOR } from '../../core/walk';
@@ -24,8 +24,9 @@ import { START_GAP } from '../../services/autoTrack';
 import { useApp } from '../../state/store';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BIG_FONT, dateWords, fmtDuration, fmtKm, useSky, useTheme, wordedFor } from '../../theme';
-import { useStepDays } from '../../hooks/useStepDays';
-import { stepKey, stepWords, walkSteps } from '../../core/stepDays';
+import { StepsLine, StepsSheet } from '../../components/StepsTop';
+import { useStepDays, useStepsNow } from '../../hooks/useStepDays';
+import { midnight, stepKey, stepList, stepWords, walkSteps } from '../../core/stepDays';
 import { perAccount } from '../../components/perAccount';
 
 type Filter = 'all' | Purpose;
@@ -93,7 +94,10 @@ function Journeys() {
   // the steps of the whole day, beside its kilometres; not beside only its drives, or only its work
   const stepDays = useStepDays(), everything = activity === 'all' && filter === 'all';
   const stepsOf = (d: Day) => (everything ? stepWords(stepDays[stepKey(d.start)], Date.now(), walkSteps(d.items, stepDays[stepKey(d.start)])) : '');
-  const facts = useMemo(() => (everything ? withToday(top3, stepWords(stepDays[stepKey(Date.now())])) : top3), [top3, stepDays, everything]);
+  // today's, trip or no trip. Every day there are any for is a press away, so a day without a trip keeps its own
+  const steps = useStepsNow(), [stepsOpen, setStepsOpen] = useState(false), counting = steps.now, off = !!counting && counting.how !== 'on', since = counting?.since ?? null;
+  const today = useMemo(() => { const at = Date.now(), key = stepKey(at), d = stepDays[key], start = midnight(key); return stepsToday(d, { since, off, walks: walkSteps(rows.filter((r) => r.started_at >= start), d ?? { n: 0, s: start, e: midnight(key, 1), to: at }) }); }, [stepDays, rows, off, since]);
+  const facts = useMemo(() => (everything ? withToday(top3, today) : top3), [top3, today, everything]);
 
   // as big as its longest part allows, at any text size
   // on a small phone the top is lower, so that the newest day and its button fit above the bar
@@ -143,6 +147,7 @@ function Journeys() {
         ListHeaderComponent={
           none ? (
             <RoadsTop past={past} lines={[]} title="Your first road goes here." line="Walk it, drive it, and it lights up." right={moreButton}>
+              <View style={{ marginBottom: 10 }}><StepsLine {...steps} fact={today} onDays={() => setStepsOpen(true)} /></View>
               <Button title="Start an adventure" icon="play" size="lg" kind="cta" onPress={() => router.dismissTo('/')} style={sky.id === 'red' ? { borderWidth: 2, borderColor: sky.skyText } : undefined} />
             </RoadsTop>
           ) : (
@@ -154,7 +159,8 @@ function Journeys() {
                     <View style={{ flex: 1 }}>{headline ? <BigTitle width={w - 60} max={size} min={Math.min(size, 24)} color={sky.skyText}>{headline}</BigTitle> : null}</View>
                     {moreButton}
                   </View>
-                  {facts.length ? <Facts facts={facts} width={w} color={sky.skyText} /> : null}
+                  {facts.length ? <Facts facts={facts} width={w} color={sky.skyText} onSteps={() => setStepsOpen(true)} /> : null}
+                  {everything && loaded ? <StepsLine {...steps} fact={today} /> : null}
                 </View>
                 {trips}
                 {only ? <Button title={`Only ${only}. Show everything`} icon="close" kind="secondary" onPress={() => { setFilter('all'); setActivity('all'); }} /> : null}
@@ -182,6 +188,7 @@ function Journeys() {
           {SHOW.trips && none ? <BigRow testID="journeys-trips-first" icon="trail-sign-outline" title="My trips" sub="Plan one before you go" onPress={() => go('/trip')} /> : null}
           <BigRow icon="albums-outline" title="Memories" sub="The best of each month" onPress={() => go('/memories')} />
           {rows.length ? <BigRow icon="footsteps-outline" title="Your circle" sub="Watch the ground you’ve covered grow" onPress={() => go('/circle')} /> : null}
+          {stepList(stepDays).length ? <BigRow testID="journeys-steps" icon="walk-outline" title="Your steps" sub="Each day, trip or no trip" onPress={() => away(() => setStepsOpen(true))} /> : null}
           <BigRow icon="ribbon-outline" title="Adventure Passport" sub="Milestones, stamps and areas explored" onPress={() => go('/stats')} />
           <BigRow icon="pulse-outline" title={SHOW.today ? 'Today, and every day' : 'Your week'} sub={SHOW.today ? 'Your days, weeks and years, each as one picture' : week} onPress={() => go('/life')} />
           <BigRow icon="calendar-outline" title="Pick a day" sub="See any day, or any few, on the map" onPress={() => away(() => setCalOpen(true))} />
@@ -211,6 +218,7 @@ function Journeys() {
           ) : null}
         </ScrollView>
       </Sheet>
+      <StepsSheet visible={stepsOpen} onClose={() => setStepsOpen(false)} days={stepDays} today={today} />
       <PurposeSheet visible={!!tagging} current={tagging && isPurpose(tagging.purpose) ? tagging.purpose : null} onClose={() => setTagging(null)}
         onPick={async (p) => { if (tagging) await setPurpose(tagging.id, p); setTagging(null); }} />
       {none ? null : <SkyStrip past={past} />}
@@ -219,17 +227,17 @@ function Journeys() {
   );
 }
 
-/** Today, the hours at the wheel and the way on foot: one tidy row under the big line, as big as fits on it at any text size. */
-function Facts({ facts, width, color }: { facts: TopFact[]; width: number; color: string }) {
+/** Today, its steps, the hours at the wheel and the way on foot: one tidy row under the big line, as big as fits on it at any text size. */
+function Facts({ facts, width, color, onSteps }: { facts: TopFact[]; width: number; color: string; /** the steps are pressed: every day's */ onSteps: () => void }) {
   const { fontScale, height } = useWindowDimensions(), low = height < 700, gap = width < 340 ? 16 : 24;
   const long = facts.reduce((n, f) => n + Math.max(f.value.length, f.what.length * 0.62), 0), size = Math.min(low ? 21 : 25, (width - gap * (facts.length - 1)) / (0.56 * long * Math.min(fontScale, 1.3)));
   return (
     <View testID="journeys-facts" style={{ flexDirection: 'row', gap }}>
       {facts.map((f) => (
-        <View key={f.id} accessible accessibilityLabel={`${f.value} ${f.what}`}>
+        <Pressable key={f.id} testID={f.id === 'steps' ? 'steps-today' : undefined} disabled={f.id !== 'steps'} onPress={onSteps} hitSlop={8} accessible accessibilityRole={f.id === 'steps' ? 'button' : 'text'} accessibilityHint={f.id === 'steps' ? 'Shows every day' : undefined} accessibilityLabel={`${f.value} ${f.what}`}>
           <T cap={1.3} color={color} numberOfLines={1} style={{ fontFamily: BIG_FONT, fontSize: size, lineHeight: Math.round(size * 1.18), letterSpacing: -0.5 }}>{f.value}</T>
-          <T cap={1.3} color={color} numberOfLines={1} style={{ fontSize: Math.min(15, size * 0.68), lineHeight: 20, fontWeight: '600' }}>{f.what}</T>
-        </View>
+          <T cap={1.3} color={color} numberOfLines={1} style={{ fontSize: Math.min(15, size * 0.68), lineHeight: 20, fontWeight: '600' }}>{f.what}{f.id === 'steps' ? '\u00A0›' : ''}</T>
+        </Pressable>
       ))}
     </View>
   );

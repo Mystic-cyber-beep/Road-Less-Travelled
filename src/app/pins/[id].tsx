@@ -254,7 +254,7 @@ function EditBoard({ board, pins, visible, onClose }: { board: Board; pins: Pin[
           ? 'Its pins that are on no other board go too. Your Want to go places stay in Discoveries.'
           : SHOW.trips ? 'Its pins that are on no other board go too, and its trip story if it has one. Your journeys and saved outings stay.' : 'Its pins that are on no other board go too. Outings you saved from it stay.', [
           { text: 'Cancel', style: 'cancel' },
-          { text: 'Delete', style: 'destructive', onPress: async () => { onClose(); await deleteBoard(board.id); router.back(); } },
+          { text: 'Delete', style: 'destructive', onPress: async () => { onClose(); try { await deleteBoard(board.id); router.back(); } catch { toast('It couldn’t be deleted. Try again.', 'alert-circle-outline'); } } },
         ])} />
       </ScrollView>
     </Sheet>

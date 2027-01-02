@@ -12,7 +12,7 @@ import { pinLabel } from '../../core/pins';
 import { boardPins, usePins } from '../../services/pins';
 import { toShare } from '../../services/sharedBoards';
 import { useStory } from '../../services/tripStories';
-import { canFindWays, useExtras, useWay } from '../../services/trips';
+import { useExtras, useWay } from '../../services/trips';
 import { toast } from '../../state/store';
 import { fmtKm, useTheme } from '../../theme';
 
@@ -21,7 +21,7 @@ const NONE: never[] = [];
 export default function TripWay() {
   const t = useTheme(), { width, height } = useWindowDimensions(), { id } = useLocalSearchParams<{ id: string }>(), s = usePins(), extras = useExtras(id), { story } = useStory(id), board = s.boards.find((b) => b.id === id) ?? null;
   const pins = useMemo(() => boardPins(s, id), [s.pins, s.entries, id]), days = useMemo(() => (board ? tripPlan(board, s.days, s.entries, pins, story?.legs ?? NONE, extras.stays).days : NONE), [board, s.days, s.entries, pins, story?.legs, extras.stays]);
-  const legs = useMemo(() => (extras.ready ? legsOf(days) : NONE), [days, extras.ready]), way = useWay(legs), known = legs.length > 0 && !way.looking && way.lines.every(Boolean);
+  const legs = useMemo(() => (extras.ready ? legsOf(days) : NONE), [days, extras.ready]), way = useWay(id, legs, true), known = legs.length > 0 && !way.looking && way.lines.every(Boolean);
   const [send, setSend] = useState(false), [stays, setStays] = useState(false), [travel, setTravel] = useState(false), [light, setLight] = useState(false), [hold, setHold] = useState(false);
   if (!board) return <View style={{ flex: 1, backgroundColor: t.bg }} />;
   const go = async () => {
@@ -35,7 +35,6 @@ export default function TripWay() {
         <View onTouchStart={() => setHold(true)} onTouchEnd={() => setHold(false)} onTouchCancel={() => setHold(false)}><TripWayMap days={days} legs={legs} way={way} width={width} height={Math.round(Math.min(height * 0.5, width * 1.02))} /></View>
         <View style={{ paddingHorizontal: 20, paddingTop: 6, gap: 14 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}><T style={{ flex: 1, fontSize: 20, lineHeight: 26, fontWeight: '800' }}>{way.looking ? `Finding the roads, ${way.known} of ${legs.length}` : known ? `${fmtKm(way.metres, 0)}, about ${fmtDuration(Math.round(way.seconds / 60))} of driving` : 'Dots are where we don’t know the road yet'}</T><SquareButton icon="layers-outline" label="Day or night map" onPress={() => setLight(true)} /></View>
-          {!way.looking && !known && canFindWays() ? <Button title="Look again" icon="refresh" kind="secondary" onPress={way.again} /> : null}
           {days.map((d, i) => (d.pins.length ? (
             <View key={i} accessible style={{ flexDirection: 'row', gap: 12 }}>
               <DayDot n={i + 1} />

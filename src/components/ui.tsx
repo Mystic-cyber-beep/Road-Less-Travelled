@@ -1,10 +1,11 @@
 import { Ionicons } from '@expo/vector-icons';
 import { TRACING, answers, touchWait, trace } from '../services/trace';
-import React, { ReactNode, createContext, useContext, useState } from 'react';
+import React, { Children, ReactNode, createContext, useContext, useLayoutEffect, useRef, useState } from 'react';
 import {
-  ActivityIndicator, Platform, Pressable, StyleProp, StyleSheet, Switch, Text, TextInput, TextInputProps, TextStyle, View, ViewStyle, useWindowDimensions,
+  ActivityIndicator, Platform, Pressable, StyleProp, StyleSheet, Switch, Text, TextInput, TextInputProps, TextProps, TextStyle, View, ViewStyle, useWindowDimensions,
 } from 'react-native';
 import { PAPER, bigSize } from '../core/bigType';
+import { fitSize } from '../core/fitWords';
 import { figureWidth } from '../core/figures';
 import { readable } from '../core/posterMap';
 import { usePanelTheme } from './nightPanels';
@@ -18,12 +19,13 @@ export type IconName = keyof typeof Ionicons.glyphMap;
  */
 export const textCap = (size: number) => (size >= 30 ? 1.25 : size >= 19 ? 1.4 : 2);
 
-export function T({ children, style, variant = 'body', color, numberOfLines, center, adjustsFontSizeToFit, cap, header }: {
+export function T({ children, style, variant = 'body', color, numberOfLines, center, fit, cap, header }: {
   /** a screen reader's list of headings includes this */
   header?: boolean;
   /** the most this text may grow with the text size setting, where there is no room for the usual (a badge, a photo credit) */
   cap?: number;
-  adjustsFontSizeToFit?: boolean;
+  /** made smaller when it is too long for its lines, never too small to read (core/fitWords) */
+  fit?: boolean;
   children: ReactNode; style?: StyleProp<TextStyle>; variant?: 'place' | 'hero' | 'title' | 'h2' | 'body' | 'small' | 'label' | 'stat' | 'display' | 'displaySm' | 'displayLg' | 'eyebrow' | 'serifNum';
   color?: string; numberOfLines?: number; center?: boolean;
 }) {
@@ -32,10 +34,21 @@ export function T({ children, style, variant = 'body', color, numberOfLines, cen
   const v = VARIANTS[variant];
   const muted = onHeader ? t.headerMuted : t.muted;
   const size = StyleSheet.flatten([v, style])?.fontSize ?? 16;
+  const look: StyleProp<TextStyle> = [{ color: color ?? (variant === 'small' || variant === 'label' ? muted : variant === 'eyebrow' ? (onHeader ? t.headerMuted : t.accentText) : onHeader ? t.headerText : t.text) }, v, center && { textAlign: 'center' }, style], Words = fit ? FitText : Text;
+  return <Words accessibilityRole={header ? 'header' : undefined} maxFontSizeMultiplier={cap ?? textCap(size)} numberOfLines={numberOfLines} style={look}>{children}</Words>;
+}
+/** Words made as small as their room asks for. The widest it has been given is its room: once smaller, it is itself narrower than that. */
+function FitText({ style, children, numberOfLines = 1, maxFontSizeMultiplier, ...rest }: TextProps) {
+  const { width, fontScale } = useWindowDimensions(), words = Children.toArray(children).join(''), key = `${width}|${fontScale}|${words}`;
+  const [room, setRoom] = useState<{ key: string; w: number } | null>(null);
+  const at = useRef<React.ComponentRef<typeof Text>>(null), seen = (w: number) => { if (w > 0) setRoom((r) => (r?.key === key && r.w >= w ? r : { key, w })); };
+  // asked for when the words change: a phone says a width by itself only when it is a new one
+  useLayoutEffect(() => { at.current?.measure?.((_x, _y, w) => seen(w)); }, [key]);
+  const { fontSize = 16, lineHeight, fontFamily } = StyleSheet.flatten(style) ?? {}, grown = Math.min(fontScale, maxFontSizeMultiplier ?? fontScale);
+  const size = fitSize(words, fontSize, room?.key === key ? room.w : null, numberOfLines, grown, fontFamily ? 1 : 0.93);
   return (
-    <Text accessibilityRole={header ? 'header' : undefined} maxFontSizeMultiplier={cap ?? textCap(size)} numberOfLines={numberOfLines} adjustsFontSizeToFit={adjustsFontSizeToFit} style={[{ color: color ?? (variant === 'small' || variant === 'label' ? muted : variant === 'eyebrow' ? (onHeader ? t.headerMuted : t.accentText) : onHeader ? t.headerText : t.text) }, v, center && { textAlign: 'center' }, style]}>
-      {children}
-    </Text>
+    <Text ref={at} {...rest} numberOfLines={numberOfLines} maxFontSizeMultiplier={maxFontSizeMultiplier} style={[style, size < fontSize && { fontSize: size, ...(lineHeight ? { lineHeight: Math.ceil((lineHeight * size) / fontSize) } : null) }]}
+      onLayout={(e) => seen(e.nativeEvent.layout.width)}>{children}</Text>
   );
 }
 
@@ -103,6 +116,7 @@ export function Button({ title, onPress, icon, kind = 'primary', size = 'md', di
   const fg = kind === 'paper' ? PAPER.ink : kind === 'secondary' || kind === 'ghost' ? (kind === 'ghost' ? t.primary : t.text) : kind === 'cta' ? t.ctaText : kind === 'primary' && !color ? t.primaryText : kind === 'accent' && !color ? (t.dark || t.accent === t.cta ? t.ctaText : inkOn(t.accent)) : kind === 'danger' && !color && t.dark ? '#1B1206' : '#FFFFFF';
   const h = { sm: 36, md: 48, lg: 60, xl: 72 }[size];
   const fs = { sm: 14, md: 16, lg: 19, xl: 21 }[size];
+  const Label = /\s/.test(title) ? Text : FitText; // one long word can't go onto a second line
   return (
     <Pressable
       testID={testID}
@@ -122,7 +136,7 @@ export function Button({ title, onPress, icon, kind = 'primary', size = 'md', di
       ]}
     >
       {loading ? <ActivityIndicator color={fg} /> : icon ? <Ionicons name={icon} size={fs + 4} color={fg} /> : null}
-      <Text style={{ color: fg, fontFamily: BIG_FONT, fontSize: fs, letterSpacing: -0.2, flexShrink: 1, textAlign: 'center' }} numberOfLines={/\s/.test(title) ? 2 : 1} adjustsFontSizeToFit={!/\s/.test(title)} minimumFontScale={0.7} maxFontSizeMultiplier={1.4}>{title}</Text>
+      <Label style={{ color: fg, fontFamily: BIG_FONT, fontSize: fs, letterSpacing: -0.2, flexShrink: 1, textAlign: 'center' }} numberOfLines={/\s/.test(title) ? 2 : 1} maxFontSizeMultiplier={1.4}>{title}</Label>
     </Pressable>
   );
 }

@@ -91,6 +91,13 @@ export const KEEP_ONLINE = process.env.EXPO_PUBLIC_KEEP_ONLINE === '1';
 export const NAVIGATION = !STORE && process.env.EXPO_PUBLIC_NAVIGATION === '1';
 
 /**
+ * Our map on the car's own screen (plugins/withCar.js, docs/CAR_SCREEN.md): the same directions, so never without them, and never in
+ * a version for the stores. Only in a build made with EXPO_PUBLIC_CAR=1, which so far is the practice iPhone's ("[car]" in
+ * live-test.yml): Apple has to say yes before a real iPhone may have it.
+ */
+export const CAR = NAVIGATION && process.env.EXPO_PUBLIC_CAR === '1';
+
+/**
  * The practice phones' way to their throwaway server (src/app/test-server.tsx) in the iPhone version of the trial, which is made as a
  * store version is. It needs EXPO_PUBLIC_SAMPLE_DATA as well, which no version anybody gets has (src/__tests__/liveTrialRun.test.ts).
  */

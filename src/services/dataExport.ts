@@ -349,7 +349,7 @@ export async function deleteEverything(waiting?: (kept: boolean) => void): Promi
     // now, not only when the app is next opened: what it recorded would be the next person's
     const auto = require('./autoTrack') as typeof import('./autoTrack');
     await Promise.all([
-      bounded(async () => { await auto.disableAutoTrack('walks'); await auto.disableAutoTrack('drives'); }, 8000),
+      bounded(() => auto.forgetAutoTrack(), 8000),
       bounded(() => (require('./sync') as typeof import('./sync')).backupDone(), 8000), // one still running would write down, after this, that everything is here
     ]);
     await FileSystem.deleteAsync(`${FileSystem.cacheDirectory}films`, { idempotent: true }).catch(() => {}); // a story's video still being looked at

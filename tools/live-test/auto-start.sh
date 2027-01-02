@@ -63,6 +63,8 @@ fix
 adb shell am force-stop dev.mobile.maestro; adb shell am force-stop dev.mobile.maestro.test
 link auto-recording; tap "Record my drives automatically" || fail "the switch wasn't found"; sleep 5
 for i in 1 2; do dump; grep -qE 'text="(OK|Allow|Continue|Turn on)"' "$OUT/ui.xml" 2>/dev/null && tap "^(OK|Allow|Continue|Turn on)$" && sleep 3; done
+# walks go on with drives; this round is about drives alone, so they are switched off again, by their own switch
+tap "^Not now$" && sleep 2; tap "Record my walks automatically" || fail "the switch for walks wasn't found"; sleep 3
 home 15; until_is "switched on, and waiting" up 1 15 "Ready for your next drive"
 [ $BAD = 0 ] || { note "nothing can be checked like this"; exit 1; }
 

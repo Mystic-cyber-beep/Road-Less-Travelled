@@ -18,3 +18,17 @@ export function wordsSize(words: string, width: number, height: number, most = 3
   for (let s = most; s > least; s--) if (linesAt(words, s, width * 0.98) * Math.ceil(s * LINE) <= height) return s;
   return least;
 }
+
+/** The smallest that shrunken words may be on the screen, in points, whatever the phone's text size. */
+export const SMALLEST = 12;
+/**
+ * The size at which words fit on so many lines, never under what can be read: past that they end in dots. The phone's own shrinking is never
+ * used for this. An iPhone also holds the height against it, without bringing the lines any closer, so a box a hair too short took
+ * the words down to 4 points (run 122, "Bus north of Ubud"); and it pays no attention to the smallest size it is given.
+ */
+export function fitSize(words: string, size: number, room: number | null, lines = 1, grown = 1, slim = 1): number {
+  if (!room) return size;
+  const least = Math.min(size, Math.max(SMALLEST, size * 0.6) / grown);
+  for (let s = size; s > least; s -= 0.5) if (linesAt(words, s * grown * slim, room * 0.98) <= lines) return s;
+  return least;
+}

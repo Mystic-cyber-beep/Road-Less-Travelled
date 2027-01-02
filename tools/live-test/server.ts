@@ -73,7 +73,7 @@ let tried: Awaited<ReturnType<typeof trial>> | null = null;
    * made-up car drives exactly that; asked to, it takes a wrong turn and carries on down that road until there's a new route.
    */
   type Said = { what: string; t: number; front: boolean; [k: string]: any };
-  const afresh = () => ({ told: [] as Said[], path: [] as P[], routes: 0, wrong: [] as { at: number; line: P[] }[] | null, mode: 'waiting' as 'waiting' | 'route' | 'wrong' | 'there', speed: 0, driven: 0, along: 0, miss: false, signal: true, noSignalRoutes: 0, wrongAt: 0, newAfter: null as number | null, stoodStill: 0, todo: [] as string[] });
+  const afresh = () => ({ told: [] as Said[], path: [] as P[], routes: 0, wrong: [] as { at: number; line: P[] }[] | null, mode: 'waiting' as 'waiting' | 'route' | 'wrong' | 'there', speed: 0, driven: 0, along: 0, /** how long the computer once left the phone without a new place, seconds */ unfed: 0, fedAt: 0, miss: false, signal: true, noSignalRoutes: 0, wrongAt: 0, newAfter: null as number | null, stoodStill: 0, todo: [] as string[] });
   const nav = afresh();
   const metres = (a: P, b: P) => Math.hypot((b[0] - a[0]) * 111_320 * Math.cos((a[1] * Math.PI) / 180), (b[1] - a[1]) * 110_900);
   const from = (line: P[]): P[] => { // carry on from where the car is, along this
@@ -109,7 +109,7 @@ let tried: Awaited<ReturnType<typeof trial>> | null = null;
   const navNow = () => {
     const is = nav.told.filter((e) => e.what === 'is'), last = is[is.length - 1], hidden = is.filter((e) => !e.front && e.phase === 'following'), said = nav.told.filter((e) => e.what === 'said'), first = nav.told.find((e) => e.what === 'route');
     return {
-      mode: nav.mode, routes: nav.routes, wrongs: nav.wrong?.length ?? -1, driven: Math.round(nav.driven), phase: last?.phase ?? 'none', front: String(last?.front ?? ''), left: last?.left ?? -1, moving: String(last?.moving ?? ''), said: said.length, saidHidden: said.filter((e) => !e.front).length,
+      mode: nav.mode, routes: nav.routes, wrongs: nav.wrong?.length ?? -1, driven: Math.round(nav.driven), unfed: Math.round(nav.unfed), phase: last?.phase ?? 'none', front: String(last?.front ?? ''), left: last?.left ?? -1, moving: String(last?.moving ?? ''), said: said.length, saidHidden: said.filter((e) => !e.front).length,
       hiddenMoved: hidden.length ? Math.max(...hidden.map((e) => e.along)) - Math.min(...hidden.map((e) => e.along)) : 0, lean: is.some((e) => e.front && e.lean), lamps: Math.max(0, ...is.filter((e) => e.front).map((e) => e.lamps ?? 0)), noSignalRoutes: nav.noSignalRoutes, signal: nav.signal ? 'on' : 'off', newAfter: nav.newAfter, stoodStill: nav.stoodStill, metres: first?.metres ?? 0, steps: first?.steps ?? 0,
       ...(() => { const f = is.slice(3).filter((e, i, all) => e.front && all[i - 1]?.front && e.moving && e.t - all[i - 1].t > 1500).map((e) => e.fps).sort((a, b) => a - b), l = is.slice(3).filter((e, i, all) => e.front && all[i - 1]?.front).map((e) => e.longest); return { fps: f.length ? f[f.length >> 1] : -1, fpsLow: f.length ? f[Math.floor(f.length * 0.1)] : -1, longestStall: l.length ? Math.max(...l) : -1 }; })(),
       // the same small sum, in front (the map being drawn) and with the phone locked (nothing drawn): a practice computer that is short of breath shows here
@@ -171,7 +171,7 @@ let tried: Awaited<ReturnType<typeof trial>> | null = null;
     /** `hop`: to another part of the world at once. A phone that has lain still for a while (a pretend one has nothing in it that feels movement) isn't asked again
      * where it is: Google's own location service goes on giving the last place. Turned off and on, it forgets that one and looks afresh. */
     me: async (q) => { if (q.get('hop') || (TRIAL && q.get('from') && metres(pt(q.get('from')), mine.at) > 300)) nav.todo.push('gps-off', 'gps-on'); mine = { at: q.get('from') ? pt(q.get('from')) : mine.at, to: q.get('to') ? pt(q.get('to')) : mine.at, speed: Number(q.get('speed') ?? 0) }; return mine; },
-    where: async () => { const d = nav.todo.shift(), going = nav.speed > 0 && ['route', 'wrong'].includes(nav.mode); swayed = sway && !swayed; return { ...(silent ? {} : { lat: mine.at[1] + (swayed && !going && !mine.speed ? 0.000009 : 0), lon: mine.at[0] }), ...(going ? { knots: Math.round(nav.speed * 1.94) } : {}), ...(d ? { do: d } : {}) }; },
+    where: async () => { const at = Date.now(); if (nav.fedAt) nav.unfed = Math.max(nav.unfed, (at - nav.fedAt) / 1000); nav.fedAt = at; const d = nav.todo.shift(), going = nav.speed > 0 && ['route', 'wrong'].includes(nav.mode); swayed = sway && !swayed; return { ...(silent ? {} : { lat: mine.at[1] + (swayed && !going && !mine.speed ? 0.000009 : 0), lon: mine.at[0] }), ...(going ? { knots: Math.round(nav.speed * 1.94) } : {}), ...(d ? { do: d } : {}) }; },
     /** a companion starts something and gives back its invitation code */
     host: async (q) => {
       const b = await bot(q.get('who') ?? 'Sam');

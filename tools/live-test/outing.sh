@@ -40,7 +40,7 @@ adb emu geo fix 138.8000 -35.0600 > /dev/null
 ( cd "$OUT" && timeout 600 maestro test --debug-output "$OUT/debug/setup" "$HERE/flows/00-setup.yaml" > "$OUT/setup.txt" 2>&1 ) || { fail "the app couldn't be set up"; tail -20 "$OUT/setup.txt"; shot setup-failed; end; }
 # the test tool's helper reads the screen the way this script does, and only one of them can at a time
 adb shell am force-stop dev.mobile.maestro; adb shell am force-stop dev.mobile.maestro.test
-for w in drives walks; do
+for w in drives; do # walks go on with them
   link auto-recording; tap "Record my $w automatically" || { adb shell input swipe 540 1500 540 1000 300; tap "Record my $w automatically" || fail "the switch for $w wasn't found"; }
   sleep 5; for i in 1 2; do dump; grep -qE 'text="(OK|Allow|Continue|Turn on)"' "$OUT/ui.xml" 2>/dev/null && tap "^(OK|Allow|Continue|Turn on)$" && sleep 3; done
 done

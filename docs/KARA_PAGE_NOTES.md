@@ -133,6 +133,20 @@ What had gone wrong: starting, finishing and the mood were still in the app, on 
 - The road is gold in the daytime too, on drives people share: **yes**.
 - Photo of the week: **Second Valley**, and not the Mount Lofty one.
 - More food needs, like dairy-free and nuts: **yes**.
-- "Create shareable adventure" and "remind me to head back": Kara asked what they are for. Explained, not decided.
-- Project private on GitHub: "Does it matter?" Explained, not decided.
+- "Create shareable adventure" and "remind me to head back": Kara asked what they are for. Explained. Decided later the same day: take "Create shareable adventure" off ("Yes"), keep "remind me to head back" ("Yes"), lock the GitHub project "Later".
+- Project private on GitHub: "Does it matter?" Explained. Decided later the same day: take "Create shareable adventure" off ("Yes"), keep "remind me to head back" ("Yes"), lock the GitHub project "Later".
 - Testers: Kara doesn't know 12 people who would use it, and may ask people from Instagram. "We have to have it perfect, coz it fucks up on them, they wont use it." So nobody is asked until it is solid.
+
+## 2 January, later
+- **No road numbers on the map** (A3, B34, M2). Savannah kept having numbers all over the map and found it annoying. Taken off every map; road names stay.
+- Kara wants, soonest: two people on each other's maps and the way to each other, for meeting somebody ("freaking Marco Polo trying to find where he is"). With Connor as well as Savannah. Connor is not in the trial Kara approved on 30 December: that needs Kara's own yes, naming Connor.
+- "I need to have this up at a point where it's shareable", but not before Kara has tested it properly.
+
+## 2 January: the bar for everything
+- Build it as if it were being shown to a billionaire who buys art: "We have all the features, all the elements. It looks fucking smooth and slick. It's unreal. We are not there yet, not even really close. So we need to have that as the intention." Also fast: others may have the same idea, and Kara wants this to be the best at travelling and mapping. Every page is judged against this before Kara gets it.
+- **"Life, mapped."** stays as the tagline under Road Less Travelled, and the R or the name belongs on the Home page.
+- **Street lights: old-school ones with a lantern at the top.** "Considering that's meant to be like a big feature of it, right now it looks pretty drawn on." Seedream may be used for the picture, through the tool Connor has; no sign-up or payment without Kara's yes.
+- Widgets could be better and more up to date: on hold until the Seedream pictures.
+- Kara wants Connor added to the iPhone beta now, so he gets every update like Savannah (said 2 January). Kara adds him. The live map with him still needs its own yes, when it is ready.
+- A design judge went over every page on 2 January and gave it 5 out of 10, the idea 9. In order: lantern lights and movement; one night everywhere; gold from high up; the page for one trip; waiting and no reception; the first opening. Visible redesigns are shown to Kara as before and after pictures before they are joined.
+- **CarPlay (2 January):** "This also needs to be built for carplay. Especially with maps gonna be working." Wanted now, with Android Auto beside it. Being built switched off. Apple's permission is asked for by Kara; putting a version on Google Play for the car needs Kara's yes.

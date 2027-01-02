@@ -210,10 +210,6 @@ export default function JourneyDetail() {
         <Button testID="share-this-drive" title="Share this drive" icon="share-social-outline" kind="secondary"
           onPress={() => router.push({ pathname: '/share-drive', params: { journey: id } })} />
       ) : null}
-      {SHOW.community && j.status === 'complete' && effectivePurpose(j).purpose !== 'work' ? (
-        <Button title="Create shareable adventure" icon="git-branch-outline" kind="secondary"
-          onPress={() => router.push({ pathname: '/route-draft', params: { journey: id } })} />
-      ) : null}
       <Row gap={10}>
         <Button title="Export GPX" icon="share-outline" kind="secondary" style={{ flex: 1 }} onPress={() => Alert.alert('This file shows everything', 'It has the whole trip, with where it started and ended, which may be home, and the times. Share it only with someone you’d tell.', [
           { text: 'Cancel', style: 'cancel' }, { text: 'Export', onPress: () => { shareJourneyGpx(id, title || 'journey').catch(() => {}); } }])} />

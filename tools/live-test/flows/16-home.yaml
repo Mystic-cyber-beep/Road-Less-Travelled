@@ -26,6 +26,15 @@ appId: app.roadlesstravelled
 - takeScreenshot: 16-map
 - tapOn: { id: 'tab-journeys' }
 - extendedWaitUntil: { notVisible: { id: 'map-follow' }, timeout: 30000 }
+# today's steps, or the line that says how to have them (a pretend phone with no step counter has neither): never a nought, and the line goes when it is told to
+- waitForAnimationToEnd: { timeout: 6000 }
+- takeScreenshot: 16-journeys-top
+- assertNotVisible: '0 steps.*'
+- runFlow:
+    when: { visible: { id: 'steps-hide' } }
+    commands:
+      - tapOn: { id: 'steps-hide' }
+      - extendedWaitUntil: { notVisible: { id: 'steps-line' }, timeout: 10000 }
 - tapOn: { id: 'tab-home' }
 - extendedWaitUntil: { visible: { id: 'home-map' }, timeout: 30000 }
 # and once more, from Discover
@@ -48,7 +57,12 @@ appId: app.roadlesstravelled
 - tapOn: { id: 'discover-find' }
 - extendedWaitUntil: { visible: { id: 'time-bar' }, timeout: 30000 }
 - takeScreenshot: 16-find
-- scrollUntilVisible: { element: { id: 'find-go' }, direction: DOWN, timeout: 60000 }
+# by the page's own edge: a finger on the little map moves the map and not the page, as it should (run 125)
+- repeat:
+    times: 8
+    while: { notVisible: { id: 'find-go' } }
+    commands: [{ swipe: { start: '2%,70%', end: '2%,35%', duration: 500 } }]
+- swipe: { start: '2%,70%', end: '2%,35%', duration: 500 } # all of it, not its top edge
 - tapOn: { id: 'find-go' }
 - extendedWaitUntil: { visible: { id: 'find-together' }, timeout: 60000 }
 - takeScreenshot: 16-found

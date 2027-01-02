@@ -1,5 +1,7 @@
-# Discover's map under a finger that begins on a photo: a tap opens that place, a drag moves the map and opens nothing, and it stays. Two fingers zoom it out
-# (Android only). The button brings it back, and a finger on the place under the map scrolls the page. On Android what
+# Run 125 found two real faults: one touch on a place heard twice (Android), and a press made up when a pressed place was dragged out of sight (iPhone)
+# Discover's map under a finger that begins on a mark: a tap opens that place, a drag moves the map and opens nothing, and it stays. Two fingers zoom it out
+# (Android only). The button brings it back. A press where there
+# is nothing shows places near that spot, and there is a way back. A finger on the place under the map scrolls the page. On Android what
 # stands on the map isn't among the things the test tool sees, so the computer presses where the app says they are (pinch.sh, judged by discover-check.py).
 # On an iPhone it is (judged by discover-moved.js). Only when asked for: "[discover map]".
 appId: app.roadlesstravelled
@@ -34,7 +36,7 @@ appId: app.roadlesstravelled
       - takeScreenshot: 38-2-another-open
       - runScript: { file: step.js, env: { STEP: 'nav-do?what=discover-photo' } }
       - runScript: { file: wait.js, env: { MS: '30000' } }
-      - takeScreenshot: 38-3-pinched-on-a-photo
+      - takeScreenshot: 38-3-pinched-on-a-mark
       - runScript: { file: step.js, env: { STEP: 'nav-do?what=discover-drag' } }
       - runScript: { file: wait.js, env: { MS: '20000' } }
       - takeScreenshot: 38-4-dragged
@@ -44,13 +46,15 @@ appId: app.roadlesstravelled
 - runFlow:
     when: { platform: iOS }
     commands:
-      - tapOn: { id: 'discover-photo', selected: false, index: 0 }
+      - tapOn: { id: 'discover-mark', selected: false, index: 0 }
       - runScript: { file: wait.js, env: { MS: '4000' } }
       - takeScreenshot: 38-2-another-open
-      # a finger drawn up the map from on top of a photo, the way the page would scroll
-      - swipe: { from: { id: 'discover-photo', index: 0 }, direction: UP, duration: 700 }
+      # a finger drawn up the map from on top of a mark, the way the page would scroll
+      - swipe: { from: { id: 'discover-mark', index: 0 }, direction: UP, duration: 700 }
       - runScript: { file: wait.js, env: { MS: '8000' } }
       - takeScreenshot: 38-4-dragged
+      # the mark was pressed a moment ago and is now out of sight: letting go of it is not a press (run 125, patches/@maplibre)
+      - assertNotVisible: 'Your spot'
 - assertVisible: { id: 'discover-place' }
 # and back to the places near them
 - tapOn: 'Show places near me'
@@ -66,6 +70,33 @@ appId: app.roadlesstravelled
       - runFlow: clear.yaml
       - tapOn: { id: 'tab-discover' }
       - extendedWaitUntil: { visible: { id: 'discover-place' }, timeout: 60000 }
+# a press where there is nothing: a pin there, and the places near it with how far they are from it; then back to their own
+- runFlow:
+    when: { platform: Android }
+    commands:
+      - runScript: { file: step.js, env: { STEP: 'nav-do?what=discover-spot' } }
+- runFlow:
+    when: { platform: iOS }
+    commands:
+      - tapOn: { point: '82%,32%' }
+      - runScript: { file: wait.js, env: { MS: '3000' } }
+      # a mark was just there: somewhere else
+      - runFlow: { when: { notVisible: { id: 'discover-near-me' } }, commands: [{ tapOn: { point: '20%,42%' } }, { runScript: { file: wait.js, env: { MS: '3000' } } }] }
+      - runFlow: { when: { notVisible: { id: 'discover-near-me' } }, commands: [{ tapOn: { point: '65%,46%' } }] }
+- extendedWaitUntil: { visible: '.* from your spot.*', timeout: 60000 }
+- assertVisible: '.*near your spot.*'
+- takeScreenshot: 38-8-a-spot
+# the kind they choose is looked for near the spot too
+- tapOn: { id: 'discover/beach' }
+- extendedWaitUntil: { visible: 'Beaches.*near your spot', timeout: 60000 }
+- extendedWaitUntil: { visible: '.* from your spot.*', timeout: 60000 }
+- takeScreenshot: 38-9-beaches-near-it
+- tapOn: { id: 'discover/beach' }
+- tapOn: { id: 'discover-near-me' }
+- extendedWaitUntil: { notVisible: '.* from your spot.*', timeout: 60000 }
+- assertNotVisible: { id: 'discover-near-me' }
+- assertVisible: { id: 'discover-place' }
+- takeScreenshot: 38-10-near-me-again
 # anywhere else a finger scrolls the page: the place goes up out of sight, and the list comes
 - swipe: { from: { id: 'discover-place' }, direction: UP, duration: 500 }
 - extendedWaitUntil: { visible: { id: 'discover-row-go' }, timeout: 15000 }
