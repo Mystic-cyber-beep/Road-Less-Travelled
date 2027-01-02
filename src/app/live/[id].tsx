@@ -2,12 +2,12 @@ import { Ionicons } from '@expo/vector-icons';
 import { Redirect, router, useLocalSearchParams, useNavigation } from 'expo-router';
 import React, { useEffect, useState } from 'react';
 import { ActivityIndicator, Alert, ScrollView, View } from 'react-native';
-import { EyesOnRoad, MeetingCard, SpotDetails, PersonRow, PersonSheet, PreviewNote, said, sendInvite, sendWebInvite, sessionTitle } from '../../components/LiveParts';
+import { EyesOnRoad, HomeGate, MeetingCard, SpotDetails, PersonRow, PersonSheet, PreviewNote, meetingAsks, said, sendInvite, sendWebInvite, sessionTitle, useNeedsHome } from '../../components/LiveParts';
 import { Sheet } from '../../components/PinButton';
 import { EndSheet } from '../../components/PlanEndsPicker';
 import { Button, Card, Chip, Divider, Empty, Input, ListItem, Row, Section, T, ToggleRow } from '../../components/ui';
 import { LIVE_WEB_READY } from '../../config/links';
-import { SHOW } from '../../config/release';
+import { LIVE_PILOT, SHOW } from '../../config/release';
 import { isCome } from '../../core/comeGetMe';
 import { clock, iWalk, leftLabel } from '../../core/live';
 import { useDriverLocked } from '../../hooks/useDriverLocked';
@@ -41,10 +41,12 @@ export default function LiveSessionScreen() {
   const [note, setNote] = useState('');
   useWords(!!next || (spot && note !== (s?.members.find((m) => m.me)?.access?.note ?? '')));
   const [busy, setBusy] = useState(false);
+  const noHome = useNeedsHome(), [askHome, setAskHome] = useState(false);
   if (locked) return <EyesOnRoad />;
   if (!s && live.readAt == null) return <View style={{ flex: 1, justifyContent: 'center', backgroundColor: t.bg }}><ActivityIndicator color={t.primary} /></View>;
   if (!s || s.endsAt <= now) return <Empty icon="checkmark-circle-outline" title="This has ended" text="Nobody can see anyone’s location any more, and nothing was kept." action={<Button title="Back to the map" onPress={() => router.dismissTo('/')} />} />;
   if (SHOW.come && isCome(s)) return <Redirect href={{ pathname: '/live/come', params: { id: s.id } }} />;
+  if (askHome && noHome) return <HomeGate onNot={() => setAskHome(false)} />;
   const me = s.members.find((m) => m.me), others = s.members.filter((m) => !m.me);
   const asked = me?.status === 'asked', watcher = s.kind === 'share' && !s.host;
   const member = others.find((m) => m.id === who) ?? null;
@@ -66,7 +68,7 @@ export default function LiveSessionScreen() {
   return (
     <ScrollView style={{ flex: 1, backgroundColor: t.bg }} contentContainerStyle={{ padding: 16, paddingBottom: 36, gap: 14 }}>
       <View style={{ gap: 2 }}>
-        <T style={{ fontWeight: '700' }}>{s.untilFinish && s.host ? 'Until you press Finish' : `Ends at ${clock(s.endsAt)} · ${leftLabel(s.endsAt, now)}`}{live.offline ? ' · no reception just now' : ''}</T>
+        <T style={{ fontWeight: '700' }}>{s.untilFinish && s.host ? `Until you press Finish${LIVE_PILOT ? `, ${clock(s.endsAt)} at the latest` : ''}` : `Ends at ${clock(s.endsAt)} · ${leftLabel(s.endsAt, now)}`}{live.offline ? ' · no reception just now' : ''}</T>
       </View>
       <PreviewNote />
 
@@ -92,8 +94,8 @@ export default function LiveSessionScreen() {
               <Chip label="On foot" icon="walk" selected={how === 'walk'} onPress={() => setAs('walk')} />
             </View>
           ) : null}
-          {me.sharing ? <Button title="Stop sharing" icon="eye-off" kind="cta" disabled={busy} onPress={() => act(s.kind === 'share' ? endSession(s.id) : stopSharing(s.id), 'Stopped. Nobody can see where you are.')} />
-            : <Button title="Share my location" icon="navigate" disabled={busy} loading={busy} onPress={() => act(begin(), 'Sharing. Stop any time.')} />}
+          {me.sharing ? <Button title="Stop sharing" icon="eye-off" kind={meetingAsks(s) ? 'paper' : 'cta'} disabled={busy} onPress={() => act(s.kind === 'share' ? endSession(s.id) : stopSharing(s.id), 'Stopped. Nobody can see where you are.')} />
+            : <Button title="Share my location" icon="navigate" disabled={busy} loading={busy} onPress={() => (noHome ? setAskHome(true) : act(begin(), 'Sharing. Stop any time.'))} />}
           {me.sharing && me.pos && !me.pos.moving && !(s.kind === 'meet' && s.meeting) ? (
             <Button title={me.access ? 'Change how to reach me' : 'I’m parked: how to reach me'} icon="location" kind="secondary" size="sm" onPress={() => { setNote(me.access?.note ?? ''); setSpot(true); }} />
           ) : null}

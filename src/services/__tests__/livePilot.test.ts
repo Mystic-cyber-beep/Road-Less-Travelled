@@ -29,3 +29,10 @@ test('without it, everything is as before', async () => {
   const { l } = load({});
   expect(l.liveProblem(new Error('live_adults_only'))).toMatch(/18 or over/);
 });
+
+test('the trial offers no time longer than the two hours the server gives', () => {
+  const { PILOT_LENGTHS, PILOT_MAX_MIN } = require('../../core/live');
+  for (const l of Object.values(PILOT_LENGTHS).flat() as { min: number }[]) expect(l.min).toBeLessThanOrEqual(PILOT_MAX_MIN);
+  const sql = require('fs').readFileSync(require('path').join(__dirname, '../../../supabase/livefamily/trial.sql'), 'utf8');
+  expect(PILOT_MAX_MIN).toBe(120); expect(sql).toMatch(/created_at \+ interval '2 hours'/);
+});

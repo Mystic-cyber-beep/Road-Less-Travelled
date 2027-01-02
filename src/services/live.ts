@@ -4,7 +4,7 @@ import { useEffect, useSyncExternalStore } from 'react';
 import { AppState } from 'react-native';
 import { bounded } from '../core/bounded';
 import { LonLat, projectToSegment } from '../core/geo';
-import { LiveKind, LivePin, LiveSession, Pickup, Sent, cleanCode, arriveWithin, hasArrived, nearPrivate, readSessions, shareTrail, shouldSend, SpotWarning, spotWarnings } from '../core/live';
+import { LiveKind, LivePin, LiveSession, Pickup, Sent, cleanCode, arriveWithin, hasArrived, HIDE_M, PILOT_HIDE_M, nearPrivate, readSessions, shareTrail, shouldSend, SpotWarning, spotWarnings } from '../core/live';
 import { Motion, Travel, TravelState, markerFor, stepMotion, stepTravel, travelMarker } from '../core/vehicleMarkers';
 import { LIVE_TEST } from '../config/liveTest';
 import { LIVE_PILOT } from '../config/release';
@@ -15,6 +15,7 @@ import { note } from './incidents';
 import { preview } from './livePreview';
 import { liveClient, liveSignedIn, loadTester, testerName, testerSignIn, testerSignOut } from './liveServer';
 import { look } from './mapLook';
+import { ownPlaces, setOwnPlace } from './ownPlaces';
 import { onAccountChange } from '../state/accountChange';
 
 /**
@@ -62,12 +63,14 @@ export interface LiveState {
   tellBattery: boolean;
   /** driving, on foot, or not sure, as the people you share with see it */
   travel: Travel;
+  /** this phone has been told where home is, so it can keep quiet there. Asked for in the trial: a new phone hasn't learned it from trips yet */
+  home: boolean;
   /** stops this phone still has to tell the server about */
   stopping: boolean;
   /** in a private live-test build: the made-up name signed in to the test server */
   tester: string | null;
 }
-const EMPTY: LiveState = { mode: 'preview', adult: false, sessions: [], readAt: null, offline: false, codes: {}, hidden: false, sentAt: null, showTrail: false, tellBattery: false, travel: 'drive', stopping: false, tester: null };
+const EMPTY: LiveState = { mode: 'preview', adult: false, sessions: [], readAt: null, offline: false, codes: {}, hidden: false, sentAt: null, showTrail: false, tellBattery: false, travel: 'drive', home: false, stopping: false, tester: null };
 let state = EMPTY;
 const subs = new Set<() => void>();
 function set(p: Partial<LiveState>) { state = { ...state, ...p }; subs.forEach((f) => f()); }
@@ -97,7 +100,7 @@ export function loadLive(): Promise<void> {
     if ((was.on ?? null) === HERE) kept = { ...kept, ...was };
     else await kvSet(KEY, (kept = { ...kept, on: HERE })); // the build changed servers: start clean. What was shared there ends there by itself
     await endedBefore();
-    set({ tester: await loadTester(), mode: kept.mode, codes: kept.codes, showTrail: kept.showTrail, tellBattery: !!kept.tellBattery, sessions: state.sessions.length ? state.sessions : fromKept(), adult: await kvGet('live:adult', false), stopping: kept.stops.length > 0 });
+    set({ home: !!(await ownPlaces()).home, tester: await loadTester(), mode: kept.mode, codes: kept.codes, showTrail: kept.showTrail, tellBattery: !!kept.tellBattery, sessions: state.sessions.length ? state.sessions : fromKept(), adult: await kvGet('live:adult', false), stopping: kept.stops.length > 0 });
   })().catch(() => { loading = null; });
   return loading;
 }
@@ -170,12 +173,14 @@ const via = (mode: Mode): Backend => (mode === 'server' ? server : preview);
 const api = () => via(state.mode);
 
 let checkedAt = 0;
+/** In the trial it is switched on while people stand there waiting: a phone that heard "off" asks again soon. */
+const ASK_AGAIN = () => (LIVE_PILOT && state.mode === 'preview' ? 10_000 : 10 * 60_000);
 /** Is live sharing switched on at the server? Until the owner switches it on, the preview is used. */
 export async function checkLive(force = false): Promise<Mode> {
   await loadLive();
   if (kept.sharing.length && !force) return state.mode; // never changes under a running session
   if (!liveSignedIn()) { if (state.mode !== 'preview') { await keep({ mode: 'preview' }); set({ mode: 'preview' }); } return 'preview'; }
-  if (!force && Date.now() - checkedAt < 10 * 60_000) return state.mode;
+  if (!force && Date.now() - checkedAt < ASK_AGAIN()) return state.mode;
   try {
     const r = await rpc('live_ready');
     checkedAt = Date.now();
@@ -224,6 +229,8 @@ export function liveProblem(e: any): string {
   if (/live_wrong_sign_in/.test(m)) return 'That test name or password isn’t right.';
   if (LIVE_TEST && /live_signed_out|permission denied|JWT/.test(m)) return 'Sign in to the live test first (Profile → My people).';
   if (/live_signed_out/.test(m)) return 'Sign in first (Profile → Account and privacy).';
+  if (/live_near_home/.test(m)) return 'That’s close to home. Choose somewhere public.';
+  if (/live_home/.test(m)) return 'Say where home is first, so sharing goes quiet there.';
   if (/live_off/.test(m)) return 'Live sharing isn’t switched on yet.';
   return 'No answer. Check your reception and try again.';
 }
@@ -277,7 +284,14 @@ let last: Sent | null = null;
 let busy = false;
 let spots: { at: number; list: LonLat[] } | null = null;
 let recent: LonLat[] = [];
+const QUIET_M = LIVE_PILOT ? PILOT_HIDE_M : HIDE_M;
+/** Where trips often start or end, and the home and work they have told this phone about. */
 async function privateSpots(): Promise<LonLat[] | null> {
+  const own = await ownPlaces(), found = await usualSpots();
+  if (!!own.home !== state.home) set({ home: !!own.home });
+  return found && [...Object.values(own).flatMap((p) => (p ? [p.lonlat] : [])), ...found];
+}
+async function usualSpots(): Promise<LonLat[] | null> {
   if (spots && Date.now() - spots.at < 15 * 60_000) return spots.list;
   const r = await bounded(() => myPrivateSpots(), 5000);
   if (r.state === 'done') spots = { at: Date.now(), list: r.value };
@@ -314,12 +328,12 @@ async function take(locations: LocationObject[]) {
   try {
     const list = await privateSpots();
     if (!list) return;
-    if (nearPrivate([here.lon, here.lat], list)) { if (!state.hidden) set({ hidden: true }); return; }
+    if ((LIVE_PILOT && !state.home) || nearPrivate([here.lon, here.lat], list, QUIET_M)) { if (!state.hidden) set({ hidden: true }); return; }
     const mode = state.mode;
     const p = {
       lat: here.lat, lon: here.lon, acc: here.acc == null ? null : Math.round(here.acc), heading: motion.heading, moving: motion.moving, at: l.timestamp, marker: travelMarker(look(), travel?.as ?? 'drive'),
       ...((await batteryLow()) ? { low: true } : {}),
-      ...(state.showTrail ? { trail: shareTrail(recent, list) } : {}),
+      ...(state.showTrail && !LIVE_PILOT /* never in the trial */ ? { trail: shareTrail(recent, list) } : {}),
     };
     if (finishing || !kept.sharing.length) return; // stopped while we were checking
     const on = await via(mode).post(p);
@@ -409,10 +423,26 @@ export async function stopAll() {
 }
 
 // ───────────────────────── doing things
+/** The trial: nobody shares until this phone knows where home is, and nobody is asked to meet there. */
+async function homeFirst() { if (LIVE_PILOT && !(await ownPlaces()).home) { set({ home: false }); throw new Error('live_home'); } }
+async function notHome(p: LonLat) { if (LIVE_PILOT && nearPrivate(p, (await privateSpots()) ?? [], QUIET_M)) throw new Error('live_near_home'); }
+/** Home, kept where "take me home" keeps it: on this phone only. */
+export async function setLiveHome(lonlat: LonLat, detail = '') { await setOwnPlace('home', { lonlat, detail }); set({ home: true }); }
+/** Standing at home: true once the phone is sure enough of where that is. */
+export async function homeIsHere(): Promise<boolean> {
+  const L = require('expo-location') as typeof import('expo-location');
+  const r = await bounded(async () => ((await L.requestForegroundPermissionsAsync()).granted ? L.getCurrentPositionAsync({ accuracy: L.Accuracy.High }) : null), 20_000);
+  const c = r.state === 'done' ? r.value?.coords : null;
+  if (!c || (c.accuracy ?? 999) > 100) return false;
+  await setLiveHome([c.longitude, c.latitude]);
+  return true;
+}
 export async function createSession({ onFoot, who, ...p }: NewSession & { showTrail?: boolean; /** waiting on foot, with nothing being recorded */ onFoot?: boolean }): Promise<string> {
   await checkLive();
   if (LIVE_TEST && state.mode !== 'server') throw new Error('live_signed_out'); // never made-up people in a real test
   if (LIVE_PILOT && state.mode !== 'server') throw new Error(liveSignedIn() ? 'live_off' : 'live_signed_out');
+  if (p.kind === 'share' || p.sharing) await homeFirst();
+  if (p.meeting) await notHome([p.meeting.lon, p.meeting.lat]);
   if (kept.stops.length) await bounded(flushStops(), LIMIT); // a Finish still to be told would end this new one too
   const r = await api().create({ ...p, ...card(), ...(onFoot ? { marker: markerFor(look(), 'walk') } : {}), ...(state.mode === 'preview' && who ? { who } : {}) });
   last = null;
@@ -441,6 +471,7 @@ export async function joinInvite(raw: string): Promise<string> {
   return id;
 }
 export async function startSharing(id: string, minutes?: number) {
+  await homeFirst();
   await flushStops(); // an earlier stop must not arrive after this
   await api().sharing(id, true, minutes, card().marker); // the marker for how you travel now, not when you joined
   last = null;
@@ -452,7 +483,7 @@ const then = async (p: Promise<unknown>) => { await p; await refreshLiveSessions
 export const admit = (id: string, user: string, yes: boolean) => then(api().admit(id, user, yes));
 export const arrive = (id: string) => then(api().arrive(id));
 export const extend = (id: string, minutes: number) => then(api().extend(id, minutes));
-export const setMeeting = (id: string, pin: Pick<LivePin, 'lat' | 'lon' | 'name' | 'note'> | null) => then(api().place(id, 'meeting', pin));
+export const setMeeting = async (id: string, pin: Pick<LivePin, 'lat' | 'lon' | 'name' | 'note'> | null) => { if (pin) await notHome([pin.lon, pin.lat]); await then(api().place(id, 'meeting', pin)); };
 export const setAccess = (id: string, pin: Pick<LivePin, 'lat' | 'lon' | 'name' | 'note' | 'acc' | 'age' | 'low'> | null) => then(api().place(id, 'access', pin));
 export const setSpotPhoto = (id: string, jpeg: string | null) => api().spotPhoto(id, jpeg);
 export const readSpotPhoto = (id: string) => api().readSpotPhoto(id);

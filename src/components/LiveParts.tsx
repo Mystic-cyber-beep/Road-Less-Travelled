@@ -11,7 +11,7 @@ import { LIVE_PILOT } from '../config/release';
 import { LonLat, haversine } from '../core/geo';
 import { LiveKind, LiveMember, LivePin, LiveSession, SPOT_WARNING, SpotWarning, aboutMinutes, aboutWalkMinutes, clock, goTo, iWalk, inviteText, leftLabel, memberLine, sharingWith, spacedCode } from '../core/live';
 import { onFoot, readMarker } from '../core/vehicleMarkers';
-import { admit, agreeSpot, arrive, block, checkSpot, confirmAdult, declineSpot, doneMeeting, liveProblem, liveState, newInvite, newWebInvite, parkAndWalk, signInTester, signOutTester, stopAll, useLive } from '../services/live';
+import { admit, agreeSpot, arrive, block, checkSpot, confirmAdult, declineSpot, doneMeeting, homeIsHere, liveProblem, liveState, newInvite, newWebInvite, parkAndWalk, setLiveHome, signInTester, signOutTester, stopAll, useLive } from '../services/live';
 import { useFigures } from '../services/figures';
 import { useLiveKeeper, useNow } from '../services/liveUi';
 import { openDirections } from '../services/navigation';
@@ -20,6 +20,7 @@ import { toast, useApp } from '../state/store';
 import { cardShadow, fmtKm, fmtShort, radius, useTheme } from '../theme';
 import { markerPicture } from './MapPeople';
 import { Sheet } from './PinButton';
+import { EndSheet } from './PlanEndsPicker';
 import { tabBarTop, TAB_BAR } from './tabBar';
 import { Button, Card, Chip, Input, Row, T, holdsButtons, rowWords } from './ui';
 
@@ -76,14 +77,14 @@ export function LiveStrip() {
       <Pressable onPress={() => router.push(s.sessions.length === 1 ? { pathname: '/live/[id]', params: { id: first!.id } } : '/live')} accessibilityRole="button" accessibilityLabel={`${title}. ${sub}. Open`} style={{ flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
         <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: on ? (s.hidden || s.offline ? t.muted : '#4ADE80') : t.border }} />
         <View style={{ flex: 1, minWidth: 0 }}>
-          <T numberOfLines={1} style={{ fontWeight: '800', fontSize: 15 }} color={on ? t.headerText : t.text}>{title}</T>
-          <T numberOfLines={1} style={{ fontSize: 12.5 }} color={on ? t.headerMuted : t.muted}>{sub}</T>
+          <T cap={1.3} numberOfLines={1} style={{ fontWeight: '800', fontSize: 15 }} color={on ? t.headerText : t.text}>{title}</T>
+          <T cap={1.3} numberOfLines={1} style={{ fontSize: 12.5 }} color={on ? t.headerMuted : t.muted}>{sub}</T>
         </View>
       </Pressable>
       {on ? (
-        <Pressable accessibilityRole="button" accessibilityLabel="Stop sharing" onPress={() => { Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {}); stopAll().then(() => toast('Stopped. Nobody can see where you are.', 'eye-off'), () => {}); }}
+        <Pressable accessibilityRole="button" accessibilityLabel="Stop sharing" hitSlop={6} onPress={() => { Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {}); stopAll().then(() => toast('Stopped. Nobody can see where you are.', 'eye-off'), () => {}); }}
           style={({ pressed }) => [{ height: 42, paddingHorizontal: 18, borderRadius: 12, backgroundColor: t.headerText, alignItems: 'center', justifyContent: 'center' }, pressed && { opacity: 0.8 }]}>
-          <T color={t.header} style={{ fontWeight: '800', fontSize: 15 }}>Stop</T>
+          <T cap={1.3} color={t.header} style={{ fontWeight: '800', fontSize: 15 }}>Stop</T>
         </Pressable>
       ) : null}
     </View>
@@ -145,14 +146,14 @@ export function PersonRow({ s, m, now, onPress }: { s: LiveSession; m: LiveMembe
   const line = [l.state, l.when, l.rough ? 'rough' : null, m.pos?.low && l.fresh ? 'battery low' : null].filter(Boolean).join(' · ');
   const asking = m.status === 'asked' && s.host, words = `${m.me ? 'You' : m.name}. ${line}`;
   return (
-    <Pressable onPress={onPress} disabled={!onPress} accessibilityRole="button" accessibilityLabel={words} {...(asking ? holdsButtons : {})} style={({ pressed }) => [{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 9 }, pressed && { opacity: 0.6 }]}>
+    <Pressable onPress={onPress} disabled={!onPress} accessibilityRole="button" accessibilityLabel={words} {...(asking ? holdsButtons : {})} style={({ pressed }) => [{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 9, flexWrap: asking ? 'wrap' : 'nowrap' }, pressed && { opacity: 0.6 }]}>
       <View style={{ opacity: l.fresh === 'old' || (!m.pos && m.status === 'in') ? 0.5 : 1 }}><MarkerBadge marker={m.marker} color={m.color} /></View>
-      <View style={{ flex: 1, minWidth: 0 }} {...(asking ? rowWords(words) : {})}>
+      <View style={{ flex: 1, minWidth: asking ? 110 : 0 }} {...(asking ? rowWords(words) : {})}>
         <T style={{ fontWeight: '800' }} numberOfLines={1}>{m.me ? `${m.name} (you)` : m.name}{m.host && s.kind === 'convoy' ? ' · host' : ''}</T>
         <T variant="small" numberOfLines={2}>{line}{left != null && left > 150 ? `\n${fmtKm(left)} to go, very roughly ${onFoot(m.marker) ? aboutWalkMinutes(left) : aboutMinutes(left)} min${onFoot(m.marker) ? ' on foot' : ''}` : ''}</T>
       </View>
       {asking ? (
-        <Row gap={6}>
+        <Row gap={6} style={{ marginLeft: 'auto' }}>
           <Button title="No" kind="secondary" size="sm" onPress={() => admit(s.id, m.id, false).catch(said)} />
           <Button title="Let in" size="sm" onPress={() => admit(s.id, m.id, true).catch(said)} />
         </Row>
@@ -241,6 +242,9 @@ export function SpotDetails({ pin, note, onNote }: { pin: { lat: number; lon: nu
 /** Is this phone recording a walk (one you started, not a guess)? */
 const useWalking = () => useApp((x) => x.recording?.state === 'recording' && !x.recording.auto && x.recording.activity === 'walk');
 
+/** Is the meet-up waiting for this person's yes, or for "We've met"? Then that is the page's one yellow button. */
+export const meetingAsks = (s: LiveSession) => s.kind === 'meet' && ((s.suggestion ? !s.suggestion.mine : !!s.meeting && !s.agreed && !s.host) || s.members.some((m) => m.status === 'arrived'));
+
 /** Meet Up: the place both people agree on, the way there for how you travel, and "I'm here". */
 export function MeetingCard({ s, busy, act, onSuggest }: { s: LiveSession; busy: boolean; act: (p: Promise<unknown>, done?: string) => void; onSuggest: () => void }) {
   const t = useTheme();
@@ -276,7 +280,7 @@ export function MeetingCard({ s, busy, act, onSuggest }: { s: LiveSession; busy:
       ) : null}
       {m && !here && s.agreed && me?.sharing && driving && !(s.pickup && (s.pickup === 'host_rides') === s.host) ? <Button title="I’ve parked, walk the rest" icon="walk" kind="secondary" disabled={busy} onPress={() => act(parkAndWalk().then((r) => { if (!r.ok) throw new Error(r.reason ?? 'walk'); }), 'Drive saved. Now recording your walk.')} /> : null}
       {m && !here && (s.agreed || s.host) && !(walk && Platform.OS !== 'ios') ? <Button title="Use another maps app" icon="map-outline" kind="ghost" size="sm" onPress={() => go(m, true)} /> : null}
-      {here || there ? <Button title={s.pickup ? (walk ? 'I’m in the car' : `Picked up ${first}`) : 'We’ve met'} icon="checkmark-circle" kind="cta" size="lg" disabled={busy} onPress={() => { doneMeeting(s.id).then(() => { toast('All done. Sharing has ended for both of you.', 'checkmark-circle'); router.dismissTo('/'); }, said); }} /> : null}
+      {here || there ? <Button title={s.pickup ? (walk ? 'I’m in the car' : `Picked up ${first}`) : 'We’ve met'} icon="checkmark-circle" kind={sug && !sug.mine ? 'secondary' : 'cta'} size="lg" disabled={busy} onPress={() => { doneMeeting(s.id).then(() => { toast('All done. Sharing has ended for both of you.', 'checkmark-circle'); router.dismissTo('/'); }, said); }} /> : null}
       {m && !sug && (s.agreed || s.host) && !here ? <Pressable onPress={onSuggest} accessibilityRole="button" hitSlop={8} style={{ alignSelf: 'center', padding: 4 }}><T variant="small" style={{ fontWeight: '700' }}>{other ? 'Suggest another place' : 'Change the place'}</T></Pressable> : null}
     </Card>
   );
@@ -288,14 +292,14 @@ export function EyesOnRoad({ children }: { children?: ReactNode }) {
   const s = useLive();
   const on = s.sessions.some((x) => x.members.some((m) => m.me && m.sharing));
   return (
-    <View style={{ flex: 1, backgroundColor: t.bg, alignItems: 'center', justifyContent: 'center', padding: 28, gap: 16 }}>
+    <ScrollView style={{ flex: 1, backgroundColor: t.bg }} contentContainerStyle={{ flexGrow: 1, alignItems: 'center', justifyContent: 'center', padding: 28, gap: 16 }}>
       <Ionicons name="car-sport" size={52} color={t.primary} />
       <T variant="h2" center>Eyes on the road</T>
       <T center>This is for passengers, or once you’re parked.{on ? ' Your sharing carries on by itself.' : ''}</T>
       {on ? <Button title="Stop sharing" kind="cta" size="xl" icon="eye-off" onPress={() => { stopAll().catch(() => {}); }} /> : null}
       <Button title="Back to the map" kind="secondary" size="lg" onPress={() => router.dismissTo('/')} />
       {children}
-    </View>
+    </ScrollView>
   );
 }
 
@@ -322,13 +326,32 @@ export function AdultGate() {
   const t = useTheme();
   const [busy, setBusy] = useState(false);
   return (
-    <View style={{ flex: 1, backgroundColor: t.bg, padding: 24, gap: 16, justifyContent: 'center' }}>
+    <ScrollView style={{ flex: 1, backgroundColor: t.bg }} contentContainerStyle={{ flexGrow: 1, padding: 24, gap: 16, justifyContent: 'center' }}>
       <Ionicons name="shield-checkmark" size={52} color={t.primary} style={{ alignSelf: 'center' }} />
       <T variant="display" center>You’re in control</T>
       <T center>Only people you invite can see you, only while it’s on. It ends by itself, Stop works at once, and old locations aren’t kept.</T>
       <T variant="small" center>For now, live sharing is for people 18 or over. It isn’t an emergency service.</T>
       <Button title="I’m 18 or over" kind="cta" size="lg" loading={busy} disabled={busy} onPress={() => { setBusy(true); confirmAdult().catch(said).finally(() => setBusy(false)); }} />
       <Button title="Not for me" kind="ghost" onPress={() => (router.canGoBack() ? router.back() : router.dismissTo('/'))} />
-    </View>
+    </ScrollView>
+  );
+}
+
+/** The trial, and this phone hasn't been told where home is. */
+export const useNeedsHome = () => { const s = useLive(); return LIVE_PILOT && !s.home; };
+/** Asked once in the trial: a phone with few trips on it can't know where home is, and nobody is to be seen there. */
+export function HomeGate({ onNot }: { onNot?: () => void }) {
+  const t = useTheme();
+  const [busy, setBusy] = useState(false), [finding, setFinding] = useState(false);
+  return (
+    <ScrollView style={{ flex: 1, backgroundColor: t.bg }} contentContainerStyle={{ flexGrow: 1, padding: 24, gap: 16, justifyContent: 'center' }}>
+      <Ionicons name="home" size={52} color={t.primary} style={{ alignSelf: 'center' }} />
+      <T variant="display" center>Where’s home?</T>
+      <T center>Nobody sees you within 500 m of it. It’s kept on this phone only.</T>
+      <Button title="I’m home now" kind="cta" size="lg" loading={busy} disabled={busy} onPress={() => { setBusy(true); homeIsHere().then((ok) => { if (!ok) Alert.alert('Not sure where you are', 'Try near a window, or find it on the map.'); }, said).finally(() => setBusy(false)); }} />
+      <Button title="Find it" icon="search" kind="secondary" size="lg" disabled={busy} onPress={() => setFinding(true)} />
+      <Button title="Not now" kind="ghost" onPress={onNot ?? (() => (router.canGoBack() ? router.back() : router.dismissTo('/')))} />
+      <EndSheet which={finding ? 'spot' : null} near={mapState.userPos ?? mapState.center} title="Where’s home?" subtitle="" onClose={() => setFinding(false)} onPick={(e) => { setFinding(false); if (e) setLiveHome(e.lonlat, e.name).catch(said); }} />
+    </ScrollView>
   );
 }

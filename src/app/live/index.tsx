@@ -4,7 +4,7 @@ import React, { useEffect, useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 import { EyesOnRoad, KIND_ICON, MarkerBadge, PreviewNote, TesterGate, sessionTitle, useNeedsTester } from '../../components/LiveParts';
 import { Button, Card, Input, Row, Section, T } from '../../components/ui';
-import { SHOW } from '../../config/release';
+import { LIVE_PILOT, SHOW } from '../../config/release';
 import { LiveKind, cleanCode, leftLabel } from '../../core/live';
 import { useDriverLocked } from '../../hooks/useDriverLocked';
 import { checkLive, refreshLiveSessions, useLive } from '../../services/live';
@@ -80,7 +80,7 @@ export default function Live() {
       )}
       <Row gap={10} style={{ alignItems: 'flex-start', paddingHorizontal: 4, marginTop: 4 }}>
         <Ionicons name="lock-closed-outline" size={17} color={t.muted} style={{ marginTop: 2 }} />
-        <T variant="small" style={{ flex: 1 }}>Off until you start it, and it always ends by itself. Only people you invite can see you, only where you are now, never your history or your home. It isn’t an emergency service.</T>
+        <T variant="small" style={{ flex: 1 }}>Off until you start it, and it ends by itself. Only people you invite see you, and only where you are now{LIVE_PILOT ? ', never near home' : ''}. It isn’t an emergency service.</T>
       </Row>
     </ScrollView>
   );

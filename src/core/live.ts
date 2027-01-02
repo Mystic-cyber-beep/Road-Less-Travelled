@@ -52,6 +52,13 @@ export const LENGTHS: Record<LiveKind, Length[]> = {
   meet: [{ key: '60', label: '1 hour', min: 60 }, { key: '120', label: '2 hours', min: 120 }, { key: '240', label: '4 hours', min: 240 }],
   convoy: [{ key: '120', label: '2 hours', min: 120 }, { key: '240', label: '4 hours', min: 240 }, { key: '480', label: '8 hours', min: 480 }, { key: '720', label: '12 hours', min: 720 }],
 };
+/** The small trial with named people: two hours at most, whatever is chosen. The server holds to it too (supabase/livefamily/trial.sql). */
+export const PILOT_MAX_MIN = 120;
+export const PILOT_LENGTHS: Record<LiveKind, Length[]> = {
+  share: [{ key: 'finish', label: 'Until I finish', min: PILOT_MAX_MIN, untilFinish: true }, { key: '30', label: '30 min', min: 30 }, { key: '60', label: '1 hour', min: 60 }],
+  meet: [{ key: '60', label: '1 hour', min: 60 }, { key: '120', label: '2 hours', min: PILOT_MAX_MIN }],
+  convoy: [{ key: '60', label: '1 hour', min: 60 }, { key: '120', label: '2 hours', min: PILOT_MAX_MIN }],
+};
 export const clampMin = (kind: LiveKind, min: number) => Math.max(5, Math.min(LIMITS[kind].maxMin, Math.round(Number.isFinite(min) ? min : 60)));
 
 // ───────────────────────── how old is a position, in plain words
@@ -110,7 +117,9 @@ export function shouldSend(last: Sent | null, now: number, p: { lat: number; lon
 
 /** Near somewhere you often start or finish trips (home, work): nothing is sent from there. */
 export const HIDE_M = 250;
-export const nearPrivate = (p: LonLat, spots: LonLat[]) => spots.some((s) => haversine(s, p) < HIDE_M);
+/** In the trial, twice as far: the people in it aren't all family. */
+export const PILOT_HIDE_M = 500;
+export const nearPrivate = (p: LonLat, spots: LonLat[], within = HIDE_M) => spots.some((s) => haversine(s, p) < within);
 
 /** The recent trail to share, if the person chose to: only points really recorded, away from private spots. */
 export function shareTrail(track: LonLat[], spots: LonLat[], maxM = 1500, maxPts = 40): LonLat[] {
