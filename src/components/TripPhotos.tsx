@@ -65,6 +65,7 @@ export function TripPhotos({ journeyId, width }: { journeyId: string; width: num
         <Add icon="images-outline" title={busy ? 'Adding…' : 'Add photos'} busy={busy} onPress={() => add(false)} />
         <Add icon="camera-outline" title="Camera" busy={busy} onPress={() => add(true)} />
       </View>
+      {photos.length ? <T variant="small" style={{ marginTop: 2 }}>Hold a photo to remove it.</T> : null}
       {view != null ? <Gallery photos={photos} src={src} first={view} onClose={() => setView(null)} /> : null}
     </View>
   );
