@@ -151,7 +151,7 @@ function AppStack() {
       <Stack.Screen name="(tabs)" options={{ headerShown: false, ...noPad }} />
       <Stack.Screen name="onboarding" options={{ headerShown: false, gestureEnabled: false, ...noPad }} />
       <Stack.Screen name="search" options={{ headerShown: false, presentation: 'modal', animation: 'fade_from_bottom' }} />
-      <Stack.Screen name="journey/[id]" options={{ title: 'Journey' }} />
+      <Stack.Screen name="journey/[id]" options={{ headerShown: false, ...noPad }} />
       <Stack.Screen name="walk/[id]" options={{ headerShown: false, ...ARRIVES, ...noPad }} />
       <Stack.Screen name="left-right/index" options={{ headerShown: false, ...ARRIVES, ...noPad }} />
       <Stack.Screen name="left-right/[id]" options={{ headerShown: false, ...noPad }} />
