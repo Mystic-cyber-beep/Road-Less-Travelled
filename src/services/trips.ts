@@ -143,6 +143,9 @@ const keyOf = ([a, b]: Leg) => [a, b].map((p) => p.map((n) => n.toFixed(4)).join
 /** A leg shorter than this is the same car park. */
 const STILL = 150;
 export interface Way { /** a line for each leg: the roads, or null while they aren't known */ lines: (LonLat[] | null)[]; looking: boolean; /** metres and seconds of the legs that are known */ metres: number; seconds: number; known: number }
+/** Who finds a road here: only the phone itself, and only in a build that has directions. Otherwise nobody is asked, and a way is dots. */
+const waysHere = () => { const by = (require('./routing') as typeof import('./routing')).routeProvider(); return by?.onPhone ? by : null; };
+export const canFindWays = (): boolean => !!waysHere();
 interface Kept { line: LonLat[]; m: number; s: number }
 /** The roads for each leg, one after the other, worked out on the phone and kept. What can't be found stays null: it is then drawn as dots, never as a road. */
 export function useWay(legs: Leg[], /** only what is known already: nothing is asked for */ kept = false): Way & { again: () => void } {
@@ -153,12 +156,12 @@ export function useWay(legs: Leg[], /** only what is known already: nothing is a
       setLooking(true);
       const saved = await kvGet<Record<string, Kept>>(WAYS, {});
       if (on) setGot({ ...saved });
-      if (kept) return;
+      const by = kept ? null : waysHere(); if (!by) return;
+      const { routeInTime } = require('./routing') as typeof import('./routing');
       for (const l of legs) {
         const k = keyOf(l); if (saved[k] || haversine(l[0], l[1]) < STILL) continue;
         try {
-          const { getRoute } = require('./routing') as typeof import('./routing'), { phoneProvider } = require('./phoneRoutes') as typeof import('./phoneRoutes');
-          const r = await getRoute({ from: l[0], to: l[1] }, stop.signal, phoneProvider);
+          const r = await routeInTime({ from: l[0], to: l[1] }, stop.signal, by);
           saved[k] = { line: (await inSteps('measuring a trip', simplifySteps(r.line, 12)))!, m: Math.round(r.distance), s: Math.round(r.duration) }; found = true;
         } catch { if (!on) return; continue; }
         if (!on) return;

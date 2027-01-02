@@ -12,7 +12,7 @@ import { pinLabel } from '../../core/pins';
 import { boardPins, usePins } from '../../services/pins';
 import { toShare } from '../../services/sharedBoards';
 import { useStory } from '../../services/tripStories';
-import { useExtras, useWay } from '../../services/trips';
+import { canFindWays, useExtras, useWay } from '../../services/trips';
 import { toast } from '../../state/store';
 import { fmtKm, useTheme } from '../../theme';
 
@@ -35,7 +35,7 @@ export default function TripWay() {
         <View onTouchStart={() => setHold(true)} onTouchEnd={() => setHold(false)} onTouchCancel={() => setHold(false)}><TripWayMap days={days} legs={legs} way={way} width={width} height={Math.round(Math.min(height * 0.5, width * 1.02))} /></View>
         <View style={{ paddingHorizontal: 20, paddingTop: 6, gap: 14 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}><T style={{ flex: 1, fontSize: 20, lineHeight: 26, fontWeight: '800' }}>{way.looking ? `Finding the roads, ${way.known} of ${legs.length}` : known ? `${fmtKm(way.metres, 0)}, about ${fmtDuration(Math.round(way.seconds / 60))} of driving` : 'Dots are where we don’t know the road yet'}</T><SquareButton icon="layers-outline" label="Day or night map" onPress={() => setLight(true)} /></View>
-          {!way.looking && !known ? <Button title="Look again" icon="refresh" kind="secondary" onPress={way.again} /> : null}
+          {!way.looking && !known && canFindWays() ? <Button title="Look again" icon="refresh" kind="secondary" onPress={way.again} /> : null}
           {days.map((d, i) => (d.pins.length ? (
             <View key={i} accessible style={{ flexDirection: 'row', gap: 12 }}>
               <DayDot n={i + 1} />
