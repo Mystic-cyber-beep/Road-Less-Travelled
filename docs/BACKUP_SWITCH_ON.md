@@ -67,6 +67,22 @@ They go as they are on the phone, to the last dot, without where they were taken
 **If step 3 says there are photo files:** `backup.py` can't hold those, and stops. Run the "Supabase backup" job in GitHub Actions instead. It has the tables and the accounts, not the photo files. This step doesn't touch those files.
 **From step 8 on there will be photo files**, so `backup.py` stops for live sharing's steps too. Either do those first, or teach it to leave photo files out. Trip photos online then have no second copy but the phone's.
 
+## Still to prove on real phones
+
+All of it so far ran on a computer. Before anybody but Kara gets it, these are done on real phones. **Only with test accounts and made-up trips**: never Kara's own account or anybody's real places. Two phones are signed in to the same test account (**A** and **B**), a third to another test account in the same test family (**F**). Write down what each step showed. Anything else than it should be: `supabase/kept/close.sql`, and stop.
+
+| # | Do | It should |
+| --- | --- | --- |
+| 1 | Put the new build on A with the server still **paused** (closed). Add a walk, a note, a photo and a pin. Back up | Work as before. The page says those are only on this phone |
+| 2 | Open it (`open.sql`). On A, on Wi-Fi, "Back up now". Sign in on B | The page says all is saved, apart from videos. B has the walk, the note, the photo and the pin |
+| 3 | A and B both have an ordinary drive, and F sees its roads. On A call it **Work**, back up, delete it, back up. On B give it another name, back up. Look on F | F doesn't see its roads, not even after opening the app again. B says "The roads of 1 trip are only for you until you say what it was for" |
+| 4 | On B tap the button, and say it was an adventure. Back up. Look on F | The trip opens with the question. Afterwards the sentence is gone, and F sees the roads |
+| 5 | Start a backup on A with new things in it, and switch on **flight mode** half-way. Again, and close the app half-way. Then reception back, app open | Nothing is missing or there twice, on A or on B |
+| 6 | Put the **older version** from the shop on B. Write a note on a drive on A. On B rename that drive, back up; then delete another one there, back up | A keeps its note. The deleted one is gone online, and A says it is only on this phone now |
+| 7 | On A: Export all my data, delete a drive, back up, and bring the file back. Once with an ordinary drive, once with one called Work | F sees the ordinary one's roads again, never the one for work. The page says all is saved |
+| 8 | Pause (`close.sql`), add a note and a pin on A, back up. Open again, back up | Paused, the page says they are only on this phone, and nothing is lost. Opened, they go by themselves |
+| 9 | Steps 2 and 5 with **an Android phone and an iPhone**, ten real photos taken for this, and "Photos on mobile data too" on, without Wi-Fi | All ten come to the other phone, and look the same. With it off, none goes without Wi-Fi |
+
 ## Undoing it
 
 | How much | Do | What happens |

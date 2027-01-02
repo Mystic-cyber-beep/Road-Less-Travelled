@@ -40,7 +40,13 @@ create table if not exists public.kept_things (
   updated_at timestamptz not null default now(),
   primary key (user_id, kind, id)
 );
-alter table public.kept_things add column if not exists held boolean not null default false; -- where an earlier try of this file made the table
+-- where an earlier try of this file made the table: of what was deleted by then, nobody can say what it was for
+do $$ begin
+  if not exists (select 1 from pg_attribute where attrelid = 'public.kept_things'::regclass and attname = 'held' and not attisdropped) then
+    alter table public.kept_things add column held boolean not null default false;
+    update public.kept_things set held = true where kind = 'trip' and data is null;
+  end if;
+end $$;
 
 -- how much each person has here, kept as it changes: counting it all each time would be slow
 create table if not exists private.kept_people (
@@ -116,10 +122,12 @@ create trigger kept_out after delete on public.kept_things referencing old table
 -- a drive deleted from the backup, by any version of the app: what was written on it goes too, and so do the work roads that no other
 -- drive of theirs has. (A phone is given such a road only together with a drive that has it: services/keepOnline.ts.)
 create or replace function private.kept_trip_gone() returns trigger language plpgsql security definer set search_path = '' as $$
-declare who uuid;
+declare who uuid; said text := coalesce(current_setting('rlt.forget', true), '');
 begin
-  update public.kept_things k set data = null from gone g
-    where k.user_id = g.user_id and k.kind = 'trip' and k.id = g.id::text and k.data is not null;
+  -- one that is remembered as deleted already, and nothing could be written on since (paused, or full), is deleted once more: `rev` goes up
+  -- each time, as what somebody said after the deletion before counts only for that one
+  update public.kept_things k set data = null, held = k.held or said = '' or k.id = any (string_to_array(said, ',')) from gone g
+    where k.user_id = g.user_id and k.kind = 'trip' and k.id = g.id::text;
   -- that it was deleted is remembered, also of one nothing was written on: only its number. If another phone sends it again, its roads stay
   -- from family until somebody says what it was for, as the phone that deleted it may have called it work. Gone with the account
   insert into public.kept_things (user_id, kind, id, data) select g.user_id, 'trip', g.id::text, null from gone g where exists (select 1 from auth.users u where u.id = g.user_id) on conflict do nothing;
@@ -142,8 +150,8 @@ begin
   perform set_config('rlt.forget', 'said,' || array_to_string(kept_forget.held, ','), true);
   delete from public.journeys j where j.user_id = (select auth.uid()) and j.id::text = any (ids) and (by is null or j.updated_at <= by);
   perform set_config('rlt.forget', '', true);
-  -- deleted before, by another phone
-  update public.kept_things k set held = true where k.user_id = (select auth.uid()) and k.kind = 'trip' and k.id = any (kept_forget.held) and k.data is null and not k.held;
+  -- deleted before, by another phone, and called work here since: that is newer, also if it was held already
+  update public.kept_things k set held = true where k.user_id = (select auth.uid()) and k.kind = 'trip' and k.id = any (kept_forget.held) and k.data is null;
 end $$;
 revoke execute on function public.kept_forget(text[], text[], timestamptz) from public, anon;
 grant execute on function public.kept_forget(text[], text[], timestamptz) to authenticated;

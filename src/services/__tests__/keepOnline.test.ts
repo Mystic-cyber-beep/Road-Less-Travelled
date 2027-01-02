@@ -557,6 +557,19 @@ d('walks, notes, trip photos and pins, online by themselves', () => {
       await rename(b, id); await back(b); await back(b); expect([which, await roadsOf(uid), (await unsaid(b)).n]).toEqual([which, [], 1]);
     }
   });
+  test('deleted a second time while nothing could be written on it: that deletion counts for itself, and an answer to the first one doesn’t', async () => {
+    for (const why of ['paused', 'full']) for (const how of ['this version', 'an older one', 'nothing said of it, an older one']) {
+      const { a, b, id, as, uid } = await pair(true, async (p) => { const x = await journey(p, false, 'D', ['v1']); await back(p); await journey(p, false, 'Other', ['o1']); return x; }), which = `${why}, ${how}`; await work(a, id); await back(a); await a.journeys.deleteJourney(id); await back(a);
+      const shut = async (no: boolean) => { await fake.pool.query(why === 'paused' ? `update private.kept_settings set open = ${!no}` : `update private.kept_settings set things_each = ${no ? 1 : 20000}`); }; await shut(true);
+      try {
+        await rename(b, id); await back(b); expect([which, await roadsOf(uid)]).toEqual([which, ['o1']]); await b.journal.setPurpose(id, 'adventure'); await back(b); await back(b); expect([which, await roadsOf(uid)]).toEqual([which, ['o1', 'v1']]); expect((await there(uid, 'trip')).some((r) => r.id === id)).toBe(false);
+        on = how === 'this version'; const c = await newPhone(fake); on = true; await c.cloud.signIn(as, PASS); await back(c); if (!how.startsWith('nothing')) await work(c, id); await back(c); await c.journeys.deleteJourney(id); await back(c); expect([which, await roadsOf(uid)]).toEqual([which, ['o1']]);
+        await rename(b, id); await back(b); await back(b); expect([which, await roadsOf(uid), (await unsaid(b)).n]).toEqual([which, ['o1'], 1]);
+        await b.journal.setPurpose(id, 'adventure'); await back(b); expect([which, await roadsOf(uid)]).toEqual([which, ['o1', 'v1']]);
+      } finally { await shut(false); }
+      await back(b); await back(b); expect([which, await roadsOf(uid), (await unsaid(b)).all]).toEqual([which, ['o1', 'v1'], true]);
+    }
+  });
   test('deleted there as what it was, never work: changed here, it goes back with its roads, and nobody is asked', async () => {
     const { a, b, id, uid } = await pair(true, (p) => journey(p, false, 'D', ['v1'])); await a.journeys.deleteJourney(id); await back(a); await rename(b, id); await back(b); await back(b); expect(await roadsOf(uid)).toEqual(['v1']); expect(await unsaid(b)).toMatchObject({ n: 0, all: true });
   });
@@ -575,9 +588,13 @@ d('walks, notes, trip photos and pins, online by themselves', () => {
   test('a server with an earlier try of the step, where a deleted drive didn’t say whether it was held: applied over it, all of it works', async () => {
     const old = await startFakeSupabase(conn(), { only: [STEP] });
     try {
-      await old.pool.query('drop function public.kept_forget(text[], text[], timestamptz); alter table public.kept_things drop column held; update private.kept_settings set open = true');
-      await old.pool.query(fs.readFileSync(path.join(__dirname, '../../../supabase/migrations', STEP), 'utf8')); const a = await newPhone(old); await a.cloud.signUp(mail(), PASS); const j = await journey(a, false, 'Job', ['v1']), o = await journey(a, false, 'Out', ['v2']); await work(a, j); await back(a); await a.journeys.deleteJourney(j); await a.journeys.deleteJourney(o); await back(a);
+      // as it was then: nothing of a deleted one but that it is gone
+      await old.pool.query('drop function public.kept_forget(text[], text[], timestamptz); drop trigger kept_stamp on public.kept_things; drop trigger kept_trip_gone on public.journeys; alter table public.kept_things drop column held; update private.kept_settings set open = true');
+      const a = await newPhone(old); await a.cloud.signUp(mail(), PASS); await old.pool.query("insert into public.kept_things (user_id, kind, id) values ($1, 'trip', 'gone-then'), ($1, 'pin', 'gone-pin')", [me(a)]);
+      const text = fs.readFileSync(path.join(__dirname, '../../../supabase/migrations', STEP), 'utf8'); await old.pool.query(text); expect((await old.pool.query('select id, held from public.kept_things order by id')).rows).toEqual([{ id: 'gone-pin', held: false }, { id: 'gone-then', held: true }]);
+      await old.pool.query("delete from public.kept_things where id like 'gone-%'"); const j = await journey(a, false, 'Job', ['v1']), o = await journey(a, false, 'Out', ['v2']); await work(a, j); await back(a); await a.journeys.deleteJourney(j); await a.journeys.deleteJourney(o); await back(a);
       expect((await old.pool.query("select id, held from public.kept_things where data is null and kind = 'trip'")).rows.sort((x: any) => (x.id === j ? -1 : 1))).toEqual([{ id: j, held: true }, { id: o, held: false }]);
+      await old.pool.query(text); expect((await old.pool.query("select count(*)::int n from public.kept_things where held")).rows[0].n).toBe(1); // once more: nothing else is held
     } finally { await old.close(); }
   });
   test('switched off: while a drive’s roads are held because nobody here knows what it was for, the page says so too', async () => {
@@ -606,7 +623,7 @@ d('walks, notes, trip photos and pins, online by themselves', () => {
     const pick = <T,>(l: T[]): T | undefined => l[rnd(l.length || 1)], log: string[] = [];
     const a = await newPhone(fake), as = mail(); await a.cloud.signUp(as, PASS); await back(a); const uid = me(a), b = await newPhone(fake); await b.cloud.signIn(as, PASS); await back(b);
     const phones = [a, b], ordinary = new Set<string>(), neverOn = new Set<string>(), noFile = new Set<string>(), worked = new Set<string>(), outing = new Set<string>(), said = new Map<string, string>(), ids = async (p: Phone, t: string, w = '1') => (await rows(p, `SELECT id FROM ${t} WHERE ${w} ORDER BY ${t === 'journeys' ? 'started_at' : t === 'pins' ? 'title, place' : 'name'}`)).map((r) => r.id as string) /* never by id: those aren't the same twice */, WALK = "activity = 'walk'", DRIVE = "activity = 'drive'";
-    const limits = (o: object = {}) => fake.pool.query('update private.kept_settings set things_each = $1, roads_each = $2, photos_each = $3', Object.values({ t: 20000, r: 5000, p: 200, ...o })), photosOf = async (p: Phone) => new Set((await rows(p, 'SELECT photos FROM journeys')).flatMap((r) => (JSON.parse(r.photos || '[]') as any[]).map((q) => path.basename(q.local))));
+    const limits = (o: object = {}) => fake.pool.query('update private.kept_settings set open = true, things_each = $1, roads_each = $2, photos_each = $3', Object.values({ t: 20000, r: 5000, p: 200, ...o })), photosOf = async (p: Phone) => new Set((await rows(p, 'SELECT photos FROM journeys')).flatMap((r) => (JSON.parse(r.photos || '[]') as any[]).map((q) => path.basename(q.local))));
     const some = () => Array.from({ length: 1 + rnd(3) }, () => `r${rnd(14)}`).filter((v, i, l) => l.indexOf(v) === i);
     const ops: [string, number, (p: Phone, which?: string) => Promise<unknown>][] = [
       ['walk', 3, (p) => journey(p, true, 'W')],
@@ -630,7 +647,7 @@ d('walks, notes, trip photos and pins, online by themselves', () => {
       ['cut off', 4, async (p) => { const at = 1 + rnd(25); let k = 0; fails = (u) => !/auth/.test(u) && ++k >= at; await p.sync.fullSync(); fails = () => false; }],
       ['answer lost', 4, async (p) => { const at = 1 + rnd(10); let k = 0; fails = (u, m) => (!/auth/.test(u) && m !== 'GET' && !/rpc/.test(u) && ++k === at ? 'lost' : false); await p.sync.fullSync(); fails = () => false; }],
       ['all again', 1, (p) => p.sync.fullSync({ restore: true })],
-      ['full', 1, () => limits(pick([{ t: 3 }, { r: 1 }, { p: 1 }, { t: 0, r: 0, p: 0 }])!)], ['room', 1, () => limits()],
+      ['full', 1, () => limits(pick([{ t: 3 }, { r: 1 }, { p: 1 }, { t: 0, r: 0, p: 0 }])!)], ['room', 1, () => limits()], ['paused', 1, () => fake.pool.query('update private.kept_settings set open = false')],
       ['a day later', 1, () => later(uid)], ['clock', 1, async (p) => { p.clock = (rnd(11) - 5) * 3_600_000; }],
     ], all_ = ops.flatMap((o) => Array.from({ length: o[1] }, () => o));
     try {

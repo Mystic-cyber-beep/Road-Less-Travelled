@@ -117,6 +117,12 @@ delete from journeys where id = '00000000-0000-0000-0000-0000000000f3'; select k
 select pg_temp.ok((select string_agg(right(id, 1) || held, ' ' order by id) from kept_things where id like '%0000000000f_' and data is null) = '1true 2false 3true', 'what was for work, or not said, is held, and only what was last written by then goes');
 select kept_forget('{}', array['00000000-0000-0000-0000-0000000000f2'], null);
 select pg_temp.ok((select held from kept_things where id = '00000000-0000-0000-0000-0000000000f2'), 'said of one that was deleted before');
+-- deleted once more, with nothing written on it since: it counts each time, also when an older version does it, and that one is held
+create temp table before_ as select id, rev from kept_things where id like '%0000000000f_' and data is null;
+insert into journeys (id, user_id, started_at) select id::uuid, auth.uid(), now() from before_;
+select kept_forget(array['00000000-0000-0000-0000-0000000000f1'], array['00000000-0000-0000-0000-0000000000f1'], null); delete from journeys where id in (select id::uuid from before_);
+select pg_temp.ok((select bool_and(k.rev > b.rev and k.held) and count(*) = 3 from kept_things k join before_ b using (id)), 'each deletion counts for itself');
+drop table before_;
 delete from journeys where id = '00000000-0000-0000-0000-0000000000f4'; reset role; delete from public.kept_things where id like '%0000000000f_'; set role authenticated;
 -- a drive nothing was written on, deleted: remembered by its number alone, also now (it may come back from another phone)
 insert into journeys (id, user_id, started_at) values ('00000000-0000-0000-0000-0000000000e9', auth.uid(), now()); delete from journeys where id = '00000000-0000-0000-0000-0000000000e9';
