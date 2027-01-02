@@ -178,6 +178,9 @@ for (const migrated of [false, true]) {
       await fresh.disc.saveDiscovery({ ...d, wish: false, visited_at: visited });
       await fresh.sync.fullSync();
       expect(await server(fake, `select count(*) n from public.discoveries where id = $1 and visited_at = $2${migrated ? ' and not wish' : ''}`, [id(a), new Date(visited).toISOString()])).toBe(1);
+      // what an older version of the app reads there: an ordinary day, never 1900
+      const sent = (await fake.pool.query("select visited_at from public.discoveries where title = 'Upper falls'")).rows[0].visited_at;
+      expect(new Date(Date.parse(String(sent))).getFullYear()).toBeGreaterThanOrEqual(2026);
       // family are told it is somewhere to go, not somewhere they went
       await sav.sync.fullSync();
       const theirs = await sav.sync.familyDiscoveries();
@@ -194,6 +197,30 @@ for (const migrated of [false, true]) {
         expect(await server(fake, "select count(*) n from public.journeys where id = $1 and purpose = 'work' and note is not null", [work])).toBe(1);
       } else await kara.sync.fullSync();
       expect(kara.store.store.get().cloud.backup?.kept).toEqual({ walks: 0, notes: migrated ? 0 : 1, pins: 0 });
+    });
+
+    if (migrated) test('a note, purpose or photo from a newer phone is never replaced by an older phone’s empty or older one', async () => {
+      const db = await kara.db.getDb(), F = require('expo-file-system/legacy'); void F;
+      const note = async () => (await fake.pool.query('select note, purpose, steps, photos from public.journeys where id = $1', [id])).rows[0];
+      const here = async () => (await db.getFirstAsync<any>('SELECT note, purpose, steps, photos FROM journeys WHERE id = ?', id))!;
+      const id = await drive(kara, ['note-1'], 'Two phones'); await db.runAsync('UPDATE journeys SET user_id = ? WHERE id = ?', karaId, id); await db.runAsync("UPDATE explored SET user_id = ? WHERE user_id = 'local'", karaId);
+      await kara.sync.fullSync();
+      // as it was sent before the server had room: this phone knows nothing of what is there. It has steps, so it is sent again
+      await db.runAsync('UPDATE journeys SET sent_words = NULL, steps = 900, synced = 1 WHERE id = ?', id);
+      const pic = `${karaId}/trip-${id}/new-phone.jpg`, newer = (n: string) => fake.pool.query("update public.journeys set note = $2, purpose = 'adventure', photos = $3, updated_at = now() where id = $1", [id, n, JSON.stringify([pic])]);
+      await newer('From the new phone'); await kara.db.kvSet(`journalSent:${karaId}`, false); await kara.sync.fullSync(); expect(kara.store.store.get().cloud.error ?? null).toBeNull();
+      expect(await note()).toEqual({ note: 'From the new phone', purpose: 'adventure', steps: 900, photos: [pic] });
+      expect(await here()).toMatchObject({ note: 'From the new phone', purpose: 'adventure', photos: JSON.stringify([{ remote: pic }]) });
+      // changed there, and something else changed here: the older note here stays away from it
+      await newer('Changed there'); await db.runAsync('UPDATE journeys SET steps = 901, synced = 0 WHERE id = ?', id); await kara.sync.fullSync(); expect([(await note()).note, (await here()).note]).toEqual(['Changed there', 'Changed there']);
+      // changed on both: both are kept
+      await newer('There'); await kara.journal.setJourneyNote(id, 'Here'); await kara.sync.fullSync(); expect([(await note()).note, (await here()).note]).toEqual(['There\n\nHere', 'There\n\nHere']);
+      // emptied here, by hand, with nothing new there: gone, as asked
+      await kara.journal.setJourneyNote(id, ''); await kara.sync.fullSync(); expect([(await note()).note, (await here()).note]).toEqual([null, null]);
+      // and written there between the look and the sending
+      await kara.journal.setJourneyNote(id, 'Mine'); let once = true;
+      g.fetch = async (u: any, o: any) => { if (once && o?.method === 'PATCH' && /journeys/.test(String(u?.url ?? u))) { once = false; await newer('Just now'); } return realFetch(u, o); };
+      try { await kara.sync.fullSync(); } finally { g.fetch = realFetch; } expect(once).toBe(false); expect((await note()).note).toBe('Just now\n\nMine');
     });
 
     if (migrated) test('a trip deleted while its photos are being sent: neither it nor they stay on the server', async () => {

@@ -600,14 +600,16 @@ async function deleteAccountNow() {
   if (!uid || store.get().me.id !== uid) throw new Error('Nothing was deleted. Sign out and in again first, so we know it’s your account.');
   try {
     await removeAllPhotos(sb, uid);
-  } catch {
-    throw new Error('Your account hasn’t been deleted. We couldn’t remove all your photos from our server, so we stopped there. Some may already be gone from your backup; nothing more was deleted, and everything on this phone is still here.\n\nCheck your connection and try again: it carries on where it stopped. If you keep your account, those photos are backed up again.');
+  } catch (e) {
+    if (e === NOT_HOME) throw new Error('Your account hasn’t been deleted. Some of your photos are only in your backup, and we couldn’t bring them to this phone first. We do that so none are lost if deleting stops halfway.\n\nCheck your connection and that your phone has space, then try again. Everything on this phone is still here.');
+    throw new Error('Your account hasn’t been deleted. We couldn’t remove all your photos from our server, so we stopped there. Some may already be gone from your backup; nothing more was deleted, and everything on this phone is still here.\n\nCheck your connection and try again: it carries on where it stopped. If you keep your account, the photos are on this phone and are backed up again.');
   }
   const { error } = await sb.rpc('delete_my_account').then((r) => r, (e) => ({ error: e }));
   if (error) throw new Error('We couldn’t finish deleting your account. Your photos are gone from our server; everything on this phone is still here.\n\nCheck your connection and try again. It carries on where it stopped.');
   await endSession(sb).catch(() => {});
 }
 
+const NOT_HOME = new Error('photos only in the backup');
 /** Remove every photo under photos/<uid>/ via the Storage API, or throw. Afterwards nobody could: the files belong to an account that no longer exists. */
 async function removeAllPhotos(sb: NonNullable<Awaited<ReturnType<typeof cloud>>>, uid: string) {
   const bucket = sb.storage.from('photos'), PAGE = 1000;
@@ -626,6 +628,7 @@ async function removeAllPhotos(sb: NonNullable<Awaited<ReturnType<typeof cloud>>
     if (!left.length) return;
     if (left.length >= before) throw new Error('photos left');
     before = left.length;
+    await (require('./sync') as typeof import('./sync')).bringPhotosHome(uid, left).catch(() => { throw NOT_HOME; });
     for (let i = 0; i < left.length; i += 200) {
       const some = left.slice(i, i + 200);
       // noted first, so it also holds if the app is closed or the answer is lost: a person who keeps their account gets them sent again

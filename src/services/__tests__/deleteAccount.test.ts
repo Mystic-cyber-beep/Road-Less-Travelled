@@ -35,11 +35,12 @@ d('deleting an account', () => {
     await (require('../discoveries') as typeof import('../discoveries')).saveDiscovery({ title: 'Kept', note: null as any, category: 'other', lat: -34.9, lon: 138.6, visited_at: 1, photos: [], shared: false });
     asked = [];
   });
+  const onServer = async (path: string, text: string) => { const r = await real(`${fake.url}/storage/v1/object/photos/${path}`, { method: 'POST', headers: { apikey: fake.anonKey, authorization: `Bearer ${(await (await p.cloud.cloud())!.auth.getSession()).data.session!.access_token}`, 'content-type': 'image/jpeg', 'x-upsert': 'true' }, body: text }); expect(r.status).toBe(200); };
   /** a try that must stop: the account, the phone and the words */
-  const stops = async () => {
+  const stops = async (places = 1) => {
     const said = await p.data.deleteEverything().then(() => 'deleted', (e) => String(e.message));
     expect(said).toMatch(/hasn’t been deleted[\s\S]*nothing more was deleted[\s\S]*try again/i);
-    expect([await accounts(), await kept(), p.store.store.get().cloud.signedIn]).toEqual([1, 1, true]);
+    expect([await accounts(), await kept(), p.store.store.get().cloud.signedIn]).toEqual([1, places, true]);
     expect(asked.filter((x) => /delete_my_account/.test(x))).toEqual([]);
   };
   const finishes = async () => { fails = () => false; await p.data.deleteEverything(); expect([await photos(), await accounts(), await kept(), !!p.store.store.get().cloud.signedIn]).toEqual([0, 0, 0, false]); };
@@ -68,14 +69,38 @@ d('deleting an account', () => {
 
   test('stopped half-way and the account kept: the photos already taken out are sent again, and nothing else changes', async () => {
     const fs = require('expo-file-system/legacy'), db = await p.db.getDb(), id = (await db.getFirstAsync<{ id: string }>('SELECT id FROM discoveries'))!.id;
-    const list = [1, 2].map((i) => ({ local: `${fs.documentDirectory}photos/${i}.jpg`, remote: `${uid}/${id}/${i}.jpg` })), only = { remote: `${uid}/${id}/only-there.jpg` };
+    const list = [1, 2].map((i) => ({ local: `${fs.documentDirectory}photos/${i}.jpg`, remote: `${uid}/${id}/${i}.jpg` })), only = { remote: `${uid}/${id}/only-there.jpg` }, away = { remote: `${uid}/${id}/binned.jpg` }; await onServer(only.remote, 'only there'); for (const x of list) await fs.writeAsStringAsync(x.local, 'here');
     await db.runAsync('UPDATE discoveries SET photos = ?, synced = 1', JSON.stringify([...list, only]));
-    await fake.pool.query("insert into storage.objects (bucket_id, name) select 'photos', unnest($1::text[])", [[...list, only].map((x) => x.remote)]);
+    await fake.pool.query("insert into storage.objects (bucket_id, name) select 'photos', unnest($1::text[])", [[...list, away].map((x) => x.remote)]);
+    await fake.pool.query('update public.discoveries set photos = $2 where id = $1', [id, JSON.stringify([...list, only, away].map((x) => x.remote))]); await (require('../../data/waitingDeletes') as typeof import('../../data/waitingDeletes')).waitToDelete(db, 'photo', away.remote);
     let removed = 0; fails = (u, m) => (m === 'DELETE' && /\/object\//.test(u) ? (removed++ ? true : 'lost') : false);
     await stops(); expect(removed).toBe(1);
     const row = (await db.getFirstAsync<{ photos: string; synced: number }>('SELECT photos, synced FROM discoveries'))!;
-    expect(JSON.parse(row.photos)).toEqual([...list.map(({ local }) => ({ local })), only]); expect(row.synced).toBe(0);
+    const now = JSON.parse(row.photos); expect(now.slice(0, 2)).toEqual(list.map(({ local }) => ({ local }))); expect(row.synced).toBe(0);
+    // the one only the backup had is on the phone now, and counts as not sent like the others; the one deleted here isn't fetched
+    expect(now).toHaveLength(3); expect(now[2].remote).toBeUndefined(); expect(await fs.readAsStringAsync(now[2].local)).toBe('only there');
     await finishes();
+  });
+
+  test('photos only the backup has, also of a place this phone hasn’t got: they come here first, and if they can’t, none is taken out', async () => {
+    const fs = require('expo-file-system/legacy'), sync = require('../sync') as typeof import('../sync'), db = await p.db.getDb(), id = (await db.getFirstAsync<{ id: string }>('SELECT id FROM discoveries'))!.id, other = p.db.uuid();
+    await sync.fullSync();
+    const a = `${uid}/${id}/a.jpg`, b = `${uid}/${other}/b.jpg`; await onServer(a, 'photo a'); await onServer(b, 'photo b');
+    await fake.pool.query('update public.discoveries set photos = $2 where id = $1', [id, JSON.stringify([a])]);
+    await fake.pool.query("insert into public.discoveries (id, user_id, title, category, lat, lon, visited_at, photos, shared, created_at, updated_at) select $1, user_id, 'From the other phone', category, lat, lon, visited_at, $2::jsonb, false, created_at, updated_at from public.discoveries where id = $3", [other, JSON.stringify([b]), id]);
+    fails = (u) => /object\/sign.*b\.jpg/.test(u);
+    const said = await p.data.deleteEverything().then(() => 'deleted', (e) => String(e.message));
+    expect(said).toMatch(/hasn’t been deleted[\s\S]*only in your backup[\s\S]*try again/); expect([await photos(), await accounts()]).toEqual([2, 1]);
+    fails = (u, m) => m === 'DELETE' && /\/object\//.test(u); await stops(2);
+    for (const [x, words] of [[id, 'photo a'], [other, 'photo b']]) { const [ph] = JSON.parse((await db.getFirstAsync<{ photos: string }>('SELECT photos FROM discoveries WHERE id = ?', x))!.photos); expect(await fs.readAsStringAsync(ph.local)).toBe(words); }
+    await finishes();
+  });
+
+  test('no backup begins while the account is being deleted, and one is asked for again if that fails', async () => {
+    const sync = require('../sync') as typeof import('../sync'); let go: () => void = () => {}, fail: (e: Error) => void = () => {};
+    const gone = sync.withoutBackup(() => new Promise<void>((r, j) => { go = r; fail = j; })); await new Promise((r) => setTimeout(r, 20)); asked = [];
+    await sync.fullSync(); await sync.fullSync({ asked: true }); expect(asked).toEqual([]);
+    fail(new Error('no')); await expect(gone).rejects.toThrow('no'); await sync.fullSync(); expect(asked.length).toBeGreaterThan(0); void go;
   });
 
   test.each([['a backup is sending photos', false], ['the connection drops, a backup starts, and Delete is pressed again', true]])('%s: none is left behind', async (_, dropped) => {
