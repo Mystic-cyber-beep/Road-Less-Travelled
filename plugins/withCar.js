@@ -12,8 +12,8 @@ const ENTITLEMENT = 'com.apple.developer.carplay-maps', ROLE = 'CPTemplateApplic
 /** from → its name in the app */
 const FILES = {
   'plugins/car/RLTCarScene.swift': 'RLTCarScene.swift',
-  'src/data/dayMap.json': 'rlt-car-day.json',
-  'src/data/nightMap.json': 'rlt-car-night.json',
+  'plugins/car/day.json': 'rlt-car-day.json',
+  'plugins/car/night.json': 'rlt-car-night.json',
 };
 const carOn = (env = process.env) => env.EXPO_PUBLIC_CAR === '1' && env.EXPO_PUBLIC_NAVIGATION === '1' && env.EXPO_PUBLIC_STORE !== '1';
 

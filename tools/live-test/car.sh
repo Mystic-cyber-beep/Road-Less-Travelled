@@ -3,6 +3,8 @@
 # Our map in the Simulator's CarPlay window ("[car]" in live-test.yml, docs/CAR_SCREEN.md). The car opens the app first, with the phone's own
 # page never looked at, which is the way it happens on a real drive.   car.sh <App.app> <out> <simulator id>
 # TRIES="bare": only whether the car keeps it in front. car-versions.sh runs this on one iOS after another.
+# What it says is in front is what it has READ off a picture of the car's screen: our own credit line. No picture is never a good answer (run
+# 136 called iOS 26.5 good because the last picture was missing).
 # Says at the end, in out/car.txt, which of these it was: the map is there; the map isn't there; or the Mac couldn't show a car screen at all
 # (then nothing is known about the app). Needs an Xcode with an iOS 26 Simulator: Apple took CarPlay out of the one for iOS 27.
 set -u
@@ -39,7 +41,20 @@ grep -q carplay-maps "$OUT/entitlements.txt" && say "and the entitlement" || say
 # 2. the practice phone, and a made-up drive along a public road
 xcrun simctl install "$SIM" "$APP"
 for p in location-always location motion; do xcrun simctl privacy "$SIM" grant $p $ID || true; done
-xcrun simctl location "$SIM" start --speed=14 --interval=1 55.94602,-3.18870 55.94250,-3.18300 55.93690,-3.17640 55.93080,-3.17130 55.90430,-3.14520 || say "no made-up drive"
+# along the streets themselves when they can be asked for (two public places in Edinburgh, nobody's), or else straight across
+python3 - "$OUT/way.txt" "$OUT/roads.json" <<'PY'
+import json, sys, urllib.request
+ends = [(-3.18870, 55.94602), (-3.14520, 55.90430)]; way = [ends[0], (-3.18300, 55.94250), (-3.17640, 55.93690), (-3.17130, 55.93080), ends[1]]
+try:
+    url = 'https://router.project-osrm.org/route/v1/driving/' + ';'.join('%f,%f' % p for p in ends) + '?overview=full&geometries=geojson'
+    way = json.load(urllib.request.urlopen(url, timeout=30))['routes'][0]['geometry']['coordinates']; print('the made-up drive goes along %d points of real streets' % len(way))
+except Exception as e: print('the made-up drive goes STRAIGHT ACROSS, not along streets:', e)
+open(sys.argv[1], 'w').write('\n'.join('%f,%f' % (y, x) for x, y in way) + '\n')
+# and the same way as roads of their own, as the phone's app would have written them down: src/services/carRoads.ts
+json.dump({'type': 'FeatureCollection', 'features': [{'type': 'Feature', 'properties': {'color': '#3BCEAC', 'slot': 0, 'user': 'practice', 'hot': 2}, 'geometry': {'type': 'LineString', 'coordinates': way}}]}, open(sys.argv[2], 'w'))
+PY
+drive() { xcrun simctl location "$SIM" start --speed=14 --interval=1 $(cat "$OUT/way.txt") || say "no made-up drive"; }
+drive
 xcrun simctl spawn "$SIM" log stream --style compact --predicate 'eventMessage CONTAINS "[rlt-car]"' > "$OUT/car-log.txt" 2> /dev/null & LOG=$!
 xcrun simctl spawn "$SIM" log stream --style compact --predicate 'process == "RoadLessTravelled" OR process == "CarPlayTemplateUIHost" OR process == "ReportCrash" OR eventMessage CONTAINS "app.roadlesstravelled"' > "$OUT/car-log-all.txt" 2> /dev/null & ALL=$!
 
@@ -86,34 +101,50 @@ press_app() { local page p n i
     fi
     "$W" swipe $(at 0.85 0.5) $(at 0.3 0.5); sleep 4
   done; return 1; }
+# the car's screen by itself, or else the Mac's window of it; nothing when neither was to be had
+pic() { local f; for f in "$OUT/$1.png" "$OUT/$1-window.png"; do [ -s "$f" ] && { echo "$f"; return; }; done; }
 # what the screen SHOWS, not what the log says: the car's home has these names on it, and our map never does
-home() { "$W" find "$OUT/$1-window.png" "Now Playing" > /dev/null 2>&1 || "$W" find "$OUT/$1-window.png" Messages > /dev/null 2>&1; }
+home() { "$W" find "$(pic "$1")" "Now Playing" > /dev/null 2>&1 || "$W" find "$(pic "$1")" Messages > /dev/null 2>&1; }
+# ours only when our own credit line can be read on it, and the car's home can't. Anything else is not ours: no picture at all too
+ours() { local p; p=$(pic "$1"); [ -n "$p" ] && "$W" find "$p" OpenStreetMap > /dev/null 2>&1 && ! home "$1"; }
+# a map with something on it: run 136 had our credit over one flat blue
+looks() { local f; f=$("$W" flat "$(pic "$1")" 2> /dev/null); say "$1: one colour is ${f:-?} in 100 of the middle of the map"; [ "${f:-100}" -lt 90 ] || { BAD=1; say "  so it is EMPTY"; }; }
+gold() { local g; g=$("$W" gold "$(pic "$1")" 2> /dev/null); say "$1: gold roads are ${g:-?} in 1000 of the picture"; [ "${g:-0}" -ge 3 ] || { BAD=1; say "  so their own roads are NOT gold on it"; }; }
 # Run 128: the press was good and the app came up, but Apple's own part that draws the buttons (CarPlayTemplateUIHost) crashed a tenth of a
 # second later, and the car went back to its home page. So: all of it; the same again with the app already running; then fewer of Apple's parts
 DATA=$(xcrun simctl get_app_container "$SIM" $ID data); SEEN=
+choose() { mkdir -p "$DATA/Library" "$DATA/Documents"; echo "$1" > "$DATA/Library/rlt-car-try"; cp "$OUT/roads.json" "$DATA/Documents/car-roads.json"; }
 for try in $TRIES; do
-  if [ $try != again ]; then xcrun simctl terminate "$SIM" $ID 2> /dev/null; sleep 4; mkdir -p "$DATA/Library"; echo "${try}" > "$DATA/Library/rlt-car-try"; fi
+  if [ $try != again ]; then xcrun simctl terminate "$SIM" $ID 2> /dev/null; sleep 4; choose $try; fi
   # with the app still running, the car may only bring back the screen it had: what that said before counts too
-  [ $try = again ] || FROM=$(($(wc -l < "$OUT/car-log.txt") + 1)); say "-- try: $try"
+  [ $try = again ] || FROM=$(($(wc -l < "$OUT/car-log.txt") + 1)); say "-- try: $try"; drive
   press_app "try-$try"; R=$?
   [ $R != 2 ] || continue
   [ $R = 0 ] || { shot 02-not-listed; BAD=1; end "NOT LISTED: our app isn't on the car's home (try-$try-home-*-window.png). The entitlement is the first thing to look at"; }
   for s in 03 06 09 12 15 18 21; do sleep 2; shot "try-$try-${s}s"; done
   since | grep -oE '\[rlt-car\] .*' | sed 's/^/   /' | tee -a "$OUT/car.txt"
-  if said 'in front' 1 && ! home "try-$try-21s"; then SEEN=$try; break; fi
-  say "   after 21 s the car shows its home page again"
+  # (what it said last: for "again" that may be a connection of an earlier try)
+  if since | grep -oE '\[rlt-car\] (connected|disconnected)' | tail -1 | grep -F "] disconnected" > /dev/null; then say "   the car put our app away again"; continue; fi
+  if said 'in front' 1 && ours "try-$try-21s"; then SEEN=$try; break; fi
+  if home "try-$try-21s"; then say "   after 21 s the car shows its home page again"; else say "   after 21 s our map can NOT be read on the car's screen (try-$try-21s)"; fi
 done
-[ -n "$SEEN" ] || { BAD=1; end "NEVER IN FRONT: the car was showing its home page after every try. The lines above say which presses it felt, and what crashed"; }
+[ -n "$SEEN" ] || { BAD=1; end "NEVER IN FRONT: our map was not on the car's screen after any try. The lines above say which presses it felt, and what crashed"; }
 say "in front, with: $SEEN"
 [ "$TRIES" != bare ] || end "STAYS IN FRONT on this iOS (only the bare one was asked)"
 [ $SEEN = all ] || [ $SEEN = again ] || { BAD=1; say "but only with fewer buttons: those left out are what crashes"; }
 [ $SEEN != again ] || { BAD=1; say "but not the first time: a driver would have to press it twice"; }
-if said 'buttons shown' 20; then say "Apple took our buttons (look for them in try-$SEEN-21s)"; else BAD=1; say "the buttons NEVER came"; fi
+# our buttons, long after they came: where the closer and back-to-the-car ones are on this window (400 x 240 of a car, a Mac's 454 x 318). Felt is
+# what our own code says, so a button that isn't there can't pass
+button() { local n; n=$(since | grep -cF "pressed: $3"); front; "$W" press $(at $1 $2); sleep 4; shot "button-$3"
+  if [ "$(since | grep -cF "pressed: $3")" -gt "$n" ]; then say "the button $3 is there and works"; else BAD=1; say "the button $3 did NOT answer a press (button-$3)"; fi; }
+said 'buttons shown' 20 || { BAD=1; say "the buttons NEVER came"; }
+if [ $SEEN != bare ]; then button 0.892 0.459 plus; button 0.892 0.597 minus; button 0.892 0.874 location.fill; fi
+if said 'first position' 30; then say "the car's map knows where it is"; else BAD=1; say "the map was NEVER told where it is"; fi
 if said 'map drawn' 120; then say "the map is drawn, with the phone's own page never opened"; else BAD=1; say "the map was NEVER drawn in 120 s"; fi
-sleep 5; shot 02-car-map
+sleep 5; shot 02-car-map; looks 02-car-map; gold 02-car-map
 
 # 5. it goes on following the car, with the phone locked too; the phone's own page still opens; and night
-moved() { local d; d=$("$W" differ "$OUT/$1-window.png" "$OUT/$2-window.png"); say "$3: ${d:-0} in 100 of the picture changed"; [ "${d:-0}" -ge 3 ] || { BAD=1; say "  so the map did NOT move"; }; }
+moved() { local d; d=$("$W" differ "$(pic "$1")" "$(pic "$2")" 2> /dev/null); say "$3: ${d:-0} in 100 of the picture changed"; [ "${d:-0}" -ge 3 ] || { BAD=1; say "  so the map did NOT move"; }; }
 sleep 12; shot 03-further-on; moved 02-car-map 03-further-on "driving"
 say "lock: $(script 'click menu item "Lock" of menu 1 of menu bar item "Device" of menu bar 1' | tr '\n' ' ')"; sleep 6; shot 04-locked; sleep 12; shot 05-locked-further-on
 xcrun simctl io "$SIM" screenshot "$OUT/04-phone-locked.png" > /dev/null 2>&1
@@ -125,5 +156,19 @@ if [ -n "$P1" ] && [ "$P1" = "$P2" ]; then say "the phone's page was opened besi
 xcrun simctl ui "$SIM" appearance dark; sleep 12; shot 07-phone-dark
 say "the phone made dark: $(since | grep -cE '\[rlt-car\] night$') change(s) to night in the car, which can have a setting of its own (not counted)"
 if since | grep -E '\[rlt-car\] (.*NOT |not allowed|disconnected)' > /dev/null; then BAD=1; say "the car's screen also said: $(since | grep -oE '\[rlt-car\] (.*NOT |not allowed|disconnected).*' | sort -u | tr '\n' ' ')"; fi
-if home 06-car-beside-it; then BAD=1; say "the car is back on its home page at the end"; fi
-if [ $BAD = 0 ]; then end "OUR MAP IS ON THE CAR'S SCREEN. Now look at 02-car-map and 03-further-on"; else end "a car screen came and something above is wrong"; fi
+if ! ours 06-car-beside-it; then BAD=1; say "our map is NOT on the car's screen at the end"; fi
+
+# 6. by day; and with no position ever coming, which must never be an empty blue
+for try in day lost; do
+  xcrun simctl terminate "$SIM" $ID 2> /dev/null; sleep 4; choose $try; FROM=$(($(wc -l < "$OUT/car-log.txt") + 1)); drive; say "-- $try"
+  press_app "try-$try" || { BAD=1; say "   not opened"; continue; }
+  sleep 20; shot 08-$try
+  # (the words may lie over our credit line)
+  told() { "$W" find "$(pic 08-lost)" "Finding where" > /dev/null 2>&1; }
+  if ! ours 08-$try && ! { [ $try = lost ] && told; }; then BAD=1; say "our map is NOT on the car's screen (08-$try)"; continue; fi
+  looks 08-$try
+  if [ $try = day ]; then gold 08-day
+  elif told; then say "with no position the driver is told so, in words"
+  else BAD=1; say "with no position the driver is told NOTHING (08-lost)"; fi
+done
+if [ $BAD = 0 ]; then end "OUR MAP IS ON THE CAR'S SCREEN. Now look at 02-car-map, 03-further-on, 08-day and 08-lost"; else end "a car screen came and something above is wrong"; fi

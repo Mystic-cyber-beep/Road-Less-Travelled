@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { CAR } from '../config/release';
 import { useApp } from '../state/store';
 import { exploredLayer, lightLayer, NO_ROADS, walksLayer } from '../services/roadLayer';
 
@@ -16,7 +17,12 @@ export function useExploredGeoJSON(): string {
     let live = true, whole = false;
     // the first time: last time's roads as a quick sketch, until all of them are ready
     if (data === NO_ROADS) lightLayer(mode, me).then((d) => { if (live && !whole && d) setData(d); }, () => {});
-    exploredLayer(mode, me, members, version).then((d) => { whole = true; if (live) setData(d); }, () => {});
+    exploredLayer(mode, me, members, version).then((d) => {
+      whole = true;
+      if (!live) return;
+      setData(d);
+      if (CAR) (require('../services/carRoads') as typeof import('../services/carRoads')).carRoads(mode, d, version);
+    }, () => {});
     return () => { live = false; };
   }, [mode, me.id, me.color, members, version]);
   return data;
