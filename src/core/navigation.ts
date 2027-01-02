@@ -84,14 +84,17 @@ export const STALE_MS = 10_000;
 
 interface Near { along: number; dist: number; heading: number }
 /** The nearest part of the route between two distances along it. */
-function nearest(p: RoutePlan, at: LonLat, from: number, to: number): Near | null {
+function nearest(p: RoutePlan, at: LonLat, from: number, to: number, ok?: (n: Near) => boolean): Near | null {
   let best: Near | null = null;
   const { line } = p.route;
   for (let i = 1; i < line.length; i++) {
     if (p.along[i] < from) continue;
     if (p.along[i - 1] > to) break;
+    if (p.along[i] - p.along[i - 1] < 0.3 && line.length > 2) continue; // the same point twice has no direction
     const r = projectToSegment(at, line[i - 1], line[i]);
-    if (!best || r.dist < best.dist) best = { along: p.along[i - 1] + (p.along[i] - p.along[i - 1]) * r.t, dist: r.dist, heading: bearing(line[i - 1], line[i]) };
+    if (best && r.dist >= best.dist) continue;
+    const here = { along: p.along[i - 1] + (p.along[i] - p.along[i - 1]) * r.t, dist: r.dist, heading: bearing(line[i - 1], line[i]) };
+    if (!ok || ok(here)) best = here;
   }
   return best;
 }
@@ -132,10 +135,13 @@ export function stepNav(p: RoutePlan, s: NavState, f: NavFix): NavState {
   // a way that ends where it began: at the start, the end is just as near
   const round = end > 500 && haversine(p.route.line[0], p.to) < THERE, early = round && s.along < end / 2;
   const begin = s.phase === 'waiting' && round ? nearest(p, f.lonlat, 0, 300) : null;
-  let on = s.phase === 'waiting' ? begin && begin.dist <= tolerance && facing(begin) ? begin : nearest(p, f.lonlat, 0, end) : nearest(p, f.lonlat, s.along - 60, s.along + reach);
+  let on = s.phase === 'waiting' ? begin && begin.dist <= tolerance ? begin : nearest(p, f.lonlat, 0, end) : nearest(p, f.lonlat, s.along - 60, s.along + reach);
   if (!on || on.dist > tolerance || !facing(on)) {
     const ahead = nearest(p, f.lonlat, s.along, round && s.along < 300 ? end / 2 : end); // cut a corner and joined it further on
     if (ahead && ahead.dist <= tolerance && facing(ahead)) on = ahead;
+    // turned around at a stop: the road back is the road in, so only which way they face tells the two apart
+    const back = moving && p.route.stops?.find((x) => Math.abs(x.along - s.along) < 100), home = back ? nearest(p, f.lonlat, back.along, back.along + reach, facing) : null;
+    if (home && home.dist <= tolerance && (!on || !facing(on) || on.dist > tolerance)) on = home;
   }
   const direct = haversine(f.lonlat, p.to), away = goneFrom(p, s, f, on), gone = !!away && away.n >= GONE.n && f.t - away.since >= GONE.ms;
   next.leaving = away;

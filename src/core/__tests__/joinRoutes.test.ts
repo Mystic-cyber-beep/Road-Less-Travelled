@@ -34,3 +34,10 @@ test('a new way still goes by the stops to come, not by those they have been to,
   expect(viaLeft(stops, 1500, [138.611, -34.899], D)).toEqual([]); // nearer the end than that point is
   expect(viaLeft(undefined, 0, A, D)).toEqual([]);
 });
+test('out to a stop and back along the same road: turning around there isn’t leaving the route; neither is a point drawn twice', () => {
+  const twice = (r: Route): Route => ({ ...r, line: [r.line[0], ...r.line] }), long = (ps: LonLat[], road: string) => ({ ...part(ps, road), line: ps }); // one long straight piece each, as a country road is drawn
+  const r = joinRoutes([long([A, B], 'Ridge Road'), twice(long([B, A], 'Ridge Road'))], [{ at: B, name: 'The lookout' }]), p = planOf(r, A);
+  expect(r.steps.map((s) => s.turn)).toEqual(['start', 'stop', 'u-turn', 'arrive']);
+  let s = newNav(); for (const f of go([A, B, A])) { s = stepNav(p, s, f); expect(s.phase).not.toBe('off'); } expect(s.phase).toBe('arrived');
+  const c = joinRoutes([part([A, B], 'x'), twice(part([B, C], 'y'))], [{ at: B }]); expect(c.steps.map((x) => x.turn)).toEqual(['start', 'right', 'arrive']);
+});
