@@ -86,7 +86,7 @@ async function hear(mine: number, online: boolean): Promise<string[] | null> {
     const n = lines(); let cut = false;
     const stop = subscribeGuidance(() => { if (!cut && lines() !== n) { cut = true; stopEars(); } });
     set({ step: 'listening' });
-    try { const l = await hearOne(language(), online, names()); if (!cut) return l; } finally { stop(); }
+    try { const l = await hearOne(language(), online, online ? [] /* places round here would say where they are */ : names()); if (!cut) return l; } finally { stop(); }
   }
   return null;
 }
