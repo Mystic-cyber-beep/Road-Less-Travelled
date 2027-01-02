@@ -80,10 +80,10 @@ export function* standSteps(path: ChasePath, view: View, o: { stops?: LonLat[]; 
   const ground = o.ground ?? (yield* groundOf(o.lines ?? [path.line], zoom)), { xy, back, w } = flatten(zoom), h = tall(zoom), half = halfWide(zoom), squash = Math.cos(pitch * k);
   const mpp = (40_075_016.7 * Math.cos(path.mid[1] * k)) / w, all = path.run[path.run.length - 1], off = half + h * (ARM + HEAD * 0.8), stops = (o.stops ?? []).map(xy), others = (o.placed ?? []).map((l) => xy(l.p));
   const mine: [number, number][] = [];
-  let ups: [number, number][] = [], asked = -Infinity, n = 0, side = 1, last = 0;
+  let ups: [number, number][] = [], asked = -Infinity, n = 0, side = 1, last = 0, heavy = false; // most spots cost next to nothing; one that is looked at closely is a step by itself
   const end = all - mpp * 18;
   for (let m = mpp * 30; m < end; m += mpp * STEP) {
-    if (++n % 40 === 0) yield;
+    if (++n % 40 === 0 || heavy) { heavy = false; yield; }
     // every way it will be seen from, until it has gone by: the view goes on turning
     if (m - asked > mpp * 12) { asked = m; ups = SIGHT.map((q) => view.facing(m + q * mpp)).filter((f, i, all) => !i || Math.abs(f - all[i - 1]) > 2).map((f): [number, number] => [Math.sin(f * k), Math.cos(f * k)]); }
     const up = ups[0], [x, y] = xy(placeAt(path, m));
@@ -92,9 +92,11 @@ export function* standSteps(path: ChasePath, view: View, o: { stops?: LonLat[]; 
     let least = Infinity; for (const q of mine) least = Math.min(least, seen(q[0], q[1])); for (const q of others) least = Math.min(least, seen(q[0], q[1]));
     if (least < NEAREST) { m += mpp * Math.max(0, NEAREST - least - STEP); continue; } // nowhere nearer can do
     if (stops.some((s) => Math.hypot(s[0] - x, s[1] - y) < FROM_STOP)) continue;
+    heavy = true;
     const go = bearing(placeAt(path, m - mpp * 20), placeAt(path, m + mpp * 20)) * k, right: [number, number] = [Math.cos(go), -Math.sin(go)];
     const since = m - last, late = since > mpp * NEAREST * 1.8; // a tangle of bends: as good as can be had there
     for (const s of [side, -side]) {
+      if (s !== side) yield;
       const a = x + right[0] * off * s, b = y + right[1] * off * s, lean: 1 | -1 = (right[0] * up[1] - right[1] * up[0]) * s > 0 ? -1 : 1;
       if (!(late ? ups.slice(0, 5) : ups).every((u) => clear(ground, a, b, h, half, squash, u, lean))) continue;
       if ([...mine, ...others].some((q) => { return apart(q[0] - a, q[1] - b) < NEAREST - 6; })) continue;
