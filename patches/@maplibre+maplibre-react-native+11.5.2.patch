@@ -1,3 +1,16 @@
+diff --git a/node_modules/@maplibre/maplibre-react-native/MapLibreReactNative.podspec b/node_modules/@maplibre/maplibre-react-native/MapLibreReactNative.podspec
+index 54ad423..71c1413 100644
+--- a/node_modules/@maplibre/maplibre-react-native/MapLibreReactNative.podspec
++++ b/node_modules/@maplibre/maplibre-react-native/MapLibreReactNative.podspec
+@@ -97,6 +97,8 @@ Pod::Spec.new do |s|
+ 
+   s.source_files = "ios/**/*.{h,m,mm,cpp}"
+   s.private_header_files = "ios/**/*.h"
++  # Road Less Travelled: told when the connection is back (MLRNAskAgain.m)
++  s.frameworks = "Network"
+ 
+  install_modules_dependencies(s)
+ end
 diff --git a/node_modules/@maplibre/maplibre-react-native/android/src/main/java/org/maplibre/reactnative/components/annotations/markerview/MLRNMarkerViewContent.kt b/node_modules/@maplibre/maplibre-react-native/android/src/main/java/org/maplibre/reactnative/components/annotations/markerview/MLRNMarkerViewContent.kt
 index b0655a5..24c04de 100644
 --- a/node_modules/@maplibre/maplibre-react-native/android/src/main/java/org/maplibre/reactnative/components/annotations/markerview/MLRNMarkerViewContent.kt
@@ -375,14 +388,15 @@ index 0000000..fc66f00
 +NS_ASSUME_NONNULL_END
 diff --git a/node_modules/@maplibre/maplibre-react-native/ios/modules/network/MLRNAskAgain.m b/node_modules/@maplibre/maplibre-react-native/ios/modules/network/MLRNAskAgain.m
 new file mode 100644
-index 0000000..8d0de7c
+index 0000000..cd2dc12
 --- /dev/null
 +++ b/node_modules/@maplibre/maplibre-react-native/ios/modules/network/MLRNAskAgain.m
-@@ -0,0 +1,257 @@
+@@ -0,0 +1,282 @@
 +#import "MLRNAskAgain.h"
 +
 +#if __has_include(<MapLibre/MLNNetworkConfiguration.h>)
 +#import <MapLibre/MLNNetworkConfiguration.h>
++#import <Network/Network.h>
 +#import <UIKit/UIKit.h>
 +
 +#import "MLRNTransformRequest.h"
@@ -398,6 +412,13 @@ index 0000000..8d0de7c
 +static BOOL inPocket = NO;
 +static NSInteger waiting = 0;
 +
++#if TARGET_OS_SIMULATOR
++/** The practice phone's log only (tools/live-test, 42-weak-signal): what was lost, and when it is asked for again. */
++#define MLRNSay(...) NSLog(@"[rlt-map] " __VA_ARGS__)
++#else
++#define MLRNSay(...)
++#endif
++
 +static NSURLSession *MLRNAskingSession(void) {
 +  static NSURLSession *session;
 +  static dispatch_once_t once;
@@ -408,10 +429,11 @@ index 0000000..8d0de7c
 +    c.HTTPMaximumConnectionsPerHost = 8;
 +    // nothing heard for this long is a failure; something that only comes slowly is let come
 +    c.timeoutIntervalForRequest = 20;
-+#ifdef MLRN_IN_APP
-+    // with no connection at all the phone itself starts it the moment there is one
-+    c.waitsForConnectivity = YES;
-+#endif
++    // Never waitsForConnectivity: a request that was refused, or couldn't get through, then never fails. It waits for the
++    // phone to change networks, for ever if it doesn't, and every later one joins it there (run 155: refused once at
++    // 13:07:18, the signal back at 13:07:50, and the same connection still waiting when the map closed at 13:08:59). It has to fail, so
++    // that it is asked again here; +load listens for the connection coming back.
++    c.waitsForConnectivity = NO;
 +    session = [NSURLSession sessionWithConfiguration:c];
 +  });
 +  return session;
@@ -433,6 +455,16 @@ index 0000000..8d0de7c
 +  network.sessionConfiguration = [self inFrontOf:network.sessionConfiguration];
 +  // it gives every request of the map the time it needs (MLRNTransformRequest.m)
 +  [MLRNTransformRequest sharedInstance];
++
++  static nw_path_monitor_t connection;
++  connection = nw_path_monitor_create();
++  nw_path_monitor_set_queue(connection, dispatch_get_global_queue(QOS_CLASS_UTILITY, 0));
++  nw_path_monitor_set_update_handler(connection, ^(nw_path_t path) {
++    if (nw_path_get_status(path) != nw_path_status_satisfied) return;
++    MLRNSay(@"the phone says there is a connection");
++    [[NSNotificationCenter defaultCenter] postNotificationName:MLRNAskNow object:nil];
++  });
++  nw_path_monitor_start(connection);
 +
 +  NSNotificationCenter *center = [NSNotificationCenter defaultCenter];
 +  [center addObserverForName:UIApplicationDidEnterBackgroundNotification
@@ -548,7 +580,9 @@ index 0000000..8d0de7c
 +      [self.client URLProtocol:self didFailWithError:error];
 +      return;
 +    }
-+    [self waitFor:[MLRNAskAgain waitAfterLost:_lost++] wakes:YES];
++    NSTimeInterval wait = [MLRNAskAgain waitAfterLost:_lost++];
++    MLRNSay(@"lost (%ld), asked again in %.0f s: %@", (long)error.code, wait, self.request.URL.path);
++    [self waitFor:wait wakes:YES];
 +    return;
 +  }
 +
@@ -561,6 +595,10 @@ index 0000000..8d0de7c
 +      [self waitFor:wait wakes:NO];
 +      return;
 +    }
++  }
++
++  if (_lost || _busy) {
++    MLRNSay(@"came (%ld) after %lu: %@", (long)code, (unsigned long)(_lost + _busy), self.request.URL.path);
 +  }
 +
 +  BOOL others;

@@ -15,6 +15,11 @@ each update. Two asks it turned up with nobody on them now have teams: the one T
 
 ## Where things stand
 
+- **3 Jan, 02:20, why the iPhone's map stayed away (run 155)** ☑️ cause read in the practice iPhone's own log; the mend is not built or run on an iPhone yet.
+  - The signal did come back: the app's road request to another server succeeded at 13:08:55. All the map's requests shared one connection, refused at 13:07:18. The iPhone setting "wait for connectivity" then kept it waiting for a change of network that never came, so no request ever failed and "ask again" never began. It sat there until the map closed at 13:08:59; new requests then got their pieces in 0.3 s.
+  - That setting is off now. A lost request fails, and is asked for again after 1, 2, 4, 8, 15 and then every 30 s, or at once when the iPhone says it has a connection.
+  - "No reception." rightly didn't show there: that practice iPhone stays connected, only the map's server is out of reach.
+  - The next run keeps `map-asked.txt` (what was lost, its code, when it came) and asks the map's server itself once the signal is back.
 - **3 Jan, 01:45, the map in patchy signal (run 155)** 🟡 on the practice Samsung it passes: empty with no reception, then the whole map by itself once the signal is back, untouched. On the practice iPhone it hadn't come back after a minute: being looked into. Not in 1.0.203.
 - **3 Jan, 00:50, Android 1.0.203** ☑️ built from f7bb275, compared with 1.0.197 (same key, same 20 permissions, one more part that only asks whether Android Auto is running), directions run 153 and trips run 149 pass on the practice Samsung. Sent to Kara. To prove on the real phone: heard in the car, End, one finish, gold trips, one map credit.
 - **3 Jan, 00:20, the car's own screen (run 152, practice iPhone, iOS 26.2)** ☑️ passes: our map with streets and gold roads, day and night, and it comes back after the connection was cut. Left: with no position it shows the whole world (the last known place would be kinder); if the app is ended while the car shows it, CarPlay starts it again without a map and none of four ways brought it back. Still switched off; only Kara can ask Apple.
