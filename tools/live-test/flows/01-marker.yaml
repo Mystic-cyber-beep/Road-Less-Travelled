@@ -11,7 +11,13 @@ appId: app.roadlesstravelled
 # once the page has come to rest: a press while it still moved went nowhere, and "car" was shared from then on (run 126, iPhone)
 - waitForAnimationToEnd: { timeout: 4000 }
 - tapOn: '4WD'
-- runFlow: { when: { notVisible: { text: '4WD', selected: true } }, commands: [{ tapOn: '4WD' }] }
+# scrolled too far, the tile sits under the page's title and the press lands on that (run 138, iPhone: pressed at 125, the tile began at 128). Bring it down and press again
+- runFlow:
+    when: { notVisible: { text: '4WD', selected: true } }
+    commands:
+      - swipe: { start: '2%, 45%', end: '2%, 62%', duration: 1500 }
+      - waitForAnimationToEnd: { timeout: 4000 }
+      - tapOn: '4WD'
 - extendedWaitUntil: { visible: { text: '4WD', selected: true }, timeout: 10000 }
 - takeScreenshot: 01-map-appearance-4wd
 - runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled:///' } }
