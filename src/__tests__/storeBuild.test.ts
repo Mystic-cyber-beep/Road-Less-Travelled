@@ -25,6 +25,10 @@ describe('the version for the stores', () => {
     expect(Object.entries(family).filter(([, on]) => on).map(([part]) => part).sort()).toEqual(['postcards', 'posterMaps', 'today', 'trips']);
     // and only when somebody ticks it: no version for a shop names it
     expect(read('.github/workflows/android.yml')).not.toContain('PUT_IN');
+    // saving online: only by a ticked box in a run started by hand, on a page of its own, never to the family site (docs/BACKUP_SWITCH_ON.md)
+    expect(read('.github/workflows/android.yml').match(/KEEP_ONLINE: [^\n]*/g)).toEqual(["KEEP_ONLINE: ${{ inputs.keep_online && inputs.app_commit && '1' || '' }}"]);
+    expect(read('.github/workflows/android.yml')).toContain("if: github.ref_name == 'main' && !inputs.keep_online\n");
+    expect(read('.github/workflows/ios.yml').match(/KEEP_ONLINE: [^\n]*/g)).toEqual(["KEEP_ONLINE: ${{ inputs.keep_online && '1' || '' }}"]);
     expect(read('.github/workflows/ios.yml').match(/PUT_IN[^\n]*/g)).toEqual(["PUT_IN: ${{ inputs.family_look && 'posterMaps today trips postcards' || '' }}"]);
     // the made-up trip stays with the test tools
     expect(read('src/app/trip/index.tsx')).toMatch(/SHOW\.testTools \? <BigRow [^>]*DEMO_NAME/);

@@ -14,6 +14,10 @@ on:
         description: 'With app_commit: made for the small approved live-sharing test'
         type: boolean
         default: false
+      keep_online:
+        description: 'With app_commit: walks, notes, photos and pins saved online, for the test phones only. On its own page (android-test-phones-…). docs/BACKUP_SWITCH_ON.md'
+        type: boolean
+        default: false
       leave_out:
         description: 'Parts to leave out of this app because they are not proven yet, by name: posterMaps films trips today come workReport'
         type: string
@@ -41,7 +45,7 @@ permissions:
   actions: read
 
 concurrency:
-  group: android-${{ github.ref }}${{ inputs.app_commit && '-beta' || '' }}${{ inputs.notices && '-notices' || '' }}${{ inputs.widgets_only && '-widgets' || '' }}
+  group: android-${{ github.ref }}${{ inputs.app_commit && (inputs.keep_online && '-test-phones' || '-beta') || '' }}${{ inputs.notices && '-notices' || '' }}${{ inputs.widgets_only && '-widgets' || '' }}
   cancel-in-progress: true
 
 jobs:
@@ -110,6 +114,8 @@ jobs:
     timeout-minutes: 75
     env:
       EXPO_PUBLIC_LIVE_PILOT: ${{ inputs.live_pilot && '1' || '' }}
+      # only from a run somebody starts by hand for one commit, never on a push
+      EXPO_PUBLIC_KEEP_ONLINE: ${{ inputs.keep_online && inputs.app_commit && '1' || '' }}
       EXPO_PUBLIC_LEAVE_OUT: ${{ inputs.leave_out }}
       # only on its own page to look at first, never the family's everyday version, and never the stores' (they are another job)
       EXPO_PUBLIC_NAVIGATION: ${{ inputs.directions && inputs.app_commit && '1' || '' }}
@@ -182,6 +188,8 @@ jobs:
           # a branch build is only a candidate: the download offered to the owner (android-next-…) is never replaced by a push
           if [ "${{ github.ref_name }}" != "main" ]; then TAG="android-candidate-$(echo '${{ github.ref_name }}' | tr '/' '-')"; fi
           if [ -n "$APP_COMMIT" ]; then TAG="android-beta-$(echo '${{ github.ref_name }}' | tr '/' '-')"; fi
+          # with saving online on, a page of its own: it never takes the place of one somebody already has the link to
+          FOR=""; if [ -n "$EXPO_PUBLIC_KEEP_ONLINE" ]; then TAG="android-test-phones-$(echo '${{ github.ref_name }}' | tr '/' '-')"; FOR="TEST PHONES ONLY: "; fi
           # create first under a temporary tag, and only then replace the old release, so a refusal
           # from GitHub never leaves the family without a download
           for i in 1 2 3; do
@@ -191,9 +199,9 @@ jobs:
             T="${{ github.sha }}"; [ $i -gt 1 ] && T="${{ github.event.repository.default_branch }}"
             if gh release create "$TAG-next" "${{ steps.apk.outputs.name }}" \
               --target "$T" \
-              --title "Road Less Travelled 1.0.${{ github.run_number }} (${{ github.ref_name }})" \
-              --notes "Android APK built from ${{ inputs.app_commit || github.sha }}. On your phone: open this page, tap the .apk file under Assets, then Install. See the README for step-by-step instructions." \
-              $([ "${{ github.ref_name }}" != "main" ] && echo --prerelease); then break; fi
+              --title "${FOR}Road Less Travelled 1.0.${{ github.run_number }} (${{ github.ref_name }})" \
+              --notes "${FOR}Android APK built from ${{ inputs.app_commit || github.sha }}. On your phone: open this page, tap the .apk file under Assets, then Install. See the README for step-by-step instructions." \
+              $([ -n "$FOR" ] || [ "${{ github.ref_name }}" != "main" ] && echo --prerelease); then break; fi
             [ $i = 3 ] && { echo "::error::GitHub refused to create the release (the previous download is kept)"; exit 1; }
             sleep 60
           done
@@ -205,7 +213,7 @@ jobs:
       # Needs the secret SITE_REPO_TOKEN: a fine-grained token with "Contents: read and write"
       # on that one repository only. Without it this step does nothing.
       - name: Publish the app and web page to the family site
-        if: github.ref_name == 'main'
+        if: github.ref_name == 'main' && !inputs.keep_online
         env:
           SITE_TOKEN: ${{ secrets.SITE_REPO_TOKEN }}
           SITE_REPO: Mystic-cyber-beep/mystic-cyber-beep.github.io

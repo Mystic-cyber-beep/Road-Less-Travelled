@@ -35,7 +35,8 @@ q -f ../tests/stubs.sql 2> /dev/null; q -f ../schema.sql 2> /dev/null
 q -c "create schema vault; create table vault.secrets (id int); alter table auth.users add column email_confirmed_at timestamptz, add column created_at timestamptz default now(); create table auth.sessions (id uuid primary key default gen_random_uuid(), user_id uuid not null references auth.users(id) on delete cascade, created_at timestamptz default now())"
 grep -viE '^\s*(rollback|begin)\s*;' ../tests/rls_test.sql | sed -E 's/00000000-0000-0000-0000-00000000000/e0000000-0000-0000-0000-00000000000/g; s/(1{8}|2{8})-/e\1-/g; s/e1{8}-/e1111111-/g; s/e2{8}-/e2222222-/g' > "$T/p.sql"; q -f "$T/p.sql" > /dev/null 2>&1
 q -c "insert into auth.users (id, email, email_confirmed_at) select gen_random_uuid(), 'adult' || i || '@example.com', now() from generate_series(1, 16) i" -c "insert into auth.users (id, email) values (gen_random_uuid(), 'unconfirmed@example.com')"
-B="$T/b.enc $T/b.key"
+B="$T/b.enc $T/b.key"; N=0
+fresh() { N=$((N + 1)); B="$T/b$N.enc $T/b.key"; } # a copy is never written over: each gets its own name
 printf 'adult1@example.com\nadult2@example.com\n' > "$T/two"; printf 'adult3@example.com\n' > "$T/third"; echo 'unconfirmed@example.com' > "$T/unconfirmed"; echo 'nobody@example.com' > "$T/nobody"
 seq 3 15 | sed 's/.*/adult&@example.com/' > "$T/thirteen"; echo 'adult16@example.com' > "$T/sixteenth"; echo 'adult2@example.com' > "$T/second"
 
@@ -45,17 +46,19 @@ stops 'not the Road Less Travelled server' env -u RLT_LOCAL_DB RLT_REAL_SERVER=a
 step "1. Backup"
 stops 'outside the project' python3 backup.py take "$PWD/b.enc" "$T/b.key"; stops 'outside the project' python3 backup.py take "$T/b.enc" "$PWD/../../b.key"
 mkdir -p "$T/repo/.git" "$T/repo/in"; stops 'outside any folder git' python3 backup.py take "$T/repo/in/b.enc" "$T/b.key"; [ ! -e "$T/b.key" ] || no 'a key was made'
-python3 backup.py take $B
+python3 backup.py take $B; stops 'never written over' python3 backup.py take $B
 stops 'has not been proved' python3 pilot.py add $B
 step "2. Put back, compared, and live sharing tried on the copy"; python3 backup.py prove $B
 head -c 32 /dev/urandom | base64 > "$T/wrong.key"; if python3 backup.py prove "$T/b.enc" "$T/wrong.key" > /dev/null 2>&1; then no 'opened with the wrong key'; fi; echo 'ok: the wrong key opens nothing'
 step "3. Add it, switched off"
 q -c "insert into public.profiles (id, display_name) select id, 'New' from auth.users where email = 'adult9@example.com'" # a phone backs up in between
 stops 'changed since the backup' python3 pilot.py add $B
-python3 backup.py take $B > /dev/null; stops 'has not been proved' python3 pilot.py add $B
+fresh; python3 backup.py take $B > /dev/null; stops 'has not been proved' python3 pilot.py add $B
 python3 backup.py prove $B > /dev/null; echo 'ok: taken and proved again'
 python3 pilot.py add $B; stops 'already there' python3 pilot.py add $B
 step "4. Compare"; python3 backup.py compare $B
+q -c "alter table public.explored_pieces disable trigger explored_touch"; stops 'trigger explored_pieces.explored_touch' python3 backup.py compare $B; q -c "alter table public.explored_pieces enable trigger explored_touch"; python3 backup.py compare $B > /dev/null
+q -c "grant update (display_name) on public.profiles to anon"; stops 'profiles.display_name for anon' python3 backup.py compare $B; q -c "revoke update (display_name) on public.profiles from anon"
 step "5. Every promise, with made-up people"; python3 pilot.py check
 step "6. The two names"
 stops 'fewer than two' python3 pilot.py on
@@ -84,12 +87,12 @@ python3 pilot.py status
 step "8. Off, and compare"; python3 pilot.py off; python3 pilot.py off; python3 backup.py compare $B
 step "9. Later, with its own yes: up to fifteen"
 D=$(TZ=Australia/Adelaide date +%F); stops 'has not been proved' python3 pilot.py more 12 "$D" "$T/wrong" "$T/b.key"
-python3 backup.py take $B; python3 backup.py prove $B
+fresh; python3 backup.py take $B; python3 backup.py prove $B
 stops 'needs its own yes' python3 pilot.py more 12 2020-01-01 $B; stops 'between 2 and 15' python3 pilot.py more 16 "$D" $B
 stops 'later day than the test of two' python3 pilot.py more 15 "$D" $B
 q -c "update private.live_pilot set tested_on = tested_on - 1" # the next day
 stops 'changed since the backup' env RLT_LOCAL_DB=$DB bash -c "psql -Xq -d $DB -c \"insert into public.profiles (id, display_name) select id, 'Later' from auth.users where email = 'adult10@example.com'\" && python3 pilot.py more 15 $D $B"
-python3 backup.py take $B > /dev/null; python3 backup.py prove $B > /dev/null; echo 'ok: taken and proved again'
+fresh; python3 backup.py take $B > /dev/null; python3 backup.py prove $B > /dev/null; echo 'ok: taken and proved again'
 python3 pilot.py more 15 "$D" $B
 by_hand yes python3 pilot.py allow "$T/thirteen"; stops 'live_list_full' by_hand yes python3 pilot.py allow "$T/sixteenth"
 stops 'exactly one sign-in' python3 pilot.py on

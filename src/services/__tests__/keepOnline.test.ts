@@ -185,6 +185,18 @@ d('walks, notes, trip photos and pins, online by themselves', () => {
     expect(await a.keep.keptThere()).toBe(false); expect(await rows(a, 'SELECT * FROM kept_online')).toEqual([]);
   });
 
+  test('paused, on a server with room for a trip’s photos with the trip: those saved there aren’t called only here', async () => {
+    const both = await startFakeSupabase(conn(), { only: ['20261223_journal_privacy.sql', STEP] });
+    try {
+      const a = await newPhone(both); await a.cloud.signUp(mail(), PASS); const w = await journey(a, true, 'Walk'), dr = await journey(a, false, 'Drive', ['r1']), noRoom = async () => (await a.sync.backupSummary(me(a))).online!.noRoom;
+      await a.photos.addTripPhotos(w, [picture(a, 'w.jpg')]); await a.photos.addTripPhotos(dr, [picture(a, 'd.jpg'), picture(a, 'e.jpg')]); await back(a); await back(a);
+      expect((await a.photos.tripPhotos(dr)).filter((x) => x.remote)).toHaveLength(2); expect(await noRoom()).toBe(0); // a walk's too: there they go with it
+      // one that isn't there yet is still said
+      fails = (u) => /storage/.test(u); await a.photos.addTripPhotos(dr, [picture(a, 'f.jpg')]); await a.sync.fullSync(); fails = () => false; expect((await a.photos.tripPhotos(dr)).filter((x) => x.remote)).toHaveLength(2); expect(await noRoom()).toBe(1);
+      await both.pool.query('update private.kept_settings set open = true'); await back(a); await back(a); expect(await noRoom()).toBe(0);
+    } finally { await both.close(); }
+  });
+
   test('the server without the step: quietly as today. Then it is there, and all of it goes', async () => {
     const old = await startFakeSupabase(conn(), {});
     try {

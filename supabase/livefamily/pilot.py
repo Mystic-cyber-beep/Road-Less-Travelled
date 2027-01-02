@@ -16,7 +16,7 @@
 On this computer's made-up server: RLT_LOCAL_DB=<database>. On the real one: RLT_REAL_SERVER=<its reference>, and only after
 Kara's yes to that day. Without one of the two, nothing happens. Never prints an address, a position or a key.
 """
-import json, os, re, subprocess, sys, time, urllib.error, urllib.request
+import http.client, json, os, re, subprocess, sys, time, urllib.error, urllib.request
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import backup
 from backup import HERE, LOCAL, REF, die, same
@@ -29,12 +29,18 @@ def send(sql):
     """All of it or none of it: several statements sent as one piece are one transaction."""
     if LOCAL:
         r = subprocess.run(['psql', '-XqAt', '-v', 'ON_ERROR_STOP=1', '-d', LOCAL, '-c', sql], capture_output=True, text=True)
+        if r.returncode == 2: unknown('connection lost')
         if r.returncode: raise Refused(' '.join(l for l in r.stderr.splitlines() if 'ERROR' in l) or r.stderr[:200])
         return r.stdout.strip()
     req = urllib.request.Request(f'https://api.supabase.com/v1/projects/{REF}/database/query', json.dumps({'query': sql}).encode(), {'Content-Type': 'application/json', 'Authorization': 'Bearer added-by-network-proxy', 'User-Agent': 'curl/8'})
-    try: return urllib.request.urlopen(req, timeout=120).read().decode()  # never tried again by itself: the answer may be lost after the work was done
-    except urllib.error.HTTPError as e: raise Refused(f'{e.code} ' + e.read().decode()[:600])
-    except OSError as e: die(f'no answer ({type(e).__name__}): it may or may not have been done. Run "status" before anything else')
+    try: got = urllib.request.urlopen(req, timeout=120).read().decode(); json.loads(got); return got  # never tried again by itself: the answer may be lost after the work was done
+    except urllib.error.HTTPError as e:
+        try: why = str(json.loads(e.read().decode())['message'])
+        except Exception: why = ''  # a page that something in between sent
+        if (400 <= e.code < 500 and e.code != 408) or 'ERROR:' in why: raise Refused(f"{e.code} {why or '(no reason given)'}"[:600])  # the server's own no
+        unknown(e.code)
+    except (OSError, http.client.HTTPException, ValueError) as e: unknown(type(e).__name__)
+def unknown(why): die(f'no answer ({why}): it may or may not have been done. Run "status" before anything else')
 def do(sql):
     try: return send(sql)
     except Refused as e: die(re.sub(r'\S+@\S+', '(an address)', re.sub(r'\s+', ' ', str(e)))[:400])
@@ -61,6 +67,7 @@ def unchanged(path, key, exact=False):
     d = backup.unseal(path, key); keep = (lambda x: x) if exact else (lambda x: {k: v for k, v in x.items() if 'live_' not in k})
     was = lambda x: {k: v for k, v in x.items() if 'live_' not in k}  # (a later copy has live sharing in it)
     same('structure', was(d['shape']), keep(backup.shape(backup.ask)))
+    if 'deep' in d: same('structure', was(d['deep']), keep(backup.deep(backup.ask)))
     rows, had = keep(backup.fingerprints(backup.ask)), was(d['prints'])
     return d, [t for t in sorted(set(rows) | set(had)) if rows.get(t) != had.get(t)]
 def good(path, key, exact=False):
@@ -68,6 +75,7 @@ def good(path, key, exact=False):
     for p in (path, key): backup.outside(p)
     if not backup.proven(path, key): die('that backup has not been proved: run backup.py prove first')
     d, moved = unchanged(path, key, exact)
+    if d.get('left_out'): die('that copy is without the photo files: not for this')
     if time.time() - d['at'] > FRESH: die('that backup is more than half an hour old: take and prove a new one')
     if moved: die('the server has changed since the backup (a phone backed up): take and prove a new one')
 def one_piece():
