@@ -3,6 +3,17 @@ appId: app.roadlesstravelled
 ---
 - waitForAnimationToEnd: { timeout: 6000 }
 - takeScreenshot: 22-the-way
+# Kara, 2 January, 1.0.197: picking this threw the map back to where they were going, and could leave it there with no way at all. Pressed on
+# and off, and three times quickly: there is always a way at the end of it, never "Show the route", and the one driven is the ordinary one
+- scrollUntilVisible: { element: { text: 'Roads I’ve never been on' }, direction: DOWN, timeout: 20000 }
+- tapOn: { text: 'Roads I’ve never been on', retryTapIfNoChange: false }
+- takeScreenshot: 22-picking
+- assertNotVisible: 'Show the route'
+- extendedWaitUntil: { visible: 'Start', timeout: 90000 }
+- takeScreenshot: 22-picked
+- repeat: { times: 3, commands: [{ tapOn: { text: 'Roads I’ve never been on', retryTapIfNoChange: false } }] }
+- extendedWaitUntil: { visible: 'Start', timeout: 90000 }
+- assertNotVisible: 'Show the route'
 - tapOn: { text: 'Start', retryTapIfNoChange: false }
 - extendedWaitUntil: { visible: 'End', timeout: 30000 }
 # the app has said which way, and the car has places to go wrong
