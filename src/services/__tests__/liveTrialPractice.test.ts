@@ -101,7 +101,7 @@ d('the practice run of the trial', () => {
     await expect(live.createSession({ kind: 'share', minutes: 120, until_finish: true })).rejects.toThrow('live_start_near'); expect(await step('check')).toMatchObject({ sharing: 0, positions: 0 });
     await step('trial-me?from=-35.5000,138.5800'); await wait(2500); await together('share'); await step('trial-me?to=-35.5000,138.6300&speed=60'); await until('trial-sees', (x) => x.sees === 1);
     const x = await until('trial-ended', (e) => e.ended != null, 90); expect(live.liveState().endedNear).toBe(true); expect(x.ended).toBeGreaterThan(450); expect(x.ended).toBeLessThan(2300); expect(x.closest).toBeGreaterThan(550);
-    await until('trial-sees', (e) => e.sees === 0 && e.sessions === 0); await step('trial-me?to=-35.5000,138.5800&speed=60'); await wait(15_000); expect(await step('check')).toMatchObject({ sharing: 0, positions: 0 });
+    await step('trial-ended?say=1'); await until('trial-sees', (e) => e.sees === 0 && e.sessions === 0); await step('trial-me?to=-35.5000,138.5800&speed=60'); await wait(15_000); expect(await step('check')).toMatchObject({ sharing: 0, positions: 0 });
   });
 
   long('56: it ends by itself', async () => {
