@@ -52,6 +52,13 @@ export const LENGTHS: Record<LiveKind, Length[]> = {
   meet: [{ key: '60', label: '1 hour', min: 60 }, { key: '120', label: '2 hours', min: 120 }, { key: '240', label: '4 hours', min: 240 }],
   convoy: [{ key: '120', label: '2 hours', min: 120 }, { key: '240', label: '4 hours', min: 240 }, { key: '480', label: '8 hours', min: 480 }, { key: '720', label: '12 hours', min: 720 }],
 };
+/** The small trial with named people: two hours at most, whatever is chosen. The server holds to it too (supabase/livefamily/trial.sql). */
+export const PILOT_MAX_MIN = 120;
+export const PILOT_LENGTHS: Record<LiveKind, Length[]> = {
+  share: [{ key: 'finish', label: 'Until I finish', min: PILOT_MAX_MIN, untilFinish: true }, { key: '30', label: '30 min', min: 30 }, { key: '60', label: '1 hour', min: 60 }],
+  meet: [{ key: '60', label: '1 hour', min: 60 }, { key: '120', label: '2 hours', min: PILOT_MAX_MIN }],
+  convoy: [{ key: '60', label: '1 hour', min: 60 }, { key: '120', label: '2 hours', min: PILOT_MAX_MIN }],
+};
 export const clampMin = (kind: LiveKind, min: number) => Math.max(5, Math.min(LIMITS[kind].maxMin, Math.round(Number.isFinite(min) ? min : 60)));
 
 // ───────────────────────── how old is a position, in plain words
@@ -113,11 +120,11 @@ export const HIDE_M = 250;
 export const nearPrivate = (p: LonLat, spots: LonLat[]) => spots.some((s) => haversine(s, p) < HIDE_M);
 
 /** The recent trail to share, if the person chose to: only points really recorded, away from private spots. */
-export function shareTrail(track: LonLat[], spots: LonLat[], maxM = 1500, maxPts = 40): LonLat[] {
+export function shareTrail(track: LonLat[], hidden: (p: LonLat) => boolean, maxM = 1500, maxPts = 40): LonLat[] {
   const out: LonLat[] = [];
   let m = 0;
   for (let i = track.length - 1; i >= 0 && m < maxM; i--) {
-    if (nearPrivate(track[i], spots)) break;
+    if (hidden(track[i])) break;
     if (out.length) m += haversine(out[out.length - 1], track[i]);
     out.push(track[i]);
   }
@@ -181,8 +188,8 @@ export const aboutWalkMinutes = (m: number) => Math.max(1, Math.round((m * 1.3) 
 
 export type SpotWarning = 'home' | 'motorway' | 'no-road';
 /** What to say about a chosen meeting place, from what is on the phone. Silence means "nothing known against it", never "safe". */
-export function spotWarnings(p: LonLat, spots: LonLat[], roads: { h: string; m: number }[] | null): SpotWarning[] {
-  const out: SpotWarning[] = nearPrivate(p, spots) ? ['home'] : [];
+export function spotWarnings(p: LonLat, hidden: boolean, roads: { h: string; m: number }[] | null): SpotWarning[] {
+  const out: SpotWarning[] = hidden ? ['home'] : [];
   if (!roads) return out;
   const fast = (h: string) => /^(motorway|trunk)/.test(h);
   const by = (f: (h: string) => boolean) => Math.min(Infinity, ...roads.filter((r) => f(r.h)).map((r) => r.m));

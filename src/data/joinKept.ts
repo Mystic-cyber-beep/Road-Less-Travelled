@@ -20,7 +20,7 @@ export const JOINS: Record<string, Join> = {
   'work:calendar': { read: 'theirs', write: 'theirs', taken: 'map', check: 'set', wrote: 'map' }, 'work:addresses': 'list', 'work:forms': { forms: 'list', answers: 'all' },
   'feed:places:recent': 'list', 'feed:liked': 'set', 'feed:seen:v1': 'map', 'gems:nearby:dismissed': 'set', 'places:reports:v1': 'list', 'contrib:test': 'list', 'gems:test': 'list',
   'social:test:v1': 'all', 'community:test:v1': 'all', 'pins:shared:test:v1': 'all', 'spotlight:test:v1': 'all',
-  'live:kept': { codes: 'map', sharing: 'set', stops: 'set', places: 'set' }, 'live:preview': 'list',
+  'live:kept': { codes: 'map', sharing: 'set', own: 'set', stops: 'set', places: 'set' }, 'live:quiet': 'set', 'live:preview': 'list',
   'roads:left': 'map', 'photos:held': 'set', 'photos:online:v1': 'set', 'photos:left:v1': 'set',
 };
 /** There can be only one: theirs, if they have one. */

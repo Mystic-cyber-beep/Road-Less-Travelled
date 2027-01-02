@@ -9,10 +9,12 @@
 Asks Supabase's read-only address with a key that can only read this one project. Prints names of tables, counts and
 yes/no only: never a row, never a key. Nothing readable is written to disk: the copy is encrypted before it is
 written, and the throwaway database lives in memory (/dev/shm) and is deleted at the end.
+`prove` leaves a small file beside the copy (.proof) that says this very copy was put back and compared: pilot.py goes by it.
+None of these files may be inside the project.
 Not in it: photo files (the store must be empty, or this stops), Supabase's own settings (sign-up switches, email), and
 sign-in secrets Supabase keeps outside the database. Nothing in the pilot touches those.
 """
-import base64, hashlib, json, os, re, shutil, subprocess, sys, tempfile, time, urllib.request, zlib
+import base64, hashlib, hmac, json, os, re, shutil, subprocess, sys, tempfile, time, urllib.request, zlib
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 
 REF = 'sbskjaijjgebbcnrrhgy'  # Road-Less-Travelled, and no other project
@@ -22,7 +24,21 @@ WHERE = "n.nspname in ('auth','public','private','storage','live_door')"
 SYSTEM = "('anon','authenticated','public')"
 
 def die(m): print('STOP:', m); sys.exit(1)
+def outside(path):
+    """Never in this project, or in any other folder that git keeps: one careless "add everything" would publish it."""
+    at = full = os.path.realpath(path)
+    while True:
+        if at == os.path.realpath(os.path.join(HERE, '../..')) or os.path.exists(os.path.join(at, '.git')): die('keep that file outside the project, and outside any folder git looks after')
+        up = os.path.dirname(at)
+        if up == at: return full
+        at = up
+LOCAL = os.environ.get('RLT_LOCAL_DB')  # a made-up server on this computer instead (rehearse.sh): the real one is then never spoken to
+if LOCAL and not (os.environ.get('PGHOST', '/').startswith('/') or os.environ['PGHOST'] in ('localhost', '127.0.0.1')): die('RLT_LOCAL_DB is for a database on this computer')
 def ask(sql):
+    if LOCAL:
+        r = subprocess.run(['psql', '-XqAt', '-v', 'ON_ERROR_STOP=1', '-d', LOCAL, '-c', f"begin read only; select coalesce(json_agg(row_to_json(z)), '[]') from ({sql}) z; rollback;"], capture_output=True, text=True)
+        if r.returncode: die('the local database: ' + r.stderr[:300])
+        return json.loads(r.stdout)
     for n in range(4):
         try:
             r = urllib.request.Request(URL, json.dumps({'query': sql}).encode(), {'Content-Type': 'application/json', 'Authorization': 'Bearer added-by-network-proxy', 'User-Agent': 'curl/8'})
@@ -82,6 +98,11 @@ def unseal(path, keyfile):
     b = open(path, 'rb').read(); key = base64.b64decode(open(keyfile).read())
     return json.loads(zlib.decompress(AESGCM(key).decrypt(b[4:16], b[16:], b'rlt-backup')))
 
+def proof(path, keyfile): return hmac.new(base64.b64decode(open(keyfile).read()), b'proved' + hashlib.sha256(open(path, 'rb').read()).digest(), 'sha256').hexdigest()
+def proven(path, keyfile):
+    """Was this very copy put back and compared, with this key?"""
+    return os.path.exists(path + '.proof') and hmac.compare_digest(open(path + '.proof').read().strip(), proof(path, keyfile))
+
 def take(out, keyfile):
     if ask('select count(*)::int n from storage.objects')[0]['n']: die('there are photo files, and this copy cannot hold them')
     if any(r['n'] for r in ask("select count(*)::int n from pg_class c join pg_namespace n on n.oid=c.relnamespace where n.nspname in ('public','private') and c.relkind in ('v','m','p','f')")): die('there is a view or partition this copy does not know')
@@ -128,7 +149,7 @@ def safe(err): return re.sub(r'\s+', ' ', next((l for l in err.splitlines() if '
 
 def put_back(db, d):
     db.psql(''.join(f'create role "{r}";' for r in d['roles'] if r != 'postgres'), stop=False)
-    code, _, err = db.psql('create schema extensions; create extension pgcrypto schema extensions; create extension "uuid-ossp" schema extensions;' + ''.join(f'create schema if not exists {s};' for s in ('auth', 'private', 'storage')))
+    code, _, err = db.psql('create schema extensions; create extension pgcrypto schema extensions; create extension "uuid-ossp" schema extensions;' + ''.join(f'create schema if not exists {s};' for s in ('auth', 'private', 'storage', *(['live_door'] if any('live_door.' in k for k in d['shape']) else []))))
     if code: die(safe(err))
     def build(groups):
         todo = [(k, q) for k, qs in groups.items() for q in qs]
@@ -176,6 +197,7 @@ def prove(path, keyfile):
         if code: die('restored copy: ' + safe(err))
         print(f'ok: through the app\'s own rules, each person ({n} with journeys) sees exactly their own journeys, and a stranger none')
         rehearse(db, d)
+    with open(path + '.proof', 'w') as f: f.write(proof(path, keyfile))
 
 def rehearse(db, d):
     def f(p, undo=False):
@@ -184,6 +206,14 @@ def rehearse(db, d):
         if code: die(f'{os.path.basename(p)}: {safe(err)}')
         return out + err
     old = lambda x: {k: v for k, v in x.items() if 'live_' not in k}
+    def promises():
+        code, _, err = db.psql('begin;\n' + open(os.path.join(HERE, 'check.sql')).read()); said = re.search(r'ERROR:  PASSED: (\d+) checks', err)
+        if not said: die('check.sql: ' + safe(err))
+        print(f'ok: {said[1]} promises of the trial kept on the real copy, with made-up people')
+    if old(d['shape']) != d['shape']:  # live sharing is already in the copy (a later one, before more people are let in)
+        promises(); same('rows after the promises', d['prints'], fingerprints(db.run)); same('structure after the promises', d['shape'], shape(db.run))
+        f('remove.sql'); same('rows after removing it', old(d['prints']), fingerprints(db.run)); same('structure after removing it', old(d['shape']), {k: v for k, v in shape(db.run).items() if 'live_door' not in k})
+        print('ok: taken out again on the copy: everything else is identical'); return
     f('../migrations/20261228_live_sharing.sql')
     for p in ('../tests/rls_live_test.sql', '../tests/rls_test.sql'):  # made-up people, on the real structure
         said = f(p, undo='rls_test' in p); n = len(re.findall(r'ok: ', said))
@@ -193,6 +223,8 @@ def rehearse(db, d):
     f('trial.sql')
     same('rows after adding live sharing', d['prints'], old(fingerprints(db.run))); same('structure after adding it', d['shape'], old(shape(db.run)))
     if db.run('select enabled e from private.live_settings')[0]['e'] or db.run('select count(*)::int n from private.live_allowed')[0]['n']: die('it came switched on, or with someone let in')
+    promises()
+    same('rows after the promises', d['prints'], old(fingerprints(db.run)))
     print('ok: rehearsed on the real copy: live sharing goes in switched off with nobody allowed, and nothing existing changes')
     f('remove.sql'); same('rows after removing it', d['prints'], fingerprints(db.run)); same('structure after removing it', d['shape'], shape(db.run))
     print('ok: taken out again: identical to the copy')
@@ -205,4 +237,5 @@ def compare(path, keyfile):
 
 if __name__ == '__main__':
     if len(sys.argv) != 4 or sys.argv[1] not in ('take', 'prove', 'compare'): sys.exit(__doc__)
+    for p in sys.argv[2:]: outside(p)
     {'take': take, 'prove': prove, 'compare': compare}[sys.argv[1]](sys.argv[2], sys.argv[3]); print('PASSED')

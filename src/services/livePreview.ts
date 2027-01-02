@@ -136,6 +136,7 @@ export const preview: Backend = {
     await save();
     return on.map((s) => s.id);
   },
+  async hide() { for (const s of await load()) s.me = { ...s.me, pos: null, access: null }; await save(); },
   async read() {
     const now = Date.now();
     const live = (await load()).filter((s) => s.endsAt > now);

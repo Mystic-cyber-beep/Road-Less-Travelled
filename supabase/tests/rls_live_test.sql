@@ -3,7 +3,7 @@
 set client_min_messages = notice;
 insert into auth.users (id, email) values ('a0000000-0000-4000-8000-000000000001', 'live-a@example.com'), ('a0000000-0000-4000-8000-000000000002', 'live-b@example.com'),
   ('a0000000-0000-4000-8000-000000000003', 'live-c@example.com'), ('a0000000-0000-4000-8000-000000000004', 'live-d@example.com') on conflict do nothing;
-create or replace function pg_temp.act(n int) returns void language plpgsql as $$ begin perform set_config('request.jwt.claim.sub', case when n = 0 then '' else 'a0000000-0000-4000-8000-00000000000' || n end, false); end $$;
+create or replace function pg_temp.act(n int) returns void language plpgsql as $$ begin perform set_config('request.headers', json_build_object('x-rlt-device', repeat('phone-' || n || '-', 5))::text, false); perform set_config('request.jwt.claim.sub', case when n = 0 then '' else 'a0000000-0000-4000-8000-00000000000' || n end, false); end $$;
 create or replace function pg_temp.fails(q text, want text) returns boolean language plpgsql as $$ begin execute q; return false; exception when others then return sqlerrm like want || '%'; end $$;
 create or replace function pg_temp.ok(b boolean, what text) returns void language plpgsql as $$ begin if b then raise notice 'ok: %', what; else raise exception 'FAILED: %', what; end if; end $$;
 create temp table v (k text primary key, x text); grant all on v to authenticated, anon;
@@ -14,14 +14,14 @@ create or replace function pg_temp.pos(who int) returns jsonb language sql as $$
 
 select pg_temp.ok(not (select enabled from private.live_settings), 'live sharing is off when first installed');
 select pg_temp.act(1); set role authenticated;
-select public.live_adult();
-select pg_temp.ok(pg_temp.fails($q$select public.live_create('{"kind":"share"}')$q$, 'live_off'), 'nothing works while it is off');
+select pg_temp.ok(pg_temp.fails('select public.live_adult()', 'live_off') and pg_temp.fails($q$select public.live_create('{"kind":"share"}')$q$, 'live_off'), 'nothing works while it is off');
 reset role; update private.live_settings set enabled = true; set role authenticated;
+select public.live_adult();
 
 select pg_temp.act(4);
 select pg_temp.ok(pg_temp.fails($q$select public.live_read()$q$, 'live_adults_only'), 'only for people who said they are 18 or over');
 select public.live_adult(); select pg_temp.act(3); select public.live_adult(); select pg_temp.act(2); select public.live_adult();
-do $$ declare t text; begin foreach t in array array['live_sessions','live_members','live_positions','live_invites','live_web','live_blocks','live_reports','live_adults','live_settings'] loop
+do $$ declare t text; begin foreach t in array array['live_allowed','live_sessions','live_members','live_positions','live_invites','live_web','live_blocks','live_reports','live_adults','live_settings'] loop
   perform pg_temp.ok(pg_temp.fails('select * from private.' || t, 'permission denied'), 'no direct access to ' || t); end loop; end $$;
 select pg_temp.ok(pg_temp.fails($q$select private.live_end_session(gen_random_uuid())$q$, 'permission denied'), 'internal helpers cannot be called');
 
@@ -49,6 +49,19 @@ select public.live_admit(pg_temp.g('s1')::uuid, 'a0000000-0000-4000-8000-0000000
 select pg_temp.act(3); select pg_temp.ok(jsonb_array_length(public.live_read()->'sessions') = 0, 'someone removed sees nothing at once');
 select pg_temp.act(1); select public.live_post(pg_temp.at(-34.8));
 reset role; select pg_temp.ok((select count(*) from private.live_positions where session_id = pg_temp.g('s1')::uuid) = 1, 'only the latest position is kept, no history'); set role authenticated;
+-- the same account on another phone: it sees nothing of this one's, sends nothing for it, and can only end it
+create or replace function pg_temp.other(n int) returns void language plpgsql as $$ begin perform set_config('request.headers', json_build_object('x-rlt-device', repeat('another-phone-', 3))::text, false); end $$;
+select pg_temp.other(1);
+select pg_temp.ok(jsonb_array_length(public.live_read()->'sessions') = 0 and public.live_post(pg_temp.at(-33.1)) = '[]'::jsonb, 'another phone with the same account sees nothing of it and sends nothing for it');
+select pg_temp.ok(pg_temp.fails($q$select public.live_invite(pg_temp.g('s1')::uuid)$q$, 'live_ended') and pg_temp.fails($q$select public.live_place(pg_temp.g('s1')::uuid, 'access', '{"lat":1,"lon":1}')$q$, 'live_ended') and pg_temp.fails($q$select public.live_sharing(pg_temp.g('s1')::uuid, true)$q$, 'live_ended'), 'and can neither invite, add a place nor switch sharing on');
+select public.live_finish(); select public.live_hide();
+select pg_temp.act(2); select pg_temp.ok((pg_temp.pos(1)->>'lat')::numeric = -34.8, 'and what it finishes is its own, not this');
+select pg_temp.other(2); select pg_temp.ok(pg_temp.fails($q$select public.live_join(pg_temp.g('c1'), pg_temp.me(2)::jsonb)$q$, 'live_link') and jsonb_array_length(public.live_read()->'sessions') = 0, 'nor can it look on with the same invitation');
+select set_config('request.headers', '{}', false); select pg_temp.ok(pg_temp.fails('select public.live_read()', 'live_device'), 'an app that doesn''t say which phone it is gets nothing');
+-- somewhere private: gone at once, and sharing goes on
+select pg_temp.act(1); select public.live_hide();
+select pg_temp.act(2); select pg_temp.ok(pg_temp.pos(1) = 'null'::jsonb and public.live_read()::text like '%"sharing": true%', 'in a hidden area the last position goes from everybody''s map');
+select pg_temp.act(1); select public.live_post(pg_temp.at(-34.8)); select pg_temp.act(2); select pg_temp.ok((pg_temp.pos(1)->>'lat')::numeric = -34.8, 'and comes back with the next one'); select pg_temp.act(1);
 select public.live_finish();
 select pg_temp.act(2); select pg_temp.ok(jsonb_array_length(public.live_read()->'sessions') = 0, 'finishing the drive ends the shared journey');
 reset role; select pg_temp.ok((select count(*) from private.live_positions) = 0, 'and its position is deleted, not hidden'); set role authenticated;
@@ -75,6 +88,26 @@ select pg_temp.act(2); select pg_temp.ok(public.live_read()::text like '%arrived
 select public.live_arrive(pg_temp.g('s2')::uuid);
 reset role; select pg_temp.ok((select ends_at < now() + interval '11 minutes' from private.live_sessions where id = pg_temp.g('s2')::uuid), 'once both have arrived it winds up by itself'); set role authenticated;
 select pg_temp.act(1); select public.live_leave(pg_temp.g('s2')::uuid);
+
+-- where somebody is parked goes by the same rule as where they are, however their sharing ends
+create or replace function pg_temp.spot(k text) returns void language plpgsql as $$ begin
+  delete from v where v.k in ('sp', 'cp'); perform pg_temp.act(1);
+  insert into v select 'sp', r->>'id' from public.live_create(('{"kind":"' || k || '","minutes":60,"sharing":true,"meeting":{"lat":-34.95,"lon":138.61},' || substr(pg_temp.me(1), 2))::jsonb) r;
+  insert into v select 'cp', public.live_invite(pg_temp.g('sp')::uuid); perform pg_temp.act(2); perform public.live_join(pg_temp.g('cp'), pg_temp.me(2)::jsonb); perform pg_temp.act(1); perform public.live_admit(pg_temp.g('sp')::uuid, 'a0000000-0000-4000-8000-000000000002', true);
+  perform public.live_post(pg_temp.at(-34.7)); perform public.live_place(pg_temp.g('sp')::uuid, 'access', '{"lat":-34.71717,"lon":138.6}'); perform pg_temp.act(2);
+  if public.live_read()::text not like '%34.71717%' then raise exception 'FAILED: they never saw it, so this proves nothing'; end if; perform pg_temp.act(1); end $$;
+create or replace function pg_temp.unseen() returns boolean language plpgsql as $$ begin perform pg_temp.act(2); return public.live_read()::text not like '%34.71717%'; end $$;
+create or replace function pg_temp.end_it() returns void language plpgsql as $$ begin perform pg_temp.act(2); perform public.live_leave(pg_temp.g('sp')::uuid, true); perform pg_temp.act(1); perform public.live_leave(pg_temp.g('sp')::uuid, true); end $$;
+grant execute on all functions in schema pg_temp to authenticated;
+select pg_temp.spot('convoy'); select public.live_finish(); select pg_temp.ok(pg_temp.unseen(), 'finished: where they are parked goes too'); select pg_temp.end_it();
+select pg_temp.spot('meet'); select public.live_arrive(pg_temp.g('sp')::uuid); select pg_temp.ok(pg_temp.unseen(), 'arrived: where they are parked goes too'); select pg_temp.end_it();
+select pg_temp.spot('meet'); select public.live_sharing(pg_temp.g('sp')::uuid, false); select pg_temp.ok(pg_temp.unseen(), 'stopped: where they are parked goes too'); select pg_temp.end_it();
+select pg_temp.spot('convoy'); select public.live_leave(pg_temp.g('sp')::uuid); select pg_temp.ok(pg_temp.unseen(), 'left: where they are parked goes too'); select pg_temp.end_it();
+select pg_temp.spot('meet'); select public.live_hide(); select pg_temp.ok(pg_temp.unseen(), 'somewhere private: where they are parked goes too'); select pg_temp.end_it();
+select pg_temp.spot('meet'); reset role; update private.live_members set until = now() - interval '1 second' where session_id = pg_temp.g('sp')::uuid and user_id::text like '%1'; set role authenticated;
+select pg_temp.ok(pg_temp.unseen(), 'their time is up: where they are parked goes at that moment');
+reset role; select private.live_purge(); select pg_temp.ok((select access is null and not sharing and until is null from private.live_members where session_id = pg_temp.g('sp')::uuid and user_id::text like '%1'), 'and the clean-up deletes it');
+set role authenticated; select pg_temp.act(1); select public.live_sharing(pg_temp.g('sp')::uuid, true); select pg_temp.ok(pg_temp.unseen(), 'and sharing again brings nothing old back'); select pg_temp.end_it();
 
 -- convoy: a request, not a door
 insert into v select 's3', r->>'id' from public.live_create(('{"kind":"convoy","minutes":120,"sharing":true,"title":"Hills run",' || substr(pg_temp.me(1), 2))::jsonb) r;

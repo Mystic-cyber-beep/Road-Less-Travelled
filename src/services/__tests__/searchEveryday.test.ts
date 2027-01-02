@@ -142,7 +142,10 @@ test('home and work stay on the phone: saved, changed, forgotten, in the personâ
   expect(await ownPlaces()).toEqual({ work: { lonlat: [138.6, -34.9], detail: '' }, home: { lonlat: [1, 2], detail: 'Back again' } });
   expect(sent).toEqual([]);
   expect(fs.readFileSync(require('path').join(__dirname, '../dataExport.ts'), 'utf8')).toContain("ownPlaces: await kvGet<Record<string, unknown>>('own:places'");
-  for (const f of ['cloud.ts', 'live.ts'].map((x) => require('path').join(__dirname, '..', x)).filter((f) => fs.existsSync(f))) expect(fs.readFileSync(f, 'utf8')).not.toMatch(/own:places|ownPlaces/);
+  expect(fs.readFileSync(require('path').join(__dirname, '../cloud.ts'), 'utf8')).not.toMatch(/own:places|ownPlaces/);
+  // live.ts reads them, only to hide the person there. That none of it is sent is watched on the wire in livePilotServer.test.ts; here, that it only ever takes the places themselves
+  const live: string = fs.readFileSync(require('path').join(__dirname, '../live.ts'), 'utf8');
+  expect(live.match(/ownPlaces\(\)/g)).toHaveLength(3); expect(live).not.toContain('own:places');
 });
 
 (process.env.EVERYDAY ? describe : describe.skip)('forty things people type, over the real Adelaide', () => {

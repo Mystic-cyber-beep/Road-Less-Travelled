@@ -43,7 +43,8 @@ export interface MapPin { id: string; lonlat: LonLat; category: string; ring?: s
 export interface ExploreMapHandle {
   /** put these edges of the world in the part of the screen nothing covers */ frame: (b: [number, number, number, number], padding: Edges, pace?: number) => void;
   flyTo(p: LonLat, zoom?: number): void;
-  fitTo(points: LonLat[], padding?: { top: number; bottom: number; left: number; right: number }): void;
+  /** `flat`: a leaning map (a trip under way) would put them lower than asked, under the card */
+  fitTo(points: LonLat[], padding?: { top: number; bottom: number; left: number; right: number }, flat?: boolean): void;
   zoom(): Promise<number>;
   /** the towns named on a poster map as it is now, so nothing is stood on top of one */
   names(): Promise<MapName[] | null>;
@@ -207,13 +208,13 @@ export const ExploreMap = forwardRef<ExploreMapHandle, Props>(function ExploreMa
   useImperativeHandle(ref, () => ({
     comeCloser: () => setNearer((n) => n + 1),
     flyTo: (c, zoom) => { aside(); const up = standUp.current; standUp.current = false; camRef.current?.flyTo({ center: c, zoom: zoom ?? 14, duration: 1200, ...(up ? { pitch: lean } : {}) }); },
-    fitTo: (pts, padding = { top: 160, bottom: 320, left: 50, right: 50 }) => {
+    fitTo: (pts, padding = { top: 160, bottom: 320, left: 50, right: 50 }, flat) => {
       if (!pts.length) return;
       aside();
       let w = 180, s = 90, e = -180, n = -90;
       for (const [x, y] of pts) { w = Math.min(w, x); e = Math.max(e, x); s = Math.min(s, y); n = Math.max(n, y); }
       if (e - w < 0.002 && n - s < 0.002) return camRef.current?.flyTo({ center: [(w + e) / 2, (s + n) / 2], zoom: 15, duration: 1000 });
-      camRef.current?.fitBounds([w, s, e, n], { padding: less(padding), duration: 1000 });
+      camRef.current?.fitBounds([w, s, e, n], { padding: less(padding), duration: 1000, ...(flat ? { pitch: 0 } : {}) });
     },
     frame: (b, padding, pace = 1000) => { aside(); standUp.current = false; camRef.current?.fitBounds(b, { padding: less(padding), duration: pace, ...(lean ? { pitch: lean } : {}) }); },
     zoom: async () => (await readyMap()?.getZoom()) ?? own.current.zoom,

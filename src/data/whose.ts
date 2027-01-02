@@ -23,7 +23,7 @@ export const SETTINGS: Record<string, Whose> = {
   // what they looked at, liked, sent in, and are told
   'community:feed:scope': 'account', 'feed:places:recent': 'account', 'feed:places:v1:': 'account', 'feed:liked': 'account', 'feed:at': 'account', 'feed:seen:v1': 'account', 'social:test:v1': 'account', 'gems:nearby:dismissed': 'account', 'places:reports:v1': 'account',
   'contrib:test': 'account', 'gems:test': 'account', 'community:test:v1': 'account', 'community:test:as': 'account', 'community:test:seeded': 'account', 'pins:shared:test:v1': 'account', 'pins:shared:as': 'account', 'spotlight:test:v1': 'account',
-  'ownerless:asked': 'account', notices: 'account', headback: 'account', 'live:kept': 'account', 'live:preview': 'account', 'live:adult': 'account',
+  'ownerless:asked': 'account', notices: 'account', headback: 'account', 'live:kept': 'account', 'live:preview': 'account', 'live:adult': 'account', 'live:quiet': 'account',
   // a drive of theirs that wasn't recorded, and when
   'auto:missed': 'account',
   // steps on each day, as the phone counted them
@@ -63,7 +63,7 @@ export const STAYS: string[] = ['theme', 'theme:nightMap', 'palette', 'look:offe
   'steps:now']; // a number that says nothing: without it an iPhone would give the next person the last week's steps of the one who left
 
 /** Of a person's, what names their places and people: put away as soon as they sign out, not only when somebody else signs in. The rest stays to be seen (services/cloud.ts, signOut). */
-export const LEAVES = { one: ['own:places', 'nav:going', 'outings:ends', 'feed:places:recent', 'community:feed:scope'], many: ['feed:places:v1:'], tables: ['members'] };
+export const LEAVES = { one: ['own:places', 'live:quiet', 'nav:going', 'outings:ends', 'feed:places:recent', 'community:feed:scope'], many: ['feed:places:v1:'], tables: ['members'] };
 
 /** In statements that name somebody and yet aren't a late save of theirs (db.ts): a road a family member shares, and roads already on the phone going from one name to another. */
 export const SHARED = '/* shared by a member */', MOVED = '/* already here */';

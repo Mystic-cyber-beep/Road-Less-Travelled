@@ -63,7 +63,7 @@ describe('sending', () => {
   });
   test('the shared trail stops before home and is only recorded points', () => {
     const track = Array.from({ length: 100 }, (_, i) => at(i * 20)), home = [at(0)];
-    const tr = shareTrail(track, home);
+    const tr = shareTrail(track, (q) => nearPrivate(q, home));
     expect(tr.length).toBeLessThanOrEqual(41);
     expect(tr.every((p) => !nearPrivate(p, home))).toBe(true);
     expect(tr[tr.length - 1][0]).toBeCloseTo(track[99][0], 5);
@@ -188,11 +188,11 @@ describe('driving or on foot', () => {
 describe('meeting places', () => {
   test('near home, beside a fast road or nowhere near a road is said; unknown roads are not guessed at', () => {
     const p: [number, number] = [138.6, -34.9];
-    expect(spotWarnings(p, [[138.601, -34.9]], null)).toEqual(['home']);
-    expect(spotWarnings(p, [], null)).toEqual([]);
-    expect(spotWarnings(p, [], [])).toEqual(['no-road']);
-    expect(spotWarnings(p, [], [{ h: 'motorway_link', m: 12 }, { h: 'residential', m: 60 }])).toEqual(['motorway']);
-    expect(spotWarnings(p, [], [{ h: 'motorway', m: 30 }, { h: 'residential', m: 8 }])).toEqual([]);
+    expect(spotWarnings(p, true, null)).toEqual(['home']);
+    expect(spotWarnings(p, false, null)).toEqual([]);
+    expect(spotWarnings(p, false, [])).toEqual(['no-road']);
+    expect(spotWarnings(p, false, [{ h: 'motorway_link', m: 12 }, { h: 'residential', m: 60 }])).toEqual(['motorway']);
+    expect(spotWarnings(p, false, [{ h: 'motorway', m: 30 }, { h: 'residential', m: 8 }])).toEqual([]);
   });
   test('the walker gets the way on foot, the driver the way by road', () => {
     const me = (host: boolean, marker: any) => ({ me: true, host, marker }) as any;

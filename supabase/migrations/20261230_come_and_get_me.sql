@@ -48,8 +48,14 @@ begin
     select q.session_id, q.user_id from private.live_positions q
       join private.live_members m on m.session_id = q.session_id and m.user_id = q.user_id
       join private.live_sessions s on s.id = q.session_id
-    where s.ended_at is not null or s.ends_at <= now() or not m.sharing or m.until <= now()
+    where s.ended_at is not null or s.ends_at <= now() or not m.sharing or m.until <= now() or q.at <= now() - (select forget from private.live_settings)
     limit 200 for update of q skip locked);
+  -- where somebody is parked goes by the same rule as where they are
+  update private.live_members set sharing = sharing and until > now(), until = case when until > now() then until end, access = null where (session_id, user_id) in (
+    select m.session_id, m.user_id from private.live_members m join private.live_sessions s on s.id = m.session_id
+    where (m.access is not null or m.sharing) and (s.ended_at is not null or s.ends_at <= now() or not m.sharing or m.until is null or m.until <= now()
+      or (m.access is not null and not exists (select 1 from private.live_positions q where q.session_id = m.session_id and q.user_id = m.user_id) and (select forget from private.live_settings) is not null))
+    limit 200 for update of m skip locked);
   delete from private.live_spot_photos p where (p.session_id, p.user_id) in (
     select q.session_id, q.user_id from private.live_spot_photos q
       join private.live_members m on m.session_id = q.session_id and m.user_id = q.user_id
@@ -62,7 +68,7 @@ end $$;
 
 -- your own photo: one, replaced each time; null takes it away
 create or replace function private.live_spot_photo(p_session uuid, p_jpeg text) returns void language plpgsql security definer set search_path = '' as $$
-declare uid uuid := private.live_me(); o record;
+declare uid uuid := private.live_me_now(); o record;
 begin
   select * into o from private.live_open(p_session, uid);
   if p_jpeg is null then delete from private.live_spot_photos where session_id = p_session and user_id = uid; return; end if;
@@ -73,7 +79,7 @@ end $$;
 
 -- the other person's, with the same rules as where they are
 create or replace function private.live_spot_photo_read(p_session uuid) returns text language plpgsql security definer set search_path = '' as $$
-declare uid uuid := private.live_me(); o record;
+declare uid uuid := private.live_me_now(); o record;
 begin
   select * into o from private.live_open(p_session, uid);
   return (select p.jpeg from private.live_spot_photos p join private.live_members m on m.session_id = p.session_id and m.user_id = p.user_id
