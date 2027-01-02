@@ -1,3 +1,4 @@
+import { KEEP_ONLINE } from '../config/release';
 import { PurposePrefs, applyPurposePrefs } from '../core/purpose';
 import { File, FileMode } from 'expo-file-system';
 import * as FileSystem from 'expo-file-system/legacy';
@@ -310,7 +311,7 @@ export async function deleteAllJourneys(): Promise<{ reached: boolean }> {
   for (const j of js) { await require('./tripPhotos').forgetTripPhotos(j.id); await require('./tripStories').deleteTrip(`journey:${j.id}`); }
   await require('./workReport').forgetWorkNotes().catch(() => {});
   await inTransaction(async () => {
-    if (by) await waitToDelete(db, 'all', by, me);
+    if (by) { await waitToDelete(db, 'all', by, me); if (KEEP_ONLINE) await waitToDelete(db, 'kept_all', by, me); }
     for (const j of unsent) await waitToDelete(db, 'journey', j.id, me);
     // the ones that moment may not cover: sent just now, changed since, or from before it was kept
     for (const j of await db.getAllAsync<{ id: string }>(`SELECT id FROM journeys WHERE user_id = ?${reached ? ' AND synced <> 1' : ''}`, me)) await waitToDelete(db, 'journey', j.id, me);

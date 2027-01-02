@@ -15,6 +15,11 @@ each update. Two asks it turned up with nobody on them now have teams: the one T
 
 ## Where things stand
 
+- **2 Jan, night, team/backup-go, walks, notes, trip photos, pins and trips saved online by themselves** ☑️ on a computer only, switched off (`KEEP_ONLINE`), nothing on the real server. Kara said yes to it, and is asked again right before the server step. Order, undo, numbers: `BACKUP_SWITCH_ON.md`.
+  - Its own table and private photo store, so older versions can't empty a note and family's rules never reach it. `20261223_journal_privacy.sql` isn't needed for it and shouldn't go on.
+  - `services/keepOnline.ts`, `core/kept.ts`, database step 14 (`kept_online`). Tests: `keepOnline.test.ts`, `rls_keep_test.sql`.
+  - Each day's steps, what somebody can eat, videos and the profile photo stay on the phone.
+  - 📋 Before anybody gets it: the privacy, support and store words, and a try on a real phone.
 - **2 Jan, night, team/live-go, the practice-phone run of the live-sharing trial** ☑️ written and tried on a computer, 📋 **not run on a practice phone yet**. `[live]` in a commit message: the app with `EXPO_PUBLIC_LIVE_PILOT=1` (iPhone also as the store version, like Savannah's), the throwaway server with `trial.sql`, its own group and its own saved builds. Parts `03-trial-on` and `51` to `57`, with 01, 04, 05 and 06 again.
   - The server's steps and measurements are `tools/live-test/trial.ts`; `liveTrialPractice.test.ts` walks through them with the app's real sharing code (`RLT_LONG=1`: all of it, 15 minutes). `liveTrialRun.test.ts`: the switch is on for `[live]` only and no version anybody gets has the way in.
   - What it will and won't show: `LIVE_TWO_PHONE_TEST.md`.

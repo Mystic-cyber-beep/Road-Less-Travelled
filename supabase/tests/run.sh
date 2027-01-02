@@ -29,3 +29,19 @@ q2 -f rls_regions_comments_test.sql 2>&1 | grep -E 'ok:|FAILED|PASSED|ERROR'
 q2 -f rls_live_test.sql 2>&1 | grep -E 'ok:|FAILED|PASSED|ERROR'
 q2 -f rls_come_test.sql 2>&1 | grep -E 'ok:|FAILED|PASSED|ERROR'
 q2 -f rls_social_test.sql 2>&1 | grep -E 'ok:|FAILED|PASSED|ERROR'
+q2 -f rls_keep_test.sql 2>&1 | grep -E 'ok:|FAILED|PASSED|ERROR'
+
+# Walks, notes, trip photos and pins online (20270102) is meant to go on alone, on top of today's server: that too, and taken out again.
+DB3=rlt_rls_test3_$$
+createdb "$DB3"
+trap 'for x in "$DB" "$DB2" "$DB3"; do dropdb --if-exists "$x"; done' EXIT
+q3() { psql -X -q -v ON_ERROR_STOP=1 -d "$DB3" "$@"; }
+q3 -f stubs.sql
+q3 -f ../schema.sql
+before=$(pg_dump -s -n public -n private -n storage "$DB3" | grep -v '^.\?\(un\)\?restrict\|^--' | md5sum)
+for i in 1 2; do q3 -f ../migrations/20270102_kept_online.sql; done
+q3 -f rls_keep_test.sql 2>&1 | grep -E 'FAILED|PASSED|ERROR'
+q3 -f rls_test.sql 2>&1 | grep -E 'FAILED|PASSED|ERROR'
+q3 -f ../kept/open.sql >/dev/null; q3 -f ../kept/close.sql >/dev/null; q3 -f ../kept/remove.sql
+after=$(pg_dump -s -n public -n private -n storage "$DB3" | grep -v '^.\?\(un\)\?restrict\|^--' | md5sum)
+[ "$before" = "$after" ] && echo 'ok: taken out again, the server is as it was' || { echo 'FAILED: taking it out left something'; exit 1; }

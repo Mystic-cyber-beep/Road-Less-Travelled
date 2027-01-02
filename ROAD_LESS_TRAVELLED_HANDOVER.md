@@ -2990,6 +2990,7 @@ development.
 
 | Date | Session summary |
 |---|---|
+| 2 Jan 2027, backup of everything | ☑️ Walks, notes, trip photos, pins and trips can save online by themselves, for their owner only. Built and tested on a computer, switched off, nothing on the real server. On the free plan about 1,300 photos fit in all. Kara is asked again before the server step (`docs/BACKUP_SWITCH_ON.md`). Videos, the profile photo, each day's steps and food needs stay on the phone. |
 | 2 Jan 2027, the 12-person test, run 118 | 🟡 Store version on the practice phone: everything passed but waking by the zone alone, which a pretend phone can't show. Its check is in two parts now, and the app says when it was the zone ☑️ (in tests). Kara's one drive for it is in `docs/PHONE_TEST.md`. |
 | 2 Jan 2027, the 12-person test, run 117 | 🟡 Store version on the practice phone: the walk passed; its self-starting drives have to be run again, because the test put the phone in two places in turn. Found by it and mended ☑️ (in tests): one wrong place kilometres off could keep a trip nobody took. |
 | 2 Jan 2027, live sharing, night | 📋 The practice-phone run of the trial is ready and not run: the version Kara and Savannah would get, made-up people, a server that exists only for the run. ☑️ Its steps work on a computer. It can't show battery, a locked phone, real reception or two real phones. Still switched off everywhere |

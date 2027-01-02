@@ -57,6 +57,21 @@ export async function readyForBackup(uri: string): Promise<Uint8Array | null> {
   try { return await readyToSend(drawn.uri); } finally { await FileSystem.deleteAsync(drawn.uri, { idempotent: true }).catch(() => {}); }
 }
 
+/**
+ * For the person's own copy online (keepOnline.ts): the photo as it is, to the last dot, with only what it says about itself left out.
+ * `less`: it was too big for that, or couldn't be cleaned so, and is drawn again a little smaller. Null: it can't go.
+ */
+export async function forOwnCopy(uri: string, most: number): Promise<{ bytes: Uint8Array; less: boolean } | null> {
+  const b = await readyToSend(uri);
+  if (b && b.length <= most) return { bytes: b, less: false };
+  for (const [edge, quality] of [[2048, 0.8], [1600, 0.7]]) {
+    const drawn = await redraw(uri, edge, quality).catch(() => null);
+    if (!drawn) return null;
+    try { const small = await readyToSend(drawn.uri); if (small && small.length <= most) return { bytes: small, less: true }; } finally { await FileSystem.deleteAsync(drawn.uri, { idempotent: true }).catch(() => {}); }
+  }
+  return null;
+}
+
 /** A photo about to be shown to others: itself if it says nothing, or a cleaned copy (the original is left alone), or a kind refusal. Pictures that came with the app are fine. */
 export async function asShared(uri: string): Promise<string> {
   if (!uri.startsWith('file:') || !(await FileSystem.getInfoAsync(uri)).exists || (await fineToSend(uri))) return uri;

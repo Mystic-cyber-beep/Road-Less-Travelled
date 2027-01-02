@@ -60,7 +60,7 @@ export interface CloudState {
   backup: BackupSummary | null;
 }
 
-export interface BackupSummary { journeys: number; roads: number; discoveries: number; photos: number; waiting: number; /** photos that can't be sent without where they were taken */ stuck: number; /** photos and videos the backup has no place for */ onlyHere: number; /** kept on this phone, because the backup has no room for them yet */ kept?: { walks: number; notes: number; pins: number } }
+export interface BackupSummary { journeys: number; roads: number; discoveries: number; photos: number; waiting: number; /** photos that can't be sent without where they were taken */ stuck: number; /** photos and videos the backup has no place for */ onlyHere: number; /** kept on this phone, because the backup has no room for them yet */ kept?: { walks: number; notes: number; pins: number }; /** photos of trips, walks and pins, once those have a place online (services/keepOnline.ts): still to go, still to come, without room, and saved a little smaller */ online?: { going: number; coming: number; noRoom: number; smaller: number } }
 
 export interface AppState {
   ready: boolean;

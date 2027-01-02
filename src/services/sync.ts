@@ -1,4 +1,5 @@
 import * as FileSystem from 'expo-file-system/legacy';
+import { KEEP_ONLINE } from '../config/release';
 import { countOnlyHere } from './onlyHere';
 import { forget, mendOnline } from './photoMend';
 import { fileName, heldPhotos, holdPhoto, letGo, readyForBackup } from './photoSafety';
@@ -163,10 +164,12 @@ export function fullSync(opts: { restore?: boolean; /** somebody asked: photos t
       }
       await releaseUnsent(uid);
       await tryPhotosAgain(uid, !!opts.asked);
-      await eachOne([mendPhotos, pushDeletes, pushExplored, pushJourneys, pushDiscoveries, pushPlaces], (step) => { mayGoOn(); return step(uid); });
+      const kept = KEEP_ONLINE ? require('./keepOnline') as typeof import('./keepOnline') : null; // walks, notes, trip photos and pins: config/release.ts
+      await eachOne([mendPhotos, pushDeletes, pushExplored, pushJourneys, pushDiscoveries, pushPlaces, ...(kept ? [(me: string) => kept.keepOnline(me, opts, mayGoOn)] : [])], (step) => { mayGoOn(); return step(uid); });
       mayGoOn();
       await loadFamily();
       await pullFamily(uid);
+      if (kept) await kept.keepPhotos(uid, mayGoOn);
       setCloud({ backup: await backupSummary(uid) });
       const now = Date.now();
       await kvSet('lastSync', now);
@@ -211,7 +214,8 @@ export async function backupSummary(uid: string): Promise<BackupSummary> {
       if (ph.local && held.has(fileName(ph.local))) stuck++; else if (table === 'journeys' && !journal) onlyHere++; else photosWaiting++;
     }
   }
-  const kept = await countOnlyHere(counted); photos += kept; onlyHere += kept; // nothing sends these
+  const online = KEEP_ONLINE ? await (require('./keepOnline') as typeof import('./keepOnline')).keptSummary(uid) : null;
+  const kept = await countOnlyHere(new Set([...counted, ...(online?.photos ?? []), ...(online?.stray ?? [])])); photos += kept; onlyHere += kept; // nothing sends these
   const waiting =
     (await one("SELECT COUNT(*) n FROM journeys WHERE (user_id = 'local' OR (user_id = ? AND synced IN (0, 3))) AND status = 'complete'", uid)) +
     (await one("SELECT COUNT(*) n FROM explored WHERE user_id = 'local' OR (user_id = ? AND synced IN (0, 3))", uid)) +
@@ -224,7 +228,14 @@ export async function backupSummary(uid: string): Promise<BackupSummary> {
     notes: journal ? 0 : await one(`SELECT COUNT(*) n ${own} AND synced <> 2 AND (COALESCE(note, '') <> '' OR COALESCE(purpose, '') <> '')`, ...mine),
     pins: await one('SELECT COUNT(*) n FROM pins').catch(() => 0) /* made the first time My Pins is opened */,
   };
-  return { journeys, roads, discoveries, photos, waiting, stuck, onlyHere, kept: here };
+  if (!online) return { journeys, roads, discoveries, photos, waiting, stuck, onlyHere, kept: here };
+  // walks, notes, trip photos and pins have a place online too: only videos and the profile photo haven't
+  const more = [...online.photos].filter((f) => !counted.has(f)), goes = online.open && !online.full, { walks, notes, pins } = online;
+  return {
+    journeys, roads, discoveries, photos: photos + more.length, waiting: waiting + (goes ? walks + notes + pins + online.other : 0), stuck: stuck + more.filter((f) => held.has(f)).length, onlyHere: kept,
+    kept: goes ? { walks: 0, notes: 0, pins: 0 } : { walks, notes, pins },
+    online: { going: online.open ? online.going : 0, coming: online.coming, noRoom: online.noRoom + (online.open ? 0 : online.going), smaller: online.smaller },
+  };
 }
 /** Counted afresh, for the pages that show it: a photo may have been added since the last backup. */
 export async function countBackup(): Promise<void> {
@@ -330,7 +341,8 @@ async function deleteAllSent(uid: string) {
 
 /** How much this account has deleted here that its backup doesn't know of yet. */
 export const deletionsWaiting = async (): Promise<number> =>
-  (await (await getDb()).getFirstAsync<{ n: number }>("SELECT COUNT(*) AS n FROM pending_deletes WHERE instr(owners, '|' || ? || '|') > 0", store.get().me.id))?.n ?? 0;
+  ((await (await getDb()).getFirstAsync<{ n: number }>(`SELECT COUNT(*) AS n FROM pending_deletes WHERE instr(owners, '|' || ? || '|') > 0${KEEP_ONLINE ? '' : " AND kind <> 'kept_all'"}`, store.get().me.id))?.n ?? 0)
+  + (KEEP_ONLINE ? await (require('./keepOnline') as typeof import('./keepOnline')).keptDeletions(store.get().me.id) : 0);
 
 /** The roads of trips that are in the backup and not on this phone: recorded on another one since this one was restored. */
 async function roadsOfOtherPhones(uid: string): Promise<string[]> {

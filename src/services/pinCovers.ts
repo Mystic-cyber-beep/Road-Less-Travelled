@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { KEEP_ONLINE } from '../config/release';
 import { kvGet, kvSet } from '../data/db';
 import { onAccountChange } from '../state/accountChange';
 
@@ -9,6 +10,7 @@ import { onAccountChange } from '../state/accountChange';
  */
 export interface PinCover { local: string; at: number }
 const KEY = 'pins:covers';
+const soon = () => { if (KEEP_ONLINE) (require('./keepOnline') as typeof import('./keepOnline')).keptSoon(); };
 const listeners = new Set<() => void>();
 export const pinCovers = () => kvGet<Record<string, PinCover>>(KEY, {});
 /** Tell open screens the covers changed (after a restore). */
@@ -18,13 +20,13 @@ onAccountChange(notifyPinCovers);
 export async function setPinCover(pinId: string, local: string) {
   const all = await pinCovers();
   all[pinId] = { local, at: Date.now() };
-  await kvSet(KEY, all);
+  await kvSet(KEY, all); soon();
   listeners.forEach((f) => f());
 }
 export async function removePinCover(pinId: string) {
   const all = await pinCovers();
   delete all[pinId];
-  await kvSet(KEY, all);
+  await kvSet(KEY, all); soon();
   listeners.forEach((f) => f());
 }
 

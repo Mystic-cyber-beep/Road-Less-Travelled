@@ -1,0 +1,82 @@
+# Saving walks, notes, trip photos and pins online: switching it on
+
+Kara said yes to it on 2 January 2027, and is asked **once more right before anything here is done on the real server**.
+Everything below was tried on a server on a computer only. **Nothing has been done on the real one.**
+
+**The rule:** every command says `ok`, `PASSED` or what it should. Anything else: stop there.
+
+## What it is
+
+- **Server:** one new file, `supabase/migrations/20270102_kept_online.sql`. It adds one table, one private photo store and what guards them. It arrives **closed**: nothing goes in until it is opened. No table that is there changes.
+- **App:** the switch `KEEP_ONLINE` (`src/config/release.ts`), off in every build. Off, nothing is asked of the server and no page says another word. On, with a server that isn't ready or is closed, it carries on as today.
+- **Who can read it:** only the person it belongs to. Not family, not groups, not somebody with a link. (Whoever runs the server can, as with drives today.)
+- **Older versions of the app** don't know the new table, so they can't empty a note in it. A drive deleted on one of them takes its note along.
+- **Don't apply** `20261223_journal_privacy.sql` for this. It put notes in the table older versions do write to. This takes its place. None of the other waiting files is needed either.
+
+## What goes, and what doesn't
+
+| Saved online | Only on the phone |
+| --- | --- |
+| Walks: kind, line, times, and the steps of that walk | Each day's total of steps, and what somebody can eat |
+| Notes, what a trip was for, trip photos | Videos, and the profile photo |
+| My Pins: pins, boards, days, notes, links, your own photo of a pin | The exact GPS points of any trip |
+| Trips: stops, legs, stays, friends' names, photos | Settings, challenges, work hours, practice and test things |
+| Roads driven only for work, where family can't see them | |
+
+Photos go on **Wi-Fi only**, one at a time, never while a trip is recorded or on a low battery. "Photos on mobile data too" is on the backup page.
+They go as they are on the phone, to the last dot, without where they were taken. One over 1.5 MB is drawn a little smaller, and the page says how many.
+(The app already makes a photo 2048 dots at most when it is added, as today. The one in the phone's own gallery isn't touched.)
+
+## How much fits on Supabase's free plan
+
+| | Free | One keen person | Room for |
+| --- | --- | --- | --- |
+| Words (database) | 500 MB | 1 MB, measured: 300 drives, 150 walks, 300 pins, 260 trip entries | About 200. We stop at about 215 MB, so the drives always have room |
+| Photos (store) | 1 GB | 200 photos at 0.6 MB: 120 MB | **About 1,300 photos in all**: 6 people with 200 each, or 26 with 50 |
+| Fetching (a month) | 5 GB | 120 MB, on a new phone only | About 40 new phones a month |
+
+- The server itself stops at 200 photos a person and 800 MB for everybody, photos of saved places counted too. Past that, photos stay on the phone and the page says so. Nothing is lost and nothing is charged.
+- The limits are one row in the database (`private.kept_settings`), changed without a new version of the app.
+- A free project that nobody uses for 7 days is paused. Ask whether other projects share the same free 1 GB: look under Usage.
+- The plan's numbers are from other people's pages (January 2027): Supabase's own couldn't be opened from here. **Look at Usage in the dashboard before step 1.** 0.6 MB a photo is the middle of what the app's own notes say (0.4 to 0.8), not measured on a phone.
+
+## What Kara has to do or agree to
+
+1. Say yes, **that day**.
+2. Agree to **200 photos a person** for now, or say another number.
+3. Agree to the new words on the privacy page, the support page and in Google's and Apple's forms (step 1). They must be true **before** anybody gets a build with it.
+4. Put a key that may write to this one project in the work session's key store (never in a chat or a file), and take it away afterwards.
+5. Try it on their own phone first, before family or testers get it.
+
+## The order
+
+| # | What | Stop if |
+| --- | --- | --- |
+| 1 | Change the words that say these stay on the phone: `docs/legal/PRIVACY_POLICY_DRAFT.md` ("What the backup doesn't hold yet", the table, Steps), `docs/legal/SUPPORT.md`, `docs/legal/DELETE_ACCOUNT.md`, `site/rlt/`, `docs/store/DATA_SAFETY_DRAFT.md` (photos, notes, fitness: collected), `docs/store/PRIVACY_AND_LOCATION.md`, `APP_STORE_LISTING.md`, `TESTER_WELCOME.md`, `CLOSED_TEST_KIT.md`. Publish them with step 6, not before | Any page still says walks or pins never leave the phone |
+| 2 | On a computer: `bash supabase/tests/run.sh` and `npx jest keepOnline` (README for the local database) | Anything fails |
+| 3 | **A copy first:** `python3 supabase/livefamily/backup.py take <private folder>/rlt.enc <private folder>/rlt.key`, then `prove` with the same two | Not `PASSED`. If it says there are photo files: see below |
+| 4 | Apply the one file: `psql "<connection>" -v ON_ERROR_STOP=1 --single-transaction -f supabase/migrations/20270102_kept_online.sql` | Any error. All of it is undone by itself |
+| 5 | `backup.py compare` with the same two. Only new things may differ: `kept_things`, `private.kept_*`, the store `kept`, and one new rule on `journeys` | Anything that was there differs: undo (below) |
+| 6 | Make a build for Kara's phone only, with `EXPO_PUBLIC_KEEP_ONLINE: '1'` beside the other switches in the workflow. Put it on, still closed: everything must be as before | It isn't |
+| 7 | Open it: `supabase/kept/open.sql`. It must say `t` | |
+| 8 | On Kara's phone: "Back up now" on Wi-Fi. The backup page must say all of it is saved, apart from videos. Then sign in on a **second phone** and look: walks, notes, photos, pins and a trip | Anything is missing or different: `supabase/kept/close.sql` |
+| 9 | After a few days without trouble: the switch in the builds everybody gets, with the new words | |
+
+**If step 3 says there are photo files:** `backup.py` can't hold those, and stops. Run the "Supabase backup" job in GitHub Actions instead. It has the tables and the accounts, not the photo files. This step doesn't touch those files.
+**From step 8 on there will be photo files**, so `backup.py` stops for live sharing's steps too. Either do those first, or teach it to leave photo files out. Trip photos online then have no second copy but the phone's.
+
+## Undoing it
+
+| How much | Do | What happens |
+| --- | --- | --- |
+| **Pause** | `supabase/kept/close.sql` | At once, in every app. Nothing new goes in. What is there stays, still comes to a new phone, and can still be deleted |
+| **The app** | A build without the switch | As before this. What is online stays there until somebody deletes it or their account |
+| **All of it** | Empty the store `kept` in the dashboard, then `supabase/kept/remove.sql`, then delete the empty store | **Everybody's online copies go.** Every phone keeps its own. The server is as it was: the test compares it. Ask Kara first, and have people bring their things to a phone before |
+
+## Known, and left so
+
+- Like drives, things come to a phone when it is new or somebody signs in, not all the time. Two phones send both their changes, and each sees the other's with the next sign-in.
+- Something deleted on one phone is gone online. Another phone that still has it keeps its own.
+- Two people's notes on one trip (the same account, two phones) are put one under the other, not chosen between.
+- Before the first sign-in on a new phone the page still has the old words, because only the server can say it is ready.
+- An account deleted with an **older** version: its photos can't be reached by anybody from that moment, but the files may still take up room in the store until somebody clears them.

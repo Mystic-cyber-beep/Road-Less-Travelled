@@ -7,8 +7,10 @@ const onPhone = ({ kept: k }: BackupSummary) => (!k ? [] : [k.walks ? many(k.wal
 const and = (l: string[]) => (l.length < 2 ? l.join('') : `${l.slice(0, -1).join(', ')} and ${l[l.length - 1]}`);
 /** Said before anybody signs up or leans on it, and in Privacy: what a new phone wouldn't get back. True until docs/LAUNCH_CHECKLIST.md's server update is on. */
 export const NOT_YET_BACKED_UP = 'The backup holds your drives, the roads you’ve explored, and the places you save with their photos. It doesn’t hold your walks, trip notes, trip photos or My Pins yet. Those are only on this phone, so if you lose it, they’re gone. To keep a copy, use Export all my data.';
+/** The same, once walks, notes, trip photos and pins are saved online too (config/release.ts KEEP_ONLINE, and a server that is ready). */
+export const BACKED_UP_NOW = 'Saved online: your drives, roads, walks, notes, trip photos, places and My Pins. Family can’t see your walks, notes, trip photos or pins. Not yet: videos and your profile photo. Your steps for each day and what you can eat stay on this phone.';
 /** Nothing is waiting, stuck or only on this phone: the only time the app may call it all backed up. */
-export const allBackedUp = (b: BackupSummary) => !b.waiting && !b.stuck && !b.onlyHere && !onPhone(b).length;
+export const allBackedUp = (b: BackupSummary) => !b.waiting && !b.stuck && !b.onlyHere && !onPhone(b).length && !b.online?.going && !b.online?.coming && !b.online?.noRoom;
 
 export interface BackupWords {
   /** under what is on this phone */
@@ -17,15 +19,20 @@ export interface BackupWords {
   notes: string[];
 }
 export function backupWords(b: BackupSummary): BackupWords {
-  const more = onPhone(b), left = b.stuck + b.onlyHere + more.length;
+  const more = onPhone(b), o = b.online, left = b.stuck + b.onlyHere + more.length + (o?.noRoom ?? 0), photos = (n: number) => many(n, 'photo', 'photos');
   const notes = [
     b.stuck ? `${many(b.stuck, 'photo isn’t', 'photos aren’t')} backed up. ${b.stuck === 1 ? 'It still says where it was taken, and we couldn’t take that out, so we haven’t sent it. It’s' : 'They still say where they were taken, and we couldn’t take that out, so we haven’t sent them. They’re'} safe on this phone. We try again after each app update, and when you tap Back up now.` : null,
-    b.onlyHere ? `${many(b.onlyHere, 'photo or video', 'photos and videos')} on your pins, profile or trips ${b.onlyHere === 1 ? 'is' : 'are'} only on this phone. The backup can’t hold ${b.onlyHere === 1 ? 'it' : 'them'} yet.` : null,
+    o?.going ? `${photos(o.going)} still to save. ${o.going === 1 ? 'It goes' : 'They go'} up by ${o.going === 1 ? 'itself' : 'themselves'} on Wi-Fi.` : null,
+    o?.coming ? `${photos(o.coming)} still to come to this phone. ${o.coming === 1 ? 'It comes' : 'They come'} by ${o.coming === 1 ? 'itself' : 'themselves'} on Wi-Fi.` : null,
+    o?.noRoom ? `${photos(o.noRoom)} ${o.noRoom === 1 ? 'is' : 'are'} only on this phone. There’s no room online for more right now.` : null,
+    o?.smaller ? `${photos(o.smaller)} ${o.smaller === 1 ? 'is' : 'are'} saved online a little smaller than here.` : null,
+    o && b.onlyHere ? `${many(b.onlyHere, 'photo or video is', 'photos and videos are')} only on this phone. Videos and your profile photo aren’t saved online yet.` : null,
+    !o && b.onlyHere ? `${many(b.onlyHere, 'photo or video', 'photos and videos')} on your pins, profile or trips ${b.onlyHere === 1 ? 'is' : 'are'} only on this phone. The backup can’t hold ${b.onlyHere === 1 ? 'it' : 'them'} yet.` : null,
     more.length ? `${and(more).replace(/^t/, 'T')} ${more.length === 1 && b.kept!.walks + b.kept!.pins === 1 ? 'is' : 'are'} only on this phone. The backup can’t hold ${more.length === 1 && b.kept!.walks + b.kept!.pins === 1 ? 'it' : 'them'} yet, so if you lose this phone, ${more.length === 1 && b.kept!.walks + b.kept!.pins === 1 ? 'it’s' : 'they’re'} gone.` : null,
     left ? 'For your own copy, use Export all my data and choose to include photos.' : null,
   ].filter((x): x is string => !!x);
-  return { line: b.waiting ? `${b.waiting} not backed up yet.` : left ? 'The rest is backed up.' : 'All of this is backed up.', worry: b.waiting + left > 0, notes };
+  return { line: b.waiting ? `${b.waiting} not backed up yet.` : left || o?.going || o?.coming ? 'The rest is backed up.' : 'All of this is backed up.', worry: b.waiting + left + (o?.going ?? 0) > 0, notes };
 }
 /** One line for the way in to it. */
 export const backupLine = (email: string | null, b: BackupSummary | null) =>
-  `Signed in as ${email ?? 'you'}${!b || allBackedUp(b) ? '' : b.stuck + b.onlyHere ? `. ${many(b.stuck + b.onlyHere, 'photo or video is', 'photos and videos are')} only on this phone` : b.waiting ? `. ${b.waiting} not backed up yet` : '. Some things are only on this phone'}`;
+  `Signed in as ${email ?? 'you'}${!b || allBackedUp(b) ? '' : b.stuck + b.onlyHere + (b.online?.noRoom ?? 0) ? `. ${many(b.stuck + b.onlyHere + (b.online?.noRoom ?? 0), 'photo or video is', 'photos and videos are')} only on this phone` : b.waiting ? `. ${b.waiting} not backed up yet` : b.online && !onPhone(b).length ? '. Photos go on Wi-Fi' : '. Some things are only on this phone'}`;

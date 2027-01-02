@@ -9,6 +9,7 @@ import {
 import { getDb, getDbBeside, inTransaction, kvGet, kvSet, uuid } from '../data/db';
 import { ME, mine } from '../data/pinOwner';
 import { AccountId, CommunityState, hiddenFrom } from '../core/communityPosts';
+import { KEEP_ONLINE } from '../config/release';
 import { store, toast } from '../state/store';
 import { onAccountChange } from '../state/accountChange';
 import { onForget } from '../state/forget';
@@ -54,6 +55,7 @@ async function save<R>(f: (stop: () => boolean) => Promise<R>): Promise<R> {
     return await turn(async () => { if (stop()) throw new Forgotten(); asker = who; let r: R; try { r = await f(stop); } finally { asker = null; } if (stop()) throw new Forgotten(); return r; });
   } finally {
     clearTimeout(t);
+    if (KEEP_ONLINE) (require('./keepOnline') as typeof import('./keepOnline')).keptSoon();
     if (late) { slow--; if (store.get().toast?.text === SAVING) store.set({ toast: null }); emit(); }
   }
 }
@@ -77,6 +79,9 @@ async function db() {
   await schema;
   return d;
 }
+
+/** Its tables are there, and nothing is read yet (services/keepOnline.ts). */
+export const pinTables = async () => { await db(); };
 
 const rowBoard = (r: any): Board => ({
   id: r.id, name: r.name, coverPinId: r.cover_pin, country: r.country, region: r.region, startsAt: r.starts_at, endsAt: r.ends_at,
