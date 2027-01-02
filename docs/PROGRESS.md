@@ -19,6 +19,13 @@
 - **Current phase:** Phase 1 (secure foundations and worldwide basics).
 
 ## Done (newest first)
+- **2 Jan, 14:00, our own directions, still switched off** 🟡 (Kara's first job). Joined: screens and stops (team/way-go), way-finding (team/way-roads), the version for Google's 12 testers (team/twelve).
+  - Practice Samsung, run 115: city to Glenelg and a drive with a stop, both pass; longest wait 210 ms; the map comes back after unlocking. iPhone: still running.
+  - Real South Australian turn bans (Road squares run 53238480602): 39 of 41 trips pass and no ban is broken; 180 wrong turns all get a new way. Four faults are being worked on.
+  - **Turning on walks straight after drives was lost** (the switch ignored a press while the first was being set up). Mended in `src/core/switches.ts`; 1.0.185 and the iPhone's 1.0.150 still have it: look that the switch is really on.
+  - Live sharing (team/live-go): an independent check said no to the two-person trial for now; being mended, then checked again. Off everywhere.
+  - `shippedRoads.test` measures time, so it runs with the other timed tests by themselves.
+  - Database step 12 is taken (`journeys.sent_words`): team/big-trip's own step has to get a new number before it is joined.
 - **2 Jan, team/twelve, the store version joined with today's app** ☑️ in tests, not on a phone. team/store-watch, team/launch-store and team/launch-app are in. `between()` (`autoTrack.ts`) is the one place that says what runs between trips. Name and sharing: the newest choice by the server's own clock (`cloud.ts`, `push`), and only a real choice writes the profile; "Delete all journeys" asks for the server's time by itself (`pushProfile(true)`). `tools/native-test` has the store version's wake-ups.
   - **After the review** ☑️ in tests, each of these failing before: deleting an account first brings photos only the backup has to the phone (`bringPhotosHome`), so stopping halfway loses none; a trip's note, purpose and photos are settled with what the backup has (`settleWords`, `journeys.sent_words`, v12), never replaced by an empty or older one; "Want to go" is marked in the millionths of a second of its day, an ordinary day to older versions; a paused trip or pause starts no GPS and no look in the store version (`Watch.maybeTrip`); a road server's rest is an hour at most, and "busy" isn't called reception. Memories, Stats and Discover's empty lists look as they did.
   - Known: an app version from before this still sends an empty note over a newer one, once the server can hold notes. Look at that before the journal migration goes on.
