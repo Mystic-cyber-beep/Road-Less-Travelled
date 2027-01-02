@@ -451,9 +451,16 @@
     ],
     "region": "fleurieu",
     "country": "AU",
-    "why": "The pylons of the old jetty still stand in the sea, and fishermen’s boat caves are cut into the cliffs above a long sandy beach; best at sunset.",
-    "access": "Free. Keep away from the cliff base: rock falls happen.",
+    "why": "The posts of an old jetty standing in the sea, below golden cliffs on a long white beach.",
+    "access": "It’s a beach for long walks on the wet sand. Keep away from the foot of the cliffs, because rocks can fall. The Star of Greece was wrecked here in 1888, and at low tide you can sometimes see part of it. Divers go out to the wreck. In January 2027 an algal bloom was affecting parts of the state’s coast: swim only in clear water, and keep out of foam. There’s a restaurant on the clifftop, a kiosk, toilets and a car park. It’s free.",
     "evidence": [
+     {
+      "source": "South Australian Tourism Commission page read",
+      "ref": "https://southaustralia.com/products/fleurieu-peninsula/attraction/port-willunga-beach",
+      "checked": "2027-01-02",
+      "level": "official",
+      "note": "why, access and walks rewritten in our own words from this page"
+     },
      {
       "source": "Reviewer",
       "checked": "2026-12-24",
@@ -471,11 +478,11 @@
       "source": "Reviewer’s knowledge",
       "checked": "2026-12-24",
       "level": "knowledge",
-      "note": "why, access and walk notes written in our own words from general knowledge; the official park/council/tourism page was not reachable from this environment: confirm before promoting live"
+      "note": "anything the page doesn’t say was written earlier from general knowledge"
      }
     ],
     "reviewedBy": "development session (photo thumbnail and records checked; not a person’s approval)",
-    "reviewedAt": "2026-12-24"
+    "reviewedAt": "2027-01-02"
    },
    "photo": {
     "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/4/45/Port_Willunga_Old_Jetty_Sunset.jpg/960px-Port_Willunga_Old_Jetty_Sunset.jpg",
@@ -545,9 +552,16 @@
     ],
     "region": "fleurieu",
     "country": "AU",
-    "why": "A tiny cove with a short jetty, rock pools and sheltered clear water, tucked between headlands on the road down the Fleurieu.",
-    "access": "Free. Rocks are slippery; jumping off the jetty is a local habit but check depth and conditions.",
+    "why": "Two little beaches either side of a jetty, for swimming, snorkelling and fishing under folded cliffs.",
+    "access": "The sandy beach on the east side is the one people swim at. The water is usually calm. The other side is boulders and reef, and the rocks are slippery. In January 2027 an algal bloom was affecting parts of the state’s coast: swim only in clear water, and keep out of foam. The car park is small, and has toilets. A shop close to the jetty sells takeaway and ice cream. It’s free.",
     "evidence": [
+     {
+      "source": "South Australian Tourism Commission page read",
+      "ref": "https://southaustralia.com/products/fleurieu-peninsula/attraction/second-valley-beach",
+      "checked": "2027-01-02",
+      "level": "official",
+      "note": "why, access and walks rewritten in our own words from this page"
+     },
      {
       "source": "Reviewer",
       "checked": "2026-12-24",
@@ -565,11 +579,11 @@
       "source": "Reviewer’s knowledge",
       "checked": "2026-12-24",
       "level": "knowledge",
-      "note": "why, access and walk notes written in our own words from general knowledge; the official park/council/tourism page was not reachable from this environment: confirm before promoting live"
+      "note": "anything the page doesn’t say was written earlier from general knowledge"
      }
     ],
     "reviewedBy": "development session (photo thumbnail and records checked; not a person’s approval)",
-    "reviewedAt": "2026-12-24"
+    "reviewedAt": "2027-01-02"
    },
    "photo": {
     "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/7/7e/Second_Valley_Beach_%2850074386452%29.jpg/960px-Second_Valley_Beach_%2850074386452%29.jpg",
@@ -731,9 +745,16 @@
     "wikidata": "Q21896703",
     "region": "fleurieu",
     "country": "AU",
-    "why": "A wild Southern Ocean surf beach backed by dunes, with a cliff-top section of the Heysen Trail heading west to Kings Head.",
-    "access": "Free. Not a swimming beach for most people: big surf and strong rips, no patrol.",
+    "why": "A long, wild ocean beach for surfing, fishing and watching the waves, with cliff walks close by.",
+    "access": "This is not a beach to swim at: there are strong rips and hidden gutters. The path over the dunes from the campground is 750 m, about 20 minutes each way, with some steep climbs. There’s an accessible toilet at the car park. Dogs aren’t allowed anywhere in the park. Closed on Catastrophic fire danger days, and may close on Extreme ones.",
     "evidence": [
+     {
+      "source": "National Parks and Wildlife Service SA page read",
+      "ref": "https://www.parks.sa.gov.au/parks/newland-head-conservation-park",
+      "checked": "2027-01-02",
+      "level": "official",
+      "note": "why, access and walks rewritten in our own words from this page"
+     },
      {
       "source": "OpenStreetMap, via the bundled catalogue",
       "ref": "osm:w268882815",
@@ -759,11 +780,11 @@
       "source": "Reviewer’s knowledge",
       "checked": "2026-12-24",
       "level": "knowledge",
-      "note": "why, access and walk notes written in our own words from general knowledge; the official park/council/tourism page was not reachable from this environment: confirm before promoting live"
+      "note": "anything the page doesn’t say was written earlier from general knowledge"
      }
     ],
     "reviewedBy": "development session (photo thumbnail and records checked; not a person’s approval)",
-    "reviewedAt": "2026-12-24"
+    "reviewedAt": "2027-01-02"
    },
    "photo": {
     "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/9/92/Waitpinga_Beach%2C_early_evening%2C_looking_east%2C_Jan_2012.jpg/960px-Waitpinga_Beach%2C_early_evening%2C_looking_east%2C_Jan_2012.jpg",
@@ -860,9 +881,16 @@
     "placeId": "osm:w29222096",
     "region": "adelaide",
     "country": "AU",
-    "why": "A calm, sandy beach with a slim jetty reaching out over the shallows, and Jetty Road’s cafés a few steps away.",
-    "access": "Free, open beach. Parking is on nearby streets: check the signs. Check council notices for jetty works.",
+    "why": "A long jetty over a big sandy beach, with Jetty Road’s cafés close by.",
+    "access": "Surf lifesavers patrol the beach in summer. There are toilets, a picnic area and a car park, and it’s free. In January 2027 an algal bloom was affecting parts of the state’s coast: swim only in clear water, and keep out of foam. Storms wrecked the old jetty in 1994, so this is a newer one.",
     "evidence": [
+     {
+      "source": "South Australian Tourism Commission page read",
+      "ref": "https://southaustralia.com/products/adelaide/attraction/brighton-jetty",
+      "checked": "2027-01-02",
+      "level": "official",
+      "note": "why, access and walks rewritten in our own words from this page"
+     },
      {
       "source": "OpenStreetMap, via the bundled catalogue",
       "ref": "osm:w29222096",
@@ -888,11 +916,11 @@
       "source": "Reviewer’s knowledge",
       "checked": "2026-12-30",
       "level": "knowledge",
-      "note": "why and access written in our own words; council pages are not reachable from the build machine: confirm the jetty is open before promoting live"
+      "note": "anything the page doesn’t say was written earlier from general knowledge"
      }
     ],
     "reviewedBy": "development session (web checks and photo viewed)",
-    "reviewedAt": "2026-12-30"
+    "reviewedAt": "2027-01-02"
    }
   },
   {
@@ -928,9 +956,16 @@
     "wikidata": "Q12059873",
     "region": "adelaide",
     "country": "AU",
-    "why": "A broad city beach that faces the sunset, with a jetty to stroll and a square of cafés opening straight onto the sand.",
-    "access": "Free, open beach. The square is busy on warm evenings, so allow time to park. Check council notices for jetty works.",
+    "why": "Swim, stroll the jetty and watch the sunset, with cafés right behind the sand.",
+    "access": "Henley Square, right behind the beach, has lawns, shade, cafés, a water feature and toilets. In January 2027 an algal bloom was affecting parts of the state’s coast: swim only in clear water, and keep out of foam. It’s about 15 minutes from the city, and free. The listing says the square suits wheelchair users.",
     "evidence": [
+     {
+      "source": "South Australian Tourism Commission page read",
+      "ref": "https://southaustralia.com/products/adelaide/attraction/henley-square-and-jetty",
+      "checked": "2027-01-02",
+      "level": "official",
+      "note": "why, access and walks rewritten in our own words from this page"
+     },
      {
       "source": "OpenStreetMap, via the bundled catalogue",
       "ref": "osm:r9095868",
@@ -963,11 +998,11 @@
       "source": "Reviewer’s knowledge",
       "checked": "2026-12-30",
       "level": "knowledge",
-      "note": "why and access written in our own words; council pages are not reachable from the build machine: confirm the jetty is open before promoting live"
+      "note": "anything the page doesn’t say was written earlier from general knowledge"
      }
     ],
     "reviewedBy": "development session (web checks and photo viewed)",
-    "reviewedAt": "2026-12-30"
+    "reviewedAt": "2027-01-02"
    }
   },
   {
@@ -1295,15 +1330,15 @@
     "placeId": "osm:n952758657",
     "region": "barossa",
     "country": "AU",
-    "why": "The classic view down over the Barossa’s vineyards and villages, with a small sculpture park of carved stone on the hillside.",
-    "access": "Car park beside the lookout, on Menglers Hill Road. The sculpture park, with 17 works, is right beside it.",
+    "why": "The Barossa spread out below you, with a park of big stone sculptures beside the lookout.",
+    "access": "The view reaches over the vineyards, and to the sea on a clear day. The 17 sculptures were carved here by artists from around the world, and given to the valley. The car park is beside the lookout, on Menglers Hill Road. It’s free.",
     "evidence": [
      {
-      "source": "South Australian Tourism Commission page read (the sculpture park beside the lookout)",
+      "source": "South Australian Tourism Commission page read",
       "ref": "https://southaustralia.com/products/barossa/attraction/barossa-sculpture-park",
-      "checked": "2026-12-30",
+      "checked": "2027-01-02",
       "level": "official",
-      "note": "car park, lookout and the 17 sculptures"
+      "note": "why, access and walks rewritten in our own words from this page"
      },
      {
       "source": "OpenStreetMap, via the bundled catalogue",
@@ -1323,11 +1358,11 @@
       "source": "Reviewer’s knowledge",
       "checked": "2026-12-24",
       "level": "knowledge",
-      "note": "why, access and walk notes written in our own words from general knowledge; the official park/council/tourism page was not reachable from this environment: confirm before promoting live"
+      "note": "anything the page doesn’t say was written earlier from general knowledge"
      }
     ],
     "reviewedBy": "development session (photo thumbnail and records checked; not a person’s approval)",
-    "reviewedAt": "2026-12-24",
+    "reviewedAt": "2027-01-02",
     "arrival": {
      "lonlat": [
       138.99946,
@@ -1659,9 +1694,16 @@
     "wikidata": "Q1234100",
     "region": "yorke",
     "country": "AU",
-    "why": "The wild toe of Yorke Peninsula: the rusting wreck on Ethel Beach, the old gypsum town of Inneston, cliff-top lookouts and emus by the road.",
-    "access": "Park entry fee. Beaches have strong rips; stay back from cliff edges.",
+    "why": "Cliffs, lighthouses, surf beaches and a ghost town, at the very foot of Yorke Peninsula.",
+    "access": "The Inneston walk goes round the old mining town: a loop of 2 km, about an hour. Keep back from the ruins. The Stenhouse Bay walk follows the clifftops: another 2 km, about an hour. Royston Head is 4 km return, about 2 hours, to a high lookout over the coast. You can sometimes see whales from the cliffs in winter. There are picnic areas, barbecues and toilets, and an ordinary car can reach all of it. Dogs aren’t allowed. In January 2027 it cost $14.40 a car, and the page warned of ticks and lots of wild bees. Open daily. Closed on Catastrophic fire danger days, and may close on Extreme ones.",
     "evidence": [
+     {
+      "source": "National Parks and Wildlife Service SA page read",
+      "ref": "https://www.parks.sa.gov.au/parks/dhilba-guuranda-innes-national-park",
+      "checked": "2027-01-02",
+      "level": "official",
+      "note": "why, access and walks rewritten in our own words from this page"
+     },
      {
       "source": "OpenStreetMap, via the bundled catalogue",
       "ref": "osm:r541798",
@@ -1694,11 +1736,11 @@
       "source": "Reviewer’s knowledge",
       "checked": "2026-12-24",
       "level": "knowledge",
-      "note": "why, access and walk notes written in our own words from general knowledge; the official park/council/tourism page was not reachable from this environment: confirm before promoting live"
+      "note": "anything the page doesn’t say was written earlier from general knowledge"
      }
     ],
     "reviewedBy": "development session (photo thumbnail and records checked; not a person’s approval)",
-    "reviewedAt": "2026-12-24"
+    "reviewedAt": "2027-01-02"
    },
    "photo": {
     "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/1/19/Innes_National_Park.jpg/960px-Innes_National_Park.jpg",
@@ -1736,8 +1778,8 @@
     "placeId": "osm:n4563411393",
     "region": "limestone-coast",
     "country": "AU",
-    "why": "A red-and-white navigation marker from the 1850s on the cliffs of Cape Dombey, with a short coastal walk from the town.",
-    "access": "Free. Keep back from the cliff edge: it is undercut.",
+    "why": "A red and white tower from 1855 on a crumbling cape at Robe.",
+    "access": "Park at the Old Gaol and walk along to see it. The sea is eating the cliff away, and nobody knows how long the tower will stand. Keep well back from the edge.",
     "walk": {
      "km": 1.5,
      "min": 30,
@@ -1745,6 +1787,13 @@
      "note": "from the town"
     },
     "evidence": [
+     {
+      "source": "South Australian Tourism Commission page read",
+      "ref": "https://southaustralia.com/products/limestone-coast/attraction/robe-obelisk",
+      "checked": "2027-01-02",
+      "level": "official",
+      "note": "why, access and walks rewritten in our own words from this page"
+     },
      {
       "source": "OpenStreetMap, via the bundled catalogue",
       "ref": "osm:n4563411393",
@@ -1763,11 +1812,11 @@
       "source": "Reviewer’s knowledge",
       "checked": "2026-12-24",
       "level": "knowledge",
-      "note": "why, access and walk notes written in our own words from general knowledge; the official park/council/tourism page was not reachable from this environment: confirm before promoting live"
+      "note": "anything the page doesn’t say was written earlier from general knowledge"
      }
     ],
     "reviewedBy": "development session (photo thumbnail and records checked; not a person’s approval)",
-    "reviewedAt": "2026-12-24"
+    "reviewedAt": "2027-01-02"
    },
    "photo": {
     "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/9/98/View_of_Robe_coastline_and_Obelisk_20230214_2.jpg/960px-View_of_Robe_coastline_and_Obelisk_20230214_2.jpg",
@@ -1868,9 +1917,16 @@
     "wikidata": "Q1135796",
     "region": "limestone-coast",
     "country": "AU",
-    "why": "World Heritage-listed caves holding fossils of giant Ice Age animals; one cave can be explored on your own, others on guided tours.",
-    "access": "Tours and some caves have fees and set times: book or check the park page.",
+    "why": "Caves full of giant Ice Age animal bones, in the state’s only World Heritage site.",
+    "access": "Stick-Tomato Cave is an easy one to walk through by yourself. With small children, try the Alexandra Cave tour, which takes half an hour. You can also watch rare bats by infrared camera, or see the bones in Victoria Fossil Cave. There’s an adventure playground, a café, a picnic area, barbecues and toilets. The park is free to enter. In January 2027 the tours cost from $8. Open 9 am to 5 pm every day.",
     "evidence": [
+     {
+      "source": "South Australian Tourism Commission page read",
+      "ref": "https://southaustralia.com/products/limestone-coast/attraction/naracoorte-caves-national-park",
+      "checked": "2027-01-02",
+      "level": "official",
+      "note": "why, access and walks rewritten in our own words from this page"
+     },
      {
       "source": "OpenStreetMap, via the bundled catalogue",
       "ref": "osm:r551773",
@@ -1896,11 +1952,11 @@
       "source": "Reviewer’s knowledge",
       "checked": "2026-12-24",
       "level": "knowledge",
-      "note": "why, access and walk notes written in our own words from general knowledge; the official park/council/tourism page was not reachable from this environment: confirm before promoting live"
+      "note": "anything the page doesn’t say was written earlier from general knowledge"
      }
     ],
     "reviewedBy": "development session (photo thumbnail and records checked; not a person’s approval)",
-    "reviewedAt": "2026-12-24"
+    "reviewedAt": "2027-01-02"
    },
    "photo": {
     "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/5/5b/Naracoorte_Caves_National_Park_1.jpg/960px-Naracoorte_Caves_National_Park_1.jpg",
@@ -1941,9 +1997,16 @@
     "wikidata": "Q18346254",
     "region": "fleurieu",
     "country": "AU",
-    "why": "Boulders and cliffs of vivid orange ochre where Moana beach ends, with surf on one side and the dunes of Moana Sands behind.",
-    "access": "Free. Keep back from the soft cliff edge; stay on paths through the dunes.",
+    "why": "Orange and red ochre cliffs where Moana beach ends, with surf in front and dunes behind.",
+    "access": "There are no marked walks, so keep to the paths already there: the dunes matter to the Kaurna people. Look for painted dragons, and for hooded plovers on the sand. Get in from the south end of the Moana Esplanade. Keep back from the edge: the cliffs are soft. It’s free, and dogs aren’t allowed. Open daily. Closed on Catastrophic fire danger days, and may close on Extreme ones.",
     "evidence": [
+     {
+      "source": "National Parks and Wildlife Service SA page read",
+      "ref": "https://www.parks.sa.gov.au/parks/moana-sands-conservation-park",
+      "checked": "2027-01-02",
+      "level": "official",
+      "note": "why, access and walks rewritten in our own words from this page"
+     },
      {
       "source": "OpenStreetMap, via the bundled catalogue",
       "ref": "osm:w59064715",
@@ -1969,11 +2032,11 @@
       "source": "Reviewer’s knowledge",
       "checked": "2026-12-24",
       "level": "knowledge",
-      "note": "why, access and walk notes written in our own words from general knowledge; the official park/council/tourism page was not reachable from this environment: confirm before promoting live"
+      "note": "anything the page doesn’t say was written earlier from general knowledge"
      }
     ],
     "reviewedBy": "development session (photo thumbnail and records checked; not a person’s approval)",
-    "reviewedAt": "2026-12-24"
+    "reviewedAt": "2027-01-02"
    },
    "photo": {
     "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/8/83/Moana-Ochre-point-0857.jpg/960px-Moana-Ochre-point-0857.jpg",
@@ -2094,9 +2157,16 @@
     "placeId": "osm:n3924785645",
     "region": "barossa",
     "country": "AU",
-    "why": "A quiet roadside lookout on the high ground of the Eden Valley, looking over rolling grazing country and vineyards away from the Barossa crowds.",
-    "access": "Free, roadside. Pull fully off the road.",
+    "why": "A wide view over vineyards, old red gums and the little town of Eden Valley.",
+    "access": "It’s a hilltop to stop at for sunset, or for the stars later on. There are picnic tables, and signs about the people who settled here. You can drive right up Burkes Hill Road to the car park. It’s free all year, and the listing says it suits wheelchair users.",
     "evidence": [
+     {
+      "source": "South Australian Tourism Commission page read",
+      "ref": "https://southaustralia.com/products/barossa/attraction/eden-valley-scenic-lookout",
+      "checked": "2027-01-02",
+      "level": "official",
+      "note": "why, access and walks rewritten in our own words from this page"
+     },
      {
       "source": "OpenStreetMap, via the bundled catalogue",
       "ref": "osm:n3924785645",
@@ -2115,11 +2185,11 @@
       "source": "Reviewer’s knowledge",
       "checked": "2026-12-24",
       "level": "knowledge",
-      "note": "why, access and walk notes written in our own words from general knowledge; the official park/council/tourism page was not reachable from this environment: confirm before promoting live"
+      "note": "anything the page doesn’t say was written earlier from general knowledge"
      }
     ],
     "reviewedBy": "development session (photo thumbnail and records checked; not a person’s approval)",
-    "reviewedAt": "2026-12-24"
+    "reviewedAt": "2027-01-02"
    },
    "photo": {
     "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/3/31/Eden_Valley_Lookout.jpg/960px-Eden_Valley_Lookout.jpg",
@@ -2160,9 +2230,16 @@
     "placeId": "osm:n699545263",
     "region": "clare",
     "country": "AU",
-    "why": "The huge open cut of Burra’s 1840s copper mine, now holding a pool of startling blue-green water, with stone engine houses and a lookout above.",
-    "access": "The lookout and some mine buildings need a heritage pass or entry fee: check before going. Stay behind fences.",
+    "why": "The old open-cut copper mine at Burra, once the biggest metal mine in Australia, with its buildings around it.",
+    "access": "You can drive or walk around the ruins. Copper was found here in 1845. Getting in takes a Burra Heritage Passport, from the visitor centre at 2 Market Square. In January 2027 passport prices were listed as up to $30. There are toilets and a car park. Stay behind the fences.",
     "evidence": [
+     {
+      "source": "South Australian Tourism Commission page read",
+      "ref": "https://southaustralia.com/products/clare-valley/attraction/burra-mine-site",
+      "checked": "2027-01-02",
+      "level": "official",
+      "note": "why, access and walks rewritten in our own words from this page"
+     },
      {
       "source": "OpenStreetMap, via the bundled catalogue",
       "ref": "osm:n699545263",
@@ -2181,11 +2258,11 @@
       "source": "Reviewer’s knowledge",
       "checked": "2026-12-24",
       "level": "knowledge",
-      "note": "why, access and walk notes written in our own words from general knowledge; the official park/council/tourism page was not reachable from this environment: confirm before promoting live"
+      "note": "anything the page doesn’t say was written earlier from general knowledge"
      }
     ],
     "reviewedBy": "development session (photo thumbnail and records checked; not a person’s approval)",
-    "reviewedAt": "2026-12-24"
+    "reviewedAt": "2027-01-02"
    },
    "photo": {
     "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/3/38/Burra_Monster_Mine%2C_Burra%2C_South_Australia.jpg/960px-Burra_Monster_Mine%2C_Burra%2C_South_Australia.jpg",
@@ -2294,9 +2371,16 @@
     "wikidata": "Q18386570",
     "region": "kangaroo-island",
     "country": "AU",
-    "why": "South Australia’s first lighthouse, on the wind-blown eastern tip of Kangaroo Island, looking across Backstairs Passage to the mainland.",
-    "access": "Grounds open; tower tours have fees and set times. Unsealed road in.",
+    "why": "The state’s oldest lighthouse, from 1852, which you can climb on a tour for a view over the strait.",
+    "access": "There are 102 steps to the top, and under-fives can’t climb unless they’re in a baby carrier. A wheelchair-friendly path goes to a lookout: about 10 minutes there and back. The heritage walk is 1.9 km, about an hour, down to where the first keepers lived. There’s a small museum, and accessible toilets. Dogs aren’t allowed. In January 2027 it cost $6.40 for an adult to go in, and the tours were extra. Open 9 am to 4 pm every day but Christmas Day. Tours start at 10 am, 1 pm and 3 pm, and may be cancelled in the heat.",
     "evidence": [
+     {
+      "source": "National Parks and Wildlife Service SA page read",
+      "ref": "https://www.parks.sa.gov.au/parks/cape-willoughby-conservation-park",
+      "checked": "2027-01-02",
+      "level": "official",
+      "note": "why, access and walks rewritten in our own words from this page"
+     },
      {
       "source": "OpenStreetMap, via the bundled catalogue",
       "ref": "osm:w63946082",
@@ -2322,11 +2406,11 @@
       "source": "Reviewer’s knowledge",
       "checked": "2026-12-24",
       "level": "knowledge",
-      "note": "why, access and walk notes written in our own words from general knowledge; the official park/council/tourism page was not reachable from this environment: confirm before promoting live"
+      "note": "anything the page doesn’t say was written earlier from general knowledge"
      }
     ],
     "reviewedBy": "development session (photo thumbnail and records checked; not a person’s approval)",
-    "reviewedAt": "2026-12-24"
+    "reviewedAt": "2027-01-02"
    },
    "photo": {
     "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/d/d8/Cape_Willoughby_Light.jpg/960px-Cape_Willoughby_Light.jpg",
@@ -2363,9 +2447,16 @@
     "placeId": "osm:w367790802",
     "region": "kangaroo-island",
     "country": "AU",
-    "why": "A sheltered curve of white sand at the mouth of the South West River, near Flinders Chase, usually with hardly anyone on it.",
-    "access": "Free. Unpatrolled: check conditions before swimming.",
+    "why": "A small bay of white sand on the wild south coast, with a walkway to a second beach.",
+    "access": "The river mouth is the safer spot to swim, but it’s still only moderately safe. People fish in the surf here. West River Road, the way in, is unsealed.",
     "evidence": [
+     {
+      "source": "South Australian Tourism Commission page read",
+      "ref": "https://southaustralia.com/products/kangaroo-island/attraction/hanson-bay-beach",
+      "checked": "2027-01-02",
+      "level": "official",
+      "note": "why, access and walks rewritten in our own words from this page"
+     },
      {
       "source": "OpenStreetMap, via the bundled catalogue",
       "ref": "osm:w367790802",
@@ -2384,11 +2475,11 @@
       "source": "Reviewer’s knowledge",
       "checked": "2026-12-24",
       "level": "knowledge",
-      "note": "why, access and walk notes written in our own words from general knowledge; the official park/council/tourism page was not reachable from this environment: confirm before promoting live"
+      "note": "anything the page doesn’t say was written earlier from general knowledge"
      }
     ],
     "reviewedBy": "development session (photo thumbnail and records checked; not a person’s approval)",
-    "reviewedAt": "2026-12-24"
+    "reviewedAt": "2027-01-02"
    },
    "photo": {
     "thumb": "https://upload.wikimedia.org/wikipedia/commons/thumb/f/fd/Hanson_Bay%2C_Kangaroo_Island.jpg/960px-Hanson_Bay%2C_Kangaroo_Island.jpg",
