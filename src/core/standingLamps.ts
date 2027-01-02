@@ -119,7 +119,7 @@ export function* standAlongSteps(parts: LonLat[][], zoom: number, sight: readonl
   const [W, S, E, N] = sight ?? [-Infinity, -Infinity, Infinity, Infinity], wide = sight ? (E - W) / 4 : 0, high = sight ? (N - S) / 4 : 0;
   const near = (a: LonLat, b: LonLat) => Math.max(a[0], b[0]) > W - wide && Math.min(a[0], b[0]) < E + wide && Math.max(a[1], b[1]) > S - high && Math.min(a[1], b[1]) < N + high;
   for (const l of parts) { let run: LonLat[] = []; for (let i = 1; i < l.length; i++) { if (++n % A_FEW === 0) yield; if (near(l[i - 1], l[i])) { if (!run.length) lines.push((run = [l[i - 1]])); run.push(l[i]); } else run = []; } }
-  const items = lines.map((l) => ({ kind: 'move', leg: { mode: 'car' }, pts: l.map((p, o) => ({ o, t: o, p, acc: null })) }));
+  const items = lines.map((l) => ({ kind: 'move', leg: { mode: 'car' }, pts: l.map((p, o) => ({ o, t: null /* a line, not a recording: nothing in it is a phone standing still */, p, acc: null })) }));
   return yield* standWholeSteps({ items, stops: [] } as unknown as Timeline, { zoom, pitch: 0, facing: () => 0 }, lines, most);
 }
 /** How far past one they are as it comes on, in metres: it pops up beside them, never in front. */
