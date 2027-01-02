@@ -15,6 +15,7 @@ each update. Two asks it turned up with nobody on them now have teams: the one T
 
 ## Where things stand
 
+- **3 Jan, 03:10, trips (run 156)** ✅ on both practice phones, the iPhone all the way through for the first time: watching a trip and TV view show gold roads with lanterns on every road already driven and one straight row of dashes. In the version after 1.0.203; not on a real phone yet.
 - **3 Jan, 02:50, the live map on the practice iPhone (run 154)** 🟡 with the map, switching on, watching, sharing, meeting and "near home" passed. The six two-person parts stopped at one line of the test: the spot was picked and on the screen, but an iPhone reads that row as one line. The test is mended, the run goes again with the mended Stop. Still switched off for everyone. The online backup's three faults are mended on its own branch and are with the separate checker.
 - **3 Jan, 02:20, why the iPhone's map stayed away (run 155)** ☑️ cause read in the practice iPhone's own log; the mend is not built or run on an iPhone yet.
   - The signal did come back: the app's road request to another server succeeded at 13:08:55. All the map's requests shared one connection, refused at 13:07:18. The iPhone setting "wait for connectivity" then kept it waiting for a change of network that never came, so no request ever failed and "ask again" never began. It sat there until the map closed at 13:08:59; new requests then got their pieces in 0.3 s.
