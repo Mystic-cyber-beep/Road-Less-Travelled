@@ -3,7 +3,7 @@ import React, { useEffect, useState } from 'react';
 import { Alert, ScrollView, Share, View } from 'react-native';
 import { EmptyState } from '../components/EmptyState';
 import { Avatar, Button, Card, Divider, Input, ListItem, Row, Section, T } from '../components/ui';
-import { createFamily, inviteLink, joinFamily, leaveFamily, loadFamily, parseInvite, regenerateInvite, removeMember, setCloudConfig } from '../services/cloud';
+import { askToShare, createFamily, inviteLink, joinFamily, leaveFamily, loadFamily, parseInvite, regenerateInvite, removeMember, setCloudConfig } from '../services/cloud';
 import { fullSync } from '../services/sync';
 import { getPendingInvite } from '../services/invite';
 import { useApp } from '../state/store';
@@ -52,7 +52,7 @@ export default function Family() {
         {invite ? (
           <Card style={{ gap: 6 }}>
             <T style={{ fontWeight: '700' }}>You’ve been invited to join a family group 🎉</T>
-            <T>Create your account (or sign in) and you’ll join automatically. Your invitation is saved on this phone.</T>
+            <T>Create your account (or sign in), choose whether to share your roads, and you’re in. Your invitation is saved on this phone.</T>
             <T variant="small" color={t.muted}>Invite code {invite}</T>
           </Card>
         ) : null}
@@ -71,14 +71,14 @@ export default function Family() {
             <Button title="Join family" icon="enter" loading={busy} disabled={!parseInvite(invite)} onPress={() => run(async () => {
               const inv = parseInvite(invite)!;
               if (inv.config && !cloud.configured) await setCloudConfig(inv.config);
-              await joinFamily(inv.code);
+              await joinFamily(inv.code, await askToShare());
             })} />
           </Card>
         </Section>
         <Section title="Or start a new family group">
           <Card style={{ gap: 12 }}>
             <Input value={familyName} onChangeText={setFamilyName} placeholder="Family name" />
-            <Button title="Create family group" icon="people" kind="secondary" loading={busy} disabled={!familyName.trim()} onPress={() => run(() => createFamily(familyName.trim()))} />
+            <Button title="Create family group" icon="people" kind="secondary" loading={busy} disabled={!familyName.trim()} onPress={() => run(async () => createFamily(familyName.trim(), await askToShare()))} />
           </Card>
         </Section>
       </ScrollView>

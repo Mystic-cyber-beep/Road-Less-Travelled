@@ -21,6 +21,7 @@ Expected: suitable for everyone, marked "Users interact". Accept what Google ret
 | Question | Answer |
 |---|---|
 | All content types (violence, mature themes, medical, chance and so on) | None |
+| Health or wellness topics (Apple means advice, such as exercise plans) | No. It counts steps on a walk and gives no advice |
 | User-generated content (Apple means *broad* sharing) | No |
 | Social media | No |
 | Messaging and chat | No |
@@ -30,5 +31,5 @@ Expected: suitable for everyone, marked "Users interact". Accept what Google ret
 
 Apple's ratings are now 4+, 9+, 13+, 16+ and 18+
 ([definitions](https://developer.apple.com/help/app-store-connect/reference/app-information/age-ratings-values-and-definitions/),
-read 30 December 2026). Our terms ask for 13 or older, or use with a parent. If Apple returns 4+, that's fine: the
+read 31 December 2026). A social feed would make it 13+, so redo this before the Feed ships. Our terms ask for 13 or older, or use with a parent. If Apple returns 4+, that's fine: the
 rating is about content.

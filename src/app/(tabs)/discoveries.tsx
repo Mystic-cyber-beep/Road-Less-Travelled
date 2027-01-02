@@ -1,4 +1,5 @@
 import { SHOW } from '../../config/release';
+import { forSale } from '../../services/wanderer';
 import { Ionicons } from '@expo/vector-icons';
 import { closedHere, recommendOnly, verdictFor } from '../../services/recommend';
 import { useReports } from '../../services/placeReports';
@@ -216,7 +217,7 @@ function Discoveries() {
           <BigRow testID="discover/new-street" icon="footsteps-outline" title="A street you’ve never been down" onPress={() => go('/new-street')} />
           <BigRow testID="discover/scenic-drives" icon="car-sport-outline" title="Scenic drives" onPress={() => go('/scenic-drives')} />
           {SHOW.drives ? <BigRow testID="discover/cool-drives" icon="trail-sign-outline" title="Cool drives" sub="Ones you’ve been sent or saved" onPress={() => go('/cool-drives')} /> : null}
-          <BigRow testID="discover-wanderer" icon="compass-outline" title="Wanderer" sub="Plan whole days, see more of your map" onPress={() => { setMore(false); router.push('/wanderer'); }} />
+          {forSale() ? <BigRow testID="discover-wanderer" icon="compass-outline" title="Wanderer" sub="Plan whole days, see more of your map" onPress={() => { setMore(false); router.push('/wanderer'); }} /> : null}
           <BigRow icon="add-circle-outline" title="Save a place" onPress={() => { setMore(false); addHere(); }} />
           <BigRow icon="diamond-outline" title="Been there" sub={been.length ? `${been.length} kept` : undefined} onPress={() => list('been')} />
           {family.length ? <BigRow icon="people-outline" title="Family" sub="Places they’ve shared with you" onPress={() => list('family')} /> : null}
@@ -276,7 +277,7 @@ function DiscoveryCard({ d }: { d: Discovery }) {
   const art = categoryArt(d.category);
   const photo = d.photos.find((p) => p.local)?.local;
   const drawing = <View style={{ width: 112, height: 112, borderRadius: radius.photo, overflow: 'hidden' }}><SceneArt motif={art.motif} palette={art.palette} width={112} height={112} /></View>;
-  const when = d.wish ? `On your list since ${fmtDate(d.created_at)}` : fmtDate(d.visited_at);
+  const when = d.wish ? (d.mine ? `On your list since ${fmtDate(d.created_at)}` : 'Wants to go') : fmtDate(d.visited_at);
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', marginHorizontal: 16 }}>
       <Pressable onPress={() => router.push({ pathname: '/discovery/[id]', params: { id: d.id, ...(d.mine ? {} : { family: '1' }) } })} accessibilityRole="button" accessibilityLabel={[d.title, c.label, d.ownerName, when, d.note].filter(Boolean).join(', ')}

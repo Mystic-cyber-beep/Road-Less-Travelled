@@ -13,7 +13,7 @@ contacted, and `BILLING.live` is false. Real payments need the owner's yes.
 Code: `src/services/wanderer.ts`, `src/services/billing/`, `src/core/entitlement.ts`, `src/app/wanderer.tsx`.
 Not built: a copy of the purchase on our own server. RevenueCat's copy, tied to the account, is what moves a
 subscription between phones, and that can only be proved with real store test accounts.
-**iPhone sales** also need an ABN and GST registration (`OWNER_DECISIONS.md` step 11, `BUSINESS_PATHWAY_AU.md`).
+**iPhone sales** also need an ABN and GST registration (`OWNER_DECISIONS.md` steps C1 and C6, `BUSINESS_PATHWAY_AU.md`).
 
 ## What is being sold
 **Wanderer**, `wanderer_monthly` (A$4.99) and `wanderer_annual` (A$39.99, 33% less than twelve months), 7-day free
@@ -150,4 +150,4 @@ insurance or a lawyer would add to costs. The closed test can't show willingness
   who is buying and whether the product is on sale. So a build with a key never goes to ordinary people early.
 
 ## Owner decisions
-Steps 9 to 13 in `docs/OWNER_DECISIONS.md`.
+Steps C1 to C6 in `docs/OWNER_DECISIONS.md`.

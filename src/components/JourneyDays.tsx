@@ -165,7 +165,7 @@ export function TripRow({ j, onTag, onOpen }: { j: JourneyRow; onTag: () => void
   const time = d.toLocaleTimeString(deviceLocale(), { hour: 'numeric', minute: '2-digit' });
   const status =
     j.status === 'recording' || j.status === 'paused' ? { label: 'Recording now', color: t.record, icon: 'radio-button-on' } :
-    j.status === 'pending' ? { label: 'Waiting for reception to colour in roads', color: t.accent, icon: 'cloud-offline' } :
+    j.status === 'pending' ? { label: 'Waiting to colour in roads', color: t.accent, icon: 'cloud-offline' } :
     j.status === 'processing' ? { label: 'Colouring in roads…', color: t.accent, icon: 'time' } : null;
   const name = j.title ?? (walk ? 'Walk' : j.role === 'passenger' ? 'Passenger trip' : 'Drive');
   const steps = walk && j.steps != null ? `${fmtCount(j.steps)} steps` : '';

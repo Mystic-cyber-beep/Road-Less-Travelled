@@ -5,7 +5,7 @@ import { store } from '../state/store';
 import { myWalks } from './closer';
 import { getHere, noLocationReason } from './exploreActions';
 import { knownPlaceName } from './geocode';
-import { PRIORITY, ensureTiles, loadNetwork, setRoadFocus, tilesAround, tilesWithoutCare, yieldToUI } from './roadData';
+import { PRIORITY, ROADS_BUSY, ensureTiles, loadNetwork, roadsBusy, setRoadFocus, tilesAround, tilesWithoutCare, yieldToUI } from './roadData';
 import { exploredIdSet } from './stats';
 
 /**
@@ -24,12 +24,13 @@ export async function newStreetsNear(mode: StreetMode, onProgress: (m: string) =
   setRoadFocus(here);
   const keys = tilesAround(here, Math.max(LOOP[mode].reach, NEAR_M) + 200);
   onProgress('Looking at the streets near you…');
+  const asked = Date.now();
   const failed = new Set(await ensureTiles(keys, undefined, 1, false, PRIORITY.now));
   // roads saved before the app looked at who each one is for: asked for once more. The saved ones stay if that fails
   const old = await tilesWithoutCare(keys.filter((k) => !failed.has(k)));
   if (old.length) await ensureTiles(old, undefined, 1, true, PRIORITY.now);
   if (stopped()) return null;
-  if (failed.size === keys.length) return { ok: false, why: 'offline', text: 'The streets around here aren’t on this phone yet, and they couldn’t be fetched just now. Try again when you have reception.' };
+  if (failed.size === keys.length) return { ok: false, why: 'offline', text: (await roadsBusy(asked)) ? ROADS_BUSY : 'The streets around here aren’t on this phone yet, and they couldn’t be fetched just now. Try again when you have reception.' };
   const net = await loadNetwork(keys);
   if (!net.pieces.length) return { ok: false, why: 'none', text: 'The map shows no public streets close to here.' };
   onProgress('Finding the ones that are new to you…');

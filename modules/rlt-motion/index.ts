@@ -2,7 +2,7 @@
  * Android activity transitions (see android/…/Motion.kt). On iPhone, in tests, or in a build
  * without the module, every call is a harmless no-op.
  */
-type Native = { hasPermission(): boolean; isOn(): boolean; start(): Promise<string>; stop(): Promise<void>; events(): string; exits?(): string; endNotice?(id: string, ms: number): boolean; watching?(): boolean | null; bringBack?(): Promise<boolean>; watchFor?(drives: boolean, walks: boolean, until: number, say: boolean, trip: boolean): void; tripPaused?(title: string | null, body: string | null, link: string | null): Promise<boolean>; mayTell?(): boolean; quickLooks?(on: boolean): string; quickNow?(): string; calm?(restMs: number): void; sensorLog?(): string; sensorDay?(): string; closerOnFoot?(): void; stepWatch?(on: boolean): string; stepReadings?(): Promise<string>; daySteps?(on: boolean): Promise<string>; dayStepsIn?(spans: string): Promise<string> };
+type Native = { hasPermission(): boolean; isOn(): boolean; start(): Promise<string>; stop(): Promise<void>; events(): string; exits?(): string; endNotice?(id: string, ms: number): boolean; watching?(): boolean | null; bringBack?(): Promise<boolean>; watchFor?(drives: boolean, walks: boolean, until: number, say: boolean, trip: boolean): void; tripPaused?(title: string | null, body: string | null, link: string | null): Promise<boolean>; mayTell?(): boolean; quickLooks?(on: boolean): string; quickNow?(): string; asleepFor?(drives: boolean, walks: boolean, until: number): void; calm?(restMs: number): void; sensorLog?(): string; sensorDay?(): string; closerOnFoot?(): void; stepWatch?(on: boolean): string; stepReadings?(): Promise<string>; daySteps?(on: boolean): Promise<string>; dayStepsIn?(spans: string): Promise<string> };
 let native: Native | null = null;
 try {
   // eslint-disable-next-line @typescript-eslint/no-var-requires
@@ -23,6 +23,8 @@ export function appExitsRaw(): string { try { return native?.exits?.() ?? '[]'; 
  * short run of closer looks? Says "ok", or why there is no sensor to ask. No permission is needed for it.
  */
 export function quickLooks(on: boolean): string { try { return native?.quickLooks?.(on) ?? 'unavailable'; } catch { return 'unavailable'; } }
+/** The store version: which trips the app is to be woken for (Motion.kt). */
+export function asleepFor(drives: boolean, walks: boolean, until: number): void { try { native?.asleepFor?.(drives, walks, until); } catch { /* the zone still wakes it */ } }
 /** The run of closer looks going on now, if any. */
 export function quickNow(): { since: number; vehicle: boolean; gps?: boolean } | null { try { const q = JSON.parse(native?.quickNow?.() || 'null'); return q && typeof q.since === 'number' ? { since: q.since, vehicle: !!q.vehicle, gps: !!q.gps } : null; } catch { return null; } }
 /** The run of closer looks goes on with GPS: someone is walking and may have left. */

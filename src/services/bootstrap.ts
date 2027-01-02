@@ -238,9 +238,11 @@ export async function savePrefs(patch: Partial<Pick<AppState, 'themePref' | 'pal
 
 export async function saveMe(patch: Partial<Me>) {
   const was = store.get().me, me = { ...was, ...patch };
+  const fields = (['name', 'color', 'emoji', 'shareHistory'] as const).filter((f) => f in patch && patch[f] !== was[f]);
+  const noted = me.id !== 'local' && fields.length ? (require('./cloud') as typeof import('./cloud')).chosen(me.id, fields) : null;
   store.set({ me });
-  if (patch.shareHistory && !was.shareHistory && me.id !== 'local') await (require('./cloud') as typeof import('./cloud')).sharingTurnedOn(me.id);
-  await kvSet('me', me);
+  await noted;
+  await kvSet('me', store.get().me); // as it is now: pressed twice quickly, the first must not be stored last
   // the widget map is drawn in your road colour
   if (patch.color) updateWidgetsSoon(500, true);
   if (store.get().cloud.signedIn) {

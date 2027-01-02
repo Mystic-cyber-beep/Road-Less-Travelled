@@ -3,11 +3,11 @@ import React, { useCallback, useState } from 'react';
 import { useFocusEffect } from 'expo-router';
 import { Alert, Platform, ScrollView, View } from 'react-native';
 import { Button, Card, Fold, Chip, Divider, Row, Section, T, ToggleRow } from '../components/ui';
-import { AUTO_EVENT_TEXT, AutoEvent, AutoLogEntry, autoLog, autoTrackLabel, disableAutoTrack, enableAutoTrack, isAutoActive, pauseAutoTrack, resumeAutoTrack } from '../services/autoTrack';
+import { AUTO_EVENT_TEXT, AutoEvent, AutoLogEntry, autoLog, autoTrackLabel, between, disableAutoTrack, enableAutoTrack, isAutoActive, pauseAutoTrack, resumeAutoTrack, sleepsBetween } from '../services/autoTrack';
 import { noticesOn, setNotices } from '../services/notices';
 import { savePrefs } from '../services/bootstrap';
 import { Preflight } from '../components/Preflight';
-import { openBatterySettings, openWaitingNotice } from '../services/tracking';
+import { LOCATION_DISCLOSURE, openBatterySettings, openWaitingNotice } from '../services/tracking';
 import { enableSteps, stepsReady } from '../services/steps';
 import { useApp } from '../state/store';
 import { deviceLocale, useTheme } from '../theme';
@@ -16,7 +16,7 @@ import { deviceLocale, useTheme } from '../theme';
 async function offerSteps() {
   const now = await stepsReady().catch(() => 'none');
   if (now !== 'off') return;
-  Alert.alert('Count your steps too?', 'Your phone already counts them. Road Less Travelled can show your steps for each day in Journeys, and on each walk. It also helps keep short walks.\n\nThey stay on this phone. You can switch it off any time in Profile, under Recording.', [
+  Alert.alert('Count your steps too?', 'Your phone already counts them. Road Less Travelled can show your steps for each day in Journeys, and on each walk. It also helps keep short walks.\n\nOnly you see them. You can switch it off any time in Profile, under Recording.', [
     { text: 'Not now', style: 'cancel' },
     { text: 'Count my steps', onPress: () => { enableSteps().then((r) => { if (!r.ok) Alert.alert('Count my steps', r.reason ?? 'Not available on this phone.'); }).catch(() => {}); } },
   ]);
@@ -47,6 +47,9 @@ export default function AutoRecording() {
   return (
     <ScrollView style={{ backgroundColor: t.bg }} contentContainerStyle={{ padding: 16, paddingBottom: 40, gap: 4 }}>
       <T style={{ fontSize: 17, lineHeight: 24, fontWeight: '600' }}>{on ? 'Just go. Your trips record themselves, without opening the app or pressing Start.' : 'Turn this on and just go. Your trips record themselves, without opening the app or pressing Start.'}</T>
+
+      {/* said here too: a phone that already allows location all the time isn't asked again */}
+      {on ? null : <T style={{ marginTop: 10 }}>{LOCATION_DISCLOSURE}</T>}
 
       <Section>
         <Card style={{ paddingVertical: 4 }}>
@@ -86,14 +89,14 @@ export default function AutoRecording() {
 
       <Section>
         <Fold title="How it works">
-          <T>• While you’re not driving, no GPS is used. The phone’s own low-power location system notices when you leave the place you stopped.</T>
-          <T>• Then the app checks for a few minutes. Driving speeds become a journey. A walk is deleted straight away and never saved, unless you’ve turned on automatic walks: then a steady walk is kept as a walk once it has gone some way: about 120 m from home when your phone’s steps say so, or 250 m without them (pottering around the garden or the shops isn’t). Bike rides aren’t recorded.</T>
-          {Platform.OS === 'android' && auto.walks ? <T>• With “Physical activity” allowed, your phone’s step counter tells the app when you walk away from home, so a walk begins near the door. During an automatic drive it also shows when you’ve parked and walked away, so the drive ends at the car. The steps of a walk are saved with it; the other readings are thrown away.</T> : null}
+          <T>• With automatic recording on, {between()} If no trip begins, what was checked isn’t kept.</T>
+          <T>• Driving speeds become a journey. A walk is deleted straight away and never saved, unless you’ve turned on automatic walks: then a steady walk is kept as a walk once it has gone some way: {sleepsBetween() ? 'about 250 m' : 'about 120 m from home when your phone’s steps say so, or 250 m without them'} (pottering around the garden or the shops isn’t). Bike rides aren’t recorded.</T>
+          {Platform.OS === 'android' && auto.walks ? <T>• {sleepsBetween() ? 'With “Physical activity” allowed, your phone tells the app when you’re walking, so a walk begins sooner.' : 'With “Physical activity” allowed, your phone’s step counter tells the app when you walk away from home, so a walk begins near the door.'} During an automatic drive it also shows when you’ve parked and walked away, so the drive ends at the car. The steps of a walk are saved with it; the other readings are thrown away.</T> : null}
           <T>• Walks never colour roads or count as driving, and getting into a car ends a walk so nothing is counted twice.</T>
           <T>• The journey ends by itself after you’ve been parked for 5 minutes. Stops at traffic lights or in queues don’t end it.</T>
           <T>• No reception? Everything is recorded on the phone, and roads are coloured and backed up once you’re online.</T>
           <T variant="small" color={t.muted}>
-            The first few hundred metres of a drive can be missed while the phone notices you’ve left. Fast trains or e-bikes may occasionally be recorded: just delete them in Journeys.
+            {sleepsBetween() ? 'The first kilometre or so of a drive can be missed while the phone notices you’ve left, and a very short trip can be missed altogether. If a trip matters, press Start yourself.' : 'The first few hundred metres of a drive can be missed while the phone notices you’ve left.'} Fast trains or e-bikes may occasionally be recorded: just delete them in Journeys.
           </T>
         </Fold>
       </Section>
@@ -109,9 +112,9 @@ export default function AutoRecording() {
             <>
               <T>Location must be set to <T style={{ fontWeight: '700' }}>Allow all the time</T>.</T>
               <T>Samsung phones: set battery use for Road Less Travelled to <T style={{ fontWeight: '700' }}>Unrestricted</T> so it isn’t put to sleep.</T>
-              <T>Android makes us show a quiet “Ready for your next drive” notice. Swipe it away and it stays away until after your next trip (it can come back if your phone restarts or closes the app). Or turn it off for good: trips still record by themselves, and you’ll still see when one is recording. Until you move it uses low-power location (Wi-Fi and mobile network), not GPS.</T>
-              <T>After your phone restarts it starts watching again by itself. If that notice hasn’t come back a few minutes later, open the app once.</T>
-              <Button title="Turn that notice off" icon="notifications-off" kind="secondary" size="sm" onPress={openWaitingNotice} />
+              {sleepsBetween() ? <T>Between trips nothing of the app runs. Your phone wakes it when you leave where you stopped, or, with “Physical activity” allowed, when it notices driving or walking.</T> : <T>Android makes us show a quiet “Ready for your next drive” notice. Swipe it away and it stays away until after your next trip (it can come back if your phone restarts or closes the app). Or turn it off for good: trips still record by themselves, and you’ll still see when one is recording. Until you move it uses low-power location (Wi-Fi and mobile network), not GPS.</T>}
+              <T>{sleepsBetween() ? 'After restarting your phone, open the app once so it’s ready for your next trip.' : 'After your phone restarts it starts watching again by itself. If that notice hasn’t come back a few minutes later, open the app once.'}</T>
+              {sleepsBetween() ? null : <Button title="Turn that notice off" icon="notifications-off" kind="secondary" size="sm" onPress={openWaitingNotice} />}
               <NoticeSwitch />
               <Button title="Battery settings" icon="battery-charging" kind="secondary" size="sm" onPress={openBatterySettings} />
             </>

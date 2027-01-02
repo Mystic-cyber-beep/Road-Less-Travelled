@@ -54,6 +54,7 @@ import { cachedPlaces, loadInView, nearestPlaces } from '../../services/places';
 import { savePrefs } from '../../services/bootstrap';
 import { listDiscoveries, Discovery } from '../../services/discoveries';
 import { RoadInfo, explorationRoute, getHere, noLocationReason, roadInfoAt, surpriseMe } from '../../services/exploreActions';
+import { ROADS_BUSY } from '../../services/roadData';
 import { prefetchAround } from '../../services/roadPrefetch';
 import { StartPanel } from '../../components/StartPanel';
 import { StartChoice, chooseStart, openStart, putAwayStart } from '../../services/startTrip';
@@ -465,7 +466,7 @@ function ExploreScreen() {
     } catch (e: any) {
       if (!current()) return;
       setLoading(null);
-      Alert.alert('Couldn’t load roads', 'Surprise Me needs reception the first time you use it in an area (or download the area in Profile → How it looks → Maps and distances → Offline maps).');
+      Alert.alert('Couldn’t load roads', e?.message === ROADS_BUSY ? ROADS_BUSY : 'Surprise Me needs reception the first time you use it in an area (or download the area in Profile → How it looks → Maps and distances → Offline maps).');
     }
   };
 

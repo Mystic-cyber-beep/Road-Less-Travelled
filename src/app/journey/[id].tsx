@@ -130,8 +130,8 @@ export default function JourneyDetail() {
       {!close && j.ended_at && j.status !== 'recording' && j.status !== 'paused' ? <Button title="Watch it light up" icon="bulb-outline" kind="secondary" onPress={() => router.push(`/lit/${id}`)} /> : null}
       {j.status === 'pending' ? (
         <Card style={{ gap: 10 }}>
-          <T>There was no reception for this one, so its roads aren’t lit yet. They light up by themselves once you have some.{SHOW.postcards && !walk && purpose.purpose !== 'work' ? ' If it took you down a new road, its postcard will be here then too.' : ''}</T>
-          <Button title="Try now" icon="refresh" kind="secondary" onPress={() => processJourney(id).catch(() => Alert.alert('Not yet', 'Your trip is safe on your phone. Its roads light up by themselves once you have reception.'))} />
+          <T>Its roads aren’t lit yet: there was no reception, or the road map was too busy. They light up by themselves a little later.{SHOW.postcards && !walk && purpose.purpose !== 'work' ? ' If it took you down a new road, its postcard will be here then too.' : ''}</T>
+          <Button title="Try now" icon="refresh" kind="secondary" onPress={() => processJourney(id).catch(() => Alert.alert('Not yet', 'Your trip is safe on your phone. Its roads light up by themselves a little later.'))} />
         </Card>
       ) : null}
       <Card>

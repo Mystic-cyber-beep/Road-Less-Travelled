@@ -1,5 +1,5 @@
 diff --git a/node_modules/expo-location/android/src/main/java/expo/modules/location/LocationModule.kt b/node_modules/expo-location/android/src/main/java/expo/modules/location/LocationModule.kt
-index 342934a..c28c351 100644
+index 342934a..fc99361 100644
 --- a/node_modules/expo-location/android/src/main/java/expo/modules/location/LocationModule.kt
 +++ b/node_modules/expo-location/android/src/main/java/expo/modules/location/LocationModule.kt
 @@ -1,5 +1,7 @@
@@ -17,12 +17,35 @@ index 342934a..c28c351 100644
 -      if (!AppForegroundedSingleton.isForegrounded && options.foregroundService != null) {
 +      // Road Less Travelled: changing a running foreground service from the background is allowed. So is going back to
 +      // the quiet watch (slow, low-power looks) when Android has taken the service away: a trip that ends then would
-+      // otherwise leave its own GPS request behind, or nothing at all that could ever bring the watch back.
++      // otherwise leave its own GPS request behind, or nothing at all that could ever bring the watch back. And so is going to sleep.
 +      val backToWatching = (options.timeInterval ?: 0L) >= LocationTaskConsumer.WATCH_INTERVAL &&
 +        mTaskManager.taskHasConsumerOfClass(taskName, LocationTaskConsumer::class.java)
-+      if (!AppForegroundedSingleton.isForegrounded && options.foregroundService != null && !LocationTaskService.isAnyPromoted && !backToWatching) {
++      if (!AppForegroundedSingleton.isForegrounded && options.foregroundService != null && options.asleep == null && !LocationTaskService.isAnyPromoted && !backToWatching) {
          throw ForegroundServiceStartNotAllowedException()
        }
+ 
+diff --git a/node_modules/expo-location/android/src/main/java/expo/modules/location/records/LocationArguments.kt b/node_modules/expo-location/android/src/main/java/expo/modules/location/records/LocationArguments.kt
+index 870a317..7dab993 100644
+--- a/node_modules/expo-location/android/src/main/java/expo/modules/location/records/LocationArguments.kt
++++ b/node_modules/expo-location/android/src/main/java/expo/modules/location/records/LocationArguments.kt
+@@ -67,7 +67,9 @@ internal class LocationTaskOptions(
+   @Field var deferredUpdatesDistance: Float? = 0f,
+   @Field var deferredUpdatesInterval: Float? = 0f,
+   @Field var deferredUpdatesTimeout: Float? = null,
+-  @Field var foregroundService: LocationTaskServiceOptions? = null
++  @Field var foregroundService: LocationTaskServiceOptions? = null,
++  /** Road Less Travelled: ask for nothing and run nothing until the phone wakes the app (taskConsumers/LocationTaskConsumer.kt), and not before this time */
++  @Field var asleep: Double? = null
+ ) : LocationOptions() {
+   internal fun toMutableMap(): MutableMap<String, Any?> = mutableMapOf<String, Any?>(
+     "accuracy" to accuracy,
+@@ -81,6 +83,7 @@ internal class LocationTaskOptions(
+     foregroundService?.let {
+       this["foregroundService"] = it.toMutableMap()
+     }
++    asleep?.let { this["asleep"] = it }
+   }
+ }
  
 diff --git a/node_modules/expo-location/android/src/main/java/expo/modules/location/services/LocationTaskService.kt b/node_modules/expo-location/android/src/main/java/expo/modules/location/services/LocationTaskService.kt
 index 8f13054..6abdcae 100644
@@ -241,10 +264,20 @@ index 8f13054..6abdcae 100644
      private var sServiceId = 481756
      const val META_DATA_FOREGROUND_SERVICE_ICON_KEY: String =
 diff --git a/node_modules/expo-location/android/src/main/java/expo/modules/location/taskConsumers/GeofencingTaskConsumer.kt b/node_modules/expo-location/android/src/main/java/expo/modules/location/taskConsumers/GeofencingTaskConsumer.kt
-index 9deb854..c79c4ef 100644
+index 9deb854..5185d75 100644
 --- a/node_modules/expo-location/android/src/main/java/expo/modules/location/taskConsumers/GeofencingTaskConsumer.kt
 +++ b/node_modules/expo-location/android/src/main/java/expo/modules/location/taskConsumers/GeofencingTaskConsumer.kt
-@@ -39,10 +39,12 @@ class GeofencingTaskConsumer(context: Context, taskManagerUtils: TaskManagerUtil
+@@ -32,6 +32,9 @@ class GeofencingTaskConsumer(context: Context, taskManagerUtils: TaskManagerUtil
+   private var mGeofencingList: MutableList<Geofence> = ArrayList()
+   private var mRegions: MutableMap<String, PersistableBundle> = HashMap()
+ 
++  /** Road Less Travelled: the phone has forgotten the zones (location was turned off) */
++  @Volatile private var mLost = false
++
+   //region TaskConsumerInterface
+   override fun taskType(): String {
+     return "geofencing"
+@@ -39,10 +42,12 @@ class GeofencingTaskConsumer(context: Context, taskManagerUtils: TaskManagerUtil
  
    override fun didRegister(task: TaskInterface) {
      mTask = task
@@ -257,7 +290,15 @@ index 9deb854..c79c4ef 100644
      stopGeofencing()
      mTask = null
      mPendingIntent = null
-@@ -76,6 +78,13 @@ class GeofencingTaskConsumer(context: Context, taskManagerUtils: TaskManagerUtil
+@@ -64,6 +69,7 @@ class GeofencingTaskConsumer(context: Context, taskManagerUtils: TaskManagerUtil
+     }
+ 
+     if (event.hasError()) {
++      mLost = true
+       val errorMessage = getErrorString(event.errorCode)
+       val error = Error(errorMessage)
+       mTask?.execute(null, error)
+@@ -76,6 +82,14 @@ class GeofencingTaskConsumer(context: Context, taskManagerUtils: TaskManagerUtil
      val eventType = eventTypeFromTransitionType(geofenceTransition)
      val triggeringGeofences = event.triggeringGeofences ?: return
  
@@ -266,12 +307,21 @@ index 9deb854..c79c4ef 100644
 +    // the location service is started here, now.
 +    if (geofenceTransition == Geofence.GEOFENCE_TRANSITION_EXIT) {
 +      LocationTaskConsumer.promoteFromBackgroundEvent()
++      LocationTaskConsumer.wakeForTrip() // the store version, which sleeps between trips
 +    }
 +
      for (geofence in triggeringGeofences) {
        mRegions[geofence.requestId]?.let {
          val data = PersistableBundle()
-@@ -242,6 +251,19 @@ class GeofencingTaskConsumer(context: Context, taskManagerUtils: TaskManagerUtil
+@@ -121,6 +135,7 @@ class GeofencingTaskConsumer(context: Context, taskManagerUtils: TaskManagerUtil
+       Log.w(TAG, "There is no location provider available")
+       return
+     }
++    mLost = false
+     mRegions = HashMap()
+     mGeofencingList = ArrayList()
+ 
+@@ -242,6 +257,34 @@ class GeofencingTaskConsumer(context: Context, taskManagerUtils: TaskManagerUtil
  
    companion object {
      private const val TAG = "GeofencingTaskConsumer"
@@ -288,11 +338,26 @@ index 9deb854..c79c4ef 100644
 +        }
 +      }
 +    }
++
++    /** Road Less Travelled: zones the phone has forgotten are asked for again, where they were. */
++    @JvmStatic
++    fun putBack() {
++      for (c in synchronized(sLive) { sLive.toList() }) if (c.mLost) c.startGeofencing()
++    }
++
++    /** Road Less Travelled: metres from the middle of the zone, for one look at whether somebody has left. Null: there is no zone. */
++    @JvmStatic
++    fun metresFrom(l: android.location.Location): Float? {
++      val r = synchronized(sLive) { sLive.toList() }.flatMap { it.mRegions.values }.firstOrNull() ?: return null
++      val d = FloatArray(1)
++      android.location.Location.distanceBetween(r.getDouble("latitude"), r.getDouble("longitude"), l.latitude, l.longitude, d)
++      return d[0]
++    }
  
      private fun getErrorString(errorCode: Int): String {
        return when (errorCode) {
 diff --git a/node_modules/expo-location/android/src/main/java/expo/modules/location/taskConsumers/LocationTaskConsumer.kt b/node_modules/expo-location/android/src/main/java/expo/modules/location/taskConsumers/LocationTaskConsumer.kt
-index cec619a..ec4d882 100644
+index cec619a..a1210cb 100644
 --- a/node_modules/expo-location/android/src/main/java/expo/modules/location/taskConsumers/LocationTaskConsumer.kt
 +++ b/node_modules/expo-location/android/src/main/java/expo/modules/location/taskConsumers/LocationTaskConsumer.kt
 @@ -13,13 +13,17 @@ import android.location.Location
@@ -313,7 +378,7 @@ index cec619a..ec4d882 100644
  import expo.modules.core.arguments.MapArguments
  import expo.modules.core.arguments.ReadableArguments
  import expo.modules.core.interfaces.LifecycleEventListener
-@@ -59,11 +63,14 @@ class LocationTaskConsumer(context: Context, taskManagerUtils: TaskManagerUtilsI
+@@ -59,11 +63,15 @@ class LocationTaskConsumer(context: Context, taskManagerUtils: TaskManagerUtilsI
  
    override fun didRegister(task: TaskInterface) {
      mTask = task
@@ -324,11 +389,12 @@ index cec619a..ec4d882 100644
  
    override fun didUnregister() {
 +    synchronized(sLive) { sLive.remove(this) }
++    awakeOver()
 +    endQuick(false)
      stopLocationUpdates()
      stopForegroundService()
      mTask = null
-@@ -71,8 +78,10 @@ class LocationTaskConsumer(context: Context, taskManagerUtils: TaskManagerUtilsI
+@@ -71,8 +79,13 @@ class LocationTaskConsumer(context: Context, taskManagerUtils: TaskManagerUtilsI
      mLocationRequest = null
    }
  
@@ -336,10 +402,13 @@ index cec619a..ec4d882 100644
    override fun setOptions(options: Map<String, Any>) {
      super.setOptions(options)
 +    endQuick(false) // what is asked for now counts, not the closer looks
++    // woken, and told again that it may sleep (the app was opened, say): not before somebody has seen where it is
++    if (mAwake && asleepUntil().let { it != null && it <= System.currentTimeMillis() }) return
++    awakeOver()
  
      // Restart location updates
      stopLocationUpdates()
-@@ -86,7 +95,9 @@ class LocationTaskConsumer(context: Context, taskManagerUtils: TaskManagerUtilsI
+@@ -86,7 +99,9 @@ class LocationTaskConsumer(context: Context, taskManagerUtils: TaskManagerUtilsI
      mTask ?: return
      val result = LocationResult.extractResult(intent)
      if (result != null) {
@@ -349,7 +418,15 @@ index cec619a..ec4d882 100644
      } else {
        try {
          mLocationClient.lastLocation
-@@ -171,11 +182,64 @@ class LocationTaskConsumer(context: Context, taskManagerUtils: TaskManagerUtilsI
+@@ -144,6 +159,7 @@ class LocationTaskConsumer(context: Context, taskManagerUtils: TaskManagerUtilsI
+ 
+   //region private
+   private fun startLocationUpdates() {
++    if (isAsleep()) return
+     val context = context ?: run {
+       Log.w(TAG, "The context has been abandoned")
+       return
+@@ -171,11 +187,97 @@ class LocationTaskConsumer(context: Context, taskManagerUtils: TaskManagerUtilsI
  
      try {
        mLocationClient.requestLocationUpdates(locationRequest, intent)
@@ -359,6 +436,39 @@ index cec619a..ec4d882 100644
      }
    }
  
++  // Road Less Travelled, the store version (src/config/release.ts, WATCH_ASLEEP): between trips this task is only kept
++  // ready. It asks for no location and runs no service until the phone says that a trip may have begun. Then it
++  // starts with the options it was given, and the app's own code takes over from the first places.
++  @Volatile private var mAwake = false
++  private val mAwakeTimer = Handler(Looper.getMainLooper())
++  private fun asleepUntil(): Long? = (mTask?.options?.get(ASLEEP_KEY) as? Number)?.toLong()
++  private fun isAsleep() = !mAwake && asleepUntil() != null
++  private fun awakeOver() {
++    mAwake = false
++    mAwakeTimer.removeCallbacksAndMessages(null)
++  }
++
++  @Synchronized
++  private fun wake(): Boolean {
++    val until = asleepUntil() ?: return false
++    if (mAwake) return true
++    if (System.currentTimeMillis() < until) return false // paused
++    mAwake = true
++    maybeStartForegroundService(true)
++    startLocationUpdates()
++    // nobody has taken over (the app's code couldn't start): never left running for nothing
++    mAwakeTimer.postDelayed({ sleepAgain() }, AWAKE_MAX)
++    return true
++  }
++
++  @Synchronized
++  private fun sleepAgain() {
++    if (!mAwake || asleepUntil() == null) return
++    awakeOver()
++    stopLocationUpdates()
++    maybeStartForegroundService()
++  }
++
 +  // Road Less Travelled: a short run of closer looks after a hint of movement, only for the quiet watch
 +  // (which asks once a minute). It replaces the watch's request and puts it back; nothing else changes.
 +  @Volatile private var mQuickUntil = 0L
@@ -414,22 +524,35 @@ index cec619a..ec4d882 100644
    private fun stopLocationUpdates() {
      mPendingIntent?.let {
        mLocationClient.removeLocationUpdates(it)
-@@ -188,9 +252,11 @@ class LocationTaskConsumer(context: Context, taskManagerUtils: TaskManagerUtilsI
+@@ -188,10 +290,16 @@ class LocationTaskConsumer(context: Context, taskManagerUtils: TaskManagerUtilsI
      if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {
        return
      }
 -    if (!isForegrounded) {
 -      Log.w(TAG, "Foreground location task cannot be started while the app is in the background!")
--      return
++    if (isAsleep()) {
++      if (mService != null) releaseService() // (one still on its way is let go as it arrives)
+       return
+     }
 +    // Road Less Travelled: a running service can be updated from the background, and a new one is
 +    // tried there too: Android allows it just after a reboot, an app update or a geofence event (the
 +    // moments this app is woken in the background). Elsewhere the start is refused and caught below.
 +    if (!isForegrounded && mService == null) {
 +      Log.i(TAG, "Trying to start the foreground location service from the background")
-     }
++    }
      val task = mTask ?: run {
        Log.w(TAG, "Location task is null")
-@@ -258,7 +324,7 @@ class LocationTaskConsumer(context: Context, taskManagerUtils: TaskManagerUtilsI
+       return
+@@ -245,6 +353,8 @@ class LocationTaskConsumer(context: Context, taskManagerUtils: TaskManagerUtilsI
+             // service to stop. Stop it now.
+             if (mTask == null) {
+               stopForegroundService()
++            } else if (isAsleep()) {
++              releaseService()
+             }
+           }
+ 
+@@ -258,7 +368,7 @@ class LocationTaskConsumer(context: Context, taskManagerUtils: TaskManagerUtilsI
      } else {
        // Restart the service with new service options.
        try {
@@ -438,7 +561,7 @@ index cec619a..ec4d882 100644
        } catch (e: RuntimeException) {
          if (!LocationTaskService.isStartRejected(e)) {
            throw e
-@@ -420,9 +486,70 @@ class LocationTaskConsumer(context: Context, taskManagerUtils: TaskManagerUtilsI
+@@ -420,9 +530,90 @@ class LocationTaskConsumer(context: Context, taskManagerUtils: TaskManagerUtilsI
    } //endregion
  
    companion object {
@@ -487,6 +610,24 @@ index cec619a..ec4d882 100644
 +      else -> SystemClock.elapsedRealtime() - maxOf(sAskedAt, sHeardAt)
 +    }
 +
++    /** Road Less Travelled: a trip may have begun. Only while an event is being delivered after which Android allows it. */
++    @JvmStatic
++    fun wakeForTrip(): Boolean {
++      var any = false
++      for (c in synchronized(sLive) { sLive.toList() }) {
++        try {
++          if (c.wake()) any = true
++        } catch (e: RuntimeException) {
++          Log.w(TAG, "Could not wake for a trip", e)
++        }
++      }
++      return any
++    }
++
++    /** Road Less Travelled: is there a task that sleeps between trips? (False while a trip is recorded.) */
++    @JvmStatic
++    fun sleeps(): Boolean = synchronized(sLive) { sLive.toList() }.any { it.asleepUntil() != null }
++
 +    /** Road Less Travelled: closer looks for the quiet watch, for at most this long. False when it isn't watching. */
 +    @JvmStatic
 +    fun quickLooks(ms: Long, gps: Boolean, done: Runnable): Boolean {
@@ -499,6 +640,8 @@ index cec619a..ec4d882 100644
 +      for (c in synchronized(sLive) { sLive.toList() }) c.endQuick(true)
 +    }
 +
++    private const val ASLEEP_KEY = "asleep"
++    private const val AWAKE_MAX = 180_000L
 +    internal const val WATCH_INTERVAL = 60_000L
 +    private const val QUICK_INTERVAL = 10_000L
      private const val TAG = "LocationTaskConsumer"

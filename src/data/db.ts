@@ -146,6 +146,11 @@ const MIGRATIONS: string[] = [
   UPDATE pin_boards SET user_id = COALESCE((SELECT CASE WHEN json_valid(v) THEN json_extract(v, '$.id') END FROM kv WHERE k = 'me'), 'local') WHERE user_id = 'local';
   UPDATE pins SET user_id = COALESCE((SELECT CASE WHEN json_valid(v) THEN json_extract(v, '$.id') END FROM kv WHERE k = 'me'), 'local') WHERE user_id = 'local';
   `,
+  // v12 (additive): what the backup last had of a trip's own words, as this phone knows (services/sync.ts, `settleWords`), so a
+  // note written on another phone since is told from one this phone changed. NULL: not known.
+  `
+  ALTER TABLE journeys ADD COLUMN sent_words TEXT;
+  `,
 ];
 
 /**

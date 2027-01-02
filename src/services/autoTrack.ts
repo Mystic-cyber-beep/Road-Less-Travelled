@@ -14,6 +14,8 @@ import { AutoTrackState, RecordingState, store, toast } from '../state/store';
 import { LOCATION_OFF, LOCATION_TASK, askAllTheTime, currentRec, discardJourney, finishJourney, permissionStatus, splitNow, splitTrip, startAutoCheck, stillRecording, startWatching, syncUpdates, updateRec } from './tracking';
 import { bounded } from '../core/bounded';
 import { onAccountChange } from '../state/accountChange';
+import { asleepZone, leftWalking } from '../core/asleep';
+import { WATCH_ASLEEP } from '../config/release';
 import { newStopWatch, stepStopWatch } from '../core/stopWatch';
 import { WalkFix, walkDistanceOf, walkPoints } from '../core/walk';
 import { ALONG, walkedAnyway } from '../core/smallWalks';
@@ -89,6 +91,18 @@ const what = (s: AutoTrackState) => (s.enabled && s.walks ? 'drives and walks' :
  */
 export const wantsWatcher = (s: AutoTrackState = store.get().autoTrack) => Platform.OS === 'android' && watchingOn(s);
 
+/** The store version on Android: nothing runs between trips, and the phone wakes the app (config/release.ts). */
+export const sleepsBetween = () => WATCH_ASLEEP && Platform.OS === 'android';
+/** What the app does between trips, in the words every page uses, after "With automatic recording on, ". */
+export const between = () => (sleepsBetween()
+  ? 'nothing of the app runs between trips. Your phone wakes it when you leave the place you stopped, or when it notices you driving or walking. Then it checks for a few minutes, with GPS.'
+  : Platform.OS === 'android'
+    ? 'the app uses rough positions from Wi-Fi and the mobile network between trips. When your phone notices movement, it checks more closely for a short while, with GPS if needed.'
+    : 'your iPhone’s own low-power location system notices when you leave the place you stopped. Then the app checks for a few minutes, with GPS.');
+/** Places measured before this belong to what came before (a trip just finished), not to a new one. Infinity: a trip is being put away. */
+let sleptAt = 0;
+export const fellAsleep = (at = Date.now()) => { sleptAt = at; };
+
 /** `paused`: a trip was left paused. Nothing is recorded until somebody presses Resume or Finish, so nothing is "ready". */
 export function watchNotice(s: AutoTrackState = store.get().autoTrack, now = Date.now(), paused = false): { title: string; body: string } {
   if (paused) return { title: 'Your trip is paused', body: 'Nothing is recorded until you press Resume. Tap to open.' };
@@ -101,7 +115,7 @@ export function watchNotice(s: AutoTrackState = store.get().autoTrack, now = Dat
 let watcherInProcess = false;
 
 /** Why a start failed, without any location: Android's reason, what noticed the move, app state. */
-function blockedDetail(via: 'zone' | 'watcher'): string {
+function blockedDetail(via: 'zone' | 'watcher' | 'movement' | 'opened'): string {
   const { AppState } = require('react-native');
   const err = require('./tracking').lastStartError ?? 'unknown';
   return `${err} · noticed by ${via} · app ${AppState.currentState ?? '?'} · watcher ${watcherInProcess ? 'started this run' : 'not started this run'}`;
@@ -114,6 +128,7 @@ const WATCH_SINCE = 'auto:watchSince';
  */
 export async function watchRunning(): Promise<boolean> {
   if (!(await Location.hasStartedLocationUpdatesAsync(LOCATION_TASK).catch(() => false))) return false;
+  if (sleepsBetween()) return true; // no service runs, and none should: registered is all there is
   return (require('./motion') as typeof import('./motion')).watching() ?? true;
 }
 /** It comes to the front a moment after it was asked to. */
@@ -231,7 +246,7 @@ export async function resumeAutoTrack() {
 
 /** The watch was on, but this is a new app process: the phone (or an update) closed it. */
 async function noteLost() {
-  if (watcherInProcess || !((await kvGet<number>(WATCH_SINCE, 0)) > 0)) return;
+  if (sleepsBetween() || watcherInProcess || !((await kvGet<number>(WATCH_SINCE, 0)) > 0)) return;
   await kvSet(WATCH_SINCE, 0);
   await logAuto('watch-lost');
 }
@@ -284,10 +299,19 @@ async function ensure(known: () => void) {
   known();
   if (!moved) await sayBlocked(told).catch(() => {});
   if (moved) return armHere();
+  if (sleepsBetween() && (await onTheWay(s).catch(() => false))) return beginWoken([], 'opened');
   await restoreZone();
   const running = await Location.hasStartedGeofencingAsync(ZONE_TASK).catch(() => false);
   if (!running) await armHere();
   else await ensureWatcher();
+}
+
+/** The store version, opened in the middle of a drive nothing noticed: no watch is running that would see it, so it begins now. */
+async function onTheWay(s: AutoTrackState): Promise<boolean> {
+  if (!s.enabled || !isAutoActive(s)) return false;
+  const anchor = await kvGet<Parked | null>(ANCHOR_KEY, null), known = await bounded(() => Location.getLastKnownPositionAsync({ maxAge: 60_000, requiredAccuracy: 100 }), 2000);
+  const p = known.state === 'done' ? known.value : null;
+  return !!anchor && !!p && (p.coords.speed ?? 0) >= 5 && haversine([anchor.lon, anchor.lat], [p.coords.longitude, p.coords.latitude]) > 200;
 }
 
 /** While it isn't known whether a trip was missed or is happening now, what the watcher sees waits for the answer. */
@@ -319,6 +343,9 @@ export function tripOver() {
   const me = { done, settled: () => { if (over === me) over = null; go(); end(); } };
   over = me;
 }
+
+/** The phone never said where (ARMING in tracking.ts): what it notices from now on is a new trip, and doesn't wait for that. */
+export const overAnyway = () => over?.settled();
 
 /** Android didn't let a drive start by itself since the app was last open: said here too, once. */
 const BLOCKED_SAID = 'auto:blockedSaid';
@@ -481,12 +508,13 @@ async function onLeftZone() {
     await bounded(deciding, 25_000);
     if (movedAt >= asked || (await currentRec())) return;
   }
-  if (await stillThere()) return;
+  if (!sleepsBetween() && (await stillThere())) return; // (asleep, no watch would see them leave after all: the check decides)
   if (s.pausedUntil) {
     if (s.pausedUntil > Date.now()) { await logAuto('paused'); return armHere(); } // paused: just move the zone along
     await ridesFrom(s.pausedUntil);
     await saveAutoTrack({ ...s, pausedUntil: null });
   }
+  if (sleepsBetween()) return beginWoken([], 'zone');
   const via = 'zone';
   // walking away? then the steps say since when, and the watch's own looks on the way out are its first places
   const steps = !s.walks ? [] : Platform.OS === 'ios' ? await lately() : await stepReadings(), now = Date.now();
@@ -866,15 +894,47 @@ async function waitFromHere() {
   guard = null;
   if (await currentRec()) return; // the next trip has begun already
   if (!watchingOn(s)) return stopZone();
-  await armHere(true);
+  // asleep between trips, the service and its notice stay until this is done. It has listened all along: a phone that still knows
+  // no place won't soon, and the wide zone that travelled with the trip stays round its last one (guardTrip)
+  await armHere(true, sleepsBetween() ? 4000 : undefined);
 }
 
-/** `after`: a trip has just ended, so the place on file is where it began. */
-async function armHere(after = false) {
+/** The store version: woken because a trip may have begun. `seed`: the first places since. */
+async function beginWoken(seed: Location.LocationObject[], via: 'zone' | 'movement' | 'opened') {
+  const now = Date.now(), s = store.get().autoTrack, M = require('./motion') as typeof import('./motion');
+  const door = await kvGet<Parked | null>(ANCHOR_KEY, null), set = s.walks && door ? leftWalking(M.motionEvents(), now) : null;
+  const auto = () => (door && set != null ? newFootState(now, [door.lon, door.lat], { from: Math.max(set, door.at), steps: 0 }) : newDetectState(now));
+  let started = await startAutoCheck(auto(), store.get().settings.defaultRole, seed);
+  if (started === 'failed') { // the service may still be on its way up
+    await new Promise((r) => setTimeout(r, WOKEN.again));
+    started = await startAutoCheck(auto(), store.get().settings.defaultRole, seed);
+  }
+  if (started === 'busy') return;
+  if (started === 'started') { blockedAt = 0; began = noted(via === 'zone' ? 'fence' : via === 'movement' ? 'woken by movement' : 'unknown'); await logAuto('checking', via === 'zone' ? undefined : via === 'opened' ? 'the app was opened on the way' : set != null ? 'woken: walking' : 'woken: in a vehicle'); return; }
+  // the next places try again; said once for one setting-off, not for every few seconds of it
+  const first = Date.now() - blockedAt > WOKEN.quiet;
+  if (first) {
+    blockedAt = Date.now();
+    await logAuto('blocked', blockedDetail(via));
+    await notifyPossibleDrive().catch(() => {});
+  }
+  if (first || via === 'zone') await armHere(); // a new zone from here: another chance a little further on
+}
+let blockedAt = 0;
+export const WOKEN = { again: 1500, quiet: 5 * 60_000 };
+
+/** Where the last trip ended, if that was just now: its own last place. */
+async function lastPoint(): Promise<Location.LocationObject | null> {
+  const p = await (await getDb()).getFirstAsync<{ t: number; lat: number; lon: number; acc: number | null }>('SELECT t, lat, lon, acc FROM points WHERE journey_id = (SELECT id FROM journeys ORDER BY started_at DESC LIMIT 1) AND t > ? AND t <= ? ORDER BY t DESC LIMIT 1', Date.now() - 10 * 60_000, Date.now()).catch(() => null);
+  return p && (p.acc ?? 0) <= 100 ? { timestamp: p.t, coords: { latitude: p.lat, longitude: p.lon, accuracy: p.acc, speed: null } } as Location.LocationObject : null;
+}
+
+/** `after`: a trip has just ended, so the place on file is where it began. `wait`: for a place, when none is known. */
+async function armHere(after = false, wait = 20_000) {
   // Watching begins before the search for a position, which can take 24 seconds: Android refuses to let it
   // start once the app has been left. Until the position is found, its first fix is where it watches from
   // (the last place could be far away, and being here would look like setting off).
-  if (wantsWatcher() && !watcherInProcess && !(await watchRunning())) {
+  if (wantsWatcher() && !sleepsBetween() && !watcherInProcess && !(await watchRunning())) {
     const before = await kvGet<unknown>(ANCHOR_KEY, null);
     await kvSet(ANCHOR_KEY, null);
     if (!(await ensureWatcher()) && before) await kvSet(ANCHOR_KEY, before);
@@ -882,18 +942,20 @@ async function armHere(after = false) {
   // indoors or with GPS lost the phone may never answer: watch without a fresh position then
   const known = await bounded(() => Location.getLastKnownPositionAsync({ maxAge: 3 * 60_000, requiredAccuracy: 300 }), 4000);
   let pos = known.state === 'done' ? known.value : null;
+  if (!pos && sleepsBetween()) pos = await lastPoint(); // no waiting: the service stops once this is done
   // a minute old (a paused trip is only looked at that often) can be a kilometre back
   const here = (p: Location.LocationObject) => kvSet(ANCHOR_KEY, { lat: p.coords.latitude, lon: p.coords.longitude, at: Date.now(), acc: p.coords.accuracy ?? null });
-  if (!pos || Date.now() - pos.timestamp > 15_000) {
+  if (!pos || (!sleepsBetween() && Date.now() - pos.timestamp > 15_000)) {
     if (pos) await here(pos); // the phone can end the app before it answers
-    const fresh = await bounded(() => Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced, mayShowUserSettingsDialog: false }), pos ? 8000 : 20_000);
+    const fresh = await bounded(() => Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced, mayShowUserSettingsDialog: false }), pos ? 8000 : wait);
     if (fresh.state === 'done' && fresh.value && (!pos || (fresh.value.coords.accuracy ?? 999) <= 300)) pos = fresh.value;
   }
   if (!pos) { if (after && wantsWatcher()) await kvSet(ANCHOR_KEY, null); await logAuto('no-position'); await ensureWatcher(); return; } // (the watch's next look says where)
   await here(pos);
-  await ensureWatcher();
-  const misses = await kvGet<number[]>(MISSES_KEY, []);
-  await setZone(pos.coords.latitude, pos.coords.longitude, zoneRadius(misses, Date.now()));
+  if (!sleepsBetween()) await ensureWatcher();
+  const misses = await kvGet<number[]>(MISSES_KEY, []), radius = zoneRadius(misses, Date.now());
+  await setZone(pos.coords.latitude, pos.coords.longitude, sleepsBetween() ? asleepZone(radius, !!store.get().autoTrack.walks) : radius);
+  if (sleepsBetween()) await ensureWatcher(); // the zone first: after this nothing holds the app awake
   await logAuto('watching');
 }
 
@@ -918,10 +980,12 @@ export async function autoReadiness(): Promise<{ key: string; ok: boolean | null
       { key: 'notify', ok: p.notifications, text: p.notifications ? 'Notifications allowed (for the recording notice)' : 'Notifications are off: Android needs them to show recording is on', fix: 'settings' as const },
       { key: 'battery', ok: null, text: 'Battery: set Road Less Travelled to “Unrestricted” (Android can’t tell the app)', fix: 'battery' as const },
       ...(require('./motion').motionSupported() ? [require('./motion').motionAllowed()
-        ? { key: 'motion', ok: true, text: 'Movement sensing on: recording comes back if Android closes the app' }
-        : { key: 'motion', ok: false, text: 'Allow “Physical activity” so recording comes back if Android closes the app', fix: 'motion' as const }] : []),
+        ? { key: 'motion', ok: true, text: sleepsBetween() ? 'Movement sensing on: the phone can wake the app when you set off' : 'Movement sensing on: recording comes back if Android closes the app' }
+        : { key: 'motion', ok: false, text: sleepsBetween() ? 'Allow “Physical activity” so trips are noticed sooner, and short ones aren’t missed' : 'Allow “Physical activity” so recording comes back if Android closes the app', fix: 'motion' as const }] : []),
     ] : []),
-    ...(watchingOn(s) && !rec ? [Platform.OS === 'android'
+    ...(watchingOn(s) && !rec ? [sleepsBetween()
+      ? { key: 'watching', ok: watching && watcherOn, text: watching && watcherOn ? 'Ready: your phone will wake the app when you leave here. Nothing runs until then' : 'Not ready yet: tap to start from here', fix: 'arm' as const }
+      : Platform.OS === 'android'
       ? { key: 'watching', ok: watcherOn, text: watcherOn ? 'Watching quietly in the background (the “Ready for your next…” notification)' : 'Not watching yet: tap to start', fix: 'arm' as const }
       : { key: 'watching', ok: watching, text: watching ? `Watching for your next ${s.enabled ? 'drive' : 'walk'}` : 'Not watching yet: tap to start from here', fix: 'arm' as const }] : []),
     ...(watchingOn(s) ? [proven(log)] : []),
@@ -1058,6 +1122,10 @@ export async function onWatchFixes(locations: Location.LocationObject[]) {
   }
   if (deciding) await bounded(deciding, 25_000); // (a batch may take 30 seconds)
   if (deciding || (await currentRec())) return; // still opening: the next look is a minute away, and a false trip would hide a missed one
+  if (sleepsBetween()) {
+    const seen = locations.filter((l) => l.timestamp > sleptAt && Date.now() - l.timestamp < 5 * 60_000 && (l.coords.accuracy ?? 999) <= 100);
+    return seen.length ? beginWoken(seen, 'movement') : undefined;
+  }
   await restoreZone();
   const anchor = await kvGet<{ lat: number; lon: number; at: number } | null>(ANCHOR_KEY, null);
   const misses = await kvGet<number[]>(MISSES_KEY, []);

@@ -229,7 +229,7 @@ export async function startFakeSupabase(conn: { host: string; port: number; user
       if (q.get('limit')) sql += ` limit ${Number(q.get('limit'))}`;
       if (q.get('offset')) sql += ` offset ${Number(q.get('offset'))}`;
       const { rows, count } = await asRequester(authz, async (c) => ({
-        rows: (await c.query(sql, params)).rows,
+        rows: (await c.query(`select to_jsonb(t) as r from (${sql}) t`, params)).rows.map((x: any) => x.r), // as PostgREST does: times to the microsecond
         count: /count=exact/.test(prefer) ? (await c.query(countSql, params)).rows[0].n : null,
       }));
       const headers: Record<string, string> = {};
@@ -277,8 +277,10 @@ export async function startFakeSupabase(conn: { host: string; port: number; user
     if (req.method === 'POST' && (m = /^\/object\/list\/([a-z]+)$/.exec(path))) {
       const prefix = String(body.prefix ?? '').replace(/\/?$/, '/');
       const names = await asRequester(authz, (c) => c.query('select name from storage.objects where bucket_id = $1 and name like $2', [m![1], prefix + '%']));
-      const next = [...new Set(names.rows.map((r: any) => r.name.slice(prefix.length).split('/')[0]))];
-      return send(res, 200, next.map((name) => ({ name, id: null })));
+      // a page at a time, as the real one: a folder has no id, a file has
+      const next = new Map<string, boolean>(names.rows.map((r: any) => { const [name, ...deeper] = r.name.slice(prefix.length).split('/'); return [name, !deeper.length]; }));
+      const from = Number(body.offset ?? 0), page = [...next].sort((a, b) => (a[0] < b[0] ? -1 : 1)).slice(from, from + Number(body.limit ?? 100));
+      return send(res, 200, page.map(([name, file]) => ({ name, id: file ? `id-${name}` : null })));
     }
     if (req.method === 'POST' && (m = /^\/object\/sign\/([a-z]+)\/(.+)$/.exec(path))) {
       const found = await asRequester(authz, (c) => c.query('select 1 from storage.objects where bucket_id = $1 and name = $2', [m![1], decodeURIComponent(m![2])]));

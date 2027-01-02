@@ -20,9 +20,11 @@ export const startLocationUpdatesAsync = async (_task: string, options: any) => 
   // Android can refuse to start a foreground service from the background
   if (g.__loc.failStart) throw new Error('ForegroundServiceStartNotAllowedException');
   // as on Android (with the app's patch): from the background, only a running service can be changed
-  if (g.__loc.foreground === false && !up()) throw new Error('ForegroundServiceStartNotAllowedException');
-  if (g.__loc.running !== undefined) g.__loc.running = true;
-  g.__loc.started = true; g.__loc.starts++; g.__loc.options = options;
+  // (the store version going to sleep starts no service, so it is always allowed; woken by the phone, `awake`, it has one)
+  const service = up() && (g.__loc.options.asleep == null || g.__loc.awake);
+  if (g.__loc.foreground === false && options.asleep == null && !service) throw new Error('ForegroundServiceStartNotAllowedException');
+  if (g.__loc.running !== undefined) g.__loc.running = options.asleep == null;
+  g.__loc.started = true; g.__loc.starts++; g.__loc.options = options; g.__loc.awake = false;
 };
 export const GeofencingEventType = { Enter: 1, Exit: 2 };
 export const startGeofencingAsync = async (task: string, regions: any[]) => { g.__loc.geofence = { task, regions }; };

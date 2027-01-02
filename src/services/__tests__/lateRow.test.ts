@@ -85,8 +85,8 @@ d('held back until everything is deleted', () => {
 
   test('she signs out and deletes everything, then somebody of her family signs in: the family and her shared roads arrive; and what was hers still can’t', async () => {
     const { p, uid: ann } = await phone(); const db = () => p.db.getDb(), road = "INSERT INTO explored (user_id, piece_id, way_id, seq, lon1, lat1, lon2, lat2, len, first_at, last_at, synced) VALUES (?, 'r-1', 7, 0, 138.6, -34.9, 138.61, -34.9, 50, 1, 1, 0)";
-    await (await db()).runAsync(road, ann); await p.sync.fullSync(); await p.cloud.createFamily('Family'); const code = p.store.get().cloud.inviteCode!; await p.cloud.signOut();
-    await p.cloud.signUp(mail(`bea${n}`), pass); await p.cloud.joinFamily(code); await p.cloud.signOut(); await p.cloud.signIn(mail(`b${n - 1}`), pass); await p.cloud.signOut();
+    await (await db()).runAsync(road, ann); await p.sync.fullSync(); await p.cloud.createFamily('Family', true); const code = p.store.get().cloud.inviteCode!; await p.cloud.signOut();
+    await p.cloud.signUp(mail(`bea${n}`), pass); await p.cloud.joinFamily(code, true); await p.cloud.signOut(); await p.cloud.signIn(mail(`b${n - 1}`), pass); await p.cloud.signOut();
     await p.exp.deleteEverything(); await p.cloud.setCloudConfig({ url: fake.url, anonKey: fake.anonKey }); await p.cloud.signIn(mail(`bea${n}`), pass); await p.sync.fullSync();
     const shared = async () => [(await (await db()).getAllAsync<any>('SELECT user_id FROM members')).map((x) => x.user_id).includes(ann), (await (await db()).getAllAsync('SELECT * FROM explored WHERE user_id = ?', ann)).length, p.store.get().members.length, p.store.get().cloud.error];
     expect(await shared()).toEqual([true, 1, 2, null]);

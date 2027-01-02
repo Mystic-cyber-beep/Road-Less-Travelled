@@ -25,13 +25,13 @@ let state: DayStepsState = 'ok';
 export const dayStepsState = () => state;
 
 /** What "Count my steps" does, where it is switched on. */
-export const STEPS_SAY = 'Your steps each day, beside its kilometres in Journeys, and on each walk you record. Your phone counts them, with the app closed too. They stay on this phone.';
+export const STEPS_SAY = 'Your steps each day, beside its kilometres in Journeys, and on each walk you record. Your phone counts them, with the app closed too. Only you see them.';
 /** Said instead while it is on but the phone can't do all of it. */
 export async function stepsNote(): Promise<string> {
   await syncStepDays();
-  return state === 'old' ? 'Steps on each walk you record. For whole days, Google Play services on this phone has to be updated first. They stay on this phone.'
+  return state === 'old' ? 'Steps on each walk you record. For whole days, Google Play services on this phone has to be updated first. Only you see them.'
     : state === 'no-permission' ? 'Your phone isn’t allowing it. Allow “Physical activity” for Road Less Travelled in your phone’s settings.'
-    : state === 'no' ? 'Steps on each walk you record. This phone didn’t let the app count whole days. They stay on this phone.' : '';
+    : state === 'no' ? 'Steps on each walk you record. This phone didn’t let the app count whole days. Only you see them.' : '';
 }
 
 async function keepCounting(): Promise<DayStepsState> {
