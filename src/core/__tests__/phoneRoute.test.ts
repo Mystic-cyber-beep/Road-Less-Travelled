@@ -250,6 +250,15 @@ describe('faults found on real Adelaide roads (realTrips.test)', () => {
     const w = phoneWay(semaphore(3000), m(26, -18), m(1490, -310))!;
     expect(w.steps[1]).toMatchObject({ turn: 'u-turn', road: 'Semaphore Road' }); expect(w.steps[1].at).toBeLessThan(40);
   });
+  // the real shape of Seaview Road beside Henley Square: divided for a hundred metres, with a gap joining the two sides
+  test('a gap in the median is no place to set off from, and the other kerb is not forgotten because of it', () => {
+    const main = (id: number, pts: [number, number][], n: number[], o: Partial<Way> = {}) => street(id, pts, n, 'Seaview Road', { h: 'secondary', ms: 50, ...o });
+    const g = net([main(1, [[-35, 21], [-32, 7], [-17, -55], [-5, -107], [-1, -130]], [1, 2, 3, 4, 5], { ow: 1 }), main(2, [[-1, -130], [-10, -106], [-23, -56], [-33, -14]], [5, 6, 7, 8], { ow: 1 }), main(3, [[-33, -14], [-41, 25]], [8, 9], { ow: 1 }), main(4, [[-41, 25], [-45, 50], [-46, 59]], [9, 10, 11], { ow: 1 }), main(5, [[-46, 59], [-40, 41], [-35, 21]], [11, 12, 1], { ow: 1 }),
+      main(6, [[-32, 7], [-33, 2]], [2, 13], { h: 'secondary_link', ow: 1, ms: undefined }), street(7, [[-33, 2], [-33, -14]], [13, 8], undefined, { h: 'secondary_link', ow: 1 }), street(8, [[-41, 25], [-35, 21]], [9, 1], undefined, { h: 'secondary_link', ow: 1 }),
+      main(9, [[-46, 59], [-77, 200], [-250, 1300]], [11, 14, 15]), main(10, [[-1, -130], [53, -365]], [5, 16]), street(11, [[53, -365], [174, -358]], [16, 17], 'South Street'), street(12, [[174, -358], [76, -132], [54, 9], [26, 253], [-220, 1300]], [17, 18, 19, 20, 21], 'Military Road'), street(13, [[-220, 1300], [-250, 1300], [-260, 1500]], [21, 15, 22], 'Grange Road')]);
+    const w = phoneWay(g, m(0, 0), m(-258, 1490))!;
+    expect(w.distance).toBeLessThan(1600); expect(w.line[1][1]).toBeGreaterThan(w.line[0][1]); expect(w.steps.some((x) => x.road === 'South Street' || x.turn === 'u-turn')).toBe(false);
+  });
   test('a place beside a divided road is reached on its own side', () => {
     const g = net([...divided(), street(7, [[0, 0], [14, 0]], [1, 6]), street(8, [[14, 1000], [400, 1000], [400, 0], [14, 0]], [4, 7, 8, 6], 'Back Road', { h: 'secondary' })]);
     expect(phoneWay(g, m(399, 400), m(-20, 900))!.line.slice(-1)[0][0]).toBeCloseTo(m(0, 900)[0], 5); // the far side is nearer by road, and 14 m further on foot

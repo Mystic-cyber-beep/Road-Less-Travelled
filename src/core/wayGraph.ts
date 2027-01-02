@@ -253,7 +253,8 @@ export class WayGraph {
   find(from: LonLat, to: LonLat, o: { heading?: number | null; wish?: Wish } = {}): Found | null { return allOf(this.finding(from, to, o)); }
   *finding(from: LonLat, to: LonLat, o: { heading?: number | null; wish?: Wish } = {}): Work<Found | null> {
     const moving = !this.walk && o.heading != null && o.heading >= 0;
-    let S = yield* this.nearing(from, 2000, moving ? 8 : 4, moving), E = yield* this.nearing(to);
+    let S = yield* this.nearing(from, 2000, 8, moving), E = this.kerbs(yield* this.nearing(to, 2000, 8));
+    if (!moving) S = this.kerbs(S);
     if (!S.length || !E.length) return null;
     const first = yield* this.between(S, E, from, to, o);
     if (first) return first;
@@ -263,11 +264,15 @@ export class WayGraph {
     E = yield* this.nearing(to, Math.min(2000, E[0].off + 400), 40, false, 400);
     return (yield* this.between(S, E, from, to, o)) ?? (moving ? yield* this.between(S, E, from, to, o, true) : null);
   }
+  /** Where a car may be standing: not in the gap of a median or on a slip road on the far side of a big road from the place. Those would take the places of real kerbs, and be charged for turning out of the gap. */
+  private kerbs(l: Spot[]): Spot[] {
+    const link = (s: Spot) => this.ways[this.ew[s.edge]].h.endsWith('_link'), big = l.find((s) => { const w = this.ways[this.ew[s.edge]]; return !!w.ow && RANK[w.h] >= 3 && !link(s); });
+    return (this.walk || !big ? l : l.filter((s) => !link(s) || s.off < big.off)).slice(0, 4);
+  }
   /** Another side of a big divided road from the place: a walk across the traffic, which the nearer side saves. */
   private across(l: Spot[], p: LonLat): (s: Spot) => number {
     const big = l.filter((s) => { const w = this.ways[this.ew[s.edge]]; return !!w.ow && RANK[w.h] >= 3 && !w.h.endsWith('_link'); });
-    // (and nobody parks on a slip road, or in the gap of a median, beside one)
-    return (s) => (!this.walk && big.some((b) => b.off > 1 && s.off > b.off + 5 && (this.ways[this.ew[s.edge]].h.endsWith('_link') || Math.abs(turnBy(bearing(p, b.at), bearing(p, s.at))) < 60)) ? 90 : 0);
+    return (s) => (!this.walk && big.some((b) => b.off > 1 && s.off > b.off + 5 && Math.abs(turnBy(bearing(p, b.at), bearing(p, s.at))) < 60) ? 90 : 0);
   }
   /** `stuck`: nothing ahead leads there, so even a big road may be turned round on, if it goes both ways. */
   private *between(S: Spot[], E: Spot[], from: LonLat, to: LonLat, o: { heading?: number | null; wish?: Wish }, stuck = false): Work<Found | null> {
