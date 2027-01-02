@@ -90,8 +90,8 @@ test('notifications are asked about once, at the first Start by hand, and never 
 });
 
 test('one step at a time, and back again', () => {
-  expect(FIRST_STEPS.map(stepAfter)).toEqual(['person', 'wheels', 'start', 'start']);
-  expect(FIRST_STEPS.map(stepBefore)).toEqual([null, 'welcome', 'person', 'wheels']);
+  expect(FIRST_STEPS.map(stepAfter)).toEqual(['person', 'wheels', 'food', 'start', 'start']);
+  expect(FIRST_STEPS.map(stepBefore)).toEqual([null, 'welcome', 'person', 'wheels', 'food']);
 });
 
 test('“On foot” always shows you walking; a vehicle goes back to automatic; the choice reads back the same', () => {

@@ -184,12 +184,50 @@ function explain(faults: string[], r: { line: LonLat[]; steps: RouteStep[] }, on
   }
   return out2.join('\n');
 }
+/** The shortest lawful way by distance alone, in metres, from each of these roads (and the way along it): none of the way-finder's own opinions, so it can be measured against. Turning back across the gap of a median doesn't count: the judge has nobody sent that way. */
+function shortest(g: WayGraph, from: { d: number; left: number }[], to: LonLat): number {
+  const ends = new Map(g.near(to).map((s) => [s.edge, s])), dist = new Map<number, number>(), prev = new Map<number, number>(), queue: [number, number][] = [];
+  const put = (v: number, d: number, by?: number) => { if (v >= (dist.get(d) ?? Infinity)) return; dist.set(d, v); if (by != null) prev.set(d, by); let i = queue.length; queue.push([v, d]); while (i) { const p = (i - 1) >> 1; if (queue[p][0] <= v) break; [queue[p], queue[i]] = [queue[i], queue[p]]; i = p; } };
+  const take = () => { const top = queue[0], x = queue.pop()!; if (queue.length) { queue[0] = x; for (let i = 0; ;) { let k = 2 * i + 1; if (k >= queue.length) break; if (queue[k + 1]?.[0] < queue[k][0]) k++; if (queue[k][0] >= queue[i][0]) break; [queue[k], queue[i]] = [queue[i], queue[k]]; i = k; } } return top; };
+  for (const f of from) put(f.left, f.d);
+  while (queue.length) {
+    const [v, d] = take(); if (v > dist.get(d)!) continue;
+    if (ends.has(d >> 1)) return v; // to the end of the road it's on: the same for every start
+    const p = prev.get(d), l = g.line(d), q = p == null ? null : g.line(p);
+    for (const b of g.from(g.end(d))) {
+      if (!g.allowed(d, b)) continue;
+      const o = g.line(b), by = Math.abs(turnBy(bearing(l[l.length - 2], l[l.length - 1]), bearing(o[0], o[1])));
+      if (by > 150 || (q && g.length(d) <= 45 && !g.way(d).rb && Math.abs(turnBy(bearing(q[q.length - 2], q[q.length - 1]), bearing(o[0], o[1]))) >= 150)) continue;
+      put(v + g.length(b), b, d);
+    }
+  }
+  return Infinity;
+}
+/** How much longer the trip has to be because the car stands on that side of a divided road and can only set off that way: nothing, when it may go either way from the kerb or the way it went is the shorter. */
+function forced(g: WayGraph, line: LonLat[], from: LonLat, to: LonLat): number {
+  const left = (s: { edge: number; along: number }, d: number) => (d & 1 ? s.along : g.length(d) - s.along), both = (s: { edge: number }) => [s.edge * 2, s.edge * 2 + 1].filter((d) => g.open(d));
+  const at = g.near(line[0], 50, 6)[0]; if (!at) return 0;
+  if (both(at).length > 1) return 0;
+  const mine = shortest(g, both(at).map((d) => ({ d, left: left(at, d) })), to), any = shortest(g, g.near(from, 2000, 8).filter((s) => !g.way(s.edge * 2).h.endsWith('_link')).flatMap((s) => both(s).map((d) => ({ d, left: left(s, d) }))), to);
+  return mine < Infinity ? Math.max(0, mine - any) : 0;
+}
 /** The roads under a line. */
 function roadsOf(g: WayGraph, line: LonLat[]): { w: Way; at: number }[] {
   const out: { w: Way; at: number }[] = []; let at = 0;
   for (let i = 1; i < line.length; i++) { const len = haversine(line[i - 1], line[i]), mid = lerp(line[i - 1], line[i], 0.5), s = len > 0.5 ? g.near(mid)[0] : undefined; if (s) out.push({ w: g.way(s.edge * 2), at }); at += len; }
   return out;
 }
+
+test('the judge: only the way a kerb forces at the start is let off, by what it must cost and no more', () => {
+  const at = (x: number, y: number): LonLat => [138 + x / 91_000, -35 + y / 110_574], road = (id: number, pts: [number, number][], n: number[], ow = 0) => ({ id, h: 'secondary', nm: `R${id}`, c: pts.map(([x, y]) => at(x, y)), n, ...(ow ? { ow } : {}) }) as Way;
+  // a divided road, its left side going west: to go east is round a block of 200 m, or a kilometre round
+  const g = new WayGraph([road(1, [[1000, 0], [0, 0], [-300, 0]], [1, 2, 3], 1), road(2, [[-300, 0], [-300, -12]], [3, 4]), road(3, [[-300, -12], [0, -12], [1000, -12]], [4, 5, 6], 1), road(4, [[1000, 0], [1000, -12], [2000, -12]], [1, 6, 7]), road(5, [[-300, 0], [-300, 200], [1000, 200], [1000, 0]], [3, 8, 9, 1])], noRules());
+  const from = at(100, 5), to = at(1900, -12), west = [at(100, 0), at(0, 0)], east = [at(100, -12), at(1000, -12)];
+  const extra = forced(g, west, from, to);
+  expect(Math.round(extra / 20) * 20).toBe(1220); // round the block, not back across the gap at the end, which would be 812
+  expect(forced(g, east, from, to)).toBe(0); // set off the short way: nothing is let off
+  expect(forced(g, [at(1100, -12), at(1500, -12)], at(1100, -10), to)).toBe(0); // may go either way from the kerb: nor here
+});
 
 for (const [set, trips, left] of [['South Australia', ADELAIDE, true], ['Bayreuth', BAYREUTH, false]] as const)
   (SQUARES && PACK ? test : test.skip)(`${set}: the trips`, async () => {
@@ -213,7 +251,8 @@ for (const [set, trips, left] of [['South Australia', ADELAIDE, true], ['Bayreut
       const j = judge(r.line, r.steps, roads, rules, all.rules, left, whole.near(r.line[r.line.length - 1]).map((x) => whole.way(x.edge * 2).nm?.split(';')[0].trim() ?? '')), km = r.distance / 1000, straight = haversine(t.from, t.to) / 1000, off = haversine(r.line[r.line.length - 1], t.to), best = whole.find(t.from, t.to, { wish: { dirt: 'avoid' }, heading: t.heading });
       why.push(...j.wrong);
       if (off > (t.near ?? 120)) why.push(`ends ${Math.round(off)} m from the place`);
-      if (km > t.most) why.push(`${km.toFixed(1)} km is too far round`);
+      // `most` is from the place, whichever way the car faces: setting off the only way the kerb allows may cost some more, and only as much as it must
+      if (km > t.most && km > t.most + forced(whole, r.line, t.from, t.to) / 1000) why.push(`${km.toFixed(1)} km is too far round`);
       if (best && !t.prefs && r.duration > best.duration * 1.12 + 60) why.push(`${Math.round(best.duration / 60)} min is possible`);
       const kmh = km / (r.duration / 3600); if (kmh < 14 || kmh > 95) why.push(`${Math.round(kmh)} km/h on average`);
       if (j.small > Math.max(400, r.distance * 0.06) && !t.prefs) why.push(`${Math.round(j.small)} m of small streets in the middle`);

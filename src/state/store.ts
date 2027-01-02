@@ -1,5 +1,6 @@
 import type { MapFocus } from '../core/mapSpot';
 import { useSyncExternalStore } from 'react';
+import type { Eats } from '../core/eat';
 import type { PurposeKey, PurposePrefs } from '../core/purpose';
 
 export interface Me {
@@ -97,7 +98,7 @@ export interface AppState {
   news: { text: string; icon?: string }[] | null;
   settings: { allowUnsealed: boolean; allow4wd: boolean; maxDetour: number; defaultRole: 'driver' | 'passenger'; units: 'auto' | 'km' | 'mi' };
   /** A place chosen in search, shown on the Explore map. */
-  destination: { name: string; detail: string; lonlat: [number, number]; bbox?: [number, number, number, number] } | null;
+  destination: { name: string; detail: string; lonlat: [number, number]; bbox?: [number, number, number, number]; /** somewhere to eat: what the map has of it (services/placeSearch.ts) */ eat?: { id: string; eats: Eats } } | null;
   /** Ask the Explore map to fly somewhere (e.g. "show on map" from a discovery). */
   focus: MapFocus | null;
   /** Ask the Home tab to show the live map (set by openLiveMap). */

@@ -17,6 +17,8 @@ import { FollowBar } from '../../components/FollowBar';
 import { CarryOn } from '../../components/CarryOn';
 import { Home } from '../../components/home/Home';
 import { PinButton, Sheet } from '../../components/PinButton';
+import { EatCard } from '../../components/FoodNeeds';
+import type { Eats } from '../../core/eat';
 import { MapRangeSheet, MapRangeSummary } from '../../components/MapRangePicker';
 import { ALL_TIME } from '../../core/mapRange';
 import { setMapRange, useRangeMap } from '../../services/mapRange';
@@ -817,7 +819,7 @@ function PlaceAbout({ p, style, onMap, onLeave }: { p: Place; style: StyleProp<V
 }
 
 function PanelView({ panel: asked, setPanel, destination, wander, onSurprise, onExploreRoute, routeLoading, here, onSavePlace }: {
-  panel: Panel; setPanel: (p: Panel) => void; destination: { name: string; detail: string; lonlat: LonLat } | null; wander: boolean;
+  panel: Panel; setPanel: (p: Panel) => void; destination: { name: string; detail: string; lonlat: LonLat; eat?: { id: string; eats: Eats } } | null; wander: boolean;
   onSurprise: (again: boolean) => void; onExploreRoute: () => void; routeLoading: boolean;
   here: LonLat | null; onSavePlace: (p: Place) => void;
 }) {
@@ -891,6 +893,7 @@ function PanelView({ panel: asked, setPanel, destination, wander, onSurprise, on
             </View>
             {close}
           </Row>
+          {destination.eat ? <EatCard at={{ name: destination.name, lonlat: destination.lonlat, id: destination.eat.id, eat: destination.eat.eats }} /> : null}
           <Row>
             <Button title={NAVIGATION ? 'Take me there' : 'Navigate'} kind="cta" icon="navigate" style={{ flex: 1 }} onPress={() => { openDirections(destination.lonlat, { names: [destination.name] }); }} />
             <Button title="Explore route" icon="git-branch" kind="secondary" style={{ flex: 1 }} loading={routeLoading} onPress={onExploreRoute} />

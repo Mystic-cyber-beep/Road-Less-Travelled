@@ -18,17 +18,18 @@ const HOME: Record<string, Record<string, string>> = {
     'map look': '<MapChips', 'day or night map': '<DayNight', 'kilometres or miles': 'units: u', 'which maps app': 'setNavApp(', 'dirt roads': 'allowUnsealed: v', '4WD tracks': 'allow4wd: v',
     'detour': 'maxDetour: d', 'offline maps': "'/offline'", 'reported places': "'/place-reports'",
   },
-  Privacy: { 'account and backup': "'/account'", 'privacy and your data': "'/privacy'", help: "page: 'help'" },
+  Privacy: { 'account and backup': "'/account'", 'privacy and your data': "'/privacy'", help: "page: 'help'", 'what you can eat': "page: 'food'" },
+  Food: { 'what you can eat': '<NeedsPicker' },
   Help: { support: 'LEGAL.support', 'problem report': "'/tracking-help'", version: 'appBuildLabel()', 'map credit': 'OpenStreetMap contributors' },
 };
 test.each(Object.entries(HOME).flatMap(([page, all]) => Object.entries(all).map(([what, how]) => [what, page, how])))('%s is on the page %s', (_what, page, how) => expect(body(page)).toContain(how));
 
-test('Profile has exactly the four rows of the page plan, and the other two pages are one row further in', () => {
+test('Profile has exactly the four rows of the page plan, and the other three pages are one row further in', () => {
   const keys = [...pages.slice(pages.indexOf('const PAGES'), pages.indexOf('as const satisfies')).matchAll(/^  (\w+): \['([^']+)'/gm)].map((m) => [m[1], m[2]]);
   const rows = [...profile.matchAll(/^  \['(\w+)', '[\w-]+', '([^']+)'\]/gm)].map((m) => [m[1], m[2]]);
   expect(rows).toEqual([['look', 'How it looks'], ['family', 'Family'], ['recording', 'Recording'], ['privacy', 'Account and privacy']]);
   for (const r of rows) expect(keys).toContainEqual(r); // a page is called what its row is
-  expect(keys.map((k) => k[0]).filter((k) => !rows.some((r) => r[0] === k)).sort()).toEqual(['help', 'map']);
+  expect(keys.map((k) => k[0]).filter((k) => !rows.some((r) => r[0] === k)).sort()).toEqual(['food', 'help', 'map']);
   expect(body('Look')).toContain("page: 'map'"); expect(body('Privacy')).toContain("page: 'help'");
 });
 test('Work is on Profile only for somebody who switched it on', () => { expect(profile).toMatch(/SHOW\.workReport \? work && <Way id="work"/); expect(profile).toContain('usesWork(s.purposePrefs)'); });

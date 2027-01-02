@@ -15,7 +15,8 @@ type Thing = { id: number; lon: number; lat: number; tags: Record<string, string
 const g = globalThis as any, HERE: [number, number] = [138.6007, -34.9285];
 let things: Thing[] = [], sent: { url: string; body: string }[] = [], down: '' | 'photon' | 'overpass' | 'all' = '', most = Infinity;
 const fold = (s: string) => s.toLowerCase().replace(/[’']/g, '').normalize('NFKD').replace(/[\u0300-\u036f]/g, '');
-const matches = (t: Record<string, string>, f: string) => [...f.matchAll(/\["([^"]+)"(?:(=|~|!~)"([^"]*)")?\]/g)].every(([, k, op, v]) => (!op ? k in t : op === '=' ? t[k] === v : op === '~' ? k in t && new RegExp(v).test(t[k]) : !(k in t) || !new RegExp(v).test(t[k])));
+/** a filter on the names of tags, `[~"^diet:"~"."]`, is understood as the server does */
+const matches = (t: Record<string, string>, f: string): boolean => [...f.matchAll(/\[~"([^"]+)"~"([^"]*)"\]/g)].every(([, k, v]) => Object.entries(t).some(([a, b]) => new RegExp(k).test(a) && new RegExp(v).test(b))) && [...f.matchAll(/\["([^"]+)"(?:(=|~|!~)"([^"]*)")?\]/g)].every(([, k, op, v]) => (!op ? k in t : op === '=' ? t[k] === v : op === '~' ? k in t && new RegExp(v).test(t[k]) : !(k in t) || !new RegExp(v).test(t[k])));
 const KEYS = ['place', 'highway', 'shop', 'amenity', 'leisure', 'tourism', 'natural', 'railway', 'aeroway'];
 beforeEach(async () => {
   await (await require('../../data/db').getDb()).runAsync("DELETE FROM kv WHERE k LIKE 'near:%'"); sent = []; down = ''; most = Infinity; pace.ms = 0; forgetAnswers(); forgetSearches(); forgetNearby();
@@ -49,7 +50,7 @@ describe('reading what was typed', () => {
   test.each([
     ['petrol', 'fuel', true, undefined], ['Petrol near me', 'fuel', true, undefined], ['nearest servo', 'fuel', true, undefined], ['cheap petrol', 'fuel', true, undefined], ['where is the nearest toilet?', 'toilets', true, undefined],
     ['coffee near me', 'coffee', true, undefined], ['chemist in Hahndorf', 'chemist', true, 'hahndorf'], ['take me to the nearest bottle o', 'bottleshop', true, undefined], ['fish and chips near glenelg', 'chips', true, 'glenelg'],
-    ['hahndorf toilets', 'toilets', false, 'hahndorf'], ['Victoria Park', 'park', false, 'victoria'], ['toliets', 'toilets', false, undefined], ['resturant', 'food', false, undefined], ['chemst', 'chemist', false, undefined], ['find me a café', 'coffee', true, undefined],
+    ['hahndorf toilets', 'toilets', false, 'hahndorf'], ['Victoria Park', 'park', false, 'victoria'], ['toliets', 'toilets', false, undefined], ['resturant', 'restaurant', false, undefined], ['chemst', 'chemist', false, undefined], ['find me a café', 'coffee', true, undefined],
   ])('%s', (q, id, sure, where) => { const { near } = readAsked(q); expect([near?.what.id, near?.sure, near?.where]).toEqual([id, sure, where]); });
   test('names are left alone', () => {
     for (const q of ['Glenelg', 'Petra', 'Barossa', 'Bank Street', 'Marion', 'Rome', 'Best Western', 'Coober Pedy', 'Parkside', 'Watervale', 'Tipperary']) expect([q, readAsked(q).near?.sure ?? false]).toEqual([q, false]);

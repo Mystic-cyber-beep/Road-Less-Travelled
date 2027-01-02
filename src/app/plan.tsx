@@ -12,7 +12,9 @@ import { CardScene } from '../components/PostcardArt';
 import { Segmented } from '../components/brand';
 import { WandererGate } from '../components/WandererGate';
 import { BigRow, BigTitle, Button, Card, Chip, Row, T } from '../components/ui';
-import { VISIBLE_INTERESTS, isThemedDay, snapBudget, DEFAULT_PREFS, DIETS, Diet, EFFORTS, Effort, INTERESTS, Interest, Outing, OutingPrefs, OutingResult, budgetMinutes, budgetShape, fmtBudget, fmtDuration, normalizePrefs, withBudget } from '../core/outings';
+import { VISIBLE_INTERESTS, isThemedDay, snapBudget, DEFAULT_PREFS, EFFORTS, Effort, INTERESTS, Interest, Outing, OutingPrefs, OutingResult, budgetMinutes, budgetShape, fmtBudget, fmtDuration, normalizePrefs, ownDiets, withBudget } from '../core/outings';
+import { useFoodNeeds } from '../components/FoodNeeds';
+import { DIETS, DIET_IDS, dietWords } from '../core/eat';
 import { DurationScale } from '../components/DurationScale';
 import { PlaceCard } from '../components/PlaceCard';
 import { roughly } from '../core/headBack';
@@ -52,6 +54,8 @@ function Planner() {
   const t = useTheme();
   const [surprise, setSurprise] = useState(false), [more, setMore] = useState(false);
   const [prefs, setPrefsState] = useState<OutingPrefs>(DEFAULT_PREFS);
+  // what they can eat starts the plan off, until they choose something else here: that is kept, and changes nothing of theirs
+  const [needs] = useFoodNeeds(), diets = ownDiets(prefs) ?? needs;
   const [busy, setBusy] = useState<string | null>(null);
   const [result, setResult] = useState<(Pick<OutingResult, 'outings' | 'widen' | 'searched' | 'budgetMin' | 'alternative' | 'direct'> & { measuredFrom: string | null; offline: boolean }) | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -87,7 +91,7 @@ function Planner() {
     try {
       const use = opts.minutes ? withBudget(prefs, opts.minutes) : prefs;
       if (opts.minutes) setPrefs(use);
-      const r = await planOutings({ ...use, surprise: surprise || !!opts.shuffle, day: dayFor(when) }, setBusy, again.current, ends);
+      const r = await planOutings({ ...use, diets, surprise: surprise || !!opts.shuffle, day: dayFor(when) }, setBusy, again.current, ends);
       rememberPlans(r.from, r.outings);
       const mins = r.budgetMin ?? budgetMinutes(use);
       setGlimpse(!r.outings.length && !r.direct && r.from && mins <= 90 ? fitsIn(await reachNear(r.from), mins).list.slice(0, 3) : []);
@@ -111,7 +115,7 @@ function Planner() {
   const set = [
     ends.start ? `from ${ends.start.name}` : null, ends.finish ? `finishing at ${ends.finish.name}` : null,
     !picked ? (prefs.interests.length ? prefs.interests.map((i) => INTERESTS[i].label).join(', ') : null) : null,
-    day ? WHEN[when] : null, prefs.diet && prefs.interests.some((i) => i === 'cafes' || i === 'food') ? DIETS[prefs.diet].label : null,
+    day ? WHEN[when] : null, diets.length && prefs.interests.some((i) => i === 'cafes' || i === 'food') ? dietWords(diets) : null,
     prefs.effort !== DEFAULT_PREFS.effort ? `${EFFORTS[prefs.effort].label} on foot` : null,
     prefs.newRoads ? null : 'any roads', prefs.stepFree ? 'step-free' : null, prefs.sealedOnly ? 'everyday car' : null,
   ].filter(Boolean).join(' · ');
@@ -168,16 +172,16 @@ function Planner() {
         <View style={{ gap: 8 }}>
           <T variant="eyebrow">Cafés that suit you (optional, stays on your phone)</T>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-            {([undefined, 'vegan', 'vegetarian', 'gluten_free'] as (Diet | undefined)[]).map((d) => {
-              const on = prefs.diet === d;
+            {([undefined, ...DIET_IDS]).map((d) => {
+              const on = d ? diets.includes(d) : !diets.length;
               return (
-                <Pressable key={d ?? 'any'} onPress={() => setPrefs({ ...prefs, diet: d })} accessibilityRole="radio" accessibilityState={{ selected: on }} style={chip(t, on)}>
+                <Pressable key={d ?? 'any'} onPress={() => setPrefs({ ...prefs, diet: undefined, diets: !d ? [] : on ? diets.filter((x) => x !== d) : [...diets, d] })} accessibilityRole="checkbox" accessibilityState={{ checked: on }} style={chip(t, on)}>
                   <T style={{ fontWeight: '700', fontSize: 14, color: on ? '#fff' : t.text }}>{d ? DIETS[d].label : 'Any café'}</T>
                 </Pressable>
               );
             })}
           </View>
-          {prefs.diet ? <T variant="small">Only cafés the map lists with {DIETS[prefs.diet].label.toLowerCase()} food. That’s what the map says, not a promise: check the menu, and ask about allergies.</T> : null}
+          {diets.length ? <T variant="small">Only cafés the map lists with {dietWords(diets)} food. That’s what the map says, not a promise: check the menu, and ask about allergies.</T> : null}
         </View>
       ) : null}
 
