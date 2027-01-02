@@ -1,11 +1,12 @@
 import { aloud, type Topic } from './ask';
+import { type MapThing, type NearOnMap, mapSays } from './mapFacts';
 
 /**
  * A little travel guide, out loud: what there is to do at one of the app's checked places, in the words that were written down when
  * its page was read. Sentences are only ever chosen here, never made up, so nothing is said that nobody checked. What can change from
  * day to day (gates, closures, fire danger) is said with the day it was read, and sends them to the page.
  */
-export interface Known { name: string; /** why go, in a line */ why?: string | null; /** the sentences kept with it */ access?: string | null; walk?: { km?: number; min?: number; grade?: string; note?: string } | null; /** the day it was read, in words */ read?: string | null; /** closed, or partly, today */ closed?: string | null; care?: string[] }
+export interface Known { name: string; /** why go, in a line */ why?: string | null; /** the sentences kept with it */ access?: string | null; walk?: { km?: number; min?: number; grade?: string; note?: string } | null; /** the day it was read, in words */ read?: string | null; /** closed, or partly, today */ closed?: string | null; care?: string[]; /** what the map shows near it, which nobody checked */ map?: { near: NearOnMap; /** in words */ date: string } | null }
 type Kind = Topic | 'other';
 const KINDS: [Kind, RegExp][] = [
   ['fire', /fire (danger|season|ban)|catastrophic/i], ['closed', /\bclosed:|trails? (is|are) closed|track closures|being upgraded|closures\b/i],
@@ -32,6 +33,12 @@ function read(k: Known) {
   const rank = (x: { k: Kind[] }) => Math.min(...x.k.map((y) => { const i = order.indexOf(y); return i < 0 ? 99 : i; }));
   return { why: filed(k.why) ? null : k.why!.replace(/([^.!?])$/, '$1.'), all, calm: calm.map((x, i) => ({ ...x, i })).sort((a, b) => rank(a) - rank(b) || a.i - b.i), changes: all.filter((x) => !calm.includes(x)) };
 }
+/** The map's own word, after everything checked and never against it. */
+function fromMap(k: Known, only?: MapThing[] | 'paths'): string | null {
+  const shut = !!k.closed || (k.care ?? []).length > 0 || sentences(k.access).some((s) => kindsOf(s).includes('closed'));
+  return k.map ? mapSays(k.map.near, k.map.date, [k.why, k.access, k.walk?.note, k.closed, ...(k.care ?? [])].filter(Boolean).join(' '), shut, only) : null;
+}
+const ON_MAP: Partial<Record<Topic, MapThing[] | 'paths'>> = { toilets: ['toilets'], play: ['playground'], picnic: ['tables', 'barbecues'], water: ['water'], walk: 'paths' };
 const dated = (k: Known, l: string[]) => (l.length ? `${k.read ? `When we read its page on ${k.read}, it said: ` : ''}${l.join(' ')} Check its page before you go.` : '');
 
 /**
@@ -41,10 +48,11 @@ const dated = (k: Known, l: string[]) => (l.length ? `${k.read ? `When we read i
 export function aboutIt(k: Known): { first: string; more: string[] } | null {
   const { why, calm, changes } = read(k), care = (k.care ?? []).flatMap(sentences), shut = changes.filter((x) => x.k.includes('closed')).map((x) => x.s);
   // today's own word on it before what its page said the day it was read
-  const warnings = [...(k.closed ? [k.closed] : []), ...care, ...shut], warn = warnings[0];
-  if (!why && !calm.length && !changes.length && !warn) return null;
+  const warnings = [...(k.closed ? [k.closed] : []), ...care, ...shut], warn = warnings[0], map = fromMap(k);
+  if (!why && !calm.length && !changes.length && !warn) return map ? { first: `${k.name}. I haven’t anything checked about it. ${map}`, more: [] } : null;
   const lead = calm.slice(0, warn ? (why ? 0 : 1) : why ? 1 : 2), rest = [...warnings.slice(1), ...calm.slice(lead.length).map((x) => x.s)], more: string[] = [];
   for (let i = 0; i < rest.length; i += 2) more.push(aloud(rest.slice(i, i + 2).join(' ')));
+  if (map) more.push(map);
   const late = changes.map((x) => x.s).filter((s) => !warnings.includes(s));
   for (let i = 0; i < late.length; i += 2) more.push(aloud(dated(k, late.slice(i, i + 2))));
   return { first: aloud([`${k.name}.`, why, ...lead.map((x) => x.s), warn].filter(Boolean).join(' ')), more };
@@ -54,7 +62,10 @@ const TOPIC_WORDS: Record<Topic, string> = { walk: 'walks', play: 'a playground'
 export function aboutTopic(k: Known, topic: Topic): string {
   const { why, all } = read(k), hit = all.filter((x) => x.k.includes(topic)), yes = hit.map((x) => x.s);
   if (!yes.length && why && KINDS.find(([t]) => t === topic)![1].test(why)) yes.push(why);
-  if (!yes.length) return `I don’t have anything about ${TOPIC_WORDS[topic]} at ${k.name}. Check its page before you go.`;
+  if (!yes.length) {
+    const on = ON_MAP[topic], map = on ? fromMap(k, on) : null, none = `I don’t have anything about ${TOPIC_WORDS[topic]} at ${k.name}.`;
+    return map ? (topic === 'water' ? `${none} ${map}` : map) : `${none} Check its page before you go.`;
+  }
   const turns = hit.some((x) => x.k.some((y) => CHANGES.includes(y)));
   return aloud(turns ? dated(k, yes.slice(0, 2)) : yes.slice(0, 2).join(' '));
 }
