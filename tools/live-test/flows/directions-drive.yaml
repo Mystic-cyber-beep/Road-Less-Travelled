@@ -49,3 +49,8 @@ appId: app.roadlesstravelled
 - copyTextFrom: 'Last trip .*'
 - runScript: { file: kept.js, env: { SAID: '${maestro.copiedText}' } }
 - takeScreenshot: 22-what-was-kept
+# all of it, directions too, without the app ever failing to answer
+- runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled://test-server?answers=read' } }
+- extendedWaitUntil: { visible: 'Answers .*', timeout: 60000 }
+- copyTextFrom: 'Answers .*'
+- runScript: { file: answers.js, env: { SAID: '${maestro.copiedText}', WHAT: 'directions beside a recorded drive', FOR: '240' } }

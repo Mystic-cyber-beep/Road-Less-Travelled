@@ -59,6 +59,8 @@ export interface NavState {
   fixAt: number | null; goodAt: number | null; poor: boolean;
   /** readings in a row away from the route, and since when */
   strays: number; strayAt: number | null;
+  /** sure readings in a row driving away from it: how many, since when, and how far off at the last */
+  leaving?: { n: number; since: number; dist: number } | null;
   /** new routes asked for while off this one, and when */
   asks: number[];
   /** tries in a row that couldn't reach the service, and when to try next: these don't use up the asks */
@@ -71,6 +73,10 @@ export const newNav = (asks: number[] = []): NavState => ({ phase: 'waiting', al
 const POOR = 50;            // m: a reading less sure than this says nothing about which road it is
 const OFF = 40;             // m from the line, or more when the reading is vague
 const STRAYS = 3, STRAY_MS = 6_000; // this many readings over this long, so one bad one never says "off route"
+/** A wrong turn is plain sooner: sure readings, at speed, facing another way, each further off than the last, and further than the reading may be out. */
+const GONE = { n: 3, ms: 1_900, acc: 20, speed: 5, from: 10, vague: 1.2, turned: 60 };
+/** Not where the route turns more than this (degrees) from `back` metres behind to `ahead` metres on: one corner is about 90, hairpins, roundabouts and back lanes more. */
+const WINDING = { back: 50, ahead: 70, most: 130 };
 export const THERE = 40;           // m from the place
 export const STALE_MS = 10_000;
 
@@ -86,6 +92,28 @@ function nearest(p: RoutePlan, at: LonLat, from: number, to: number): Near | nul
     if (!best || r.dist < best.dist) best = { along: p.along[i - 1] + (p.along[i] - p.along[i - 1]) * r.t, dist: r.dist, heading: bearing(line[i - 1], line[i]) };
   }
   return best;
+}
+
+/** A road that winds: a reading a little out there looks just like a wrong turn, so only the slower rule (STRAYS) counts. Another reading or two isn't enough (__tests__/offRoute.test.ts). */
+function winds(p: RoutePlan, at: number): boolean {
+  const { line } = p.route;
+  let turned = 0, was: number | null = null;
+  for (let i = 1; i < line.length && p.along[i - 1] < at + WINDING.ahead; i++) {
+    if (p.along[i] <= at - WINDING.back || p.along[i] - p.along[i - 1] < 1) continue;
+    const h = bearing(line[i - 1], line[i]);
+    if (was != null) turned += bearingDiff(was, h);
+    was = h;
+  }
+  return turned > WINDING.most;
+}
+/** Driving away from the route: past a missed corner, or the wrong way at one. A bad reading or a bend the map draws loosely doesn't keep growing. */
+function goneFrom(p: RoutePlan, s: NavState, f: NavFix, on: Near | null): NavState['leaving'] {
+  if ((s.phase !== 'following' && s.phase !== 'off') || !on || on.dist < Math.max(GONE.from, f.acc! * GONE.vague) || f.acc! > GONE.acc || (f.speed ?? 0) < GONE.speed || f.heading == null || f.heading < 0) return null;
+  // which way the route goes from there: just past a corner, that is round it
+  const i = Math.max(1, p.along.findIndex((d) => d > Math.min(on.along + 15, lengthOf(p) - 0.01)));
+  if (bearingDiff(f.heading, bearing(p.route.line[i - 1], p.route.line[i])) < GONE.turned || winds(p, on.along)) return null;
+  const was = s.leaving;
+  return was && on.dist > was.dist + 2 ? { n: was.n + 1, since: was.since, dist: on.dist } : { n: 1, since: f.t, dist: on.dist };
 }
 
 export function stepNav(p: RoutePlan, s: NavState, f: NavFix): NavState {
@@ -104,8 +132,9 @@ export function stepNav(p: RoutePlan, s: NavState, f: NavFix): NavState {
     const ahead = nearest(p, f.lonlat, s.along, end); // cut a corner and joined it further on
     if (ahead && ahead.dist <= tolerance && facing(ahead)) on = ahead;
   }
-  const direct = haversine(f.lonlat, p.to);
-  const fits = !!on && on.dist <= tolerance && facing(on);
+  const direct = haversine(f.lonlat, p.to), away = goneFrom(p, s, f, on), gone = !!away && away.n >= GONE.n && f.t - away.since >= GONE.ms;
+  next.leaving = away;
+  const fits = !!on && on.dist <= tolerance && facing(on) && !gone && !(s.phase === 'off' && away);
   if (fits) {
     next.along = Math.max(s.phase === 'waiting' ? 0 : s.along - 60, on!.along);
     next.strays = 0; next.strayAt = null; next.phase = 'following';
@@ -113,7 +142,7 @@ export function stepNav(p: RoutePlan, s: NavState, f: NavFix): NavState {
     if (end - next.along < 25 && direct > THERE) return { ...next, phase: 'arrived', along: end, short: direct };
   } else if (s.phase !== 'waiting' || (f.speed ?? 0) > 3) { // parked off the road before setting out isn't off the route
     next.strays = s.strays + 1; next.strayAt = s.strayAt ?? f.t;
-    if (s.phase !== 'off' && next.strays >= STRAYS && f.t - next.strayAt >= STRAY_MS) next.phase = 'off';
+    if (s.phase !== 'off' && (gone || (next.strays >= STRAYS && f.t - next.strayAt >= STRAY_MS))) next.phase = 'off';
   }
   // near the place itself, whichever way in was taken; but not while passing it on the way somewhere further round
   if (direct <= THERE && (!fits || end - next.along < 200)) return { ...next, phase: 'arrived', along: end, short: 0 };
@@ -122,9 +151,12 @@ export function stepNav(p: RoutePlan, s: NavState, f: NavFix): NavState {
 
 /** Asking costs signal, battery and maybe money: wait longer each time, and stop after six. */
 export const MAX_ASKS = 6;
-export function wantsRoute(s: NavState, now: number): boolean {
-  if (s.phase !== 'off' || s.poor || s.goodAt == null || now - s.goodAt > STALE_MS || s.asks.length >= MAX_ASKS) return false;
+/** One the phone works out itself costs nobody anything: as often as they turn off, this long apart. Somebody who likes to wander turns off a lot. */
+const FREE_MS = 5_000;
+export function wantsRoute(s: NavState, now: number, free = false): boolean {
+  if (s.phase !== 'off' || s.poor || s.goodAt == null || now - s.goodAt > STALE_MS || (!free && s.asks.length >= MAX_ASKS)) return false;
   if (s.retryAt != null) return now >= s.retryAt;
+  if (free) return !s.asks.length || now - s.asks[s.asks.length - 1] >= FREE_MS;
   const last = s.asks[s.asks.length - 1];
   return last == null || now - last >= Math.min(300_000, 15_000 * 2 ** (s.asks.length - 1));
 }

@@ -8,15 +8,18 @@ import { Route } from '../core/navigation';
 import { NoRoute, RoutePrefs, RouteProvider, getRoute, routeProvider } from './routing';
 import { TRACING } from './trace';
 import { onForget } from '../state/forget';
+import { onAccountChange } from '../state/accountChange';
+import { kvGet, kvSet } from '../data/db';
 
 /**
  * One trip being followed, while its screen is open. It listens to the phone's position by itself, and
  * never starts, stops or changes a recording. But a phone gives an app nothing to listen to while it is locked
  * or another app is in front, unless it is recording: so when a trip is being recorded, the readings kept for
- * that are heard here too, and the voice carries on with the screen off. The route stays on the phone (in
- * memory only) whatever happens to the signal, and is forgotten when guidance ends.
+ * that are heard here too, and the voice carries on with the screen off. The route stays on the phone
+ * whatever happens to the signal, and is forgotten when guidance ends. Until then it is also written down there, so that
+ * an app that was closed on the way can go on (`unfinished`).
  */
-export interface Trip { name: string; /** a checked car park or entrance, or the place itself */ to: LonLat; /** what the arrival point is, when it was checked */ arrival?: string; walk?: boolean; /** the place's own page of photos, to be met by when they arrive */ place?: Place; /** what they'd like the way to be, for new routes too */ prefs?: RoutePrefs; /** somebody being met or picked up, not a place */ person?: boolean }
+export interface Trip { name: string; /** a checked car park or entrance, or the place itself */ to: LonLat; /** what the arrival point is, when it was checked */ arrival?: string; walk?: boolean; /** the place's own page of photos, to be met by when they arrive */ place?: Place; /** what they'd like the way to be, for new routes too */ prefs?: RoutePrefs; /** somebody being met or picked up, not a place */ person?: boolean; /** said before leaving: a passenger has the phone, so a few buttons stay while the car moves */ helper?: boolean }
 export interface Guidance {
   trip: Trip; plan: RoutePlan; nav: NavState; view: NavView;
   /** the car is moving: nothing on the screen can be pressed */
@@ -61,14 +64,37 @@ export function startGuidance(trip: Trip, route: Route, o: { by?: RouteProvider 
   const plan = planOf(route, trip.to), nav = newNav();
   by = o.by === undefined ? routeProvider() : o.by; heard = heardNothing(); watch = newWatch(); last = null;
   set({ trip, plan, nav, view: viewNav(plan, nav, now), moving: false, again: 'no', offline: false, auto: !!by && (!!o.auto || !!by.onPhone), line: null, lines: 0, problem: null, fix: null });
+  write({ trip, route, auto: !!o.auto, at: Date.now() });
   listen();
 }
 export function endGuidance(): void {
   stopWatching?.(); stopWatching = null;
   asking?.abort(); asking = null;
-  if (g) set(null);
+  if (g) { write(null); set(null); }
 }
-onForget(endGuidance);
+const forget = () => { endGuidance(); write(null); };
+onForget(forget); onAccountChange(forget);
+
+/** The trip being followed, as it is kept in case the app is closed on the way: one at a time, on this phone only, gone once they arrive or end it. */
+interface Kept { trip: Trip; route: Route; auto: boolean; /** when this way was worked out, by the clock on the wall */ at: number }
+/** Nobody is still on the way this long after they should have been there. */
+const KEPT = 'nav:going', LATE_MS = 2 * 3_600_000;
+let writing: Promise<unknown> = Promise.resolve(), going: Kept | null = null;
+const write = (k: Kept | null) => { going = k; writing = writing.then(() => kvSet(KEPT, k)).catch(() => {}); };
+/** What they were being guided to when the app was closed, if they can still be on the way. */
+export async function unfinished(): Promise<Kept | null> {
+  await writing;
+  if (g) return null;
+  const k = await kvGet<Kept | null>(KEPT, null), age = k ? Date.now() - k.at : 0;
+  if (!k || g) return null;
+  if (!(k.route?.line?.length > 1) || !k.trip?.to || !(age >= -3_600_000 && age < k.route.duration * 1000 + LATE_MS)) { write(null); return null; }
+  return k;
+}
+/** Carry on with it: from wherever they are now, as anybody off the route would be. */
+export function carryOn(k: Kept): void { startGuidance(k.trip, k.route, { auto: k.auto }); }
+export const leaveIt = (): void => { if (!g) write(null); };
+/** For tests: the app closed by the phone, with no chance to say goodbye. */
+export const closedByPhone = (): Promise<unknown> => { stopWatching?.(); stopWatching = null; asking?.abort(); asking = null; g = null; return writing; };
 
 function listen() {
   let over = false, sub: { remove(): void } | null = null;
@@ -97,8 +123,9 @@ export function onFix(f: NavFix, now = clock()): void {
 export function tick(now: number): void {
   if (!g) return;
   const view = viewNav(g.plan, g.nav, now);
+  if (going && g.nav.phase === 'arrived') write(null);
   speak({ ...g, view, moving: now < movingUntil(watch.fastAt, last?.t ?? null) });
-  if (g.auto && by && last && !asking && wantsRoute(g.nav, now)) reroute(last, now);
+  if (g.auto && by && last && !asking && wantsRoute(g.nav, now, by.onPhone)) reroute(last, now);
 }
 export const thereWords = (x: Pick<Guidance, 'nav' | 'trip'>): string => (x.nav.short ? `The road ends here. ${x.trip.name} is ${awayWords(x.nav.short)} from here` : `You’re at ${x.trip.arrival ?? x.trip.name}`);
 /**
@@ -144,11 +171,12 @@ async function reroute(f: NavFix, now: number, moved = false) {
     if (g.nav.phase !== 'off' && !moved) { speak({ ...g, again: 'no', offline: false }); return; }
     // the car has moved on since it asked: start from where it is now, not with "head to the route"
     const plan = planOf(route, g.trip.to), at = last ?? f, nav = stepNav(plan, rerouted(g.nav, now), at);
+    if (going) write({ trip: g.trip, route, auto: g.auto, at: Date.now() });
     speak({ ...g, plan, nav, view: viewNav(plan, nav, at.t), again: 'new', offline: false });
   } catch (e) {
     if (ctrl.signal.aborted || !g) return;
     const offline = e instanceof NoRoute && e.why === 'offline';
-    speak({ ...g, nav: offline ? unanswered(g.nav, now + (clock() - start)) : g.nav, again: 'failed', offline }); // the route already here stays
+    speak({ ...g, nav: offline || by?.onPhone ? /* and less and less often while there is none */ unanswered(g.nav, now + (clock() - start)) : g.nav, again: 'failed', offline }); // the route already here stays
   } finally { if (asking === ctrl) asking = null; }
 }
 
