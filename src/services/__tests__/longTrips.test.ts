@@ -5,7 +5,8 @@ import { LonLat, encodePolyline, haversine, projectToSegment, simplify } from '.
 import { filmSteps } from '../../core/tripFilm';
 import { pathOf } from '../../core/chase';
 import { linesOf } from '../../core/replayLamps';
-import { standSteps, standWholeSteps, viewOfChase } from '../../core/standingLamps';
+import { paintSteps } from '../../core/roadPaint';
+import { rowSteps, standSteps, standWholeSteps, viewOfChase } from '../../core/standingLamps';
 import { followZoom, frameAt } from '../../core/tripStory';
 import { turnsOf } from '../../core/leftRight';
 import { LiveLine } from '../../core/liveLine';
@@ -119,6 +120,13 @@ test('watching it again opens, and plays, without a pause; so does its video', a
   const o = { title: 'A long one', hide: 500 as const, secret: '0123456789abcdef0123456789abcdef', spots: [], look: 'gulf' as const, tz: 'Australia/Adelaide', distance: (m: number) => `${Math.round(m / 1000)} km`, minutes: () => '' };
   let film: any; expect(await held('video', async () => { film = await inSteps('measuring a trip', filmSteps(tl!, o)); })).toBeLessThan(HELD);
   expect(film.maps.length).toBeGreaterThan(0); expect(film.scenes.length).toBeGreaterThan(1);
+});
+
+test('there, and all the way home again: the lamps of the road behind, and its one row of dashes, without a pause either', async () => {
+  const t = (from: number, l: LonLat[]) => l.map((p, i) => ({ t: from + i * 1000, lat: p[1], lon: p[0], seg: 0, acc: 5 })), leg = (k: number, l: LonLat[]) => ({ id: `w${k}`, ord: k, source: 'recorded', status: 'completed', role: 'driver', startTz: 'Australia/Adelaide', endTz: 'Australia/Adelaide', meters: 1, movingMs: 1, mode: 'car', points: t(T + k * 86_400_000, l), start: T + k * 86_400_000, end: T + k * 86_400_000 + l.length * 1000, title: null, journeyId: `w${k}` }) as any;
+  const half = line.slice(0, line.length / 2), tl = (await readyTimeline([leg(0, half), leg(1, [...half].reverse())], [], { legs: true, fine: true, open: true }))!, n = tl.items.length - 1, p = pathOf(tl.items[n] as any);
+  for (const speed of [2, 50] as const) expect(await held(`replay, lamps behind, ${speed}x`, async () => { await inSteps('measuring a trip', rowSteps(tl, n, p, viewOfChase(p, speed, 390, null), { stops: [], lines: linesOf(tl) })); })).toBeLessThan(HELD);
+  let paint: any; expect(await held('replay, dashes', async () => { paint = await inSteps('measuring a trip', paintSteps(tl)); })).toBeLessThan(HELD); expect(paint.get(n).length).toBeLessThan(40);
 });
 
 // ───────────────────────────────────────────── and it stays that way

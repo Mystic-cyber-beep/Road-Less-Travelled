@@ -12,7 +12,8 @@ import { DASH, GOLD, MIDDLE, ONE } from '../core/litMap';
 import { useApp } from '../state/store';
 import { heldTip, trailPace } from '../core/trailPace';
 import { lampMode, linesOf, reached } from '../core/replayLamps';
-import { KEPT, StandingLamp, passedBy, standSteps, standWholeSteps, viewOfChase } from '../core/standingLamps';
+import { Row, StandingLamp, inSight, passedBy, rowSteps, standAlongSteps, standWholeSteps, viewOfChase } from '../core/standingLamps';
+import { allOf, cutOut, paintSteps, paints } from '../core/roadPaint';
 import { Item, MODE_INFO, Mode, Play, Speed, Timeline, advance, followZoom, frameAt, onScreenPace, splitAtDateLine, travelOf, viewOf } from '../core/tripStory';
 import { useSteps, wayOf } from '../services/longTrip';
 import type { Poster } from '../services/posterMap';
@@ -114,19 +115,26 @@ export const PosterTripMap = memo(function PosterTripMap(p: Props) {
   const before = useMemo(() => p.tl.items.slice(0, p.index).flatMap((i) => (i.kind === 'gap' ? [] : lines(i.kind === 'flight' ? i.line : pathOf2(i), { color: inkOf(i), gold: goldOf(i), made: i.kind === 'flight' ? 1 : 0, foot: i.leg.mode === 'walk' ? 1 : 0 }))), [p.tl, p.index, look, gilt]);
   // under the wheels, never out in front: where the vehicle is drawn as this step begins is where the clock is (stepMs), however late the step
   const due = path && p.on ? calm(trailAt(p.tl, p.play, p.speed) - path.item.at) : o;
+  // the dashes down the middle, once for a road however often they went along it (core/roadPaint.ts)
+  const painted = useSteps(() => paintSteps(p.tl), [p.tl], p.tl).is, paintOf = (n: number, i: Item) => (paints(i) ? painted?.get(n) ?? allOf(pathOf(i)) : []);
+  const paint = (l: { line: LonLat[] }[], i: Item) => l.flatMap((x) => lines(x.line, { paint: 1, day: gilt ? 0 : 1, color: inkOf(i), gold: 0, made: 2, foot: 0 }));
+  const dashed = useMemo(() => p.tl.items.slice(0, p.index).flatMap((i, n) => paint(paintOf(n, i), i)), [p.tl, p.index, painted, look, gilt]);
   // and no sooner than the map has drawn the last of it, or a slow phone would show no trail at all (core/trailPace.ts)
   const pace = useRef(trailPace()).current, given = useRef<{ of: ChasePath | null; tip: number } | null>(null);
   given.current = heldTip(pace, given.current, path, due, !p.on || !path, Date.now());
   const tip = given.current.tip, drawnSome = useCallback(() => pace.frame(Date.now(), false), []), drawnAll = useCallback(() => pace.frame(Date.now(), true), []);
   const b = path ? behind(path, tip) : null, cut = b?.cut ?? 0;
+  const cutAt = path && cut ? path.run[path.idx[cut]] : 0;
   const done = useMemo(() => fc([...before, ...(b?.done.length ? lines(b.done, { color, gold, made: 0, foot }) : [])]), [before, cut, color, gold, foot]);
+  // drawn over the moving part too: going back along a road, its new gold would cover the dashes that are there already
+  const dashes = useMemo(() => fc([...dashed, ...(path && cut ? paint(cutOut(paintOf(p.index, path.item), 0, cutAt), path.item) : [])]), [dashed, path, cut]);
   // the whole way, faintly: the road still to come is a quiet line on the ground, never as strong as what is behind them, and the gold covers it as they go
   const all = useMemo(() => fc(p.tl.items.flatMap((i) => (i.kind === 'gap' ? [] : lines(i.kind === 'flight' ? i.line : pathOf2(i), { color: inkOf(i), gold: goldOf(i), made: i.kind === 'flight' ? 1 : 0, foot: 0 })))), [p.tl, look, gilt]);
   const live = useMemo(() => {
-    if (b) return fc(lines(b.live, { color, gold, made: 0, foot }));
+    if (b && path) return fc([...lines(b.live, { color, gold, made: 0, foot }), ...paint(cutOut(paintOf(p.index, path.item), cutAt, runAt(path, tip)), path.item)]);
     if (item?.kind === 'flight' && here) return fc(lines([...item.line.slice(0, Math.floor(((p.play.pos - item.at) / item.len) * (item.line.length - 1)) + 1), here], { color, gold, made: 1, foot: 0 }));
     return none;
-  }, [path, tip, item, color, gold]);
+  }, [path, tip, item, color, gold, painted]);
   const bands = useMemo(() => (path ? fc(unsureBands(path, tip).flatMap((x) => lines(x.line, { m: x.m }))) : none), [path, cut, Math.floor(tip / (1000 * p.speed))]); // once a second is enough for the shading
   const unsure = path ? unsureAt(path, o) : null;
   const wide = (k: number) => ['interpolate', ['exponential', 2], ['zoom'], 9, ['*', ['get', 'm'], (2 * k) / metresPerPx(9, here?.[1] ?? 0)], 22, ['*', ['get', 'm'], (2 * k) / metresPerPx(22, here?.[1] ?? 0)]] as any;
@@ -140,8 +148,14 @@ export const PosterTripMap = memo(function PosterTripMap(p: Props) {
   const endMiddle = byZoom(...[4, 10, 14, 16, 18].flatMap((q, i) => [q, ['case', ['==', ['get', 'foot'], 1], 11, [1.5, 2.6, 4.6, 7.5, 20][i]]]));
   const dash = ONE.paint;
   // by day: the same street with a thin dark kerb instead of the light, and dashes from too far off for the paint on the road, as a drive passed on (DriveMap)
-  const daily = ['==', ['get', 'gold'], 2] as any, dailyRoad = ['all', daily, ['==', ['get', 'foot'], 0]] as any;
+  const daily = ['==', ['get', 'gold'], 2] as any, marks = ['==', ['get', 'made'], 2] as any, dailyMarks = ['all', marks, ['==', ['get', 'day'], 1]] as any;
   const kerbAtEnd = byZoom(...ONE.street(1, ONE.kerb).slice(3).map((v: number, i: number) => (i % 2 ? ['case', ['==', ['get', 'foot'], 1], 19, v] : v)));
+  const painting = (id: string) => [
+    <Layer key="yd" id={`${id}-day-far`} type="line" beforeId={FIRST_PLACE} maxzoom={14} filter={dailyMarks} layout={cap} paint={{ 'line-color': mine, 'line-opacity': byZoom(MARKS, 1, 14, 0), 'line-width': ONE.far.width, 'line-dasharray': ONE.far.dashes }} />,
+    // road paint: line, gap, line, in their own colour; from too far out for it there is only the light
+    <Layer key="de" id={`${id}-paint-edge`} type="line" beforeId={FIRST_PLACE} minzoom={MARKS} filter={marks} layout={cap} paint={{ 'line-color': GOLD.edge, 'line-opacity': seen, 'line-width': dash(DASH.edge), 'line-dasharray': [DASH.on / DASH.edge, DASH.off / DASH.edge] }} />,
+    <Layer key="d" id={`${id}-paint`} type="line" beforeId={FIRST_PLACE} minzoom={MARKS} filter={marks} layout={cap} paint={{ 'line-color': mine, 'line-opacity': seen, 'line-width': dash(1), 'line-dasharray': [DASH.on, DASH.off] }} />,
+  ];
   const strong = (id: string, ends: 'round' | 'butt') => [
     // lamplight on the ground either side of the street
     <Layer key="g" id={`${id}-glow`} type="line" beforeId={FIRST_NAME} filter={after} layout={{ ...cap, 'line-cap': ends }} paint={ONE.glow as any} />,
@@ -151,24 +165,32 @@ export const PosterTripMap = memo(function PosterTripMap(p: Props) {
     <Layer key="w" id={`${id}-foot-line`} type="line" beforeId={FIRST_PLACE} filter={strolled} layout={cap} paint={{ 'line-color': GOLD.road, 'line-width': over ? 17 : street(0.86) }} />,
     <Layer key="r" id={`${id}-street`} type="line" beforeId={FIRST_PLACE} filter={driven} layout={cap} paint={{ 'line-color': GOLD.road, 'line-width': street(1) }} />,
     <Layer key="m" id={`${id}-middle`} type="line" beforeId={FIRST_PLACE} filter={golden as any} layout={{ ...cap, 'line-cap': ends }} paint={{ ...ONE.middle, 'line-width': over ? endMiddle : street(MIDDLE) }} />,
-    <Layer key="yd" id={`${id}-day-far`} type="line" beforeId={FIRST_PLACE} maxzoom={14} filter={dailyRoad} layout={cap} paint={{ 'line-color': mine, 'line-opacity': byZoom(MARKS, 1, 14, 0), 'line-width': ONE.far.width, 'line-dasharray': ONE.far.dashes }} />,
-    // road paint: line, gap, line, in their own colour; from too far out for it there is only the light
-    <Layer key="de" id={`${id}-paint-edge`} type="line" beforeId={FIRST_PLACE} minzoom={MARKS} filter={driven} layout={cap} paint={{ 'line-color': GOLD.edge, 'line-opacity': seen, 'line-width': dash(DASH.edge), 'line-dasharray': [DASH.on / DASH.edge, DASH.off / DASH.edge] }} />,
-    <Layer key="d" id={`${id}-paint`} type="line" beforeId={FIRST_PLACE} minzoom={MARKS} filter={driven} layout={cap} paint={{ 'line-color': mine, 'line-opacity': seen, 'line-width': dash(1), 'line-dasharray': [DASH.on, DASH.off] }} />,
+    ...(ends === 'butt' ? painting(id) : []),
     // on foot: footprints. At the end, seen from further up, they are bigger: what is left of a walk is its footprints
     <Layer key="s" id={`${id}-steps`} type="symbol" beforeId={FIRST_PLACE} minzoom={13} filter={walked}
       layout={{ 'symbol-placement': 'line', 'symbol-spacing': over ? 21 : 30, 'icon-image': ['get', 'icon'] as any, 'icon-size': over ? 1.5 : byZoom(14, 0.5, 15, 0.6, 16, 0.78, 17, 1.2, 18, 1.8), 'icon-rotation-alignment': 'map', 'icon-pitch-alignment': 'map', 'icon-allow-overlap': true, 'icon-ignore-placement': true }} paint={{ 'icon-opacity': over ? 1 : seen }} />,
     <Layer key="f" id={`${id}-flight`} type="line" beforeId={FIRST_PLACE} filter={['==', ['get', 'made'], 1] as any} layout={cap} paint={{ 'line-color': ['get', 'color'] as any, 'line-width': 4, 'line-dasharray': [1, 2.2] }} />,
   ];
 
-  // street lamps where they have been: each pops up as it is passed, and there are none ahead. Given to the map again only when one does
+  // street lamps where they have been: each pops up as it is passed. Ahead there are only those of a road an earlier part went down. Given to the map again only when one does
   // the next road's are got ready while the gap before it is shown, so they can come up as it is driven
   const coming = path ? null : p.tl.items[p.index + 1], road = path ?? (coming?.kind === 'move' && coming.pts.length > 1 ? pathOf(coming) : null);
-  const posts = useSteps(() => road && standSteps(road, viewOfChase(road, p.speed, box.width, p.still ? followZoom(road.item, p.speed) : null), { stops: p.tl.stops.flatMap((s) => (s.stop.lonlat ? [s.stop.lonlat] : [])), lines: linesOf(p.tl) }), [road, p.speed, p.still, box.width, p.tl], road).is ?? NO_LAMPS;
+  const stood = useRef<{ tl: Timeline; row: Row } | null>(null), row = useSteps(() => road && rowSteps(p.tl, path ? p.index : p.index + 1, road, viewOfChase(road, p.speed, box.width, p.still ? followZoom(road.item, p.speed) : null), { stops: p.tl.stops.flatMap((s) => (s.stop.lonlat ? [s.stop.lonlat] : [])), lines: linesOf(p.tl), was: stood.current?.tl === p.tl ? stood.current.row : null }), [road, p.speed, p.still, box.width, p.tl], road).is;
+  useEffect(() => { if (row) stood.current = { tl: p.tl, row }; }, [row]);
+  const posts = row?.posts ?? NO_LAMPS;
   const seenFrom = path ? (p.still ? followZoom(path.item, p.speed) : chaseZoom(path, p.speed, box.width)) : 0;
   const lit = path ? reached(posts, runAt(path, tip) - passedBy(seenFrom, metresPerPx(seenFrom, path.mid[1]))) : 0, over = chase && !small && p.play.pos >= p.tl.total;
   const atEnd = useSteps(() => { const w = over ? wholeCam(p.tl, { width: box.width, height: box.height - p.under }, at.current?.bearing ?? 0) : null; return w && standWholeSteps(p.tl, { zoom: w.zoom, pitch: w.pitch, facing: () => w.bearing }, linesOf(p.tl)); }, [over, p.tl], over).is;
-  const lamps = useMemo(() => atEnd ?? posts.slice(Math.max(0, lit - KEPT), lit), [posts, lit, atEnd]);
+  // a gap or a flight is seen flat and from further up: fewer, over all that is in sight
+  const flat = useSteps(() => {
+    const both = !item || path ? null : item.kind === 'flight' ? item.line : item.kind === 'gap' ? [item.from, item.to].filter((x): x is LonLat => !!x) : null, v = both && viewOf(both, { width: box.width, height: Math.max(160, box.height - 2 * Math.max(0, p.under - 18)) }, 56, 13); if (!v) return null;
+    const m = metresPerPx(v.zoom, v.center[1]), e = (box.width * m) / 222_640 / Math.max(0.05, Math.cos((v.center[1] * Math.PI) / 180)), n = (box.height * m) / 221_800;
+    return standAlongSteps(p.tl.items.slice(0, p.index).flatMap((i) => (i.kind === 'move' && i.pts.length > 1 && onRoads(i) ? [pathOf(i).line] : [])), v.zoom, [v.center[0] - e, v.center[1] - n, v.center[0] + e, v.center[1] + n]);
+  }, [item, path, box.width], item).is;
+  // the ones before stay until the next part's are ready, so the road behind is never without
+  const stretch = path ? Math.floor(runAt(path, tip) / (metresPerPx(seenFrom, path.mid[1]) * 80)) : 0, kept = useRef<StandingLamp[]>(NO_LAMPS);
+  const lamps = useMemo(() => atEnd ?? (path ? (row ? inSight(row, lit, placeAt(path, runAt(path, tip))) : null) : flat) ?? kept.current, [row, lit, atEnd, flat, path, stretch]);
+  useEffect(() => { kept.current = lamps; }, [lamps]);
 
   // ——— what stands on it
   const photos = useMemo(() => (chase ? photosNear(p.tl, p.play.pos) : []), [chase, p.tl, p.index, p.play.stop, p.play.next]);
@@ -190,6 +212,7 @@ export const PosterTripMap = memo(function PosterTripMap(p: Props) {
             <Layer id="trip-all-flight" type="line" beforeId={FIRST_NAME} filter={['==', ['get', 'made'], 1] as any} layout={cap} paint={{ 'line-color': ['get', 'color'] as any, 'line-opacity': 0.5, 'line-width': 3.5, 'line-dasharray': [1, 2.2] }} /></MapSource>
           <MapSource id="trip-played" data={done}>{strong('trip-played', 'round')}</MapSource>
           <MapSource id="trip-now" data={live}>{strong('trip-now', 'butt')}</MapSource>
+          <MapSource id="trip-paint" data={dashes}>{painting('trip-done')}</MapSource>
           {/* after the lines, so they stand in front of them; whoever is travelling is in front of everything */}
           <ReplayLamps id="trip-lamps" lamps={lamps} night={look.night} still={p.still || pace.slow()} />
           {p.tl.stops.map((s, i) => (!s.stop.lonlat || !near(s.stop.lonlat) ? null : photos.includes(i)

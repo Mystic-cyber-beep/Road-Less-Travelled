@@ -27,9 +27,9 @@ export const ReplayLamps = memo(function ReplayLamps({ id, lamps, night, still }
     setPop({ of: newest, ms: 0 });
     return () => clearInterval(timer);
   }, [newest]);
-  const data = useMemo((): GeoJSON.FeatureCollection => ({ type: 'FeatureCollection', features: lamps.map((l) => {
+  const data = useMemo((): GeoJSON.FeatureCollection => ({ type: 'FeatureCollection', features: lamps.map((l, i) => {
     const { k, glow } = l === newest ? popAt(now) : popAt(POP), side = l.lean > 0 ? 'r' : 'l';
-    return { type: 'Feature', id: l.id, properties: { k, glow, icon: `rlt-lampon-${time}-${side}`, light: `rlt-lampglow-${time}-${side}` }, geometry: { type: 'Point', coordinates: l.p } };
+    return { type: 'Feature', id: i, properties: { k, glow, icon: `rlt-lampon-${time}-${side}`, light: `rlt-lampglow-${time}-${side}` }, geometry: { type: 'Point', coordinates: l.p } };
   }) }), [lamps, time, now]);
   return (
     <>
