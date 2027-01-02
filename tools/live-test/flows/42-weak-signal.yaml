@@ -2,6 +2,7 @@
 # touching it, and not go blank for as long as it is open (run 143, on the car's screen). The pictures are judged by weak-check.py: streets in the
 # second, and none in the first. Only when asked for: "[weak signal]".
 appId: app.roadlesstravelled
+# 2 Jan: first time on a practice phone
 ---
 - runFlow: fresh.yaml
 - runFlow: clear.yaml
