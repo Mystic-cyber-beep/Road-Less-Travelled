@@ -15,9 +15,7 @@ appId: app.roadlesstravelled
 - runFlow: clear.yaml
 - tapOn: { id: 'tab-discover' }
 - extendedWaitUntil: { visible: { id: 'discover-place' }, timeout: 60000 }
-# a phone that has only just been told where it is may not know it yet: then it is the world, with nothing further out to zoom to (run 108)
-- tapOn: 'Show places near me'
-- runScript: { file: wait.js, env: { MS: '60000' } }
+# opened before the phone knew where it was, it showed the world and stayed there, whatever was pressed (runs 108 and 109)
 - tapOn: 'Show places near me'
 - runScript: { file: wait.js, env: { MS: '25000' } } # all of the board is there, and the map at rest
 - takeScreenshot: 38-1-before

@@ -26,9 +26,9 @@ import { Results, SearchBox } from './SearchBox';
 import { Words } from './parts';
 
 /** what it showed last, so coming back here never starts from nothing */
-let last: { near: Around | null; spots: Spot[] } = { near: null, spots: [] };
+let last: { near: Around | null; spots: Spot[]; /** were they chosen knowing where the person was? */ known: boolean } = { near: null, spots: [], known: false };
 /** Emptied, not changed: what is still being worked out for the one before is written in theirs, never in the next one's. */
-onForget(() => { last = { near: null, spots: [] }; });
+onForget(() => { last = { near: null, spots: [], known: false }; });
 const SIDE = 16, LIP = 24, /** how many of the list come at once */ FEW = 6, /** and how many of their maps are drawn ahead */ SOON = 5;
 
 /**
@@ -86,12 +86,13 @@ export function DiscoverFront({ more }: { more: () => void }) {
     if (opened) return;
     let live = true;
     const soon = me ? null : Promise.race([lastKnownPlace().catch(() => null), new Promise<null>((r) => setTimeout(() => r(null), 150))]);
-    Promise.resolve(soon).then((p) => openWith(me ?? p ?? at, size)).then((o) => { if (!live || now.current.length || !o.spots.length) return; stays.current = o.stay; setSpots(o.spots); setOn(o.spots[0].id); setFit(o.spots); setRound((r) => r + 1); }).catch(() => {}).finally(() => live && setOpened(true));
+    Promise.resolve(soon).then((p) => openWith(me ?? p ?? at, size).then((o) => ({ ...o, known: !!(me ?? p) }))).then((o) => { if (!live || now.current.length || !o.spots.length) return; last.known = o.known; stays.current = o.stay; setSpots(o.spots); setOn(o.spots[0].id); setFit(o.spots); setRound((r) => r + 1); }).catch(() => {}).finally(() => live && setOpened(true));
     return () => { live = false; };
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   useEffect(() => {
-    const what = `${area ? `${area.name}${area.lonlat}` : ''}|${kind ?? ''}`, fresh = asked.current !== what || !now.current.length;
+    const what = `${area ? `${area.name}${area.lonlat}` : ''}|${kind ?? ''}`, // chosen before the phone knew where it was: now that it does, these are swapped for what is near, once. They would stay for good, under "More near you"
+      lost = !!me && !last.known && !area && !view && (noNear || near?.me === me), fresh = asked.current !== what || !now.current.length || lost;
     if (!opened || (!fresh && !view && (me ? !noNear && near?.me !== me : !looked))) return; // nothing more is known yet
     let live = true;
     const mine = last;
@@ -108,6 +109,7 @@ export function DiscoverFront({ more }: { more: () => void }) {
       const held = !fresh || !!view, old = held ? was.map((x) => l.find((y) => y.id === x.id)).filter((x): x is Spot => !!x) : [], list = [...old, ...l.filter((x) => !old.includes(x))];
       const kept = held && list.some((x) => x.id === open.current), first = kept ? open.current! : list[0].id;
       asked.current = what; stays.current = list.map((x) => x.id); setTrouble(null);
+      if (!area && !view) mine.known = !!me;
       if (!area && !kind && !view) { mine.spots = list; const from = me ?? at; if (from) keepSpots(from, [...list].sort((a, b) => Number(b.id === first) - Number(a.id === first))).catch(() => {}); }
       setSpots(list); setOn(first);
       setAll(under && { l: under, rows: firstFew, kind, area: area?.name ?? null, view: !!view });
@@ -152,7 +154,8 @@ export function DiscoverFront({ more }: { more: () => void }) {
     setFinding(true);
     const p = await getHere().catch(() => null);
     setFinding(false);
-    if (p) { moveTo(p); setLooked(true); } else toast(await noLocationReason(), 'alert-circle');
+    // pressed a good way from where the places were chosen: they are chosen again
+    if (p) { if (!me || haversine(me, p) >= 1500) last.known = false; moveTo(p); setLooked(true); } else toast(await noLocationReason(), 'alert-circle');
   };
   const pick = (id: string) => { const i = shown.findIndex((x) => x.id === id); setOn(id); pager.current?.scrollTo({ x: Math.max(0, i) * width, animated: false }); };
 
