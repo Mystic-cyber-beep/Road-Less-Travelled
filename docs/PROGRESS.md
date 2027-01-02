@@ -20,7 +20,8 @@
 
 ## Done (newest first)
 - **2 Jan, 14:00, our own directions, still switched off** 🟡 (Kara's first job). Joined: screens and stops (team/way-go), way-finding (team/way-roads), the version for Google's 12 testers (team/twelve).
-  - Practice Samsung, run 115: city to Glenelg and a drive with a stop, both pass; longest wait 210 ms; the map comes back after unlocking. iPhone: still running.
+  - Practice Samsung, run 115: city to Glenelg and a drive with a stop, both pass; longest wait 210 ms; the map comes back after unlocking. iPhone: failed two checks.
+  - Run 115 looked into ☑️ in tests, not yet on the phones again: an iPhone standing still told the app nothing, so a trip had a 41-second hole before setting off and a red light would have sounded like a lost signal (now every reading is asked for, by directions and by the recording); nothing was lost in the background. VoiceOver left out the stop on the way. Directions could start from where the phone was up to two minutes ago. The Samsung's guide was flat and without lamps because the practice phone had animations off; a phone with "Remove animations" on still gets the flat map, now with the lamps.
   - Real South Australian turn bans (Road squares run 53238480602): 39 of 41 trips pass and no ban is broken; 180 wrong turns all get a new way. Four faults are being worked on.
   - **Turning on walks straight after drives was lost** (the switch ignored a press while the first was being set up). Mended in `src/core/switches.ts`; 1.0.185 and the iPhone's 1.0.150 still have it: look that the switch is really on.
   - Live sharing (team/live-go): an independent check said no to the two-person trial for now; being mended, then checked again. Off everywhere.
