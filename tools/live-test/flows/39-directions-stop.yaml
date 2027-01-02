@@ -3,6 +3,7 @@
 # opened again, the map offers to carry on, and the same way goes on from where the car is. The last part records a trip, and finishes it from the page that says they made it.
 appId: app.roadlesstravelled
 # 2 Jan: Hear it, Voice and Where it speaks are new, after a silent first drive in a real car
+# 2 Jan: and a way out while moving, parked between walls, and one finish for both
 ---
 - runFlow: fresh.yaml
 - runScript: { file: step.js, env: { STEP: 'nav-new' } }
