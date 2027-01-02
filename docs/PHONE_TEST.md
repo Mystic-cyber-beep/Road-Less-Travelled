@@ -41,7 +41,8 @@ Only in the version from Google Play's test, which runs nothing between trips. T
 phone noticing "in a vehicle". The practice phone has shown the second, and can't show the first by itself. This drive shows the first.
 1. Automatic recording on, for drives. Location on and set to "Allow all the time", Wi-Fi on.
 2. Phone settings › Apps › Road Less Travelled › Permissions › **Physical activity › Don't allow.** Now the phone can't tell the app "in a vehicle".
-3. Open the app once: Automatic recording has to say "Ready: your phone will wake the app when you leave here". Go to the home screen. No notice from the app is showing.
+3. Open the app once: under Automatic recording, "Physical activity" is the only thing that may be wrong, and under "Show … that are fine" it
+   says "Watching for your next trip". Go to the home screen. No notice from the app is showing.
 4. Leave the phone alone for at least half an hour. **Don't open our app, Maps or the weather** until you have parked again.
 5. Note the clock and drive 10 km or more, or let somebody else look at the clock. Parked again, wait six minutes, then open the app.
 6. Automatic recording › **Recently**. Proof is this line, with its time: **"You set off: checking whether it’s a drive or a walk (woken: you left the
