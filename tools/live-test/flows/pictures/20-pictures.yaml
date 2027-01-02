@@ -24,7 +24,7 @@ appId: app.roadlesstravelled
 - tapOn: { text: 'Month', optional: true }
 - runFlow: { file: ../store/clean.yaml, env: { SHOT: P4-life } }
 - runFlow: { file: ../store/go.yaml, env: { LINK: 'roadlesstravelled:///discoveries', SHOT: P5-discover-first } }
-- extendedWaitUntil: { notVisible: 'Finding somewhere good', timeout: 180000, optional: true }
+- extendedWaitUntil: { notVisible: 'Finding where you are', timeout: 180000, optional: true }
 - waitForAnimationToEnd: { timeout: 15000 }
 - runFlow: { file: ../store/clean.yaml, env: { SHOT: P5-discover } }
 - swipe: { start: '50%, 80%', end: '50%, 25%', duration: 800 }

@@ -133,7 +133,7 @@ export default function Account() {
                   <Button title="Cancel" kind="ghost" size="sm" disabled={busy} onPress={() => setReset(null)} />
                 </View>
               ) : null}
-              <T variant="small">Restoring onto a new phone? Just sign in with the same email, and what’s in your backup comes back. Walks, notes and pins come across with Export all my data.</T>
+              <T variant="small">Restoring onto a new phone? Just sign in with the same email, and what’s in your backup comes back. Walks, trip notes, pins and trip stories aren’t in it: bring those with Export all my data.</T>
             </Card>
           </Section>
         )

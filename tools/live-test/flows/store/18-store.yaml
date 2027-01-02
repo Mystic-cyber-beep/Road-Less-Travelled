@@ -45,7 +45,7 @@ appId: app.roadlesstravelled
 # the postcard is there; showing it to everyone isn't
 - runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled:///postcard', SHOT: 18-postcard } }
 - assertVisible: 'Choose a photo'
-- assertNotVisible: 'Show everyone'
+- assertNotVisible: 'Post it in the Feed|Next'
 - runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled:///life', SHOT: 18-life } }
 - assertNotVisible: 'Watch my day'
 - runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled:///scenic-drives', SHOT: 18-scenic } }
