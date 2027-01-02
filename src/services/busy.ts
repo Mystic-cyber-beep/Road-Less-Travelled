@@ -10,6 +10,9 @@ let totals = new Map<Job, Total>();
 const inside: { within: number }[] = [];
 const now = () => performance.now(), most = (a: number | undefined, b: number | undefined) => (b == null ? a : Math.max(a ?? b, Math.round(b)));
 
+let told: ((ms: number) => void) | null = null;
+/** Walkthrough builds only (services/trace.ts). */
+export const tellBusy = (f: (ms: number) => void) => { told = f; };
 /** Runs `run` at once and gives back its answer. Work inside other named work is counted once, under its own name. */
 export function busy<R>(job: Job, run: () => R, about?: About): R {
   const t = now(), me = { within: 0 };
@@ -17,7 +20,7 @@ export function busy<R>(job: Job, run: () => R, about?: About): R {
   try { return run(); } finally {
     inside.pop();
     const all = now() - t, out = inside[inside.length - 1], had = totals.get(job) ?? { ms: 0, times: 0 };
-    if (out) out.within += all;
+    if (out) out.within += all; else told?.(all);
     totals.set(job, { ...had, ms: had.ms + Math.max(0, all - me.within), times: had.times + 1 });
     if (about) busyAbout(job, about);
   }

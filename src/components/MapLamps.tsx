@@ -1,4 +1,4 @@
-import { Images, Layer } from '@maplibre/maplibre-react-native';
+import { Images } from '@maplibre/maplibre-react-native';
 import React, { memo, useEffect, useMemo, useState } from 'react';
 import { metresPerPx } from '../core/chase';
 import { bearingDiff } from '../core/geo';
@@ -14,7 +14,7 @@ import { UNDER_NAMES, UNDER_PLACES } from '../services/mapStyle';
 import { useReduceMotion } from '../services/reduceMotion';
 import { useEye } from '../state/mapState';
 import { ROADS } from './OwnRoads';
-import { MapSource } from './MapSource';
+import { MapSource, SteadyLayer as Layer } from './MapSource';
 
 const times = (n: number) => ['*', ['get', 'k'], n];
 /**

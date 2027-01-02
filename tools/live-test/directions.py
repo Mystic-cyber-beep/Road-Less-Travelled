@@ -32,6 +32,15 @@ def unlocked(out: Path):
     sky, land = drawn(p, 0.06, 0.28), drawn(p, 0.35, 0.85)
     return None if sky is not None and land is not None and min(sky, land) > 25 else f'after unlocking it was black (words {sky}%, map {land}% drawn)'
 
+def waits(out: Path):
+    """Android: every wait over 0.3 s in the app's own log, and in how many of them its own long work took at least half. The small sum beside each says how slow the phone was just then."""
+    f = next((x for x in (out / 'logcat.txt', out / 'app-log.txt') if x.exists()), None)
+    got = [json.loads(m[1]) for m in re.finditer(r'\[rlt\] stall (\{.*?\})', f.read_text(errors='replace'))] if f else []
+    got = [x for x in got if 'work' in x]
+    if not got: return None
+    sums = sorted(x['sum'] for x in got)
+    return {'over_300_ms': len(got), 'mostly_our_work': sum(x['work'] * 2 >= x['ms'] for x in got), 'most_work_in_one_ms': max(x['work'] for x in got), 'same_sum_then_ms': sums[len(sums) // 2]}
+
 def frames(d: Path):
     f = (d / 'frames.txt').read_text(errors='replace') if (d / 'frames.txt').exists() else ''
     n, j, p = re.search(r'Total frames rendered: (\d+)', f), re.search(r'Janky frames: (\d+) \(([\d.]+)%\)', f), re.search(r'90th percentile: (\d+)ms', f)
@@ -76,7 +85,9 @@ def main():
     # the same guide on every phone: leaning back behind the car, with the street lights coming on (run 115's Samsung was flat and dark: its animations were off)
     if drive.get('lean') is False: wrong.append('the map lay flat instead of leaning back behind the car')
     if drive.get('lamps') == 0: wrong.append('no street light came on behind the car')
+    got['same_sum_ms'] = {'drawing_the_map': drive.get('sumDrawn'), 'locked_nothing_drawn': drive.get('sumLocked')}
     if os_ == 'android':
+        got['waits'] = waits(d.parent)
         s, f = speech(d), frames(d)
         got['speech'] = s; got['drawn'] = f
         if not s['joined_voice']: wrong.append('Android has no record of the app asking for its voice' + ('' if s['engine'] else ' (this pretend phone has no voice installed)'))

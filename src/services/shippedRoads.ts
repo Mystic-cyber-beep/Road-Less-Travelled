@@ -1,9 +1,9 @@
-import { gunzipSync, strFromU8 } from 'fflate';
+import { Gunzip, strFromU8 } from 'fflate';
 import { SHIPPED_ROADS } from '../config/shippedRoads';
 import { HEAD, LIST, NEXT, PackKind, PackList, SQUARES, headingOf, holds, readList } from '../core/roadPack';
 import { RoadSquare, unpacking } from '../core/roadSquares';
-import { gently } from '../core/slices';
-import { breather } from './pauses';
+import { Work, gently } from '../core/slices';
+import { WAITED_FOR, breather } from './pauses';
 
 /**
  * Reads the road map that comes with the app, a square at a time and only the squares a route needs. Nothing is asked of
@@ -50,6 +50,16 @@ const open = (): Promise<Open | null> => (opened ??= (async () => {
 })());
 
 export interface Shipped { /** when its map data is from (ms) */ at: number; /** it has the banned turns too */ turns: boolean; has(kind: PackKind, key: string): boolean; /** these squares, in turn. `Damaged` if one can't be read, and from then on it's as if no roads came with the app */ read(kind: PackKind, keys: string[], got: (key: string, s: RoadSquare) => Promise<void>): Promise<void> }
+/** One square's text, a few kilobytes at a time. In one go, a slow phone answered nothing for a fifth of a second while it was unpacked, and again while it was read as text. */
+export function* textOf(packed: Uint8Array, size: number): Work<string> {
+  const raw = new Uint8Array(size), g = new Gunzip((part) => { raw.set(part, n); n += part.length; });
+  let n = 0, text = '';
+  for (let i = 0; i < packed.length; i += 4096) { g.push(packed.subarray(i, i + 4096), i + 4096 >= packed.length); yield; }
+  if (n !== size) throw new Error('not all of it');
+  // never cut in the middle of a letter that takes more than one byte
+  for (let i = 0, to: number; i < n; i = to) { to = Math.min(n, i + 16_384); while (to < n && (raw[to] & 0xc0) === 0x80) to--; text += strFromU8(raw.subarray(i, to)); yield; }
+  return text;
+}
 export class Damaged extends Error {}
 /** The roads that came with the app, or null when there are none. */
 export async function shippedRoads(): Promise<Shipped | null> {
@@ -58,11 +68,11 @@ export async function shippedRoads(): Promise<Shipped | null> {
   return {
     at: Date.parse(o.list.date), turns: o.list.turns, has: (kind, key) => holds(o.list, kind, key),
     async read(kind, keys, got) {
-      const rest = breather();
+      const rest = breather(WAITED_FOR);
       for (const key of keys) {
         const f = o.list.at[kind][key];
         let s: RoadSquare = { ways: [], rules: { turns: [], round: [] } }; // inside, and not listed: no roads there
-        if (f) try { const [b] = await bytes(o.uri, [[o.from + f[0], f[1]]]); const raw = gunzipSync(b, { out: new Uint8Array(f[2]) }); await rest(); s = (await gently(unpacking(kind, key, strFromU8(raw)), rest))!; } catch { opened = Promise.resolve(null); throw new Damaged('The roads that came with the app can’t be read'); }
+        if (f) try { const [b] = await bytes(o.uri, [[o.from + f[0], f[1]]]); const text = (await gently(textOf(b, f[2]), rest))!; await rest(); s = (await gently(unpacking(kind, key, text), rest))!; } catch { opened = Promise.resolve(null); throw new Damaged('The roads that came with the app can’t be read'); }
         await got(key, s);
       }
     },

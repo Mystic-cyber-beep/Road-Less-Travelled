@@ -9,6 +9,9 @@ appId: app.roadlesstravelled
 - runFlow: fresh.yaml
 - runScript: { file: step.js, env: { STEP: 'nav-new' } }
 - runScript: { file: step.js, env: { STEP: 'me?from=-34.9285,138.5999' } }
+# a real iPhone that stands still goes on hearing where it is; a pretend one only hears of a change (server.ts, sway). Run 119: eight positions
+# were put in before the car set off and the app was given none of them, which looked like 43 s missing from the trip
+- runFlow: { when: { platform: iOS }, commands: [{ runScript: { file: step.js, env: { STEP: 'sway?on=1' } } }] }
 - runFlow: clear.yaml
 - runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled://test-server?answers=begin' } }
 - extendedWaitUntil: { visible: 'Watching the answers', timeout: 30000 }

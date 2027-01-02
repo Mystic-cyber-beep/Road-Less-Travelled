@@ -89,10 +89,10 @@ async function unlit(what: string, at?: string): Promise<string | void> {
 async function lastTrip() {
   const db = await getDb(), j = (await db.getAllAsync<{ id: string; role: string; status: string }>('SELECT id, role, status FROM journeys ORDER BY started_at DESC LIMIT 1'))[0];
   const p = await db.getAllAsync<{ t: number; lat: number; lon: number }>(`SELECT t, lat, lon FROM points WHERE journey_id = ? AND ${OWN} ORDER BY rowid`, j.id);
-  let m = 0, gap = 0, back = 0;
-  for (let i = 1; i < p.length; i++) { m += haversine([p[i - 1].lon, p[i - 1].lat], [p[i].lon, p[i].lat]); gap = Math.max(gap, p[i].t - p[i - 1].t); if (p[i].t < p[i - 1].t) back++; }
+  let m = 0, gap = 0, gapAt = 0, back = 0;
+  for (let i = 1; i < p.length; i++) { m += haversine([p[i - 1].lon, p[i - 1].lat], [p[i].lon, p[i].lat]); if (p[i].t - p[i - 1].t > gap) { gap = p[i].t - p[i - 1].t; gapAt = p[i - 1].t - p[0].t; } if (p[i].t < p[i - 1].t) back++; }
   const open = (await db.getAllAsync<{ n: number }>("SELECT COUNT(*) AS n FROM journeys WHERE status IN ('recording', 'paused')"))[0].n;
-  return `Last trip ${JSON.stringify({ role: j.role, status: j.status, points: p.length, metres: Math.round(m), seconds: p.length ? Math.round((p[p.length - 1].t - p[0].t) / 1000) : 0, gap: Math.round(gap / 1000), back, open, end: p.length ? [p[p.length - 1].lat, p[p.length - 1].lon] : null })}`;
+  return `Last trip ${JSON.stringify({ role: j.role, status: j.status, points: p.length, metres: Math.round(m), seconds: p.length ? Math.round((p[p.length - 1].t - p[0].t) / 1000) : 0, gap: Math.round(gap / 1000), gapAt: Math.round(gapAt / 1000), back, open, end: p.length ? [p[p.length - 1].lat, p[p.length - 1].lon] : null })}`;
 }
 
 /**

@@ -1,10 +1,10 @@
 import { Ionicons } from '@expo/vector-icons';
-import { Camera, CameraRef, Images, Layer, Map, Marker } from '@maplibre/maplibre-react-native';
+import { Camera, CameraRef, Images, Map, Marker } from '@maplibre/maplibre-react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import React, { memo, useEffect, useMemo, useRef, useState } from 'react';
 import { View, useWindowDimensions } from 'react-native';
 import { Moving, PITCH, facing } from '../core/chase';
-import { LonLat } from '../core/geo';
+import { LonLat, bearingDiff } from '../core/geo';
 import { glanceLook, guideCam, justDone, lampsGone, placeOn, wayAhead, wayOn } from '../core/guideCam';
 import type { RoadLamp } from '../core/lampsAhead';
 import { NavFix, NavState, NavView, RoutePlan } from '../core/navigation';
@@ -19,7 +19,7 @@ import { mapShown } from '../services/guidance';
 import { useApp } from '../state/store';
 import { MapFigure } from './MapFigure';
 import { MapLamps } from './MapLamps';
-import { MapSource } from './MapSource';
+import { MapSource, SteadyLayer as Layer } from './MapSource';
 import { useReduceMotion } from './TripMap';
 import { MapCredit } from './Sky';
 
@@ -78,7 +78,9 @@ export const GuideMap = memo(function GuideMap({ poster, plan, to, walk, live, h
     const ms = last.current ? Math.min(1500, Math.max(300, fix.t - last.current)) : 0; last.current = fix.t;
     const now = guideCam(plan, live.nav, live.view, { at: fix.lonlat, speed: fix.speed, heading: fix.heading }, at.current, ms, walk, width), { rate: _, ...c } = now;
     const first = !at.current;
-    at.current = now; setTurned(still ? 0 : c.bearing);
+    at.current = now;
+    // the lamps and the figure need it to the degree only: on a straight street nothing is drawn a second time for it
+    setTurned((was) => { const is = still ? 0 : c.bearing; return bearingDiff(was, is) < 1 ? was : is; });
     if (still) cam.current?.jumpTo({ ...c, bearing: 0, pitch: 0 });
     else if (first) cam.current?.jumpTo(c);
     else cam.current?.easeTo({ ...c, duration: ms + 60, easing: 'linear' });

@@ -10,7 +10,7 @@ import { fmtKm } from '../core/units';
 import { getDb, inTransaction } from '../data/db';
 import { store } from '../state/store';
 import { PRIORITY, RoadsBusy, aboutHere, claimTiles, ensureTiles, holdBackground, missingTiles, overpassRequest, roadsOf, saveTiles, savedWays, setRoadFocus, tilesAlongTrack, tilesAround, yieldToUI } from './roadData';
-import { breather } from './pauses';
+import { WAITED_FOR, breather } from './pauses';
 import { getSquares, squaresOn } from './roadSquares';
 import { Damaged, shippedRoads } from './shippedRoads';
 import { NoRoute, RoutePrefs, RouteProvider } from './routing';
@@ -231,7 +231,7 @@ const idOf = (a: Area, walk: boolean) => [walk ? 'w' : 'd', ...a.mid, '|', ...a.
 
 /** Null once nobody wants it any more. */
 async function graphOf(a: Area, walk: boolean, more?: () => boolean): Promise<WayGraph | null> {
-  const ways: Way[] = [], rules = nothing(), rest = breather(), had = new Set<string>();
+  const ways: Way[] = [], rules = nothing(), rest = breather(WAITED_FOR), had = new Set<string>();
   // the newer squares first: where a road is in both, theirs is the one with roundabouts and limits
   await eachSquare(a, rest, async (s) => { for (const w of s.ways) ways.push(w); addRules(rules, s.rules, had); await rest(); });
   return gently(WayGraph.making(ways, rules, { walk }), rest, more);
@@ -284,7 +284,7 @@ const routeOf: RouteProvider['route'] = async ({ from, to, heading, walk = false
   if (far > most) throw new NoRoute('far');
   const began = Date.now(), wish = walk ? (prefs?.fresh ? { been: await beenOn() } : {}) : await wishOf(prefs);
   const wanted = () => !signal?.aborted, unwanted = () => new NoRoute('offline');
-  const wayOn = async (g: WayGraph): Promise<PhoneWay | null> => { const w = await gently(phoneWaySlowly(g, from, to, { heading, wish, most: store.get().settings.maxDetour }), breather(), wanted); if (!wanted()) throw unwanted(); return w; };
+  const wayOn = async (g: WayGraph): Promise<PhoneWay | null> => { const w = await gently(phoneWaySlowly(g, from, to, { heading, wish, most: store.get().settings.maxDetour }), breather(WAITED_FOR), wanted); if (!wanted()) throw unwanted(); return w; };
   let area = areaFor(from, to, walk, !!(prefs?.fresh || prefs?.dirt)), gone = 0, noPaths = false, noRules = false, g: WayGraph;
   const get = async (a: Area) => {
     const all = count(a);
