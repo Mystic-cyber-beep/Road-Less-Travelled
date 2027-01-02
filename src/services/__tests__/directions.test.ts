@@ -199,6 +199,15 @@ describe('a trip being followed', () => {
     expect(route).toHaveBeenCalledTimes(1);
     expect(guidance()!.view.phase).toBe('following');
   });
+  test('stopped in a queue, a new route is still asked for the way the car was pointing', async () => {
+    const asks: any[] = [];
+    go({ name: 'x', route: async (r) => { asks.push(r); throw new NoRoute('offline'); } });
+    const a = drive([P[0], P[1], [138.6, -34.886]]); for (const f of a) { onFix(f, f.t); await settle(); }
+    const end = a.at(-1)!; for (let t = end.t + 1000; t < end.t + 60_000; t += 1000) { onFix({ ...end, t, speed: 0, heading: null }, t); await settle(); }
+    expect(asks.length).toBeGreaterThan(1);
+    for (const r of asks) expect(r.heading).toEqual(expect.any(Number));
+    for (const r of asks) expect(Math.min(r.heading, 360 - r.heading)).toBeLessThan(40); // north, give or take the made-up GPS
+  });
   test('with no service, off the route asks nobody', async () => {
     const f = ((globalThis as any).fetch = jest.fn());
     go(null);
