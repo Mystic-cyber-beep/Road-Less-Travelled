@@ -43,12 +43,14 @@ function turn<R>(f: () => Promise<R>): Promise<R> { const run = line.then(f); li
 let era = 0;
 class Forgotten extends Error { constructor() { super('Everything was deleted, or somebody else signed in, meanwhile'); } }
 const SAVING = 'Saving…';
-let slow = 0;
+let slow = 0, saidByPage = 0;
+/** A page that says "Saving…" in a place of its own (useSaving) asks for the bubble to stay away meanwhile. Returns what lets it back. */
+export function savingSaidHere(): () => void { let on = true; saidByPage++; return () => { if (on) { on = false; saidByPage--; } }; }
 /** A change somebody asked for, in its turn. When it has to wait (the storage can be busy), it says so after a second. */
 async function save<R>(f: (stop: () => boolean) => Promise<R>): Promise<R> {
   const was = era, who = store.get().me.id, stop = () => era !== was;
   let late = false;
-  const t = setTimeout(() => { late = true; slow++; toast(SAVING, 'time-outline'); emit(); }, 1000);
+  const t = setTimeout(() => { late = true; slow++; if (!saidByPage) toast(SAVING, 'time-outline'); emit(); }, 1000);
   try {
     await loadPins();
     return await turn(async () => { if (stop()) throw new Forgotten(); asker = who; let r: R; try { r = await f(stop); } finally { asker = null; } if (stop()) throw new Forgotten(); return r; });
@@ -357,11 +359,13 @@ function newBoard(init: NewBoard): Board {
   return { id: uuid(), name, country: init.country ?? null, region: init.region ?? null, startsAt: init.startsAt ?? null, endsAt: init.endsAt ?? null,
     someday: init.someday ?? !(init.startsAt || init.endsAt), start: init.start ?? null, createdAt: now, updatedAt: now };
 }
-export async function createBoard(init: NewBoard): Promise<Board> {
-  return save(async () => { const b = newBoard(init); await together((d) => writeBoard(b, d)); await refresh(); return b; });
+/** `and`: saved with it, or neither is. */
+type And = (d: Db, boardId: string) => Promise<void>;
+export async function createBoard(init: NewBoard, and?: And): Promise<Board> {
+  return save(async () => { const b = newBoard(init); await together(async (d) => { await writeBoard(b, d); await and?.(d, b.id); }); await refresh(); return b; });
 }
 
-export async function updateBoard(id: string, patch: Partial<Omit<Board, 'id' | 'createdAt'>>): Promise<void> {
+export async function updateBoard(id: string, patch: Partial<Omit<Board, 'id' | 'createdAt'>>, and?: And): Promise<void> {
   await save(async () => {
     await together(async (d) => {
       const b = (await readAll(d)).boards.find((x) => x.id === id);
@@ -369,6 +373,7 @@ export async function updateBoard(id: string, patch: Partial<Omit<Board, 'id' | 
       const next = { ...b, ...patch, updatedAt: Date.now() };
       if (patch.name !== undefined) next.name = patch.name.trim().slice(0, 60) || b.name;
       await writeBoard(next, d);
+      await and?.(d, id);
     });
     await refresh();
   });
@@ -383,10 +388,13 @@ export async function setCover(boardId: string, pinId: string): Promise<void> {
 
 /** Delete a board (screens ask first). Its pins stay on any other board they're on; pins on no other board go. */
 export async function deleteBoard(id: string): Promise<void> {
-  // its trip story goes with it (never the journeys in it)
-  await (require('./tripStories') as typeof import('./tripStories')).deleteTrip(id);
+  // its trip story goes with it (never the journeys in it): all of it, or nothing
+  const story = require('./tripStories') as typeof import('./tripStories');
+  await story.storyReady();
+  let gone: Awaited<ReturnType<typeof story.takeStory>> | null = null;
   await save(async () => {
     await together(async (d) => {
+      gone = await story.takeStory(d, id);
       const on = (await d.getAllAsync<{ pin_id: string }>('SELECT pin_id FROM board_pins WHERE board_id = ?', id)).map((r) => r.pin_id);
       await d.runAsync('DELETE FROM board_pins WHERE board_id = ?', id);
       await d.runAsync('DELETE FROM board_days WHERE board_id = ?', id);
@@ -395,6 +403,7 @@ export async function deleteBoard(id: string): Promise<void> {
     });
     await refresh();
   });
+  await story.storyGone(gone ?? []);
 }
 
 /** Only the pin that was just taken off: never another one. */

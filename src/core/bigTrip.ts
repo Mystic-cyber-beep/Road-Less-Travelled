@@ -24,7 +24,8 @@ export function newFriend(people: Friend[], name: string, id: string): Friend | 
 export const friendOf = (x: Pick<TripExtras, 'people' | 'by'>, pinId: string): Friend | null => x.people.find((p) => p.id === x.by[pinId]) ?? null;
 
 export const DAY_MS = 86_400_000;
-export const MOST_DAYS = 60;
+/** A year: so a long trip has all its days, and a wrong year doesn't make thousands. */
+export const MOST_DAYS = 366;
 export const daysOf = (b: Pick<Board, 'startsAt' | 'endsAt'>): number | null => (b.startsAt == null ? null : Math.min(MOST_DAYS, Math.max(1, Math.round(((b.endsAt ?? b.startsAt) - b.startsAt) / DAY_MS) + 1)));
 export const dayDate = (b: Pick<Board, 'startsAt'>, i: number): number | null => (b.startsAt == null ? null : b.startsAt + i * DAY_MS);
 /** A moment as the whole day it is there: midnight UTC of its date in that time zone. */
@@ -41,6 +42,20 @@ export function dayNo(board: Pick<Board, 'startsAt'>, days: string[], day: strin
   if (board.startsAt == null) { const i = [...new Set(days)].sort().indexOf(day); return i < 0 ? null : i + 1; }
   const n = Math.round((Date.parse(`${day}T00:00:00Z`) - board.startsAt) / DAY_MS) + 1;
   return n >= 1 ? n : null;
+}
+
+/** The dates to keep for a trip. Those nobody changed are left exactly as they are, one with only a last day too. */
+export function datesFor(was: Pick<Board, 'startsAt' | 'endsAt'> | null, from: number | null, to: number | null): { startsAt?: number | null; endsAt?: number | null; someday?: boolean } {
+  if (was && (was.startsAt ?? null) === from && (was.endsAt ?? null) === to) return {};
+  return { startsAt: from, endsAt: to ?? from, someday: from == null && to == null };
+}
+/**
+ * Where a day of the trip opens. The phone's own page of a day goes by the phone's clock, so only when every journey of it is on that
+ * same date here does that page show it; the start of it is given then. Abroad a day can be part of two here: null, and its journeys are listed.
+ */
+export function samePhoneDay(date: string, startedAt: number[]): number | null {
+  const [y, m, d] = date.split('-').map(Number), start = new Date(y, m - 1, d).getTime(), end = new Date(y, m - 1, d + 1).getTime();
+  return startedAt.every((t) => t >= start && t < end) ? start : null;
 }
 
 export interface TripDay { /** the board's own day, once something has been put on it */ day: BoardDay | null; date: number | null; pins: Pin[]; legs: StoryLeg[]; /** where they arrive to stay that day */ arrive: Stay[]; /** where that night is spent */ night: Stay | null }
