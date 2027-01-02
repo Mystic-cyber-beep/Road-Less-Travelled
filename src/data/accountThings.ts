@@ -136,7 +136,7 @@ const theirs = (user: string) => [awayOf(user).length, awayOf(user)];
 /** The owner of what nobody can be told to own: a name nobody signs in with, so 'local' is always what is made now, with nobody signed in. */
 const NOBODY = 'nobody', OWNERLESS = ['challenges', 'place_stops'];
 /** Settings named after an account, written once it has been used here. */
-const MARKS = ['achievements:', 'restored:', 'server:met:', 'profile:agreed:', 'profile:chosen:', 'wishMended:', 'journalSent:', 'trips:unsure:'];
+const MARKS = ['achievements:', 'restored:', 'server:met:', 'profile:agreed:', 'profile:chosen:', 'wishMended:', 'journalSent:', 'online:restored:', 'online:gone:', 'online:full:', 'online:strays:', 'online:trimmed:', 'online:unwanted:', 'online:trips:', 'online:roads:', 'trips:unsure:', 'online:returned:', 'online:said:', 'away:'];
 
 /** Is anything on this phone somebody else's, who signed in on it too, or did they once? A family's roads are only copies, and don't count; nor does what has no owner. */
 export async function somebodyElses(db: SQLiteDatabase, user: string): Promise<boolean> {
@@ -200,7 +200,7 @@ export async function wipeOne(db: SQLiteDatabase, user: string) {
   if (user !== 'local') await settleOwnerless(db, user); // what may be somebody else's isn't deleted
   const me = [user, 'local'];
   for (const t of ['points', 'journey_pieces']) await db.runAsync(`DELETE FROM ${t} WHERE journey_id NOT IN (SELECT id FROM journeys WHERE user_id NOT IN (?, ?))`, ...me);
-  for (const t of BY_USER) await db.runAsync(`DELETE FROM ${t} WHERE user_id IN (?, ?)`, ...me);
+  for (const t of [...BY_USER, 'kept_online']) await db.runAsync(`DELETE FROM ${t} WHERE user_id IN (?, ?)`, ...me);
   await db.runAsync(`DELETE FROM explored WHERE substr(user_id, 1, ${AWAY.length}) <> '${AWAY}' OR user_id = ?`, AWAY + user);
   for (const u of me) await db.runAsync(`UPDATE pending_deletes SET owners = replace(owners, '|' || ? || '|', '|') WHERE instr(owners, '|' || ? || '|') > 0`, u, u);
   await db.runAsync("DELETE FROM pending_deletes WHERE owners = '|'");

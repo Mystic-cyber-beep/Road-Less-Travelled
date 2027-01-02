@@ -1,5 +1,6 @@
 import 'react-native-url-polyfill/auto';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { KEEP_ONLINE } from '../config/release';
 import { createClient, SupabaseClient } from '@supabase/supabase-js';
 import { Alert, AppState as RNAppState } from 'react-native';
 import { bounded } from '../core/bounded';
@@ -175,6 +176,7 @@ async function adoptUser(uid: string, asThem: (here: Me, other?: Me) => Me): Pro
       // an older version may have kept only the copies: everything of this account's is fetched again, even if the first try fails
       if (copies.changes) await db.runAsync('DELETE FROM kv WHERE k = ?', `restored:${uid}`);
     }
+    await (require('./unsureDrives') as typeof import('./unsureDrives')).takeLocal(db, uid);
     for (const t of ['journeys', 'discoveries']) await db.runAsync(`UPDATE ${t} SET user_id = ?, synced = 0 WHERE user_id = 'local'`, uid);
     await db.runAsync(`UPDATE OR REPLACE explored SET user_id = ?, synced = 0 WHERE user_id = 'local'`, uid);
     // never over an earlier visit of theirs
@@ -599,6 +601,7 @@ async function deleteAccountNow() {
   const uid = await currentUserId();
   if (!uid || store.get().me.id !== uid) throw new Error('Nothing was deleted. Sign out and in again first, so we know it’s your account.');
   try {
+    if (KEEP_ONLINE) await (require('./keepOnline') as typeof import('./keepOnline')).removeKeptPhotos(uid, NOT_HOME);
     await removeAllPhotos(sb, uid);
   } catch (e) {
     if (e === NOT_HOME) throw new Error('Your account hasn’t been deleted. Some of your photos are only in your backup, and we couldn’t bring them to this phone first. We do that so none are lost if deleting stops halfway.\n\nCheck your connection and that your phone has space, then try again. Everything on this phone is still here.');

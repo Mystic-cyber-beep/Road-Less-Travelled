@@ -2,9 +2,10 @@ import { router } from 'expo-router';
 import { between } from '../services/autoTrack';
 import React, { useEffect, useState } from 'react';
 import { Alert, Linking, Platform, ScrollView } from 'react-native';
-import { NOT_YET_BACKED_UP } from '../core/backupWords';
+import { BACKED_UP_NOW, NOT_YET_BACKED_UP } from '../core/backupWords';
 import { Card, Divider, ListItem, Section, T } from '../components/ui';
 import { LEGAL } from '../config/legal';
+import { keptThere } from '../services/keepOnline';
 import { SHOW, WORK_FORMS } from '../config/release';
 import { useEntitlement, storeName } from '../services/wanderer';
 import { initCloud } from '../services/cloud';
@@ -26,6 +27,8 @@ export default function Privacy() {
   // the stores bill it, so deleting the account can't stop it
   const stillPaying = plan.active && plan.willRenew && !plan.gift ? ` This doesn’t cancel your Wanderer subscription: cancel it in ${storeName()} first.` : '';
   const [busy, setBusy] = useState(false);
+  const [online, setOnline] = useState(false); // walks, notes, trip photos and pins are saved online too
+  useEffect(() => { keptThere().then(setOnline).catch(() => {}); }, []);
   useEffect(() => { clearOldExports().catch(() => {}); }, []); // copies made for earlier exports don't stay on the phone
   const me = useApp((s) => s.me.id), [shared, setShared] = useState(false); // somebody else has things kept on this phone
   useEffect(() => { getDb().then((db) => somebodyElses(db, me)).then(setShared).catch(() => {}); }, [me]);
@@ -74,7 +77,7 @@ export default function Privacy() {
         <T style={{ fontWeight: '700' }}>How your location is handled</T>
         <T variant="small">• A trip’s GPS points are kept only while a drive or walk is being recorded, and your phone shows whenever it is. If automatic recording is on, {between()} If no trip begins, what was checked isn’t kept.</T>
         <T variant="small">• Raw GPS points stay on this phone. The backup only gets a simplified route.</T>
-        <T variant="small">• {NOT_YET_BACKED_UP}</T>
+        <T variant="small">• {online ? <>{BACKED_UP_NOW}</> : <>{NOT_YET_BACKED_UP}</>}</T>
         <T variant="small">• Nothing is ever public. Only family members you invite can see your explored roads, and only if “Share my exploration” is on. Journeys (dates and routes) are never shared.</T>
         <T variant="small">• Nobody can follow you, and family can’t see where you are now.{SHOW.live ? ' Live sharing is off until you start it yourself, only for people you invite, and it always ends.' : ''}</T>
         <T variant="small">• Take me there gives the maps app you choose the place, any stops, and sometimes where to start from.</T>

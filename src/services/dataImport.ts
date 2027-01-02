@@ -5,7 +5,9 @@ import { isSecret } from '../core/postWords';
 import { Entry, ZipReader } from '../core/zipStore';
 import { getDb, inTransaction, kvGet, kvSet } from '../data/db';
 import { ME } from '../data/pinOwner';
-import { Kind, stopWaiting } from '../data/waitingDeletes';
+import { Kind, stopWaiting, waitingFor } from '../data/waitingDeletes';
+import { KEEP_ONLINE } from '../config/release';
+import { setReturned, setUnsure, unsureDrives } from './unsureDrives';
 import { DEFAULT_ME, bumpData, store } from '../state/store';
 import { BACKUP_JSON, clearOldExports, needRoom, photoNames } from './dataExport';
 
@@ -197,6 +199,7 @@ export async function importBackup(data: BackupFile, came: Set<string> = new Set
     if (add.length) await db.runAsync(`UPDATE ${table} SET photos = ?, synced = 0 WHERE id = ?`, JSON.stringify([...mine, ...add]), id);
   };
   await inTransaction(async () => {
+    const unsure = await unsureDrives(db, me), again: string[] = [], held = new Set(KEEP_ONLINE ? await waitingFor(db, 'held', me) : []);
     for (const j of journeys) {
       const own = fixes.get(String(j.id));
       const r = await db.runAsync(
@@ -211,8 +214,13 @@ export async function importBackup(data: BackupFile, came: Set<string> = new Set
       s.journeys++;
       restoredJourneys.add(String(j.id));
       await wanted('journey', j.id);
+      // their own copy says what it was for. Not if the phone that made it didn't know, or if it was work when it was deleted here and the
+      // copy doesn't know of that. What the backup remembers of a deleted one is looked at as it is sent (services/keepOnline.ts)
+      if (j.activity !== 'walk') { const id = String(j.id); if (j.unsure) unsure.add(id); else if (j.unsure === 0 || j.purpose) unsure.delete(id); if (j.unsure === 2 || (held.has(id) && j.purpose !== 'work')) again.push(id); }
+      await wanted('held', j.id);
       for (const p of own ?? []) await db.runAsync('INSERT INTO points (journey_id, seg, t, lat, lon, acc, speed, heading) VALUES (?, ?, ?, ?, ?, ?, ?, ?)', String(j.id), p[0], p[1], p[2], p[3], ...[p[4], p[5], p[6]].map((v) => (real(v) ? v : null)));
     }
+    await setUnsure(db, me, unsure); if (KEEP_ONLINE) await setReturned(db, me, again, true);
     for (const p of data.exploredRoadPieces ?? []) {
       if (!p?.piece_id || !real(p.lon1, p.lat1, p.lon2, p.lat2)) continue;
       // of a road worked out from the trips (guess) and one whose dates and count are known, the known one counts, whichever is the file's

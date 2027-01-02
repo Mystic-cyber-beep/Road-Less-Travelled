@@ -29,3 +29,28 @@ test('the support page quotes what Account and backup really says', () => {
   for (const x of [all, some]) expect(page).toContain(`"${backupWords(x as any).line.replace(/\.$/, '')}"`);
   expect(page).not.toMatch(/All backed up|marked as been/); expect(page).toContain('come back as Want to go');
 });
+
+describe('once walks, notes, trip photos and pins are saved online too', () => {
+  const { allBackedUp, backupLine, backupWords, BACKED_UP_NOW } = require('../backupWords') as typeof import('../backupWords');
+  const b = (x: object = {}, o: object = {}) => ({ journeys: 3, roads: 9, discoveries: 1, photos: 4, waiting: 0, stuck: 0, onlyHere: 0, kept: { walks: 0, notes: 0, pins: 0 }, online: { going: 0, coming: 0, noRoom: 0, smaller: 0, ...o }, ...x });
+  test('all of it, and only then', () => {
+    expect(backupWords(b())).toEqual({ line: 'All of this is backed up.', worry: false, notes: [] }); expect(allBackedUp(b())).toBe(true); expect(backupLine('a@example.com', b())).toBe('Signed in as a@example.com');
+    for (const o of [{ going: 2 }, { coming: 1 }, { noRoom: 3 }]) { expect(allBackedUp(b({}, o))).toBe(false); expect(backupWords(b({}, o)).line).toBe('The rest is backed up.'); expect(backupWords(b({}, o)).notes.length).toBeGreaterThan(0); }
+  });
+  test('few words for what isn’t yet, and why', () => {
+    expect(backupWords(b({}, { going: 2 })).notes).toEqual(['2 photos still to save. They go up by themselves on Wi-Fi.']);
+    expect(backupWords(b({}, { coming: 1 })).notes).toEqual(['1 photo still to come to this phone. It comes by itself on Wi-Fi.']);
+    expect(backupWords(b({}, { smaller: 1 })).notes).toEqual(['1 photo is saved online a little smaller than here.']);
+    expect(backupWords(b({ onlyHere: 2 })).notes[0]).toBe('2 photos and videos are only on this phone. Videos and your profile photo aren’t saved online yet.');
+    expect(backupWords(b({}, { noRoom: 1 })).notes[0]).toMatch(/no room online/);
+    expect(BACKED_UP_NOW).toMatch(/Not yet: videos and your profile photo/);
+  });
+});
+
+test('deleted on another phone and still here: said, and never called all backed up', () => {
+  const none = { drives: 0, places: 0, walks: 0, notes: 0, pins: 0, boards: 0, other: 0, photos: 0 }, b = (away: object) => ({ journeys: 3, roads: 9, discoveries: 1, photos: 4, waiting: 0, stuck: 0, onlyHere: 0, away: { ...none, ...away } });
+  expect(allBackedUp(b({}))).toBe(true); expect(backupWords(b({})).line).toBe('All of this is backed up.');
+  for (const k of Object.keys(none)) { expect(allBackedUp(b({ [k]: 1 }))).toBe(false); expect(backupWords(b({ [k]: 1 })).line).toBe('The rest is backed up.'); }
+  expect(backupWords(b({ walks: 1, drives: 2, other: 4 })).notes[0]).toBe('1 walk, 2 drives and some other things were deleted from your backup on another phone. They’re still here, but only on this phone.');
+  expect(backupLine('a@example.com', b({ places: 1 }))).toMatch(/Some things are only on this phone$/);
+});

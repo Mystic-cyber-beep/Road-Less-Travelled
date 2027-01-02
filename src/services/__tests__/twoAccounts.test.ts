@@ -263,7 +263,7 @@ d('two accounts on one phone', () => {
     const q = await phone(); await up(q, 'h2'); const p = await phone(), a = await up(p, 'h1'), t = await drive(p, roads('h')); await p.sync.fullSync(); offline = true; await p.trips.deleteJourney(t); await p.sync.fullSync(); offline = false;
     await run(p, 'INSERT INTO pending_deletes (kind, id, owners) VALUES (?, ?, ?), (?, ?, ?)', 'photo', `${a}/trip-x/y.jpg`, `|${a}|`, 'discovery', 'none', `|${a}|`); expect(await waiting(p)).toBe(6);
     const left: number[] = [];
-    for (const [at, how] of [[/\/profiles/, /GET/], [/\/journeys/, /DELETE/], [/\/discoveries/, /DELETE/], [/\/journeys\?select=id/, /GET/], [/explored_pieces/, /DELETE/]] as const) {
+    for (const [at, how] of [[/\/profiles/, /GET/], [/\/journeys|rpc\/kept_forget/, /DELETE|POST/] /* the second with config/release.ts KEEP_ONLINE */, [/\/discoveries/, /DELETE/], [/\/journeys\?select=id/, /GET/], [/explored_pieces/, /DELETE/]] as const) {
       await changeAt(p, at, how, 'h2', () => p.sync.fullSync()); left.push(await waiting(p));
       await (await p.cloud.cloud())!.auth.signInWithPassword({ email: mail('h1'), password: pass });
     }

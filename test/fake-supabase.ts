@@ -23,7 +23,7 @@ import { Client, Pool } from 'pg';
 const ROOT = join(__dirname, '..');
 
 export interface FakeSupabase {
-  file(name: string): Buffer | undefined;
+  file(name: string, store?: string): Buffer | undefined;
   url: string;
   anonKey: string;
   pool: Pool;
@@ -49,7 +49,7 @@ function httpError(status: number, code: string, message: string) {
   return Object.assign(new Error(message), { status, code });
 }
 
-export async function startFakeSupabase(conn: { host: string; port: number; user: string }, opts: { migrations?: boolean; /** the private live-test server instead: only what supabase/livetest/order.sh sets up */ livetest?: boolean; port?: number; host?: string; onRpc?: (fn: string, sub: string | undefined, result: any) => void; reachable?: (req: http.IncomingMessage) => boolean } = {}): Promise<FakeSupabase> {
+export async function startFakeSupabase(conn: { host: string; port: number; user: string }, opts: { migrations?: boolean; /** only these of the prepared ones */ only?: string[]; /** the private live-test server instead: only what supabase/livetest/order.sh sets up */ livetest?: boolean; port?: number; host?: string; onRpc?: (fn: string, sub: string | undefined, result: any) => void; reachable?: (req: http.IncomingMessage) => boolean } = {}): Promise<FakeSupabase> {
   const dbName = `rlt_cloud_${process.pid}_${Date.now() % 100000}`;
   const admin = new Client({ ...conn, database: 'postgres' });
   await admin.connect();
@@ -61,23 +61,28 @@ export async function startFakeSupabase(conn: { host: string; port: number; user
   if (opts.livetest) await pool.query(execFileSync('bash', [join(ROOT, 'supabase/livetest/order.sh')], { encoding: 'utf8' }));
   else await pool.query(readFileSync(join(ROOT, 'supabase/schema.sql'), 'utf8'));
   // prepared migrations (not yet applied to the live server), when a test asks for them
-  if (opts.migrations) {
-    for (const f of readdirSync(join(ROOT, 'supabase/migrations')).filter((x) => x.endsWith('.sql')).sort()) {
+  if (opts.migrations || opts.only) {
+    for (const f of readdirSync(join(ROOT, 'supabase/migrations')).filter((x) => x.endsWith('.sql') && (!opts.only || opts.only.includes(x))).sort()) {
       await pool.query(readFileSync(join(ROOT, 'supabase/migrations', f), 'utf8'));
     }
   }
 
   const columns = new Map<string, Set<string>>();
+  const pk = new Map<string, string[]>();
+  /** What tables there are: again when the server was changed (`notify pgrst`). */
+  const readTables = async () => {
+  columns.clear(); pk.clear();
   for (const r of (await pool.query(`select table_name, column_name from information_schema.columns where table_schema = 'public'`)).rows) {
     if (!columns.has(r.table_name)) columns.set(r.table_name, new Set());
     columns.get(r.table_name)!.add(r.column_name);
   }
-  const pk = new Map<string, string[]>();
   for (const r of (await pool.query(`
     select tc.table_name, array_agg(kcu.column_name::text order by kcu.ordinal_position) cols
     from information_schema.table_constraints tc join information_schema.key_column_usage kcu
       on kcu.constraint_name = tc.constraint_name and kcu.table_schema = tc.table_schema
     where tc.table_schema = 'public' and tc.constraint_type = 'PRIMARY KEY' group by 1`)).rows) pk.set(r.table_name, r.cols);
+  };
+  await readTables();
 
   const users = new Map<string, { id: string; password: string }>();
   const resetting = new Set<string>();
@@ -216,6 +221,7 @@ export async function startFakeSupabase(conn: { host: string; port: number; user
       return send(res, 200, out.rows[0].r);
     }
     const table = path.replace(/^\//, '');
+    if (!columns.has(table)) await readTables();
     if (!columns.has(table)) throw httpError(404, '42P01', `relation public.${table} does not exist`);
     const cols = columns.get(table)!;
 
@@ -294,7 +300,9 @@ export async function startFakeSupabase(conn: { host: string; port: number; user
       return void res.end(file);
     }
     if (req.method === 'POST' && (m = /^\/object\/([a-z]+)\/(.+)$/.exec(path))) {
-      const name = decodeURIComponent(m[2]);
+      const name = decodeURIComponent(m[2]), rules = (await pool.query('select file_size_limit, allowed_mime_types from storage.buckets where id = $1', [m[1]])).rows[0];
+      if (rules?.file_size_limit && raw.length > Number(rules.file_size_limit)) throw httpError(413, 'Payload too large', 'The object exceeded the maximum allowed size');
+      if (rules?.allowed_mime_types && !rules.allowed_mime_types.includes(req.headers['content-type'])) throw httpError(415, 'invalid_mime_type', 'mime type not supported');
       await asRequester(authz, async (c) => {
         const upsert = String(req.headers['x-upsert']) === 'true';
         await c.query(
@@ -303,10 +311,11 @@ export async function startFakeSupabase(conn: { host: string; port: number; user
           [m![1], name],
         );
       }).catch((e) => {
-        if (/unique|duplicate/.test(e.message)) return; // upsert of an existing file
+        if (/unique|duplicate/.test(e.message)) { if (String(req.headers['x-upsert']) === 'true') return; throw httpError(409, 'Duplicate', 'The resource already exists'); }
         throw httpError(403, 'Unauthorized', `new row violates row-level security policy (${e.message})`);
       });
       photos.set(`${m[1]}/${name}`, raw);
+      await pool.query('update storage.objects set metadata = $3 where bucket_id = $1 and name = $2', [m[1], name, { size: raw.length }]); // set once the file is in, as the real one does
       return send(res, 200, { Key: `${m[1]}/${name}` });
     }
     if (req.method === 'DELETE' && (m = /^\/object\/([a-z]+)$/.exec(path))) {
@@ -356,7 +365,7 @@ export async function startFakeSupabase(conn: { host: string; port: number; user
     anonKey,
     pool,
     /** a stored file's bytes, by its path in the photos bucket */
-    file: (name) => photos.get(`photos/${name}`),
+    file: (name, store = 'photos') => photos.get(`${store}/${name}`),
     setConfirmEmail: (on) => (confirmEmail = on),
     async close() {
       await new Promise((r) => server.close(r));

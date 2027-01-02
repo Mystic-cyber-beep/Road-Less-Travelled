@@ -94,5 +94,7 @@ test('no photo file is read for sending except through photoSafety', () => {
   const sync = fs.readFileSync(path.join(__dirname, '../sync.ts'), 'utf8');
   expect(sync).not.toMatch(/readAsStringAsync|base64/);
   const root = path.join(__dirname, '../..'), up = (fs.readdirSync(root, { recursive: true }) as string[]).map(String).filter((f) => /\.tsx?$/.test(f) && !/__tests__/.test(f) && /\.upload\(|uploadAsync|createUploadTask/.test(fs.readFileSync(path.join(root, f), 'utf8')));
-  expect(up).toEqual(['services/sync.ts']);
+  expect(up).toEqual(['services/keepOnline.ts', 'services/sync.ts']);
+  // a person's own copy online (off): the one place it sends a photo, and only the bytes photoSafety gave it
+  const keep = fs.readFileSync(path.join(root, 'services/keepOnline.ts'), 'utf8'); expect(keep.match(/\.upload\([^)]*\), ([^ ,]+)/g)).toEqual(['.upload(pathOf(uid, f), b.bytes']); expect(keep).toContain('const b = await forOwnCopy(uri, PHOTO_MOST);'); expect(keep).not.toMatch(/readAsStringAsync|base64/);
 });

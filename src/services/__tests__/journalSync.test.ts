@@ -196,7 +196,7 @@ for (const migrated of [false, true]) {
         await kara.sync.fullSync();
         expect(await server(fake, "select count(*) n from public.journeys where id = $1 and purpose = 'work' and note is not null", [work])).toBe(1);
       } else await kara.sync.fullSync();
-      expect(kara.store.store.get().cloud.backup?.kept).toEqual({ walks: 0, notes: migrated ? 0 : 1, pins: 0 });
+      expect(kara.store.store.get().cloud.backup?.kept).toMatchObject({ walks: 0, notes: migrated ? 0 : 1, pins: 0 }); expect(kara.store.store.get().cloud.backup?.kept?.other ?? 0).toBe(0);
     });
 
     if (migrated) test('a note, purpose or photo from a newer phone is never replaced by an older phone’s empty or older one', async () => {

@@ -56,8 +56,8 @@ test('your own photo of a pin is only ever asked for on your own pages', () => {
   const fs = require('fs'), path = require('path'), root = path.join(__dirname, '../..'), found: string[] = [];
   const look = (d: string) => { for (const f of fs.readdirSync(d, { withFileTypes: true })) { const p = path.join(d, f.name); if (f.isDirectory()) { if (f.name !== '__tests__') look(p); } else if (/\.tsx?$/.test(f.name) && /pinCovers'|usePinPhoto|pins:covers/.test(fs.readFileSync(p, 'utf8'))) found.push(path.relative(root, p)); } };
   look(root);
-  // the three in data/ only say whose it is, when more than one person uses the phone. dataExport is your own backup, on your phone. The shared boards, postcards and everything that is sent aren't here, and must not be. PinWall's `Print` is given places, never your pins, for a card
-  expect(found.sort()).toEqual(['components/PinPicture.tsx', 'components/PinSheet.tsx', 'components/PinUp.tsx', 'components/PinWall.tsx', 'data/joinKept.ts', 'data/pinOwner.ts', 'data/whose.ts', 'services/dataExport.ts', 'services/dataImport.ts', 'services/onlyHere.ts', 'services/pinCovers.ts', 'services/pins.ts']);
+  // the three in data/ only say whose it is, when more than one person uses the phone. dataExport is your own backup, on your phone. keepOnline is your own copy online, which nobody but you can read, off until Kara has said yes again (docs/BACKUP_SWITCH_ON.md). The shared boards, postcards and everything that is sent aren't here, and must not be. PinWall's `Print` is given places, never your pins, for a card
+  expect(found.sort()).toEqual(['components/PinPicture.tsx', 'components/PinSheet.tsx', 'components/PinUp.tsx', 'components/PinWall.tsx', 'data/joinKept.ts', 'data/pinOwner.ts', 'data/whose.ts', 'services/dataExport.ts', 'services/dataImport.ts', 'services/keepOnline.ts', 'services/onlyHere.ts', 'services/pinCovers.ts', 'services/pins.ts']);
 });
 
 test('the map opens on the nearest few pins, and on all of them when none is near', () => {

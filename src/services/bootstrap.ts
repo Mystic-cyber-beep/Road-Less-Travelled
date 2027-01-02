@@ -13,6 +13,7 @@ import { openingView } from '../state/mapState';
 import { initCloud } from './cloud';
 import { askOwnerlessSoon } from './ownerless';
 import { processPending } from './processing';
+import { KEEP_ONLINE } from '../config/release';
 import { fullSync } from './sync';
 import { hydrateRecording, repairStrandedJourneys, reviveRecording, refreshLive } from './tracking';
 import { asMapPref } from './mapStyle';
@@ -163,6 +164,7 @@ async function startServices(me: Me, db: Awaited<ReturnType<typeof getDb>>) {
   askOwnerlessSoon();
   // My Pins: its tables, and the Want to go list brought into the "Want to go" board (once per entry)
   require('./pins').initPins().catch((e: unknown) => console.warn('[pins] init', String(e)));
+  if (KEEP_ONLINE) (require('./keepOnline') as typeof import('./keepOnline')).watchKept();
   ensureAutoTrack().then(walksForEarlier).catch(() => {});
   require('./stepDays').syncStepDays();
   // widgets refresh a little after opening, so the first screens and taps come first

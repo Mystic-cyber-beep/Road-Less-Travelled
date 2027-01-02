@@ -1,4 +1,5 @@
 import * as FileSystem from 'expo-file-system/legacy';
+import { KEEP_ONLINE } from '../config/release';
 import { countOnlyHere } from './onlyHere';
 import { forget, mendOnline } from './photoMend';
 import { fileName, heldPhotos, holdPhoto, letGo, readyForBackup } from './photoSafety';
@@ -8,10 +9,10 @@ import { SHARED } from '../data/whose';
 import { bringBack, removeFamilyRoads, setAside } from '../data/otherAccounts';
 import { keepNeededRoads, photosInUse, stopWaiting, waitToDelete, waitingFor } from '../data/waitingDeletes';
 import { onForget } from '../state/forget';
-import { BackupSummary, Member, bumpData, setCloud, store } from '../state/store';
+import { Away, BackupSummary, Member, bumpData, setCloud, store } from '../state/store';
 import { NO_FAMILY, cloud, currentUserId, hasLeft, loadFamily, metServer, pushProfile, signInKept } from './cloud';
 import { isWorkOnly, piecePurposes } from '../core/purpose';
-import { setUnsure, unsureDrives } from './unsureDrives';
+import { returnedDrives, setUnsure, unsaid, unsureDrives } from './unsureDrives';
 
 /**
  * Two-way sync between the phone's database and the cloud:
@@ -19,6 +20,8 @@ import { setUnsure, unsureDrives } from './unsureDrives';
  *  pull: on a new phone, everything of yours (restore); always, family members' shared roads
  * Each step is idempotent, so a lost connection mid-sync just resumes next time.
  */
+/** Walks, notes, trip photos, pins and trips, online too: null while it is switched off (config/release.ts KEEP_ONLINE). */
+const online = KEEP_ONLINE ? require('./keepOnline') as typeof import('./keepOnline') : null;
 let syncing: Promise<void> | null = null;
 let again: Promise<void> | null = null;
 let held = 0; // backups wait: the account is being deleted
@@ -164,10 +167,11 @@ export function fullSync(opts: { restore?: boolean; /** somebody asked: photos t
       }
       await releaseUnsent(uid);
       await tryPhotosAgain(uid, !!opts.asked);
-      await eachOne([mendPhotos, pushDeletes, pushExplored, pushJourneys, pushDiscoveries, pushPlaces], (step) => { mayGoOn(); return step(uid); });
+      await eachOne([mendPhotos, pushDeletes, ...(online ? [(me: string) => online.beforeRoads(me, mayGoOn)] : []), (me: string) => lookAway(me).catch(() => {}) /* never in the way of a backup */, sendAgain, pushExplored, pushJourneys, pushDiscoveries, pushPlaces, ...(online ? [(me: string) => online.keepOnline(me, opts, mayGoOn)] : [])], (step) => { mayGoOn(); return step(uid); });
       mayGoOn();
       await loadFamily();
       await pullFamily(uid);
+      if (online) await online.keepPhotos(uid, mayGoOn);
       setCloud({ backup: await backupSummary(uid) });
       const now = Date.now();
       await kvSet('lastSync', now);
@@ -212,7 +216,8 @@ export async function backupSummary(uid: string): Promise<BackupSummary> {
       if (ph.local && held.has(fileName(ph.local))) stuck++; else if (table === 'journeys' && !journal) onlyHere++; else photosWaiting++;
     }
   }
-  const kept = await countOnlyHere(counted); photos += kept; onlyHere += kept; // nothing sends these
+  const up = online ? await online.keptSummary(uid, journal) : null;
+  const kept = await countOnlyHere(new Set([...counted, ...(up?.photos ?? []), ...(up?.stray ?? [])])); photos += kept; onlyHere += kept; // nothing sends these
   const waiting =
     (await one("SELECT COUNT(*) n FROM journeys WHERE (user_id = 'local' OR (user_id = ? AND synced IN (0, 3))) AND status = 'complete'", uid)) +
     (await one("SELECT COUNT(*) n FROM explored WHERE user_id = 'local' OR (user_id = ? AND synced IN (0, 3))", uid)) +
@@ -225,7 +230,44 @@ export async function backupSummary(uid: string): Promise<BackupSummary> {
     notes: journal ? 0 : await one(`SELECT COUNT(*) n ${own} AND synced <> 2 AND (COALESCE(note, '') <> '' OR COALESCE(purpose, '') <> '')`, ...mine),
     pins: await one('SELECT COUNT(*) n FROM pins').catch(() => 0) /* made the first time My Pins is opened */,
   };
-  return { journeys, roads, discoveries, photos, waiting, stuck, onlyHere, kept: here };
+  // deleted from the backup by another phone, and still here: said, never called backed up
+  const ids = await kvGet<AwayIds>(`away:${uid}`, {}), still = async (t: 'journeys' | 'discoveries') => { const on = new Set((await db.getAllAsync<{ id: string }>(`SELECT id FROM ${t} WHERE user_id = ? AND synced = 1`, uid)).map((r) => r.id)); return (ids[t] ?? []).filter((x) => on.has(x)); };
+  const drives = await still('journeys'), places = await still('discoveries'), { trips = [], ...rest } = up?.away ?? {};
+  const gone: Away = { walks: 0, pins: 0, boards: 0, other: 0, photos: 0, ...rest, drives: drives.length, places: places.length, notes: trips.filter((x) => !drives.includes(x)).length }, away = Object.values(gone).some(Boolean) ? gone : undefined;
+  // roads that stay on this phone until somebody says what the drive was for. Not when they let family see work roads too
+  const ask = journal || store.get().purposePrefs.workPrivate === false ? [] : await unsaid(db, uid, new Set(drives)), asks = ask.length ? { unsaid: { n: ask.length, first: ask[0] } } : {};
+  if (!up) return { journeys, roads, discoveries, photos, waiting, stuck, onlyHere, kept: here, away, ...asks };
+  // walks, notes, trip photos and pins have a place online too: only videos and the profile photo haven't
+  const more = [...up.photos].filter((f) => !counted.has(f)), { walks, notes, pins, other } = up.waits;
+  return {
+    journeys, roads, discoveries, photos: photos + more.length, waiting: waiting + walks + notes + pins + other, stuck: stuck + more.filter((f) => held.has(f)).length, onlyHere: kept, kept: up.stays, away,
+    online: { going: up.open ? up.going : 0, coming: up.coming, noRoom: up.noRoom + (up.open ? 0 : up.going), smaller: up.smaller },
+    ...asks,
+  };
+}
+type AwayIds = { at?: number; key?: string; journeys?: string[]; discoveries?: string[] };
+/**
+ * Drives and places this phone has sent, and another has deleted since: this phone keeps them, and then it is the only one that has them.
+ * Looked for so the page can say so, and so that its roads aren't sent once more without it. How many there are and when the last one changed is asked each time; which ones, only when that
+ * isn't as it was, and once a day.
+ */
+/** It was changed here, and is there again. */
+async function notAway(uid: string, t: 'journeys' | 'discoveries', id: string) { const was = await kvGet<AwayIds>(`away:${uid}`, {}); if (was[t]?.includes(id)) await kvSet(`away:${uid}`, { ...was, [t]: was[t]!.filter((x) => x !== id) }); }
+async function lookAway(uid: string) {
+  const sb = (await cloud())!, db = await getDb(), was = await kvGet<AwayIds>(`away:${uid}`, {}), out: AwayIds = { at: Date.now(), key: '' }, tables = ['journeys', 'discoveries'] as const;
+  for (const t of tables) {
+    const { data, count, error } = await sb.from(t).select('updated_at', { count: 'exact' }).eq('user_id', uid).order('updated_at', { ascending: false }).limit(1);
+    if (error) throw error;
+    out.key += `${count}/${(data?.[0] as any)?.updated_at ?? ''}/${(await db.getFirstAsync<{ n: number }>(`SELECT COUNT(*) n FROM ${t} WHERE user_id = ? AND synced = 1`, uid))!.n} `;
+  }
+  if (out.key === was.key && Date.now() - (was.at ?? 0) < 86_400_000) return;
+  for (const t of tables) {
+    const mine = (await db.getAllAsync<{ id: string }>(`SELECT id FROM ${t} WHERE user_id = ? AND synced = 1`, uid)).map((r) => r.id);
+    const there = new Set(mine.length ? (await fetchAll<{ id: string }>((a, b) => sb.from(t).select('id').eq('user_id', uid).order('id').range(a, b))).map((r) => r.id) : []);
+    out[t] = mine.filter((x) => !there.has(x));
+  }
+  await stillThem(uid);
+  await kvSet(`away:${uid}`, out);
 }
 /** Counted afresh, for the pages that show it: a photo may have been added since the last backup. */
 export async function countBackup(): Promise<void> {
@@ -259,7 +301,7 @@ async function pushDeletes(uid: string) {
       const chunk = all.slice(i, i + 200);
       const here = await db.getAllAsync<{ id: string }>(`SELECT id FROM ${table} WHERE user_id = ? AND id IN (${chunk.map(() => '?').join(',')})`, uid, ...chunk);
       const kept = new Set(here.map((r) => r.id)), ids = chunk.filter((x) => !kept.has(x)); // one that is here again stays there too
-      const { error } = ids.length ? await sb.from(table).delete().eq('user_id', uid).in('id', ids) : { error: null };
+      const { error } = ids.length && !(kind === 'journey' && (await online?.forgetDrives(uid, ids, null))) ? await sb.from(table).delete().eq('user_id', uid).in('id', ids) : { error: null };
       if (error) throw error;
       await stillThem(uid);
       await stopWaiting(db, kind, chunk, uid);
@@ -306,7 +348,7 @@ async function deleteAllSent(uid: string) {
     for (let i = 0; i < old.length; i += 100) {
       const some = old.slice(i, i + 100);
       for (const r of some) for (const p of r.photos ?? []) await waitToDelete(db, 'photo', p); // before: closed after it, nobody would know of them
-      const { error } = await sb.from('journeys').delete().eq('user_id', uid).lte('updated_at', by).in('id', some.map((r) => r.id));
+      const { error } = (await online?.forgetDrives(uid, some.map((r) => r.id), by)) ? { error: null } : await sb.from('journeys').delete().eq('user_id', uid).lte('updated_at', by).in('id', some.map((r) => r.id));
       if (error) throw error;
     }
     // the roads no trip left in the backup has, that aren't lit here, and that no phone has sent again since
@@ -331,7 +373,8 @@ async function deleteAllSent(uid: string) {
 
 /** How much this account has deleted here that its backup doesn't know of yet. */
 export const deletionsWaiting = async (): Promise<number> =>
-  (await (await getDb()).getFirstAsync<{ n: number }>("SELECT COUNT(*) AS n FROM pending_deletes WHERE instr(owners, '|' || ? || '|') > 0", store.get().me.id))?.n ?? 0;
+  ((await (await getDb()).getFirstAsync<{ n: number }>(`SELECT COUNT(*) AS n FROM pending_deletes WHERE instr(owners, '|' || ? || '|') > 0${KEEP_ONLINE ? " AND kind <> 'held'" : " AND kind NOT IN ('kept_all', 'held')"}`, store.get().me.id))?.n ?? 0)
+  + (online ? await online.keptDeletions(store.get().me.id) : 0);
 
 /** The roads of trips that are in the backup and not on this phone: recorded on another one since this one was restored. */
 async function roadsOfOtherPhones(uid: string): Promise<string[]> {
@@ -350,18 +393,54 @@ async function roadsOfOtherPhones(uid: string): Promise<string[]> {
  * Roads only ever driven on Work trips (while "Keep work roads private" is on). With the
  * journal migration they're backed up marked private, which family can't read; without it
  * they're kept off the server entirely (synced = 2: held back, not lost).
- * `doubt`: no drive here says it wasn't only for work, and of one nobody here knows (`unsureDrives`).
+ * `doubt`: no drive here says it wasn't only for work, and of one nobody here knows (services/unsureDrives.ts): family doesn't get it
+ * from this phone. One they have already stays as it is.
  */
 async function workOnlyPieces(uid: string, among: string[], journal: boolean): Promise<{ work: Set<string>; doubt: Set<string> }> {
-  const out = new Set<string>(), doubt = new Set<string>();
-  if (store.get().purposePrefs.workPrivate === false) return { work: out, doubt };
-  const db = await getDb(), unsure = journal ? new Set<string>() : await unsureDrives(db, uid);
-  const rows = await db.getAllAsync<{ piece_id: string; purpose: string | null; id: string }>(
-    "SELECT jp.piece_id, j.purpose, j.id FROM journey_pieces jp JOIN journeys j ON j.id = jp.journey_id WHERE j.user_id = ? AND j.activity = 'drive' AND jp.piece_id IN (" + among.map(() => '?').join(',') + ')', uid, ...among);
-  const unknown = (r: (typeof rows)[number]) => !r.purpose && unsure.has(r.id), known = piecePurposes(rows.filter((r) => !unknown(r)));
-  for (const r of rows) if (unknown(r) && (!known.has(r.piece_id) || isWorkOnly(known.get(r.piece_id)))) doubt.add(r.piece_id);
+  const out = new Set<string>(), doubt = new Set<string>(), db = await getDb(), full = !!online?.ready(uid), open = store.get().purposePrefs.workPrivate === false;
+  if (open && !full) return { work: out, doubt };
+  const away = new Set(full ? (await kvGet<AwayIds>(`away:${uid}`, {})).journeys ?? [] : []), unsure = journal ? new Set<string>() : await unsureDrives(db, uid), back = full ? await returnedDrives(db, uid) : new Set<string>();
+  const rows = await db.getAllAsync<{ piece_id: string; purpose: string | null; id: string; synced: number }>(
+    "SELECT jp.piece_id, j.purpose, j.id, j.synced FROM journey_pieces jp JOIN journeys j ON j.id = jp.journey_id WHERE j.user_id = ? AND j.activity = 'drive' AND jp.piece_id IN (" + among.map(() => '?').join(',') + ')', uid, ...among);
+  // with the copy online: of a drive another phone deleted there, and no other, its roads went with it: not sent, and taken off if there still
+  const there = rows.filter((r) => !(r.synced === 1 && away.has(r.id))), stays = new Set(there.map((r) => r.piece_id));
+  for (const r of rows) if (!stays.has(r.piece_id)) out.add(r.piece_id);
+  if (open) return { work: out, doubt };
+  const unknown = (r: (typeof rows)[number]) => (back.has(r.id) ? r.purpose !== 'work' : !r.purpose && unsure.has(r.id)), known = piecePurposes(there.filter((r) => !unknown(r)));
+  for (const r of there) if (unknown(r) && (!known.has(r.piece_id) || isWorkOnly(known.get(r.piece_id)))) (back.has(r.id) ? out : doubt).add(r.piece_id); // one that came back: off, as it was when it was deleted
   for (const [pid, s] of known) if (isWorkOnly(s) && !doubt.has(pid)) out.add(pid);
+  for (const pid of out) doubt.delete(pid);
   return { work: out, doubt };
+}
+
+/**
+ * A drive or a place that was sent, and changed here: another phone may have deleted it since, with its roads and photos. It goes back
+ * because it was changed, and a place's photos go again too: what this phone remembers as sent isn't there any more. A drive's roads only
+ * with the copy online (services/keepOnline.ts), and held until somebody says what the drive was for: the other phone may have called it work.
+ */
+async function sendAgain(uid: string) {
+  const sb = (await cloud())!, db = await getDb();
+  const gone = async (t: 'journeys' | 'discoveries', ids: string[]) => {
+    const there = new Set<string>();
+    for (let i = 0; i < ids.length; i += 100) {
+      const { data, error } = await sb.from(t).select('id').eq('user_id', uid).in('id', ids.slice(i, i + 100));
+      if (error) throw error;
+      for (const r of data ?? []) there.add(r.id);
+    }
+    await stillThem(uid);
+    return ids.filter((x) => !there.has(x));
+  };
+  if (online?.ready(uid)) {
+    const drives = (await db.getAllAsync<{ id: string }>("SELECT id FROM journeys WHERE user_id = ? AND synced = 0 AND COALESCE(activity, 'drive') <> 'walk'", uid)).map((r) => r.id), left = await gone('journeys', drives);
+    await online.cameBack(uid, drives, left);
+    for (const id of left) await db.runAsync('UPDATE explored SET synced = 0 WHERE user_id = ? AND synced IN (1, 2) AND piece_id IN (SELECT piece_id FROM journey_pieces WHERE journey_id = ?)', uid, id);
+  }
+  const places = (await db.getAllAsync<{ id: string; photos: string | null }>('SELECT id, photos FROM discoveries WHERE user_id = ? AND synced = 0', uid)).filter((r) => (r.photos ?? '').includes('"remote"'));
+  for (const id of await gone('discoveries', places.map((r) => r.id))) {
+    const was = places.find((r) => r.id === id)!.photos!, now = (JSON.parse(was) as Photo[]);
+    for (const p of now) if (p.remote && p.local && (await FileSystem.getInfoAsync(p.local)).exists) delete p.remote;
+    await db.runAsync('UPDATE discoveries SET photos = ? WHERE id = ? AND photos = ?', JSON.stringify(now), id, was);
+  }
 }
 
 async function pushExplored(uid: string) {
@@ -482,7 +561,8 @@ async function pushExplored(uid: string) {
     await mark(next, 0, 3);
     const rows = await db.getAllAsync<any>(`SELECT * FROM explored WHERE user_id = ? AND synced = 3 AND piece_id IN (${next.map(() => '?').join(',')})`, uid, ...next);
     const { work, doubt } = await workOnlyPieces(uid, next, journal);
-    if (doubt.size) {
+    if (journal) for (const x of doubt) work.add(x);
+    else if (doubt.size) {
       const on = new Set((await theirs([...doubt].map((piece_id) => ({ piece_id })), 'piece_id')).map((t) => t.piece_id as string)), stay = [...doubt].filter((x) => !on.has(x));
       await stillThem(uid);
       if (stay.length) await mark(stay, 3, 2);
@@ -491,7 +571,9 @@ async function pushExplored(uid: string) {
     const go = journal ? rows : rows.filter((r) => !work.has(r.piece_id) && !doubt.has(r.piece_id));
     await send(go, work);
     // may have been backed up before the trip was tagged Work: take those off the server, once what it knows of them is here
-    const held = journal ? [] : rows.filter((r) => work.has(r.piece_id)).map((r) => r.piece_id as string);
+    let held = journal ? [] : rows.filter((r) => work.has(r.piece_id)).map((r) => r.piece_id as string);
+    const stays = held.length && online ? await online.ordinaryElsewhere(uid, held) : new Set<string>();
+    if (stays.size) { await mark([...stays], 3, 2); held = held.filter((x) => !stays.has(x)); } // another phone drove it for something else
     const has = held.length ? await theirs(held.map((piece_id) => ({ piece_id })), '*') : [], left = new Set(has.map((t) => t.piece_id as string)), when = new Map<string, string[]>();
     if (has.length) { await stillThem(uid); await insertPieces(uid, has); }
     for (const t of has) when.set(t.updated_at, [...(when.get(t.updated_at) ?? []), t.piece_id]);
@@ -599,6 +681,7 @@ async function pushJourneys(uid: string) {
     await metServer(uid, data.updated_at);
     // pending journeys sync again once processed
     await db.runAsync('UPDATE journeys SET synced = ? WHERE id = ? AND synced = 3', r.status === 'complete' ? 1 : 0, r.id);
+    await notAway(uid, 'journeys', r.id);
   });
 }
 
@@ -745,6 +828,7 @@ async function pushDiscoveries(uid: string) {
     await stillThem(uid);
     await rememberUploaded('discoveries', r.id, photos);
     await db.runAsync('UPDATE discoveries SET synced = 1 WHERE id = ? AND synced = 3', r.id);
+    await notAway(uid, 'discoveries', r.id);
   });
 }
 

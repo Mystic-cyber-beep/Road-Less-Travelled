@@ -520,6 +520,8 @@ export function useStory(id: string, work = false): { story: TripStory | null; r
 }
 
 // ───────────────────────── backup
+/** Its tables are there (services/keepOnline.ts). */
+export const storyTables = async () => { await db(); };
 export interface StoryRows { trips?: any[]; events?: any[]; media?: any[] }
 /** Every trip row for "Export all my data". The pictures and videos themselves go in the .zip beside it, if they were asked for. */
 export async function exportStories(): Promise<StoryRows> {

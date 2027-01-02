@@ -77,6 +77,13 @@ export const SHOW = {
 } as const;
 
 /**
+ * Walks, notes, trip photos, pins and trips saved online by themselves (services/keepOnline.ts, docs/BACKUP_SWITCH_ON.md). Kara said
+ * yes to it on 2 January 2027, and is asked once more before the server is ready for it. Off in every build but one made with
+ * EXPO_PUBLIC_KEEP_ONLINE=1: nothing is asked of the server and no page says another word. On, with a server that isn't ready: as if off.
+ */
+export const KEEP_ONLINE = process.env.EXPO_PUBLIC_KEEP_ONLINE === '1';
+
+/**
  * Directions inside the app (src/services/routing.ts, src/app/nav): a prototype, never tried on a road.
  * Only in a test build made with EXPO_PUBLIC_NAVIGATION=1, so not in the family's ordinary builds and
  * never in one for the stores. Waze, Google Maps and Apple Maps are what everyone else gets.

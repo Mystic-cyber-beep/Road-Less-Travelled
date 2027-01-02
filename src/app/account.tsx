@@ -2,10 +2,11 @@ import { SHOW } from '../config/release';
 import { router } from 'expo-router';
 import React, { useEffect, useState } from 'react';
 import { Alert, ScrollView, View } from 'react-native';
-import { Button, Card, Input, Row, Section, T } from '../components/ui';
+import { Button, Card, Input, Row, Section, T, ToggleRow } from '../components/ui';
 import { BUILT_IN, getCloudConfig, setCloudConfig, resetPassword, sendResetCode, signIn, signOut, signUp, stopSigningIn, STOPPED } from '../services/cloud';
 import { EMAIL_READY } from '../config/server';
-import { NOT_YET_BACKED_UP, backupWords } from '../core/backupWords';
+import { BACKED_UP_NOW, NOT_YET_BACKED_UP, backupWords } from '../core/backupWords';
+import { keptThere, photosOnMobile, setPhotosOnMobile } from '../services/keepOnline';
 import { countBackup, deletionsWaiting, fullSync } from '../services/sync';
 import { store, useApp } from '../state/store';
 import { fmtDate, useTheme } from '../theme';
@@ -27,6 +28,9 @@ export default function Account() {
   const builtIn = !!BUILT_IN && !custom;
 
   const words = cloud.backup ? backupWords(cloud.backup) : null;
+  // walks, notes, trip photos and pins have a place online: only once it is switched on, and the server has said so
+  const [there, setThere] = useState(false), [mobile, setMobile] = useState(false);
+  useEffect(() => { keptThere().then(setThere).catch(() => {}); photosOnMobile().then(setMobile).catch(() => {}); }, [cloud.lastSync, cloud.signedIn]);
   useEffect(() => { if (cloud.signedIn) countBackup().catch(() => {}); }, [cloud.signedIn]);
   useEffect(() => {
     getCloudConfig().then((c) => {
@@ -77,7 +81,8 @@ export default function Account() {
       <T color={t.muted}>
         Sign in to back up your drives, explored roads and saved places, get them back on a new phone, and share with your family. Without an account everything stays on this phone only.
       </T>
-      {cloud.configured && !cloud.signedIn ? <Card style={{ gap: 6, marginTop: 16 }}><T style={{ fontWeight: '800' }}>What it doesn’t hold yet</T><T>{NOT_YET_BACKED_UP}</T></Card> : null}
+      {there ? <Card style={{ gap: 6, marginTop: 16 }}><T style={{ fontWeight: '800' }}>What’s saved online</T><T>{BACKED_UP_NOW}</T></Card>
+        : cloud.configured && !cloud.signedIn ? <Card style={{ gap: 6, marginTop: 16 }}><T style={{ fontWeight: '800' }}>What it doesn’t hold yet</T><T>{NOT_YET_BACKED_UP}</T></Card> : null}
 
       {cloud.configured ? (
         cloud.signedIn ? (
@@ -93,7 +98,10 @@ export default function Account() {
                 </T>
               ) : null}
               {words?.notes.map((n) => <T key={n} style={{ fontWeight: '600' }}>{n}</T>)}
+              {words?.say ? <T style={{ fontWeight: '600' }}>{words.say}</T> : null}
+              {words?.say ? <Button title="Say what it was for" icon="pricetag" kind="secondary" onPress={() => router.push({ pathname: '/journey/[id]', params: { id: cloud.backup!.unsaid!.first, purpose: '1' } })} /> : null}
               {words?.notes.length ? <Button title="Export all my data" icon="download" kind="secondary" onPress={() => router.push('/privacy')} /> : null}
+              {there ? <ToggleRow icon="cellular" title="Photos on mobile data too" subtitle="Off: only on Wi-Fi." value={mobile} onChange={(v) => { setMobile(v); setPhotosOnMobile(v).catch(() => {}); }} /> : null}
               {cloud.error ? <T variant="small" color={t.danger}>Last attempt: {cloud.error}</T> : null}
               <Row>
                 <Button title="Back up now" icon="cloud-upload" style={{ flex: 1 }} loading={cloud.syncing} onPress={() => fullSync({ asked: true })} />
@@ -133,7 +141,7 @@ export default function Account() {
                   <Button title="Cancel" kind="ghost" size="sm" disabled={busy} onPress={() => setReset(null)} />
                 </View>
               ) : null}
-              <T variant="small">Restoring onto a new phone? Just sign in with the same email, and what’s in your backup comes back. Walks, trip notes, pins and trip stories aren’t in it: bring those with Export all my data.</T>
+              <T variant="small">Restoring onto a new phone? Just sign in with the same email, and what’s in your backup comes back.{there ? ' Videos aren’t in it: bring those with Export all my data.' : ' Walks, trip notes, pins and trip stories aren’t in it: bring those with Export all my data.'}</T>
             </Card>
           </Section>
         )
