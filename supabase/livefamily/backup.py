@@ -22,7 +22,13 @@ WHERE = "n.nspname in ('auth','public','private','storage','live_door')"
 SYSTEM = "('anon','authenticated','public')"
 
 def die(m): print('STOP:', m); sys.exit(1)
+LOCAL = os.environ.get('RLT_LOCAL_DB')  # a made-up server on this computer instead (rehearse.sh): the real one is then never spoken to
+if LOCAL and not (os.environ.get('PGHOST', '/').startswith('/') or os.environ['PGHOST'] in ('localhost', '127.0.0.1')): die('RLT_LOCAL_DB is for a database on this computer')
 def ask(sql):
+    if LOCAL:
+        r = subprocess.run(['psql', '-XqAt', '-v', 'ON_ERROR_STOP=1', '-d', LOCAL, '-c', f"begin read only; select coalesce(json_agg(row_to_json(z)), '[]') from ({sql}) z; rollback;"], capture_output=True, text=True)
+        if r.returncode: die('the local database: ' + r.stderr[:300])
+        return json.loads(r.stdout)
     for n in range(4):
         try:
             r = urllib.request.Request(URL, json.dumps({'query': sql}).encode(), {'Content-Type': 'application/json', 'Authorization': 'Bearer added-by-network-proxy', 'User-Agent': 'curl/8'})
@@ -193,6 +199,10 @@ def rehearse(db, d):
     f('trial.sql')
     same('rows after adding live sharing', d['prints'], old(fingerprints(db.run))); same('structure after adding it', d['shape'], old(shape(db.run)))
     if db.run('select enabled e from private.live_settings')[0]['e'] or db.run('select count(*)::int n from private.live_allowed')[0]['n']: die('it came switched on, or with someone let in')
+    code, _, err = db.psql('begin;\n' + open(os.path.join(HERE, 'check.sql')).read()); said = re.search(r'ERROR:  PASSED: (\d+) checks', err)
+    if not said: die('check.sql: ' + safe(err))
+    print(f'ok: {said[1]} promises of the trial kept on the real copy, with made-up people')
+    same('rows after the promises', d['prints'], old(fingerprints(db.run)))
     print('ok: rehearsed on the real copy: live sharing goes in switched off with nobody allowed, and nothing existing changes')
     f('remove.sql'); same('rows after removing it', d['prints'], fingerprints(db.run)); same('structure after removing it', d['shape'], shape(db.run))
     print('ok: taken out again: identical to the copy')

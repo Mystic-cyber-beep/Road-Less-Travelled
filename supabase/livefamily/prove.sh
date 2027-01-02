@@ -28,39 +28,23 @@ q -f ../tests/rls_live_test.sql 2>&1 | grep -oE '(FAILED|PASSED): .*|ERROR.*' | 
 rows | diff "$T/rows0" - || no 'the live checks changed a family row'
 
 q -f trial.sql 2> /dev/null; q -f trial.sql 2> /dev/null   # safe to run twice
-q <<'SQL' 2>&1 | grep -oE '(ok|FAILED|PASSED): .*|ERROR.*' | tee "$T/trial"
-set client_min_messages = notice;
-create function pg_temp.ok(b boolean, what text) returns void language plpgsql as $$ begin if b then raise notice 'ok: %', what; else raise exception 'FAILED: %', what; end if; end $$;
-create function pg_temp.act(n int) returns void language sql as $$ select set_config('request.jwt.claim.sub', 'c0000000-0000-4000-8000-00000000000' || n, false) $$;
-create function pg_temp.fails(s text, want text) returns boolean language plpgsql as $$ begin execute s; return false; exception when others then return sqlerrm like want || '%'; end $$;
-begin;
-insert into auth.users (id, email) select ('c0000000-0000-4000-8000-00000000000' || i)::uuid, 'trial' || i || '@example.com' from generate_series(1, 3) i;
-insert into private.live_allowed select ('c0000000-0000-4000-8000-00000000000' || i)::uuid from generate_series(1, 2) i;
-create temp table v (id uuid, code text); grant all on v to authenticated;
-set role authenticated; select pg_temp.act(1);
-select public.live_adult();
-select pg_temp.ok(pg_temp.fails('select public.live_create(''{"kind":"share","minutes":60,"name":"One","color":"#3A86FF"}'')', 'live_off'), 'a named person can do nothing while it is switched off');
-reset role; update private.live_settings set enabled = true; set role authenticated;
-insert into v select (r->>'id')::uuid, r->>'code' from public.live_create('{"kind":"share","minutes":720,"name":"One","color":"#3A86FF"}') r;
-select public.live_post(jsonb_build_object('lat', -34.9, 'lon', 138.6, 'at', extract(epoch from clock_timestamp()) * 1000, 'trail', '[[138.61111,-34.91111],[138.6,-34.9]]'::jsonb));
-select pg_temp.ok(public.live_read()::text not like '%138.61111%', 'a trail is sent, and none is kept');
-select pg_temp.ok(pg_temp.fails(format('select public.live_web_invite(%L)', (select id from v)), 'live_off'), 'no web link can be made');
-select pg_temp.ok((public.live_read()->'sessions'->0->>'max_ends_at')::bigint - (public.live_read()->>'now')::bigint <= 7200000, 'twelve hours asked for, two hours given');
-select pg_temp.act(3);
-select pg_temp.ok(pg_temp.fails('select public.live_adult()', 'live_adults_only') and pg_temp.fails('select public.live_join((select code from v), ''{"name":"Three","color":"#3A86FF"}'')', 'live_adults_only') and pg_temp.fails('select public.live_read()', 'live_adults_only'), 'someone in the family who is not named is refused, even with the link');
-select pg_temp.ok(pg_temp.fails('insert into private.live_allowed values (auth.uid())', 'permission denied'), 'and cannot add themselves');
-select pg_temp.act(2); select public.live_adult();
-select public.live_join((select code from v), '{"name":"Two","color":"#3A86FF"}');
-select pg_temp.ok(public.live_read()::text like '%34.9%', 'the other named person sees the position');
-reset role; delete from private.live_allowed where user_id = 'c0000000-0000-4000-8000-000000000002'; set role authenticated;
-select pg_temp.ok(pg_temp.fails('select public.live_read()', 'live_adults_only'), 'taken off the list: sees nothing from that moment');
-reset role; rollback;
-do $$ begin raise notice 'PASSED: named people only'; end $$;
-SQL
-grep -q PASSED "$T/trial" && ! grep -qE 'FAILED|ERROR' "$T/trial" || no 'named people only'
-q -c "update private.live_settings set enabled = true" -f off.sql
+rows > "$T/rows1"; count() { q -At -c "select count(*) from $1"; }
+promises() { { q -1 -f check.sql 2>&1 || true; } | grep -oE '(ok|FAILED|PASSED|STOP): .*|ERROR.*' | tee "$T/trial"; grep -q 'PASSED: ' "$T/trial" && ! grep -qE 'FAILED|STOP|ERROR:  [^P]' "$T/trial" || no 'the promises of the trial'; } # (it ends in an error on purpose: see check.sql)
+promises
+rows | diff "$T/rows1" - && [ "$(count private.live_allowed)$(count private.live_sessions)$(q -At -c 'select people from private.live_pilot')" = 002 ] || no 'the checks left something behind'
+echo 'ok: and the checks left nothing behind'
+# the off switch with two phones in the middle of sending: neither position may land after it
+q -c "insert into auth.users (id, email) select ('d0000000-0000-4000-8000-00000000000' || i)::uuid, 'busy' || i || '@example.com' from generate_series(1, 2) i" -c "select private.live_allow('busy' || i || '@example.com', true) from generate_series(1, 2) i" -c "select private.live_on()" > /dev/null
+for i in 1 2; do q -c "select set_config('request.jwt.claim.sub', 'd0000000-0000-4000-8000-00000000000$i', false)" -c "set role authenticated" -c "select public.live_adult()" -c "select public.live_create('{\"kind\":\"share\",\"minutes\":60,\"name\":\"Busy\",\"color\":\"#3A86FF\"}')" > /dev/null; done
+if q -1 -f check.sql > "$T/out" 2>&1 || ! grep -q 'STOP: sharing is on' "$T/out"; then no 'the checks ran while it was on'; fi
+for i in 1 2; do echo "select set_config('request.jwt.claim.sub', 'd0000000-0000-4000-8000-00000000000$i', false); set role authenticated;" > "$T/busy$i"
+  for n in $(seq 5000); do echo "select public.live_post(jsonb_build_object('lat', -34.9, 'lon', 138.6, 'at', extract(epoch from clock_timestamp()) * 1000));"; done >> "$T/busy$i"; psql -X -q -v ON_ERROR_STOP=1 -d "$DB" -f "$T/busy$i" > /dev/null 2> "$T/said$i" || true & done
+sleep 0.4; [ "$(count private.live_positions)" = 2 ] || no 'nobody was sending, so this proves nothing'
+q -f off.sql > /dev/null; [ "$(count private.live_positions)" = 0 ] || no 'a position landed after the off switch'; wait
+grep -q live_off "$T/said1" && grep -q live_off "$T/said2" || no 'they had finished sending before the off switch'
 [ "$(q -At -c 'select enabled from private.live_settings')" = f ] && [ "$(q -At -c 'select count(*) from private.live_positions')" = 0 ] || no 'the off switch'
-echo 'ok: the off switch works'
+echo 'ok: the off switch works, even with two phones in the middle of sending'
+q -c "delete from auth.users where id::text like 'd0000000%'"
 q -f remove.sql 2> /dev/null
 rows | diff "$T/rows0" - || no 'a row changed when it was taken out'
 shape | diff "$T/shape0" - || no 'something was left behind or lost'
