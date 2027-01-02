@@ -51,6 +51,7 @@ async function person(fake: FakeSupabase, name: string, color: string, adult = t
   if (adult) await p.live.confirmAdult();
   return p;
 }
+(globalThis as any).__silent = true; // what the recorder hands over is looked at here; that the phone is asked too: liveFirstSpot.test.ts
 const fix = (lat: number, lon: number, o: { speed?: number; acc?: number; ago?: number } = {}) => ({ timestamp: Date.now() - (o.ago ?? 0), coords: { latitude: lat, longitude: lon, accuracy: o.acc ?? 6, speed: o.speed ?? 15, heading: 90, altitude: null, altitudeAccuracy: null } }) as any;
 async function until(what: () => boolean, ms = 5000) { const t = realNow(); while (!what()) { if (realNow() - t > ms) throw new Error('waited too long'); await new Promise((r) => setTimeout(r, 20)); } }
 /** As the recorder does it: hand the fixes over and carry on. */
