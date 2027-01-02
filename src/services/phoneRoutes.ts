@@ -272,6 +272,23 @@ async function wishOf(p: RoutePrefs | undefined): Promise<Wish> {
   return { ...(been ? { been } : {}), ...(p?.dirt ? { dirt: 'welcome' as const } : store.get().settings.allowUnsealed ? {} : { dirt: 'avoid' as const }) };
 }
 
+/**
+ * A drive from the squares already on the phone, for a trip that is only being planned. Nothing is ever asked of anyone: with a square
+ * missing there is no answer. It also leaves the road map somebody is being guided on alone.
+ */
+export async function keptDrive(from: LonLat, to: LonLat, wanted: () => boolean = () => true): Promise<PhoneWay | null> {
+  const far = haversine(from, to), here = async (a: Area) => !count({ ...(await missingOf({ ...a, rules: [] })), foot: [] });
+  if (far > PHONE_KM.drive * 1000) return null;
+  let area = areaFor(from, to, false);
+  if (far > NEAR && far <= SHORT) { const full = [...new Set([...area.full, ...squaresAlong('full', aboutHere(from), aboutHere(to), Math.min(3000, far * 0.25))])]; if (await here({ ...none(), full })) area = { ...none(), full, rules: full }; }
+  if (!(await here(area)) || !wanted()) return null;
+  const g = await graphOf(area, false, wanted);
+  if (!g || !wanted()) return null;
+  const way = await gently(phoneWaySlowly(g, from, to, { wish: await wishOf(undefined), most: store.get().settings.maxDetour }), breather(), wanted);
+  // the big roads alone may lead a long way round
+  return way && wanted() && way.distance <= far * 2 + 5000 && haversine(way.line[0], from) < 1000 && haversine(way.line[way.line.length - 1], to) < 1000 ? way : null;
+}
+
 export const phoneProvider: RouteProvider = {
   name: 'this phone', onPhone: true,
   async route(q, signal, onProgress) {

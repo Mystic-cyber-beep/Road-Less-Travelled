@@ -1,5 +1,5 @@
 import { router, useLocalSearchParams, useNavigation } from 'expo-router';
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Alert, View } from 'react-native';
 import { KeyboardScroll } from '../../components/KeyboardScroll';
 import { EndSheet } from '../../components/PlanEndsPicker';
@@ -21,7 +21,10 @@ export default function StayScreen() {
   useEffect(() => { nav.setOptions({ title: 'Somewhere to stay' }); }, [nav]);
   useEffect(() => { if (was && !read) { setRead(true); setName(was.name); setAt(was.lonlat ? { name: 'On the map', lonlat: was.lonlat } : null); setFrom(was.from); setTo(was.to); } }, [was]);
   const n = nights({ from, to }), near = centreOf(boardPins(s, trip).map((p) => p.place.lonlat));
-  const save = async () => { try { await saveStay(trip, { name: name.trim() || at?.name || '', lonlat: at?.lonlat ?? null, from, to, note: was?.note ?? null }, was?.id); router.back(); } catch { toast('That didn’t save. Try again.', 'alert-circle-outline'); } };
+  const busy = useRef(false), [saving, setSaving] = useState(false);
+  /** Once at a time, and it says when it didn't work. */
+  const once = async (f: () => Promise<unknown>, bad: string) => { if (busy.current) return; busy.current = true; setSaving(true); try { await f(); router.back(); } catch { toast(bad, 'alert-circle-outline'); busy.current = false; setSaving(false); } };
+  const save = () => once(() => saveStay(trip, { name: name.trim() || at?.name || '', lonlat: at?.lonlat ?? null, from, to, note: was?.note ?? null }, was?.id), 'That didn’t save. Try again.');
   return (
     <View style={{ flex: 1, backgroundColor: t.bg }}>
       <KeyboardScroll contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 8, paddingBottom: 28, gap: 14 }} keyboardShouldPersistTaps="handled">
@@ -31,9 +34,9 @@ export default function StayScreen() {
           <PickLine icon="moon-outline" word="Nights" value={from == null ? 'Not sure yet' : `${whenWords(from, to)}${n ? `, ${n} night${n === 1 ? '' : 's'}` : ''}`} onPress={() => setOpen('when')} />
         </View>
         <T color={t.muted}>Only you see this.</T>
-        {was ? <Button title="Take it off the trip" icon="trash-outline" kind="ghost" onPress={() => Alert.alert(`Take “${was.name}” off the trip?`, undefined, [{ text: 'Cancel', style: 'cancel' }, { text: 'Take it off', style: 'destructive', onPress: async () => { await removeStay(was.id); router.back(); } }])} /> : null}
+        {was ? <Button title="Take it off the trip" icon="trash-outline" kind="ghost" onPress={() => Alert.alert(`Take “${was.name}” off the trip?`, undefined, [{ text: 'Cancel', style: 'cancel' }, { text: 'Take it off', style: 'destructive', onPress: () => once(() => removeStay(trip, was.id), 'It couldn’t be taken off. Try again.') }])} /> : null}
       </KeyboardScroll>
-      <View style={{ paddingHorizontal: 20, paddingTop: 10, paddingBottom: 16 }}><Button title="Save" kind="cta" size="lg" disabled={!name.trim() && !at} onPress={save} /></View>
+      <View style={{ paddingHorizontal: 20, paddingTop: 10, paddingBottom: 16 }}><Button title="Save" kind="cta" size="lg" disabled={(!name.trim() && !at) || (!!stay && !read)} loading={saving} onPress={save} /></View>
       <Sheet visible={open === 'when'} onClose={() => setOpen(null)} title="Which nights?">
         <View style={{ paddingHorizontal: 20, paddingBottom: 12, gap: 12 }}>
           <T>{from == null ? 'Press the day you arrive, then the day you leave.' : to == null ? `${whenWords(from)}. Now the day you leave.` : whenWords(from, to)}</T>

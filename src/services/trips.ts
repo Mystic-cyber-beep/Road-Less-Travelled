@@ -1,18 +1,20 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import { NOTHING, Stay, TripExtras, freeDays, newFriend, tripPlan } from '../core/bigTrip';
+import { useEffect, useMemo, useState } from 'react';
+import { DAY_MS, Friend, MOST_FRIENDS, NOTHING, Stay, TripExtras, datesFor, freeDays, newFriend, tripPlan } from '../core/bigTrip';
 import { DaysPlan } from '../core/boardDays';
 import { LonLat, haversine, simplifySteps } from '../core/geo';
 import { foldName } from '../core/placeMatch';
 import type { Day, JourneyRow } from '../core/journeyDays';
 import type { StoryLeg } from '../core/tripStory';
 import { dayAt } from '../core/tripTime';
-import { getDb, inTransaction, kvGet, kvSet, uuid } from '../data/db';
+import { getDb, inTransaction, kvGet, uuid } from '../data/db';
 import { bumpData, useApp } from '../state/store';
 import { planBoardDays } from './boardDays';
 import { inSteps } from './pauses';
 import { CatalogueEntry, catalogue, searchCatalogue } from './catalogue';
-import { addDay, assignToDay, boardPins, loadPins } from './pins';
-import { TripStory, makeTrip } from './tripStories';
+import { addDay, assignToDay, boardPins, createBoard, loadPins, moveInItinerary, updateBoard } from './pins';
+import { isShut } from './closures';
+import { Board, Pin, pinAsPlace } from '../core/pins';
+import { TripStory, beTrip, makeTrip, storyReady } from './tripStories';
 
 /**
  * A trip is ONE thing: a board (services/pins.ts: its places, days and dates) with a story (services/tripStories.ts: how they
@@ -60,14 +62,34 @@ export async function saveStay(boardId: string, s: Omit<Stay, 'id'>, id?: string
   const d = await getDb(), now = Date.now(), key = id ?? uuid(), name = s.name.trim().slice(0, 80) || 'Somewhere to stay', to = s.from != null && s.to != null && s.to < s.from ? s.from : s.to;
   if (id) await d.runAsync('UPDATE trip_stays SET name = ?, lon = ?, lat = ?, starts_at = ?, ends_at = ?, note = ?, updated_at = ? WHERE id = ?', name, s.lonlat?.[0] ?? null, s.lonlat?.[1] ?? null, s.from, to, s.note?.trim() || null, now, id);
   else await d.runAsync('INSERT INTO trip_stays (id, board_id, name, lon, lat, starts_at, ends_at, note, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)', key, boardId, name, s.lonlat?.[0] ?? null, s.lonlat?.[1] ?? null, s.from, to, s.note?.trim() || null, now, now);
+  await inTransaction(() => changeWays(d, boardId, () => null));
   bumpData();
   return key;
 }
-export async function removeStay(id: string): Promise<void> { await (await getDb()).runAsync('DELETE FROM trip_stays WHERE id = ?', id); bumpData(); }
-/** The board is gone, and these with it. */
-export async function forgetExtras(boardId: string): Promise<void> {
+export async function removeStay(boardId: string, id: string): Promise<void> {
   const d = await getDb();
-  await inTransaction(async () => { for (const t of ['trip_ideas', 'trip_people', 'trip_stays']) await d.runAsync(`DELETE FROM ${t} WHERE board_id = ?`, boardId); });
+  await inTransaction(async () => { await d.runAsync('DELETE FROM trip_stays WHERE id = ?', id); await changeWays(d, boardId, () => null); });
+  bumpData();
+}
+/** The trip is gone, and these with it: inside the transaction that takes the rest (tripStories.ts, takeStory). */
+export async function forgetExtras(d: Awaited<ReturnType<typeof getDb>>, boardId: string): Promise<void> {
+  for (const t of ['trip_ideas', 'trip_people', 'trip_stays']) await d.runAsync(`DELETE FROM ${t} WHERE board_id = ?`, boardId);
+  await changeWays(d, boardId, () => null);
+}
+/** A new trip, or changes to one: its board, its story and its people are saved together or not at all, so trying again never makes a second. Returns its board's id. */
+export async function saveTrip(was: Board | null, v: { name: string; region?: string | null; from: number | null; to: number | null; who: Friend[] }): Promise<string> {
+  await storyReady();
+  const dates = datesFor(was, v.from, v.to), now = Date.now();
+  const rest = async (d: Awaited<ReturnType<typeof getDb>>, id: string) => {
+    await beTrip(d, id);
+    const had = (await d.getAllAsync<{ id: string }>('SELECT id FROM trip_people WHERE board_id = ?', id)).map((r) => r.id);
+    for (const p of had) if (!v.who.some((x) => x.id === p)) { await d.runAsync('DELETE FROM trip_ideas WHERE board_id = ? AND person_id = ?', id, p); await d.runAsync('DELETE FROM trip_people WHERE board_id = ? AND id = ?', id, p); }
+    for (const [i, p] of v.who.slice(0, MOST_FRIENDS).entries()) if (!had.includes(p.id)) await d.runAsync('INSERT INTO trip_people (id, board_id, name, color, created_at) VALUES (?, ?, ?, ?, ?)', p.id, id, p.name, p.color, now + i);
+  };
+  let id = was?.id;
+  if (id) await updateBoard(id, { name: v.name, ...dates }, rest); else id = (await createBoard({ name: v.name, region: v.region ?? null, ...dates }, rest)).id;
+  bumpData();
+  return id;
 }
 
 // ——— the person's own backup file ———
@@ -76,13 +98,28 @@ export async function exportExtras(): Promise<ExtraRows> {
   const d = await getDb();
   return { stays: await d.getAllAsync('SELECT * FROM trip_stays'), people: await d.getAllAsync('SELECT * FROM trip_people'), ideas: await d.getAllAsync('SELECT * FROM trip_ideas') };
 }
-/** Additive: what is on this phone already stays as it is. After the boards and pins, whose ids here `boardFor` and `pinFor` give. */
+const MOST_STAYS = 100;
+/** Additive: what is on this phone already stays as it is. After the boards and pins, whose ids here `boardFor` and `pinFor` give. Held to what the app itself would let in. */
 export async function restoreExtras(x: ExtraRows, boardFor: (id: string) => string | null, pinFor: (id: string) => string | null): Promise<void> {
   const d = await getDb(), num = (v: any) => (typeof v === 'number' && Number.isFinite(v) ? v : null), now = Date.now();
+  const word = (v: any, n: number) => (typeof v === 'string' ? v.replace(/\s+/g, ' ').trim().slice(0, n).trim() : ''), day = (v: any) => { const n = num(v); return n != null && n >= 0 && n < 4_102_444_800_000 ? Math.floor(n / DAY_MS) * DAY_MS : null; };
+  const spot = (r: any): LonLat | null => { const lon = num(r.lon), lat = num(r.lat); return lon != null && lat != null && Math.abs(lon) <= 180 && Math.abs(lat) <= 90 ? [lon, lat] : null; };
+  const on = async (t: string, b: string) => d.getAllAsync<any>(`SELECT * FROM ${t} WHERE board_id = ?`, b);
   await inTransaction(async () => {
-    for (const r of x.stays ?? []) { const b = r?.id && typeof r.name === 'string' ? boardFor(String(r.board_id)) : null; if (b) await d.runAsync('INSERT OR IGNORE INTO trip_stays (id, board_id, name, lon, lat, starts_at, ends_at, note, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)', String(r.id), b, r.name, num(r.lon), num(r.lat), num(r.starts_at), num(r.ends_at), r.note == null ? null : String(r.note), num(r.created_at) ?? now, num(r.updated_at) ?? now); }
-    for (const r of x.people ?? []) { const b = r?.id && typeof r.name === 'string' && /^#[0-9A-F]{6}$/i.test(r.color) ? boardFor(String(r.board_id)) : null; if (b) await d.runAsync('INSERT OR IGNORE INTO trip_people (id, board_id, name, color, created_at) VALUES (?, ?, ?, ?, ?)', String(r.id), b, r.name.slice(0, 24), r.color, num(r.created_at) ?? now); }
-    for (const r of x.ideas ?? []) { const b = r?.person_id ? boardFor(String(r.board_id)) : null, p = b && pinFor(String(r.pin_id)); if (b && p) await d.runAsync('INSERT OR IGNORE INTO trip_ideas (board_id, pin_id, person_id) VALUES (?, ?, ?)', b, p, String(r.person_id)); }
+    for (const r of x.stays ?? []) {
+      const name = word(r?.name, 80), b = r?.id && name ? boardFor(String(r.board_id)) : null;
+      if (!b || (await on('trip_stays', b)).length >= MOST_STAYS) continue;
+      const at = spot(r), from = day(r.starts_at), to = day(r.ends_at);
+      await d.runAsync('INSERT OR IGNORE INTO trip_stays (id, board_id, name, lon, lat, starts_at, ends_at, note, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)', String(r.id).slice(0, 80), b, name, at?.[0] ?? null, at?.[1] ?? null, from, from != null && to != null && to < from ? from : to, typeof r.note === 'string' ? r.note.slice(0, 1000) : null, num(r.created_at) ?? now, num(r.updated_at) ?? now);
+    }
+    for (const r of x.people ?? []) {
+      const b = r?.id && /^#[0-9A-F]{6}$/i.test(r.color) ? boardFor(String(r.board_id)) : null, f = b ? newFriend(await on('trip_people', b), word(r.name, 24), String(r.id).slice(0, 80)) : null;
+      if (b && f) await d.runAsync('INSERT OR IGNORE INTO trip_people (id, board_id, name, color, created_at) VALUES (?, ?, ?, ?, ?)', f.id, b, f.name, r.color, num(r.created_at) ?? now);
+    }
+    for (const r of x.ideas ?? []) {
+      const b = r?.person_id ? boardFor(String(r.board_id)) : null, p = b && pinFor(String(r.pin_id)), who = String(r?.person_id).slice(0, 80);
+      if (b && p && (await on('trip_people', b)).some((y) => y.id === who)) await d.runAsync('INSERT OR IGNORE INTO trip_ideas (board_id, pin_id, person_id) VALUES (?, ?, ?)', b, p, who);
+    }
   });
 }
 
@@ -101,8 +138,15 @@ export function ideasFor(name: string): { region: string; near: LonLat; places: 
 }
 
 const HOURS = [2, 3, 4, 5, 6, 7, 8, 9, 10, 12];
+/** Changes to a trip's days, one after another: two at once would each find a day missing, and each make it. */
+let line: Promise<unknown> = Promise.resolve();
+const inTurn = <R>(f: () => Promise<R>): Promise<R> => { const run = line.then(f); line = run.catch(() => {}); return run; };
 /** Put a place on the trip's day `i`, making the days up to it when the board hasn't got them yet. Null: on no day. */
-export async function putOnDay(boardId: string, pinId: string, i: number | null): Promise<void> {
+export const putOnDay = (boardId: string, pinId: string, i: number | null): Promise<void> => inTurn(() => place(boardId, pinId, i));
+export const goEarlier = (boardId: string, pinId: string): Promise<void> => inTurn(() => moveInItinerary(boardId, pinId, -1));
+/** Places an official page says are closed (services/closures.ts) stay on the board, and aren't put on a day unless the person does it. */
+export const shutPins = (pins: Pin[]): Pin[] => pins.filter((p) => isShut(pinAsPlace(p)));
+async function place(boardId: string, pinId: string, i: number | null): Promise<void> {
   if (i == null) return assignToDay(boardId, pinId, null);
   const own = () => loadPins().then((s) => s.days.filter((d) => d.boardId === boardId).sort((a, b) => a.ord - b.ord));
   let days = await own();
@@ -112,12 +156,13 @@ export async function putOnDay(boardId: string, pinId: string, i: number | null)
 /**
  * Share the places that are on no day out over the trip's days, with the splitting the boards always had (core/boardDays.ts) and the
  * shortest days that fit them all. Staying in one place, each day goes out from there and back; otherwise it moves on each day. A day
- * somebody has filled is left as they made it, and a day they fly on stays free. Returns how many places were put on a day.
+ * somebody has filled is left as they made it, a day they fly on stays free, and a place that is closed is left out. Returns how many places were put on a day.
  */
-export async function makeDays(boardId: string, legs: StoryLeg[], stays: Stay[], here: LonLat | null): Promise<number> {
+export const makeDays = (boardId: string, legs: StoryLeg[], stays: Stay[], here: LonLat | null): Promise<number> => inTurn(() => shareOut(boardId, legs, stays, here));
+async function shareOut(boardId: string, legs: StoryLeg[], stays: Stay[], here: LonLat | null): Promise<number> {
   const s = await loadPins(), board = s.boards.find((b) => b.id === boardId);
   if (!board) return 0;
-  const plan = tripPlan(board, s.days, s.entries, boardPins(s, boardId), legs, stays), pins = plan.pins;
+  const plan = tripPlan(board, s.days, s.entries, boardPins(s, boardId), legs, stays), shut = new Set(shutPins(plan.pins)), pins = plan.pins.filter((p) => !shut.has(p));
   if (!pins.length) return 0;
   const open = freeDays(plan.days).filter((i) => !plan.days[i].pins.length), room = open.length || (plan.days.length ? 0 : 14);
   const slots = open.length ? open : Array.from({ length: room || 1 }, (_, i) => plan.days.length + i);
@@ -132,7 +177,7 @@ export async function makeDays(boardId: string, legs: StoryLeg[], stays: Stay[],
     if (n >= pins.length) break;
   }
   const full = (best?.days ?? []).filter((d) => d.pinIds.length);
-  for (const [k, d] of full.entries()) for (const id of d.pinIds) await putOnDay(boardId, id, slots[k]);
+  for (const [k, d] of full.entries()) for (const id of d.pinIds) await place(boardId, id, slots[k]);
   return placed;
 }
 
@@ -143,38 +188,55 @@ const keyOf = ([a, b]: Leg) => [a, b].map((p) => p.map((n) => n.toFixed(4)).join
 /** A leg shorter than this is the same car park. */
 const STILL = 150;
 export interface Way { /** a line for each leg: the roads, or null while they aren't known */ lines: (LonLat[] | null)[]; looking: boolean; /** metres and seconds of the legs that are known */ metres: number; seconds: number; known: number }
-/** Who finds a road here: only the phone itself, and only in a build that has directions. Otherwise nobody is asked, and a way is dots. */
-const waysHere = () => { const by = (require('./routing') as typeof import('./routing')).routeProvider(); return by?.onPhone ? by : null; };
-export const canFindWays = (): boolean => !!waysHere();
 interface Kept { line: LonLat[]; m: number; s: number }
-/** The roads for each leg, one after the other, worked out on the phone and kept. What can't be found stays null: it is then drawn as dots, never as a road. */
-export function useWay(legs: Leg[], /** only what is known already: nothing is asked for */ kept = false): Way & { again: () => void } {
-  const key = legs.map(keyOf).join('/'), [got, setGot] = useState<Record<string, Kept>>({}), [looking, setLooking] = useState(true), [go, setGo] = useState(0), version = useApp((s) => (kept ? s.dataVersion : 0));
+type Ways = Record<string, Record<string, Kept>>;
+const kept = (w: unknown): Ways => (w && typeof w === 'object' && !Object.keys(w).some((k) => k.includes('|')) ? (w as Ways) : {});
+/** The ways kept for one trip, changed inside a transaction. They are where it goes, so they go when it does. */
+async function changeWays(d: Awaited<ReturnType<typeof getDb>>, boardId: string, f: (had: Record<string, Kept>) => Record<string, Kept> | null): Promise<void> {
+  const row = await d.getFirstAsync<{ v: string }>('SELECT v FROM kv WHERE k = ?', WAYS);
+  let all: Ways = {}; try { all = kept(row && JSON.parse(row.v)); } catch { /* begun again */ }
+  const next = f(all[boardId] ?? {});
+  if (!next && !row) return;
+  if (next) all[boardId] = next; else delete all[boardId];
+  await d.runAsync('INSERT OR REPLACE INTO kv (k, v) VALUES (?, ?)', WAYS, JSON.stringify(all));
+}
+/**
+ * Look for the road of each leg in the road squares already on this phone. No server is asked for anything about a trip that is being
+ * planned, whatever build this is. A leg with a square missing has no road: it is drawn as dots. What is found is kept with the trip.
+ */
+export async function findWays(boardId: string, legs: Leg[], wanted: () => boolean = () => true): Promise<Record<string, Kept>> {
+  const was = kept(await kvGet<unknown>(WAYS, {}))[boardId] ?? {}, now: Record<string, Kept> = {};
+  const { keptDrive } = require('./phoneRoutes') as typeof import('./phoneRoutes');
+  let news = false;
+  for (const l of legs.slice(0, KEPT)) {
+    const k = keyOf(l);
+    if (was[k]) { now[k] = was[k]; continue; }
+    if (haversine(l[0], l[1]) < STILL) continue;
+    const r = await keptDrive(l[0], l[1], wanted).catch(() => null);
+    if (!wanted()) return now;
+    if (r) { now[k] = { line: (await inSteps('measuring a trip', simplifySteps(r.line, 12)))!, m: Math.round(r.distance), s: Math.round(r.duration) }; news = true; }
+  }
+  const d = await getDb();
+  // not for a trip that was taken away meanwhile
+  if (news && wanted()) { await inTransaction(async () => { if (await d.getFirstAsync('SELECT board_id FROM trip_stories WHERE board_id = ?', boardId)) await changeWays(d, boardId, () => now); }); bumpData(); }
+  return now;
+}
+/** The roads for each leg. `look`: work out those that aren't known yet, from what is on the phone; otherwise only those kept already. */
+export function useWay(boardId: string, legs: Leg[], look = false): Way {
+  const key = legs.map(keyOf).join('/'), [got, setGot] = useState<Record<string, Kept>>({}), [looking, setLooking] = useState(true), version = useApp((s) => (look ? 0 : s.dataVersion));
   useEffect(() => {
-    const stop = new AbortController(); let on = true, found = false;
+    let on = true;
     (async () => {
       setLooking(true);
-      const saved = await kvGet<Record<string, Kept>>(WAYS, {});
-      if (on) setGot({ ...saved });
-      const by = kept ? null : waysHere(); if (!by) return;
-      const { routeInTime } = require('./routing') as typeof import('./routing');
-      for (const l of legs) {
-        const k = keyOf(l); if (saved[k] || haversine(l[0], l[1]) < STILL) continue;
-        try {
-          const r = await routeInTime({ from: l[0], to: l[1] }, stop.signal, by);
-          saved[k] = { line: (await inSteps('measuring a trip', simplifySteps(r.line, 12)))!, m: Math.round(r.distance), s: Math.round(r.duration) }; found = true;
-        } catch { if (!on) return; continue; }
-        if (!on) return;
-        setGot({ ...saved });
-        const all = Object.entries(saved); await kvSet(WAYS, Object.fromEntries(all.slice(-KEPT)));
-      }
-    })().catch(() => {}).finally(() => { if (on) setLooking(false); if (found) bumpData(); }); // the trip's own page shows them too
-    return () => { on = false; stop.abort(); };
-  }, [key, go, kept, version]);
-  const again = useCallback(() => setGo((n) => n + 1), []);
+      const had = kept(await kvGet<unknown>(WAYS, {}))[boardId] ?? {};
+      if (on) setGot(had);
+      if (look && on && legs.length) { const x = await findWays(boardId, legs, () => on); if (on) setGot(x); }
+    })().catch(() => {}).finally(() => { if (on) setLooking(false); });
+    return () => { on = false; };
+  }, [boardId, key, look, version]);
   return useMemo(() => {
     const has = legs.map((l) => got[keyOf(l)] ?? null);
-    return { lines: legs.map((l, i) => has[i]?.line ?? (haversine(l[0], l[1]) < STILL ? [l[0], l[1]] : null)), looking, metres: has.reduce((n, x) => n + (x?.m ?? 0), 0), seconds: has.reduce((n, x) => n + (x?.s ?? 0), 0), known: has.filter(Boolean).length, again };
+    return { lines: legs.map((l, i) => has[i]?.line ?? (haversine(l[0], l[1]) < STILL ? [l[0], l[1]] : null)), looking, metres: has.reduce((n, x) => n + (x?.m ?? 0), 0), seconds: has.reduce((n, x) => n + (x?.s ?? 0), 0), known: has.filter(Boolean).length };
   }, [key, got, looking]);
 }
 

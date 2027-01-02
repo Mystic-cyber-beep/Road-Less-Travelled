@@ -79,7 +79,7 @@ export default function Guide() {
         <View accessible style={{ paddingTop: insets.top + 12, paddingHorizontal: 20, flexDirection: 'row', gap: 14 }}>
           {turning ? <Ionicons name={ICON[v.next!.turn]} size={88} color={ink} style={[{ marginLeft: -6, marginTop: 2 }, LEAN[v.next!.turn] ? { transform: [{ rotate: LEAN[v.next!.turn]! }] } : null]} /> : null}
           <View style={{ flex: 1 }}>
-            {turning && v.toNext != null ? <T cap={1.3} variant="displayLg" color={ink} numberOfLines={1} adjustsFontSizeToFit style={{ fontSize: 68, lineHeight: 76 }}>{awayWords(v.toNext)}</T> : null}
+            {turning && v.toNext != null ? <T cap={1.3} variant="displayLg" color={ink} numberOfLines={1} fit style={{ fontSize: 68, lineHeight: 76 }}>{awayWords(v.toNext)}</T> : null}
             <T cap={1.4} variant="hero" color={ink} style={{ fontSize: size, lineHeight: Math.ceil(size * LINE), letterSpacing: -size * 0.02 }}>{words}</T>
           </View>
         </View>
