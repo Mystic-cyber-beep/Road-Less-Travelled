@@ -15,6 +15,7 @@ import { DEFAULT_ME, bumpData, setCloud, store } from '../state/store';
 import { deleteAccountRemote, signOut } from './cloud';
 import { discardJourney, finishJourney } from './tracking';
 import { forgetView } from '../state/mapState';
+import { CAR } from '../config/release';
 import { accountChanged } from '../state/accountChange';
 import { forOwnFile, readyToSend } from './photoSafety';
 
@@ -354,6 +355,7 @@ export async function deleteEverything(waiting?: (kept: boolean) => void): Promi
     await FileSystem.deleteAsync(`${FileSystem.cacheDirectory}films`, { idempotent: true }).catch(() => {}); // a story's video still being looked at
     await clearOldExports(0);
     await (require('./workReport') as typeof import('./workReport')).forgetCopies(); // a work report made for sharing
+    if (CAR) await (require('./carRoads') as typeof import('./carRoads')).forgetCarRoads(); // their roads on the car's screen
     const pins = require('./pins') as typeof import('./pins');
     pins.forgetPins(); // a save still waiting puts nothing back
     await alone(async (d) => { photosLeft = await carryOut(d, asked.request); }, (d) => takeBack(d, asked.request), () => {

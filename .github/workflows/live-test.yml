@@ -41,6 +41,7 @@ env:
   # "[live]": the trial of live sharing, as the two people named would get it: a version of the app of its own (EXPO_PUBLIC_LIVE_PILOT, the iPhone's made as
   # the family's private one is), kept apart from the others, and the trial's own rules on the throwaway server. On both phones. Nobody gets this version
   # "[car]": only our map in the iPhone Simulator's CarPlay window (tools/live-test/car.sh), from a copy of the app of its own. No other part runs
+  #   on iOS 26.2. With "[every ios]" beside it, 26.4 and 26.5 too: half an hour more
   # "[home]": the front page, a shared drive, and the app put over the top of the one before with everything kept, on both phones
   # "[iphone new]": what is new since the last iPhone version, on the iPhone only
   # "[iphone store]": only the version for the stores, on the iPhone, when that is all that's left to check
@@ -326,7 +327,8 @@ jobs:
         if: steps.app.outputs.cache-hit != 'true'
         with: { path: simapp, key: "car-simapp-${{ steps.key.outputs.k }}" }
       - name: Open it in the car
-        timeout-minutes: 90
+        timeout-minutes: ${{ contains(github.event.head_commit.message, '[every ios]') && 90 || 35 }}
+        env: { EVERY: "${{ contains(github.event.head_commit.message, '[every ios]') && '1' || '' }}" }
         run: |
           brew list coreutils > /dev/null 2>&1 || brew install -q coreutils
           export PATH="$(brew --prefix coreutils)/libexec/gnubin:$PATH"
