@@ -1,6 +1,6 @@
 # Our map on the car's screen (CarPlay and Android Auto)
 
-Written 2 January 2027. The rules were read that day on Apple's and Google's own pages (links at the end). **Nothing has been sent to Apple or Google.** A first bare map for CarPlay is written, and has not been made into an app or seen on any screen yet. It will be off in every version until Kara says otherwise.
+Written 2 January 2027. The rules were read that day on Apple's and Google's own pages (links at the end). **Nothing has been sent to Apple or Google.** A first bare map for CarPlay is written. Our app is listed in the practice car; its map hasn't been seen there yet. It will be off in every version until Kara says otherwise.
 
 ## The short answer
 
@@ -125,7 +125,7 @@ If Apple brings simulators back, or ours turns out bigger than expected, look at
 - **Practice iPhone:** a commit with `[car]` runs one job by itself (live-test.yml, `tools/live-test/car.sh`): makes its own copy of the app, opens the Simulator's CarPlay window from its menu, finds the app on the car's home page, presses it, and keeps pictures: driving, phone locked, phone opened beside it. `car.txt` says which it was: the map is there; the map isn't; the app wasn't listed; or the Mac showed no car screen, and then nothing is known about the app. The pictures are in the release `live-test-car-b<run>`.
 - **The bare map knows nothing of a trip yet.** It is the everyday map, day and night, following the phone's position, with closer, further out, move and back to the car. No directions, no list, no voice. The car can open it with the phone's page never started.
 
-The iPhone project has been made here with the switch on and looked through. **Nothing has been compiled:** there is no Mac here, so the first `[car]` run is the first compile too.
+**First run (128, 2 January):** it compiled, the entitlement is in the practice copy without Apple's yes, and our app is on the car's home page. **Our map has not been seen yet.** The press was good and the app came to the front, but a tenth of a second later Apple's own part that draws the buttons (`CarPlayTemplateUIHost`) crashed, and the car went back to its home page and started that part again out of sight. Why it crashed isn't known: its report wasn't kept. The next run keeps it, and tries again with fewer of Apple's parts until one stays up. For that tenth of a second our app counted as in front with the phone's page never opened, so the phone's page isn't needed for that; that the map then draws is still to be seen.
 
 ## Sources (all opened on 2 January 2027 unless it says otherwise)
 
