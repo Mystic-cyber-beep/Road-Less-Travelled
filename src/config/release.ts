@@ -84,6 +84,12 @@ export const SHOW = {
 export const NAVIGATION = !STORE && process.env.EXPO_PUBLIC_NAVIGATION === '1';
 
 /**
+ * The practice phones' way to their throwaway server (src/app/test-server.tsx) in the iPhone version of the trial, which is made as a
+ * store version is. It needs EXPO_PUBLIC_SAMPLE_DATA as well, which no version anybody gets has (src/__tests__/liveTrialRun.test.ts).
+ */
+export const PRACTICE_TRIAL = STORE && LIVE_PILOT && process.env.EXPO_PUBLIC_SAMPLE_DATA === '1';
+
+/**
  * "Let's go" (src/app/lets-go.tsx): pick a place and a day, make a postcard and send it through the phone's
  * own share sheet. Kara approved the look on 30 Dec; it stays off until the phone checks are done. Only in a
  * test build made with EXPO_PUBLIC_LETS_GO=1, never in one for the stores.

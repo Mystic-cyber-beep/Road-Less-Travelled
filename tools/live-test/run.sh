@@ -6,6 +6,8 @@
 set -u
 OS="$1"; APP="$(cd "$(dirname "$2")" && pwd)/$(basename "$2")"; OUT="$(mkdir -p "$3" && cd "$3" && pwd)"; SIM="${4:-}"
 HERE="$(cd "$(dirname "$0")" && pwd)"; ID=app.roadlesstravelled
+# "[live]": the trial's version of the app, and the trial's own rules on the throwaway server (trial.ts)
+[[ " ${ONLY:-} " != *" 03-trial-on "* ]] || export RLT_TRIAL=1
 npx tsx "$HERE/server.ts" > "$OUT/server.txt" 2>&1 &
 SRV=$!
 for i in $(seq 1 40); do grep -q ready "$OUT/server.txt" && break; sleep 1; done
@@ -23,6 +25,7 @@ if [ "$OS" = android ]; then
   # the emulator's own home screen sometimes stalls and puts its message over the app; ours is still caught, in app-log.txt
   adb shell settings put global hide_error_dialogs 1
   adb shell settings put secure immersive_mode_confirmations confirmed # Android's own "Viewing full screen", shown once, covers the app
+  [ -z "${RLT_TRIAL:-}" ] || adb shell svc power stayon true # minutes of only standing still: the screen stays on, as 51 looks at it after
   adb shell locksettings set-disabled true || true # waking the screen goes straight back to the app
   place() { adb emu geo fix "$2" "$1" 0 10 ${3:-} > /dev/null 2>&1; }
   # the rough network position a real phone also has: all that the app's quick look asks for, and a pretend phone without it has none until something records
@@ -78,10 +81,12 @@ for f in "$HERE"/flows/[0-9]*.yaml; do
   [ "$n" = 40-where-to-eat ] && [[ " ${ONLY:-} " != *" $n "* ]] && continue # "[eat]": it asks the free map servers
   [ "$n" = 32-map-again ] && [[ " ${ONLY:-} " != *" $n "* ]] && continue # only when asked for
   [ "$n" = 30-deleted ] && [[ " ${ONLY:-} " != *" $n "* ]] && continue # it empties the phone, and speed.sh needs it filled: only when asked for
+  { [ "$n" = 03-trial-on ] || [[ "$n" = 5[1-7]-trial-* ]]; } && [[ " ${ONLY:-} " != *" $n "* ]] && continue # "[live]": with the trial's version of the app only
   [[ "${ONLY:-}" = [0-9]* ]] && [ "$n" != 00-setup ] && [[ " $ONLY " != *" $n "* ]] && continue
-  [ -n "$FROM" ] && [ "$n" != 00-setup ] && { [ "$FROM" = 17-update ] || [[ "$n" < "$FROM" ]]; } && continue # passed or failed on the first phone
+  [ -n "$FROM" ] && [ "$n" != 00-setup ] && [ "$n" != 03-trial-on ] && { [ "$FROM" = 17-update ] || [[ "$n" < "$FROM" ]]; } && continue # passed or failed on the first phone
   # My Trips is far the longest part (8 minutes on Android before videos were added; an iPhone takes about three times as long)
   LIMIT=900; { [ "$n" = 32-map-again ] || [ "$n" = 19-trips ] || [ "$n" = 22-directions ] || [ "$n" = 28-replay-film ] || [ "$n" = 29-pins-stay ]; } && LIMIT=2700; { [ "$n" = 25-finish-busy ] || [ "$n" = 30-deleted ]; } && LIMIT=4800; { [ "$n" = 26-unlit-road ] || [ "$n" = 27-light-up ] || [ "$n" = 37-cool-drive ]; } && LIMIT=3600
+  [[ "$n" = 5[1-7]-trial-* ]] && LIMIT=2700 # five minutes are really waited for in three of them, and an iPhone is slower
   T0=$(date +%s); AGAIN=
   # the road lighting up (26): only when the phone isn't asking for less movement, which "no animations" on a pretend Android phone means
   ENV=(); [ "$n" = 26-unlit-road ] && { grep -rqs --exclude=UnlitCard.tsx '<UnlitCard' "$HERE"/../../src/app/\(tabs\) "$HERE"/../../src/components && ENV=(-e ROW=1); [ "$OS" = ios ] || adb shell settings put global transition_animation_scale 1; }
@@ -114,9 +119,12 @@ for f in "$HERE"/flows/[0-9]*.yaml; do
   [ "$OS$n" = android35-after-sunset ] && { adb shell "date -u $(date -u +%m%d%H%M%Y.%S)" > /dev/null; adb shell settings put global auto_time 1; }
   [ $R = PASS ] || ! gone || stopped "$n"
   [ $R = PASS ] || BAD=1
+  # the trial: how soon one saw the other move, and stop
+  [ -z "${RLT_TRIAL:-}" ] || curl -s http://127.0.0.1:8788/trial-report | python3 -c 'import json, sys; [print("  " + l) for l in json.load(sys.stdin).get("lines", [])]' > "$OUT/measured.txt" 2>/dev/null
   # directions with no route, because the free road servers were slow: the offer of another app is right, but it isn't a pass
   L=$R; [ "$R$n" = PASS22-directions ] && curl -s http://127.0.0.1:8788/nav | grep -q '"routes":0' && L="FALLBACK (no route)"
   echo "$L $n ($(( $(date +%s) - T0 )) s)$AGAIN" | tee -a "$OUT/results.txt"
+  [ -z "${RLT_TRIAL:-}" ] || tee -a "$OUT/results.txt" < "$OUT/measured.txt"
   # a drive passed on and followed (37): what its maps looked like, by day and by night
   if [ "$n" = 37-cool-drive ] && [ $R = PASS ]; then python3 "$HERE/cool-check.py" "$OUT" | sed 's/^/  /' | tee -a "$OUT/results.txt"; [ "${PIPESTATUS[0]}" = 0 ] || BAD=1; fi
   # how smoothly the drive played on the poster map: what the map itself drew, and (Android) what the app's window did

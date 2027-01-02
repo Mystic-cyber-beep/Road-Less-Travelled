@@ -1,0 +1,25 @@
+# The trial: the phone closes the app in the middle of sharing, with no goodbye (directions.sh kill). Whether the phone brings it back by itself is written down,
+# not judged. Opened again it is the same sharing, in sight, and one press from Stop
+appId: app.roadlesstravelled
+---
+- runFlow: fresh.yaml
+- runFlow: { file: trial-together.yaml, env: { AT: '-35.4600,138.6400', SAM: '-35.4585,138.6440', THIRD: '' } }
+- runScript: { file: step.js, env: { STEP: 'trial-me?to=-35.4300,138.6600&speed=10' } }
+- runScript: { file: step.js, env: { STEP: 'trial-sam?to=-35.4285,138.6640&speed=10' } }
+- runScript: { file: step.js, env: { STEP: 'trial-sees', WANT: 'sees=1,age<=25,moving=true' } }
+- runScript: { file: step.js, env: { STEP: 'nav-do?what=kill' } }
+- runScript: { file: step.js, env: { STEP: 'trial-killed', WANT: 'killed=1' } }
+- runScript: { file: wait.js, env: { MS: '45000' } }
+- runScript: { file: step.js, env: { STEP: 'trial-closed' } }
+- launchApp: { stopApp: false }
+- extendedWaitUntil: { visible: '.*Sharing with Sam.*', timeout: 90000 }
+- takeScreenshot: 54-1-opened-again
+- runScript: { file: step.js, env: { STEP: 'trial-sees', WANT: 'sees=1,age<=25,behind<=300', TRIES: '30' } }
+- runScript: { file: step.js, env: { STEP: check, WANT: 'sharing=1,positions=1' } }
+- runScript: { file: step.js, env: { STEP: 'trial-stopping' } }
+- tapOn: 'Stop sharing'
+- extendedWaitUntil: { visible: '.*You.re not sharing.*', timeout: 20000 }
+- runScript: { file: step.js, env: { STEP: 'trial-times', WANT: 'stopped<=25' } }
+- runScript: { file: step.js, env: { STEP: check, WANT: 'sharing=0,positions=0' } }
+- runScript: { file: step.js, env: { STEP: 'trial-clean' } }
+- runFlow: clear.yaml

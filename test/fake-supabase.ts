@@ -49,7 +49,7 @@ function httpError(status: number, code: string, message: string) {
   return Object.assign(new Error(message), { status, code });
 }
 
-export async function startFakeSupabase(conn: { host: string; port: number; user: string }, opts: { migrations?: boolean; /** the private live-test server instead: only what supabase/livetest/order.sh sets up */ livetest?: boolean; port?: number; host?: string; onRpc?: (fn: string, sub: string | undefined, result: any) => void; reachable?: () => boolean } = {}): Promise<FakeSupabase> {
+export async function startFakeSupabase(conn: { host: string; port: number; user: string }, opts: { migrations?: boolean; /** the private live-test server instead: only what supabase/livetest/order.sh sets up */ livetest?: boolean; port?: number; host?: string; onRpc?: (fn: string, sub: string | undefined, result: any) => void; reachable?: (req: http.IncomingMessage) => boolean } = {}): Promise<FakeSupabase> {
   const dbName = `rlt_cloud_${process.pid}_${Date.now() % 100000}`;
   const admin = new Client({ ...conn, database: 'postgres' });
   await admin.connect();
@@ -327,7 +327,7 @@ export async function startFakeSupabase(conn: { host: string; port: number; user
   }
 
   const server = http.createServer(async (req, res) => {
-    if (opts.reachable && !opts.reachable()) { req.socket.destroy(); return; } // as with no reception
+    if (opts.reachable && !opts.reachable(req)) { req.socket.destroy(); return; } // as with no reception
     const chunks: Buffer[] = [];
     for await (const c of req) chunks.push(c as Buffer);
     const raw = Buffer.concat(chunks);

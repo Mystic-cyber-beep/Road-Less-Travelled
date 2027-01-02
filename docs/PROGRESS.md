@@ -15,6 +15,9 @@ each update. Two asks it turned up with nobody on them now have teams: the one T
 
 ## Where things stand
 
+- **2 Jan, night, team/live-go, the practice-phone run of the live-sharing trial** ☑️ written and tried on a computer, 📋 **not run on a practice phone yet**. `[live]` in a commit message: the app with `EXPO_PUBLIC_LIVE_PILOT=1` (iPhone also as the store version, like Savannah's), the throwaway server with `trial.sql`, its own group and its own saved builds. Parts `03-trial-on` and `51` to `57`, with 01, 04, 05 and 06 again.
+  - The server's steps and measurements are `tools/live-test/trial.ts`; `liveTrialPractice.test.ts` walks through them with the app's real sharing code (`RLT_LONG=1`: all of it, 15 minutes). `liveTrialRun.test.ts`: the switch is on for `[live]` only and no version anybody gets has the way in.
+  - What it will and won't show: `LIVE_TWO_PHONE_TEST.md`.
 - **2 Jan, evening, team/live-go, six more points after the second check** ☑️ on a computer only. The checker said yes to joining it switched off, and yes to a later two-person trial after every gate. Still to do: a practice phone, then two real ones. Nothing is on the real server.
   - Off, drop, remove and Stop get through however busy the server is kept: 60 of 60, the slowest 0.2 s, remove 0.7 s (`flood.sh`).
   - Sharing isn't started near home or a place somebody often stops, and ends on the way in, a little before, by chance. It doesn't come back by itself. This phone says why; the other is told what Stop tells it.

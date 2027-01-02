@@ -16,7 +16,7 @@ permissions:
 
 concurrency:
   # "[android only]" never stops the iPhone walkthrough of an earlier commit
-  group: live-test-${{ github.ref }}${{ (contains(github.event.head_commit.message, '[android only]') || contains(github.event.head_commit.message, '[android speed]')) && '-android' || '' }}${{ contains(github.event.head_commit.message, '[outing only]') && '-outing' || '' }}${{ contains(github.event.head_commit.message, '[auto drive]') && '-auto' || '' }}${{ contains(github.event.head_commit.message, '[family]') && '-family' || '' }}${{ contains(github.event.head_commit.message, '[wander]') && '-wander' || '' }}${{ contains(github.event.head_commit.message, '[cool]') && '-cool' || '' }}${{ contains(github.event.head_commit.message, '[discover map]') && '-discover' || '' }}${{ contains(github.event.head_commit.message, '[home]') && '-home' || '' }}${{ contains(github.event.head_commit.message, '[eat]') && '-eat' || '' }}
+  group: live-test-${{ github.ref }}${{ (contains(github.event.head_commit.message, '[android only]') || contains(github.event.head_commit.message, '[android speed]')) && '-android' || '' }}${{ contains(github.event.head_commit.message, '[outing only]') && '-outing' || '' }}${{ contains(github.event.head_commit.message, '[auto drive]') && '-auto' || '' }}${{ contains(github.event.head_commit.message, '[family]') && '-family' || '' }}${{ contains(github.event.head_commit.message, '[wander]') && '-wander' || '' }}${{ contains(github.event.head_commit.message, '[cool]') && '-cool' || '' }}${{ contains(github.event.head_commit.message, '[discover map]') && '-discover' || '' }}${{ contains(github.event.head_commit.message, '[home]') && '-home' || '' }}${{ contains(github.event.head_commit.message, '[directions]') && '-directions' || '' }}${{ contains(github.event.head_commit.message, '[eat]') && '-eat' || '' }}${{ contains(github.event.head_commit.message, '[live]') && '-live' || '' }}
   cancel-in-progress: true
 
 env:
@@ -38,17 +38,21 @@ env:
   # "[cool]": only a drive passed on, opened as somebody who was sent it, and followed, on both phones
   # "[discover map]": only Discover's map moved and pinched from on top of a photo (no pinch on the iPhone), on both phones
   # "[eat]": only "Where can I eat?" with two food needs, and a place opened on the map, on both phones (run 120 was the first)
+  # "[live]": the trial of live sharing, as the two people named would get it: a version of the app of its own (EXPO_PUBLIC_LIVE_PILOT, the iPhone's made as
+  # the family's private one is), kept apart from the others, and the trial's own rules on the throwaway server. On both phones. Nobody gets this version
   # "[home]": the front page, a shared drive, and the app put over the top of the one before with everything kept, on both phones
   # "[iphone new]": what is new since the last iPhone version, on the iPhone only
   # "[iphone store]": only the version for the stores, on the iPhone, when that is all that's left to check
   # "[android store]": only that version, on Android, and then its trips that begin by themselves (tools/live-test/store-auto.sh)
-  ONLY: ${{ contains(github.event.head_commit.message, '[pictures]') && 'pictures' || (contains(github.event.head_commit.message, '[android store]') || contains(github.event.head_commit.message, '[iphone store]') || contains(github.event.head_commit.message, '[family]')) && 'store' || contains(github.event.head_commit.message, '[iphone trips]') && '16-home 19-trips' || contains(github.event.head_commit.message, '[android speed]') && '20-recording-busy speed' || contains(github.event.head_commit.message, '[pinch]') && '34-day-drive' || contains(github.event.head_commit.message, '[poster]') && '20-poster-map' || contains(github.event.head_commit.message, '[cool]') && '37-cool-drive' || contains(github.event.head_commit.message, '[discover map]') && '38-discover-map' || contains(github.event.head_commit.message, '[eat]') && '40-where-to-eat' || contains(github.event.head_commit.message, '[home]') && '16-home 37-cool-drive update' || contains(github.event.head_commit.message, '[wander]') && '20-poster-map 31-lit-map' || contains(github.event.head_commit.message, '[before kara]') && '19-trips 20-poster-map 20-recording-busy 25-finish-busy 28-replay-film 29-pins-stay 31-lit-map 34-day-drive 36-evening update' || contains(github.event.head_commit.message, '[iphone rest]') && '20-recording-busy 25-finish-busy 31-lit-map' || contains(github.event.head_commit.message, '[iphone new]') && '20-recording-busy 25-finish-busy 28-replay-film 29-pins-stay 31-lit-map 34-day-drive 35-after-sunset 36-evening update' || contains(github.event.head_commit.message, '[evening]') && '29-pins-stay 36-evening update' || contains(github.event.head_commit.message, '[day map]') && '20-recording-busy 29-pins-stay 31-lit-map 34-day-drive 35-after-sunset update' || contains(github.event.head_commit.message, '[somewhere]') && '33-somewhere 31-lit-map' || contains(github.event.head_commit.message, '[map again]') && '32-map-again' || contains(github.event.head_commit.message, '[today]') && '20-recording-busy 29-pins-stay 31-lit-map update' || contains(github.event.head_commit.message, '[new look]') && '19-trips 25-finish-busy 26-unlit-road 27-light-up 28-replay-film 29-pins-stay 31-lit-map' || contains(github.event.head_commit.message, '[busy and lit]') && '25-finish-busy 27-light-up' || contains(github.event.head_commit.message, '[finish]') && '19-trips 25-finish-busy' || contains(github.event.head_commit.message, '[unlit]') && '26-unlit-road' || contains(github.event.head_commit.message, '[lit]') && '27-light-up' || contains(github.event.head_commit.message, '[film]') && '28-replay-film' || contains(github.event.head_commit.message, '[pins]') && '29-pins-stay' || contains(github.event.head_commit.message, '[deleted]') && '30-deleted' || contains(github.event.head_commit.message, '[trips]') && '19-trips' || contains(github.event.head_commit.message, '[directions]') && '22-directions 39-directions-stop' || '' }}
+  ONLY: ${{ contains(github.event.head_commit.message, '[live]') && '01-marker 03-trial-on 04-watch 05-share 06-meet 51-trial-two 52-trial-quiet 53-trial-reception 54-trial-closed 55-trial-home 56-trial-over 57-trial-off' || contains(github.event.head_commit.message, '[pictures]') && 'pictures' || (contains(github.event.head_commit.message, '[android store]') || contains(github.event.head_commit.message, '[iphone store]') || contains(github.event.head_commit.message, '[family]')) && 'store' || contains(github.event.head_commit.message, '[iphone trips]') && '16-home 19-trips' || contains(github.event.head_commit.message, '[android speed]') && '20-recording-busy speed' || contains(github.event.head_commit.message, '[pinch]') && '34-day-drive' || contains(github.event.head_commit.message, '[poster]') && '20-poster-map' || contains(github.event.head_commit.message, '[cool]') && '37-cool-drive' || contains(github.event.head_commit.message, '[discover map]') && '38-discover-map' || contains(github.event.head_commit.message, '[eat]') && '40-where-to-eat' || contains(github.event.head_commit.message, '[home]') && '16-home 37-cool-drive update' || contains(github.event.head_commit.message, '[wander]') && '20-poster-map 31-lit-map' || contains(github.event.head_commit.message, '[before kara]') && '19-trips 20-poster-map 20-recording-busy 25-finish-busy 28-replay-film 29-pins-stay 31-lit-map 34-day-drive 36-evening update' || contains(github.event.head_commit.message, '[iphone rest]') && '20-recording-busy 25-finish-busy 31-lit-map' || contains(github.event.head_commit.message, '[iphone new]') && '20-recording-busy 25-finish-busy 28-replay-film 29-pins-stay 31-lit-map 34-day-drive 35-after-sunset 36-evening update' || contains(github.event.head_commit.message, '[evening]') && '29-pins-stay 36-evening update' || contains(github.event.head_commit.message, '[day map]') && '20-recording-busy 29-pins-stay 31-lit-map 34-day-drive 35-after-sunset update' || contains(github.event.head_commit.message, '[somewhere]') && '33-somewhere 31-lit-map' || contains(github.event.head_commit.message, '[map again]') && '32-map-again' || contains(github.event.head_commit.message, '[today]') && '20-recording-busy 29-pins-stay 31-lit-map update' || contains(github.event.head_commit.message, '[new look]') && '19-trips 25-finish-busy 26-unlit-road 27-light-up 28-replay-film 29-pins-stay 31-lit-map' || contains(github.event.head_commit.message, '[busy and lit]') && '25-finish-busy 27-light-up' || contains(github.event.head_commit.message, '[finish]') && '19-trips 25-finish-busy' || contains(github.event.head_commit.message, '[unlit]') && '26-unlit-road' || contains(github.event.head_commit.message, '[lit]') && '27-light-up' || contains(github.event.head_commit.message, '[film]') && '28-replay-film' || contains(github.event.head_commit.message, '[pins]') && '29-pins-stay' || contains(github.event.head_commit.message, '[deleted]') && '30-deleted' || contains(github.event.head_commit.message, '[trips]') && '19-trips' || contains(github.event.head_commit.message, '[directions]') && '22-directions 39-directions-stop' || '' }}
 
 jobs:
   android:
     if: ${{ !contains(github.event.head_commit.message, '[auto drive]') && !contains(github.event.head_commit.message, '[outing only]') && !contains(github.event.head_commit.message, '[iphone store]') && !contains(github.event.head_commit.message, '[iphone new]') && !contains(github.event.head_commit.message, '[iphone rest]') && !contains(github.event.head_commit.message, '[family]') && !contains(github.event.head_commit.message, '[iphone trips]') }}
     runs-on: ubuntu-latest
     timeout-minutes: 215
+    env:
+      EXPO_PUBLIC_LIVE_PILOT: ${{ contains(github.event.head_commit.message, '[live]') && '1' || '' }} # only ever for the practice phones here
     services:
       postgres:
         image: postgres:16
@@ -74,7 +78,7 @@ jobs:
         run: echo "k=$( (cksum < assets/roads/roads.zip; git ls-files -s src assets modules plugins patches app.json app.config.js package-lock.json scripts tsconfig.json babel.config.js metro.config.js index.ts index.js) | sha256sum | cut -c1-32)" >> "$GITHUB_OUTPUT"
       - id: apk
         uses: actions/cache/restore@v4
-        with: { path: apk, key: 'live-apk-${{ steps.key.outputs.k }}' }
+        with: { path: apk, key: "${{ contains(github.event.head_commit.message, '[live]') && 'live-trial-apk' || 'live-apk' }}-${{ steps.key.outputs.k }}" }
       - name: Build an x86_64 test copy of the app
         if: steps.apk.outputs.cache-hit != 'true'
         run: |
@@ -85,6 +89,7 @@ jobs:
           sed -i 's/^reactNativeArchitectures=.*/reactNativeArchitectures=x86_64/' gradle.properties
           for i in 1 2 3; do ./gradlew assembleRelease --no-daemon -PreactNativeArchitectures=x86_64 && break; [ $i = 3 ] && exit 1; for n in "$ANDROID_HOME"/ndk/*; do [ -f "$n/source.properties" ] || sudo rm -rf "$n"; done; sleep 90; done # a half-downloaded NDK fails every later try
           mkdir -p ../apk && cp app/build/outputs/apk/release/*.apk ../apk/ && cp app/debug.keystore ../apk/
+          [ -z "$EXPO_PUBLIC_LIVE_PILOT" ] || exit 0 # "[live]" looks at nothing else
           # the same app as the stores get it: only the JavaScript differs (src/config/release.ts)
           rm -rf "${TMPDIR:-/tmp}"/metro-* "${TMPDIR:-/tmp}"/haste-map-* app/build/generated/assets app/build/outputs/apk/release/*.apk
           EXPO_PUBLIC_STORE=1 ./gradlew assembleRelease --no-daemon -PreactNativeArchitectures=x86_64
@@ -93,7 +98,7 @@ jobs:
       # kept even when the walkthrough fails, so a repeat run skips the build
       - uses: actions/cache/save@v4
         if: steps.apk.outputs.cache-hit != 'true'
-        with: { path: apk, key: 'live-apk-${{ steps.key.outputs.k }}' }
+        with: { path: apk, key: "${{ contains(github.event.head_commit.message, '[live]') && 'live-trial-apk' || 'live-apk' }}-${{ steps.key.outputs.k }}" }
       - name: Install Maestro
         run: |
           curl -fsSL https://get.maestro.mobile.dev | bash
@@ -212,6 +217,10 @@ jobs:
     if: ${{ !contains(github.event.head_commit.message, '[auto drive]') && !contains(github.event.head_commit.message, '[outing only]') && !contains(github.event.head_commit.message, '[android only]') && !contains(github.event.head_commit.message, '[android speed]') && !contains(github.event.head_commit.message, '[android store]') }}
     runs-on: macos-26
     timeout-minutes: 250
+    env: # "[live]": as ios.yml makes it with live_pilot and family_look
+      EXPO_PUBLIC_LIVE_PILOT: ${{ contains(github.event.head_commit.message, '[live]') && '1' || '' }}
+      EXPO_PUBLIC_STORE: ${{ contains(github.event.head_commit.message, '[live]') && '1' || '' }}
+      EXPO_PUBLIC_PUT_IN: ${{ contains(github.event.head_commit.message, '[live]') && 'posterMaps today trips postcards' || '' }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -229,7 +238,7 @@ jobs:
         run: echo "k=$( (cksum < assets/roads/roads.zip; git ls-files -s src assets modules plugins patches app.json app.config.js package-lock.json scripts tsconfig.json babel.config.js metro.config.js index.ts index.js tools/live-test/touch-probe.py) | shasum -a 256 | cut -c1-32)" >> "$GITHUB_OUTPUT"
       - id: app
         uses: actions/cache/restore@v4
-        with: { path: simapp, key: 'live-simapp-${{ steps.key.outputs.k }}' }
+        with: { path: simapp, key: "${{ contains(github.event.head_commit.message, '[live]') && 'live-trial-simapp' || 'live-simapp' }}-${{ steps.key.outputs.k }}" }
       - name: Use the newest Xcode 26
         run: |
           X=$(ls -d /Applications/Xcode_26*.app | grep -v -i beta | sort -V | tail -1)
@@ -248,9 +257,10 @@ jobs:
           mkdir -p ../simapp && cp -R build/Build/Products/Release-iphonesimulator/RoadLessTravelled.app ../simapp/
       - uses: actions/cache/save@v4
         if: steps.app.outputs.cache-hit != 'true'
-        with: { path: simapp, key: 'live-simapp-${{ steps.key.outputs.k }}' }
+        with: { path: simapp, key: "${{ contains(github.event.head_commit.message, '[live]') && 'live-trial-simapp' || 'live-simapp' }}-${{ steps.key.outputs.k }}" }
       # the same app with the JavaScript of the version for the stores (src/config/release.ts)
       - name: And as the App Store gets it
+        if: ${{ !contains(github.event.head_commit.message, '[live]') }}
         run: |
           mkdir -p simapp/store && cp -R simapp/RoadLessTravelled.app simapp/store/ && A=simapp/store/RoadLessTravelled.app
           # "[family]": as the family's private iPhone version is made (ios.yml, family_look)

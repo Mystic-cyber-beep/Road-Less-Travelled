@@ -1,0 +1,24 @@
+# The trial: no reception on this phone. It says so; the other person's phone has its last spot, older and older, and after the real five minutes none.
+# With reception back it is where it is now, never where it has been meanwhile
+appId: app.roadlesstravelled
+---
+- runFlow: fresh.yaml
+- runFlow: { file: trial-together.yaml, env: { AT: '-35.4650,138.7000', SAM: '-35.4635,138.7040', THIRD: '' } }
+- runScript: { file: step.js, env: { STEP: 'trial-me?to=-35.4450,138.7500&speed=8' } }
+- runScript: { file: step.js, env: { STEP: 'trial-sam?to=-35.4435,138.7540&speed=8' } }
+- tapOn: 'See the map'
+- extendedWaitUntil: { visible: 'Sharing with Sam.*', timeout: 20000 }
+- runScript: { file: step.js, env: { STEP: 'trial-sees', WANT: 'sees=1,age<=25,moving=true' } }
+- runScript: { file: step.js, env: { STEP: 'trial-reception?on=0' } }
+- extendedWaitUntil: { visible: '.*No reception . last spot goes after 5 min.*', timeout: 60000 }
+- takeScreenshot: 53-1-no-reception
+- runScript: { file: step.js, env: { STEP: 'trial-sees', WANT: 'sees=1,age>=60,behind>=200', TRIES: '40' } }
+- runScript: { file: step.js, env: { STEP: 'trial-sees', WANT: 'sees=0,sharing=true,shownUntil>=280,shownUntil<=320', TRIES: '160' } }
+- takeScreenshot: 53-2-after-five-minutes
+- runScript: { file: step.js, env: { STEP: 'trial-reception?on=1' } }
+- extendedWaitUntil: { notVisible: '.*No reception.*', timeout: 60000 }
+- runScript: { file: step.js, env: { STEP: 'trial-times', WANT: 'back<=60', TRIES: '30' } }
+- runScript: { file: step.js, env: { STEP: 'trial-sees', WANT: 'sees=1,age<=25,behind<=300' } }
+- takeScreenshot: 53-3-back
+- runScript: { file: step.js, env: { STEP: 'trial-clean' } }
+- runFlow: clear.yaml

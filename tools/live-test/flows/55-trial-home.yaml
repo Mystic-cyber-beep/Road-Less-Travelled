@@ -1,0 +1,49 @@
+# The trial, near home (the made-up one from 03): it isn't started there; begun further out, it is over before home is reached, and it doesn't come back on the way out
+appId: app.roadlesstravelled
+---
+- runFlow: fresh.yaml
+- runScript: { file: step.js, env: { STEP: 'trial-clean' } }
+- runScript: { file: step.js, env: { STEP: 'trial-me?from=-35.5070,138.6300' } }
+- runScript: { file: wait.js, env: { MS: '8000' } }
+- runFlow: clear.yaml
+- runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled:///live/new?kind=share' } }
+- runFlow: gate.yaml
+- extendedWaitUntil: { visible: 'Start sharing', timeout: 20000 }
+- tapOn: 'Start sharing'
+- extendedWaitUntil: { visible: 'You.re near home, or somewhere you often stop.*', timeout: 40000 }
+- takeScreenshot: 55-1-not-from-here
+- tapOn: 'OK'
+- runScript: { file: step.js, env: { STEP: check, WANT: 'sharing=0,positions=0', TRIES: '1' } }
+- runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled:///' } }
+- assertNotVisible: { id: 'rec-finish' } # and no recording was begun for it
+# from four and a half kilometres out, towards home
+- runScript: { file: step.js, env: { STEP: 'trial-me?from=-35.5000,138.5800' } }
+- runScript: { file: wait.js, env: { MS: '10000' } }
+- runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled:///live/new?kind=share' } }
+- extendedWaitUntil: { visible: 'Start sharing', timeout: 20000 }
+- scrollUntilVisible: { element: 'A passenger', direction: DOWN, centerElement: true, timeout: 60000 }
+- tapOn: 'A passenger'
+- tapOn: 'Start sharing'
+- waitForAnimationToEnd: { timeout: 6000 }
+- runFlow: close-share.yaml
+- extendedWaitUntil: { visible: 'They can see where you are', timeout: 40000 }
+- runScript: { file: step.js, env: { STEP: 'join?who=Sam' } }
+- extendedWaitUntil: { visible: 'Sam.*', timeout: 30000 }
+- runScript: { file: step.js, env: { STEP: 'trial-me?to=-35.5000,138.6300&speed=20' } }
+- runScript: { file: step.js, env: { STEP: 'trial-sees', WANT: 'sees=1,age<=25,moving=true' } }
+- tapOn: 'See the map'
+- extendedWaitUntil: { visible: 'Sharing with Sam.*', timeout: 20000 }
+- extendedWaitUntil: { visible: 'Sharing has ended.*You.re near a private place.*', timeout: 330000 }
+- takeScreenshot: 55-2-over-before-home
+- runScript: { file: step.js, env: { STEP: 'trial-ended?say=1', WANT: 'ended>=500,ended<=2300,closest>=550', TRIES: '1' } }
+- runScript: { file: step.js, env: { STEP: 'trial-sees', WANT: 'sees=0,sessions=0' } }
+# out again, and well away: nobody sees anything
+- runScript: { file: step.js, env: { STEP: 'trial-me?to=-35.5000,138.5800&speed=40' } }
+- runScript: { file: step.js, env: { STEP: 'trial-ended', WANT: 'now>=4300', TRIES: '100' } }
+- runScript: { file: wait.js, env: { MS: '15000' } }
+- runScript: { file: step.js, env: { STEP: check, WANT: 'sharing=0,positions=0', TRIES: '1' } }
+- runScript: { file: step.js, env: { STEP: 'trial-sees', WANT: 'sees=0,sessions=0', TRIES: '1' } }
+- takeScreenshot: 55-3-it-doesnt-come-back
+- tapOn: 'OK, I.ve read it'
+- extendedWaitUntil: { notVisible: 'Sharing has ended.*', timeout: 15000 }
+- runFlow: clear.yaml

@@ -68,7 +68,8 @@ describe('the version for the stores', () => {
     const ways = screens.filter((s) => !s.startsWith('work-report')).flatMap((s) => read(`src/app/${s}.tsx`).split("'/work-report'").slice(0, -1).map((before) => [s, before.slice(-200)]));
     expect(ways.map((x) => x[0]).filter((x) => x !== '(tabs)/journeys')).toEqual(['(tabs)/profile']);
     for (const x of ways) expect(x[1]).toContain('{SHOW.workReport ?');
-    expect(closed('testTools').sort()).toEqual(['brand', 'social-admin', 'spotlight-admin', 'test-server']);
+    expect(closed('testTools').sort()).toEqual(['brand', 'social-admin', 'spotlight-admin']);
+    expect(layout).toMatch(/guard=\{SHOW\.testTools \|\| PRACTICE_TRIAL\}>\s*<Stack\.Screen name="test-server" \/>\s*<\/Stack\.Protected>/); // and the practice phones' own (src/__tests__/liveTrialRun.test.ts)
     // and each name is a real screen, so a renamed one can't slip out
     for (const s of ['live', 'community', 'testTools', 'workReport', 'postcards'].flatMap(closed)) expect(screens).toContain(s);
   });

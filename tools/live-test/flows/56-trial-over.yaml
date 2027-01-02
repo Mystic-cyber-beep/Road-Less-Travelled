@@ -1,0 +1,17 @@
+# The trial: it ends by itself when its time is up. The time is cut short here; that it is two hours at most, and off by itself after three, is tested on the
+# database (src/services/__tests__/livePilotServer.test.ts, supabase/livefamily)
+appId: app.roadlesstravelled
+---
+- runFlow: fresh.yaml
+- runFlow: { file: trial-together.yaml, env: { AT: '-35.4700,138.5900', SAM: '-35.4685,138.5940', THIRD: '' } }
+- runScript: { file: step.js, env: { STEP: 'trial-me?to=-35.4500,138.5700&speed=8' } }
+- runScript: { file: step.js, env: { STEP: 'trial-short?seconds=45' } }
+- extendedWaitUntil: { visible: 'This has ended', timeout: 120000 }
+- takeScreenshot: 56-1-over
+- runScript: { file: step.js, env: { STEP: 'trial-sees', WANT: 'sees=0,sessions=0' } }
+- tapOn: 'Back to the map'
+- extendedWaitUntil: { notVisible: 'Sharing with Sam.*', timeout: 30000 }
+- runScript: { file: step.js, env: { STEP: check, WANT: 'sharing=0' } }
+- takeScreenshot: 56-2-map
+- runScript: { file: step.js, env: { STEP: 'trial-clean' } }
+- runFlow: clear.yaml

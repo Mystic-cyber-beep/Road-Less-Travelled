@@ -1,0 +1,73 @@
+# The trial, two people: a third one gets nowhere, both on the map (the pictures to look at), standing still for longer than the five minutes, how soon a move
+# and a Stop are seen both ways, Stop and on again, and the other one leaving
+appId: app.roadlesstravelled
+---
+- runFlow: fresh.yaml
+- runFlow: { file: trial-together.yaml, env: { AT: '-35.5250,138.6800', SAM: '-35.5232,138.6850', THIRD: '1' } }
+- takeScreenshot: 51-1-started
+# both driving, a few hundred metres apart
+- runScript: { file: step.js, env: { STEP: 'trial-me?to=-35.5100,138.7400&speed=12' } }
+- runScript: { file: step.js, env: { STEP: 'trial-sam?to=-35.5085,138.7450&speed=12' } }
+- runScript: { file: step.js, env: { STEP: 'trial-sees', WANT: 'sees=1,age<=25,behind<=350,moving=true' } }
+- extendedWaitUntil: { visible: 'Sam.*On the move.*', timeout: 30000 }
+- tapOn: 'See the map'
+- extendedWaitUntil: { visible: 'See everyone', timeout: 20000 }
+- tapOn: 'See everyone'
+- waitForAnimationToEnd: { timeout: 8000 }
+- takeScreenshot: 51-2-two-on-the-map
+- runScript: { file: wait.js, env: { MS: '20000' } }
+- tapOn: 'See everyone'
+- waitForAnimationToEnd: { timeout: 8000 }
+- takeScreenshot: 51-3-two-a-little-later
+- runFlow: { when: { visible: { id: 'map-follow' } }, commands: [{ tapOn: { id: 'map-follow' } }] }
+- waitForAnimationToEnd: { timeout: 8000 }
+- takeScreenshot: 51-4-beside-my-own
+# with both sharing, nobody else sees anything either
+- runScript: { file: step.js, env: { STEP: 'trial-third', WANT: 'let=0,saw=0', TRIES: '1' } }
+# standing still, both: five and a half minutes, so a spot nobody renewed would have gone. (A pretend iPhone speaks only of a change, so it is put a metre to and fro)
+- runScript: { file: step.js, env: { STEP: 'sway?on=1' } }
+- runScript: { file: step.js, env: { STEP: 'trial-me' } }
+- runScript: { file: step.js, env: { STEP: 'trial-sam' } }
+- runScript: { file: wait.js, env: { MS: '20000' } }
+- runScript: { file: step.js, env: { STEP: 'trial-steady?begin=1' } }
+- repeat: { times: 11, commands: [{ runScript: { file: wait.js, env: { MS: '30000' } } }] }
+- runScript: { file: step.js, env: { STEP: 'trial-steady', WANT: 'gone=0,oldest<=120', TRIES: '1' } }
+- takeScreenshot: 51-5-standing
+- tapOn: 'Sharing with Sam.*'
+- extendedWaitUntil: { visible: 'Sam.*Stopped.*', timeout: 30000 }
+- runScript: { file: step.js, env: { STEP: 'sway?on=0' } }
+# off again, one at a time: how long until the other phone has it
+- runScript: { file: step.js, env: { STEP: 'trial-go?to=-35.5050,138.7600&speed=14' } }
+- runScript: { file: step.js, env: { STEP: 'trial-times', WANT: 'moved<=45', TRIES: '24' } }
+- runScript: { file: step.js, env: { STEP: 'trial-sam-go?to=-35.5050,138.7650&speed=14' } }
+- extendedWaitUntil: { visible: 'Sam.*On the move.*', timeout: 45000 }
+- runScript: { file: step.js, env: { STEP: 'trial-times', WANT: 'samMoved<=45' } }
+# Stop is the trial's pause: this phone is gone from the other at once, and "Share my location" puts it back
+- runScript: { file: step.js, env: { STEP: 'trial-stopping' } }
+- tapOn: 'Stop sharing'
+- extendedWaitUntil: { visible: 'Nobody can see where you are', timeout: 15000 }
+- runScript: { file: step.js, env: { STEP: 'trial-times', WANT: 'stopped<=25' } }
+- runScript: { file: step.js, env: { STEP: check, WANT: 'sharing=0,positions=0' } }
+- takeScreenshot: 51-6-stopped
+- tapOn: 'Share my location'
+- extendedWaitUntil: { visible: 'They can see where you are', timeout: 40000 }
+- runScript: { file: step.js, env: { STEP: 'trial-sees', WANT: 'sees=1,age<=25', TRIES: '24' } }
+# the same from the map, with its one Stop
+- tapOn: 'See the map'
+- extendedWaitUntil: { visible: 'Sharing with Sam.*', timeout: 20000 }
+- runScript: { file: step.js, env: { STEP: 'trial-stopping' } }
+- tapOn: 'Stop sharing'
+- extendedWaitUntil: { visible: '.*You.re not sharing.*', timeout: 15000 }
+- runScript: { file: step.js, env: { STEP: 'trial-times', WANT: 'stopped<=25' } }
+- takeScreenshot: 51-7-stopped-on-the-map
+# now the other one stops, and then leaves
+- tapOn: '.*You.re not sharing.*'
+- extendedWaitUntil: { visible: 'Sam.*On the move.*', timeout: 30000 }
+- runScript: { file: step.js, env: { STEP: 'trial-sam-off' } }
+- extendedWaitUntil: { visible: 'Sam.*Not sharing.*', timeout: 30000 }
+- runScript: { file: step.js, env: { STEP: 'trial-times', WANT: 'samOff<=25' } }
+- takeScreenshot: 51-8-sam-stopped
+- runScript: { file: step.js, env: { STEP: 'leave?who=Sam' } }
+- extendedWaitUntil: { visible: 'Nobody has joined yet.*', timeout: 30000 }
+- takeScreenshot: 51-9-sam-left
+- runFlow: clear.yaml
