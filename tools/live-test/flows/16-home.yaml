@@ -16,7 +16,8 @@ appId: app.roadlesstravelled
 - tapOn: { id: 'home-photo' }
 - extendedWaitUntil: { visible: 'Take me there.*', timeout: 30000 }
 - takeScreenshot: 16-photo
-- back
+- runFlow: { when: { platform: Android }, commands: [back] }
+- runFlow: { when: { platform: iOS }, commands: [{ tapOn: 'Close' }] } # an iPhone has no back button
 - extendedWaitUntil: { notVisible: 'Take me there.*', timeout: 30000 }
 # the map, then another tab, then Home
 - tapOn: { id: 'home-map' }
