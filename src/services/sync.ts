@@ -399,13 +399,14 @@ async function workOnlyPieces(uid: string, among: string[], journal: boolean): P
   const away = new Set(full ? (await kvGet<AwayIds>(`away:${uid}`, {})).journeys ?? [] : []), unsure = journal ? new Set<string>() : await unsureDrives(db, uid), back = full ? await returnedDrives(db, uid) : new Set<string>();
   const rows = await db.getAllAsync<{ piece_id: string; purpose: string | null; id: string; synced: number }>(
     "SELECT jp.piece_id, j.purpose, j.id, j.synced FROM journey_pieces jp JOIN journeys j ON j.id = jp.journey_id WHERE j.user_id = ? AND j.activity = 'drive' AND jp.piece_id IN (" + among.map(() => '?').join(',') + ')', uid, ...among);
-  // with the copy online: of a drive another phone deleted there, and no other, its roads went with it, and aren't sent without it
+  // with the copy online: of a drive another phone deleted there, and no other, its roads went with it: not sent, and taken off if there still
   const there = rows.filter((r) => !(r.synced === 1 && away.has(r.id))), stays = new Set(there.map((r) => r.piece_id));
-  for (const r of rows) if (!stays.has(r.piece_id)) doubt.add(r.piece_id);
+  for (const r of rows) if (!stays.has(r.piece_id)) out.add(r.piece_id);
   if (open) return { work: out, doubt };
   const unknown = (r: (typeof rows)[number]) => (back.has(r.id) ? r.purpose !== 'work' : !r.purpose && unsure.has(r.id)), known = piecePurposes(there.filter((r) => !unknown(r)));
-  for (const r of there) if (unknown(r) && (!known.has(r.piece_id) || isWorkOnly(known.get(r.piece_id)))) doubt.add(r.piece_id);
+  for (const r of there) if (unknown(r) && (!known.has(r.piece_id) || isWorkOnly(known.get(r.piece_id)))) (back.has(r.id) ? out : doubt).add(r.piece_id); // one that came back: off, as it was when it was deleted
   for (const [pid, s] of known) if (isWorkOnly(s) && !doubt.has(pid)) out.add(pid);
+  for (const pid of out) doubt.delete(pid);
   return { work: out, doubt };
 }
 

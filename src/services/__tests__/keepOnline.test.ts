@@ -493,6 +493,12 @@ d('walks, notes, trip photos and pins, online by themselves', () => {
     const d2 = await newPhone(fake); await d2.cloud.signIn(as, PASS); await back(d2); await back(d2); expect(await roadsOf(uid)).toEqual([]); expect((await rows(d2, 'SELECT piece_id q FROM explored ORDER BY 1')).map((r) => r.q)).toEqual(['v1', 'v2']);
     await c.journal.setPurpose(id, 'adventure'); await back(c); expect(await roadsOf(uid)).toEqual(['v1', 'v2']); await back(b); await rename(b, id); await back(b); await back(c); expect(await roadsOf(uid)).toEqual(['v1', 'v2']);
   });
+  test('called work and deleted in one go: a road family had from before goes too, with another work drive on it, or a drive the other phone still has', async () => {
+    const { a, b, id, uid } = await pair(true, (p) => journey(p, false, 'D', ['v1'])); await work(b, await journey(b, false, 'Job', ['v1'])); await back(b); await back(a); expect(await roadsOf(uid)).toEqual(['v1']);
+    await work(a, id); await a.journeys.deleteJourney(id); await rename(b, id); await back(a); await back(b); await back(b); expect(await roadsOf(uid)).toEqual([]);
+    const o = await pair(true, (p) => journey(p, false, 'D', ['v1'])); const y = await journey(o.b, false, 'Y', ['v1']); await back(o.b); await work(o.a, o.id); await o.a.journeys.deleteJourney(o.id); await back(o.a); await back(o.b); expect(await roadsOf(o.uid)).toEqual(['v1']);
+    await o.b.journeys.deleteJourney(y); await back(o.b); await back(o.b); expect(await roadsOf(o.uid)).toEqual([]); expect(await rows(o.b, "SELECT 1 FROM explored WHERE piece_id = 'v1'")).toHaveLength(1); // still lit on the phone that has the drive
+  });
   test('the same when nothing could be written on it there, or a phone without this deleted it', async () => {
     for (const how of ['full', 'older']) {
       if (how === 'full') await fake.pool.query('update private.kept_settings set things_each = 0');
@@ -521,7 +527,7 @@ d('walks, notes, trip photos and pins, online by themselves', () => {
    * Then reception and room for everything, and what is true is worked out from the two phones and the server, not from the app's own memory.
    * Other seeds: KEEP_SEEDS=1,2,3 (or a number: that many new ones).
    */
-  const SEEDS: number[] = ((v) => (!v ? [11, 22, 385322, 417731, 597884, 732632, 902742, 944143] : v.includes(',') ? v.split(',').map(Number) : Array.from({ length: Number(v) }, () => Math.floor(Math.random() * 1e6))))(process.env.KEEP_SEEDS ?? '');
+  const SEEDS: number[] = ((v) => (!v ? [11, 385322, 417731, 597884, 732632, 902742, 243817, 465546] : v.includes(',') ? v.split(',').map(Number) : Array.from({ length: Number(v) }, () => Math.floor(Math.random() * 1e6))))(process.env.KEEP_SEEDS ?? '');
   for (const seed of SEEDS) test(`two phones, a long random mix, seed ${seed}: nothing wanted is missing, nothing deleted is there, and the page is true`, async () => {
     let x = seed; const rnd = (k: number) => { x = (x + 0x6d2b79f5) | 0; let t = Math.imul(x ^ (x >>> 15), 1 | x); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) % k; };
     const pick = <T,>(l: T[]): T | undefined => l[rnd(l.length || 1)], log: string[] = [];
