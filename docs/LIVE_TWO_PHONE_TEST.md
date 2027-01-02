@@ -5,7 +5,7 @@
 | | |
 | --- | --- |
 | The app's screens, the server part, the switch-on and the switch-off | ☑️ Pass on a computer, with made-up people |
-| The practice phones, with today's version | Not run yet |
+| The practice phones, with today's version | **Ready to run, not run yet** (`[live]` in a commit message). A pretend Android (a Pixel, not a Samsung) and a pretend iPhone, each with one made-up person, Sam. What it can and can't show: below |
 | Two real phones | **Never tried.** A computer can't show battery, reception or a locked phone |
 | The real server | Untouched. Live sharing isn't on it |
 | An independent check, 2 January | Said no to the first version, then **yes** to the mended one: joined with the app, switched off, and later tried by two people once every step is passed. Six more points from it are done since |
@@ -38,6 +38,20 @@ Nearer than that the app may refuse to start, or end it. That is meant to happen
 - The app asks where home is first and shows it on a map to check. Near it, or somewhere you often stop, sharing won't start, and it ends before you get there. It doesn't come back by itself. Home stays on your phone.
 - The other person is never told why it ended.
 - It makes home hard to find, not impossible. Share only with people you trust.
+
+## The practice phones (`[live]`, about two to three hours, nobody needed)
+
+The version of the app Kara and Savannah would get, on a server that exists only for the run, with the trial's own rules. Everybody and everywhere is made up.
+
+| It shows, on both | It can't show |
+| --- | --- |
+| Agreeing, starting, both on one map (pictures `51-2` to `51-4`), a move and a Stop with how long each took | Two real phones with each other: Sam is played by the computer |
+| A spot getting old, and gone after the real five minutes; standing still for longer than that | Battery, a locked phone in a pocket, real reception on a road |
+| Stop and on again, the other person stopping, leaving, or going quiet; no reception and back | Samsung's and Apple's own habits of closing apps. The closing here is done by the computer |
+| The app closed in the middle; near home; running out of time; the lead's off; a third person seeing nothing | The real server, and the real switching on |
+
+Two things are shortened or stand in: the two hours are cut to under a minute (two and three hours are tested on the database), and **there is no pause button: Stop, then Share my location, is the pause.**
+The times are in `results.txt`. Sam looks twice a second and an app every five seconds, so add up to five seconds.
 
 ## Before you go (5 minutes, at the table)
 
