@@ -18,11 +18,14 @@ export const NOT_YET_BACKED_UP = 'The backup holds your drives, the roads you’
 /** The same, once walks, notes, trip photos and pins are saved online too (config/release.ts KEEP_ONLINE, and a server that is ready). */
 export const BACKED_UP_NOW = 'Saved online: your drives, roads, walks, notes, trip photos, places and My Pins. Family can’t see your walks, notes, trip photos or pins. Not yet: videos and your profile photo. Your steps for each day and what you can eat stay on this phone.';
 /** Nothing is waiting, stuck or only on this phone: the only time the app may call it all backed up. */
-export const allBackedUp = (b: BackupSummary) => !b.waiting && !b.stuck && !b.onlyHere && !onPhone(b).length && !onlyLeft(b.away).length && !b.online?.going && !b.online?.coming && !b.online?.noRoom;
+export const allBackedUp = (b: BackupSummary) => !b.waiting && !b.stuck && !b.onlyHere && !onPhone(b).length && !onlyLeft(b.away).length && !b.online?.going && !b.online?.coming && !b.online?.noRoom && !b.unsaid;
 
+const heldRoads = (n: number) => `The roads of ${many(n, 'trip', 'trips')} are only for you until you say what ${n === 1 ? 'it was' : 'they were'} for.`;
 export interface BackupWords {
   /** under what is on this phone */
   line: string; worry: boolean;
+  /** roads held until they say what a trip was for (`BackupSummary.unsaid`): said with a button that opens the trip */
+  say?: string;
   /** what the backup hasn't got and why, where it is safe, and what to do about it */
   notes: string[];
 }
@@ -41,8 +44,8 @@ export function backupWords(b: BackupSummary): BackupWords {
     more.length ? `${and(more).replace(/^t/, 'T')} ${more.length === 1 && b.kept!.walks + b.kept!.pins + (b.kept!.other ?? 0) === 1 ? 'is' : 'are'} only on this phone. The backup can’t hold ${more.length === 1 && b.kept!.walks + b.kept!.pins + (b.kept!.other ?? 0) === 1 ? 'it' : 'them'} yet, so if you lose this phone, ${more.length === 1 && b.kept!.walks + b.kept!.pins + (b.kept!.other ?? 0) === 1 ? 'it’s' : 'they’re'} gone.` : null,
     left ? 'For your own copy, use Export all my data and choose to include photos.' : null,
   ].filter((x): x is string => !!x);
-  return { line: b.waiting ? `${b.waiting} not backed up yet.` : left || o?.going || o?.coming ? 'The rest is backed up.' : 'All of this is backed up.', worry: b.waiting + left + (o?.going ?? 0) > 0, notes };
+  return { line: b.waiting ? `${b.waiting} not backed up yet.` : left || o?.going || o?.coming || b.unsaid ? 'The rest is backed up.' : 'All of this is backed up.', worry: b.waiting + left + (o?.going ?? 0) > 0, notes, ...(b.unsaid ? { say: heldRoads(b.unsaid.n) } : {}) };
 }
 /** One line for the way in to it. */
 export const backupLine = (email: string | null, b: BackupSummary | null) =>
-  `Signed in as ${email ?? 'you'}${!b || allBackedUp(b) ? '' : b.stuck + b.onlyHere + (b.online?.noRoom ?? 0) ? `. ${many(b.stuck + b.onlyHere + (b.online?.noRoom ?? 0), 'photo or video is', 'photos and videos are')} only on this phone` : b.waiting ? `. ${b.waiting} not backed up yet` : b.online && !onPhone(b).length && !onlyLeft(b.away).length ? '. Photos go on Wi-Fi' : '. Some things are only on this phone'}`;
+  `Signed in as ${email ?? 'you'}${!b || allBackedUp(b) ? '' : b.stuck + b.onlyHere + (b.online?.noRoom ?? 0) ? `. ${many(b.stuck + b.onlyHere + (b.online?.noRoom ?? 0), 'photo or video is', 'photos and videos are')} only on this phone` : b.waiting ? `. ${b.waiting} not backed up yet` : b.online && !onPhone(b).length && !onlyLeft(b.away).length ? (b.online.going || b.online.coming ? '. Photos go on Wi-Fi' : `. Say what ${many(b.unsaid?.n ?? 0, 'trip was', 'trips were')} for`) : '. Some things are only on this phone'}`;

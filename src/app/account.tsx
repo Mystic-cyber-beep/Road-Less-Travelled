@@ -98,6 +98,8 @@ export default function Account() {
                 </T>
               ) : null}
               {words?.notes.map((n) => <T key={n} style={{ fontWeight: '600' }}>{n}</T>)}
+              {words?.say ? <T style={{ fontWeight: '600' }}>{words.say}</T> : null}
+              {words?.say ? <Button title="Say what it was for" icon="pricetag" kind="secondary" onPress={() => router.push({ pathname: '/journey/[id]', params: { id: cloud.backup!.unsaid!.first, purpose: '1' } })} /> : null}
               {words?.notes.length ? <Button title="Export all my data" icon="download" kind="secondary" onPress={() => router.push('/privacy')} /> : null}
               {there ? <ToggleRow icon="cellular" title="Photos on mobile data too" subtitle="Off: only on Wi-Fi." value={mobile} onChange={(v) => { setMobile(v); setPhotosOnMobile(v).catch(() => {}); }} /> : null}
               {cloud.error ? <T variant="small" color={t.danger}>Last attempt: {cloud.error}</T> : null}

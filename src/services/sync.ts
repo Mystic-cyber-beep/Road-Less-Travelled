@@ -240,6 +240,7 @@ export async function backupSummary(uid: string): Promise<BackupSummary> {
   return {
     journeys, roads, discoveries, photos: photos + more.length, waiting: waiting + walks + notes + pins + other, stuck: stuck + more.filter((f) => held.has(f)).length, onlyHere: kept, kept: up.stays, away,
     online: { going: up.open ? up.going : 0, coming: up.coming, noRoom: up.noRoom + (up.open ? 0 : up.going), smaller: up.smaller },
+    ...(up.unsaid.length ? { unsaid: { n: up.unsaid.length, first: up.unsaid[0] } } : {}),
   };
 }
 type AwayIds = { at?: number; key?: string; journeys?: string[]; discoveries?: string[] };

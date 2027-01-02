@@ -33,7 +33,8 @@ create table if not exists public.kept_things (
   user_id uuid not null references auth.users (id) on delete cascade,
   kind text not null check (kind ~ '^[a-z_]{1,24}$'),
   id text not null check (char_length(id) between 1 and 200),
-  data jsonb,                                            -- null: deleted. Nothing of what it was is kept, only that it is gone
+  data jsonb,                                            -- null: deleted. Nothing of what it was is kept, only that it is gone, and `held`
+  held boolean not null default false,                   -- of a deleted drive: it was for work, or nobody was sure. Its roads don't go back to family by themselves
   rev bigint not null default 1,                         -- goes up with every change: a phone writes only over what it has read
   size integer not null default 0 check (size <= 600000),
   updated_at timestamptz not null default now(),
@@ -68,6 +69,8 @@ begin
   -- written on a drive that isn't in the backup (any more): it would stay behind with nobody to delete it
   if new.kind = 'trip' and new.data is not null and coalesce(new.data ->> 'activity', 'drive') <> 'walk'
     and not exists (select 1 from public.journeys j where j.user_id = new.user_id and j.id::text = new.id) then raise exception 'kept_no_trip' using errcode = '23503'; end if;
+  new.held := new.kind = 'trip' and new.data is null and case when tg_op = 'INSERT' then true when old.data is null then old.held
+    else coalesce(old.data ->> 'activity', 'drive') <> 'walk' and (coalesce(old.data ->> 'purpose' = 'work', false) or old.data ->> 'unsure' is not null) end;
   new.size := coalesce(octet_length(new.data::text), 0);
   new.updated_at := date_trunc('milliseconds', clock_timestamp()); -- a phone that says it back mustn't say a little less
   return new;

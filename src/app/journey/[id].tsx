@@ -45,7 +45,7 @@ const goBack = () => (router.canGoBack() ? router.back() : router.dismissTo('/')
  * position of hours of driving, which roads were new) is read after the page is there, or when it is asked for.
  */
 export default function JourneyDetail() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id, purpose: ask } = useLocalSearchParams<{ id: string; /** opened to say what it was for (app/account.tsx) */ purpose?: string }>();
   const t = useTheme();
   const me = useApp((s) => s.me);
   const version = useApp((s) => s.dataVersion);
@@ -65,7 +65,8 @@ export default function JourneyDetail() {
   useStatusBar(past && !t.dark ? 'dark' : 'light');
   const [title, setTitle] = useState('');
   const [note, setNote] = useState('');
-  const [tagging, setTagging] = useState(false), [naming, setNaming] = useState(false);
+  const [tagging, setTagging] = useState(false), [naming, setNaming] = useState(false), asked = !!ask && !!j;
+  useEffect(() => { if (!asked) return; const h = setTimeout(() => setTagging(true), 500); return () => clearTimeout(h); }, [asked]); // once the page is in
 
   useEffect(() => {
     let on = true;

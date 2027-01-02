@@ -176,6 +176,7 @@ async function adoptUser(uid: string, asThem: (here: Me, other?: Me) => Me): Pro
       // an older version may have kept only the copies: everything of this account's is fetched again, even if the first try fails
       if (copies.changes) await db.runAsync('DELETE FROM kv WHERE k = ?', `restored:${uid}`);
     }
+    await (require('./unsureDrives') as typeof import('./unsureDrives')).takeLocal(db, uid);
     for (const t of ['journeys', 'discoveries']) await db.runAsync(`UPDATE ${t} SET user_id = ?, synced = 0 WHERE user_id = 'local'`, uid);
     await db.runAsync(`UPDATE OR REPLACE explored SET user_id = ?, synced = 0 WHERE user_id = 'local'`, uid);
     // never over an earlier visit of theirs

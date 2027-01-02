@@ -19,6 +19,7 @@ import { forgetView } from '../state/mapState';
 import { CAR } from '../config/release';
 import { accountChanged } from '../state/accountChange';
 import { forOwnFile, readyToSend } from './photoSafety';
+import { returnedDrives, unsureDrives } from './unsureDrives';
 
 /**
  * Everything that's yours, as one JSON object. `format` 2 added journeyPieces, savedOutings,
@@ -32,12 +33,15 @@ export async function exportData() {
   const explored = await db.getAllAsync<any>('SELECT * FROM explored WHERE user_id = ?', me.id);
   const discoveries = await db.getAllAsync<any>('SELECT * FROM discoveries WHERE user_id = ?', me.id);
   const places = await db.getAllAsync<any>('SELECT * FROM place_visits WHERE user_id = ?', me.id);
+  const unsure = await unsureDrives(db, me.id), back = await returnedDrives(db, me.id);
   const data = {
     app: 'Road Less Travelled',
     format: 2,
     exportedAt: new Date().toISOString(),
     profile: { name: me.name, color: me.color, emoji: me.emoji, shareHistory: me.shareHistory, picture: picture && withoutPhoto(picture) },
-    journeys: journeys.map((j) => ({ ...j, places: j.places ? JSON.parse(j.places) : [], route: j.route ? JSON.parse(j.route) : [], photos: JSON.parse(j.photos || '[]') })),
+    journeys: journeys.map((j) => ({ ...j, places: j.places ? JSON.parse(j.places) : [], route: j.route ? JSON.parse(j.route) : [], photos: JSON.parse(j.photos || '[]'),
+      // 1, 2: what it was for isn't known on this phone (services/unsureDrives.ts). 0: it is, also when nothing was picked
+      unsure: j.activity === 'walk' || j.purpose === 'work' ? 0 : back.has(j.id) ? 2 : unsure.has(j.id) && !j.purpose ? 1 : 0 })),
     exploredRoadPieces: explored,
     // trips not measured or matched to roads yet (saved without reception, say) are nothing but their points
     unfinishedTrips: await Promise.all(journeys.filter((j) => j.status !== 'complete').map(async (j) => ({
