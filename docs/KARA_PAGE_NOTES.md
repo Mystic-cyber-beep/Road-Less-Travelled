@@ -118,3 +118,7 @@ What had gone wrong: starting, finishing and the mood were still in the app, on 
 - **Discover map: press any spot and see places near that spot.**
 - **Steps: "I don't see any steps. Where are they?"** They only showed beside a day with a trip on it, and only once "Count my steps" was on. Today's steps belong where they can be seen, trip or no trip.
 - Walks switch: on, on both phones. No old phone or tablet is signed in to the account.
+
+## 2 January, on the map page
+- The new front page (Home B): "Yeah its much better". Keep it as it is.
+- Online backup of walks, notes, photos and pins: Kara thinks they are saved in their own Drive (Profile › Privacy › Export). That file is a copy of one day; it doesn't keep up by itself. Not yet a yes or a no to the online one.
