@@ -2,52 +2,60 @@
  * For trying directions on roads taken from map tiles, which don't say what is a roundabout: marks the ones that have
  * the shape of one. Never used for the app's own squares; OpenStreetMap itself says it properly.
  *   npx tsx tools/roads/rings.ts roads.ndjson out.ndjson [right]      ("right": where people drive on the right)
- * A roundabout: one-way pieces that lead into each other round and back to the start, 25 to 400 m, turning the same way
- * all the time. A box of two crossing divided roads isn't one: its turns are square corners at the joins, and its roads
- * have names (small roundabouts are drawn so roughly in tiles that they have corners too).
+ * A roundabout: the shortest way round from a piece of road back to itself, under 220 m, nearly a circle (not the square
+ * box where two divided roads cross), with some of it having no street's name, and nothing one way against it.
  */
 import * as fs from 'node:fs';
-import { LonLat, bearing, haversine } from '../../src/core/geo';
 
-const turn = (a: number, b: number) => ((((b - a) % 360) + 540) % 360) - 180;
-export function rings(ways: any[], right = false): Map<number, boolean> {
-  interface P { id: number; len: number; from: number; to: number; bend: number; a: number; b: number; back: boolean; plain: boolean }
-  const out = new Map<number, boolean>(), by = new Map<number, P[]>(), all: P[] = [], side = right ? -1 : 1;
-  for (const e of ways) {
-    if (e.type !== 'way' || !e.geometry || !e.tags || /^(motorway|path|track|service)/.test(e.tags.highway)) continue;
-    const ow = e.tags.oneway === '-1' ? -1 : /^(yes|1|true)$/.test(e.tags.oneway ?? '') ? 1 : 0;
-    // the tiles often leave out that a roundabout is one way, but then it has no street's name either
-    if (!ow && e.tags.name && !/Roundabout$/.test(e.tags.name)) continue;
-    for (const back of ow === 1 ? [false] : ow === -1 ? [true] : [false, true]) {
-      const c: LonLat[] = e.geometry.map((g: any) => [g.lon, g.lat]), n: number[] = [...e.nodes];
-      if (back) { c.reverse(); n.reverse(); }
-      let len = 0, bend = 0;
-      for (let i = 1; i < c.length; i++) { len += haversine(c[i - 1], c[i]); if (i > 1) bend += turn(bearing(c[i - 2], c[i - 1]), bearing(c[i - 1], c[i])); }
-      if (len > 400 || c.length < 2) continue;
-      if (n[0] === n[n.length - 1]) { bend += turn(bearing(c[c.length - 2], c[c.length - 1]), bearing(c[0], c[1])); if (len > 25 && Math.abs(bend * side - 360) < 20 && c.length > 5) out.set(e.id, back); continue; }
-      const p = { id: e.id, len, from: n[0], to: n[n.length - 1], bend, a: bearing(c[0], c[1]), b: bearing(c[c.length - 2], c[c.length - 1]), back, plain: !e.tags.name || /Roundabout$/.test(e.tags.name) };
-      all.push(p); by.set(p.from, [...(by.get(p.from) ?? []), p]);
-    }
+interface Piece { way: any; from: number; to: number; /** first and last point within the way */ i: number; j: number; len: number }
+export function rings(ways: any[], right = false): { ways: any[]; count: number } {
+  const roads = ways.filter((e) => e.type === 'way' && e.geometry && e.tags && !/^(motorway|motorway_link|path|track|service)$/.test(e.tags.highway)), use = new Map<number, number>();
+  for (const e of roads) e.nodes.forEach((n: number, i: number) => use.set(n, (use.get(n) ?? 0) + (i && i < e.nodes.length - 1 ? 1 : 2)));
+  const kx = 111_320 * Math.cos((roads[0].geometry[0].lat * Math.PI) / 180), ky = 110_600, far = (a: any, b: any) => Math.hypot((a.lon - b.lon) * kx, (a.lat - b.lat) * ky);
+  const P: Piece[] = [], at = new Map<number, { k: number; to: number }[]>(), put = (n: number, x: { k: number; to: number }) => { const l = at.get(n); if (l) l.push(x); else at.set(n, [x]); };
+  for (const way of roads) for (let i = 0, j = 1, len = 0; j < way.nodes.length; j++) {
+    len += far(way.geometry[j - 1], way.geometry[j]);
+    if (j < way.nodes.length - 1 && use.get(way.nodes[j])! < 2) continue;
+    if (len < 220) { put(way.nodes[i], { k: P.length, to: way.nodes[j] }); put(way.nodes[j], { k: P.length, to: way.nodes[i] }); P.push({ way, from: way.nodes[i], to: way.nodes[j], i, j, len }); }
+    i = j; len = 0;
   }
-  for (const s of all) {
-    if (out.has(s.id)) continue;
-    const path = [s]; let len = s.len, bend = s.bend, at = s, ok = false;
-    while (path.length < 14 && len < 400) {
-      // the piece that keeps going round the tightest without a square corner
-      const next = (by.get(at.to) ?? []).filter((p) => p.id !== at.id).map((p) => ({ p, t: turn(at.b, p.a) })).filter((x) => x.t * side > -12 && Math.abs(x.t) < (at.plain && x.p.plain ? 100 : 55)).sort((x, y) => y.t * side - x.t * side)[0];
-      if (!next) break;
-      bend += next.t;
-      if (next.p === s) { ok = true; break; }
-      if (path.includes(next.p)) break;
-      path.push(next.p); len += next.p.len; bend += next.p.bend; at = next.p;
-    }
-    if (ok && len > 25 && len < 400 && Math.abs(bend * side - 360) < 25) for (const p of path) out.set(p.id, p.back);
-  }
-  return out;
+  const mark = new Map<number, boolean>(); // piece → drawn against the way round
+  let count = 0;
+  P.forEach((p, k) => {
+    if (mark.has(k) || p.len > 90) return;
+    // the shortest way from its end back to its start
+    const best = new Map<number, number>([[p.to, p.len]]), came = new Map<number, { k: number; from: number }>(), todo: number[] = p.from === p.to ? [] : [p.to];
+    while (todo.length) { todo.sort((a, b) => best.get(b)! - best.get(a)!); const u = todo.pop()!; if (u === p.from) break; for (const x of at.get(u) ?? []) { const d = best.get(u)! + P[x.k].len; if (x.k !== k && d < 220 && d < (best.get(x.to) ?? Infinity)) { best.set(x.to, d); came.set(x.to, { k: x.k, from: u }); todo.push(x.to); } } }
+    if (p.from !== p.to && !came.has(p.from)) return;
+    const loop: { k: number; back: boolean }[] = [];
+    for (let n = p.from; n !== p.to;) { const c = came.get(n)!; loop.unshift({ k: c.k, back: P[c.k].from !== c.from }); n = c.from; }
+    loop.unshift({ k, back: false });
+    const line = loop.flatMap(({ k: q, back }) => { const g = P[q].way.geometry.slice(P[q].i, P[q].j + 1); return (back ? g.reverse() : g).slice(1); });
+    let area = 0, len = 0; line.forEach((b: any, i: number) => { const a = line[(i || line.length) - 1]; area += (a.lon * kx) * (b.lat * ky) - (b.lon * kx) * (a.lat * ky); len += far(a, b); });
+    const turned = area > 0 !== right; // drawn anticlockwise where it should be clockwise, or the other way about
+    if (len < 22 || line.length < 6 || (2 * Math.PI * Math.abs(area)) / (len * len) < 0.82) return;
+    const named = loop.filter((x) => P[x.k].way.tags.name && !/Roundabout$/.test(P[x.k].way.tags.name)).length;
+    if (named === loop.length) return;
+    if (loop.some((x) => { const o = P[x.k].way.tags.oneway, ow = o === '-1' ? -1 : /^(yes|1|true)$/.test(o ?? '') ? 1 : 0; return ow && (ow === 1) !== (x.back === turned); })) return;
+    count++; for (const x of loop) mark.set(x.k, x.back !== turned);
+  });
+  // the pieces that are part of one become roads of their own
+  let id = ways.reduce((m, e) => Math.max(m, e.id ?? 0), 0);
+  const cut = new Map<any, { i: number; j: number; back: boolean }[]>();
+  for (const [k, back] of mark) cut.set(P[k].way, [...(cut.get(P[k].way) ?? []), { i: P[k].i, j: P[k].j, back }]);
+  const out = ways.flatMap((e) => {
+    const l = cut.get(e)?.sort((a, b) => a.i - b.i), parts: any[] = [];
+    if (!l) return [e];
+    const part = (i: number, j: number, more?: boolean) => { if (j <= i) return; const nodes = e.nodes.slice(i, j + 1), geometry = e.geometry.slice(i, j + 1); if (more) { nodes.reverse(); geometry.reverse(); } parts.push({ ...e, id: parts.length ? ++id : e.id, nodes, geometry, tags: more === undefined ? e.tags : { ...e.tags, junction: 'roundabout', oneway: 'yes' } }); };
+    let from = 0;
+    for (const x of l) { part(from, x.i); part(x.i, x.j, x.back); from = x.j; }
+    part(from, e.nodes.length - 1);
+    return parts;
+  });
+  return { ways: out, count };
 }
 if (process.argv[1]?.endsWith('rings.ts')) {
-  const [from, to, way] = process.argv.slice(2), all = fs.readFileSync(from, 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l)), r = rings(all, way === 'right');
-  for (const e of all) { if (!r.has(e.id)) continue; e.tags = { ...e.tags, junction: 'roundabout', oneway: 'yes' }; if (r.get(e.id)) { e.nodes.reverse(); e.geometry.reverse(); } }
-  fs.writeFileSync(to, all.map((e) => JSON.stringify(e)).join('\n') + '\n');
-  console.log(`${r.size} pieces of roundabout in ${all.length}`);
+  const [from, to, way] = process.argv.slice(2), r = rings(fs.readFileSync(from, 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l)), way === 'right');
+  fs.writeFileSync(to, r.ways.map((e) => JSON.stringify(e)).join('\n') + '\n');
+  console.log(`${r.count} roundabouts, by their shape`);
 }
