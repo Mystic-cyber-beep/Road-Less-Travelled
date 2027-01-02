@@ -246,7 +246,7 @@ function Driver({ s, onMet }: { s: LiveSession; onMet: () => void }) {
           <Row gap={16} style={{ alignItems: 'center', paddingHorizontal: 20, paddingTop: 8 }}>
             <WayArrow turn={way!.turn} size={92} />
             <View style={{ flex: 1 }} accessibilityLiveRegion="polite">
-              <T header cap={1.2} numberOfLines={1} adjustsFontSizeToFit color={sky.skyText} style={{ fontFamily: BIG_FONT, fontSize: 60, lineHeight: 68, letterSpacing: -1.5 }}>{howFarTo(m!)}</T>
+              <T header cap={1.2} numberOfLines={1} fit color={sky.skyText} style={{ fontFamily: BIG_FONT, fontSize: 60, lineHeight: 68, letterSpacing: -1.5 }}>{howFarTo(m!)}</T>
               <T color={sky.skyText} style={{ fontSize: 19, lineHeight: 24, fontWeight: '700' }}>{way!.words[0].toUpperCase()}{way!.words.slice(1)}</T>
             </View>
           </Row>
