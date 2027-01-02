@@ -23,11 +23,10 @@ fix
 ( cd "$OUT" && timeout 600 maestro test --debug-output "$OUT/debug/store-auto" "$HERE/flows/00-setup.yaml" > "$OUT/store-auto-setup.txt" 2>&1 ) || { fail "the app couldn't be set up"; tail -20 "$OUT/store-auto-setup.txt"; exit 1; }
 adb shell am force-stop dev.mobile.maestro; adb shell am force-stop dev.mobile.maestro.test
 link auto-recording; adb exec-out screencap -p > "$OUT/store-auto-words.png"
-for s in "Record my drives automatically" "Record my walks automatically"; do
+for s in "Record my drives automatically"; do # one press: walks go on with drives
   tap "$s" || fail "the switch wasn't found: $s"; sleep 5
   for i in 1 2; do dump; grep -qE 'text="(OK|Allow|Continue|Count my steps)"' "$OUT/ui.xml" 2>/dev/null && tap "^(OK|Allow|Continue|Count my steps)$" && sleep 3; done
 done
-# one right after the other, as a person would: the second isn't lost while the first is still being set up
 both() { q "SELECT json_extract(v, '$.enabled') || ' ' || COALESCE(json_extract(v, '$.walks'), 0) FROM kv WHERE k = 'autoTrack'"; }
 until_is "both are on" both "1 1" 20
 home 15; quiet "switched on"

@@ -55,7 +55,8 @@
    "km": 1,
    "reviewed": true,
    "file": "File:ADH_Mount_Lofty_flinders_column.jpg",
-   "note": "Flinders Column and the summit café terrace"
+   "note": "Flinders Column and the summit café terrace",
+   "spotlight": false
   },
   {
    "id": "waterfall-gully-second-falls",

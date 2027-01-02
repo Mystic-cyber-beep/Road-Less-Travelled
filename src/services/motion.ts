@@ -1,4 +1,4 @@
-import { Platform, PermissionsAndroid } from 'react-native';
+import { Alert, Platform, PermissionsAndroid } from 'react-native';
 import * as Native from '../../modules/rlt-motion';
 import { motionAvailable, motionPermission, startMotion, stopMotion, motionEventsRaw, appExitsRaw } from '../../modules/rlt-motion';
 import { SensorEvent, describeSensorDay, parseSensorLog } from '../core/startNotes';
@@ -12,6 +12,17 @@ import { kvGet, kvSet } from '../data/db';
  */
 export const motionSupported = () => Platform.OS === 'android' && motionAvailable();
 export const motionAllowed = () => motionSupported() && motionPermission();
+
+/** Said before Android's own question, which only names "physical activity". */
+export const MOTION_WORDS = 'Your phone will ask about “physical activity”. That is only whether you’re walking or driving, and your steps. It never says where you are.\n\nWith it, your walks and drives start recording sooner, and begin again if your phone has closed the app. If you’d rather not, they still record, only later.';
+/** Explain, and only if they say yes, let the phone ask. Recording works without it, only later. */
+export async function askMotion(): Promise<boolean> {
+  if (!motionSupported()) return false;
+  if (motionPermission()) return true;
+  const yes = await new Promise<boolean>((done) => Alert.alert('Notice when you set off', MOTION_WORDS,
+    [{ text: 'Not now', style: 'cancel', onPress: () => done(false) }, { text: 'Continue', onPress: () => done(true) }], { cancelable: true, onDismiss: () => done(false) }));
+  return yes && requestMotion();
+}
 
 export async function requestMotion(): Promise<boolean> {
   if (!motionSupported()) return false;

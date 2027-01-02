@@ -81,7 +81,7 @@ app; no health advice; no other health data.
 ## Google: physical activity
 Google Play services tells the app when the phone starts moving in a vehicle or on foot, so that automatic recording can begin
 although nothing of the app is running. Also used, if the person turns on "Count my steps", to count steps on walks and
-each day's steps (Google's Recording API on mobile: kept by Play services on the phone, no Google account; the daily total is saved only on the phone, never uploaded or shared), and, with automatic walks on,
+each day's steps (Google's Recording API on mobile: kept by Play services on the phone, no Google account; the daily total is saved only on the phone, never uploaded or shared), and, with automatic walks on (they go on with automatic drives, and have their own switch),
 while a trip is being checked or recorded, to tell a walk from a drive (in memory for half an hour; a walk's own steps are saved with it, the rest are thrown away), and during an automatic drive to notice that the person parked and walked away. Asked for with an
 explanation first. The kind of movement and the time stay on the phone (last 30) and are never uploaded.
 

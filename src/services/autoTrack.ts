@@ -183,8 +183,14 @@ export function isAutoActive(s = store.get().autoTrack, now = Date.now()) {
   return watchingOn(s) && !(s.pausedUntil && s.pausedUntil > now);
 }
 
-/** Turn automatic recording on. Needs "Allow all the time" location. */
-export async function enableAutoTrack(which: 'drives' | 'walks' = 'drives'): Promise<{ ok: boolean; reason?: string }> {
+/**
+ * Walks go on with drives (Kara, 2 January 2027) for anybody who never said no to them. Switched off by hand, they are `false` and stay
+ * off; `undefined` is somebody who was never asked. `walksCame`: on because of drives, so turning drives off takes them along.
+ */
+const walksWithDrives = (s: AutoTrackState): AutoTrackState => (s.walks === undefined ? { ...s, walks: true, walksCame: true } : s);
+
+/** Turn automatic recording on. Needs "Allow all the time" location. `andWalks`: pressed by somebody, so their walks go on with their drives. */
+export async function enableAutoTrack(which: 'drives' | 'walks' = 'drives', andWalks = false): Promise<{ ok: boolean; reason?: string }> {
   const perms = await askAllTheTime(); // says why first, if the phone has to be asked
   if (!perms.foreground || !perms.background)
     return {
@@ -197,13 +203,14 @@ export async function enableAutoTrack(which: 'drives' | 'walks' = 'drives'): Pro
   if (!perms.servicesEnabled) return { ok: false, reason: LOCATION_OFF };
   const cur = store.get().autoTrack;
   await ridesFrom(Date.now());
-  await saveAutoTrack(which === 'walks' ? { ...cur, walks: true } : { ...cur, enabled: true, pausedUntil: cur.walks ? cur.pausedUntil : null });
+  const drives = { ...cur, enabled: true, pausedUntil: cur.walks ? cur.pausedUntil : null };
+  await saveAutoTrack(which === 'walks' ? { ...cur, walks: true, walksCame: undefined } : andWalks ? walksWithDrives(drives) : drives);
   // the "Are you driving?" fallback is only needed on Android
   if (Platform.OS === 'android') await require('./notices').prepareNotices().catch(() => {});
   if (Platform.OS === 'android') {
     const M = require('./motion') as typeof import('./motion');
     if (M.motionSupported()) {
-      if (await M.requestMotion()) await M.ensureMotion();
+      if (await M.askMotion()) await M.ensureMotion();
       else await logAuto('motion-off');
     }
   }
@@ -215,13 +222,40 @@ export async function enableAutoTrack(which: 'drives' | 'walks' = 'drives'): Pro
 /** Off: the zone is removed, so nothing at all happens in the background. */
 export async function disableAutoTrack(which: 'drives' | 'walks' = 'drives') {
   const cur = store.get().autoTrack;
-  const next = which === 'walks' ? { ...cur, walks: false } : { ...cur, enabled: false };
-  await saveAutoTrack(watchingOn(next) ? next : { enabled: false, pausedUntil: null, walks: false });
+  const next: AutoTrackState = which === 'walks' ? { ...cur, walks: false, walksCame: undefined } : { ...cur, enabled: false, ...(cur.walksCame ? { walks: undefined, walksCame: undefined } : {}) };
+  await saveAutoTrack(watchingOn(next) ? next : { enabled: false, pausedUntil: null, walks: next.walks });
   if (!watchingOn(next)) { await stopZone(); await require('./motion').endMotion().catch(() => {}); }
   const rec = await currentRec();
   if (rec?.auto?.phase === 'checking') await discardJourney();
   if (!watchingOn(next)) await stopWatcher();
   else await ensureWatcher(); // its notification says drive, walk or both
+}
+
+/** "Delete everything": off, and as on a new phone, so the next person's walks aren't taken for switched off by hand. */
+export async function forgetAutoTrack() {
+  await disableAutoTrack('walks'); await disableAutoTrack('drives');
+  await saveAutoTrack({ enabled: false, pausedUntil: null });
+}
+
+const WALKS_SAID = 'auto:walksSaid';
+/**
+ * Somebody who had drives on before walks went on with them: on for them too, once, but only where the phone already allows all it takes,
+ * so nothing is ever asked for, and never if they switched walks off themselves. Only with the app open and no trip going on. They are told
+ * once; the list on the Automatic recording page keeps the line.
+ */
+export async function walksForEarlier(): Promise<boolean> {
+  const s = store.get().autoTrack;
+  if (!s.enabled || s.walks !== undefined || require('react-native').AppState.currentState !== 'active' || (await currentRec())) return false;
+  const may = await require('./tracking').permissionStatus();
+  if (!may.foreground || !may.background || (Platform.OS === 'android' && !(require('./motion') as typeof import('./motion')).motionAllowed())) return false;
+  const now = store.get().autoTrack; // the switch may have been pressed meanwhile
+  if (!now.enabled || now.walks !== undefined || (await currentRec())) return false;
+  await saveAutoTrack(walksWithDrives(now));
+  await (sleepsBetween() ? armHere() : ensureWatcher()); // its notice says both, or asleep the zone is the one for walks
+  if (await kvGet<boolean>(WALKS_SAID, false)) return true;
+  await kvSet(WALKS_SAID, true); await logAuto('walks-too');
+  toast('Your walks record by themselves now too, like your drives. To switch them off: Profile, Recording.', 'walk', false, 9000);
+  return true;
 }
 
 /**
@@ -540,7 +574,7 @@ async function onLeftZone() {
 }
 
 // ─────────────────────────────── what automatic recording did recently (on this phone only)
-export type AutoEvent = 'watching' | 'no-position' | 'checking' | 'paused' | 'blocked' | 'drive' | 'not-drive' | 'saved' | 'walk' | 'walk-short' | 'walk-saved' | 'no-watcher' | 'watch-on' | 'watch-lost' | 'zone-deferred' | 'manual' | 'manual-walk' | 'manual-promoted' | 'stopped' | 'repaired' | 'motion-woke' | 'motion-off' | 'wake-refused' | 'trip-woke' | 'missed' | 'location-off' | 'location-on' | 'trip-paused';
+export type AutoEvent = 'watching' | 'no-position' | 'checking' | 'paused' | 'blocked' | 'drive' | 'not-drive' | 'saved' | 'walk' | 'walk-short' | 'walk-saved' | 'no-watcher' | 'watch-on' | 'watch-lost' | 'zone-deferred' | 'manual' | 'manual-walk' | 'manual-promoted' | 'stopped' | 'repaired' | 'motion-woke' | 'motion-off' | 'wake-refused' | 'trip-woke' | 'missed' | 'location-off' | 'location-on' | 'walks-too' | 'trip-paused';
 const LOG_KEY = 'auto:log';
 export type AutoLogEntry = { t: number; e: AutoEvent; d?: string };
 export async function logAuto(e: AutoEvent, d?: string, then?: number) {
@@ -580,6 +614,7 @@ export const AUTO_EVENT_TEXT: Record<AutoEvent, string> = {
   missed: 'You had moved, but no trip was recorded. Its route can’t be recovered. Watching again from here',
   'location-off': 'The phone’s Location was turned off: nothing could be recorded',
   'location-on': 'The phone’s Location was on again',
+  'walks-too': 'Walks were switched on beside your drives. The switch is at the top of this page',
   'trip-paused': 'You drove while a trip was paused: that drive wasn’t recorded',
   'motion-off': 'Movement sensing not allowed: if Android closes the app, the next drive may be missed',
 };
