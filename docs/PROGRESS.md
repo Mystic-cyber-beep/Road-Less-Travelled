@@ -15,6 +15,7 @@ each update. Two asks it turned up with nobody on them now have teams: the one T
 
 ## Where things stand
 
+- **3 Jan, `team/work-roads`, work roads and a second phone** ☑️ in tests with two made-up phones, not on a real one. A drive that came from the backup doesn't say what it was for, so its roads aren't sent to family from that phone until somebody says. What family has already stays. For every version, without anything new on the server.
 - **2 Jan, `team/way-finish`, a way out of directions and one finish (Kara, 1.0.197)** ☑️ in tests and the browser; the practice phones' walkthroughs (22, 39) are changed for it and not run yet.
   - End (large, last row of the page), the voice on or off and Android's Back work all the time, moving or not; Back on the move wants a second press. The other maps apps still wait until the car stops.
   - Parked within about 150 m, readings bouncing between walls and all: "Are you there?" within about a minute, "You made it" within a few. At lights or in a queue on the way in it takes three minutes of not moving at all, and driving on towards the place carries on with the directions. The numbers are judged from made-up tracks (`core/parkedBy.ts`); real car parks will tell.
