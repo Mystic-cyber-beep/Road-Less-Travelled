@@ -1,3 +1,5 @@
+import { KEEP_ONLINE } from '../config/release';
+import { setReturned } from './unsureDrives';
 import { Purpose, PurposePrefs, applyPurposePrefs } from '../core/purpose';
 import { getDb, getDbBeside, kvGet, kvSet } from '../data/db';
 import { bumpData, store } from '../state/store';
@@ -27,6 +29,7 @@ async function writePurpose(journeyId: string, purpose: Purpose | null) {
   await db.runAsync(
     'UPDATE explored SET synced = 0 WHERE piece_id IN (SELECT piece_id FROM journey_pieces WHERE journey_id = ?) AND user_id = (SELECT user_id FROM journeys WHERE id = ?)',
     journeyId, journeyId);
+  if (KEEP_ONLINE && purpose) { const j = await db.getFirstAsync<{ user_id: string }>('SELECT user_id FROM journeys WHERE id = ?', journeyId); if (j) await setReturned(db, j.user_id, [journeyId], false); } // now it is said
   bumpData();
 }
 

@@ -9,6 +9,7 @@ import { bumpData, store } from '../state/store';
 import { cloud, currentUserId } from './cloud';
 import { orderPins } from './comingBack';
 import { fileName, forOwnCopy, heldPhotos, holdPhoto, letGo } from './photoSafety';
+import { returnedDrives, setReturned, setUnsure, unsureDrives } from './unsureDrives';
 
 /**
  * Walks, notes, trip photos, pins, boards, days and trips, kept online for their owner and nobody else. Off until Kara has said yes
@@ -28,7 +29,7 @@ import { fileName, forOwnCopy, heldPhotos, holdPhoto, letGo } from './photoSafet
  * What somebody can eat and each day's steps stay on the phone: they aren't in any list below, and never will be.
  */
 const TABLE = 'kept_things', STORE = 'kept';
-const RESTORED = 'online:restored:', GONE = 'online:gone:', FULL_AT = 'online:full:', TRIMMED = 'online:trimmed:', NOT_WANTED = 'online:unwanted:', TRIPS = 'online:trips:', ROADS = 'online:roads:', UNSURE = 'online:unsure:', THERE = 'online:there', MOBILE = 'online:mobile';
+const RESTORED = 'online:restored:', GONE = 'online:gone:', FULL_AT = 'online:full:', TRIMMED = 'online:trimmed:', NOT_WANTED = 'online:unwanted:', TRIPS = 'online:trips:', ROADS = 'online:roads:', THERE = 'online:there', MOBILE = 'online:mobile';
 /** The server's own limit for one photo: a kept photo is 0.4 to 0.8 MB. */
 export const PHOTO_MOST = 1_500_000;
 const PHOTOS = () => `${FileSystem.documentDirectory}photos/`;
@@ -93,11 +94,11 @@ async function here(db: SQLiteDatabase, uid: string, only?: { kind: string; ids:
   if (want('trip')) {
     const which = only ? ` AND id IN (${many(only.ids)})` : '', ids = only?.ids ?? [];
     for (const { id } of await db.getAllAsync<{ id: string }>(`SELECT id FROM journeys WHERE user_id = ?${which}`, uid, ...ids)) out.present.add(keyOf('trip', id));
-    const unsure = new Set(((await readKv(db, UNSURE + uid)) ?? []) as string[]);
+    const unsure = await unsureDrives(db, uid), back = await returnedDrives(db, uid);
     const pieces = new Map<string, string>((await db.getAllAsync<{ id: string; p: string }>(`SELECT jp.journey_id AS id, group_concat(jp.piece_id) AS p FROM journey_pieces jp JOIN journeys j ON j.id = jp.journey_id WHERE j.user_id = ? AND j.activity = 'walk' GROUP BY 1`, uid)).map((r) => [r.id, r.p.split(',').sort().join()]));
     for (const j of await db.getAllAsync<any>(`SELECT id, photos, ${[...EXTRA, ...WALK].join(', ')} FROM journeys WHERE user_id = ? AND status = 'complete'${which}`, uid, ...ids)) {
       const photos = listed(j.photos);
-      add('trip', j.id, { ...part(j, EXTRA), photos, ...(j.activity === 'walk' ? { ...part(j, WALK), pieces: pieces.get(j.id) ?? null } : { unsure: unsure.has(j.id) && !j.purpose ? 1 : null }) });
+      add('trip', j.id, { ...part(j, EXTRA), photos, ...(j.activity === 'walk' ? { ...part(j, WALK), pieces: pieces.get(j.id) ?? null } : { unsure: j.purpose === 'work' ? null : back.has(j.id) ? 2 : unsure.has(j.id) && !j.purpose ? 1 : null }) });
       for (const p of photos) out.photos.add((p as { f: string }).f);
     }
   }
@@ -253,11 +254,10 @@ async function fetchAllOf(uid: string, go: () => void) {
           if (kind === 'pin' && typeof r.data.discovery_id === 'string') wishes.push(r.data.discovery_id);
           if (kind === 'board' && r.data.system === 'wish') wishBoard = r.id;
         } else {
-          const now = settle(m.f, r.data, w?.f ?? null);
+          const now = settle(m.f, r.data, w?.f ?? null); if (kind === 'trip') await whatFor(db, uid, r.id, now);
           if (Object.keys(m.f).some((c) => !same(m.f[c], now[c]))) { await putHere(db, uid, kind, r.id, now); came++; }
         }
         await seen(db, uid, kind, r.id, r.rev, r.data);
-        if (kind === 'trip' && !r.data.unsure) await sureOf(db, uid, [r.id]);
       }
     });
   }
@@ -320,7 +320,7 @@ async function lookAway(uid: string, state: State, go: () => void) {
     if (error) throw error;
     await still(uid);
     const again = (data ?? []).map((r: any) => r.id as string);
-    await forgetSeen(db, uid, 'trip', again); await forgetSeen(db, uid, 'photo', again.flatMap((id) => photosOf('trip', h.items.get(keyOf('trip', id))!.f)));
+    await setReturned(db, uid, again, true); await forgetSeen(db, uid, 'trip', again); await forgetSeen(db, uid, 'photo', again.flatMap((id) => photosOf('trip', h.items.get(keyOf('trip', id))!.f)));
   }
 }
 /** Sent, and the answer never came: how did it end? After this, what is remembered is true again, also of what was deleted here meanwhile. */
@@ -456,7 +456,9 @@ async function meet(uid: string, x: Item, go: () => void): Promise<boolean> {
       await theirs(db, uid);
       const w = (await lastSeen(db, uid)).get(keyOf(x.kind, x.id)), m = x.kind === 'photo' ? x : (await here(db, uid, { kind: x.kind, ids: [x.id] })).items.get(keyOf(x.kind, x.id));
       if (!m) { now = {}; return; } // deleted here this instant: next time
+      if (!t && x.kind === 'trip' && m.f.activity !== 'walk' && m.f.purpose !== 'work') { await setReturned(db, uid, [x.id], true); m.f.unsure = 2; }
       now = t ? settle(m.f, t, w?.f ?? null) : m.f;
+      if (t && x.kind === 'trip') await whatFor(db, uid, x.id, now);
       if (!t) await forgetSeen(db, uid, 'photo', photosOf(x.kind, now)); // deleted on another phone with its photos: they go again too
       if (Object.keys(m.f).some((c) => !same(m.f[c], now[c]))) { await putHere(db, uid, x.kind, x.id, now); changed = true; }
     });
@@ -667,7 +669,7 @@ async function now(uid: string): Promise<Here> {
 }
 /** What is to be told: new or changed here, and gone from here. */
 function told(h: Here, was: Map<string, Was & { kind: string; id: string }>) {
-  const bare = (x: Item) => !!x.f.unsure && !x.f.note && !(x.f.photos as Value[]).length; // of a drive another phone made: that one says what it was
+  const bare = (x: Item) => x.f.unsure === 1 && !x.f.note && !(x.f.photos as Value[]).length; // of a drive another phone made: that one says what it was
   const send = [...h.items.values()].filter((x) => { const w = was.get(keyOf(x.kind, x.id)); return !(x.kind === 'trip' && (h.away.has(x.id) || (!w && bare(x)))) && (!w?.rev || !!w.going || changedSince(x.f, w.f)); }).sort((a, b) => KINDS.indexOf(a.kind) - KINDS.indexOf(b.kind));
   const gone = [...was].filter(([k, w]) => (w.kind === 'photo' ? w.used && !h.photos.has(w.id) : KINDS.includes(w.kind) && w.kind !== 'road' /* the server takes those out with their drive */ && !h.items.has(k) && !h.present.has(k) && !h.blind.has(w.kind))).map(([, w]) => w);
   return { send, gone };
@@ -677,15 +679,29 @@ function told(h: Here, was: Map<string, Was & { kind: string; id: string }>) {
 interface Full { things: boolean; roads: boolean; photos: boolean }
 const fullNow = async (uid: string): Promise<Full> => ({ things: false, roads: false, photos: false, ...(await kvGet<Partial<Full> | null>(`${FULL_AT}${uid}`, null)) });
 const isFull = async (uid: string, f: Partial<Full>) => { await kvSet(`${FULL_AT}${uid}`, { ...(await fullNow(uid)), ...f }); };
-/** These came from the backup of drives, which doesn't say what a drive was for: until the phone that made one has said so, this phone doesn't know. */
-export async function notSureOf(db: SQLiteDatabase, uid: string, ids: string[]) { if (ids.length) await writeKv(db, UNSURE + uid, [...new Set([...((await readKv(db, UNSURE + uid)) ?? []), ...ids])]); }
-export const unsureOf = async (db: SQLiteDatabase, uid: string) => new Set(((await readKv(db, UNSURE + uid)) ?? []) as string[]);
-/** Now it is known (or there is nobody to say it): the roads held for that are looked at again. */
-async function sureOf(db: SQLiteDatabase, uid: string, ids: string[]) {
-  const was = await unsureOf(db, uid), now = ids.filter((x) => was.delete(x));
-  if (!now.length) return;
-  await writeKv(db, UNSURE + uid, [...was]);
-  for (const id of now) await db.runAsync('UPDATE explored SET synced = 0 WHERE user_id = ? AND synced = 2 AND piece_id IN (SELECT piece_id FROM journey_pieces WHERE journey_id = ?)', uid, id);
+/** What is now known of what a drive was for (`unsure`, core/kept.ts). Known: the roads held for that are looked at again. */
+async function whatFor(db: SQLiteDatabase, uid: string, id: string, f: Fields) {
+  if (f.activity === 'walk') return;
+  if (f.unsure === 2) return setReturned(db, uid, [id], true);
+  if (f.unsure) return;
+  const l = await unsureDrives(db, uid), had = l.delete(id) || (await returnedDrives(db, uid)).has(id);
+  if (!had) return;
+  await setUnsure(db, uid, l); await setReturned(db, uid, [id], false);
+  await db.runAsync('UPDATE explored SET synced = 0 WHERE user_id = ? AND synced = 2 AND piece_id IN (SELECT piece_id FROM journey_pieces WHERE journey_id = ?)', uid, id);
+}
+/** Is the server's part there, as far as this backup has seen? Without it drives and their roads are left as they are without all this. */
+export const ready = (uid: string) => KEEP_ONLINE && looked?.uid === uid && !!looked.state;
+/** Of these drives, about to be sent: those another phone deleted there. `left`: those that aren't there now, new ones too. */
+export async function cameBack(uid: string, drives: string[], left: string[]): Promise<void> {
+  const db = await getDb(), sb = (await cloud())!, known = new Set<string>(((await readKv(db, `away:${uid}`))?.journeys ?? []) as string[]), was = await lastSeen(db, uid);
+  const back = left.filter((id) => known.has(id) || !!was.get(keyOf('trip', id))?.rev);
+  for (let i = 0; i < drives.length; i += 100) {
+    const { data, error } = await sb.from(TABLE).select('id').eq('user_id', uid).eq('kind', 'trip').eq('size', 0).in('id', drives.slice(i, i + 100));
+    if (error) throw error;
+    for (const r of data ?? []) back.push(r.id);
+  }
+  await still(uid);
+  if (back.length) await inTransaction(() => setReturned(db, uid, back, true));
 }
 let looked: { uid: string; state: State | null } | null = null;
 /**
@@ -696,9 +712,13 @@ export async function beforeRoads(uid: string, go: () => void): Promise<void> {
   if (!KEEP_ONLINE) return;
   const db = await getDb(), sb = (await cloud())!, state = await look();
   looked = { uid, state };
-  if (!state) { await inTransaction(async () => { await theirs(db, uid); await sureOf(db, uid, [...(await unsureOf(db, uid))]); }); return; } // as without this
+  if (!state) return; // as without this
   await lookWhatWent(uid, go);
   await whatTripsSay(uid, state, go);
+  if (!state.open) return; // what a drive is called now can't be told there, so what it was called doesn't count
+  // called work here since: that is told before its roads are taken off, or another phone would put them back
+  const h = await now(uid), was = await lastSeen(db, uid);
+  for (const x of h.items.values()) { const w = was.get(keyOf('trip', x.id)); if (x.kind === 'trip' && x.f.purpose === 'work' && x.f.activity !== 'walk' && w?.rev && !w.away && w.f.purpose !== 'work') try { await meet(uid, x, go); } catch (e) { if (!FULL(e) && !CLOSED(e)) throw e; } }
   const at = `${state.trips} ${state.drives}`;
   if (at === await kvGet<string | null>(`${ROADS}${uid}`, null)) return;
   // the server knows all the drives, also those of another phone. What isn't as it should be is looked at again here
@@ -711,7 +731,7 @@ export async function beforeRoads(uid: string, go: () => void): Promise<void> {
 }
 /** Of roads this phone has only work drives on: those another phone drove for something else. They stay where they are. */
 export async function ordinaryElsewhere(uid: string, among: string[]): Promise<Set<string>> {
-  if (!KEEP_ONLINE || !among.length || !looked?.state || looked.uid !== uid) return new Set();
+  if (!KEEP_ONLINE || !among.length || !looked?.state?.open || looked.uid !== uid) return new Set();
   const mine = (await (await getDb()).getAllAsync<{ id: string }>(`SELECT DISTINCT journey_id id FROM journey_pieces WHERE piece_id IN (${among.map(() => '?').join(',')})`, ...among)).map((r) => r.id);
   const { data, error } = await (await cloud())!.rpc('kept_ordinary', { among, mine });
   if (error) throw error;
@@ -744,7 +764,7 @@ async function whatTripsSay(uid: string, state: State, go: () => void): Promise<
         const m = ourNow.get(keyOf('trip', r.id)); if (!m) continue;
         const then = settle(m.f, r.data, at.get(keyOf('trip', r.id))?.f ?? null);
         if (Object.keys(m.f).some((c) => !same(m.f[c], then[c]))) { await putHere(db, uid, 'trip', r.id, then); came = true; }
-        if (!r.data.unsure) await sureOf(db, uid, [r.id]);
+        await whatFor(db, uid, r.id, then);
         await seen(db, uid, 'trip', r.id, Number(r.rev), r.data);
       }
     });

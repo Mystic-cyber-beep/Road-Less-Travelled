@@ -105,7 +105,10 @@ select pg_temp.ok((select p.things = (select count(*) from public.kept_things k 
 update private.kept_settings set open = false; set role authenticated;
 select pg_temp.no($$update kept_things set data = '{"note":"new"}' where id = 'p1'$$, 'closed: nothing changes');
 update kept_things set data = null where id = 'p1';
-select pg_temp.ok((select count(*) from kept_things) = 3 and (select data is null from kept_things where id = 'p1'), 'closed: still read, and still deleted');
+-- a drive nothing was written on, deleted: remembered by its number alone, also now (it may come back from another phone)
+insert into journeys (id, user_id, started_at) values ('00000000-0000-0000-0000-0000000000e9', auth.uid(), now()); delete from journeys where id = '00000000-0000-0000-0000-0000000000e9';
+select pg_temp.ok((select data is null and size = 0 from kept_things where kind = 'trip' and id = '00000000-0000-0000-0000-0000000000e9'), 'a deleted drive is remembered, and nothing of it');
+select pg_temp.ok((select count(*) from kept_things where data is not null or id = 'p1') = 2 and (select data is null from kept_things where id = 'p1'), 'closed: still read, and still deleted');
 
 -- the account deleted, by a version that knows nothing of this
 insert into journeys (id, user_id, started_at) values ('00000000-0000-0000-0000-0000000000e2', auth.uid(), now());

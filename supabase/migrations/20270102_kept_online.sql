@@ -87,7 +87,9 @@ begin
     update private.kept_people k set things = k.things + d.things, roads = k.roads + d.roads, photos = k.photos + d.photos, gone = k.gone + d.gone, bytes = k.bytes + d.bytes, road_bytes = k.road_bytes + d.road_bytes
       where k.user_id = d.user_id returning * into p;
     select * into s from private.kept_settings;
-    -- only more of what is full is turned down: getting smaller, or going, always goes, and so does all that there is room for
+    -- only more of what is full is turned down: getting smaller, or going, always goes, and so does all that there is room for. So does a
+    -- word changed in what is there: that a drive was for work has to be told, full or not
+    if tg_op = 'UPDATE' and d.bytes between 0 and 200 then d.bytes := 0; end if;
     if (d.things > 0 and p.things > s.things_each) or (d.bytes > 0 and p.bytes > s.bytes_each) or (d.roads > 0 and p.roads > s.roads_each) or (d.road_bytes > 0 and p.road_bytes > s.road_bytes_each)
       or (d.photos > 0 and p.photos > s.photos_each) then raise exception 'kept_full' using errcode = '54000', detail = 'you'; end if;
     if d.bytes + d.road_bytes > 0 and (select sum(bytes + road_bytes) from private.kept_people) > s.bytes_all then raise exception 'kept_full' using errcode = '54000', detail = 'all'; end if;
@@ -111,6 +113,9 @@ declare who uuid;
 begin
   update public.kept_things k set data = null from gone g
     where k.user_id = g.user_id and k.kind = 'trip' and k.id = g.id::text and k.data is not null;
+  -- that it was deleted is remembered, also of one nothing was written on: only its number. If another phone sends it again, its roads stay
+  -- from family until somebody says what it was for, as the phone that deleted it may have called it work. Gone with the account
+  insert into public.kept_things (user_id, kind, id, data) select g.user_id, 'trip', g.id::text, null from gone g where exists (select 1 from auth.users u where u.id = g.user_id) on conflict do nothing;
   for who in select distinct user_id from gone g where exists (select 1 from public.kept_things k where k.user_id = g.user_id and k.kind = 'road') loop
     with own as materialized (select distinct p from public.journeys j, unnest(string_to_array(j.pieces, ',')) p where j.user_id = who)
       update public.kept_things k set data = (select jsonb_object_agg(e.key, e.value) from jsonb_each(k.data) e where e.key in (select p from own))
