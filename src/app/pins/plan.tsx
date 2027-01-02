@@ -21,6 +21,8 @@ import { boardHasDays, planBoardDays, saveDaysToBoard } from '../../services/boa
 import { boardPins, planBoard, usePins } from '../../services/pins';
 import { toast } from '../../state/store';
 import { fmtKm, radius, useTheme } from '../../theme';
+import { SHOW } from '../../config/release';
+import { startTrip } from '../../services/trips';
 
 type Start = { from: LonLat; name: string; pinId?: string };
 /** One outing, the pins shared out into days, or the days you arranged on the board */
@@ -49,6 +51,9 @@ export default function PlanFromBoard() {
   const [busy, setBusy] = useState(false);
   const [plan, setPlan] = useState<(BoardPlan & { from: LonLat; startName: string }) | null>(null);
   const [mode, setMode] = useState<Mode>(mode0 === 'days' || mode0 === 'mine' ? mode0 : 'one');
+  // several days are a trip, and a trip has one page (app/trip/[id].tsx). Where trips aren't shown, and for "Want to go", the days are planned here as they were
+  const trips = SHOW.trips && board?.system !== 'wish', several = trips && mode !== 'one';
+  useEffect(() => { if (several && board) startTrip(board.id).then(() => router.replace({ pathname: '/trip/[id]', params: { id: board.id, part: 'plan' } }), () => setMode('one')); }, [several, board?.id]);
   const [travel, setTravel] = useState<DaysMode>('base');
   const [days, setDays] = useState<(DaysPlan & { from: LonLat; startName: string }) | null>(null);
   const scroll = useRef<PageScroll>(null), at = useRef(0), due = useRef(false); // `due`: a plan was just asked for, so bring it into view once it is there
@@ -64,7 +69,7 @@ export default function PlanFromBoard() {
   }, []);
   useEffect(() => { if (located && board && pins.length && !start) { const c = chooseStart(board, pins, here); if (c) setStart(c); } }, [board?.id, pins.length, here, located]);
   useEffect(() => { setPlan(null); setDays(null); }, [minutes, chosen, start, extra, finish, mode, travel]);
-  if (!board) return <View style={{ flex: 1, backgroundColor: t.bg }} />;
+  if (!board || several) return <View style={{ flex: 1, backgroundColor: t.bg }} />;
   // a pin whose place is shut stays on the board, but it isn't planned unless you put it back yourself
   const shut = new Set(pins.filter((p) => isShut(pinAsPlace(p))).map((p) => p.id)), sel = chosen ?? new Set(pins.filter((p) => !shut.has(p.id)).map((p) => p.id));
   const toggle = (pid: string) => { const n = new Set(sel); if (n.has(pid)) n.delete(pid); else n.add(pid); setChosen(n); };
@@ -108,7 +113,7 @@ export default function PlanFromBoard() {
       <PlainPage scroll={scroll} title={mode === 'one' ? 'How long have you got?' : 'How long each day?'} subtitle={board.name} label="Back to the board" home="/boards">
         <View style={{ gap: 16 }}>
           <Segmented<Mode> value={mode} onChange={setMode} options={[
-            { key: 'one', label: 'One day out' }, { key: 'days', label: 'A few days' }, ...(ownDays ? [{ key: 'mine' as const, label: `My days (${ownDays})` }] : []),
+            { key: 'one', label: 'One day out' }, { key: 'days', label: 'A few days' }, ...(ownDays && !trips ? [{ key: 'mine' as const, label: `My days (${ownDays})` }] : []),
           ]} />
           <DurationScale value={minutes} onChange={setMinutes} />
           {mode === 'days' ? (

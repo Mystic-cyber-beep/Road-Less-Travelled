@@ -221,6 +221,10 @@ function AppStack() {
       <Stack.Protected guard={SHOW.trips}>
         <Stack.Screen name="trip/index" options={{ title: 'My Trips' }} />
         <Stack.Screen name="trip/[id]" options={{ title: 'Trip' }} />
+        <Stack.Screen name="trip/new" options={{ title: 'Plan a trip' }} />
+        <Stack.Screen name="trip/board" options={{ headerShown: false, ...noPad }} />
+        <Stack.Screen name="trip/stay" options={{ title: 'Somewhere to stay' }} />
+        <Stack.Screen name="trip/way" options={{ title: 'The whole way' }} />
         <Stack.Screen name="trip/leg" options={{ title: 'A leg of your trip' }} />
         <Stack.Screen name="trip/stop" options={{ title: 'Stop' }} />
         <Stack.Screen name="trip/film" options={{ title: 'Save as a video' }} />

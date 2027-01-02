@@ -69,19 +69,21 @@ appId: app.roadlesstravelled
 # the page is still part-way down: go up, so the card is clear of the phone's own top bar
 - scrollUntilVisible: { element: { id: 'journeys-trips' }, direction: UP, timeout: 60000 }
 - tapOn: { id: 'journeys-trips' }
-- extendedWaitUntil: { visible: 'Plan a trip, record it.*', timeout: 20000 }
+- extendedWaitUntil: { visible: { id: 'new-trip' }, timeout: 20000 }
 - takeScreenshot: 19-my-trips
-- scrollUntilVisible: { element: 'Make this trip', direction: DOWN, timeout: 30000 }
-- tapOn: 'e\.g\. Bali 2027'
+- tapOn: { id: 'new-trip' }
+- tapOn: 'Where to\?'
 - inputText: Hills weekend
 - runFlow: { when: { platform: Android }, commands: [hideKeyboard] }
 - runFlow: { when: { platform: iOS }, commands: [{ pressKey: Enter }] }
-- tapOn: 'Make this trip'
-- extendedWaitUntil: { visible: 'Start with one thing', timeout: 20000 }
+- tapOn: 'Start planning'
+- extendedWaitUntil: { visible: 'Where shall we go\?', timeout: 20000 }
 - takeScreenshot: 19-new-trip
 # the drive goes in only when it is ticked
-- scrollUntilVisible: { element: 'Add journeys you recorded', direction: DOWN, centerElement: true, timeout: 30000 }
-- tapOn: 'Add journeys you recorded'
+- tapOn: 'Going'
+- scrollUntilVisible: { element: 'More', direction: DOWN, centerElement: true, timeout: 30000 }
+- tapOn: 'More'
+- tapOn: 'Add trips you recorded'
 - extendedWaitUntil: { visible: 'Choose some first', timeout: 30000 }
 # below the short journeys earlier parts recorded today
 # slowly: 120 made-up drives can follow, and a quick swipe went straight past it once
@@ -105,8 +107,10 @@ appId: app.roadlesstravelled
 - extendedWaitUntil: { visible: 'Sample hills run, Car, As a passenger, .*', timeout: 20000 }
 - takeScreenshot: 19-corrected
 # a flight not taken yet, entered by hand
-- scrollUntilVisible: { element: 'Add a flight, bus or other leg', direction: DOWN, centerElement: true, timeout: 30000 }
-- tapOn: 'Add a flight, bus or other leg'
+- scrollUntilVisible: { element: 'Plan', direction: UP, timeout: 30000 }
+- tapOn: 'Plan'
+- tapOn: 'Add to the trip'
+- tapOn: 'A plane, bus, train or ferry'
 - extendedWaitUntil: { visible: 'Plans are listed here and not played.*', timeout: 20000 }
 - takeScreenshot: 19-flight-form
 - scrollUntilVisible: { element: 'e\.g\. Flight to Bali', direction: DOWN, centerElement: true, timeout: 30000 }
@@ -116,7 +120,7 @@ appId: app.roadlesstravelled
 - runFlow: { when: { platform: iOS }, commands: [{ pressKey: Enter }] }
 - scrollUntilVisible: { element: 'Save', direction: DOWN, centerElement: true, timeout: 30000 }
 - tapOn: 'Save'
-- scrollUntilVisible: { element: 'Flight north, Flight, Flying, Planned.*', direction: DOWN, timeout: 30000 }
+- scrollUntilVisible: { element: 'Flight north.*', direction: DOWN, timeout: 30000 }
 - takeScreenshot: 19-planned-flight
 # all of it is still there after the app is closed and opened
 - stopApp
@@ -124,11 +128,13 @@ appId: app.roadlesstravelled
 - extendedWaitUntil: { visible: { id: 'home-map|map-start|rec-finish' }, timeout: 90000 }
 - runFlow: warm-up.yaml
 - runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled://trip' } }
-- extendedWaitUntil: { visible: 'Hills weekend, .*1 journey.*', timeout: 30000 }
+- extendedWaitUntil: { visible: 'Hills weekend, .*', timeout: 30000 }
 - takeScreenshot: 19-reopened-list
 - tapOn: 'Hills weekend, .*'
+- tapOn: 'Going'
 - extendedWaitUntil: { visible: 'Sample hills run, Car, As a passenger, .*', timeout: 30000 }
-- scrollUntilVisible: { element: 'Flight north, Flight, Flying, Planned.*', direction: DOWN, timeout: 30000 }
+- tapOn: 'Plan'
+- scrollUntilVisible: { element: 'Flight north.*', direction: DOWN, timeout: 30000 }
 - takeScreenshot: 19-reopened-trip
 # and the drive itself is as it was recorded: 22 km, as the driver
 - runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled:///journeys' } }

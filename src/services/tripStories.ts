@@ -110,6 +110,7 @@ export async function listTrips(): Promise<TripRow[]> {
 }
 /** Remove the story from a board: its links, stops and the photo copies made for it. The board and every journey stay. */
 export async function deleteTrip(boardId: string): Promise<void> {
+  await (require('./trips') as typeof import('./trips')).forgetExtras(boardId);
   const d = await db();
   const files = await d.getAllAsync<Files>('SELECT file, poster FROM trip_media WHERE board_id = ? AND owned = 1', boardId);
   await inTransaction(async () => {

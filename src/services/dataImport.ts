@@ -94,6 +94,8 @@ export interface BackupFile {
   pinsToFind?: Rows;
   /** pinId → your own cover photo (services/pinCovers.ts) */
   pinOwnCovers?: Record<string, unknown>;
+  /** where trips stay, who is coming, whose idea each pin was (services/trips.ts) */
+  tripExtras?: { stays?: Rows; people?: Rows; ideas?: Rows } | null;
   profile?: { name?: unknown; color?: unknown; emoji?: unknown; shareHistory?: unknown; picture?: unknown };
   /** in a .zip: the photos beside this file */
   photoFiles?: { name: string; size: number }[];
@@ -115,12 +117,15 @@ export function parseBackup(text: string): BackupFile {
   for (const k of ['journeys', 'exploredRoadPieces', 'discoveries', 'places', 'challenges', 'placeStops', 'journeyPieces', 'savedOutings', 'unfinishedTrips'] as const) {
     if (data[k] != null && !Array.isArray(data[k])) throw new Error('This backup file is damaged, so nothing was restored.');
   }
-  for (const k of ['pins', 'pinSourceLinks', 'pinOwnCovers', 'tripStories'] as const) {
+  for (const k of ['pins', 'pinSourceLinks', 'pinOwnCovers', 'tripStories', 'tripExtras'] as const) {
     if (data[k] != null && (typeof data[k] !== 'object' || Array.isArray(data[k]))) throw new Error('This backup file is damaged, so nothing was restored.');
   }
   if (data.pinsToFind != null && !Array.isArray(data.pinsToFind)) throw new Error('This backup file is damaged, so nothing was restored.');
   for (const k of ['boards', 'pins', 'boardPins', 'days'] as const) {
     if (data.pins?.[k] != null && !Array.isArray(data.pins[k])) throw new Error('This backup file is damaged, so nothing was restored.');
+  }
+  for (const k of ['stays', 'people', 'ideas'] as const) {
+    if (data.tripExtras?.[k] != null && !Array.isArray(data.tripExtras[k])) throw new Error('This backup file is damaged, so nothing was restored.');
   }
   for (const k of ['trips', 'events', 'media'] as const) {
     if (data.tripStories?.[k] != null && !Array.isArray(data.tripStories[k])) throw new Error('This backup file is damaged, so nothing was restored.');
@@ -444,6 +449,7 @@ async function restorePins(data: BackupFile, s: ImportSummary) {
     }
     if (changed) await kvSet('pins:covers', have);
   }
+  if (data.tripExtras) await (require('./trips') as typeof import('./trips')).restoreExtras(data.tripExtras, (id) => boardId.get(id) ?? null, (id) => pinId.get(id) ?? null);
   await P.refreshPins();
   (require('./linkImports') as typeof import('./linkImports')).notifyPinLinks();
   (require('./pinCovers') as typeof import('./pinCovers')).notifyPinCovers();

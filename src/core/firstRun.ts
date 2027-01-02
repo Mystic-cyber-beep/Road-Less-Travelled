@@ -29,7 +29,7 @@ export const EMPTY = {
   board: { title: 'Start with one place', text: 'Somewhere you’ve heard about, or somewhere you miss.', action: 'Find a place' },
   discoveries: { title: 'What made you stop?', text: 'A view, a café, a good tree. Save the next one here, with a photo if you like.', action: 'Save a place' },
   trips: { title: 'Where to next?', text: 'A name is enough to begin. Dates and flights can wait.', action: '' },
-  trip: { title: 'Start with one thing', text: 'A flight you’ve booked, or a journey you’ve already made. Both are just below.', action: '' },
+  trip: { title: 'It fills up as you go', text: 'What you record on the trip comes in here, with your photos.', action: '' },
   photos: { title: 'Be the one who shows us', text: 'We only show photos we know are of this place. When you go, take one for yourself.', action: '' },
 } as const;
 export type EmptyPage = keyof typeof EMPTY;

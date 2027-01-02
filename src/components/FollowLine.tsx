@@ -13,6 +13,8 @@ const ROUND = { 'line-cap': 'round', 'line-join': 'round' } as const;
 /** The dark edge of its signs, white inside: where it begins and ends, and the way back to it. */
 export const GUIDE = { line: '#FFFFFF', edge: '#123A5E', back: '#FFFFFF' } as const;
 const W = (a: number, b: number, c: number) => ['interpolate', ['linear'], ['zoom'], 8, a, 14, b, 18, c] as any;
+/** A street still to come: golden with a dark kerb, and nothing on it lit. */
+export const AHEAD = { edge: { 'line-color': GOLD.edge, 'line-opacity': 0.9, 'line-width': W(6, 13, 34) }, road: { 'line-color': GOLD.road, 'line-width': W(3.4, 9.5, 27) } } as const;
 
 /**
  * The drive being followed, on the main map and under their own trail, which draws over it as they go. The street still to come is golden with
@@ -28,8 +30,8 @@ export function FollowLine() {
   return (
     <>
       <MapSource id="rlt-follow" data={ahead}>
-        <Layer id="rlt-follow-edge" beforeId={UNDER_NAMES} type="line" layout={on} paint={{ 'line-color': GOLD.edge, 'line-opacity': 0.9, 'line-width': W(6, 13, 34) }} />
-        <Layer id="rlt-follow-line" beforeId={UNDER_NAMES} type="line" layout={on} paint={{ 'line-color': GOLD.road, 'line-width': W(3.4, 9.5, 27) }} />
+        <Layer id="rlt-follow-edge" beforeId={UNDER_NAMES} type="line" layout={on} paint={AHEAD.edge} />
+        <Layer id="rlt-follow-line" beforeId={UNDER_NAMES} type="line" layout={on} paint={AHEAD.road} />
         <Layer id="rlt-follow-way" beforeId={UNDER_NAMES} type="symbol" minzoom={10.5} layout={{ 'symbol-placement': 'line', 'symbol-spacing': 70, 'text-max-angle': 90, 'text-field': '>', 'text-font': ['Noto Sans Bold'], 'text-size': W(10, 15, 30), 'text-keep-upright': false, 'text-allow-overlap': true, 'text-ignore-placement': true, 'text-rotation-alignment': 'map', 'text-pitch-alignment': 'map', visibility: on.visibility } as any} paint={{ 'text-color': GOLD.edge }} />
       </MapSource>
       <MapSource id="rlt-follow-back" data={to}>

@@ -155,5 +155,5 @@ export async function wipeAll(db: SQLiteDatabase) {
   for (const t of ['journeys', 'points', 'journey_pieces', 'explored', 'members', 'discoveries', 'place_visits', 'pending_deletes', 'challenges', 'place_stops']) await db.runAsync(`DELETE FROM ${t}`);
   await db.runAsync("DELETE FROM kv WHERE k NOT IN ('theme', 'steps:now')");
   // My Pins and trip stories are made on first use (services/pins.ts, tripStories.ts): not there on every phone
-  for (const t of ['board_pins', 'board_days', 'pins', 'pin_boards', 'trip_media', 'trip_events', 'trip_stories']) if (await has(db, t)) await db.runAsync(`DELETE FROM ${t}`);
+  for (const t of ['board_pins', 'board_days', 'pins', 'pin_boards', 'trip_media', 'trip_events', 'trip_stories', 'trip_stays', 'trip_people', 'trip_ideas']) if (await has(db, t)) await db.runAsync(`DELETE FROM ${t}`);
 }

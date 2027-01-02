@@ -1,5 +1,6 @@
 import { MOVED, NEWCOMERS, SHARED, TABLES } from './whose';
 import { ME, ownWishes } from './pinOwner';
+import { TRIP_EXTRAS } from './tripTables';
 import * as SQLite from 'expo-sqlite';
 
 /**
@@ -151,6 +152,8 @@ const MIGRATIONS: string[] = [
   `
   ALTER TABLE journeys ADD COLUMN sent_words TEXT;
   `,
+  // v13 (additive): where a trip stays, who is coming and whose idea each pin was (services/trips.ts). Nothing that is there is touched.
+  TRIP_EXTRAS,
 ];
 
 /**
