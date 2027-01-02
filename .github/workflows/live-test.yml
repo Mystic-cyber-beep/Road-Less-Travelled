@@ -37,7 +37,7 @@ env:
   # "[deleted]": only "Delete everything" with the app closed on it, and two people taking turns on one phone, on both phones
   # "[cool]": only a drive passed on, opened as somebody who was sent it, and followed, on both phones
   # "[discover map]": only Discover's map moved and pinched from on top of a photo (no pinch on the iPhone), on both phones
-  # "[eat]": only "Where can I eat?" with two food needs, and a place opened on the map, on both phones
+  # "[eat]": only "Where can I eat?" with two food needs, and a place opened on the map, on both phones (run 120 is the first)
   # "[live]": the trial of live sharing, as the two people named would get it: a version of the app of its own (EXPO_PUBLIC_LIVE_PILOT, the iPhone's made as
   # the family's private one is), kept apart from the others, and the trial's own rules on the throwaway server. On both phones. Nobody gets this version
   # "[home]": the front page, a shared drive, and the app put over the top of the one before with everything kept, on both phones
@@ -66,6 +66,7 @@ jobs:
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: 17 }
       - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: '8.10.2' } # for tools/widget-host; ours brings its own
       - run: npm ci
       # the road map that comes with a test build (src/config/shippedRoads.ts): from the last "Road squares" run. None to be had: the
       # empty one stays, and the first route asks the free road servers, as it did before
@@ -102,6 +103,10 @@ jobs:
         run: |
           curl -fsSL https://get.maestro.mobile.dev | bash
           echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
+      # another app that looks where the phone is, for the zone in store-auto.sh: never part of ours
+      - name: Build the other app
+        if: contains(github.event.head_commit.message, '[android store]')
+        run: for i in 1 2 3; do gradle -p tools/widget-host :app:assembleDebug --no-daemon -q && break; [ $i = 3 ] && exit 1; sleep 90; done
       - name: To look through the films for blank moments (film.py)
         run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg || true
       - name: Enable KVM for the emulator

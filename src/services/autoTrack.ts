@@ -903,6 +903,9 @@ async function waitFromHere() {
 async function beginWoken(seed: Location.LocationObject[], via: 'zone' | 'movement' | 'opened') {
   const now = Date.now(), s = store.get().autoTrack, M = require('./motion') as typeof import('./motion');
   const door = await kvGet<Parked | null>(ANCHOR_KEY, null), set = s.walks && door ? leftWalking(M.motionEvents(), now) : null;
+  // the zone's own message can come after the first places. No "in a vehicle" since they stopped, nor walking: then it was the zone
+  const ride = M.motionEvents().some((e) => e.e === 'transition' && e.x === 'enter' && e.a === 'vehicle' && e.t <= now && now - e.t < 5 * 60_000 && e.t >= (door?.at ?? 0));
+  const zone = via === 'zone' || (via === 'movement' && set == null && !ride);
   const auto = () => (door && set != null ? newFootState(now, [door.lon, door.lat], { from: Math.max(set, door.at), steps: 0 }) : newDetectState(now));
   let started = await startAutoCheck(auto(), store.get().settings.defaultRole, seed);
   if (started === 'failed') { // the service may still be on its way up
@@ -910,7 +913,7 @@ async function beginWoken(seed: Location.LocationObject[], via: 'zone' | 'moveme
     started = await startAutoCheck(auto(), store.get().settings.defaultRole, seed);
   }
   if (started === 'busy') return;
-  if (started === 'started') { blockedAt = 0; began = noted(via === 'zone' ? 'fence' : via === 'movement' ? 'woken by movement' : 'unknown'); await logAuto('checking', via === 'zone' ? undefined : via === 'opened' ? 'the app was opened on the way' : set != null ? 'woken: walking' : 'woken: in a vehicle'); return; }
+  if (started === 'started') { blockedAt = 0; began = noted(zone ? 'fence' : via === 'movement' ? 'woken by movement' : 'unknown'); await logAuto('checking', zone ? 'woken: you left the place you stopped' : via === 'opened' ? 'the app was opened on the way' : set != null ? 'woken: walking' : 'woken: in a vehicle'); return; }
   // the next places try again; said once for one setting-off, not for every few seconds of it
   const first = Date.now() - blockedAt > WOKEN.quiet;
   if (first) {

@@ -91,6 +91,17 @@ test('a drive noticed by "in a vehicle": the first places begin it, and it says 
   expect((await m.auto.autoLog()).find((x) => x.e === 'checking')?.d).toBe('woken: in a vehicle');
 });
 
+test('woken by the zone: it says so, also when the first places come before its own message; "in a vehicle" from before they parked is no reason', async () => {
+  says('vehicle', Date.now() - 60_000);
+  await on(); await settle(20);
+  await leftZone();
+  expect((await m.auto.autoLog()).pop()).toMatchObject({ e: 'checking', d: 'woken: you left the place you stopped' });
+  await m.tracking.discardJourney(); await settle(200);
+  wakes(); await send([fix(400, Date.now(), 11)]);
+  expect(m.store.get().recording?.auto).toMatchObject({ phase: 'checking' });
+  expect((await m.auto.autoLog()).filter((x) => x.e === 'checking').map((x) => x.d)).toEqual(Array(2).fill('woken: you left the place you stopped'));
+});
+
 test('"in a vehicle", nobody goes anywhere, and one place is 4 km off: no trip is kept', async () => {
   await on(); says('vehicle', Date.now()); wakes();
   const t0 = Date.now(); // (the minutes that follow can't pass here: their places come early)

@@ -36,5 +36,22 @@ app. The next build says so when you open it (Automatic recording › Recently).
 **If you have one more minute (Samsung, next build):** start a trip while parked, let a passenger drive, and have them
 swipe the app away from the recent-apps screen for the rest of the trip. Note whether the trip has a gap, and how long.
 
+## The shop version: one drive that shows the phone wakes the app by itself (Samsung)
+Only in the version from Google Play's test, which runs nothing between trips. Two things can wake it: leaving the place you stopped, or the
+phone noticing "in a vehicle". The practice phone has shown the second, and can't show the first by itself. This drive shows the first.
+1. Automatic recording on, for drives. Location on and set to "Allow all the time", Wi-Fi on.
+2. Phone settings › Apps › Road Less Travelled › Permissions › **Physical activity › Don't allow.** Now the phone can't tell the app "in a vehicle".
+3. Open the app once: under Automatic recording, "Physical activity" is the only thing that may be wrong, and under "Show … that are fine" it
+   says "Watching for your next trip". Go to the home screen. No notice from the app is showing.
+4. Leave the phone alone for at least half an hour. **Don't open our app, Maps or the weather** until you have parked again.
+5. Note the clock and drive 10 km or more, or let somebody else look at the clock. Parked again, wait six minutes, then open the app.
+6. Automatic recording › **Recently**. Proof is this line, with its time: **"You set off: checking whether it’s a drive or a walk (woken: you left the
+   place you stopped)"**, and after it "Driving confirmed: recording". Its time less the time you set off is how late it was. Write down both, and the kilometres missing at the start.
+7. Allow Physical activity again.
+
+What else it can say: "(woken: in a vehicle)" means that step 2 didn't take, so the drive shows nothing about this. "(the app was opened on the way)": the
+app was opened too soon. No such line: the phone never told the app, and the trip is missing; send the problem report. Google says to expect two
+or three minutes, up to six after the phone has lain still a long time, and that it goes by Wi-Fi and the mobile network, so later out in the country.
+
 **If something is wrong:** Profile › Reliable recording › **Show problem report**. It holds times and events, no
 places. Send it with this page.

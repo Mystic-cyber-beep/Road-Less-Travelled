@@ -118,3 +118,11 @@ What had gone wrong: starting, finishing and the mood were still in the app, on 
 - **Discover map: press any spot and see places near that spot.**
 - **Steps: "I don't see any steps. Where are they?"** They only showed beside a day with a trip on it, and only once "Count my steps" was on. Today's steps belong where they can be seen, trip or no trip.
 - Walks switch: on, on both phones. No old phone or tablet is signed in to the account.
+
+## 2 January, on the map page
+- The new front page (Home B): "Yeah its much better". Keep it as it is.
+- Online backup of walks, notes, photos and pins: Kara thinks they are saved in their own Drive (Profile › Privacy › Export). That file is a copy of one day; it doesn't keep up by itself. Not yet a yes or a no to the online one.
+
+## 2 January: their own photos
+- "I literally go everywhere, and I've also travelled Australia a bit. Can you go through my photos, or the scenic ones… I don't think it matters if there's people in it… find really cool ones."
+- Kara's own scenic photos may be used for places in the app. They put them in a Drive folder, the lead picks, and Kara says yes to each before it goes in, because this repository is public. Place and date are taken out of the file first. Photos with people in them: only if those people are fine with it. No home, no screenshots.

@@ -17,7 +17,8 @@
 
 - ☑️ **The store version is today's app.** What runs between trips, its own look and words, and what the shops would refuse are joined with today's work and pass
   the app's tests. In the store version on Android nothing runs between trips: the phone wakes it. **No real phone has run that yet.** The practice phone
-  (run 117) was woken and opened trips, but the test itself moved the phone wrongly, so the drives have to be run again: `[android store]`.
+  (run 118) recorded its drives by itself when told "in a vehicle", also after being closed or updated. Waking only because the phone left its
+  stopping place isn't proven: one drive on a real Samsung, `docs/PHONE_TEST.md`.
 - ☑️ Starting or joining a family group asks whether to share. An account's photos leave the server before the account does. People keep the settings they have.
 - 📋 **Kara's short list, in order, is at the top of `docs/LAUNCH_CHECKLIST.md`.** Asking 20 people can start today. Don't answer Google's trader question or open a
   payments profile: the exact words come to us first, so Kara's address stays private.
@@ -2989,6 +2990,7 @@ development.
 
 | Date | Session summary |
 |---|---|
+| 2 Jan 2027, the 12-person test, run 118 | 🟡 Store version on the practice phone: everything passed but waking by the zone alone, which a pretend phone can't show. Its check is in two parts now, and the app says when it was the zone ☑️ (in tests). Kara's one drive for it is in `docs/PHONE_TEST.md`. |
 | 2 Jan 2027, the 12-person test, run 117 | 🟡 Store version on the practice phone: the walk passed; its self-starting drives have to be run again, because the test put the phone in two places in turn. Found by it and mended ☑️ (in tests): one wrong place kilometres off could keep a trip nobody took. |
 | 2 Jan 2027, live sharing, night | 📋 The practice-phone run of the trial is ready and not run: the version Kara and Savannah would get, made-up people, a server that exists only for the run. ☑️ Its steps work on a computer. It can't show battery, a locked phone, real reception or two real phones. Still switched off everywhere |
 | 2 Jan 2027, live sharing, evening | ☑️ The independent check said yes to joining it switched off, and to a later two-person trial. Since then, on a computer: switching off gets through however busy it is; sharing won't start near home and ends before it; a last position goes after 5 minutes. 📋 Kara decides how long blocks and reports are kept before more than two people. Nothing switched on, no phone tried |
