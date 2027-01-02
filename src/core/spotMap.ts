@@ -1,6 +1,7 @@
 import { A_FEW, Steps } from './bySteps';
 import type { LonLat } from './geo';
 import { SHAPE } from './lamp';
+import { mapSource } from './mapTiles';
 
 /** The still maps: a place, a day or everywhere somebody has been, in a few flat colours. services/placeMaps.ts draws and keeps them. */
 
@@ -107,7 +108,7 @@ export function spotStyle(look: SpotLook, names?: SpotNames): string {
     version: 8, name: 'A place',
     ...(names ? { glyphs: 'https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf' } : {}),
     sources: {
-      openmaptiles: { type: 'vector', url: 'https://tiles.openfreemap.org/planet' },
+      openmaptiles: mapSource(),
       ...(names ? { clear: { type: 'geojson', data: { type: 'Feature', properties: {}, geometry: { type: 'MultiPoint', coordinates: names.clear } } } } : {}),
     },
     layers: [

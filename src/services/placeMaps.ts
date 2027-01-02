@@ -1,7 +1,7 @@
 import type { StaticMapBoundsOptions, StaticMapCenterOptions } from '@maplibre/maplibre-react-native';
 import * as FileSystem from 'expo-file-system/legacy';
 import { useEffect, useMemo, useState } from 'react';
-import { useWindowDimensions } from 'react-native';
+import { AppState, useWindowDimensions } from 'react-native';
 import { LonLat, bboxOf, simplifySteps } from '../core/geo';
 import { printLook } from '../core/posterMap';
 import { measureTrip } from '../core/recordedLines';
@@ -88,6 +88,29 @@ async function dropOld() {
   try { for (const f of await FileSystem.readDirectoryAsync(DIR)) if (f.endsWith('_dark.png')) await FileSystem.deleteAsync(DIR + f, { idempotent: true }); } catch { /* the phone clears them itself in the end */ }
 }
 let failedAt = 0; // no reception: don't make every pin in a long wall wait its turn to find that out
+/** Pictures on the page that couldn't be drawn. Tried again when the connection is back, and now and then, less and less often. */
+const missing = new Set<() => void>();
+let later: ReturnType<typeof setTimeout> | null = null, apart = 0, deaf: (() => void) | null = null;
+const tryMissing = () => { failedAt = 0; const all = [...missing]; missing.clear(); rest(); all.forEach((f) => f()); };
+const rest = () => { if (later) clearTimeout(later); later = null; deaf?.(); deaf = null; };
+function whenItMay(then: () => void): () => void {
+  missing.add(then);
+  if (!later) {
+    apart = Math.min(apart ? apart * 2 : 61_000, 10 * 60_000);
+    // not from a pocket: then it waits for the app to be looked at
+    const due = () => { if (AppState.currentState === 'active') tryMissing(); else later = setTimeout(due, 61_000); };
+    later = setTimeout(due, apart);
+    let none = false; deaf = (require('@react-native-community/netinfo') as typeof import('@react-native-community/netinfo')).default.addEventListener((s) => { if (s.isConnected === false) none = true; else if (none) { apart = 0; tryMissing(); } });
+  }
+  return () => { missing.delete(then); if (!missing.size) rest(); };
+}
+/** Asks for a picture, and again when it may come, for as long as somebody is looking: what it gives back stops that. */
+export function untilDrawn<T>(make: () => Promise<T | null>, got: (x: T) => void): () => void {
+  let live = true, stop: (() => void) | null = null;
+  const ask = () => { stop = null; make().then((x) => { if (!live) return; if (x) got(x); else stop = whenItMay(ask); }, () => {}); };
+  ask();
+  return () => { live = false; stop?.(); };
+}
 
 type Picture = (Pick<StaticMapBoundsOptions, 'bounds'> | Pick<StaticMapCenterOptions, 'center' | 'zoom'>) & { mapStyle: string; width: number; height: number };
 /** One picture, once: from memory, from the cache, or drawn when its turn comes. */
@@ -120,6 +143,7 @@ async function draw(what: () => Picture | Promise<Picture>, file: string): Promi
   ]).catch(() => null);
   clearTimeout(timer);
   if (!uri) { failedAt = Date.now(); return null; }
+  apart = 0;
   if (uri.startsWith('data:')) return uri;
   try {
     await FileSystem.makeDirectoryAsync(DIR, { intermediates: true }).catch(() => {});
@@ -173,9 +197,7 @@ function usePicture(key: string, make: () => Promise<string | null>): string | n
   const [got, setGot] = useState<{ key: string; uri: string } | null>(null);
   useEffect(() => {
     if (!key) return;
-    let live = true;
-    make().then((uri) => { if (live && uri) setGot({ key, uri }); });
-    return () => { live = false; };
+    return untilDrawn(make, (uri) => setGot({ key, uri }));
   }, [key]);
   useRenewed(key, () => setGot({ key, uri: done.get(key)! }));
   return (key && (done.get(key) ?? old.get(key))) || (got?.key === key ? got.uri : null);
@@ -250,9 +272,7 @@ export function useNamedMap(f: Placed | null, room: Room | null, width: number, 
   const kept = useMemo(() => { const was = f && key && !now ? old.get(key) : null; return was ? stripsOf(f!, width, height).strips.map((x, i) => ({ ...x, uri: fileOf(`${was}${i}`) })) : null; }, [key, now]);
   useEffect(() => {
     if (!key || now) return;
-    let live = true;
-    namedMap(f!, room!, width, height, big, only).then((map) => { if (live && map) setGot({ key, map }); }, () => {});
-    return () => { live = false; };
+    return untilDrawn(() => namedMap(f!, room!, width, height, big, only), (map) => setGot({ key, map }));
   }, [key]);
   return now ?? kept ?? (got?.key === key ? got.map : null);
 }

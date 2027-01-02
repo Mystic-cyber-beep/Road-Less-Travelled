@@ -1,5 +1,6 @@
 import { Steps, straight } from './bySteps';
 import { LonLat, simplifySteps } from './geo';
+import { mapSource } from './mapTiles';
 import { PURPOSE_COLOR_CHOICES } from './purpose';
 import { splitAtDateLine } from './tripStory';
 
@@ -148,7 +149,7 @@ export function quietRoads(l: Look, choices: readonly string[], k = 0.34): any {
 }
 
 // ───────────────────────── the style
-export const TILES = 'https://tiles.openfreemap.org/planet', GLYPHS = 'https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf';
+export const GLYPHS = 'https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf';
 /** Whose map it is, in the words they ask for (their licences require it wherever the map is seen). */
 export const CREDIT = 'OpenFreeMap © OpenMapTiles Data from OpenStreetMap';
 /** The first name layer. Lines the app draws go under it, so names stay readable. Same name as in the everyday style. */
@@ -186,7 +187,7 @@ function build(l: Look): object {
   const isWalk = ['all', road, cls('path')];
   return {
     version: 8, name: `Road Less Travelled: ${l.name}`, glyphs: GLYPHS,
-    sources: { openmaptiles: { type: 'vector', url: TILES } },
+    sources: { openmaptiles: mapSource() },
     layers: [
       { id: 'poster-land', type: 'background', paint: { 'background-color': l.land } },
       area('poster-urban', 'landuse', l.urban, cls('residential', 'suburb', 'neighbourhood', 'commercial', 'industrial', 'retail')),

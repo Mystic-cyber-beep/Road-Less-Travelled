@@ -2,6 +2,7 @@
  * Day or night maps (services/mapStyle.ts): its own setting, safe for people already using the app; the night
  * map can be read; an area saved for offline covers it; and the bars, tabs and cards around it suit every theme.
  */
+import { MAP_LIST, mapSource } from '../core/mapTiles';
 import fs from 'fs';
 import path from 'path';
 import { segmentPlan } from '../core/segments';
@@ -68,11 +69,14 @@ describe('the setting', () => {
   });
 });
 
+/** The app puts the address of the map's pieces in, where the tool leaves the list of them (core/mapTiles.ts). */
+const put = (s: any) => ({ ...s, sources: { ...s.sources, openmaptiles: mapSource() } });
+
 describe('the night map', () => {
   test('is what the tool builds from OpenFreeMap’s own style, and is only put into words once', () => {
-    expect(style).toEqual(night(liberty));
+    expect(style).toEqual(put(night(liberty)));
     expect(nightStyle()).toBe(styleFor(true)); // the same text each time, so the phone never rebuilds it
-    expect(JSON.parse(dayStyle())).toEqual(day(liberty));
+    expect(JSON.parse(dayStyle())).toEqual(put(day(liberty)));
     expect(dayStyle()).toBe(styleFor(false));
     expect(JSON.parse(dayStyle()).layers.length).toBe(liberty.layers.length - QUIET.length - NUMBERS.length); // only bus stops, small shops and road numbers are left out
     expect([styleFor(false), styleFor(false, true), styleFor(true, true)]).toEqual([dayStyle(), spareStyle(), nightStyle()]);
@@ -90,7 +94,7 @@ describe('the night map', () => {
 
   test('uses exactly the day map’s tiles, lettering and icons, so a saved area covers both', () => {
     const at = (s: any) => JSON.parse(JSON.stringify(s).replaceAll('__TILEJSON_DOMAIN__', HOST));
-    expect(style.sources).toEqual({ openmaptiles: at(liberty.sources.openmaptiles) });
+    expect(style.sources).toEqual({ openmaptiles: mapSource() }); expect(at(liberty.sources.openmaptiles).url).toBe(MAP_LIST); expect(JSON.parse(dayStyle()).sources.openmaptiles).toEqual(mapSource());
     expect([style.glyphs, style.sprite]).toEqual([at(liberty.glyphs), at(liberty.sprite)]);
     const fonts = (s: any) => new Set(s.layers.flatMap((l: any) => l.layout?.['text-font'] ?? []));
     for (const f of fonts(style)) expect(fonts(liberty).has(f)).toBe(true);
