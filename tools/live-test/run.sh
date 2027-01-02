@@ -14,7 +14,7 @@ grep -q ready "$OUT/server.txt" || { cat "$OUT/server.txt"; exit 1; }
 if [ "$OS" = android ]; then
   SERVER=http://10.0.2.2:8787; WHO=kara-android
   # root, before anything talks to the phone (it drops every connection): for the pinch and the clock in 34 and 35
-  [[ " ${ONLY:-} " != *" 34-day-drive "* && " ${ONLY:-} " != *" 38-discover-map "* ]] || { adb root > /dev/null 2>&1; sleep 5; adb wait-for-device; }
+  [[ " ${ONLY:-} " != *" 34-day-drive "* && " ${ONLY:-} " != *" 38-discover-map "* && " ${ONLY:-} " != *" 16-home "* ]] || { adb root > /dev/null 2>&1; sleep 5; adb wait-for-device; }
   adb install -r -g "$APP"
   adb reverse tcp:8788 tcp:8788 # the made-up driver hears the app over the cable, so with no signal too (22-directions)
   adb logcat -G 8M; adb logcat -c; adb logcat -v time > "$OUT/logcat.txt" 2>/dev/null & LOG=$!
@@ -25,6 +25,13 @@ if [ "$OS" = android ]; then
   adb shell settings put secure immersive_mode_confirmations confirmed # Android's own "Viewing full screen", shown once, covers the app
   adb shell locksettings set-disabled true || true # waking the screen goes straight back to the app
   place() { adb emu geo fix "$2" "$1" 0 10 ${3:-} > /dev/null 2>&1; }
+  # the rough network position a real phone also has: all that the app's quick look asks for, and a pretend phone without it has none until something records
+  # (runs 105 to 111). As in pictures.sh. Only for the parts about what is near, by themselves
+  if [[ " ${ONLY:-} " = *" 38-discover-map "* || " ${ONLY:-} " = *" 16-home "* ]]; then
+    net() { adb shell "su shell cmd location providers $*" 2>&1; }
+    adb shell appops set com.android.shell android:mock_location allow; net add-test-provider network; net set-test-provider-enabled network true
+    place() { adb emu geo fix "$2" "$1" 0 10 ${3:-} > /dev/null 2>&1; net set-test-provider-location network --location "$1,$2" --accuracy 12 > /dev/null; }
+  fi
   DEV=()
 else
   SERVER=http://localhost:8787; WHO=kara-iphone
