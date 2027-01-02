@@ -104,7 +104,10 @@ d('the trial', () => {
     expect((Math.max(...ends) - Math.min(...ends)) * 91_300).toBeGreaterThan(40);
     // the same area every time, and it isn't round home
     const area = await ana.db.kvGet<any[]>('live:quiet', []); expect(area).toHaveLength(1); expect(Math.hypot((area[0].at[0] - 138.60123) * 91_300, (area[0].at[1] + 34.90123) * 110_900)).toBeGreaterThan(240);
-    for (const lon of ends) expect((lon - area[0].at[0]) * 91_300).toBeGreaterThan(Math.sqrt(Math.max(0, area[0].r ** 2 - ((area[0].at[1] + 34.9) * 110_900) ** 2)) - 5);
+    // (it is noticed at the first place inside, which can be one step in: 27 m. Nothing from inside the area is ever sent)
+    for (const lon of ends) expect((lon - area[0].at[0]) * 91_300).toBeGreaterThan(Math.sqrt(Math.max(0, area[0].r ** 2 - ((area[0].at[1] + 34.9) * 110_900) ** 2)) - 28);
+    const posts = sent.slice(n).filter((m) => m.fn === 'live_post').map((m) => m.body.p); expect(posts.length).toBeGreaterThan(20);
+    for (const p of posts) expect(Math.hypot((p.lon - area[0].at[0]) * 91_300, (p.lat - area[0].at[1]) * 110_900)).toBeGreaterThan(area[0].r - 5);
   });
 
   test('at a meet-up only their own sharing stops: the place and the other person carry on, and it looks like any Stop', async () => {
@@ -169,7 +172,7 @@ d('the trial', () => {
     const NUMBERS = new Set([60, 720, -34.95, 138.65, -34.8, 138.7]), numbers = (o: any): number[] => (typeof o === 'number' ? [o] : o && typeof o === 'object' ? Object.values(o).flatMap(numbers) : []), words = (o: any, k: string): any[] => (o && typeof o === 'object' ? Object.entries(o).flatMap(([n, v]) => (n === k ? [v] : words(v, k))) : []);
     for (const m of sent) if (m.fn !== 'live_post') { expect(numbers(m.body).filter((n) => !NUMBERS.has(n))).toEqual([]); for (const [k, ok] of [['name', ['Ana', 'Ben', 'Test Kiosk', null]], ['color', ['#3A86FF']], ['marker', [...look]], ['note', [null]], ['title', [null]]] as const) expect(words(m.body, k).filter((v) => !(ok as readonly any[]).includes(v))).toEqual([]); }
     // what is asked for with them that isn't on the list doesn't go, even if a screen passes it on by mistake
-    const n = sent.length; await ana.live.setMeeting(ana.live.liveState().sessions[0].id, { lat: -34.951, lon: 138.651, name: 'x', note: null, home: 1234, fromHome: 900 } as any); expect(JSON.stringify(sent.slice(n))).not.toMatch(/home|1234|900/i);
+    const n = sent.length; await ana.live.setMeeting(ana.live.liveState().sessions[0].id, { lat: -34.951, lon: 138.651, name: 'x', note: null, home: 73519.25, fromHome: 88642.75 } as any); expect(JSON.stringify(sent.slice(n))).not.toMatch(/home|73519\.25|88642\.75/i);
     // nothing near either home ever went out, nor the made-up street, nor the areas, nor the phone's own secret to anybody but the sharing server
     const secret = new Set(sent.map((m) => m.headers['x-rlt-device']));
     expect(out.filter((x) => /138\.60[0-6]|34\.901|made-up street|own:places|ownPlaces|live:quiet/.test(x))).toEqual([]); expect(out.filter((x) => [...secret].some((k) => x.includes(k)))).toEqual([]);
