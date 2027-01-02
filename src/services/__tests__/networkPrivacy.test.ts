@@ -201,9 +201,9 @@ test('what the drive in a walkthrough reports goes only to the computer it runs 
   expect([...code.matchAll(/https?:\/\/[^'"`]+/g)].map((x) => x[0])).toEqual(['http://localhost:8788/nav-told']);
   expect([...code.matchAll(/fetch\((\w+)/g)].map((x) => x[1])).toEqual(['TO']);
   // only a walkthrough's build (EXPO_PUBLIC_SAMPLE_DATA) ever loads it
-  for (const f of ['guidance', 'phoneRoutes']) for (const line of readFileSync(`src/services/${f}.ts`, 'utf8').split('\n').filter((l) => l.includes('./driveCheck'))) expect(line.trim()).toMatch(/^if \(TRACING\) /);
+  for (const f of ['guidance', 'phoneRoutes', 'voice']) for (const line of readFileSync(`src/services/${f}.ts`, 'utf8').split('\n').filter((l) => l.includes('./driveCheck'))) expect(line.trim()).toMatch(/^if \(TRACING\) /);
   const { readdirSync } = require('fs') as typeof import('fs');
-  expect((readdirSync('src', { recursive: true }) as string[]).map((f) => f.replace(/\\/g, '/')).filter((f) => /\.tsx?$/.test(f) && !f.includes('__tests__') && readFileSync(`src/${f}`, 'utf8').includes('/driveCheck')).sort()).toEqual(['services/guidance.ts', 'services/phoneRoutes.ts']);
+  expect((readdirSync('src', { recursive: true }) as string[]).map((f) => f.replace(/\\/g, '/')).filter((f) => /\.tsx?$/.test(f) && !f.includes('__tests__') && readFileSync(`src/${f}`, 'utf8').includes('/driveCheck')).sort()).toEqual(['services/guidance.ts', 'services/phoneRoutes.ts', 'services/voice.ts']);
 });
 
 test('the copy online of walks, notes, photos and pins goes to its own table and store only, and what is promised to stay here isn’t in it', () => {

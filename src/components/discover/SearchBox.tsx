@@ -6,7 +6,7 @@ import { fmtKm } from '../../core/units';
 import { PlaceSearch } from '../../hooks/usePlaceSearch';
 import { FoundPlace, whereIs } from '../../services/placeSearch';
 import { useTheme } from '../../theme';
-import { SearchHelp } from '../SearchHelp';
+import { SearchSays } from '../SearchHelp';
 import { Divider, T } from '../ui';
 
 /** The one search box: any place in the world. Beside it, the way back to the places near them. */
@@ -32,8 +32,8 @@ export function Results({ s, me, foot, onPick, onSpelling }: { s: PlaceSearch; m
   const t = useTheme();
   return (
     <View style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, backgroundColor: t.bg }}>
-      <SearchHelp pad={16} note={s.note} offline={s.state === 'offline'} spellings={s.found.spellings} onRetry={s.press} onSpelling={onSpelling} />
-      <FlatList data={s.found.list} keyExtractor={(p) => p.id} keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingTop: 6, paddingBottom: foot }} ItemSeparatorComponent={() => <View style={{ marginHorizontal: 16 }}><Divider /></View>}
+      <SearchSays pad={16} s={s} onSpelling={onSpelling} />
+      <FlatList data={s.found.list} ListFooterComponent={<SearchSays under pad={16} s={s} onSpelling={onSpelling} />} keyExtractor={(p) => p.id} keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingTop: 6, paddingBottom: foot }} ItemSeparatorComponent={() => <View style={{ marginHorizontal: 16 }}><Divider /></View>}
         renderItem={({ item: p }) => {
           const where = whereIs(p, me && p.distance != null ? `${fmtKm(p.distance)} away` : null);
           return (

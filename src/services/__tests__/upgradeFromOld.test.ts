@@ -129,7 +129,7 @@ const expectPins = async (m: M) => {
 };
 
 beforeAll(() => { Date.now = () => now; });
-afterAll(async () => { Date.now = realNow; await new Promise((r) => setTimeout(r, 12_500)); }); // the app's own delayed start-up jobs
+afterAll(async () => { Date.now = realNow; await new Promise((r) => setTimeout(r, 22_000)); }, 40_000); // the app's own delayed start-up jobs
 
 test('from the very first version, switched off at any step of the upgrade itself: every trip, point and find is kept', async () => {
   const src = nodeFs.readFileSync(path.resolve(__dirname, '../../data/db.ts'), 'utf8'), first = /\/\/ v1\n\s*`([\s\S]*?)`/.exec(src)![1];

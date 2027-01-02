@@ -34,6 +34,8 @@ import java.util.Locale
 class VoiceModule : Module() {
   private class Job(val id: String, val text: String, val voice: String?, val language: String?, val rate: Float, val phone: Boolean, val promise: Promise) {
     var file: File? = null; var from: String? = null; var again = false; var over = false
+    /** said back with the answer: a file on the phone's own speaker, or the voice itself; and that it did begin */
+    var by = "live"; var began = false
   }
 
   private val thread = HandlerThread("rlt-voice").apply { start() }
@@ -72,6 +74,18 @@ class VoiceModule : Module() {
         job?.let { finish(it, "newer") }
         job = j
         begin(j)
+      }
+      Unit
+    }
+
+    /** Lines made once and kept on the phone, one after the other as one line: a character's voice (docs/voices). */
+    AsyncFunction("play") { files: List<String>, phone: Boolean, promise: Promise ->
+      busy.incrementAndGet()
+      val j = Job("rlt-${System.nanoTime()}", "", null, null, 1f, phone, promise)
+      on({ finish(j, "failed") }) {
+        job?.let { finish(it, "newer") }
+        job = j
+        if (files.isEmpty()) finish(j, "failed") else { j.by = "clips"; hold(); later(j, 45_000) { finish(j, "failed") }; clip(j, files, 0) }
       }
       Unit
     }
@@ -202,13 +216,32 @@ class VoiceModule : Module() {
     p.prepare()
     if (Build.VERSION.SDK_INT >= 28) outputs().firstOrNull { it.type == AudioDeviceInfo.TYPE_BUILTIN_SPEAKER }?.let { p.setPreferredDevice(it) }
     p.start()
+    j.by = "file"; j.began = true
     // where it really came out, as Android tells it
     if (Build.VERSION.SDK_INT >= 28) later(j, 300) { try { j.from = player?.routedDevice?.let { kind(it.type) } } catch (_: Exception) { } }
   }
 
+  private fun clip(j: Job, files: List<String>, i: Int) {
+    val was = player
+    if (i >= files.size) { finish(j, "said"); return }
+    val c = context ?: return finish(j, "failed")
+    val p = MediaPlayer()
+    player = p
+    try { was?.release() } catch (_: Exception) { }
+    p.setAudioAttributes(guidance)
+    p.setOnCompletionListener { on { if (player === p) clip(j, files, i + 1) } }
+    p.setOnErrorListener { _, _, _ -> on { if (player === p) finish(j, "failed") }; true }
+    p.setDataSource(c, Uri.parse(files[i]))
+    p.prepare()
+    if (j.phone && Build.VERSION.SDK_INT >= 28) outputs().firstOrNull { it.type == AudioDeviceInfo.TYPE_BUILTIN_SPEAKER }?.let { p.setPreferredDevice(it) }
+    p.start()
+    j.began = true
+    if (i == 0 && Build.VERSION.SDK_INT >= 28) later(j, 200) { try { j.from = player?.routedDevice?.let { kind(it.type) } } catch (_: Exception) { } }
+  }
+
   private inner class Told : UtteranceProgressListener() {
     private fun of(id: String?, f: (Job) -> Unit) = on { job?.let { if (it.id == id && !it.over) f(it) } }
-    override fun onStart(id: String?) {}
+    override fun onStart(id: String?) = of(id) { if (it.file == null) it.began = true }
     override fun onDone(id: String?) = of(id) { if (it.file != null) play(it) else finish(it, "said") }
     @Deprecated("Android asks for it all the same")
     override fun onError(id: String?) = of(id) { finish(it, if (it.voice != null) "voice" else "failed") }
@@ -244,6 +277,6 @@ class VoiceModule : Module() {
     drop(j)
     letGo()
     busy.decrementAndGet()
-    j.promise.resolve(mapOf("how" to how, "from" to j.from))
+    j.promise.resolve(mapOf("how" to how, "from" to j.from, "by" to j.by, "began" to j.began))
   }
 }

@@ -6,6 +6,7 @@
 # (An iPhone simulator can't be locked: there the app goes behind the home screen instead, and only the road and map servers are lost.)
 # Kara's first job from 2 January: this has to pass on both phones before directions go in a version for her to try with a passenger.
 appId: app.roadlesstravelled
+# 3 Jan: again on both, since rows already found stay where they are (run 153)
 ---
 - runFlow: fresh.yaml
 - runScript: { file: step.js, env: { STEP: 'nav-new' } }

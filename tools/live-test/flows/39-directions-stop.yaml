@@ -40,7 +40,9 @@ appId: app.roadlesstravelled
       - assertNotVisible: 'Voice for directions, My phone.s voice'
 - runFlow: { when: { visible: 'Press one to hear it.*' }, commands: [{ tapOn: { text: 'Back', index: 0, retryTapIfNoChange: false } }] }
 # where it speaks, and the line that tries it
-- scrollUntilVisible: { element: { text: 'Hear it.*' }, direction: DOWN, timeout: 20000 }
+# (brought to the middle: half of it under the fixed part at the bottom is enough for "visible", and the press lands on Start; run 153)
+- scrollUntilVisible: { element: { text: 'Hear it.*' }, direction: DOWN, centerElement: true, timeout: 20000 }
+- waitForAnimationToEnd: { timeout: 3000 }
 - assertVisible: 'Speak from this phone'
 - tapOn: { text: 'Hear it.*', retryTapIfNoChange: false }
 - extendedWaitUntil: { visible: '.*(speaking|itself|turned right down|no voice ready|wouldn.t play it|connected to).*', timeout: 20000 }

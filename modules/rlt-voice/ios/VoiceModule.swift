@@ -9,7 +9,14 @@ public class VoiceModule: Module {
   private let ears = Told()
   private var waiting: Promise?
   private var from = "other"
+  /// it did begin to speak, and in whose sound session: said back with the answer
+  private var began = false
+  private var by = "system"
   private var held = false
+  /// a line made of sounds kept on the phone: the one playing, and the ones after it
+  private var player: AVAudioPlayer?
+  private var after: [URL] = []
+  private var line = 0
   private var before: (AVAudioSession.Category, AVAudioSession.Mode, AVAudioSession.CategoryOptions)?
 
   public func definition() -> ModuleDefinition {
@@ -17,6 +24,12 @@ public class VoiceModule: Module {
 
     OnCreate {
       self.ears.ended = { [weak self] in self?.finish("said") }
+      // where it comes out is only sure once it is coming out
+      self.ears.started = { [weak self] in self?.began = true; self?.from = self?.route() ?? "other" }
+      self.ears.played = { [weak self] p, ok in
+        guard let self, self.player === p else { return }
+        if ok { self.next() } else { self.finish("failed") }
+      }
       self.voice.delegate = self.ears
     }
 
@@ -37,9 +50,13 @@ public class VoiceModule: Module {
       self.say(text, chosen, language, rate, phone, promise)
     }.runOnQueue(.main)
 
+    AsyncFunction("play") { (files: [String], phone: Bool, promise: Promise) in
+      self.play(files, phone, promise)
+    }.runOnQueue(.main)
+
     AsyncFunction("stop") { self.stop("stopped") }.runOnQueue(.main)
 
-    Function("speaking") { () -> Bool in self.voice.isSpeaking }
+    Function("speaking") { () -> Bool in self.voice.isSpeaking || self.player != nil }
 
     OnDestroy { DispatchQueue.main.async { self.stop("stopped") } }
   }
@@ -56,11 +73,44 @@ public class VoiceModule: Module {
     voice.usesApplicationAudioSession = held
     waiting = promise
     ears.mine = u
-    from = AVAudioSession.sharedInstance().currentRoute.outputs.first.map { self.kind($0.portType) } ?? "other"
+    from = route()
+    began = false
+    by = held ? "app" : "system"
     voice.speak(u)
     // a phone call can end it without a word to us
     DispatchQueue.main.asyncAfter(deadline: .now() + 45) { [weak self] in if let self, self.ears.mine === u { self.stop("failed") } }
   }
+
+  /// Lines made once and kept on the phone, one after the other as one line: a character's voice (docs/voices).
+  private func play(_ files: [String], _ phone: Bool, _ promise: Promise) {
+    stop("newer")
+    let urls = files.compactMap { URL(string: $0) }
+    guard !urls.isEmpty, urls.count == files.count else { promise.resolve(["how": "failed"]); return }
+    hold(phone)
+    waiting = promise
+    ears.mine = nil
+    from = route()
+    began = false
+    by = "clips"
+    after = urls
+    next()
+    let first = player
+    line += 1
+    let mine = line
+    // a phone call pauses it without a word to us
+    if first != nil { DispatchQueue.main.asyncAfter(deadline: .now() + 45) { [weak self] in if let self, self.line == mine, self.player != nil { self.stop("failed") } } }
+  }
+  private func next() {
+    guard !after.isEmpty else { finish("said"); return }
+    let url = after.removeFirst()
+    guard let p = try? AVAudioPlayer(contentsOf: url) else { finish("failed"); return }
+    p.delegate = ears
+    player = p
+    guard p.play() else { finish("failed"); return }
+    if !began { began = true; from = route() }
+  }
+
+  private func route() -> String { AVAudioSession.sharedInstance().currentRoute.outputs.first.map { self.kind($0.portType) } ?? "other" }
 
   private func kind(_ p: AVAudioSession.Port) -> String {
     switch p {
@@ -99,19 +149,25 @@ public class VoiceModule: Module {
   private func stop(_ how: String) {
     guard waiting != nil else { return }
     ears.mine = nil
+    line += 1
     voice.stopSpeaking(at: .immediate)
+    player?.stop()
     finish(how)
   }
   private func finish(_ how: String) {
     guard let p = waiting else { return }
     waiting = nil
+    player = nil
+    after = []
     letGo()
-    p.resolve(["how": how, "from": from])
+    p.resolve(["how": how, "from": from, "by": by, "began": began])
   }
 }
 
-private class Told: NSObject, AVSpeechSynthesizerDelegate {
+private class Told: NSObject, AVSpeechSynthesizerDelegate, AVAudioPlayerDelegate {
+  var played: ((AVAudioPlayer, Bool) -> Void)?
   var ended: (() -> Void)?
+  var started: (() -> Void)?
   var mine: AVSpeechUtterance?
   private func end(_ u: AVSpeechUtterance) {
     DispatchQueue.main.async {
@@ -119,6 +175,12 @@ private class Told: NSObject, AVSpeechSynthesizerDelegate {
       self.mine = nil
       self.ended?()
     }
+  }
+  func audioPlayerDidFinishPlaying(_ player: AVAudioPlayer, successfully flag: Bool) {
+    DispatchQueue.main.async { self.played?(player, flag) }
+  }
+  func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didStart utterance: AVSpeechUtterance) {
+    DispatchQueue.main.async { if utterance === self.mine { self.started?() } }
   }
   func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didFinish utterance: AVSpeechUtterance) { end(utterance) }
   func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didCancel utterance: AVSpeechUtterance) { end(utterance) }
