@@ -33,6 +33,7 @@ import { FoundPlace, Things, blend, findThings, searchAll, searchApp, searchSave
 import { boxAround } from './places';
 import { knownOf, knownOfTown, pickNamed, soundsOfPlace, townAt, townSaid } from './placeTalk';
 import { verdictFor } from './recommend';
+import { seaNoteFor } from './seaNote';
 import { routeInTime, routeProvider } from './routing';
 import { hush, say, setMuted, speaking } from './voice';
 
@@ -224,13 +225,15 @@ function put(list: Spot[], line: string, more: Left['more'] = null): Reply {
 
 /** A beach found by the map, or by its name, is offered with what we know is dangerous there. The same words for several are said once. */
 function careAt(list: Spot[]): string {
-  const said: { at: string; warn: string }[] = [];
+  const said: { at: string; warn: string; /** of the whole coast, not of this beach */ coast: boolean }[] = [];
   for (const p of list) {
-    if (!speaksOfWater(p.name)) continue;
+    const beach = p.place?.kind === 'beach' || !!p.place?.also?.includes('beach'); if (!beach && !speaksOfWater(p.name)) continue;
+    // "Horseshoe Bay" is a beach too, though its name doesn't say so
+    const name = speaksOfWater(p.name) ? p.name : `${p.name} beach`;
     const k: Known = knownOf((p.place ?? { id: '', name: p.name, lonlat: p.lonlat, kind: 'beach' }) as Ours);
-    for (const warn of split(withWarnings(k, p.name).slice(p.name.length))) if (!said.some((x) => x.warn === warn)) said.push({ at: p.name, warn });
+    for (const warn of split(withWarnings(k, name).slice(name.length))) if (!said.some((x) => x.warn === warn)) said.push({ at: p.name, warn, coast: warn === k.sea });
   }
-  return said.map((x) => ` ${list.length > 1 && !/algal/.test(x.warn) ? `At ${x.at}: ` : ''}${x.warn}`).join('');
+  return said.map((x) => ` ${list.length > 1 && !x.coast ? `At ${x.at}: ` : ''}${x.warn}`).join('');
 }
 /** Up to three, each with how far and which way. */
 async function nearest(m: Extract<Meant, { do: 'near' }>, w: Where, urgent = false): Promise<Reply> {
@@ -321,14 +324,14 @@ function byItsName(said: string, me: LonLat | null): { spot: Spot; close: boolea
   return best && { spot: { name: placeLabel(best.place), lonlat: best.place.lonlat, place: best.place }, close: best.close, loose: !best.close && foldName(best.place.name) !== n };
 }
 async function tell(here: Spot, fact: Extract<Meant, { do: 'fact' }> | null, unsure = ''): Promise<Reply> {
-  const town = here.place ? null : townAt(here.name, here.lonlat), k = here.place ? knownOf(here.place) : town ? knownOfTown(town) : { name: here.name };
+  const town = here.place ? null : townAt(here.name, here.lonlat), k = here.place ? knownOf(here.place) : town ? knownOfTown(town) : speaksOfWater(here.name) ? { name: here.name, sea: seaNoteFor({ id: '', name: here.name, lonlat: here.lonlat, kind: 'beach' }) } : { name: here.name };
   const toward = guidance()?.trip.name === here.name, yes = toward ? null : () => go(here);
   // going there is asked last, so that is what a plain "yes" answers
   const ending = (more: number) => (toward ? 'Anything else?' : more ? 'Anything else? Or shall I take you there?' : 'Shall I take you there?');
   const keep = (more: string[]) => { left = { at: Date.now(), offered: [here], about: here, yes, more: more.length ? async () => { keep(more.slice(1)); return offer(`${more[0]} ${more.length > 1 ? '' : 'That’s all I know. '}${ending(more.length - 1)}`); } : null }; };
   const all = aboutIt(k), end = ending(all?.more.length ?? 0); keep(all ? all.more : []);
   if (fact) return offer(`${unsure}${aboutTopic(k, fact.topic)} ${end}`);
-  return all ? offer(`${unsure}${all.first} ${end}`) : offer(`${here.name} is on my map, but I don’t know what’s there. Check before you go. ${end}`);
+  return all ? offer(`${unsure}${all.first} ${end}`) : offer(`${withWarnings(k, `${here.name} is on my map, but I don’t know what’s there. Check before you go.`)} ${end}`);
 }
 // ——— going there
 let stopper: AbortController | null = null;

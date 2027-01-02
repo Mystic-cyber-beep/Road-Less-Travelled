@@ -16,6 +16,7 @@ import { asPlace, catalogue, catalogueIn, catalogueSameAs, regionLabel, visitNot
 import { Closer, beenNear } from './closer';
 import { ClosedInfo, closureFor } from './closures';
 import { arrivalFor, asCuratedPlace, curatedDestinations, curatedFor, driveTo, plannerNote } from './curation';
+import { seaLineFor } from './seaNote';
 import { Discover, awayWords, discoverPicks, goodPhoto, tellPick } from './discoverPicks';
 import { scenicPlaces } from './outings';
 import { GalleryPhoto, fileKey, goodPhotos } from './placeGallery';
@@ -216,7 +217,7 @@ function chosen(f: FoundPlace, list: Spot[], me: LonLat | null, all: Place[]): S
 export function openedFrom(s: Spot) {
   if (!s.place) return;
   const cur = curatedFor(s.place), access = cur ? plannerNote(cur).access : visitNote(s.place), way = arrivalFor(s.place);
-  tellPick({ place: s.place, min: 999, when: s.how, line: s.why, why: s.shut ? firstLine(cur?.curation.why ?? s.place.info.description ?? '') : s.why, photo: s.photo, notes: access && !s.shut ? [access] : [], arrival: way?.label ?? null, foot: null, easy: [], today: null });
+  tellPick({ place: s.place, min: 999, when: s.how, line: s.why, why: s.shut ? firstLine(cur?.curation.why ?? s.place.info.description ?? '') : s.why, photo: s.photo, notes: s.shut ? [] : [access, seaLineFor(s.place)].filter((x): x is string => !!x), arrival: way?.label ?? null, foot: null, easy: [], today: null });
 }
 const itself = (a: Pick<Area, 'name' | 'lonlat'>, me: LonLat | null, detail = ''): Spot => {
   const min = me ? legEstimate(me, a.lonlat).min : null;

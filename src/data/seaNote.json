@@ -1,0 +1,84 @@
+{
+ "about": "One warning for every salt-water place in South Australia that invites people to the water, kept here once so it can be refreshed or taken away in one place. To refresh it: read the page again and change `says` and `at`. To take it away: make `note` null. A page that says nothing about a place is not a page that says it is clear, and nothing here ever says so. `sea` are places other than beaches whose words bring people to the sea, `fresh` are ones whose water is a river, lake, pond or none. A beach is taken to be on the sea unless it is in `fresh` or `inland`.",
+ "note": {
+  "says": "In January 2027 parts of the state’s coast had an algal bloom: keep out of foam and discoloured water.",
+  "page": "https://southaustralia.com/alerts/algal-bloom",
+  "by": "South Australian Tourism Commission",
+  "at": "2027-01-02"
+ },
+ "area": [
+  129,
+  -38.1,
+  141.003,
+  -31
+ ],
+ "inland": [
+  [
+   138.9,
+   -35.53,
+   141.003,
+   -31
+  ],
+  [
+   138.7,
+   -35.3,
+   138.9,
+   -31
+  ]
+ ],
+ "sea": {
+  "curated:ingalalla-falls": "its words send people to swim at Second Valley",
+  "curated:innes-np": "Innes National Park",
+  "osm:r541798": "Innes National Park",
+  "curated:moana-ochre-point": "Ochre Point, Moana",
+  "osm:w59064715": "Ochre Point, Moana",
+  "curated:canunda-np": "Canunda National Park",
+  "curated:robe-obelisk": "Obelisk Lookout, Robe",
+  "curated:cape-willoughby": "Cape Willoughby",
+  "curated:hallett-cove-cp": "Hallett Cove",
+  "osm:r13946236": "Encounter Marine Park",
+  "osm:r9136744": "Adelaide International Bird Sanctuary",
+  "osm:n316602185": "Hobart Memorial Lookout",
+  "osm:n9456850917": "Whale Lookout, above Kings Beach",
+  "osm:n9287141418": "Aaron Creek Beach",
+  "osm:r3311305": "Coorong National Park",
+  "osm:r7247030": "Newland Head",
+  "osm:n12164832289": "Rossiters Point",
+  "osm:n3399362577": "Salmon Beach",
+  "osm:w99833786": "Troubridge Island",
+  "osm:n11756864383": "Brown Beach",
+  "osm:n6404877763": "Vivonne Bay",
+  "osm:n14206280635": "Reeves Jetty Ruin",
+  "osm:r812876": "Flinders Chase",
+  "osm:r1013440": "Seal Bay",
+  "osm:r1013450": "Lashmar",
+  "osm:n11742877388": "Granites Beach",
+  "osm:r6728473": "Piccaninnie Ponds, for its beach",
+  "osm:r954167": "Coffin Bay",
+  "osm:r954175": "Lincoln National Park",
+  "pick:aldinga-scrub": "Aldinga Scrub",
+  "pick:admirals-arch": "Admirals Arch",
+  "pick:tennyson-dunes": "Tennyson Dunes",
+  "pick:garden-island-foreshore": "Garden Island",
+  "pick:angus-neill-reserve": "Angus Neill Reserve, by Seacliff beach",
+  "pick:jubilee-park-port-noarlunga": "Jubilee Park, Port Noarlunga",
+  "pick:deep-creek-np": "Deep Creek, for its beaches",
+  "town:victor-harbor": "Victor Harbor",
+  "town:port-elliot": "Port Elliot",
+  "town:robe": "Robe",
+  "town:goolwa": "Goolwa, for Goolwa Beach",
+  "town:mclaren-vale": "McLaren Vale, for the beaches near it",
+  "town:port-adelaide": "Port Adelaide"
+ },
+ "fresh": {
+  "osm:r551775": "Ewens Ponds, fresh ponds",
+  "curated:ewens-ponds": "Ewens Ponds, fresh ponds",
+  "osm:w1011542946": "Happy Valley Reservoir",
+  "osm:n4958330212": "Kangaroo Reef Mine, not a reef in the sea",
+  "osm:n1722834719": "Hindmarsh Falls, in the hills",
+  "osm:n1115000383": "Little Blue Lake, a sinkhole",
+  "pick:bristow-smith-reserve": "Bristow Smith Reserve, a river beach",
+  "pick:myponga-reservoir": "Myponga Reservoir",
+  "osm:w143667159": "a landing on the Glenelg River"
+ }
+}
