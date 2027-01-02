@@ -126,3 +126,13 @@ What had gone wrong: starting, finishing and the mood were still in the app, on 
 ## 2 January: their own photos
 - "I literally go everywhere, and I've also travelled Australia a bit. Can you go through my photos, or the scenic ones… I don't think it matters if there's people in it… find really cool ones."
 - Kara's own scenic photos may be used for places in the app. They put them in a Drive folder, the lead picks, and Kara says yes to each before it goes in, because this repository is public. Place and date are taken out of the file first. Photos with people in them: only if those people are fine with it. No home, no screenshots.
+
+## 2 January, more answers on the map page
+- Walks, notes, trip photos and pins saving online by themselves: **yes**. Built and proven first; Kara is asked again right before it is switched on at the server.
+- Walks start by themselves for everybody who turns on drives: "I think so".
+- The road is gold in the daytime too, on drives people share: **yes**.
+- Photo of the week: **Second Valley**, and not the Mount Lofty one.
+- More food needs, like dairy-free and nuts: **yes**.
+- "Create shareable adventure" and "remind me to head back": Kara asked what they are for. Explained, not decided.
+- Project private on GitHub: "Does it matter?" Explained, not decided.
+- Testers: Kara doesn't know 12 people who would use it, and may ask people from Instagram. "We have to have it perfect, coz it fucks up on them, they wont use it." So nobody is asked until it is solid.
