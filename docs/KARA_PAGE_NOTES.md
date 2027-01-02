@@ -148,3 +148,4 @@ What had gone wrong: starting, finishing and the mood were still in the app, on 
 - **Street lights: old-school ones with a lantern at the top.** "Considering that's meant to be like a big feature of it, right now it looks pretty drawn on." Seedream may be used for the picture, through the tool Connor has; no sign-up or payment without Kara's yes.
 - Widgets could be better and more up to date: on hold until the Seedream pictures.
 - Kara wants Connor added to the iPhone beta now, so he gets every update like Savannah (said 2 January). Kara adds him. The live map with him still needs its own yes, when it is ready.
+- A design judge went over every page on 2 January and gave it 5 out of 10, the idea 9. In order: lantern lights and movement; one night everywhere; gold from high up; the page for one trip; waiting and no reception; the first opening. Visible redesigns are shown to Kara as before and after pictures before they are joined.
