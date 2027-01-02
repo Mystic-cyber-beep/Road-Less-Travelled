@@ -3,7 +3,7 @@ import { paceNow } from '../calm';
 import { GLIDE, Moving, MoveItem, PITCH, calmCam, chaseZoom, glideOf, metresPerPx, onScreen, pathOf, placeAt, runAt, tickOf } from '../chase';
 import { straight } from '../bySteps';
 import { linesOf, reached } from '../replayLamps';
-import { ARM, KEPT, NEAREST, POP, StandingLamp, grownBy, justOne, halfWide, passedBy, popAt, standSteps, standWholeSteps, tall, viewOfChase } from '../standingLamps';
+import { KEPT, NEAREST, POP, StandingLamp, grownBy, justOne, halfWide, passedBy, popAt, standSteps, standWholeSteps, tall, viewOfChase } from '../standingLamps';
 import { Mode, SPEEDS, Speed, StoryLeg, TrackPoint, buildTimeline } from '../tripStory';
 
 /** Kara: 'I want them to look elegantly good, cute'. Evenly along one side, never over the trail, and none ahead. */
@@ -39,7 +39,7 @@ function look(tl: ReturnType<typeof story>, speed: Speed) {
     for (const { x, q } of on) {
       out.seen++; if (x.m > now) out.ahead++;
       // does the middle of the trail cross its post or its light
-      if (t.some(([a, b], i) => i && Math.hypot(a - t[i - 1][0], b - t[i - 1][1]) < 12 && ((Math.abs(a - q.x) < 2 && b < q.y && b > q.y - h * 0.9) || Math.hypot(a - q.x - x.lean * h * ARM, b - q.y + h * 0.94) < 3))) out.over++;
+      if (t.some(([a, b], i) => i && Math.hypot(a - t[i - 1][0], b - t[i - 1][1]) < 12 && ((Math.abs(a - q.x) < 2 && b < q.y && b > q.y - h * 0.9) || Math.hypot(a - q.x, b - q.y + h * 0.94) < 3))) out.over++;
     }
     on.forEach((a, i) => on.slice(i + 1).forEach((b) => { const d = Math.hypot(a.q.x - b.q.x, a.q.y - b.q.y); out.least = Math.min(out.least, d); out.apart.push(d); if (d < NEAREST * 0.8) out.near++; }));
     out.most = Math.max(out.most, on.length); out.frames++; if (!on.length && now > mpp * 300) out.empty++;

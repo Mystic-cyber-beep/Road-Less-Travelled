@@ -7,13 +7,13 @@ A NEW PICTURE (drawn by anybody, or made in Seedream) goes in the same way. Make
   lamp.json          {"big": {"tip": 0.05, "foot": 0.94, "light": 0.22}}      how far down the picture its tip, its foot and the middle of its light are (0 top, 1 bottom)
 The lantern stands straight up in the middle with nothing around it: no ground, glow or background (all of those are added by the app, so they can be
 switched on). Only big-night-lit and big-night-off are a must: whatever is missing is made from those. Then put how high the light is, which this
-prints, in STYLES in src/core/lamp.ts.
+prints, in SHAPE in src/core/lamp.ts, and the style's name in the paths of src/data/lampArt.ts. Only the lantern the app draws is kept in assets/lamps.
 """
 import json, os, sys
 import numpy as np
 from PIL import Image, ImageFilter
 HERE = os.path.dirname(os.path.abspath(__file__)); OUT = os.path.join(HERE, '../../assets/lamps'); SRC = sys.argv[1]
-GOLD = {'night': (255, 194, 74), 'day': (255, 196, 0)}  # LAMP.glow and LAMP.dayGlow in src/core/lamp.ts
+GOLD = {'night': (255, 194, 74), 'day': (255, 196, 0)}  # deeper by day: on a pale map the night's gold can't be told from the ground
 # The drawn sizes: a lamp this many dots tall, in a box this wide and tall in parts of that, its foot this far over the bottom (FRAME in src/data/lampArt.ts)
 SIZES = {'small': (168, 0.44), 'mid': (192, 0.32), 'big': (400, 0.32)}; OVER, UNDER = 0.02, 0.02
 # The map's: 50 x 48 points, 28 tall, its foot 3 over the bottom; the light by itself 78 x 64. Three dots to a point

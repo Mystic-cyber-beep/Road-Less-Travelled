@@ -58,7 +58,7 @@ export function* roomSteps(f: Placed, w: number, h: number, { lines, lamps, lamp
     for (let k = 0; k <= n; k++) { add(a[0] + ((b[0] - a[0]) * k) / n, a[1] + ((b[1] - a[1]) * k) / n); if (!(++done % A_FEW)) yield; }
   }
   for (const l of lamps) { // its foot, its pole, and the light round its head
-    const x = l.x + l.lean * lampH * SHAPE.onMap.arm, y = l.y - lampH * SHAPE.onMap.light;
+    const x = l.x, y = l.y - lampH * SHAPE.onMap.light;
     for (const [p, q] of [[l.x, l.y], [l.x, l.y - lampH / 2], [x, y], [x - S, y], [x + S, y], [x, y - S], [x, y + S]]) add(p, q);
   }
   yield;
