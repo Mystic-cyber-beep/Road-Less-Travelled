@@ -4,7 +4,6 @@ import { useApp } from './state/store';
 
 /** Free OpenStreetMap vector maps from OpenFreeMap (no key, worldwide coverage). */
 export const MAP_STYLE_DAY = 'https://tiles.openfreemap.org/styles/liberty';
-export const MAP_STYLE_FALLBACK = 'https://tiles.openfreemap.org/styles/positron';
 
 /** Road colours people can pick from: bright, distinct, readable on light and dark maps. */
 export const ROAD_COLORS = [
@@ -190,9 +189,9 @@ const VARIANTS: Record<Exclude<PaletteId, 'forest'>, { light: Partial<Theme>; da
   },
   gulf: {
     light: { bg: '#FFF8E8', card: '#FFFFFF', cardAlt: '#F1E6CB', text: '#0E3438', muted: '#42626A', tabInactive: '#2C4D52', border: '#E3D6B4', primary: '#0A6A75', primaryText: '#FFFFFF', accent: '#D43516', paper: '#F7ECCF', contour: '#7FA9A6', header: '#0A7A87', headerText: '#FFFFFF', headerMuted: '#F2FFFC', cta: '#FFC94D', ctaText: '#0E3438', accentText: '#A92C10', sage: '#BFE6E0', shadow: '#0E3438' },
-    // the same teal bands and lamp-yellow button on a calm, deep blue-green ground. The map has its own night look (core/posterMap.ts)
-    dark: { bg: '#10242A', card: '#19343B', cardAlt: '#22444C', text: '#FFF8E8', muted: '#B4C8C8', tabInactive: '#DCE8E4', border: '#2C525A', primary: '#74CDD3', primaryText: '#06262B', accent: '#FF8A6B', paper: '#17323A', contour: '#5E8F94',
-      accentText: '#FFA88F', sage: '#8FCBC5', overlay: 'rgba(25,52,59,0.96)' },
+    // the same teal bands and lamp-yellow button on deep ocean blue, the night of the map after sunset (core/posterMap.ts)
+    dark: { bg: '#0C2433', card: '#163548', cardAlt: '#20475C', text: '#FFF8E8', muted: '#B4C8C8', tabInactive: '#DCE8E4', border: '#2C5468', primary: '#74CDD3', primaryText: '#06262B', accent: '#FF8A6B', paper: '#143145', contour: '#5E8BA0',
+      accentText: '#FFA88F', sage: '#8FCBC5', overlay: 'rgba(22,53,72,0.96)' },
   },
   afterdark: { light: AFTER_DARK, dark: AFTER_DARK },
   coastal: {

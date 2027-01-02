@@ -4,32 +4,31 @@ import Svg, { Path } from 'react-native-svg';
 import type { Day } from '../core/journeyDays';
 import { DASH, GOLD, MIDDLE } from '../core/litMap';
 import { PAINT, PRINT, STREET } from '../core/stillStreet';
-import { lookOf, roadColor } from '../core/posterMap';
+import { NIGHT, roadColor } from '../core/posterMap';
 import { SPOT_LOOKS } from '../core/spotMap';
 import { walkerOf } from '../core/vehicleMarkers';
-import { LitDay, litDay } from '../services/dayLit';
+import { LitDay, Over, litDay } from '../services/dayLit';
 import { useLook } from '../services/mapLook';
 import { useNamedMap } from '../services/placeMaps';
 import { useApp } from '../state/store';
-import { CREDIT } from '../theme';
 import { Lamp } from './Lamp';
 import { NightMap } from './NightMap';
 import { LittleScene } from './LittleScene';
-import { T } from './ui';
+import { PictureCredit } from './PictureCredit';
 
 /**
  * Where a day went, at night, with its street lights on: the street in gold, with footprints where they walked and road paint in their
  * own colour where they drove (core/stillStreet.ts). Only what was recorded is drawn. A gap stays a gap, and nothing marks where it started, because a start can be missed.
  */
-export const DayLit = memo(function DayLit({ day, width, height, big }: { day: Day; width: number; height: number; big?: boolean }) {
-  const mine = useApp((s) => s.me.color), me = walkerOf(useLook()), look = lookOf('dark'), road = roadColor(look, mine);
+export const DayLit = memo(function DayLit({ day, width, height, big, over }: { day: Pick<Day, 'items'>; width: number; height: number; big?: boolean; /** what the page lays over it at the top and the bottom */ over?: Over }) {
+  const mine = useApp((s) => s.me.color), me = walkerOf(useLook()), look = NIGHT, road = roadColor(look, mine);
   // worked out a little at a time, away from the drawing: until it is ready, the night ground alone
   const [lit, setLit] = useState<LitDay | null | 'waiting'>('waiting');
   useEffect(() => {
     let live = true;
-    litDay(day, width, height, !!big).then((x) => { if (live) setLit(x); }, () => { if (live) setLit(null); });
+    litDay(day, width, height, !!big, over).then((x) => { if (live) setLit(x); }, () => { if (live) setLit(null); });
     return () => { live = false; };
-  }, [day, width, height, big]);
+  }, [day, width, height, big, over?.top, over?.bottom]);
   const art = lit === 'waiting' ? null : lit, map = useNamedMap(art?.frame ?? null, art?.room ?? null, width, height);
   // read, and there is no line to show (still recording, or none was kept): the road that is waiting, never a made-up one
   if (!lit) return <LittleScene width={width} height={height} marker={me === 'dot' ? 'walk' : me} color={road} horizon={0.42} feet={0.9} lit={false} size={height * 0.5} />;
@@ -53,7 +52,7 @@ export const DayLit = memo(function DayLit({ day, width, height, big }: { day: D
         </>}
         {art.lamps.map((l, i) => <Lamp key={i} x={l.x} y={l.y} lean={l.lean} h={big ? 30 : 24} on={1} />)}
       </Svg></View> : null}
-      {map ? <T cap={1.2} color={look.text} style={{ position: 'absolute', right: 12, bottom: 8, ...CREDIT.map }}>© OpenStreetMap</T> : null}
+      {map ? <PictureCredit night right={8} bottom={6 + (over?.bottom ?? 0)} /> : null}
     </View>
   );
 });

@@ -7,7 +7,7 @@ import { Animated, Easing, View, useWindowDimensions } from 'react-native';
 import { Steering, calmAt, facing, glidePlace, paceNow, replayCar, steer, trailAt } from '../core/calm';
 import { Cam, ChasePath, ARRIVE, GLIDE, Moving, behind, calmCam, chaseCam, chaseZoom, glideOf, isSmall, metresPerPx, onScreen, pathOf, photosNear, tickOf, runAt, placeAt, unsureAt, unsureBands, wholeCam } from '../core/chase';
 import { LonLat, haversine } from '../core/geo';
-import { FIRST_NAME, FIRST_PLACE, FIRST_ROAD, calmNames, mix, roadColor } from '../core/posterMap';
+import { FIRST_NAME, FIRST_PLACE, FIRST_ROAD, calmNames, mix } from '../core/posterMap';
 import { DASH, GOLD, MIDDLE, ONE } from '../core/litMap';
 import { useApp } from '../state/store';
 import { heldTip, trailPace } from '../core/trailPace';
@@ -26,7 +26,7 @@ const none: FC = { type: 'FeatureCollection', features: [] };
 const fc = (features: GeoJSON.Feature[]): FC => (features.length ? { type: 'FeatureCollection', features } : none);
 const lines = (l: LonLat[], properties: object): GeoJSON.Feature[] => (l.length > 1 ? splitAtDateLine(l).map((coordinates) => ({ type: 'Feature', properties: { icon: 'rlt-m-prints', ...properties }, geometry: { type: 'LineString', coordinates } })) : []);
 const cap = { 'line-cap': 'round', 'line-join': 'round' } as const;
-const WALKER = 56;
+const WALKER = 56, GOLD_AHEAD = '#8A5A14' /* the kerb's brown, let through: gold itself can't be seen so faintly on the pale ground */;
 
 interface Props {
   poster: Poster; /** the map it turns to at sunset or sunrise, if the trip runs through one: made ready beforehand */ next: Poster | null; /** laid over the map while it turns (services/turning.ts) */ veil: Animated.Value; veilColor: string;
@@ -107,11 +107,11 @@ export const PosterTripMap = memo(function PosterTripMap(p: Props) {
   useEffect(() => { if (!TRACING || !p.on) return; meter.start(); return meter.stop; }, [p.on]);
 
   // ——— the lines
-  // after sunset roads and paths are golden; by day they are in the person's own colour, as on the main map. A train, a ferry and a flight keep their own
-  const gilt = !!p.poster.lit, mine = useApp((s) => s.me.color), dayRoad = roadColor(look, mine), edge = gilt || dayRoad === look.travel.driving ? look.travelEdge : look.edge /* a colour somebody picked, clear of the pale ground */;
-  const inkOf = (i: Item) => (onRoads(i) ? (gilt ? GOLD.road : dayRoad) : look.travel[travelOf(i.leg.mode, i.leg.role)]), goldOf = (i: Item) => (onRoads(i) ? (gilt ? 1 : 2) : 0); // 1 golden, 2 by day, 0 its own
+  // roads and paths are golden, by day too, as on every other map (Kara: "go with the gold"); after sunset they are lit. A train, a ferry and a flight keep their own colour
+  const gilt = !!p.poster.lit, mine = useApp((s) => s.me.color);
+  const inkOf = (i: Item) => (onRoads(i) ? GOLD.road : look.travel[travelOf(i.leg.mode, i.leg.role)]), goldOf = (i: Item) => (onRoads(i) ? (gilt ? 1 : 2) : 0); // 1 lit, 2 by day, 0 its own
   const color = item ? inkOf(item) : look.text, foot = move?.leg.mode === 'walk' ? 1 : 0, gold = item ? goldOf(item) : 0;
-  const before = useMemo(() => p.tl.items.slice(0, p.index).flatMap((i) => (i.kind === 'gap' ? [] : lines(i.kind === 'flight' ? i.line : pathOf2(i), { color: inkOf(i), gold: goldOf(i), made: i.kind === 'flight' ? 1 : 0, foot: i.leg.mode === 'walk' ? 1 : 0 }))), [p.tl, p.index, look, dayRoad]);
+  const before = useMemo(() => p.tl.items.slice(0, p.index).flatMap((i) => (i.kind === 'gap' ? [] : lines(i.kind === 'flight' ? i.line : pathOf2(i), { color: inkOf(i), gold: goldOf(i), made: i.kind === 'flight' ? 1 : 0, foot: i.leg.mode === 'walk' ? 1 : 0 }))), [p.tl, p.index, look, gilt]);
   // under the wheels, never out in front: where the vehicle is drawn as this step begins is where the clock is (stepMs), however late the step
   const due = path && p.on ? calm(trailAt(p.tl, p.play, p.speed) - path.item.at) : o;
   // and no sooner than the map has drawn the last of it, or a slow phone would show no trail at all (core/trailPace.ts)
@@ -120,8 +120,8 @@ export const PosterTripMap = memo(function PosterTripMap(p: Props) {
   const tip = given.current.tip, drawnSome = useCallback(() => pace.frame(Date.now(), false), []), drawnAll = useCallback(() => pace.frame(Date.now(), true), []);
   const b = path ? behind(path, tip) : null, cut = b?.cut ?? 0;
   const done = useMemo(() => fc([...before, ...(b?.done.length ? lines(b.done, { color, gold, made: 0, foot }) : [])]), [before, cut, color, gold, foot]);
-  // the whole way, faintly, only where nothing is being followed (as the flat view always did)
-  const all = useMemo(() => fc(p.tl.items.flatMap((i) => (i.kind === 'gap' ? [] : lines(i.kind === 'flight' ? i.line : pathOf2(i), { color: inkOf(i), gold: goldOf(i), made: i.kind === 'flight' ? 1 : 0, foot: 0 })))), [p.tl, look, dayRoad]);
+  // the whole way, faintly: the road still to come is a quiet line on the ground, never as strong as what is behind them, and the gold covers it as they go
+  const all = useMemo(() => fc(p.tl.items.flatMap((i) => (i.kind === 'gap' ? [] : lines(i.kind === 'flight' ? i.line : pathOf2(i), { color: inkOf(i), gold: goldOf(i), made: i.kind === 'flight' ? 1 : 0, foot: 0 })))), [p.tl, look, gilt]);
   const live = useMemo(() => {
     if (b) return fc(lines(b.live, { color, gold, made: 0, foot }));
     if (item?.kind === 'flight' && here) return fc(lines([...item.line.slice(0, Math.floor(((p.play.pos - item.at) / item.len) * (item.line.length - 1)) + 1), here], { color, gold, made: 1, foot: 0 }));
@@ -131,7 +131,7 @@ export const PosterTripMap = memo(function PosterTripMap(p: Props) {
   const unsure = path ? unsureAt(path, o) : null;
   const wide = (k: number) => ['interpolate', ['exponential', 2], ['zoom'], 9, ['*', ['get', 'm'], (2 * k) / metresPerPx(9, here?.[1] ?? 0)], 22, ['*', ['get', 'm'], (2 * k) / metresPerPx(22, here?.[1] ?? 0)]] as any;
   // the moving part's edge ends square, so no seam shows where it meets the finished part
-  const golden = ['==', ['get', 'gold'], 1], byZoom = (...a: unknown[]) => ['interpolate', ['linear'], ['zoom'], ...a] as any, MARKS = ONE.marks, seen = byZoom(MARKS, 0, 14, 1);
+  const golden = ['>=', ['get', 'gold'], 1], after = ['==', ['get', 'gold'], 1] as any, byZoom = (...a: unknown[]) => ['interpolate', ['linear'], ['zoom'], ...a] as any, MARKS = ONE.marks, seen = byZoom(MARKS, 0, 14, 1);
   const driven = ['all', golden, ['==', ['get', 'foot'], 0]] as any, walked = ['==', ['get', 'foot'], 1] as any, strolled = ['all', golden, walked] as any, other = ['all', ['==', ['get', 'made'], 0], ['==', ['get', 'gold'], 0]] as any;
   // the street as on the big map (OwnRoads), only never so thin from far out that the way they are watching is lost
   const street = ONE.street;
@@ -139,18 +139,19 @@ export const PosterTripMap = memo(function PosterTripMap(p: Props) {
   // at the end a walk is seen from further up, and its footprints are what is left of it: a wider way, pale enough for them to be read
   const endMiddle = byZoom(...[4, 10, 14, 16, 18].flatMap((q, i) => [q, ['case', ['==', ['get', 'foot'], 1], 11, [1.5, 2.6, 4.6, 7.5, 20][i]]]));
   const dash = ONE.paint;
-  // by day: line, gap, line in their own colour, on a strip that keeps it whole and clear of the ground, just as the main map draws a trip (TrackLine); narrower on foot, with a footprint either side
-  const daily = ['==', ['get', 'gold'], 2] as any, byDay = (more: number) => byZoom(...ONE.day.map((v, i) => (i % 2 ? ['case', ['==', ['get', 'foot'], 1], v * 0.75 + more, v + more] : v)));
+  // by day: the same street with a thin dark kerb instead of the light, and dashes from too far off for the paint on the road, as a drive passed on (DriveMap)
+  const daily = ['==', ['get', 'gold'], 2] as any, dailyRoad = ['all', daily, ['==', ['get', 'foot'], 0]] as any;
+  const kerbAtEnd = byZoom(...ONE.street(1, ONE.kerb).slice(3).map((v: number, i: number) => (i % 2 ? ['case', ['==', ['get', 'foot'], 1], 19, v] : v)));
   const strong = (id: string, ends: 'round' | 'butt') => [
     // lamplight on the ground either side of the street
-    <Layer key="g" id={`${id}-glow`} type="line" beforeId={FIRST_NAME} filter={golden as any} layout={{ ...cap, 'line-cap': ends }} paint={ONE.glow as any} />,
+    <Layer key="g" id={`${id}-glow`} type="line" beforeId={FIRST_NAME} filter={after} layout={{ ...cap, 'line-cap': ends }} paint={ONE.glow as any} />,
     <Layer key="c" id={`${id}-casing`} type="line" beforeId={FIRST_PLACE} filter={other} layout={{ ...cap, 'line-cap': ends }} paint={{ 'line-color': look.travelEdge, 'line-width': byZoom(4, 4, 10, 7, 13, 10, 17, 13.5) }} />,
     <Layer key="l" id={`${id}-line`} type="line" beforeId={FIRST_PLACE} filter={other} layout={cap} paint={{ 'line-color': ['get', 'color'] as any, 'line-width': byZoom(4, 2.2, 10, 4.2, 13, 6.4, 17, 9) }} />,
-    <Layer key="y" id={`${id}-day-strip`} type="line" beforeId={FIRST_PLACE} filter={daily} layout={{ ...cap, 'line-cap': ends }} paint={{ 'line-color': edge, 'line-width': byDay(ONE.strip) }} />,
-    <Layer key="yd" id={`${id}-day`} type="line" beforeId={FIRST_PLACE} filter={daily} layout={cap} paint={{ 'line-color': ['get', 'color'] as any, 'line-width': byDay(0), 'line-dasharray': [1.9, 2] }} />,
+    <Layer key="y" id={`${id}-day-kerb`} type="line" beforeId={FIRST_PLACE} filter={daily} layout={{ ...cap, 'line-cap': ends }} paint={{ 'line-color': GOLD.edge, 'line-width': over ? kerbAtEnd : street(1, ONE.kerb) }} />,
     <Layer key="w" id={`${id}-foot-line`} type="line" beforeId={FIRST_PLACE} filter={strolled} layout={cap} paint={{ 'line-color': GOLD.road, 'line-width': over ? 17 : street(0.86) }} />,
     <Layer key="r" id={`${id}-street`} type="line" beforeId={FIRST_PLACE} filter={driven} layout={cap} paint={{ 'line-color': GOLD.road, 'line-width': street(1) }} />,
     <Layer key="m" id={`${id}-middle`} type="line" beforeId={FIRST_PLACE} filter={golden as any} layout={{ ...cap, 'line-cap': ends }} paint={{ ...ONE.middle, 'line-width': over ? endMiddle : street(MIDDLE) }} />,
+    <Layer key="yd" id={`${id}-day-far`} type="line" beforeId={FIRST_PLACE} maxzoom={14} filter={dailyRoad} layout={cap} paint={{ 'line-color': mine, 'line-opacity': byZoom(MARKS, 1, 14, 0), 'line-width': ONE.far.width, 'line-dasharray': ONE.far.dashes }} />,
     // road paint: line, gap, line, in their own colour; from too far out for it there is only the light
     <Layer key="de" id={`${id}-paint-edge`} type="line" beforeId={FIRST_PLACE} minzoom={MARKS} filter={driven} layout={cap} paint={{ 'line-color': GOLD.edge, 'line-opacity': seen, 'line-width': dash(DASH.edge), 'line-dasharray': [DASH.on / DASH.edge, DASH.off / DASH.edge] }} />,
     <Layer key="d" id={`${id}-paint`} type="line" beforeId={FIRST_PLACE} minzoom={MARKS} filter={driven} layout={cap} paint={{ 'line-color': mine, 'line-opacity': seen, 'line-width': dash(1), 'line-dasharray': [DASH.on, DASH.off] }} />,
@@ -185,7 +186,7 @@ export const PosterTripMap = memo(function PosterTripMap(p: Props) {
           <Camera ref={cam} initialViewState={start} />
           <Images images={STEP_PICS} />
           <MapSource id="trip-unsure" data={bands}><Layer id="trip-unsure-ground" type="line" beforeId={FIRST_ROAD} layout={cap} paint={{ 'line-color': mix(look.land, color, 0.3), 'line-width': wide(1) }} /></MapSource>
-          <MapSource id="trip-all" data={chase ? none : all}><Layer id="trip-all-line" type="line" beforeId={FIRST_NAME} filter={['==', ['get', 'made'], 0] as any} layout={cap} paint={{ 'line-color': ['get', 'color'] as any, 'line-opacity': 0.5, 'line-width': 4 }} />
+          <MapSource id="trip-all" data={all}><Layer id="trip-all-line" type="line" beforeId={FIRST_NAME} filter={['==', ['get', 'made'], 0] as any} layout={cap} paint={{ 'line-color': ['case', ['==', ['get', 'gold'], 0], ['get', 'color'], look.night ? GOLD.road : GOLD_AHEAD] as any, 'line-opacity': 0.5, 'line-width': byZoom(4, 2, 10, 3.4, 14, 5.4, 16, 8, 18, 20) }} />
             <Layer id="trip-all-flight" type="line" beforeId={FIRST_NAME} filter={['==', ['get', 'made'], 1] as any} layout={cap} paint={{ 'line-color': ['get', 'color'] as any, 'line-opacity': 0.5, 'line-width': 3.5, 'line-dasharray': [1, 2.2] }} /></MapSource>
           <MapSource id="trip-played" data={done}>{strong('trip-played', 'round')}</MapSource>
           <MapSource id="trip-now" data={live}>{strong('trip-now', 'butt')}</MapSource>

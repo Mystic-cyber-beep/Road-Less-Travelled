@@ -53,7 +53,8 @@ for (const f of walk(FLOWS, (n) => n.endsWith('.yaml'))) yaml.loadAll(fs.readFil
 
 /** Words that belong to the phone, or to nothing on purpose. */
 const NOT_OURS = [/^Go to Glenelg Beach/, /^OK$/i, /^Open( in)?$/, /^dismiss popup$/, /^isn.t responding$/, /^Wait$/, /^nothing$/, /^a wait with the screen off$/, /^Back to the map should have left that screen$/,
-  /^Open Convoy$/, /^a month$/, /^Close the (photo|video)$/]; // these last are put together as the app runs
+  /^Open Convoy$/, /^a month$/, /^Close the (photo|video)$/, // these three are put together as the app runs
+  /^Dogs only on a lead$/]; // from what is written down about a place (41-ask)
 
 test('a drag is written in numbers: the test tool reads it before anything is worked out, and stops the whole part (run 106)', () => {
   const dir = path.join(__dirname, '../../../tools/live-test/flows'), bad = (t: string) => [...t.matchAll(/\bswipe: \{[^\n]*?\b(?:start|end): '([^']*)'/g)].filter((m) => !/^\d+%?, ?\d+%?$/.test(m[1])).length;
@@ -137,4 +138,14 @@ test('a replay is waited for by its page, never by its controls: they leave whil
   // and slower still, it is already over: put back near its beginning, where it waits for Play
   const over = steps.find((s: any) => s.repeat).repeat.commands[0].runFlow;
   expect(over.when.visible).toBe('Play again'); expect(over.commands[0].tapOn).toMatchObject({ text: 'Place in the trip', point: '1%, 50%' });
+});
+
+test('the first stop of the made-up trip: seen as anybody would see it, then from near the beginning with time to look, and a touch is waited out for longer than the real four seconds', () => {
+  const [, steps] = yaml.loadAll(fs.readFileSync(path.join(FLOWS, '19-trips.yaml'), 'utf8')) as any[], text = steps.map((s: any) => JSON.stringify(s)), at = (w: string, from = 0) => { const i = text.findIndex((x: string, k: number) => k >= from && x.includes(w)); expect([w, i >= 0]).toEqual([w, true]); return i; };
+  const real = at('went on by itself after'), slow = at('watch=slow'), start = at('"Place in the trip","point":"1%, 50%"', slow), play = at('"text":"Play"', start), stay = at('stay-at-stop.yaml', play), still = at('from < 7000', stay);
+  expect(real).toBeLessThan(slow); expect(play).toBe(start + 1); expect(steps[still + 1]).toEqual({ assertVisible: 'Carry on' }); expect(at('was kept by a touch')).toBeGreaterThan(still); at('watch=real', still);
+  // what it may read there: about the real time, and never the long one
+  const may = new RegExp(`^${steps[real].runFlow.commands.find((c: any) => c.assertVisible).assertVisible}$`);
+  for (const ok of ['4.0', '4.3', '7.9', '3.9']) expect(`Stops so far: 1 went on by itself after ${ok} s, meant 4.0 s; 2 went on by itself after 7.5 s, meant 7.5 s`).toMatch(may);
+  for (const no of ['Stops so far: 1 went on by itself after 2.0 s, meant 4.0 s', 'Stops so far: 1 went on by itself after 600.0 s, meant 600.0 s', 'Stops so far: 1 was kept by a touch']) expect(no).not.toMatch(may);
 });

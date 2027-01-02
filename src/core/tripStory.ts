@@ -613,6 +613,12 @@ export function takenFrom(exif: Record<string, unknown> | null | undefined, zone
   return o ? { at: t - (o[1] === '-' ? -1 : 1) * (+o[2] * 60 + +o[3]) * 60_000, assumed: false } : { at: t, assumed: true };
 }
 
+/** Where on a map that looks straight down, north up, a place is drawn: points from its top left. */
+export function mapPoint(p: LonLat, view: { center: LonLat; zoom: number }, size: { width: number; height: number }): [number, number] {
+  const world = 512 * 2 ** view.zoom, y = (lat: number) => Math.log(Math.tan(Math.PI / 4 + (Math.max(-85, Math.min(85, lat)) * Math.PI) / 360));
+  return [size.width / 2 + (dLon(view.center[0], p[0]) / 360) * world, size.height / 2 - ((y(p[1]) - y(view.center[1])) / (2 * Math.PI)) * world];
+}
+
 /** Where to centre the map so that `p` sits `up` pixels above and `right` pixels right of the middle of the screen (controls cover the rest). North is up. */
 export function centreFor(p: LonLat, zoom: number, up: number, right = 0): LonLat {
   const world = 512 * 2 ** zoom, lat = Math.max(-85, Math.min(85, p[1])) * Math.PI / 180;

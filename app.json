@@ -102,10 +102,12 @@
       "./plugins/withoutPushEntitlement",
       "./plugins/withShareIntent",
       "./plugins/withMapApps",
+      "./plugins/withPageMoves",
       "./plugins/withMotionTestHook",
       "./plugins/withPurchasesPods",
       "./plugins/withWorkCalendar",
       "./plugins/withCar",
+      "./plugins/withAsk",
       "expo-router",
       [
         "expo-location",

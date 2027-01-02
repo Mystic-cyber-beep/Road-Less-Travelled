@@ -12,6 +12,8 @@ About 15 minutes. Needs a test copy of the app with directions switched on; they
 4. Press **Map** on Home, then **Where to?** at the top of the map, search for the finish and press **Take me there**. It starts looking for the way by itself. Write down how many seconds until **Start** appears. With the road map inside the app it should be seconds. Waze and Google Maps are on the same page the whole time: if ours can't find the way, go with one of those, and tell us.
 5. Look at the line and **See the … steps**. If it looks silly or unsafe, take a screenshot and stop here. That is a useful result.
 
+**The voice, in the parked car (2 minutes).** Turn the car on and connect the phone the way you usually do. On the page with **Start**, under **Where it speaks**, press **This phone**, then **Hear it**. Do it once with the car's radio on, and once with the phone's own music on. Then press **Car** and do the same two. Write down which were heard, and whether the phone was on a cable (Android Auto or CarPlay) or only Bluetooth. Leave it on one that was heard each time. When you press **Start** it says "Starting." straight away: if you hear nothing then, stop and look at this again.
+
 ## On the way (8 minutes)
 
 Turn on **A passenger has the phone**: Waze and Google Maps then stay one tap away the whole way, and only the passenger presses them. (Left off, nothing can be pressed until the car stops.) Press **Start** while still parked, then let the driver go. The passenger watches and says nothing about the app to the driver unless asked.
@@ -23,7 +25,7 @@ Turn on **A passenger has the phone**: Waze and Google Maps then stay one tap aw
 | Small bends | It says nothing | Where it spoke for no reason |
 | The car on the map | On the right road, turning with you | Jumping, lagging, wrong street |
 | The street lights | The street turns gold and its lights come on behind the car only | One in front of the car, on the road or over the turn |
-| The bottom row | Waze, Google and End, easy to read | Anything cut off |
+| The bottom rows | End and the voice always, in the same place; Waze and Google above them once stopped | Anything cut off |
 
 **One wrong turn, only if it is safe and legal:** the driver picks an easy side street the app didn't choose and carries on. It should find a new way by itself in a few seconds. Never turn around in the road for this.
 
@@ -37,14 +39,14 @@ Turn on **A passenger has the phone**: Waze and Google Maps then stay one tap aw
 
 ## At the end (4 minutes, parked)
 
-1. It should say you've arrived, and show **You made it.** There is nothing to press until the car has stood still for a few seconds. Is it the right spot? How far off?
+1. It should say you've arrived, and show **You made it.** Parked nearby rather than at the door, it may first ask **Are you there?** A trip being recorded is finished from here too. Is it the right spot? How far off?
 2. Press **Done**, then finish and save the recording. Open the trip: the line should be where you drove, wrong turn included, with no gaps.
 3. Write down the battery before and after, and whether the phone got hot.
 
 ## How to stop
 
 - **Any time:** ignore it. It can't do anything to the car. Turn the phone's volume down, or lock it.
-- **The passenger, or anyone once stopped:** press **End**. The recording is separate and keeps going until you finish it.
+- **To stop early:** press **End**. A trip being recorded keeps going: it says so, with Finish right there.
 - **Stop the test straight away** if it distracts the driver, sends you the wrong way down a one-way street or to a closed or private road, or the phone gets hot. Drive on with your usual maps app.
 
 ## What to send back

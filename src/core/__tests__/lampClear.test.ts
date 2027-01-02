@@ -68,5 +68,5 @@ test('order: every line, then the lamps, then whoever is travelling; the names o
 });
 test('the trip’s words are never over its map: they are under it, whatever is playing', () => {
   const replay = fs.readFileSync(path.join(__dirname, '../../components/PosterTripMap.tsx'), 'utf8'), page = fs.readFileSync(path.join(__dirname, '../../app/trip/play.tsx'), 'utf8');
-  expect(replay).not.toMatch(/caption/); expect(page).toMatch(/told = poster && !note \? <StoryWords/); expect(page).toMatch(/bottom=\{low\}/);
+  expect(replay).not.toMatch(/caption/); expect(page).toMatch(/told = !note \? <StoryWords/); expect(page).toMatch(/bottom=\{low\}/);
 });

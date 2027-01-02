@@ -39,6 +39,19 @@ test('the app is left half way in: it is asked again on coming back, and that is
   m.open(); jest.advanceTimersByTime(3000); expect(m).toMatchObject({ zoom: FOLLOW.to, following: true });
 });
 
+describe('pressed for, and the phone has said where they are', () => {
+  const press = (zoom: number, at: LonLat, o: { live?: LonLat; lose?: number } = {}) => {
+    const m = { zoom, at, did: [] as unknown[] }; let lose = o.lose ?? 0;
+    beginFollow({ here, zoom: () => m.zoom, at: () => m.at, live: () => o.live ?? null, find: async () => { m.did.push('asked again'); return null; }, front: () => true, whenFront: () => () => {},
+      go: (p) => { m.did.push(p); if (lose-- > 0) return; setTimeout(() => { m.at = p; m.zoom = Math.max(m.zoom, FOLLOW.to); }, FOLLOW.ms); }, track: () => { m.did.push('follow'); } });
+    jest.advanceTimersByTime(LONG); return m.did;
+  };
+  const AWAY: LonLat = [138.7, -35.2];
+  test('the map goes there first, also when it is already close in, and the phone isn’t asked twice', () => { expect(press(8, AWAY)).toEqual([here, 'follow']); expect(press(16, AWAY)).toEqual([here, 'follow']); });
+  test('it didn’t hear: sent again, three times at most', () => { expect(press(16, AWAY, { lose: 1 })).toEqual([here, here, 'follow']); expect(press(16, AWAY, { lose: 99 })).toEqual([here, here, here, 'follow']); });
+  test('already there: followed at once. On a trip, its own newest position counts', () => { expect(press(16, here)).toEqual(['follow']); expect(press(16, AWAY, { live: here })).toEqual(['follow']); });
+});
+
 test('only a real trip is followed: not one the phone is still making up its mind about', () => {
   const r = { journeyId: 'a', state: 'recording' as const, role: 'driver' as const, activity: undefined };
   expect(followed(null)).toBe(false); expect(followed(r)).toBe(true); expect(followed({ ...r, state: 'paused' })).toBe(false);

@@ -2,6 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { router, useFocusEffect, useNavigation } from 'expo-router';
 import React, { ComponentRef, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { BackHandler, FlatList, Keyboard, Platform, Pressable, ScrollView, TextInput, View, useWindowDimensions } from 'react-native';
+import { Shapes } from '../Shapes';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LonLat, haversine } from '../../core/geo';
 import { usePlaceSearch } from '../../hooks/usePlaceSearch';
@@ -220,7 +221,7 @@ export function DiscoverFront({ more }: { more: () => void }) {
                   {s.place && !(small && fontScale > 1.4) ? <PinButton compact onLight source={{ kind: 'place', place: s.place }} style={{ width: 60, height: 60, borderRadius: 18, backgroundColor: c.soft }} ink={c.ink} savedInk={t.accentText} /> : null}
                 </View>
               </> : <View style={{ paddingHorizontal: SIDE, minHeight: cardH + 76, justifyContent: 'center', gap: 14 }}>
-                {trouble === 'none' ? <Words size={25}>We don’t have any we can send you to from there</Words> : trouble ? <><Words size={25}>{trouble === 'slow' ? 'This is taking a while' : 'We couldn’t find places just now'}</Words><Go title="Try again" icon="refresh" onPress={again} /></> : null}
+                {trouble === 'none' ? <Words size={25}>We don’t have any we can send you to from there</Words> : trouble ? <><Words size={25}>{trouble === 'slow' ? 'This is taking a while' : 'We couldn’t find places just now'}</Words><Go title="Try again" icon="refresh" onPress={again} /></> : <Shapes kind="rows" n={1} label="Finding places near you" />}
               </View>}
             </View>
             {heading ? <View style={{ minHeight: peek, paddingHorizontal: SIDE, paddingBottom: 10 }}>

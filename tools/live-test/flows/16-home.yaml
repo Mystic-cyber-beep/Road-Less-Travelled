@@ -1,3 +1,4 @@
+# And with the blue night, gold roads and pages that melt into each other
 # Again on Android with the name, "Life, mapped." and the lanterns in
 # Home always means Home, whichever tab you come from and even after opening the map; the map is one
 # tap away; and Discover's three choices are enough to find a place for an hour and a scenic drive
@@ -25,6 +26,19 @@ appId: app.roadlesstravelled
 - extendedWaitUntil: { visible: { id: 'map-follow' }, timeout: 30000 }
 - extendedWaitUntil: { visible: { id: 'map-start' }, timeout: 30000 }
 - takeScreenshot: 16-map
+# Home lifts off and fades: once it has, nothing of it is left over the map to take the presses. Start opens, and closes again
+- extendedWaitUntil: { notVisible: { id: 'home-photo' }, timeout: 10000 }
+- tapOn: { id: 'map-start' }
+- extendedWaitUntil: { visible: { id: 'start-driver' }, timeout: 15000 }
+- tapOn: { point: '50%, 12%' } # the map left above the choices puts them away
+- extendedWaitUntil: { notVisible: { id: 'start-driver' }, timeout: 15000 }
+# and Home coming back over the map: its own button answers, not the one under it
+- tapOn: { id: 'tab-home' }
+- extendedWaitUntil: { visible: { id: 'home-photo' }, timeout: 30000 }
+- extendedWaitUntil: { notVisible: { id: 'map-start' }, timeout: 10000 }
+- tapOn: { id: 'home-map' }
+- extendedWaitUntil: { visible: { id: 'map-start' }, timeout: 30000 }
+- assertNotVisible: { id: 'start-driver' }
 - tapOn: { id: 'tab-journeys' }
 - extendedWaitUntil: { notVisible: { id: 'map-follow' }, timeout: 30000 }
 # today's steps, or the line that says how to have them (a pretend phone with no step counter has neither): never a nought, and the line goes when it is told to
@@ -78,12 +92,20 @@ appId: app.roadlesstravelled
 # nothing longer is ever offered as if it fitted the hour
 - assertNotVisible: '(.*\. )?About (1 h [1-9]|[2-9] h).* in all.*'
 - takeScreenshot: 16-one-hour
-# every one of them, when asked for
-- scrollUntilVisible: { element: { id: 'time-all' }, direction: DOWN, centerElement: true, timeout: 30000 }
-- tapOn: { id: 'time-all' }
-- extendedWaitUntil: { visible: 'All .* that fit', timeout: 15000 }
-- assertNotVisible: '(.*\. )?About (1 h [1-9]|[2-9] h).* in all.*'
-- takeScreenshot: 16-all-that-fit
+# every one of them, when asked for. After dark walks and parks are left out, and an hour may leave one place (run 140, 8 in the evening):
+# then there is no list to open, and it has to have said "1 place" and why
+- runFlow:
+    when: { notVisible: '1 place, .*' }
+    commands:
+      - scrollUntilVisible: { element: { id: 'time-all' }, direction: DOWN, centerElement: true, timeout: 30000 }
+      - tapOn: { id: 'time-all' }
+      - extendedWaitUntil: { visible: 'All .* that fit', timeout: 15000 }
+      - assertNotVisible: '(.*\. )?About (1 h [1-9]|[2-9] h).* in all.*'
+      - takeScreenshot: 16-all-that-fit
+- runFlow:
+    when: { visible: '1 place, .*' }
+    commands:
+      - assertVisible: 'It will be dark.*'
 - runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled:///discoveries' } }
 - extendedWaitUntil: { visible: { id: 'discover-more' }, timeout: 60000 }
 - tapOn: { id: 'discover-more' }

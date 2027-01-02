@@ -50,8 +50,9 @@ export function pinAreas(pins: Pin[]): { at: LonLat; count: number; bbox: [numbe
   });
 }
 
-export function worldFC(pins: Pin[]): GeoJSON.FeatureCollection {
-  const fs: GeoJSON.Feature[] = worldRegions().map((r) => ({
+/** `ours`: with the regions there are places in. Without them it is only what is theirs, and the catalogue isn't gone through. */
+export function worldFC(pins: Pin[], ours = true): GeoJSON.FeatureCollection {
+  const fs: GeoJSON.Feature[] = (ours ? worldRegions() : []).map((r) => ({
     type: 'Feature', properties: { kind: 'region', id: r.id, label: r.name, n: r.verified, bbox: r.bbox.join(',') },
     geometry: { type: 'Point', coordinates: r.at },
   }));

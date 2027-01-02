@@ -1,0 +1,7 @@
+{
+  "name": "rlt-voice",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Says the directions as a car expects to be given them, or out of the phone's own speaker. Keeps nothing, sends nothing.",
+  "main": "index.ts"
+}

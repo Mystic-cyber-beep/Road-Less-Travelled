@@ -1,7 +1,7 @@
 import { CAMERA, GUIDE, Limits, calmPlace, longWay, turnTo } from './calm';
 import { A_FEW, Steps, straight } from './bySteps';
 import { LonLat, bearing, haversine, simplifySteps } from './geo';
-import { Item, Play, Speed, StoryLeg, StoryStop, Timeline, between, footNear, onScreenPace, stepping } from './tripStory';
+import { Item, MovePoint, Play, Speed, StoryLeg, StoryStop, Timeline, between, footNear, onScreenPace, stepping } from './tripStory';
 
 /**
  * The chase view: the map leans back and the camera follows behind whoever is travelling. Everything here
@@ -16,6 +16,8 @@ const zoomFor = (mpp: number, lat: number) => Math.log2((78_271.517 * Math.cos((
 
 export interface ChasePath {
   item: MoveItem; onFoot: boolean;
+  /** where each recorded point is shown: a car at the lights stands still, whatever the phone made of it (heldStill) */
+  seen: LonLat[];
   /** how far along each recorded point is, in metres */
   run: number[];
   /** the line as drawn, and which recorded point each of its corners is */
@@ -23,13 +25,49 @@ export interface ChasePath {
   /** the middle of it, and from one side to the other */
   mid: LonLat; span: number;
 }
+/** A car is standing when it has been this near one place (metres) for this long. Crawling along isn't standing, so what got `on` from it in that time has to be less. */
+const STANDS = { near: 14, ms: 6_000, surely: 30_000, on: 5 }, WILD = 25;
+/**
+ * Where to show whoever is driving. At a red light the phone goes on wandering round a few metres on the spot, and now and then one
+ * reading lands well off the road and the next is back on it. Drawn as they came, the car spun round and round at every set of lights and
+ * hopped aside. So while it stands it is shown standing, in the middle of those readings, and a lone wild one is taken back to the road
+ * between its neighbours. Only what is shown: the recording, its times and its distances are as they were.
+ */
+export function* heldStill(pts: MovePoint[]): Steps<LonLat[]> {
+  const n = pts.length, out = pts.map((x) => x.p);
+  if (n < 3 || pts.some((x) => x.t == null)) return out;
+  for (let i = 1; i < n - 1; i++) {
+    if (i % A_FEW === 0) yield;
+    const a = out[i - 1], b = out[i], c = pts[i + 1].p, t = pts[i + 1].t! - pts[i - 1].t!, worse = (pts[i].acc ?? 0) > 1.8 * Math.max(pts[i - 1].acc ?? 0, pts[i + 1].acc ?? 0, 5);
+    if (!(t > 0) || t > (worse ? 12_000 : 3_000)) continue;
+    const on = between(a, c, (pts[i].t! - pts[i - 1].t!) / t);
+    if (haversine(on, b) > WILD && haversine(a, b) + haversine(b, c) > haversine(a, c) * 1.3 + WILD) out[i] = on;
+  }
+  for (let i = 0; i < n; i++) {
+    if (i % A_FEW === 0) yield;
+    const o = out[i]; let x = 0, y = 0, j = i;
+    for (; j + 1 < n; j++) { // from the middle of where it has been so far, which hardly moves however it wanders
+      if (j % A_FEW === 0) yield;
+      const k = j - i + 1, q = out[j + 1], e = ((((q[0] - o[0] + 180) % 360) + 360) % 360) - 180;
+      if (haversine([o[0] + x / k, o[1] + y / k], q) > STANDS.near) break;
+      x += e; y += q[1] - o[1];
+    }
+    const ms = pts[j].t! - pts[i].t!, all = j - i + 1;
+    if (all < 3 || ms < STANDS.ms) continue;
+    if (ms < STANDS.surely) { const third = Math.max(1, Math.floor(all / 3)), mean = (from: number): LonLat => { let u = 0, v = 0; for (let k = from; k < from + third; k++) { u += out[k][0] / third; v += out[k][1] / third; } return [u, v]; }; if (haversine(mean(i), mean(j - third + 1)) > STANDS.on) continue; }
+    for (let k = i; k <= j; k++) { if (k % A_FEW === 0) yield; out[k] = [((((o[0] + x / all + 180) % 360) + 360) % 360) - 180, o[1] + y / all]; }
+    i = j;
+  }
+  return out;
+}
+
 const paths = new WeakMap<MoveItem, ChasePath>();
 export const pathOf = (item: MoveItem): ChasePath => paths.get(item) ?? straight(pathSteps(item));
 /** The same with places to stop. Run once over a story before it is shown (services/longTrip.ts), so `pathOf` finds every part of it ready. */
 export function* pathSteps(item: MoveItem): Steps<ChasePath> {
   const known = paths.get(item);
   if (known) return known;
-  const pts = item.pts.map((x) => x.p), run = [0], onFoot = item.leg.mode === 'walk';
+  const onFoot = item.leg.mode === 'walk', pts = onFoot ? item.pts.map((x) => x.p) : yield* heldStill(item.pts), run = [0];
   let w = 0, e = 0, s = pts[0][1], n = s;
   for (let i = 0; i < pts.length; i++) {
     if (i % A_FEW === 0) yield;
@@ -40,7 +78,7 @@ export function* pathSteps(item: MoveItem): Steps<ChasePath> {
   // a walk keeps every turn; a drive keeps what can be seen
   const at = new Map(pts.map((p, i) => [p, i])), line = yield* simplifySteps(pts, onFoot ? 1 : 5);
   const mid = between([pts[0][0] + w, (s + n) / 2], [pts[0][0] + e, (s + n) / 2], 0.5);
-  const out: ChasePath = { item, onFoot, run, line, idx: line.map((p) => at.get(p)!), mid, span: Math.max(haversine([pts[0][0] + w, mid[1]], [pts[0][0] + e, mid[1]]), haversine([mid[0], s], [mid[0], n])) };
+  const out: ChasePath = { item, onFoot, seen: pts, run, line, idx: line.map((p) => at.get(p)!), mid, span: Math.max(haversine([pts[0][0] + w, mid[1]], [pts[0][0] + e, mid[1]]), haversine([mid[0], s], [mid[0], n])) };
   paths.set(item, out);
   return out;
 }
@@ -55,8 +93,8 @@ export function runAt(p: ChasePath, o: number): number {
 }
 /** The place this many metres along what was recorded. */
 export function placeAt(p: ChasePath, m: number): LonLat {
-  const { pts } = p.item, x = Math.max(0, Math.min(p.run[p.run.length - 1], m)), i = Math.min(pts.length - 2, lastAtOrBefore(x, pts.length, (k) => p.run[k])), d = p.run[i + 1] - p.run[i];
-  return between(pts[i].p, pts[i + 1].p, d > 0 ? (x - p.run[i]) / d : 0);
+  const pts = p.seen, x = Math.max(0, Math.min(p.run[p.run.length - 1], m)), i = Math.min(pts.length - 2, lastAtOrBefore(x, pts.length, (k) => p.run[k])), d = p.run[i + 1] - p.run[i];
+  return between(pts[i], pts[i + 1], d > 0 ? (x - p.run[i]) / d : 0);
 }
 
 // ───────────────────────── the camera

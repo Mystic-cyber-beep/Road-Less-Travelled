@@ -2,7 +2,7 @@
 import * as fs from 'node:fs';
 import { LonLat, haversine } from '../../core/geo';
 import { SPOT, STILL, artLook, deepOf, placeStill, posterShot } from '../../core/placePoster';
-import { LOOKS, contrast } from '../../core/posterMap';
+import { LOOKS, NIGHT, contrast } from '../../core/posterMap';
 import { Place, PlaceKind } from '../../core/places';
 import { asPlace, catalogue } from '../catalogue';
 import { photoOf } from '../closer';
@@ -35,9 +35,9 @@ test('poster colours, no words, and only the map host the app already uses', () 
     const s = posterShot(`p${i}`, kind, [138.6, -34.9], artLook(i % 2 === 0)), st = JSON.parse(s.mapStyle);
     expect(st.layers.some((l: any) => l.type === 'symbol')).toBe(false); expect(st.glyphs).toBeUndefined();
     expect([...s.mapStyle.matchAll(/https?:\/\/([^/"]+)/g)].map((m) => m[1])).toEqual(['tiles.openfreemap.org']);
-    expect(s.look).toBe(i % 2 ? 'gulf' : 'dark');
+    expect(s.look).toBe(i % 2 ? 'gulf' : 'night');
   }
-  for (const l of LOOKS) expect(contrast('#FFFFFF', deepOf(l))).toBeGreaterThan(7);
+  expect(artLook('afterdark')).toBe('dark'); for (const l of [...LOOKS, NIGHT]) expect(contrast('#FFFFFF', deepOf(l))).toBeGreaterThan(7);
 });
 test('the land fills a card of any shape below the horizon, with the place on it and sky above', () => {
   for (const [w, h] of [[390, 844], [358, 200], [170, 220], [120, 90], [844, 390], [320, 640]]) for (const spot of [0.25, 0.5, 0.8]) {
@@ -48,7 +48,7 @@ test('the land fills a card of any shape below the horizon, with the place on it
 });
 test('day and night are two pictures', async () => {
   const a = await ask(bare[30]), b = await new Promise<string>((ok) => S.askStill(bare[30], true, ok));
-  expect(a).not.toBe(b); expect(asked.map((x) => JSON.parse(x.mapStyle).name)).toEqual(['Road Less Travelled: Gulf', 'Road Less Travelled: After dark']);
+  expect(a).not.toBe(b); expect(asked.map((x) => JSON.parse(x.mapStyle).name)).toEqual(['Road Less Travelled: Gulf', 'Road Less Travelled: After sunset']);
 });
 test('made once, kept, and there without reception', async () => {
   const u = await ask(bare[0]); expect(u).toMatch(/place-posters\/.+\.jpg$/); expect(asked).toHaveLength(1);
@@ -79,6 +79,12 @@ test('a card scrolled away before its turn is dropped', async () => {
   const stops = bare.slice(12, 18).map((p) => S.askStill(p, false, () => {}));
   await wait(60); stops.forEach((s) => s());
   await wait(700); expect(asked.length).toBeLessThanOrEqual(1);
+});
+test('one from before, with the library’s credits in it, does until its new one is made', async () => {
+  const u = (await ask(bare[40]))!, name = u.split('/').pop()!, dir = `${g.__fsRoot}/cache/place-posters`, was = name.replace('-3.jpg', '-2.jpg'); fs.renameSync(`${dir}/${name}`, `${dir}/${was}`); asked = [];
+  jest.isolateModules(() => { S = require('../placePosters'); }); online = false; const old: string[] = [], stop = S.askStill(bare[40], false, (x) => old.push(x)); await wait(300); stop(); expect(old).toHaveLength(1); expect(old[0]).toMatch(/-2\.jpg$/); expect(fs.readdirSync(dir)).toEqual([was]);
+  jest.isolateModules(() => { S = require('../placePosters'); }); online = true; const got: string[] = []; S.askStill(bare[40], false, (x) => got.push(x.split('-').pop()!)); await wait(400);
+  expect(got).toEqual(['2.jpg', '3.jpg']); expect(asked).toHaveLength(1); expect(asked[0].attribution).toBe(false); expect(fs.readdirSync(dir)).toEqual([name]);
 });
 test('never more than the limit on the phone, newest kept', async () => {
   const dir = `${g.__fsRoot}/cache/place-posters`; fs.mkdirSync(dir, { recursive: true });

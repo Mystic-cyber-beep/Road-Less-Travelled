@@ -1,14 +1,14 @@
 import * as fs from 'fs';
 import * as path from 'path';
-import { LAMP_STYLE, STYLES, lampSpots, standsClear } from '../lamp';
+import { lampSpots, standsClear } from '../lamp';
 import { Seen, footBeside } from '../lampClear';
 
 const root = path.join(__dirname, '../../..'), art = path.join(root, 'assets/lamps'), file = (f: string) => fs.readFileSync(path.join(root, f), 'utf8');
 const size = (f: string) => { const b = fs.readFileSync(path.join(art, f)); return [b.readUInt32BE(16), b.readUInt32BE(20), b.length]; };
 
-test('every lantern has all its pictures, in the sizes they are drawn at, and together they are small', () => {
-  const styles = Object.keys(STYLES).filter((s) => s !== 'arm'), frame = /FRAME = (\{.*\});/.exec(file('src/data/lampArt.ts'))![1], F = new Function(`return ${frame}`)() as Record<string, { w: number; over: number; under: number }>;
-  expect(LAMP_STYLE in STYLES).toBe(true);
+test('the lantern has all its pictures, in the sizes they are drawn at, and together they are small', () => {
+  const styles = fs.readdirSync(art, { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => d.name), frame = /FRAME = (\{.*\});/.exec(file('src/data/lampArt.ts'))![1], F = new Function(`return ${frame}`)() as Record<string, { w: number; over: number; under: number }>;
+  expect(styles).toEqual(['heritage']); // one lantern: no spare one goes into the app
   for (const s of styles) { let all = 0; for (const t of ['night', 'day']) {
     for (const on of ['off', 'lit']) { for (const z of Object.keys(F)) { const [w, h, n] = size(`${s}/${z}-${t}-${on}.png`); all += n; expect(Math.abs(w / h - F[z].w / (1 + F[z].over + F[z].under))).toBeLessThan(0.01); } const m = size(`${s}/map-${t}-${on}@3x.png`); all += m[2]; expect(m.slice(0, 2)).toEqual([150, 144]); }
     const on = size(`${s}/map-${t}-on@3x.png`), glow = size(`${s}/glow-${t}@3x.png`); all += on[2] + glow[2]; expect([on.slice(0, 2), glow.slice(0, 2)]).toEqual([[150, 144], [234, 192]]);

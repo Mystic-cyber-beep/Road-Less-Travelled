@@ -2,8 +2,8 @@ import { LonLat, haversine } from './geo';
 import { Cam, metresPerPx, onScreen } from './chase';
 
 /**
- * How the map page opens: leaning back over somebody's own part of the world, wide enough to see the coast or
- * the hills, with a few round photos standing on it. Only the sums; nothing here draws or reads anything.
+ * How the map page opens: leaning back over the streets round somebody, close enough to tell them apart,
+ * with a few round photos standing on it. Only the sums; nothing here draws or reads anything.
  */
 export interface Area { w: number; s: number; e: number; n: number }
 /** Metres of driven road in a small square of the world. */
@@ -13,42 +13,35 @@ export interface Free { left: number; right: number; top: number; bottom: number
 
 /** How far the opening view leans. The working map leans less, so its names stay easy to read. */
 export const OPENING_LEAN = 50;
-const REACH = 60_000, LEAST = 44_000, MOST = 80_000;
-/** Somebody with a few days of roads: close enough that those roads fill the picture. */
-const OWN_LEAST = 13_000, OWN_ENOUGH = 3000;
+/** Close enough that streets can be told apart: what fits across the screen as the map opens, in metres. */
+const ACROSS = 12_000, TALL = 6_500 /* the part of the screen left for it is wider than it is high */;
 /** Somebody with no roads yet: the streets and suburbs around them, close enough to picture a first walk. */
-const NEW_LEAST = 24_000;
+const NEW_ACROSS = 24_000;
 const M = 111_320, east = (lat: number) => M * Math.max(0.05, Math.cos((lat * Math.PI) / 180));
 
-/** The stretch holding all but the last scraps of the road at either end. */
-function middle(cells: RoadCell[], of: (c: RoadCell) => number): [number, number] {
-  const l = [...cells].sort((a, b) => of(a) - of(b)), all = l.reduce((s, c) => s + c.m, 0);
-  let run = 0, lo = of(l[0]), hi = of(l[l.length - 1]), started = false;
-  for (const c of l) {
-    run += c.m;
-    if (!started && run >= all * 0.03) { lo = of(c); started = true; }
-    if (run >= all * 0.97) { hi = of(c); break; }
-  }
-  return [lo, hi];
-}
-/** Never street level and never half a state. */
-const sized = ([lo, hi]: [number, number], metre: number, least: number): [number, number] => {
-  const c = (lo + hi) / 2, half = Math.max(least, Math.min(MOST, (hi - lo) * metre * 1.15)) / metre / 2;
-  return [c - half, c + half];
-};
+/** How much ground fits across a screen this wide, in kilometres. */
+export const kmAcross = (zoom: number, lat: number, width: number): number => (width * metresPerPx(zoom, lat)) / 1000;
+/** From higher than this the map is for seeing where you have been: our places step back. */
+export const FAR_KM = 300;
 
-/**
- * Where somebody drives: their roads within an hour or so of where they are (or, when the phone doesn't know,
- * of where they drive most). Nobody's roads near: the country around them. Null: nothing to go on at all.
- */
-export function drivingArea(cells: RoadCell[], near: LonLat | null): Area | null {
-  const at: LonLat | null = near ?? (cells.length ? ((c) => [c.lon, c.lat] as LonLat)(cells.reduce((a, b) => (b.m > a.m ? b : a))) : null);
+/** The part they drive most: the square with the most road in it, counting the ones round it, so a busy suburb wins over one long straight. */
+function busiest(cells: readonly RoadCell[]): LonLat | null {
+  const S = 50, key = (x: number, y: number) => `${x},${y}`, all = new Map(cells.map((c) => [key(Math.round(c.lon * S), Math.round(c.lat * S)), c.m]));
+  let best: RoadCell | null = null, most = -1;
+  for (const c of cells) {
+    const x = Math.round(c.lon * S), y = Math.round(c.lat * S); let m = 0;
+    for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) m += all.get(key(x + i, y + j)) ?? 0;
+    if (m > most) { most = m; best = c; }
+  }
+  return best && [best.lon, best.lat];
+}
+
+/** Where the map opens: round where somebody is or, when the phone doesn't know, round where they drive most. Null: nothing to go on at all. */
+export function drivingArea(cells: readonly RoadCell[], near: LonLat | null): Area | null {
+  const at = near ?? busiest(cells);
   if (!at) return null;
-  // measured from the same side of the date line as they are
-  const round = cells.map((c) => ({ ...c, lon: at[0] + ((((c.lon - at[0] + 180) % 360) + 360) % 360) - 180 })).filter((c) => haversine([c.lon, c.lat], at) <= REACH);
-  const least = round.reduce((s, c) => s + c.m, 0) >= OWN_ENOUGH ? OWN_LEAST : cells.length ? LEAST : NEW_LEAST;
-  const [w, e] = sized(round.length ? middle(round, (c) => c.lon) : [at[0], at[0]], east(at[1]), least), [s, n] = sized(round.length ? middle(round, (c) => c.lat) : [at[1], at[1]], M, least);
-  return { w, s: Math.max(-80, s), e, n: Math.min(80, n) };
+  const x = (cells.length ? ACROSS : NEW_ACROSS) / 2 / east(at[1]), y = (cells.length ? TALL : NEW_ACROSS) / 2 / M;
+  return { w: at[0] - x, s: Math.max(-80, at[1] - y), e: at[0] + x, n: Math.min(80, at[1] + y) };
 }
 
 /** Pins counted together ("5 pins"), less any that would sit on their roads at this zoom: the roads are what there is to see. */

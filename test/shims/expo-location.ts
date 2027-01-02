@@ -34,6 +34,6 @@ export type LocationRegion = { identifier?: string; latitude: number; longitude:
 export const stopLocationUpdatesAsync = async () => { g.__loc.started = false; if (g.__loc.running !== undefined) g.__loc.running = false; };
 export const hasStartedLocationUpdatesAsync = async () => g.__loc.started;
 export const getLastKnownPositionAsync = async () => null;
-/** `__silent`: a phone that gives nothing when the app asks by itself (not for a press), so that only the recorder's readings count. */
-export const getCurrentPositionAsync = async (o?: { mayShowUserSettingsDialog?: boolean }) => ((globalThis as any).__silent && o?.mayShowUserSettingsDialog === false ? null : { timestamp: Date.now(), coords: { latitude: -34.92, longitude: 138.6, accuracy: 8, ...(globalThis as any).__here } });
+/** `__silent`: a phone that gives nothing when the app asks by itself (not for a press), so that only the recorder's readings count. `__heardAt`: what it gives is from then, not from now. */
+export const getCurrentPositionAsync = async (o?: { mayShowUserSettingsDialog?: boolean }) => ((globalThis as any).__silent && o?.mayShowUserSettingsDialog === false ? null : { timestamp: (globalThis as any).__heardAt ?? Date.now(), coords: { latitude: -34.92, longitude: 138.6, accuracy: 8, ...(globalThis as any).__here } });
 export type LocationObject = { timestamp: number; coords: { latitude: number; longitude: number; accuracy: number | null; speed: number | null; heading: number | null } };

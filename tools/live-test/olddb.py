@@ -5,6 +5,8 @@ import json, os, re, sqlite3, sys, time
 what, path = sys.argv[1:3]
 src = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../src/data/db.ts')).read()
 steps = re.findall(r'^  `\n(.*?)^  `,', src.split('const MIGRATIONS')[1].split('\n];')[0], re.S | re.M)
+# a step can also be a name for words kept in another file (the trips' tables): counted too, or every new one looks like a fault
+last = len(re.findall(r'^  (?:`\n.*?^  `|[A-Z][A-Z_]+|\.\.\.\w+),', src.split('const MIGRATIONS')[1].split('\n];')[0], re.S | re.M))
 SUMS = {
     'trips': "SELECT COUNT(*), ROUND(TOTAL(distance_m)), TOTAL(started_at), GROUP_CONCAT(title) FROM (SELECT * FROM journeys WHERE id LIKE 'old%' ORDER BY id)",
     'points': "SELECT COUNT(*), ROUND(TOTAL(lat), 3), ROUND(TOTAL(lon), 3) FROM points WHERE journey_id LIKE 'old%'",
@@ -39,7 +41,7 @@ if what == 'make':
 else:
     before = json.load(open(sys.argv[3])); db = sqlite3.connect(path); bad = []
     v = db.execute('PRAGMA user_version').fetchone()[0]
-    if v != len(steps): bad.append(f'database version {v}, expected {len(steps)}')
+    if v != last: bad.append(f'database version {v}, expected {last}')
     if db.execute('PRAGMA integrity_check').fetchone()[0] != 'ok': bad.append('integrity check failed')
     for k, q in SUMS.items():
         now = list(db.execute(q).fetchone())

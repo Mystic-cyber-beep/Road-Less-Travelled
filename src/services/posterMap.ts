@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react';
 import { SHOW } from '../config/release';
-import { LOOKS, Look, RED_NIGHT, LookId, MapChoice, lookFor, lookOf, posterStyle, roadExpression, namesBeside } from '../core/posterMap';
+import { LOOKS, Look, RED_NIGHT, LookId, MapChoice, lookAs, lookFor, posterStyle, roadExpression, namesBeside } from '../core/posterMap';
 import { duskOf } from '../core/litMap';
 import { kvGet, kvSet } from '../data/db';
 import { useApp } from '../state/store';
@@ -45,8 +45,8 @@ export interface Poster { /** the map after sunset, with their roads lit gold */
 const inkFor = (l: Look): MapInk => ({ night: l.night, casing: l.edge, land: l.land, halo: l.halo, edge: l.night ? '#000000' : '#3B3326', label: l.text, quiet: l.text, road: roadExpression(l, ROAD_COLORS), toExplore: l.toExplore });
 const made = new Map<Look, Poster>();
 /** `night`: Red Earth has a night of its own. */
-export function posterFor(id: LookId, night = false): Poster {
-  const l = night && id === 'red' ? RED_NIGHT : lookOf(id);
+export function posterFor(id: LookId | 'night', night = false): Poster {
+  const l = lookAs(id, night);
   let p = made.get(l);
   if (!p) {
     p = { look: l, mapStyle: posterStyle(id, l === RED_NIGHT), ink: inkFor(l) };
@@ -72,14 +72,21 @@ export function usePoster(lit: boolean | 'sun' = false): Poster | null {
 }
 export function posterOf(picked: MapChoice | null, colours: string, dark: boolean, lit: boolean | 'sun', down: boolean, light: MapLight = 'auto'): Poster | null {
   const own = (picked ?? 'auto') === 'auto', id = SHOW.posterMaps ? lookFor(picked, colours, dark && !lit) : null;
-  if (!id) return null;
+  return id && lookOfSun(id, own, dark, lit, down, light);
+}
+function lookOfSun(id: LookId | 'night', own: boolean, dark: boolean, lit: boolean | 'sun', down: boolean, light: MapLight): Poster {
   if (lit === 'sun' && light === 'day') return posterFor(id === 'dark' ? 'gulf' : id);
   if (lit === 'sun' && id !== 'dark' && !down && light !== 'night') return posterFor(id);
   const p = posterFor(id, dark && own);
   return lit ? litPoster(p) : p;
 }
-/** For a trip being watched again: as the main map, but by the sun where and when it was driven (core/tripSun.ts), and the other one it may turn to on the way. */
-export function useTripPoster(down: boolean): { now: Poster | null; other: Poster | null } {
-  const picked = usePicked(), colours = useApp((s) => s.palette), dark = useMapsDark(), light = useMapLight();
-  return { now: posterOf(picked, colours, dark, 'sun', down, light), other: posterOf(picked, colours, dark, 'sun', !down, light) };
+/**
+ * For a trip being watched again: as the main map, but by the sun where and when it was driven (core/tripSun.ts), and the other one it may turn to on the way.
+ * Always one of our own maps. The everyday map, where that is picked, is for finding the way about: on it a trip was once a bare red line, with no lamps and nothing lit.
+ */
+export function useTripPoster(down: boolean): { now: Poster; other: Poster } {
+  const picked = usePicked(), colours = useApp((s) => s.palette), dark = useMapsDark(), light = useMapLight(), of = (x: boolean) => tripPosterOf(picked, colours, dark, x, light);
+  return { now: of(down), other: of(!down) };
 }
+export const tripPosterOf = (picked: MapChoice | null, colours: string, dark: boolean, down: boolean, light: MapLight = 'auto'): Poster =>
+  lookOfSun(lookFor(picked === 'plain' ? 'auto' : picked, colours, false) ?? 'gulf', (picked ?? 'auto') === 'auto' || picked === 'plain', dark, 'sun', down, light);

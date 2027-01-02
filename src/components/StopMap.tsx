@@ -4,7 +4,7 @@ import { View } from 'react-native';
 import type { LonLat } from '../core/geo';
 import { useFrameMap } from '../services/placeMaps';
 import { useTheme } from '../theme';
-import { MapCredit } from './Sky';
+import { PictureCredit } from './PictureCredit';
 
 /** Close enough to tell one house from the next along the road. */
 const CLOSE = 15.5;
@@ -15,7 +15,7 @@ export function StopMap({ at, width, height, label }: { at: LonLat; width: numbe
     <View accessible accessibilityRole="image" accessibilityLabel={label} style={{ width, height, borderRadius: 16, overflow: 'hidden', backgroundColor: t.cardAlt, alignItems: 'center', justifyContent: 'center' }}>
       {uri ? <Image source={{ uri }} style={{ position: 'absolute', width, height }} contentFit="cover" /> : null}
       <View style={{ width: 24, height: 24, borderRadius: 12, backgroundColor: '#D43516', borderWidth: 4, borderColor: '#FFFFFF' }} />
-      {uri ? <MapCredit bottom={4} /> : null}
+      {uri ? <PictureCredit night={t.dark} bottom={4} /> : null}
     </View>
   );
 }

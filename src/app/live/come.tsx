@@ -3,6 +3,7 @@ import * as Haptics from 'expo-haptics';
 import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import React, { useEffect, useRef, useState } from 'react';
 import { Alert, Linking, Platform, Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
+import { BackButton } from '../../components/BackButton';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ComeMap } from '../../components/ComeMap';
 import { Around, BigPhoto, Fact, Flash, Panel, Round, WayArrow } from '../../components/ComeParts';
@@ -70,7 +71,7 @@ function Start() {
       {here ? <ComeMap top={top - 40} bottom={h} spot={{ p: here, acc: 60, color, marker: me, label: 'You', old: false }} car={null} />
         : win.height - top - h > 110 ? <View style={{ position: 'absolute', left: 0, right: 0, top: top - 40, bottom: h, alignItems: 'center', justifyContent: 'center' }}><MarkerBadge marker={me} color={color} size={150} who={false} /></View> : null}
       <Sky look={look} onLayout={(e) => setTop(e.nativeEvent.layout.height)}>
-        <Row style={{ paddingTop: insets.top + 8, paddingHorizontal: 14 }}><Round icon="chevron-back" label="Back" onPress={back} /></Row>
+        <Row style={{ paddingTop: insets.top + 8, paddingHorizontal: 14 }}><BackButton over onPress={back} /></Row>
         <View pointerEvents="none" style={{ paddingHorizontal: 20, paddingTop: 10 }}>
           <BigTitle color={look.skyText} max={60} lines={2}>{'Come and get\u00a0me'}</BigTitle>
           <T color={look.skyText} style={{ fontWeight: '700' }}>They see you standing there, and come right to you.</T>
@@ -137,7 +138,7 @@ function Waiting({ s, onMet }: { s: LiveSession | undefined; onMet: () => void }
         : <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', paddingBottom: h, paddingTop: top, backgroundColor: sky.land }}><MarkerBadge marker={walkerOf(look) === 'dot' ? 'walkhat' : walkerOf(look)} color={color} size={150} who={false} /></View>}
       <Sky look={sky} onLayout={(e) => setTop(e.nativeEvent.layout.height)}>
         <Row style={{ paddingTop: insets.top + 8, paddingHorizontal: 14, justifyContent: 'space-between' }}>
-          <Round icon="chevron-back" label="Back. This keeps going" onPress={back} />
+          <BackButton over label="Back. This keeps going" onPress={back} />
           <Pressable onPress={stop} accessibilityRole="button" style={{ height: 48, paddingHorizontal: 22, borderRadius: 24, backgroundColor: t.card, justifyContent: 'center' }}><T style={{ fontWeight: '800' }}>{sent ? 'Stop' : 'Cancel'}</T></Pressable>
         </Row>
         <View pointerEvents="none" accessibilityLiveRegion="polite" style={{ paddingHorizontal: 20, paddingTop: 8 }}>
@@ -221,7 +222,7 @@ function Driver({ s, onMet }: { s: LiveSession; onMet: () => void }) {
   const m = spot && mine ? haversine(mine.p, spot.p) : null, st = m == null ? 'far' : stage(m, mine!.acc, spot!.acc);
   const end = useMet(demo ? undefined : s, mine, onMet);
   const met = () => { if (demo) { comeOver(); onMet(); doneMeeting(s.id).catch(said); } else end(); };
-  useEffect(() => { setClose(st !== 'far'); if (st !== 'far') Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {}); }, [st]);
+  useEffect(() => { setClose(st !== 'far'); if (st !== 'far' && !mine?.moving /* never while they drive */) Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {}); }, [st]);
   useEffect(() => screenOn(COME_MIN * 60_000), []);
   useEffect(() => {
     let on = true;
@@ -239,7 +240,7 @@ function Driver({ s, onMet }: { s: LiveSession; onMet: () => void }) {
         car={mine ? { p: mine.p, color: me?.color ?? t.primary, marker: me?.marker ?? 'dot', label: demo ? first(me!.name) : 'You', old: false } : null} />
       <Sky look={sky} onLayout={(e) => setTop(e.nativeEvent.layout.height)}>
         <Row style={{ paddingTop: insets.top + 8, paddingHorizontal: 14, justifyContent: 'space-between' }}>
-          <Round icon="chevron-back" label="Back" onPress={back} />
+          <BackButton over onPress={back} />
           {demo ? <T color={sky.skyText} style={{ fontWeight: '700', paddingRight: 6 }}>{first(me?.name ?? '')}’s phone (made up)</T> : null}
         </Row>
         {st === 'close' ? (

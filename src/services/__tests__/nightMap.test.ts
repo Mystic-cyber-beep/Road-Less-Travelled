@@ -5,12 +5,13 @@ import { straight } from '../../core/bySteps';
 import { LonLat } from '../../core/geo';
 import { DASH, GOLD, duskOf } from '../../core/litMap';
 import { PRINT, STREET, printsSteps } from '../../core/stillStreet';
-import { RED_NIGHT, contrast, grounds, lookOf, posterStyle, styleText } from '../../core/posterMap';
-import { CLEAR_BOX, MOST_DOTS, NIGHT_NAMES, SAND, SPOT_LOOKS, clearOf, roomSteps, spotStyle, stripsOf } from '../../core/spotMap';
+import { NIGHT, RED_NIGHT, contrast, grounds, lookOf, posterStyle, roadColor, skyLook, styleText } from '../../core/posterMap';
+import { CLEAR_BOX, MOST_DOTS, NIGHT_NAMES, SAND, SPOT_LOOKS, clearOf, creditBox, roomSteps, spotStyle, stripsOf } from '../../core/spotMap';
 import { inSteps } from '../pauses';
-import { frameOf, namedMap } from '../placeMaps';
+import { REST, frameMap, frameOf, namedMap, placeMap } from '../placeMaps';
 import { groundStyle } from '../tripFilm';
 import { longest } from './ownTime';
+import { PALETTES, ROAD_COLORS } from '../../theme';
 
 const mockFiles = new Set<string>(['file:///cache/place-maps/way3_old_dark.png', 'file:///cache/place-maps/plan_day_gulf.png']);
 const mockMake = jest.fn(async (_: any) => 'file:///tmp/x.png');
@@ -95,3 +96,38 @@ test('years of roads: what is kept clear, its style, and a long walk’s footpri
   for (const x of [t, s, p]) expect(x.most).toBeLessThan(50);
   expect(r.clear.length).toBeLessThan(1700);
 });
+
+test('there is one night: the ground of the map after sunset, on every page, for everyone who hasn’t chosen another', () => {
+  const dusk = duskOf(lookOf('gulf'));
+  for (const k of ['land', 'urban', 'wood', 'park', 'sand', 'building', 'sea', 'minor', 'major', 'motorway', 'rail', 'border', 'toExplore', 'text', 'waterText', 'edge', 'sun', 'skyText'] as const) expect([k, NIGHT[k].toUpperCase()]).toEqual([k, dusk[k].toUpperCase()]);
+  expect(NIGHT.sky.slice(0, 2)).toEqual(dusk.sky.slice(0, 2)); for (const c of NIGHT.sky) expect([c, contrast(NIGHT.skyText, c) >= 4.5]).toEqual([c, true]);
+  for (const g of [...grounds(NIGHT), NIGHT.halo]) expect([g, contrast(NIGHT.text, g) >= 4.5]).toEqual([g, true]);
+  for (const c of Object.values(NIGHT.travel)) for (const g of [NIGHT.land, NIGHT.urban, NIGHT.wood, NIGHT.park, NIGHT.building]) expect([c, g, contrast(c, g) >= 3.5]).toEqual([c, g, true]);
+  // somebody's own colour, a dark one or a yellow one too, can be followed; the edge round it is darker than any ground
+  for (const c of ROAD_COLORS) { const seen = roadColor(NIGHT, c); for (const g of [NIGHT.land, NIGHT.urban, NIGHT.wood]) expect([c, g, contrast(seen, g) >= 3]).toEqual([c, g, true]); for (const g of grounds(NIGHT)) expect(contrast(seen, NIGHT.edge)).toBeGreaterThan(contrast(g, NIGHT.edge)); }
+  for (const { id } of PALETTES) expect([id, skyLook(id, true) === (id === 'earth' ? RED_NIGHT : id === 'afterdark' ? lookOf('dark') : NIGHT)]).toEqual([id, true]);
+});
+
+test('kept pictures with the library’s own credits in them: shown until each has been drawn again, one at a time with a rest between, and then gone', async () => {
+  const wait = (ms: number) => new Promise((r) => setTimeout(r, ms)), n = stripsOf(f, W, H).strips.length, dir = 'file:///cache/place-maps/', had = () => [...mockFiles].filter((x) => /old1|_dark8|20\.000_\d\.000_gulf\.png/.test(x)).length;
+  // the whole credit takes more room than it did, so the picture has another name; the one from before is still found
+  const now = straight(roomSteps(f, W, H, { lines: [line], lamps, lampH: 30, covered: [[W - 136, H - 24, W, H]], credit: creditBox(W, H) })); expect(now.was).toBe(room.id); expect(now.id).not.toBe(room.id);
+  mockMake.mockClear(); let going = 0, most = 0;
+  mockMake.mockImplementation(async () => { most = Math.max(most, ++going); await wait(5); going--; return 'file:///tmp/x.png'; });
+  await namedMap(f, { ...room, id: 'other' }, W, H, 1); const stem = [...mockFiles].find((x) => x.includes('/named_') && x.includes('_other_'))!;
+  for (let i = 0; i < n; i++) mockFiles.add(stem.replace('_other_', `_${room.id}_`).replace(/_dark9_\d/, `_dark8_${i}`));
+  for (const y of [1, 2, 3]) mockFiles.add(`${dir}20.000_${y}.000_gulf.png`);
+  mockMake.mockClear(); expect(had()).toBe(n + 3);
+  const a = await namedMap(f, now, W, H, 1); expect(a!.map((s) => /_dark8_\d\.png$/.test(s.uri))).toEqual(Array(n).fill(true));
+  expect(await Promise.all([1, 2, 3].map((y) => placeMap([20, y], 'gulf')))).toEqual([1, 2, 3].map((y) => `${dir}20.000_${y}.000_gulf.png`)); expect(mockMake).toHaveBeenCalledTimes(0);
+  // somebody opens something new meanwhile: that is drawn at once
+  await frameMap({ center: [20, 1], zoom: 9 }, 300, 200, 'gulf'); expect(mockMake).toHaveBeenCalledTimes(1);
+  await wait(REST * 1.5); expect(mockMake).toHaveBeenCalledTimes(2); expect(had()).toBe(n + 2); // one
+  await wait(REST * 3.3); expect(had()).toBe(0); expect(mockMake).toHaveBeenCalledTimes(1 + 3 + n); expect(most).toBe(1);
+  const b = await namedMap(f, now, W, H, 1); expect(b!.every((s) => s.uri.includes('_dark9_'))).toBe(true); expect(await placeMap([20, 2], 'gulf')).toBe(`${dir}20.000_2.000_gulf9.png`);
+  expect(mockMake).toHaveBeenCalledTimes(4 + n); expect(mockMake.mock.calls.every(([o]: any) => o.attribution === false && o.logo === false)).toBe(true);
+}, 20_000);
+test('with no reception the picture from before stays, and nothing is lost', async () => {
+  const was = 'file:///cache/place-maps/21.000_1.000_gulf.png'; mockFiles.add(was); mockMake.mockImplementation(async () => { throw new Error('offline'); });
+  expect(await placeMap([21, 1], 'gulf')).toBe(was); await new Promise((r) => setTimeout(r, REST * 1.3)); expect(mockFiles.has(was)).toBe(true); expect(await placeMap([21, 1], 'gulf')).toBe(was);
+}, 10_000);

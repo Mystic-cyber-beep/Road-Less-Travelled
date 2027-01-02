@@ -3,6 +3,7 @@ import { router } from 'expo-router';
 import React, { useEffect, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import type { LonLat } from '../../core/geo';
+import { PICTURE_CREDIT } from '../../core/spotMap';
 import { dirtLine } from '../../data/dirtRoads';
 import { Spot, openedFrom } from '../../services/discoverMap';
 import { placeParam } from '../../services/placeGallery';
@@ -26,7 +27,7 @@ export function OnePlace({ s, width, small, tall, open, onFailed }: { s: Spot; w
         <Words size={small ? 20 : 22} cap={1.3}>{s.name}</Words>
         <T cap={1.4} color={s.shut ? t.accentText : t.muted} style={{ fontSize: 16, lineHeight: 21, fontWeight: s.shut ? '800' : '400' }}>{s.shut ? s.shut.label : s.how}</T>
         {small ? null : <T cap={1.4} numberOfLines={s.shut ? 5 : 3} style={{ fontSize: 16, lineHeight: 21 }}>{s.why}</T>}
-        <T cap={small ? 1 : 1.3} color={t.muted} style={s.photo ? CREDIT.photo : CREDIT.map}>{keepSign(s.photo ? s.photo.short : '© OpenMapTiles © OpenStreetMap')}</T>
+        <T cap={small ? 1 : 1.3} color={t.muted} style={s.photo ? CREDIT.photo : CREDIT.map}>{keepSign(s.photo ? s.photo.short : PICTURE_CREDIT)}</T>
       </View>
     </Pressable>
   );

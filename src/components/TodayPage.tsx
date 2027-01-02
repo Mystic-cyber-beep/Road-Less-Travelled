@@ -3,6 +3,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AccessibilityInfo, Animated, Image, PanResponder, Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
+import { BackButton } from './BackButton';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { SHOW } from '../config/release';
 import { LonLat } from '../core/geo';
@@ -11,7 +12,7 @@ import { ALL_TIME, periodMapRange } from '../core/mapRange';
 import { PURPOSE_KEYS, workSay } from '../core/purpose';
 import { LifeLine, LifeRow, dayBefore, factsOf, howFar, inTheOrder, lifeLines, lifeTitle, offsetOf, photoPins, quietWords, recordedIn, seen, within } from '../core/today';
 import { centreFor, viewOf } from '../core/tripStory';
-import { WALK_COLOR } from '../core/walk';
+import { GOLD_DAY } from '../core/litMap';
 import { stepKey, stepWords, walkSteps } from '../core/stepDays';
 import { useStepDays } from '../hooks/useStepDays';
 import { LifeDay, LifeRoute, countPhotos, loadLifeDay, loadLifeRoutes, loadLifeRows, loadNewRoads } from '../services/today';
@@ -20,7 +21,7 @@ import { walkerOf } from '../core/vehicleMarkers';
 import { openLiveMap } from '../services/placeActions';
 import { store, useApp } from '../state/store';
 import { BIG_FONT, cardShadow, deviceLocale, fmtDuration, useTheme } from '../theme';
-import { DRIVE_COLOR, LifeMap } from './LifeMap';
+import { LifeMap } from './LifeMap';
 import { useReduceMotion } from './TripMap';
 import { DayThumb } from './art';
 import { MarkerBadge } from './LiveParts';
@@ -128,12 +129,12 @@ export function TodayPage() {
           <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 }} accessible accessibilityRole="image"
             accessibilityLabel={empty ? `Map. ${quiet!.title}` : `Map of ${title}, ${sub}. ${says.map((x) => `${x.big} ${x.words}`).join(', ')}`}>
             {/* no second map beside a recording: a plain drawing until it's finished */}
-            {recording ? <View style={{ position: 'absolute', left: 0, right: 0, top: topPad - 30, bottom: 0 }}><DayThumb trips={lines.filter((r) => r.at >= range.start && r.at < range.end).map((r) => ({ segs: r.lines, color: r.walk ? WALK_COLOR : DRIVE_COLOR }))} width={width} height={heroH - topPad + 30} style={{ borderRadius: 0 }} /></View>
+            {recording ? <View style={{ position: 'absolute', left: 0, right: 0, top: topPad - 30, bottom: 0 }}><DayThumb trips={lines.filter((r) => r.at >= range.start && r.at < range.end).map((r) => ({ segs: r.lines, color: GOLD_DAY.road }))} width={width} height={heroH - topPad + 30} style={{ borderRadius: 0 }} /></View>
               : eye ? <LifeMap routes={lines} day={g?.day ?? null} fresh={g?.fresh ?? null} start={range.start} end={range.end} isDay={isDay} still={still} view={eye} pins={pins} /> : none ? <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', paddingTop: topPad - 60, paddingBottom: 30 }}><MarkerBadge marker={walker === 'dot' ? 'walkhat' : walker} color={t.primary} size={Math.min(190, heroH - topPad - 60)} who={false} /></View> : null}
           </View>
           <Sky look={look} height={topPad + 40}>
-          <Row gap={2} style={{ paddingTop: insets.top + 6, paddingLeft: 6, paddingRight: 10 }}>
-            <IconButton icon="chevron-back" label="Back" bg="transparent" color={ink} onPress={() => (router.canGoBack() ? router.back() : router.dismissTo('/'))} />
+          <Row gap={2} style={{ paddingTop: insets.top + 8, paddingLeft: 16, paddingRight: 10 }}>
+            <BackButton over />
             <View accessibilityRole="tablist" style={{ flex: 1, flexDirection: 'row', justifyContent: 'flex-end' }}>
               {PERIODS.map((p) => (
                 <Pressable key={p} onPress={() => go(p, p === 'all' || period === 'all' ? 0 : offsetOf(p, Math.min(range.end - 1, now), now), 0)} accessibilityRole="tab" accessibilityState={{ selected: p === period }} accessibilityLabel={p === 'all' ? 'Everything' : NAMES[p]}
@@ -216,7 +217,7 @@ export function TodayPage() {
                   <>
                     <View style={{ width: 20, alignSelf: 'stretch', alignItems: 'center' }}>
                       <View style={{ width: 4, height: 22, backgroundColor: i ? t.border : 'transparent' }} />
-                      <View style={{ width: j ? 18 : 12, height: j ? 18 : 12, borderRadius: 9, backgroundColor: j ? (walk ? WALK_COLOR : DRIVE_COLOR) : t.muted }} />
+                      <View style={{ width: j ? 18 : 12, height: j ? 18 : 12, borderRadius: 9, backgroundColor: j ? GOLD_DAY.road : t.muted, borderWidth: j ? 2 : 0, borderColor: GOLD_DAY.edge }} />
                       <View style={{ width: 4, flex: 1, backgroundColor: i < order.length - 1 ? t.border : 'transparent' }} />
                     </View>
                     <View style={{ flex: 1, paddingVertical: 12 }}>

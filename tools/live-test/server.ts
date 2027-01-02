@@ -7,6 +7,7 @@
 import * as http from 'node:http';
 import { createClient, SupabaseClient } from '@supabase/supabase-js';
 import { startFakeSupabase } from '../../test/fake-supabase';
+import { metres, once, onwards } from './pretendCar';
 import { MARK, MOVED, trial } from './trial';
 
 type P = [number, number];
@@ -72,14 +73,10 @@ let tried: Awaited<ReturnType<typeof trial>> | null = null;
    * Directions (flows/22-directions.yaml). The app says which way it would go (src/services/driveCheck.ts), and the
    * made-up car drives exactly that; asked to, it takes a wrong turn and carries on down that road until there's a new route.
    */
-  type Said = { what: string; t: number; front: boolean; [k: string]: any };
+  type Said = { id?: string; what: string; t: number; front: boolean; [k: string]: any };
   const afresh = () => ({ told: [] as Said[], path: [] as P[], routes: 0, wrong: [] as { at: number; line: P[] }[] | null, mode: 'waiting' as 'waiting' | 'route' | 'wrong' | 'there', speed: 0, driven: 0, along: 0, /** how long the computer once left the phone without a new place, seconds */ unfed: 0, fedAt: 0, miss: false, signal: true, noSignalRoutes: 0, wrongAt: 0, newAfter: null as number | null, stoodStill: 0, todo: [] as string[] });
   const nav = afresh();
-  const metres = (a: P, b: P) => Math.hypot((b[0] - a[0]) * 111_320 * Math.cos((a[1] * Math.PI) / 180), (b[1] - a[1]) * 110_900);
-  const from = (line: P[]): P[] => { // carry on from where the car is, along this
-    let best = 0; line.forEach((p, i) => { if (i < 40 && metres(p, mine.at) < metres(line[best], mine.at)) best = i; });
-    return line.slice(Math.min(best + 1, line.length - 1));
-  };
+  const fresh = once<Said>();
   setInterval(() => {
     if (!nav.speed || nav.mode === 'waiting' || nav.mode === 'there') return;
     const turn = nav.miss && nav.mode === 'route' && nav.routes === 1 ? nav.wrong?.find((w) => w.at > nav.along - 1 && w.at <= nav.along + nav.speed) : null;
@@ -94,16 +91,16 @@ let tried: Awaited<ReturnType<typeof trial>> | null = null;
     mine = { at, to: at, speed: 0 };
   }, 1000);
   const hear = (all: Said[]) => {
-    for (const e of all) {
+    for (const e of fresh(all)) {
       nav.told.push(e);
       if (e.what === 'wrong-ways') { nav.wrong = e.ways; console.log(`places to go wrong: ${e.ways.map((w: any) => Math.round(w.at)).join(', ') || 'none'} ${e.why ?? ''}`); }
       if (e.what === 'said') console.log(`${new Date(e.t).toISOString().slice(11, 19)}${e.front ? '' : ' (in the background)'} ${e.line}`);
       if (e.what !== 'route') continue;
       nav.routes++; console.log(`route ${nav.routes}: ${e.metres} m, ${e.steps} steps${nav.signal ? '' : ', with no signal'}`);
-      if (e.first) { nav.path = e.line.slice(1); nav.mode = 'waiting'; nav.along = 0; continue; }
+      if (e.first) { /* carried on with, the car is already some way along it */ const o = nav.driven ? onwards(e.line, mine.at, nav.driven) : { path: e.line.slice(1), along: 0 }; nav.path = o.path; nav.mode = 'waiting'; nav.along = o.along; continue; }
       if (!nav.signal) nav.noSignalRoutes++;
       if (nav.newAfter == null && nav.wrongAt) nav.newAfter = Math.round((Date.now() - nav.wrongAt) / 100) / 10;
-      if (nav.mode !== 'there') { nav.path = from(e.line); nav.mode = 'route'; }
+      if (nav.mode !== 'there') { nav.path = onwards(e.line, mine.at).path; nav.mode = 'route'; }
     }
   };
   const navNow = () => {
@@ -124,7 +121,7 @@ let tried: Awaited<ReturnType<typeof trial>> | null = null;
    * (45 seconds before a word), huge (one answer of 15 MB, then quick ones) or none (cut off at once).
    */
   let cool = { message: '', link: '', sheet: 'not seen' };
-  let silent = false, sway = false, swayed = false;
+  let silent = false, sway = false, swayed = false, walls = false;
   let roads = { mode: 'quick', asked: 0, huge: 0 };
   const hugeAnswer = () => JSON.stringify({ elements: Array.from({ length: 30_000 }, (_, i) => ({
     type: 'way', id: i + 1, nodes: Array.from({ length: 8 }, (_, k) => i * 8 + k + 1), tags: { highway: 'residential', name: `Sample Street ${i}` },
@@ -145,6 +142,7 @@ let tried: Awaited<ReturnType<typeof trial>> | null = null;
     me: { get: () => mine, go: (to, hop) => { if (hop) nav.todo.push('gps-off', 'gps-on'); mine = to; } }, reception: (on) => { reachable = on; },
   });
   process.on('SIGTERM', () => { const over = () => process.exit(0); setTimeout(over, 3000); fake.close().then(over, over); }); // its database goes with it
+  const ask = { words: null as string[] | null, open: 0, opened: 0 };
   const does: Record<string, (q: URLSearchParams, body?: any) => Promise<any>> = {
     'nav-told': async (_, body) => { hear(body ?? []); return { ok: true }; },
     'nav-new': async () => { Object.assign(nav, afresh()); return { ok: true }; },
@@ -167,11 +165,13 @@ let tried: Awaited<ReturnType<typeof trial>> | null = null;
     /** A real phone lying still goes on hearing where it is. A pretend iPhone tells the app only of a change: put in the same place over and over it says nothing more, and
      * an app that waits to know it is still never does. While this is on, a phone that stands still is put a metre north, back again, and so on. */
     sway: async (q) => { sway = q.get('on') !== '0'; return { sway }; },
+    /** Parked between tall walls: each reading up to 30 m out, with speeds of 0 to 6 m/s nobody is doing (flows/39-directions-stop.yaml) */
+    walls: async (q) => { walls = q.get('on') !== '0'; return { walls }; },
     info: async () => ({ key: fake.anonKey, code, session }),
     /** `hop`: to another part of the world at once. A phone that has lain still for a while (a pretend one has nothing in it that feels movement) isn't asked again
      * where it is: Google's own location service goes on giving the last place. Turned off and on, it forgets that one and looks afresh. */
     me: async (q) => { if (q.get('hop') || (TRIAL && q.get('from') && metres(pt(q.get('from')), mine.at) > 300)) nav.todo.push('gps-off', 'gps-on'); mine = { at: q.get('from') ? pt(q.get('from')) : mine.at, to: q.get('to') ? pt(q.get('to')) : mine.at, speed: Number(q.get('speed') ?? 0) }; return mine; },
-    where: async () => { const at = Date.now(); if (nav.fedAt) nav.unfed = Math.max(nav.unfed, (at - nav.fedAt) / 1000); nav.fedAt = at; const d = nav.todo.shift(), going = nav.speed > 0 && ['route', 'wrong'].includes(nav.mode); swayed = sway && !swayed; return { ...(silent ? {} : { lat: mine.at[1] + (swayed && !going && !mine.speed ? 0.000009 : 0), lon: mine.at[0] }), ...(going ? { knots: Math.round(nav.speed * 1.94) } : {}), ...(d ? { do: d } : {}) }; },
+    where: async () => { const at = Date.now(); if (nav.fedAt) nav.unfed = Math.max(nav.unfed, (at - nav.fedAt) / 1000); nav.fedAt = at; const d = nav.todo.shift(), going = nav.speed > 0 && ['route', 'wrong'].includes(nav.mode); swayed = sway && !swayed; if (walls && !silent && !going) return { lat: mine.at[1] + (Math.random() - 0.5) * 0.00054, lon: mine.at[0] + (Math.random() - 0.5) * 0.00065, knots: Math.round(Math.random() * 12), ...(d ? { do: d } : {}) }; return { ...(silent ? {} : { lat: mine.at[1] + (swayed && !going && !mine.speed ? 0.000009 : 0), lon: mine.at[0] }), ...(going ? { knots: Math.round(nav.speed * 1.94) } : {}), ...(d ? { do: d } : {}) }; },
     /** a companion starts something and gives back its invitation code */
     host: async (q) => {
       const b = await bot(q.get('who') ?? 'Sam');
@@ -189,6 +189,11 @@ let tried: Awaited<ReturnType<typeof trial>> | null = null;
     share: async (q) => { for (const n of (q.get('who') ?? 'Sam').split(',')) { const b = await bot(n); await direct(b, 'live_sharing', { p_session: b.session, p_on: q.get('on') !== '0' }); if (q.get('on') === '0') clearInterval(b.timer); } return { ok: true }; },
     drive: async (q) => { await drive(await bot(q.get('who') ?? 'Sam'), pt(q.get('from')), pt(q.get('to')), Number(q.get('speed') ?? 14)); return { ok: true }; },
     /** stopped in a real-life tricky spot: confirms a pin with a note */
+    // "Ask out loud" (41-ask, ask-practice.js): the question typed for a phone nobody can speak to, and what its own ears did
+    'ask-say': async (q) => { ask.words = [q.get('q') ?? '']; return { typed: ask.words[0] }; },
+    'ask-words': async () => { const words = ask.words; ask.words = null; return { words }; },
+    'ask-heard': async (q) => { const n = Number(q.get('open') ?? 0); ask.open += n; if (n > 0) ask.opened++; if (!n) console.log(`/ask-heard said: ${[...q].filter(([k]) => k !== 'ms').map(([k, v]) => `${k} ${v}`).join(', ')}${q.get('ms') ? `, after ${Math.round(Number(q.get('ms')) / 1000)} s` : ''}`); return { ok: true }; },
+    'ask-state': async () => ({ open: ask.open, opened: ask.opened }),
     parked: async (q) => { const b = await bot(q.get('who') ?? 'Sam'); const at = q.get('at') ? pt(q.get('at')) : b.at!; await drive(b, at, at, 0); await direct(b, 'live_place', { p_session: b.session, p_what: 'access', p_pin: { lat: at[1], lon: at[0], name: 'Confirmed spot', note: q.get('note') } }); return { ok: true }; },
     /** says yes to the place on offer, or suggests another */
     agree: async (q) => { const b = await bot(q.get('who') ?? 'Sam'); const s = (await direct(b, 'live_read')).sessions.find((x: any) => x.id === b.session); const p = s.suggestion ?? s.meeting; await direct(b, 'live_place', { p_session: b.session, p_what: 'agree', p_pin: { lat: p.lat, lon: p.lon, at: p.at } }); return { ok: true }; },
@@ -212,7 +217,7 @@ let tried: Awaited<ReturnType<typeof trial>> | null = null;
       if (!f) throw new Error('unknown step');
       let text = ''; if (req.method === 'POST') for await (const c of req) text += c;
       const r = await f(u.searchParams, text ? JSON.parse(text) : undefined);
-      if (!['/where', '/nav-told', '/nav'].includes(u.pathname)) console.log(u.pathname + u.search, JSON.stringify(r).slice(0, 300));
+      if (!['/where', '/nav-told', '/nav', '/ask-words', '/ask-heard'].includes(u.pathname)) console.log(u.pathname + u.search, JSON.stringify(r).slice(0, 300));
       res.writeHead(200, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(r));
     } catch (e: any) { console.log(u.pathname + u.search, 'FAILED', e.message); res.writeHead(500); res.end(JSON.stringify({ error: e.message })); }
   }).listen(PORTS[1], '127.0.0.1', () => console.log('ready'));

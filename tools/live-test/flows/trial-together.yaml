@@ -1,3 +1,4 @@
+# The arrow has to bring the map to the phone, and the meeting place has to be near it (run 135 found neither was so)
 # A meet-up from where the phone stands, with Sam in it, both sharing. AT: where the phone is. SAM: where he is. THIRD=1: somebody else tries the invitation first
 appId: app.roadlesstravelled
 ---
@@ -7,19 +8,25 @@ appId: app.roadlesstravelled
 - runFlow: clear.yaml
 - runFlow: { when: { notVisible: { id: 'map-follow' } }, commands: [{ tapOn: { id: 'home-map' } }] }
 - tapOn: { id: 'map-follow' }
-- runScript: { file: wait.js, env: { MS: '15000' } } # finding the phone may take 12 seconds, and nothing moves until then: run 126 left the map before it had come closer
-- waitForAnimationToEnd: { timeout: 6000 }
+- runScript: { file: wait.js, env: { MS: '12000' } } # with the press and the next page opening, about 15 seconds: by then the map is where the phone is, or it is a fault
 - runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled:///live/new?kind=meet' } }
 - runFlow: gate.yaml
 - extendedWaitUntil: { visible: 'Where to meet.*', timeout: 20000 }
 - tapOn: 'Where to meet.*'
-- tapOn: '.*(The middle of the map|Where you are), .*' # the second only while the map is far out. Either is where the phone stands
+# run 135: the map had gone to where the phone was a part earlier, or nowhere, and the meeting place with it: 30 km off, and nothing said so
+- extendedWaitUntil: { visible: '.*The middle of the map, .*', timeout: 10000 }
+- copyTextFrom: '.*The middle of the map, .*'
+- runScript: { file: step.js, env: { STEP: 'trial-map?at=${maestro.copiedText.match(/-?[0-9]+[.][0-9]+, -?[0-9]+[.][0-9]+/)[0].replace(" ", "")}', WANT: 'off<=200', TRIES: '1' } }
+- tapOn: '.*The middle of the map, .*'
+# it is chosen once the page says so: "Where you are" has to look first, and the next step's drag began on the dimmed part beside the sheet, which closes it (run 135)
+- extendedWaitUntil: { visible: 'Spot on the map', timeout: 30000 }
 - scrollUntilVisible: { element: 'A passenger', direction: DOWN, centerElement: true, timeout: 60000 }
 - tapOn: 'A passenger'
 - tapOn: 'Create meet up'
 - waitForAnimationToEnd: { timeout: 6000 }
 - runFlow: close-share.yaml
 - extendedWaitUntil: { visible: 'They can see where you are', timeout: 30000 }
+- runScript: { file: step.js, env: { STEP: 'trial-meeting', WANT: 'off<=200', TRIES: '1' } }
 - runFlow: { when: { true: '${THIRD == 1}' }, commands: [{ runScript: { file: step.js, env: { STEP: 'trial-third', WANT: 'let=0,saw=0', TRIES: '1' } } }] }
 - runScript: { file: step.js, env: { STEP: 'join?who=Sam' } }
 - runScript: { file: step.js, env: { STEP: 'share?who=Sam' } }

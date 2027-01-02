@@ -3,7 +3,7 @@ import * as path from 'path';
 import { LonLat, compassWord, encodePolyline, haversine } from '../../core/geo';
 import { NavFix, NavState, RoutePlan, asked, awayWords, newNav, planOf, rerouted, stepNav, trueHeading, turnWords, viewNav, wantsRoute } from '../../core/navigation';
 import { routeConfig } from '../../config/routing';
-import { askAgain, canAsk, carryOn, clock, closedByPhone, endGuidance, guidance, leaveIt, offerAt, onFix, startGuidance, tick, unfinished } from '../guidance';
+import { askAgain, canAsk, carryOn, clock, closedByPhone, endGuidance, guidance, leaveIt, offerAt, onFix, startGuidance, tick, unfinished, addStop } from '../guidance';
 import { phoneWay } from '../../core/phoneRoute';
 import { WayGraph } from '../../core/wayGraph';
 import { heardNothing, nextWords, spokenAway, warnAt } from '../../core/navVoice';
@@ -247,6 +247,7 @@ describe('no reception on the way', () => {
     expect(f).not.toHaveBeenCalled();
     expect(guidance()!.view.phase).toBe('arrived');
     expect(lines).toEqual([
+      'Starting. Head off on Made-up Road.',
       'In 800 metres, turn right onto Pretend Street.', 'In 300 metres, turn right onto Pretend Street.', 'Turn right onto Pretend Street.',
       'In 800 metres, at the roundabout, take exit 2 onto Invented Avenue.', 'In 350 metres, at the roundabout, take exit 2 onto Invented Avenue.', 'At the roundabout, take exit 2 onto Invented Avenue.',
       'In 300 metres, you arrive.', 'You’re at Made-up Falls',
@@ -456,14 +457,18 @@ describe('the app closed on the way, and opened again', () => {
   });
   test('it is offered on the map only, in a build with directions, and never to a driver on the move', () => {
     const read = (p: string) => fs.readFileSync(path.join(__dirname, '../../', p), 'utf8');
-    expect(read('app/(tabs)/index.tsx')).toMatch(/NAVIGATION && !atHome && !layersOpen \? <CarryOn/); expect(read('components/CarryOn.tsx')).toMatch(/locked \? <T[^>]*>[^<]*<\/T> : \(\s*<Row/);
+    expect(read('app/(tabs)/index.tsx')).toMatch(/NAVIGATION && !under && !layersOpen \? <CarryOn/); expect(read('components/CarryOn.tsx')).toMatch(/locked \? <T[^>]*>[^<]*<\/T> : \(\s*<Row/);
   });
 });
 
-test('pulling up at the place there is nothing to press until the car stops, Back included; and no speed limit is claimed', () => {
+test('there is a way out the whole time, moving or not: End, the voice, Back and Done; and no speed limit is claimed', () => {
   const src = fs.readFileSync(path.join(__dirname, '../../app/nav/guide.tsx'), 'utf8'), made = src.slice(src.indexOf('function MadeIt'));
-  expect(made.indexOf('g.moving && !trip.helper ? null')).toBeGreaterThan(0); expect(made.indexOf('g.moving && !trip.helper ? null')).toBeLessThan(made.indexOf('onPress={go[offer]}'));
-  expect(src).toMatch(/if \(!shut\) return; const sub = BackHandler\.addEventListener\('hardwareBackPress', \(\) => true\)/);
+  // Kara, parked behind a building with readings that never looked still: "there was no button to press like stop or finished"
+  const page = src.slice(0, src.indexOf('function MadeIt')), moving = page.slice(page.indexOf('pressable && !g.beside ? <>'), page.indexOf('</> : null}', page.indexOf('pressable && !g.beside ? <>')));
+  expect(moving).toContain('mapsAppsFor('); for (const x of ['title="End"', 'setMuted(!muted)']) { expect(page).toContain(x); expect(moving).not.toContain(x); }
+  expect(page.indexOf('title="End"')).toBeGreaterThan(page.indexOf('pressable && !g.beside ? <>')); // the last row, so it stays where it is as the others come and go
+  expect(made).toMatch(/\) : <Button title="Done"/); expect(made).not.toMatch(/moving[^\n]*\? null/); expect(made.match(/offer && still \?/g)).toHaveLength(3);
+  expect(page).toMatch(/if \(going && rough && !sure\) setSure\(true\); else end\(\); return true;/);
   expect(src).not.toMatch(/limit/i);
 });
 
@@ -522,5 +527,25 @@ describe('on arriving', () => {
     const src = fs.readFileSync(path.join(__dirname, '../../app/nav/preview.tsx'), 'utf8');
     expect(src.indexOf('<ClosedNote')).toBeGreaterThan(0); expect(src.indexOf('<ClosedNote')).toBeLessThan(src.indexOf('problem ? \'Try again\''));
     for (const x of ['{shut || instead ? null : (', '{shut ? null : <Row']) expect(src).toContain(x);
+  });
+});
+
+describe('a stop asked for on the way', () => {
+  const end: LonLat = TO, stop: LonLat = [138.605, -34.888];
+  const by = (answer: () => Promise<any>) => { const asked: any[] = []; return { asked, p: { name: 'made-up', onPhone: true, route: async (r: any) => { asked.push(r); return answer(); } } as RouteProvider }; };
+  afterEach(() => endGuidance());
+  test('goes by it and keeps the end, and says so to whoever comes back to it', async () => {
+    const route = readValhalla(ANSWER, 'made-up service', 0), b = by(async () => ({ ...route, stops: [{ at: stop, name: 'Made-up Toilets', along: 1500 }] }));
+    startGuidance({ name: 'The end', to: end }, route, { by: b.p }); expect(await addStop({ at: stop, name: 'Made-up Toilets' })).toBe(false); // nowhere to set out from yet
+    drive(P.slice(0, 2), clock() - 90_000).slice(0, 30).forEach((f) => onFix(f, f.t));
+    expect(await addStop({ at: stop, name: 'Made-up Toilets' })).toBe(true);
+    expect(b.asked.map((r) => r.to)).toEqual([stop, end]); expect(guidance()!.trip).toMatchObject({ name: 'The end', to: end, via: [{ at: stop }] }); expect(guidance()!.plan.route.stops!.map((x) => x.name)).toEqual(['Made-up Toilets']);
+    // and another keeps the first
+    await addStop({ at: P[2], name: 'Coffee' }); expect(b.asked.slice(2).map((r) => r.to)).toEqual([P[2], stop, end]);
+  });
+  test('no way by it: the way they had stays', async () => {
+    const route = readValhalla(ANSWER, 'made-up service', 0), b = by(async () => { throw new NoRoute('none'); });
+    startGuidance({ name: 'The end', to: end }, route, { by: b.p }); drive(P.slice(0, 2), clock() - 90_000).slice(0, 30).forEach((f) => onFix(f, f.t)); const was = guidance()!.plan;
+    expect(await addStop({ at: stop })).toBe(false); expect(guidance()!.plan).toBe(was); expect(guidance()!.trip.via).toBeUndefined();
   });
 });

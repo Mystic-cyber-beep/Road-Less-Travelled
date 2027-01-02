@@ -1,3 +1,4 @@
+# Run again after run 139: each message counts once, and a parked car is left alone
 # Directions and the recording together, on real roads: Glenelg Beach is looked for on the map as a person would, the way
 # there from the city is worked out on the phone, and the made-up car drives it (server.ts), with a wrong turn while there is no
 # signal, the phone locked for a while, and arrival. Then the trip kept is compared with what the car drove, and

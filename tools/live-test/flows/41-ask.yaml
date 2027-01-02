@@ -1,0 +1,57 @@
+# Second run: 2 January 2027, with the microphone really in the Android copy
+# "Ask out loud": the button on the map, our own page before the phone's question, "Listening", a question, its answer, one more about the
+# same place, and Stop, both while it speaks and while it listens. Nobody can speak to a pretend phone, so the question is typed for it
+# (ask-practice.js); the microphone itself is really opened, and what became of it is in results.txt. Only when asked for: "[ask]",
+# which makes the one copy of the app that has the button.
+appId: app.roadlesstravelled
+---
+- runFlow: fresh.yaml
+- runFlow: clear.yaml
+- runScript: { file: step.js, env: { STEP: 'me?from=-34.9285,138.6007&to=-34.9285,138.6007' } }
+- runFlow: to-map.yaml
+- runScript: { file: wait.js, env: { MS: '15000' } }
+- extendedWaitUntil: { visible: { id: 'ask' }, timeout: 20000 }
+- takeScreenshot: 41-1-button
+# nothing listens before the first yes
+- tapOn: { id: 'ask' }
+- extendedWaitUntil: { visible: { id: 'ask-yes' }, timeout: 20000 }
+- assertVisible: 'Your phone works out the words itself.*|Your voice leaves the phone'
+- takeScreenshot: 41-2-first-press
+- runScript: { file: step.js, env: { STEP: 'ask-state', WANT: 'opened=0' } }
+- tapOn: 'No thanks'
+- extendedWaitUntil: { notVisible: { id: 'ask-yes' }, timeout: 15000 }
+- runScript: { file: step.js, env: { STEP: 'ask-state', WANT: 'opened=0' } }
+- tapOn: { id: 'ask' }
+- extendedWaitUntil: { visible: { id: 'ask-yes' }, timeout: 20000 }
+- tapOn: { id: 'ask-yes' }
+# the iPhone's own question about speech: the microphone can be allowed beforehand there, this can't
+- runFlow: { when: { platform: iOS }, commands: [{ tapOn: { text: 'Allow|OK', optional: true } }] }
+- extendedWaitUntil: { visible: 'Listening', timeout: 45000 }
+- takeScreenshot: 41-3-listening
+- runScript: { file: step.js, env: { STEP: 'ask-say?q=what%20can%20I%20do%20at%20Morialta' } }
+- extendedWaitUntil: { visible: 'Morialta Conservation Park', timeout: 60000 }
+- takeScreenshot: 41-4-answer
+# it may listen once more by itself, or wait to be pressed: either way the next question is about the same place
+- extendedWaitUntil: { visible: 'Listening|Ask out loud', timeout: 90000 }
+- runFlow: { when: { visible: 'Ask out loud' }, commands: [{ tapOn: { id: 'ask' } }] }
+- extendedWaitUntil: { visible: 'Listening', timeout: 20000 }
+- runScript: { file: step.js, env: { STEP: 'ask-say?q=are%20dogs%20allowed%20there' } }
+- extendedWaitUntil: { visible: 'Dogs only on a lead.*', timeout: 60000 }
+- takeScreenshot: 41-5-dogs
+# Stop, while it is speaking
+- tapOn: { id: 'ask' }
+- extendedWaitUntil: { visible: 'Ask out loud', timeout: 15000 }
+- runScript: { file: wait.js, env: { MS: '8000' } }
+- assertNotVisible: 'Listening'
+- assertNotVisible: 'Dogs only on a lead.*'
+- runScript: { file: step.js, env: { STEP: 'ask-state', WANT: 'open=0' } }
+# and while it is listening
+- tapOn: { id: 'ask' }
+- extendedWaitUntil: { visible: 'Listening', timeout: 30000 }
+- tapOn: { id: 'ask' }
+- extendedWaitUntil: { visible: 'Ask out loud', timeout: 15000 }
+- runScript: { file: wait.js, env: { MS: '8000' } }
+- assertNotVisible: 'Listening'
+- runScript: { file: step.js, env: { STEP: 'ask-state', WANT: 'open=0,opened>=3' } }
+- takeScreenshot: 41-6-stopped
+- runFlow: clear.yaml

@@ -52,3 +52,20 @@ test('location not allowed: says that instead', async () => {
   silentPhone(null); allowed(false);
   expect((await settle(noLocationReason())).value).toContain('isn’t allowed');
 });
+
+describe('"Follow my location"', () => {
+  const NOW: [number, number] = [138.6, -35.4];
+  test('a place from before is never passed off as where they are now: Location was off and on, and the phone can’t say yet', async () => {
+    silentPhone(10); mapState.userPos = HILLS;
+    expect((await settle(getHere({ now: true }))).value).toBeNull(); expect((await settle(getHere())).value).toEqual(HILLS);
+    allowed(false); expect((await settle(getHere({ now: true }))).value).toBeNull();
+  });
+  test('the phone is asked, with its GPS, and its answer is what is used', async () => {
+    silentPhone(1); mapState.userPos = HILLS; const ask = jest.spyOn(Location, 'getCurrentPositionAsync').mockResolvedValue(fix(...NOW));
+    expect((await settle(getHere({ now: true }))).value).toEqual(NOW); expect(ask).toHaveBeenCalledTimes(1); expect(ask.mock.calls[0][0]).toMatchObject({ accuracy: Location.Accuracy.High });
+  });
+  test('the button asks that way, and takes the map there', () => {
+    const s: string = require('fs').readFileSync(require('path').join(__dirname, '../../app/(tabs)/index.tsx'), 'utf8'), press = s.slice(s.indexOf('testID="map-follow"')).slice(0, 900);
+    expect(press).toContain('getHere({ now: true })'); expect(press).toContain('noLocationReason()'); expect(press).toContain('comeCloser(here');
+  });
+});

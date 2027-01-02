@@ -21,8 +21,8 @@ const HALF: [number, number][] = [[6, 3.3], [10, 3.8], [14, 4.5], [16, 6.5], [18
 const at = (t: [number, number][], z: number) => { let i = 0; while (i < t.length - 1 && t[i + 1][0] < z) i++; const a = t[i], b = t[Math.min(t.length - 1, i + 1)]; return b[0] === a[0] ? a[1] : a[1] + (b[1] - a[1]) * Math.max(0, Math.min(1, (z - a[0]) / (b[0] - a[0]))); };
 export const tall = (zoom: number) => at(TALL, zoom);
 export const halfWide = (zoom: number) => at(HALF, zoom);
-/** How far the light reaches over, how high it is and how big, as parts of the height (core/lamp.ts); and how far a foot keeps from the edge of the trail, the same for every lamp. */
-export const { arm: ARM, light: LIGHT, head: HEAD } = SHAPE.onMap, KEEP = 0.324;
+/** How high the light is and how big, as parts of the height (core/lamp.ts); and how far a foot keeps from the edge of the trail, the same for every lamp. */
+export const { light: LIGHT, head: HEAD } = SHAPE.onMap, KEEP = 0.324;
 /** Newest ones kept lit behind. They are soon out of sight. */
 export const KEPT = 24;
 
@@ -65,8 +65,8 @@ function* groundOf(lines: LonLat[][], zoom: number): Steps<Near> {
   return out;
 }
 /** Does nothing of the trail lie under a lamp standing here, seen this way? Its post rises straight up the screen, which is some way on over the ground where the view leans. */
-function clear(ground: Near, x: number, y: number, h: number, half: number, squash: number, up: [number, number], lean: number): boolean {
-  const long = h / squash, rt: [number, number] = [up[1], -up[0]], hx = x + up[0] * long * LIGHT + rt[0] * lean * h * ARM, hy = y + up[1] * long * LIGHT + rt[1] * lean * h * ARM, r = half + 1.5, rh = half + h * HEAD * 0.6;
+function clear(ground: Near, x: number, y: number, h: number, half: number, squash: number, up: [number, number]): boolean {
+  const long = h / squash, hx = x + up[0] * long * LIGHT, hy = y + up[1] * long * LIGHT, r = half + 1.5, rh = half + h * HEAD * 0.6;
   for (const [a, b] of ground.within(x + (up[0] * long) / 2, y + (up[1] * long) / 2, long / 2 + half + h * 0.4)) {
     const t = Math.max(0, Math.min(long, (a - x) * up[0] + (b - y) * up[1]));
     if (Math.hypot(a - x - up[0] * t, b - y - up[1] * t) < r || Math.hypot(a - hx, b - hy) < rh) return false;
@@ -99,7 +99,7 @@ export function* standSteps(path: ChasePath, view: View, o: { stops?: LonLat[]; 
     for (const s of [side, -side]) {
       if (s !== side) yield;
       const a = x + right[0] * off * s, b = y + right[1] * off * s, lean: 1 | -1 = (right[0] * up[1] - right[1] * up[0]) * s > 0 ? -1 : 1;
-      if (!(late ? ups.slice(0, 5) : ups).every((u) => clear(ground, a, b, h, half, squash, u, lean))) continue;
+      if (!(late ? ups.slice(0, 5) : ups).every((u) => clear(ground, a, b, h, half, squash, u))) continue;
       if ([...mine, ...others].some((q) => { return apart(q[0] - a, q[1] - b) < NEAREST - 6; })) continue;
       out.push({ id: out.length, p: back(a, b), over: ((go / k + 90 * s + 180) % 360 + 360) % 360, lit: true, rank: 0, m, lean }); mine.push([a, b]); if (mine.length > 60) mine.shift(); side = s; last = m;
       break;
@@ -119,7 +119,7 @@ export function* standAlongSteps(parts: LonLat[][], zoom: number, sight: readonl
   const [W, S, E, N] = sight ?? [-Infinity, -Infinity, Infinity, Infinity], wide = sight ? (E - W) / 4 : 0, high = sight ? (N - S) / 4 : 0;
   const near = (a: LonLat, b: LonLat) => Math.max(a[0], b[0]) > W - wide && Math.min(a[0], b[0]) < E + wide && Math.max(a[1], b[1]) > S - high && Math.min(a[1], b[1]) < N + high;
   for (const l of parts) { let run: LonLat[] = []; for (let i = 1; i < l.length; i++) { if (++n % A_FEW === 0) yield; if (near(l[i - 1], l[i])) { if (!run.length) lines.push((run = [l[i - 1]])); run.push(l[i]); } else run = []; } }
-  const items = lines.map((l) => ({ kind: 'move', leg: { mode: 'car' }, pts: l.map((p, o) => ({ o, t: o, p, acc: null })) }));
+  const items = lines.map((l) => ({ kind: 'move', leg: { mode: 'car' }, pts: l.map((p, o) => ({ o, t: null /* a line, not a recording: nothing in it is a phone standing still */, p, acc: null })) }));
   return yield* standWholeSteps({ items, stops: [] } as unknown as Timeline, { zoom, pitch: 0, facing: () => 0 }, lines, most);
 }
 /** How far past one they are as it comes on, in metres: it pops up beside them, never in front. */

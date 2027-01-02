@@ -5,7 +5,8 @@ import Svg, { Polyline } from 'react-native-svg';
 import { LonLat } from '../core/geo';
 import { OutingStop } from '../core/outings';
 import { SPOT_LOOKS, WAY, frameOf, useFrameMap, useSpotLook } from '../services/placeMaps';
-import { CREDIT, useTheme } from '../theme';
+import { useTheme } from '../theme';
+import { PictureCredit } from './PictureCredit';
 import { T } from './ui';
 
 /** The day on a real map: where you start, each stop by its number, and the order between them. The dashes are straight: your maps app chooses the roads. */
@@ -49,7 +50,7 @@ export function PlanMap({ from, to, stops, through = NONE, width, height }: { fr
         const [x, y] = at(p);
         return <View key={i} style={{ position: 'absolute', left: x - 17, top: y - 17 }}><Num n={i + 1} /></View>;
       })}
-      {map ? <T cap={1.2} color={t.text} style={{ position: 'absolute', right: 8, bottom: 6, ...CREDIT.map, backgroundColor: t.bg + 'CC', borderRadius: 5, overflow: 'hidden', paddingHorizontal: 5 }}>© OpenStreetMap</T> : null}
+      {map ? <PictureCredit night={t.dark} right={8} /> : null}
     </View>
   );
 }

@@ -1,0 +1,9 @@
+{
+  "platforms": ["apple", "android"],
+  "apple": {
+    "modules": ["VoiceModule"]
+  },
+  "android": {
+    "modules": ["app.roadlesstravelled.voice.VoiceModule"]
+  }
+}
