@@ -16,7 +16,7 @@ import { onForget } from '../state/forget';
  * that are heard here too, and the voice carries on with the screen off. The route stays on the phone (in
  * memory only) whatever happens to the signal, and is forgotten when guidance ends.
  */
-export interface Trip { name: string; /** a checked car park or entrance, or the place itself */ to: LonLat; /** what the arrival point is, when it was checked */ arrival?: string; walk?: boolean; /** the place's own page of photos, to be met by when they arrive */ place?: Place; /** what they'd like the way to be, for new routes too */ prefs?: RoutePrefs; /** somebody being met or picked up, not a place */ person?: boolean }
+export interface Trip { name: string; /** a checked car park or entrance, or the place itself */ to: LonLat; /** what the arrival point is, when it was checked */ arrival?: string; walk?: boolean; /** the place's own page of photos, to be met by when they arrive */ place?: Place; /** what they'd like the way to be, for new routes too */ prefs?: RoutePrefs; /** somebody being met or picked up, not a place */ person?: boolean; /** said before leaving: a passenger has the phone, so a few buttons stay while the car moves */ helper?: boolean }
 export interface Guidance {
   trip: Trip; plan: RoutePlan; nav: NavState; view: NavView;
   /** the car is moving: nothing on the screen can be pressed */

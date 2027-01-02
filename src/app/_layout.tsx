@@ -247,8 +247,8 @@ function AppStack() {
         </Stack.Protected>
       </Stack.Protected></Stack.Protected>
       <Stack.Protected guard={NAVIGATION}>
-        <Stack.Screen name="nav/preview" options={{ headerShown: false }} />
-        <Stack.Screen name="nav/guide" options={{ headerShown: false, gestureEnabled: false }} />
+        <Stack.Screen name="nav/preview" options={{ headerShown: false, ...noPad }} />
+        <Stack.Screen name="nav/guide" options={{ headerShown: false, gestureEnabled: false, ...noPad }} />
       </Stack.Protected>
       <Stack.Protected guard={SHOW.testTools}>
         <Stack.Screen name="brand" options={{ title: 'Brand' }} />

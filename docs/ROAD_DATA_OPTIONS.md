@@ -14,6 +14,25 @@ The app draws its map from one place, and gets the *road details* (which street 
 
 138,731 roads, 117,162 paths and 4,693 banned turns came to **58 MB in 21,769 small files**, made in about a minute from one download. Nine trips, including Port Lincoln to Coffin Bay and Port Augusta to Quorn, gave the same route turn for turn as a road server on the same map. Each needed 0.2 to 1.5 MB. The guess for the whole wait on a phone is 1 to 3 seconds, against 47 seconds to several minutes from the free servers on 30 December. At this size, the first 10 GB being free would cover South Australia many times over; the number of downloads would cost before the storage does. Not tried yet: a real host, or a real phone.
 
+## Inside the app: a first route with no server at all (31 December, built, test builds only)
+
+A test build now carries part of that map: every road from the Barossa to Cape Jervis and across to Murray Bridge, and the main roads of all South Australia. So a first route near home asks nobody anything. `tools/roads/pack.ts` makes the one file, `src/services/shippedRoads.ts` reads just the squares a trip needs, and the phone's own newer roads win when it has some.
+
+- **Size:** Adelaide to Victor Harbor alone, from an earlier copy of the map, is 5.0 MB. The whole file is guessed at 10 to 14 MB: the test build prints the real size. All of South Australia in full would be about 51 MB, too much for people who live elsewhere.
+- **Not in it:** footpaths, so a first walking route still asks the road server. Small streets at the far end of a trip outside that area are asked for too.
+- **Not in the code, and not in a normal build.** The file in the repository is empty. The test build puts in the newest "Road squares" run's map; with none to be had it carries on as before.
+- **It gets older.** Its date is shown under "Good to know". A new app brings a new one.
+
+How long a first route takes on a phone, worked out from the real roads of Adelaide on a computer made to count as 20 times slower. Work is the phone's own time, and pause is the longest it can't answer a press. Nobody has timed Kara's phone.
+
+| Trip | Before: roads already saved, work / pause | Before: road server asked, work | Now: saved | Now: from inside the app | Now: road server asked |
+|---|---|---|---|---|---|
+| 5 km | 8.8 s / 7.8 s | 24.1 s, plus the wait | 4.6 s / 0.4 s | 7.5 s / 0.4 s, no wait | 8.4 s / 0.5 s, plus the wait |
+| 20 km | 6.0 s / 5.4 s | 14.8 s, plus the wait | 4.4 s / 0.3 s | 7.9 s / 0.3 s, no wait | 8.1 s / 0.4 s, plus the wait |
+| 60 km | 9.0 s / 8.2 s | 19.3 s, plus the wait | 7.8 s / 0.3 s | 9.5 s / 0.3 s, plus one small question at the edge of that map | 12.3 s / 0.5 s, plus the wait |
+
+The wait for the free road servers was the real trouble: 266 s in all on the practice phone. The "before" server figures include a little of the pretend server's own work. A new way after a wrong turn takes 0.2 to 1.1 s. Every way of getting the roads gave the same route, turn for turn. The pretend trips are measured with a copy of the map for Adelaide to Victor Harbor, not the whole file.
+
 ## The choices
 
 | | Allowed in a paid app? | Speed | Cost a month | The catch |

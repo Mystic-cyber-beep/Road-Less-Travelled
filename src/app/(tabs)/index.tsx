@@ -1,4 +1,4 @@
-import { SHOW } from '../../config/release';
+import { NAVIGATION, SHOW } from '../../config/release';
 import { PostcardOffer } from '../../components/PostcardOffer';
 import { PausedLine, RecordingNote } from '../../components/RecordingNote';
 import { LiveMember, LiveSession, visible } from '../../core/live';
@@ -884,7 +884,7 @@ function PanelView({ panel: asked, setPanel, destination, wander, onSurprise, on
             {close}
           </Row>
           <Row>
-            <Button title="Navigate" kind="cta" icon="navigate" style={{ flex: 1 }} onPress={() => { openDirections(destination.lonlat, { names: [destination.name] }); }} />
+            <Button title={NAVIGATION ? 'Take me there' : 'Navigate'} kind="cta" icon="navigate" style={{ flex: 1 }} onPress={() => { openDirections(destination.lonlat, { names: [destination.name] }); }} />
             <Button title="Explore route" icon="git-branch" kind="secondary" style={{ flex: 1 }} loading={routeLoading} onPress={onExploreRoute} />
           </Row>
         </View>

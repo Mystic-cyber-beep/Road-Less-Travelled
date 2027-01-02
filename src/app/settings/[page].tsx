@@ -9,7 +9,7 @@ import { DayNight, MapChips } from '../../components/PosterPicker';
 import { BrandLockup, ScreenHeader, StatusShield } from '../../components/brand';
 import { Avatar, BigRow, Button, Card, Chip, IconName, Input, ListItem, Row, Section, SquareButton, T, ToggleRow } from '../../components/ui';
 import { LEGAL } from '../../config/legal';
-import { SHOW } from '../../config/release';
+import { NAVIGATION, SHOW } from '../../config/release';
 import { WorkChoice } from '../../components/WorkChoice';
 import { Figure, WHO, WHO_LABEL, personId } from '../../core/figure';
 import { NAV_NAME, NavApp } from '../../core/navApps';
@@ -177,7 +177,7 @@ function Family() {
 }
 
 function Maps() {
-  const settings = useApp((s) => s.settings), navApp = useNavPref().drive ?? null;
+  const settings = useApp((s) => s.settings), navPref = useNavPref(), navApp = NAVIGATION && !navPref.away ? null : navPref.drive ?? null;
   return (
     <>
           <View style={{ paddingVertical: 12, gap: 8 }}>
@@ -197,9 +197,9 @@ function Maps() {
           </View>
           <View style={{ paddingVertical: 12, gap: 8 }}>
             <T variant="displaySm">Directions open in</T>
-            <T variant="small">{navApp === 'waze' ? 'Waze is for driving, one place at a time. Walks use another maps app.' : 'The maps app you like best'}</T>
+            <T variant="small">{navApp === 'waze' ? 'Waze is for driving, one place at a time. Walks use another maps app.' : NAVIGATION && !navApp ? 'This app shows the way. Waze and Google Maps are one press away on the same page' : 'The maps app you like best'}</T>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-              {([null, 'waze', 'google', ...(phone().os === 'ios' ? ['apple' as const] : [])] as (NavApp | null)[]).map((a) => <Chip key={a ?? 'ask'} label={a ? NAV_NAME[a] : 'Ask me'} selected={navApp === a} onPress={() => { setNavApp(a); }} />)}
+              {([null, 'waze', 'google', ...(phone().os === 'ios' ? ['apple' as const] : [])] as (NavApp | null)[]).map((a) => <Chip key={a ?? 'ask'} label={a ? NAV_NAME[a] : NAVIGATION ? 'This app' : 'Ask me'} selected={navApp === a} onPress={() => { setNavApp(a); }} />)}
             </View>
           </View>
           <ToggleRow icon="trail-sign" title="Include unsealed roads" subtitle="Gravel roads and tracks in Surprise Me and exploration routes" value={settings.allowUnsealed} onChange={(v) => savePrefs({ settings: { ...settings, allowUnsealed: v } })} />

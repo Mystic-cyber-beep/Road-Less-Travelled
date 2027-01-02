@@ -1,4 +1,5 @@
 import { LonLat, bearing, haversine } from './geo';
+import { Work, allOf } from './slices';
 import { KEEP_OUT, NO_FOOT, Way } from './roads';
 
 /**
@@ -49,6 +50,7 @@ const KMH: Record<string, number> = {
   motorway_link: 60, trunk_link: 50, primary_link: 45, secondary_link: 40, tertiary_link: 35, track: 25, road: 40, service: 18,
 };
 const MAX_MS = 110 / 3.6, WALK_MS = 4.8 / 3.6;
+const M_PER_DEG = (6_371_000 * Math.PI) / 180;
 const LOOK = 18; // m: which way a road leaves a junction is judged over this much of it
 
 /** What someone would like the way to be. Left out: simply the quickest sensible way. */
@@ -67,24 +69,32 @@ export interface Spot { edge: number; /** coordinate index within the way, and h
 
 export class WayGraph {
   readonly ways: Way[] = [];
-  readonly edges: number;
-  readonly nodes: number;
-  private ea: Int32Array; private eb: Int32Array;
-  private ew: Int32Array; private ei: Int32Array; private ej: Int32Array;
-  private el: Float32Array; private es: Float32Array;
-  /** which way it leaves each end */
-  private oa: Float32Array; private ob: Float32Array;
+  edges = 0;
+  nodes = 0;
+  private ea!: Int32Array; private eb!: Int32Array;
+  private ew!: Int32Array; private ei!: Int32Array; private ej!: Int32Array;
+  private el!: Float32Array; private es!: Float32Array;
+  /** which way it leaves each end: worked out when a route first gets there, as most never do */
+  private oa!: Float32Array; private ob!: Float32Array;
   /** 1: open along the way it's drawn, 2: open against it, 4: roundabout */
-  private ef: Uint8Array;
-  private head: Int32Array; private list: Int32Array;
+  private ef!: Uint8Array;
+  private head!: Int32Array; private list!: Int32Array;
   /** junctions where main roads meet: there are usually lights, and a wait */
-  private busy: Uint8Array;
+  private busy!: Uint8Array;
   private rules = new Map<number, TurnRule[]>();
   readonly walk: boolean;
 
-  constructor(ways: Way[], rules: Rules = noRules(), o: { walk?: boolean } = {}) {
-    const walk = (this.walk = !!o.walk), uses = new Map<number, number>(), had = new Set<number>(), round = new Set(rules.round);
+  constructor(ways: Way[], rules: Rules = noRules(), o: { walk?: boolean } = {}, build = true) {
+    this.walk = !!o.walk;
+    if (build) allOf(this.build(ways, rules));
+  }
+  /** The same map, built in small pieces: use it once this has finished. */
+  static *making(ways: Way[], rules: Rules, o: { walk?: boolean } = {}): Work<WayGraph> { const g = new WayGraph([], rules, o, false); yield* g.build(ways, rules); return g; }
+  private *build(ways: Way[], rules: Rules): Work<void> {
+    const walk = this.walk, uses = new Map<number, number>(), had = new Set<number>(), round = new Set(rules.round);
+    let k = 0;
     for (const w of ways) {
+      if (++k % 100 === 0) yield;
       if (had.has(w.id) || !usable(w, walk)) continue;
       had.add(w.id); this.ways.push(w);
       const last = w.n.length - 1;
@@ -93,32 +103,38 @@ export class WayGraph {
     for (const r of rules.turns) { const c = uses.get(r.via); if (c != null) uses.set(r.via, c + 2); }
     const ids = new Map<number, number>(), idOf = (n: number) => { let x = ids.get(n); if (x == null) ids.set(n, (x = ids.size)); return x; };
     let count = 0;
-    for (const w of this.ways) for (let i = 1; i < w.n.length; i++) if (i === w.n.length - 1 || uses.get(w.n[i])! > 1) count++;
+    for (const w of this.ways) { if (++k % 200 === 0) yield; for (let i = 1; i < w.n.length; i++) if (i === w.n.length - 1 || uses.get(w.n[i])! > 1) count++; }
     this.edges = count;
     const I = () => new Int32Array(count), F = () => new Float32Array(count);
-    this.ea = I(); this.eb = I(); this.ew = I(); this.ei = I(); this.ej = I(); this.el = F(); this.es = F(); this.oa = F(); this.ob = F(); this.ef = new Uint8Array(count);
+    this.ea = I(); this.eb = I(); this.ew = I(); this.ei = I(); this.ej = I(); this.el = F(); this.es = F(); this.oa = F().fill(NaN); this.ob = F().fill(NaN); this.ef = new Uint8Array(count);
     let e = 0;
-    this.ways.forEach((w, wi) => {
+    for (let wi = 0; wi < this.ways.length; wi++) {
+      const w = this.ways[wi];
+      if (wi % 20 === 19) yield;
       const ring = w.rb || round.has(w.id) || (!!w.ow && /\bRoundabout$/i.test(w.nm ?? '')), ow = walk ? 0 : w.ow ?? (ring ? 1 : 0), v = speed(w, walk);
+      // flat is close enough for one road (the route's own length is measured properly in lay), and far less work
+      const kx = M_PER_DEG * Math.cos((((w.c[0][1] + w.c[w.c.length - 1][1]) / 2) * Math.PI) / 180);
       let from = 0;
       for (let i = 1; i < w.n.length; i++) {
         if (i !== w.n.length - 1 && uses.get(w.n[i])! <= 1) continue;
         let len = 0;
-        for (let k = from + 1; k <= i; k++) len += haversine(w.c[k - 1], w.c[k]);
+        for (let k = from + 1; k <= i; k++) { const a = w.c[k - 1], b = w.c[k], x = (b[0] - a[0]) * kx, y = (b[1] - a[1]) * M_PER_DEG; len += Math.sqrt(x * x + y * y); }
         this.ea[e] = idOf(w.n[from]); this.eb[e] = idOf(w.n[i]); this.ew[e] = wi; this.ei[e] = from; this.ej[e] = i; this.el[e] = len; this.es[e] = v;
-        this.oa[e] = leaving(w.c, from, i, 1); this.ob[e] = leaving(w.c, i, from, -1);
         this.ef[e] = (ow >= 0 ? 1 : 0) | (ow <= 0 ? 2 : 0) | (ring ? 4 : 0);
         e++; from = i;
       }
-    });
+    }
+    yield;
     this.nodes = ids.size;
     const head = (this.head = new Int32Array(this.nodes + 1));
     for (e = 0; e < count; e++) { head[this.ea[e] + 1]++; head[this.eb[e] + 1]++; }
     for (let i = 0; i < this.nodes; i++) head[i + 1] += head[i];
+    yield;
     const at = head.slice(); this.list = new Int32Array(head[this.nodes]);
     for (e = 0; e < count; e++) { this.list[at[this.ea[e]]++] = e * 2; this.list[at[this.eb[e]]++] = e * 2 + 1; }
+    yield;
     const main = new Uint8Array(this.nodes); this.busy = new Uint8Array(this.nodes);
-    for (e = 0; e < count; e++) { const h = this.ways[this.ew[e]].h; if (RANK[h] < 2 || h.startsWith('motorway') || h.endsWith('_link') || this.ef[e] & 4) continue; for (const n of [this.ea[e], this.eb[e]]) if (++main[n] > 2) this.busy[n] = 1; }
+    for (e = 0; e < count; e++) { if (e % 1000 === 999) yield; const h = this.ways[this.ew[e]].h; if (RANK[h] < 2 || h.startsWith('motorway') || h.endsWith('_link') || this.ef[e] & 4) continue; for (const n of [this.ea[e], this.eb[e]]) if (++main[n] > 2) this.busy[n] = 1; }
     if (!walk) for (const r of rules.turns) { const n = ids.get(r.via); if (n == null) continue; const l = this.rules.get(n); if (l) l.push(r); else this.rules.set(n, [r]); }
   }
 
@@ -129,8 +145,12 @@ export class WayGraph {
   round(d: number): boolean { return !!(this.ef[d >> 1] & 4); }
   length(d: number): number { return this.el[d >> 1]; }
   /** the way it points as it sets off, and as it comes in */
-  leaves(d: number): number { return d & 1 ? this.ob[d >> 1] : this.oa[d >> 1]; }
-  comes(d: number): number { return ((d & 1 ? this.oa[d >> 1] : this.ob[d >> 1]) + 180) % 360; }
+  leaves(d: number): number {
+    const e = d >> 1, at = d & 1 ? this.ob : this.oa;
+    if (Number.isNaN(at[e])) { const c = this.ways[this.ew[e]].c; at[e] = d & 1 ? leaving(c, this.ej[e], this.ei[e], -1) : leaving(c, this.ei[e], this.ej[e], 1); }
+    return at[e];
+  }
+  comes(d: number): number { return (this.leaves(d ^ 1) + 180) % 360; }
   /** Every road leaving a junction, whether or not it may be driven that way. */
   from(node: number): number[] { return Array.from(this.list.subarray(this.head[node], this.head[node + 1])); }
   /** May someone coming in on `a` go out on `b`? */
@@ -148,10 +168,12 @@ export class WayGraph {
   line(d: number): LonLat[] { const e = d >> 1, l = this.ways[this.ew[e]].c.slice(this.ei[e], this.ej[e] + 1); return d & 1 ? l.reverse() : l; }
 
   /** The nearest roads to a point, nearest first, at most one spot for each. A road a little further off is worth having: the nearest may lead nowhere. */
-  near(p: LonLat, max = 2000, most = 4): Spot[] {
+  near(p: LonLat, max = 2000, most = 4): Spot[] { return allOf(this.nearing(p, max, most)); }
+  private *nearing(p: LonLat, max = 2000, most = 4): Work<Spot[]> {
     const kx = 111_320 * Math.cos((p[1] * Math.PI) / 180), ky = 110_574;
     let out: Spot[] = [], lim = max;
     for (let e = 0; e < this.edges; e++) {
+      if (e % 500 === 499) yield;
       const w = this.ways[this.ew[e]], c = w.c;
       if (w.h === 'motorway' && !this.walk) continue; // nobody parks on one
       let best = lim, bi = -1, bt = 0, ba = 0;
@@ -173,8 +195,9 @@ export class WayGraph {
   }
 
   /** `pull` and wishes only choose between ways: time and distance given back are the real estimates. */
-  find(from: LonLat, to: LonLat, o: { heading?: number | null; wish?: Wish } = {}): Found | null {
-    const S = this.near(from), E = this.near(to);
+  find(from: LonLat, to: LonLat, o: { heading?: number | null; wish?: Wish } = {}): Found | null { return allOf(this.finding(from, to, o)); }
+  *finding(from: LonLat, to: LonLat, o: { heading?: number | null; wish?: Wish } = {}): Work<Found | null> {
+    const S = yield* this.nearing(from), E = yield* this.nearing(to);
     if (!S.length || !E.length) return null;
     const n = this.edges * 2, g = new Float64Array(n).fill(Infinity), prev = new Int32Array(n).fill(-1), done = new Uint8Array(n), heap = new Heap();
     const w = o.wish ?? {}, pull = w.pull ?? 1, low = (w.been ? 1 - 0.6 * pull : 1) * (w.dirt === 'welcome' ? 1 - 0.75 * pull : 1) * (this.walk ? 0.85 : 1);
@@ -198,7 +221,9 @@ export class WayGraph {
       const c = begin + cost(d) * left;
       if (c < g[d]) { g[d] = c; starts.set(d, s); heap.push(c + ahead(d), d); }
     }
+    let n0 = 0;
     while (heap.size) {
+      if (++n0 % 100 === 0) yield;
       const f = heap.top, d = heap.pop();
       if (f >= best) break;
       if (done[d]) continue;
