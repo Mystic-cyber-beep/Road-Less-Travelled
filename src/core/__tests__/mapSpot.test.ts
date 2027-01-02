@@ -75,6 +75,12 @@ describe('who has the map: the place, until something else is asked for', () => 
   test('any movement somebody asked for (Surprise Me, a way there, everyone, a finished trip) takes the map, for good', () => {
     for (const k of ['flyTo', 'fitTo'] as const) { const { did, hold, go } = setUp(); hold.show(f()); (go[k] as any)([[0, 0]], 3); expect(did).toHaveLength(1); expect(hold.shown()).toBe(false); }
   });
+  it('see everyone lays the map flat, and keeps them above the card on a small phone', () => {
+    const asked: unknown[][] = [], { go } = movers(() => ({ flyTo: () => {}, fitTo: (...a) => asked.push(a) }), mapHold());
+    const room = mapSpace({ width: 360, height: 640, top: 175, bottom: 443 }); go.fitTo([[0, 0]], room, true);
+    expect(asked).toEqual([[[[0, 0]], room, true]]); expect(640 - room.top - room.bottom).toBeGreaterThanOrEqual(120); expect(room.bottom).toBe(443);
+    expect(HOME()).toMatch(/const seeEveryone[\s\S]{0,420}mapSpace\([\s\S]{0,120}, true\);/);
+  });
   test('following a trip takes the map too, whoever began it', () => {
     jest.useFakeTimers(); const { hold } = setUp(), on: boolean[] = [], w = follower((x) => { if (x) hold.letGo(); on.push(x); });
     hold.show(f()); w.set(false); expect(hold.shown()).toBe(true);

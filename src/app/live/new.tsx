@@ -111,7 +111,7 @@ export default function NewLive() {
       </ScrollView>
       <View style={{ padding: 16, paddingTop: 10, borderTopWidth: 1, borderColor: t.border, gap: 8 }}>
         <Button title={x.go} icon={kind === 'share' ? 'navigate' : 'checkmark'} kind="cta" size="lg" loading={busy} disabled={busy || (kind === 'meet' && !pin)} onPress={go} />
-        <T variant="small" center>{kind === 'meet' && !pin ? 'Choose where to meet first' : 'Next you choose who to invite. Stop any time with one tap.'}</T>
+        <T variant="small" cap={1.3} center>{kind === 'meet' && !pin ? 'Choose where to meet first' : 'Next you choose who to invite. Stop any time with one tap.'}</T>
       </View>
       <EndSheet which={picking ? 'spot' : null} near={mapState.userPos ?? mapState.center} title={x.pin} subtitle={x.pinSub} onClose={() => setPicking(false)}
         onPick={(e) => { if (e) setNote(''); if (e && e.name === 'Map point') e = { ...e, name: 'Spot on the map' }; if (e) setPin({ lat: e.lonlat[1], lon: e.lonlat[0], name: e.name }); setPicking(false); }} />

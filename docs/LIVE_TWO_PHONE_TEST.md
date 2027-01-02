@@ -1,7 +1,21 @@
 # Live sharing on two real phones: the private test
 
-**Status, 30 December 2026:** the app side and the server set-up are written and pass on a computer.
-**No server exists yet, no test build exists yet, and nothing has been tried on a real phone.**
+**Status, 2 January 2027: built and rehearsed on a computer, and not switched on.** Nobody can share live with a real person yet.
+
+| | |
+| --- | --- |
+| The app's screens, the server part, the switch-on and the switch-off | ☑️ Pass on a computer, with made-up people |
+| The practice phones, with today's version | Not run yet |
+| Two real phones | **Never tried.** A computer can't show battery, reception or a locked phone |
+| The real server | Untouched. Live sharing isn't on it |
+
+**What only Kara can do**
+1. Say yes to the two builds with sharing in them: one for the Samsung, one iPhone upload for Savannah.
+2. Make a Supabase key that may write to this one project, when asked, in the secure form. Never in a chat.
+3. Pick the day, with Savannah, in a public place. Both say yes that day.
+4. **For twelve people:** after that test passes, a separate yes with how many and who. All adults. Your yes of 30 December was for the two of you only.
+
+Everything else is done by the lead: `LIVE_SWITCH_ON.md`.
 
 **Who:** Kara (Samsung) and Savannah (iPhone), both adults, both saying yes on the day. Later, Kara and Connor.
 No children in this test.
@@ -12,17 +26,17 @@ No children in this test.
 
 ## How it stays safe
 
-- It is your normal app. **Only sharing** talks to the test server. Journeys, your account and your backup stay where they are now.
-- You each sign in to the test with a made-up name, not your own account. The other person sees the made-up name.
-- The server keeps one latest position per person, no trail of where you've been unless you switch the trail on (leave it off).
+- It is your normal app and your normal sign-in. Live sharing is a separate part of the same server, for the two people named and nobody else.
+- Journeys, your account and your backup stay as they are.
+- The server keeps one latest position per person, and no trail of where you've been.
   It goes when you stop, leave or run out of time. Nothing can run longer than two hours.
-- The app won't share from near where your trips often start or end.
+- The app asks where home is first. Nobody sees you within 500 m of it, and it stays on your phone.
 
 ## Before you go (5 minutes, at the table)
 
 1. Both: Profile → Account & backup, and check the last backup worked.
 2. Install the test version over the app. Check your journeys are all there. **If any are missing, stop.**
-3. Profile → Share live → sign in with your test name.
+3. Profile → My people → Share my journey. Say where home is, once. Then go back: don't start yet.
 
 ## Test 1: Meet Up, standing still (15 minutes)
 
@@ -32,13 +46,13 @@ Do the whole table, then swap phones' roles (Savannah starts, Kara joins) and do
 | --- | --- | --- | --- |
 | 1 | Kara: Meet up, choose a clear public spot, send the code | Savannah can open it, and sees no location yet | |
 | 2 | Both switch on sharing, standing apart | Each sees the other within 10 seconds, in the right place | |
-| 3 | Try the same code on a third phone or test name | It is refused | |
+| 3 | Try the same code on a third phone, if there is one | It is refused | |
 | 4 | Kara walks 5 minutes, phone locked in her pocket | Savannah sees her move, as a walker | |
 | 5 | Kara turns on aeroplane mode for 3 minutes, then off | Her marker fades and shows its age. It never pretends to move, and it comes back by itself | |
 | 6 | Tap **Drive there** or **Walk there** | Your own maps app opens at the meeting spot. On foot it is never Waze | |
 | 7 | Go back to Road Less Travelled | Still recording | |
 | 8 | Kara presses **Stop sharing** | She disappears from Savannah's phone within 15 seconds | |
-| 9 | Share again, locked, for 15 minutes and let it run out | It ends by itself on both phones | |
+| 9 | **Share my journey** for 30 minutes, locked, and let it run out | It ends by itself on both phones | |
 
 ## Test 2: two cars (30 minutes, only if Test 1 passed)
 
@@ -55,7 +69,7 @@ Do the whole table, then swap phones' roles (Savannah starts, Kara joins) and do
 
 ## Where the server could live: one decision (30 December, evening)
 
-The free Supabase account already has its two active projects, so the separate empty one can't be made for $0.
+*(Decided: A. Kept for the reasons.)* The free Supabase account already has its two active projects, so the separate empty one can't be made for $0.
 
 | Option | Cost | Works on a drive? | Risk |
 | --- | --- | --- | --- |
@@ -83,10 +97,8 @@ Not in the copy: Supabase's own settings (sign-up switches, email), which the te
 session's private folder, which doesn't last, so `take` and `prove` are run again right before anything is added. The other safety net is
 each phone's own data and its export.
 
-**Order from here:** the next build passes on both simulated phones, made with the `live_pilot` option → Kara says yes to that exact iPhone upload →
-Savannah has it → a Supabase key that may write to this one project → `take`, `prove` → add, switched off → `trial.sql` → `compare` → name the two
-accounts → checks with made-up accounts → on for the test → `off.sql` straight afterwards, `compare`, and `remove.sql` if anything is wrong.
-In the trial the server also refuses web links and never stores a trail. `schema.sql` must not be re-run after it without checking who can call the helpers.
+**Order from here:** `LIVE_SWITCH_ON.md`. In the trial the server also refuses web links and never stores a trail.
+`schema.sql` must not be re-run after it without checking who can call the helpers.
 
 ## What Kara has said yes to, and what is left
 
@@ -100,6 +112,8 @@ In the trial the server also refuses web links and never stores a trail. `schema
 ---
 
 # Technical appendix
+
+This part is about the **other** way, a separate test server, which wasn't chosen. Kept in case it is wanted again.
 
 ## Why one app and not a second one
 A second connection inside the real app already keeps the two apart, and tests prove it, so a separate Android package

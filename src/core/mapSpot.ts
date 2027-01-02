@@ -34,11 +34,11 @@ export function mapHold(): MapHold {
   let spot: MapFocus | null = null, held = false;
   return { show: (f) => { spot = f; held = !!f; }, letGo: () => { held = false; }, shown: () => held, spot: () => spot };
 }
-export interface Moves { flyTo(p: LonLat, zoom: number): void; fitTo(points: LonLat[], padding?: Edges): void }
+export interface Moves { flyTo(p: LonLat, zoom: number): void; fitTo(points: LonLat[], padding?: Edges, flat?: boolean): void }
 export function movers(map: () => Moves | null, hold: MapHold): { go: Moves; itself: Moves } {
   return {
-    go: { flyTo: (p, z) => { hold.letGo(); map()?.flyTo(p, z); }, fitTo: (x, e) => { hold.letGo(); map()?.fitTo(x, e); } },
-    itself: { flyTo: (p, z) => { if (!hold.shown()) map()?.flyTo(p, z); }, fitTo: (x, e) => { if (!hold.shown()) map()?.fitTo(x, e); } },
+    go: { flyTo: (p, z) => { hold.letGo(); map()?.flyTo(p, z); }, fitTo: (x, e, flat) => { hold.letGo(); map()?.fitTo(x, e, flat); } },
+    itself: { flyTo: (p, z) => { if (!hold.shown()) map()?.flyTo(p, z); }, fitTo: (x, e, flat) => { if (!hold.shown()) map()?.fitTo(x, e, flat); } },
   };
 }
 /** Whether an open card is about something that is being shown (a board's own pin was pressed), not something else. */

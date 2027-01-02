@@ -1,3 +1,4 @@
+import { LiveKeeper } from '../services/liveUi';
 import { LETS_GO, NAVIGATION, SHOW, WORK_FORMS } from '../config/release';
 import { BarlowCondensed_500Medium, BarlowCondensed_700Bold } from '@expo-google-fonts/barlow-condensed';
 import { useFonts } from 'expo-font';
@@ -61,6 +62,7 @@ export default function RootLayout() {
       <Touches><AppStack /></Touches>
       <ToastHost />
       <PageInFront />
+      {SHOW.live ? <LiveKeeper /> : null}
       <PinPickerHost />
       <NavSheetHost />
       <ClosedSheetHost />

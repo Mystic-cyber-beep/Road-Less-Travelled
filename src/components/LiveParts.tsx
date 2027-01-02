@@ -13,7 +13,7 @@ import { LiveKind, LiveMember, LivePin, LiveSession, SPOT_WARNING, SpotWarning, 
 import { onFoot, readMarker } from '../core/vehicleMarkers';
 import { admit, agreeSpot, arrive, block, checkSpot, confirmAdult, declineSpot, doneMeeting, homeIsHere, liveProblem, liveState, newInvite, newWebInvite, parkAndWalk, setLiveHome, signInTester, signOutTester, stopAll, useLive } from '../services/live';
 import { useFigures } from '../services/figures';
-import { useLiveKeeper, useNow } from '../services/liveUi';
+import { useNow } from '../services/liveUi';
 import { openDirections } from '../services/navigation';
 import { mapState } from '../state/mapState';
 import { toast, useApp } from '../state/store';
@@ -56,7 +56,6 @@ export function MarkerBadge({ marker, color, size = 44, who = true }: { marker: 
  * once, on the move or not. (It sits on top of the tab bar on every main screen.)
  */
 export function LiveStrip() {
-  useLiveKeeper();
   const t = useTheme();
   const insets = useSafeAreaInsets();
   const now = useNow();
@@ -77,8 +76,8 @@ export function LiveStrip() {
       <Pressable onPress={() => router.push(s.sessions.length === 1 ? { pathname: '/live/[id]', params: { id: first!.id } } : '/live')} accessibilityRole="button" accessibilityLabel={`${title}. ${sub}. Open`} style={{ flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
         <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: on ? (s.hidden || s.offline ? t.muted : '#4ADE80') : t.border }} />
         <View style={{ flex: 1, minWidth: 0 }}>
-          <T cap={1.3} numberOfLines={1} style={{ fontWeight: '800', fontSize: 15 }} color={on ? t.headerText : t.text}>{title}</T>
-          <T cap={1.3} numberOfLines={1} style={{ fontSize: 12.5 }} color={on ? t.headerMuted : t.muted}>{sub}</T>
+          <T cap={1.3} numberOfLines={1} style={{ fontWeight: '800', fontSize: 15, lineHeight: 19 }} color={on ? t.headerText : t.text}>{title}</T>
+          <T cap={1.3} numberOfLines={1} style={{ fontSize: 12.5, lineHeight: 16 }} color={on ? t.headerMuted : t.muted}>{sub}</T>
         </View>
       </Pressable>
       {on ? (
@@ -146,7 +145,7 @@ export function PersonRow({ s, m, now, onPress }: { s: LiveSession; m: LiveMembe
   const line = [l.state, l.when, l.rough ? 'rough' : null, m.pos?.low && l.fresh ? 'battery low' : null].filter(Boolean).join(' · ');
   const asking = m.status === 'asked' && s.host, words = `${m.me ? 'You' : m.name}. ${line}`;
   return (
-    <Pressable onPress={onPress} disabled={!onPress} accessibilityRole="button" accessibilityLabel={words} {...(asking ? holdsButtons : {})} style={({ pressed }) => [{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 9, flexWrap: asking ? 'wrap' : 'nowrap' }, pressed && { opacity: 0.6 }]}>
+    <Pressable onPress={onPress} disabled={!onPress && !asking /* or the buttons in it read as switched off */} accessibilityRole="button" accessibilityLabel={words} {...(asking ? holdsButtons : {})} style={({ pressed }) => [{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 9, flexWrap: asking ? 'wrap' : 'nowrap' }, pressed && { opacity: 0.6 }]}>
       <View style={{ opacity: l.fresh === 'old' || (!m.pos && m.status === 'in') ? 0.5 : 1 }}><MarkerBadge marker={m.marker} color={m.color} /></View>
       <View style={{ flex: 1, minWidth: asking ? 110 : 0 }} {...(asking ? rowWords(words) : {})}>
         <T style={{ fontWeight: '800' }} numberOfLines={1}>{m.me ? `${m.name} (you)` : m.name}{m.host && s.kind === 'convoy' ? ' · host' : ''}</T>
