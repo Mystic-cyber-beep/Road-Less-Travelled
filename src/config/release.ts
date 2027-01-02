@@ -16,6 +16,14 @@ export const STORE = process.env.EXPO_PUBLIC_STORE === '1';
  */
 export const LIVE_PILOT = process.env.EXPO_PUBLIC_LIVE_PILOT === '1';
 
+/** What the trial's version of the app says with everything it asks of the server, which answers no other version (trial.sql). Newer rules on the phone: a new mark, in both places. */
+export const LIVE_MARK = 'trial-2';
+/**
+ * May this build really share? Only the trial's, the private live test's and the practice phones'. Every other build stays with
+ * the made-up people on the phone, whatever a server says: it doesn't ask about home, so it must not send.
+ */
+export const LIVE_REAL = LIVE_PILOT || LIVE_TEST != null || (!STORE && process.env.EXPO_PUBLIC_SAMPLE_DATA === '1');
+
 /**
  * Android, automatic recording, between trips: the store version runs NOTHING. The phone's own zone round the last stopping
  * place, or Google Play services saying "in a vehicle" or "walking", wakes the app, and only then does a location service start

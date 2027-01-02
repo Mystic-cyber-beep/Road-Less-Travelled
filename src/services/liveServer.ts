@@ -41,6 +41,23 @@ export async function loadTester(): Promise<string | null> {
   else if (await kvGet<string | null>(WHO, null)) { await AsyncStorage.removeItem(TOKEN); await kvSet(WHO, null); }
   return tester;
 }
+const DEVICE = 'rlt-live-phone';
+let device: Promise<string> | null = null;
+/**
+ * This phone, to the sharing server: a random value, so that a share belongs to the phone it was started on and not to
+ * everybody signed in to the account. Kept where the phone keeps its secrets (not in a backup, never on another phone), never
+ * shown and never sent anywhere else. If it can't be kept, nothing is shared.
+ */
+export function thisPhone(): Promise<string> {
+  return (device ??= (async () => {
+    const S = require('expo-secure-store') as typeof import('expo-secure-store'), C = require('expo-crypto') as typeof import('expo-crypto');
+    const had = await S.getItemAsync(DEVICE);
+    if (had && /^[0-9a-f]{64}$/.test(had)) return had;
+    const made = Array.from(C.getRandomBytes(32), (b) => b.toString(16).padStart(2, '0')).join('');
+    await S.setItemAsync(DEVICE, made, { keychainAccessible: S.AFTER_FIRST_UNLOCK_THIS_DEVICE_ONLY });
+    return made;
+  })().catch(() => { device = null; throw new Error('live_device'); }));
+}
 export const testerName = () => tester;
 export const liveSignedIn = () => (LIVE_TEST ? !!tester : store.get().cloud.signedIn);
 

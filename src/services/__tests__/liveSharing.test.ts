@@ -11,6 +11,8 @@ jest.mock('@react-native-async-storage/async-storage', () => {
   const m = (globalThis as any).__phoneStorage as Map<string, string>;
   return { __esModule: true, default: { getItem: async (k: string) => m.get(k) ?? null, setItem: async (k: string, v: string) => { m.set(k, v); }, removeItem: async (k: string) => { m.delete(k); } } };
 });
+// as in a build that may really share (the practice phones'); what any other build does is in livePilot.test.ts
+jest.mock('../../config/release', () => ({ ...jest.requireActual('../../config/release'), LIVE_REAL: true }));
 
 const PG = process.env.RLT_PG_HOST;
 const d = PG ? describe : describe.skip;
@@ -129,7 +131,7 @@ d('live sharing between accounts', () => {
   });
   test('Finish while the list just read is being saved: it isn’t shown as shared again', async () => {
     const id = await ana.live.createSession({ kind: 'share', minutes: 60 }); await ana.live.loadLive();
-    await ana.db.kvSet('live:kept', { mode: 'server', codes: {}, sharing: [], stops: [], showTrail: false }); ana.live.forgetLiveMemory(); await ana.live.loadLive(); // so that there is something to save
+    await ana.db.kvSet('live:kept', { mode: 'server', codes: {}, own: [id], sharing: [], stops: [], showTrail: false }); ana.live.forgetLiveMemory(); await ana.live.loadLive(); // so that there is something to save
     const db = await ana.db.getDb() as any, run = db.runAsync; let free!: () => void; const until = new Promise<void>((r) => { free = r; });
     db.runAsync = async (...x: any[]) => { await until; return run.apply(db, x); };
     const read = ana.live.refreshLiveSessions(); await new Promise((r) => setTimeout(r, 300)); const end = ana.live.onRecordingFinished(true); await new Promise((r) => setTimeout(r, 100));

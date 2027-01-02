@@ -11,7 +11,7 @@ import { LIVE_PILOT } from '../config/release';
 import { LonLat, haversine } from '../core/geo';
 import { LiveKind, LiveMember, LivePin, LiveSession, SPOT_WARNING, SpotWarning, aboutMinutes, aboutWalkMinutes, clock, goTo, iWalk, inviteText, leftLabel, memberLine, sharingWith, spacedCode } from '../core/live';
 import { onFoot, readMarker } from '../core/vehicleMarkers';
-import { admit, agreeSpot, arrive, block, checkSpot, confirmAdult, declineSpot, doneMeeting, homeIsHere, liveProblem, liveState, newInvite, newWebInvite, parkAndWalk, setLiveHome, signInTester, signOutTester, stopAll, useLive } from '../services/live';
+import { admit, agreeSpot, arrive, block, checkSpot, confirmAdult, declineSpot, doneMeeting, liveProblem, liveState, newInvite, newWebInvite, parkAndWalk, setLiveHome, signInTester, signOutTester, stopAll, useLive, whereIAm } from '../services/live';
 import { useFigures } from '../services/figures';
 import { useNow } from '../services/liveUi';
 import { openDirections } from '../services/navigation';
@@ -20,6 +20,7 @@ import { toast, useApp } from '../state/store';
 import { cardShadow, fmtKm, fmtShort, radius, useTheme } from '../theme';
 import { markerPicture } from './MapPeople';
 import { Sheet } from './PinButton';
+import { HomeMap } from './HomeMap';
 import { EndSheet } from './PlanEndsPicker';
 import { tabBarTop, TAB_BAR } from './tabBar';
 import { Button, Card, Chip, Input, Row, T, holdsButtons, rowWords } from './ui';
@@ -338,19 +339,33 @@ export function AdultGate() {
 
 /** The trial, and this phone hasn't been told where home is. */
 export const useNeedsHome = () => { const s = useLive(); return LIVE_PILOT && !s.home; };
-/** Asked once in the trial: a phone with few trips on it can't know where home is, and nobody is to be seen there. */
-export function HomeGate({ onNot }: { onNot?: () => void }) {
+/**
+ * Asked in the trial: a phone with few trips on it can't know where home is, and nobody is to be seen there. Whatever it finds
+ * is shown on a map first: "I'm home now" pressed somewhere else would hide the wrong place, and show the right one.
+ */
+export function HomeGate({ onNot, onDone }: { onNot?: () => void; /** home was there already, and is being changed */ onDone?: () => void }) {
   const t = useTheme();
-  const [busy, setBusy] = useState(false), [finding, setFinding] = useState(false);
+  const [busy, setBusy] = useState(false), [finding, setFinding] = useState(false), [at, setAt] = useState<{ p: LonLat; name: string } | null>(null);
+  if (at) return (
+    <View style={{ flex: 1, backgroundColor: t.bg }}>
+      <HomeMap at={at.p} onMove={(p) => setAt({ ...at, p })} />
+      <View style={{ padding: 20, gap: 12 }}>
+        <T variant="h2" center>Is home here?</T>
+        <T center>Tap the map to move it.</T>
+        <Button title="Yes, that’s home" kind="cta" size="lg" loading={busy} disabled={busy} onPress={() => { setBusy(true); setLiveHome(at.p, at.name).then(() => onDone?.(), said).finally(() => setBusy(false)); }} />
+        <Button title="No, go back" kind="ghost" disabled={busy} onPress={() => setAt(null)} />
+      </View>
+    </View>
+  );
   return (
     <ScrollView style={{ flex: 1, backgroundColor: t.bg }} contentContainerStyle={{ flexGrow: 1, padding: 24, gap: 16, justifyContent: 'center' }}>
       <Ionicons name="home" size={52} color={t.primary} style={{ alignSelf: 'center' }} />
       <T variant="display" center>Where’s home?</T>
-      <T center>Nobody sees you within 500 m of it. It’s kept on this phone only.</T>
-      <Button title="I’m home now" kind="cta" size="lg" loading={busy} disabled={busy} onPress={() => { setBusy(true); homeIsHere().then((ok) => { if (!ok) Alert.alert('Not sure where you are', 'Try near a window, or find it on the map.'); }, said).finally(() => setBusy(false)); }} />
+      <T center>Nobody sees you near it. It’s kept on this phone only.</T>
+      <Button title="I’m home now" kind="cta" size="lg" loading={busy} disabled={busy} onPress={() => { setBusy(true); whereIAm().then((p) => { if (p) setAt({ p, name: '' }); else Alert.alert('Not sure where you are', 'Try near a window, or find it on the map.'); }, said).finally(() => setBusy(false)); }} />
       <Button title="Find it" icon="search" kind="secondary" size="lg" disabled={busy} onPress={() => setFinding(true)} />
       <Button title="Not now" kind="ghost" onPress={onNot ?? (() => (router.canGoBack() ? router.back() : router.dismissTo('/')))} />
-      <EndSheet which={finding ? 'spot' : null} near={mapState.userPos ?? mapState.center} title="Where’s home?" subtitle="" onClose={() => setFinding(false)} onPick={(e) => { setFinding(false); if (e) setLiveHome(e.lonlat, e.name).catch(said); }} />
+      <EndSheet which={finding ? 'spot' : null} near={mapState.userPos ?? mapState.center} title="Where’s home?" subtitle="" onClose={() => setFinding(false)} onPick={(e) => { setFinding(false); if (e) setAt({ p: e.lonlat, name: e.name }); }} />
     </ScrollView>
   );
 }

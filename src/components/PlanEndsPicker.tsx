@@ -1,6 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import React, { useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, TextInput, View } from 'react-native';
+import { LIVE_PILOT } from '../config/release';
 import { LonLat, haversine } from '../core/geo';
 import { fmtBudget, fmtDuration, legEstimate } from '../core/outings';
 import { usePlaceSearch } from '../hooks/usePlaceSearch';
@@ -82,7 +83,7 @@ export function EndSheet({ which, near, onClose, onPick, title, subtitle, extra,
   const mapPoint = mapState.zoom >= 8 ? mapState.center : null;
   return (
     <Sheet visible={!!which} onClose={onClose} title={title ?? (which === 'start' ? 'Where do you start?' : 'Where do you finish?')}
-      subtitle={title ? subtitle : (which === 'start' ? 'Anywhere: where you are, or a base you haven’t reached yet.' : 'Back where you started, or somewhere else on the way.')}>
+      subtitle={title ? (LIVE_PILOT ? subtitle : title) : (which === 'start' ? 'Anywhere: where you are, or a base you haven’t reached yet.' : 'Back where you started, or somewhere else on the way.')}>
       <View style={{ paddingHorizontal: 20, gap: 8 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 12, borderRadius: radius.md, backgroundColor: t.cardAlt }}>
         <Ionicons name="search" size={18} color={t.muted} />

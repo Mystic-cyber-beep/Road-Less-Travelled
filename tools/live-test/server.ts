@@ -30,7 +30,7 @@ const log: string[] = [];
   const bot = async (name: string) => {
     let b = bots.get(name);
     if (b) return b;
-    const sb = createClient(fake.url.replace('0.0.0.0', '127.0.0.1'), fake.anonKey, { auth: { persistSession: false, autoRefreshToken: false } });
+    const sb = createClient(fake.url.replace('0.0.0.0', '127.0.0.1'), fake.anonKey, { auth: { persistSession: false, autoRefreshToken: false }, global: { headers: { 'x-rlt-device': `${name}-phone-`.repeat(8).slice(0, 64) } } });
     const { data, error } = await sb.auth.signUp({ email: `${name.toLowerCase()}@example.com`, password: 'correct-horse-1' });
     if (error) throw error;
     b = { name, sb, id: data.user!.id, speed: 14, heading: 0 };

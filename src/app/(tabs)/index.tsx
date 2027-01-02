@@ -1,4 +1,4 @@
-import { NAVIGATION, SHOW } from '../../config/release';
+import { LIVE_PILOT, NAVIGATION, SHOW } from '../../config/release';
 import { PostcardOffer } from '../../components/PostcardOffer';
 import { PausedLine, RecordingNote } from '../../components/RecordingNote';
 import { LiveMember, LiveSession, visible } from '../../core/live';
@@ -176,14 +176,17 @@ function ExploreScreen() {
   const group = useMemo((): LonLat[] => sharing.flatMap((s) => [...visible(s, now).filter((m) => !m.me).map((m): LonLat => [m.pos!.lon, m.pos!.lat]), ...(s.meeting ? [[s.meeting.lon, s.meeting.lat] as LonLat] : [])]), [sharing, now]);
   const personIn = person ? sharing.find((s) => s.id === person.s) ?? null : null;
 
-  // everyone in view, in the part of the map that the buttons above and the card below really leave free: on a small phone some were under the card
+  // everyone in view, in the part of the map that the buttons above and the card below leave free
   const bottomH = useRef(300);
   const { height, width, fontScale } = useWindowDimensions();
   useEffect(() => { trace('map-opened', { copies: ++copies }); return () => { copies--; }; }, []);
   const seeEveryone = () => {
     setFollow(false);
     const { track } = store.get().live, own = track.length ? track[track.length - 1] : here;
-    go.fitTo([...group, ...(own ? [own] : [])], { ...mapSpace({ width, height, top: insets.top + 175, bottom: bottom + bottomH.current + 30 }), right: 84 }, true);
+    const all = [...group, ...(own ? [own] : [])];
+    // the trial's version only, until Kara has seen it: nobody under the card on a small phone, and the map lies flat for it
+    if (LIVE_PILOT) go.fitTo(all, { ...mapSpace({ width, height, top: insets.top + 175, bottom: bottom + bottomH.current + 30 }), right: 84 }, true);
+    else go.fitTo(all, { top: insets.top + 175, bottom: Math.min(bottomH.current + clear + 34, height * 0.62), left: 56, right: 84 });
   };
   const everyone = useApp((s) => s.mapEveryone), everyoneDone = useRef(0);
   // asked for now: the place gives way before the wait, so one pressed during the wait still wins

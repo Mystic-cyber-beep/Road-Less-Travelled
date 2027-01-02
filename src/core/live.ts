@@ -117,16 +117,14 @@ export function shouldSend(last: Sent | null, now: number, p: { lat: number; lon
 
 /** Near somewhere you often start or finish trips (home, work): nothing is sent from there. */
 export const HIDE_M = 250;
-/** In the trial, twice as far: the people in it aren't all family. */
-export const PILOT_HIDE_M = 500;
-export const nearPrivate = (p: LonLat, spots: LonLat[], within = HIDE_M) => spots.some((s) => haversine(s, p) < within);
+export const nearPrivate = (p: LonLat, spots: LonLat[]) => spots.some((s) => haversine(s, p) < HIDE_M);
 
 /** The recent trail to share, if the person chose to: only points really recorded, away from private spots. */
-export function shareTrail(track: LonLat[], spots: LonLat[], maxM = 1500, maxPts = 40): LonLat[] {
+export function shareTrail(track: LonLat[], hidden: (p: LonLat) => boolean, maxM = 1500, maxPts = 40): LonLat[] {
   const out: LonLat[] = [];
   let m = 0;
   for (let i = track.length - 1; i >= 0 && m < maxM; i--) {
-    if (nearPrivate(track[i], spots)) break;
+    if (hidden(track[i])) break;
     if (out.length) m += haversine(out[out.length - 1], track[i]);
     out.push(track[i]);
   }
@@ -190,8 +188,8 @@ export const aboutWalkMinutes = (m: number) => Math.max(1, Math.round((m * 1.3) 
 
 export type SpotWarning = 'home' | 'motorway' | 'no-road';
 /** What to say about a chosen meeting place, from what is on the phone. Silence means "nothing known against it", never "safe". */
-export function spotWarnings(p: LonLat, spots: LonLat[], roads: { h: string; m: number }[] | null): SpotWarning[] {
-  const out: SpotWarning[] = nearPrivate(p, spots) ? ['home'] : [];
+export function spotWarnings(p: LonLat, hidden: boolean, roads: { h: string; m: number }[] | null): SpotWarning[] {
+  const out: SpotWarning[] = hidden ? ['home'] : [];
   if (!roads) return out;
   const fast = (h: string) => /^(motorway|trunk)/.test(h);
   const by = (f: (h: string) => boolean) => Math.min(Infinity, ...roads.filter((r) => f(r.h)).map((r) => r.m));

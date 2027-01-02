@@ -88,14 +88,14 @@ export async function startFakeSupabase(conn: { host: string; port: number; user
   const anonKey = jwt({ role: 'anon', iss: 'fake' });
 
   /** Run `fn` in a transaction as the request's database role, like PostgREST does. */
-  async function asRequester<T>(auth: string | undefined, fn: (c: import('pg').PoolClient) => Promise<T>): Promise<T> {
+  async function asRequester<T>(auth: string | undefined, fn: (c: import('pg').PoolClient) => Promise<T>, asked: http.IncomingHttpHeaders = {}, readOnly = false): Promise<T> {
     const claims = claimsOf(auth?.replace(/^Bearer /, ''));
     const role = claims?.role === 'authenticated' ? 'authenticated' : 'anon';
     const c = await pool.connect();
     c.setTypeParser(1184, (v: string) => `${v.replace(' ', 'T')}:00`); // to the microsecond, as the real server answers
     try {
-      await c.query('begin');
-      await c.query(`select set_config('request.jwt.claim.sub', $1, true), set_config('request.jwt.claims', $2, true)`, [claims?.sub ?? '', JSON.stringify(claims ?? {})]);
+      await c.query(readOnly ? 'begin read only' : 'begin');
+      await c.query(`select set_config('request.jwt.claim.sub', $1, true), set_config('request.jwt.claims', $2, true), set_config('request.headers', $3, true)`, [claims?.sub ?? '', JSON.stringify(claims ?? {}), JSON.stringify(asked)]);
       await c.query(`set local role ${role}`);
       const out = await fn(c);
       await c.query('commit');
@@ -201,7 +201,7 @@ export async function startFakeSupabase(conn: { host: string; port: number; user
     if (rpc) {
       const fn = rpc[1];
       const info = (await pool.query(
-        `select proargnames, array(select format_type(t, null) from unnest(proargtypes) t) as types, prorettype = 'void'::regtype as void
+        `select proargnames, array(select format_type(t, null) from unnest(proargtypes) t) as types, prorettype = 'void'::regtype as void, provolatile <> 'v' as quiet
          from pg_proc where proname = $1 and pronamespace = 'public'::regnamespace`, [fn])).rows[0];
       if (!info) throw httpError(404, 'PGRST202', `function ${fn} not found`);
       const names: string[] = info.proargnames ?? [];
@@ -209,7 +209,7 @@ export async function startFakeSupabase(conn: { host: string; port: number; user
       const args = names.map((n, i) => `${ident(n)} => $${i + 1}::${info.types[i]}`).join(', ');
       const out = await asRequester(authz, (c) =>
         c.query(info.void ? `select public.${ident(fn)}(${args})` : `select to_jsonb(public.${ident(fn)}(${args})) as r`, params),
-      );
+        req.headers, info.quiet); // as PostgREST does: the function can read the headers, and one that says it changes nothing can't
       opts.onRpc?.(fn, claimsOf(authz?.replace(/^Bearer /, ''))?.sub, info.void ? null : out.rows[0].r);
       if (info.void) return send(res, 204, null);
       if (out.rows[0].r === null) { res.writeHead(200, { 'Content-Type': 'application/json' }); res.end('null'); return; } // as PostgREST answers
