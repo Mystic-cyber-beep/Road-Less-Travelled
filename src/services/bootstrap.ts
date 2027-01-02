@@ -1,3 +1,4 @@
+import { lookAtTiles } from './mapTiles';
 import { mendStored } from './photoMend';
 import { PurposePrefs, applyPurposePrefs } from '../core/purpose';
 import NetInfo from '@react-native-community/netinfo';
@@ -151,10 +152,12 @@ async function startServices(me: Me, db: Awaited<ReturnType<typeof getDb>>) {
   // driving time for journeys from before it was measured, worked out from their own fixes
   // (and, once, for trips whose paused time had been counted as driving or stopped)
   setTimeout(() => {
-    const times = require('./driveTimes') as typeof import('./driveTimes');
-    for (const work of [times.backfillDriveTimes, times.recountPausedTimes]) work().then((n) => { if (n) require('../state/store').bumpData(); }).catch(() => {});
+    (async () => {
+      const times = require('./driveTimes') as typeof import('./driveTimes');
+      for (const work of [times.backfillDriveTimes, times.recountPausedTimes]) work().then((n) => { if (n) require('../state/store').bumpData(); }).catch(() => {});
+    })().catch(() => {});
   }, 10_000);
-  setTimeout(() => { (require('./mapTiles') as typeof import('./mapTiles')).lookAtTiles(); }, 20_000); // the opening has the network first
+  setTimeout(() => lookAtTiles(), 20_000); // the opening has the network first
   // journeys recorded in the background before the account had loaded belong to this phone's account
   await ownWaiting(db, me.id);
   askOwnerlessSoon();
