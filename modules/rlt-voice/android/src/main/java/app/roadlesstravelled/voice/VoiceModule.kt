@@ -34,6 +34,8 @@ import java.util.Locale
 class VoiceModule : Module() {
   private class Job(val id: String, val text: String, val voice: String?, val language: String?, val rate: Float, val phone: Boolean, val promise: Promise) {
     var file: File? = null; var from: String? = null; var again = false; var over = false
+    /** said back with the answer: a file on the phone's own speaker, or the voice itself; and that it did begin */
+    var by = "live"; var began = false
   }
 
   private val thread = HandlerThread("rlt-voice").apply { start() }
@@ -202,13 +204,14 @@ class VoiceModule : Module() {
     p.prepare()
     if (Build.VERSION.SDK_INT >= 28) outputs().firstOrNull { it.type == AudioDeviceInfo.TYPE_BUILTIN_SPEAKER }?.let { p.setPreferredDevice(it) }
     p.start()
+    j.by = "file"; j.began = true
     // where it really came out, as Android tells it
     if (Build.VERSION.SDK_INT >= 28) later(j, 300) { try { j.from = player?.routedDevice?.let { kind(it.type) } } catch (_: Exception) { } }
   }
 
   private inner class Told : UtteranceProgressListener() {
     private fun of(id: String?, f: (Job) -> Unit) = on { job?.let { if (it.id == id && !it.over) f(it) } }
-    override fun onStart(id: String?) {}
+    override fun onStart(id: String?) = of(id) { if (it.file == null) it.began = true }
     override fun onDone(id: String?) = of(id) { if (it.file != null) play(it) else finish(it, "said") }
     @Deprecated("Android asks for it all the same")
     override fun onError(id: String?) = of(id) { finish(it, if (it.voice != null) "voice" else "failed") }
@@ -244,6 +247,6 @@ class VoiceModule : Module() {
     drop(j)
     letGo()
     busy.decrementAndGet()
-    j.promise.resolve(mapOf("how" to how, "from" to j.from))
+    j.promise.resolve(mapOf("how" to how, "from" to j.from, "by" to j.by, "began" to j.began))
   }
 }

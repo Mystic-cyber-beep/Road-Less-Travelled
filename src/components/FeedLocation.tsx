@@ -8,7 +8,7 @@ import { FeedPlace, FeedScope, RegionNode, allCountries, placeOptions, regionSho
 import { Place as Found } from '../services/geocode';
 import { radius, useTheme } from '../theme';
 import { called } from '../core/placeMatch';
-import { SearchHelp } from './SearchHelp';
+import { SearchSays } from './SearchHelp';
 import { Chip, Input, Row, T } from './ui';
 import { CloseWithPage, useWords } from './CloseWithPage';
 
@@ -116,9 +116,10 @@ export function FeedSearch({ scope, crumbs, count, nodes, onChange, onBrowse }: 
   useEffect(() => { recentFeedPlaces().then(setRecent).catch(() => {}); }, [scope]);
   const local = useMemo(() => (q.trim() ? placeOptions(nodes, q, 6) : []), [q, nodes]);
   // the same search as everywhere else, except that it never says where the person is
-  const search = usePlaceSearch(q, { ask: feedLookUp, tidy: destinations, mine: (p) => !!asFeedPlace(p), known: called(q, local.map((o) => o.name)) });
+  const search = usePlaceSearch(q, { ask: feedLookUp, tidy: destinations, mine: (p) => !!asFeedPlace(p), known: called(q, local.map((o) => o.name)), rows: local.length > 0 });
   const { state } = search;
   const found = search.found.list.slice(0, 10).flatMap((p) => { const f = asFeedPlace(p); return f ? [{ f, saved: !!p.saved }] : []; });
+  const help = { s: search, onSpelling: (x: string) => { setQ(x); search.press(); }, words: (x: string) => (state === 'offline' && local.length && !found.length ? 'Can’t reach the map search. These come from posts and countries already on this phone.' : local.length && state === 'done' ? `Nothing called exactly “${q.trim()}”. Is it one of these?` : x) };
   const choose = (s: FeedScope) => {
     Keyboard.dismiss(); // or it stays up over the posts
     onChange(s); setQ('');
@@ -153,12 +154,12 @@ export function FeedSearch({ scope, crumbs, count, nodes, onChange, onBrowse }: 
       </View>
       {typing ? (
         <View style={{ marginHorizontal: 20, paddingHorizontal: 10, paddingVertical: 4, borderRadius: radius.md, backgroundColor: t.card, borderWidth: 1, borderColor: t.border }}>
-          <SearchHelp offline={state === 'offline'} onRetry={search.press} onSpelling={(x) => { setQ(x); search.press(); }} spellings={search.found.spellings}
-            note={state === 'offline' && local.length && !found.length ? 'Can’t reach the map search. These come from posts and countries already on this phone.' : search.note && local.length && state === 'done' ? `Nothing called exactly “${q.trim()}”. Is it one of these?` : search.note} />
+          <SearchSays {...help} />
           {local.map((o) => row(`l:${o.key}`, o.level === 'country' ? 'flag-outline' : 'albums-outline', o.name, o.sub, () => choose(scopeFromKey(o.key)), o.count))}
           {found.filter(({ f }) => !local.some((o) => o.name === f.name && o.level === 'country' && f.level === 'country'))
             .map(({ f, saved }) => row(`f:${f.name}|${f.sub}|${f.lonlat.join(',')}`, saved ? 'pin-outline' : f.level === 'country' ? 'flag-outline' : f.level === 'admin' ? 'map-outline' : 'location-outline', f.name, saved ? ['In My Pins', f.sub].filter(Boolean).join(' · ') : f.sub, () => { if (!search.justChanged()) choose(f); }))}
           {state === 'busy' && !found.length ? <T variant="small" style={{ paddingVertical: 10 }}>Searching the map…</T> : null}
+          <SearchSays under {...help} />
           <T variant="small" color={t.muted} style={{ paddingVertical: 6 }}>Places from OpenStreetMap. Only what you type is sent to the map search, never your location.</T>
         </View>
       ) : (

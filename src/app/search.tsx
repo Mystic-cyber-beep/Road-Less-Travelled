@@ -10,7 +10,7 @@ import { dietWords, partHead } from '../core/eat';
 import { NEAR, readAsked } from '../core/nearWords';
 import { useFoodNeeds } from '../components/FoodNeeds';
 import { fmtKm } from '../core/units';
-import { SearchHelp } from '../components/SearchHelp';
+import { SearchSays } from '../components/SearchHelp';
 import { usePlaceSearch } from '../hooks/usePlaceSearch';
 import { getHere, noLocationReason } from '../services/exploreActions';
 import { OwnPlace, OwnPlaces, ownPlaces, setOwnPlace } from '../services/ownPlaces';
@@ -34,7 +34,7 @@ export default function SearchScreen() {
   const [setting, choosing] = useState<'home' | 'work' | null>(null), [own, setOwn] = useState<OwnPlaces>({});
   // somewhere to eat: round them, unless the map is looking somewhere they aren't
   const at = me ?? here, eating = useMemo(() => !setting && !!readAsked(q).near?.what.eat, [q, setting]), away = eating && lookingAway(at, mapState);
-  const { found, state, note, asked, needs, press, justChanged } = usePlaceSearch(q, { me: at, near: away ? mapState.center : at ?? (mapState.zoom >= 4 ? mapState.center : null), round: away, things: !setting });
+  const s = usePlaceSearch(q, { me: at, near: away ? mapState.center : at ?? (mapState.zoom >= 4 ? mapState.center : null), round: away, things: !setting }), { found, state, asked, needs, press, justChanged } = s;
   const [set] = useFoodNeeds(), was = useRef(set);
   useEffect(() => { if (was.current !== set) { was.current = set; if (eating) press(); } }, [set]); // changed in Profile, and back here
   useEffect(() => { ownPlaces().then(setOwn); }, []);
@@ -87,7 +87,7 @@ export default function SearchScreen() {
           ) : null}
         </View>
       </View>
-      <SearchHelp pad={20} note={note} offline={state === 'offline'} spellings={found.spellings} onRetry={press} onSpelling={search} />
+      <SearchSays pad={20} s={s} onSpelling={search} />
       <FlatList
         style={{ marginTop: 12 }}
         contentContainerStyle={{ paddingBottom: insets.bottom + 16 }}
@@ -95,7 +95,9 @@ export default function SearchScreen() {
         data={found.list}
         keyExtractor={(p) => p.id}
         ItemSeparatorComponent={() => <View style={{ marginLeft: 64 }}><Divider /></View>}
-        ListHeaderComponent={eating && state !== 'busy' ? (
+        ListFooterComponent={<SearchSays under pad={20} s={s} onSpelling={search} />}
+        // there from the start: coming later, it would push the rows down
+        ListHeaderComponent={eating ? (
           <Pressable testID="eat-needs" onPress={() => router.push({ pathname: '/settings/[page]', params: { page: 'food' } })} accessibilityRole="button" accessibilityLabel={set.length ? `What you can eat: ${dietWords(set)}. Change` : 'Vegan, gluten-free, no nuts? Set it once'}
             style={({ pressed }) => [{ minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 20 }, pressed && { opacity: 0.6 }]}>
             <Ionicons name="options-outline" size={20} color={t.primary} /><T style={{ flex: 1, fontWeight: '700' }}>{set.length ? cap(dietWords(set)) : 'Vegan, gluten-free, no nuts?'}</T><T variant="small" color={t.primary} style={{ fontWeight: '800' }}>{set.length ? 'Change' : 'Set'}</T>

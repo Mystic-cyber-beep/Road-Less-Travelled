@@ -11,7 +11,7 @@ import { whereIs } from '../services/placeSearch';
 import { PlanEnd, PlanEnds } from '../services/outings';
 import { mapState } from '../state/mapState';
 import { fmtKm, radius, useTheme } from '../theme';
-import { SearchHelp } from './SearchHelp';
+import { SearchSays } from './SearchHelp';
 import { Sheet } from './PinButton';
 import { Row, T } from './ui';
 import { useWords } from './CloseWithPage';
@@ -103,7 +103,7 @@ export function EndSheet({ which, near, onClose, onPick, title, subtitle, extra,
         {s.state === 'busy' ? <ActivityIndicator color={t.primary} /> : null}
       </View>
       <ScrollView style={{ maxHeight: 380, flexShrink: 1 }} keyboardShouldPersistTaps="handled">
-        <SearchHelp note={s.note} offline={s.state === 'offline'} spellings={s.found.spellings} onRetry={s.press} onSpelling={(x) => { setQ(x); s.press(); }} />
+        <SearchSays s={s} onSpelling={(x) => { setQ(x); s.press(); }} />
         {!q.trim() ? (
           <>
             {extra ? option(extra.icon, extra.title, extra.sub, () => onPick(extra.end)) : null}
@@ -114,6 +114,7 @@ export function EndSheet({ which, near, onClose, onPick, title, subtitle, extra,
           </>
         ) : null}
         {s.found.list.slice(0, 8).map((r) => option(r.saved ? 'pin' : 'location', r.name, whereIs(r, r.distance != null ? `${fmtKm(r.distance)} away` : null), () => { if (!s.justChanged()) onPick({ lonlat: r.lonlat, name: r.name, kind: 'place' }); }, r.id))}
+        <SearchSays under s={s} onSpelling={(x) => { setQ(x); s.press(); }} />
       </ScrollView>
       <T variant="small" color={t.muted}>{which === 'spot' ? '' : 'Your start and finish stay on your phone. '}Searching sends what you type, and roughly where to look first (to about 11 km), to the map search service.</T>
       </View>

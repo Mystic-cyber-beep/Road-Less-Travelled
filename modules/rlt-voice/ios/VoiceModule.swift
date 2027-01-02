@@ -9,6 +9,9 @@ public class VoiceModule: Module {
   private let ears = Told()
   private var waiting: Promise?
   private var from = "other"
+  /// it did begin to speak, and in whose sound session: said back with the answer
+  private var began = false
+  private var by = "system"
   private var held = false
   private var before: (AVAudioSession.Category, AVAudioSession.Mode, AVAudioSession.CategoryOptions)?
 
@@ -17,6 +20,8 @@ public class VoiceModule: Module {
 
     OnCreate {
       self.ears.ended = { [weak self] in self?.finish("said") }
+      // where it comes out is only sure once it is coming out
+      self.ears.started = { [weak self] in self?.began = true; self?.from = self?.route() ?? "other" }
       self.voice.delegate = self.ears
     }
 
@@ -56,11 +61,15 @@ public class VoiceModule: Module {
     voice.usesApplicationAudioSession = held
     waiting = promise
     ears.mine = u
-    from = AVAudioSession.sharedInstance().currentRoute.outputs.first.map { self.kind($0.portType) } ?? "other"
+    from = route()
+    began = false
+    by = held ? "app" : "system"
     voice.speak(u)
     // a phone call can end it without a word to us
     DispatchQueue.main.asyncAfter(deadline: .now() + 45) { [weak self] in if let self, self.ears.mine === u { self.stop("failed") } }
   }
+
+  private func route() -> String { AVAudioSession.sharedInstance().currentRoute.outputs.first.map { self.kind($0.portType) } ?? "other" }
 
   private func kind(_ p: AVAudioSession.Port) -> String {
     switch p {
@@ -106,12 +115,13 @@ public class VoiceModule: Module {
     guard let p = waiting else { return }
     waiting = nil
     letGo()
-    p.resolve(["how": how, "from": from])
+    p.resolve(["how": how, "from": from, "by": by, "began": began])
   }
 }
 
 private class Told: NSObject, AVSpeechSynthesizerDelegate {
   var ended: (() -> Void)?
+  var started: (() -> Void)?
   var mine: AVSpeechUtterance?
   private func end(_ u: AVSpeechUtterance) {
     DispatchQueue.main.async {
@@ -119,6 +129,9 @@ private class Told: NSObject, AVSpeechSynthesizerDelegate {
       self.mine = nil
       self.ended?()
     }
+  }
+  func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didStart utterance: AVSpeechUtterance) {
+    DispatchQueue.main.async { if utterance === self.mine { self.started?() } }
   }
   func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didFinish utterance: AVSpeechUtterance) { end(utterance) }
   func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didCancel utterance: AVSpeechUtterance) { end(utterance) }

@@ -171,6 +171,8 @@ for f in "$HERE"/flows/[0-9]*.yaml; do
     timeout 200 maestro "${DEV[@]}" test -e WHAT="$n" --debug-output "$OUT/debug/$n-report" "$HERE/flows/report.yaml" > "$n-report.txt" 2>&1; grep -h "after $n" "$n-report.txt" || grep -rhoE "after $n Timings.*" "$OUT/debug/$n-report" | head -1; }
   [ "$R$n" = FAIL00-setup ] && { echo "The app didn't open: nothing else can be checked." | tee -a "$OUT/results.txt"; break; }
   # what the phone's own logs say about it, and the signal back on whatever happened
+  # what the voice really did, counted: the lines themselves are in server.txt
+  if [ "$n" = 39-directions-stop ]; then grep -h '^voice ' "$OUT/server.txt" | cut -d'|' -f1-4 | sort | uniq -c | sed 's/^ */  voice, times: /' | tee -a "$OUT/results.txt"; grep -h '^voice ' "$OUT/server.txt" | head -1 | sed 's/^/  the first: /' | tee -a "$OUT/results.txt"; fi
   if [ "$n" = 22-directions ]; then bash "$HERE/directions.sh" signal-on "$OS" "$OUT" "$SIM"; bash "$HERE/directions.sh" check "$OS" "$OUT" "$SIM" "$R" | tee -a "$OUT/results.txt"; [ "${PIPESTATUS[0]}" = 0 ] || BAD=1; fi
   { [ "$n$OS" = 22-directionsandroid ] || [ "$n$OS" = 39-directions-stopandroid ]; } && adb shell settings put global transition_animation_scale 0
   # the map that had no signal (42): the signal back whatever happened, and did the map come?

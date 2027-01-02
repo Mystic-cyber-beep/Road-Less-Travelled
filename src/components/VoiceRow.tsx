@@ -1,5 +1,5 @@
 import { router, useFocusEffect } from 'expo-router';
-import React, { useCallback, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Platform, View } from 'react-native';
 import { VoiceState } from '../../modules/rlt-voice';
 import { heardWords, known, quiet } from '../core/voiceWords';
@@ -7,7 +7,7 @@ import { Where, hasVoice, hasWhere, hearIt, hush, placeFor, setWhere, useChosenV
 import { Button, Chip, ListItem, Row, T } from './ui';
 
 /** The voice directions are spoken in (app/nav/voice.tsx), where it comes out, and a way to hear it before leaving. Nothing where this build has no voice. */
-export function VoiceRow({ walk = false }: { walk?: boolean }) {
+export function VoiceRow({ walk = false, onAnswer }: { walk?: boolean; /** what came of Hear it is there to read, under the button */ onAnswer?: () => void }) {
   const voice = useChosenVoice(), mine = useWhere(), [s, setS] = useState<VoiceState | null>(null), [told, setTold] = useState<string | null>(null), [busy, setBusy] = useState(false), mineNow = useRef(0);
   useFocusEffect(useCallback(() => {
     let on = true;
@@ -17,6 +17,7 @@ export function VoiceRow({ walk = false }: { walk?: boolean }) {
     const t = setInterval(look, 3000); // plugged in, or turned up, while this page is open
     return () => { on = false; clearInterval(t); };
   }, []));
+  useEffect(() => { if (told) onAnswer?.(); }, [told]);
   if (!hasVoice()) return null;
   const ios = Platform.OS === 'ios', at = placeFor(mine, s, walk, ios), low = known(at, s) ? quiet(s) : s?.silent ? quiet(s) : null;
   const hear = async () => {

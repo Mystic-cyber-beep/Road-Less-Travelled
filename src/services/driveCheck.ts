@@ -36,6 +36,9 @@ export const timed = (x: { download: number; work: number; again: boolean; km: n
 /** No route in time: what the person was told and offered, and how the road servers had answered. */
 export const noRoute = (x: { why: string; got: number; of: number; waited: number; offered: string[] }) => tell('no-route', { ...x, answers: roadAnswers.slice() });
 
+/** What the phone's voice did with one line: how it ended, where it came out, and how long it took. Written in server.txt. */
+export const spoke = (x: { text: string; at: string; chosen: string | null; ms: number; said: object; state: object | null }) => tell('voice', x);
+
 /** Pictures a second the app itself is drawing, and the longest it went without answering, while directions run. */
 let frames = 0, since = 0, longest = 0, lastFrame = 0, counting = false;
 function count() { if (!counting) return; const n = nowMs(); if (lastFrame) longest = Math.max(longest, n - lastFrame); lastFrame = n; frames++; requestAnimationFrame(count); }

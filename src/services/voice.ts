@@ -5,6 +5,7 @@ import { deviceLocale, unitsAreMiles } from '../core/units';
 import { PhoneVoice, VoiceChoice, pickVoices } from '../core/voices';
 import { kvGet, kvSet } from '../data/db';
 import { Said, VoiceState, ownVoice } from '../../modules/rlt-voice';
+import { TRACING } from './trace';
 
 /**
  * The spoken directions, in the phone's own voice: nothing is sent anywhere. They go out through our own small part (modules/rlt-voice), as
@@ -91,8 +92,9 @@ async function sayOwn(text: string, voice: string | undefined, rate: number, min
   if (mine !== turn) return { how: 'newer' };
   const here = deviceLocale() ?? '', lang = Platform.OS === 'ios' ? (here.startsWith('en-') ? here : 'en-AU') : null;
   open++;
-  let r: Said;
+  let r: Said; const t = Date.now();
   try { r = await own.say(forEar(text), voice ?? null, lang, rate, at === 'phone'); } catch { r = { how: 'failed' }; } finally { open--; }
+  if (TRACING) { const said = r, ms = Date.now() - t; voiceState().then((state) => (require('./driveCheck') as typeof import('./driveCheck')).spoke({ text, at, chosen: voice ?? null, ms, said, state })).catch(() => {}); }
   if (r.how === 'voice' && voice) { failed = voice; return mine === turn ? sayOwn(text, undefined, rate, mine, walk) : { how: 'newer' }; }
   if (r.how === 'failed' && mine === turn) { try { await theOldWay(text, undefined, mine, rate); } catch { /* the words are on the screen */ } }
   return r;
