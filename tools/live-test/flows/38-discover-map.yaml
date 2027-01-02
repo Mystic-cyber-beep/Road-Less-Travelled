@@ -52,6 +52,8 @@ appId: app.roadlesstravelled
       - swipe: { from: { id: 'discover-mark', index: 0 }, direction: UP, duration: 700 }
       - runScript: { file: wait.js, env: { MS: '8000' } }
       - takeScreenshot: 38-4-dragged
+      # the mark was pressed a moment ago and is now out of sight: letting go of it is not a press (run 125, patches/@maplibre)
+      - assertNotVisible: 'Your spot'
 - assertVisible: { id: 'discover-place' }
 # and back to the places near them
 - tapOn: 'Show places near me'
