@@ -46,6 +46,10 @@ test('on: the microphone, the phone’s speech service, and plain words for why'
   expect(made.android.blockedPermissions).toEqual(app.android.blockedPermissions.filter((p: string) => p !== plugin.MIC));
   const run = async (mod: any, modResults: any) => (await mod({ ...made, modResults, modRequest: { nextMod: async (c: any) => c } })).modResults;
   expect(await run(made.mods.ios.infoPlist, { a: 1 })).toEqual({ a: 1, ...plugin.WORDS });
+  // the photo picker's own block, as it stands in the made file by then, is gone; and this is listed before it, so it runs after it
+  const perms = (await run(made.mods.android.manifest, { manifest: { 'uses-permission': [{ $: { 'android:name': plugin.MIC, 'tools:node': 'remove' } }, { $: { 'android:name': 'x' } }] } })).manifest['uses-permission'];
+  expect(perms).toEqual([{ $: { 'android:name': 'x' } }, { $: { 'android:name': plugin.MIC } }]);
+  const names = app.plugins.map((p: any) => (Array.isArray(p) ? p[0] : p)); expect(names.indexOf('./plugins/withAsk')).toBeLessThan(names.indexOf('expo-image-picker'));
   expect((await run(made.mods.android.manifest, { manifest: {} })).manifest.queries).toEqual([{ intent: [{ action: [{ $: { 'android:name': plugin.EARS } }] }] }]);
 });
 

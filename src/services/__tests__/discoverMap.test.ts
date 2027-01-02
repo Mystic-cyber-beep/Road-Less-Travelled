@@ -37,7 +37,7 @@ test('the list under the map: the same places, those with a photo first, each ne
     for (const s of spots.slice(1)) if (list!.rows.length < 90) expect([kind, s.name, ids.includes(s.id)]).toEqual([kind, s.name, true]);
     for (const s of all) { expect(s.how).toBeTruthy(); expect(s.why).toBeTruthy(); expect(s.place).toBeTruthy(); if (kind) expect(KINDS.find((k) => k.id === kind)!.fits(s.place!)).toBe(true); }
     const open = all.slice(0, list!.far < 0 ? undefined : list!.far).filter((s) => !s.shut && !s.foot), photos = open.filter((s) => s.photo);
-    const mins = photos.map(minutes).filter((m) => m < 999); expect(mins).toEqual([...mins].sort((a, b) => a - b));
+    const mins = photos.map(minutes).filter((m) => m < 999); for (let i = 1; i < mins.length; i++) expect(mins[i]).toBeGreaterThanOrEqual(mins[i - 1] - 5); // nearest as the crow flies; the minutes go to its car park, in fives
     const keys = all.filter((s) => s.photo).map((s) => s.photo!.key); expect(new Set(keys).size).toBe(keys.length); // never one photo for two places
   }
 });

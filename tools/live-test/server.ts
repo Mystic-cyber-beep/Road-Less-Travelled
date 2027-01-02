@@ -7,6 +7,7 @@
 import * as http from 'node:http';
 import { createClient, SupabaseClient } from '@supabase/supabase-js';
 import { startFakeSupabase } from '../../test/fake-supabase';
+import { metres, once, onwards } from './pretendCar';
 import { MARK, MOVED, trial } from './trial';
 
 type P = [number, number];
@@ -72,14 +73,10 @@ let tried: Awaited<ReturnType<typeof trial>> | null = null;
    * Directions (flows/22-directions.yaml). The app says which way it would go (src/services/driveCheck.ts), and the
    * made-up car drives exactly that; asked to, it takes a wrong turn and carries on down that road until there's a new route.
    */
-  type Said = { what: string; t: number; front: boolean; [k: string]: any };
+  type Said = { id?: string; what: string; t: number; front: boolean; [k: string]: any };
   const afresh = () => ({ told: [] as Said[], path: [] as P[], routes: 0, wrong: [] as { at: number; line: P[] }[] | null, mode: 'waiting' as 'waiting' | 'route' | 'wrong' | 'there', speed: 0, driven: 0, along: 0, /** how long the computer once left the phone without a new place, seconds */ unfed: 0, fedAt: 0, miss: false, signal: true, noSignalRoutes: 0, wrongAt: 0, newAfter: null as number | null, stoodStill: 0, todo: [] as string[] });
   const nav = afresh();
-  const metres = (a: P, b: P) => Math.hypot((b[0] - a[0]) * 111_320 * Math.cos((a[1] * Math.PI) / 180), (b[1] - a[1]) * 110_900);
-  const from = (line: P[]): P[] => { // carry on from where the car is, along this
-    let best = 0; line.forEach((p, i) => { if (i < 40 && metres(p, mine.at) < metres(line[best], mine.at)) best = i; });
-    return line.slice(Math.min(best + 1, line.length - 1));
-  };
+  const fresh = once<Said>();
   setInterval(() => {
     if (!nav.speed || nav.mode === 'waiting' || nav.mode === 'there') return;
     const turn = nav.miss && nav.mode === 'route' && nav.routes === 1 ? nav.wrong?.find((w) => w.at > nav.along - 1 && w.at <= nav.along + nav.speed) : null;
@@ -94,16 +91,16 @@ let tried: Awaited<ReturnType<typeof trial>> | null = null;
     mine = { at, to: at, speed: 0 };
   }, 1000);
   const hear = (all: Said[]) => {
-    for (const e of all) {
+    for (const e of fresh(all)) {
       nav.told.push(e);
       if (e.what === 'wrong-ways') { nav.wrong = e.ways; console.log(`places to go wrong: ${e.ways.map((w: any) => Math.round(w.at)).join(', ') || 'none'} ${e.why ?? ''}`); }
       if (e.what === 'said') console.log(`${new Date(e.t).toISOString().slice(11, 19)}${e.front ? '' : ' (in the background)'} ${e.line}`);
       if (e.what !== 'route') continue;
       nav.routes++; console.log(`route ${nav.routes}: ${e.metres} m, ${e.steps} steps${nav.signal ? '' : ', with no signal'}`);
-      if (e.first) { nav.path = e.line.slice(1); nav.mode = 'waiting'; nav.along = 0; continue; }
+      if (e.first) { /* carried on with, the car is already some way along it */ const o = nav.driven ? onwards(e.line, mine.at, nav.driven) : { path: e.line.slice(1), along: 0 }; nav.path = o.path; nav.mode = 'waiting'; nav.along = o.along; continue; }
       if (!nav.signal) nav.noSignalRoutes++;
       if (nav.newAfter == null && nav.wrongAt) nav.newAfter = Math.round((Date.now() - nav.wrongAt) / 100) / 10;
-      if (nav.mode !== 'there') { nav.path = from(e.line); nav.mode = 'route'; }
+      if (nav.mode !== 'there') { nav.path = onwards(e.line, mine.at).path; nav.mode = 'route'; }
     }
   };
   const navNow = () => {

@@ -28,7 +28,7 @@ test('the springs always say not to touch the water', () => {
 });
 
 test('a place nobody has read up on says nothing extra', () => {
-  expect(visitNote(catalogueEntryFor({ id: 'osm:r1345513' })!)).toBeNull();
+  expect(visitNote(catalogueEntryFor({ id: 'osm:r9150705' })!)).toBeNull();
 });
 
 test('a walk on the official page counts in the time for the outing', async () => {

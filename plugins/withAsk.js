@@ -15,6 +15,9 @@ const withEars = (config) => withAndroidManifest(config, (c) => {
   const m = c.modResults.manifest, q = (m.queries ??= [{}]);
   const had = q.some((x) => x.intent?.some((i) => i.action?.some((a) => a.$['android:name'] === EARS)));
   if (!had) (q[0].intent ??= []).push({ action: [{ $: { 'android:name': EARS } }] });
+  // the photo picker is told never to have the microphone, and writes its own "remove" into the made file whatever the settings above say
+  // (the practice Android, run 144). This runs after it, as it is listed before it in app.json: one plain line, and no "remove"
+  m['uses-permission'] = [...(m['uses-permission'] ?? []).filter((x) => x.$['android:name'] !== MIC), { $: { 'android:name': MIC } }];
   return c;
 });
 const withWords = (config) => withInfoPlist(config, (c) => { Object.assign(c.modResults, WORDS); return c; });

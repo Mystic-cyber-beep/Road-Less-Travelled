@@ -47,6 +47,19 @@ jobs:
           set -o pipefail
           bash tools/roads/make.sh "$RUNNER_TEMP/australia.osm.pbf" out sa "$AREA" $COMPARE 2>&1 | tee out-build.txt
           { echo '## South Australia'; echo '```'; cat out-build.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+      # what the map shows round each of our own places (src/data/mapFacts.json), from the file already here. The squares are kept whatever it does
+      - name: What is near our places
+        id: around
+        continue-on-error: true
+        run: |
+          set -o pipefail
+          bash tools/roads/around.sh "$RUNNER_TEMP/australia.osm.pbf" mapFacts.json "$AREA" 2>&1 | tee out-around.txt
+          { echo; echo '## Near our places'; echo '```'; cat out-around.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+      # the list again as text, for a place that can read a log but not fetch a run's files. Public map data and our own public places only
+      - name: The list, packed, in the log
+        if: steps.around.outcome == 'success'
+        continue-on-error: true
+        run: gzip -9nc mapFacts.json | base64 -w 2000 | sed 's/^/FACTS /'
       # before the squares go into any app: is every turn legal and sensible on them, real bans and all? No second download.
       # A trip that fails doesn't stop the squares being kept; the last step ends the run red.
       - name: Named trips and wrong turns, judged on these squares
@@ -70,11 +83,17 @@ jobs:
         if: always()
         run: |
           mkdir -p result; cp out-build.txt out/built.json out/v1/latest.json result/ 2>/dev/null || true
+          cp mapFacts.json out-around.txt result/ 2>/dev/null || true
           printf 'Map data © OpenStreetMap contributors, ODbL 1.0: openstreetmap.org/copyright. Extract by Geofabrik.\n' > result/CREDIT.txt
           [ ! -d out/v1 ] || tar -cf result/squares.tar -C out v1
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: road-squares-sa, path: result, retention-days: 30, compression-level: 0 }
+      # never red for this: a test build takes the squares of the newest run that is green (tools/roads/ship.sh)
+      - name: Say so if the list of what is near our places wasn't made
+        if: always() && steps.around.outcome == 'failure'
+        run: |
+          tail -60 out-around.txt; echo '::warning::no mapFacts.json this time: the squares are not affected'
       - name: Red if any trip failed (the squares are kept all the same)
         if: always() && steps.judge.outcome == 'failure'
         run: |

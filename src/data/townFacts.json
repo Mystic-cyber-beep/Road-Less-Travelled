@@ -1,0 +1,182 @@
+{
+ "about": "Towns the spoken guide can answer about. Not picks: nothing that suggests places reads this file. Every town has the page it was read on and the day.",
+ "towns": [
+  {
+   "id": "town:hahndorf",
+   "name": "Hahndorf",
+   "lonlat": [
+    138.80959,
+    -35.02889
+   ],
+   "position": "Tourism Commission pin for the town, by the cafés and shops of the main street on OpenStreetMap",
+   "why": "The oldest surviving German town in Australia, with a leafy main street of bakeries, pubs and galleries.",
+   "access": "Walk along the main street, Mount Barker Road, past more than a hundred shops. You can pick strawberries at Beerenberg Farm, just outside town, from November to April. The Hahndorf Academy, at 68 Mount Barker Road, has art galleries and a museum about the area. The painter Hans Heysen lived at The Cedars, a few minutes out of town, and you can see his house and studio. In January 2027 The Cedars cost $25, and under-twelves were free. For children there’s mini golf and the Hahndorf Farm Barn. The town has a car park, a picnic area and toilets. The listing says to ask before you bring a dog. Hahndorf is about half an hour from Adelaide. The Hahndorf Academy was listed as open 10 am to 5 pm every day. The Cedars is open 10 am to 4:30 pm, but not on Mondays.",
+   "page": "https://southaustralia.com/destinations/adelaide-hills/places/hahndorf",
+   "also": [
+    "https://southaustralia.com/products/adelaide-hills/attraction/hahndorf",
+    "https://southaustralia.com/products/adelaide-hills/attraction/hahndorf-main-street",
+    "https://southaustralia.com/products/adelaide-hills/attraction/hahndorf-academy",
+    "https://southaustralia.com/products/adelaide-hills/attraction/heysen-the-cedars",
+    "https://southaustralia.com/products/adelaide-hills/attraction/the-beerenberg-family-farm"
+   ],
+   "at": "2027-01-02"
+  },
+  {
+   "id": "town:stirling",
+   "name": "Stirling",
+   "lonlat": [
+    138.71675,
+    -35.00422
+   ],
+   "position": "Tourism Commission pin at 29 Mount Barker Road, by the cafés of the main street on OpenStreetMap",
+   "why": "A leafy hills village for brunch, little shops and a wander under the trees.",
+   "access": "The cafés and shops are along Mount Barker Road, the main street. Steamroller Park, in the middle of the village, has a playground, a barbecue, toilets and a car park. Woorabinda Lake is a quiet place to walk, with boardwalks and koalas, on Woorabinda Drive. Mount Lofty Botanic Garden, close by at Crafers, has a flat walk of 1 km beside a lake. Stirling Market has more than 80 stalls, on the fourth Sunday of the month. In December Stirling Market is on the third Sunday instead. Stirling is about 15 minutes from Adelaide. Market Sundays run from 9 am to 3 pm.",
+   "page": "https://southaustralia.com/destinations/adelaide-hills/places/stirling",
+   "also": [
+    "https://southaustralia.com/products/adelaide-hills/attraction/stirling-laneways",
+    "https://southaustralia.com/products/adelaide-hills/attraction/mount-lofty-botanic-garden"
+   ],
+   "at": "2027-01-02",
+   "earlier": [
+    {
+     "page": "https://www.ahc.sa.gov.au/discover/parks-recreation/steamroller-park",
+     "at": "2026-12-30"
+    },
+    {
+     "page": "https://southaustralia.com/products/adelaide-hills/attraction/woorabinda-lake-bushland-reserves",
+     "at": "2026-12-30"
+    }
+   ]
+  },
+  {
+   "id": "town:port-adelaide",
+   "name": "Port Adelaide",
+   "lonlat": [
+    138.50491,
+    -34.84421
+   ],
+   "position": "Tourism Commission pin for the visitor centre at 66 Commercial Road, by the port’s cafés on OpenStreetMap",
+   "why": "An old port with dolphins in the river, big museums, a red and white lighthouse, and murals on the walls.",
+   "access": "Walk by the wharf and look for dolphins in the river: people see them most days. Start at the visitor centre, 66 Commercial Road, which has local art on show. The National Railway Museum, on Lipson Street, has almost 100 exhibits and a little train to ride. The Maritime Museum, also on Lipson Street, fills two old warehouses from the 1850s. You can go inside an 1864 sailing ship, the City of Adelaide, at Dock 2 on Honey Street. Kayakers can paddle past 25 old shipwrecks at Garden Island. In January 2027 the Railway Museum cost $19 for an adult and $44 for a family. In January 2027 the Maritime Museum cost $23.50 for an adult, $9.50 for a child and $57.50 for a family. The Railway Museum has a picnic area, a car park and toilets. Port Adelaide is about 25 minutes from the city. The Railway Museum is open 10 am to 4:30 pm every day but Christmas Day. The Maritime Museum was listed as open 10 am to 5 pm every day.",
+   "page": "https://southaustralia.com/destinations/adelaide/places/port-adelaide",
+   "also": [
+    "https://southaustralia.com/products/adelaide/attraction/port-adelaide-visitor-information-centre-gallery",
+    "https://southaustralia.com/products/adelaide/attraction/national-railway-museum-port-adelaide",
+    "https://southaustralia.com/products/adelaide/attraction/south-australian-maritime-museum",
+    "https://southaustralia.com/products/adelaide/attraction/adelaide-dolphin-sanctuary",
+    "https://southaustralia.com/products/adelaide/attraction/garden-island-ships-graveyard-maritime-heritage-trail"
+   ],
+   "at": "2027-01-02",
+   "earlier": [
+    {
+     "page": "https://southaustralia.com/products/adelaide/attraction/clipper-ship-city-of-adelaide",
+     "at": "2026-12-30"
+    }
+   ]
+  },
+  {
+   "id": "town:tanunda",
+   "name": "Tanunda",
+   "lonlat": [
+    138.95738,
+    -34.5264
+   ],
+   "position": "Tourism Commission pin for the museum at 47 Murray Street, by the main street’s cafés on OpenStreetMap",
+   "why": "A leafy old town in the middle of the Barossa wineries, with a big playground made for every child.",
+   "access": "The playground at Tanunda Recreation Park has a flying fox, water play, and trampolines that wheelchairs can use. The playground also has barbecues, drinking water, accessible toilets and plenty of parking. Walk along Murray Street, the main street, for old buildings and places to eat. The Barossa Museum, at 47 Murray Street, tells the story of the early Prussian settlers. In January 2027 the Barossa Museum cost $5. At Château Tanunda you can taste wine straight from the barrel. Bethany, the village next door, has a history walk of 2 km each way: allow two hours or more. The Barossa Museum opens 10 am to 3 pm on Mondays, Thursdays, Fridays and Saturdays.",
+   "page": "https://southaustralia.com/destinations/barossa/places/tanunda",
+   "also": [
+    "https://southaustralia.com/products/barossa/attraction/tanunda-recreation-park-inclusive-playground",
+    "https://southaustralia.com/products/barossa/attraction/barossa-museum",
+    "https://southaustralia.com/products/barossa/attraction/bethany-heritage-trail"
+   ],
+   "at": "2027-01-02"
+  },
+  {
+   "id": "town:mclaren-vale",
+   "name": "McLaren Vale",
+   "aka": [
+    "Maclaren Vale"
+   ],
+   "lonlat": [
+    138.537,
+    -35.2143
+   ],
+   "position": "OpenStreetMap: a café on the main street (bundled map data)",
+   "why": "A wine town with more than 90 cellar doors around it, and sandy beaches not far away.",
+   "access": "The Shiraz Trail is an easy path of about 9 km to Willunga, for a walk or a bike ride past the vines. The Shiraz Trail has picnic areas, toilets and car parks along it, and the listing says it suits wheelchairs. For a longer ride, the Coast to Vines trail runs 37 km from Marino to Willunga, by way of McLaren Vale. Some of the cellar doors have a tree trail, with something to learn about each tree. Lots of the wineries serve food as well as wine. McLaren Vale is about 45 minutes south of Adelaide.",
+   "page": "https://southaustralia.com/destinations/fleurieu-peninsula/places/mclaren-vale",
+   "also": [
+    "https://southaustralia.com/products/fleurieu-peninsula/attraction/mclaren-vale-wine-region",
+    "https://southaustralia.com/products/fleurieu-peninsula/attraction/coast-to-vines-rail-trail",
+    "https://southaustralia.com/products/fleurieu-peninsula/attraction/mclaren-vale-cellar-door-tree-trail"
+   ],
+   "at": "2027-01-02"
+  },
+  {
+   "id": "town:willunga",
+   "name": "Willunga",
+   "lonlat": [
+    138.55732,
+    -35.27381
+   ],
+   "position": "Tourism Commission pin for the gallery at 36 High Street, by the cafés of High Street on OpenStreetMap",
+   "why": "A historic village of galleries and cafés, with a farmers market every Saturday morning.",
+   "access": "The farmers market is at the high school on Main Road, with local food and live music. The farmers market is free to go into, and so is the parking. The Shiraz Trail is an easy path of about 9 km to McLaren Vale, for a walk or a bike ride past the vines. The old courthouse, at 61 High Street, still has its cells, and a slate museum in the stables. In January 2027 the courthouse museum cost $8 for an adult. Check which days the courthouse museum is open before you go. The courthouse museum has a picnic area and toilets. Local artists show and sell their work at 36 High Street. The farmers market runs from 8 am to noon on Saturdays.",
+   "page": "https://southaustralia.com/products/fleurieu-peninsula/attraction/willunga-farmers-market",
+   "also": [
+    "https://southaustralia.com/products/fleurieu-peninsula/attraction/willunga-courthouse-and-slate-museums",
+    "https://southaustralia.com/products/fleurieu-peninsula/attraction/off-the-slate-gallery",
+    "https://southaustralia.com/products/fleurieu-peninsula/attraction/coast-to-vines-rail-trail"
+   ],
+   "at": "2027-01-02"
+  },
+  {
+   "id": "town:goolwa",
+   "name": "Goolwa",
+   "lonlat": [
+    138.78429,
+    -35.50268
+   ],
+   "position": "Tourism Commission pin for the visitor centre, by the wharf’s cafés and market on OpenStreetMap",
+   "why": "A historic river port near the Murray mouth, with a paddle steamer, an old railway and a long surf beach.",
+   "access": "Three short history walks start at the visitor centre, and the one around the wharf takes about an hour. The Oscar W, a paddle steamer from 1908, does one-hour river cruises: book at the visitor centre. The Cockle Train goes along the coast to Victor Harbor in about half an hour. Check which days the Cockle Train and the Oscar W run before you go. You can walk across the Goolwa Barrage for free, and sometimes see seals fishing. The Goolwa Barrage has barbecues, shade, a picnic area, toilets and a car park. Goolwa Beach is a surf beach, and a place to look for whales in winter. The Encounter Bikeway runs 31 km along the coast to Victor Harbor, partly on roads. Goolwa is an hour or more south of Adelaide. The Goolwa Barrage is open 8:30 am to 12:30 pm and 1:30 pm to 4:30 pm every day.",
+   "page": "https://southaustralia.com/destinations/fleurieu-peninsula/places/goolwa",
+   "also": [
+    "https://southaustralia.com/products/fleurieu-peninsula/attraction/goolwa-history-walks",
+    "https://southaustralia.com/products/fleurieu-peninsula/attraction/paddle-steamer-oscar-w",
+    "https://southaustralia.com/products/fleurieu-peninsula/attraction/the-cockle-train",
+    "https://southaustralia.com/products/fleurieu-peninsula/attraction/goolwa-barrage",
+    "https://southaustralia.com/products/fleurieu-peninsula/attraction/goolwa-beach",
+    "https://southaustralia.com/products/fleurieu-peninsula/attraction/encounter-bikeway"
+   ],
+   "at": "2027-01-02"
+  },
+  {
+   "id": "town:victor-harbor",
+   "name": "Victor Harbor",
+   "aka": [
+    "Victor Harbour",
+    "Victor"
+   ],
+   "lonlat": [
+    138.62488,
+    -35.55633
+   ],
+   "position": "Tourism Commission pin for the museum at 1 Flinders Parade, on the foreshore",
+   "why": "A seaside town where a horse-drawn tram crosses the sea to Granite Island, and whales visit in winter.",
+   "access": "You can also walk to Granite Island, along a causeway of about 650 m. The playground is by the beach on Flinders Parade, with a skate park and picnic tables under the pines. The beach playground has toilets and a car park. The Whale Art Trail is a free walk around eight artworks in the streets. There are quiet sandy beaches for a swim. In January 2027 an algal bloom was affecting parts of the state’s coast: swim only in clear water, and keep out of foam. The Hindmarsh River walk has short parts of about half an hour, with big river gums and lots of birds. Watch for snakes on the Hindmarsh River walk in summer. The museum on Flinders Parade tells of whales and shipwrecks. Victor Harbor is about an hour south of Adelaide. The horse tram was listed as running 10:30 am to 3:20 pm every day, but not in strong winds. The museum was listed as open 11 am to 3 pm every day.",
+   "page": "https://southaustralia.com/destinations/fleurieu-peninsula/places/victor-harbor",
+   "also": [
+    "https://southaustralia.com/products/fleurieu-peninsula/attraction/victor-harbor-horse-tram",
+    "https://southaustralia.com/products/fleurieu-peninsula/attraction/victor-harbor-regional-youth-park",
+    "https://southaustralia.com/products/fleurieu-peninsula/attraction/victor-harbor-whale-art-trail",
+    "https://southaustralia.com/products/fleurieu-peninsula/attraction/the-hindmarsh-river-walking-trail",
+    "https://southaustralia.com/products/fleurieu-peninsula/attraction/victor-harbor-national-trust-museum",
+    "https://www.parks.sa.gov.au/parks/granite-island-recreation-park",
+    "https://southaustralia.com/alerts/algal-bloom"
+   ],
+   "at": "2027-01-02"
+  }
+ ]
+}
