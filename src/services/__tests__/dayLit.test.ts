@@ -40,6 +40,16 @@ test('the newest day, a 600 km drive among 900 trips, is got ready in small step
   // changed: done again
   await litDay({ ...days[0], items: days[0].items.map((j) => ({ ...j, distance_m: 11_000 })) }, 350, 338, true); expect(reads).toBeGreaterThan(n);
 });
+test('opening the trip itself reads nothing again, and it is never held up: the same way, clear of what the page lays over it', async () => {
+  const j = days[0].items[0], n = reads, over = { top: 54, bottom: 28 }; let page: Awaited<ReturnType<typeof litDay>> = null;
+  await litDay(days[0], 350, 338, true); const from = reads;
+  expect((await longest(async () => { page = await litDay({ items: [{ ...j }] }, 390, 404, true, over); })).most).toBeLessThan(HELD);
+  expect(reads).toBe(from); expect(from - n).toBeLessThanOrEqual(1);
+  const ys = [...page!.drives.matchAll(/,(-?[\d.]+)/g)].map((m) => Number(m[1]));
+  expect(Math.min(...ys)).toBeGreaterThanOrEqual(54 + 45); expect(Math.max(...ys)).toBeLessThanOrEqual(404 - 28 - 45);
+  // and the ground under it is the same place: a point on the picture is where the map says it is
+  const [lon, lat] = page!.frame.back([195, 202]); expect(lon).toBeCloseTo(page!.frame.center[0], 9); expect(lat).toBeCloseTo(page!.frame.center[1], 9);
+});
 test('a gap stays a gap, a walk is drawn by itself, and a day with nothing kept has no line', () => {
   const run = (a: LonLat[][], b: LonLat[][]) => { const g = litSteps(a, b, 350, 338, true); for (;;) { const r = g.next(); if (r.done) return r.value; } };
   const two = run([line.slice(0, 400), line.slice(900, 1300)], [line.slice(1300, 1500)])!;
