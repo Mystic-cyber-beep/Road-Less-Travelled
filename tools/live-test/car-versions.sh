@@ -27,3 +27,4 @@ for v in 26.4 26.5; do [ -d "$OUT/ios-$v" ] || ask $v bare; done
 { echo "Our map was in front in the car on: ${MAP:-none of them}"; } | tee -a "$OUT/versions.txt"
 [ -z "${GITHUB_STEP_SUMMARY:-}" ] || { echo '```'; cat "$OUT/versions.txt"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
 exit $RESULT
+# Run 131: Apple's own map page crashed on iOS 26.5, so this goes through other versions
