@@ -5,7 +5,7 @@
  */
 export interface VoiceState { /** 0 to 1, of what the phone plays through just now */ volume: number; /** Do Not Disturb lets no sound through at all */ silent: boolean; /** what it is connected to: 'bluetooth', 'wired', 'usb', 'car', 'other' */ outside: string[]; /** Android Auto or CarPlay is on */ car: boolean; /** hearing aids are connected */ aids: boolean; /** music or the like is playing from this phone */ playing: boolean }
 /** `said` to the end; `newer` or `stopped`: cut short on purpose; `voice`: the one chosen can't speak; `none`: the phone has no voice; `failed`. */
-export interface Said { how: 'said' | 'newer' | 'stopped' | 'voice' | 'none' | 'failed'; /** where it came out, when the phone says: 'phone', or as in `outside` */ from?: string | null }
+export interface Said { how: 'said' | 'newer' | 'stopped' | 'voice' | 'none' | 'failed'; /** where it came out, when the phone says: 'phone', or as in `outside` */ from?: string | null; /** how it was done, for the walkthroughs. Android: a private `file` played on the phone's own speaker, or the `live` voice. iPhone: in the `app`'s sound session or the `system`'s. There is never a file there */ by?: string; /** it was heard to begin */ began?: boolean }
 export interface NativeVoice { identifier: string; name: string; language: string; quality: 'Default' | 'Enhanced' }
 type Native = {
   state(): Promise<VoiceState>; voices(): Promise<NativeVoice[]>; speaking(): boolean; stop(): Promise<void>;

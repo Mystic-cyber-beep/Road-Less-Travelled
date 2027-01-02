@@ -95,6 +95,8 @@ let tried: Awaited<ReturnType<typeof trial>> | null = null;
       nav.told.push(e);
       if (e.what === 'wrong-ways') { nav.wrong = e.ways; console.log(`places to go wrong: ${e.ways.map((w: any) => Math.round(w.at)).join(', ') || 'none'} ${e.why ?? ''}`); }
       if (e.what === 'said') console.log(`${new Date(e.t).toISOString().slice(11, 19)}${e.front ? '' : ' (in the background)'} ${e.line}`);
+      // what the voice did: how it ended, was it heard to begin, where it was asked to speak and where it did, how it was done, how long
+      if (e.what === 'voice') console.log(`voice ${e.said?.how}${e.said?.began === false ? ', never began' : ''} | asked ${e.at}, came out of ${e.said?.from ?? '?'} | by ${e.said?.by ?? '?'} | ${e.chosen ? 'chosen voice' : 'own voice'} | ${Math.round(e.ms / 100) / 10} s | ${e.text} | ${JSON.stringify(e.state)}`);
       if (e.what !== 'route') continue;
       nav.routes++; console.log(`route ${nav.routes}: ${e.metres} m, ${e.steps} steps${nav.signal ? '' : ', with no signal'}`);
       if (e.first) { /* carried on with, the car is already some way along it */ const o = nav.driven ? onwards(e.line, mine.at, nav.driven) : { path: e.line.slice(1), along: 0 }; nav.path = o.path; nav.mode = 'waiting'; nav.along = o.along; continue; }

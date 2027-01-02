@@ -1,9 +1,10 @@
 import React from 'react';
 import { Pressable, View } from 'react-native';
+import type { PlaceSearch } from '../hooks/usePlaceSearch';
 import { radius, useTheme } from '../theme';
 import { T } from './ui';
 
-/** Under a place search: "Is it one of these?", what went wrong, and other spellings to look up if the person asks. */
+/** What a page says over its own search (the places list, areas in Your roads). */
 export function SearchHelp({ note, offline, spellings, onRetry, onSpelling, pad = 0 }: {
   note: string | null; offline?: boolean; spellings: string[]; onRetry: () => void; onSpelling: (s: string) => void; pad?: number;
 }) {
@@ -20,6 +21,18 @@ export function SearchHelp({ note, offline, spellings, onRetry, onSpelling, pad 
       ) : null}
     </View>
   );
+}
+
+/**
+ * With a place search: "Is it one of these?", what went wrong, and other spellings to look up if the person asks. Every list has it twice, over
+ * its rows and `under` them: what comes late goes under, or it would push down the row being pressed (run 153).
+ */
+export function SearchSays({ s, under = false, words = (x) => x, spell = true, onSpelling, pad = 0 }: {
+  s: PlaceSearch; under?: boolean; /** a screen's own way to say it */ words?: (note: string) => string; spell?: boolean; onSpelling: (s: string) => void; pad?: number;
+}) {
+  const said = under ? s.after : s.note, note = said && words(said), here = under === s.late;
+  const offline = here && s.state === 'offline', spellings = here && spell && s.state !== 'busy' ? s.found.spellings : [];
+  return <SearchHelp pad={pad} note={note} offline={offline} spellings={spellings} onRetry={s.press} onSpelling={onSpelling} />;
 }
 
 function Try({ label, onPress }: { label: string; onPress: () => void }) {

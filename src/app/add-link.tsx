@@ -6,7 +6,7 @@ import { placesFirst } from '../components/PlanEndsPicker';
 import { Button, Card, Row, T } from '../components/ui';
 import { LonLat, haversine } from '../core/geo';
 import { APP_LABEL, SharedLink, parseShared, searchTextFor } from '../core/linkImport';
-import { SearchHelp } from '../components/SearchHelp';
+import { SearchSays } from '../components/SearchHelp';
 import { usePlaceSearch } from '../hooks/usePlaceSearch';
 import { driveHref } from '../services/driveLinks';
 import { asPlace, catalogueEntryFor } from '../services/catalogue';
@@ -192,8 +192,7 @@ function SaveLink() {
             </Pressable>
           );
         })}
-        {s.state === 'busy' ? <Row gap={8}><ActivityIndicator color={t.primary} /><T variant="small">Searching…</T></Row> : null}
-        <SearchHelp note={s.note && s.state === 'offline' ? `${s.note} You can also keep it to find later.` : s.note} offline={s.state === 'offline'} spellings={known.length ? [] : s.found.spellings} onRetry={s.press} onSpelling={(x) => { setQ(x); s.press(); }} />
+        <SearchSays s={s} words={(x) => (s.state === 'offline' ? `${x} You can also keep it to find later.` : x)} spell={!known.length} onSpelling={(x) => { setQ(x); s.press(); }} />
         {results.map((r) => {
           const on = choice?.kind === 'found' && choice.r.id === r.id;
           return (
@@ -204,6 +203,8 @@ function SaveLink() {
             </Pressable>
           );
         })}
+        {s.state === 'busy' ? <Row gap={8}><ActivityIndicator color={t.primary} /><T variant="small">Searching…</T></Row> : null}
+        <SearchSays under s={s} words={(x) => (s.state === 'offline' ? `${x} You can also keep it to find later.` : x)} spell={!known.length} onSpelling={(x) => { setQ(x); s.press(); }} />
       </View>
 
       <View style={{ gap: 8 }}>

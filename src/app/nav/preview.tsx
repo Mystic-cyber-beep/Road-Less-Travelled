@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router, useLocalSearchParams } from 'expo-router';
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { ComponentRef, useEffect, useMemo, useRef, useState } from 'react';
 import { ScrollView, View, useWindowDimensions } from 'react-native';
 import { BackButton } from '../../components/BackButton';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -54,7 +54,7 @@ export default function RoutePreview() {
   const [turns, setTurns] = useState(false);
   const [got, setGot] = useState<string | null>(null);
   const locked = useDriverLocked();
-  const { height } = useWindowDimensions(), poster = useGuidePoster();
+  const { height, fontScale } = useWindowDimensions(), poster = useGuidePoster();
   const onMapNow = !locked && !!chosen, bar = (onMapNow ? poster.look.night : t.dark) ? 'light' : 'dark';
   useStatusBar(bar, t.dark ? 'light' : 'dark');
   const [more, setMore] = useState(false);
@@ -101,6 +101,10 @@ export default function RoutePreview() {
   const [told, setTold] = useState(true);
   useEffect(() => { kvGet(TOLD, false).then(setTold).catch(() => {}); }, []);
 
+  // what came of Hear it is under the button, often below the edge: brought up into view, and never further than needed
+  const page = useRef<ComponentRef<typeof ScrollView>>(null), spot = useRef({ y: 0, tall: 0, end: 0 });
+  const showAnswer = () => { setTimeout(() => { const { y, tall, end } = spot.current; if (end - tall > y) page.current?.scrollTo({ y: end - tall, animated: true }); }, 120); };
+
   if (locked) return (
     <View style={{ flex: 1, backgroundColor: t.bg, justifyContent: 'center', padding: 28, gap: 16 }}>
       <T variant="h2" center>Eyes on the road</T>
@@ -143,7 +147,8 @@ export default function RoutePreview() {
     } finally { clearTimeout(slow); if (!signal.aborted) setGot(null); }
   };
   // what is said about the way on the map is about that one, until the next is there
-  const top = Math.round(height * 0.44), { fresh, dirt } = choice, old = !!route && busy;
+  // large letters on a small phone: less map, so there is room to read what's between it and Start
+  const top = Math.round(height * (fontScale > 1.2 && height < 750 ? 0.3 : 0.44)), { fresh, dirt } = choice, old = !!route && busy;
   const facts = route ? [route.unsealed ? `${route.unsealed < 950 ? fmtShort(Math.round(route.unsealed / 50) * 50) : fmtKm(route.unsealed)} unsealed` : null, shown!.choice.fresh && route.fresh != null ? `${fmtKm(route.fresh)} you’ve never been on` : null].filter(Boolean).join(' · ') : '';
   const byWay = via.flatMap((v) => v.name ?? []).join(', ');
   const others = route ? factWords({ about: route.about?.filter((f) => f !== 'unsealed') }) : null;
@@ -152,7 +157,7 @@ export default function RoutePreview() {
     <View style={{ flex: 1, backgroundColor: t.bg }}>
       <GuideMap poster={poster} plan={plan} to={trip.to} walk={shown ? shown.choice.walk : walk} height={top} under={26} finding={busy && !shut && !route ? from : null} old={old} />
       <BackButton float />
-      <ScrollView style={{ flex: 1, marginTop: -26, backgroundColor: t.bg, borderTopLeftRadius: 26, borderTopRightRadius: 26 }} contentContainerStyle={{ padding: 20, gap: 14, paddingBottom: shut || instead ? insets.bottom + 20 : 12 }}>
+      <ScrollView ref={page} scrollEventThrottle={32} onScroll={(e) => { spot.current.y = e.nativeEvent.contentOffset.y; }} onLayout={(e) => { spot.current.tall = e.nativeEvent.layout.height; }} style={{ flex: 1, marginTop: -26, backgroundColor: t.bg, borderTopLeftRadius: 26, borderTopRightRadius: 26 }} contentContainerStyle={{ padding: 20, gap: 14, paddingBottom: shut || instead ? insets.bottom + 20 : 12 }}>
         <View accessible accessibilityLabel={`From where you are now, to ${trip.name}${byWay ? `, by way of ${byWay}` : ''}${trip.arrival ? `. Arriving at: ${trip.arrival}` : chosen.detail ? `, ${chosen.detail}` : ''}`} style={{ gap: 2 }}>
           <T variant="hero">{trip.name}</T>
           {byWay ? <T variant="small">{`By way of ${byWay}`}</T> : null}
@@ -204,7 +209,7 @@ export default function RoutePreview() {
           </View>
         ) : problem ? <View accessibilityLiveRegion="polite"><T color={t.danger}>{problem} Your maps app may still have the way.</T></View> : null}
         {route && by && !by.onPhone ? <ToggleRow title="Find a new way if I leave the route" subtitle={`Each time, ${by.name} is told where you are and which way you’re facing. Off: the line stays on the map, and a button asks once you’ve stopped.`} value={auto} onChange={setAuto} /> : null}
-        {shut ? null : <VoiceRow walk={walk} />}
+        {shut ? null : <View onLayout={(e) => { const { y, height: h } = e.nativeEvent.layout; spot.current.end = y + h; }}><VoiceRow walk={walk} onAnswer={showAnswer} /></View>}
         <Row gap={8} style={{ alignItems: 'center' }}>
           <T variant="small" style={{ flex: 1 }}>New, and not yet proven on the road. Signs come first.</T>
           <Button title={more ? 'Close' : 'Good to know'} icon="information-circle" size="sm" kind="ghost" onPress={() => setMore(!more)} />

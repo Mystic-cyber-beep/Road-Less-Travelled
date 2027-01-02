@@ -21,6 +21,8 @@ appId: app.roadlesstravelled
 - extendedWaitUntil: { visible: { id: 'search-eat' }, timeout: 20000 }
 - takeScreenshot: 40-2-search
 - tapOn: { id: 'search-eat' }
+# the cross takes the spinner's place once the map has answered; what they can eat is there from the start, so the rows don't move
+- extendedWaitUntil: { visible: 'Clear search', timeout: 90000 }
 - extendedWaitUntil: { visible: { id: 'eat-needs' }, timeout: 90000 }
 - repeat:
     times: 4
@@ -29,6 +31,7 @@ appId: app.roadlesstravelled
       - takeScreenshot: 40-3-busy
       - runScript: { file: wait.js, env: { MS: '30000' } }
       - tapOn: 'Try again'
+      - extendedWaitUntil: { visible: 'Clear search', timeout: 90000 }
       - extendedWaitUntil: { visible: { id: 'eat-needs' }, timeout: 90000 }
 - assertVisible: 'What you can eat: .*gluten-free.*'
 - takeScreenshot: 40-4-found
