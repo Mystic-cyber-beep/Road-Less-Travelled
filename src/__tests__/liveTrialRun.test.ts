@@ -19,7 +19,7 @@ test('the switch is on for "[live]" only, in the two jobs that look at it', () =
 test('its app is kept under a name of its own, so neither walkthrough can pick up the other’s', () => {
   for (const [job, own, usual] of [['android', 'live-trial-apk', 'live-apk'], ['iphone', 'live-trial-simapp', 'live-simapp']]) {
     const keys = wf.jobs[job].steps.filter((s: any) => /^actions\/cache\//.test(s.uses ?? '')).map((s: any) => s.with.key);
-    expect(keys).toEqual(Array(2).fill(`\${{ ${TAG} && '${own}' || '${usual}' }}-\${{ steps.key.outputs.k }}`));
+    expect(keys).toEqual(Array(2).fill(`\${{ ${TAG} && '${own}' || contains(github.event.head_commit.message, '[ask]') && format('${usual.replace('live', 'ask')}-{0}', hashFiles('tools/live-test/ask-practice.js')) || '${usual}' }}-\${{ steps.key.outputs.k }}`));
   }
   expect(JSON.stringify(wf.jobs.outing)).not.toContain('live-trial');
 });

@@ -53,7 +53,8 @@ for (const f of walk(FLOWS, (n) => n.endsWith('.yaml'))) yaml.loadAll(fs.readFil
 
 /** Words that belong to the phone, or to nothing on purpose. */
 const NOT_OURS = [/^Go to Glenelg Beach/, /^OK$/i, /^Open( in)?$/, /^dismiss popup$/, /^isn.t responding$/, /^Wait$/, /^nothing$/, /^a wait with the screen off$/, /^Back to the map should have left that screen$/,
-  /^Open Convoy$/, /^a month$/, /^Close the (photo|video)$/]; // these last are put together as the app runs
+  /^Open Convoy$/, /^a month$/, /^Close the (photo|video)$/, // these three are put together as the app runs
+  /^Dogs only on a lead$/]; // from what is written down about a place (41-ask)
 
 test('a drag is written in numbers: the test tool reads it before anything is worked out, and stops the whole part (run 106)', () => {
   const dir = path.join(__dirname, '../../../tools/live-test/flows'), bad = (t: string) => [...t.matchAll(/\bswipe: \{[^\n]*?\b(?:start|end): '([^']*)'/g)].filter((m) => !/^\d+%?, ?\d+%?$/.test(m[1])).length;

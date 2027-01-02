@@ -107,6 +107,7 @@
       "./plugins/withPurchasesPods",
       "./plugins/withWorkCalendar",
       "./plugins/withCar",
+      "./plugins/withAsk",
       "expo-router",
       [
         "expo-location",

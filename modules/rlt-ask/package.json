@@ -1,0 +1,7 @@
+{
+  "name": "rlt-ask",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Hears one question after a press, with the phone's own speech recogniser. Keeps nothing.",
+  "main": "index.ts"
+}

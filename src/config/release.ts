@@ -91,6 +91,13 @@ export const NAVIGATION = !STORE && process.env.EXPO_PUBLIC_NAVIGATION === '1';
 export const CAR = NAVIGATION && process.env.EXPO_PUBLIC_CAR === '1';
 
 /**
+ * "Ask out loud" (src/services/ask.ts, docs in plugins/withAsk.js): one press, a question, and an answer said aloud. It takes them there with
+ * our own directions, so never without those, and never in a version for the stores. Only in a build made with EXPO_PUBLIC_ASK=1: in every
+ * other the phone is never even told the app could use a microphone (plugins/withAsk.js, modules/rlt-ask).
+ */
+export const ASK = NAVIGATION && process.env.EXPO_PUBLIC_ASK === '1';
+
+/**
  * The practice phones' way to their throwaway server (src/app/test-server.tsx) in the iPhone version of the trial, which is made as a
  * store version is. It needs EXPO_PUBLIC_SAMPLE_DATA as well, which no version anybody gets has (src/__tests__/liveTrialRun.test.ts).
  */

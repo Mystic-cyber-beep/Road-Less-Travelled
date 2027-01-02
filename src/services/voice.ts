@@ -55,10 +55,11 @@ export async function voiceToUse(): Promise<string | undefined> {
 
 /** One thing at a time: a newer direction replaces an older one still being said. */
 let turn = 0;
-export async function say(text: string): Promise<void> {
+/** `asked`: the answer to something they said out loud (services/ask.ts) is heard with the directions muted too. */
+export async function say(text: string, asked = false): Promise<void> {
   const mine = ++turn;
   await load();
-  if (muted || !text || mine !== turn) return;
+  if ((muted && !asked) || !text || mine !== turn) return;
   const voice = await voiceToUse();
   if (mine === turn) await speakNow(text, voice, mine);
 }
@@ -75,6 +76,7 @@ async function speakNow(text: string, voice: string | undefined, mine: number): 
 }
 /** A real line in this voice (none: the phone's own), for choosing by ear: heard with directions muted too. */
 export const tryVoice = (id?: string): Promise<void> => { failed = null; return speakNow(`In ${spokenAway(unitsAreMiles() ? 183 : 200)}, turn left.`, id, ++turn); };
+export const speaking = async (): Promise<boolean> => { try { return !!(await speech()?.isSpeakingAsync()); } catch { return false; } };
 export function hush(): void { turn++; try { Promise.resolve(speech()?.stop()).catch(() => {}); } catch { /* nothing was being said */ } }
 
 const SHORT: [RegExp, string][] = [[/\bRd\b/g, 'Road'], [/\bAve?\b/g, 'Avenue'], [/\bHwy\b/g, 'Highway'], [/\bTce\b/g, 'Terrace'], [/\bPde\b/g, 'Parade'], [/\bMt\b/g, 'Mount']];
