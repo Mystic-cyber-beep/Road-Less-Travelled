@@ -431,7 +431,7 @@ export async function setLiveHome(lonlat: LonLat, detail = '') { await setOwnPla
 /** Standing at home: true once the phone is sure enough of where that is. */
 export async function homeIsHere(): Promise<boolean> {
   const L = require('expo-location') as typeof import('expo-location');
-  const r = await bounded(async () => ((await L.requestForegroundPermissionsAsync()).granted ? L.getCurrentPositionAsync({ accuracy: L.Accuracy.High }) : null), 20_000);
+  const r = await bounded(async () => ((await L.requestForegroundPermissionsAsync()).granted ? L.getCurrentPositionAsync({ accuracy: L.Accuracy.High, mayShowUserSettingsDialog: true /* they pressed "I'm home now" */ }) : null), 20_000);
   const c = r.state === 'done' ? r.value?.coords : null;
   if (!c || (c.accuracy ?? 999) > 100) return false;
   await setLiveHome([c.longitude, c.latitude]);

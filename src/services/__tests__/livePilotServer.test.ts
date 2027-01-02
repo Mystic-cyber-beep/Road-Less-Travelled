@@ -14,8 +14,10 @@ jest.mock('@react-native-async-storage/async-storage', () => {
 });
 const d = process.env.RLT_PG_HOST ? describe : describe.skip, g = globalThis as any, was = process.env.EXPO_PUBLIC_LIVE_PILOT, realNow = Date.now.bind(Date);
 let ahead = 0;
-beforeAll(() => { process.env.EXPO_PUBLIC_LIVE_PILOT = '1'; Date.now = () => realNow() + ahead; });
-afterAll(() => { if (was == null) delete process.env.EXPO_PUBLIC_LIVE_PILOT; else process.env.EXPO_PUBLIC_LIVE_PILOT = was; Date.now = realNow; });
+/** everything any phone here sends to anybody, as it goes out */
+const out: string[] = [], realFetch = g.fetch;
+beforeAll(() => { g.fetch = (u: any, o: any) => { out.push(`${typeof u === 'string' ? u : u.url ?? u} ${typeof o?.body === 'string' ? o.body : ''}`); return realFetch(u, o); }; process.env.EXPO_PUBLIC_LIVE_PILOT = '1'; Date.now = () => realNow() + ahead; });
+afterAll(() => { g.fetch = realFetch; if (was == null) delete process.env.EXPO_PUBLIC_LIVE_PILOT; else process.env.EXPO_PUBLIC_LIVE_PILOT = was; Date.now = realNow; });
 
 async function phone(fake: FakeSupabase, name: string) {
   g.__sqliteDbs = new Map(); g.__phoneStorage = new Map(); jest.resetModules();
@@ -59,7 +61,7 @@ d('the trial', () => {
 
   test('nobody shares before their phone knows where home is, and it goes quiet within 500 m of it', async () => {
     expect(await problem(ana.live.createSession({ kind: 'share', minutes: 60 }))).toBe('live_home');
-    await ana.live.setLiveHome([138.6, -34.9]);
+    await ana.live.setLiveHome([138.60123, -34.90123], 'A made-up street');
     expect(ana.live.liveState().home).toBe(true);
     const id = await ana.live.createSession({ kind: 'share', minutes: 720, until_finish: true, showTrail: true }), s = ana.live.liveState().sessions[0];
     expect(s.maxEndsAt - Date.now()).toBeLessThanOrEqual(120 * 60_000 + 1000);
@@ -71,6 +73,10 @@ d('the trial', () => {
     await go(ana, [-34.9, 138.605]);
     expect(await seen(ben, 'Ana')).toMatchObject({ lon: 138.63 }); // home again: they only have where it was before
     await ana.live.endSession(id); expect(await seen(ben, 'Ana')).toBeNull();
+    // live.ts knows where home is only to keep quiet there: it is in nothing that left the phone, and neither is any position near it
+    const posts = out.filter((x) => x.includes('live_post'));
+    expect(posts.some((x) => x.includes('138.63'))).toBe(true);
+    expect(out.filter((x) => /138\.60|34\.901|made-up street|own:places|ownPlaces/.test(x))).toEqual([]);
   });
 
   test('nobody is asked to meet near home, and who joins must say where home is before sharing too', async () => {
