@@ -1,5 +1,5 @@
 import { LiveKeeper } from '../services/liveUi';
-import { LETS_GO, NAVIGATION, SHOW, WORK_FORMS } from '../config/release';
+import { LETS_GO, NAVIGATION, PRACTICE_TRIAL, SHOW, WORK_FORMS } from '../config/release';
 import { forSale } from '../services/wanderer';
 import { BarlowCondensed_500Medium, BarlowCondensed_700Bold } from '@expo-google-fonts/barlow-condensed';
 import { useFonts } from 'expo-font';
@@ -259,6 +259,8 @@ function AppStack() {
         <Stack.Screen name="brand" options={{ title: 'Brand' }} />
         <Stack.Screen name="spotlight-admin" />
         <Stack.Screen name="social-admin" />
+      </Stack.Protected>
+      <Stack.Protected guard={SHOW.testTools || PRACTICE_TRIAL}>
         <Stack.Screen name="test-server" />
       </Stack.Protected>
     </Stack>

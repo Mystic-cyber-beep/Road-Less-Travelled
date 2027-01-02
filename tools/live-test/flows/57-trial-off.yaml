@@ -1,0 +1,20 @@
+# The trial, last: the lead switches it off in the middle. Nobody sees anybody any more, nothing is kept, and the app says it is off
+appId: app.roadlesstravelled
+---
+- runFlow: fresh.yaml
+- runFlow: { file: trial-together.yaml, env: { AT: '-35.4500,138.8100', SAM: '-35.4485,138.8140', THIRD: '' } }
+- runScript: { file: step.js, env: { STEP: 'trial-me?to=-35.4300,138.8300&speed=8' } }
+- tapOn: 'See the map'
+- extendedWaitUntil: { visible: 'Sharing with Sam.*', timeout: 20000 }
+- runScript: { file: step.js, env: { STEP: 'trial-sees', WANT: 'sees=1' } }
+- runScript: { file: step.js, env: { STEP: 'trial-off' } }
+- runScript: { file: step.js, env: { STEP: 'trial-times', WANT: 'stopped<=5' } }
+- runScript: { file: step.js, env: { STEP: 'trial-kept', WANT: 'kept=0,positions=0,on=false', TRIES: '1' } }
+- extendedWaitUntil: { notVisible: 'Sharing with Sam.*', timeout: 30000 }
+- takeScreenshot: 57-1-off
+- runFlow: clear.yaml
+- runFlow: fresh.yaml
+- runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled:///live' } }
+- extendedWaitUntil: { visible: 'Live sharing is switched off just now.*', timeout: 40000 }
+- takeScreenshot: 57-2-it-says-so
+- runScript: { file: step.js, env: { STEP: 'trial-kept', WANT: 'kept=0,positions=0', TRIES: '1' } }

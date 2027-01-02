@@ -1,0 +1,28 @@
+# The trial: the other phone says nothing more, and not why. Its spot gets old in sight, and after the real five minutes it is gone; then it is heard from again
+appId: app.roadlesstravelled
+---
+- runFlow: fresh.yaml
+- runFlow: { file: trial-together.yaml, env: { AT: '-35.4950,138.7800', SAM: '-35.4935,138.7840', THIRD: '' } }
+- runScript: { file: step.js, env: { STEP: 'trial-me?to=-35.4750,138.7800&speed=4' } }
+- runScript: { file: step.js, env: { STEP: 'trial-sam?to=-35.4700,138.7840&speed=10' } }
+- extendedWaitUntil: { visible: 'Sam.*On the move.*', timeout: 30000 }
+- runScript: { file: step.js, env: { STEP: 'trial-sam-quiet' } }
+- extendedWaitUntil: { visible: 'Sam.*[0-9]+ min ago.*', timeout: 120000 }
+- takeScreenshot: 52-1-getting-old
+- tapOn: 'See the map'
+- extendedWaitUntil: { visible: 'See everyone', timeout: 20000 }
+- tapOn: 'See everyone'
+- waitForAnimationToEnd: { timeout: 8000 }
+- takeScreenshot: 52-2-old-on-the-map
+- tapOn: 'Sharing with Sam.*'
+- extendedWaitUntil: { visible: 'Sam.*Waiting for their location.*', timeout: 360000 }
+- runScript: { file: step.js, env: { STEP: 'trial-times', WANT: 'samQuiet>=280,samQuiet<=330' } }
+- takeScreenshot: 52-3-gone
+- tapOn: 'See the map'
+- waitForAnimationToEnd: { timeout: 8000 }
+- takeScreenshot: 52-4-gone-from-the-map
+- tapOn: 'Sharing with Sam.*'
+- runScript: { file: step.js, env: { STEP: 'trial-sam?to=-35.4700,138.7840&speed=10' } }
+- extendedWaitUntil: { visible: 'Sam.*On the move.*', timeout: 30000 }
+- runScript: { file: step.js, env: { STEP: 'trial-clean' } }
+- runFlow: clear.yaml

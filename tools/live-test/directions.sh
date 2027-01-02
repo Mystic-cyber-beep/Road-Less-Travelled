@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # What flows/22-directions.yaml needs the computer to do to the pretend phone, and what is checked afterwards.
-#   directions.sh <sleep|wake|signal-off|signal-on|gps-off|gps-on|frames|frames-done|film-*|film-done|cool-sheet|cool-open|cool-text|cool-copy|discover-tap|discover-drag|discover-photo|discover-down> <android|ios> <out> [simulator id]
+#   directions.sh <sleep|wake|signal-off|signal-on|gps-off|gps-on|frames|frames-done|film-*|film-done|cool-sheet|cool-open|cool-text|cool-copy|kill|discover-tap|discover-drag|discover-photo|discover-down> <android|ios> <out> [simulator id]
 #   directions.sh check <android|ios> <out> [simulator id] <PASS|FAIL>
 set -u
 DO="$1"; OS="$2"; D="$3/directions"; SIM="${4:-}"; ID=app.roadlesstravelled; HERE="$(cd "$(dirname "$0")" && pwd)"; mkdir -p "$D"
@@ -31,6 +31,12 @@ case "$DO-$OS" in
   film-done-ios) kill -INT "$(cat "$D/film.pid")"; sleep 2; say "filmed $(cat "$D/filming")" ;;
   film-*-android) echo "${DO#film-}" > "$D/filming"; nohup adb shell screenrecord --time-limit 120 --bit-rate 8000000 /sdcard/rlt-film.mp4 > /dev/null 2>&1 & ;;
   film-*-ios) echo "${DO#film-}" > "$D/filming"; nohup xcrun simctl io "$SIM" recordVideo --codec h264 --force "$3/${DO#film-}.mp4" > /dev/null 2>&1 & echo $! > "$D/film.pid" ;;
+  # 54-trial-closed.yaml: the app closed by the phone itself, with no goodbye: nothing of it is asked first. (An iPhone simulator has no such thing to
+  # do by itself: its process is ended the same way, from the Mac)
+  kill-android) P=$(adb shell pidof $ID | tr -d '\r'); [ -n "$P" ] && adb shell "su 0 kill -9 $P"; sleep 1; N=$(adb shell pidof $ID | tr -d '\r'); say "closed $P, now '$N'"
+    [ -n "$P" ] && [ "$N" != "$P" ] && curl -s "http://127.0.0.1:8788/trial-killed?was=process" > /dev/null ;;
+  kill-ios) P=$(pgrep -f "RoadLessTravelled.app/RoadLessTravelled" | head -1); [ -n "$P" ] && kill -9 "$P"; sleep 1; say "closed $P"
+    [ -n "$P" ] && ! kill -0 "$P" 2> /dev/null && curl -s "http://127.0.0.1:8788/trial-killed?was=process" > /dev/null ;;
   # 37-cool-drive.yaml: is it the phone's own share sheet that is up; and the very link, or the whole message, as another app hands it over
   cool-sheet-android) adb shell dumpsys activity activities | tr -d '\r' | grep -E 'ResumedActivity' > "$D/sheet.txt"; say "in front: $(head -1 "$D/sheet.txt")"
     grep -qiE 'chooser|resolver|sharesheet' "$D/sheet.txt" && curl -s "http://127.0.0.1:8788/cool?sheet=up" > /dev/null ;;

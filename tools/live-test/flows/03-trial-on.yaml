@@ -1,0 +1,41 @@
+# "[live]": the trial of live sharing, in the version of the app the two people named would get, against the throwaway server with the trial's own rules
+# (trial.ts). Switched off it says so, and there are no made-up people; switched on, the one "18 or over" question, and where home is. Made-up places.
+appId: app.roadlesstravelled
+---
+- runFlow: fresh.yaml
+- runScript: { file: step.js, env: { STEP: info } }
+- runScript: { file: step.js, env: { STEP: 'trial-known?email=${WHO}%40example.com' } }
+- runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled://test-server?url=${encodeURIComponent(SERVER)}&key=${encodeURIComponent(output.key)}&email=${WHO}%40example.com&back=${output.last.back}' } }
+- extendedWaitUntil: { visible: 'Test server ready: (preview|server)', timeout: 60000 }
+- runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled:///live' } }
+- runFlow:
+    when: { true: '${!output.last.back}' }
+    commands:
+      - extendedWaitUntil: { visible: 'Live sharing is switched off just now.*', timeout: 30000 }
+      - takeScreenshot: 03-off
+# as the lead switches it on (supabase/livefamily/pilot.py): the two named, off, on
+- runScript: { file: step.js, env: { STEP: 'trial-on?email=${WHO}%40example.com' } }
+- runScript: { file: step.js, env: { STEP: 'trial-home?at=-35.5000,138.6300' } }
+- runScript: { file: step.js, env: { STEP: 'trial-me?from=-35.5000,138.6300' } }
+- runScript: { file: wait.js, env: { MS: '8000' } }
+- runFlow: fresh.yaml
+- runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled:///live' } }
+- extendedWaitUntil: { notVisible: 'Live sharing is switched off just now.*', timeout: 40000 }
+- runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled:///live/new?kind=meet' } }
+- extendedWaitUntil: { visible: 'I.m 18 or over', timeout: 30000 }
+- takeScreenshot: 03-adult
+- runFlow: gate.yaml
+- extendedWaitUntil: { visible: '(I.m home now|Meet there)', timeout: 30000 }
+- runFlow:
+    when: { visible: 'I.m home now' }
+    commands:
+      - takeScreenshot: 03-where-is-home
+      - tapOn: 'I.m home now'
+      - extendedWaitUntil: { visible: 'Is home here\?', timeout: 40000 }
+      - waitForAnimationToEnd: { timeout: 6000 }
+      - takeScreenshot: 03-is-home-here
+      - tapOn: 'Yes, that.s home'
+- extendedWaitUntil: { visible: 'Meet there', timeout: 30000 }
+- takeScreenshot: 03-ready
+# away from home, to where 05 begins (its places are moved: MOVED in trial.ts)
+- runScript: { file: step.js, env: { STEP: 'trial-me?from=-35.5400,138.6300' } }
