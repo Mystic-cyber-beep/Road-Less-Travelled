@@ -15,6 +15,7 @@ each update. Two asks it turned up with nobody on them now have teams: the one T
 
 ## Where things stand
 
+- **3 Jan, 07:00, directions on the practice iPhone (run 162)** ✅ all of it for the first time: a way in 1.5 s, 26 directions said through its own speaker, a new way 10.6 s after a wrong turn, 60 pictures a second, 10.9 km saved as a trip, and stop, carry on and finish. Not heard on a real iPhone yet.
 - **3 Jan, 06:30, the online backup** 🟡 the separate checker says yes with the switch off. Before it can go on: one rare case is being mended on its own branch, then checked again, then `docs/BACKUP_SWITCH_ON.md` in order and the owner's second yes. Nothing applied to the live server.
 - **3 Jan, 05:20, directions (run 160)** the practice Samsung passes everything. The practice iPhone spoke for the first time: 8 whole lines through its own speaker in the voice that was picked, and stop, carry on and finish pass. Its long drive stopped before the start, at the test's own press (a row still under the Start button); mended, run again. Voices with their own words are joined, switched off, with no voice made. 🟡
 - **3 Jan, 03:45, the live map with the mended Stop (run 157)** ✅ every part on the practice Samsung: a stranger let in 0 of 16 tries, the spot gone from the other phone 0.4 to 3.8 s after Stop is pressed, back 6.5 s after reception returns, hidden near home. The practice iPhone's run (159) is under way. Still switched off for everyone; made-up people only.
