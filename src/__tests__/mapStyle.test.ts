@@ -5,15 +5,16 @@
 import fs from 'fs';
 import path from 'path';
 import { segmentPlan } from '../core/segments';
-import { UNDER_NAMES, asMapPref, dayStyle, mapInk, mapIsNight, nightStyle, styleFor } from '../services/mapStyle';
+import { UNDER_NAMES, asMapPref, dayStyle, mapInk, mapIsNight, nightStyle, spareStyle, styleFor } from '../services/mapStyle';
+import { litPoster, posterFor } from '../services/posterMap';
 import { askStatusBar, wantedFooter, wantedStatusBar } from '../state/statusBar';
-import { ALWAYS_DARK, MAP_STYLE_FALLBACK, PALETTES, ROAD_COLORS, UNEXPLORED_GREEN, WANDER, themeFor } from '../theme';
+import { ALWAYS_DARK, PALETTES, ROAD_COLORS, UNEXPLORED_GREEN, WANDER, themeFor } from '../theme';
 
 jest.mock('@react-native-community/netinfo', () => ({ fetch: async () => ({ isConnected: true, isInternetReachable: true }), addEventListener: () => () => {} }));
 jest.mock('@maplibre/maplibre-react-native', () => ({ OfflineManager: {} }));
 jest.mock('@react-native-async-storage/async-storage', () => require('@react-native-async-storage/async-storage/jest/async-storage-mock'));
 
-const { night, day, NIGHT, HOST, QUIET } = require('../../tools/night-map/build.js');
+const { night, day, NIGHT, HOST, QUIET, NUMBERS } = require('../../tools/night-map/build.js');
 const liberty = JSON.parse(fs.readFileSync(path.join(__dirname, '../../tools/night-map/liberty.json'), 'utf8'));
 const rgb = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255);
 const linear = (hex: string) => rgb(hex).map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
@@ -61,8 +62,8 @@ describe('the setting', () => {
   test('no map in the app picks its own style', () => {
     const files = (d: string): string[] => fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? (e.name === '__tests__' ? [] : files(path.join(d, e.name))) : /\.tsx?$/.test(e.name) ? [path.join(d, e.name)] : []));
     const src = path.join(__dirname, '..');
-    const users = files(src).filter((f) => /MAP_STYLE_DAY|MAP_STYLE_FALLBACK/.test(fs.readFileSync(f, 'utf8'))).map((f) => path.relative(src, f)).sort();
-    expect(users).toEqual(['services/mapStyle.ts', 'services/offline.ts', 'theme.ts']);
+    const users = files(src).filter((f) => /MAP_STYLE_DAY/.test(fs.readFileSync(f, 'utf8'))).map((f) => path.relative(src, f)).sort();
+    expect(users).toEqual(['services/offline.ts', 'theme.ts']);
     for (const f of files(src)) { const s = fs.readFileSync(f, 'utf8'); if (/<Map\s/.test(s)) expect([f, (/useMapStyle\(night \|\| 'sun'\)/.test(s) && /mapStyle=\{mapStyle\}/.test(s)) || (/useMapStyle\(((ownMap && )?'sun'|ownMap|true)?\)/.test(s) && /mapStyle=\{mapStyle\}/.test(s)) || /mapStyle=\{(p\.)?poster\.mapStyle\}/.test(s) || (/calmNames\(x\.mapStyle,/.test(s) && /mapStyle = calmed\(p\.poster\)/.test(s) && /mapStyle=\{mapStyle\}/.test(s)) /* theirs, with fewer names */]).toEqual([f, true]); }
   });
 });
@@ -73,10 +74,18 @@ describe('the night map', () => {
     expect(nightStyle()).toBe(styleFor(true)); // the same text each time, so the phone never rebuilds it
     expect(JSON.parse(dayStyle())).toEqual(day(liberty));
     expect(dayStyle()).toBe(styleFor(false));
-    expect(JSON.parse(dayStyle()).layers.length).toBe(liberty.layers.length - QUIET.length); // only bus stops and small shops are left out
-    expect([styleFor(false), styleFor(false, true), styleFor(true, true)]).toEqual([dayStyle(), MAP_STYLE_FALLBACK, nightStyle()]);
+    expect(JSON.parse(dayStyle()).layers.length).toBe(liberty.layers.length - QUIET.length - NUMBERS.length); // only bus stops, small shops and road numbers are left out
+    expect([styleFor(false), styleFor(false, true), styleFor(true, true)]).toEqual([dayStyle(), spareStyle(), nightStyle()]);
     // roads still to explore go under the names: the first name layer, with nothing but names after it
-    for (const s of [style, liberty]) { const i = s.layers.findIndex((l: any) => l.id === UNDER_NAMES); expect(i).toBeGreaterThan(0); expect(s.layers.slice(i).every((l: any) => l.type === 'symbol')).toBe(true); }
+    for (const s of [style, liberty, JSON.parse(spareStyle())]) { const i = s.layers.findIndex((l: any) => l.id === UNDER_NAMES); expect(i).toBeGreaterThan(0); expect(s.layers.slice(i).every((l: any) => l.type === 'symbol')).toBe(true); }
+  });
+
+  test('no map has road numbers on it, whichever is picked and whatever goes wrong: no shields, and no name made of a road’s number', () => {
+    const posters = ['gulf', 'red', 'dark', 'night'].flatMap((id) => [posterFor(id as 'gulf'), litPoster(posterFor(id as 'gulf'))]).map((x) => x.mapStyle);
+    const numbered = (text: string) => JSON.parse(text).layers.filter((l: any) => /shield/.test(l.id) || /"ref(_length)?"/.test(JSON.stringify(l))).map((l: any) => l.id);
+    expect(numbered(JSON.stringify(liberty))).toEqual(NUMBERS); // this would notice
+    for (const s of [dayStyle(), nightStyle(), spareStyle(), ...posters]) expect(numbered(s)).toEqual([]);
+    expect(JSON.parse(spareStyle()).sources.openmaptiles).toEqual(JSON.parse(dayStyle()).sources.openmaptiles);
   });
 
   test('uses exactly the day map’s tiles, lettering and icons, so a saved area covers both', () => {
@@ -85,7 +94,7 @@ describe('the night map', () => {
     expect([style.glyphs, style.sprite]).toEqual([at(liberty.glyphs), at(liberty.sprite)]);
     const fonts = (s: any) => new Set(s.layers.flatMap((l: any) => l.layout?.['text-font'] ?? []));
     for (const f of fonts(style)) expect(fonts(liberty).has(f)).toBe(true);
-    const shape = (s: any) => s.layers.filter((l: any) => l.source !== 'ne2_shaded' && !QUIET.includes(l.id)).map((l: any) => [l.id, l.type, l['source-layer'], l.minzoom, l.maxzoom, JSON.stringify(l.filter)]);
+    const shape = (s: any) => s.layers.filter((l: any) => l.source !== 'ne2_shaded' && ![...QUIET, ...NUMBERS].includes(l.id)).map((l: any) => [l.id, l.type, l['source-layer'], l.minzoom, l.maxzoom, JSON.stringify(l.filter)]);
     expect(shape(style)).toEqual(shape(liberty)); // the same things at the same zooms: nothing goes missing at night
     expect(JSON.stringify(style)).not.toMatch(/__TILEJSON|fill-pattern/);
   });

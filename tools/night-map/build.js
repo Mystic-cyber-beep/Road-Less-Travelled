@@ -1,13 +1,16 @@
 /**
  * The night map: OpenFreeMap's own Liberty style (the day map), layer for layer, in night colours.
  *
- *   node tools/night-map/build.js      writes src/data/nightMap.json and src/data/dayMap.json
+ *   node tools/night-map/build.js      writes src/data/nightMap.json, src/data/dayMap.json and src/data/spareMap.json
  *
  * The day map is the same style in its own colours. Both leave out bus stops and small shops (QUIET), so the streets
- * and the places the app itself knows about are what you see.
+ * and the places the app itself knows about are what you see. And no map in the app has road numbers on it (NUMBERS: the A7 and B27
+ * signs): the roads somebody has driven are what it shows. The spare map, for when the day map can't be opened, is OpenFreeMap's plainer
+ * Positron style, kept the same way and with the same left out.
  *
  * liberty.json is an unchanged copy of
- * https://github.com/hyperknot/openfreemap-styles/blob/main/styles/liberty/style.json (30 Dec 2026).
+ * https://github.com/hyperknot/openfreemap-styles/blob/main/styles/liberty/style.json (30 Dec 2026), and positron.json of
+ * https://tiles.openfreemap.org/styles/positron (2 Jan 2027).
  * The style's code is BSD 3-Clause and its design CC BY 4.0 (OpenMapTiles, OSM Liberty); the map's credit
  * line comes with the tiles, as on the day map.
  *
@@ -19,7 +22,8 @@ const fs = require('fs'), path = require('path');
 
 const HOST = 'tiles.openfreemap.org';
 const QUIET = ['poi_transit', 'poi_r20', 'poi_r7'];
-const kept = (l) => !QUIET.includes(l.id);
+const NUMBERS = ['highway-shield-non-us', 'highway-shield-us-interstate', 'road_shield_us'];
+const kept = (l) => !QUIET.includes(l.id) && !NUMBERS.includes(l.id);
 const hosted = (style) => JSON.parse(JSON.stringify(style).replaceAll('__TILEJSON_DOMAIN__', HOST));
 const day = (liberty) => hosted({ ...liberty, layers: liberty.layers.filter(kept) });
 /** Slate rather than black. Main roads are pale sand, not orange or green, so your own roads, green for
@@ -64,8 +68,8 @@ function paintOf(l) {
     if (/^tunnel_/.test(id) && !/_casing|rail/.test(id)) p['line-opacity'] = 0.55; // under the ground, so quieter
     return p;
   }
-  // road number signs and arrows keep their own pictures
-  if (/shield|one_way/.test(l.id)) return l.paint;
+  // arrows keep their own pictures
+  if (/one_way/.test(l.id)) return l.paint;
   return { ...p, 'text-color': label(l.id), 'text-halo-color': NIGHT.halo, 'text-halo-width': 1.6, 'text-halo-blur': 0.3 };
 }
 
@@ -84,10 +88,10 @@ function night(day) {
   return hosted(style);
 }
 
-module.exports = { night, day, NIGHT, HOST, QUIET };
+module.exports = { night, day, NIGHT, HOST, QUIET, NUMBERS };
 if (require.main === module) {
-  const liberty = JSON.parse(fs.readFileSync(path.join(__dirname, 'liberty.json'), 'utf8'));
-  for (const [name, style] of [['nightMap', night(liberty)], ['dayMap', day(liberty)]]) {
+  const read = (name) => JSON.parse(fs.readFileSync(path.join(__dirname, `${name}.json`), 'utf8')), liberty = read('liberty');
+  for (const [name, style] of [['nightMap', night(liberty)], ['dayMap', day(liberty)], ['spareMap', day(read('positron'))]]) {
     const out = path.join(__dirname, `../../src/data/${name}.json`);
     fs.writeFileSync(out, JSON.stringify(style) + '\n');
     console.log(out, fs.statSync(out).size);

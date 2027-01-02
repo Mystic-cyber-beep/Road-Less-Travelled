@@ -22,10 +22,10 @@ export function DayNight() {
 }
 
 const LIGHTS: [MapLight, string, 'time' | 'sunny' | 'moon'][] = [['auto', 'Night after 6', 'time'], ['day', 'Always day', 'sunny'], ['night', 'Always night', 'moon']];
-/** The map by day or by night, whatever the time: on the main map, and in a trip watched again. */
-export function MapLightChips() {
+/** The map by day or by night, whatever the time: on the main map, and in a trip watched again (`trip`: always on a map of our own, so always these). */
+export function MapLightChips({ trip = false }: { trip?: boolean }) {
   const light = useMapLight(), plain = useMapChoice() === 'plain';
-  if (!SHOW.posterMaps || plain) return <DayNight />;
+  if (!trip && (!SHOW.posterMaps || plain)) return <DayNight />;
   return (
     <Row gap={8} style={{ flexWrap: 'wrap' }}>
       {LIGHTS.map(([id, name, icon]) => <Chip key={id} label={name} spoken={`Map: ${name}`} icon={icon} selected={light === id} onPress={() => { setMapLight(id).catch(() => {}); }} />)}
