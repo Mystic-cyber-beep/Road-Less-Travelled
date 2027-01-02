@@ -149,3 +149,4 @@ What had gone wrong: starting, finishing and the mood were still in the app, on 
 - Widgets could be better and more up to date: on hold until the Seedream pictures.
 - Kara wants Connor added to the iPhone beta now, so he gets every update like Savannah (said 2 January). Kara adds him. The live map with him still needs its own yes, when it is ready.
 - A design judge went over every page on 2 January and gave it 5 out of 10, the idea 9. In order: lantern lights and movement; one night everywhere; gold from high up; the page for one trip; waiting and no reception; the first opening. Visible redesigns are shown to Kara as before and after pictures before they are joined.
+- **CarPlay (2 January):** "This also needs to be built for carplay. Especially with maps gonna be working." Wanted now, with Android Auto beside it. Being built switched off. Apple's permission is asked for by Kara; putting a version on Google Play for the car needs Kara's yes.
