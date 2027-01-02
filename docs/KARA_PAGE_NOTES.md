@@ -141,3 +141,9 @@ What had gone wrong: starting, finishing and the mood were still in the app, on 
 - **No road numbers on the map** (A3, B34, M2). Savannah kept having numbers all over the map and found it annoying. Taken off every map; road names stay.
 - Kara wants, soonest: two people on each other's maps and the way to each other, for meeting somebody ("freaking Marco Polo trying to find where he is"). With Connor as well as Savannah. Connor is not in the trial Kara approved on 30 December: that needs Kara's own yes, naming Connor.
 - "I need to have this up at a point where it's shareable", but not before Kara has tested it properly.
+
+## 2 January: the bar for everything
+- Build it as if it were being shown to a billionaire who buys art: "We have all the features, all the elements. It looks fucking smooth and slick. It's unreal. We are not there yet, not even really close. So we need to have that as the intention." Also fast: others may have the same idea, and Kara wants this to be the best at travelling and mapping. Every page is judged against this before Kara gets it.
+- **"Life, mapped."** stays as the tagline under Road Less Travelled, and the R or the name belongs on the Home page.
+- **Street lights: old-school ones with a lantern at the top.** "Considering that's meant to be like a big feature of it, right now it looks pretty drawn on." Seedream may be used for the picture, through the tool Connor has; no sign-up or payment without Kara's yes.
+- Widgets could be better and more up to date: on hold until the Seedream pictures.
