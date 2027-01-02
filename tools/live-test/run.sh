@@ -105,9 +105,9 @@ for f in "$HERE"/flows/[0-9]*.yaml; do
   if timeout $LIMIT maestro "${DEV[@]}" test -e SERVER="$SERVER" -e WHO="$WHO" ${ENV[@]+"${ENV[@]}"} --debug-output "$OUT/debug/$n" "$f" > "$n.txt" 2>&1; then R=PASS; break; fi
   R=FAIL
   # only when the test tool itself went wrong (the log says so), never because of what the app did
-  [ $try = 1 ] && [ "$n" != 00-setup ] || break
+  [ $try = 1 ] || break
   if grep -rqE "Transport unreachable|Device unreachable|Simulator device failed to open" "$OUT/debug/$n"; then W="the test tool lost the phone"
-  elif [ "$OS" = ios ] && sleep 3 && tail -n "+$((SEEN + 1))" "$OUT/touches.txt" | bash "$HERE/tool-press.sh"; then W="the test tool's own touchscreen cancelled its press"
+  elif [ "$OS" = ios ] && [ "$n" != 00-setup ] && sleep 3 && tail -n "+$((SEEN + 1))" "$OUT/touches.txt" | bash "$HERE/tool-press.sh"; then W="the test tool's own touchscreen cancelled its press"
   else break; fi
   AGAIN=" (second try: $W the first time)"; mv "$n.txt" "$n-try1.txt"; mv "$OUT/debug/$n" "$OUT/debug/$n-try1"; sleep 10
   done
