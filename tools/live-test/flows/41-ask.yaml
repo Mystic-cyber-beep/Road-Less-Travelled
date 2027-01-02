@@ -1,4 +1,4 @@
-# First run: 2 January 2027
+# Second run: 2 January 2027, with the microphone really in the Android copy
 # "Ask out loud": the button on the map, our own page before the phone's question, "Listening", a question, its answer, one more about the
 # same place, and Stop, both while it speaks and while it listens. Nobody can speak to a pretend phone, so the question is typed for it
 # (ask-practice.js); the microphone itself is really opened, and what became of it is in results.txt. Only when asked for: "[ask]",
