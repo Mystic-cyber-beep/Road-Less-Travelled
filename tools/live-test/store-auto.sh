@@ -24,7 +24,9 @@ for s in "Record my drives automatically" "Record my walks automatically"; do
   tap "$s" || fail "the switch wasn't found: $s"; sleep 5
   for i in 1 2; do dump; grep -qE 'text="(OK|Allow|Continue|Count my steps)"' "$OUT/ui.xml" 2>/dev/null && tap "^(OK|Allow|Continue|Count my steps)$" && sleep 3; done
 done
-is "both are on" "$(q "SELECT json_extract(v, '$.enabled') || ' ' || COALESCE(json_extract(v, '$.walks'), 0) FROM kv WHERE k = 'autoTrack'")" "1 1"
+# one right after the other, as a person would: the second isn't lost while the first is still being set up
+both() { q "SELECT json_extract(v, '$.enabled') || ' ' || COALESCE(json_extract(v, '$.walks'), 0) FROM kv WHERE k = 'autoTrack'"; }
+until_is "both are on" both "1 1" 20
 home 15; quiet "switched on"
 [ $BAD = 0 ] || { note "nothing can be checked like this"; exit 1; }
 
