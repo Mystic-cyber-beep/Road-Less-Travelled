@@ -71,8 +71,8 @@ const z = (...stops: any[]) => ['interpolate', ['linear'], ['zoom'], ...stops] a
 /** The width at zoom 16, doubling with every step closer: what is painted on the ground grows as the ground does. */
 export const painted = (at16: number, by?: any) => ['interpolate', ['exponential', 2], ['zoom'], ...[14, 19].flatMap((q) => [q, by ? ['*', by, at16 * 2 ** (q - 16)] : at16 * 2 ** (q - 16)])] as any;
 /** The way itself. `n`: a share of its width; `k`: bolder from far off, for somebody with only a few roads. */
-export const wayWidth = (n = 1, k = 1) => z(4, 0.9 * n, 6, 1.4 * k * n, 10, 2 * k * n, 12, 2.6 * n, 14, 5.4 * n, 16, 13 * n, 18, 34 * n, 19, 54 * n);
-export const GLOW_BLUR = z(4, 3, 10, 7, 13, 9, 15, 18, 16, 26, 18, 60), GLOW_WIDTH = z(4, 5, 10, 11, 13, 16, 15, 30, 16, 45, 18, 106);
+export const wayWidth = (n = 1, k = 1) => z(2, 1.1 * n, 4, 1.6 * n, 6, Math.max(1.6, 1.4 * k) * n, 10, Math.max(1.8, 2 * k) * n, 12, 2.6 * n, 14, 5.4 * n, 16, 13 * n, 18, 34 * n, 19, 54 * n);
+export const GLOW_BLUR = z(4, 3, 10, 7, 13, 9, 15, 18, 16, 26, 18, 60), GLOW_WIDTH = z(4, 6, 10, 11, 13, 16, 15, 30, 16, 45, 18, 106);
 /** Pale and warm down the middle, with a clear golden edge each side: from far off, where nobody could see it, nothing is drawn. */
 export const wayMiddle = (width: any) => ({ 'line-color': GOLD.middle, 'line-opacity': z(10, 0, 12, 0.65, 13, 0.7, 15, 0.85), 'line-blur': z(6, 0.3, 14, 0.7, 16, 1.2, 18, 3), 'line-width': width }) as any;
 export const MIDDLE = 0.58;

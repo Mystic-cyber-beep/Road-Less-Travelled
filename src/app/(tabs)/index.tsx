@@ -72,7 +72,7 @@ import { useMapStyle } from '../../services/mapStyle';
 import { opensWandering } from '../../services/posterMap';
 import { DOTS_FROM } from '../../components/ExploreMap';
 import { MapGround, MapHaze, useOpening, useStems } from '../../components/MapOpening';
-import { MapName, boldness, offRoads } from '../../core/opening';
+import { FAR_KM, MapName, boldness, kmAcross, offRoads } from '../../core/opening';
 import { lateSky, skyLook } from '../../core/posterMap';
 import { MapChips } from '../../components/PosterPicker';
 import { Stem } from '../../services/stems';
@@ -133,7 +133,6 @@ function ExploreScreen() {
   // zoomed out to a country or the world: a light summary of real coverage and your pins
   const [zoomedOutFar, setZoomedOutFar] = useState(false);
   const pinsState = usePins();
-  const worldData = useMemo(() => (zoomedOutFar ? worldFC(pinsState.pins) : null), [zoomedOutFar, pinsState.pins]);
   const rangeMap = useRangeMap();
   // fit the chosen day or period once its routes have loaded
   const fittedFor = useRef<string>('');
@@ -158,6 +157,9 @@ function ExploreScreen() {
   const [here, setHere] = useState<LonLat | null>(null);
   const [zoomedOut, setZoomedOut] = useState(false); // Wander's pink shows from suburb level
   const [myKm, setMyKm] = useState<number | null>(null); // null while loading: never show a false zero
+  // from that high the map is their own life, lit. Our places are there when somebody presses Places, or has no roads of their own yet
+  const [oursAsked, setOursAsked] = useState(false), ours = oursAsked || myKm === 0;
+  const worldData = useMemo(() => (zoomedOutFar ? worldFC(pinsState.pins, ours) : null), [zoomedOutFar, pinsState.pins, ours]);
   const [week, setWeek] = useState<LifeSummary | null>(null);
   const autoTrack = useApp((s) => s.autoTrack);
   const autoReady = useAutoReady();
@@ -263,7 +265,7 @@ function ExploreScreen() {
   useEffect(() => () => { asking.current++; }, []);
   useEffect(() => { if (wide && seen) readNames(); }, [wide, seen, readNames]);
   const cellsHeld = useRef(view?.cells); if (view) cellsHeld.current = view.cells;
-  const { stems, onGone } = useStems(stemCam, stemFree, discoveries, cellsHeld.current, names, !opening, opening ? view?.you : null);
+  const { stems, onGone } = useStems(stemCam, stemFree, discoveries, cellsHeld.current, names, !opening, opening ? view?.you : null, !!wide && kmAcross(seen!.zoom, seen!.center[1], width) > FAR_KM);
   useStatusBar((atHome ? t.dark || skyLook(palette, t.dark).night : ink.night) ? 'light' : 'dark');
 
   const openingRef = useRef(false); openingRef.current = opening;
@@ -344,6 +346,7 @@ function ExploreScreen() {
   };
 
   const toggleShowPlaces = () => {
+    if (zoomedOutFar) { setOursAsked(!ours); if (!ours && !showPlaces) { setShowPlaces(true); kvSet('explore:places', true).catch(() => {}); } return; }
     const on = !showPlaces;
     setShowPlaces(on);
     kvSet('explore:places', on).catch(() => {});
@@ -590,7 +593,7 @@ function ExploreScreen() {
         destination={opening ? null : destination?.lonlat ?? null}
         track={recording ? 'live' : null}
         showExplored={opening || rangeMap.range.kind === 'all'}
-        world={!zoomedOutFar || opening ? null : wide && worldData ? { ...worldData, features: offRoads(worldData.features.filter((f) => f.properties?.kind === 'pins'), cellsHeld.current ?? [], seen!.zoom) } /* photos stand for places here; regions are for further out */ : worldData}
+        world={!zoomedOutFar || opening ? null : worldData && (wide || !ours) ? { ...worldData, features: offRoads(worldData.features.filter((f) => f.properties?.kind === 'pins'), cellsHeld.current ?? [], seen?.zoom ?? 4) } /* photos stand for places here; regions are for further out */ : worldData}
         onWorldPress={(b) => { setFollow(false); go.fitTo([[b[0], b[1]], [b[2], b[3]]], { top: insets.top + 150, bottom: 220, left: 40, right: 40 }); }}
         rangeLines={!opening && rangeMap.range.kind === 'range' ? rangeMap.map?.fc ?? null : null}
         follow={follow}
@@ -649,7 +652,7 @@ function ExploreScreen() {
               <T variant="displaySm">On the map</T>
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
                 <Chip label="Wander" icon="compass" selected={wander} color={WANDER.day} onPress={toggleWander} />
-                <Chip label="Places" icon="location" selected={showPlaces || wander} onPress={wander ? undefined : toggleShowPlaces} />
+                <Chip label="Places" icon="location" selected={(zoomedOutFar ? ours : showPlaces) || wander} onPress={wander ? undefined : toggleShowPlaces} />
                 {/* when: all time, or one day / period (Wander needs every road, so it's all time there) */}
                 {!wander ? <Chip label={rangeMap.range.kind === 'range' ? rangeMap.range.label : 'All time'} spoken={`When: ${rangeMap.range.kind === 'range' ? rangeMap.range.label : 'All time'}. Change`} icon="calendar" selected={rangeMap.range.kind === 'range'} onPress={() => { setLayersOpen(false); setRangeOpen(true); }} /> : null}
               </View>

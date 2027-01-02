@@ -1,6 +1,7 @@
 import fs from 'fs';
 import path from 'path';
 
+import { POOLS, TOWNS } from '../core/farLights';
 import { DASHES, DASHES_EDGE, PRINTS, RANGE, SOLID, poolPaint, trackPaint, wayMiddle, wayWidth } from '../core/litMap';
 
 /**
@@ -37,7 +38,7 @@ test("reads what Android's map wants, and catches the setting that once stopped 
 
 test('the lit map gives Android the kind of value it wants, everywhere', () => {
   const track = [true, false].flatMap((walk) => Object.values(trackPaint('#ff0000', walk)) as any[]);
-  for (const s of [PRINTS.layout, PRINTS.paint, ...track, ...Object.values(RANGE) as any[], poolPaint(11), poolPaint(14), wayMiddle(wayWidth())]) expect(wrong(s)).toEqual([]);
+  for (const s of [PRINTS.layout, PRINTS.paint, ...track, ...Object.values(RANGE) as any[], poolPaint(11), poolPaint(14), POOLS, TOWNS, wayMiddle(wayWidth())]) expect(wrong(s)).toEqual([]);
   for (const d of [DASHES, DASHES_EDGE, SOLID]) expect(wrong({ 'line-dasharray': d })).toEqual([]);
 });
 

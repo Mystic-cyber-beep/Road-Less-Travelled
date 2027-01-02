@@ -86,7 +86,7 @@ export function nextCard(name: string, scale: number, plain = false) {
 }
 
 /** The photos standing in a view. `cam` null: none. None of them stands on `names` or on their roads; until the names are known, none is shown. */
-export function useStems(cam: Cam | null, free: Free, pins: Discovery[], /** their roads: one place they haven't reached stands out */ cells: RoadCell[] | null | undefined, /** the towns named on the map now */ names: readonly MapName[] | null, /** the map is in use: other places worth going to stand there too */ inUse = false, /** where their own figure stands, before there are roads */ you: LonLat | null = null): { stems: Stem[]; onGone: (id: string) => void } {
+export function useStems(cam: Cam | null, free: Free, pins: Discovery[], /** their roads: one place they haven't reached stands out */ cells: RoadCell[] | null | undefined, /** the towns named on the map now */ names: readonly MapName[] | null, /** the map is in use: other places worth going to stand there too */ inUse = false, /** where their own figure stands, before there are roads */ you: LonLat | null = null, /** too high up for places: only their own photos */ far = false): { stems: Stem[]; onGone: (id: string) => void } {
   const { width, height, fontScale } = useWindowDimensions(), version = useApp((s) => s.dataVersion);
   const [stops, setStops] = useState<PhotoStop[]>([]), before = useRef<string[]>([]), goal = useRef<string | null>(null);
   // pictures that couldn't be fetched (no reception): others take their place, until the map moves on
@@ -107,7 +107,7 @@ export function useStems(cam: Cam | null, free: Free, pins: Discovery[], /** the
     if (!cam || !names || !bounds || cells === null) { before.current = []; return NONE; }
     if (!known) return last.current;
     const size = { width, height }, blocks = [...covered(cells ?? [], names, cam, size), ...(you ? [figureBox(onTo(cam, size, you))] : [])], open = (s: Stem) => !missing.has(s.id) && standsClear(s.lonlat, cam, size, blocks);
-    const places = placeStems(bounds), mine = own.slice(0, 40).filter(open);
+    const places = far ? NONE : placeStems(bounds), mine = own.slice(0, 40).filter(open);
     if (!cells?.length) {
       const got = standing([...mine, ...places.filter(open)], cam, size, free, before.current);
       before.current = got.map((g) => g.id);
@@ -116,8 +116,8 @@ export function useStems(cam: Cam | null, free: Free, pins: Discovery[], /** the
     // their roads, one place to go next, and at most two of their own photos on the way in
     let next: Stem | null = null;
     const room = { ...free, top: free.top + (inUse ? 56 : 0) /* clear of the strip of sky */, bottom: free.bottom - (inUse ? 44 /* and of the map's credit */ : 8) };
-    const near = unlit(places.filter((s) => !missing.has(s.id) && s.name.length <= 40), cells), held = near.find((s) => s.id === goal.current); // the same place for as long as it can be shown
-    for (const [s, plain] of [false, true].flatMap((p) => (held ? [held, ...near] : near).map((s): [Stem, boolean] => [s, p]))) {
+    const near = unlit(places.filter((s) => s.lovely && !missing.has(s.id) && s.name.length <= 40), cells), held = near.find((s) => s.id === goal.current); // the same place for as long as it can be shown
+    for (const [s, plain] of (inUse ? [false] /* without its photo it is no reason to go */ : [false, true]).flatMap((p) => (held ? [held, ...near] : near).map((s): [Stem, boolean] => [s, p]))) {
       const card = nextCard(s.name, fontScale, plain), spot = aside(s.lonlat, card, cam, size, room, blocks);
       if (spot) { next = { ...s, next: { ...spot, ...card } }; break; }
     }
@@ -130,7 +130,7 @@ export function useStems(cam: Cam | null, free: Free, pins: Discovery[], /** the
     before.current = got.map((g) => g.id);
     return next ? [...got, next] : got;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [key, own, missing, cells, names, inUse, fontScale, you, known]);
+  }, [key, own, missing, cells, names, inUse, fontScale, you, known, far]);
   last.current = stems;
   return { stems, onGone };
 }
