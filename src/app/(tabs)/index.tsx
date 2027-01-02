@@ -14,6 +14,7 @@ import { useNow } from '../../services/liveUi';
 import { LetsGoButton } from '../../components/LetsGoButton';
 import { useSpotlight } from '../../services/spotlight';
 import { FollowBar } from '../../components/FollowBar';
+import { CarryOn } from '../../components/CarryOn';
 import { Home } from '../../components/home/Home';
 import { PinButton, Sheet } from '../../components/PinButton';
 import { MapRangeSheet, MapRangeSummary } from '../../components/MapRangePicker';
@@ -744,6 +745,9 @@ function ExploreScreen() {
 
       {/* a drive somebody passed on, being followed (services/followDrive.ts) */}
       {!atHome && !layersOpen ? <FollowBar top={insets.top + (driverLocked ? 10 : wander || spot?.title || rangeMap.range.kind === 'range' ? 138 : 76)} onStart={(see) => { if (!see) { setFollow(true); return; } setFollow(false); go.fitTo(see, { top: insets.top + 230, bottom: 300, left: 50, right: 50 }); }} /> : null}
+
+      {/* directions that were under way when the app was closed (builds with directions only) */}
+      {NAVIGATION && !atHome && !layersOpen ? <CarryOn top={insets.top + 76} /> : null}
 
       {atHome ? <Home photo={featured} looking={photoLooking} onOpenMap={() => toMap()} onPlace={setAbout} /> : null}
       {/* the place in Home's photo, read without leaving Home */}

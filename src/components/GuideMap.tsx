@@ -1,19 +1,21 @@
 import { Ionicons } from '@expo/vector-icons';
-import { Camera, CameraRef, Layer, Map, Marker } from '@maplibre/maplibre-react-native';
+import { Camera, CameraRef, Images, Layer, Map, Marker } from '@maplibre/maplibre-react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import React, { memo, useEffect, useMemo, useRef, useState } from 'react';
 import { View, useWindowDimensions } from 'react-native';
 import { Moving, PITCH, facing } from '../core/chase';
 import { LonLat } from '../core/geo';
-import { sunDown } from '../core/sun';
-import { glanceLook, guideCam, justDone, lampsGone, placeOn } from '../core/guideCam';
+import { glanceLook, guideCam, justDone, lampsGone, placeOn, wayAhead } from '../core/guideCam';
 import type { RoadLamp } from '../core/lampsAhead';
 import { NavFix, NavState, NavView, RoutePlan } from '../core/navigation';
-import { FIRST_NAME, Look as MapLook, LookId, RED_NIGHT, mix } from '../core/posterMap';
+import { DASH, DASHES, DASHES_EDGE, GLOW_BLUR, GLOW_WIDTH, GOLD, MIDDLE, PRINTS, painted, paintIn, wayMiddle } from '../core/litMap';
+import { FIRST_NAME, Look as MapLook } from '../core/posterMap';
 import { Marker as Look, onFoot, walkerOf } from '../core/vehicleMarkers';
 import { useLook } from '../services/mapLook';
-import { useMapNight, useMapStyle } from '../services/mapStyle';
-import { Poster, posterFor, usePoster } from '../services/posterMap';
+import { useMapStyle } from '../services/mapStyle';
+import { Poster, litPoster, posterFor, usePoster } from '../services/posterMap';
+import { useMapLight, useSunDown } from '../services/sunMap';
+import { useApp } from '../state/store';
 import { MapFigure } from './MapFigure';
 import { MapLamps } from './MapLamps';
 import { MapSource } from './MapSource';
@@ -21,20 +23,20 @@ import { useReduceMotion } from './TripMap';
 import { MapCredit } from './Sky';
 
 const none: GeoJSON.FeatureCollection = { type: 'FeatureCollection', features: [] };
-const lineOf = (l: LonLat[]): GeoJSON.FeatureCollection => (l.length > 1 ? { type: 'FeatureCollection', features: [{ type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: l } }] } : none);
+const FEET = { 'rlt-m-prints': require('../../assets/markers/prints.png') as number };
+const lineOf = (l: LonLat[]): GeoJSON.FeatureCollection => (l.length > 1 ? { type: 'FeatureCollection', features: [{ type: 'Feature', properties: { icon: 'rlt-m-prints', o: 1 }, geometry: { type: 'LineString', coordinates: l } }] } : none);
 const cap = { 'line-cap': 'round', 'line-join': 'round' } as const;
 const wide = (k: number) => ['interpolate', ['linear'], ['zoom'], 8, 3 * k, 13, 6 * k, 16, 13 * k, 19, 26 * k] as any;
 
 const glance = new globalThis.Map<MapLook, Poster>();
-const forGlance = (id: LookId, night = false): Poster => { const of = posterFor(id, night); let p = glance.get(of.look); if (!p) glance.set(of.look, (p = { ...of, look: glanceLook(of.look) })); return p; };
+const forGlance = (of: Poster): Poster => { let p = glance.get(of.look); if (!p) glance.set(of.look, (p = { ...of, look: glanceLook(of.look) })); return p; };
 /**
- * Easiest to read wins on this screen: Gulf by day, or Red Earth for someone who picked it (its lower sky is deepened
- * under the words, core/guideCam.ts), and After dark once the sun is down there or for someone who keeps a dark map.
+ * The same map as the main one: the day map by day, and the one after sunset from about six, or whichever they picked there. Only its
+ * sky is deepened where the words sit (core/guideCam.ts). Where the main map has no picture of its own, the gulf's colours.
  */
-export function useGuidePoster(at: LonLat | null | undefined): Poster {
-  const p = usePoster(), night = useMapNight(), [, look] = useState(0);
-  useEffect(() => { const id = setInterval(() => look((n) => n + 1), 60_000); return () => clearInterval(id); }, []);
-  return forGlance((p ? p.look.id === 'dark' : night) || (at && sunDown(at, new Date())) ? 'dark' : p?.look.id === 'red' ? 'red' : 'gulf', p?.look === RED_NIGHT);
+export function useGuidePoster(): Poster {
+  const own = usePoster('sun'), down = useSunDown(true), light = useMapLight(), gulf = posterFor('gulf');
+  return forGlance(own ?? ((light === 'auto' ? down : light === 'night') ? litPoster(gulf) : gulf));
 }
 /** A line of sky above the map, with the sun on the horizon. */
 export function Sky({ poster: { look }, height, children }: { poster: Poster; height: number; children?: React.ReactNode }) {
@@ -91,7 +93,7 @@ export const GuideMap = memo(function GuideMap({ poster, plan, to, walk, live, h
     return () => clearTimeout(id);
   }, [whole, plan, height]);
 
-  const ink = walk ? look.travel.walking : look.travel.driving, full = useMemo(() => (plan ? lineOf(plan.route.line) : none), [plan]);
+  const colour = useApp((s) => s.me.color), { line: ink, edge } = wayAhead(look, walk), full = useMemo(() => (plan ? lineOf(plan.route.line) : none), [plan]);
   const done = useMemo(() => (live && plan && live.view.phase === 'following' ? lineOf(justDone(plan, live.nav.along)) : none), [plan, live?.nav.along]);
   // the street lights come on behind them; the same list again until one more does, so the map isn't handed anything new
   const had = useRef<RoadLamp[]>([]);
@@ -108,16 +110,26 @@ export const GuideMap = memo(function GuideMap({ poster, plan, to, walk, live, h
         <Map style={{ flex: 1 }} mapStyle={poster.mapStyle} onDidFailLoadingMap={onDidFailLoadingMap} logo={false} attribution={false} compass={false} scaleBar={false} touchRotate={false} touchPitch={false} dragPan={whole} touchZoom={whole}>
           <Camera ref={cam} initialViewState={start} />
           <MapSource id="guide-way" data={full}>
-            <Layer id="guide-way-edge" type="line" beforeId={FIRST_NAME} layout={cap} paint={{ 'line-color': look.travelEdge, 'line-width': wide(1.5) }} />
+            <Layer id="guide-way-edge" type="line" beforeId={FIRST_NAME} layout={cap} paint={{ 'line-color': edge, 'line-width': wide(1.5) }} />
             <Layer id="guide-way-line" type="line" beforeId={FIRST_NAME} layout={cap} paint={{ 'line-color': ink, 'line-width': wide(1) }} />
           </MapSource>
-          <MapSource id="guide-done" data={done}><Layer id="guide-done-line" type="line" beforeId={FIRST_NAME} layout={cap} paint={{ 'line-color': mix(look.land, look.travelEdge, 0.55), 'line-width': wide(1.02) }} /></MapSource>
+          <Images images={FEET} />
+          {/* behind them: the street they have just driven, gold, with the paint down its middle in their own colour or their footprints, as on every other map */}
+          <MapSource id="guide-done" data={done}>
+            <Layer id="guide-done-light" type="line" beforeId={FIRST_NAME} layout={{ ...cap, visibility: look.night ? 'visible' : 'none' }} paint={{ 'line-color': GOLD.glow, 'line-opacity': 0.34, 'line-blur': GLOW_BLUR, 'line-width': GLOW_WIDTH }} />
+            <Layer id="guide-done-edge" type="line" beforeId={FIRST_NAME} layout={cap} paint={{ 'line-color': GOLD.edge, 'line-width': wide(1.5) }} />
+            <Layer id="guide-done-line" type="line" beforeId={FIRST_NAME} layout={cap} paint={{ 'line-color': GOLD.road, 'line-width': wide(1.24) }} />
+            <Layer id="guide-done-middle" type="line" beforeId={FIRST_NAME} layout={cap} paint={wayMiddle(wide(1.24 * MIDDLE))} />
+            <Layer id="guide-done-paint-edge" type="line" minzoom={DASH.from} beforeId={FIRST_NAME} layout={{ ...cap, visibility: walk ? 'none' : 'visible' }} paint={{ 'line-color': GOLD.edge, 'line-opacity': paintIn(), 'line-width': painted(DASH.width * DASH.edge), 'line-dasharray': DASHES_EDGE }} />
+            <Layer id="guide-done-paint" type="line" minzoom={DASH.from} beforeId={FIRST_NAME} layout={{ ...cap, visibility: walk ? 'none' : 'visible' }} paint={{ 'line-color': colour, 'line-opacity': paintIn(), 'line-width': painted(DASH.width), 'line-dasharray': DASHES }} />
+            <Layer id="guide-done-prints" type="symbol" minzoom={DASH.from} beforeId={FIRST_NAME} layout={{ ...PRINTS.layout, visibility: walk ? 'visible' : 'none' }} paint={PRINTS.paint} />
+          </MapSource>
           {chase ? <MapLamps id="guide-lamps" lamps={lamps} night={look.night} bearing={turned} under={FIRST_NAME} /> : null}
-          <MapSource id="guide-turn" data={dot}><Layer id="guide-turn-dot" type="circle" paint={{ 'circle-color': look.travelEdge, 'circle-stroke-color': ink, 'circle-stroke-width': 4, 'circle-radius': 7, 'circle-pitch-alignment': 'map' }} /></MapSource>
+          <MapSource id="guide-turn" data={dot}><Layer id="guide-turn-dot" type="circle" paint={{ 'circle-color': edge, 'circle-stroke-color': ink, 'circle-stroke-width': 4, 'circle-radius': 7, 'circle-pitch-alignment': 'map' }} /></MapSource>
           <Marker id="guide-to" lngLat={to} anchor="bottom">
             <View style={{ alignItems: 'center' }}>
-              <View style={{ width: 46, height: 46, borderRadius: 23, backgroundColor: look.sun, borderWidth: 3, borderColor: look.travelEdge, alignItems: 'center', justifyContent: 'center' }}><Ionicons name="flag" size={22} color="#5A1508" /></View>
-              <View style={{ width: 5, height: 14, backgroundColor: look.travelEdge }} />
+              <View style={{ width: 46, height: 46, borderRadius: 23, backgroundColor: look.sun, borderWidth: 3, borderColor: edge, alignItems: 'center', justifyContent: 'center' }}><Ionicons name="flag" size={22} color="#5A1508" /></View>
+              <View style={{ width: 5, height: 14, backgroundColor: edge }} />
             </View>
           </Marker>
           {live && still && me ? <Marker id="guide-me" lngLat={me} anchor="center"><You m={walk ? walkerOf(mine) : mine.drive} heading={fix?.heading ?? null} color={ink} /></Marker> : null}

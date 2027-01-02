@@ -151,9 +151,12 @@ export function stepNav(p: RoutePlan, s: NavState, f: NavFix): NavState {
 
 /** Asking costs signal, battery and maybe money: wait longer each time, and stop after six. */
 export const MAX_ASKS = 6;
-export function wantsRoute(s: NavState, now: number): boolean {
-  if (s.phase !== 'off' || s.poor || s.goodAt == null || now - s.goodAt > STALE_MS || s.asks.length >= MAX_ASKS) return false;
+/** One the phone works out itself costs nobody anything: as often as they turn off, this long apart. Somebody who likes to wander turns off a lot. */
+const FREE_MS = 5_000;
+export function wantsRoute(s: NavState, now: number, free = false): boolean {
+  if (s.phase !== 'off' || s.poor || s.goodAt == null || now - s.goodAt > STALE_MS || (!free && s.asks.length >= MAX_ASKS)) return false;
   if (s.retryAt != null) return now >= s.retryAt;
+  if (free) return !s.asks.length || now - s.asks[s.asks.length - 1] >= FREE_MS;
   const last = s.asks[s.asks.length - 1];
   return last == null || now - last >= Math.min(300_000, 15_000 * 2 ** (s.asks.length - 1));
 }

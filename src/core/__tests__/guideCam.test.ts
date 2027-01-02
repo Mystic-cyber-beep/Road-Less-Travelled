@@ -40,6 +40,12 @@ describe('read at a glance, whichever poster it is', () => {
     for (let k = 0; k <= 0.9; k += 0.05) expect(contrast(g.skyText, at(k))).toBeGreaterThanOrEqual(4.4);
     expect(wayStandsOut(g)).toBe(true); expect(wayStandsOut(g, true)).toBe(true); expect(grounds(g)).toEqual(grounds(l));
   });
+  test.each(LOOKS.map((l) => [l.name, l] as const))('%s after sunset, as the main map is from six: the same', (_, day) => {
+    const { duskOf, GOLD } = require('../litMap') as typeof import('../litMap'), { wayAhead } = require('../guideCam') as typeof import('../guideCam'), g = glanceLook(duskOf(day)), at = (k: number) => (k < 0.55 ? mix(g.sky[0], g.sky[1], k / 0.55) : mix(g.sky[1], g.sky[2], (k - 0.55) / 0.45));
+    for (let k = 0; k <= 0.9; k += 0.05) expect(contrast(g.skyText, at(k))).toBeGreaterThanOrEqual(4.4);
+    expect(wayStandsOut(g)).toBe(true); expect(wayStandsOut(g, true)).toBe(true);
+    for (const l of [glanceLook(day), g]) expect(wayAhead(l).line).not.toBe(GOLD.road); // gold is only what is behind them
+  });
   test('only Red Earth is changed, and only its sky', () => {
     expect(LOOKS.filter((l) => glanceLook(l) !== l).map((l) => l.id)).toEqual(['red']);
     const red = LOOKS.find((l) => l.id === 'red')!; expect({ ...glanceLook(red), sky: 0 }).toEqual({ ...red, sky: 0 });

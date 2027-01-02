@@ -2,6 +2,7 @@ import { Moving, followCam } from './chase';
 import { LonLat, bearing, bearingDiff, haversine, projectToSegment } from './geo';
 import { RoadLamp, lampBeside } from './lampsAhead';
 import { NavState, NavView, RoutePlan } from './navigation';
+import { GOLD } from './litMap';
 import { Look, contrast, grounds, mix } from './posterMap';
 
 /** Where the leaning map looks while someone is guided: from behind them, along the road they're on. Pure; the lean and the turning are the chase view's own (core/chase.ts). */
@@ -64,5 +65,10 @@ export function glanceLook(l: Look): Look {
   }
   return l;
 }
-/** The way to go stands out from everything a road runs over, and from its own edge. */
-export const wayStandsOut = (l: Look, walk = false): boolean => { const c = walk ? l.travel.walking : l.travel.driving; return contrast(c, l.travelEdge) >= 4.5 && grounds(l).every((g) => contrast(c, g) >= 3); };
+/**
+ * The way still to go: by day the look's own strong colour; on a dark map a pale street that nobody has lit yet, for what is behind them
+ * turns gold, and the two must never be taken for each other.
+ */
+export const wayAhead = (l: Look, walk = false): { line: string; edge: string } => (l.night ? { line: '#FFF6E2', edge: GOLD.edge } : { line: walk ? l.travel.walking : l.travel.driving, edge: l.travelEdge });
+/** It stands out from everything a road runs over, and from its own edge. */
+export const wayStandsOut = (l: Look, walk = false): boolean => { const { line, edge } = wayAhead(l, walk); return contrast(line, edge) >= 4.5 && grounds(l).every((g) => contrast(line, g) >= 3); };
