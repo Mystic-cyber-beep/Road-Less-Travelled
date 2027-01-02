@@ -59,6 +59,24 @@ export async function exploredIdSet(userIds: string[]): Promise<Set<string>> {
   return new Set(rows.map((r) => r.piece_id));
 }
 
+/** How many pieces of each road (its two ends, "12-34") have been explored. Read a little at a time: all of a big history in one go (100,000 pieces) held the screen up. */
+export async function exploredCounts(userIds: string[], rest: () => Promise<void>, more: () => boolean = () => true): Promise<Map<string, number> | null> {
+  const db = await getDb(), n = new Map<string, number>(), ids = [...new Set(userIds)], PAGE = 4000, several = ids.length > 1;
+  const had = new Set<string>();
+  for (const [i, user] of ids.entries()) for (let after = ''; ;) {
+    const rows = await db.getAllAsync<{ piece_id: string }>('SELECT piece_id FROM explored WHERE user_id = ? AND piece_id > ? ORDER BY piece_id LIMIT ?', user, after, PAGE);
+    for (const { piece_id: id } of rows) {
+      if (i && had.has(id)) continue; // theirs from before they signed in, and again since
+      if (several && i < ids.length - 1) had.add(id);
+      const k = id.slice(0, id.lastIndexOf('-')); n.set(k, (n.get(k) ?? 0) + 1);
+    }
+    await rest(); if (!more()) return null;
+    if (rows.length < PAGE) break;
+    after = rows[rows.length - 1].piece_id;
+  }
+  return n;
+}
+
 export interface PersonStats {
   userId: string;
   uniqueKm: number;

@@ -11,6 +11,7 @@ import { useStatusBar } from '../../components/brand';
 import { Button, Chip, IconButton, Row, T, ToggleRow } from '../../components/ui';
 import { LonLat, haversine } from '../../core/geo';
 import { Rise } from '../../components/motion';
+import { Choice, stillWords, wayChooser } from '../../core/wayChoice';
 import { mapState } from '../../state/mapState';
 import { Route, planOf, awayWords, factWords, turnWords } from '../../core/navigation';
 import { Place } from '../../core/places';
@@ -50,20 +51,20 @@ export default function RoutePreview() {
     const at: LonLat = [Number(q.lon ?? NaN), Number(q.lat ?? NaN)];
     return realPlace(at) ? { name: q.name || 'the place you chose', lonlat: at, arrival: q.arrival } : onMap;
   }, [q.lat, q.lon, q.name, q.arrival, onMap]);
-  const [walk, setWalk] = useState(q.walk === '1');
   const [turns, setTurns] = useState(false);
   const [got, setGot] = useState<string | null>(null);
   const locked = useDriverLocked();
   const { height } = useWindowDimensions(), poster = useGuidePoster();
   const onMapNow = !locked && !!chosen, bar = (onMapNow ? poster.look.night : t.dark) ? 'light' : 'dark';
   useStatusBar(bar, t.dark ? 'light' : 'dark');
-  const [prefs, setPrefs] = useState<RoutePrefs>({});
   const [more, setMore] = useState(false);
   const place = useMemo(() => placeFromParam(q.place), [q.place]);
   const by = useMemo(() => routeProvider(), []);
-  const [route, setRoute] = useState<Route | null>(null);
   // where the phone works it out it starts by itself, so the page opens already looking
-  const [busy, setBusy] = useState(!!by?.onPhone), [from, setFrom] = useState<LonLat | null>(() => mapState.userPos);
+  const look = useRef<(c: Choice, signal: AbortSignal) => Promise<Route>>(async () => { throw new NoRoute('nobody'); });
+  const [way] = useState(() => wayChooser<Route>({ walk: q.walk === '1' }, !!by?.onPhone, (c, s) => look.current(c, s), (s) => setSeen(s))), [seen, setSeen] = useState(way.state);
+  const { choice, shown, busy, note } = seen, { walk } = choice, route = shown?.route ?? null;
+  const [from, setFrom] = useState<LonLat | null>(() => mapState.userPos);
   const [auto, setAuto] = useState(false);
   const [helper, setHelper] = useState(false);
   // the day the roads that came with the app are from
@@ -72,8 +73,7 @@ export default function RoutePreview() {
   const [problem, setProblem] = useState<string | null>(null);
   // no route in time, or no reception: their maps app instead, right here, with this place filled in
   const [instead, setInstead] = useState<{ saved: string | null; offline: boolean } | null>(null);
-  const ask = useRef<AbortController | null>(null);
-  useEffect(() => () => ask.current?.abort(), []);
+  useEffect(() => way.stop, []);
 
   // a checked car park or entrance, when this is a place that has one
   const trip = useMemo((): Trip | null => {
@@ -93,8 +93,10 @@ export default function RoutePreview() {
   // no way there at all, unless the part that is open has its own checked entrance
   const shut = !!closed && !wayToOpenPart(closed.place, closed.info);
   // they chose the place, and working it out here tells nobody
-  const findNow = useRef<(() => void) | null>(null);
-  useEffect(() => { if (!shut && by?.onPhone) findNow.current?.(); }, [walk]);
+  const begun = useRef(false), ready = !locked && !!trip;
+  useEffect(() => { if (!shut && by?.onPhone && ready && !begun.current) { begun.current = true; way.find(); } }, [ready]);
+  // the very same plan each time this page is drawn: a new one would move the map again, away from where they had it
+  const plan = useMemo(() => (route && trip ? planOf(route, trip.to) : null), [route, trip?.to[0], trip?.to[1]]);
   // the first time, once: what this is and isn't
   const [told, setTold] = useState(true);
   useEffect(() => { kvGet(TOLD, false).then(setTold).catch(() => {}); }, []);
@@ -114,38 +116,41 @@ export default function RoutePreview() {
     </View>
   );
 
-  const clear = () => { ask.current?.abort(); setBusy(false); setGot(null); setRoute(null); setProblem(null); setInstead(null); setTurns(false); };
-  const go = (on: boolean) => { if (on !== walk) { clear(); setWalk(on); } };
-  // changing your mind about the kind of road works it out again, once there's a route: here that tells nobody
-  const like = (p: RoutePrefs) => { const had = !!route; clear(); setPrefs(p); if (had && by?.onPhone) find(p); };
-  const find = async (p = prefs) => {
-    const c = (ask.current = new AbortController());
-    setBusy(true); setProblem(null); setInstead(null); setGot(null);
-    const began = Date.now(), slow = setTimeout(() => { if (!c.signal.aborted) setGot('Still getting the roads: the free road map is slow right now. You can wait, or use another maps app.'); }, SLOW_MS);
+  // the kind of way they'd like, at any time: where it is worked out here that tells nobody, so it is looked for at once
+  const like = (c: Partial<Choice>) => { setTurns(false); setGot(null); setProblem(null); setInstead(null); way.choose({ ...choice, ...c }, !!by?.onPhone); };
+  const find = () => { way.find(); };
+  look.current = async (c, signal) => {
+    setProblem(null); setInstead(null); setGot(null);
+    const had = !!way.state().shown, prefs: RoutePrefs = { fresh: c.fresh, dirt: c.dirt };
+    const began = Date.now(), slow = setTimeout(() => { if (!signal.aborted) setGot(had ? 'Still looking. The one on the map is the way you had.' : 'Still getting the roads: the free road map is slow right now. You can wait, or use another maps app.'); }, SLOW_MS);
     try {
       const from = await getHere({ fresh: true });
-      if (c.signal.aborted) return;
+      if (signal.aborted) throw new NoRoute('offline');
       setFrom((was) => (was && from && haversine(was, from) < 150 ? was : from)); // a small move is no reason to move the map
-      if (!from) { setProblem(await noLocationReason()); return; }
-      const r = await routeInTime({ from, to: trip.to, via, walk, prefs: p }, c.signal, by, undefined, Math.max(20_000, PATIENCE_MS - (Date.now() - began)));
-      if (c.signal.aborted) return;
-      setRoute(r);
-      if (by?.onPhone && !walk && !via.length) (require('../../services/phoneRoutes') as typeof import('../../services/phoneRoutes')).streetsBeside(r.line).catch(() => {});
-    } catch (e) {
-      if (c.signal.aborted) return;
-      setProblem(whyNoRoute(e, by, walk));
-      if (e instanceof NoRoute && (e.why === 'slow' || e.why === 'offline')) { setInstead({ saved: keptWords(e), offline: e.why === 'offline' }); toldNoRoute(e, Date.now() - began, mapsAppsFor(trip.to, walk, via)); }
-    } finally { clearTimeout(slow); if (!c.signal.aborted) { setBusy(false); setGot(null); } }
+      if (!from) { const why = await noLocationReason(); if (!signal.aborted && !had) setProblem(why); throw new NoRoute('offline'); }
+      let r: Route;
+      try { r = await routeInTime({ from, to: trip.to, via, walk: c.walk, prefs }, signal, by, undefined, Math.max(20_000, PATIENCE_MS - (Date.now() - began))); }
+      catch (e) {
+        // with a way on the map already, one line says so (stillWords): the other maps apps are below it as they were
+        if (!signal.aborted && !had) {
+          setProblem(whyNoRoute(e, by, c.walk));
+          if (e instanceof NoRoute && (e.why === 'slow' || e.why === 'offline')) { setInstead({ saved: keptWords(e), offline: e.why === 'offline' }); toldNoRoute(e, Date.now() - began, mapsAppsFor(trip.to, c.walk, via)); }
+        }
+        throw e;
+      }
+      if (!signal.aborted && by?.onPhone && !c.walk && !via.length) (require('../../services/phoneRoutes') as typeof import('../../services/phoneRoutes')).streetsBeside(r.line).catch(() => {});
+      return r;
+    } finally { clearTimeout(slow); if (!signal.aborted) setGot(null); }
   };
-  findNow.current = () => find();
-  const plan = route ? planOf(route, trip.to) : null, top = Math.round(height * 0.44);
-  const facts = route ? [route.unsealed ? `${route.unsealed < 950 ? fmtShort(Math.round(route.unsealed / 50) * 50) : fmtKm(route.unsealed)} unsealed` : null, prefs.fresh && route.fresh != null ? `${fmtKm(route.fresh)} you’ve never been on` : null].filter(Boolean).join(' · ') : '';
+  // what is said about the way on the map is about that one, until the next is there
+  const top = Math.round(height * 0.44), { fresh, dirt } = choice, old = !!route && busy;
+  const facts = route ? [route.unsealed ? `${route.unsealed < 950 ? fmtShort(Math.round(route.unsealed / 50) * 50) : fmtKm(route.unsealed)} unsealed` : null, shown!.choice.fresh && route.fresh != null ? `${fmtKm(route.fresh)} you’ve never been on` : null].filter(Boolean).join(' · ') : '';
   const byWay = via.flatMap((v) => v.name ?? []).join(', ');
   const others = route ? factWords({ about: route.about?.filter((f) => f !== 'unsealed') }) : null;
 
   return (
     <View style={{ flex: 1, backgroundColor: t.bg }}>
-      <GuideMap poster={poster} plan={plan} to={trip.to} walk={walk} height={top} under={26} finding={busy && !shut ? from : null} />
+      <GuideMap poster={poster} plan={plan} to={trip.to} walk={shown ? shown.choice.walk : walk} height={top} under={26} finding={busy && !shut && !route ? from : null} old={old} />
       <BackButton float />
       <ScrollView style={{ flex: 1, marginTop: -26, backgroundColor: t.bg, borderTopLeftRadius: 26, borderTopRightRadius: 26 }} contentContainerStyle={{ padding: 20, gap: 14, paddingBottom: shut || instead ? insets.bottom + 20 : 12 }}>
         <View accessible accessibilityLabel={`From where you are now, to ${trip.name}${byWay ? `, by way of ${byWay}` : ''}${trip.arrival ? `. Arriving at: ${trip.arrival}` : chosen.detail ? `, ${chosen.detail}` : ''}`} style={{ gap: 2 }}>
@@ -161,20 +166,21 @@ export default function RoutePreview() {
           </View>
         ) : null}
         {route ? (
-          <View accessible style={{ gap: 2 }}>
+          <View accessible style={{ gap: 2, opacity: old ? 0.45 : 1 }}>
             <T variant="displaySm">About {fmtDuration(route.duration * 1000)} · {fmtKm(route.distance)}</T>
             {facts ? <T style={{ fontWeight: '800' }}>{facts}</T> : null}
             {others ? <T variant="small">{others}</T> : null}
             {route.note ? <T variant="small">{route.note}</T> : null}
           </View>
         ) : null}
-        {route && !walk ? <ToggleRow title="A passenger has the phone" subtitle={helper ? 'Waze and Google Maps stay one tap away while you’re moving.' : 'Off: nothing can be pressed until the car stops.'} value={helper} onChange={setHelper} /> : null}
+        {route && !shown!.choice.walk ? <ToggleRow title="A passenger has the phone" subtitle={helper ? 'Waze and Google Maps stay one tap away while you’re moving.' : 'Off: nothing can be pressed until the car stops.'} value={helper} onChange={setHelper} /> : null}
         {shut ? null : <Row gap={8} style={{ flexWrap: 'wrap' }}>
-          <Chip big icon="car" label="Drive" selected={!walk} onPress={() => go(false)} /><Chip big icon="walk" label="Walk" selected={walk} onPress={() => go(true)} />
-          {by?.onPhone ? <Chip big icon="sparkles" label="Roads I’ve never been on" selected={!!prefs.fresh} onPress={() => like({ ...prefs, fresh: !prefs.fresh })} /> : null}
-          {by?.onPhone && !walk ? <Chip big icon="trail-sign" label="Dirt roads welcome" selected={!!prefs.dirt} onPress={() => like({ ...prefs, dirt: !prefs.dirt })} /> : null}
+          <Chip big icon="car" label="Drive" selected={!walk} onPress={() => like({ walk: false })} /><Chip big icon="walk" label="Walk" selected={walk} onPress={() => like({ walk: true })} />
+          {by?.onPhone ? <Chip big icon="sparkles" label="Roads I’ve never been on" selected={!!fresh} onPress={() => like({ fresh: !fresh })} /> : null}
+          {by?.onPhone && !walk ? <Chip big icon="trail-sign" label="Dirt roads welcome" selected={!!dirt} onPress={() => like({ dirt: !dirt })} /> : null}
         </Row>}
-        {prefs.dirt && !walk ? <T variant="small">Dirt can be rough, or closed after rain. The map can’t see today’s surface, so turn back if it doesn’t suit your car.</T> : null}
+        {note && route && !busy ? <View accessible accessibilityLiveRegion="polite"><T style={{ fontWeight: '800' }}>{stillWords(note)}</T></View> : null}
+        {dirt && !walk ? <T variant="small">Dirt can be rough, or closed after rain. The map can’t see today’s surface, so turn back if it doesn’t suit your car.</T> : null}
         {route ? (
           <View style={{ gap: 8 }}>
             <Button title={turns ? 'Hide the turns' : `See the ${route.steps.length} steps`} icon="list" size="sm" kind="ghost" onPress={() => setTurns(!turns)} />
@@ -218,8 +224,10 @@ export default function RoutePreview() {
       {/* always in reach, however much there is to read above it; and the other maps apps beside it from the first moment */}
       {shut || instead ? null : (
         <View style={{ paddingHorizontal: 20, paddingTop: 10, paddingBottom: insets.bottom + 12, gap: 8, backgroundColor: t.bg }}>
-          {!route && got ? <T variant="small" center>{got}</T> : null}
-          {route ? <Rise><Button title="Start" icon="navigate" kind="cta" size="xl" onPress={() => { kvSet(TOLD, true).catch(() => {}); startGuidance({ ...trip, prefs, helper: helper && !walk, ...(place ? { place } : {}) }, route, { by, auto }); router.push('/nav/guide'); }} /></Rise>
+          {got ? <T variant="small" center>{got}</T> : null}
+          {/* never the old way under a new choice: until it is ready this can't be pressed, and nothing around it moves */}
+          {old ? <Button title={walk !== shown!.choice.walk ? (walk ? 'Finding the way on foot' : 'Finding the way by car') : 'Finding the new way'} kind="cta" size="xl" disabled />
+            : route ? <Rise><Button title="Start" icon="navigate" kind="cta" size="xl" onPress={() => { kvSet(TOLD, true).catch(() => {}); startGuidance({ ...trip, prefs: { fresh, dirt }, helper: helper && !walk, ...(place ? { place } : {}) }, route, { by, auto }); router.push('/nav/guide'); }} /></Rise>
             : busy ? (from ? <View accessible accessibilityRole="progressbar" accessibilityLiveRegion="polite" accessibilityLabel="Finding the way" style={{ height: 1 }} /> : <T variant="small" center>Finding the way</T>)
             : by ? <Button title={problem ? 'Try again' : 'Show the route'} icon="map" size="xl" onPress={() => find()} /> : null}
           {by && !by.onPhone && !route ? <T variant="small">{`This tells ${by.name} where you are and where you’re going, once. Nobody else is told.`}</T> : null}

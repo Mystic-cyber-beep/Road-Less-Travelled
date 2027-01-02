@@ -62,6 +62,8 @@ interface Props {
   under?: number;
   /** the way is being worked out from here: until it is known, a soft line goes from here to the flag */
   finding?: LonLat | null;
+  /** another way is being looked for: this one stays where it is, fainter */
+  old?: boolean;
 }
 /** Low on the screen, so most of what's shown is what's coming. The map is simply taller than its window. */
 const LOW = 0.62;
@@ -71,7 +73,7 @@ const LOW = 0.62;
  * your own chosen vehicle or walker in front of you. The vehicle is an ordinary picture that stays put while
  * the phone's own map glides under it, so nothing has to be redrawn for it to move.
  */
-export const GuideMap = memo(function GuideMap({ poster, plan, to, walk, live, height, under = 0, finding = null }: Props) {
+export const GuideMap = memo(function GuideMap({ poster, plan, to, walk, live, height, under = 0, finding = null, old = false }: Props) {
   const { width } = useWindowDimensions(), { look } = poster, mine = useLook(), still = useReduceMotion(), { onDidFailLoadingMap } = useMapStyle();
   const cam = useRef<CameraRef>(null), at = useRef<Moving | null>(null), last = useRef(0);
   const [turned, setTurned] = useState(0);
@@ -127,8 +129,8 @@ export const GuideMap = memo(function GuideMap({ poster, plan, to, walk, live, h
         <Map style={{ flex: 1 }} mapStyle={poster.mapStyle} onDidFailLoadingMap={onDidFailLoadingMap} onDidFinishLoadingMap={veil.came} onRegionWillChange={between ? (e) => { if (e.nativeEvent.userInteraction) setMoved(true); } : undefined} logo={false} attribution={false} compass={false} scaleBar={false} touchRotate={false} touchPitch={false} dragPan={whole} touchZoom={whole}>
           <Camera ref={cam} initialViewState={start} />
           <MapSource id="guide-way" data={full}>
-            <Layer id="guide-way-edge" type="line" beforeId={FIRST_NAME} layout={cap} paint={{ 'line-color': edge, 'line-width': wide(1.5) }} />
-            <Layer id="guide-way-line" type="line" beforeId={FIRST_NAME} layout={cap} paint={{ 'line-color': ink, 'line-width': wide(1) }} />
+            <Layer id="guide-way-edge" type="line" beforeId={FIRST_NAME} layout={cap} paint={{ 'line-color': edge, 'line-opacity': old ? 0.35 : 1, 'line-width': wide(1.5) }} />
+            <Layer id="guide-way-line" type="line" beforeId={FIRST_NAME} layout={cap} paint={{ 'line-color': ink, 'line-opacity': old ? 0.45 : 1, 'line-width': wide(1) }} />
           </MapSource>
           <Images images={FEET} />
           {/* behind them: the street they have just driven, gold, with the paint down its middle in their own colour or their footprints, as on every other map */}
