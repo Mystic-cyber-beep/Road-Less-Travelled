@@ -86,6 +86,7 @@ const STRAYS = 3, STRAY_MS = 6_000; // this many readings over this long, so one
 const GONE = { n: 3, ms: 1_900, acc: 20, speed: 5, from: 10, vague: 1.2, turned: 60 };
 /** Not where the route turns more than this (degrees) from `back` metres behind to `ahead` metres on: one corner is about 90, hairpins, roundabouts and back lanes more. */
 const WINDING = { back: 50, ahead: 70, most: 130 };
+const STILL = 0.3;          // m/s
 export const THERE = 40;           // m from the place
 export const STALE_MS = 10_000;
 
@@ -156,6 +157,8 @@ export function stepNav(p: RoutePlan, s: NavState, f: NavFix): NavState {
   const fits = !!on && on.dist <= tolerance && facing(on) && !gone && !(s.phase === 'off' && away);
   if (fits) {
     next.along = Math.max(s.phase === 'waiting' ? 0 : s.along - 60, on!.along);
+    // the phone says it stands still, and it seems to be a few metres on or back: that is the reading, and following it swung the map to and fro at a corner
+    if (s.phase === 'following' && f.speed != null && f.speed < STILL && Math.abs(next.along - s.along) < Math.max(25, f.acc * 2)) next.along = s.along;
     next.strays = 0; next.strayAt = null; next.phase = 'following';
     if (s.phase === 'off') { next.missed = 0; next.retryAt = null; next.asks = s.asks.filter((t) => f.t - t < 600_000); }
     if (end - next.along < 25 && direct > THERE) return { ...next, phase: 'arrived', along: end, short: direct };

@@ -15,7 +15,7 @@ import { getSquares, squaresOn } from './roadSquares';
 import { Damaged, shippedRoads } from './shippedRoads';
 import { NoRoute, RoutePrefs, RouteProvider } from './routing';
 import { TRACING } from './trace';
-import { exploredIdSet } from './stats';
+import { exploredCounts } from './stats';
 
 /**
  * Routes worked out on the phone itself, so no route service exists to be told anything, and a wrong turn
@@ -225,7 +225,7 @@ function areaFor(from: LonLat, to: LonLat, walk: boolean, every = false): Area {
 }
 /** The last road map used, so a new route on the way is quick. */
 let kept: { id: string; g: WayGraph; area: Area; box: BBox; walk: boolean } | null = null;
-export const forgetPhoneRoads = () => { kept = null; };
+export const forgetPhoneRoads = () => { kept = null; roadsBeen = null; };
 export const keptRoads = (): WayGraph | null => kept?.g ?? null;
 const idOf = (a: Area, walk: boolean) => [walk ? 'w' : 'd', ...a.mid, '|', ...a.big, '|', ...[...a.full].sort()].join();
 
@@ -255,20 +255,24 @@ export async function streetsBeside(line: LonLat[]): Promise<void> {
 }
 
 /** How much of a road has been explored, from the 50 m pieces the app keeps (core/roads.ts names them by their two ends). */
-async function beenOn(): Promise<Wish['been']> {
-  const s = store.get(), n = new Map<string, number>();
-  for (const id of await exploredIdSet([s.me.id, 'local'])) { const k = id.slice(0, id.lastIndexOf('-')); n.set(k, (n.get(k) ?? 0) + 1); }
+let roadsBeen: { who: string; n: Map<string, number>; at: number } | null = null;
+/** `again`: on the way, as it was when they set off; a trip only counts once it is over. And as it was a moment ago, for somebody trying one choice after another. */
+async function beenOn(again = false, more?: () => boolean): Promise<Wish['been']> {
+  const who = store.get().me.id;
+  let n = roadsBeen?.who === who && (again || Math.abs(Date.now() - roadsBeen.at) < 120_000) ? roadsBeen.n : null;
+  if (!n) { n = await exploredCounts([who, 'local'], breather(WAITED_FOR), more); if (!n) return undefined; roadsBeen = { who, n, at: Date.now() }; }
+  const had = n;
   return (w, from, to) => {
     let all = 0, been = 0;
     for (let i = from; i < to; i++) {
       const parts = Math.max(1, Math.ceil(haversine(w.c[i], w.c[i + 1]) / 50)), a = w.n[i], b = w.n[i + 1];
-      all += parts; been += Math.min(parts, n.get(a < b ? `${a}-${b}` : `${b}-${a}`) ?? 0);
+      all += parts; been += Math.min(parts, had.get(a < b ? `${a}-${b}` : `${b}-${a}`) ?? 0);
     }
     return all ? been / all : 0;
   };
 }
-async function wishOf(p: RoutePrefs | undefined): Promise<Wish> {
-  const been = p?.fresh ? await beenOn() : undefined;
+async function wishOf(p: RoutePrefs | undefined, again = false, more?: () => boolean): Promise<Wish> {
+  const been = p?.fresh ? await beenOn(again, more) : undefined;
   return { ...(been ? { been } : {}), ...(p?.dirt ? { dirt: 'welcome' as const } : store.get().settings.allowUnsealed ? {} : { dirt: 'avoid' as const }) };
 }
 
@@ -299,8 +303,9 @@ export const phoneProvider: RouteProvider = {
 const routeOf: RouteProvider['route'] = async ({ from, to, heading, walk = false, again, prefs }, signal, onProgress) => {
   const far = haversine(from, to), most = (walk ? PHONE_KM.walk : PHONE_KM.drive) * 1000;
   if (far > most) throw new NoRoute('far');
-  const began = Date.now(), wish = walk ? (prefs?.fresh ? { been: await beenOn() } : {}) : await wishOf(prefs);
   const wanted = () => !signal?.aborted, unwanted = () => new NoRoute('offline');
+  const began = Date.now(), wish = walk ? (prefs?.fresh ? { been: await beenOn(again, wanted) } : {}) : await wishOf(prefs, again, wanted);
+  if (!wanted()) throw unwanted();
   const wayOn = async (g: WayGraph): Promise<PhoneWay | null> => { const w = await gently(phoneWaySlowly(g, from, to, { heading, wish, most: store.get().settings.maxDetour }), breather(WAITED_FOR), wanted); if (!wanted()) throw unwanted(); return w; };
   let area = areaFor(from, to, walk, !!(prefs?.fresh || prefs?.dirt)), gone = 0, noPaths = false, noRules = false, g: WayGraph;
   const get = async (a: Area) => {

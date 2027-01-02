@@ -122,7 +122,7 @@ describe('with directions in the app (test builds)', () => {
   test('the page says once that it is new, looks for the way at once, and has the other maps on it all along', () => {
     const src = require('fs').readFileSync(require('path').join(__dirname, '../../app/nav/preview.tsx'), 'utf8') as string;
     expect(src).toMatch(/don’t know about traffic or closed roads\. Follow the signs and the road first/);
-    expect(src).toMatch(/if \(!shut && by\?\.onPhone\) findNow/); expect(src).toMatch(/shut \|\| instead \? null : \([\s\S]{0,2500}mapsAppsFor\(trip\.to, walk, via\)/);
+    expect(src).toMatch(/if \(!shut && by\?\.onPhone && ready && !begun\.current\) \{ begun\.current = true; way\.find\(\)/); expect(src).toMatch(/shut \|\| instead \? null : \([\s\S]{0,2500}mapsAppsFor\(trip\.to, walk, via\)/);
   });
   test('an app chosen after Waze turned out to be missing is remembered: nobody is asked again', async () => {
     await nav.setNavApp(null);
