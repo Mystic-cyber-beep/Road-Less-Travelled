@@ -1,10 +1,11 @@
 import { sumDriveTime } from './driveTime';
 import { countsInTotals, daysOut, daysWords } from './lifeMapped';
 import { countOnce } from './overlap';
-import { fmtCount, fmtKm } from './units';
+import { StepDay, stepCount } from './stepDays';
+import { deviceLocale, fmtCount, fmtKm } from './units';
 
 interface Trip { started_at: number; ended_at: number | null; status: string; distance_m: number; activity: string; moving_ms?: number | null; est_ms?: number | null }
-export interface TopFact { id: 'today' | 'driving' | 'walking'; value: string; what: string; /** no trip at all */ none?: true }
+export interface TopFact { id: 'today' | 'steps' | 'driving' | 'walking'; value: string; what: string; /** no trip at all */ none?: true }
 /** The top of Journeys: one big line, and a few small ones under it. */
 export interface JourneysTop { headline: string; facts: TopFact[] }
 
@@ -26,6 +27,20 @@ export function journeysTop(shown: Trip[], any: boolean, now = Date.now()): Jour
   return { headline: m >= 500 ? `${fmtKm(m, 0).replace(' ', '\u00A0')} ${over}` : `${fmtCount(all.length)} ${all.length === 1 ? 'trip' : 'trips'} ${over}`, facts };
 }
 
-/** With no trip today there is no day to put its steps beside: they stand where "0 km today" would. `steps`: "4,210 steps", or nothing. */
-export const withToday = (facts: TopFact[], steps: string): TopFact[] =>
-  facts.map((f) => (f.id === 'today' && f.none && steps ? { ...f, value: steps.replace(/^at least /, '').replace(/ steps?$/, ''), what: steps.startsWith('at least') ? 'steps or more today' : 'steps today' } : f));
+/**
+ * Today's steps, as the phone counted them. `since`: counting began then. Nothing when it hasn't told of any: never a nought.
+ * `off`: no longer counted, so there may be more. `walks`: what today's recorded walks have by themselves.
+ */
+export function stepsToday(d: StepDay | undefined, { now = Date.now(), since = null, off = false, walks = 0 }: { now?: number; since?: number | null; off?: boolean; walks?: number } = {}): TopFact | null {
+  const { n, whole } = stepCount(d, now, walks);
+  if (n <= 0) return null;
+  const from = d && since != null && since > d.s + 60_000 && since < d.e ? since : null;
+  return { id: 'steps', value: fmtCount(n), what: off ? 'steps or more today' : from ? `steps since ${timeWords(from)}` : !whole ? 'steps or more today' : n === 1 ? 'step today' : 'steps today' };
+}
+export const timeWords = (t: number) => new Date(t).toLocaleTimeString(deviceLocale(), { hour: 'numeric', minute: '2-digit' }).replace(/[\u202f ]/g, '\u00A0');
+/** Today's steps with the others: after today's kilometres, or where "0 km today" would stand. */
+export const withToday = (facts: TopFact[], steps: TopFact | null): TopFact[] => {
+  if (!steps) return facts;
+  const i = facts.findIndex((f) => f.id === 'today'), cut = i >= 0 && facts[i].none ? 1 : 0, at = i < 0 ? 0 : i + 1 - cut;
+  return [...facts.slice(0, at), steps, ...facts.slice(at + cut)];
+};

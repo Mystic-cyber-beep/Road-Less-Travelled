@@ -5,7 +5,7 @@ import { BackHandler, FlatList, Keyboard, Platform, Pressable, ScrollView, TextI
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LonLat, haversine } from '../../core/geo';
 import { usePlaceSearch } from '../../hooks/usePlaceSearch';
-import { Area, Around, CREDIT_ROOM, KINDS, KindId, Listing, Spot, areaOf, around, boardFor, keepSpots, listed, openWith, viewFor } from '../../services/discoverMap';
+import { Area, Around, CREDIT_ROOM, KINDS, KindId, Listing, Spot, areaOf, around, boardFor, keepSpots, listed, openWith, spotArea, viewFor } from '../../services/discoverMap';
 import { getHere, lastKnownPlace, noLocationReason } from '../../services/exploreActions';
 import { feedLookUp } from '../../services/feedPlaces';
 import { useReports } from '../../services/placeReports';
@@ -32,8 +32,9 @@ onForget(() => { last = { near: null, spots: [], known: false }; });
 const SIDE = 16, LIP = 24, /** how many of the list come at once */ FEW = 6, /** and how many of their maps are drawn ahead */ SOON = 5;
 
 /**
- * Discover: one search box, one row of kinds, the map with photos standing on it, and one place to go. The words at its foot
+ * Discover: one search box, one row of kinds, the map with a mark on each place, and one place to go. The words at its foot
  * say there is more: under them is the list of all the places the map chose from. The search and the kinds stay where they are.
+ * A press on a mark opens its place; anywhere else on the map, the places become those near that spot, until they go back to their own.
  * A finger on the map moves the map, one on the place turns to the next, and anywhere else scrolls (the map keeps its own touches).
  */
 export function DiscoverFront({ more }: { more: () => void }) {
@@ -42,7 +43,9 @@ export function DiscoverFront({ more }: { more: () => void }) {
   const [me, setMe] = useState<LonLat | null>(() => mapState.userPos), [looked, setLooked] = useState(!!mapState.userPos), [finding, setFinding] = useState(false), [focused, setFocused] = useState(false);
   const [near, setNear] = useState<Around | null>(last.near), [noNear, setNoNear] = useState(false), [area, setArea] = useState<Area | null>(null), [kind, setKind] = useState<KindId | null>(null);
   const [view, setView] = useState<{ box: View4; zoom: number } | null>(null), [spots, setSpots] = useState<Spot[]>(last.spots), [on, setOn] = useState<string | null>(last.spots[0]?.id ?? null), [round, setRound] = useState(0), [fit, setFit] = useState<Spot[]>(last.spots), [bad, setBad] = useState<string[]>([]);
-  const [opened, setOpened] = useState(!!last.spots.length), [trouble, setTrouble] = useState<'slow' | 'failed' | null>(null), [tries, setTries] = useState(0);
+  const [opened, setOpened] = useState(!!last.spots.length), [trouble, setTrouble] = useState<'slow' | 'failed' | 'none' | null>(null), [tries, setTries] = useState(0);
+  /** round the spot they pressed: whose places are shown, and how many of them are close to it; and whether they have moved the map since */
+  const [close1, setClose1] = useState<{ area: Area; kind: KindId | null; near: number | null } | null>(null), [moved, setMoved] = useState(false);
   const [all, setAll] = useState<{ l: Listing; rows: Spot[]; kind: KindId | null; area: string | null; view: boolean } | null>(null), page = useRef<ComponentRef<typeof FlatList<Spot>>>(null), rowsNow = useRef<Spot[]>([]), asking = useRef(false);
   const [q, setQ] = useState(''), [typing, setTyping] = useState(false), box = useRef<ComponentRef<typeof TextInput>>(null), pager = useRef<ComponentRef<typeof ScrollView>>(null), open = useRef(on), now = useRef(spots), stays = useRef<string[]>(spots.map((x) => x.id)), asked = useRef('|'), nearFor = useRef('');
   open.current = on; now.current = spots; rowsNow.current = all?.rows ?? [];
@@ -57,7 +60,7 @@ export function DiscoverFront({ more }: { more: () => void }) {
   useEffect(() => nav.addListener('tabPress' as any, top), [nav]);
 
   // the map is as tall as the page leaves it. What is under it only ever grows, so the map doesn't jump about from place to place
-  const [topH, setTopH] = useState(insets.top + 194), [panelH, setPanelH] = useState(0);
+  const [topH, setTopH] = useState(insets.top + 194), [panelH, setPanelH] = useState(0), [saidH, setSaidH] = useState(56);
   // on a small phone, or with large text, the reason to go is left to the place's own page, so there is still a map.
   // With both, so is the pin button: it is on that page too
   const body = height - topH, small = (body - clear) / Math.min(1.4, fontScale) < 400, cardH = small ? 92 /* its photo; longer words make it taller */ : Math.round(152 * Math.max(1, Math.min(1.4, fontScale)));
@@ -99,13 +102,14 @@ export function DiscoverFront({ more }: { more: () => void }) {
     // what they are looking at stays, and so does the map, when it is only that more is known
     const was = now.current, stay = !fresh && !view && !area && open.current ? [open.current, ...stays.current.filter((x) => x !== open.current)] : undefined;
     boardFor({ near: noNear ? null : near, me, area, at, kind, size, stay, ...(stay ? { seen: viewFor(fit, size) } : {}), ...(view ? { view: { ...view, keep: open.current ?? undefined } } : {}) }, () => !live).then(async ({ spots: l, list: under }) => {
-      if (!live || (!l.length && was.length)) return; // nothing where they have moved it: what was there stays below
+      if (!live || (!l.length && was.length && !area?.spot)) return; // nothing where they have moved it: what was there stays below
       // the list under it is ready with it. When it is only that more is known, those already in it keep their places
       const had = rowsNow.current;
       if (under && !fresh && !view) { const old = had.map((x) => under.rows.find((y) => y.p.id === x.id)).filter((x): x is Listing['rows'][number] => !!x); under.rows = [...old, ...under.rows.filter((x) => !old.includes(x))]; under.far = under.rows.findIndex((x) => x.far); }
       const firstFew = under ? await listed(under, 0, fresh || view ? FEW : Math.max(FEW, had.length), () => !live) : [];
       if (!live) return;
-      if (!l.length) { setTrouble('failed'); return; }
+      if (area?.spot) setClose1({ area, kind, near: under?.near === undefined ? 0 : under.near });
+      if (!l.length) { if (area?.spot) { asked.current = what; setSpots([]); setAll(null); setTrouble('none'); } else setTrouble('failed'); return; }
       const held = !fresh || !!view, old = held ? was.map((x) => l.find((y) => y.id === x.id)).filter((x): x is Spot => !!x) : [], list = [...old, ...l.filter((x) => !old.includes(x))];
       const kept = held && list.some((x) => x.id === open.current), first = kept ? open.current! : list[0].id;
       asked.current = what; stays.current = list.map((x) => x.id); setTrouble(null);
@@ -147,8 +151,9 @@ export function DiscoverFront({ more }: { more: () => void }) {
   const search = usePlaceSearch(q, { me, ask: feedLookUp, off: !typing });
   const done = () => { setTyping(false); setQ(''); box.current?.blur(); Keyboard.dismiss(); };
   useEffect(() => { if (!typing) return; const b = BackHandler.addEventListener('hardwareBackPress', () => { done(); return true; }); return () => b.remove(); }, [typing]);
+  const nearSpot = (p: LonLat) => { if (typing) done(); setTrouble(null); setView(null); setMoved(false); setArea(spotArea(p)); };
   const nearMe = async (ask: boolean) => {
-    if (view) asked.current = ''; // they moved the map away: it goes back
+    if (view || area?.spot) asked.current = ''; // they moved the map away: it goes back
     setArea(null); setView(null);
     if (!ask || finding) return;
     setFinding(true);
@@ -159,12 +164,25 @@ export function DiscoverFront({ more }: { more: () => void }) {
   };
   const pick = (id: string) => { const i = shown.findIndex((x) => x.id === id); setOn(id); pager.current?.scrollTo({ x: Math.max(0, i) * width, animated: false }); };
 
+  // said over the map while it is about the spot they pressed, with the way back
+  const at1 = close1 && close1.area === area && close1.kind === kind ? close1 : null, what1 = KINDS.find((k) => k.id === kind)?.title.toLowerCase();
+  const said = !area?.spot ? null : trouble === 'failed' ? 'Your spot' : !at1 ? 'Looking near your spot' : at1.near === 0 ? `No ${what1 ?? 'places'} near your spot.${empty ? '' : ' These are the nearest.'}` : `${KINDS.find((k) => k.id === kind)?.title ?? 'Places'} near your spot`;
+
+  // on a low map it would hide the map: there it stands under it
+  const low = mapH < 200, about = said ? <View onLayout={(e) => setSaidH(Math.round(e.nativeEvent.layout.height) + 8)} style={{ ...(low ? { marginHorizontal: SIDE } : { position: 'absolute', left: 8, right: 8, top: 8 }), minHeight: 48, borderRadius: 16, backgroundColor: t.card, flexDirection: 'row', alignItems: 'center' }}>
+        <View testID="discover-spot" accessible accessibilityLiveRegion="polite" style={{ flex: 1, paddingLeft: 14, paddingVertical: 6 }}><T cap={1.3} style={{ fontSize: 16, lineHeight: 20, fontWeight: '800' }}>{said}</T></View>
+        <Pressable testID="discover-near-me" onPress={() => nearMe(true)} accessibilityRole="button" accessibilityLabel="Back to places near me" style={({ pressed }) => ({ minHeight: 48, paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center', gap: 6, opacity: pressed ? 0.6 : 1 })}>
+          <Ionicons name="locate" size={20} color={t.primary} />
+          <T cap={1.3} color={t.primary} style={{ fontSize: 16, lineHeight: 20, fontWeight: '800' }}>Near me</T>
+        </Pressable>
+      </View> : null;
+
   return (
     <View style={{ flex: 1, backgroundColor: t.bg }}>
       <View onLayout={(e) => setTopH(Math.round(e.nativeEvent.layout.height))} style={{ paddingTop: insets.top + PAGE_TOP, paddingBottom: 12, gap: 12, overflow: 'hidden' }}>
         <PageSky words={topH} />
         <View style={{ paddingHorizontal: SIDE, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-          <SearchBox box={box} q={q} name={area?.name ?? null} typing={typing} busy={typing && search.state === 'busy'} finding={finding} onType={setQ} onFocus={() => { setQ(''); setTyping(true); }} onSearch={() => { if (q.trim().length > 1) search.press(); else done(); }}
+          <SearchBox box={box} q={q} name={area ? (area.spot ? 'Your spot' : area.name) : null} typing={typing} busy={typing && search.state === 'busy'} finding={finding} onType={setQ} onFocus={() => { setQ(''); setTyping(true); }} onSearch={() => { if (q.trim().length > 1) search.press(); else done(); }}
             onClear={() => { const was = typing; done(); if (!was) nearMe(false); }} onHere={() => nearMe(true)} />
           <SquareButton icon="ellipsis-horizontal" label="More: your lists, and save a place" testID="discover-more" onPress={() => { done(); more(); }} />
         </View>
@@ -176,7 +194,7 @@ export function DiscoverFront({ more }: { more: () => void }) {
         </Pressable>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingHorizontal: SIDE, gap: 8 }}>
           {KINDS.map((k) => { const yes = kind === k.id; return (
-            <Pressable key={k.id} testID={`discover/${k.id}`} onPress={() => { done(); setView(null); setKind(yes ? null : k.id); }} accessibilityRole="button" accessibilityLabel={k.title} accessibilityState={{ selected: yes }}
+            <Pressable key={k.id} testID={`discover/${k.id}`} onPress={() => { done(); setView(null); setMoved(false); setKind(yes ? null : k.id); }} accessibilityRole="button" accessibilityLabel={k.title} accessibilityState={{ selected: yes }}
               style={({ pressed }) => ({ minHeight: 48, justifyContent: 'center', paddingHorizontal: 10, borderRadius: 14, backgroundColor: yes ? t.primary : t.card, opacity: pressed ? 0.8 : 1 })}>
               <T cap={1.4} color={yes ? t.primaryText : t.text} style={{ fontSize: 16, lineHeight: 21, fontWeight: '800' }}>{k.title}</T>
             </Pressable>
@@ -188,9 +206,11 @@ export function DiscoverFront({ more }: { more: () => void }) {
           initialNumToRender={2} maxToRenderPerBatch={2} windowSize={5} removeClippedSubviews={false /* the map in its header is never taken down */} onEndReached={nextFew} onEndReachedThreshold={1.2} onViewableItemsChanged={inView}
           ListHeaderComponent={<>
             <View onTouchStart={ios ? () => { touched.current = true; } : undefined}>
-              <PostcardMap me={me} start={me ? { center: me, zoom: 9 } : { center: mapState.center, zoom: Math.min(9, mapState.zoom) }} spots={shown} on={s?.id ?? null} round={round} fit={fit} held={!!view} size={{ width, height: mapH }} foot={LIP} onPick={pick} onMoved={(b, zoom) => setView({ box: [b[0], b[1] + ((b[3] - b[1]) * (LIP + CREDIT_ROOM)) / mapH /* none behind the makers' names, or under the place below */, b[2], b[3]], zoom })} onFailed={failed} />
+              <PostcardMap me={me} start={me ? { center: me, zoom: 9 } : { center: mapState.center, zoom: Math.min(9, mapState.zoom) }} spots={shown} on={s?.id ?? null} round={round} fit={fit} held={!!view || (!!area?.spot && moved)} size={{ width, height: mapH }} foot={LIP} pin={area?.spot ? area.lonlat : null} top={at1 && !low ? saidH : 0} onPick={pick} onSpot={nearSpot} onMoved={(b, zoom) => (area?.spot ? setMoved(true) /* to look round: the places stay those near the spot */ : setView({ box: [b[0], b[1] + ((b[3] - b[1]) * (LIP + CREDIT_ROOM)) / mapH /* none behind the makers' names, or under the place below */, b[2], b[3]], zoom }))} />
+              {low ? null : about}
             </View>
-            <View onLayout={(e) => { const h = Math.round(e.nativeEvent.layout.height); setPanelH((was) => Math.max(was, h)); }} style={{ marginTop: -LIP, minHeight: panelH, backgroundColor: t.bg, borderTopLeftRadius: LIP, borderTopRightRadius: LIP, paddingTop: 16, gap: 12 }}>
+            <View onLayout={(e) => { const h = Math.round(e.nativeEvent.layout.height) - (low && said ? saidH + 4 : 0); setPanelH((was) => Math.max(was, h)); }} style={{ marginTop: -LIP, minHeight: panelH, backgroundColor: t.bg, borderTopLeftRadius: LIP, borderTopRightRadius: LIP, paddingTop: 16, gap: 12 }}>
+              {low ? about : null}
               {s ? <>
                 <ScrollView ref={pager} horizontal pagingEnabled showsHorizontalScrollIndicator={false} scrollEventThrottle={32} onScroll={(e) => { const x = shown[Math.round(e.nativeEvent.contentOffset.x / width)]; if (x && x.id !== open.current) setOn(x.id); }}>
                   {shown.map((x) => <View key={x.id} style={{ width, paddingHorizontal: SIDE }}><OnePlace s={x} width={width - SIDE * 2} small={small} tall={cardH} open={x.id === s.id} onFailed={() => failed(x.id)} /></View>)}
@@ -200,7 +220,7 @@ export function DiscoverFront({ more }: { more: () => void }) {
                   {s.place && !(small && fontScale > 1.4) ? <PinButton compact onLight source={{ kind: 'place', place: s.place }} style={{ width: 60, height: 60, borderRadius: 18, backgroundColor: c.soft }} ink={c.ink} savedInk={t.accentText} /> : null}
                 </View>
               </> : <View style={{ paddingHorizontal: SIDE, minHeight: cardH + 76, justifyContent: 'center', gap: 14 }}>
-                {trouble ? <><Words size={25}>{trouble === 'slow' ? 'This is taking a while' : 'We couldn’t find places just now'}</Words><Go title="Try again" icon="refresh" onPress={again} /></> : null}
+                {trouble === 'none' ? <Words size={25}>We don’t have any we can send you to from there</Words> : trouble ? <><Words size={25}>{trouble === 'slow' ? 'This is taking a while' : 'We couldn’t find places just now'}</Words><Go title="Try again" icon="refresh" onPress={again} /></> : null}
               </View>}
             </View>
             {heading ? <View style={{ minHeight: peek, paddingHorizontal: SIDE, paddingBottom: 10 }}>

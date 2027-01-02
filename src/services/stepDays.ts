@@ -1,6 +1,6 @@
 import { Platform } from 'react-native';
 import { bounded } from '../core/bounded';
-import { STEP_DAYS, StepAsk, StepBook, StepDays, beginSteps, joinStepDays, midnight, readStepDays, stepAsks, stepKey, withSteps } from '../core/stepDays';
+import { STEP_DAYS, StepAsk, StepBook, StepDays, StepsHow, beginSteps, joinStepDays, midnight, readStepDays, stepAsks, stepKey, withSteps } from '../core/stepDays';
 import { kvGet, kvSet, uuid } from '../data/db';
 import { isDeleting } from '../data/deleting';
 import { store } from '../state/store';
@@ -109,6 +109,18 @@ export async function stopStepDays() {
 
 /** The days written down, as they are. */
 export const stepDays = async (): Promise<StepDays> => (await book().catch(() => null))?.days ?? {};
+/** For the top of Journeys. `since`: when counting began, where nothing from before then is in the day. `quiet`: what they don't want to be told again. */
+export interface StepsNow { how: StepsHow; since: number | null; quiet: StepsHow[] }
+const QUIET = 'steps:quiet';
+export async function stepsNow(): Promise<StepsNow> {
+  const [can, b, quiet] = await Promise.all([(require('./steps') as typeof import('./steps')).stepsReady(), book(), kvGet<StepsHow[]>(QUIET, [])]);
+  const how: StepsHow = can !== 'on' ? can : state === 'ok' ? 'on' : state === 'no-permission' ? 'blocked' : state;
+  return { how, since: how === 'on' && b?.mark && !b.had ? b.at : null, quiet };
+}
+/** They want to know again: they have just asked for steps here. */
+export const tellSteps = () => kvSet(QUIET, []);
+export async function quietSteps(how: StepsHow) { const had = await kvGet<StepsHow[]>(QUIET, []); if (!had.includes(how)) await kvSet(QUIET, [...had, how]); }
+
 /** Days from a file of theirs, put with those here. */
 export async function restoreStepDays(x: unknown) {
   const days = readStepDays(x), b = await book();
