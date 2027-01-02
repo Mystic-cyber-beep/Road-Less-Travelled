@@ -1,11 +1,13 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router, useLocalSearchParams } from 'expo-router';
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, FlatList, Keyboard, Pressable, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BigRow, Divider, T } from '../components/ui';
 import { LonLat, haversine } from '../core/geo';
-import { NEAR } from '../core/nearWords';
+import { dietWords, partHead } from '../core/eat';
+import { NEAR, readAsked } from '../core/nearWords';
+import { useFoodNeeds } from '../components/FoodNeeds';
 import { fmtKm } from '../core/units';
 import { SearchHelp } from '../components/SearchHelp';
 import { usePlaceSearch } from '../hooks/usePlaceSearch';
@@ -13,7 +15,7 @@ import { getHere, noLocationReason } from '../services/exploreActions';
 import { OwnPlace, OwnPlaces, ownPlaces, setOwnPlace } from '../services/ownPlaces';
 import { searchCatalogue } from '../services/catalogue';
 import { FoundPlace, whereIs } from '../services/placeSearch';
-import { mapState } from '../state/mapState';
+import { lookingAway, mapState } from '../state/mapState';
 import { store, toast } from '../state/store';
 import { radius, useTheme } from '../theme';
 
@@ -29,7 +31,11 @@ export default function SearchScreen() {
   const [here, setHere] = useState<LonLat | null>(me);
   /** choosing where home or work is */
   const [setting, choosing] = useState<'home' | 'work' | null>(null), [own, setOwn] = useState<OwnPlaces>({});
-  const at = me ?? here, { found, state, note, asked, press, justChanged } = usePlaceSearch(q, { me: at, near: at ?? (mapState.zoom >= 4 ? mapState.center : null), things: !setting });
+  // somewhere to eat: round them, unless the map is looking somewhere they aren't
+  const at = me ?? here, eating = useMemo(() => !setting && !!readAsked(q).near?.what.eat, [q, setting]), away = eating && lookingAway(at, mapState);
+  const { found, state, note, asked, needs, press, justChanged } = usePlaceSearch(q, { me: at, near: away ? mapState.center : at ?? (mapState.zoom >= 4 ? mapState.center : null), round: away, things: !setting });
+  const [set] = useFoodNeeds(), was = useRef(set);
+  useEffect(() => { if (was.current !== set) { was.current = set; if (eating) press(); } }, [set]); // changed in Profile, and back here
   useEffect(() => { ownPlaces().then(setOwn); }, []);
   const saveOwn = async (p: { lonlat: LonLat; detail: string }) => {
     const which = setting!;
@@ -44,8 +50,8 @@ export default function SearchScreen() {
     if (setting) { saveOwn({ lonlat: p.lonlat, detail: [p.name, p.detail].filter(Boolean).join(', ') }); return; }
     go(p);
   };
-  const go = (p: Pick<FoundPlace, 'name' | 'lonlat'> & Partial<Pick<FoundPlace, 'detail' | 'bbox'>>) => {
-    store.set({ destination: { name: p.name, detail: p.detail ?? '', lonlat: p.lonlat, bbox: p.bbox } });
+  const go = (p: Pick<FoundPlace, 'name' | 'lonlat'> & Partial<Pick<FoundPlace, 'detail' | 'bbox' | 'id' | 'osm' | 'eats'>>) => {
+    store.set({ destination: { name: p.name, detail: p.detail ?? '', lonlat: p.lonlat, bbox: p.bbox, ...(p.eats && p.id ? { eat: { id: p.osm ? `osm:${p.osm.type[0].toLowerCase()}${p.osm.id}` : p.id, eats: p.eats } } : {}) } });
     if (from) router.dismissTo('/'); else router.back();
   };
   // before anything is typed: a few checked places close by, one of each kind
@@ -90,6 +96,12 @@ export default function SearchScreen() {
         data={found.list}
         keyExtractor={(p) => p.id}
         ItemSeparatorComponent={() => <View style={{ marginLeft: 64 }}><Divider /></View>}
+        ListHeaderComponent={eating && state !== 'busy' ? (
+          <Pressable testID="eat-needs" onPress={() => router.push({ pathname: '/settings/[page]', params: { page: 'food' } })} accessibilityRole="button" accessibilityLabel={set.length ? `What you can eat: ${dietWords(set)}. Change` : 'Vegan, vegetarian or gluten-free? Set it once'}
+            style={({ pressed }) => [{ minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 20 }, pressed && { opacity: 0.6 }]}>
+            <Ionicons name="options-outline" size={20} color={t.primary} /><T style={{ flex: 1, fontWeight: '700' }}>{set.length ? cap(dietWords(set)) : 'Vegan, vegetarian, gluten-free?'}</T><T variant="small" color={t.primary} style={{ fontWeight: '800' }}>{set.length ? 'Change' : 'Set'}</T>
+          </Pressable>
+        ) : undefined}
         ListEmptyComponent={
           setting && q.trim().length < 2 ? (
             <View style={{ paddingHorizontal: 20, paddingTop: 8, gap: 6 }}>
@@ -102,6 +114,7 @@ export default function SearchScreen() {
             <View style={{ paddingHorizontal: 20, paddingTop: 8, gap: 6 }}>
               <T style={{ fontFamily: 'Barlow_700Bold', fontSize: 30, lineHeight: 34 }}>Where would you love to go?</T>
               <T>Anywhere in the world. We’ll show you the roads around it you’ve been down, and the way there.</T>
+              <BigRow testID="search-eat" icon="restaurant" title="Where can I eat?" onPress={() => { Keyboard.dismiss(); setQ('Where can I eat?'); }} />
               {(['home', 'work'] as const).map((w) => own[w] ? <BigRow key={w} icon={OWN_ICON[w]} title={NAMED[w]} sub={awayFrom(at, own[w]!.lonlat)} onPress={() => go({ name: NAMED[w], lonlat: own[w]!.lonlat, detail: own[w]!.detail })} /> : null)}
               {own.home ? null : <BigRow icon="home" title="Add home" sub="Then type “home” to go there" onPress={() => askOwn('home')} />}
               {near.length ? <T variant="label" style={{ marginTop: 14 }}>Not far from you</T> : null}
@@ -112,25 +125,29 @@ export default function SearchScreen() {
             </View>
           ) : undefined
         }
-        renderItem={({ item }) => {
+        renderItem={({ item, index }) => {
+          const head = item.part && item.part !== found.list[index - 1]?.part ? partHead(item.part, needs) : null;
           const where = whereIs(item, item.distance != null ? `${fmtKm(item.distance)} away` : null);
-          return (
-            <Pressable onPress={() => choose(item)} accessibilityRole="button" accessibilityLabel={`Go to ${item.name}${where ? `, ${where.replace(/ · /g, ', ')}` : ''}${item.close ? '. Similar name' : ''}`} style={({ pressed }) => [{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingVertical: 12, gap: 14 }, pressed && { backgroundColor: t.cardAlt }]}>
+          const row = (
+            <Pressable onPress={() => choose(item)} accessibilityRole="button" accessibilityLabel={`Go to ${item.name}${where ? `, ${where.replace(/ · /g, ', ')}` : ''}${item.close ? '. Similar name' : ''}${item.part === 'ask' ? '. Doesn’t say. Ring first' : ''}`} style={({ pressed }) => [{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingVertical: 12, gap: 14 }, pressed && { backgroundColor: t.cardAlt }]}>
               <View style={{ width: 36, height: 36, borderRadius: 18, backgroundColor: t.cardAlt, alignItems: 'center', justifyContent: 'center' }}>
                 <Ionicons name={item.saved ? 'pin' : item.near ? nearIcon(item.kind) : iconFor(item.kind)} size={18} color={t.primary} />
               </View>
               <View style={{ flex: 1, minWidth: 0 }}>
                 <T style={{ fontWeight: '600' }} numberOfLines={3}>{item.name}</T>
                 {where ? <T variant="small" numberOfLines={3}>{where}</T> : null}
+                {item.says ? <T variant="small" color={t.text}>{item.says}</T> : null}
               </View>
             </Pressable>
           );
+          return head ? <View testID={`eat-${item.part}`}><T header variant="displaySm" style={{ paddingHorizontal: 20, paddingTop: index ? 22 : 8, paddingBottom: 4 }}>{head}</T>{row}</View> : row;
         }}
       />
     </View>
   );
 }
 
+const cap = (s: string) => s[0].toUpperCase() + s.slice(1);
 const NAMED = { home: 'Home', work: 'Work' } as const, OWN_ICON = { home: 'home', work: 'briefcase' } as const;
 const awayFrom = (at: LonLat | null, p: LonLat) => (at ? `${fmtKm(haversine(at, p))} away` : undefined);
 const nearIcon = (kind: string): any => NEAR.find((k) => k.id === kind)?.icon ?? 'location';

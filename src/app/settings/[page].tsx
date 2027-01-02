@@ -25,7 +25,10 @@ import { photoStats } from '../../services/placeGallery';
 import { firstsOn, setFirsts } from '../../services/smallSteps';
 import { disableSteps, enableSteps, stepsEnabled } from '../../services/steps';
 import { STEPS_SAY, stepsNote } from '../../services/stepDays';
-import { useApp } from '../../state/store';
+import { NeedsPicker, useFoodNeeds } from '../../components/FoodNeeds';
+import { Diet, KITCHEN, dietWords } from '../../core/eat';
+import { foodNeeds, setFoodNeeds } from '../../services/foodNeeds';
+import { toast, useApp } from '../../state/store';
 import { ALWAYS_DARK, BIG_FONT, PALETTES, PaletteId, ROAD_COLORS, ThemePref, colorName, themeFor, useTheme } from '../../theme';
 
 /** Everything behind Profile: a page for each of its rows, and two more (maps, help) one row further in (profilePages.test.ts lists what lives where). */
@@ -49,6 +52,7 @@ const PAGES = {
   family: ['Family', Family],
   map: ['Maps and distances', Maps],
   privacy: ['Account and privacy', Privacy],
+  food: ['What you can eat', Food],
   help: ['Help', Help],
 } as const satisfies Record<string, readonly [string, () => ReactNode]>;
 
@@ -218,7 +222,7 @@ function Maps() {
 }
 
 function Privacy() {
-  const cloud = useApp((s) => s.cloud), notes = cloud.signedIn && cloud.backup ? backupWords(cloud.backup).notes : [];
+  const cloud = useApp((s) => s.cloud), notes = cloud.signedIn && cloud.backup ? backupWords(cloud.backup).notes : [], [needs] = useFoodNeeds();
   useFocusEffect(React.useCallback(() => { countBackup().catch(() => {}); }, []));
   return (
     <>
@@ -226,8 +230,23 @@ function Privacy() {
       <ListItem icon="cloud-upload" title="Account and backup" onPress={() => router.push('/account')}
         subtitle={cloud.signedIn ? backupLine(cloud.email, cloud.backup) : cloud.configured ? 'Not signed in: your data is only on this phone' : 'Set up free cloud backup'} />
       <ListItem icon="shield-checkmark" title="Privacy and your data" subtitle="Save a copy, bring one back, delete trips or your account" onPress={() => router.push('/privacy')} />
+      <ListItem icon="restaurant" title="What you can eat" subtitle={needs.length ? upper(dietWords(needs)) : 'Vegan, vegetarian or gluten-free'} onPress={() => router.push({ pathname: '/settings/[page]', params: { page: 'food' } })} />
       <ListItem icon="help-buoy" title="Help" subtitle="Questions, a trip that didn’t record, and which version this is" onPress={() => router.push({ pathname: '/settings/[page]', params: { page: 'help' } })} />
     </>
+  );
+}
+
+const upper = (s: string) => s[0].toUpperCase() + s.slice(1);
+/** Asked once when setting up (app/onboarding.tsx), and changed here. */
+function Food() {
+  const [needs, show] = useFoodNeeds();
+  const change = (l: Diet[]) => { show(l); setFoodNeeds(l).catch(() => { toast('That couldn’t be saved', 'alert-circle'); foodNeeds().then(show); }); };
+  return (
+    <View style={{ gap: 14, paddingTop: 6 }}>
+      <NeedsPicker needs={needs} onChange={change} />
+      <T>{needs.length ? `${upper(dietWords(needs))}. “Where can I eat?” on the map keeps to this.` : '“Where can I eat?” on the map shows everything.'} It stays on this phone.</T>
+      {needs.includes('gluten_free') ? <T>{KITCHEN} If you have coeliac disease, always ask.</T> : null}
+    </View>
   );
 }
 

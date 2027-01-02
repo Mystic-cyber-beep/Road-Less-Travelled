@@ -4,6 +4,7 @@ import { LonLat, haversine } from './geo';
 import { PLACE_KINDS, Place, PlaceKind, THEMED_KINDS, isChain, placeLabel } from './places';
 import { baseName, samePlace } from './canonical';
 import { dayName, dayState } from './hours';
+import { Diet, DietTags, canAll } from './eat';
 import { fmtKm } from './units';
 
 /**
@@ -19,7 +20,6 @@ import { fmtKm } from './units';
 
 export type OutingTime = 'short' | 'half' | 'day';
 export type Interest = 'hills' | 'scenic' | 'coast' | 'views' | 'water' | 'bush' | 'picnic' | 'history' | 'gardens' | 'thrift' | 'food' | 'cafes' | 'markets';
-export type Diet = 'vegan' | 'vegetarian' | 'gluten_free';
 export type Effort = 'easy' | 'moderate' | 'active';
 
 export interface OutingPrefs {
@@ -35,13 +35,14 @@ export interface OutingPrefs {
   surprise?: boolean;
   /** the day of the outing (ms, local): op shops, markets and cafés known to be closed that day are left out */
   day?: number;
-  /** cafés: only those the map says serve this (optional, private, never sent anywhere) */
+  /** cafés: only those the map says serve all of these (optional, private, never sent anywhere). Empty: any café, said out loud */
+  diets?: Diet[];
+  /** older saved choice, one at most: still read */
   diet?: Diet;
 }
 
-export const DIETS: Record<Diet, { label: string; tag: 'vegan' | 'vegetarian' | 'gluten_free' }> = {
-  vegan: { label: 'Vegan', tag: 'vegan' }, vegetarian: { label: 'Vegetarian', tag: 'vegetarian' }, gluten_free: { label: 'Gluten-free', tag: 'gluten_free' },
-};
+/** What this plan keeps to. Nothing chosen here (not even "any café"): undefined, and somebody's own food needs stand in (app/plan.tsx). */
+export const ownDiets = (p: Pick<OutingPrefs, 'diet' | 'diets'>): Diet[] | undefined => p.diets ?? (p.diet ? [p.diet] : undefined);
 
 /** Half a day: the default time budget (minutes). */
 export const DEFAULT_BUDGET = 240;
@@ -205,11 +206,9 @@ const GOES_WITH: Record<PlaceKind, PlaceKind[]> = {
 /** Kinds where a themed day wants several stops of the same kind (an op-shop crawl, farm gates). */
 const REPEATABLE: PlaceKind[] = ['thrift', 'farm'];
 
-/** A café that serves the chosen diet, by the map's tags ("only" = fully vegan, etc.). */
-export function servesDiet(c: Place, d: Diet | undefined): boolean {
-  if (!d || c.kind !== 'cafe') return true;
-  const v = c.info.diet?.[DIETS[d].tag];
-  return v === 'yes' || v === 'only' || (d === 'vegetarian' && /^(yes|only)$/.test(c.info.diet?.vegan ?? ''));
+/** A café that serves everything that was chosen, by the map's tags. */
+export function servesDiet(c: Place, needs: readonly Diet[] | undefined): boolean {
+  return !needs?.length || c.kind !== 'cafe' || canAll(c.info.diet as DietTags | undefined, needs) === 'yes';
 }
 
 /** Known to be closed on the outing's day: a museum that opens on Sundays isn't offered for a Tuesday. Unknown hours are kept. */
@@ -316,7 +315,7 @@ export function fmtDuration(min: number): string {
 /** Does this place answer one of the chosen interests (any good place when none is chosen)? */
 function wanted(c: Place, p: OutingPrefs): boolean {
   if (p.sealedOnly && (c.kind === 'camp' || c.route?.sealed === false)) return false;
-  if (!servesDiet(c, p.diet)) return false;
+  if (!servesDiet(c, ownDiets(p))) return false;
   // businesses are only suggested for themed days, never as "anything good"
   if (THEMED_KINDS.includes(c.kind) && (!isThemedDay(p) || isChain(c))) return false;
   if (!p.interests.length) return true;
@@ -538,7 +537,7 @@ export function sameStop(a: Place, b: Place): boolean {
 
 export function buildOutings(from: LonLat, cands: OutingCandidate[], prefs: OutingPrefs, n = 3, seed = 1, finish?: LonLat): OutingResult {
   const budget = budgetMinutes(prefs);
-  const named = cands.filter((c) => c.name && !(prefs.sealedOnly && (c.kind === 'camp' || c.route?.sealed === false)) && !closedThatDay(c, prefs.day) && servesDiet(c, prefs.diet)
+  const named = cands.filter((c) => c.name && !(prefs.sealedOnly && (c.kind === 'camp' || c.route?.sealed === false)) && !closedThatDay(c, prefs.day) && servesDiet(c, ownDiets(prefs))
     // businesses only on themed days
     && (!THEMED_KINDS.includes(c.kind) || (isThemedDay(prefs) && !isChain(c))));
   // a different finish: plan stops along the way there, never a loop back to the start
@@ -731,7 +730,7 @@ function planWithin(from: LonLat, named: OutingCandidate[], prefs: OutingPrefs, 
       const access = prefs.stepFree ? (c.info.wheelchair === 'yes' ? 0.3 : c.info.wheelchair === 'no' ? -1 : 0) : 0;
       // a café is a reason to go out when a café day is what you asked for
       const chosen = THEMED_KINDS.includes(c.kind) && prefs.interests.some((i) => THEMED_INTERESTS.includes(i) && INTERESTS[i].kinds.includes(c.kind)) ? Math.max(0, 0.8 - APPEAL[c.kind]) : 0;
-      const quality = APPEAL[c.kind] + chosen + notability(c) + (c.photo ? 0.3 : 0) + (c.curated ? CURATED_BONUS : 0) + (prefs.diet && c.kind === 'cafe' && c.info.diet?.[DIETS[prefs.diet].tag] === 'only' ? 0.45 : 0);
+      const quality = APPEAL[c.kind] + chosen + notability(c) + (c.photo ? 0.3 : 0) + (c.curated ? CURATED_BONUS : 0) + (c.kind === 'cafe' && ownDiets(prefs)?.some((d) => c.info.diet?.[d] === 'only') ? 0.45 : 0);
       return { c, quality, score: quality * 1.4 + fit * 0.8 + fresh * 0.6 + (c.pictured ? 0.5 : 0) + access + rand() * (prefs.surprise ? 0.9 : 0.35) };
     })
     // an ordinary reserve or picnic ground with nothing known about it isn't a reason for an outing

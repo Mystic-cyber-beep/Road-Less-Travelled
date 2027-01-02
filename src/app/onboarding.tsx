@@ -9,19 +9,22 @@ import Svg, { Path } from 'react-native-svg';
 import { BigButton } from '../components/BigButton';
 import { BigFigure, LittleScene, usePoster, useStill } from '../components/LittleScene';
 import { BothFigures, PictureTile, useFour } from '../components/FigureChooser';
+import { NeedsPicker } from '../components/FoodNeeds';
 import { FigureTones } from '../components/FigureTones';
 import { BrandLockup, useStatusBar } from '../components/brand';
 import { T } from '../components/ui';
 import { FIRST_STEPS, FirstStep, NO_WHEELS, Wheels, stepAfter, stepBefore, wheelsLook, wheelsOf } from '../core/firstRun';
+import type { Diet } from '../core/eat';
 import { Figure, personId } from '../core/figure';
 import { MARKERS, MARKER_LABEL, Marker, WALKERS, onFoot } from '../core/vehicleMarkers';
 import { kvSet, newStart } from '../data/db';
 import { DRIVE_PHOTOS } from '../data/drivePhotos.generated';
 import { saveMe } from '../services/bootstrap';
+import { foodNeeds, setFoodNeeds } from '../services/foodNeeds';
 import { findStart, openMapToStart, openSomewhereClose } from '../services/firstRun';
 import { getPendingInvite } from '../services/invite';
 import { setLook, useLook } from '../services/mapLook';
-import { store, useApp } from '../state/store';
+import { store, toast, useApp } from '../state/store';
 import { ROAD_COLORS, colorName } from '../theme';
 
 const photoOf = (file: string) => DRIVE_PHOTOS.find((p) => p.file.startsWith(file))!;
@@ -44,6 +47,7 @@ export default function Onboarding() {
   const [name, setName] = useState(me.name);
   const [invited, setInvited] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [needs, setNeeds] = useState<Diet[]>([]);
   const leaving = useRef(false);
   useStatusBar('light');
   useEffect(() => { getPendingInvite().then((i) => setInvited(!!i)).catch(() => {}); }, []);
@@ -102,6 +106,16 @@ export default function Onboarding() {
   const person = personId(you, carry);
   // whoever has the ring when you go on is you, touched or not
   const next = async () => { if (!look.figure) await setLook({ figure: you, walk: carry }).catch(() => {}); await saveMe({ name: name.trim() }); setStep(stepAfter(step)); };
+  if (step === 'food') {
+    // none is an answer too, and then nothing is written down
+    const on = async () => { if (needs.length || (await foodNeeds()).length) await setFoodNeeds(needs).catch(() => toast('That couldn’t be saved. It’s in Profile too', 'alert-circle')); setStep(stepAfter(step)); };
+    return (
+      <ScenePage key="food" step={step} onBack={back} title="What do you eat?" marker={person} color={me.color} onNext={on} nextTitle={needs.length ? 'Next' : 'Skip'}>
+        <NeedsPicker needs={needs} onChange={setNeeds} />
+        <T color={c.ink} style={{ fontSize: 15, lineHeight: 21 }}>Choose any. It stays on this phone.</T>
+      </ScenePage>
+    );
+  }
   return step === 'person' ? (
     <ScenePage key="person" step={step} onBack={back} title="This is you." marker={null} color={me.color} onNext={next}
       stage={(w, h, feet) => <BothFigures width={w} height={h} feet={feet} who={you.who} id={(who) => personId({ ...you, who }, carry)} onPick={(who) => { setLook({ figure: { ...you, who }, walk: carry }).catch(() => {}); }} />}>
@@ -161,7 +175,7 @@ function TopBar({ step, onBack }: { step: FirstStep; onBack: () => void }) {
 const BIG = { fontFamily: 'Barlow_700Bold', letterSpacing: -1.2, textShadowColor: '#0A1C2299', textShadowRadius: 14, textShadowOffset: { width: 0, height: 1 } } as const;
 
 /** Your figure on its road, filling the top of the screen, and the choice in a panel below. */
-function ScenePage({ step, onBack, title, marker, color, onNext, children, stage }: { step: FirstStep; onBack: () => void; title: string; marker: Exclude<Marker, 'dot'> | null; /** instead of one figure: what stands on the road */ stage?: (width: number, height: number, feet: number) => React.ReactNode; color: string; onNext: () => Promise<void>; children: React.ReactNode }) {
+function ScenePage({ step, onBack, title, marker, color, onNext, nextTitle = 'Next', children, stage }: { step: FirstStep; onBack: () => void; title: string; marker: Exclude<Marker, 'dot'> | null; /** instead of one figure: what stands on the road */ stage?: (width: number, height: number, feet: number) => React.ReactNode; color: string; /** instead of Next */ nextTitle?: string; onNext: () => Promise<void>; children: React.ReactNode }) {
   const c = usePoster(), insets = useSafeAreaInsets();
   const { width, height } = useWindowDimensions();
   const [panel, setPanel] = useState(330);
@@ -180,7 +194,7 @@ function ScenePage({ step, onBack, title, marker, color, onNext, children, stage
         <View onLayout={(e) => setPanel(Math.round(e.nativeEvent.layout.height))}
           style={{ marginTop: -26, borderTopLeftRadius: 28, borderTopRightRadius: 28, backgroundColor: c.panel, padding: 20, paddingBottom: insets.bottom + 18, gap: 16 }}>
           {children}
-          <BigButton testID="welcome-next" title="Next" onPress={() => { onNext().catch(() => {}); }} />
+          <BigButton testID="welcome-next" title={nextTitle} onPress={() => { onNext().catch(() => {}); }} />
         </View>
       </ScrollView>
     </KeyboardAvoidingView>

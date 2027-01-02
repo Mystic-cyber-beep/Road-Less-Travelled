@@ -1,7 +1,7 @@
 import type { MapLook, MarkerId } from './vehicleMarkers';
 
 /** The first minute, in order. One thing to do on each. */
-export const FIRST_STEPS = ['welcome', 'person', 'wheels', 'start'] as const;
+export const FIRST_STEPS = ['welcome', 'person', 'wheels', 'food', 'start'] as const;
 export type FirstStep = (typeof FIRST_STEPS)[number];
 export const stepAfter = (s: FirstStep): FirstStep => FIRST_STEPS[Math.min(FIRST_STEPS.length - 1, FIRST_STEPS.indexOf(s) + 1)];
 export const stepBefore = (s: FirstStep): FirstStep | null => FIRST_STEPS[FIRST_STEPS.indexOf(s) - 1] ?? null;
