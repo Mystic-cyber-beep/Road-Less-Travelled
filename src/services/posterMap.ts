@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react';
 import { SHOW } from '../config/release';
-import { LOOKS, Look, RED_NIGHT, LookId, MapChoice, lookFor, lookOf, posterStyle, roadExpression, namesBeside } from '../core/posterMap';
+import { LOOKS, Look, RED_NIGHT, LookId, MapChoice, lookAs, lookFor, posterStyle, roadExpression, namesBeside } from '../core/posterMap';
 import { duskOf } from '../core/litMap';
 import { kvGet, kvSet } from '../data/db';
 import { useApp } from '../state/store';
@@ -45,8 +45,8 @@ export interface Poster { /** the map after sunset, with their roads lit gold */
 const inkFor = (l: Look): MapInk => ({ night: l.night, casing: l.edge, land: l.land, halo: l.halo, edge: l.night ? '#000000' : '#3B3326', label: l.text, quiet: l.text, road: roadExpression(l, ROAD_COLORS), toExplore: l.toExplore });
 const made = new Map<Look, Poster>();
 /** `night`: Red Earth has a night of its own. */
-export function posterFor(id: LookId, night = false): Poster {
-  const l = night && id === 'red' ? RED_NIGHT : lookOf(id);
+export function posterFor(id: LookId | 'night', night = false): Poster {
+  const l = lookAs(id, night);
   let p = made.get(l);
   if (!p) {
     p = { look: l, mapStyle: posterStyle(id, l === RED_NIGHT), ink: inkFor(l) };

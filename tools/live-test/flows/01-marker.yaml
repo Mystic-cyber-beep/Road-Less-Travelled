@@ -8,6 +8,10 @@ appId: app.roadlesstravelled
 # the vehicles are further down, after you and how you walk
 - scrollUntilVisible: { element: '4WD', direction: DOWN, centerElement: true, timeout: 40000 }
 - assertVisible: 'When I drive'
+# once the page has come to rest: a press while it still moved went nowhere, and "car" was shared from then on (run 126, iPhone)
+- waitForAnimationToEnd: { timeout: 4000 }
 - tapOn: '4WD'
+- runFlow: { when: { notVisible: { text: '4WD', selected: true } }, commands: [{ tapOn: '4WD' }] }
+- extendedWaitUntil: { visible: { text: '4WD', selected: true }, timeout: 10000 }
 - takeScreenshot: 01-map-appearance-4wd
 - runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled:///' } }

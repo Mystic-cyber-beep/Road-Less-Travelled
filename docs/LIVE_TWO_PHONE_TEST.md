@@ -5,7 +5,7 @@
 | | |
 | --- | --- |
 | The app's screens, the server part, the switch-on and the switch-off | ☑️ Pass on a computer, with made-up people |
-| The practice phones, with today's version | 🟡 **Android: 11 of 13 parts pass** (run 126). The other two, `51` and `54`, are mended and to be run again. The iPhone's answer isn't in here yet (`[live]` in a commit message). A pretend Android (a Pixel, not a Samsung) and a pretend iPhone, each with one made-up person, Sam. What it can and can't show: below |
+| The practice phones, with today's version | 🟡 **Android: 11 of 13 parts pass, iPhone 10 of 13** (run 126). The others (`51`, `54`; iPhone `05`, `51`, `52`) are mended and to be run again. One was a real fault: somebody standing still was told they could be seen before they could (`[live]` in a commit message). A pretend Android (a Pixel, not a Samsung) and a pretend iPhone, each with one made-up person, Sam. What it can and can't show: below |
 | Two real phones | **Never tried.** A computer can't show battery, reception or a locked phone |
 | The real server | Untouched. Live sharing isn't on it |
 | An independent check, 2 January | Said no to the first version, then **yes** to the mended one: joined with the app, switched off, and later tried by two people once every step is passed. Six more points from it are done since |

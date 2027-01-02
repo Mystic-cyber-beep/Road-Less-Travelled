@@ -14,6 +14,7 @@ import { REACH, areaWords, extentOf } from '../core/circle';
 import type { LonLat } from '../core/geo';
 import { ring } from '../core/smallWalks';
 import { viewOf } from '../core/tripStory';
+import { NIGHT } from '../core/posterMap';
 import { Circles, circles } from '../services/smallSteps';
 import { useApp } from '../state/store';
 import { deviceLocale, unitsAreMiles } from '../theme';
@@ -69,7 +70,7 @@ export default function YourCircle() {
       <View style={{ flex: 1 }} accessible accessibilityRole="image" accessibilityLabel={`Map of the ground you’ve covered up to ${when(c.stages[s].from)}: ${size}.`}>
         <Map style={{ flex: 1 }} mapStyle={poster.mapStyle} onDidFailLoadingMap={poster.onMapFail} logo={false} attribution={false} compass={false} scaleBar={false} touchRotate={false} touchPitch={false}>
           <Camera ref={cam} initialViewState={view} />
-          <MapSource id="circle" data={shapes}>{[...layers('then', then, c0.look.id === 'gulf' ? c0.look.sea : c0.look.id === 'dark' ? '#6FB79D' : c0.look.text), ...layers('now', now, c0.line)]}</MapSource>
+          <MapSource id="circle" data={shapes}>{[...layers('then', then, c0.look.id === 'gulf' ? c0.look.sea : c0.look === NIGHT ? NIGHT.toExplore : c0.look.id === 'dark' ? '#6FB79D' : c0.look.text), ...layers('now', now, c0.line)]}</MapSource>
         </Map><MapCredit left bottom={foot + 4} />
       </View>
       <Sky width={width} height={head + (wide ? 40 : 100)} />

@@ -4,7 +4,7 @@ import { ActivityIndicator, Pressable, View, useWindowDimensions } from 'react-n
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { SHOW } from '../config/release';
-import { Look, LookId, contrast, lookFor, skyLook } from '../core/posterMap';
+import { Look, LookId, NIGHT, SUNDOWN, contrast, lookFor, skyLook } from '../core/posterMap';
 import { useMapStyle } from '../services/mapStyle';
 import { posterFor } from '../services/posterMap';
 import { useApp } from '../state/store';
@@ -16,14 +16,15 @@ import { Button, IconName, T } from './ui';
 export const BIG = { fontFamily: BIG_FONT, fontSize: 42, lineHeight: 44, letterSpacing: -1.2 } as const;
 
 /** What the poster look adds to its map: the lit line and its edge. Buttons and paper are the app's own colours. */
-const PAGE: Record<LookId, { line: string; edge: string }> = {
+const PAGE: Record<LookId | 'night', { line: string; edge: string }> = {
   gulf: { line: '#E53A19', edge: '#FFFFFF' },
   red: { line: '#FFF3D9', edge: '#7A1E0C' },
   dark: { line: '#FFC24A', edge: '#0A1E18' },
+  night: { line: '#FFC24A', edge: '#0B2230' },
 };
 export interface Page { look: Look; /** the look of a drawn scene (LittleScene), for words that stand on its sky: night when the app is dark */ scene: Look; mapStyle: string; /** when the everyday map can't be opened: a plainer one */ onMapFail?: () => void; /** how far its map leans back */ lean: number; line: string; edge: string; go: string; goInk: string; panel: string; ink: string; soft: string }
 /**
- * The poster look that goes with the app's colours: Gulf by day and After dark at night, unless they chose Red Earth.
+ * The poster look that goes with the app's colours: Gulf by day and the last light after sunset at night, unless they chose Red Earth or After dark.
  * Where the poster maps aren't switched on yet (SHOW.posterMaps) the page keeps its look over the everyday map, lying flat.
  */
 export function usePage(): Page {
@@ -66,12 +67,13 @@ export function useSkyClock(past?: boolean) { const { id } = useSky(), t = useTh
 
 /** The sky at the top of a poster, melting into the land. */
 export function Sky({ width, height, fade = true }: { width: number; height: number; fade?: boolean }) {
-  const { look } = usePage(), key = useId().replace(/\W/g, '');
+  const { look } = usePage(), key = useId().replace(/\W/g, ''), dusk = fade && look === NIGHT; // after sunset: blue down to the last of the words, then the light on the horizon
+  const blue = dusk ? Math.min(0.75, Math.max(0.55, 1 - 105 / height)) : 0.55, glow = dusk ? blue + (1 - blue) * 0.55 : fade ? 0.8 : 0.99, low = dusk ? SUNDOWN : look.sky[2];
   return useMemo((): React.ReactElement => (
     <View pointerEvents="none" style={{ position: 'absolute', left: 0, top: 0 }} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
       <Svg width={width} height={height}>
         <Defs><LinearGradient id={`s${key}`} x1="0" y1="0" x2="0" y2="1">
-          <Stop offset="0" stopColor={look.sky[0]} /><Stop offset="0.55" stopColor={look.sky[1]} /><Stop offset={fade ? '0.8' : '0.99'} stopColor={look.sky[2]} /><Stop offset="1" stopColor={look.sky[2]} stopOpacity={fade ? 0 : 1} />
+          <Stop offset="0" stopColor={look.sky[0]} /><Stop offset={blue} stopColor={look.sky[1]} /><Stop offset={glow} stopColor={low} /><Stop offset="1" stopColor={low} stopOpacity={fade ? 0 : 1} />
         </LinearGradient></Defs>
         <Rect x="0" y="0" width={width} height={height} fill={`url(#s${key})`} />
       </Svg>

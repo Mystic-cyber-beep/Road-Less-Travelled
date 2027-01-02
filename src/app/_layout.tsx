@@ -263,6 +263,7 @@ function AppStack() {
       </Stack.Protected></Stack.Protected>
       <Stack.Protected guard={NAVIGATION}>
         <Stack.Screen name="nav/preview" options={{ headerShown: false, ...ARRIVES, ...noPad }} />
+        <Stack.Screen name="nav/voice" options={{ title: 'Voice for directions' }} />
         <Stack.Screen name="nav/guide" options={{ headerShown: false, gestureEnabled: false, ...ARRIVES, ...noPad }} />
       </Stack.Protected>
       <Stack.Protected guard={SHOW.testTools}>

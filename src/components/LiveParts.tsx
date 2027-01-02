@@ -9,7 +9,7 @@ import { LIVE_URL } from '../config/links';
 import { LIVE_TEST } from '../config/liveTest';
 import { LIVE_PILOT } from '../config/release';
 import { LonLat, haversine } from '../core/geo';
-import { LiveKind, LiveMember, LivePin, LiveSession, SPOT_WARNING, SpotWarning, aboutMinutes, aboutWalkMinutes, clock, goTo, iWalk, inviteText, leftLabel, memberLine, sharingWith, spacedCode } from '../core/live';
+import { LiveKind, LiveMember, LivePin, LiveSession, SPOT_WARNING, SpotWarning, aboutMinutes, aboutWalkMinutes, clock, goTo, iWalk, inviteText, leftLabel, memberLine, seenNow, sharingWith, spacedCode, stoppedSaid } from '../core/live';
 import { onFoot, readMarker } from '../core/vehicleMarkers';
 import { AREAS, admit, agreeSpot, arrive, block, checkSpot, confirmAdult, declineSpot, doneMeeting, liveProblem, liveState, newInvite, newWebInvite, parkAndWalk, readEndedNear, setLiveHome, signInTester, signOutTester, stopAll, useLive, whereIAm } from '../services/live';
 import { useFigures } from '../services/figures';
@@ -65,26 +65,28 @@ export function LiveStrip() {
   const mine = s.sessions.filter((x) => x.members.some((m) => m.me && m.sharing));
   const on = mine.length > 0;
   const until = on ? Math.max(...mine.map((x) => Math.min(x.endsAt, x.members.find((m) => m.me)!.until ?? x.endsAt))) : 0;
-  const first = s.sessions[0];
+  const first = s.sessions[0], finding = mine.some((x) => !seenNow(x.members.find((m) => m.me)!, s.shown[x.id], now));
   const near = !on && s.endedNear; // it ended by itself: said until it is read
   const title = on ? `Sharing with ${sharingWith(mine)}` : near ? 'Sharing has ended' : first ? sessionTitle(first) : 'Stopped sharing';
   const sub = near ? `You’re near a private place${s.stopping ? ' · no reception yet' : ''}`
     : !on && !first ? 'Telling the server as soon as there’s reception'
     : on && s.hidden ? (AREAS ? 'Not shown just now' : 'Hidden near a private place')
+    : !on && s.stopping ? 'Telling the server as soon as there’s reception'
     : s.offline ? LIVE_PILOT ? 'No reception · last spot goes after 5 min' : 'No reception · they see your last spot'
+    : finding ? 'Finding where you are'
     : on ? `${mine.some((x) => x.untilFinish) ? 'Until you finish' : leftLabel(until, now)}${s.mode === 'preview' ? ' · preview' : ''}`
     : `You’re not sharing · ${leftLabel(first!.endsAt, now)}`;
   return (
     <View style={[{ position: 'absolute', left: TAB_BAR.side, right: TAB_BAR.side, bottom: tabBarTop(insets.bottom) + 8, height: 54, borderRadius: 18, backgroundColor: on ? t.header : t.card, borderWidth: on ? 0 : 1, borderColor: t.border, flexDirection: 'row', alignItems: 'center', paddingLeft: 18, paddingRight: 6, gap: 10 }, cardShadow(t)]}>
       <Pressable onPress={() => router.push(s.sessions.length === 1 && first ? { pathname: '/live/[id]', params: { id: first!.id } } : '/live')} accessibilityRole="button" accessibilityLabel={`${title}. ${sub}. Open`} style={{ flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-        <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: on ? (s.hidden || s.offline ? t.muted : '#4ADE80') : t.border }} />
+        <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: on ? (s.hidden || s.offline || finding ? t.muted : '#4ADE80') : t.border }} />
         <View style={{ flex: 1, minWidth: 0 }}>
           <T cap={1.3} numberOfLines={1} style={{ fontWeight: '800', fontSize: 15, lineHeight: 19 }} color={on ? t.headerText : t.text}>{title}</T>
           <T cap={1.3} numberOfLines={1} style={{ fontSize: 12.5, lineHeight: 16 }} color={on ? t.headerMuted : t.muted}>{sub}</T>
         </View>
       </Pressable>
       {on ? (
-        <Pressable accessibilityRole="button" accessibilityLabel="Stop sharing" hitSlop={6} onPress={() => { Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {}); stopAll().then(() => toast('Stopped. Nobody can see where you are.', 'eye-off'), () => {}); }}
+        <Pressable accessibilityRole="button" accessibilityLabel="Stop sharing" hitSlop={6} onPress={() => { Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {}); stopAll().then(() => toast(stoppedSaid(liveState().stopping), 'eye-off'), () => {}); }}
           style={({ pressed }) => [{ height: 42, paddingHorizontal: 18, borderRadius: 12, backgroundColor: t.headerText, alignItems: 'center', justifyContent: 'center' }, pressed && { opacity: 0.8 }]}>
           <T cap={1.3} color={t.header} style={{ fontWeight: '800', fontSize: 15 }}>Stop</T>
         </Pressable>

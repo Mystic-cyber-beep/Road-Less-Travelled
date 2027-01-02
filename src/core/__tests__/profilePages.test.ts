@@ -15,7 +15,7 @@ const HOME: Record<string, Record<string, string>> = {
   },
   Family: { family: "'/family'", 'share my roads with family': 'shareHistory' },
   Maps: {
-    'map look': '<MapChips', 'day or night map': '<DayNight', 'kilometres or miles': 'units: u', 'which maps app': 'setNavApp(', 'dirt roads': 'allowUnsealed: v', '4WD tracks': 'allow4wd: v',
+    'map look': '<MapChips', 'day or night map': '<DayNight', 'kilometres or miles': 'units: u', 'which maps app': 'setNavApp(', 'voice for directions': '<VoiceRow', 'dirt roads': 'allowUnsealed: v', '4WD tracks': 'allow4wd: v',
     'detour': 'maxDetour: d', 'offline maps': "'/offline'", 'reported places': "'/place-reports'",
   },
   Privacy: { 'account and backup': "'/account'", 'privacy and your data': "'/privacy'", help: "page: 'help'", 'what you can eat': "page: 'food'" },

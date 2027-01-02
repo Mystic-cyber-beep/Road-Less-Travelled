@@ -296,7 +296,7 @@ jobs:
   car:
     if: ${{ contains(github.event.head_commit.message, '[car]') }}
     runs-on: macos-26
-    timeout-minutes: 110
+    timeout-minutes: 170
     env: { EXPO_PUBLIC_CAR: '1' }
     steps:
       - uses: actions/checkout@v4
@@ -326,14 +326,11 @@ jobs:
         if: steps.app.outputs.cache-hit != 'true'
         with: { path: simapp, key: "car-simapp-${{ steps.key.outputs.k }}" }
       - name: Open it in the car
-        timeout-minutes: 30
+        timeout-minutes: 90
         run: |
           brew list coreutils > /dev/null 2>&1 || brew install -q coreutils
           export PATH="$(brew --prefix coreutils)/libexec/gnubin:$PATH"
-          # an iOS 26 one: another Xcode's iOS 27 may be on the same Mac, and has no CarPlay
-          SIM=$(xcrun simctl list devices available -j | node -e 'const d=JSON.parse(require("fs").readFileSync(0));const a=Object.entries(d.devices).filter(([k])=>/iOS-26/.test(k)).sort(([x],[y])=>x.localeCompare(y,"en",{numeric:true})).flatMap(([,v])=>v).filter(x=>/^iPhone \d+( Pro)?$/.test(x.name));console.log(a[a.length-1].udid)')
-          xcrun simctl boot "$SIM" && xcrun simctl bootstatus "$SIM" -b
-          bash tools/live-test/car.sh simapp/RoadLessTravelled.app out "$SIM"
+          bash tools/live-test/car-versions.sh simapp/RoadLessTravelled.app out
       - name: Keep the screenshots and results
         if: always()
         env: { GH_TOKEN: '${{ github.token }}' }
