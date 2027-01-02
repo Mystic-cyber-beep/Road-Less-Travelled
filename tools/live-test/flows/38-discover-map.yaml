@@ -1,3 +1,4 @@
+# Run 125 found two real faults: one touch on a place heard twice (Android), and a press made up when a pressed place was dragged out of sight (iPhone)
 # Discover's map under a finger that begins on a mark: a tap opens that place, a drag moves the map and opens nothing, and it stays. Two fingers zoom it out
 # (Android only). The button brings it back. A press where there
 # is nothing shows places near that spot, and there is a way back. A finger on the place under the map scrolls the page. On Android what
@@ -52,6 +53,8 @@ appId: app.roadlesstravelled
       - swipe: { from: { id: 'discover-mark', index: 0 }, direction: UP, duration: 700 }
       - runScript: { file: wait.js, env: { MS: '8000' } }
       - takeScreenshot: 38-4-dragged
+      # the mark was pressed a moment ago and is now out of sight: letting go of it is not a press (run 125, patches/@maplibre)
+      - assertNotVisible: 'Your spot'
 - assertVisible: { id: 'discover-place' }
 # and back to the places near them
 - tapOn: 'Show places near me'

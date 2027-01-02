@@ -193,7 +193,7 @@ export function PillRow<K extends string>({ options, value, onChange }: { option
           <Pressable key={o.key} onPress={() => onChange(o.key)} accessibilityRole="button" accessibilityState={{ selected: on }}
             style={{ flex: 1, minHeight: 48, borderRadius: 14, backgroundColor: on ? c : t.cardAlt, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 5, paddingHorizontal: 6 }}>
             {o.color ? <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: on ? '#fff' : c }} /> : null}
-            <T numberOfLines={1} adjustsFontSizeToFit style={{ fontSize: 13.5, fontWeight: '800', color: on ? (o.color ? '#fff' : t.primaryText) : t.text }}>{o.label}</T>
+            <T numberOfLines={1} fit style={{ fontSize: 13.5, fontWeight: '800', color: on ? (o.color ? '#fff' : t.primaryText) : t.text }}>{o.label}</T>
           </Pressable>
         );
       })}

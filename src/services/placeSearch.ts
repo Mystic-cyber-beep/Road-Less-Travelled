@@ -1,4 +1,4 @@
-import { Diet, EatPart, Eats, KITCHEN, dietWords, eatLine } from '../core/eat';
+import { Diet, EatPart, Eats, KITCHEN, NUTS, dietWords, eatLine, mapNeeds } from '../core/eat';
 import { LonLat, haversine } from '../core/geo';
 import { Asked, Near, houseIn, tidyAddress } from '../core/nearWords';
 import { EXACT, SURE, foldName, indexPlaces, matchPlaces } from '../core/placeMatch';
@@ -260,9 +260,9 @@ const far = (m: number) => fmtKm(m < 3000 ? Math.max(100, Math.floor(m / 100) * 
 export function thingsNote(t: Things, price?: boolean, /** places called that are listed instead */ named?: boolean): string {
   const { what } = t, by = t.where ? ` near ${t.where}` : t.round ? ' near the middle of the map' : '', here = t.where ?? (t.round ? 'the middle of the map' : 'you'), cant = t.busy ? 'The map is busy just now' : 'Can’t reach the map just now';
   if (t.needs?.length && !t.nowhere) {
-    const food = dietWords(t.needs), can = t.list.filter((p) => p.part === 'can').length, gf = t.needs.includes('gluten_free') ? ` ${KITCHEN}` : '';
-    if (!t.list.length) return t.offline ? `${cant}, and no ${what.many} are on this phone for here.` : `The map has no ${what.many} that might do ${food} food within ${far(t.reach)} of ${here}.`;
-    return `${t.offline ? `${cant}. These were already on this phone. ` : ''}${can ? `By what the map says${by}, nearest first. Check with them.${gf}` : `No ${what.many} say they have ${food} food${t.offline || !t.said ? '' : ` within ${far(t.said)} of ${here}`}.${gf}`}`;
+    const food = dietWords(mapNeeds(t.needs)), can = !food || t.list.some((p) => p.part === 'can' || p.part === 'nuts'), gf = `${t.needs.includes('nuts') ? ` ${NUTS}` : ''}${t.needs.includes('gluten_free') ? ` ${KITCHEN}` : ''}`;
+    if (!t.list.length) return t.offline ? `${cant}, and no ${what.many} are on this phone for here.` : `The map has no ${what.many} ${food ? `that might do ${food} food ` : ''}within ${far(t.reach)} of ${here}.`;
+    return `${t.offline ? `${cant}. These were already on this phone. ` : ''}${can ? `By what the map says${by}, nearest first. ${t.needs.includes('nuts') ? '' : 'Check with them.'}${gf}`.replace('  ', ' ') : `No ${what.many} say they have ${food} food${t.offline || !t.said ? '' : ` within ${far(t.said)} of ${here}`}.${gf}`}`;
   }
   if (t.nowhere) return `Turn on location to see ${what.many} near you, or add a town: “${what.one} in Hahndorf”.`;
   if (!t.list.length && named) return t.offline ? `${cant}. These have the word in their name.` : `The map marks no ${what.many} within ${far(t.reach)} of ${here}. These have the word in their name.`;

@@ -3,6 +3,7 @@
 # half seconds of playing (never with a screen reader on), and a slow phone can take longer than that to be read: so what is waited
 # for is the page, and then the map is touched, as anybody would, to have them back. One slower still finds it already over ("Play again"):
 # then it is put back near the beginning on the bar, which leaves it paused there.
+# The map is moving, so nothing here waits for it to come to rest before pressing: an iPhone took 17 seconds over that (run 122).
 appId: app.roadlesstravelled
 ---
 - extendedWaitUntil: { visible: { id: 'replay-page' }, timeout: 60000 }
@@ -11,10 +12,10 @@ appId: app.roadlesstravelled
     times: 6
     while: { notVisible: 'Play' }
     commands:
-      - runFlow: { when: { visible: 'Play again' }, commands: [{ tapOn: { text: 'Place in the trip', point: '1%, 50%', retryTapIfNoChange: false } }] }
-      - runFlow: { when: { visible: 'Carry on' }, commands: [{ tapOn: { text: 'Carry on', retryTapIfNoChange: false, optional: true } }] }
-      - runFlow: { when: { notVisible: 'Pause' }, commands: [{ tapOn: { point: '80%, 40%', retryTapIfNoChange: false } }] }
-      - tapOn: { text: 'Pause', retryTapIfNoChange: false, optional: true }
+      - runFlow: { when: { visible: 'Play again' }, commands: [{ tapOn: { text: 'Place in the trip', point: '1%, 50%', retryTapIfNoChange: false, waitToSettleTimeoutMs: 50 } }] }
+      - runFlow: { when: { visible: 'Carry on' }, commands: [{ tapOn: { text: 'Carry on', retryTapIfNoChange: false, waitToSettleTimeoutMs: 50, optional: true } }] }
+      - runFlow: { when: { notVisible: 'Pause' }, commands: [{ tapOn: { point: '80%, 40%', retryTapIfNoChange: false, waitToSettleTimeoutMs: 50 } }] }
+      - tapOn: { text: 'Pause', retryTapIfNoChange: false, waitToSettleTimeoutMs: 50, optional: true }
       - waitForAnimationToEnd: { timeout: 2000 }
 - extendedWaitUntil: { visible: 'Play', timeout: 10000 }
 - extendedWaitUntil: { visible: 'Speed: .*', timeout: 10000 }
