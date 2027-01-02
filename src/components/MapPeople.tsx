@@ -48,7 +48,7 @@ function useStride(on: boolean): 0 | 1 | 2 {
   return !on ? 0 : n ? 1 : 2;
 }
 /** The phone's "reduce motion" setting. */
-function useStill(): boolean {
+export function useStill(): boolean {
   const [still, setStill] = useState(false);
   useEffect(() => {
     let on = true;

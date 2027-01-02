@@ -2,11 +2,11 @@ import { useSyncExternalStore } from 'react';
 import { router } from 'expo-router';
 import NetInfo from '@react-native-community/netinfo';
 import { Meant, Ref, Talk, Where, aloud, effort, onTheWay, ring000, understand, whereSaid } from '../core/ask';
-import { idsOf, mergeSamePlaces } from '../core/canonical';
-import { driveWords, firstLine } from '../core/closer';
+import { mergeSamePlaces } from '../core/canonical';
+import { firstLine } from '../core/closer';
 import { NUTS, KITCHEN, openNow, type Diet } from '../core/eat';
 import { LonLat, haversine } from '../core/geo';
-import { Known, aboutIt, aboutTopic, howWell } from '../core/guideTalk';
+import { aboutIt, aboutTopic, howWell } from '../core/guideTalk';
 import { spokenAway } from '../core/navVoice';
 import { Place as Ours, THEMED_KINDS, placeLabel } from '../core/places';
 import { foldName } from '../core/placeMatch';
@@ -19,9 +19,9 @@ import { store } from '../state/store';
 import { onForget } from '../state/forget';
 import { onAccountChange } from '../state/accountChange';
 import { allowEars, earState, hearOne, stopEars } from '../../modules/rlt-ask';
-import { accessRead, asPlace, catalogueIn, catalogueSameAs } from './catalogue';
-import { arrivalFor, curatedFor, curatedNear } from './curation';
-import { careFor, closedLine, closureFor, dayWords } from './closures';
+import { asPlace, catalogueIn } from './catalogue';
+import { arrivalFor, curatedNear } from './curation';
+import { closedLine, closureFor } from './closures';
 import { wayToOpenPart } from './closedAsk';
 import { getHere } from './exploreActions';
 import { addStop, endGuidance, guidance, startGuidance, subscribeGuidance, whyNoRoute } from './guidance';
@@ -29,6 +29,7 @@ import { ownPlaces } from './ownPlaces';
 import { loadPins } from './pins';
 import { FoundPlace, Things, blend, findThings, searchAll, searchApp, searchSaved, sortNames, thingsKept } from './placeSearch';
 import { boxAround } from './places';
+import { knownOf, pickNamed } from './placeTalk';
 import { verdictFor } from './recommend';
 import { routeInTime, routeProvider } from './routing';
 import { hush, say, setMuted, speaking } from './voice';
@@ -192,7 +193,7 @@ async function answer(m: Meant, mine: number): Promise<Reply | null> {
       const t = new Date(Date.now() + going.view.leftSec * 1000), at = t.toLocaleTimeString(language(), { hour: 'numeric', minute: '2-digit' });
       return { line: `${cap(lasts(going.view.leftSec))} to go to ${going.trip.name}, ${spokenAway(going.view.left)}. That’s about ${at}.` };
     }
-    case 'end': if (!going) return stopped; left = { ...nothing(), yes: async () => { endGuidance(); if (router.canGoBack()) router.back(); return { line: 'The directions have stopped.' }; } }; return offer(`Stop the directions to ${going.trip.name}?`);
+    case 'end': if (!going) return stopped; left = { ...nothing(), yes: async () => { endGuidance(); if (router.canGoBack()) router.back(); await wait(600); /* the page hushes the voice as it goes */ return { line: 'The directions have stopped.' }; } }; return offer(`Stop the directions to ${going.trip.name}?`);
     case 'emergency': {
       const w = await whereNow(); await out(w ? ring000(w.at) : 'If it’s an emergency, ring the emergency number now.', mine);
       return mine === run && w ? nearest({ do: 'near', what: readAsked('hospital').near!.what, asked: 'hospital' }, w, true) : null;
@@ -264,11 +265,6 @@ async function byName(m: Extract<Meant, { do: 'place' }>): Promise<Reply> {
 }
 
 // ——— the travel guide
-/** Everything written down about it, as it stands today. */
-export function knownOf(p: Ours, at = new Date()): Known {
-  const c = curatedFor(p)?.curation, e = catalogueSameAs(p), k = e?.evidence?.pick, shut = closureFor(p, at), care = careFor(p), own = e?.info.access ?? p.info?.access;
-  return { name: placeLabel(p), why: c?.why ?? k?.why ?? e?.info.description ?? p.info?.description, access: c?.access ?? (/\s/.test(own ?? '') ? own : null), walk: c?.walk ?? null, read: k?.at ? dayWords(k.at) : c?.reviewedAt ? dayWords(c.reviewedAt) : null, closed: shut ? closedLine(shut) : null, care: care ? [care] : [] };
-}
 const NEAR_KM = 35, OUT_KM = 90;
 async function close(): Promise<Reply> {
   const w = await whereNow(); if (!w) return NOWHERE;
@@ -300,12 +296,6 @@ async function about(of: Ref, fact: Extract<Meant, { do: 'fact' }> | null): Prom
   if (fact) return offer(`${unsure}${aboutTopic(k, fact.topic)} ${end}`);
   return all ? offer(`${unsure}${all.first} ${end}`) : offer(`${here.name} is on my map, but I don’t know what’s there. Check before you go. ${end}`);
 }
-/** The one they mean: near enough to be it, and the one we know the most about. */
-export function pickNamed(l: { place: Ours; close: boolean }[], me: LonLat | null, said: string): { place: Ours; close: boolean } | null {
-  const how = { well: 2, some: 1, hardly: 0 };
-  return [...l].map((x) => ({ x, s: (x.close ? 0 : 4) + how[howWell(knownOf(x.place))] + (foldName(x.place.name) === said ? 3 : 0) - (me ? Math.min(3, haversine(me, x.place.lonlat) / 150_000) : 0) })).sort((p, q) => q.s - p.s)[0]?.x ?? null;
-}
-
 // ——— going there
 let stopper: AbortController | null = null;
 const stopSignal = () => { stopper?.abort(); const c = (stopper = new AbortController()), mine = run, off = () => { if (run !== mine) { c.abort(); subs.delete(off); } }; subs.add(off); return c.signal; };

@@ -6,9 +6,10 @@ import React, { useEffect, useState } from 'react';
 import { AccessibilityInfo, BackHandler, Pressable, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { GuideMap, Sky, useGuidePoster } from '../../components/GuideMap';
+import { ASK_SIZE, AskButton } from '../../components/Ask';
 import { useStatusBar } from '../../components/brand';
 import { Button, IconButton, Row, T } from '../../components/ui';
-import { LETS_GO } from '../../config/release';
+import { ASK, LETS_GO } from '../../config/release';
 import { LonLat, bearing, compassWord } from '../../core/geo';
 import { LINE, wordsSize } from '../../core/fitWords';
 import { viaLeft } from '../../core/joinRoutes';
@@ -91,8 +92,10 @@ export default function Guide() {
         <View pointerEvents="box-none" style={{ position: 'absolute', top: 0, left: 14, right: 14, bottom: insets.bottom + 14, justifyContent: 'space-between' }}>
           {extra ? <View accessible style={[chip, { alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 8 }]}>{doubt ? <Ionicons name="warning" size={20} color={DARK} /> : null}<T color={DARK} style={{ flexShrink: 1, fontWeight: '800' }}>{extra}</T></View> : <View />}
           <View style={{ gap: 10 }} pointerEvents="box-none">
-            <Row gap={10} style={{ alignItems: 'flex-end' }}>
+            <Row gap={10} style={{ alignItems: 'flex-end', ...(ASK ? { minHeight: ASK_SIZE } : {}) }}>
               <View accessible style={[chip, { flexShrink: 1 }]}><T variant="h2" color={DARK}>{fmtDuration(v.leftSec * 1000)} · {fmtKm(v.left)}</T></View>
+              {/* in the empty corner beside it, and there on the move too: one press, nothing to read */}
+              {ASK ? <View pointerEvents="box-none" style={{ position: 'absolute', right: 0, left: 0, bottom: 0, alignItems: 'flex-end' }}><AskButton quiet={g.moving} /></View> : null}
             </Row>
             {!pressable ? null : (
               <View style={{ gap: 10 }}>

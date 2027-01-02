@@ -1,4 +1,4 @@
-import { LIVE_PILOT, NAVIGATION, SHOW } from '../../config/release';
+import { ASK, LIVE_PILOT, NAVIGATION, SHOW } from '../../config/release';
 import { PostcardOffer } from '../../components/PostcardOffer';
 import { PausedLine, RecordingNote } from '../../components/RecordingNote';
 import { LiveMember, LiveSession, visible } from '../../core/live';
@@ -9,6 +9,7 @@ import { isShut } from '../../services/closures';
 import { closedByName } from '../../services/closedAsk';
 import { PersonSheet } from '../../components/LiveParts';
 import { useDriverLocked } from '../../hooks/useDriverLocked';
+import { AskHere } from '../../components/Ask';
 import { liveState, useLive } from '../../services/live';
 import { useNow } from '../../services/liveUi';
 import { LetsGoButton } from '../../components/LetsGoButton';
@@ -750,6 +751,8 @@ function ExploreScreen() {
       </View> : null}
 
       {/* a drive somebody passed on, being followed (services/followDrive.ts) */}
+      {/* the empty corner across from "Follow my location", and there for a driver too. With a card open there's nothing to ask that isn't on it */}
+      {ASK && !atHome && !(layersOpen && !driverLocked && !recording) && (panel.kind === 'none' || driverLocked) ? <View pointerEvents="box-none" style={{ position: 'absolute', left: 14, right: 76, bottom: bottom + panelH + 30, alignItems: 'flex-start' }}><AskHere side="right" /></View> : null}
       {!atHome && !layersOpen ? <FollowBar top={insets.top + (driverLocked ? 10 : wander || spot?.title || rangeMap.range.kind === 'range' ? 138 : 76)} onStart={(see) => { if (!see) { setFollow(true); return; } setFollow(false); go.fitTo(see, { top: insets.top + 230, bottom: 300, left: 50, right: 50 }); }} /> : null}
 
       {/* directions that were under way when the app was closed (builds with directions only) */}

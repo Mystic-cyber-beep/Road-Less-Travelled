@@ -25,7 +25,7 @@ const kindsOf = (s: string): Kind[] => { const k = KINDS.filter(([, r]) => r.tes
 const filed = (s: string | null | undefined) => !s || /^[a-z]/.test(s) || /^\S+( \S+){0,4} (in|of) (South |Western |New |North)?[A-Z]\w+( \w+)?\.?$/.test(s);
 
 function read(k: Known) {
-  const w = k.walk, said = /\bkm\b|\bm\b/.test(k.access ?? '') || !w?.km ? null : `There’s a ${w.km} km walk${w.min ? `, about ${w.min < 90 ? `${w.min} minutes` : `${Math.round(w.min / 30) / 2} hours`}` : ''}${w.grade ? `, ${w.grade}` : ''}${w.note ? `: ${w.note}` : ''}.`;
+  const w = k.walk, said = /\bkm\b|\bm\b/.test(k.access ?? '') || !w?.km ? null : `There’s a walk of ${w.km} km${w.min ? `, about ${w.min < 90 ? `${w.min} minutes` : `${Math.round(w.min / 30) / 2} hours`}` : ''}${w.grade ? `, ${w.grade}` : ''}${w.note ? `: ${w.note}` : ''}.`;
   const all = [...new Set([...(said ? [said] : []), ...sentences(k.access)])].map((s) => ({ s, k: kindsOf(s) }));
   const order: Kind[] = ['walk', 'water', 'play', 'view', 'season', 'picnic', 'other', 'dogs', 'toilets', 'parking', 'cost'];
   const calm = all.filter((x) => !x.k.some((y) => CHANGES.includes(y)) || (x.k.includes('walk') && !x.k.includes('closed') && !x.k.includes('fire') && !x.k.includes('hours')));
