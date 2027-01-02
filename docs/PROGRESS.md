@@ -15,6 +15,7 @@ each update. Two asks it turned up with nobody on them now have teams: the one T
 
 ## Where things stand
 
+- **3 Jan, 00:50, Android 1.0.203** ☑️ built from f7bb275, compared with 1.0.197 (same key, same 20 permissions, one more part that only asks whether Android Auto is running), directions run 153 and trips run 149 pass on the practice Samsung. Sent to Kara. To prove on the real phone: heard in the car, End, one finish, gold trips, one map credit.
 - **3 Jan, 00:20, the car's own screen (run 152, practice iPhone, iOS 26.2)** ☑️ passes: our map with streets and gold roads, day and night, and it comes back after the connection was cut. Left: with no position it shows the whole world (the last known place would be kinder); if the app is ended while the car shows it, CarPlay starts it again without a map and none of four ways brought it back. Still switched off; only Kara can ask Apple.
 - **2 Jan, `team/way-finish`, a way out of directions and one finish (Kara, 1.0.197)** ☑️ in tests and the browser; the practice phones' walkthroughs (22, 39) are changed for it and not run yet.
   - End (large, last row of the page), the voice on or off and Android's Back work all the time, moving or not; Back on the move wants a second press. The other maps apps still wait until the car stops.
