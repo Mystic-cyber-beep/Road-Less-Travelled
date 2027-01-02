@@ -3,6 +3,7 @@
 # A day and a single journey played as they are, with a stop named afterwards. Then My Trips: make one, put a made-up drive and a planned flight in it, and it is still there after closing the
 # app, with the drive itself untouched. Then the made-up demo is played: stops, pausing, scrubbing, sideways.
 appId: app.roadlesstravelled
+# 2 Jan: pictures of a trip watched again must be gold with lanterns, by day and by night
 ---
 - runFlow: fresh.yaml
 - runScript: { file: step.js, env: { STEP: 'me' } }
