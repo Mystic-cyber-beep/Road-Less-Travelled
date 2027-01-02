@@ -20,6 +20,19 @@ import { isWorkOnly, piecePurposes } from '../core/purpose';
  */
 let syncing: Promise<void> | null = null;
 let again: Promise<void> | null = null;
+let held = 0; // backups wait: the account is being deleted
+const mayGoOn = () => { if (held) throw new Error('The backup is waiting.'); };
+/** Does something with no backup running: one that is stops at its next step and is waited for, and none starts. If it fails, the backup carries on after it. */
+export async function withoutBackup<T>(f: () => Promise<T>): Promise<T> {
+  held++;
+  let done = false;
+  try {
+    while (syncing) await syncing.catch(() => {});
+    const r = await f();
+    done = true;
+    return r;
+  } finally { held--; if (!done && !held) requestBackup(); }
+}
 
 /**
  * What the cloud backup can hold. The journal fields (purpose, notes, wishlist, walking, trip
@@ -117,6 +130,7 @@ async function mendWanted(uid: string) {
 }
 
 export function fullSync(opts: { restore?: boolean; /** somebody asked: photos that couldn't be sent are tried again too */ asked?: boolean } = {}): Promise<void> {
+  if (held) return Promise.resolve();
   // a change made while a sync is running may have missed its upload step: go round once more
   if (syncing) {
     const round = () => { again = null; return fullSync(opts); };
@@ -148,7 +162,8 @@ export function fullSync(opts: { restore?: boolean; /** somebody asked: photos t
       }
       await releaseUnsent(uid);
       await tryPhotosAgain(uid, !!opts.asked);
-      await eachOne([mendPhotos, pushDeletes, pushExplored, pushJourneys, pushDiscoveries, pushPlaces], (step) => step(uid));
+      await eachOne([mendPhotos, pushDeletes, pushExplored, pushJourneys, pushDiscoveries, pushPlaces], (step) => { mayGoOn(); return step(uid); });
+      mayGoOn();
       await loadFamily();
       await pullFamily(uid);
       setCloud({ backup: await backupSummary(uid) });
@@ -158,6 +173,7 @@ export function fullSync(opts: { restore?: boolean; /** somebody asked: photos t
       stopRetrying();
       bumpData();
     } catch (e: any) {
+      if (held) return; // told to wait: nothing went wrong
       // changed over or signed out: nothing to tell whoever is here now, and their own backup begins as they sign in
       const now = await currentUserId().catch(() => null);
       if (now !== uid && (now || !store.get().cloud.signedIn)) return;
@@ -538,10 +554,23 @@ async function rememberUploaded(table: 'journeys' | 'discoveries', id: string, s
     JSON.stringify(now.map((p) => (!p.remote && p.local && at.has(p.local) ? { ...p, held: undefined, remote: at.get(p.local) } : p))), id, row.photos);
 }
 
+/** These are being taken out of the backup, though the account may stay after all: the ones still on this phone count as not sent. */
+export async function notBackedUp(uid: string, paths: string[]) {
+  const db = await getDb(), gone = new Set(paths);
+  await inTransaction(async () => {
+    for (const table of ['discoveries', 'journeys']) for (const r of await db.getAllAsync<{ id: string; photos: string }>(`SELECT id, photos FROM ${table} WHERE user_id = ? AND photos LIKE '%"remote"%'`, uid)) {
+      let l: Photo[] = [];
+      try { l = JSON.parse(r.photos); } catch { continue; }
+      if (!l.some((p) => p.local && p.remote && gone.has(p.remote))) continue;
+      await db.runAsync(`UPDATE ${table} SET photos = ?, synced = 0 WHERE id = ?`, JSON.stringify(l.map((p) => { if (!p.local || !p.remote || !gone.has(p.remote)) return p; const { remote: _, ...kept } = p; return kept; })), r.id);
+    }
+  });
+}
+
 /** Copies already in the backup that say where they were taken: put right only once Kara has said yes (photoMend.ts, off). */
 const mendPhotos = (uid: string) => mendOnline(uid, {
   url: photoUrl,
-  send: async (path, bytes) => { const { error } = await (await cloud())!.storage.from('photos').upload(path, bytes, { contentType: 'image/jpeg', upsert: true }); if (error) throw error; },
+  send: async (path, bytes) => { mayGoOn(); const { error } = await (await cloud())!.storage.from('photos').upload(path, bytes, { contentType: 'image/jpeg', upsert: true }); if (error) throw error; },
 }).catch(() => {}); // the backup itself never waits for it
 
 const version = () => { try { return String(require('./buildInfo').appBuildLabel()); } catch { return '?'; } };
@@ -571,6 +600,7 @@ async function uploadTripPhotos(uid: string, r: any): Promise<string[]> {
     if (!info.exists) continue;
     const bytes = await readyForBackup(ph.local); // never with where it was taken; null stays on the phone, and Privacy and backup says so
     if (!bytes) { await holdPhoto(fileName(ph.local)); continue; }
+    mayGoOn();
     const path = `${uid}/trip-${r.id}/${ph.local.split('/').pop()}`;
     const { error } = await sb.storage.from('photos').upload(path, bytes, { contentType: 'image/jpeg', upsert: true });
     if (error) throw error;
@@ -597,6 +627,7 @@ async function pushDiscoveries(uid: string) {
       if (!info.exists) continue;
       const bytes = await readyForBackup(ph.local);
       if (!bytes) { await holdPhoto(fileName(ph.local)); continue; }
+      mayGoOn();
       const path = `${uid}/${r.id}/${ph.local.split('/').pop()}`;
       const { error } = await sb.storage.from('photos').upload(path, bytes, { contentType: 'image/jpeg', upsert: true });
       if (error) throw error;

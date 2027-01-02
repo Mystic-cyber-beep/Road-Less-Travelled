@@ -7,7 +7,7 @@ import { AUTO_EVENT_TEXT, AutoEvent, AutoLogEntry, autoLog, autoTrackLabel, betw
 import { noticesOn, setNotices } from '../services/notices';
 import { savePrefs } from '../services/bootstrap';
 import { Preflight } from '../components/Preflight';
-import { openBatterySettings, openWaitingNotice } from '../services/tracking';
+import { LOCATION_DISCLOSURE, openBatterySettings, openWaitingNotice } from '../services/tracking';
 import { enableSteps, stepsReady } from '../services/steps';
 import { useApp } from '../state/store';
 import { deviceLocale, useTheme } from '../theme';
@@ -16,7 +16,7 @@ import { deviceLocale, useTheme } from '../theme';
 async function offerSteps() {
   const now = await stepsReady().catch(() => 'none');
   if (now !== 'off') return;
-  Alert.alert('Count your steps too?', 'Your phone already counts them. Road Less Travelled can show your steps for each day in Journeys, and on each walk. It also helps keep short walks.\n\nThey stay on this phone. You can switch it off any time in Profile, under Recording.', [
+  Alert.alert('Count your steps too?', 'Your phone already counts them. Road Less Travelled can show your steps for each day in Journeys, and on each walk. It also helps keep short walks.\n\nOnly you see them. You can switch it off any time in Profile, under Recording.', [
     { text: 'Not now', style: 'cancel' },
     { text: 'Count my steps', onPress: () => { enableSteps().then((r) => { if (!r.ok) Alert.alert('Count my steps', r.reason ?? 'Not available on this phone.'); }).catch(() => {}); } },
   ]);
@@ -47,6 +47,9 @@ export default function AutoRecording() {
   return (
     <ScrollView style={{ backgroundColor: t.bg }} contentContainerStyle={{ padding: 16, paddingBottom: 40, gap: 4 }}>
       <T style={{ fontSize: 17, lineHeight: 24, fontWeight: '600' }}>{on ? 'Just go. Your trips record themselves, without opening the app or pressing Start.' : 'Turn this on and just go. Your trips record themselves, without opening the app or pressing Start.'}</T>
+
+      {/* said here too: a phone that already allows location all the time isn't asked again */}
+      {on ? null : <T style={{ marginTop: 10 }}>{LOCATION_DISCLOSURE}</T>}
 
       <Section>
         <Card style={{ paddingVertical: 4 }}>

@@ -3,7 +3,7 @@ import { router } from 'expo-router';
 import React, { useEffect, useState } from 'react';
 import { Alert, ScrollView, View } from 'react-native';
 import { Button, Card, Input, Row, Section, T } from '../components/ui';
-import { BUILT_IN, getCloudConfig, setCloudConfig, resetPassword, sendResetCode, signIn, signOut, signUp } from '../services/cloud';
+import { BUILT_IN, getCloudConfig, setCloudConfig, resetPassword, sendResetCode, signIn, signOut, signUp, stopSigningIn, STOPPED } from '../services/cloud';
 import { EMAIL_READY } from '../config/server';
 import { NOT_YET_BACKED_UP, backupWords } from '../core/backupWords';
 import { countBackup, deletionsWaiting, fullSync } from '../services/sync';
@@ -37,13 +37,18 @@ export default function Account() {
     });
   }, [cloud.configured]);
 
-  const run = async (fn: () => Promise<void>) => {
+  const [slow, setSlow] = useState(false);
+  const run = async (fn: () => Promise<void>, ifStopped?: string) => {
     setBusy(true);
+    const timer = setTimeout(() => setSlow(true), 10_000);
     try {
       await fn();
     } catch (e: any) {
-      Alert.alert('Something went wrong', e?.message ?? String(e));
+      if (e?.message !== STOPPED) Alert.alert('Something went wrong', e?.message ?? String(e));
+      else if (ifStopped) Alert.alert('Stopped', ifStopped);
     } finally {
+      clearTimeout(timer);
+      setSlow(false);
       setBusy(false);
     }
   };
@@ -107,8 +112,14 @@ export default function Account() {
                   const r = await signUp(email, password);
                   if (r.needsConfirm) Alert.alert('Check your email', 'Tap the confirmation link we sent you. It brings you back to the app, or just come back and sign in.');
                   else afterAuth();
-                })} />
+                }, 'Your account may already be made. Try Sign in with the same email and password first.')} />
               </Row>
+              {slow ? (
+                <View accessibilityLiveRegion="polite" style={{ gap: 8 }}>
+                  <T>Still trying. Your connection may be slow.</T>
+                  <Button title="Stop" kind="secondary" onPress={stopSigningIn} />
+                </View>
+              ) : null}
               {EMAIL_READY ? reset === null ? (
                 <Button title="Forgot password?" kind="ghost" size="sm" disabled={busy} onPress={() => (/\S+@\S+\.\S+/.test(email)
                   ? run(async () => { await sendResetCode(email); setPassword(''); setReset(''); })
@@ -118,7 +129,7 @@ export default function Account() {
                   <T variant="small">If there’s an account for {email.trim()}, we’ve emailed it a 6-digit code. Type it here, and choose a new password above.</T>
                   <Input label="Code" value={reset} onChangeText={setReset} keyboardType="number-pad" autoComplete="one-time-code" maxLength={8} placeholder="123456" />
                   <Button title="Save new password" loading={busy} disabled={reset.replace(/\D/g, '').length < 6 || password.length < 8}
-                    onPress={() => run(async () => { await resetPassword(email, reset, password); setReset(null); afterAuth(); })} />
+                    onPress={() => run(async () => { await resetPassword(email, reset, password); setReset(null); afterAuth(); }, 'Your new password may already be saved. Try signing in with it. If that doesn’t work, ask for a new code.')} />
                   <Button title="Cancel" kind="ghost" size="sm" disabled={busy} onPress={() => setReset(null)} />
                 </View>
               ) : null}

@@ -2,7 +2,7 @@ import { readAnswer, readList, writeList } from '../core/bigJson';
 import { BBox, LonLat, bboxIntersects, bboxOf, expandBBox } from '../core/geo';
 import { RoadNetwork, TILE_DEG, Way, overpassQuery, parseOverpass, tileBBox, tileKeyFor, tilesForBBox } from '../core/roads';
 import { STORE } from '../config/release';
-import { getDb, inTransaction } from '../data/db';
+import { getDb, inTransaction, kvGet, kvSet } from '../data/db';
 import { store } from '../state/store';
 import { busy } from './busy';
 import { breather, yieldToUI } from './pauses';
@@ -28,10 +28,10 @@ import { getSquares, squaresDate, squaresOn } from './roadSquares';
  * the basemap's vector tiles. This data is only needed for the things vector tiles can't do:
  * matching GPS to exact road pieces, legal-access rules, Surprise Me and routing.)
  */
-// The version for the stores asks the server that allows commercial apps first; overpass-api.de's rules don't
-// allow them, so it is only the spare there and must be gone before anything is sold (docs/OWNER_DECISIONS.md).
+// overpass-api.de's rules don't allow commercial apps, so the version for the stores never asks it: it has one
+// server and no spare until there is one of our own (docs/OWNER_DECISIONS.md, docs/ROAD_DATA_OPTIONS.md).
 const DE = 'https://overpass-api.de/api/interpreter', COFFEE = 'https://overpass.private.coffee/api/interpreter';
-export const OVERPASS_ENDPOINTS = STORE ? [COFFEE, DE] : [DE, COFFEE];
+export const OVERPASS_ENDPOINTS = STORE ? [COFFEE] : [DE, COFFEE];
 
 /** Walkthrough builds only: a made-up road server on the computer the phone is plugged into, which can be slow, answer with far too much, or not at all. */
 const PRACTICE = 'http://localhost:8788/roads';
@@ -44,9 +44,30 @@ export const PRIORITY = { background: 0, normal: 1, now: 2 } as const;
 export type Priority = (typeof PRIORITY)[keyof typeof PRIORITY];
 
 let endpointIdx = 0;
-/** A server that has just said it's too busy is left alone this long, as its rules ask, or longer if it says so (up to a minute). */
+/** A server that has just said it's too busy is left alone this long, as its rules ask, or longer if it says so. */
 export const REST_MS = 30_000;
 const restUntil = new Map<string, number>();
+/** Kept on the phone too, with when it was said: closing the app is no reason to ask sooner, and a clock put back makes no rest longer. */
+const RESTS = 'roads:rests';
+let restsRead: Promise<void> | null = null;
+let rests: Record<string, [number, number]> = {};
+const readRests = () => (restsRead ??= (async () => {
+  rests = await kvGet<typeof rests>(RESTS, {});
+  for (const [url, [said, until]] of Object.entries(rests)) if (said <= Date.now()) restUntil.set(url, Math.max(until, restUntil.get(url) ?? 0));
+})().catch(() => {}));
+function restFor(url: string, ms: number) {
+  restUntil.set(url, Date.now() + ms);
+  rests = { ...rests, [url]: [Date.now(), Date.now() + ms] };
+  kvSet(RESTS, rests).catch(() => {});
+}
+/** How long until a road server may be asked again: 0 when one may be asked now. */
+export async function roadsRest(): Promise<number> {
+  await readRests();
+  return Math.max(0, Math.min(...OVERPASS_ENDPOINTS.map((u) => restUntil.get(u) ?? 0)) - Date.now());
+}
+let busyAt = 0;
+/** Did a question fail since then because the servers were busy, resting or didn't answer (not for want of reception)? */
+export const roadsBusySince = (t: number) => busyAt >= t;
 /** The road servers are there but slow or too busy, as opposed to a phone with no reception. */
 export class RoadsBusy extends Error {}
 /** How the last few questions went, on this phone only: for a walkthrough to say why there was no route. */
@@ -55,24 +76,25 @@ export const roadAnswers: { ms: number; said: string }[] = [];
 /**
  * `totalMs`: give up after this long in all, however many servers are left to ask (someone is waiting).
  * `more` (directions): asked before each new try; false once nobody is waiting. What has been asked already is still
- * let finish, and a server that said it was too busy is given its rest, which the other callers can't wait for.
+ * let finish, and a server that said it was too busy is waited for. Everybody else is told at once that it is busy. Nobody asks it sooner.
  * `hold`: told how long an answer is before any of it is read, and may put that off.
  */
 async function overpass(query: string, timeoutMs = 50_000, totalMs = Infinity, more?: () => boolean, hold?: (length: number) => Promise<void>): Promise<any> {
   const until = Date.now() + totalMs;
+  await readRests();
   let lastErr: unknown, busy = false;
   const attempts = OVERPASS_ENDPOINTS.length * 2;
   for (let attempt = 0; attempt < attempts && (more?.() ?? true); attempt++) {
     // the next server that isn't resting; with both resting, wait for the first of them
     const rest = (i: number) => (restUntil.get(OVERPASS_ENDPOINTS[i % OVERPASS_ENDPOINTS.length]) ?? 0) - Date.now();
-    if (more && rest(endpointIdx) > 0) {
+    if (rest(endpointIdx) > 0) {
       let best = endpointIdx;
       for (let i = 1; i < OVERPASS_ENDPOINTS.length; i++) if (rest(endpointIdx + i) < rest(best)) best = endpointIdx + i;
       endpointIdx = best;
       const wait = rest(best);
       if (wait > 0) {
         busy = true;
-        if (Date.now() + wait > until - 1000) break;
+        if (!more || wait > 60_000 || Date.now() + wait > until - 1000) break; // never sooner than it asked, and nobody waits for longer than that here
         for (const end = Date.now() + wait; Date.now() < end && more();) await sleep(Math.min(1000, Math.max(1, end - Date.now())));
         if (!more()) break;
       }
@@ -89,8 +111,8 @@ async function overpass(query: string, timeoutMs = 50_000, totalMs = Infinity, m
         signal: ctrl.signal,
       });
       if (res.status === 429 || res.status === 406 || res.status >= 500) {
-        const asks = Number(res.headers?.get?.('retry-after')) * 1000;
-        restUntil.set(url, Date.now() + Math.min(60_000, Math.max(REST_MS, asks || 0)));
+        const said = res.headers?.get?.('retry-after') ?? '', asks = Number(said) * 1000 || Date.parse(said) - Date.now(); // seconds, or a time of day
+        restFor(url, Math.max(REST_MS, asks || 0));
         throw new RoadsBusy(`Overpass busy (${res.status})`);
       }
       if (!res.ok) throw new Error(`Overpass error ${res.status}`);
@@ -112,12 +134,13 @@ async function overpass(query: string, timeoutMs = 50_000, totalMs = Infinity, m
       if (e instanceof RoadsBusy || ctrl.signal.aborted) busy = true;
       note(ctrl.signal.aborted ? 'no answer' : e instanceof RoadsBusy ? e.message : 'not reached');
       endpointIdx++; // next attempt goes to another server
-      if (until - Date.now() < 5000) break;
-      if (attempt < attempts - 1 && (more?.() ?? true)) await sleep(Math.min(3000, 400 * (attempt + 1)));
+      if (until - Date.now() < 5000 || (!more && OVERPASS_ENDPOINTS.every((_, i) => rest(i) > 0))) break;
+      if (attempt < attempts - 1 && (more?.() ?? true)) await sleep(STORE ? 3000 : Math.min(3000, 400 * (attempt + 1))); // with one server, the next try is the same one
     } finally {
       clearTimeout(timer);
     }
   }
+  if (busy) busyAt = Date.now();
   if (busy && !(lastErr instanceof RoadsBusy)) throw new RoadsBusy('Overpass busy');
   throw lastErr instanceof Error ? lastErr : new Error('Road data unavailable');
 }

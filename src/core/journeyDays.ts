@@ -102,7 +102,7 @@ export function dayTitle(start: number, now = Date.now()): string {
   return dateWords(start, { weekday: 'long', day: 'numeric', month: 'long', ...(now - start < 300 * 86_400_000 ? {} : { year: 'numeric' }) });
 }
 /** What a day is still waiting for, in a few words; nothing once it is all done. */
-export const dayStatus = (day: Pick<Day, 'items'>) => (day.items.some((j) => j.status === 'recording' || j.status === 'paused') ? 'Recording now' : day.items.some((j) => j.status === 'pending') ? 'Waiting for reception' : day.items.some((j) => j.status === 'processing') ? 'Working out your roads' : '');
+export const dayStatus = (day: Pick<Day, 'items'>) => (day.items.some((j) => j.status === 'recording' || j.status === 'paused') ? 'Recording now' : day.items.some((j) => j.status === 'pending') ? 'Roads not lit yet' : day.items.some((j) => j.status === 'processing') ? 'Working out your roads' : '');
 /** 6.0 km is just 6 km. */
 export const kmWords = (m: number) => fmtKm(m).replace(/[.,]0(?=\D*$)/, '');
 export const newWords = (f: DayFacts) => (f.newM >= 50 ? `${kmWords(f.newM)} of new road` : '');

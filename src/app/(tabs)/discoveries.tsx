@@ -1,5 +1,6 @@
 import { SHOW } from '../../config/release';
 import { EmptyState as FirstOne } from '../../components/EmptyState';
+import { forSale } from '../../services/wanderer';
 import { Ionicons } from '@expo/vector-icons';
 import { closedHere, recommendOnly, verdictFor } from '../../services/recommend';
 import { useReports } from '../../services/placeReports';
@@ -217,7 +218,7 @@ function Discoveries() {
           <BigRow testID="discover/new-street" icon="footsteps-outline" title="A street you’ve never been down" onPress={() => go('/new-street')} />
           <BigRow testID="discover/scenic-drives" icon="car-sport-outline" title="Scenic drives" onPress={() => go('/scenic-drives')} />
           {SHOW.drives ? <BigRow testID="discover/cool-drives" icon="trail-sign-outline" title="Cool drives" sub="Ones you’ve been sent or saved" onPress={() => go('/cool-drives')} /> : null}
-          <BigRow testID="discover-wanderer" icon="compass-outline" title="Wanderer" sub="Plan whole days, see more of your map" onPress={() => { setMore(false); router.push('/wanderer'); }} />
+          {forSale() ? <BigRow testID="discover-wanderer" icon="compass-outline" title="Wanderer" sub="Plan whole days, see more of your map" onPress={() => { setMore(false); router.push('/wanderer'); }} /> : null}
           <BigRow icon="add-circle-outline" title="Save a place" onPress={() => { setMore(false); addHere(); }} />
           <BigRow icon="diamond-outline" title="Been there" sub={been.length ? `${been.length} kept` : undefined} onPress={() => list('been')} />
           {family.length ? <BigRow icon="people-outline" title="Family" sub="Places they’ve shared with you" onPress={() => list('family')} /> : null}

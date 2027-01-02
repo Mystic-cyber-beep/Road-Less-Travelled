@@ -39,11 +39,11 @@ leave blank. Copyright: the year and Kara's public name.
 - Location "Always" is asked for only when someone turns on automatic recording (Profile › Recording › Automatic
   recording). It is off by default, and the app explains it first. It needs "Always" because a trip can begin with the
   phone locked in a pocket.
-- Motion & Fitness is asked for only when someone turns on step counting for walks.
+- Motion & Fitness is asked for only when someone turns on step counting.
 - Family groups are private and by invitation. Members see roads already explored and places marked as shared, never a
   live position. The person who made the group can remove members, and anyone can leave. There is no public content,
   feed or chat.
-- Nothing is for sale in this version. The "Wanderer" features are open to everyone.
+- Nothing is for sale in this version. Everything in it is open to everyone.
 - Between trips the app doesn't run; iOS wakes it when the phone leaves the area of the last stop. Seeing it needs a real
   drive, and recording can begin a kilometre or so after setting off; a video can be supplied.
 
@@ -57,5 +57,4 @@ Apple's large size, 1320×2868, up to ten, showing the app in use (rule 2.3.3). 
 ## Before submitting
 - iPhone only (`app.json`, `supportsTablet: false`), so no iPad pictures.
 - Say yes or no to Apple's trader question for Europe. A free app for Australia only still gets asked.
-- **"Steps stay on your phone"** in the step-counting permission becomes untrue if step backup is switched on. Change
-  `app.json` before that server update.
+- **A sign-in for the reviewer** (Apple's rule 2.1): a made-up account with made-up trips. Put it in App Store Connect, never here.

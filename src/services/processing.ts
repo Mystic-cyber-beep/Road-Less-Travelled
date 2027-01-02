@@ -7,7 +7,7 @@ import { OWN, getDb, inTransaction } from '../data/db';
 import { asOwner } from '../data/otherAccounts';
 import { waitToDelete } from '../data/waitingDeletes';
 import { bumpData, store, toast } from '../state/store';
-import { PRIORITY, ensureTiles, loadNetwork, tilesAlongTrack } from './roadData';
+import { PRIORITY, REST_MS, ensureTiles, loadNetwork, roadsBusySince, roadsRest, tilesAlongTrack } from './roadData';
 import { writeList } from '../core/bigJson';
 import { minutes, walkMeters } from '../core/parked';
 import { during } from './diagnostics';
@@ -37,12 +37,34 @@ export function processJourney(journeyId: string, opts: { quiet?: boolean; waits
   const mine: { waits: boolean; gone?: boolean; done: Promise<Outcome> } = { waits: !!opts.waits, done: null as unknown as Promise<Outcome> };
   const held = () => { const rec = store.get().recording; return !!mine.gone || (mine.waits && !!rec && rec.journeyId !== journeyId); };
   working.set(journeyId, mine);
+  const began = Date.now();
   mine.done = work(journeyId, opts, held).finally(() => { working.delete(journeyId); });
+  // not part of the answer: nobody waits for this
+  mine.done.then((r) => { if (r === 'complete') fruitless = 0; else if (r === 'pending' && roadsBusySince(began)) afterRest(); }, () => {});
   return mine.done;
 }
 
 /** Nobody signed in: everything here. */
 const isMine = (user: string) => { const me = store.get().me.id; return me === 'local' || user === me || user === 'local'; };
+
+/** Between tries by itself while the road servers go on being busy, on top of the rest they ask for. */
+const AGAIN_MS = [0, 60_000, 5 * 60_000, 15 * 60_000];
+let fruitless = 0, resting = false;
+/**
+ * The road servers were busy: the trips that wait are tried again by themselves once their rest is over. Closed before that,
+ * the next opening tries them, finds the rest kept on the phone, and comes here again. Behind another app no timer runs: then on return.
+ */
+function afterRest() {
+  if (resting) return;
+  resting = true;
+  (async () => {
+    let ms = ((await roadsRest()) || REST_MS) + AGAIN_MS[Math.min(fruitless, AGAIN_MS.length - 1)];
+    for (; ms > 0; ms = await roadsRest()) await new Promise<void>((go) => { (setTimeout(go, Math.min(ms + 500, 3600_000)) as any)?.unref?.(); }); // somebody else may have found it busy meanwhile
+    // whatever is being worked through now has its turn first, the trip just saved above all
+    while (running || working.size) await Promise.allSettled([running, ...[...working.values()].map((w) => w.done)]);
+    fruitless++;
+  })().catch(() => {}).then(() => { resting = false; return processPending(); }).catch(() => {});
+}
 
 async function work(journeyId: string, opts: { quiet?: boolean; told?: boolean }, held: () => boolean): Promise<Outcome> {
   const db = await getDb();
@@ -80,15 +102,17 @@ async function work(journeyId: string, opts: { quiet?: boolean; told?: boolean }
   // the same cleaned fixes: an old first fix must not name the journey or fetch roads elsewhere
   const all = clean.filter((p) => p.acc == null || p.acc <= DEFAULT_MATCH.maxAccuracy).map((p) => [p.lon, p.lat] as LonLat);
   const keys = tilesAlongTrack(all).sort(); // in map order: asked for in the order driven, they would show where it began
+  const asked = Date.now();
   const failed = await ensureTiles(keys, (d, n) => setMsg(`Downloading roads ${d}/${n}…`), 2, false, PRIORITY.normal);
   if (!(await isThere(journeyId))) return over();
   if (failed.length) {
+    const busy = roadsBusySince(asked);
     await db.runAsync(
       "UPDATE journeys SET status = 'pending', distance_m = ?, route = ?, error = ?, updated_at = ? WHERE id = ?",
-      distance, JSON.stringify(routes), 'Waiting for reception to download road data', Date.now(), journeyId,
+      distance, JSON.stringify(routes), busy ? 'The road map is busy: tried again by itself' : 'Waiting for reception to download road data', Date.now(), journeyId,
     );
     store.set({ processing: null });
-    if (!opts.quiet && !opts.told) toast('Saved. No reception just now, so its roads light up once you have some.', 'cloud-offline');
+    if (!opts.quiet && !opts.told) toast(busy ? 'Saved. The road map is busy just now, so its roads light up a little later.' : 'Saved. No reception just now, so its roads light up once you have some.', busy ? 'time' : 'cloud-offline');
     bumpData();
     return 'pending';
   }

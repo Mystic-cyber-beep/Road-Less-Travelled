@@ -27,7 +27,7 @@ Google allows **one feature** to be declared, shown working from the background 
   place and doesn't store it.
 - **Off by default.** Privacy pause for an hour or until tomorrow.
 
-**Words shown before the phone asks** (when automatic recording is turned on; the first screens don't ask for this):
+**Words shown before the phone asks** (when automatic recording is turned on, and beside its switch until it is; the first screens don't ask for this):
 "Road Less Travelled collects location data to record your drives and walks and colour in those roads, even when the app
 is closed or not in use…"
 
@@ -97,7 +97,7 @@ photo storage (older Androids only), network and Wi-Fi state, start after restar
 | Walks, steps, trip notes, purposes and trip photos | Yes | **Not yet.** Needs a server update | Never |
 | My Pins and boards | Yes | **Not yet** | Never |
 | Want to go places | Yes | Yes, as places wanted | Only if marked shared |
-| Explored roads | Yes | Yes | If in a group and "Share my exploration" is on. It starts **on** |
+| Explored roads | Yes | Yes | If in a group and they said yes when joining or starting it |
 | Places you've been and saved, with notes and photos | Yes | Yes | Only ones marked shared. New places start **marked shared** |
 | Work-only roads | Yes | No, until the server update | No |
 | Name, colour, picture | Yes | Yes | Yes |

@@ -167,7 +167,9 @@ test.each(['offline', '429', 'timeout'] as const)('%s: the trip is saved with ev
   expect(precise()).toEqual([]);
   answer = 'ok';
   m = load(); m.geo.forgetAnswers();
-  await m.processing.processPending();
+  // after a refusal the server's rest is kept too, reopened or not: half a minute later
+  const clock = Date.now; if (how === '429') Date.now = () => clock() + 31_000;
+  try { await m.processing.processPending(); } finally { Date.now = clock; }
   const j = await one('SELECT status, distance_m, title FROM journeys WHERE id = ?', id);
   expect(j.status).toBe('complete');
   expect(j.distance_m).toBeGreaterThan(9000);
