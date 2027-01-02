@@ -4,6 +4,15 @@
 > Shared briefing for Kara and other assistants: `../ROAD_LESS_TRAVELLED_HANDOVER.md` (update it too).
 > Vision: `PRODUCT_VISION.md` · Plan and risks: `ROADMAP.md` · Owner steps: `LAUNCH_CHECKLIST.md`.
 
+## Kara's map of everything (2 January 2027): keep it current
+
+Kara asked for one picture of the whole app: Road Less Travelled in the middle, a branch for each page, everything
+they asked for on it, and who is on it. Green = done, orange = being done now, red = not done. It is a private page
+(title "Road Less Travelled map"), not in this repository. **Every new thing Kara asks for goes on it the same turn**,
+and colours and teams change whenever a team starts, stops or finishes. Ideas typed into the page itself are read at
+each update. Two asks it turned up with nobody on them now have teams: the one Trip page (`team/trips-go`) and
+"Where can I eat?" (`team/eat-go`).
+
 ## Where things stand
 
 - **2 Jan, team/way-go, our own directions, first and with stops** ☑️ in tests and on real Adelaide roads in a computer, not on a real road; still off. In today's look; every "Take me there", stops included, opens ours with Waze and Google one press away (not a trip planned from somewhere else). Carries on after the app was closed. Mended: no new way after six wrong turns, "You made it" at the start of a loop, "off the route" when turning round at a stop. No speed limits shown: no official data found. "[directions]" runs `22-directions` and `39-directions-stop` (📋 never run). After run 114 (drove to Glenelg and arrived): the search page sorts its names a little at a time (it held everything up for 1.3 s), a phone's wrong direction is no longer believed over its own movement (it said "turn around" three times on the right road), and the picture after unlocking is taken once the app is back and checked for black. How to put it in Kara's version, and the servers' terms: `NAVIGATION_FEASIBILITY.md`. By 29 January run "Road squares" again.
