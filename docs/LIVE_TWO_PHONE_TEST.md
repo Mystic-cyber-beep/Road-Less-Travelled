@@ -8,19 +8,22 @@
 | The practice phones, with today's version | Not run yet |
 | Two real phones | **Never tried.** A computer can't show battery, reception or a locked phone |
 | The real server | Untouched. Live sharing isn't on it |
+| An independent check, 2 January | Said **no** to the first version. What it found is fixed and tested on a computer. It has to look again before anyone tries it |
 
 **What only Kara can do**
 1. Say yes to the two builds with sharing in them: one for the Samsung, one iPhone upload for Savannah.
 2. Make a Supabase key that may write to this one project, when asked, in the secure form. Never in a chat.
 3. Pick the day, with Savannah, in a public place. Both say yes that day.
-4. **For twelve people:** after that test passes, a separate yes with how many and who. All adults. Your yes of 30 December was for the two of you only.
+4. Beforehand, each: a new password, sign out everywhere, sign in on your own phone only. At least an hour before.
+5. Be at the keyboard once, to confirm who the two people are.
+6. **For twelve people:** on a later day than that test, a separate yes with how many and who. All adults. Your yes of 30 December was for the two of you only.
 
 Everything else is done by the lead: `LIVE_SWITCH_ON.md`.
 
 **Who:** Kara (Samsung) and Savannah (iPhone), both adults, both saying yes on the day. Later, Kara and Connor.
 No children in this test.
 
-**Where:** a public place, such as a beach car park. Never near anyone's home.
+**Where:** a public place, such as a beach car park. Start and finish sharing away from home, both of you.
 
 **The rule:** whoever is driving never touches the phone. Start, stop and look only while parked, or a passenger does it.
 
@@ -29,14 +32,16 @@ No children in this test.
 - It is your normal app and your normal sign-in. Live sharing is a separate part of the same server, for the two people named and nobody else.
 - Journeys, your account and your backup stay as they are.
 - The server keeps one latest position per person, and no trail of where you've been.
-  It goes when you stop, leave or run out of time. Nothing can run longer than two hours.
-- The app asks where home is first. Nobody sees you within 500 m of it, and it stays on your phone.
+  It goes when you stop, leave or run out of time. Nothing can run longer than two hours, and all of it is off by itself after three.
+- Only this version of the app, only the two people named, and only the phone each of you started on. Any other phone sees nothing.
+- The app asks where home is first and shows it on a map to check. Near it nobody sees you, and your last position goes. Home stays on your phone.
+- It makes home hard to find, not impossible. Share only with people you trust.
 
 ## Before you go (5 minutes, at the table)
 
 1. Both: Profile → Account & backup, and check the last backup worked.
 2. Install the test version over the app. Check your journeys are all there. **If any are missing, stop.**
-3. Profile → My people → Share my journey. Say where home is, once. Then go back: don't start yet.
+3. Profile → My people → Share my journey. Say where home is, and check it on the map. Then go back: don't start yet.
 
 ## Test 1: Meet Up, standing still (15 minutes)
 
@@ -64,6 +69,8 @@ Do the whole table, then swap phones' roles (Savannah starts, Kara joins) and do
 | 4 | Savannah leaves the convoy | She disappears. Kara's sharing carries on | |
 | 5 | Kara stops, and both finish their journey | Both journeys saved whole, with the right distance | |
 | 6 | Swap who starts, and drive back | The same again | |
+
+**Afterwards, straight away:** both press Stop, then the lead switches it off.
 
 **Stop the whole test if** someone still shows after Stop, the wrong person can see you, or a journey is lost.
 
