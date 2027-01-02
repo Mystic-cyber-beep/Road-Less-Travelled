@@ -28,9 +28,9 @@ async function deliver(locs: any[]) {
 }
 const leaveZone = () => g.__tasks.get('rlt-auto-zone')({ data: { eventType: 2, region: {} }, error: null });
 
-// the pretend phone would say it is still at home as the zone is left, and the app would rightly stay put: here only the readings below count
-beforeAll(() => { (globalThis as any).__silent = true; });
-afterAll(() => { delete (globalThis as any).__silent; });
+// as they leave the zone, the phone's own answer is from before they left. One from this very second would say they are still there, and the app would rightly stay put
+beforeAll(() => { g.__heardAt = Date.now() - 10 * 60_000; });
+afterAll(() => { delete g.__heardAt; });
 
 function load() {
   jest.resetModules();
