@@ -24,8 +24,10 @@ const got = <T>(r: { state: string; value?: T }): T | null => (r.state === 'done
  * `ask: false` is for a page that is only opening: if location isn't allowed yet the phone is not asked,
  * because nobody has pressed anything that needs it.
  * Nor does Google's "Location Accuracy" box open over the page then: only a press may bring that up (see googleBox.test).
+ *
+ * `fresh`: for a way that starts here. A minute or two old is a kilometre or two back along the road.
  */
-export async function getHere({ ask = true }: { ask?: boolean } = {}): Promise<LonLat | null> {
+export async function getHere({ ask = true, fresh = false }: { ask?: boolean; fresh?: boolean } = {}): Promise<LonLat | null> {
   try {
     const perm = await Location.getForegroundPermissionsAsync();
     if (!perm.granted) {
@@ -33,8 +35,8 @@ export async function getHere({ ask = true }: { ask?: boolean } = {}): Promise<L
       const req = await Location.requestForegroundPermissionsAsync();
       if (!req.granted) return mapState.userPos;
     }
-    const p = at(got(await bounded(() => Location.getLastKnownPositionAsync({ maxAge: 120_000, requiredAccuracy: 200 }), 4000)))
-      ?? at(got(await bounded(() => Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced, mayShowUserSettingsDialog: ask }), FIND_MS)))
+    const p = at(got(await bounded(() => Location.getLastKnownPositionAsync(fresh ? { maxAge: 15_000, requiredAccuracy: 60 } : { maxAge: 120_000, requiredAccuracy: 200 }), 4000)))
+      ?? at(got(await bounded(() => Location.getCurrentPositionAsync({ accuracy: fresh ? Location.Accuracy.High : Location.Accuracy.Balanced, mayShowUserSettingsDialog: ask }), FIND_MS)))
       ?? at(got(await bounded(() => Location.getLastKnownPositionAsync({ maxAge: 30 * 60_000, requiredAccuracy: 1000 }), 4000)));
     if (!p) return mapState.userPos;
     mapState.userPos = p;

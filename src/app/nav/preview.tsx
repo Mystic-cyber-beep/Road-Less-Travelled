@@ -118,7 +118,7 @@ export default function RoutePreview() {
     setBusy(true); setProblem(null); setInstead(null); setGot(null);
     const began = Date.now(), slow = setTimeout(() => { if (!c.signal.aborted) setGot('Still getting the roads: the free road map is slow right now. You can wait, or use another maps app.'); }, SLOW_MS);
     try {
-      const from = await getHere();
+      const from = await getHere({ fresh: true });
       if (c.signal.aborted) return;
       if (!from) { setProblem(await noLocationReason()); return; }
       const r = await routeInTime({ from, to: trip.to, via, walk, prefs: p }, c.signal, by, (d, n) => { if (!c.signal.aborted && Date.now() - began < SLOW_MS) setGot(d < n ? 'Getting the roads along the way' : 'Working out the way'); }, Math.max(20_000, PATIENCE_MS - (Date.now() - began)));
@@ -134,6 +134,7 @@ export default function RoutePreview() {
   findNow.current = () => find();
   const plan = route ? planOf(route, trip.to) : null, top = Math.round(height * 0.44);
   const facts = route ? [route.unsealed ? `${route.unsealed < 950 ? fmtShort(Math.round(route.unsealed / 50) * 50) : fmtKm(route.unsealed)} unsealed` : null, prefs.fresh && route.fresh != null ? `${fmtKm(route.fresh)} you’ve never been on` : null].filter(Boolean).join(' · ') : '';
+  const byWay = via.flatMap((v) => v.name ?? []).join(', ');
   const others = route ? factWords({ about: route.about?.filter((f) => f !== 'unsealed') }) : null;
 
   return (
@@ -141,9 +142,9 @@ export default function RoutePreview() {
       <GuideMap poster={poster} plan={plan} to={trip.to} walk={walk} height={top} under={26} />
       <View style={{ position: 'absolute', top: insets.top + 8, left: 14 }}><IconButton icon="arrow-back" label="Back" size={52} onPress={() => router.back()} /></View>
       <ScrollView style={{ flex: 1, marginTop: -26, backgroundColor: t.bg, borderTopLeftRadius: 26, borderTopRightRadius: 26 }} contentContainerStyle={{ padding: 20, gap: 14, paddingBottom: shut || instead ? insets.bottom + 20 : 12 }}>
-        <View accessible accessibilityLabel={`From where you are now, to ${trip.name}${chosen.detail ? `, ${chosen.detail}` : ''}`} style={{ gap: 2 }}>
+        <View accessible accessibilityLabel={`From where you are now, to ${trip.name}${byWay ? `, by way of ${byWay}` : ''}${trip.arrival ? `. Arriving at: ${trip.arrival}` : chosen.detail ? `, ${chosen.detail}` : ''}`} style={{ gap: 2 }}>
           <T variant="hero">{trip.name}</T>
-          {via.some((v) => v.name) ? <T variant="small">{`By way of ${via.flatMap((v) => v.name ?? []).join(', ')}`}</T> : null}
+          {byWay ? <T variant="small">{`By way of ${byWay}`}</T> : null}
           {trip.arrival || chosen.detail ? <T variant="small">{trip.arrival ? `Arriving at: ${trip.arrival}` : chosen.detail}</T> : null}
         </View>
         {closed ? <ClosedNote place={closed.place} /> : null}

@@ -161,6 +161,19 @@ export function stepNav(p: RoutePlan, s: NavState, f: NavFix): NavState {
 }
 
 /**
+ * How fast they are going when the phone doesn't say, from where they have been in the last few seconds. Without it a wrong turn is
+ * noticed late and the next turn is said late. Null while it can't be told: a few metres may only be the reading being out.
+ */
+export function trueSpeed(before: readonly NavFix[], f: NavFix): number | null {
+  if (f.speed != null || f.acc == null || f.acc > 25) return f.speed;
+  for (let i = before.length - 1; i >= 0 && f.t - before[i].t <= 6_000; i--) {
+    const b = before[i], s = (f.t - b.t) / 1000, far = haversine(b.lonlat, f.lonlat);
+    if (b.acc == null || b.acc > 25) return null;
+    if (s >= 2 && far >= Math.max(15, f.acc * 1.5)) return far / s <= 70 ? far / s : null;
+  }
+  return null;
+}
+/**
  * Which way they are really going. Some phones give a direction that is old or simply wrong; where they have been in the last few
  * seconds isn't. So when they have plainly moved in a straight line another way, that is believed instead.
  */

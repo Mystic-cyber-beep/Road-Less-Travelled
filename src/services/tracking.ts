@@ -13,6 +13,7 @@ import { CLOSE_IN, STOP, askSteps, newStopWatch, readStopWatch, stepStopWatch } 
 import { RecordingState, bumpData, store, toast } from '../state/store';
 import { busy, busyAbout } from './busy';
 import { inSteps } from './pauses';
+import { EVERY } from './everyReading';
 import { faultKind, note } from './incidents';
 
 /**
@@ -433,7 +434,7 @@ export async function startUpdates(role: 'driver' | 'passenger', mode: 'manual' 
     await Location.startLocationUpdatesAsync(LOCATION_TASK, {
       accuracy: Location.Accuracy.BestForNavigation,
       timeInterval: 3000,
-      distanceInterval: 0, // also while standing still: that's how the end of the walk is noticed
+      distanceInterval: EVERY, // also while standing still: that's how the end of the walk is noticed
       pausesUpdatesAutomatically: false,
       activityType: Location.LocationActivityType.Fitness,
       showsBackgroundLocationIndicator: true,
@@ -458,7 +459,7 @@ export async function startUpdates(role: 'driver' | 'passenger', mode: 'manual' 
   await Location.startLocationUpdatesAsync(LOCATION_TASK, {
     accuracy: mode === 'checking' ? Location.Accuracy.High : Location.Accuracy.BestForNavigation,
     timeInterval: mode === 'manual' ? 2000 : 3000,
-    distanceInterval: 0, // fixes keep coming when parked, so the end can be noticed
+    distanceInterval: EVERY, // fixes keep coming when parked, so the end can be noticed
     pausesUpdatesAutomatically: false,
     activityType: Location.LocationActivityType.AutomotiveNavigation,
     showsBackgroundLocationIndicator: true,

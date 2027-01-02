@@ -1,9 +1,6 @@
 import * as Location from 'expo-location';
-import { Platform } from 'react-native';
 import { Place, droveOff, goingOn, offAgain, standing } from '../core/moving';
-
-/** Every reading, moved or not: lying still is what is being asked. On an iPhone that is Apple's own "no filter", -1; with 0 it is only said to tell of a move. Android's is 0. */
-const EVERY = Platform.OS === 'ios' ? -1 : 0;
+import { EVERY } from './everyReading';
 
 /**
  * The phone's own positions for as long as somebody needs them, new ones only: a phone may first answer with one it had kept. It never

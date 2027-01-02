@@ -15,6 +15,8 @@ export function placeOn(p: RoutePlan, m: number): LonLat {
   const i = Math.min(line.length - 2, lo), d = along[i + 1] - along[i], k = d > 0 ? Math.min(1, (x - along[i]) / d) : 0;
   return [line[i][0] + (line[i + 1][0] - line[i][0]) * k, line[i][1] + (line[i + 1][1] - line[i][1]) * k];
 }
+/** Which way the route goes here. */
+export const wayOn = (p: RoutePlan, m: number): number => bearing(placeOn(p, m - 8), placeOn(p, m + 8));
 /** The camera: the poster maps' own follow camera, told which way the road goes next so it turns before the bend, not after. */
 export function guideCam(p: RoutePlan, s: NavState, v: NavView, me: { at: LonLat; speed: number | null; heading: number | null }, prev: Moving | null, ms: number, walk: boolean, width: number): Moving {
   const on = v.phase === 'following', speed = Math.max(0, me.speed ?? 0), reach = walk ? 25 : Math.max(45, speed * 4);
