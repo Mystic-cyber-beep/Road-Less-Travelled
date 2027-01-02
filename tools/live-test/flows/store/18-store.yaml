@@ -17,6 +17,10 @@ appId: app.roadlesstravelled
 - extendedWaitUntil: { visible: 'How do you get about.*', timeout: 20000 }
 - takeScreenshot: 18-wheels
 - tapOn: { id: 'welcome-next' }
+# what they can eat: a question anybody can skip
+- extendedWaitUntil: { visible: { id: 'needs-vegan' }, timeout: 20000 }
+- takeScreenshot: 18-food
+- tapOn: { id: 'welcome-next' }
 # nothing is asked of the phone until one of the two is pressed. Google's words about location "even when the app
 # is closed" come up where that is asked for: turning on automatic recording (services/tracking.ts, tested there)
 - extendedWaitUntil: { visible: 'Show me somewhere close', timeout: 20000 }

@@ -13,6 +13,11 @@ export const mapState: { center: LonLat; zoom: number; bounds: [number, number, 
   pitch: 0,
 };
 
+/** The map is close enough in to mean somewhere, and they aren't in what it shows. */
+export function lookingAway(me: LonLat | null, { bounds: b, zoom }: Pick<typeof mapState, 'bounds' | 'zoom'>): boolean {
+  return !!me && !!b && zoom >= 8 && (me[0] < b[0] || me[0] > b[2] || me[1] < b[1] || me[1] > b[3]);
+}
+
 /** Nobody's map: as on a new phone. */
 export const forgetView = () => { Object.assign(mapState, { center: [10, 25], zoom: 1.2, bounds: null, userPos: null, bearing: 0, pitch: 0 }); };
 

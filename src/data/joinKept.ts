@@ -24,7 +24,7 @@ export const JOINS: Record<string, Join> = {
   'roads:left': 'map', 'photos:held': 'set', 'photos:online:v1': 'set', 'photos:left:v1': 'set',
 };
 /** There can be only one: theirs, if they have one. */
-export const ONE = ['mapView', 'nav:going', 'outings:ends', 'home:area', 'hide:number', 'discover:last', 'unlit', 'postcard:asked', 'me', 'map:look', 'contrib:name', 'gems:age', 'pins:lastBoard', 'pins:wishBoard', 'outings:prefs', 'adventures:leg:', 'drives:photo:', 'purpose:prefs',
+export const ONE = ['mapView', 'nav:going', 'outings:ends', 'home:area', 'hide:number', 'discover:last', 'unlit', 'postcard:asked', 'me', 'map:look', 'contrib:name', 'gems:age', 'pins:lastBoard', 'pins:wishBoard', 'outings:prefs', 'adventures:leg:', 'drives:photo:', 'purpose:prefs', 'food:needs',
   'community:feed:scope', 'feed:places:v1:', 'feed:at', 'community:test:as', 'community:test:seeded', 'pins:shared:as', 'notices', 'headback', 'auto:missed', 'live:adult', 'lastSync', 'ownerless:asked'];
 
 type Any = any; // whatever was stored

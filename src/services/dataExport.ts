@@ -58,6 +58,7 @@ export async function exportData() {
     // My Pins: boards, pins, which board each pin is on, itinerary days
     // links each pin was saved from (kept privately), and shared posts still waiting for a place
     ownPlaces: await kvGet<Record<string, unknown>>('own:places', {}), // home and work, when saved for "take me home"
+    foodNeeds: await (require('./foodNeeds') as typeof import('./foodNeeds')).foodNeeds(), // what they can eat, kept only on this phone
     stepDays: await (require('./stepDays') as typeof import('./stepDays')).stepDays(), // steps on each day, kept only on this phone
     hideNumber: await (require('./hideSecret') as typeof import('./hideSecret')).hideSecretForExport(), // so what is shared after restoring hides the same circles as before (core/hidden.ts)
     pinSourceLinks: await kvGet<Record<string, unknown>>('pins:links', {}),

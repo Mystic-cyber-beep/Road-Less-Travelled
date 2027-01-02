@@ -1,0 +1,48 @@
+# "Where can I eat?" for somebody vegan and gluten-free: set in Profile, asked with one press in the search, the two parts of the list
+# never mixed, and a place opened on the map. The places are the map's own, from the free map servers, so which ones there are isn't
+# judged, and a busy server has to say so and offer to try again. Only when asked for: "[eat]".
+appId: app.roadlesstravelled
+---
+- runFlow: fresh.yaml
+- runFlow: clear.yaml
+- runScript: { file: step.js, env: { STEP: 'me?from=-34.9285,138.6007&to=-34.9285,138.6007' } }
+- runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled:///settings/food' } }
+- extendedWaitUntil: { visible: { id: 'needs-vegan' }, timeout: 30000 }
+- runFlow: { when: { notVisible: 'Vegan.*keeps to this.*' }, commands: [{ tapOn: { id: 'needs-vegan' } }] }
+- runFlow: { when: { notVisible: '.*gluten-free.*keeps to this.*' }, commands: [{ tapOn: { id: 'needs-gluten_free' } }] }
+- assertVisible: 'Vegan.*keeps to this.*'
+- assertVisible: '.*gluten-free.*keeps to this.*'
+- takeScreenshot: 40-1-needs
+# still set after the app is closed
+- runFlow: fresh.yaml
+- runFlow: to-map.yaml
+- runScript: { file: wait.js, env: { MS: '15000' } }
+- tapOn: 'Search a place or address'
+- extendedWaitUntil: { visible: { id: 'search-eat' }, timeout: 20000 }
+- takeScreenshot: 40-2-search
+- tapOn: { id: 'search-eat' }
+- extendedWaitUntil: { visible: { id: 'eat-needs' }, timeout: 90000 }
+- repeat:
+    times: 4
+    while: { visible: 'Try again' }
+    commands:
+      - takeScreenshot: 40-3-busy
+      - runScript: { file: wait.js, env: { MS: '30000' } }
+      - tapOn: 'Try again'
+      - extendedWaitUntil: { visible: { id: 'eat-needs' }, timeout: 90000 }
+- assertVisible: 'What you can eat: .*gluten-free.*'
+- takeScreenshot: 40-4-found
+- scrollUntilVisible: { element: { id: 'eat-ask' }, direction: DOWN, timeout: 30000 }
+- assertVisible: 'Don.t say. Ring first'
+- takeScreenshot: 40-5-ring-first
+- tapOn: { text: 'Go to .*', index: 0 }
+- extendedWaitUntil: { visible: 'Take me there', timeout: 30000 }
+- assertVisible: 'Pin it|Saved'
+- takeScreenshot: 40-6-on-the-map
+# as it was before
+- runFlow: { file: go.yaml, env: { LINK: 'roadlesstravelled:///settings/food' } }
+- extendedWaitUntil: { visible: { id: 'needs-vegan' }, timeout: 30000 }
+- tapOn: { id: 'needs-vegan' }
+- tapOn: { id: 'needs-gluten_free' }
+- assertVisible: '.*shows everything.*'
+- runFlow: clear.yaml

@@ -1,10 +1,12 @@
+import { Diet, EatPart, Eats, canAll, dietLine, eatsOf } from '../core/eat';
 import { LonLat, haversine } from '../core/geo';
 import { NEAR, Near } from '../core/nearWords';
 import { foldName } from '../core/placeMatch';
 import { getDb, kvGet, kvSet } from '../data/db';
 import { catalogueIn } from './catalogue';
 import type { Place } from './geocode';
-import { overpassRequest } from './roadData';
+import { foodNeeds } from './foodNeeds';
+import { RoadsBusy, overpassRequest } from './roadData';
 
 /**
  * "Petrol", "toilets", "coffee near me": what the map has close by, nearest first.
@@ -13,18 +15,25 @@ import { overpassRequest } from './roadData';
  * is nearest. At most two requests for one search. What a day out can turn on (petrol, toilets, water, a
  * chemist, a hospital, a charger) is asked for together and kept, so it is there with no reception and the phone
  * holds no record of which was looked for. Everything else is remembered only while the app is open.
+ *
+ * Somewhere to eat: the same questions are asked of the map whatever somebody can eat, set or not, and the phone chooses from
+ * the answer. So neither the question nor how many there are tells anybody anything about them.
  */
-export interface NearPlace extends Place { near: true; distance: number }
+export interface NearPlace extends Place { near: true; distance: number; /** somewhere to eat: what the map has of it, which part of the list it belongs to, and what it says of their needs */ eats?: Eats; part?: EatPart; says?: string }
 export interface NearFound {
   list: NearPlace[];
   /** everything there is this far out has been looked at, in metres */
   reach: number;
   /** the map couldn't be asked: what's listed was kept from before, or came with the app */
   offline: boolean;
+  /** it is there and too busy to answer, which isn't want of reception */
+  busy?: boolean;
+  /** somewhere to eat: their needs, and how far out the ones that say anything about food needs have been looked for */
+  needs?: Diet[]; said?: number;
 }
-/** [category, name, lon, lat, detail, osm] */
-type Kept = [string, string, number, number, string, string];
-interface Block { box: [number, number, number, number]; at: number; list: Kept[] }
+/** [category, name, lon, lat, detail, osm, somewhere to eat] */
+type Kept = [string, string, number, number, string, string, Eats?];
+interface Block { box: [number, number, number, number]; /** and this far, those that say something about food needs */ said?: Block['box']; at: number; list: Kept[] }
 
 const FRESH = 30 * 86_400_000, MOST = 3000, KEEP = 24, LIST = 12;
 const SMALL = 0.05, USUAL = 0.1, WIDE = 0.3;
@@ -38,8 +47,11 @@ export function blockAt([lon, lat]: LonLat, side: number, alone = false): { key:
   const x = Math.floor(lon / side), y = Math.floor(lat / side), m = alone ? 0 : 1, r = (v: number) => Math.round(v * 1e6) / 1e6;
   return { key: `${side}${alone ? 'a' : ''}_${x}_${y}`, box: [r((x - m) * side), r((y - m) * side), r((x + 1 + m) * side), r((y + 1 + m) * side)] };
 }
-export function nearQuery(cats: Near[], [w, s, e, n]: Block['box']): string {
-  return `[out:json][timeout:25];\n(\n${cats.flatMap((c) => c.tags.map((t) => `  nwr${t}(${s},${w},${n},${e});`)).join('\n')}\n);\nout center tags ${MOST};`;
+/** Few places say anything about food needs, so those are asked for further out, all of them and for everybody. */
+const SAYS = '[~"^diet:(vegan|vegetarian|gluten_free)$"~"."]';
+export function nearQuery(cats: Near[], box: Block['box'], said?: Block['box']): string {
+  const lines = ([w, s, e, n]: Block['box'], more = '') => cats.flatMap((c) => c.tags.map((t) => `  nwr${t}${more}(${s},${w},${n},${e});`));
+  return `[out:json][timeout:25];\n(\n${[...lines(box), ...(said ? lines(said, SAYS) : [])].join('\n')}\n);\nout center tags ${MOST};`;
 }
 /** How far from here to the nearest edge of what was looked at. */
 function edge(p: LonLat, [w, s, e, n]: Block['box']): number {
@@ -57,8 +69,10 @@ function read(json: any, cats: Near[]): Kept[] {
     for (const c of cats) {
       if (!c.tags.some((f) => holds(t, f))) continue;
       const street = t['addr:street'] ? [t['addr:housenumber'], t['addr:street']].filter(Boolean).join(' ') : '';
-      const says = [street, t['addr:suburb'] ?? t['addr:city'], t.opening_hours === '24/7' ? 'Open 24 hours by the map' : '', c.id === 'toilets' && t.wheelchair === 'yes' ? 'Wheelchair access' : '', t.fee === 'yes' ? 'There’s a fee' : ''];
-      out.push([c.id, (t.name || t.brand || t.operator && `${c.one}, ${t.operator}` || c.one).slice(0, 80), Math.round(lon * 1e6) / 1e6, Math.round(lat * 1e6) / 1e6, says.filter(Boolean).join(' · ').slice(0, 120), `${String(el.type ?? 'n')[0]}${el.id}`]);
+      const says = [street, t['addr:suburb'] ?? t['addr:city'], !c.eat && t.opening_hours === '24/7' ? 'Open 24 hours by the map' : '', c.id === 'toilets' && t.wheelchair === 'yes' ? 'Wheelchair access' : '', t.fee === 'yes' ? 'There’s a fee' : ''];
+      const k: Kept = [c.id, (t.name || t.brand || t.operator && `${c.one}, ${t.operator}` || c.one).slice(0, 80), Math.round(lon * 1e6) / 1e6, Math.round(lat * 1e6) / 1e6, says.filter(Boolean).join(' · ').slice(0, 120), `${String(el.type ?? 'n')[0]}${el.id}`];
+      if (c.eat) k.push(eatsOf(t));
+      out.push(k);
     }
   }
   return out;
@@ -73,13 +87,13 @@ async function keep(key: string, b: Block) {
 }
 /** Ask the map about a block, once however many are waiting for it. Null when there's too much in it to send whole. */
 function ask(cats: Near[], id: string, at: LonLat, side: number, alone: boolean, needed: boolean): Promise<Block | null> {
-  const { key, box } = blockAt(at, side, alone), name = `${id}:${key}`;
+  const { key, box } = blockAt(at, side, alone), name = `${id}:${key}`, said = cats.some((c) => c.eat) && side < WIDE ? blockAt(at, alone ? SMALL : WIDE).box : undefined;
   const on = coming.get(name);
   if (on) return on;
   const p = (async () => {
-    const json = await overpassRequest(nearQuery(cats, box), 20_000, 30_000);
+    const json = await overpassRequest(nearQuery(cats, box, said), 20_000, 30_000);
     if ((json?.elements?.length ?? 0) >= MOST) return null;
-    const b: Block = { box, at: Date.now(), list: read(json, cats) };
+    const b: Block = { box, ...(said ? { said } : {}), at: Date.now(), list: read(json, cats) };
     if (mem.size >= 40) mem.delete(mem.keys().next().value!);
     mem.set(name, b);
     if (needed) await keep(key, b).catch(() => {});
@@ -120,12 +134,46 @@ function sort(what: Near, at: LonLat, blocks: Block[]): NearPlace[] {
   }
   return out;
 }
+const PICK = 12;
+/**
+ * Places to eat, for what somebody can eat: first those that say they can do all of it, then those that don't say, nearest
+ * first in each. One that says it can't is left out, also when it is on the map twice and only one of the two says so.
+ */
+function forNeeds(what: Near, at: LonLat, blocks: Block[], needs: Diet[]): NearPlace[] {
+  const all: NearPlace[] = blocks.flatMap((b) => b.list).filter((k) => k[0] === what.id).map(([, name, lon, lat, detail, osm, eats]) => ({
+    id: `near:${osm}`, name, detail, lonlat: [lon, lat] as LonLat, kind: what.id, near: true as const, distance: haversine(at, [lon, lat]), osm: { type: osm[0].toUpperCase(), id: Number(osm.slice(1)) }, eats,
+  }));
+  if (what.kinds) { // the app's own, so there is something with no reception
+    const r = 0.3 / Math.max(0.2, Math.cos((at[1] * Math.PI) / 180));
+    for (const e of catalogueIn([at[0] - r, at[1] - 0.3, at[0] + r, at[1] + 0.3])) if (e.name && what.kinds.includes(e.kind)) {
+      const { vegan, vegetarian, gluten_free } = e.info.diet ?? {}, own = /^osm:([nwr])(\d+)$/.exec(e.id);
+      if (own && all.some((p) => p.osm?.id === Number(own[2]) && p.osm.type === own[1].toUpperCase())) continue; // the map's own word is newer
+      all.push({ id: e.id, name: e.name, detail: '', lonlat: e.lonlat as LonLat, kind: what.id, near: true, distance: haversine(at, e.lonlat as LonLat), eats: { is: 'Café', diet: eatsOf({ 'diet:vegan': vegan ?? '', 'diet:vegetarian': vegetarian ?? '', 'diet:gluten_free': gluten_free ?? '' }).diet, ...(e.info.hours ? { hours: e.info.hours } : {}), ...(e.info.website ? { web: e.info.website } : {}) } });
+    }
+  }
+  all.sort((a, b) => a.distance - b.distance);
+  const twin = (l: NearPlace[], p: NearPlace) => l.some((x) => x.id === p.id || haversine(x.lonlat, p.lonlat) < 120 && foldName(x.name) === foldName(p.name));
+  const verdict = new Map(all.map((p) => [p, canAll(p.eats?.diet, needs)])), cant = all.filter((p) => verdict.get(p) === 'no'), out: NearPlace[][] = [];
+  for (const part of needs.length ? (['yes', 'unsaid'] as const) : (['yes'] as const)) {
+    const l: NearPlace[] = [];
+    for (const p of all) { if (l.length >= PICK) break; if (verdict.get(p) === part && ![cant, l, ...out].some((x) => twin(x, p))) l.push(p); }
+    out.push(l);
+  }
+  return out.flatMap((l, i) => l.map((p) => ({ ...p, ...(needs.length ? { part: i ? 'ask' as const : 'can' as const, says: dietLine(p.eats?.diet, needs, true) } : {}) })));
+}
 const enough = (l: NearPlace[], reach: number) => l.filter((p) => p.distance <= reach).length >= 3;
 
 /** What the phone already has, at once, with nothing asked of anyone. */
 export async function nearKept(what: Near, at: LonLat): Promise<NearFound> {
-  const b = await have(what, at), reach = Math.max(0, ...b.map((x) => edge(at, x.box)));
-  return { list: sort(what, at, b).slice(0, LIST), reach, offline: false };
+  const b = await have(what, at);
+  return answer(what, at, b, b, false);
+}
+/** The list, and how far it looked. Somebody's food needs come in here, after everything has been asked. */
+async function answer(what: Near, at: LonLat, blocks: Block[], looked: Block[], offline: boolean, busy = false): Promise<NearFound> {
+  const reach = Math.max(0, ...looked.map((x) => edge(at, x.box))), rest = { reach, offline, ...(busy ? { busy } : {}) };
+  if (!what.eat) return { list: sort(what, at, blocks).slice(0, LIST), ...rest };
+  const needs = await foodNeeds();
+  return { list: forNeeds(what, at, blocks, needs), ...rest, needs, said: Math.max(0, ...looked.map((x) => edge(at, x.said ?? x.box))) };
 }
 
 export async function findNear(what: Near, at: LonLat, stop?: AbortSignal): Promise<NearFound> {
@@ -134,8 +182,8 @@ export async function findNear(what: Near, at: LonLat, stop?: AbortSignal): Prom
   const fresh = () => blocks.filter((b) => Date.now() - b.at < FRESH), reachOf = (l: Block[]) => Math.max(0, ...l.map((x) => edge(at, x.box)));
   here();
   const good = fresh();
-  if (good.length && (enough(sort(what, at, good), reachOf(good)) || good.some((b) => b.box[2] - b.box[0] > 0.8))) return { list: sort(what, at, good).slice(0, LIST), reach: reachOf(good), offline: false };
-  let asked = 0, offline = false;
+  if (good.length && (enough(sort(what, at, good), reachOf(good)) || good.some((b) => b.box[2] - b.box[0] > 0.8))) return answer(what, at, good, good, false);
+  let asked = 0, offline = false, busy = false;
   try {
     // close by first, unless that has been looked at already
     const near = what.dense ? SMALL : USUAL;
@@ -143,7 +191,7 @@ export async function findNear(what: Near, at: LonLat, stop?: AbortSignal): Prom
       asked++;
       let b = await (what.needed ? ask(NEEDED, 'needed', at, near, false, true) : ask([what], what.id, at, near, false, false));
       here();
-      if (!b) { asked++; b = await ask([what], what.id, at, SMALL, true, false); } // a very big city
+      if (!b) { asked++; b = await ask([what], what.id, at, SMALL, true, false); if (!b) throw new Error('Too many to send'); } // a very big city
       if (b) blocks = [b, ...blocks];
     }
     here();
@@ -151,7 +199,7 @@ export async function findNear(what: Near, at: LonLat, stop?: AbortSignal): Prom
       const b = await (what.needed ? ask(NEEDED, 'needed', at, WIDE, false, true) : ask([what], what.id, at, WIDE, false, false));
       if (b) blocks = [b, ...blocks];
     }
-  } catch (e) { if (stop?.aborted) throw e; offline = true; }
+  } catch (e) { if (stop?.aborted) throw e; offline = true; busy = e instanceof RoadsBusy; }
   here();
-  return { list: sort(what, at, blocks).slice(0, LIST), reach: reachOf(offline ? blocks : fresh()), offline };
+  return answer(what, at, blocks, offline ? blocks : fresh(), offline, busy);
 }

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { AccessibilityInfo, Platform } from 'react-native';
+import type { Diet } from '../core/eat';
 import { LonLat, haversine } from '../core/geo';
 import { Asked, readAsked, tidyAddress } from '../core/nearWords';
 import type { Pin } from '../core/pins';
@@ -18,6 +19,8 @@ export interface PlaceSearch {
   /** what was understood by the words */
   asked: Asked;
   press: () => void;
+  /** the food needs the list was made for (somewhere to eat) */
+  needs: Diet[];
   /** the list changed a moment ago, so a tap now was meant for what was there before */
   justChanged: () => boolean;
 }
@@ -29,14 +32,14 @@ export interface PlaceSearch {
  * results a screen can't use, `mine` does the same for saved and built-in places, `ask` is a screen's
  * own way to the map search (it must keep the same promises), and `known` says the screen has its own answer above the list.
  */
-export function usePlaceSearch(q: string, o: { near?: LonLat | null; me?: LonLat | null; tidy?: (list: Place[]) => Place[]; mine?: (p: Place & Partial<FoundPlace>) => boolean; ask?: (typed: string, o: SearchOptions) => Promise<LookedUp>; known?: boolean; off?: boolean; /** understand "petrol", "chemist in Hahndorf" and "take me to" too, not only names */ things?: boolean } = {}): PlaceSearch {
+export function usePlaceSearch(q: string, o: { near?: LonLat | null; me?: LonLat | null; /** `near` is the middle of the map, not where they are */ round?: boolean; tidy?: (list: Place[]) => Place[]; mine?: (p: Place & Partial<FoundPlace>) => boolean; ask?: (typed: string, o: SearchOptions) => Promise<LookedUp>; known?: boolean; off?: boolean; /** understand "petrol", "chemist in Hahndorf" and "take me to" too, not only names */ things?: boolean } = {}): PlaceSearch {
   const [found, setFound] = useState<Found>(NONE);
   /** how the search for `q` went: what it says is only true of those words */
   const [went, setWent] = useState<{ q: string; as: 'busy' | 'done' | 'offline' }>({ q: '', as: 'done' });
   const [pressed, setPressed] = useState(0);
   const answered = useRef(0), changedAt = useRef(0), opts = useRef(o);
   opts.current = o;
-  const [things, setThings] = useState<string | null>(null);
+  const [things, setThings] = useState<string | null>(null), [needs, setNeeds] = useState<Diet[]>([]);
   const pins = useRef<readonly Pin[]>([]);
   const show = (f: Found) => { changedAt.current = Date.now(); setFound(f); };
   const text = q.trim(), asked = useMemo((): Asked => (o.things ? readAsked(text) : { text: tidyAddress(text) }), [text, !!o.things]);
@@ -52,10 +55,10 @@ export function usePlaceSearch(q: string, o: { near?: LonLat | null; me?: LonLat
     const now = pressed !== answered.current;
     answered.current = pressed;
     const stop = new AbortController();
-    const { near, me, tidy = (x: Place[]) => x, mine = () => true, ask = (t: string, so: SearchOptions) => searchMap(t, near ?? undefined, so) } = opts.current;
+    const { near, me, round, tidy = (x: Place[]) => x, mine = () => true, ask = (t: string, so: SearchOptions) => searchMap(t, near ?? undefined, so) } = opts.current;
     const name = asked.text, want = asked.near, byName = !want?.only;
     let app: ReturnType<typeof searchApp> = [], got: Things | null = null, names: Found | null = null;
-    const paint = () => { if (stop.signal.aborted) return; if (got) { const all = together(got, names); show(all); setThings(thingsNote(got, asked.price, !!all.list.length)); } else if (names) { show(names); setThings(null); } };
+    const paint = () => { if (stop.signal.aborted) return; if (got) { const all = together(got, names); show(all); setNeeds(got.needs ?? []); setThings(thingsNote(got, asked.price, !!all.list.length)); } else if (names) { show(names); setThings(null); } };
     setWent({ q, as: 'busy' }); setThings(null);
     // only the ones that fit: similar names wait to see if the map has the real one
     const first = setTimeout(async () => {
@@ -63,11 +66,11 @@ export function usePlaceSearch(q: string, o: { near?: LonLat | null; me?: LonLat
       app = byName ? [...searchSaved(name, pins.current), ...searchApp(name)].filter((a) => mine(a.place)) : [];
       names = blend(name, app.filter((a) => !a.close), null, me);
       show(names);
-      thingsKept(asked, near, me).then((t) => { if (t?.list.length && !got) { got = t; paint(); } }).catch(() => {});
+      thingsKept(asked, near, me, round).then((t) => { if (t?.list.length && !got) { got = t; paint(); } }).catch(() => {});
     }, now ? 0 : 120);
     const then = setTimeout(async () => {
       if (!namesSorted()) { await sortNames(); await null; if (stop.signal.aborted) return; }
-      const cut = await searchAll(asked, { app, near, me, signal: stop.signal, pressed: now, tidy, ask }, (x) => { names = x.names ?? names; got = x.things ?? got; paint(); });
+      const cut = await searchAll(asked, { app, near, me, round, signal: stop.signal, pressed: now, tidy, ask }, (x) => { names = x.names ?? names; got = x.things ?? got; paint(); });
       if (!stop.signal.aborted) setWent({ q, as: cut ? 'offline' : 'done' });
     }, now ? 10 : want ? 600 : 400);
     return () => { clearTimeout(first); clearTimeout(then); stop.abort(); };
@@ -87,5 +90,5 @@ export function usePlaceSearch(q: string, o: { near?: LonLat | null; me?: LonLat
     if (!settled || Platform.OS !== 'ios') return;
     AccessibilityInfo.announceForAccessibility(note ?? `${n} ${n === 1 ? 'place' : 'places'} found`);
   }, [found, settled]);
-  return { found, state, note, asked, press: () => setPressed((x) => x + 1), justChanged: () => Date.now() - changedAt.current < 250 };
+  return { found, state, note, asked, needs, press: () => setPressed((x) => x + 1), justChanged: () => Date.now() - changedAt.current < 250 };
 }

@@ -19,6 +19,8 @@ export interface Near {
   kinds?: PlaceKind[];
   icon: string;
   note?: string;
+  /** somewhere to eat: what each says of somebody's food needs counts (core/eat.ts) */
+  eat?: boolean;
 }
 const n = (id: string, one: string, many: string, words: string, tags: string[], icon: string, more: Partial<Near> = {}): Near => ({ id, one, many, words: [...new Set(words.split(',').map((w) => foldName(w)))], tags, icon, ...more });
 const open = '["access"!~"^(private|no|customers|permit)$"]';
@@ -33,14 +35,15 @@ export const NEAR: Near[] = [
   n('doctor', 'Doctor', 'doctors and clinics', 'doctor,doctors,gp,medical center,medical clinic,clinic', ['["amenity"~"^(doctors|clinic)$"]'], 'medkit'),
   n('dentist', 'Dentist', 'dentists', 'dentist,dentists', ['["amenity"="dentist"]'], 'medkit'),
   n('vet', 'Vet', 'vets', 'vet,vets,veterinary,animal hospital', ['["amenity"="veterinary"]'], 'paw'),
-  n('coffee', 'Café', 'cafés', 'coffee,coffee shop,cafe,cafes,brunch,breakfast', ['["amenity"="cafe"]'], 'cafe', { dense: true, kinds: ['cafe'] }),
-  n('food', 'Place to eat', 'places to eat', 'food,restaurant,restaurants,dinner,lunch,eat,places to eat,somewhere to eat,something to eat,where to eat', ['["amenity"="restaurant"]', '["amenity"="fast_food"]'], 'restaurant', { dense: true }),
-  n('takeaway', 'Takeaway', 'takeaways', 'takeaway,takeaways,take away,fast food', ['["amenity"="fast_food"]'], 'fast-food', { dense: true }),
-  n('chips', 'Fish and chips', 'fish and chip shops', 'fish and chips,fish n chips,fish chips,chippy,fish and chip shop', ['["amenity"~"^(fast_food|restaurant)$"]["cuisine"~"fish"]', '["amenity"~"^(fast_food|restaurant)$"]["name"~"[Ff]ish|[Ss]eafood"]'], 'fish'),
-  n('pizza', 'Pizza', 'pizza places', 'pizza,pizzas,pizza shop,pizzeria', ['["amenity"~"^(fast_food|restaurant)$"]["cuisine"~"pizza"]', '["amenity"~"^(fast_food|restaurant)$"]["name"~"[Pp]izz"]'], 'pizza'),
-  n('bakery', 'Bakery', 'bakeries', 'bakery,bakeries,baker,pie shop', ['["shop"="bakery"]'], 'cafe'),
-  n('icecream', 'Ice cream', 'ice cream shops', 'ice cream,icecream,gelato,ice cream shop', ['["amenity"="ice_cream"]', '["shop"="ice_cream"]'], 'ice-cream'),
-  n('pub', 'Pub', 'pubs and bars', 'pub,pubs,bar,bars,beer,tavern', ['["amenity"~"^(pub|bar)$"]'], 'beer', { dense: true }),
+  n('coffee', 'Café', 'cafés', 'coffee,coffee shop,cafe,cafes,brunch,breakfast', ['["amenity"="cafe"]'], 'cafe', { dense: true, kinds: ['cafe'], eat: true }),
+  n('food', 'Place to eat', 'places to eat', 'food,dinner,lunch,eat,eats,hungry,im hungry,i am hungry,place to eat,places to eat,somewhere to eat,something to eat,where to eat,where can i eat,where can we eat,where could we eat,where should we eat', ['["amenity"~"^(restaurant|cafe|fast_food|pub)$"]', '["shop"="bakery"]'], 'restaurant', { dense: true, kinds: ['cafe'], eat: true }),
+  n('restaurant', 'Restaurant', 'restaurants', 'restaurant,restaurants', ['["amenity"="restaurant"]', '["amenity"="fast_food"]'], 'restaurant', { dense: true, eat: true }),
+  n('takeaway', 'Takeaway', 'takeaways', 'takeaway,takeaways,take away,fast food', ['["amenity"="fast_food"]'], 'fast-food', { dense: true, eat: true }),
+  n('chips', 'Fish and chips', 'fish and chip shops', 'fish and chips,fish n chips,fish chips,chippy,fish and chip shop', ['["amenity"~"^(fast_food|restaurant)$"]["cuisine"~"fish"]', '["amenity"~"^(fast_food|restaurant)$"]["name"~"[Ff]ish|[Ss]eafood"]'], 'fish', { eat: true }),
+  n('pizza', 'Pizza', 'pizza places', 'pizza,pizzas,pizza shop,pizzeria', ['["amenity"~"^(fast_food|restaurant)$"]["cuisine"~"pizza"]', '["amenity"~"^(fast_food|restaurant)$"]["name"~"[Pp]izz"]'], 'pizza', { eat: true }),
+  n('bakery', 'Bakery', 'bakeries', 'bakery,bakeries,baker,pie shop', ['["shop"="bakery"]'], 'cafe', { eat: true }),
+  n('icecream', 'Ice cream', 'ice cream shops', 'ice cream,icecream,gelato,ice cream shop', ['["amenity"="ice_cream"]', '["shop"="ice_cream"]'], 'ice-cream', { eat: true }),
+  n('pub', 'Pub', 'pubs and bars', 'pub,pubs,bar,bars,beer,tavern', ['["amenity"~"^(pub|bar)$"]'], 'beer', { dense: true, eat: true }),
   n('supermarket', 'Supermarket', 'supermarkets', 'supermarket,supermarkets,groceries,grocery,grocery store,grocery shop,food shopping', ['["shop"="supermarket"]'], 'cart'),
   n('deli', 'Corner shop', 'corner shops', 'deli,milk bar,corner shop,corner store,convenience store', ['["shop"~"^(convenience|deli)$"]'], 'cart'),
   n('bottleshop', 'Bottle shop', 'bottle shops', 'bottle shop,bottleshop,bottle o,bottlo,liquor store,off licence,off license', ['["shop"~"^(alcohol|wine)$"]'], 'wine'),
@@ -73,6 +76,8 @@ export const NEAR: Near[] = [
   n('lookout', 'Lookout', 'lookouts', 'lookout,lookouts,viewpoint,views,scenic lookout', ['["tourism"="viewpoint"]["name"]'], 'eye', { kinds: ['lookout'] }),
   n('waterfall', 'Waterfall', 'waterfalls', 'waterfall,waterfalls', ['["waterway"="waterfall"]["name"]', '["natural"="waterfall"]["name"]'], 'water', { kinds: ['waterfall'] }),
 ];
+/** "Where can I eat?" and the like are questions, never the name of somewhere. */
+export const EAT = NEAR.find((k) => k.id === 'food')!;
 const byWord = new Map(NEAR.flatMap((k) => k.words.map((w) => [w, k] as const)));
 
 /** What the words ask for. `text`: the words to search by name, without the polite parts. */
@@ -113,7 +118,7 @@ export function readAsked(typed: string): Asked {
   const what = byWord.get(q);
   // "best" and "good" may be in a real name; only words about where are taken away for a name search
   const name = CALLED[q] ?? tidyAddress(said ? bare : text);
-  if (what) return { text: name, near: { what, sure: true, only: said || bare !== text }, ...(price ? { price } : {}) };
+  if (what) return { text: name, near: { what, sure: true, only: said || bare !== text || what === EAT }, ...(price ? { price } : {}) };
   // "chemist in Hahndorf", "petrol near the airport"
   const words = q.split(' '), put = /^(.+?) (?:in|near|at|around|by|close to) (.+)$/.exec(q);
   if (put && byWord.has(put[1])) return { text: name, near: { what: byWord.get(put[1])!, sure: true, where: put[2], only: true }, ...(price ? { price } : {}) };

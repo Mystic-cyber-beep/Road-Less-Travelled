@@ -1,3 +1,4 @@
+import { Diet, EatPart, Eats, KITCHEN, dietWords, eatLine } from '../core/eat';
 import { LonLat, haversine } from '../core/geo';
 import { Asked, Near, houseIn, tidyAddress } from '../core/nearWords';
 import { EXACT, SURE, foldName, indexPlaces, matchPlaces } from '../core/placeMatch';
@@ -8,7 +9,7 @@ import { isTown, namesLike, spellingsFor } from '../core/townNames';
 import { catalogue, catalogueEntryFor, matchCatalogue, regionLabel, stateName, sortSome } from './catalogue';
 import type { Steps } from '../core/bySteps';
 import { inSteps } from './pauses';
-import { NearPlace, findNear, nearKept } from './nearby';
+import { NearFound, NearPlace, findNear, nearKept } from './nearby';
 import { Area, Place, SearchOptions, roughly, searchAreas, searchPlaces } from './geocode';
 import { onForget } from '../state/forget';
 
@@ -28,6 +29,8 @@ export interface FoundPlace extends Place {
   distance: number | null;
   /** found by what it is ("petrol"), not by its name */
   near?: boolean;
+  /** somewhere to eat: what the map has of it, which part of the list it is in, and what it says of their needs */
+  eats?: Eats; part?: EatPart; says?: string;
 }
 export interface Found {
   list: FoundPlace[];
@@ -168,19 +171,20 @@ function nearestOfChain(l: Scored[], me: LonLat) {
 }
 
 /** What the everyday words found ("petrol", "chemist in Hahndorf"), and what to say about it. */
-export interface Things { what: Near; list: FoundPlace[]; /** the place it is near, when it isn't the person */ where?: string; reach: number; offline: boolean; nowhere?: boolean }
-const asThings = (what: Near, f: { list: NearPlace[]; reach: number; offline: boolean }, me?: LonLat | null, where?: string): Things => ({
-  what, ...(where ? { where } : {}), reach: f.reach, offline: f.offline, list: f.list.map((p) => ({ ...p, close: false, distance: me ? haversine(me, p.lonlat) : null })),
-});
+export interface Things { what: Near; list: FoundPlace[]; /** the place it is near, when it isn't the person */ where?: string; reach: number; offline: boolean; nowhere?: boolean; busy?: boolean; needs?: Diet[]; said?: number; /** round where the map is looking, not round them */ round?: boolean }
+const asThings = (what: Near, { list, ...f }: NearFound, me?: LonLat | null, where?: string): Things => {
+  const now = new Date();
+  return { what, ...(where ? { where } : {}), ...f, list: list.map((p) => { const distance = me ? haversine(me, p.lonlat) : null; return { ...p, ...(p.eats ? { detail: eatLine(p.eats, p.detail, distance, now) } : {}), close: false, distance }; }) };
+};
 /** Straight from the phone, while the map is asked. Nothing when a place was named: it has to be found first. */
-export async function thingsKept(a: Asked, near: LonLat | null | undefined, me?: LonLat | null): Promise<Things | null> {
-  return a.near?.sure && !a.near.where && near ? asThings(a.near.what, await nearKept(a.near.what, near), me) : null;
+export async function thingsKept(a: Asked, near: LonLat | null | undefined, me?: LonLat | null, round?: boolean): Promise<Things | null> {
+  return a.near?.sure && !a.near.where && near ? { ...asThings(a.near.what, await nearKept(a.near.what, near), me), ...(round ? { round } : {}) } : null;
 }
 /** Null when it turns out to be somebody's name for a place: "bar" in "Barossa", or a town the map doesn't know. */
-export async function findThings(a: Asked, o: SearchOptions & { near?: LonLat | null; me?: LonLat | null }): Promise<Things | null> {
+export async function findThings(a: Asked, o: SearchOptions & { near?: LonLat | null; me?: LonLat | null; round?: boolean }): Promise<Things | null> {
   if (!a.near) return null;
   const { what, where } = a.near;
-  if (!where) return o.near ? asThings(what, await findNear(what, o.near, o.signal), o.me) : { what, list: [], reach: 0, offline: false, nowhere: true };
+  if (!where) return o.near ? { ...asThings(what, await findNear(what, o.near, o.signal), o.me), ...(o.round ? { round: true } : {}) } : { what, list: [], reach: 0, offline: false, nowhere: true };
   const map = await searchMap(where, o.near ?? undefined, { signal: o.signal }).catch((e): LookedUp | null => { if (o.signal?.aborted) throw e; return null; });
   // the likeliest spelling will do for finding the town: the answer says which one it looked in
   const at = blend(where, searchApp(where).filter((x) => !x.close), map, o.me).list.find((p) => !p.close || p.key === 'place');
@@ -189,7 +193,9 @@ export async function findThings(a: Asked, o: SearchOptions & { near?: LonLat | 
 }
 /** What was found by what it is, then what was found by name. `most` leaves room for the names under it. */
 export function together(t: Things, by: Found | null): Found {
-  const names = by?.sure ? by.list.filter((p) => !p.close && !t.list.some((x) => x.id === p.id || samePlaceTwice(x, p))) : [];
+  let names: FoundPlace[] = by?.sure ? by.list.filter((p) => !p.close && !t.list.some((x) => x.id === p.id || samePlaceTwice(x, p))) : [];
+  // with food needs, a place to eat found only by its name hasn't been looked at for them: it is never slipped in among those that have
+  if (t.needs?.length) return { list: [...t.list.map((p) => ({ ...p, near: true })), ...names.filter((p) => p.kind !== 'cafe' && !(p.key === 'amenity' && /^(cafe|restaurant|fast_food|pub|bar|food_court|biergarten|ice_cream)$/.test(p.kind)) && !(p.key === 'shop' && p.kind === 'bakery')).map((p) => ({ ...p, part: 'named' as const }))], sure: true, spellings: [] };
   return { list: [...t.list.slice(0, names.length ? 6 : 12).map((p) => ({ ...p, near: true })), ...names], sure: true, spellings: [] };
 }
 
@@ -218,11 +224,11 @@ function shopAndTown(typed: string): { what: string; town: string } | null {
 }
 
 /** The whole search for some words, telling the screen each time there's more. True: something couldn't be reached. */
-export async function searchAll(asked: Asked, o: SearchOptions & { app: Scored[]; near?: LonLat | null; me?: LonLat | null; tidy?: (list: Place[]) => Place[]; ask?: (typed: string, o: SearchOptions) => Promise<LookedUp> }, tell: (x: { names?: Found; things?: Things }) => void): Promise<boolean> {
-  const { app, near, me, signal, pressed, tidy = (x: Place[]) => x, ask = (t: string, so: SearchOptions) => searchMap(t, near ?? undefined, so) } = o, name = asked.text, want = asked.near;
+export async function searchAll(asked: Asked, o: SearchOptions & { app: Scored[]; near?: LonLat | null; me?: LonLat | null; round?: boolean; tidy?: (list: Place[]) => Place[]; ask?: (typed: string, o: SearchOptions) => Promise<LookedUp> }, tell: (x: { names?: Found; things?: Things }) => void): Promise<boolean> {
+  const { app, near, me, round, signal, pressed, tidy = (x: Place[]) => x, ask = (t: string, so: SearchOptions) => searchMap(t, near ?? undefined, so) } = o, name = asked.text, want = asked.near;
   let cut = false, sure = false;
   const find = async () => {
-    try { const t = await findThings(asked, { near, me, signal }); if (signal?.aborted) return; if (t) tell({ things: t }); if (t?.offline) cut = true; } catch { cut = true; }
+    try { const t = await findThings(asked, { near, me, round, signal }); if (signal?.aborted) return; if (t) tell({ things: t }); if (t?.offline) cut = true; } catch { cut = true; }
   };
   const look = async () => {
     let names: Found;
@@ -252,9 +258,14 @@ export async function searchAll(asked: Asked, o: SearchOptions & { app: Scored[]
 const far = (m: number) => fmtKm(m < 3000 ? Math.max(100, Math.floor(m / 100) * 100) : Math.floor(m / 1000) * 1000);
 /** What to say over them, or instead of them. */
 export function thingsNote(t: Things, price?: boolean, /** places called that are listed instead */ named?: boolean): string {
-  const { what } = t, by = t.where ? ` near ${t.where}` : '';
+  const { what } = t, by = t.where ? ` near ${t.where}` : t.round ? ' near the middle of the map' : '', here = t.where ?? (t.round ? 'the middle of the map' : 'you'), cant = t.busy ? 'The map is busy just now' : 'Can’t reach the map just now';
+  if (t.needs?.length && !t.nowhere) {
+    const food = dietWords(t.needs), can = t.list.filter((p) => p.part === 'can').length, gf = t.needs.includes('gluten_free') ? ` ${KITCHEN}` : '';
+    if (!t.list.length) return t.offline ? `${cant}, and no ${what.many} are on this phone for here.` : `The map has no ${what.many} that might do ${food} food within ${far(t.reach)} of ${here}.`;
+    return `${t.offline ? `${cant}. These were already on this phone. ` : ''}${can ? `The map says these${by} have ${food} food, nearest first. Check when you get there.${gf}` : `No ${what.many} say they have ${food} food${t.offline || !t.said ? '' : ` within ${far(t.said)} of ${here}`}.${gf}`}`;
+  }
   if (t.nowhere) return `Turn on location to see ${what.many} near you, or add a town: “${what.one} in Hahndorf”.`;
-  if (!t.list.length && named) return t.offline ? `Can’t reach the map just now. These have the word in their name.` : `The map marks no ${what.many} within ${far(t.reach)} of ${t.where ?? 'you'}. These have the word in their name.`;
-  if (!t.list.length) return t.offline ? `Can’t reach the map just now, and no ${what.many} are saved for ${t.where ?? 'here'}.` : `The map has no ${what.many} within ${far(t.reach)} of ${t.where ?? 'you'}.`;
-  return [t.offline ? `Can’t reach the map just now. These ${what.many}${by} were already on this phone.` : `${what.many[0].toUpperCase()}${what.many.slice(1)}${by}, nearest first.`, price ? 'The map doesn’t have prices.' : null, what.note].filter(Boolean).join(' ');
+  if (!t.list.length && named) return t.offline ? `${cant}. These have the word in their name.` : `The map marks no ${what.many} within ${far(t.reach)} of ${here}. These have the word in their name.`;
+  if (!t.list.length) return t.offline ? `${cant}, and no ${what.many} are saved for ${t.where ?? 'here'}.` : `The map has no ${what.many} within ${far(t.reach)} of ${here}.`;
+  return [t.offline ? `${cant}. These ${what.many}${by} were already on this phone.` : `${what.many[0].toUpperCase()}${what.many.slice(1)}${by}, nearest first.`, price ? 'The map doesn’t have prices.' : null, what.note].filter(Boolean).join(' ');
 }

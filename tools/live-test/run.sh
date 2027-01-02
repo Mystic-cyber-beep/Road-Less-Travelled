@@ -73,6 +73,7 @@ for f in "$HERE"/flows/[0-9]*.yaml; do
   { [ "$n" = 34-day-drive ] || [ "$n" = 35-after-sunset ]; } && [[ " ${ONLY:-} " != *" $n "* ]] && continue
   [ "$n" = 37-cool-drive ] && [[ " ${ONLY:-} " != *" $n "* ]] && continue # "[cool]"
   [ "$n" = 38-discover-map ] && [[ " ${ONLY:-} " != *" $n "* ]] && continue # "[discover map]"
+  [ "$n" = 40-where-to-eat ] && [[ " ${ONLY:-} " != *" $n "* ]] && continue # "[eat]": it asks the free map servers
   [ "$n" = 32-map-again ] && [[ " ${ONLY:-} " != *" $n "* ]] && continue # only when asked for
   [ "$n" = 30-deleted ] && [[ " ${ONLY:-} " != *" $n "* ]] && continue # it empties the phone, and speed.sh needs it filled: only when asked for
   [[ "${ONLY:-}" = [0-9]* ]] && [ "$n" != 00-setup ] && [[ " $ONLY " != *" $n "* ]] && continue

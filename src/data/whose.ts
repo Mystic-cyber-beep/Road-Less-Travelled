@@ -15,7 +15,7 @@ export const SETTINGS: Record<string, Whose> = {
   // where somebody lives and has been
   'own:places': 'account', mapView: 'account', 'closer:been': 'account', smallSteps: 'account', 'outings:ends': 'account', 'nav:going': 'account', 'home:area': 'account', 'hide:number': 'account', unlit: 'account', 'discover:dealt': 'account', 'discover:last': 'account', tripLight: 'account', 'postcard:asked': 'account',
   // who they are
-  me: 'account', 'map:look': 'account', 'me:picture': 'named', 'achievements:': 'named', 'contrib:name': 'account', 'gems:age': 'account',
+  'food:needs': 'account', me: 'account', 'map:look': 'account', 'me:picture': 'named', 'achievements:': 'named', 'contrib:name': 'account', 'gems:age': 'account',
   // My Pins, outings, adventures, work
   'pins:covers': 'account', 'pins:links': 'account', 'pins:pending': 'account', 'pins:closed': 'account', 'pins:lastBoard': 'account', 'pins:wishImported': 'account', 'pins:wishBoard': 'account', 'pins:shapes': 'named',
   'outings:saved': 'account', 'outings:prefs': 'account', 'adventures:saved': 'account', 'adventures:drafts': 'account', 'adventures:leg:': 'account', 'drives:kept': 'account', 'drives:photo:': 'account', 'placeref:': 'named',
