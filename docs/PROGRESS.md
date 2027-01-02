@@ -15,6 +15,7 @@ each update. Two asks it turned up with nobody on them now have teams: the one T
 
 ## Where things stand
 
+- **2 Jan, team/voice, choosing the voice for our own directions** ☑️ in tests and the web build with made-up voices, not heard on a phone. Profile → How it looks → Maps and distances → Voice for directions, and on the page before setting off. Only voices already on the phone, a handful in English that work without reception; "My phone's voice" is first and stays unless another is pressed. One that has gone falls back to the phone's own. "Left, right or straight" uses it too. To run: `[directions]` (flow 39 picks one).
 - **2 Jan, 19:10, the next Samsung version, and what waits** 🟡 joined on the work branch, not built, nothing on a real phone.
   - **Must pass before it is built:** full checks (`android.yml`), and on both practice phones `[discover map]`, `[eat]`, `[trips]`. Directions passed both. Passed so far on Android: front page, steps, Discover map (run 129), eating (run 132). The iPhone halves are running.
   - **Built with** `app_commit`, `directions=true`, `leave_out=films come workCalendar`; then compared with 1.0.185 (same key and permissions, goes over the top).

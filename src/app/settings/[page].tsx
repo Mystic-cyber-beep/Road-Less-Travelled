@@ -10,6 +10,7 @@ import { BrandLockup, ScreenHeader, StatusShield } from '../../components/brand'
 import { Avatar, BigRow, Button, Card, Chip, IconName, Input, ListItem, Row, Section, SquareButton, T, ToggleRow } from '../../components/ui';
 import { LEGAL } from '../../config/legal';
 import { NAVIGATION, SHOW } from '../../config/release';
+import { VoiceRow } from '../../components/VoiceRow';
 import { WorkChoice } from '../../components/WorkChoice';
 import { Figure, WHO, WHO_LABEL, personId } from '../../core/figure';
 import { NAV_NAME, NavApp } from '../../core/navApps';
@@ -206,6 +207,7 @@ function Maps() {
               {([null, 'waze', 'google', ...(phone().os === 'ios' ? ['apple' as const] : [])] as (NavApp | null)[]).map((a) => <Chip key={a ?? 'ask'} label={a ? NAV_NAME[a] : NAVIGATION ? 'This app' : 'Ask me'} selected={navApp === a} onPress={() => { setNavApp(a); }} />)}
             </View>
           </View>
+          {NAVIGATION ? <VoiceRow /> : null}
           <ToggleRow icon="trail-sign" title="Include unsealed roads" subtitle="Gravel roads and tracks in Surprise Me and exploration routes" value={settings.allowUnsealed} onChange={(v) => savePrefs({ settings: { ...settings, allowUnsealed: v } })} />
           <ToggleRow icon="car-sport" title="Include 4WD-only tracks" subtitle="Only if your vehicle is suitable" value={settings.allow4wd} onChange={(v) => savePrefs({ settings: { ...settings, allow4wd: v } })} />
           <View style={{ paddingVertical: 12, gap: 8 }}>

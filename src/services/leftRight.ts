@@ -13,6 +13,7 @@ import { inSteps } from './pauses';
 import { onDriveProgress } from './roadPrefetch';
 import { exploredIdSet } from './stats';
 import { onLiveFixes } from './tracking';
+import { voiceToUse } from './voice';
 
 /**
  * "Left, right or straight" while it is on the screen. It listens to the recording that is already running
@@ -34,8 +35,13 @@ let speech: Speech | null | undefined;
 export const hasVoice = () => !!(speech === undefined ? (speech = native<Speech>('ExpoSpeech')) : speech);
 let n = 0;
 /** A calm voice, a little slower than usual. A phone that can't speak changes nothing else. */
-function say(text: string) { if (hasVoice()) Promise.resolve().then(() => speech!.speak(`left-right-${++n}`, text, { language: 'en-AU', rate: 0.92 })).catch(() => {}); }
-const hush = () => { if (hasVoice()) Promise.resolve().then(() => speech!.stop()).catch(() => {}); };
+function say(text: string) {
+  if (!hasVoice()) return;
+  const mine = ++n, go = (voice?: string) => speech!.speak(`left-right-${mine}`, text, { language: 'en-AU', rate: 0.92, ...(voice ? { voice } : {}) });
+  // in the voice chosen for directions, while the phone has it
+  voiceToUse().catch(() => undefined).then(async (v) => { if (mine !== n) return; try { await go(v); } catch (e) { if (!v) throw e; await go(); } }).catch(() => {});
+}
+const hush = () => { n++; if (hasVoice()) Promise.resolve().then(() => speech!.stop()).catch(() => {}); };
 /** The screen stays on while this is open, where the phone allows it. */
 function awake(on: boolean) { const k = native<{ activate(t: string): Promise<void>; deactivate(t: string): Promise<void> }>('ExpoKeepAwake'); if (k) Promise.resolve().then(() => (on ? k.activate(KEY) : k.deactivate(KEY))).catch(() => {}); }
 

@@ -19,6 +19,23 @@ appId: app.roadlesstravelled
 - assertVisible: 'Waze'
 - assertVisible: 'Google Maps'
 - takeScreenshot: 39-by-way-of
+# the voice: what this phone has, a line said in the one pressed, and the page before setting off says which it is. The whole drive below is then spoken in it
+- scrollUntilVisible: { element: { text: 'Voice for directions, .*' }, direction: DOWN, timeout: 20000 }
+- tapOn: { text: 'Voice for directions, .*', retryTapIfNoChange: false }
+- extendedWaitUntil: { visible: 'Press one to hear it.*', timeout: 20000 }
+- extendedWaitUntil: { visible: 'My phone.s voice', timeout: 10000 }
+- waitForAnimationToEnd: { timeout: 4000 }
+- takeScreenshot: 39-voices
+- runFlow:
+    when: { visible: '.*(Australian|British|American).*' }
+    commands:
+      - tapOn: { text: '.*(Australian|British|American).*', index: 0, retryTapIfNoChange: false }
+      - waitForAnimationToEnd: { timeout: 3000 }
+      - takeScreenshot: 39-voice-chosen
+      - tapOn: { text: 'Back', index: 0, retryTapIfNoChange: false }
+      - extendedWaitUntil: { visible: 'Start', timeout: 20000 }
+      - assertNotVisible: 'Voice for directions, My phone.s voice'
+- runFlow: { when: { visible: 'Press one to hear it.*' }, commands: [{ tapOn: { text: 'Back', index: 0, retryTapIfNoChange: false } }] }
 - tapOn: { text: 'Start', retryTapIfNoChange: false }
 - extendedWaitUntil: { visible: 'End', timeout: 30000 }
 - runScript: { file: step.js, env: { STEP: nav, WANT: 'routes=1', TRIES: '40' } }
