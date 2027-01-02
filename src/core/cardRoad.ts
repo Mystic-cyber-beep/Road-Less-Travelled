@@ -1,5 +1,5 @@
 import type { LonLat } from './geo';
-import { LampSpot, lampSpots } from './lamp';
+import { LampSpot, SHAPE, lampSpots } from './lamp';
 import { MapSize, StampView, onStamp } from './postcard';
 import { clearView } from './tripCard';
 
@@ -95,8 +95,8 @@ export function alongRoad(lines: XY[][], o: { w: number; h: number; by: 'car' | 
   for (const tries of [1, 2, 4]) for (const p of lamps.length < 4 ? pieces : []) {
     const mid = inner(p.l, p.along, IN_FROM_END, p.long - IN_FROM_END);
     if (mid.length < 2) continue;
-    for (const s of lampSpots(mid, { most: tries * Math.max(1, Math.round((most * (p.long - IN_FROM_END * 2)) / total)), apart: apart / tries, off: H * 0.24, lines: pieces.map((q) => q.l) })) {
-      const hx = s.x + s.lean * H * 0.2, hy = s.y - H * 0.95;
+    for (const s of lampSpots(mid, { most: tries * Math.max(1, Math.round((most * (p.long - IN_FROM_END * 2)) / total)), apart: apart / tries, off: H * 0.24, lines: pieces.map((q) => q.l), tall: H, half: 11 })) {
+      const hx = s.x + s.lean * H * SHAPE.onMap.arm, hy = s.y - H * SHAPE.onMap.light;
       if (lamps.length < (tries > 1 ? 4 : most) && inPicture(s.x, s.y) && clearOfEnds(s.x, s.y) && clearOfEnds(hx, hy, IN_FROM_END * 0.8) && free(s.x, s.y, H * 0.3) && free(hx, hy, H * 0.4)
         && lamps.every((q) => Math.hypot(q.x - s.x, q.y - s.y) >= apart * (tries > 1 ? 1 : 0.7)) && (!me || (far([me.x, me.y], s.x, s.y - H * 0.3, body * 0.55) && far([me.x, me.y], hx, hy, body * 0.45)))) lamps.push(s);
     }

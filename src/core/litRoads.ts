@@ -63,7 +63,7 @@ export function* litSteps<F extends Framed>(routes: string[], f: F): Steps<LitRo
     words.push(l.map(([x, y], k) => `${k ? 'L' : 'M'}${x.toFixed(1)},${y.toFixed(1)}`).join(''));
   }
   const lamps: LampSpot[] = [], order = px.map((_, k) => k).sort((a, b) => far[b] - far[a]);
-  const stand = (l: XY[], most: number, apart: number, lines: XY[][]) => { for (const s of lampSpots(l, { most, apart, off: 9, lines })) if (lamps.length < 22 && !lamps.some((o) => Math.hypot(o.x - s.x, o.y - s.y) < 34)) lamps.push(s); };
+  const stand = (l: XY[], most: number, apart: number, lines: XY[][]) => { for (const s of lampSpots(l, { most, apart, off: 9, lines, tall: 26, half: 2 })) if (lamps.length < 22 && !lamps.some((o) => Math.hypot(o.x - s.x, o.y - s.y) < 34)) lamps.push(s); };
   for (const i of order.slice(0, 12)) { yield; stand(px[i], 7, 46, px); }
   // seen from far away every road is short: then one each, clear of the rest if there is room anywhere
   for (const lines of [px, null]) for (const i of order.slice(0, 80)) { if (lamps.length >= 8) break; yield; stand(px[i], 1, 3, lines ?? [px[i]]); }

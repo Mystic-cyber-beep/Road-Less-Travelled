@@ -27,18 +27,24 @@ export function BrandMark({ size = 28, color }: { size?: number; color?: string 
   );
 }
 
-/** Mark + condensed wordmark, as on the approved board. */
-export function BrandLockup({ color, size = 34, tagline }: { color?: string; size?: number; tagline?: boolean }) {
+/**
+ * Mark + condensed wordmark, as on the approved board. `tagline`: "Life, mapped." under the name, spread to the name's own width.
+ * `line`: the name on one line, for a wide, low place (Home).
+ */
+export function BrandLockup({ color, size = 34, tagline, line }: { color?: string; size?: number; tagline?: boolean; line?: boolean }) {
   const t = usePanelTheme();
   const c = color ?? t.primary;
+  const big = size * (line ? 0.66 : 0.5), small = Math.max(10, size * (line ? 0.33 : 0.25)), apart = line ? big * 0.035 : 0.8;
+  const name = { fontFamily: 'BarlowCondensed_700Bold', color: c, fontSize: big, lineHeight: big * 1.04, letterSpacing: apart } as const;
+  // on one line the small words keep their own spacing; under the two-line name they end where it ends (the widths are the letters' own, in parts of their size)
+  const spread = line ? small * 0.32 : Math.max(1, (big * 4.042 + apart * 8 - small * 4.818) / 12);
   return (
-    <View accessible accessibilityLabel="Road Less Travelled" style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+    <View accessible accessibilityLabel={`Road Less Travelled${tagline ? '. Life, mapped.' : ''}`} style={{ flexDirection: 'row', alignItems: 'center', gap: size * 0.26 }}>
       <BrandMark size={size} color={c} />
       <View style={{ width: 1, alignSelf: 'stretch', backgroundColor: c, opacity: 0.35 }} />
       <View>
-        <T style={{ fontFamily: 'BarlowCondensed_700Bold', color: c, fontSize: size * 0.5, lineHeight: size * 0.52, letterSpacing: 0.8 }} cap={1}>ROAD LESS</T>
-        <T style={{ fontFamily: 'BarlowCondensed_700Bold', color: c, fontSize: size * 0.5, lineHeight: size * 0.52, letterSpacing: 0.8 }} cap={1}>TRAVELLED</T>
-        {tagline ? <T style={{ fontFamily: 'BarlowCondensed_500Medium', color: c, fontSize: 10, letterSpacing: 2.4, marginTop: 2 }} cap={1}>LIFE, MAPPED.</T> : null}
+        {(line ? ['ROAD LESS TRAVELLED'] : ['ROAD LESS', 'TRAVELLED']).map((w) => <T key={w} style={name} cap={1}>{w}</T>)}
+        {tagline ? <T style={{ fontFamily: 'BarlowCondensed_500Medium', color: c, fontSize: small, lineHeight: small * 1.2, letterSpacing: spread, marginTop: 2 }} cap={1}>LIFE, MAPPED.</T> : null}
       </View>
     </View>
   );
